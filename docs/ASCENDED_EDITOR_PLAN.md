@@ -12,7 +12,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | [02](ascended-editor-plan/02-the-program.md) | **The program**: a crate of its own running the game through `desk`; the doors to add, each with its phase; a planet opened like a cell; flying first, F6 on foot; the view by the game's passes, the game's overlays on it (the address book, the aim, the compass, the seated hints), the controllers; what is heard; its light, the layers, the lamp; a fixed layout, then windows docked, snapped and taken out; its look, the Helpbook, the "?", the hints; the laws | 199 |
 | [03](ascended-editor-plan/03-tabs.md) | **Tabs**: how a tab is made and added, the help's types; the rules each keeps; the families, each with its slice; Saved, a thing at a time; later kinds; the tools: the frame tiles' place and their contract, what else may come | 200 |
 | [04](ascended-editor-plan/04-the-phases.md) | **The phases**: how each is checked and AE is run; A1 the program and its view, A2 the Nature Viewer right after it, A3 worlds and windows, A4 layers and the lamp, A5 to A12 the families, AT the frame tiles, AP a planet edited; each with what done means, its tests, how it is checked, its risks and cost; the work in the same files | 179 |
-| [05](ascended-editor-plan/05-the-planet-viewer.md) | **The Planet Viewer** (the owner, 2026-12-22): a planet step by step as the Rust map makes it, flat or a globe, what is under the pointer; its phases AV1 to AV3 | 48 |
+| [05](ascended-editor-plan/05-the-planet-viewer.md) | **The Planet Viewer** (the owner, 2026-12-22): a planet step by step as the Rust map makes it, flat or a globe, what is under the pointer; its phases AV1 to AV3 | 53 |
 
 ## What the owner chose (2026-12-21)
 
@@ -97,7 +97,7 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | A4 | Layers and the lamp | each layer goes and comes; the lamp lights from any way |
 | A5 to A12 | Grass, cacti, bamboo, mushrooms, stones; bushes, small plants, vines and lianas: each with the plant maker's slice that builds it; Saved with grass | each in AE as the game makes it; a thing Saved is the game's |
 | AT | The frame tiles in Tools, by their session (part 03 §5), any time after A1 | opened, used and shut in AE as alone |
-| AV1 to AV3 | The Planet Viewer (part 05): its view and its steps from the world's own map (AV1, done 2026-12-22); its rivers, marks and finer levels; its numbers by hand | each step shows the world as the game made it |
+| AV1 to AV3 | The Planet Viewer (part 05): its view and its steps from the world's own map (AV1, done 2026-12-22); its rivers, marks and finer levels (AV2, done 2026-12-22); its numbers by hand | each step shows the world as the game made it |
 | AP | A planet edited (W2, later): a plan of its own | |
 
 Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner

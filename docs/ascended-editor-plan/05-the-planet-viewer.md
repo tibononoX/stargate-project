@@ -26,6 +26,11 @@ maker was for the Nature Viewer (W4: nothing held to it): its steps, flat or a g
 | Its warmth | its year's warmth, °C | `GlobeMap::cells` (1) |
 | Its rain | its rain, m a year | `GlobeMap::cells` (2) |
 | Its water | its lakes and its rivers by their flow, salt water apart | `GlobeMap::water` |
+| Its shelves (AV2) | its shelf to its brink, its slope, its deep floor | `MapPlan::shelves` |
+| Its valleys (AV2) | its valleys' sides by their slope, those its glaciers carved | `MapPlan::valleys` |
+| Its rivers' shapes (AV2) | straight, meandering, braided, in several channels; its lake districts | `MapPlan::shapes` |
+| Its marks (AV2) | terraces, raised beaches, old shorelines, loess, inselbergs, canyons, gorges, scablands | `MapPlan::marks` |
+| Its last ice age (AV2) | the land its sea's fall left dry, its glaciers' valleys | `MapPlan::history`, `valleys` |
 | Its covers | what grows or lies on each cell (forest, grass, desert, ice...) | `world::numbers::covers::covers_of` |
 
 Its gate marked over every step (where it stands: `Placed::gate`).
@@ -35,7 +40,7 @@ Its gate marked over every step (where it stands: `Placed::gate`).
 | | What | Done when |
 |---|---|---|
 | AV1 | The view and its tab; the eleven steps above from the world's own map; flat and globe; what is under the pointer; the step's key and numbers | each step shows the world opened, as the game made it, flat or turned. **Done** (2026-12-22): [its system page](../../rust/docs/systems/the-planet-viewer.md) |
-| AV2 | Its rivers as lines, its valleys, its rivers' shapes, its past climates' marks, its ice ages, its shelves; its finer levels as it is drawn nearer (the map's tiles); a season bar for warmth and rain at a moment | each shown, finer where near |
+| AV2 | Its rivers as lines, its valleys, its rivers' shapes, its past climates' marks, its ice ages, its shelves; its finer levels as it is drawn nearer (the map's tiles); a season bar for warmth and rain at a moment | each shown, finer where near. **Done** (2026-12-22): five steps more (sixteen), its rivers' lines, a moment of its year, its map's finer tiles near |
 | AV3 | Its numbers set by hand and the map made again on the pool (a seed typed, any body of its system); the steps' own states (its land before it was worn), by doors in `world::map` to ask of their owners first | a map made by hand is shown step by step, the game's untouched |
 
 AV1 shown to the owner and agreed before AV2. Nothing it does is saved, nor changes the game.

@@ -25,6 +25,11 @@ fn unit(a: V3) -> V3 {
     a.map(|v| v / l)
 }
 
+/// A way's latitude and longitude, degrees.
+pub fn degrees(seed: u32, w: V3) -> [f64; 2] {
+    lat_lon_on_planet(seed, w).map(f64::to_degrees)
+}
+
 /// The flat map's rectangle in `r`: twice as wide as high, as large as fits, times how near.
 pub fn flat(r: Rect, near: f64) -> Rect {
     let high = (r.width() / 2.0).min(r.height()) * near as f32;

@@ -1,15 +1,17 @@
 //! The Planet Viewer's planet (docs/ascended-editor-plan/05-the-planet-viewer.md; the owner, 2026-12-22: "a modernized, up to date with Rust version
 //! planet viewer (to see the different layers and map generating a planet, all the steps basically)"): a world's map step by step, in the order the
 //! Rust map makes it (`world::map::globe_plan`), each step painted from what it left in the map the game made for the world (`Mapped`), over its
-//! longitudes and latitudes as `--at` reads them (`other_world::way_on_planet`). Pure: what is drawn of it is `drawn`, its tab `tools::planet`.
-use world::map::lattices::Places;
-use world::map::plates::{Finer, Meet};
-use world::map::ways::{V3, cell_of};
-use world::map::{WET, covers::QuickBiome};
-use world::worlds::Mapped;
+//! longitudes and latitudes as `--at` reads them (`other_world::way_on_planet`); nearer, from the map's own finer tiles (`near`). Pure: what is drawn
+//! of it is `drawn`, kept as it is viewed `viewed`, its tab `tools::planet`.
+use world::map::covers::QuickBiome;
+use world::map::ways::V3;
 
 pub mod drawn;
+pub mod near;
+pub mod painted;
 pub mod viewed;
+
+pub use painted::{When, painted, told};
 
 /// A step's picture: so many pixels across its longitudes, from 180° west, and down its latitudes, from its north pole.
 pub const WIDE: usize = 1024;
@@ -24,10 +26,15 @@ pub enum Step {
     Continents,
     Raw,
     Sea,
+    Shelves,
     Mountains,
     Warmth,
     Rain,
     Water,
+    Valleys,
+    Shapes,
+    Marks,
+    Ice,
     Covers,
 }
 
@@ -38,28 +45,49 @@ pub enum Key {
 }
 
 impl Step {
-    pub const ALL: [Step; 11] =
-        [Step::Cells, Step::Plates, Step::Meet, Step::Continents, Step::Raw, Step::Sea, Step::Mountains, Step::Warmth, Step::Rain, Step::Water, Step::Covers];
+    pub const ALL: [Step; 16] = [
+        Step::Cells,
+        Step::Plates,
+        Step::Meet,
+        Step::Continents,
+        Step::Raw,
+        Step::Sea,
+        Step::Shelves,
+        Step::Mountains,
+        Step::Warmth,
+        Step::Rain,
+        Step::Water,
+        Step::Valleys,
+        Step::Shapes,
+        Step::Marks,
+        Step::Ice,
+        Step::Covers,
+    ];
     pub fn name(self) -> &'static str {
         match self {
-            Step::Cells => "1 · Its cells",
-            Step::Plates => "2 · Its plates",
-            Step::Meet => "3 · Where they meet",
-            Step::Continents => "4 · Its continents",
-            Step::Raw => "5 · Its land before its sea",
-            Step::Sea => "6 · Its sea",
-            Step::Mountains => "7 · Its mountains",
-            Step::Warmth => "8 · Its warmth",
-            Step::Rain => "9 · Its rain",
-            Step::Water => "10 · Its lakes and rivers",
-            Step::Covers => "11 · Its covers",
+            Step::Cells => "Its cells",
+            Step::Plates => "Its plates",
+            Step::Meet => "Where they meet",
+            Step::Continents => "Its continents",
+            Step::Raw => "Its land before its sea",
+            Step::Sea => "Its sea",
+            Step::Shelves => "Its shelves",
+            Step::Mountains => "Its mountains",
+            Step::Warmth => "Its warmth",
+            Step::Rain => "Its rain",
+            Step::Water => "Its lakes and rivers",
+            Step::Valleys => "Its valleys",
+            Step::Shapes => "Its rivers' shapes",
+            Step::Marks => "Its marks",
+            Step::Ice => "Its last ice age",
+            Step::Covers => "Its covers",
         }
     }
     /// How the map makes it, behind its "?".
     pub fn how(self) -> &'static str {
         match self {
             Step::Cells => {
-                "Its sphere cut as a cube's six faces, each 96 by 96 cells, some 120 km each on a world the Earth's size: every list of its map holds four numbers a cell (`Grid`)."
+                "Its sphere cut as a cube's six faces, each 96 by 96 cells, some 120 km each on a world the Earth's size: every list of its map holds four numbers a cell (`Grid`). Nearer, its four finer levels, each cell a quarter of the last's side, made a tile of 64 by 64 at a time."
             }
             Step::Plates => {
                 "Its crust broken into plates where its water, its core, its mass and its inner heat allow it; else one crust. Each place belongs to its nearest plate, their edges never straight (`Ground::round`)."
@@ -74,12 +102,31 @@ impl Step {
                 "Its height before any water wore it, against the level its sea is drawn to: continents up, ocean floors sinking as they cool away from their ridges, ranges where plates push (`Shape::raw`)."
             }
             Step::Sea => {
-                "Its sea filled to the share of water its world has; its land worn down towards it, its history and its glaciers' work, its shelves (`Sea`): each cell's height over its sea, m, and its sea's depth."
+                "Its sea filled to the share of water its world has; its land worn down towards it, its history and its glaciers' work (`Sea`): each cell's height over its sea, m, and its sea's depth. Nearer, its finer tiles' own."
+            }
+            Step::Shelves => {
+                "Its coasts' shelves, where its continents' edges are filled with what its rivers bring: its shallow shelf to its brink, its slope, its deep floor, from what its plates do there (`shelves_of`)."
             }
             Step::Mountains => "How mountainous each cell is, 0 to 1: where plates pushed, and what wearing left of it.",
-            Step::Warmth => "Its year's warmth at each cell, °C: by its latitude and its sun, colder as it is higher, its seas' currents and its winds (`Warmths`, its climate).",
-            Step::Rain => "Its rain, m a year: its belts by latitude, its winds over its seas and against its mountains, their rain shadows (its climate).",
-            Step::Water => "Its water: its rain run off downhill into rivers and lakes, which reach the sea or stand in basins with none, salt where they dry (`Water`).",
+            Step::Warmth => {
+                "Its warmth at each cell, °C: by its latitude and its sun, colder as it is higher, its seas' currents and its winds (`Warmths`, its climate); its year's, or at a moment of its year, the south's half a year later."
+            }
+            Step::Rain => {
+                "Its rain, m a year: its belts by latitude, its winds over its seas and against its mountains, their rain shadows (its climate); its year's, or at a moment of its year as its rain's season has it."
+            }
+            Step::Water => {
+                "Its water: its rain run off downhill into rivers and lakes, which reach the sea or stand in basins with none, salt where they dry (`Water`). Nearer, its finer tiles' rivers and lakes."
+            }
+            Step::Valleys => {
+                "Where its rivers cut their valleys, how steep their sides are (their slope) and how wide their floors, and where glaciers carved them wide in its ice ages (`Valleys`)."
+            }
+            Step::Shapes => {
+                "Its rivers' patterns, by their slope, their flow, their banks and their load: straight in rock, meandering, braided, in several channels round wooded islands; its lake districts, the ice's and the frozen ground's (`Shapes`)."
+            }
+            Step::Marks => {
+                "What its past left on its land: terraces and raised beaches by its sea's falls, old shorelines of its dried lakes, loess blown off its ice and deserts, inselbergs, canyons, a dried sea's gorges, megafloods' scablands (`Marks`)."
+            }
+            Step::Ice => "Its last ice age: the land its sea left dry as it fell, and the valleys its glaciers carved, as its history has them (`History`).",
             Step::Covers => "What covers each cell, from its warmth, its rain, its height and its water: ice, forest, grass, desert, moor... (`covers_of`), the game's own.",
         }
     }
@@ -90,18 +137,31 @@ impl Step {
             Step::Meet => Key::Kinds(&MEETS),
             Step::Continents => Key::Scale(&CRUST, "crust"),
             Step::Raw | Step::Sea => Key::Scale(&HEIGHTS, "m"),
+            Step::Shelves => Key::Kinds(&SHELVES),
             Step::Mountains => Key::Scale(&MOUNTAINS, "mountainous"),
             Step::Warmth => Key::Scale(&WARMTH, "°C"),
             Step::Rain => Key::Scale(&RAIN, "m a year"),
             Step::Water => Key::Kinds(&WATERS),
+            Step::Valleys => Key::Kinds(&VALLEYS),
+            Step::Shapes => Key::Kinds(&SHAPES),
+            Step::Marks => Key::Kinds(&MARKS),
+            Step::Ice => Key::Kinds(&ICE),
             Step::Covers => Key::Kinds(&[([60, 120, 50], "a colour a cover: its name under the pointer")]),
         }
     }
+    /// Whether it is shown at a moment of its year.
+    pub fn seasonal(self) -> bool {
+        matches!(self, Step::Warmth | Step::Rain)
+    }
+    /// Whether it is drawn finer nearer: from its finer tiles (`near`), or worked out again from its plates at each pixel.
+    pub fn finer(self) -> bool {
+        matches!(self, Step::Plates | Step::Meet | Step::Continents | Step::Raw | Step::Sea | Step::Mountains | Step::Warmth | Step::Rain | Step::Water)
+    }
 }
 
-const FACES: [[u8; 3]; 6] = [[200, 90, 80], [90, 170, 90], [80, 120, 210], [210, 180, 70], [170, 90, 190], [70, 180, 190]];
+pub(crate) const FACES: [[u8; 3]; 6] = [[200, 90, 80], [90, 170, 90], [80, 120, 210], [210, 180, 70], [170, 90, 190], [70, 180, 190]];
 const FACES_KEY: [([u8; 3], &str); 2] = [([200, 90, 80], "a face a colour"), ([235, 225, 215], "lighter: every other cell")];
-const MEETS: [([u8; 3], &str); 7] = [
+pub(crate) const MEETS: [([u8; 3], &str); 7] = [
     ([200, 60, 50], "continents pushed together"),
     ([230, 140, 40], "an ocean under a continent"),
     ([240, 220, 60], "an arc of islands"),
@@ -110,10 +170,40 @@ const MEETS: [([u8; 3], &str); 7] = [
     ([80, 190, 90], "a rift"),
     ([120, 125, 135], "no edge near"),
 ];
-const WATERS: [([u8; 3], &str); 5] =
+pub(crate) const WATERS: [([u8; 3], &str); 5] =
     [([20, 50, 100], "its sea"), ([60, 140, 220], "a lake"), ([70, 190, 180], "a salt lake"), ([30, 90, 200], "rivers, by their flow"), ([200, 190, 170], "dry land")];
-const CRUST: [(f64, [u8; 3]); 4] = [(0.0, [30, 60, 120]), (0.3, [60, 100, 150]), (0.7, [170, 150, 110]), (1.0, [195, 175, 125])];
-const HEIGHTS: [(f64, [u8; 3]); 9] = [
+pub(crate) const SHELVES: [([u8; 3], &str); 4] =
+    [([90, 190, 200], "its shelf"), ([40, 110, 170], "its slope, to its floor"), ([15, 35, 80], "its deep floor"), ([120, 115, 100], "land")];
+pub(crate) const VALLEYS: [([u8; 3], &str); 4] = [
+    ([215, 200, 160], "a river's valley, its sides gentle"),
+    ([90, 50, 25], "its sides steep: a slope of 0.15 and more"),
+    ([180, 230, 245], "carved by glaciers"),
+    ([120, 115, 100], "no valley"),
+];
+pub(crate) const SHAPES: [([u8; 3], &str); 7] = [
+    ([200, 60, 60], "straight, in rock"),
+    ([240, 180, 50], "meandering"),
+    ([150, 90, 200], "braided"),
+    ([60, 170, 90], "in several channels"),
+    ([110, 200, 240], "a lake district, the ice's"),
+    ([170, 140, 210], "a lake district, the frozen ground's"),
+    ([120, 115, 100], "no river"),
+];
+pub(crate) const MARKS: [([u8; 3], &str); 9] = [
+    ([120, 115, 100], "none"),
+    ([90, 170, 90], "terraces"),
+    ([240, 220, 150], "raised beaches"),
+    ([90, 200, 210], "old shorelines"),
+    ([210, 180, 110], "loess"),
+    ([180, 90, 60], "inselbergs"),
+    ([200, 60, 40], "a canyon"),
+    ([150, 60, 160], "a dried sea's gorge"),
+    ([60, 110, 220], "a megaflood's scabland"),
+];
+pub(crate) const ICE: [([u8; 3], &str); 4] =
+    [([215, 200, 150], "dry at its sea's fall"), ([200, 235, 250], "carved by its glaciers"), ([20, 50, 100], "its sea then"), ([120, 115, 100], "land")];
+pub(crate) const CRUST: [(f64, [u8; 3]); 4] = [(0.0, [30, 60, 120]), (0.3, [60, 100, 150]), (0.7, [170, 150, 110]), (1.0, [195, 175, 125])];
+pub(crate) const HEIGHTS: [(f64, [u8; 3]); 9] = [
     (-6000.0, [8, 25, 70]),
     (-2000.0, [25, 70, 140]),
     (-1.0, [80, 150, 205]),
@@ -124,9 +214,39 @@ const HEIGHTS: [(f64, [u8; 3]); 9] = [
     (4000.0, [175, 165, 160]),
     (6000.0, [245, 245, 245]),
 ];
-const MOUNTAINS: [(f64, [u8; 3]); 3] = [(0.0, [235, 230, 210]), (0.5, [190, 140, 90]), (1.0, [110, 70, 45])];
-const WARMTH: [(f64, [u8; 3]); 6] = [(-40.0, [40, 40, 160]), (-10.0, [90, 160, 230]), (0.0, [230, 240, 250]), (15.0, [240, 200, 90]), (30.0, [210, 60, 40]), (45.0, [120, 10, 30])];
-const RAIN: [(f64, [u8; 3]); 5] = [(0.0, [200, 165, 105]), (0.25, [215, 200, 120]), (0.75, [110, 170, 80]), (2.0, [40, 120, 90]), (4.0, [30, 70, 160])];
+pub(crate) const MOUNTAINS: [(f64, [u8; 3]); 3] = [(0.0, [235, 230, 210]), (0.5, [190, 140, 90]), (1.0, [110, 70, 45])];
+pub(crate) const WARMTH: [(f64, [u8; 3]); 6] =
+    [(-40.0, [40, 40, 160]), (-10.0, [90, 160, 230]), (0.0, [230, 240, 250]), (15.0, [240, 200, 90]), (30.0, [210, 60, 40]), (45.0, [120, 10, 30])];
+pub(crate) const RAIN: [(f64, [u8; 3]); 5] = [(0.0, [200, 165, 105]), (0.25, [215, 200, 120]), (0.75, [110, 170, 80]), (2.0, [40, 120, 90]), (4.0, [30, 70, 160])];
+
+/// What a step colours by at a place: its height over its sea (m), its warmth (°C), its rain (m a year), how mountainous; whether its sea is
+/// there; standing water's depth (m) and whether salt; how much of it a river covers, or its river's flow against its greatest (0 to 1).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Here {
+    pub high: f64,
+    pub warmth: f64,
+    pub rain: f64,
+    pub mountains: f64,
+    pub sea: bool,
+    pub standing: f64,
+    pub salt: bool,
+    pub river: f64,
+}
+
+/// A colour by what is there, for the steps that are the map's numbers (else none).
+pub fn coloured(step: Step, h: &Here) -> Option<[u8; 3]> {
+    let dim = |v: [u8; 3]| if h.sea { mix(v, [10, 20, 40], 0.65) } else { v };
+    Some(match step {
+        Step::Sea => scaled(&HEIGHTS, if h.sea { h.high.min(-1.0) } else { h.high.max(0.0) }),
+        Step::Mountains => dim(scaled(&MOUNTAINS, h.mountains)),
+        Step::Warmth => dim(scaled(&WARMTH, h.warmth)),
+        Step::Rain => dim(scaled(&RAIN, h.rain)),
+        Step::Water if h.sea => WATERS[0].0,
+        Step::Water if h.standing > 0.0 => WATERS[if h.salt { 2 } else { 1 }].0,
+        Step::Water => mix(WATERS[4].0, WATERS[3].0, h.river.clamp(0.0, 1.0).sqrt()),
+        _ => return None,
+    })
+}
 
 /// A colour on a scale.
 pub fn scaled(stops: &[(f64, [u8; 3])], v: f64) -> [u8; 3] {
@@ -139,11 +259,11 @@ pub fn scaled(stops: &[(f64, [u8; 3])], v: f64) -> [u8; 3] {
     let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
     std::array::from_fn(|n| (f64::from(lo[n]) + (f64::from(hi[n]) - f64::from(lo[n])) * t).round() as u8)
 }
-fn mix(a: [u8; 3], b: [u8; 3], t: f64) -> [u8; 3] {
+pub(crate) fn mix(a: [u8; 3], b: [u8; 3], t: f64) -> [u8; 3] {
     std::array::from_fn(|n| (f64::from(a[n]) + (f64::from(b[n]) - f64::from(a[n])) * t.clamp(0.0, 1.0)).round() as u8)
 }
 /// A plate's colour: hues a golden angle apart.
-fn hue(k: usize, light: f64) -> [u8; 3] {
+pub(crate) fn hue(k: usize, light: f64) -> [u8; 3] {
     let h = (k as f64 * 0.618_034).fract() * 6.0;
     let f = |n: f64| {
         let k = (n + h) % 6.0;
@@ -157,80 +277,6 @@ pub fn way_at(seed: u32, [x, y]: [usize; 2]) -> V3 {
     let lon = -180.0 + 360.0 * (x as f64 + 0.5) / WIDE as f64;
     let lat = 90.0 - 180.0 * (y as f64 + 0.5) / HIGH as f64;
     world::other_world::way_on_planet(seed, lat, lon)
-}
-
-/// A step's picture of a world's map: four bytes a pixel, rows from its north pole.
-pub fn painted(step: Step, mapped: &Mapped) -> Vec<u8> {
-    let (map, plan) = (&mapped.map, &mapped.plan);
-    let seed = mapped.facts.seed;
-    let covers = (step == Step::Covers).then(|| world::numbers::covers::covers_of(map));
-    let flows = if step == Step::Water { map.water.chunks_exact(4).map(|w| w[2]).fold(0.0_f32, f32::max) } else { 1.0 };
-    let mut out = vec![255u8; WIDE * HIGH * 4];
-    for (p, px) in out.chunks_exact_mut(4).enumerate() {
-        let d = way_at(seed, [p % WIDE, p / WIDE]);
-        let c = cell_of(d, map.size);
-        let cell = |k: usize| f64::from(map.cells[c * 4 + k]);
-        let sea = cell(0) <= 0.0 && map.wet[c * WET] >= -0.5;
-        let dim = |v: [u8; 3]| if sea { mix(v, [10, 20, 40], 0.65) } else { v };
-        let rgb = match step {
-            Step::Cells => {
-                let (face, j, i) = (c / (map.size * map.size), (c / map.size) % map.size, c % map.size);
-                mix(FACES[face], [255, 255, 255], if (i + j) % 2 == 0 { 0.0 } else { 0.35 })
-            }
-            Step::Plates | Step::Meet | Step::Continents | Step::Raw => plated(step, plan, d),
-            Step::Sea => scaled(&HEIGHTS, if sea { cell(0).min(-1.0) } else { cell(0).max(0.0) }),
-            Step::Mountains => dim(scaled(&MOUNTAINS, cell(3))),
-            Step::Warmth => dim(scaled(&WARMTH, cell(1))),
-            Step::Rain => dim(scaled(&RAIN, cell(2))),
-            Step::Water => watered(map, c, sea, flows),
-            Step::Covers => covers.as_ref().and_then(|v| v.get(c).copied().flatten()).map_or([20, 50, 100], covered),
-        };
-        px[..3].copy_from_slice(&rgb);
-    }
-    out
-}
-
-/// What its plates make at a place: whose plate, where they meet, its crust, its land before its sea.
-fn plated(step: Step, plan: &world::map::MapPlan, d: V3) -> [u8; 3] {
-    let g = &plan.ground;
-    let round = (!g.plates.is_empty()).then(|| g.round(g.swerved(d, 0)));
-    let facts = plan.place_at(d);
-    match step {
-        Step::Plates => round.map_or([150, 150, 150], |r| hue(r.first, if facts.crust > 0.5 { 0.9 } else { 0.65 })),
-        Step::Meet => {
-            let ground = scaled(&CRUST, facts.crust);
-            let near = (1.0 - facts.edge / 300.0).clamp(0.0, 1.0);
-            let colour = match facts.meet {
-                m if m == Meet::Range as u8 => MEETS[0].0,
-                m if m == Meet::Coast as u8 => MEETS[1].0,
-                m if m == Meet::Arc as u8 => MEETS[2].0,
-                m if m == Meet::Trench as u8 => MEETS[3].0,
-                m if m == Meet::Ridge as u8 => MEETS[4].0,
-                m if m == Meet::Rift as u8 => MEETS[5].0,
-                _ => return mix(ground, MEETS[6].0, 0.5),
-            };
-            mix(mix(ground, MEETS[6].0, 0.5), colour, near)
-        }
-        Step::Continents => scaled(&CRUST, facts.crust),
-        _ => {
-            let deep = f64::from(world::map::ways::map_at(&plan.shelves, world::map::side_of(plan.shelves.len() / 4), d)[3]);
-            let shape = g.shape(d, round.as_ref(), deep, &Finer::default());
-            scaled(&HEIGHTS, shape.raw - plan.level)
-        }
-    }
-}
-
-/// Its water at a cell: its sea, its lakes, fresh or salt, its rivers by their flow, against its greatest.
-fn watered(map: &world::map::GlobeMap, c: usize, sea: bool, most: f32) -> [u8; 3] {
-    let w = &map.water[c * 4..c * 4 + 4];
-    if sea {
-        return WATERS[0].0;
-    }
-    if w[0] > 0.0 {
-        return if w[1] > 0.5 { WATERS[2].0 } else { WATERS[1].0 };
-    }
-    let flow = (f64::from(w[2]).max(0.0).ln_1p() / f64::from(most.max(1.0)).ln_1p()).sqrt();
-    mix(WATERS[4].0, WATERS[3].0, flow)
 }
 
 /// A cover's colour.
@@ -263,46 +309,5 @@ pub fn covered(q: QuickBiome) -> [u8; 3] {
         Q::Mediterranean => [150, 150, 80],
         Q::HeathAndMoor => [140, 110, 110],
         Q::TemperateRainforest => [30, 110, 75],
-    }
-}
-
-/// What is told of a place: its latitude and longitude, its cell, and what each step left there; the step's own first (`covers`: its map's,
-/// `covers_of`, made once).
-pub fn told(step: Step, mapped: &Mapped, covers: &[Option<QuickBiome>], d: V3) -> Vec<(String, String)> {
-    let (map, plan) = (&mapped.map, &mapped.plan);
-    let [lat, lon] = world::other_world::lat_lon_on_planet(mapped.facts.seed, d).map(f64::to_degrees);
-    let c = cell_of(d, map.size);
-    let cell = |k: usize| f64::from(map.cells[c * 4 + k]);
-    let facts = plan.place_at(d);
-    let g = &plan.ground;
-    let plate = (!g.plates.is_empty()).then(|| g.round(g.swerved(d, 0)).first);
-    let mut lines =
-        vec![("Place".to_string(), format!("{lat:.2}, {lon:.2}")), ("Cell".to_string(), format!("{} of face {}", c % (map.size * map.size), c / (map.size * map.size) + 1))];
-    let mut own: Vec<(Step, String, String)> = vec![
-        (Step::Plates, "Plate".into(), plate.map_or_else(|| "one crust".to_string(), |p| format!("{}", p + 1))),
-        (Step::Meet, "Its plates there".into(), format!("{} · {:.0} km from their edge", meeting(facts.meet), facts.edge)),
-        (Step::Continents, "Crust".into(), format!("{:.2}", facts.crust)),
-        (Step::Sea, "Height".into(), format!("{:.0} m over its sea", cell(0))),
-        (Step::Mountains, "Mountainous".into(), format!("{:.2}", cell(3))),
-        (Step::Warmth, "Warmth".into(), format!("{:.1} °C", cell(1))),
-        (Step::Rain, "Rain".into(), format!("{:.2} m a year", cell(2))),
-        (Step::Water, "Water".into(), format!("{:.1} m deep · flow {:.1}", map.water[c * 4], map.water[c * 4 + 2])),
-    ];
-    if let Some(q) = covers.get(c).copied().flatten() {
-        own.push((Step::Covers, "Cover".into(), crate::families::rows::words(&format!("{q:?}"))));
-    }
-    own.sort_by_key(|(s, ..)| *s != step);
-    lines.extend(own.into_iter().map(|(_, a, b)| (a, b)));
-    lines
-}
-fn meeting(meet: u8) -> &'static str {
-    match meet {
-        m if m == Meet::Range as u8 => "continents pushed together",
-        m if m == Meet::Coast as u8 => "an ocean under a continent",
-        m if m == Meet::Arc as u8 => "an arc of islands",
-        m if m == Meet::Trench as u8 => "a trench",
-        m if m == Meet::Ridge as u8 => "an ocean's ridge",
-        m if m == Meet::Rift as u8 => "a rift",
-        _ => "no edge",
     }
 }

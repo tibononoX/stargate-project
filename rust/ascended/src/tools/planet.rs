@@ -6,15 +6,27 @@ use egui::{Color32, RichText, Sense, vec2};
 use ui::help::{Key as HelpKey, Page, Part, Verb};
 use ui::look;
 
-use crate::families::rows::{buttons, fact, pick, words};
+use crate::families::rows::{buttons, fact, number, pick, ticks, words};
 use crate::planet::{Key, Step};
 use crate::tab::{Group, Host, Tab};
 
 pub struct Planet {
     open: [bool; 2],
-    /// Its step and whether a globe, as last shown: kept for next time.
-    step: Step,
-    globe: bool,
+    /// How it was last shown (`shown_of`): kept for next time.
+    shown: serde_json::Value,
+}
+
+/// How the planet is shown, as kept: its step, flat or a globe, how near, its rivers' lines, its moment of the year.
+pub fn shown_of(p: &crate::planet::viewed::Viewed) -> serde_json::Value {
+    serde_json::json!({ "step": p.step.name(), "globe": p.look.globe, "near": p.look.near, "rivers": p.rivers, "when": p.when })
+}
+/// And shown so again, within its bounds.
+pub fn shown_as(p: &mut crate::planet::viewed::Viewed, k: &serde_json::Value) {
+    p.step = Step::ALL.into_iter().find(|s| k.get("step").and_then(|v| v.as_str()) == Some(s.name())).unwrap_or(p.step);
+    p.look.globe = k.get("globe").and_then(serde_json::Value::as_bool).unwrap_or(true);
+    p.look.near = k.get("near").and_then(serde_json::Value::as_f64).unwrap_or(1.0).clamp(crate::planet::drawn::NEAR[0], crate::planet::drawn::NEAR[1]);
+    p.rivers = k.get("rivers").and_then(serde_json::Value::as_bool).unwrap_or(false);
+    p.when = k.get("when").and_then(serde_json::Value::as_f64).map(|w| w.clamp(0.0, 0.999));
 }
 
 impl Tab for Planet {
@@ -25,6 +37,18 @@ impl Tab for Planet {
         parts: &[
             Part { name: "Step", does: "Which step of its making: each as the map the game made for the world keeps it, in the order it is made." },
             Part { name: "Shown", does: "Flat, its longitudes across, scrolled round by the mouse held; or a globe, turned by it. The wheel brings it nearer." },
+            Part {
+                name: "Drawn over it",
+                does: "Its rivers as lines over every step, from each cell to the next one down, where 100 m³/s or more flow: wider and brighter as more do.",
+            },
+            Part {
+                name: "Time of year",
+                does: "For its warmth and rain: its year's, or a moment of its year by its bar, from its north's spring; its south's half a year later, as the game's own year of a place has it.",
+            },
+            Part {
+                name: "Shown at",
+                does: "Nearer, once it rests, it is drawn again from its map's own finer tiles (four levels, down to some half a km a cell) or its plates worked out again at each pixel: the level shown.",
+            },
             Part { name: "Its key", does: "What the step's colours mean." },
             Part {
                 name: "Under the pointer",
@@ -44,15 +68,18 @@ impl Tab for Planet {
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Planet {
         host.views.want_planet();
         if let (Some(p), Some(k)) = (&mut host.views.planet, kept) {
-            p.step = Step::ALL.into_iter().find(|s| k.get("step").and_then(|v| v.as_str()) == Some(s.name())).unwrap_or(p.step);
-            p.look.globe = k.get("globe").and_then(serde_json::Value::as_bool).unwrap_or(true);
+            shown_as(p, k);
         }
-        let (step, globe) = host.views.planet.as_ref().map_or((Step::Sea, true), |p| (p.step, p.look.globe));
-        Planet { open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 2]), step, globe }
+        let shown = host.views.planet.as_ref().map_or(serde_json::Value::Null, shown_of);
+        Planet { open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 2]), shown }
     }
 
     fn kept(&self) -> Option<serde_json::Value> {
-        Some(serde_json::json!({ "open": self.open, "step": self.step.name(), "globe": self.globe }))
+        let mut kept = self.shown.clone();
+        if let Some(k) = kept.as_object_mut() {
+            k.insert("open".into(), serde_json::json!(self.open));
+        }
+        Some(kept)
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
@@ -69,7 +96,7 @@ impl Tab for Planet {
         let Some(mapped) = planet.mapped.clone() else { return };
         look::heading(ui, "The planet");
         fact(ui, "World", &world_named(mapped.facts.which), look::TEXT);
-        let names: Vec<String> = Step::ALL.iter().map(|s| s.name().to_string()).collect();
+        let names: Vec<String> = Step::ALL.iter().enumerate().map(|(k, s)| format!("{} · {}", k + 1, s.name())).collect();
         let at = Step::ALL.iter().position(|s| *s == planet.step).unwrap_or(0);
         if let Some(k) = pick(ui, ("planet step", "Step"), &names, at, planet.step.how()) {
             planet.step = Step::ALL[k];
@@ -78,6 +105,14 @@ impl Tab for Planet {
         if let Some(k) = pick(ui, ("planet shown", "Shown"), &shown, usize::from(planet.look.globe), Planet::HELP.part("Shown")) {
             planet.look.globe = k == 1;
         }
+        let _ = ticks(ui, "Drawn over it", &mut [("Rivers as lines", Some(&mut planet.rivers))], Planet::HELP.part("Drawn over it"));
+        if planet.step.seasonal() {
+            moment(ui, planet);
+        }
+        let level = planet.level();
+        let km = world::tiles::cell_km(level, mapped.map.radius_km);
+        let finer = if level == 0 { format!("its map's cells, {km:.0} km") } else { format!("its level {level}'s cells, {km:.1} km") };
+        fact(ui, "Shown at", &finer, if level == 0 { look::TEXT } else { look::CYAN });
         buttons(ui, |ui| {
             if look::button(ui, "Back to its gate", true, false).clicked() {
                 planet.home();
@@ -98,8 +133,23 @@ impl Tab for Planet {
         if look::section(ui, "Its numbers", &mut self.open[1]) {
             numbers(ui, &mapped);
         }
-        (self.step, self.globe) = (planet.step, planet.look.globe);
+        self.shown = shown_of(planet);
     }
+}
+
+/// Its time of year, for warmth and rain: its year's, or a moment of it by a bar, the north's season and the south's then.
+fn moment(ui: &mut egui::Ui, planet: &mut crate::planet::viewed::Viewed) {
+    let kinds = ["Its year's".to_string(), "A moment of it".to_string()];
+    if let Some(k) = pick(ui, ("planet moment", "Time of year"), &kinds, usize::from(planet.when.is_some()), Planet::HELP.part("Time of year")) {
+        planet.when = (k == 1).then_some(planet.when.unwrap_or(0.25));
+    }
+    let Some(phase) = planet.when else { return };
+    let season = |p: f64| ["spring", "summer", "autumn", "winter"][((p.rem_euclid(1.0) * 4.0).floor() as usize) % 4];
+    let said = format!("the north's {}, the south's {}", season(phase), season(phase + 0.5));
+    if let Some(to) = number(ui, "Its moment", (&format!("{:.0} %", 100.0 * phase), &said, look::TEXT), phase) {
+        planet.when = Some(to.clamp(0.0, 0.999));
+    }
+    ui.label(RichText::new(said).font(look::read(0.8)).color(look::SECOND));
 }
 
 /// A step's key: its scale as a bar from its lowest to its highest, or its kinds each with its colour.
@@ -168,6 +218,8 @@ fn numbers(ui: &mut egui::Ui, mapped: &world::worlds::Mapped) {
         ("Tropics", format!("{:.1}°", plan.tropics)),
         ("Winds' belts", format!("{}{}", plan.jets, if plan.retrograde { ", turning backwards" } else { "" })),
         ("Locked to its sun", if plan.sunward.is_some() { "yes".to_string() } else { "no".to_string() }),
+        ("Its last ice age", format!("ice {:.0}° nearer the equator · its sea {:.0} m lower", plan.history.ice_reach, plan.history.sea_fall)),
+        ("Its sea long stood", format!("{:.0} m over its mean", plan.history.long_sea)),
     ];
     for (a, b) in rows {
         fact(ui, a, &b, look::TEXT);

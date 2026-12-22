@@ -17,7 +17,7 @@ fn every_step_of_a_planet_is_painted() {
     let mut seen: Vec<Vec<u8>> = Vec::new();
     for step in Step::ALL {
         let from = std::time::Instant::now();
-        let p = painted(step, &m);
+        let p = painted(step, &m, None);
         let took = from.elapsed().as_secs_f64();
         println!("{} painted in {took:.2} s", step.name());
         assert_eq!(p.len(), WIDE * HIGH * 4);
@@ -79,9 +79,96 @@ fn what_is_under_the_pointer_is_its_cell_s() {
     let covers = world::numbers::covers::covers_of(&m.map);
     let d = way_at(3000, [300, 200]);
     let c = world::map::ways::cell_of(d, m.map.size);
-    let warmth = ascended::planet::told(Step::Warmth, &m, &covers, d);
+    let warmth = ascended::planet::told(Step::Warmth, &m, &covers, d, None);
     assert_eq!(warmth[2], ("Warmth".to_string(), format!("{:.1} °C", m.map.cells[c * 4 + 1])));
-    let rain = ascended::planet::told(Step::Rain, &m, &covers, d);
+    let rain = ascended::planet::told(Step::Rain, &m, &covers, d, None);
     assert_eq!(rain[2], ("Rain".to_string(), format!("{:.2} m a year", m.map.cells[c * 4 + 2])));
     assert_eq!(warmth.len(), rain.len(), "every step's line told, the step's own first");
+}
+
+/// At a moment of its year a cell is warmer in its summer than in its winter, its south half a year later; its year's mean the map's.
+#[test]
+fn a_moment_of_its_year_is_its_season_s() {
+    use ascended::planet::When;
+    use ascended::planet::painted::at_moment;
+    let pool = base::jobs::Pool::for_this_computer();
+    let m = mapped(3000, &pool);
+    let swung = (0..m.map.cells.len() / 4).filter(|c| m.map.climate[c * 4] > 3.0).take(50).collect::<Vec<_>>();
+    assert!(!swung.is_empty(), "cells with seasons");
+    for c in swung {
+        let at = |phase: f64, south: bool| at_moment(&m.map, c, south, When { phase, later: 0.5 }).0;
+        assert!(at(0.25, false) > at(0.75, false) + 2.0, "{c}: the north's summer warmer than its winter");
+        assert!((at(0.25, true) - at(0.75, false)).abs() < 1e-9, "{c}: the south half a year later");
+        let mean = (0..96).map(|k| at(f64::from(k) / 96.0, false)).sum::<f64>() / 96.0;
+        assert!((mean - f64::from(m.map.cells[c * 4 + 1])).abs() < 0.05, "{c}: its year's mean the map's");
+    }
+}
+
+/// Its rivers drawn as lines go from land to the next cell down, where 100 m³/s and more flow.
+#[test]
+fn its_rivers_run_downhill_where_much_flows() {
+    let pool = base::jobs::Pool::for_this_computer();
+    let m = mapped(3000, &pool);
+    let lines = ascended::planet::painted::rivers(&m, 100.0);
+    assert!(lines.len() > 50, "rivers drawn: {}", lines.len());
+    let size = m.map.size;
+    for (a, b, share) in &lines {
+        let (from, to) = (world::map::ways::cell_of(*a, size), world::map::ways::cell_of(*b, size));
+        assert!(m.map.cells[from * 4] > 0.0 && m.plan.water.flow[from] >= 100.0, "from land where much flows");
+        let down = m.plan.water.down[from];
+        assert!(down == to as i32 || (down < 0 && m.plan.water.into[from] == to as i32), "to its next cell down");
+        assert!((0.0..=1.0).contains(share));
+    }
+}
+
+/// Near, a picture of what is in view is made from the map's finer tiles at the level asked (coarser past `MOST` tiles), its every cell the tile's,
+/// as much sea in it as in the map's own picture of the same view.
+#[test]
+fn near_it_is_drawn_from_its_finer_tiles() {
+    use ascended::planet::drawn::Look;
+    use ascended::planet::near::{Asked, MOST, key_of, near, read};
+    let pool = base::jobs::Pool::for_this_computer();
+    let m = mapped(3000, &pool);
+    // (A coast: a cell of land by the sea, as a gate's place may be.)
+    let size = m.map.size;
+    let coast = (0..size * size * 6).find(|c| m.map.cells[c * 4] > 50.0 && m.map.cells[c * 4] < 300.0 && m.plan.water.into[*c] >= 0 && m.plan.water.down[*c] < 0).expect("a coast");
+    let at = |k: usize| (k as f64 + 0.5) / size as f64;
+    let d = world::map::ways::face_way(coast / size / size, at(coast % size), at(coast / size % size));
+    let gate = world::other_world::lat_lon_on_planet(3000, d).map(f64::to_degrees);
+    let r = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(640.0, 400.0));
+    let look = Look { globe: true, middle: gate, near: 6.0 };
+    let level = ascended::planet::near::level_for(look, r, m.map.radius_km);
+    assert!(level >= 1, "six times nearer, a finer level: {level}");
+    let from = std::time::Instant::now();
+    let made = near(Asked { step: Step::Sea, look, rect: r, when: None, level, rivers: false }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
+    println!("level {} of {level} asked, {} tiles, made in {:.2} s", made.asked.level, made.tiles.len(), from.elapsed().as_secs_f64());
+    assert!(made.tiles.len() <= MOST && !made.tiles.is_empty());
+    assert_eq!(made.rgba.len(), made.size[0] * made.size[1] * 4);
+    // (A tile's own number, read where it was made.)
+    let (key, x, y) = key_of(d, made.asked.level, m.map.radius_km);
+    let tile = made.tiles.iter().find(|(k, _)| *k == key).map(|(_, t)| t.clone()).expect("the gate's tile made");
+    let high = read(&key, (x, y), &tile.land, 0);
+    assert!(high.is_finite() && (-12000.0..12000.0).contains(&high), "its height there, {high} m");
+    // (As much sea as the map's own picture shows in the same view, near enough.)
+    let sea = |rgba: &[u8], blue: fn(&[u8]) -> bool| {
+        rgba.chunks_exact(4).filter(|p| p[3] > 0 && blue(p)).count() as f64 / rgba.chunks_exact(4).filter(|p| p[3] > 0).count().max(1) as f64
+    };
+    let coarse = near(Asked { step: Step::Sea, look, rect: r, when: None, level: 1, rivers: false }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
+    let (fine, rough) = (sea(&made.rgba, |p| p[2] > p[1] && p[2] > p[0]), sea(&coarse.rgba, |p| p[2] > p[1] && p[2] > p[0]));
+    assert!((fine - rough).abs() < 0.15, "its sea {fine:.2} of it, at level 1 {rough:.2}");
+}
+
+/// How the planet is shown is kept and read again the same, within its bounds.
+#[test]
+fn how_the_planet_is_shown_is_kept() {
+    use ascended::planet::viewed::Viewed;
+    use ascended::tools::planet::{shown_as, shown_of};
+    let mut p = Viewed::default();
+    (p.step, p.rivers, p.when, p.look.globe) = (Step::Valleys, true, Some(0.6), false);
+    p.look.near = 3.5;
+    let mut q = Viewed::default();
+    shown_as(&mut q, &shown_of(&p));
+    assert_eq!((q.step, q.rivers, q.when, q.look.globe, q.look.near), (Step::Valleys, true, Some(0.6), false, 3.5));
+    shown_as(&mut q, &serde_json::json!({ "step": "no such step", "near": 400.0, "when": 7.0 }));
+    assert_eq!((q.step, q.look.near, q.when, q.rivers), (Step::Valleys, ascended::planet::drawn::NEAR[1], Some(0.999), false));
 }

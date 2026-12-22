@@ -9,23 +9,27 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "a modernized, up to date 
 
 - `ascended/src/planet/mod.rs`
 - `ascended/src/planet/drawn.rs`
+- `ascended/src/planet/painted.rs`
+- `ascended/src/planet/near.rs`
 - `ascended/src/planet/viewed.rs`
 - `ascended/src/tools/planet.rs`
 - `ascended/tests/planet.rs`
 
-**Door**: in the editor, Windows › Tools › Planet Viewer: its tab, and "Planet" over the View. In the crate: `ascended::planet` (`Step`, `Step::ALL`, `Step::name`, `Step::how`, `Step::key`, `Key`, `painted`, `told`, `way_at`, `scaled`, `covered`, `WIDE`, `HIGH`), `ascended::planet::drawn` (`Look`, `mesh`, `drawn_at`, `under`, `turned`, `flat`, `globe`, `NEAR`), `ascended::planet::viewed` (`Viewed`, `Viewed::beat`, `Viewed::ui`, `Viewed::told`, `Viewed::home`, `Viewed::painting`), `ascended::tools::planet` (`Planet`).
+**Door**: in the editor, Windows › Tools › Planet Viewer: its tab, and "Planet" over the View. In the crate: `ascended::planet` (`Step`, `Step::ALL`, `Step::name`, `Step::how`, `Step::key`, `Step::seasonal`, `Step::finer`, `Key`, `Here`, `coloured`, `way_at`, `scaled`, `covered`, `WIDE`, `HIGH`), `ascended::planet::painted` (`painted`, `told`, `When`, `at_moment`, `here_of`, `plated`, `rivers`, `covers`, `most_flow`), `ascended::planet::near` (`near`, `Asked`, `Made`, `Kept`, `level_for`, `pixel_km`, `key_of`, `read`, `size_of`, `MOST`, `KEPT`), `ascended::planet::drawn` (`Look`, `mesh`, `drawn_at`, `under`, `turned`, `flat`, `globe`, `degrees`, `NEAR`), `ascended::planet::viewed` (`Viewed`, `Viewed::beat`, `Viewed::ui`, `Viewed::told`, `Viewed::home`, `Viewed::painting`, `Viewed::level`, `Viewed::moment`, `RIVERS_FROM`), `ascended::tools::planet` (`Planet`, `shown_of`, `shown_as`).
 
-Door sum: `5eebb149`
+Door sum: `47f830cf`
 
 ## In and out
 
-In: the map the game made for the world the editor's view is on (`Placed::mapped`: its `GlobeMap` and its `MapPlan`), made again by nothing; the mouse over the View. Out: its pictures on the card (egui's textures, four bytes a pixel, 1024 by 512 a step), what it keeps in the editor's state (its step, flat or a globe, its sections open).
+In: the map the game made for the world the editor's view is on (`Placed::mapped`: its `GlobeMap`, its `MapPlan`, its `Planes`), made again by nothing; its finer tiles, made from them as the game makes them (`tiles::make`); the world's south's lag (`Tones::later`); the mouse over the View. Out: its pictures on the card (egui's textures, four bytes a pixel, 1024 by 512 a step and a moment, 24 kept at most; its near picture, 1024 wide at most), what it keeps in the editor's state (its step, flat or a globe, how near, its rivers' lines, its moment, its sections open).
 
 ## How it is built
 
-**Its steps** (`planet/mod.rs`), in the order of `world::map::globe_plan`: its cells (the cube's six faces, 96 by 96 cells each), its plates (`Ground::round`), where they meet (`MapPlan::place_at`: `meet`, `edge`), its continents (`crust`), its land before its sea (`Ground::shape`'s `raw` against its sea's level), its sea, its mountains, its warmth, its rain (the map's `cells`), its lakes and rivers (its `water`), its covers (`covers_of`). The first five are worked out again from its plates at each pixel, as the map's own first stages did; the others are read from what the map kept, cell by cell (`cell_of`). Where a stage's own state is gone by the end (its land before it was worn by its sea, its climate's steps), what survives of it, till AV3.
+**Its steps** (`planet/mod.rs`, `painted.rs`), in the order of `world::map::globe_plan`: its cells (the cube's six faces, 96 by 96 cells each), its plates (`Ground::round`), where they meet (`MapPlan::place_at`: `meet`, `edge`), its continents (`crust`), its land before its sea (`Ground::shape`'s `raw` against its sea's level), its sea, its shelves (`shelves`: its shelf to its brink, its slope, its deep floor), its mountains, its warmth, its rain (the map's `cells`), its lakes and rivers (its `water`), its valleys (`Valleys`: their sides' slope, a glacier's), its rivers' shapes (`Shapes`: straight, meandering, braided, in several channels; its lake districts), its marks (`Marks`), its last ice age (its sea's fall from `History`, its glaciers' valleys), its covers (`covers_of`). The first five are worked out again from its plates at each pixel, as the map's own first stages did; the others are read from what the map kept, cell by cell (`cell_of`). Where a stage's own state is gone by the end (its land before it was worn by its sea, its climate's steps), what survives of it, till AV3. Warmth and rain at a moment of its year (`at_moment`): the game's own year of a place (`numbers::trees::place_of`, summed as `forms::year::through` does) from its cell's mean, its warmest moment, its rain's season and its driest moment; the south's `Tones::later` later.
 
-**A step's picture** (`painted`): 1024 by 512 pixels over its longitudes, from 180° west, and its latitudes, from its north pole, as `--at` reads them (`way_on_planet`): painted on the pool when first asked, kept while the world is the same, the last one shown meanwhile (`viewed.rs`). Its sea dimmed where a step is of the land.
+**A step's picture** (`painted`): 1024 by 512 pixels over its longitudes, from 180° west, and its latitudes, from its north pole, as `--at` reads them (`way_on_planet`): painted on the pool when first asked, kept while the world is the same, the last one shown meanwhile (`viewed.rs`). Its sea dimmed where a step is of the land. **Its rivers as lines** (`rivers`): from each cell's middle to the next one down (or the sea's cell it meets) where 300 m³/s and more flow, wider and brighter as more do, while the map's own cells are shown.
+
+**Nearer** (`near.rs`, AV2): once the view has rested 0.25 s as it is, a picture of what is in it, its pixels' ways found back (`under`), at the first level whose cells are no wider than a pixel and a half (`level_for`, 1 to 4: 30, 7.4, 1.9, 0.5 km a cell on world 3000), coarser till it reads at most 96 of the map's finer tiles, none past that (the map's cells shown); the tiles made on the pool as the game makes them (`tiles::make`, some 25 ms each), read between their cells as `tiles::finest` reads them, 160 kept for the next. Its plates' steps worked out again at each pixel; the others coloured by the same rule as the map's cells (`coloured`, `Here`), the tile's own height, warmth, rain, mountains, lakes and rivers (painted over every step while its rivers are ticked). Drawn over the step's whole picture while the view stays as it was made for.
 
 **Drawn** (`drawn.rs`) by egui's meshes, no shader of its own: flat, twice as wide as high, scrolled round its longitudes by the mouse held (two pieces, split where they go round); a globe, a sphere of 64 by 128 squares carrying the picture, its far side left out, turned by the mouse held as its surface follows it, nearer by the wheel (1 to 8 times). What is under the pointer is found back from where it is drawn (`under`, `drawn_at`): its place, its cell, and what each step left there, the step's own first, its covers made once on the pool.
 
@@ -39,6 +43,10 @@ In: the map the game made for the world the editor's view is on (`Placed::mapped
 - Every step is painted, each a picture of its own, none of one colour, in a few seconds at most; its sea as much of it as its numbers say: `every_step_of_a_planet_is_painted`.
 - A place is found back under the point where it is drawn, flat or on the globe, near or whole: `a_place_is_found_back_where_it_is_drawn`.
 - What is told under the pointer is its cell's own, the step's line first: `what_is_under_the_pointer_is_its_cell_s`.
+- At a moment of its year a cell is warmer in its summer than its winter, its south half a year later, its year's mean the map's: `a_moment_of_its_year_is_its_season_s`.
+- Its rivers' lines go from land to its next cell down, where 300 m³/s and more flow (100 in the test): `its_rivers_run_downhill_where_much_flows`.
+- Near, it is drawn from its map's finer tiles at the level asked, at most `MOST` of them, as much sea as at its first level: `near_it_is_drawn_from_its_finer_tiles`.
+- How it is shown is kept and read again the same, within its bounds: `how_the_planet_is_shown_is_kept`.
 
 ## Why so
 
@@ -46,8 +54,8 @@ The world's own map, never one made again: what it shows is the game's to the ce
 
 ## Cost
 
-A step painted in some 0.05 s from the map's lists, 1.2 to 1.8 s for those worked out again from its plates (world 3000, a Ryzen 7 5800X3D, the editor's dev build); 2 MB of the card a step kept. The globe: some 8,000 triangles, drawn by egui.
+A step painted in some 0.05 s from the map's lists, 0.9 to 1.5 s for those worked out again from its plates (world 3000, a Ryzen 7 5800X3D, the editor's dev build); 2 MB of the card a step kept. A near picture: some 25 ms a tile made, 12 tiles and the picture in 0.35 s; some 350 KB a tile kept, 56 MB at most. The globe: some 8,000 triangles, drawn by egui.
 
 ## State
 
-AV1 built (2026-12-22): its eleven steps, flat or a globe, the gate marked, its key, its numbers, what is under the pointer. AV2 (its rivers as lines, its past climates' marks, finer levels near) and AV3 (its numbers by hand, the map made again) in its plan.
+AV1 built (2026-12-22): its steps, flat or a globe, the gate marked, its key, its numbers, what is under the pointer. AV2 built the same day: its shelves, valleys, rivers' shapes, marks and last ice age; its rivers as lines; warmth and rain at a moment of its year; nearer, its map's finer tiles. AV3 (its numbers by hand, the map made again) in its plan.
