@@ -22,14 +22,17 @@ The owner's own program that runs the Rust game inside, to see and set all it ma
 - `ascended/src/editor/mod.rs`
 - `ascended/src/editor/seen.rs`
 - `ascended/src/editor/light.rs`
+- `ascended/src/families/mod.rs`
+- `ascended/src/families/trees.rs`
 - `ascended/build.rs`
 - `ascended/tests/tabs.rs`
+- `ascended/tests/trees.rs`
 - `ui/src/help.rs`
 - `ui/src/input.rs`
 
-**Door**: `ascended [told]`, from `rust/`: `.\tools\dev.ps1 -Program ascended --who="<whose copy>"` (rebuilt as its Rust is saved), or `cargo run --profile live -p ascended -- --world=3000`; `--help` for its options, the game's own where they are the same (`desk::told`), and `--shot=<file>`. In the crate: `ascended::tab` (`Tab`, `Host`, `Group`, `tabs!`), `ascended::tabs` (`Which`, `Open`), `ascended::view` (`View`, `WORLD`, `OVER`), `ascended::host` (`Program`, `Opened`), `ascended::layout` (`Layout`, `left_text`), `ascended::strip` (`ui`), `ascended::state` (`read`, `write`), `ascended::helpbook` (`Helpbook`, `page`), `ascended::editor::seen` (`Seen`, `HINTED`, `hints`), `ascended::editor::light` (`Light`), `ascended::HELP`. In the game's crates, for it: `desk::played` (on [a world flown over](a-world-flown-over.md)), `ui::help` (`Page`, `Part`, `Key`, `Verb`), `ui::input` (`key_of`, `modifiers`).
+**Door**: `ascended [told]`, from `rust/`: `.\tools\dev.ps1 -Program ascended --who="<whose copy>"` (rebuilt as its Rust is saved), or `cargo run --profile live -p ascended -- --world=3000`; `--help` for its options, the game's own where they are the same (`desk::told`), and `--shot=<file>`. In the crate: `ascended::tab` (`Tab`, `Host`, `Group`, `tabs!`), `ascended::tabs` (`Which`, `Open`), `ascended::view` (`View`, `WORLD`, `OVER`), `ascended::host` (`Program`, `Opened`), `ascended::layout` (`Layout`, `left_text`), `ascended::strip` (`ui`), `ascended::state` (`read`, `write`), `ascended::helpbook` (`Helpbook`, `page`), `ascended::editor::seen` (`Seen`, `HINTED`, `hints`), `ascended::editor::light` (`Light`, `bar`), `ascended::families::trees` (`Trees`, `Facts`, `GENES`, `grown`), `ascended::HELP`. In the game's crates, for it: `desk::played` (on [a world flown over](a-world-flown-over.md)), `ui::help` (`Page`, `Part`, `Key`, `Verb`), `ui::input` (`key_of`, `modifiers`).
 
-Door sum: `071540ec`
+Door sum: `76cb0dff`
 
 ## In and out
 
@@ -41,7 +44,7 @@ In: the game's world by `--world`, `--resume` (where the game was, flying), `--a
 
 **The view's size** snapped to 8 px; the scene made anew once a size has held 0.3 s, the last picture stretched meanwhile. **Input**: over the view only. The right button held looks round (the mouse caught, its moves to play); on foot a click catches it and Esc frees it; the keys are the view's after a click in it and while no field types, else egui's; the wheel sets the speed; a click out of the view lets every key go. The DHD's hand and the address book take the mouse and the keys as in the game. **The focus**: without it the world is not beaten, its sound is set to nothing, and egui draws only when asked.
 
-**Tabs**: one `enum` made by `tabs!` (`Which`, `Open`), each method a `match`; a tab added is its line in `tabs.rs`. A1's: the View (in the middle), the Light and layers (the hour, the day), the Helpbook (what is pointed at, the page of the tab in front, made from its `HELP`). **The layout**, fixed in A1 and A2: the View; a column at its right with the Windows menu by group, the tab chosen, the Helpbook under it; the status strip along the bottom (the world, the hour, the height, on foot or flying, frames a second; a figure's digits each in a cell).
+**Tabs**: one `enum` made by `tabs!` (`Which`, `Open`), each method a `match`; a tab added is its line in `tabs.rs`. A1's: the View (in the middle), the Light and layers (the hour, the day), the Tree viewer (A2, a viewer only: the world's own species by kind, their seven ages, a tree by its number, its numbers tried live and never saved, each tree grown on the pool once a change has rested 180 ms, its facts measured from what was made), the Helpbook (what is pointed at, the page of the tab in front, made from its `HELP`). **The layout**, fixed in A1 and A2: the View; a column at its right with the Windows menu by group, the tab chosen, the Helpbook under it; the status strip along the bottom (the world, the hour, the height, on foot or flying, frames a second; a figure's digits each in a cell).
 
 ## What is modular
 
@@ -53,6 +56,7 @@ A tab: its file and its line in `tabs.rs`. A layer of the frame, the lamp, docki
 - The Editor's own tabs are its group: `the_editor_s_own_tabs_are_its_group`.
 - Every key hinted in the view is told in its Helpbook page: `every_key_hinted_is_in_the_helpbook`.
 - The view opens flying, draws the world, F6 puts one on foot, a click catches the mouse and Esc frees it: `the_view_draws_the_world_flying_then_on_foot`.
+- The Tree viewer grows the game's own tree, to the mesh: `the_tree_viewer_grows_what_the_game_grows`; every number it tries is its species' own, once: `every_number_tried_is_its_own`.
 - A key's place reaches egui by its name: `the_keys_reach_egui_by_their_place_s_name`.
 
 ## Why so
@@ -65,4 +69,4 @@ A copy of the game on the card: the world's own, its view's pictures (some 108 b
 
 ## State
 
-A1 built (2026-12-22): the program, its view of the game's world with the game's overlays, heard as the game, flying first and F6 on foot, the controllers while it has the focus, a lost card met; the fixed layout, the Light and layers tab (hour, day), the Helpbook and the "?", the status strip; the dev runner's `-Program ascended`. Not yet: AE's own place kept across the runner's restarts (each starts as told); "where one is" and the toast at the view's top right (asked of the owner); A2 onwards.
+A1 built (2026-12-22): the program, its view of the game's world with the game's overlays, heard as the game, flying first and F6 on foot, the controllers while it has the focus, a lost card met; the fixed layout, the Light and layers tab (hour, day), the Helpbook and the "?", the status strip; the dev runner's `-Program ascended`. A2's first slice (2026-12-22): the Tree viewer's tab, its tries and its facts, growing what the game grows. Not yet: its trees stood in the view (the forest's door, AE's slots on the card, the person by them, Orbit, the sun's maps there), before and now, the reasons a check failed and the triangles' limit (in `forms`, the tree session's files); AE's own place kept across the runner's restarts (each starts as told); "where one is" and the toast at the view's top right (asked of the owner); A2 onwards.

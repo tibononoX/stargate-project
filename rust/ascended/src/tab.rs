@@ -78,6 +78,8 @@ macro_rules! tabs {
                 match self { $(Which::$name => Open::$name(<$ty as $crate::tab::Tab>::opened(host, kept))),* }
             }
         }
+        // (A tab open at most once each: their sizes never add up.)
+        #[allow(clippy::large_enum_variant)]
         pub enum Open { $($name($ty)),* }
         impl Open {
             pub fn which(&self) -> Which { match self { $(Open::$name(_) => Which::$name),* } }

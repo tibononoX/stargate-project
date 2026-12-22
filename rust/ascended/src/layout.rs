@@ -47,7 +47,9 @@ impl Layout {
         ui.painter().rect_filled(side, 0.0, look::GLASS[0]);
         ui.painter().line_segment([side.left_top(), side.left_bottom()], Stroke::new(1.0, look::LINE));
         let inner = side.shrink2(vec2(0.8 * u, 0.8 * u));
-        let menu = Rect::from_min_size(inner.min, vec2(inner.width(), 2.2 * u * (self.listed().count() as f32) + 1.6 * u));
+        // (A tab 2.9 units and its spacing; a group's heading.)
+        let groups = Group::ALL.iter().filter(|g| self.listed().any(|w| w.group() == **g)).count();
+        let menu = Rect::from_min_size(inner.min, vec2(inner.width(), 3.3 * u * self.listed().count() as f32 + 1.4 * u * groups as f32));
         child(ui, menu, "windows", |ui| self.menu(ui));
         let body_h = (inner.bottom() - menu.bottom()) * 0.55;
         let body = Rect::from_min_max(pos2(inner.left(), menu.bottom() + 0.6 * u), pos2(inner.right(), menu.bottom() + body_h));

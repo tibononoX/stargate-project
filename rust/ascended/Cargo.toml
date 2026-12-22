@@ -11,11 +11,13 @@ base = { path = "../base" }
 desk = { path = "../desk" }
 draw = { path = "../draw" }
 egui = { version = "0.38", default-features = false }
+forms = { path = "../forms" }
 packet = { path = "../packet" }
 sim = { path = "../sim" }
 serde_json.workspace = true
 ui = { path = "../ui" }
 wgpu.workspace = true
+world = { path = "../world" }
 winit = "0.30"
 
 [lints]

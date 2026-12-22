@@ -52,7 +52,7 @@ impl Tab for Light {
 }
 
 /// A bar of the gate room's look, 0 to 1: its share filled cyan, dragged or clicked to a new one; none while unknown.
-fn bar(ui: &mut egui::Ui, share: Option<f64>) -> Option<f64> {
+pub fn bar(ui: &mut egui::Ui, share: Option<f64>) -> Option<f64> {
     let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 1.2 * look::UNIT), Sense::click_and_drag());
     let p = ui.painter();
     p.rect_filled(r, 0.0, look::DEEP);

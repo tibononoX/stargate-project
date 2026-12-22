@@ -24,7 +24,7 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `desk` | the program: window, keys, pads, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `sound` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 | `frames` | the frame tiles: a program of its own, a video's frames as tiles, decoded by ffmpeg (for the kit of tools to come) | `packet`, `draw`, `ui` |
-| `ascended` | the Ascended Editor: a program of its own that runs the game inside, its windows, tabs and tools; never shipped | `base`, `packet`, `sim`, `draw`, `ui`, `desk` |
+| `ascended` | the Ascended Editor: a program of its own that runs the game inside, its windows, tabs and tools; never shipped | `base`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `desk` |
 
 ## A frame, from key to picture
 
