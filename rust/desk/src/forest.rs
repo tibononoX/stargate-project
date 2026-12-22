@@ -145,8 +145,7 @@ impl Forest {
                 self.bent.put(t, *chart, middle, bends);
             }
         }
-        let kept: Vec<_> = self.woods.kept().collect();
-        self.bent.keep(|t| kept.contains(&t));
+        self.bent.keep(|t| self.woods.kept().any(|k| k == t));
     }
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
         Forest { shown: Vec::new(), cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }

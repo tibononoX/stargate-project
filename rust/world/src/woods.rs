@@ -156,6 +156,8 @@ pub struct Woods {
     maker: Maker,
     lists: Lists,
     keys: Vec<TileKey>,
+    /// The squares read last (`squares`), their room kept: `keys`, as many of them as it has.
+    read: Vec<(TileKey, TileNumbers)>,
     cells: Vec<Cell>,
     held: Vec<(Tile, Vec<Standing>)>,
     /// The tiles asked for last.
@@ -166,7 +168,7 @@ pub struct Woods {
 impl Woods {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Woods {
-        Woods { ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
+        Woods { ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), read: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
     }
     /// Another world's forgotten.
     pub fn clear(&mut self) {
@@ -239,24 +241,24 @@ impl Woods {
         }
         near.sort_unstable_by_key(|t| (t.i - tile.i).pow(2) + (t.j - tile.j).pow(2));
     }
-    /// The squares a tile reads.
-    fn squares(&mut self, p: &Placed, t: Tile) -> Vec<(TileKey, TileNumbers)> {
+    /// The squares a tile reads, into `read`: the first of it, as many as `keys` tells.
+    fn squares(&mut self, p: &Placed, t: Tile) {
         p.lattice.reads(t, &mut self.keys);
-        self.keys
-            .iter()
-            .map(|key| {
-                let mut n = TileNumbers::default();
-                p.mapped.tile(*key, &mut self.lists, &mut n);
-                (*key, n)
-            })
-            .collect()
+        for (k, key) in self.keys.iter().enumerate() {
+            if k == self.read.len() {
+                self.read.push((*key, TileNumbers::default()));
+            }
+            self.read[k].0 = *key;
+            p.mapped.tile(*key, &mut self.lists, &mut self.read[k].1);
+        }
     }
     /// The ground's lowest under each of a tile's patches (`PATCHES`, the first row first), m over the gate's ground: what hides what is behind it
     /// (`sim::skyline`). Read every `LOW_STEP` cells, each patch lowered by half the steepest step between two readings next to each other in it, as the
     /// ground may dip between them. None: its squares are not there.
     pub fn lows(&mut self, p: &Placed, t: Tile) -> Option<[f64; PATCHES]> {
         const N: usize = (TILE / LOW_STEP) as usize + 1;
-        let squares = self.squares(p, t);
+        self.squares(p, t);
+        let squares = &self.read[..self.keys.len()];
         let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
         let d = p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j)));
         if !self.ground.hold(p, d, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)) {
@@ -288,7 +290,8 @@ impl Woods {
         }))
     }
     fn made(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
-        let squares = self.squares(p, t);
+        self.squares(p, t);
+        let squares = &self.read[..self.keys.len()];
         if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)) {
             return Vec::new();
         }
@@ -315,23 +318,23 @@ impl Woods {
     }
     /// How a tree that lies is laid, its wood reaching `end` from its foot on the chart: the ground's slope, but along its trunk from end to end, over
     /// any hump between (`lean_on`); none while the land there is not at hand, or not at its finest yet (its foot 0.3 m off it, as today's
-    /// `forest.ts` `leanAt`): its foot's slope meanwhile. Those `lie` of one tile `t`, whose squares are read once, each with its end.
-    pub fn lying(&mut self, p: &Placed, chart: &Chart, t: Tile, lie: &[(Standing, [f64; 2])]) -> Vec<Option<[f64; 2]>> {
-        let squares = self.squares(p, t);
+    /// `forest.ts` `leanAt`): its foot's slope meanwhile. Those `lie` of one tile `t`, whose squares are read once, each with its end; into `out`.
+    pub fn lying(&mut self, p: &Placed, chart: &Chart, t: Tile, lie: &[(Standing, [f64; 2])], out: &mut Vec<Option<[f64; 2]>>) {
+        self.squares(p, t);
+        let squares = &self.read[..self.keys.len()];
         let ground = &mut self.ground;
         let mut high = |x: f64, z: f64| {
             let d = chart.way([x, z], p.globe.radius);
             ground.hold(p, d, |k| squares.iter().find(|q| q.0 == k).map(|q| &q.1)).then(|| ground.bed(p, d))
         };
-        lie.iter()
-            .map(|(s, end)| {
-                let (at, g) = s.on(p, chart);
-                if high(at[0], at[1]).is_none_or(|h| (h - s.foot).abs() > 0.3) {
-                    return None;
-                }
-                lean_on(&mut high, g, at, *end)
-            })
-            .collect()
+        out.clear();
+        out.extend(lie.iter().map(|(s, end)| {
+            let (at, g) = s.on(p, chart);
+            if high(at[0], at[1]).is_none_or(|h| (h - s.foot).abs() > 0.3) {
+                return None;
+            }
+            lean_on(&mut high, g, at, *end)
+        }));
     }
     /// Every tile kept, asked for last or not.
     pub fn kept(&self) -> impl Iterator<Item = Tile> + '_ {
