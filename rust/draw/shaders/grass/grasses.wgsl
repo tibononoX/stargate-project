@@ -1,5 +1,8 @@
-// Made from the game's shaders by tools/today/modules.mjs.
 //! uses: bound, made/airNear, made/blocks, made/crowns, made/flora, made/lamps
+
+// What the grass's passes share, today's game's as it was made into made/grassy (ours since 2026-12-22, to be made anew by the plant maker's
+// slice 1): its nine grasses' numbers (`G_TALL` to `G_DEAD`), which of them a tuft is of by its cover (`grassOf__tufts`), how its blades and cards
+// are lit, and how much of its ground's colour and of straw a card is seen as so steeply (`seenBy_`).
 
 const LOOK22_: mat3x3f = mat3x3f(0.110832549, -0.00648548244, -0.00444562537, 0.00594378023, 0.110231096, -0.0126275875, 0.00514747938, 0.0123581150, 0.110301675);
 

@@ -1,4 +1,4 @@
-//! uses: bound, tufts, made/pass_blades
+//! uses: bound, tufts, grass/blade_pixels
 
 var<private> gl_FragCoord: vec4f;
 

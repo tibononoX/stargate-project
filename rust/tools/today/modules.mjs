@@ -377,6 +377,11 @@ const home = new Map();
 for (const [m, list] of modules) if (!m.startsWith('pass/')) for (const i of list) home.set(i.n, `made/${m}`);
 for (const f of readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !/^(?:tile|cube|noise|boundLists|kit_airless|places|roof|under|lies|ground|sums_card)/.test(f))) for (const n of items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()) home.set(n, f.replace('.wgsl', ''));
 for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'planet', 'afar', 'dots', 'things', 'specks', 'painted', 'plants', 'tufts', 'dhd', 'horizon', 'trip', 'ship'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
+// (The grass's, ours since 2026-12-22 (draw/shaders/grass, TAKEN): what its passes share. A pass's body, which tells its main_, is that pass's own, as a made one's.)
+for (const f of readdirSync(join(root, 'draw/shaders/grass')).filter((f) => f.endsWith('.wgsl'))) {
+  const told = items(readFileSync(join(root, 'draw/shaders/grass', f), 'utf8'));
+  if (!told.has('main_')) for (const n of told.keys()) home.set(n, `grass/${f.replace('.wgsl', '')}`);
+}
 
 for (const d of [made, ruled]) for (const f of readdirSync(d).filter((f) => f.endsWith('.wgsl'))) rmSync(join(d, f));
 const usesOf = new Map([...modules].map(([m, list]) => [m, new Set(list.flatMap((i) => (i.text.replace(/\/\/[^\n]*/g, '').match(/(?<!\.)\b[A-Za-z_]\w*/g) ?? []).map((w) => home.get(w))).filter((h) => h && h !== `made/${m}`))]));
@@ -400,8 +405,8 @@ const run = new Set();
   }
 }
 const SUMS = /(?<![\w.])(exp2|exp|log|pow|sin|cos|sinh|asinh|tanh|atan2|acos|asin)\(/g;
-/** Taken over by hand, and no longer written: the edges found without the near land (draw/shaders/pass/classify.wgsl); the four samples' pass, gone, but for its corners, which the land's shadow uses; the far land by its own triangles, gone with the edges' pass. */
-const TAKEN = ['pass/classify', 'pass/copy', 'pass/far', 'pass/far_corners'];
+/** Taken over by hand, and no longer written: the edges found without the near land (draw/shaders/pass/classify.wgsl); the four samples' pass, gone, but for its corners, which the land's shadow uses; the far land by its own triangles, gone with the edges' pass; the grass's, moved into draw/shaders/grass to be made anew (the plant maker's slice 1): what its passes share and their five bodies. */
+const TAKEN = ['pass/classify', 'pass/copy', 'pass/far', 'pass/far_corners', 'grassy', 'pass/tufts_corners', 'pass/blades_corners', 'pass/blades', 'pass/cards_corners', 'pass/cards'];
 for (const [m, list] of modules) {
   if (TAKEN.includes(m)) continue;
   const uses = usesOf.get(m);

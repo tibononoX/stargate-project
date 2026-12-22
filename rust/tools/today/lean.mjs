@@ -37,12 +37,11 @@ const HIGH = [
   ['\n    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);',
    '\n    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(d, 0.0);'],
   // (The season's snow and what lies by it take that raggedness as the far land's snow does, colder where it is high: the covers' field is warmer
-  // there, so it goes the other way round in them, 2026-12-22. And the grass's tufts end where the ground's lines do.)
+  // there, so it goes the other way round in them, 2026-12-22. The grass's tufts end where the ground's lines do too: that is in ours since the grass
+  // moved out of what is made, draw/shaders/grass/tuft.wgsl.)
   ['  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * field;\n  fieldC_ = field;',
    '  let snowField_: f32 = field - 2.0 * farField(nearWay_, 0.0);\n  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;\n  fieldC_ = snowField_;'],
   ['(warm + 1.5 * field - -64.0)', '(warm + 1.5 * (field - 2.0 * farField(d, 0.0)) - -64.0)'],
-  ['  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5);',
-   '  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5) + farRough(normalize(fr.u_up + q_ / world_.R_), 0.0);'],
   ['  var floes: f32 = smoothstep(2.0, -1.0, summer - sooner);', '  var floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, px);'],
   ['  floes = max(floes, 0.97 * smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge));',
    '  floes = max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, px));'],
