@@ -7,14 +7,14 @@ use crate::view::View;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Shown {
     World,
-    Trees,
+    Nature,
 }
 impl Shown {
-    pub const ALL: [Shown; 2] = [Shown::World, Shown::Trees];
+    pub const ALL: [Shown; 2] = [Shown::World, Shown::Nature];
     pub fn name(self) -> &'static str {
         match self {
             Shown::World => "World",
-            Shown::Trees => "Nature Viewer",
+            Shown::Nature => "Nature Viewer",
         }
     }
 }
@@ -35,13 +35,13 @@ impl Views {
     /// The view shown: the Nature Viewer's while it is chosen and made, else the world's.
     pub fn shown(&mut self) -> &mut View {
         match (&mut self.trees, self.shown) {
-            (Some(t), Shown::Trees) => t,
+            (Some(t), Shown::Nature) => t,
             _ => &mut self.world,
         }
     }
     pub fn seen(&self) -> &View {
         match (&self.trees, self.shown) {
-            (Some(t), Shown::Trees) => t,
+            (Some(t), Shown::Nature) => t,
             _ => &self.world,
         }
     }
@@ -57,6 +57,6 @@ impl Views {
     /// The Nature Viewer's view asked for, and shown.
     pub fn want_trees(&mut self) {
         self.wanted |= self.trees.is_none();
-        self.shown = Shown::Trees;
+        self.shown = Shown::Nature;
     }
 }

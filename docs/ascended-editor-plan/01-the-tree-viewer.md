@@ -64,7 +64,7 @@ Each new function of `forms` is tested by what must be true of it, never against
 ## 4. How it shows them in AE
 
 - **In a view of its own** (W15, the owner, 2026-12-22: "in its own render winder, showing a patch of forest with options to view trees, like the current webgl
-  does"): a second copy of the world AE runs (`crate::views`, made when the Tree viewer is first opened, a few seconds; silent; its pictures lent apart), chosen by
+  does"): a second copy of the world AE runs (`crate::views`, made when the Nature Viewer is first opened, a few seconds; silent; its pictures lent apart), chosen by
   tabs over the view ("World", "Tree viewer"); the one shown alone is beaten and drawn. It stands at a **patch of the world's woods** near its gate: the thickest
   places within 1,200 m, counted on the woods' own tiles (40 m cells, 160 m apart at least, 24 at most; `families/patch.rs`), ‹ › going from one to the next.
 - **Shown** as the web's: one tree, its seven ages, twelve of it, the world's species (all of them, 27 on World 3000), in rows of seven at most (twelve in two of

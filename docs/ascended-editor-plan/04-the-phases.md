@@ -137,7 +137,7 @@ bamboo, mushrooms, stones proposed); bushes, small plants, vines and lianas each
 
 | Phase | Family | Slice | Its own, beside part 03 §3 |
 |---|---|---|---|
-| A5 | Grass | 1 | **the shared frame** (`Family`, `Of<F>`) cut out of the Tree viewer; **Saved** (part 03 §4: `rust/saved/`, the game's reading, `Watch`); the numbers' table in the Helpbook; `card_pictures` by value |
+| A5 | Grass | 1 | **the shared frame** (`Family`, `Of<F>`) cut out of the Nature Viewer; **Saved** (part 03 §4: `rust/saved/`, the game's reading, `Watch`); the numbers' table in the Helpbook; `card_pictures` by value |
 | A6 | Cacti | 2 | AE's slots for a column form; low kinds as things (stood through `lying.rs`, as trees through the forest) |
 | A7 | Bamboo | 3 | a clump stood as the world stands it |
 | A8 | Mushrooms | 4 | rings and groups at a spot; autumn alone |

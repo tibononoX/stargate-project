@@ -293,10 +293,7 @@ impl Tab for Trees {
                 name: "Grass: where it grows",
                 does: "Places of the world's map where it grows, the middles of its stretches first, some 290 km apart: the view goes there, down in it, at 15:00 there.",
             },
-            Part {
-                name: "Grass: in the view",
-                does: "It alone on every cover, or among the world's other kinds as they grow; the view sent where it grows again.",
-            },
+            Part { name: "Grass: in the view", does: "It alone on every cover, or among the world's other kinds as they grow; the view sent where it grows again." },
             Part {
                 name: "Grass: its numbers",
                 does: "Its numbers tried within the ranges every kind is drawn in, or another seed of it: painted and shown in the view at once, never saved; amber while tried.",
@@ -340,7 +337,9 @@ impl Tab for Trees {
 
     fn kept(&self) -> Option<serde_json::Value> {
         let grass = self.grass.as_ref().map(crate::families::grass::Grasses::kept).or_else(|| self.grass_kept.clone());
-        Some(serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "clear": self.clear, "patch": self.patch, "page": self.page.name(), "grass": grass }))
+        Some(
+            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "clear": self.clear, "patch": self.patch, "page": self.page.name(), "grass": grass }),
+        )
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
@@ -354,7 +353,7 @@ impl Tab for Trees {
         if !self.asked.is_empty() || self.changed.is_some() || self.world.is_some() || self.counting.is_some() {
             ui.ctx().request_repaint_after(Duration::from_millis(60));
         }
-        if host.views.shown != crate::views::Shown::Trees {
+        if host.views.shown != crate::views::Shown::Nature {
             ui.horizontal(|ui| {
                 if look::button(ui, "Show its view", true, false).clicked() {
                     host.views.want_trees();
@@ -403,13 +402,16 @@ impl Trees {
     fn paged(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) -> bool {
         let mut to = None;
         ui.horizontal(|ui| {
-            egui::ComboBox::from_id_salt("nature page").selected_text(self.page.name()).width(ui.available_width() - 2.0 * look::UNIT).height(24.0 * look::UNIT).show_ui(ui, |ui| {
-                for p in Side::ALL {
-                    if ui.selectable_label(p == self.page, p.name()).clicked() && p != self.page {
-                        to = Some(p);
+            egui::ComboBox::from_id_salt("nature page").selected_text(self.page.name()).width(ui.available_width() - 2.0 * look::UNIT).height(24.0 * look::UNIT).show_ui(
+                ui,
+                |ui| {
+                    for p in Side::ALL {
+                        if ui.selectable_label(p == self.page, p.name()).clicked() && p != self.page {
+                            to = Some(p);
+                        }
                     }
-                }
-            });
+                },
+            );
             look::help(ui, Trees::HELP.part("Page"));
         });
         if let Some(p) = to {
@@ -425,7 +427,7 @@ impl Trees {
         if self.page != Side::Grass {
             return false;
         }
-        if host.views.shown != crate::views::Shown::Trees {
+        if host.views.shown != crate::views::Shown::Nature {
             ui.horizontal(|ui| {
                 if look::button(ui, "Show its view", true, false).clicked() {
                     host.views.want_trees();

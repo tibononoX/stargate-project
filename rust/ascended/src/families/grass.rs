@@ -251,13 +251,17 @@ impl Grasses {
         let mut chosen = None;
         look::heading(ui, "The kind");
         ui.horizontal(|ui| {
-            egui::ComboBox::from_id_salt("grass kind").selected_text(&names[self.kind.min(count - 1)]).width(ui.available_width() - 2.0 * look::UNIT).height(24.0 * look::UNIT).show_ui(ui, |ui| {
-                for (k, n) in names.iter().enumerate() {
-                    if ui.selectable_label(k == self.kind, n).clicked() && k != self.kind {
-                        chosen = Some(k);
+            egui::ComboBox::from_id_salt("grass kind")
+                .selected_text(&names[self.kind.min(count - 1)])
+                .width(ui.available_width() - 2.0 * look::UNIT)
+                .height(24.0 * look::UNIT)
+                .show_ui(ui, |ui| {
+                    for (k, n) in names.iter().enumerate() {
+                        if ui.selectable_label(k == self.kind, n).clicked() && k != self.kind {
+                            chosen = Some(k);
+                        }
                     }
-                }
-            });
+                });
             look::help(ui, help.part("Grass: the kind"));
         });
         if let Some(k) = chosen {

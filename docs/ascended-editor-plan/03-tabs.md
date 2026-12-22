@@ -39,7 +39,7 @@ pub trait Tab: Sized {
     fn unsaved(&self) -> usize { 0 }                                            // its things changed and not Saved, shown amber
 }
 pub struct Host<'a> {
-    pub owner: Owner,                       // the open tab calling: two Tree viewers side by side are two owners
+    pub owner: Owner,                       // the open tab calling: two Nature Viewers side by side are two owners
     pub pool: &'a base::jobs::Pool,
     pub world: Option<&'a Opened>,          // the planet opened: its `Which`, seed, numbers; none while none is
     pub view: &'a mut View,                 // the one view: stand models and the person at a spot, look at it, what was clicked there
@@ -94,7 +94,7 @@ tabs! {                                     // ascended/src/tabs.rs
 | 6 | **The look**: UI_STYLE by `ui::look` and its kit; no stock egui widget; real figures, "–" when unknown | read |
 | 7 | **Any rect**: only inside `ui.max_rect()`, no frame or title of its own; under its least size, one column that scrolls | `tests/tabs.rs`: each at 320 by 600 and 1600 by 900 points |
 | 8 | **The game only through the host**: no `draw`, `wgpu`, scene or device of its own, so what it shows is culled and made again as the game's | read |
-| 9 | **Saved** only through `host.saved`, the Rule rows of the thing in front; never a try; never from the Tree viewer (W12) | `a_try_is_never_saved`, `the_tree_viewer_saves_nothing` |
+| 9 | **Saved** only through `host.saved`, the Rule rows of the thing in front; never a try; never from the Nature Viewer (W12) | `a_try_is_never_saved`, `the_tree_viewer_saves_nothing` |
 | 10 | **The Rust game only** (W4, W8): what it shows is what the game makes from the same numbers | `the_<family>_tab_makes_what_the_game_makes` |
 | 11 | **Limits**: 800 lines a file, 100 a function, 8 arguments, 8 systems used by a file: cut, never raised | the docs' check |
 | 12 | **Its page** under `rust/docs/systems`: `the-ascended-editor.md` (host, view, dock, registry, Helpbook, Saved), `the-tree-viewer.md`, `ae-families.md` (cut near 120 lines), each tool its own | the docs' check |
@@ -106,7 +106,7 @@ clicked, it alone), one of each member, later where the world grows it; its rows
 amber with "Back to its own" or "Back to saved"; the time of year, the age; the facts measured from what was made (triangles against the limit, size, why a try
 failed); its seed ‹ ›, "Another", locks; undo by egui's own `Undoer` (in its core: 100 steps) ~; Saved, a thing at a time (§4).
 
-**Their shared frame**, cut out of the Tree viewer when grass, the second family, comes (A5): a `Family` trait (`NAME`, `HELP`, how it reaches the scene, `AGES`,
+**Their shared frame**, cut out of the Nature Viewer when grass, the second family, comes (A5): a `Family` trait (`NAME`, `HELP`, how it reaches the scene, `AGES`,
 `ROWS`: key, name, help, lowest, highest, step, unit, try or rule, and a number, a whole number or a choice; `members`, `numbers`, `make` on the pool, `facts`, `model`,
 `thing`, its Saved name) and one tab for all, `Of<F: Family>`. Each maker gives its numbers by name (`NAMES`, `values`, `from_values`, as `numbers!`): rows tested so.
 
@@ -125,7 +125,7 @@ failed); its seed ‹ ›, "Another", locks; undo by egui's own `Undoer` (in its
 **Each family's slice brings**: its numbers by name, its ranges in one table of its maker's file (PLANT_MAKER_PLAN, part 12: those rows are AE's file, the maker's numbers its own); `families/<family>.rs`; its line in
 `tabs.rs`; its rows on `ae-families.md`; `the_<family>_tab_makes_what_the_game_makes`, `the_<family>_rows_are_its_maker_s_numbers`; what the host adds for its way
 (slots past the world's for trees and columns, thing kinds for low plants and stones, the world's block for grass); `rust/saved/<family>/`, empty till a thing is
-Saved. A family whose slice ends before AE has its Tree viewer comes in right after it, from its one table.
+Saved. A family whose slice ends before AE has its Nature Viewer comes in right after it, from its one table.
 
 **Later kinds**, each its own plan when it comes: biomes (what one holds: its covers, its families and their shares, on a patch of its own); the gate (its measures
 are the owner's, never a seed's: shown and measured, saved only at the owner's word); a world's own numbers, as its rules read them from its block (part 04, AP).
@@ -135,7 +135,7 @@ are the owner's, never a seed's: shown and measured, saved only at the owner's w
 - **One file a thing**, `rust/saved/<family>/<thing>.json` (`rust/saved/grass/meadow.json`), in git, committed with the rest, never reset; written by AE alone, on that
   thing's "Saved" (the index's Q2), under `files::root()`, beside then renamed over (no copy reads half a file); two sessions saving two things never meet in git.
 - **What**: the Rule rows of the thing in front, whole (a number saved equal to the code's stays the owner's when the code's moves), keys sorted, each figure snapped
-  to its row's step. Never a try (one member drawn by its seed); never from the Tree viewer (W12).
+  to its row's step. Never a try (one member drawn by its seed); never from the Nature Viewer (W12).
 - **How the game reads it**: built in (`desk/build.rs` lists the files there are, `rerun-if-changed`: none needed empty); laid over the code's numbers key by key as a
   world is made (the same key and kind, finite, else the code's); given to the makers as values (law 1). In a `watch` build read again as it changes (`Watch` looks at
   `rust/saved/` too) and what it feeds made again; the two places that put the code's tables back, `Watch::take` and a lost card, lay the saved over again.

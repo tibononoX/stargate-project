@@ -67,7 +67,7 @@ impl Tab for Seen {
         for v in host.views.each() {
             v.rect = None;
         }
-        let making = host.views.shown == crate::views::Shown::Trees && host.views.trees.is_none();
+        let making = host.views.shown == crate::views::Shown::Nature && host.views.trees.is_none();
         let view = host.views.shown();
         view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
         let p = ui.painter_at(r);

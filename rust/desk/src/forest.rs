@@ -29,7 +29,7 @@ const ROUND: f64 = 8.0;
 /// Past its middle level a tree is drawn by its pictures, till it is a dot: from so far, over so much (today's `DOTS`).
 const PICTURED: [f64; 2] = [400.0, 80.0];
 
-/// A tree stood from outside the world's woods (the Ascended Editor's Tree viewer): its slot on the card (`Scene::tree`), where it stands on the
+/// A tree stood from outside the world's woods (the Ascended Editor's Nature Viewer): its slot on the card (`Scene::tree`), where it stands on the
 /// gate's chart and its foot's height, m; its size, its turn; its model's ball in its own frame, and whether it lies.
 #[derive(Clone, Copy, Debug)]
 pub struct Shown {
