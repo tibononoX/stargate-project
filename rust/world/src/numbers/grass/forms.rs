@@ -1,6 +1,9 @@
 //! The forms a world's kinds of grass take and their genes drawn (docs/plant-maker-plan/02-grasses.md, "Genes"; "Covers ... Forms their kinds may
 //! take"): a niche's form by its places, then each gene by the kind's own seed within the form's ranges and what its places allow.
 use ::forms::grass::genes::{Family, Family as F, Grass, Habit, Habit as H, Head, Head as D, RANGES as GENES, Section, Section as S, TALLEST};
+use ::forms::pigment::{Colours, green_of};
+use ::forms::place::TreeWorld;
+use ::forms::year::Habit as Year;
 use base::stream::Stream;
 use base::sums::{cbrt, sqrt};
 
@@ -12,6 +15,8 @@ const SIZES: u32 = 6002;
 const BLADES: u32 = 6003;
 const HEADS: u32 = 6004;
 const TONES: u32 = 6005;
+/// Its green's own draws: its hue, its lightness, its guise (the trees' `Colours::of`).
+const COLOURS: u32 = 6006;
 
 /// A form a niche's kind takes: its family; its habits and its sections, one each by the seed; its blades' usual height, m (before rain and gravity),
 /// how thick it grows, how many of a tuft's six blades show, how much its bunches hold of their ground, how wide; its heads' share, their forms,
@@ -34,18 +39,21 @@ struct Form {
     wets: f64,
 }
 /// The forms (02-grasses.md, "Covers ... Forms their kinds may take"; flora/02, "The grass, place by place"): a hay meadow, a grazed sod, alpine turf,
-/// mats of grass and of sedge, tall bunches, the shade's, the steppe's bunches, warm short mats, a dry savanna's bunches, cold sedges, fine bunches,
-/// cushions, a wet meadow's soft sod, its sedges, its rushes, a salt sod.
+/// mats of grass and of sedge, tall bunches, a tallgrass prairie, wild grain, the shade's, the steppe's bunches, warm short mats, a dry savanna's
+/// bunches, cold sedges, fine bunches, cushions, a wet meadow's soft sod, its sedges, its rushes, a salt sod; giants. Each as tall as such grass grows
+/// on the Earth, its blades' usual height (a blade drawn 0.65 to 1.35 times it, a seed stem 1.4 times that): a hay meadow's 0.5 to 1 m in flower,
+/// a tallgrass prairie's and a wet savanna's to 2.5 m, elephant grass's and pampas's 3 to 4 m (the owner, 2026-12-22: "where's the tall grass? Long
+/// spikes like wheat on earth etc?", "make grass as tall as it could get in real life, and depending on the conditions of the planet").
 const HAY: Form = Form {
     family: F::Grass,
     habits: &[H::Sod, H::Sod, H::Bunch],
     sections: &[S::Flat, S::Flat, S::Keeled],
-    tall: [0.24, 0.4],
+    tall: [0.25, 0.55],
     thick: [0.8, 1.25],
     shown: [5.0, 6.0],
     clumps: [0.15, 0.35],
     wide: [0.8, 1.3],
-    heads: [0.05, 0.12],
+    heads: [0.06, 0.2],
     forms: &[D::OpenPanicle, D::TightPanicle, D::Spike],
     awns: [0.0, 0.3],
     dead: [0.0, 0.05],
@@ -70,16 +78,50 @@ const MAT: Form = Form { habits: &[H::Mat], tall: [0.02, 0.06], wide: [0.4, 0.7]
 const SEDGE_MAT: Form = Form { family: F::Sedge, sections: &[S::ThreeEdged], forms: &[D::SedgeSpike], awns: [0.0, 0.0], stiff: 1.1, ..MAT };
 const TALL: Form = Form {
     habits: &[H::Bunch],
-    tall: [0.32, 0.45],
+    tall: [0.5, 1.1],
     thick: [0.75, 1.0],
     shown: [4.0, 6.0],
-    clumps: [0.08, 0.25],
+    clumps: [0.06, 0.2],
     wide: [1.35, 2.0],
-    heads: [0.08, 0.15],
-    forms: &[D::OpenPanicle, D::Spike],
+    heads: [0.1, 0.25],
+    forms: &[D::OpenPanicle, D::Spike, D::Plume],
     awns: [0.1, 0.8],
     dead: [0.04, 0.12],
     wets: 1.6,
+    ..HAY
+};
+/// A tallgrass prairie's, where it is warm and wet enough: big bluestem's turkey feet, plumes, open panicles, to the chest.
+const TALLGRASS: Form = Form {
+    habits: &[H::Sod, H::Bunch],
+    sections: &[S::Flat, S::Keeled],
+    tall: [0.6, 1.2],
+    thick: [0.8, 1.1],
+    shown: [4.0, 6.0],
+    clumps: [0.1, 0.3],
+    wide: [1.2, 1.8],
+    heads: [0.12, 0.3],
+    forms: &[D::Fingers, D::Plume, D::OpenPanicle],
+    awns: [0.0, 0.3],
+    dead: [0.04, 0.1],
+    wets: 1.6,
+    ..HAY
+};
+/// Wild grain: wheat's, barley's and rye's wild kin where summers are dry, a sward gone to seed, most of its stems long dense spikes, long-awned,
+/// curing gold.
+const WILD_GRAIN: Form = Form {
+    habits: &[H::Sod],
+    sections: &[S::Flat],
+    tall: [0.35, 0.7],
+    thick: [0.6, 1.0],
+    shown: [4.0, 6.0],
+    clumps: [0.05, 0.12],
+    wide: [0.9, 1.4],
+    heads: [0.35, 0.6],
+    forms: &[D::Spike],
+    awns: [0.6, 1.0],
+    dead: [0.1, 0.2],
+    stiff: 1.1,
+    wets: 0.8,
     ..HAY
 };
 const SHADE: Form = Form {
@@ -102,7 +144,7 @@ const STEPPE: Form = Form {
     family: F::Grass,
     habits: &[H::Bunch],
     sections: &[S::Rolled, S::Rolled, S::Keeled],
-    tall: [0.22, 0.36],
+    tall: [0.25, 0.5],
     thick: [0.4, 0.7],
     shown: [4.0, 6.0],
     clumps: [RINGS, 0.9],
@@ -130,7 +172,7 @@ const WARM_MAT: Form = Form {
 };
 const DRY_SAVANNA: Form = Form {
     sections: &[S::Keeled, S::Flat, S::Rolled],
-    tall: [0.15, 0.3],
+    tall: [0.2, 0.45],
     thick: [0.5, 0.8],
     clumps: [0.3, 0.6],
     wide: [0.9, 1.5],
@@ -186,7 +228,7 @@ const CUSHION: Form = Form {
 const SOFT_SOD: Form = Form {
     habits: &[H::Sod],
     sections: &[S::Flat],
-    tall: [0.3, 0.45],
+    tall: [0.3, 0.6],
     thick: [0.9, 1.3],
     wide: [1.0, 1.6],
     heads: [0.03, 0.08],
@@ -198,7 +240,7 @@ const SOFT_SOD: Form = Form {
     ..HAY
 };
 const WET_SEDGE: Form = Form {
-    tall: [0.3, 0.45],
+    tall: [0.35, 0.8],
     thick: [0.8, 1.2],
     clumps: [0.15, 0.4],
     wide: [0.95, 1.5],
@@ -215,9 +257,28 @@ const RUSH: Form = Form {
     clumps: [0.3, 0.6],
     thick: [0.6, 1.0],
     wide: [0.4, 0.65],
+    tall: [0.4, 0.9],
     forms: &[D::RushCluster],
     stiff: 2.5,
     ..WET_SEDGE
+};
+/// Giants, where it is hot and wet the year round: elephant grass's and pampas's tussocks, a warm marsh's reeds, their blades long and arching,
+/// their plumes and panicles over one's head.
+const GIANT: Form = Form {
+    family: F::Grass,
+    habits: &[H::Bunch],
+    sections: &[S::Flat, S::Keeled],
+    tall: [1.2, 2.0],
+    thick: [0.5, 0.9],
+    shown: [4.0, 6.0],
+    clumps: [0.3, 0.6],
+    wide: [1.6, 2.0],
+    heads: [0.08, 0.2],
+    forms: &[D::Plume, D::OpenPanicle],
+    awns: [0.0, 0.1],
+    dead: [0.05, 0.15],
+    stiff: 1.3,
+    wets: 2.5,
 };
 const SALT: Form = Form {
     habits: &[H::Sod],
@@ -234,6 +295,11 @@ const SALT: Form = Form {
     wets: 0.0,
     ..HAY
 };
+/// A blade longer than this, m, leans no more than one this long: the longer, the stiffer (a blade's lean is already by its height).
+const LEANS_TO: f64 = 0.6;
+/// Giant grass where the year's mean is over so many °C and the rain over so many m a year (~: elephant grass's tropics).
+const GIANT_WARM: f64 = 20.0;
+const GIANT_RAIN: f64 = 1.2;
 /// The warm path's heads, a grass's: fingers, one-sided spikes, open panicles, spikes.
 const C4_HEADS: &[Head] = &[D::Fingers, D::OneSided, D::OpenPanicle, D::Spike];
 
@@ -241,23 +307,51 @@ const C4_HEADS: &[Head] = &[D::Fingers, D::OneSided, D::OpenPanicle, D::Spike];
 fn form_of(n: &Niche, lines: &Lines, share: f64) -> &'static Form {
     let p = &n.place;
     let (wet, coldest) = (p.wets > WET_FROM, p.summer < lines.cold - COLDEST);
+    // (Giants only where it is hot the year round and wet: elephant grass's tropics, a warm marsh.)
+    let giant = n.c4 && p.mean > GIANT_WARM && (p.rain > GIANT_RAIN || (n.group == Group::Wet && p.rain > TALL_RAIN));
     match n.group {
         _ if n.shade => &SHADE,
         Group::Meadow | Group::Wood if n.cold => {
             if coldest { &MAT } else { &TURF }
         }
         Group::Meadow => {
-            if share < 0.6 * lines.grazed { &GRAZED_SOD } else { &HAY }
+            if share < 0.6 * lines.grazed {
+                &GRAZED_SOD
+            } else if n.c4 && p.rain > TALL_RAIN && share > 0.55 {
+                &TALLGRASS
+            } else if !n.c4 && share > 0.85 {
+                &WILD_GRAIN
+            } else {
+                &HAY
+            }
         }
         Group::Wood => {
-            if p.rain > TALL_RAIN && (n.c4 || share < 0.35) { &TALL } else { &HAY }
+            if giant && share < 0.3 {
+                &GIANT
+            } else if p.rain > TALL_RAIN && (n.c4 || share < 0.35) {
+                &TALL
+            } else {
+                &HAY
+            }
         }
         Group::Dry if n.cold => &FINE,
         Group::Dry => {
-            if n.c4 && share < 0.5 { &WARM_MAT } else { &STEPPE }
+            if n.c4 && share < 0.5 {
+                &WARM_MAT
+            } else if !n.c4 && share > 0.6 {
+                &WILD_GRAIN
+            } else {
+                &STEPPE
+            }
         }
         Group::Savanna => {
-            if p.rain > TALL_RAIN { &TALL } else { &DRY_SAVANNA }
+            if giant && share > 0.5 {
+                &GIANT
+            } else if p.rain > TALL_RAIN {
+                &TALL
+            } else {
+                &DRY_SAVANNA
+            }
         }
         Group::Cold | Group::Wet if coldest => {
             if wet && share < 0.25 {
@@ -272,6 +366,7 @@ fn form_of(n: &Niche, lines: &Lines, share: f64) -> &'static Form {
             if wet { &COLD_SEDGE } else { &FINE }
         }
         Group::Wet if n.cold => &COLD_SEDGE,
+        Group::Wet if giant && share > 0.85 => &GIANT,
         Group::Wet => [&SOFT_SOD, &WET_SEDGE, &RUSH][usize::from(share > 0.5) + usize::from(share > 0.8)],
         Group::Salt => &SALT,
     }
@@ -284,14 +379,16 @@ fn one_of<T: Copy>(random: &mut Stream, of: &[T], or: T) -> T {
 }
 /// A kind for a niche, of its own seed: its form by its places, then its sizes, its blades, its heads, its colours, each drawn within its form's
 /// ranges and what its places allow; its height by the rain and as g^(-1/3), under the thigh.
-pub(super) fn drawn(n: &Niche, (lines, gravity): (&Lines, f64), seed: u32) -> Grass {
-    let (p, free) = (&n.place, n.dry_or_cold());
+pub(super) fn drawn(n: &Niche, (lines, world): (&Lines, &TreeWorld), seed: u32) -> Grass {
+    let (p, free, gravity) = (&n.place, n.dry_or_cold(), world.gravity);
     let mut pick = Stream::new(seed, FORM);
     let form = form_of(n, lines, pick.share());
     let habit = one_of(&mut pick, form.habits, Habit::Sod);
     let section = one_of(&mut pick, form.sections, Section::Flat);
     let section = if section == Section::Rolled && !free { Section::Keeled } else { section };
-    let forms = if form.family == Family::Grass && n.c4 && !matches!(n.group, Group::Salt) && !n.shade { C4_HEADS } else { form.forms };
+    // (The warm path's heads, but where its form has warm heads of its own: a prairie's turkey feet, a giant's plumes.)
+    let own = form.forms.iter().any(|h| matches!(h, D::Fingers | D::OneSided | D::Plume));
+    let forms = if form.family == Family::Grass && n.c4 && !matches!(n.group, Group::Salt) && !n.shade && !own { C4_HEADS } else { form.forms };
     let head = one_of(&mut pick, forms, Head::None);
     let mut size = Stream::new(seed, SIZES);
     let rain = if form.wets > 0.0 { sqrt(p.wets / form.wets).clamp(0.7, 1.3) } else { 1.0 };
@@ -310,19 +407,47 @@ pub(super) fn drawn(n: &Niche, (lines, gravity): (&Lines, f64), seed: u32) -> Gr
     let mut blade = Stream::new(seed, BLADES);
     let taper = draw(&mut blade, [[0.15, 0.3], [0.4, 0.5], [0.15, 0.25]][form.family as usize]);
     let twist = draw(&mut blade, [[0.1, 0.5], [0.05, 0.3], [0.0, 0.15], [0.05, 0.25], [0.0, 0.05]][section as usize]);
-    let lean = (sqrt(wanted / 0.32) / form.stiff * blade.between(0.9, 1.15)).clamp(GENES.lean[0], GENES.lean[1]);
+    let lean = (sqrt(wanted.min(LEANS_TO) / 0.32) / form.stiff * blade.between(0.9, 1.15)).clamp(GENES.lean[0], GENES.lean[1]);
     let dry = ((WET_FROM - p.wets) / 1.0).clamp(0.0, 1.0) * (0.6 + 0.4 * (1.0 - p.driest.clamp(0.0, 1.0)));
     let rolls = (dry * blade.between(0.6, 1.0)).min(if free { 1.0 } else { 0.4 });
     let mut heads = Stream::new(seed, HEADS);
     let share = draw(&mut heads, form.heads) * (1.0 - 0.5 * lines.grazed);
     let awns = draw(&mut heads, form.awns);
     let dead = (draw(&mut heads, form.dead) + 0.05 * dry).min(GENES.dead[1]);
-    let [tint, straw, head_tone] = tones(form.family, n, seed);
-    Grass { seed, family: form.family, habit, c4: n.c4, shade: n.shade, tall, thick, shown, clumps, wide, section, rolls, taper, twist, lean, heads: share, head, awns, dead, tint, straw, head_tone }
+    let [straw, head_tone] = tones(form.family, n, seed);
+    let green = green_in(form.family, n, world, seed);
+    // (Its tint is its green over its home cover's grass, known once every kind is: `tinted`.)
+    let tint = [1.0; 3];
+    Grass { seed, family: form.family, habit, c4: n.c4, shade: n.shade, tall, thick, shown, clumps, wide, section, rolls, taper, twist, lean, heads: share, head, awns, dead, tint, green, straw, head_tone }
 }
 
-/// Tints, on its cover's plants' tone: green, yellow-green, blue-grey, grey-green.
-const TINTS: [[f64; 3]; 4] = [[0.96, 1.04, 0.92], [1.04, 1.05, 0.89], [0.93, 0.98, 1.05], [0.98, 1.0, 0.95]];
+/// How much straw is in its green under the Sun, by its group (`forms::pigment::green_of`): a shaded wood's, wet, a meadow's, cold, a savanna's,
+/// salt, dry; a sedge's or a rush's a little darker.
+fn straw_in(n: &Niche, family: Family) -> f64 {
+    let s = match n.group {
+        _ if n.shade => 0.04,
+        Group::Wet => 0.08,
+        Group::Meadow | Group::Wood => 0.12,
+        Group::Cold => 0.16,
+        Group::Savanna => 0.22,
+        Group::Salt => 0.26,
+        Group::Dry => 0.32,
+    };
+    if family == Family::Grass { s } else { 0f64.max(s - 0.04) }
+}
+/// Its own green under its star, in its summer, as a tree's leaves are made (docs/plant-maker-plan/14-colours.md): its world's pigment, its own hue
+/// and lightness in it, its guise by its places (the trees' `Colours::of`), from two tones under the Sun by its group.
+fn green_in(family: Family, n: &Niche, world: &TreeWorld, seed: u32) -> [f64; 3] {
+    let (p, s) = (&n.place, straw_in(n, family));
+    let place = crate::numbers::trees::place_of(p.mean, p.summer - p.mean, p.rain, p.term, p.driest * p.rain, if n.shade { 0.2 } else { 1.0 });
+    let year = match n.group {
+        Group::Dry | Group::Savanna => Year::Dry,
+        _ if n.cold || n.group == Group::Cold => Year::Cold,
+        _ => Year::Keeps,
+    };
+    let c = Colours::of([green_of(s), green_of(s + 0.12)], world, &place, year, &mut Stream::new(seed, COLOURS));
+    c.cols[0].map(|v| v.clamp(0.0, 1.0))
+}
 /// Straw, cured: the warm path's copper, orange, bronze, tan; the cool's straw, light gold, silver-buff; a sedge's orange-brown; a rush's brown
 /// (flora/03, 13, 17).
 const C4_STRAW: &[[f64; 3]] = &[[0.66, 0.44, 0.27], [0.72, 0.5, 0.3], [0.6, 0.46, 0.3], [0.7, 0.58, 0.42]];
@@ -334,24 +459,15 @@ const C4_TONES: &[[f64; 3]] = &[[0.58, 0.3, 0.24], [0.46, 0.32, 0.46], [0.66, 0.
 const C3_TONES: &[[f64; 3]] = &[[0.8, 0.8, 0.74], [0.82, 0.7, 0.42], [0.76, 0.66, 0.5], [0.5, 0.38, 0.5]];
 const SEDGE_TONES: &[[f64; 3]] = &[[0.2, 0.16, 0.12], [0.3, 0.23, 0.16], [0.36, 0.27, 0.18]];
 const RUSH_TONES: &[[f64; 3]] = &[[0.45, 0.32, 0.18], [0.4, 0.3, 0.2]];
-/// Its tint (by its group: greyer where dry or salt), its straw and its heads' colour (by its family and path), each a little its own.
-fn tones(family: Family, n: &Niche, seed: u32) -> [[f64; 3]; 3] {
+/// Its straw and its heads' colour (by its family and path), each a little its own: what dies or dries is its own, not its star's.
+fn tones(family: Family, n: &Niche, seed: u32) -> [[f64; 3]; 2] {
     let mut random = Stream::new(seed, TONES);
-    let tints: &[usize] = match n.group {
-        _ if n.shade => &[0],
-        Group::Salt => &[3, 2],
-        Group::Dry => &[2, 3, 1],
-        Group::Cold => &[0, 3],
-        Group::Savanna => &[1, 0],
-        _ => &[0, 1],
-    };
     let (straws, heads) = match family {
         Family::Sedge => (SEDGE_STRAW, SEDGE_TONES),
         Family::Rush => (RUSH_STRAW, RUSH_TONES),
         Family::Grass if n.c4 => (C4_STRAW, C4_TONES),
         Family::Grass => (C3_STRAW, C3_TONES),
     };
-    let tint = TINTS[one_of(&mut random, tints, 0)];
     let [straw, head] = [straws, heads].map(|of| one_of(&mut random, of, of[0]));
-    [tint, straw, head].map(|c| c.map(|v| (v + random.between(-0.03, 0.03)).clamp(0.0, 1.5)))
+    [straw, head].map(|c| c.map(|v| (v + random.between(-0.03, 0.03)).clamp(0.0, 1.0)))
 }

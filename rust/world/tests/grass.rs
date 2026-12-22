@@ -6,7 +6,8 @@
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use forms::grass::genes::{Family, Grass, Habit, Head, MOST, RANGES, Section, TALLEST};
+use forms::grass::genes::{Family, Grass, Habit, Head, MOST, RANGES, Section, TALLEST, TINTED};
+use forms::place::TreeWorld;
 use rules::environment::{Environment, seeded_planet};
 use rules::system::{StarSystem, star_system};
 use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
@@ -35,18 +36,23 @@ impl Made {
         self.grass_by(self.seed, self.system.planet.gravity)
     }
     fn grass_by(&self, seed: u32, gravity: f64) -> Option<WorldGrass> {
-        grass_of(&self.map, &covers_of(&self.map), seed, gravity)
+        grass_of(&self.map, &covers_of(&self.map), seed, &self.world(gravity))
+    }
+    /// Its world as its trees and grass see it, at so many g.
+    fn world(&self, gravity: f64) -> TreeWorld {
+        TreeWorld { gravity, ..TreeWorld::of(&self.env, &self.system, &self.system.planet) }
     }
     fn whose(&self) -> Whose<'_> {
         Whose { seed: self.seed, env: &self.env, system: &self.system, body: &self.system.planet }
     }
 }
 
-/// A world of the many: its seed, whether life can be there, the grassy covers its map's cells have, its grass; its grass under half as much gravity
-/// more.
+/// A world of the many: its seed, whether life can be there, its star's warmth (K), the grassy covers its map's cells have, its grass; its grass
+/// under half as much gravity more.
 struct Grown {
     seed: u32,
     lives: bool,
+    star: f64,
     has: Vec<usize>,
     grass: Option<WorldGrass>,
     heavier: Option<WorldGrass>,
@@ -63,7 +69,7 @@ fn many() -> &'static [Grown] {
             has.sort_unstable();
             has.dedup();
             let g = m.system.planet.gravity;
-            Grown { seed, lives, has, grass: m.grass(), heavier: m.grass_by(seed, 1.5 * g) }
+            Grown { seed, lives, star: m.world(g).star, has, grass: m.grass(), heavier: m.grass_by(seed, 1.5 * g) }
         };
         std::thread::scope(|s| {
             let parts: Vec<_> = (0..threads).map(|t| s.spawn(move || (1..=MANY).filter(|seed| seed % threads == t).map(grown).collect::<Vec<_>>())).collect();
@@ -135,14 +141,49 @@ fn grass_grows_only_where_life_can() {
 }
 
 #[test]
-fn every_kind_is_within_its_ranges_under_the_thigh() {
+fn every_kind_is_within_its_ranges_as_tall_as_real_grass() {
     for (seed, g) in with_grass() {
-        for k in &g.kinds {
+        for (n, k) in g.kinds.iter().enumerate() {
             assert!(k.within(), "world {seed}: {k:?}");
             assert!(k.tall <= TALLEST && k.tall >= RANGES.tall[k.habit as usize][0], "world {seed}: {k:?}");
-            assert!(k.tint.iter().all(|c| (0.85..=1.15).contains(c)), "world {seed}: its tint {:?}", k.tint);
+            // (Its tint its green over its home cover's grass: on that cover, its blades its own green.)
+            let home = (0..32).filter(|c| g.covers[*c].is_some()).max_by(|a, b| held(g, n, *a).total_cmp(&held(g, n, *b))).expect("a cover");
+            let on = g.covers[home].expect("its grass").green;
+            assert!((0..3).all(|i| (k.tint[i] * on[i] - k.green[i]).abs() < 1e-9 || k.tint[i] == TINTED), "world {seed}: kind {n} {:?} on {on:?}", k.tint);
         }
     }
+}
+/// Grass is green under a star like the Sun, darker and redder under a red dwarf, as trees' leaves are (`forms::pigment`): its share of green.
+#[test]
+fn grass_takes_its_colour_from_its_star() {
+    let green = |c: [f64; 3]| c[1] / (c[0] + c[1] + c[2]).max(1e-6);
+    let mean = |of: &dyn Fn(f64) -> bool| {
+        let all: Vec<f64> = many().iter().filter(|w| of(w.star)).filter_map(|w| w.grass.as_ref()).flat_map(|g| g.kinds.iter().map(|k| green(k.green))).collect();
+        (all.iter().sum::<f64>() / all.len().max(1) as f64, all.len())
+    };
+    let (sun, red) = (mean(&|t| (5300.0..6300.0).contains(&t)), mean(&|t| t < 3900.0));
+    println!("green's share: {:.3} under Sun-like stars ({} kinds), {:.3} under red dwarfs ({})", sun.0, sun.1, red.0, red.1);
+    assert!(sun.1 > 20 && red.1 > 20);
+    assert!(sun.0 > 0.38 && sun.0 > red.0 + 0.08);
+}
+/// Each cover's grass is its kinds' by the shares their niches hold on it: between their colours; none where none grows.
+#[test]
+fn a_cover_s_grass_is_its_kinds() {
+    for (seed, g) in with_grass() {
+        for c in 0..32 {
+            let on: Vec<_> = g.niches.iter().filter(|n| n.cover == c && n.share > 0.0).collect();
+            assert_eq!(g.covers[c].is_some(), !on.is_empty(), "world {seed}, cover {c}");
+            let Some(grass) = g.covers[c] else { continue };
+            for i in 0..3 {
+                let (lo, hi) = on.iter().map(|n| g.kinds[n.kind].green[i]).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
+                assert!((lo - 1e-9..=hi + 1e-9).contains(&grass.green[i]), "world {seed}, cover {c}: {grass:?}");
+            }
+        }
+    }
+}
+/// The share of the world's grassy land a kind's niches hold on a cover.
+fn held(g: &WorldGrass, kind: usize, cover: usize) -> f64 {
+    g.niches.iter().filter(|n| n.kind == kind && n.cover == cover).map(|n| n.share).sum()
 }
 
 #[test]
@@ -289,11 +330,15 @@ const TODAY: [(&str, [f64; 7]); 9] = [
     ("salt", [0.36, 1.3, 0.1, 1.1, 0.45, 0.05, 0.06]),
 ];
 /// Within × or ÷ 1.5 of today's; a share (in bunches, heads, dead) also within a quarter of its range.
+/// How a kind differs from today's of its place: within half as much again either way, but its height and its lean (which goes with it), which may be
+/// taller as real grass grows (the owner, 2026-12-22: "make grass as tall as it could get in real life"), today's was to the thigh.
 fn near_today(k: &Grass, today: [f64; 7]) -> Vec<String> {
     let ours = [k.tall, k.thick, k.clumps, k.wide, k.lean, k.heads, k.dead];
     let slack = [0.0, 0.0, 0.25 * RANGES.clumps[1], 0.0, 0.0, 0.25 * RANGES.heads[1], 0.25 * RANGES.dead[1]];
+    let taller = [true, false, false, false, true, false, false];
     let names = ["tall", "thick", "clumps", "wide", "lean", "heads", "dead"];
-    (0..7).filter(|i| !(today[*i] / 1.5 - slack[*i]..=today[*i] * 1.5 + slack[*i]).contains(&ours[*i])).map(|i| format!("{} {:.3} (today {})", names[i], ours[i], today[i])).collect()
+    let most = |i: usize| if taller[i] { f64::INFINITY } else { today[i] * 1.5 + slack[i] };
+    (0..7).filter(|i| !(today[*i] / 1.5 - slack[*i]..=most(*i)).contains(&ours[*i])).map(|i| format!("{} {:.3} (today {})", names[i], ours[i], today[i])).collect()
 }
 
 #[test]
@@ -336,7 +381,7 @@ fn a_world_s_kinds_are_made_in_under_10_ms() {
     let took = (0..5)
         .map(|_| {
             let from = Instant::now();
-            assert!(grass_of(&m.map, &covers, 3000, m.system.planet.gravity).is_some());
+            assert!(grass_of(&m.map, &covers, 3000, &m.world(m.system.planet.gravity)).is_some());
             from.elapsed()
         })
         .min()

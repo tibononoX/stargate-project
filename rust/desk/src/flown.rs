@@ -55,6 +55,8 @@ pub struct Flown {
     /// Its drawing; the view from outside it while one sits in it (none: from one's eyes).
     pub(crate) shipped: Option<crate::shipped::Shipped>,
     pub(crate) chased: Option<crate::chased::Chased>,
+    /// Where one walks through the grass and went these last seconds: pushed aside there.
+    pub(crate) trail: world::moment::trodden::Trail,
     /// What of it one walks on, its ramp, its door, its lamps; one being set down into it.
     pub boarding: Option<crate::boarding::Boarding>,
     pub seated: bool,
@@ -149,7 +151,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -310,6 +312,9 @@ impl Flown {
         // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
+        // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
+        self.trail.step((self.walks && !self.seated && !self.trip.going()).then(|| self.walking.feet()).flatten(), s);
+        scene.grass_trodden(&card.queue, &self.trail.told());
         if !self.bare {
             // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
             let part = (&"what the eye sees", Instant::now());

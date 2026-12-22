@@ -19,14 +19,23 @@ pub const TABLE: &str = "tuftTable";
 pub const PATCHES_OF: &str = "patchesOf";
 pub const BANDS: &str = "bands";
 pub const TUFTS_OF: &str = "tuftsOf";
+/// Where someone walks through it and went these last seconds (`world::moment::trodden`), as the shaders name it; how many places.
+pub const TRODDEN: &str = "trodden";
+pub const TRODDEN_PLACES: usize = 16;
 /// How many bands.
 pub const MANY: usize = 3;
 
-/// Its lists and its block on the card, each so many bytes: a patch's tufts, the patches in view, the bands, every tuft's numbers (which its
-/// blades read one a tuft).
-pub(crate) fn lists() -> [(&'static str, usize, wgpu::BufferUsages); 4] {
+/// Its lists and its blocks on the card, each so many bytes: a patch's tufts, the patches in view, the bands, every tuft's numbers (which its
+/// blades read one a tuft), where someone walks through it.
+pub(crate) fn lists() -> [(&'static str, usize, wgpu::BufferUsages); 5] {
     use wgpu::BufferUsages as U;
-    [(TABLE, TUFTS * 16, U::STORAGE), (PATCHES_OF, PATCHES * PATCH, U::STORAGE), (BANDS, 64, U::UNIFORM), (TUFTS_OF, ROOM * TUFT, U::STORAGE | U::VERTEX)]
+    [
+        (TABLE, TUFTS * 16, U::STORAGE),
+        (PATCHES_OF, PATCHES * PATCH, U::STORAGE),
+        (BANDS, 64, U::UNIFORM),
+        (TUFTS_OF, ROOM * TUFT, U::STORAGE | U::VERTEX),
+        (TRODDEN, TRODDEN_PLACES * 16, U::UNIFORM),
+    ]
 }
 
 /// The bands this frame: where each one's patches begin among those told, how many they are, how many tufts of each are worked out, where its
@@ -51,6 +60,8 @@ impl Grass {
     pub fn give(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, data: &Data, blades: [&[f32]; 2], table: &[f32]) {
         let made = |corners: &[f32]| (device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a tuft's blades"), contents: bytemuck::cast_slice(corners), usage: wgpu::BufferUsages::VERTEX }), (corners.len() / 7) as u32);
         self.meshes = Some(blades.map(made));
+        // (Nobody walks in it till told.)
+        self.tread(queue, data, &[]);
         if let Some(b) = data.buffers.get(TABLE) {
             queue.write_buffer(b, 0, bytemuck::cast_slice(&table[..table.len().min(4 * TUFTS)]));
         }
@@ -75,6 +86,15 @@ impl Grass {
         if let (Some(p), Some(b)) = (data.buffers.get(PATCHES_OF).filter(|_| !told.is_empty()), data.buffers.get(BANDS)) {
             queue.write_buffer(p, 0, bytemuck::cast_slice(told));
             queue.write_buffer(b, 0, bytemuck::bytes_of(&self.bands));
+        }
+    }
+    /// Where someone walks through it now and went these last seconds: each place's x, its ground's height, z, how long ago (s; under 0, none),
+    /// the first where they stand.
+    pub fn tread(&self, queue: &wgpu::Queue, data: &Data, trail: &[[f32; 4]]) {
+        if let Some(b) = data.buffers.get(TRODDEN) {
+            let mut all = [[0.0, 0.0, 0.0, -1.0]; TRODDEN_PLACES];
+            all.iter_mut().zip(trail).for_each(|(to, p)| *to = *p);
+            queue.write_buffer(b, 0, bytemuck::cast_slice(&all));
         }
     }
     /// How many tufts are worked out this frame.
@@ -121,5 +141,9 @@ impl crate::scene::Scene {
     /// The patches in view this frame, band after band, and how many tufts of each band's patches are worked out.
     pub fn grass_told(&mut self, queue: &wgpu::Queue, patches: &[f32], bands: [(u32, u32); MANY]) {
         self.grass.tell(queue, &self.data, patches, bands);
+    }
+    /// Where someone walks through the grass and went these last seconds (`world::moment::trodden::Trail::told`).
+    pub fn grass_trodden(&mut self, queue: &wgpu::Queue, trail: &[[f32; 4]]) {
+        self.grass.tread(queue, &self.data, trail);
     }
 }

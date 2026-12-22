@@ -131,7 +131,7 @@ impl Under {
         }
         let [gx, gz] = self.grass.flat(at.up, r);
         self.grass_by = [x - gx, z - gz];
-        self.meadow.give(&self.place, at, v, (self.time, self.high), self.grass_by, f);
+        self.meadow.give(&self.place, self.time, self.grass_by, f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);
         let o = self.reach;

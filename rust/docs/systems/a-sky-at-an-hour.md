@@ -24,7 +24,7 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 
 **Door**: `Tones::later` (how much later the south's year is); `Sky` (`new`, `at`, `land_light`, `wanted`, `shafts` (the sun's light through what stands, as it is laid: [a world on the card](a-world-on-the-card.md)), `give`, `give_own`, `give_seasons`, `give_aurora`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`); `Grounds` (the grounds the card keeps, as `Sky::grounds` is told them each frame), `SkyPlanet` (its `body`, its `ground`: its place among the sky's grounds and its turn, `near`: the finer one's turn), `PLANET_SLOTS`, `Turn`, `ground_turn`, `moon_face`, `turned`; `horizon_dip`, `under` (a body wholly under the horizon), `Sky::culls`, `Sky::tell_grounds` (the grounds told, each kept one's mean and the finer one's highest land), `Close::relief`.
 
-Door sum: `4eef6863`
+Door sum: `73c4fafe`
 
 ## In and out
 
@@ -38,7 +38,7 @@ In a beat: `at`; `wanted` with what was read of the sky's picture; `settled`; `l
 - Within 5 km of the gate the sky is the gate's; farther, the place's under the eye; over 100 km each body is seen from the eye itself (`ORBIT_FROM`).
 - The land's light: the strongest body's comes one way and casts the shadows; the others', the sky's and the night's are the shade's.
 - The eye meters the sky, the land round it, the sun, what is under it; it opens by how much less an eye sees in the dark, not all the way.
-- A cover's colours are four, one a season; the planet's south is half a year behind its north.
+- A cover's colours are four, one a season; the planet's south is half a year behind its north. Its plants' are made of its grass where grass grows on it (`Tones::new` given the world's grass: its kinds' green, dried towards their straw as the land's seasons dry it, by how much of it grass takes; docs/plant-maker-plan/14), never its grass of its ground.
 
 ## What is modular
 
