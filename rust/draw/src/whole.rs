@@ -59,7 +59,7 @@ impl Scene {
         let paint = Paint::new(device, queue, &self.programs, &mut self.data, o.light.sky.seed)?;
         let shade = Shade::new(device, &self.programs, &mut self.data)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
-        self.live(device, queue, o.place())?;
+        self.live_for(device, queue, o.place(), o.land.room())?;
         self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, shade, aurora, globed: Globed::new(device), grounds: None });
         self.sky_group(device)
     }

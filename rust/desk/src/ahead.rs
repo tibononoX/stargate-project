@@ -27,6 +27,15 @@ pub struct Ahead {
     pub count: u64,
     pub(crate) times: Option<Option<crate::window::Clock>>,
 }
+impl Ahead {
+    /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on, room for all its pieces.
+    pub fn whole(&mut self, card: &Card) -> Result<(), String> {
+        self.over.land.whole_room();
+        self.scene.whole_land(&card.device, &card.queue)?;
+        self.over.land.hold_pages(true);
+        Ok(())
+    }
+}
 /// Those made, up to `SCENES` (the owner, 2026-12-22: "we'll very rarely have more than 3 planets in the same sky"), and the one being made:
 /// one at a time.
 #[derive(Default)]
@@ -44,7 +53,7 @@ impl Making {
         if self.has(id) || self.made.len() >= SCENES || self.job.as_ref().is_some_and(|j| j.0 == id || !first) {
             return;
         }
-        self.job = Some((id, world, pool.ask(need, move |_| Over::new(place.clone(), Land::new(&place, detail)))));
+        self.job = Some((id, world, pool.ask(need, move |_| Over::new(place.clone(), Land::beside(&place, detail)))));
     }
     /// Room for the one so many places down those wanted (`wanted`, the first first): made by letting go of the one held ranked last, after it,
     /// one not wanted last of all; never one of `kept` (drawn beside, `Others.stays`). For the first, always but while it is being made (another
@@ -87,12 +96,13 @@ impl Making {
         Ok(())
     }
     /// A world's scene opened from its sky and its land, held among those made.
-    fn opened(&mut self, card: &Card, pool: &Pool, (id, world, over): (u32, WorldId, Over), window: ([u32; 2], wgpu::TextureFormat), trust: &Trust) -> Result<(), String> {
+    fn opened(&mut self, card: &Card, pool: &Pool, (id, world, mut over): (u32, WorldId, Over), window: ([u32; 2], wgpu::TextureFormat), trust: &Trust) -> Result<(), String> {
         let kind = if over.light.sky.airless() { "airless" } else { "living" };
-        let mut scene = Scene::new(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust.clone())?;
+        // (Drawn beside one's own till its frame takes the jumper: its colour and its depth alone, and none of its land that cannot reach a pixel
+        // from so far, `Scene::take_over` then. Its relief's pages none till they may be wanted, `Scene::whole_land`.)
+        let mut scene = Scene::new_beside(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust.clone())?;
+        over.land.hold_pages(false);
         scene.over(&card.device, &card.queue, &over)?;
-        // (Drawn beside one's own till its frame takes the jumper: its colour and its depth alone, `Scene::take_over` then.)
-        scene.beside_only(&card.device, &card.queue)?;
         self.count += 1;
         if self.made.capacity() == 0 {
             self.made.reserve(SCENES);

@@ -38,6 +38,8 @@ pub struct Told {
 pub struct Cache<K, V> {
     name: &'static str,
     slots: Vec<Option<Slot<K, V>>>,
+    /// The most slots it may grow to (`growing`): as many as it has, else.
+    most: usize,
     at: HashMap<K, u32>,
     free: Vec<u32>,
     beat: u64,
@@ -54,6 +56,7 @@ impl<K: Place, V> Cache<K, V> {
         // (Twice its room: what is taken out leaves marks, and it tidies itself in place.)
         Cache {
             name,
+            most: room,
             slots: (0..room).map(|_| None).collect(),
             at: HashMap::with_capacity(2 * room),
             free: (0..room as u32).rev().collect(),
@@ -63,6 +66,26 @@ impl<K: Place, V> Cache<K, V> {
             asked: Vec::with_capacity(2 * room),
             going: Vec::with_capacity(room),
         }
+    }
+
+    /// One with room for `room` at first, grown to `most` at once the first time one more is wanted than it has room for: till then, the same
+    /// slots taken in the same order as by one that had all its room from the start, none let go of that would not have been.
+    pub fn growing(name: &'static str, room: usize, most: usize) -> Cache<K, V> {
+        Cache { most: most.max(room), ..Cache::new(name, room) }
+    }
+    /// All its room, now (`growing`): asks the computer for memory once.
+    pub fn grow(&mut self) {
+        let (from, to) = (self.slots.len(), self.most);
+        if from == to {
+            return;
+        }
+        self.slots.resize_with(to, || None);
+        // (Taken from the end: the first new one first, as one with all its room would take them, none having been given back.)
+        self.free.splice(0..0, (from as u32..to as u32).rev());
+        self.at.reserve((2 * to).saturating_sub(self.at.len()));
+        self.old.reserve(to.saturating_sub(self.old.len()));
+        self.asked.reserve((2 * to).saturating_sub(self.asked.len()));
+        self.going.reserve(to.saturating_sub(self.going.len()));
     }
 
     /// A new beat: what is not wanted again in it may be let go.
@@ -95,6 +118,9 @@ impl<K: Place, V> Cache<K, V> {
             // (Asked for twice, by two who look: it has its place already.)
             if self.at.contains_key(&key) {
                 continue;
+            }
+            if self.free.is_empty() {
+                self.grow();
             }
             let least = |k: &u32| self.slots[*k as usize].as_ref().is_some_and(|s| s.beat < beat || s.worth < worth);
             let Some(k) = self.free.pop().or_else(|| self.going.get(next).copied().filter(least).inspect(|_| next += 1)) else { break };
@@ -239,5 +265,25 @@ mod tests {
         assert!(c.slot(Square(3, 4)).is_some_and(|k| k < 2 && c.slot(Square(3, 1)) != Some(k)) && c.slot(Square(3, 0)).is_none());
         assert_eq!([c.old(), c.old(), c.old()], [Some(3), Some(0), None], "what was let go gives its room back");
         assert_eq!(c.told(), Told { name: "squares", room: 2, ready: 2, waiting: 0, let_go: 2 });
+    }
+
+    /// One that grows takes the same slots as one that had all its room from the start, lets none go before it is full, and grows once.
+    #[test]
+    fn one_that_grows_is_one_that_had_its_room() {
+        let (mut all, mut grows) = (Cache::new("squares", 8), Cache::growing("squares", 3, 8));
+        let wants: [&[(u32, f32)]; 4] = [&[(0, 1.0), (1, 5.0)], &[(2, 0.5), (3, 1.0)], &[(4, 2.0), (5, 1.0), (6, 3.0)], &[(7, 1.0), (8, 9.0), (9, 0.1)]];
+        for w in wants {
+            for c in [&mut all, &mut grows] {
+                c.beat();
+                w.iter().for_each(|(k, worth)| c.want(Square(3, *k), *worth));
+                c.settle();
+                while let Some(Square(_, k)) = c.to_make() {
+                    c.made(Square(3, k), k);
+                }
+            }
+            assert!((0..10).all(|k| all.slot(Square(3, k)) == grows.slot(Square(3, k))), "the same slots");
+        }
+        assert_eq!(all.told(), grows.told());
+        assert_eq!(grows.told().let_go, 2, "let go only once full");
     }
 }
