@@ -108,6 +108,9 @@ fn gumsBy(wets: f32) -> f32 {
 
 // A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same).
 fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
+  if (isFungus_(kind)) {
+    return fungusOf(cover, k);
+  }
   if (kind == 13 && (cover == 2 || cover == 19) && k >= 0.65) {
     return 31;
   }
@@ -154,6 +157,9 @@ fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
 }
 
 fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
+  if (isFungus_(kind_in)) {
+    return fungusKept(kind_in, wooded, trees, grows, cover, rock, wets);
+  }
   // (A world's own low cacti: a big one kept as the grey shrub it takes the place of, so that no other moves; a small one by its own.)
   if (kind_in >= CACTUS_AT_ && cactusRow(kind_in, 1).z < 0.5) {
     return cactusKept(kind_in, q, summer, rock, cover);
@@ -338,6 +344,76 @@ fn cactusKept(kind: i32, q: vec3f, summer: f32, rock: f32, cover: i32) -> f32 {
     return 0.0;
   }
   return select(0.0, 0.6 * (1.0 - rock), cactusWinter(q, summer) >= cactusLimit(kind));
+}
+
+// A world's own mushrooms (the plant maker's slice 4, docs/plant-maker-plan/05-mushrooms.md), the things' kinds 17, 47, 48, 49: two rows each of its
+// block's fungiKinds_ (world/src/numbers/fungi.rs `laid`), none where its fungiMany_ is 0 (today's game: its one kind, 17).
+fn isFungus_(kind: i32) -> bool {
+  return world_.fungiMany_ > 0.0 && (kind == 17 || kind > 46);
+}
+fn fungusRow(kind: i32, k: i32) -> vec4f {
+  return world_.fungiKinds_[2 * clamp(kind - 46, 0, 3) + k];
+}
+// Whether the i-th of them grows on a cover.
+fn fungusOn(i: i32, cover: i32) -> bool {
+  let r: vec4f = world_.fungiKinds_[2 * i];
+  let bits: u32 = u32(select(r.z, r.w, cover > 15));
+  return f32(i) < world_.fungiMany_ && ((bits >> u32(cover & 15)) & 1u) == 1u;
+}
+// The ring a thing's cell is on (`ringed_`): its own number, 0 to 1; under 0, none.
+var<private> ringIs_: f32 = -1.0;
+
+// Which of them grows on a cover, by a number of its cell's own, 0 to 1, or its ring's: each by its share of those that do; the first where none does
+// (`fungusKept` keeps none of it there).
+fn fungusOf(cover: i32, k_in: f32) -> i32 {
+  let k: f32 = select(k_in, ringIs_, ringIs_ >= 0.0);
+  var whole: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    whole += select(0.0, world_.fungiKinds_[2 * i + 1].x, fungusOn(i, cover));
+  }
+  var out: i32 = 17;
+  var at: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    let was: f32 = at;
+    at += select(0.0, world_.fungiKinds_[2 * i + 1].x, fungusOn(i, cover));
+    if (k * whole >= was && k * whole < at) {
+      out = select(46 + i, 17, i == 0);
+    }
+  }
+  return out;
+}
+
+// How many of their cells keep one: under its woods' trees as many as the trees, as today's; in open grass, on its soil, where it is not too dry; none off
+// its covers; a ring only where its kind has one there, and then whole.
+fn fungusKept(kind: i32, wooded: f32, trees: f32, grows: f32, cover: i32, rock: f32, wets: f32) -> f32 {
+  let i: i32 = clamp(kind - 46, 0, 3);
+  let r: vec4f = fungusRow(kind, 1);
+  if (isBare() > 0.5 || !fungusOn(i, cover) || (ringIs_ >= 0.0 && fract(ringIs_ * 97.0) >= r.z)) {
+    return 0.0;
+  }
+  if (r.y > 0.5) {
+    return trees;
+  }
+  let there: f32 = grassOf_(cover) * soilOf_(cover) * grows * (1.0 - wooded) * (1.0 - rock) * smoothstep(0.7, 1.2, wets);
+  return select(there, step(0.25, there), ringIs_ >= 0.0);
+}
+
+// A cell on a ring of mushrooms, where nothing else lies (docs/plant-maker-plan/05): a ring at the most a square of 64 small cells, some 90 m, well within
+// it, 2 to 15 m from its middle to its rim (one that has grown 10 to 35 cm a year for some 10 to 100). f: where in its cell the thing lies.
+fn ringed_(kind: i32, c: vec2i, f: vec2f) -> i32 {
+  ringIs_ = -1.0;
+  if (kind >= 0 || fr.u_what != 2 || world_.fungiMany_ <= 0.0) {
+    return kind;
+  }
+  let square: vec2i = c / 64;
+  let d: u32 = drawOf(thingHash(square), 11u);
+  let middle: vec2f = 14.0 + 36.0 / 256.0 * vec2f(f32(d & 255u), f32((d >> 8u) & 255u));
+  let out: f32 = length(vec2f(c - 64 * square) + f - middle);
+  if (abs(out - 1.5 - 9.5 / 256.0 * f32((d >> 16u) & 255u)) > 0.28) {
+    return kind;
+  }
+  ringIs_ = f32(d >> 24u) / 256.0;
+  return 17;
 }
 
 // Which of wet ground's trees (treePlaces.ts wetTreeOf: the same).

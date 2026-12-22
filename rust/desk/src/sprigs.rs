@@ -127,9 +127,9 @@ impl Sprigs {
     pub fn ball(&self, kind: usize) -> ([f64; 3], f64) {
         (self.balls[kind].centre, self.balls[kind].radius)
     }
-    /// Their models onto the card.
+    /// Their models onto the card, but for the kinds a maker has taken over (`draw::sown::TAKEN`).
     pub fn put(&mut self, card: &Card, scene: &mut Scene, made: &[Sprig]) {
-        for kind in 0..things::MANY {
+        for kind in (0..things::MANY).filter(|k| !draw::sown::ours(*k)) {
             if let Some(s) = Some(things::model_of(kind)).and_then(|m| if let Model::Plant(i) = m { made.get(i) } else { None }) {
                 scene.things.put(&card.device, kind, &s.corners, Triangles::Wide(&s.triangles), Drawn::Plants);
             }
@@ -147,7 +147,7 @@ impl Sprigs {
         self.told = Some((phase, window));
         self.specks.u_plantLooks = [V4::new(1.0, 1.0, 1.0, 1.0); 86];
         (self.specks.u_window, self.specks.u_smooth) = (V2::new(window[0], window[1]), 0.0);
-        for kind in 0..things::MANY {
+        for kind in (0..things::MANY).filter(|k| !draw::sown::ours(*k)) {
             let Model::Plant(i) = things::model_of(kind) else { continue };
             let (Some(of), Some(n)) = (self.kinds.get(i), self.numbers.get_mut(i)) else { continue };
             for (h, at) in [phase, phase + later].into_iter().enumerate() {

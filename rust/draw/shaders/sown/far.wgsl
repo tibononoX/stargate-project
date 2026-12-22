@@ -1,6 +1,6 @@
 //! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, sown/kinds
 
-// A thing of a world's own kind lying far, seen by its pictures (their layer its kind, after today's), as today's plants are (made/pass_specks_corners):
+// A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
 // its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, never a rock's, wearing no snow.
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -55,7 +55,7 @@ fn main_() {
   let snow: f32 = snowOn(cover, now, (where_ >> 6u));
   let look_: vec4f = sownKinds.looks[i * 2 + i32(south)];
   let chance_: f32 = clamp((own.y - 0.82) / 0.34, 0.0, 0.999);
-  if (shown <= 0.0 || clip.w <= 0.0 || any((abs(clip.xy) > edge)) || !thereNow(kind, snow, now, chance_) || chance_ >= look_.w) {
+  if (shown <= 0.0 || clip.w <= 0.0 || any((abs(clip.xy) > edge)) || !thereNow(kind, snow, now, chance_) || !sownNow(i, south, a_own.w, now, snow, chance_)) {
     return;
   }
   // (As near as its ball's near side: its own ground never hides its foot.)

@@ -1,10 +1,9 @@
 //! A world's low cacti as its rules are told of them (the plant maker's slice 2, docs/plant-maker-plan/04-cacti.md): which it grows, made where its
 //! deserts are (`forms::flora::cacti::low_cacti`), only on a world with the cacti's form; their two rows a kind at the end of its block (`lowMany_`,
 //! `lowKinds_`, world/rules/world.wgsl), which the rules place them by (world/rules/treePlaces.wgsl `cactusOf`, `cactusKept`; lies.wgsl `roomOf`, `cactusWarm`);
-//! read back from the block by kind, so that the processor's things are as big and take as much room as the rules made them (`world::strewn`).
+//! read back from the block by kind, so that the processor's things are as big and take as much room as the rules made them (`super::sown`).
 use ::forms::flora::cacti::{FROST, LowCactus, LowForm, Lows, MOST, RANGES, low_cacti_in};
 use ::forms::place::{TreePlace, TreeWorld};
-use ::forms::things;
 
 use super::own_forms::CACTUS;
 use super::trees::LOW_AT;
@@ -81,16 +80,4 @@ pub fn low(block: &World_, kind: usize) -> Option<Low> {
     let form = ::forms::flora::cacti::LOW_FORMS.get(a.x as usize)?.1;
     let room = (b.z > 0.5).then_some(f64::from(a.w));
     Some(Low { form, sized: [f64::from(a.y), f64::from(a.z)], room, winter: f64::from(b.x), share: f64::from(b.y), lean: f64::from(b.w) })
-}
-/// How big a thing of a kind is, least and how much more (`things::sized`): a world's own low kind's from its block, else today's.
-pub fn sized_of(block: &World_, kind: usize) -> [f64; 2] {
-    low(block, kind).map_or_else(|| things::sized(kind), |l| l.sized)
-}
-/// How much room it takes round it, times its size (`things::room`); none: a small one.
-pub fn room_of(block: &World_, kind: usize) -> Option<f64> {
-    low(block, kind).map_or_else(|| things::room(kind), |l| l.room)
-}
-/// Its size, m, from the seven bits its rule writes (`things::size_of`).
-pub fn size_of(block: &World_, kind: usize, written: u32) -> f64 {
-    things::size_in(sized_of(block, kind), written)
 }

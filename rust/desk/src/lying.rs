@@ -80,7 +80,7 @@ pub struct Lying {
     /// The big things' tiles' places and the small ones'.
     placed: [Places; 2],
     /// Kinds to be shown apart, once on the card (`Sown::show`); the things shown where they are asked.
-    sow: Option<Vec<crate::sown::LowCactus>>,
+    sow: Option<Vec<crate::sown::Own>>,
     shown_things: Vec<ShownThing>,
     /// Its beat's parts, timed (`Forest::parts`).
     pub parts: Vec<(&'static &'static str, std::time::Instant, std::time::Duration)>,
@@ -124,7 +124,7 @@ impl Lying {
     pub fn waits_far(&self) -> bool {
         self.quarry.unpainted() || self.far.iter().any(Specked::waits) || self.turf.waits() || self.meadow.waits()
     }
-    /// Its rocks, once made, onto the card, with their grain and the tuft; its own kinds' balls after today's.
+    /// Its rocks, once made, onto the card, with their grain and the tuft; its own kinds' balls among today's.
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
         let waited = self.quarry.waits();
         self.quarry.taken(card, scene);
@@ -134,14 +134,13 @@ impl Lying {
             self.quarry.sown.show((&card.device, &card.queue), scene, kinds.clone(), &made);
         }
         if (waited && !self.quarry.waits()) || sow.is_some() {
-            self.balls.truncate(things::MANY);
-            self.balls.extend(self.quarry.sown.balls());
+            self.quarry.sown.balls_into(&mut self.balls);
         }
     }
-    /// Kinds of low cacti shown apart, past the world's own, any form whatever the world (the Ascended Editor's): made and put on the card with the
-    /// next beat, as kinds `sown::AT + sown::SHOWN` on (`shown_kinds`).
-    pub fn sow_shown(&mut self, kinds: Vec<crate::sown::LowCactus>) {
-        self.sow = Some(kinds);
+    /// Kinds shown apart, past the world's own (low cacti, mushrooms: `sown::Own`), any form whatever the world (the Ascended Editor's): made and put on
+    /// the card with the next beat, as kinds `sown::SHOWN` on (`shown_kinds`), five at the most.
+    pub fn sow_shown<K: Into<crate::sown::Own>>(&mut self, kinds: Vec<K>) {
+        self.sow = Some(kinds.into_iter().map(Into::into).collect());
     }
     /// The things' kinds those shown apart are, once on the card.
     pub fn shown_kinds(&self) -> core::ops::Range<usize> {
@@ -191,11 +190,14 @@ impl Lying {
         scene.far_things.show(&self.shown);
         scene.sown_far.show(&self.shown);
         lap(&mut self.parts, &"what lies: far off");
-        // (No farther than the widest of each may still be its model: the world's own kinds among the big ones.)
-        let sown = self.quarry.sown.kinds().map(|k| (k, false, self.quarry.sown.sized(k)));
-        let kinds = (0..things::MANY).map(|k| (k, things::room(k).is_none(), things::sized(k))).chain(sown);
-        let widest = |small: bool| kinds.clone().filter(|k| k.1 == small).map(|(k, _, sized)| self.far(k, sized.iter().sum(), focal)).fold(0.0, f64::max);
-        let reach = [REACH[0].min(widest(false)), REACH[1].min(widest(true))];
+        // (No farther than the widest of each may still be its model: the world's own low cacti among the big ones.)
+        let reach = {
+            let own = &self.quarry.sown;
+            let sown = own.kinds().map(|k| (k, own.small(k), own.sized(k)));
+            let kinds = (0..things::MANY).filter(|k| !draw::sown::ours(*k)).map(|k| (k, things::room(k).is_none(), things::sized(k))).chain(sown);
+            let widest = |small: bool| kinds.clone().filter(|k| k.1 == small).map(|(k, _, sized)| self.far(k, sized.iter().sum(), focal)).fold(0.0, f64::max);
+            [REACH[0].min(widest(false)), REACH[1].min(widest(true))]
+        };
         // (Over the ground, so much less of it round: none from higher than it reaches.)
         let round = |reach: f64| if high < reach { (reach * reach - high * high).sqrt() } else { 0.0 };
         let reach = reach.map(|r| round(r + 2.0));

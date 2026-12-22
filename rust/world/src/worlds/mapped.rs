@@ -66,6 +66,11 @@ impl Mapped {
         let f = &self.facts;
         numbers::grass(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map)
     }
+    /// Its own mushrooms (none where neither woods nor moist meadows are).
+    pub fn mushrooms(&self) -> Vec<numbers::fungi::Mushroom> {
+        let f = &self.facts;
+        numbers::fungi::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved })
+    }
     /// What its rules are told of it.
     pub fn numbers(&self) -> World_ {
         let f = &self.facts;

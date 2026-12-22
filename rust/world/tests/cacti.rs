@@ -31,7 +31,8 @@ impl Made {
 #[test]
 fn a_world_s_low_cacti_are_its_deserts_and_its_block_tells_them() {
     use forms::flora::cacti::{FROST, MOST};
-    use world::numbers::cacti::{big, low, low_of, size_of};
+    use world::numbers::cacti::{big, low, low_of};
+    use world::numbers::sown::size_of;
     use world::numbers::kinds::Kind;
     use world::numbers::trees::LOW_AT;
     let (mut with, mut without) = (0, 0);

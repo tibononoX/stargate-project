@@ -278,10 +278,10 @@ impl Flown {
     }
     /// Low cacti of any form shown apart, past its world's own (the Ascended Editor's Nature Viewer): made and put on the card with the next beat,
     /// as the things' kinds `shown_kinds` gives; drawn by the world's own kinds' programs, as the game draws them.
-    pub fn sow_shown(&mut self, kinds: Vec<crate::sown::LowCactus>) {
+    pub fn sow_shown<K: Into<crate::sown::Own>>(&mut self, kinds: Vec<K>) {
         self.forest.things_mut().sow_shown(kinds);
     }
-    /// The things' kinds those shown apart are, once on the card (`desk::sown::SHOWN` past the world's first own kind).
+    /// The things' kinds those shown apart are, once on the card (`desk::sown::SHOWN` on).
     pub fn shown_kinds(&self) -> core::ops::Range<usize> {
         self.forest.things().shown_kinds()
     }

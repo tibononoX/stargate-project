@@ -79,10 +79,9 @@ fn key(t: Tile) -> u64 {
     u64::from(t.what == What::Small) << 60 | (t.face as u64) << 48 | u64::from(t.i.cast_unsigned()) << 24 | u64::from(t.j.cast_unsigned())
 }
 
-/// A thing far off into its list: today's kinds' (drawn by `specks`), or its world's own (by `sownFar`, from `draw::sown::AT` on, as its rules write
-/// them: `world::numbers::trees::LOW_AT`).
+/// A thing far off into its list: today's kinds' (drawn by `specks`), or its world's own (by `sownFar`: `draw::sown::ours`).
 fn sorted(far: Far, (today, sown): (&mut Vec<Far>, &mut Vec<Far>)) {
-    if (far.lain.own[0] as usize) < draw::sown::AT { today.push(far) } else { sown.push(far) }
+    if draw::sown::ours(far.lain.own[0] as usize) { sown.push(far) } else { today.push(far) }
 }
 
 fn tiled(room: &mut Room, _: &Wanted<'_>) {
@@ -204,17 +203,19 @@ impl Specked {
 mod tests {
     use super::*;
 
-    /// A world's own kinds, as its rules write them, are drawn far off by their program, never by today's (whose tables stop at kind 42).
+    /// A world's own kinds, as its rules write them (its low cacti, its mushrooms), are drawn far off by their program, never by today's (whose tables
+    /// stop at kind 42).
     #[test]
     fn a_world_s_own_kinds_are_drawn_far_by_theirs() {
         assert_eq!((world::numbers::trees::LOW_AT, forms::things::MANY), (draw::sown::AT, draw::sown::AT));
+        assert!(world::numbers::fungi::KINDS.iter().all(|k| draw::sown::ours(*k)) && (0..draw::sown::AT).filter(|k| draw::sown::ours(*k)).eq([17]));
         let (mut today, mut sown) = (Vec::new(), Vec::new());
-        for kind in [0, 12, 42, 43, 44, 46, 63] {
+        for kind in [0, 12, 17, 42, 43, 44, 46, 63] {
             let mut far = Far::default();
             far.lain.own[0] = kind as f32;
             sorted(far, (&mut today, &mut sown));
         }
         let kinds = |l: &[Far]| l.iter().map(|f| f.lain.own[0] as usize).collect::<Vec<_>>();
-        assert_eq!((kinds(&today), kinds(&sown)), (vec![0, 12, 42], vec![43, 44, 46, 63]));
+        assert_eq!((kinds(&today), kinds(&sown)), (vec![0, 12, 42], vec![17, 43, 44, 46, 63]));
     }
 }

@@ -1,18 +1,26 @@
-//! The things of a world's own kinds on the card (the plant maker's, docs/plant-maker-plan/08: its low cacti first): kinds 43 to 63 of a thing's
-//! word, after today's, drawn by programs of their own (`sown`, `sownFar`, `sownShade`, draw/shaders/sown): their models as the things' are
-//! (`Things`, by `Drawn::Sown`), their pictures in the things' own after today's layers, those far off by the tile (`Scene::sown_far`); each kind's
+//! The things of a world's own kinds on the card (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms): kinds 43 to 63 of a
+//! thing's word, after today's, and today's that a maker has taken over (`ours`), drawn by programs of their own (`sown`, `sownFar`, `sownShade`, draw/shaders/sown): their models as the things' are
+//! (`Things`, by `Drawn::Sown`), their pictures in the things' own, each its kind's layer, those far off by the tile (`Scene::sown_far`); each kind's
 //! numbers in a block its world fills (`Kinds`), its year's in the trees' list after today's plants' (`trees::PLANTS_AT` + its kind).
 use base::bytemuck;
 
-/// The first of them, the things' kind (today's are 43), and how many there may be (a thing's kind is six bits).
+/// The first of them past today's 43, and how many a thing's kind may be (its six bits).
 pub const AT: usize = 43;
-pub const MANY: usize = 64 - AT;
+pub const MANY: usize = 64;
+/// Today's kinds a maker of the world's own has taken over: its mushroom (the world's first, `world::numbers::fungi`).
+pub const TAKEN: [usize; 1] = [17];
+/// Whether a thing's kind is one of its world's own, drawn by these programs, or one of today's.
+pub fn ours(kind: usize) -> bool {
+    kind >= AT || TAKEN.contains(&kind)
+}
 /// The block, as the shaders name it.
 pub const BLOCK: &str = "sownKinds";
 
 /// Each kind's numbers (draw/shaders/sown/kinds.wgsl): its ball for a model a metre high (its middle over its foot, how far round), none for a kind
 /// its world has not; what its model is drawn times, how it is turned (`TURNED`), by how much it strays from that (radians, one standard
-/// deviation); its look far off now, the north's then the south's (its colour, whether it is seen).
+/// deviation); how many of it
+/// stand all year where there is no winter (none: every one, always); its look far off now, the north's then the south's (its colour, how many stand
+/// now where there is one). By its kind.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -36,10 +44,10 @@ impl crate::scene::Scene {
             queue.write_buffer(b, 0, bytemuck::bytes_of(kinds));
         }
     }
-    /// The `i`th of them's own numbers in the trees' list (its bark, its crown, its year now), after today's plants'.
-    pub fn sown_year_told(&self, queue: &wgpu::Queue, i: usize, numbers: &crate::bound::made::Tree) {
-        if i < MANY {
-            self.tree_told(queue, crate::trees::PLANTS_AT + AT + i, numbers);
+    /// A kind's own numbers in the trees' list (its bark, its crown, its year now), where today's plants' are.
+    pub fn sown_year_told(&self, queue: &wgpu::Queue, kind: usize, numbers: &crate::bound::made::Tree) {
+        if kind < MANY {
+            self.tree_told(queue, crate::trees::PLANTS_AT + kind, numbers);
         }
     }
 }
@@ -48,16 +56,14 @@ impl crate::scene::Scene {
 mod tests {
     use super::*;
 
-    /// The block as the shaders have it: as many kinds, the first the same, its three arrays in this order; their numbers in the trees' list after
-    /// today's plants', within it.
+    /// The block as the shaders have it: as many kinds, its three arrays in this order; their numbers within the trees' list.
     #[test]
     fn the_block_is_the_shaders() {
-        const { assert!(AT + MANY == 64 && crate::trees::PLANTS_AT + AT + MANY <= crate::trees::MOST) };
+        const { assert!(MANY == 64 && crate::trees::PLANTS_AT + MANY <= crate::trees::MOST) };
         let text = include_str!("../shaders/sown/kinds.wgsl");
-        assert!(text.contains(&format!("const SOWN_AT: i32 = {AT};")));
         assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, looks: array<vec4f, {}> }}", 2 * MANY)));
         assert!(text.contains(&format!("var<uniform> {BLOCK}: SownKinds;")));
-        assert!(text.contains(&format!("clamp(kind - SOWN_AT, 0, {})", MANY - 1)));
+        assert!(text.contains(&format!("clamp(kind, 0, {})", MANY - 1)));
         assert_eq!(size_of::<Kinds>(), 16 * 4 * MANY);
     }
 

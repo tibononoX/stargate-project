@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted
+//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted
 
 fn rockPaint_painter(at: vec3f, n: ptr<function, vec3f>, bed: f32, stone: vec3f, moss: vec3f, grows: vec4f, light: f32, own: f32, px: f32, up: f32, shade: f32, foot: f32, cut: f32) -> vec3f {
   rockPx_ = px;
@@ -455,6 +455,9 @@ fn year_sprigged(col: vec3f, uv: vec2f, k: f32, is: i32) -> vec3f {
 // As painted_sprigged(), with the flora's barks (small scales; a pine's grey plates below, thin orange flakes above), twigs and needles, and the year_sprigged.
 fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {
   *foliage = 0.0;
+  if (mat == 46) {
+    return fungusPaint(uv, colour, k);
+  }
   if (mat == 30 || mat == 31) {
     let n0: vec3f = (*n);
     let A: vec3f = normalize(colour);

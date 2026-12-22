@@ -57,5 +57,11 @@ struct World_ {
   // small one), 1 big or 0 small, how far it leans to the sun's side, radians.
   lowMany_: f32,
   lowKinds_: array<vec4f, 8>,
+  // Its mushrooms (the plant maker's slice 4, docs/plant-maker-plan/05-mushrooms.md): how many kinds it grows (0 in today's game, whose blocks end
+  // before it: today's one), the things' kinds 17, 47, 48, 49 in their order; two rows a kind (world/src/numbers/fungi.rs `laid`): its size's least,
+  // m, how much more at its most, the covers it grows on, a bit each (the first sixteen, the rest); how many of the cells there it takes against
+  // the others, 1 in woods or 0 in meadows, how many of the squares a ring may stand in have one of it.
+  fungiMany_: f32,
+  fungiKinds_: array<vec4f, 8>,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

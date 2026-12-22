@@ -48,6 +48,10 @@ is its row of part 08's tables. Read at rust-conversion's 8ca437a6 (2026-12-22),
 - **Timed**: an autumn wood of world 3000 and of two other seeds, at a `--now` in their autumn.
 - **Done when**: three worlds' autumn woods and meadows show their own kinds; within budget; plants-made.md said.
 - **Risks**: small; too many would read as a carpet (flora/07's counts).
+- **Made** (2026-12-22): as written, but: today's row of `kinds.rs` and its tests kept till today's last plant goes (the editor's Model Viewer
+  shows it); a kind's covers are told a bit each, so that "where dead wood lies" is any wood's floor; no shadow under them. Counted where the
+  game's own lists stand them, world 3000, 12 places each: 25 a hectare in woods (0 to 53), 29 in meadows (0 to 51). 0.24 ms a kind. Seen in
+  the engine: the seven forms close, and an autumn wood of world 3000. Not timed, nor seen on two other worlds, yet.
 
 ## Slice 5: rocks and stones
 
@@ -197,4 +201,5 @@ text) in the place of a share of the desert's grey shrubs and its empty tussock 
 world's own lists stand them; not timed (the owner: "Skip the timings for these"); the big low cacti some 40 a hectare on
 the mean beside 25 columns, counted where the game's own lists stand them (0 to 71 over 24 deserts of worlds 6 and 66; the "1 to 4" first written
 here was a guess): over part 04's 10, within a stand's 44 to 156, so left as it is; its chollas made stouter the same day, seen as thick as their
-coat of spines; spines on the low globes and pads painted only. Waiting for the owner's OK before slice 3.
+coat of spines; spines on the low globes and pads painted only. Slice 3, the bamboo, built the same day (part 03). Slice 4, the mushrooms, the same day, on the
+owner's go for the night, relayed (its "Made" above); slices 5 to 8 follow in order, none waiting for an OK between them.

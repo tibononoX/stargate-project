@@ -3,9 +3,11 @@ pub mod bamboo;
 pub mod cacti;
 pub mod cacti_rows;
 pub mod covers;
+pub mod fungi;
 pub mod grass;
 pub mod kinds;
 pub mod own_forms;
+pub mod sown;
 pub mod trees;
 
 use std::f64::consts::PI;
@@ -113,7 +115,9 @@ pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     let covers = covers_of(map);
     let forms = own_forms::forms_of(world.seed);
     let trees = trees_by_in(&roles_by(map, forms, &covers), (map, forms), world.seed, (world.env, world.system, world.body), world.saved);
-    with(world, map, trees.as_ref(), grass_for(map, &covers, world).as_ref())
+    let mut w = with(world, map, trees.as_ref(), grass_for(map, &covers, world).as_ref());
+    fungi::laid(&mut w, &fungi::fungi_of(map, &covers, world));
+    w
 }
 /// A block's grass laid anew from a world's grass (none: none grows): how many kinds, their rows, each cover's slots, the kinds under trees. A
 /// Saved read again by a running copy (`desk::meadowed`).
@@ -122,7 +126,7 @@ pub fn grass_laid(w: &mut World_, grass: Option<&WorldGrass>) {
     w.grassMany_ = many;
     (w.grassKinds_, w.grassSlots_, w.grassShade_) = (kinds.map(four), slots.map(four), shade.map(four));
 }
-/// The same, its trees and its grass known.
+/// The same, its trees and its grass known, its mushrooms not told yet (`fungi::laid`).
 pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Option<&WorldGrass>) -> World_ {
     let (own, elders) = tree_rows(trees);
     let (many, kinds, slots, shade) = rows_of(grass);
@@ -181,6 +185,9 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         lowMany_: low_many,
         pad3: [0; 3],
         lowKinds_: low_kinds.map(four),
+        fungiMany_: 0.0,
+        pad4: [0; 3],
+        fungiKinds_: [four([0.0; 4]); fungi::ROWS],
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

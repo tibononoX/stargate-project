@@ -32,7 +32,7 @@ fn main_() {
   thingUp_ = normalize(fr.u_middle + stepIn(e));
   var kind_: i32 = -1;
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
-  if (fr.u_what > 0 && !site_ && mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0) < 0) {
+  if (fr.u_what > 0 && !site_ && ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) < 0) {
     return;
   }
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
@@ -156,7 +156,7 @@ fn main_() {
     if (site_) {
       t3_ = 23;
     } else {
-      t3_ = mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0);
+      t3_ = ringed_(mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0);
     }
     kind_ = t3_;
     if (kind_ < 0) {

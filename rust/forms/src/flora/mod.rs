@@ -3,6 +3,7 @@
 //! in full and at its middle level, from the same draws. Held to today's to the last place: `tests/plants.rs`.
 pub mod cacti;
 pub mod culms;
+pub mod fungi;
 pub mod kinds;
 pub mod makers;
 pub mod more;
