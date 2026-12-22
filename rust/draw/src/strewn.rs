@@ -41,7 +41,7 @@ pub struct Lain {
     pub how: [f32; 4],
     pub own: [f32; 4],
 }
-/// The things of one kind among those lying: where they begin and how many.
+/// The things of one kind among those lying (a stone's: of one model, `stones::slot`): where they begin and how many.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lot {
     pub kind: usize,
@@ -56,19 +56,21 @@ struct Model {
     count: u32,
     by: Drawn,
 }
-/// Which programs draw a kind: the things' (a rock, a stone, the tuft), the plants', or those of a world's own kinds (`sown.rs`).
+/// Which programs draw a kind: the things' (the tuft), the plants', those of a world's own kinds (`sown.rs`), or its stones' (`stones.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Drawn {
     Things,
     Plants,
     Sown,
+    Stones,
 }
 impl Drawn {
-    /// By a program's name: the plants' near or in a sun's map, a world's own kinds' (`sown`, `sownShade`); else the things'.
+    /// By a program's name: the plants' near or in a sun's map, a world's own kinds' (`sown`, `sownShade`), its stones'; else the things'.
     pub fn of(program: &str) -> Drawn {
         match program {
             "plant" | "plantshade" => Drawn::Plants,
             "sown" | "sownShade" => Drawn::Sown,
+            "stones" | "stoneShade" => Drawn::Stones,
             _ => Drawn::Things,
         }
     }

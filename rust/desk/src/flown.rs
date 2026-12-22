@@ -281,6 +281,10 @@ impl Flown {
     pub fn sow_shown<K: Into<crate::sown::Own>>(&mut self, kinds: Vec<K>) {
         self.forest.things_mut().sow_shown(kinds);
     }
+    /// Stones of any rock and any way they came shown apart in their place (`Lying::strew_shown`): drawn by the world's own stones' programs.
+    pub fn strew_shown(&mut self, kinds: Vec<crate::stones::Stone>) {
+        self.forest.things_mut().strew_shown(kinds);
+    }
     /// The things' kinds those shown apart are, once on the card (`desk::sown::SHOWN` on).
     pub fn shown_kinds(&self) -> core::ops::Range<usize> {
         self.forest.things().shown_kinds()
@@ -288,7 +292,7 @@ impl Flown {
     /// Things shown where they are asked, of any kind on the card (today's, the world's own, those shown apart), listed and culled with the world's
     /// own each beat (`Flown::show` the trees').
     pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
-        self.forest.things_mut().show_things(shown);
+        self.forest.show_things(shown);
     }
     /// Its own world's squares, once they are there: what its land is drawn from (the Ascended Editor reads its height by them).
     pub fn squares(&self) -> Option<&world::worlds::Squares> {

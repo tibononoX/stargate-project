@@ -58,6 +58,8 @@ pub struct Scene {
     pub far_things: crate::specks::Tiles,
     /// Those of a world's own kinds far off, by the tile (`sown.rs`).
     pub sown_far: crate::specks::Tiles,
+    /// Its own stones far off, by the tile (`stones.rs`).
+    pub stone_far: crate::specks::Tiles,
     /// The grass near: its tufts, their blades.
     pub grass: crate::grass::Grass,
     /// The grass far off: its cards.
@@ -158,6 +160,7 @@ impl Scene {
             specks: None,
             far_things: Default::default(),
             sown_far: Default::default(),
+            stone_far: Default::default(),
             grass: Default::default(),
             meadow: Default::default(),
             gate: Default::default(),

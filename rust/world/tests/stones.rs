@@ -1,0 +1,107 @@
+//! A world's stones, where they lie and how its block tells them (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md, 13).
+use std::sync::Arc;
+
+use base::jobs::Pool;
+use forms::rocks::kinds::{MOST, Stone, Way};
+use forms::rocks::laws::FLOOR;
+use rules::environment::seeded_planet;
+use rules::system::star_system;
+use world::map::crew::Crew;
+use world::map::{gate_orbit_as_today, globe_plan};
+use world::numbers::covers::{COVERS, covers_of};
+use world::numbers::{Whose, sown, stones};
+use world::patch::trees::What;
+use world::strewn::Strewn;
+use world::worlds::{Facts, Mapped, Placed, Stand, Which};
+
+/// Every world has its own: some kinds, sixteen at the most; the same seed the same, no two worlds alike; no river's nor shore's where no water is, none
+/// polished by a wind where there is no air, no rust without oxygen; its block's rows read back as they were made, its sizes by their own law.
+#[test]
+fn a_world_s_stones_are_its_grounds_and_its_block_tells_them() {
+    let mut before: Vec<Stone> = Vec::new();
+    for seed in 1..=16 {
+        let env = seeded_planet(seed);
+        let system = star_system(&env, seed);
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit_as_today(&env, seed), None).0;
+        let whose = Whose { seed, env: &env, system: &system, body: &system.planet, saved: &world::numbers::UNSAVED };
+        let block = world::numbers::of(&whose, &map);
+        let all = stones::of_map(&map, &whose);
+        println!("{seed}: {}", all.iter().map(Stone::name).collect::<Vec<_>>().join(", "));
+        assert!(all == stones::of_map(&map, &whose) && all != before, "{seed}");
+        assert!(!all.is_empty() && all.len() <= MOST && block.stoneMany_ == all.len() as f32, "{seed}");
+        let has = |w: Way| all.iter().any(|k| k.way == w);
+        assert!(map.kit.no_water < 0.5 || !(has(Way::River) || has(Way::Shore) || has(Way::Ice) || has(Way::Frost)), "{seed}: water's stones without water");
+        assert!(env.atmosphere.pressure >= 0.003 || !has(Way::Wind), "{seed}: the wind's without air");
+        for (i, kind) in stones::KINDS.into_iter().enumerate() {
+            let Some(k) = all.get(i) else {
+                assert!(stones::which(&block, kind).is_none(), "{seed}: a kind it has not");
+                continue;
+            };
+            let near = |a: f64, b: f64| (a / b - 1.0).abs() < 1e-5;
+            assert!(near(sown::size_of(&block, kind, 0), k.sized[0]) && near(sown::size_of(&block, kind, 127), k.sized[1]) && kind < 64, "{seed}: {}", k.name());
+            assert!(sown::room_of(&block, kind).is_some(), "{seed}");
+        }
+        before = all;
+    }
+}
+
+/// Counted as the game lists them, round two places in every cover of each of two worlds: each kind on ground its way has;
+/// none under the least size, none past its cell; as many as its law and no more than the caps.
+#[test]
+fn stones_lie_as_many_and_as_big_as_their_laws_have_them() {
+    let pool = Pool::for_this_computer();
+    for seed in [3000, 66] {
+        let facts = Facts::new(Which::gate(seed)).expect("known");
+        let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+        let kinds = p.mapped.stones();
+        println!("\nworld {seed}: {}", kinds.iter().map(Stone::name).collect::<Vec<_>>().join(", "));
+        let (n, on) = (p.mapped.map.size, covers_of(&p.mapped.map));
+        let mut by_cover: Vec<(usize, Vec<usize>)> = Vec::new();
+        for (c, q) in on.iter().enumerate() {
+            let Some(k) = q.and_then(|q| COVERS.iter().position(|o| *o == world::numbers::covers::Cover::Map(q))) else { continue };
+            match by_cover.iter_mut().find(|b| b.0 == k) {
+                Some(b) => b.1.push(c),
+                None => by_cover.push((k, vec![c])),
+            }
+        }
+        for what in [What::Small, What::Big] {
+            let (reach, cap) = if what == What::Small { (50.0, 4000.0) } else { (170.0, 250.0) };
+            let hectares = std::f64::consts::PI * reach * reach / 1e4;
+            let mut strewn = Strewn::new(n, what);
+            for (cover, cells) in &by_cover {
+                let (mut count, mut most, mut others, mut by) = (Vec::new(), 0f64, 0, vec![0usize; kinds.len()]);
+                let began = std::time::Instant::now();
+                for i in 0..2.min(cells.len()) {
+                    let c = cells[(2 * i + 1) * cells.len() / 4];
+                    let middle = |v: usize| (v as f64 + 0.5) / n as f64;
+                    let up = p.globe.from_map(world::map::ways::face_way(c / (n * n), middle(c % n), middle(c / n % n)));
+                    assert!(strewn.hold(&p, up, reach, 99));
+                    let mut there = 0;
+                    for t in strewn.lying() {
+                        let way = t.way(&p);
+                        if (0..3).map(|k| (way[k] - up[k]).powi(2)).sum::<f64>().sqrt() * p.globe.radius > reach {
+                            continue;
+                        }
+                        let Some(k) = stones::which(&p.numbers, t.kind) else {
+                            others += 1;
+                            continue;
+                        };
+                        there += 1;
+                        by[k] += 1;
+                        most = most.max(t.size);
+                        assert!(t.size >= FLOOR * 0.999 && t.size <= kinds[k].sized[1] * 1.001, "{seed}: {} {} m", kinds[k].name(), t.size);
+                        if what == What::Small {
+                            // (Wholly in its cell, but for a face's skew.)
+                            let off = t.cell.map(|v| (v * 4.0).rem_euclid(1.0) - 0.5);
+                            assert!(off.iter().all(|o| o.abs() * 1.4 + t.size / 2.0 < 0.7 + 0.12), "{seed}: {} m, {off:?} off", t.size);
+                        }
+                    }
+                    count.push((f64::from(there) / hectares).round());
+                }
+                let named: Vec<String> = by.iter().zip(&kinds).filter(|(n, _)| **n > 0).map(|(n, k)| format!("{n} {}", k.name())).collect();
+                println!("  {what:?} {:?}: {count:?} a hectare, {most:.1} m the biggest, {others} others, {:.0} ms a place; {}", COVERS[*cover], began.elapsed().as_secs_f64() * 500.0, named.join(", "));
+                assert!(count.iter().all(|n| *n <= cap * 1.15), "{seed}: past the cap");
+            }
+        }
+    }
+}

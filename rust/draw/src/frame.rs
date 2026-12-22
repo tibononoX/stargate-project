@@ -212,7 +212,7 @@ impl Scene {
                     self.trees.draw(p);
                 }
             }
-            "things" | "plant" | "sown" => {
+            "things" | "stones" | "plant" | "sown" => {
                 if self.with(p, base, None).is_some() {
                     self.things.draw(p, crate::strewn::Drawn::of(base));
                 }
@@ -258,9 +258,9 @@ impl Scene {
                     self.grass.draw(p, &self.data);
                 }
             }
-            "specks" | "sownFar" => {
+            "specks" | "sownFar" | "stoneFar" => {
                 if self.with(p, base, None).is_some() {
-                    (if base == "specks" { &self.far_things } else { &self.sown_far }).draw(p);
+                    self.far_by(base).draw(p);
                 }
             }
             "dots" => {
@@ -290,6 +290,14 @@ impl Scene {
         }
     }
 
+    /// The things far off a program draws, by their pictures.
+    fn far_by(&self, base: &str) -> &crate::specks::Tiles {
+        match base {
+            "specks" => &self.far_things,
+            "sownFar" => &self.sown_far,
+            _ => &self.stone_far,
+        }
+    }
     /// Its program and its own group set.
     fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>) -> Option<bool> {
         let Some(Made::Draws(by)) = self.programs.get(base, tile) else { return None };

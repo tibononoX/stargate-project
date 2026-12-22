@@ -1,28 +1,42 @@
-//! A world's rock of a form, whole: its pieces skinned, worn or left as they broke, fitted to its form's ball, the light left in its hollows and at
-//! its foot worked out; and the same in as few faces as its outline takes, for the sun's far shadows.
+//! A kind's stone, whole: its pieces skinned, worn or left as they broke, fitted to its kind's ball, the light left in its hollows and at its foot
+//! worked out; the same at a middle level, folded from it, its outline kept; and in as few faces as its outline takes, for the sun's far shadows.
 use std::collections::HashMap;
 
 use base::stream::Stream;
 use base::sums::{cos, exp, length, sin, sqrt};
-use rules::environment::Rock;
 
-use super::breaks::pieces_of;
+use super::breaks::Piece;
+use super::kinds::{FORM, Stone};
 use super::skin::{Skin, noise, skin_of, split, weather};
 use super::solid::{Side, joined, solid};
-use super::{BALLS, FORMS, Form, SUNK, STONES, V3, add, cross, dot, mul, smooth, sub, unit};
+use super::ways::{Laid, laid_out};
+use super::{SUNK, V3, add, cross, dot, mul, smooth, sub, unit};
+use crate::mesh::fold::Folder;
+use crate::species::seed_in;
 
-/// Numbers a corner: its place, its way out, then three of its own: its tint (the whole number a rock is known by) and, in its fraction, where it
-/// lies across its rock's beds; how light it is there; how much of an edge it is.
+/// Numbers a corner: its place, its way out, then three of its own: where it lies across its rock's beds, of the model's size; how light it is there;
+/// how much of an edge it is.
 pub const CORNER: usize = 9;
-/// How much of its tint's fraction says where a corner lies across its rock's beds: from -1 to 1 of the model's size.
-pub const BED: f64 = 0.4;
+/// How far across a stone's model is, m: what its size is times.
+pub const ACROSS: f64 = 1.0;
+/// Triangles a form at the most, in full and at its middle level.
+pub const FULL_MOST: usize = 3300;
+pub const MIDDLE_MOST: usize = 800;
 /// A mesh: its corners, `CORNER` numbers each; its triangles, three corners' each.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mesh {
     pub corners: Vec<f32>,
     pub triangles: Vec<u16>,
-    /// Its shape as whoever walks meets it; none: one made of few faces, for far shadows.
-    pub shape: Option<super::shape::Shape>,
+}
+/// A form of a kind: its model, its middle level, its few faces; its shape as whoever walks meets it; how it lies.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Form {
+    pub full: Mesh,
+    pub middle: Mesh,
+    pub rough: Mesh,
+    pub shape: super::shape::Shape,
+    pub buried: f64,
+    pub dip: f64,
 }
 
 /// Ways over half a sphere, as many as light comes from (the more the nearer its middle: a face's own share of each).
@@ -54,6 +68,9 @@ fn left_at(p: V3, n: V3, others: &[&Vec<Side>], rays: &[V3; 40]) -> f64 {
                 } else {
                     into = into.max(over / k);
                 }
+                if out <= into {
+                    break;
+                }
             }
             if out > into + 1e-4 {
                 far = far.min(into);
@@ -82,89 +99,109 @@ fn fitted(skins: &[Skin], (high, radius): (f64, f64)) -> (f64, V3) {
     (low, [x, 0.0, z])
 }
 
-/// A world's rock of a form, in its bedrock; `tint`: the whole number its corners are told by. Its foot at y 0, what is deeper than `SUNK` left out;
-/// over its ground it fills its form's ball whatever its bedrock.
-pub fn rock_mesh(rock: Rock, form: Form, seed: u32, tint: f64) -> Mesh {
-    let k = FORMS.iter().position(|f| *f == form).unwrap_or(0);
-    let mut random = Stream::new(seed, 2300 + k as u32);
-    let pieces = pieces_of(rock, form, &mut random);
-    let stones = k >= FORMS.len() - STONES;
-    let mut skins: Vec<Skin> = pieces
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let mut sides = p.sides.clone();
-            sides.push(Side { n: [0.0, -1.0, 0.0], d: SUNK + 0.12 });
-            let faces = joined(&solid(&sides), 0.35 * p.rim + 0.008);
-            let worn = p.wear > 0;
-            let mut skin = skin_of(&faces, if worn { 0.0 } else { p.rim }, if worn { if stones { 0.15 } else { 0.165 } } else { 0.5 });
-            let own = (31 * k + i) as i32;
-            if worn {
-                weather(&mut skin, p.wear, p.rough, own);
-            } else {
-                // (Its edges drawn in a little, unevenly, and its sides never quite flat: as broken rock is.)
-                for j in 0..skin.at.len() {
-                    let (q, e) = (skin.at[j], skin.edge[j]);
-                    let its = noise(mul(q, 4.3), own);
-                    skin.out[j] = unit(add(skin.out[j], mul([noise(mul(q, 2.3), 7), noise(mul(q, 2.3), 8), noise(mul(q, 2.3), 9)], 0.1)));
-                    skin.at[j] = sub(q, mul(skin.out[j], p.rim * e * e * (0.36 + 0.26 * its)));
-                }
-            }
-            skin
-        })
-        .collect();
-    let (scale, from) = fitted(&skins, BALLS[k]);
-    let solids: Vec<Vec<Side>> = pieces.iter().map(|p| p.sides.iter().map(|s| Side { n: s.n, d: (s.d - dot(s.n, from)) * scale * if p.wear > 0 { 0.97 } else { 1.0 } }).collect()).collect();
-    let (rays, many) = (rays(), pieces.len());
-    let mut corners: Vec<f64> = Vec::new();
-    let mut starts: Vec<usize> = Vec::new();
-    let mut triangles: Vec<u16> = Vec::new();
-    for (i, skin) in skins.iter_mut().enumerate() {
-        starts.push(corners.len() / CORNER);
-        let others: Vec<&Vec<Side>> = solids.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s).collect();
-        for p in &mut skin.at {
-            *p = mul(sub(*p, from), scale);
-        }
-        let tone = pieces[i].tone;
-        let mut light: Vec<Option<f64>> = Vec::new();
-        let mut lit = |skin: &Skin, j: usize| -> f64 {
-            if light.len() <= j {
-                light.resize(j + 1, None);
-            }
-            *light[j].get_or_insert_with(|| {
-                let (p, n) = (skin.at[j], skin.out[j]);
-                (if p[1] < -SUNK { 0.5 } else { 0.56 + 0.46 * smooth(0.25, 0.95, left_at(add(p, mul(n, 0.012)), n, &others, &rays)) }) * tone
-            })
-        };
-        // (Finer where the light goes quickly, under a ledge or against another block: or its shade would run along whole triangles.)
-        let least = if many > 6 { 0.3 } else if many > 3 { 0.2 } else { 0.1 };
-        split(skin, &mut |s, a, b| {
-            let (la, lb) = (lit(s, a), lit(s, b));
-            (la - lb).abs() > 0.15 && length(sub(s.at[a], s.at[b])) > least
-        });
-        let mut told: HashMap<usize, usize> = HashMap::new();
-        for t in &skin.triangles {
-            if t.iter().all(|j| skin.at[*j][1] < -SUNK) {
-                continue;
-            }
-            for j in t {
-                let k = *told.entry(*j).or_insert_with(|| {
-                    let k = corners.len() / CORNER;
-                    let (at, out) = (skin.at[*j], skin.out[*j]);
-                    corners.extend(at);
-                    corners.extend(out);
-                    corners.push(tint + BED * dot(pieces[i].up, at).min(1.0).max(-1.0));
-                    corners.push(lit(skin, *j));
-                    corners.push(skin.edge[*j] * if pieces[i].wear > 0 { 0.35 } else { 1.0 });
-                    k
-                });
-                triangles.push(k as u16);
-            }
+/// A piece's skin, worn by weather, or as it broke, its edges drawn in.
+fn skinned(p: &Piece, own: i32, fine: f64) -> Skin {
+    let mut sides = p.sides.clone();
+    sides.push(Side { n: [0.0, -1.0, 0.0], d: SUNK + 0.12 });
+    let faces = joined(&solid(&sides), 0.35 * p.rim + 0.008);
+    let worn = p.wear > 0;
+    let mut skin = skin_of(&faces, if worn { 0.0 } else { p.rim }, if worn { fine } else { 0.5 });
+    if worn {
+        weather(&mut skin, p.wear, p.rough, own);
+        return skin;
+    }
+    // (Its edges drawn in a little, unevenly, and its sides never quite flat: as broken rock is.)
+    for j in 0..skin.at.len() {
+        let (q, e) = (skin.at[j], skin.edge[j]);
+        let its = noise(mul(q, 4.3), own);
+        skin.out[j] = unit(add(skin.out[j], mul([noise(mul(q, 2.3), 7), noise(mul(q, 2.3), 8), noise(mul(q, 2.3), 9)], 0.1)));
+        skin.at[j] = sub(q, mul(skin.out[j], p.rim * e * e * (0.36 + 0.26 * its)));
+    }
+    skin
+}
+/// The same skin in so many triangles at the most, folded where it is flattest; its ways out from the faces round each corner, but across an edge.
+fn folded(skin: &Skin, most: usize) -> Skin {
+    let tris: Vec<u32> = skin.triangles.iter().flatten().map(|i| *i as u32).collect();
+    let mut fold = Folder::new(skin.at.iter().flatten().copied().collect(), &tris, |_| 1.0);
+    fold.down(0.004, most as f64);
+    let (at, left) = fold.now();
+    let place = |i: u32| -> V3 { core::array::from_fn(|k| at[3 * i as usize + k]) };
+    let faces: Vec<[u32; 3]> = left.chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect();
+    let ways: Vec<V3> = faces.iter().map(|t| cross(sub(place(t[1]), place(t[0])), sub(place(t[2]), place(t[0])))).collect();
+    let mut round: HashMap<u32, Vec<usize>> = HashMap::new();
+    for (f, t) in faces.iter().enumerate() {
+        for i in t {
+            round.entry(*i).or_default().push(f);
         }
     }
-    // (Corners made after it was fitted, between one over its ground and one under it, may stand out of its ball by a little, near the ground: it is
-    // made as much narrower as they need, its heights as they are.)
-    let (high, radius) = BALLS[k];
+    let mut out = Skin::default();
+    let mut had: HashMap<(u32, [i32; 3]), usize> = HashMap::new();
+    for (f, t) in faces.iter().enumerate() {
+        let own = unit(ways[f]);
+        let corner = t.map(|i| {
+            let way = unit(round[&i].iter().filter(|o| dot(unit(ways[**o]), own) > 0.75).fold([0.0; 3], |sum, o| add(sum, ways[*o])));
+            *had.entry((i, way.map(|v| (v * 24.0).round() as i32))).or_insert_with(|| {
+                let p = place(i);
+                // (How much of an edge it is: as the corner of the whole skin it is nearest.)
+                let near = (0..skin.at.len()).fold((f64::INFINITY, 0), |best, j| {
+                    let d = sub(skin.at[j], p);
+                    let d = dot(d, d);
+                    if d < best.0 { (d, j) } else { best }
+                });
+                out.at.push(p);
+                out.out.push(way);
+                out.edge.push(skin.edge[near.1]);
+                out.at.len() - 1
+            })
+        });
+        out.triangles.push(corner);
+    }
+    out
+}
+
+/// What is told of a corner's light, and written: every skin's corners of a level, those of them its ground does not hide.
+struct Lit<'a> {
+    pieces: &'a [Piece],
+    solids: &'a [Vec<Side>],
+    rays: [V3; 40],
+}
+impl Lit<'_> {
+    /// How light a place of a piece is, its way out n: its ground's and its other pieces' shade, its own tone.
+    fn at(&self, i: usize, p: V3, n: V3) -> f64 {
+        let others: Vec<&Vec<Side>> = self.solids.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s).collect();
+        (if p[1] < -SUNK { 0.5 } else { 0.56 + 0.46 * smooth(0.25, 0.95, left_at(add(p, mul(n, 0.012)), n, &others, &self.rays)) }) * self.pieces[i].tone
+    }
+    /// A level's corners and its triangles; where each piece's corners begin.
+    fn told(&self, skins: &[Skin], light: &mut [Vec<Option<f64>>]) -> (Vec<f64>, Vec<u16>, Vec<usize>) {
+        let (mut corners, mut triangles, mut starts) = (Vec::new(), Vec::new(), Vec::new());
+        for (i, skin) in skins.iter().enumerate() {
+            starts.push(corners.len() / CORNER);
+            light[i].resize(skin.at.len(), None);
+            let mut told: HashMap<usize, usize> = HashMap::new();
+            for t in &skin.triangles {
+                if t.iter().all(|j| skin.at[*j][1] < -SUNK) {
+                    continue;
+                }
+                for j in t {
+                    let k = *told.entry(*j).or_insert_with(|| {
+                        let (k, at, out) = (corners.len() / CORNER, skin.at[*j], skin.out[*j]);
+                        corners.extend(at);
+                        corners.extend(out);
+                        corners.push(dot(self.pieces[i].up, at));
+                        corners.push(*light[i][*j].get_or_insert_with(|| self.at(i, at, out)));
+                        corners.push(skin.edge[*j] * if self.pieces[i].wear > 0 { 0.35 } else { 1.0 });
+                        k
+                    });
+                    triangles.push(k as u16);
+                }
+            }
+        }
+        (corners, triangles, starts)
+    }
+}
+/// Made as much narrower as those of its corners need that stand out of its ball (made after it was fitted, between one over its ground and one under
+/// it, by a little, near the ground), its heights as they are.
+fn within_ball(corners: &mut [f64], (high, radius): (f64, f64)) {
     let mut narrow = 1f64;
     for c in corners.chunks_exact(CORNER) {
         let (x, y, z) = (c[0], c[1].max(0.0), c[2]);
@@ -178,12 +215,49 @@ pub fn rock_mesh(rock: Rock, form: Form, seed: u32, tint: f64) -> Mesh {
             c[2] *= narrow;
         }
     }
-    let shape = Some(super::shape::shape_of(&corners, &triangles, &starts, radius));
-    Mesh { corners: corners.into_iter().map(|v| v as f32).collect(), triangles, shape }
 }
 
-/// A rock in as few faces as its outline takes, for the sun's far shadows: the flat sides that just hold it, from some ways round it.
-pub fn rough_mesh(full: &Mesh) -> Mesh {
+/// A kind's form, the `nth`, made: its foot at y 0, what is deeper than `SUNK` left out; over its ground it fills its kind's ball.
+pub fn form_of(k: &Stone, nth: usize) -> Form {
+    let mut random = Stream::new(seed_in(k.seed, nth as u32 + 1), FORM);
+    let Laid { pieces, buried, dip } = laid_out(k, nth, &mut random);
+    let many = pieces.len();
+    let ball = (k.ball.centre[1], k.ball.radius);
+    let mut skins: Vec<Skin> = pieces.iter().enumerate().map(|(i, p)| skinned(p, (31 * nth + i) as i32 + (k.seed % 4096) as i32, match many { 1 => 0.15, 2..=5 => 0.2, _ => 0.26 })).collect();
+    let (scale, from) = fitted(&skins, ball);
+    let solids: Vec<Vec<Side>> = pieces.iter().map(|p| p.sides.iter().map(|s| Side { n: s.n, d: (s.d - dot(s.n, from)) * scale * if p.wear > 0 { 0.97 } else { 1.0 } }).collect()).collect();
+    let lit = Lit { pieces: &pieces, solids: &solids, rays: rays() };
+    let mut light: Vec<Vec<Option<f64>>> = vec![Vec::new(); many];
+    // (Finer where the light goes quickly, under a ledge or against another block: or its shade would run along whole triangles.)
+    let least = if many > 6 { 0.3 } else if many > 3 { 0.2 } else { 0.1 };
+    for (i, skin) in skins.iter_mut().enumerate() {
+        for p in &mut skin.at {
+            *p = mul(sub(*p, from), scale);
+        }
+        let own = &mut light[i];
+        let mut there = |s: &Skin, j: usize| {
+            if own.len() <= j {
+                own.resize(j + 1, None);
+            }
+            *own[j].get_or_insert_with(|| lit.at(i, s.at[j], s.out[j]))
+        };
+        split(skin, &mut |s, a, b| length(sub(s.at[a], s.at[b])) > least && (there(s, a) - there(s, b)).abs() > 0.15);
+    }
+    let whole: usize = skins.iter().map(|s| s.triangles.len()).sum();
+    let middle: Vec<Skin> = skins.iter().map(|s| folded(s, (s.triangles.len() / 4).min(MIDDLE_MOST * s.triangles.len() / whole.max(1)))).collect();
+    let (mut corners, triangles, starts) = lit.told(&skins, &mut light);
+    let (mut fewer, fewer_triangles, _) = lit.told(&middle, &mut vec![Vec::new(); many]);
+    within_ball(&mut corners, ball);
+    within_ball(&mut fewer, ball);
+    let shape = super::shape::shape_of(&corners, &triangles, &starts, ball.1);
+    let mesh = |c: Vec<f64>, triangles| Mesh { corners: c.into_iter().map(|v| v as f32).collect(), triangles };
+    let full = mesh(corners, triangles);
+    Form { rough: rough_mesh(&full, ball), full, middle: mesh(fewer, fewer_triangles), shape, buried, dip }
+}
+
+/// A rock in as few faces as its outline takes, for the sun's far shadows: the flat sides that just hold it, from some ways round it; what of their
+/// corners stands out of its ball drawn in.
+fn rough_mesh(full: &Mesh, (high, radius): (f64, f64)) -> Mesh {
     let most: Vec<Side> = (0..16)
         .map(|i| {
             let up = 1.0 - (2.0 * (f64::from(i) + 0.5)) / 16.0;
@@ -194,29 +268,18 @@ pub fn rough_mesh(full: &Mesh) -> Mesh {
             Side { n, d: 0.97 * d }
         })
         .collect();
-    let tint = full.corners.get(6).copied().unwrap_or(0.0);
     let held = joined(&solid(&most), 0.05);
     let mut out: Vec<f32> = Vec::new();
     for (n, round) in &held.faces {
         for i in 1..round.len() - 1 {
             for p in [round[0], round[i], round[i + 1]] {
-                out.extend(held.kept[p].map(|v| v as f32));
+                let q = sub(held.kept[p], [0.0, high, 0.0]);
+                out.extend(add(mul(q, ((radius + 0.04) / length(q)).min(1.0)), [0.0, high, 0.0]).map(|v| v as f32));
                 out.extend(n.map(|v| v as f32));
-                out.extend([tint, 1.0, 0.0]);
+                out.extend([0.0, 1.0, 0.0]);
             }
         }
     }
     let triangles = (0..(out.len() / CORNER) as u16).collect();
-    Mesh { corners: out, triangles, shape: None }
-}
-
-/// All a world's rocks: each of its forms, and those that throw far shadows (all but its stones) in few faces.
-pub struct Quarried {
-    pub full: Vec<Mesh>,
-    pub rough: Vec<Mesh>,
-}
-pub fn rocks_of(rock: Rock, seed: u32, tint: f64) -> Quarried {
-    let full: Vec<Mesh> = FORMS.iter().map(|form| rock_mesh(rock, *form, seed, tint)).collect();
-    let rough = full[..FORMS.len() - STONES].iter().map(rough_mesh).collect();
-    Quarried { full, rough }
+    Mesh { corners: out, triangles }
 }

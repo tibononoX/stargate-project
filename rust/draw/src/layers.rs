@@ -31,9 +31,9 @@ pub const LAYERS: [(Layer, &str, &[&str]); 16] = [
     (Layer::Dhd, "DHD", &["dhd"]),
     (Layer::Person, "Person", &["person"]),
     (Layer::Jumper, "Jumper", &["ship", "shipGlass", "shipGlow"]),
-    (Layer::Rocks, "Rocks and stones", &["things"]),
+    (Layer::Rocks, "Rocks and stones", &["things", "stones"]),
     (Layer::Plants, "Plants", &["plant", "sown"]),
-    (Layer::FarThings, "Far things", &["specks", "sownFar"]),
+    (Layer::FarThings, "Far things", &["specks", "sownFar", "stoneFar"]),
     (Layer::GrassNear, "Grass near", &["blades"]),
     (Layer::GrassFar, "Grass far", &["cards"]),
     // (Their depth first and then lit: hidden together, or the first alone would leave black cut-outs.)

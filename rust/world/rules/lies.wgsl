@@ -1,4 +1,4 @@
-//! uses: made/blocks, placeLists, thingSizes, treePlaces
+//! uses: made/blocks, placeLists, stonePlaces, thingSizes, treePlaces
 
 // Of what may lie big in a block's cells, what is clear of every tree's place and of its like that comes before. Its pass ours since 2026-12-22
 // (the plant maker's slice 2, docs/plant-maker-plan/04): taken whole from tools/today/modules.mjs's made text (made/pass_lies, `TAKEN` there), for
@@ -42,10 +42,13 @@ fn main_() {
 
 var<private> o: vec4u;
 
-// (A world's own kind's room from its block, cactusRoom; today's kinds' by their tables.)
+// (A world's own kind's room from its block, its stones' and its cacti's; today's kinds' by their tables.)
 fn roomOf(c: vec4u) -> f32 {
   let t: u32 = c.z;
   let kind: i32 = i32((t >> 7u) & 63u);
+  if (isStone_(kind)) {
+    return stoneRow_(stoneNth_(kind), 4).w * stoneWide_(stoneNth_(kind), f32(t & 127u) / 127.0);
+  }
   let s: vec2f = select(SIZED[min(kind, 42)], cactusSized(kind), kind >= CACTUS_AT_);
   let share: f32 = s.x + s.y * f32(t & 127u) / 127.0;
   return select(ROOMS[min(kind, 42)], cactusRoom(kind), kind >= CACTUS_AT_) * share;
@@ -56,7 +59,7 @@ fn roomOf(c: vec4u) -> f32 {
 // never been drawn; what else, as it was.
 fn cactusWarm(c: vec4u) -> vec4u {
   let kind: i32 = i32((c.z >> 7u) & 63u);
-  if (c.w == 0u || kind < CACTUS_AT_ || cactusRow(kind, 1).z < 0.5) {
+  if (c.w == 0u || kind < CACTUS_AT_ || kind > 46 || cactusRow(kind, 1).z < 0.5) {
     return c;
   }
   let half_: u32 = (c.z >> 29u) | (((c.w >> 1u) & 31u) << 3u);

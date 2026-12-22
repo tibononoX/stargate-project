@@ -275,8 +275,13 @@ impl Forest {
     pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
         self.grown.canopy().told()
     }
+    /// Things shown where they are asked (`Lying::show_things`): the sun's maps drawn again with them.
+    pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
+        self.things.show_things(shown);
+        self.shown_told += 1;
+    }
     /// What lies among its trees: for whoever walks.
-    /// Its things, to be told what is shown apart (`Lying::sow_shown`, `Lying::show_things`).
+    /// Its things, to be told what is shown apart (`Lying::sow_shown`, `Lying::strew_shown`).
     pub fn things_mut(&mut self) -> &mut crate::lying::Lying {
         &mut self.things
     }

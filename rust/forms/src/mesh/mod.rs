@@ -6,7 +6,7 @@ use base::sums::{cos, length, sin};
 
 use crate::grow::{V3, add, cross, dot, mul, sub, unit};
 
-mod fold;
+pub(crate) mod fold;
 mod fronds;
 mod lay;
 mod leaves;

@@ -1,6 +1,6 @@
 // Where trees and things stand, and what each is: ours since 2026-12-22 (the plant maker's slice 2, docs/plant-maker-plan/04), taken whole
 // from tools/today/modules.mjs's made text (today's treePlaces.glsl), to grow each world's own kinds. Today's lines kept as they were.
-//! uses: bamboo, bound, fromHigh, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, sums, world
+//! uses: bamboo, bound, fromHigh, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, stonePlaces, sums, world
 
 // Its way out of the planet where a thing may be (its relief's point q's): its fresh craters' blocks there (relief.ts craterBlocks).
 var<private> thingUp_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -58,7 +58,8 @@ fn mayBe(q: vec3f, wood: f32, u_in: f32, shape: f32) -> i32 {
     let field: f32 = 0.35 + 2.3 * smoothstep(0.42, 0.78, 0.5 * lookAt_(15, LOOK15_, q, 45) + 0.5 * lookAt_(16, LOOK16_, q, 46));
     let s: f32 = max(0.0, stony);
     if (takes(&u, 0.0175 * min(1.0, s * s / 0.9) * field)) {
-      return 1;
+      // (Today's rock: none where the world's own stones are drawn, stonePlaces.wgsl.)
+      return select(1, -1, world_.stoneMany_ > 0.0);
     }
     if (takes(&u, 0.00135 * wood)) {
       return 9;
@@ -69,7 +70,7 @@ fn mayBe(q: vec3f, wood: f32, u_in: f32, shape: f32) -> i32 {
     return select(-1, 0, takes(&u, 0.03));
   }
   if (takes(&u, 0.075 * (0.16 + 0.8 * smoothstep(0.5, 0.75, stony)))) {
-    return 11;
+    return select(11, -1, world_.stoneMany_ > 0.0);
   }
   if (takes(&u, 0.35 * smoothstep(0.7, 0.3, lookAt_(28, LOOK28_, q, 10)))) {
     return 18;
@@ -157,6 +158,7 @@ fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
 }
 
 fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
+  if (isStone_(kind_in)) { return 1.0; } // (As often as it is already: stonePlaces.wgsl `stoneHere_`.)
   if (isFungus_(kind_in)) {
     return fungusKept(kind_in, wooded, trees, grows, cover, rock, wets);
   }
@@ -285,6 +287,9 @@ fn keptOnSoil(kind: i32, q: vec3f, wooded: f32, grows: f32, cover: i32, wets: f3
 }
 
 fn sizeIn(kind: i32, r: f32, grows: f32) -> f32 {
+  if (isStone_(kind)) {
+    return stoneSize_(stoneNth_(kind), r);
+  }
   if (kind == 1) {
     return (1.9 * r * r * r + 2.2 * pow_(r, 16.0)) / 4.1;
   }
@@ -349,7 +354,7 @@ fn cactusKept(kind: i32, q: vec3f, summer: f32, rock: f32, cover: i32) -> f32 {
 // A world's own mushrooms (the plant maker's slice 4, docs/plant-maker-plan/05-mushrooms.md), the things' kinds 17, 47, 48, 49: two rows each of its
 // block's fungiKinds_ (world/src/numbers/fungi.rs `laid`), none where its fungiMany_ is 0 (today's game: its one kind, 17).
 fn isFungus_(kind: i32) -> bool {
-  return world_.fungiMany_ > 0.0 && (kind == 17 || kind > 46);
+  return world_.fungiMany_ > 0.0 && (kind == 17 || (kind > 46 && kind < 50));
 }
 fn fungusRow(kind: i32, k: i32) -> vec4f {
   return world_.fungiKinds_[2 * clamp(kind - 46, 0, 3) + k];

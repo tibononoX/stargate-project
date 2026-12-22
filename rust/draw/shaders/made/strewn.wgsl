@@ -155,7 +155,7 @@ fn round__things(at: vec3f) {
 }
 
 fn rocky(kind: i32) -> bool {
-  return (kind >= 1 && kind <= 8) || (kind >= 11 && kind <= 12);
+  return (kind >= 1 && kind <= 8) || (kind >= 11 && kind <= 12) || (kind >= 50 && kind <= 55);
 }
 
 // How deep a rock lies sunk in its ground, of its size (foot.ts SINK): its own by where its foot is.

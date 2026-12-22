@@ -63,5 +63,14 @@ struct World_ {
   // the others, 1 in woods or 0 in meadows, how many of the squares a ring may stand in have one of it.
   fungiMany_: f32,
   fungiKinds_: array<vec4f, 8>,
+  // Its stones (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md): how many kinds it has (0 in today's game, whose blocks end before it:
+  // today's rocks), the things' kinds 1 to 8, 11, 12, 50 to 55 in their order; the most of them there may be a square metre, on the small cells, then
+  // on the big ones: those in stony patches, the rest, a crater's, a river's; five rows a kind (world/src/numbers/stones.rs `laid`): its least size, m,
+  // how many times that its most, how many a square metre on the small cells and on the big ones; the sizes 0.4, 0.7, 0.9 and 0.98 of them are
+  // under, on the small cells, then on the big ones, and from which to which on each (a share of the way from its least to its most, by its
+  // logarithm); the covers it lies on, a bit each (the first sixteen, the rest), its pattern, the room it takes round it, times its size.
+  stoneMany_: f32,
+  stoneTop_: array<vec4f, 2>,
+  stoneKinds_: array<vec4f, 80>,
 }
 @group(0) @binding(1) var<uniform> world_: World_;
