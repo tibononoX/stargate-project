@@ -59,7 +59,8 @@ fn the_grass_tab_makes_what_the_game_makes() {
     }
 }
 
-/// A bar moved sets its row's number on its step within its ends, a range's other end pushed along; every row is one of the forms' numbers.
+/// A bar moved sets its row's number on its step within its ends, a range's other end pushed along; every row is one of the forms' numbers,
+/// told in the Helpbook under the tab's page.
 #[test]
 fn the_grass_rows_are_its_maker_s_numbers() {
     assert_eq!(FORM_ROWS.map(|r| r.key), world::numbers::grass::Form::NUMBERS);
@@ -70,6 +71,12 @@ fn the_grass_rows_are_its_maker_s_numbers() {
     assert!(tall.holds(&v) && v[1] == 0.5, "{v:?}");
     let stiff = FORM_ROWS.iter().find(|r| !r.range).expect("a row of one");
     assert!(stiff.holds(&moved(stiff, &[1.0], 0, 0.5)));
+    // (The Helpbook's table under the Grass tab's page: its rows, each its ends and its step; no other tab's.)
+    use ascended::tabs::Which;
+    assert_eq!(Which::Grass.rows(), &FORM_ROWS[..]);
+    assert!(Which::ALL.iter().filter(|w| **w != Which::Grass).all(|w| w.rows().is_empty()));
+    let said = ascended::helpbook::row_said(&tall);
+    assert!(said.starts_with(tall.help) && said.contains("From 0.01 to 2 m, by 0.005") && said.contains("a range"), "{said}");
 }
 
 /// A form Saved is written whole, on its rows' steps, its keys sorted, and read again as the game reads it (`desk::saved`), the others the code's;

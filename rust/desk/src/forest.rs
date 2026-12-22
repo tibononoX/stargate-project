@@ -179,6 +179,10 @@ impl Forest {
     pub fn grass_shown(&mut self, on: bool) {
         self.things.grass_shown(on);
     }
+    /// Its grass made again from these forms; none, from those last given, if any (on another card).
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
+        self.things.regrow(p, pool, forms);
+    }
     /// All its near trees drawn at one level, in full (false) or their middle (true); or, with none, each by its size on the screen: from the next beat.
     pub fn drawn_at(&mut self, level: Option<bool>) {
         self.level = level;

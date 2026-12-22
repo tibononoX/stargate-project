@@ -280,7 +280,9 @@ impl Running {
         if let Some(scene) = &mut self.scene {
             let _open = self.profiler.span(Lane::Frame, &"files and programs");
             #[cfg(feature = "watch")]
-            self.watch.look(&self.screen.card, &o.pool, scene);
+            if let (Some(saved), Some(f)) = (self.watch.look(&self.screen.card, &o.pool, scene), &mut self.flown) {
+                f.saved_anew(saved, &o.pool);
+            }
             #[cfg(not(feature = "watch"))]
             scene.programs.take();
         }

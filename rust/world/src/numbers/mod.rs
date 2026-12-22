@@ -111,6 +111,13 @@ pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     let trees = trees_by(&roles_by(map, own_forms::forms_of(world.seed), &covers), map, world.seed, world.env, world.system, world.body);
     with(world, map, trees.as_ref(), grass_for(map, &covers, world).as_ref())
 }
+/// A block's grass laid anew from a world's grass (none: none grows): how many kinds, their rows, each cover's slots, the kinds under trees. A
+/// Saved read again by a running copy (`desk::meadowed`).
+pub fn grass_laid(w: &mut World_, grass: Option<&WorldGrass>) {
+    let (many, kinds, slots, shade) = rows_of(grass);
+    w.grassMany_ = many;
+    (w.grassKinds_, w.grassSlots_, w.grassShade_) = (kinds.map(four), slots.map(four), shade.map(four));
+}
 /// The same, its trees and its grass known.
 pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Option<&WorldGrass>) -> World_ {
     let (own, elders) = tree_rows(trees);

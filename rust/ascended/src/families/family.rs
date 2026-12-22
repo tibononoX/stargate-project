@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use ui::help::Page;
 use ui::look;
-use world::saved::{FAMILIES, Row, Saved, rows_of};
+use world::saved::{FAMILIES, Row, Saved};
 
 use crate::families::rows::{buttons, fact, number, pick};
 use crate::tab::{Group, Host, Tab};
@@ -21,6 +21,8 @@ pub trait Family: Sized {
     /// Its things' family, as `world::saved::FAMILIES` names it (its folder under `rust/saved/`).
     const FAMILY: &'static str;
     const HELP: Page;
+    /// Its things' rows, each number of them in order (`world::saved::rows_of` of its family).
+    const ROWS: &'static [Row];
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Self;
     /// Each frame its tab is seen: answers taken, the view told. `tried`: all its things as tried, once they changed and rested (and at first);
     /// `thing`: the one chosen.
@@ -67,7 +69,7 @@ impl<F: Family> Of<F> {
     fn back(&mut self, thing: usize, from: usize) {
         let name = Of::<F>::things()[thing];
         let numbers = self.numbers(thing)[from].clone();
-        let laid: Vec<(String, Vec<f64>)> = rows_of(F::FAMILY).iter().zip(numbers).map(|(r, v)| (r.key.to_string(), v)).collect();
+        let laid: Vec<(String, Vec<f64>)> = F::ROWS.iter().zip(numbers).map(|(r, v)| (r.key.to_string(), v)).collect();
         self.tried.lay(F::FAMILY, name, &laid);
         self.changed = Some(Instant::now());
     }
@@ -95,6 +97,7 @@ impl<F: Family> Tab for Of<F> {
     const NAME: &'static str = F::NAME;
     const GROUP: Group = Group::Families;
     const HELP: Page = F::HELP;
+    const ROWS: &'static [Row] = F::ROWS;
 
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Of<F> {
         let (saved, refused) = crate::saved::on_disk(host.root);
@@ -139,7 +142,7 @@ impl<F: Family> Tab for Of<F> {
     }
 
     fn kept(&self) -> Option<serde_json::Value> {
-        let rows = rows_of(F::FAMILY);
+        let rows = F::ROWS;
         let tried: serde_json::Map<String, serde_json::Value> = (0..Of::<F>::things().len())
             .filter(|k| self.numbers(*k)[0] != self.numbers(*k)[1])
             .map(|k| {
@@ -179,7 +182,7 @@ impl<F: Family> Of<F> {
             fact(ui, "Saved", s, *colour);
         }
         let name = Of::<F>::things()[self.thing];
-        for (r, row) in rows_of(F::FAMILY).iter().enumerate() {
+        for (r, row) in F::ROWS.iter().enumerate() {
             let (Some(t), Some(s), Some(c)) = (tried.get(r), saved.get(r), code.get(r)) else { continue };
             for end in 0..t.len() {
                 let label = match (row.range, end) {
@@ -199,14 +202,15 @@ impl<F: Family> Of<F> {
             }
         }
     }
-    /// The thing written to `rust/saved/`, what is saved now with it.
-    fn save(&mut self, host: &Host<'_>) {
+    /// The thing written to `rust/saved/`, what is saved now with it; the World view's world given it at once, as a running copy reads it.
+    fn save(&mut self, host: &mut Host<'_>) {
         let name = Of::<F>::things()[self.thing];
         self.said = Some(match crate::saved::write(host.root, F::FAMILY, name, &self.tried) {
             Ok(to) => {
                 let numbers = self.numbers(self.thing)[0].clone();
-                let laid: Vec<(String, Vec<f64>)> = rows_of(F::FAMILY).iter().zip(numbers).map(|(r, v)| (r.key.to_string(), v)).collect();
+                let laid: Vec<(String, Vec<f64>)> = F::ROWS.iter().zip(numbers).map(|(r, v)| (r.key.to_string(), v)).collect();
                 self.saved.lay(F::FAMILY, name, &laid);
+                host.views.world.flown.saved_anew(std::sync::Arc::new(self.saved.clone()), host.pool);
                 let file = to.strip_prefix(host.root).unwrap_or(&to).display().to_string().replace('\\', "/");
                 (format!("{name}: rust/{file}, the game's at its next build"), look::GREEN)
             }
