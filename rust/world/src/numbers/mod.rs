@@ -144,7 +144,11 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_
         ranges_: RANGES as f32,
         glaciers_: GLACIERS as f32,
         shallows_: SHALLOWS as f32,
-        pad2: [0; 1],
+        // (Its grass's kinds: made by the plant maker's slice 1, none yet.)
+        grassMany_: 0.0,
+        grassKinds_: [four([0.0; 4]); 128],
+        grassSlots_: [four([0.0; 4]); 128],
+        grassShade_: [four([0.0; 4]); 8],
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

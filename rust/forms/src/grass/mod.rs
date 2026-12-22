@@ -1,6 +1,8 @@
 //! The grass's kinds and the pictures its cards far off are painted with (today's `camera/grassCards.ts`: `GRASSES`, `CARDS`, `stemsOf`,
 //! `cardPictures`): each grass its own pictures, a patch of it seen from the side, its blades by the near ones' own rules, so that nothing shows
 //! where the cards take over.
+pub mod genes;
+
 use base::stream::Stream;
 use base::sums::{power, round, sin_cos, sqrt};
 
