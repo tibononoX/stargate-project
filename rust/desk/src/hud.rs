@@ -170,7 +170,7 @@ impl crate::flown::Flown {
         // (The hologram's own picture, drawn first in the frame: its pass's.)
         if let Some(pic) = h.modes.pictured() {
             scene.holo_sized(&card.device, pic.size)?;
-            scene.holo_told((&card.device, &card.queue), &pic.block, pic.used, &pic.flat, (&pic.stood, &pic.runs));
+            scene.holo_told((&card.device, &card.queue), &pic.block, pic.used, &pic.flat, &pic.stood);
         }
         let f = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32, 0.0];
         let block = Block {
@@ -203,10 +203,9 @@ impl crate::flown::Flown {
     pub fn hud_relief(&self) -> usize {
         self.hud.modes.relief.held()
     }
-    /// What its hologram's picture was told this frame, if it was: how many trees by their models, in how many draws, and how many corners of flat
-    /// faces.
-    pub fn hud_picture(&self) -> Option<(usize, usize, usize)> {
-        self.hud.modes.pictured().map(|p| (p.stood.len(), p.runs.len(), p.flat.len()))
+    /// What its hologram's picture was told this frame, if it was: how many trees by their pictures, and how many corners of flat faces.
+    pub fn hud_picture(&self) -> Option<(usize, usize)> {
+        self.hud.modes.pictured().map(|p| (p.stood.len(), p.flat.len()))
     }
     /// Its path in space this frame, if it is in space mode: in how many seconds it meets the ground (none: it does not, in the turn followed), its
     /// highest and lowest over the ground (m).

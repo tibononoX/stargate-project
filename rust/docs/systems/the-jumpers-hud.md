@@ -12,7 +12,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 
 - `draw/src/hud.rs`, `draw/shaders/hud.wgsl`, `draw/shaders/pass/hud_corners.wgsl`, `draw/shaders/pass/hud.wgsl`
 - `draw/src/holo.rs`, `draw/shaders/holo.wgsl`, `draw/shaders/pass/holo_flat_corners.wgsl`, `draw/shaders/pass/holo_flat.wgsl`
-- `draw/shaders/pass/holo_trees_corners.wgsl`, `draw/shaders/pass/holo_trees.wgsl`
+- `draw/shaders/pass/holo_cards_corners.wgsl`, `draw/shaders/pass/holo_cards.wgsl`
 - `desk/src/hud.rs`, `desk/src/hud_edge.rs`, `desk/src/hud_flight.rs`, `desk/src/hud_modes.rs`, `desk/src/hud_painter.rs`, `desk/src/hud_track.rs`
 - `desk/src/hud_relief.rs`, `desk/src/hud_stands.rs`, `desk/src/hud_holo.rs`, `desk/src/hud_pictured.rs`, `desk/src/hud_solids.rs`
 - `ui/src/letters.rs`, `desk/tests/hud.rs`
@@ -32,7 +32,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`of`, `glowing`, `faded`), `Ink`, `Align`, `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `WHITE`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `66bc2de9`
+Door sum: `40001937`
 
 ## In and out
 
@@ -61,8 +61,8 @@ word a landing is refused by), its sources listed in `around` alone, a quarter a
 drawn as a block of the land seen in perspective from behind and over the jumper (the owner's reference: a terrain hologram): its top the ground on a
 16-cell grid turned with it, each face lit by its turn, too steep amber, the sea blue, where it fits green; its front wall gridded to its floor, its corners lit; its room on
 the ground, cyan or amber; CLEAR TO LAND or NO LANDING and why; faces and lines laid far first (`Kept`), a face turned away not at all. What stands is in a
-picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): all trees within 35 m, the 15 m high to 100 m, by their models'
-middle level, their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
+picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): all trees within 35 m, the 15 m high to 100 m, by their pictures
+(cards), their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
 it is, a lit solid over all.
 
 **On the card** (pass `hud`, after `shafts`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
@@ -70,7 +70,7 @@ instance a mark, four corners (`pass/hud_corners.wgsl`): a line widened by its h
 letter its box; a triangle its three. Each corner is put back onto the pane's plane for its depth and its place on the glass; a pixel off the glass's
 outline is dropped (`hud.wgsl`), the cockpit's depth hides it where the frame is nearer. Letters: Chakra Petch semi-bold by egui's rasteriser, their 2 px edge the light round them. No dark edge: each mark lit in its own colour, its core laid over what is behind, the light round it added (the owner, 2026-12-22, of Elite Dangerous's).
 The hologram's picture (`holo.rs`, a pass of its own before the frame, as the sun's maps): the ground's depth and the solids (`holoflat`), then the trees
-by their middle level's corners, cut as the sun's near map cuts them (`holotrees`), lit by their turn; laid as a mark, read between four pixels.
+by their pictures (`holocards`: a square turned to the eye, its picture the nearest of the 12 x 12, lit by its surface), laid as a mark, four pixels read.
 
 ## What is modular
 
@@ -96,7 +96,7 @@ drawn by `hud_solids::stands` as a solid of its form.
   `it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit`; the jumper is as big as it is, `the_jumper_is_as_big_as_it_is_against_what_stands`; green where it fits, `landable_ground_is_where_nothing_stands_in_the_jumper_s_room`.
 - The block lies as the jumper heads, `the_block_lies_as_the_jumper_heads`; a face turned away is not drawn and the far come first,
   `faces_turned_away_are_not_drawn_and_the_far_come_first`; what stands is a solid of its form, `what_stands_is_a_solid_of_its_form`; its picture sees as
-  the block does, `the_picture_sees_as_the_block_does`; a tree by its model where it stands, its shape kept, `a_tree_is_told_where_it_stands`.
+  the block does, `the_picture_sees_as_the_block_does`; a tree where it stands, its shape kept, `a_tree_is_told_where_it_stands`.
 - A frame at the controls, hovering then flying, the land read, asks for no memory: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
 
 ## Why so
@@ -110,11 +110,11 @@ models are on the card already, and thousands of corners each.
 Some 400 to 500 marks a frame, 1,600 hovering, of room for 8,192 (512 KB, kept), the glass's outline (128 corners) and its block; the letters' picture 1,024
 px wide, as high as its five sizes ask, made again as the window's or the view's width changes. The reader of the land, some 6 MB, made the first time it
 hovers or flies; the relief's slots, 100 KB; the hologram's picture, some 600 by 400 px (2 MB), its flat corners 1 MB. In `desk/tests/hud.rs`, its middle
-frames: 0.2 to 0.3 ms in flight; hovering 0.3 low, 0.43 at 31 m (34 and 32 trees by their models); its pass on the card 0.08 ms low, 0.03 at 31 m.
+frames: 0.2 to 0.3 ms in flight; hovering 0.4 low, 0.7 at 31 m (46 and 316 trees by their pictures, 786 things kept); its pass on the card 0.007 ms.
 
 ## State
 
 Phases 1 to 3 written on 2026-12-22 (the owner: "Alright start building it!", "Start phase 2", "Start phase 3"; then the hologram in 3D, what stands and the
-landing; then the trees by their models). Seen in pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861) on world 3000, in hover (low, 31 m up),
+landing; then the trees by their pictures). Seen in pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861) on world 3000, in hover (low, 31 m up),
 flight and space; not yet by the owner in the window. Not yet: phases 6 and 7 and the polish (part 12); a slope's limit from the jumper's own rule; far
 trees' crowns flattened by the easing; letters upright, not slant on the glass; a mark may shimmer by a pixel at the dash's edge.

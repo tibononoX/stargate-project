@@ -29,6 +29,12 @@ The owner, 2026-12-22, from the pictures of the seat in each mode:
   facing as it does, would find nothing standing in its room, dry and not too steep, is green (`hud_holo::held`, `Room::holds` as its landing counts it);
   past 100 m, not known, never. Hovering 31.6 m up in the jungle: 786 things kept, the HUD laid in 0.58 ms (2.9 ms when every thing round was kept).
 
+- **"Can you draw the impostor cards instead of the middle lod for the trees?"**: the hologram's trees are drawn by their pictures, as the forest's past
+  their middle level are: a square turned as the picture of it nearest the eye's way was taken (of its 12 by 12), as wide as its ball, read off the small
+  pictures the dots read, cut where it covers less than half, lit by the surface its picture keeps, in the hologram's blues (`holocards`,
+  `draw/shaders/pass/holo_cards*.wgsl`; the middle level's pass `holotrees` is gone). A tree of the pool with no pictures yet is not drawn. Its pass on
+  the card: 0.007 ms, 46 trees low and 316 at 31 m (the middle level's was 0.08 ms low).
+
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.2 to 0.4 ms.
 **By the owner**: from the seat.

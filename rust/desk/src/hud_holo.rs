@@ -3,7 +3,7 @@
 //! and over it, fixed to the glass on a beam out of the sill's middle notch. Its top the ground, shaded and gridded, too steep amber and the sea blue;
 //! its walls gridded down to its floor, its corners lit; its room on the ground and whether it may set down there; faces and lines laid far first, each
 //! face lit by its turn. Then what stands on it, in a picture of its own (`hud_pictured.rs`, the owner: "Build the pass, but only for near trees anyway,
-//! not far ones"): the trees near by their models, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them. Then the jumper
+//! not far ones"): the trees near by their pictures, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them. Then the jumper
 //! as a solid over all. Laid from what `hud_relief.rs` keeps, each frame.
 use draw::hud::{MOST, Mark};
 
@@ -246,7 +246,7 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
         let mut sink = Sink::new(p, kept, &view);
         block(&mut sink, r);
         ground_room(&mut sink, r, &room);
-        // (What stands, into its picture: a tree near by its model, all else by a solid of its form.)
+        // (What stands, into its picture: a tree near by its pictures, all else by a solid of its form.)
         sink.pictured = true;
         // (Every thing within `ALL` of it; out to `KEPT`, the high trees alone; none farther (the owner, 2026-12-22: "You don't have to draw far
         // trees at all, just keep high trees 100m around the jumper, and all trees at 35meters").)

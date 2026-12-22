@@ -82,9 +82,9 @@ static FLATS: [Laid; 1] = [laid(32, Vertex, &FLAT)];
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
         "pack" | "pages" | "shade" => &PIECES,
-        "trees" | "trees_early" | "shady" | "holotrees" => &TREES,
+        "trees" | "trees_early" | "shady" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
-        "afar" => &TREES[1..],
+        "afar" | "holocards" => &TREES[1..],
         "dots" | "shadow" => &TILED,
         "things" | "rockshade" => &THINGS,
         "plant" | "plantshade" => &PLANTS,

@@ -48,8 +48,8 @@ fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &s
     }
     took.sort();
     println!("{name}: the HUD laid in {:?} at the longest of its frames, {:?} in the middle", took[11], took[6]);
-    if let Some((trees, runs, flat)) = f.hud_picture() {
-        println!("{name}: its hologram's picture: {trees} trees by their models in {runs} draws, {flat} corners of flat faces");
+    if let Some((trees, flat)) = f.hud_picture() {
+        println!("{name}: its hologram's picture: {trees} trees by their pictures, {flat} corners of flat faces");
     }
     let picture = draw::pictures::read(&card.device, &card.queue, s.picture()).expect("read");
     // (Its rows from the top, as shown.)

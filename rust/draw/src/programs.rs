@@ -252,7 +252,7 @@ impl Order {
             "sunseen" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
             "baked" => BAKED.map(|f| Some(f.into())).into(),
-            "holoflat" | "holotrees" => vec![Some(crate::holo::FORMAT.into())],
+            "holoflat" | "holocards" => vec![Some(crate::holo::FORMAT.into())],
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
             "bake" | "mean4" | "mean2" | "grouper" | "painter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "bake_twigs" => {
@@ -301,7 +301,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if matches!(self.base, "holoflat" | "holotrees") {
+            } else if matches!(self.base, "holoflat" | "holocards") {
                 Some(crate::holo::depth())
             } else if matches!(self.base, "puffs0" | "puffs1") {
                 // (Its nearest first, then its colour where that is.)
