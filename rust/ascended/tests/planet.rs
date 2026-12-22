@@ -9,15 +9,22 @@ fn mapped(seed: u32, pool: &base::jobs::Pool) -> world::worlds::Mapped {
 }
 
 /// Every step is painted, each a picture of its own (no two the same, none of one colour); its sea, where its map has its sea, as much of it as
-/// its numbers say; each in a few seconds at most.
+/// its numbers say; each in a few seconds at most. Its stages' own, from its map made again stage by stage: the world's own map to the bit.
 #[test]
 fn every_step_of_a_planet_is_painted() {
     let pool = base::jobs::Pool::for_this_computer();
     let m = mapped(3000, &pool);
+    let from = std::time::Instant::now();
+    let stages = ascended::planet::painted::stages(&m);
+    println!("its stages made again in {:.2} s", from.elapsed().as_secs_f64());
+    let f = &m.facts;
+    let again = world::map::globe_steps(&f.env, f.seed, &f.body, f.system.star.age, m.map.size, &f.orbit, Some(&pool));
+    assert!(serde_json::to_string(&(&again.0, &again.1)).expect("a map") == serde_json::to_string(&(&m.map, &m.plan)).expect("a map"), "the world's own map");
+    assert_eq!(again.2, stages);
     let mut seen: Vec<Vec<u8>> = Vec::new();
     for step in Step::ALL {
         let from = std::time::Instant::now();
-        let p = painted(step, &m, None);
+        let p = painted(step, &m, None, Some(&stages));
         let took = from.elapsed().as_secs_f64();
         println!("{} painted in {took:.2} s", step.name());
         assert_eq!(p.len(), WIDE * HIGH * 4);
@@ -79,11 +86,18 @@ fn what_is_under_the_pointer_is_its_cell_s() {
     let covers = world::numbers::covers::covers_of(&m.map);
     let d = way_at(3000, [300, 200]);
     let c = world::map::ways::cell_of(d, m.map.size);
-    let warmth = ascended::planet::told(Step::Warmth, &m, &covers, d, None);
+    let warmth = ascended::planet::told(Step::Warmth, &m, &covers, d, (None, None));
     assert_eq!(warmth[2], ("Warmth".to_string(), format!("{:.1} °C", m.map.cells[c * 4 + 1])));
-    let rain = ascended::planet::told(Step::Rain, &m, &covers, d, None);
+    let rain = ascended::planet::told(Step::Rain, &m, &covers, d, (None, None));
     assert_eq!(rain[2], ("Rain".to_string(), format!("{:.2} m a year", m.map.cells[c * 4 + 2])));
     assert_eq!(warmth.len(), rain.len(), "every step's line told, the step's own first");
+    // (Its stages' own, once made again: each its cell's, the step's first.)
+    let stages = ascended::planet::painted::stages(&m);
+    let zonal = ascended::planet::told(Step::Zonal, &m, &covers, d, (None, Some(&stages)));
+    assert_eq!(zonal[2], ("By latitude".to_string(), format!("its year {:.1} °C, its summer {:.1} °C", stages.years[c], stages.summers[c])));
+    let worn = ascended::planet::told(Step::Worn, &m, &covers, d, (None, Some(&stages)));
+    assert_eq!(worn[2], ("As its sea left it".to_string(), format!("{:.0} m over its sea", stages.worn[c])));
+    assert_eq!(zonal.len(), warmth.len() + 3, "three lines more, its stages'");
 }
 
 /// At a moment of its year a cell is warmer in its summer than in its winter, its south half a year later; its year's mean the map's.
@@ -214,10 +228,10 @@ fn its_volcanoes_and_craters_are_the_map_s() {
         assert!(told.starts_with(kind_of(v.kind)) || told.contains("crater") || told.contains("basin"), "{told}");
     }
     let vents = m.plan.volcanic.iter().filter(|v| **v & world::map::VENTS != 0).count();
-    let p = painted(Step::Volcanoes, &m, None);
+    let p = painted(Step::Volcanoes, &m, None, None);
     let tinted = p.chunks_exact(4).filter(|px| px[0] > px[2] && px[0] > 150 && px[1] < 140).count();
     assert!(vents == 0 || tinted > 0, "{vents} cells may hold vents, {tinted} pixels tinted");
     assert!(KEY.iter().any(|k| k.0 == VENTS));
-    let lines = ascended::planet::told(Step::Volcanoes, &m, &[], m.plan.volcanoes[0].at, None);
+    let lines = ascended::planet::told(Step::Volcanoes, &m, &[], m.plan.volcanoes[0].at, (None, None));
     assert_eq!(lines[2].0, "Volcano", "its own first: {lines:?}");
 }

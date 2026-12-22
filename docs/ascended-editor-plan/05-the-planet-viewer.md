@@ -12,7 +12,7 @@ maker was for the Nature Viewer (W4: nothing held to it): its steps, flat or a g
 - **Its tab**, in Tools: which step, flat or globe, the step's key (its colours and what they mean), the world's numbers that made it; under the pointer, the
   place and its cell's numbers. How each step is made behind its "?" (never a block of text), from the code that makes it.
 - **Its steps**, in the order the Rust map makes them (`world::map::globe_plan`: `Grid`, `Crust`, `Raw`, `Warmths`, `Sea`, `Top`, `Told`), each painted from what
-  that step left in the map: where a step's own state is gone by the end (its land before it was worn), what survives of it, till AV3.
+  that step left in the map; where a step's own state is gone by the end, from its map made again stage by stage (`world::map::globe_steps`, AV3).
 
 | Step | What it shows | From |
 |---|---|---|
@@ -22,7 +22,9 @@ maker was for the Nature Viewer (W4: nothing held to it): its steps, flat or a g
 | Its continents | its continental crust | `Ground::crust` |
 | Its land before its sea | its height from its plates, its volcanoes and craters, before its sea wore it; its volcanoes and craters drawn over it | `Ground::shape` (`raw`) |
 | Its volcanoes and craters (2026-12-22, the owner: "Wait, we don't simulate volcanoes anymore??") | its big volcanoes ringed by their state, hot spots' chains, the live ones filled, its big craters young or old; the cells that may hold small vents or seamounts | `MapPlan::volcanoes`, `craters`, `volcanic`; `GlobeMap::fires` |
+| Its warmth by latitude (AV3) | each cell's year at its sea before its climate, °C; its summer under the pointer | `Stages::years`, `summers` |
 | Its sea | its height over its sea and its sea's depth, once worn to it | `GlobeMap::cells` (0) |
+| Its land as its sea left it (AV3) | its height over its sea once worn, before its climate, its water and its marks | `Stages::worn` |
 | Its mountains | how mountainous each cell is | `GlobeMap::cells` (3) |
 | Its warmth | its year's warmth, °C | `GlobeMap::cells` (1) |
 | Its rain | its rain, m a year | `GlobeMap::cells` (2) |
@@ -42,7 +44,7 @@ Its gate marked over every step (where it stands: `Placed::gate`).
 |---|---|---|
 | AV1 | The view and its tab; the eleven steps above from the world's own map; flat and globe; what is under the pointer; the step's key and numbers | each step shows the world opened, as the game made it, flat or turned. **Done** (2026-12-22): [its system page](../../rust/docs/systems/the-planet-viewer.md) |
 | AV2 | Its rivers as lines, its valleys, its rivers' shapes, its past climates' marks, its ice ages, its shelves; its finer levels as it is drawn nearer (the map's tiles); a season bar for warmth and rain at a moment | each shown, finer where near. **Done** (2026-12-22): five steps more (sixteen), its rivers' lines, a moment of its year, its map's finer tiles near |
-| AV3 | Its numbers set by hand and the map made again on the pool (a seed typed, any body of its system); the steps' own states (its land before it was worn), by doors in `world::map` to ask of their owners first | a map made by hand is shown step by step, the game's untouched. **First half done** (2026-12-22): its seed, star's age, size, turn, orbit's eccentricity and crust's regime by hand, its map made again; a seed typed, any body of its system: the view's seed corner and the Worlds tab. Its second half, the stages' own states, waits for the door asked of rust-conversion |
+| AV3 | Its numbers set by hand and the map made again on the pool (a seed typed, any body of its system); the steps' own states (its land before it was worn), by doors in `world::map` to ask of their owners first | a map made by hand is shown step by step, the game's untouched. **First half done** (2026-12-22): its seed, star's age, size, turn, orbit's eccentricity and crust's regime by hand, its map made again; a seed typed, any body of its system: the view's seed corner and the Worlds tab. **Second half done** (2026-12-22): its warmth by latitude, its land as its sea left it, its land before its sea under the pointer, from `world::map::globe_steps` (agreed with rust-conversion), the world's own map to the bit (`every_step_of_a_planet_is_painted`) |
 
 AV1 shown to the owner and agreed before AV2. Nothing it does is saved, nor changes the game.
 

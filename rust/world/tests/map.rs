@@ -217,3 +217,25 @@ fn a_map_is_the_same_whoever_makes_it() {
     };
     assert!(told("alone", None) == told("the pool's threads with it", Some(&pool)));
 }
+
+/// The map made stage by stage for the Ascended Editor's Planet Viewer (`globe_steps`) is `globe_plan`'s to the bit, its map and its plan, on
+/// worlds of every kind; what its stages left is each cell's: its land before its sea wore it, its warmth before its climate, its land as its sea
+/// left it, the wearing seen between the two.
+#[test]
+fn globe_steps_are_globe_plan_s() {
+    let pool = Pool::for_this_computer();
+    for seed in [3000, 3001, 3002, 3003, 3004, 3005, 6] {
+        let env = seeded_planet(seed);
+        let s = star_system(&env, seed);
+        let orbit = world::map::gate_orbit(&env, seed);
+        let plan = globe_plan(&env, seed, &s.planet, s.star.age, 32, &orbit, Some(&pool));
+        let (map, planned, stages) = world::map::globe_steps(&env, seed, &s.planet, s.star.age, 32, &orbit, Some(&pool));
+        assert!(serde_json::to_string(&plan).unwrap() == serde_json::to_string(&(map, planned)).unwrap(), "world {seed}: not globe_plan's");
+        let cells = 6 * 32 * 32;
+        assert!([stages.raw.len(), stages.years.len(), stages.summers.len(), stages.worn.len()].iter().all(|n| *n == cells), "world {seed}");
+        let worn = stages.raw.iter().zip(&stages.worn).filter(|(r, w)| (f64::from(**r) - stages.raw_level - f64::from(**w)).abs() > 1.0).count();
+        let warm = stages.years.iter().zip(&stages.summers).all(|(y, s)| y.is_finite() && s >= y);
+        println!("world {seed}: {worn} of {cells} cells worn by its sea, its level from {:.0} m to {:.0} m", stages.raw_level, stages.level);
+        assert!(warm, "world {seed}: a summer under its year");
+    }
+}

@@ -15,9 +15,9 @@ From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120
 - `world/src/map/wet.rs`
 - `world/tests/map.rs`
 
-**Door**: `globe_plan`, `gate_orbit` (`gate_orbit_as_today`: its year as today's climate drew it, for what is held to today's), `MapOrbit` (its `round`: the year its climate reads, its system's, a planet of the Sun's its real one); `GlobeMap`, `MapPlan`, `small_facts`; the climate's own, for a land given whole (the Earth's check): `climate_of`, `ClimateFacts`, `Climate`, `years_by_latitude`, `ground_of` (where a dry world's air has its pressure); for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
+**Door**: `globe_plan`, `globe_steps` and `Stages` (the same map by the same steps, with what three of its steps leave that its end no longer has: its land before its sea wore it, its warmth before its climate, its land as its sea left it; the Ascended Editor's Planet Viewer's, 2026-12-22, agreed with rust-conversion), `gate_orbit` (`gate_orbit_as_today`: its year as today's climate drew it, for what is held to today's), `MapOrbit` (its `round`: the year its climate reads, its system's, a planet of the Sun's its real one); `GlobeMap`, `MapPlan`, `small_facts`; the climate's own, for a land given whole (the Earth's check): `climate_of`, `ClimateFacts`, `Climate`, `years_by_latitude`, `ground_of` (where a dry world's air has its pressure); for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
 
-Door sum: `8dab2213`
+Door sum: `dbb753e3`
 
 ## In and out
 
@@ -40,9 +40,11 @@ What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, o
 - A step: between two others in `globe_plan`, reading what those before told. What it adds for who draws is a field of `GlobeMap` or `MapPlan`, and a name more than today's: [leaving today's game](../recipes/leaving-todays-game.md).
 - A loop over cells with no order between them: `Crew::fill`.
 - Another planet of a system: `globe_plan` with its own `MapOrbit`.
+- A step changed in `globe_plan` is changed in `globe_steps` the same (they run the same steps, one keeping copies): `globe_steps_are_globe_plan_s` fails otherwise.
 
 ## What must hold
 
+- `globe_steps`' map and plan are `globe_plan`'s to the bit, on seven worlds: `globe_steps_are_globe_plan_s`.
 - On the eight kept worlds at 32 cells, and 3000 at 96, every list is today's to the bit, every other number to its last places: `the_maps_are_today_s`.
 - The same where the answers are not: one world (107) name by name, `a_world_kept_is_today_s`; every list of all nine by its sum, `every_list_is_today_s_by_its_sum`;
   the Rust's own where it left today's on purpose (`given/map/ours`: since 2026-12-22, the warmth's rule fitted on the solar system, [climate](climate.md)).
