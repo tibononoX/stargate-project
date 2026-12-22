@@ -79,6 +79,42 @@ pub fn globe_plan(env: &Environment, seed: u32, body: &PlanetBody, age: f64, siz
     Told { w, grid, crust, raw, warmths, sea, top, heat, craters }.told()
 }
 
+/// What the map's own stages leave that its end no longer has (`globe_steps`; the Ascended Editor's Planet Viewer, its plan's part 05, AV3): its
+/// heights before its sea wore them and the level its sea stood at then, m; each cell's year and warmest season before its climate, its
+/// latitude's at its sea, °C; its heights as its sea left them, over the sea's level then, before its climate, its water and its marks, m.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stages {
+    pub raw: Vec<f32>,
+    pub raw_level: f64,
+    pub years: Vec<f32>,
+    pub summers: Vec<f32>,
+    pub worn: Vec<f32>,
+    pub level: f64,
+}
+
+/// The map as `globe_plan` makes it, by the same stages in the same order, and what they leave that its end no longer has (`Stages`). Its map
+/// and its plan are `globe_plan`'s to the bit (`globe_steps_are_globe_plan_s`): a stage changed in one is changed in the other.
+pub fn globe_steps(env: &Environment, seed: u32, body: &PlanetBody, age: f64, size: usize, orbit: &MapOrbit, pool: Option<&Pool>) -> (GlobeMap, MapPlan, Stages) {
+    let crew = Crew(pool);
+    let w = World { env, seed, body, orbit, kit: kit_of(env, body), crew };
+    let (grid, tides) = (Grid::new(size, crew), tidal_heat(env, seed));
+    let crust = Crust::new(globe_land(env, seed, body, age, None), seed, body, age, &grid, crew);
+    let land = crust.ground.land;
+    let heat = inner_heat(body.gravity, age, tides) / EARTH_HEAT;
+    let big = BigFacts { seed, radius_km: body.radius_km, regime: body.regime, heat, shield: land.shield };
+    let craters = crater_facts(env, seed, body, age, w.kit, tides);
+    let mut raw = Raw::new(&crust, big, &craters, &grid, crew);
+    let level = raw.level(land.sea, &grid);
+    let warmths = Warmths::new(&w, &grid, |c| f64::from(raw.raw[c]) <= level, land.sea);
+    let (before, (years, summers)) = (raw.raw.clone(), (0..grid.len()).map(|c| (warmths.year(c) as f32, warmths.summer(c) as f32)).unzip());
+    let sea = Sea::new(&w, &grid, &crust, &mut raw, &warmths, (heat, level));
+    let worn = raw.raw.iter().map(|v| (f64::from(*v) - sea.level) as f32).collect();
+    let stages = Stages { raw: before, raw_level: level, years, summers, worn, level: sea.level };
+    let top = Top::new(&w, &grid, &crust, &mut raw, &warmths, &sea);
+    let (map, plan) = Told { w, grid, crust, raw, warmths, sea, top, heat, craters }.told();
+    (map, plan, stages)
+}
+
 /// What lies on its land once that stands: its cells' numbers, its climate, its water and what that carved, its past climates' marks.
 struct Top {
     cells: Vec<f32>,
