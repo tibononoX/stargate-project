@@ -1,0 +1,506 @@
+//! The show's resources (the owner, 2026-12-22: "select multiple frames and flag them [...], saving them in a documented
+//! "show-resources" folder that you can go through later on for references"; "Let me paste screens manually inside [...] too, so I can
+//! organize from external resources too that aren't videos"; "Labels should be more like TAGS, that I can assign a picture or frame
+//! selection to, tags can be manually created or created by you for me to research later"; "keep a databse of these on
+//! D:/Stargate/ShowRefs"). Outside the repository, which is public: `pictures/` (the frames and pictures the tool keeps), `tags.json` (the tags, the owner's
+//! and those the sessions ask for), `index.json` (each picture's tags and where it came from), README.md (docs/systems/frame-tiles.md,
+//! "The show's resources").
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde_json::{Value, json};
+
+use crate::outside::png_arguments;
+use crate::probe::{Tools, Video};
+use crate::spacing::{file_name, time_written};
+use crate::{Msg, Sent};
+
+/// The owner's database of them, where its drive is.
+pub const HOME: &str = r"D:\Stargate\ShowRefs";
+/// The folder's name, where the owner's drive isn't.
+pub const NAME: &str = "show-resources";
+/// The tags, a JSON array.
+pub const TAGS: &str = "tags.json";
+/// The pictures tagged, a JSON array.
+pub const INDEX: &str = "index.json";
+/// Where the tool keeps its pictures.
+pub const PICTURES: &str = "pictures";
+/// The files taken for pictures, by their extension.
+pub const KINDS: [&str; 8] = ["png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff"];
+
+/// The folder's own page, written again each time the tool keeps something (so it says what the tool does now).
+pub const README: &str = r#"# Show resources
+
+Pictures of Stargate, and of what it is made after, that the owner tagged by subject (the gate, the DHD, the jumper, a set, a planet,
+a light), for the sessions to come to work from. Kept with the frame tiles (`rust/frames` in the repository, its page
+`rust/docs/systems/frame-tiles.md`).
+
+**Never copy any of it into the repository: it is public.** Look, measure, describe; draw our own.
+
+- `pictures/`: what the frame tiles kept: frames of the show's videos, as PNG at the video's full size as shown, named
+  `<video> <mm-ss.mmm> f<frame>.png`; pictures pasted from the clipboard (`pasted <YYYY-MM-DD hh-mm-ss>.png`, UTC) or picture files
+  copied (their own names).
+- **Pictures the owner put in by hand**, of anything (other sources than the show's videos): anywhere in this folder, in folders of
+  the owner's own. Look at every picture here, not only those of the index. Tagged in the frame tiles' resources, they join the index.
+- `tags.json`: the tags, a JSON array: `{"tag": "DHD", "about": "what it is for, or what to look for", "by": "owner" or "claude",
+  "day": "YYYY-MM-DD"}`. **A session that needs pictures of something adds a tag here**, `"by": "claude"`, its `about` saying what to
+  find (and why): the frame tiles shows it to the owner as asked until a picture has it. Keep the file's JSON whole: if it can't be
+  read, the frame tiles writes nothing until it is mended.
+- `index.json`: the pictures tagged, a JSON array, oldest first:
+  - `file`: the picture, from this folder (`/` between folders);
+  - `tags`: its tags, as `tags.json` has them;
+  - `note`: what to look at, if one was given;
+  - `source`: the video's path on this computer, `clipboard` for a picture pasted, the path of a file copied, `by hand` for one put here;
+  - for a frame of a video, `video`: its file name (its episode); `time`: from its start, `mm:ss.mmm`; `seconds`; `frame`: its number
+    from 0; `size`: [width, height] in pixels;
+  - `day`: when it was kept, `YYYY-MM-DD` (UTC).
+
+To go through a subject: the lines of `index.json` whose `tags` hold it, and the pictures put here by hand not yet tagged.
+The frame tiles never writes over a picture. This page is written again by it: notes of your own go in `NOTES.md`.
+"#;
+
+/// The resources' folder, and the lock its tags and index are changed under, one writer at a time (the tool's threads; the sessions,
+/// which write by hand, are read again before each change).
+#[derive(Clone, Debug)]
+pub struct Files {
+    pub root: PathBuf,
+    one: Arc<Mutex<()>>,
+}
+
+impl Files {
+    pub fn new(root: PathBuf) -> Files {
+        Files { root, one: Arc::new(Mutex::new(())) }
+    }
+
+    fn hold(&self) -> Result<MutexGuard<'_, ()>, String> {
+        self.one.lock().map_err(|_| "The files are held".to_string())
+    }
+}
+
+/// A tag as shown: its name, what it is for, whether a session asked for it, how many pictures have it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tag {
+    pub name: String,
+    pub about: String,
+    pub asked: bool,
+    pub count: usize,
+}
+
+/// Where they are kept, the tags, those picked to tag with, and what is being typed.
+pub struct Shelf {
+    pub files: Files,
+    pub tags: Vec<Tag>,
+    /// The tags picked: given to what is tagged next, taken from what is untagged; the resources shown, those with all of them.
+    pub picked: BTreeSet<String>,
+    pub new_tag: String,
+    pub about: String,
+    pub note: String,
+    /// Each picture's tags, by its file.
+    pub tagged: Vec<(String, Vec<String>)>,
+    /// Why the tags or the index can't be read (then nothing is written over them).
+    pub problem: Option<String>,
+}
+
+impl Shelf {
+    pub fn new(folder: PathBuf) -> Shelf {
+        let mut s = Shelf {
+            files: Files::new(folder),
+            tags: Vec::new(),
+            picked: BTreeSet::new(),
+            new_tag: String::new(),
+            about: String::new(),
+            note: String::new(),
+            tagged: Vec::new(),
+            problem: None,
+        };
+        s.read();
+        s
+    }
+
+    /// The tags and the index read again; the tags picked that are no more, let go.
+    pub fn read(&mut self) {
+        match load(&self.files.root) {
+            Ok((tags, index)) => {
+                self.tags = shown(&tags, &index);
+                self.tagged = index.iter().filter_map(|p| Some((p["file"].as_str()?.to_string(), tags_of(p)))).collect();
+                self.problem = None;
+            }
+            Err(e) => self.problem = Some(e),
+        }
+        let names: Vec<String> = self.tags.iter().map(|t| t.name.clone()).collect();
+        self.picked.retain(|p| names.contains(p));
+    }
+
+    pub fn picked(&self) -> Vec<String> {
+        self.picked.iter().cloned().collect()
+    }
+
+    /// A picture's tags, none if the index hasn't it.
+    pub fn tags_of(&self, file: &str) -> &[String] {
+        self.tagged.iter().find(|(f, _)| f == file).map_or(&[], |(_, t)| t.as_slice())
+    }
+
+    /// A tag added by the owner (the one already there, in other letters' case), and picked.
+    pub fn add(&mut self) -> Result<(), String> {
+        let name = self.new_tag.trim().to_string();
+        if name.is_empty() {
+            return Err("Type the tag's name".into());
+        }
+        {
+            let _one = self.files.hold()?;
+            let (mut tags, _) = load(&self.files.root)?;
+            let kept = add_tag(&mut tags, &name, &self.about, "owner", &today());
+            std::fs::create_dir_all(&self.files.root).map_err(|e| e.to_string())?;
+            write_array(&self.files.root.join(TAGS), &tags)?;
+            self.picked.insert(kept);
+        }
+        self.read();
+        (self.new_tag, self.about) = (String::new(), String::new());
+        Ok(())
+    }
+}
+
+/// Where they are kept at first: the folder the owner chose last in the tool ("Or just make it possible to choose the folder
+/// manually"); else the owner's database (`HOME`) where its drive is; else beside the main checkout of the repository the program was
+/// built in (its `.git` a folder, not a worktree's file); else in the user's Documents.
+pub fn first_folder() -> PathBuf {
+    let exe = std::env::current_exe().ok();
+    let beside = exe.as_deref().and_then(Path::parent).and_then(|d| beside_checkout(d, |p| p.is_dir()));
+    let user = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map_or_else(|| PathBuf::from("."), PathBuf::from);
+    let chosen = settings_file().and_then(|s| remembered(&s));
+    first_of(chosen, Path::new(HOME), |d| d.is_dir(), beside, user.join("Documents").join(NAME))
+}
+
+/// The folder chosen, else `home` if its drive is there (`there` asked of the drive), else the folder beside the checkout, else
+/// `documents`.
+pub fn first_of(chosen: Option<PathBuf>, home: &Path, there: impl Fn(&Path) -> bool, beside: Option<PathBuf>, documents: PathBuf) -> PathBuf {
+    let drive = home.ancestors().last().unwrap_or(home);
+    chosen.unwrap_or_else(|| if there(drive) { home.to_path_buf() } else { beside.unwrap_or(documents) })
+}
+
+/// Where the folder chosen is remembered: the user's own settings of Windows (`%APPDATA%\Stargate\frame-tiles.json`).
+pub fn settings_file() -> Option<PathBuf> {
+    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Stargate").join("frame-tiles.json"))
+}
+
+/// The folder remembered in a settings file, if any.
+pub fn remembered(settings: &Path) -> Option<PathBuf> {
+    let text = std::fs::read_to_string(settings).ok()?;
+    let v: Value = serde_json::from_str(&text).ok()?;
+    v["resources"].as_str().filter(|s| !s.trim().is_empty()).map(PathBuf::from)
+}
+
+/// A folder chosen, remembered in the settings file (its other settings kept).
+pub fn remember(settings: &Path, folder: &Path) -> Result<(), String> {
+    let mut v = std::fs::read_to_string(settings).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object).unwrap_or_else(|| json!({}));
+    v["resources"] = folder.to_string_lossy().into();
+    if let Some(d) = settings.parent() {
+        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(settings, serde_json::to_string_pretty(&v).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
+}
+
+/// The resources beside the first folder up from `from` whose `.git` is a folder (`is_dir` asked of that `.git`).
+pub fn beside_checkout(from: &Path, is_dir: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    from.ancestors().find(|d| is_dir(&d.join(".git"))).and_then(Path::parent).map(|p| p.join(NAME))
+}
+
+/// The tags and the index; a file not there is empty, one that can't be read an error (never written over).
+pub fn load(root: &Path) -> Result<(Vec<Value>, Vec<Value>), String> {
+    Ok((read_array(&root.join(TAGS))?, read_array(&root.join(INDEX))?))
+}
+
+fn read_array(path: &Path) -> Result<Vec<Value>, String> {
+    let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    match std::fs::read_to_string(path) {
+        Ok(text) if text.trim().is_empty() => Ok(Vec::new()),
+        Ok(text) => match serde_json::from_str::<Value>(&text) {
+            Ok(Value::Array(a)) => Ok(a),
+            Ok(_) => Err(format!("{name} is not a JSON array")),
+            Err(e) => Err(format!("{name} can't be read: {e}")),
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(format!("{name} can't be read: {e}")),
+    }
+}
+
+/// Written whole, by a file beside it put in its place.
+fn write_array(path: &Path, a: &[Value]) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(a).map_err(|e| e.to_string())? + "\n";
+    let near = path.with_extension("json.new");
+    std::fs::write(&near, text).map_err(|e| e.to_string())?;
+    std::fs::rename(&near, path).map_err(|e| e.to_string())
+}
+
+/// The tags as shown: those of `tags.json` in its order, then those only pictures have, by name; each with its pictures' count.
+pub fn shown(tags: &[Value], index: &[Value]) -> Vec<Tag> {
+    let mut out: Vec<Tag> = Vec::new();
+    for t in tags {
+        let Some(name) = t["tag"].as_str().map(str::trim).filter(|n| !n.is_empty()) else { continue };
+        if !out.iter().any(|o| o.name.eq_ignore_ascii_case(name)) {
+            let asked = t["by"].as_str().is_some_and(|b| b.eq_ignore_ascii_case("claude"));
+            out.push(Tag { name: name.to_string(), about: t["about"].as_str().unwrap_or("").to_string(), asked, count: 0 });
+        }
+    }
+    let mut only: Vec<Tag> = Vec::new();
+    for name in index.iter().flat_map(tags_of) {
+        match out.iter_mut().chain(only.iter_mut()).find(|o| o.name.eq_ignore_ascii_case(&name)) {
+            Some(o) => o.count += 1,
+            None => only.push(Tag { name, about: String::new(), asked: false, count: 1 }),
+        }
+    }
+    only.sort_by_key(|t| t.name.to_lowercase());
+    out.extend(only);
+    out
+}
+
+/// A picture's tags.
+pub fn tags_of(picture: &Value) -> Vec<String> {
+    picture["tags"].as_array().map(|a| a.iter().filter_map(|t| t.as_str().map(str::to_string)).collect()).unwrap_or_default()
+}
+
+/// A tag added to the list (the one already there in other letters' case, its `about` given if it had none); its name as kept.
+pub fn add_tag(tags: &mut Vec<Value>, name: &str, about: &str, by: &str, day: &str) -> String {
+    let name = name.trim();
+    if let Some(t) = tags.iter_mut().find(|t| t["tag"].as_str().is_some_and(|n| n.trim().eq_ignore_ascii_case(name))) {
+        if t["about"].as_str().is_none_or(str::is_empty) && !about.trim().is_empty() {
+            t["about"] = about.trim().into();
+        }
+        return t["tag"].as_str().unwrap_or(name).trim().to_string();
+    }
+    let mut t = json!({ "tag": name, "by": by, "day": day });
+    if !about.trim().is_empty() {
+        t["about"] = about.trim().into();
+    }
+    tags.push(t);
+    name.to_string()
+}
+
+/// A picture given tags (each added to the list if new) and a note if one is typed: its line made from `picture` if the index has none.
+pub fn tag(tags: &mut Vec<Value>, index: &mut Vec<Value>, picture: Value, with: &[String], note: &str, day: &str) {
+    let with: Vec<String> = with.iter().map(|w| add_tag(tags, w, "", "owner", day)).collect();
+    let file = picture["file"].as_str().unwrap_or("").to_string();
+    let at = match index.iter().position(|p| p["file"].as_str() == Some(file.as_str())) {
+        Some(i) => i,
+        None => {
+            index.push(picture);
+            index.len() - 1
+        }
+    };
+    let p = &mut index[at];
+    let mut has = tags_of(p);
+    for w in with {
+        if !has.iter().any(|h| h.eq_ignore_ascii_case(&w)) {
+            has.push(w);
+        }
+    }
+    p["tags"] = has.into();
+    if !note.trim().is_empty() {
+        p["note"] = note.trim().into();
+    }
+}
+
+/// Tags taken from a picture (its line kept, where it came from).
+pub fn untag(index: &mut [Value], file: &str, without: &[String]) {
+    if let Some(p) = index.iter_mut().find(|p| p["file"].as_str() == Some(file)) {
+        let left: Vec<String> = tags_of(p).into_iter().filter(|t| !without.iter().any(|w| w.eq_ignore_ascii_case(t))).collect();
+        p["tags"] = left.into();
+    }
+}
+
+/// A frame of a video, as the index keeps it; `file` from the resources' folder.
+pub fn frame_line(file: &str, video: &Video, frame: u64, day: &str) -> Value {
+    let t = video.rate.time_of(frame);
+    json!({
+        "file": file,
+        "source": video.path.to_string_lossy(),
+        "video": video.name(),
+        "time": time_written(t, ':'),
+        "seconds": (t * 1000.0).round() / 1000.0,
+        "frame": frame,
+        "size": video.size,
+        "day": day,
+    })
+}
+
+/// A picture of elsewhere (pasted, a file copied, one put in by hand), as the index keeps it.
+pub fn kept_line(file: &str, source: &str, day: &str) -> Value {
+    json!({ "file": file, "source": source, "day": day })
+}
+
+/// Every picture in the resources, from their folder, `/` between folders, by name; folders whose name starts with a dot left.
+pub fn pictures_in(root: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut folders = vec![root.to_path_buf()];
+    while let Some(f) = folders.pop() {
+        let Ok(d) = std::fs::read_dir(&f) else { continue };
+        for e in d.flatten() {
+            let path = e.path();
+            let name = e.file_name().to_string_lossy().into_owned();
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                if !name.starts_with('.') {
+                    folders.push(path);
+                }
+            } else if path.extension().is_some_and(|x| KINDS.iter().any(|k| x.eq_ignore_ascii_case(k)))
+                && let Ok(rel) = path.strip_prefix(root)
+            {
+                out.push(rel.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    out.sort_by_key(|p| p.to_lowercase());
+    out
+}
+
+/// A day since 1970-01-01 as `YYYY-MM-DD` (the proleptic Gregorian calendar, Howard Hinnant's days to civil).
+pub fn day_written(days: i64) -> String {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// A time since 1970 as `YYYY-MM-DD hh-mm-ss`, UTC: a picture pasted is named by it.
+pub fn moment_written(secs: u64) -> String {
+    let s = secs % 86_400;
+    format!("{} {:02}-{:02}-{:02}", day_written(i64::try_from(secs / 86_400).unwrap_or(0)), s / 3600, s / 60 % 60, s % 60)
+}
+
+fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+fn today() -> String {
+    day_written(i64::try_from(now() / 86_400).unwrap_or(0))
+}
+
+/// Pictures given tags (and the note): the tags and the index read again, changed, written whole; the folder's page written again.
+pub fn tag_all(files: &Files, pictures: Vec<Value>, with: &[String], note: &str) -> Result<(), String> {
+    let _one = files.hold()?;
+    let root = &files.root;
+    let (mut tags, mut index) = load(root)?;
+    let day = today();
+    for p in pictures {
+        tag(&mut tags, &mut index, p, with, note, &day);
+    }
+    std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
+    std::fs::write(root.join("README.md"), README).map_err(|e| e.to_string())?;
+    write_array(&root.join(TAGS), &tags)?;
+    write_array(&root.join(INDEX), &index)
+}
+
+/// Tags taken from pictures: the index read again, changed, written whole.
+pub fn untag_all(files: &Files, pictures: &[String], without: &[String]) -> Result<(), String> {
+    let _one = files.hold()?;
+    let root = &files.root;
+    let (_, mut index) = load(root)?;
+    for f in pictures {
+        untag(&mut index, f, without);
+    }
+    write_array(&root.join(INDEX), &index)
+}
+
+/// What was done, said: `Tagged 3 frames: DHD, night`.
+fn said(n: usize, what: &str, with: &[String]) -> String {
+    let s = if n == 1 { "" } else { "s" };
+    if with.is_empty() { format!("Kept {n} {what}{s}, no tag") } else { format!("Tagged {n} {what}{s}: {}", with.join(", ")) }
+}
+
+/// Frames of a video tagged: each made by ffmpeg in `pictures/` unless already there, then given the tags. Then `Msg::Kept`.
+pub fn tag_frames(tools: &Tools, video: &Video, frames: Vec<u64>, with: Vec<String>, note: String, files: Files, sent: &Sent) {
+    let (tools, video, sent) = (tools.clone(), video.clone(), sent.clone());
+    std::thread::spawn(move || sent(Msg::Kept(framed(&tools, &video, &frames, &with, &note, &files))));
+}
+
+fn framed(tools: &Tools, video: &Video, frames: &[u64], with: &[String], note: &str, files: &Files) -> Result<String, String> {
+    let folder = files.root.join(PICTURES);
+    std::fs::create_dir_all(&folder).map_err(|e| format!("Not kept: {e}"))?;
+    let day = today();
+    let mut made = Vec::new();
+    for f in frames {
+        let file = file_name(&video.name(), video.rate.time_of(*f), *f);
+        let out = folder.join(&file);
+        let there = out.exists()
+            || tools.command("ffmpeg").args(png_arguments(video, *f, &out)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
+        if there {
+            made.push(frame_line(&format!("{PICTURES}/{file}"), video, *f, &day));
+        }
+    }
+    let n = made.len();
+    tag_all(files, made, with, note)?;
+    if n == frames.len() { Ok(said(n, "frame", with)) } else { Err(format!("{} (of {})", said(n, "frame", with), frames.len())) }
+}
+
+/// Pictures of the resources (put in by hand, or kept before) given the tags, or with `take` the tags taken from them. Then `Msg::Kept`.
+pub fn retag(pictures: Vec<String>, with: Vec<String>, take: bool, note: String, files: Files, sent: &Sent) {
+    let sent = sent.clone();
+    std::thread::spawn(move || {
+        let n = pictures.len();
+        let done = if take {
+            untag_all(&files, &pictures, &with).map(|()| format!("Took {} from {n} picture{}", with.join(", "), if n == 1 { "" } else { "s" }))
+        } else {
+            let day = today();
+            tag_all(&files, pictures.iter().map(|f| kept_line(f, "by hand", &day)).collect(), &with, &note).map(|()| said(n, "picture", &with))
+        };
+        sent(Msg::Kept(done));
+    });
+}
+
+/// The picture on the clipboard (a screen taken), or the picture files copied, kept in `pictures/` under a name not taken and given the
+/// tags. Then `Msg::Kept`.
+pub fn paste(with: Vec<String>, note: String, files: Files, sent: &Sent) {
+    let sent = sent.clone();
+    std::thread::spawn(move || sent(Msg::Kept(pasted(&with, &note, &files))));
+}
+
+/// (Windows' clipboard by PowerShell, in a thread of its own as it needs; each picture written, its name and its source on a line, a tab
+/// between. No double quote: Windows PowerShell's command line would take it apart.)
+const PASTE: &str = "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $to = $env:FRAMES_TO; $at = $env:FRAMES_AT; \
+    $i = [Windows.Forms.Clipboard]::GetImage(); \
+    if ($i) { $n = 'pasted ' + $at + '.png'; $k = 2; \
+      while (Test-Path -LiteralPath (Join-Path $to $n)) { $n = 'pasted ' + $at + ' ' + $k + '.png'; $k++ }; \
+      $i.Save((Join-Path $to $n), [Drawing.Imaging.ImageFormat]::Png); $n + [char]9 + 'clipboard' } \
+    else { foreach ($f in [Windows.Forms.Clipboard]::GetFileDropList()) { if ($f -match '\\.(png|jpe?g|webp|bmp|gif|tiff?)$') { \
+      $n = Split-Path $f -Leaf; $b = [IO.Path]::GetFileNameWithoutExtension($n); $e = [IO.Path]::GetExtension($n); $k = 2; \
+      while (Test-Path -LiteralPath (Join-Path $to $n)) { $n = $b + ' ' + $k + $e; $k++ }; \
+      Copy-Item -LiteralPath $f -Destination (Join-Path $to $n); $n + [char]9 + $f } } }";
+
+fn pasted(with: &[String], note: &str, files: &Files) -> Result<String, String> {
+    let folder = files.root.join(PICTURES);
+    std::fs::create_dir_all(&folder).map_err(|e| format!("Not pasted: {e}"))?;
+    let at = now();
+    let out = crate::outside::powershell()
+        .args(["-STA", "-Command", &format!("[Console]::OutputEncoding = [Text.Encoding]::UTF8; {PASTE}")])
+        .env("FRAMES_TO", &folder)
+        .env("FRAMES_AT", moment_written(at))
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("Not pasted: {e}"))?;
+    let day = today();
+    let kept: Vec<Value> = String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|l| l.trim().split_once('\t'))
+        .map(|(file, source)| kept_line(&format!("{PICTURES}/{file}"), source, &day))
+        .collect();
+    if kept.is_empty() {
+        return Err("No picture on the clipboard: take a screen (Win+Shift+S) or copy picture files".into());
+    }
+    let n = kept.len();
+    tag_all(files, kept, with, note)?;
+    Ok(said(n, "picture", with))
+}
+
+/// A folder of the resources shown in Windows' Explorer, made if it isn't there, so pictures can be put in by hand.
+pub fn show(folder: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    std::process::Command::new("explorer").arg(folder).spawn().map(drop).map_err(|e| e.to_string())
+}

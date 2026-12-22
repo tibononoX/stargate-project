@@ -1,0 +1,44 @@
+//! The frame tiles (the owner's request, 2026-12-21): a video on this computer as tiles of its frames, to find a shot of the show quickly.
+//! A program of its own, for the kit of tools to come: `frames [video] [--ffmpeg=<folder>]` (docs/systems/frame-tiles.md).
+mod app;
+pub mod decode;
+pub mod gallery;
+mod grid;
+pub mod outside;
+pub mod probe;
+pub mod resources;
+pub mod scan;
+mod side;
+pub mod spacing;
+mod viewer;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub use app::FrameTiles;
+
+/// What the threads beside the window send the tool; each wakes the window.
+pub enum Msg {
+    Probed(Result<probe::Video, String>),
+    /// A picture from the decoder of this number (one made again for another video or rate decodes under a new one).
+    Picture(u32, decode::Picture),
+    /// Frames ffmpeg never gave (past the video's end, a broken file); for the view or not.
+    Missing(u32, Vec<u64>, bool),
+    /// Scores of the scan of this number (one started again sends under a new one).
+    Scores(u32, Vec<spacing::Score>),
+    /// How far the scan of this number is, 0 to 1.
+    Scanned(u32, f32),
+    Saved(Result<String, String>),
+    /// Frames or pictures tagged in the show's resources, or why not.
+    Kept(Result<String, String>),
+    /// A picture of the resources read for its tile (none: it can't be).
+    Thumb(String, Option<Vec<u8>>),
+    Opened(Option<PathBuf>),
+    Folder(Option<PathBuf>),
+    /// The folder the show's resources are kept in, chosen.
+    Resources(Option<PathBuf>),
+    Copied(bool),
+}
+
+/// How a thread sends to the tool.
+pub type Sent = Arc<dyn Fn(Msg) + Send + Sync>;

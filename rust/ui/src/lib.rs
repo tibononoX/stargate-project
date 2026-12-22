@@ -11,7 +11,7 @@ mod menu;
 mod pages;
 mod pick;
 pub mod settings;
-mod shapes;
+pub mod shapes;
 pub mod stored;
 mod toast;
 mod tune;
