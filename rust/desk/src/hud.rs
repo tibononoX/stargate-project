@@ -11,9 +11,9 @@ use sim::views::ways_in;
 
 use crate::card::Card;
 use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
-use crate::hud_flight::{Seen, compass};
+use crate::hud_modes::ByMode;
 use crate::hud_painter::Painter;
-use crate::hud_track::{Land, Track};
+use crate::hud_track::Land;
 
 /// The second round's pictures' pixels a radian (1,584 px wide at 91.5°): a point of theirs, so much of a radian here.
 pub const POINTS: f64 = 771.0;
@@ -65,7 +65,8 @@ impl Pane {
 
 /// What it keeps from frame to frame: its painter and its marks; the glass's outline on its own reckoning; the pane's plane in the jumper's own frame
 /// (where that reckoning begins, its ways across and up), and the frame's face's round it; the rail for a seat on either side; what the letters were
-/// made for (the window's width, the view's); the rail's points on the window and a line's, kept; its track on the land; how long it took this frame.
+/// made for (the window's width, the view's); the rail's points on the window and a line's, kept; what its modes keep (`hud_modes.rs`); how long it
+/// took this frame.
 pub struct Hud {
     painter: Painter,
     outline: Vec<[f32; 2]>,
@@ -76,7 +77,7 @@ pub struct Hud {
     on: Vec<Option<[f64; 2]>>,
     line: Vec<[f64; 2]>,
     fades: Vec<f32>,
-    track: Track,
+    modes: ByMode,
     took: std::time::Duration,
 }
 impl Default for Hud {
@@ -100,7 +101,7 @@ impl Default for Hud {
             on: Vec::with_capacity(most),
             line: Vec::with_capacity(most),
             fades: Vec::with_capacity(most),
-            track: Track::default(),
+            modes: ByMode::default(),
             took: std::time::Duration::ZERO,
         }
     }
@@ -113,7 +114,7 @@ impl crate::flown::Flown {
         let shown = self.seated && self.chased.is_none() && self.pilots();
         let Some(p) = self.ship.as_ref().filter(|p| shown && p.flying.ship.drive > 0.002) else {
             self.hud.painter.marks.clear();
-            self.hud.track.marks = Default::default();
+            self.hud.modes.track.marks = Default::default();
             self.hud.took = started.elapsed();
             scene.hud_told(&card.queue, &Block::default(), &[]);
             return Ok(());
@@ -149,23 +150,17 @@ impl crate::flown::Flown {
         h.painter.begin(unit);
         let mut laid = Laid { lens: &lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
         let edged = edge(&mut h.painter, &mut laid, &flight);
-        h.track.marks = Default::default();
-        if flight.mode == Mode::Flight {
-            // (Its track on the land and the level, north on the chart at the eye: the planet's pole, its map's up.)
-            let under = &self.over.under;
-            let (north, east) = compass(under.place.globe.from_map([0.0, 1.0, 0.0]), under.chart.frame(self.at.up), self.at.up);
-            let land = Land {
-                place: &under.place,
-                chart: &under.chart,
-                squares: self.made.squares(),
-                radius: self.over.radius(),
-                sea: under.sea(),
-                sight: (!self.bare).then_some(&self.sight),
-            };
-            h.track.beat(&land, &self.at, (b.at, b.v, out_of(&turn, b.w)[1]));
-            let seen = Seen { north, east, going: flight.going, track: &h.track.marks, figures: edged.figures };
-            crate::hud_flight::flight(&mut h.painter, &laid, edged.sign, &seen);
-        }
+        h.modes.track.marks = Default::default();
+        let under = &self.over.under;
+        let land = Land {
+            place: &under.place,
+            chart: &under.chart,
+            squares: self.made.squares(),
+            radius: self.over.radius(),
+            sea: under.sea(),
+            sight: (!self.bare).then_some(&self.sight),
+        };
+        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), &land, (&self.at, b, p.high));
         let f = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32, 0.0];
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
@@ -191,7 +186,11 @@ impl crate::flown::Flown {
     /// How many marks of its track on the land it found this frame (before they are chosen), at how many places of it the land's height is held, and how
     /// long its HUD took to lay.
     pub fn hud_track(&self) -> (usize, usize, std::time::Duration) {
-        (self.hud.track.marks.iter().flatten().count(), self.hud.track.held(), self.hud.took)
+        (self.hud.modes.track.marks.iter().flatten().count(), self.hud.modes.track.held(), self.hud.took)
+    }
+    /// At how many points of its relief in hover the land's height is read.
+    pub fn hud_relief(&self) -> usize {
+        self.hud.modes.relief.held()
     }
 }
 

@@ -34,13 +34,14 @@ One at a time, each with its tests, then the owner's eyes; the next only on thei
 |---|---|---|---|
 | 1 | **The painter and the edge**: the pass, its program, the letters' picture, the lists; the rail along the pillar and the sill (doubled, notched, its node at the corner), lit as the power comes up; the mode's tab with the throttle; the nose; where it goes; speed and height beside the nose with their companion (radio height in flight, height over the sea in hover, apoapsis in space) | seen from the pilot's seat in hover, flight and space; no memory asked flying powered; a mark at infinity stays on its way as the head turns; nothing drawn off the glass | 3 to 5 h. **Built** 2026-12-22, its tests run (rust/docs/systems/the-jumpers-hud.md); the owner's look from the seat to come |
 | 2 | **Flight**: the horizon on the land out of the pillar's level tick, the heading under where it goes; the ground under its path every 15 s, the minute named with its distance | flown over world 3000 beside `edge-flight` | 2 to 3 h. **Built** 2026-12-22, its tests run (below); the owner's look from the seat to come |
-| 3 | **Hover**: the ground's relief as a hologram on a beam out of the sill's middle notch, brighter higher, too steep hatched amber, the gate on it | set down by the gate beside `edge-hover`; the relief read without a frame slowed | 2 to 4 h |
+| 3 | **Hover**: the ground's relief as a hologram on a beam out of the sill's middle notch, brighter higher, too steep hatched amber, the gate on it | set down by the gate beside `edge-hover`; the relief read without a frame slowed | 2 to 4 h. **Built** 2026-12-22, its tests run (below); the owner's look from the seat to come |
 | 4 | **Space**: its path till it meets the ground (Kepler's; the drive counted, or said not), the X where it does, its apses; where it goes docked on the edge when off the glass | beside `edge-space`; a path into the ground marked before it gets there | 2 to 3 h |
 | 5 | **Places and destinations**: the land's places (far from where one looks a diamond, near it a name and one fact), a destination docked on the rail when out of sight, the target kept | world 3000's places marked; the gate docked when behind | 3 to 4 h |
 | 6 | **Displays**: H calls one out of the pillar, its rows on its spine; F held picks a row and runs its line to the world; the orbit's comes by itself, warned in amber first; the key, the dimmer | beside `edge-flight-display`, `edge-space-display`, `edge-flow` | 3 to 5 h |
 | 7 | **The land's information** from the planet's making, in the rows (rock, cover, water, air) | the rows from world 3000's own numbers | 2 to 3 h |
+| 8 | **The polish** (the owner, 2026-12-22, on phase 2: "a good start, we'll have polish pass at the end of plan"): what the owner sees from the seat in every mode, mended together | the owner's OK | as the owner's look asks |
 
-**In all 17 to 27 h.**
+**In all 17 to 27 h**, and the polish.
 
 ## Phase 1
 
@@ -94,6 +95,38 @@ and the 15 s one named; at 41 m/s the quarters and "1 min · 2.5 km"; in a turn 
 line is hidden behind nearer rises, its ground still read. Laying the HUD
 took 0.17 to 0.45 ms a frame in flight against 0.11 hovering, timed beside another session's work (not alone).
 
+## Phase 3
+
+The owner, 2026-12-22: "Start phase 3". In hover mode only (the jumper not flying: hovering, or set down powered); as `edge-hover` shows it (`edge.html`,
+`holo`), its sample relief made the land's own.
+
+- **The beam**: out of the sill's middle notch (the one before the eye), 24 points wide there, 44 at the plate 50 points into the glass, .4 fading to nothing:
+  bands across it (the painter draws lines, not fills). Fixed to the glass as the rail is: it moves with the notch on the window and is cut where the glass ends.
+- **The plate**: the ground under the jumper within a radius by its height (25, 50, 100, 200 or 400 m, the least that is five times its radio height), its
+  heading ahead (away from the eye) and its right to the right; laid as the mockup's, 400 points across, 96 deep, narrower behind (by .18), the land's height
+  over the spot under it raised at the plate's own scale (true to its width, eased past 60 points). A mesh as the mockup's: 11 lines across, 13 along, each
+  in 28 pieces, each piece as bright and as wide as its ground is high (.28 to 1, .8 to 1.5 points; its dark edge thin, .4 points, or the close lines read
+  dark); its rim level, cyan, in four arcs (the mockup's gaps).
+- **Too steep to set down**: where the ground slopes more than 15° (a guess: the jumper has no rule for it yet), hatched amber (never colour alone), and the
+  rim amber beside it.
+- **The gate on it**, where it is, gold, when it is on the plate; **the jumper** over the spot under it, gold, a dashed line down to a ring on the ground, as
+  high over it as it is at the plate's scale (12 to 40 points).
+- **Read without a frame slowed**: the heights are read on a grid fixed to the land (17 by 17 cells across the plate), 32 of its points a frame nearest the
+  jumper first, each kept while its cell is the same (a world, a chart or a radius changed reads it again); the mesh is laid from them each frame
+  (bilinear), none where a point is not read yet. The HUD's reader of the land is one, the track's and the plate's.
+
+**Checked by itself**: a point is read once and kept, so many a frame, the nearest first, moved by a cell only the new ones, another radius all again
+(`a_point_is_read_once_nearest_first`); a slope over 15° is too steep and one under is not, heights mixed between points
+(`a_slope_over_fifteen_degrees_is_too_steep`); the plate's middle is under the jumper, its far side ahead, its right the jumper's, a rise lifts it, the gate
+on its side (`the_plate_lies_as_the_jumper_heads`); no memory asked hovering, its relief read (`a_frame_at_the_jumper_s_controls_asks_for_no_memory`, a
+stretch hovering first); pictures hovering low by the gate and 31 m up (`it_shows_from_the_pilot_s_seat_in_each_mode`, the HUD's longest frame told).
+**By the owner**: set down by the gate beside `edge-hover`.
+
+Built on 2026-12-22 (`desk/src/hud_relief.rs`; each mode's laying moved to `hud_modes.rs`, the track and the relief sharing one reader of the land). Its
+pictures by the gate on world 3000: 2.7 m up, a plate of 25 m, the gate on its left, the ground there level; 31.6 m up, a plate of 200 m. Its 313 points
+are read in 10 frames. Laid from its slots, the relief takes some 60 % of the edge's own time more (1,100 marks against 400); the longest frame hovering,
+the land read, 0.50 ms for the whole HUD, no longer than one in flight (0.40 to 0.52 ms), timed beside other sessions' work (the processor at 93 to 100 %).
+
 ## Risks
 
 - The depth the cockpit leaves is a hair aside each frame (the edges' smoothing): where a mark meets the dash's edge it may shimmer by a pixel.
@@ -102,6 +135,8 @@ took 0.17 to 0.45 ms a frame in flight against 0.11 hovering, timed beside anoth
 - Phase 2: a line's ground is read by the land's exact rule at a point (`bedAt`), not on its triangles as drawn, and far land is drawn coarser: a line may sit
   a few metres off it, under a pixel at its distance. Each of the eight points reads another tile: two are read anew a frame, in turn, and one at once where
   it has moved 200 m or was not held; between, its height is kept.
+- Phase 3: too steep is 15°, a guess, until the jumper has a rule for where it may set down; a lake's water is not raised (the sea's is), the relief
+  shows its bed.
 - Phase 2: in fast flight low over the land the first minute's line lies under the heading's figures and is left out (the farthest line before it named):
   for the owner's look, as the mockup never shows that case.
 - No way to start in the pilot's seat from the command line: the pictures are drawn by a test that sits, powers and flies it (`desk/tests/hud.rs`); in the

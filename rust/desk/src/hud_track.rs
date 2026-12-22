@@ -38,11 +38,10 @@ pub struct Land<'a> {
     pub sight: Option<&'a Sight>,
 }
 
-/// The track kept from frame to frame: its reader of the land (made the first time it is asked, some 6 MB); each mark's ground as last read (where, a
-/// way from the planet's middle, and how high, m), on which world; how many frames it has laid; this frame's marks.
+/// The track kept from frame to frame: each mark's ground as last read (where, a way from the planet's middle, and how high, m), on which world; how
+/// many frames it has laid; this frame's marks.
 #[derive(Default)]
 pub struct Track {
-    ground: Option<Ground>,
     read: [Option<([f64; 3], f64)>; MARKS],
     of: Option<Which>,
     frames: usize,
@@ -56,12 +55,11 @@ impl Track {
     }
 
     /// This frame's marks, seen from the eye `at`, of a jumper at `from` on the chart (its height m) going `v` (on the chart, m/s), turning `turn` about
-    /// the up (radians a second, to its left): those within half a turn.
-    pub fn beat(&mut self, land: &Land<'_>, at: &At, (from, v, turn): ([f64; 3], [f64; 3], f64)) {
+    /// the up (radians a second, to its left): those within half a turn. Its ground read by the HUD's reader of the land.
+    pub fn beat(&mut self, (land, ground): (&Land<'_>, &mut Ground), at: &At, (from, v, turn): ([f64; 3], [f64; 3], f64)) {
         self.marks = [None; MARKS];
         let speed = v[0].hypot(v[2]);
         let Some(squares) = land.squares.filter(|_| speed > STILL) else { return };
-        let ground = self.ground.get_or_insert_with(|| Ground::new(land.place.mapped.map.size));
         let which = land.place.mapped.facts.which;
         if self.of.replace(which) != Some(which) {
             self.read = [None; MARKS];

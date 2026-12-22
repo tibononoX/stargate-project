@@ -168,9 +168,9 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
     assert_eq!(OURS.replace(0), 0, "a beat at the jumper asks for memory");
 }
 
-/// Sat at the jumper's controls, powered, flown in flight mode over a whole world: a frame of it, its HUD laid and drawn on the glass (its horizon, and
-/// its track on the land, the land's heights read there: flown low toward hills, its lines are hidden, but read), asks for no memory once it has had what
-/// it needs (the HUD's letters and its reader of the land made with its first).
+/// Sat at the jumper's controls, powered, hovering, then flown in flight mode over a whole world: a frame of it, its HUD laid and drawn on the glass
+/// (hovering, its relief under it read and laid; in flight its horizon, and its track on the land, the land's heights read there: flown low toward hills,
+/// its lines are hidden, but read), asks for no memory once it has had what it needs (the HUD's letters and its reader of the land made with its first).
 #[test]
 fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     let pool = Pool::new(6);
@@ -186,23 +186,41 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     f.step(&sat);
     f.sit();
     f.step(&Asked { does: sim::beat::POWER, ..sat });
-    for k in 0..900 {
-        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { sim::beat::MODE } else { 0 }, throttle: 0.5, ..sat });
-    }
-    let (mut laid, mut track) = (0, 0);
-    for k in 0..300 {
-        ON.set(k > 150 && k % 7 == 0);
-        for _ in 0..2 {
-            f.step(&Asked { throttle: 0.5, ..sat });
-        }
+    let framed = |f: &mut Flown, s: &mut draw::scene::Scene, on: bool| {
+        ON.set(on);
         let mut encoder = card.device.create_command_encoder(&Default::default());
-        if f.beat(&card, &pool, &mut s, &mut encoder, 1.0 / 60.0).expect("a beat") {
+        if f.beat(&card, &pool, s, &mut encoder, 1.0 / 60.0).expect("a beat") {
             s.draw(&card.queue, &mut encoder, None, None);
         }
         card.queue.submit([encoder.finish()]);
         s.sent(&mut f.over.back);
         ON.set(false);
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+    };
+    // (Lifted, hovering: its relief read, the frames after told.)
+    for _ in 0..400 {
+        f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
+    }
+    let mut relief = 0;
+    for k in 0..200 {
+        f.step(&sat);
+        framed(&mut f, &mut s, k > 120 && k % 7 == 0);
+        if k > 120 {
+            relief = relief.max(f.hud_relief());
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    println!("hovering, its relief read at {relief} points; asked {} times, wgpu's included", ASKED.replace(0));
+    assert!(relief > 200, "its relief under it, read, in the frames told");
+    for k in 0..900 {
+        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { sim::beat::MODE } else { 0 }, throttle: 0.5, ..sat });
+    }
+    let (mut laid, mut track) = (0, 0);
+    for k in 0..300 {
+        for _ in 0..2 {
+            f.step(&Asked { throttle: 0.5, ..sat });
+        }
+        framed(&mut f, &mut s, k > 150 && k % 7 == 0);
         laid = laid.max(f.hud_marks());
         if k > 150 {
             track = track.max(f.hud_track().1);

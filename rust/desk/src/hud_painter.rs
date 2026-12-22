@@ -105,6 +105,10 @@ impl Painter {
     }
     /// The same, each piece of it (from each point to the next) as much of it as `fade` says.
     pub fn path_faded(&mut self, points: &[[f64; 2]], pen: &Pen, closed: bool, fade: &dyn Fn(usize) -> f32) {
+        self.path_by(points, closed, &|i| pen.faded(fade(i)));
+    }
+    /// The same, each piece of it drawn with the pen `pen_of` gives it.
+    pub fn path_by(&mut self, points: &[[f64; 2]], closed: bool, pen_of: &dyn Fn(usize) -> Pen) {
         let n = points.len();
         if n < 2 {
             return;
@@ -120,7 +124,7 @@ impl Painter {
         let last = if closed { n } else { n - 1 };
         for i in 0..last {
             let j = (i + 1) % n;
-            self.segment((points[i], corner(i)), (points[j], corner(j)), &pen.faded(fade(i)), false);
+            self.segment((points[i], corner(i)), (points[j], corner(j)), &pen_of(i), false);
         }
     }
     /// A ring about a place, so wide (points).
