@@ -59,6 +59,8 @@ pub struct View {
     bounded: Option<crate::bounded::Bounded>,
     /// A viewer's: which of the world's own grow in its patch (the Nature Viewer's boxes; its rows alone, none).
     pub grown: Grown,
+    /// A viewer's: the level all its trees are drawn at, in full (false) or their middle level (true); none, each by how far it is (its Level).
+    pub level: Option<bool>,
     /// The patches the forest was last told to keep its trees and its things to (each its middle a place of the planet, its reach).
     kept: Option<Kept>,
     /// egui's ids of its two pictures.
@@ -135,6 +137,7 @@ impl View {
             reach: None,
             bounded: None,
             grown: Grown::ALL,
+            level: None,
             kept: None,
             heard,
             watch: desk::watch::Watch::new(root, folder),
@@ -245,6 +248,7 @@ impl View {
             self.flown.keep_within(now);
         }
         self.flown.grass_shown(self.grown.grass);
+        self.flown.trees_at(self.level);
     }
 
     fn counted(&mut self) {

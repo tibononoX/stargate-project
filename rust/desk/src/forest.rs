@@ -53,6 +53,9 @@ pub struct Forest {
     /// A patch the world's own trees and things are kept to, round a place of the planet (its unit way from the middle), on whatever chart the
     /// eye is on: its reach, m; none of them past it, nor their shadows; none at all with none (the Ascended Editor's Nature Viewer).
     kept: Option<([f64; 3], f64)>,
+    /// A level all its near trees are drawn at (the Ascended Editor's Level): in full (false) or their middle level (true); none, by their size on
+    /// the screen.
+    level: Option<bool>,
     /// A number that changes as those stood from outside do: what stands in the sun's maps is drawn again then.
     shown_told: u64,
     /// Its last beat's parts, what each took.
@@ -119,7 +122,7 @@ impl Forest {
         }
     }
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
-        Forest { shown: Vec::new(), cleared: None, kept: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), tops: (usize::MAX, Arc::from([])), parts: Vec::new(), from: Instant::now() }
+        Forest { shown: Vec::new(), cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), tops: (usize::MAX, Arc::from([])), parts: Vec::new(), from: Instant::now() }
     }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
@@ -148,6 +151,10 @@ impl Forest {
     /// Its grass drawn, near and far, or none of it.
     pub fn grass_shown(&mut self, on: bool) {
         self.things.grass_shown(on);
+    }
+    /// All its near trees drawn at one level, in full (false) or their middle (true); or, with none, each by its size on the screen: from the next beat.
+    pub fn drawn_at(&mut self, level: Option<bool>) {
+        self.level = level;
     }
 
     /// The sun's maps to be drawn again this beat (`world::moment::suns`): the near one with the trees standing in it, each at its middle level;
@@ -300,7 +307,7 @@ impl Forest {
             if off > most || !sight.shows(middle, m.radius * t.size) {
                 continue;
             }
-            let far = off * zoom / (t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]));
+            let far = forced(self.level, off * zoom / (t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2])));
             let stood = |from: f64, to: f64| Stood {
                 place: [x as f32, t.foot as f32, z as f32, t.size as f32],
                 how: [t.turn as f32, t.light as f32, from as f32, to as f32],
@@ -310,7 +317,7 @@ impl Forest {
             levelled(&mut lists, which, far, stood);
         }
         // (Those stood from outside, near the gate: listed as the world's, culled by the same sight.)
-        listed(&self.shown, &mut lists, (chart, sight), eye, zoom);
+        listed(&self.shown, &mut lists, (chart, sight), eye, (zoom, self.level));
         lists.sort_unstable_by_key(|l| (l.0, l.1));
         self.stood.clear();
         if self.runs.capacity() < RUNS {
@@ -362,7 +369,7 @@ impl Forest {
 
 /// Those stood from outside (the Ascended Editor's), near the gate: listed as the world's, culled by the same sight; past their middle level they
 /// stay at it, having no pictures.
-fn listed(shown: &[Shown], lists: &mut Vec<(usize, bool, Stood)>, (chart, sight): (&Chart, &Sight), eye: [f64; 3], zoom: f64) {
+fn listed(shown: &[Shown], lists: &mut Vec<(usize, bool, Stood)>, (chart, sight): (&Chart, &Sight), eye: [f64; 3], (zoom, level): (f64, Option<bool>)) {
     for s in shown.iter().filter(|_| chart.at_gate) {
         let (c, sn) = (s.turn.cos(), s.turn.sin());
         let middle = [s.at[0] + (s.centre[0] * c - s.centre[2] * sn) * s.size, s.foot + s.centre[1] * s.size, s.at[1] + (s.centre[0] * sn + s.centre[2] * c) * s.size];
@@ -371,7 +378,7 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, bool, Stood)>, (chart, sight)
             continue;
         }
         // (They have no pictures: past their middle level they stay at it.)
-        let far = (off * zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]))).min(LEVEL_AT[1] - FADE_OVER[1]);
+        let far = forced(level, (off * zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]))).min(LEVEL_AT[1] - FADE_OVER[1]));
         let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
         let stood = |from: f64, to: f64| Stood {
             place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
@@ -380,6 +387,14 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, bool, Stood)>, (chart, sight)
             which: s.slot as u32,
         };
         levelled(lists, s.slot, far, stood);
+    }
+}
+/// How far a tree is taken to be, in its own sizes: as it is, or where a level told is all of it (`Forest::drawn_at`).
+pub(crate) fn forced(level: Option<bool>, far: f64) -> f64 {
+    match level {
+        None => far,
+        Some(false) => 0.0,
+        Some(true) => (LEVEL_AT[0] + FADE_OVER[0] / 2.0 + LEVEL_AT[1] - FADE_OVER[1] / 2.0) / 2.0,
     }
 }
 /// A standing tree listed at one level, or two through a fade (the one going and the one coming take the other's pixels): `far`, how far it is
@@ -401,4 +416,25 @@ pub(crate) fn outside(kept: Option<([f64; 2], f64)>, [x, z]: [f64; 2]) -> bool {
 /// Whether a world's tree there is left out, in a clearing: only on the gate's chart, whose the clearing's place is.
 fn clears(cleared: Option<([f64; 2], f64)>, chart: &Chart, [x, z]: [f64; 2]) -> bool {
     cleared.is_some_and(|(c, r)| chart.at_gate && (x - c[0]).hypot(z - c[1]) < r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A level told is all of a tree however far it is: in full, or its middle level; none told, by how far it is (in full near, its middle
+    /// level farther, by its pictures past that).
+    #[test]
+    fn a_level_told_is_all_of_a_tree() {
+        let at = |level: Option<bool>, far: f64| {
+            let mut lists = Vec::new();
+            levelled(&mut lists, 0, forced(level, far), |from, to| Stood { place: [0.0; 4], how: [0.0, 0.0, from as f32, to as f32], how2: [0.0; 4], which: 0 });
+            lists.iter().map(|l| l.1).collect::<Vec<bool>>()
+        };
+        for far in [0.0, 19.0, 40.0, 58.0, 300.0] {
+            assert_eq!(at(Some(false), far), [false], "in full, {far} sizes off");
+            assert_eq!(at(Some(true), far), [true], "its middle level, {far} sizes off");
+        }
+        assert_eq!((at(None, 0.0), at(None, 40.0), at(None, 300.0)), (vec![false], vec![true], vec![]));
+    }
 }

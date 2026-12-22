@@ -80,7 +80,14 @@ fn a_viewer_s_patch_grows_what_is_ticked() {
         |v: &View| (v.scene.trees.count().0, v.scene.trees.dots().0, v.scene.things.count().0, v.scene.far_things.count().0, v.scene.grass.count(), v.scene.meadow.count().0);
     let none = counted(&settled(&card, &pool, (Some(250.0), Grown::NONE)));
     assert!(none == (0, 0, 0, 0, 0, 0), "none ticked, nothing of the world's (near, dots, things, far things, grass, meadow): {none:?}");
-    let patch = counted(&settled(&card, &pool, (Some(250.0), Grown::ALL)));
+    let in_patch = settled(&card, &pool, (Some(250.0), Grown::ALL));
+    let patch = counted(&in_patch);
+    // (Its measures: the trees the forest stands in it, all within its reach of its middle.)
+    let (stands, waits) = ascended::families::measures::stands_of(&in_patch);
+    assert!(stands.len() + waits > 0 && stands.iter().all(|s| s.at[0].hypot(s.at[1]) <= 250.0), "its trees measured: {} and {waits} waiting", stands.len());
+    let m = ascended::families::measures::measured(&stands, 250.0);
+    assert!(stands.is_empty() || (m.many > 0.0 && m.kinds.iter().map(|k| k.1).sum::<usize>() == stands.len()), "{m:?}");
+    drop(in_patch);
     let whole = counted(&settled(&card, &pool, (None, Grown::ALL)));
     assert!(patch.0 + patch.1 > 0, "all ticked, its trees: {patch:?}");
     assert!(patch.1 < whole.1, "as dots, fewer than the whole world's: {} and {}", patch.1, whole.1);

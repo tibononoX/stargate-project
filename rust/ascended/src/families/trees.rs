@@ -17,7 +17,7 @@ use ui::help::{Key, Page, Part, Verb};
 use ui::look;
 use world::numbers::trees::WorldTrees;
 
-use crate::families::rows::{REACHES, buttons, fact, number, pick, stepped, ticks, words};
+use crate::families::rows::{LEVELS, REACHES, buttons, fact, number, pick, stepped, ticks, words};
 use crate::orbit::Aim;
 use crate::tab::{Group, Host, Tab};
 use crate::view::Grown;
@@ -180,9 +180,13 @@ pub struct Trees {
     asked: Vec<(usize, Want, Asked<(Facts, Packed)>)>,
     /// What was last grown of each tree of the rows: its place in them, what was asked, what it measured.
     facts: Vec<(usize, Want, Facts)>,
-    /// How much of the world round the spot its view draws (`rows::REACHES`); its sections open: its year, the list, its numbers.
+    /// How much of the world round the spot its view draws (`rows::REACHES`); its sections open: its year, the list, its numbers, its measures.
     reach: usize,
-    open: [bool; 3],
+    /// The level its trees are drawn at (`rows::LEVELS`).
+    level: usize,
+    open: [bool; 4],
+    /// A patch's measures, when they were taken, how many trees waited for their models.
+    measured: Option<(Instant, crate::families::measures::Measures, usize)>,
     /// Its page shown, and its grass's, made the first time it is.
     page: Side,
     grass: Option<crate::families::grass::Grasses>,
@@ -333,6 +337,14 @@ impl Tab for Trees {
             },
             Part { name: "Its numbers", does: "Its species' numbers, tried from a quarter to four times its own: grown at once, never saved; amber while tried." },
             Part {
+                name: "Level",
+                does: "How its trees are drawn: each by how far it is, as the game draws them (in full near, at its middle level farther, by its pictures past that, a dot farthest); or all in full, or all at their middle level, however far. The rows' own trees have no pictures: past their middle level they stay at it.",
+            },
+            Part {
+                name: "Its measures",
+                does: "In a patch of forest, how the world's own trees stand in it, as the web's tree maker measured its patch: so many a hectare by their ages; how evenly (Clark and Evans's R: 1 by chance, over 1 apart, under 1 in clumps); so many of 100 under a taller one's crown, or with their crown mostly in another's; their own kind nearest, against chance; each species' count.",
+            },
+            Part {
                 name: "Measured",
                 does: "From the tree grown: how high, its trunk at its foot, the tries its check took, its triangles in full and at the middle level, the time to grow it.",
             },
@@ -394,7 +406,9 @@ impl Tab for Trees {
             asked: Vec::new(),
             facts: Vec::new(),
             reach: kept.and_then(|v| v.get("reach")?.as_u64()).map_or(3, |r| (r as usize).min(REACHES.len() - 1)),
-            open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 3]),
+            level: kept.and_then(|v| v.get("level")?.as_u64()).map_or(0, |l| (l as usize).min(LEVELS.len() - 1)),
+            open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 4]),
+            measured: None,
             page: Side::ALL.into_iter().find(|p| kept.and_then(|v| v.get("page")?.as_str()) == Some(p.name())).unwrap_or(Side::Trees),
             grass: None,
             grass_kept: kept.and_then(|v| v.get("grass")).cloned(),
@@ -404,7 +418,7 @@ impl Tab for Trees {
     fn kept(&self) -> Option<serde_json::Value> {
         let grass = self.grass.as_ref().map(crate::families::grass::Grasses::kept).or_else(|| self.grass_kept.clone());
         Some(
-            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "page": self.page.name(), "grass": grass, "reach": self.reach, "open": self.open }),
+            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "page": self.page.name(), "grass": grass, "reach": self.reach, "level": self.level, "open": self.open }),
         )
     }
 
@@ -415,6 +429,7 @@ impl Tab for Trees {
         }
         if let Some(view) = &mut host.views.trees {
             view.reach = REACHES[self.reach].1;
+            view.level = LEVELS[self.level].1;
             self.beat(host.pool, view);
         }
         if !self.asked.is_empty() || self.changed.is_some() || self.world.is_some() || self.counting.is_some() {
@@ -439,6 +454,9 @@ impl Tab for Trees {
         self.tree(ui, &names);
         if let Some(view) = &mut host.views.trees {
             self.year_of(ui, view);
+        }
+        if let (Shows::Patch, Some(view)) = (self.shows, &host.views.trees) {
+            self.measures(ui, view);
         }
         self.list(ui);
         self.numbers(ui);
@@ -536,6 +554,10 @@ impl Trees {
         if let Some(k) = pick(ui, ("nature reach", "Patch size"), &reaches, self.reach, Trees::HELP.part("Patch size")) {
             self.reach = k;
         }
+        let levels: Vec<String> = LEVELS.iter().map(|l| l.0.to_string()).collect();
+        if let Some(k) = pick(ui, ("nature level", "Level"), &levels, self.level, Trees::HELP.part("Level")) {
+            self.level = k;
+        }
         if self.shows != Shows::Patch {
             let around: Vec<String> = AROUND.iter().map(|a| a.to_string()).collect();
             if let Some(k) = pick(ui, ("nature around", "Round them"), &around, self.around, Trees::HELP.part("Round them")) {
@@ -632,9 +654,27 @@ impl Trees {
         self.change();
     }
 
+    /// A patch's measures (`families::measures`): its trees as the forest stands them, measured again each second.
+    fn measures(&mut self, ui: &mut egui::Ui, view: &crate::view::View) {
+        use crate::families::measures::{measured, stands_of};
+        if !look::section(ui, "Its measures", &mut self.open[3]) {
+            return;
+        }
+        look::help(ui, Trees::HELP.part("Its measures"));
+        if self.measured.as_ref().is_none_or(|(at, ..)| at.elapsed() >= Duration::from_secs(1)) {
+            let (stands, waits) = stands_of(view);
+            self.measured = Some((Instant::now(), measured(&stands, view.reach.unwrap_or(0.0)), waits));
+        }
+        let Some(Some(t)) = &self.trees else { return };
+        let named = |kind: usize| t.species.iter().position(|(k, _)| *k as usize == kind).map_or_else(|| format!("Kind {kind}"), |k| self.plain(k));
+        if let Some((_, m, waits)) = &self.measured {
+            crate::families::measures::ui(ui, m, *waits, &named);
+        }
+    }
+
     fn numbers(&mut self, ui: &mut egui::Ui) {
         let Some(own) = self.whole().map(|w| w.genes) else { return };
-        if !look::section(ui, "Its numbers", &mut self.open[1]) {
+        if !look::section(ui, "Its numbers", &mut self.open[2]) {
             return;
         }
         let mut back = false;

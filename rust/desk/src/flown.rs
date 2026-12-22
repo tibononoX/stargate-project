@@ -219,9 +219,17 @@ impl Flown {
     pub fn grass_shown(&mut self, on: bool) {
         self.forest.grass_shown(on);
     }
+    /// All its near trees drawn in full (false) or at their middle level (true); none, each by its size on the screen (the Ascended Editor's Level).
+    pub fn trees_at(&mut self, level: Option<bool>) {
+        self.forest.drawn_at(level);
+    }
     /// Its own world's squares, once they are there: what its land is drawn from (the Ascended Editor reads its height by them).
     pub fn squares(&self) -> Option<&world::worlds::Squares> {
         self.made.squares()
+    }
+    /// Its forest: its trees standing near and their models (the Ascended Editor measures a patch's woods by them), read only.
+    pub fn forest(&self) -> &crate::forest::Forest {
+        &self.forest
     }
     /// The tangent of half its view's width.
     pub fn wide(&self) -> f32 {
