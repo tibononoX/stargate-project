@@ -88,6 +88,8 @@ const HIGH = [
   ['  n = g_n;\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_', '  n = g_n;\n  farSteepWide(n);\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_'],
   ['max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(', 'max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep('],
   ['farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y)', 'farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y)'],
+  // (9b, l: the land's colour before the air, as it is lit, for the measure of its detail by size: desk --before-air, --scales; the frame's u_albedo -1.)
+  ['  let lin_: vec3f = c;\n', '  let lin_: vec3f = c;\n  if (fr.u_albedo < -0.5) {\n    o = vec4f(asSeen(c), 1.0);\n    return;\n  }\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

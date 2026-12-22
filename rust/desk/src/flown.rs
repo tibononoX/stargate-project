@@ -63,7 +63,7 @@ pub struct Flown {
     pub others: crate::switching::Others,
     pub(crate) screen: wgpu::TextureFormat,
     pub(crate) trust: Trust,
-    wide: f32,
+    pub(crate) wide: f32,
     pub(crate) when: When,
     pace: f64,
     pub(crate) still: bool,
@@ -98,6 +98,8 @@ pub struct Flown {
     kept_season: Option<f64>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
+    /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
+    pub before_air: bool,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -143,7 +145,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, parts: Vec::new(), solid: pool.into() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -277,6 +279,9 @@ impl Flown {
         (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
+        if self.before_air {
+            self.moment.frame.u_albedo = -1.0;
+        }
         // (A moon whose land is drawn beside, laid in since the beat before: its ball left out of the sky; its land drawn by its own scene.)
         if let Some(b) = self.others.beside.filter(|_| self.others.laid.is_some()) {
             let planets = self.over.light.hour.planets.iter().enumerate();

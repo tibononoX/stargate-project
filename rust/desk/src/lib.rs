@@ -50,6 +50,7 @@ pub mod switching;
 pub mod reports;
 pub mod resume;
 pub mod round;
+pub mod scales;
 pub mod screened;
 pub mod shipped;
 pub mod shot;
