@@ -1,6 +1,7 @@
 //! Another world got ready to be gone over to, unseen: its sky and its land made on a job's thread, then its scene opened on the card, its
 //! programs compiled aside. Several held, made one at a time.
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use base::jobs::{Asked, Need, Pool, State};
 use base::table::Id;
@@ -26,16 +27,48 @@ pub struct Ahead {
     pub moment: Moment,
     pub count: u64,
     pub(crate) times: Option<Option<crate::window::Clock>>,
+    /// Whether its land was made whole (`whole`); whether it is wanted so (its pages may soon be wanted: `beside.rs`); what it lacks for it,
+    /// being made on a job's thread.
+    pub(crate) whole: bool,
+    pub(crate) wants_whole: bool,
+    making_whole: Option<base::jobs::Asked<draw::ground::WholeMade>>,
 }
 impl Ahead {
-    /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on, room for all its pieces.
-    pub fn whole(&mut self, card: &Card) -> Result<(), String> {
+    /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on, room for all its pieces. What it lacks for it (some
+    /// 400 MB of the card's: 66 ms made in a frame) made on a job's thread first (`Scene::whole_asked`), asked the first time; then put in its
+    /// place. When that was now, when it began and how long it took in this frame (the frame's parts, the developer's panel).
+    pub fn whole(&mut self, card: &Card, pool: &Pool) -> Result<Option<(Instant, Duration)>, String> {
+        if self.whole {
+            return Ok(None);
+        }
+        let made = match self.making_whole.as_mut().map(base::jobs::Asked::take) {
+            None => {
+                if let Some(asked) = self.scene.whole_asked() {
+                    let device = card.device.clone();
+                    self.making_whole = Some(pool.ask(Need::Ahead, move |_| asked.make(&device)));
+                    return Ok(None);
+                }
+                None
+            }
+            Some(State::Waiting) => return Ok(None),
+            Some(State::Done(made)) => Some(made),
+            // (Not made there: made here.)
+            Some(State::Failed) => None,
+        };
+        self.making_whole = None;
+        let began = Instant::now();
         self.over.land.whole_room();
-        self.scene.whole_land(&card.device, &card.queue)?;
+        match made {
+            Some(made) => self.scene.whole_given(&card.device, &card.queue, made)?,
+            None => self.scene.whole_land(&card.device, &card.queue)?,
+        }
         self.over.land.hold_pages(true);
-        Ok(())
+        self.whole = true;
+        Ok(Some((began, began.elapsed())))
     }
 }
+/// The frame's part that is a world beside made whole (`Ahead::whole`).
+pub const WHOLE: &str = "a world beside made whole";
 /// Those made, up to `SCENES` (the owner, 2026-12-22: "we'll very rarely have more than 3 planets in the same sky"), and the one being made:
 /// one at a time.
 #[derive(Default)]
@@ -107,7 +140,7 @@ impl Making {
         if self.made.capacity() == 0 {
             self.made.reserve(SCENES);
         }
-        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None });
+        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None });
         Ok(())
     }
     /// The world left at a switch kept as made, its sky and its land as they were (`over`): its land drawn beside the one gone over to from the
@@ -129,6 +162,10 @@ impl Making {
     /// Which worlds have their scenes there.
     pub fn held(&self) -> impl Iterator<Item = u32> + '_ {
         self.made.iter().map(|a| a.id)
+    }
+    /// All those made.
+    pub fn all_mut(&mut self) -> impl Iterator<Item = &mut Ahead> {
+        self.made.iter_mut()
     }
     /// Whether a world has its scene there.
     pub fn has(&self, id: u32) -> bool {

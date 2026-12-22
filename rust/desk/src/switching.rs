@@ -93,7 +93,13 @@ impl Flown {
         // Its land made whole as its frame nears the jumper flown: not in the switch's own frame.
         for n in o.near.iter().filter(|n| aloft && n.over > 0.0 && n.near < WHOLE_FROM * n.over) {
             if let Some(a) = o.ahead.get_mut(n.id) {
-                a.whole(card)?;
+                a.wants_whole = true;
+            }
+        }
+        // (Or its pages may soon be wanted, `beside.rs`. What it lacks made on a job's thread, then put in its place: no frame of 66 ms.)
+        for a in o.ahead.all_mut().filter(|a| a.wants_whole) {
+            if let Some((began, took)) = a.whole(card, pool)? {
+                self.parts.push((&crate::ahead::WHOLE, began, took));
             }
         }
         // Its frame takes the jumper: only one that is ready, and only in space.

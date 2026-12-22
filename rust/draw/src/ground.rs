@@ -216,6 +216,32 @@ impl Scene {
         }
         true
     }
+    /// What it lacks to be made whole (`whole_land`), if anything: to be made on another thread (`WholeAsked::make`, the card's device is shared)
+    /// and put in its place in a frame (`whole_given`), none of its some 400 MB made in one of the game's (54 ms for its pages, 12 for its grass's
+    /// lists, on an RTX 4060 Ti).
+    pub fn whole_asked(&self) -> Option<WholeAsked> {
+        let g = self.ground.as_ref()?;
+        let grass: Vec<_> = crate::data::grass_lists().filter(|(name, ..)| !self.data.buffers.contains_key(*name)).collect();
+        (!g.whole || !grass.is_empty()).then(|| WholeAsked { pages: (!g.whole).then_some(g.fresh), grass })
+    }
+    /// That, made, put in its place, its room for pieces grown too: its land whole from this frame.
+    pub fn whole_given(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, made: WholeMade) -> Result<(), String> {
+        for (name, b, size) in made.grass {
+            if !self.data.buffers.contains_key(name) {
+                self.data.buffers.insert(name.into(), b);
+                self.data.bytes += size;
+            }
+        }
+        if let (Some(g), Some((pages, whole))) = (self.ground.as_mut(), made.pages)
+            && !g.whole
+        {
+            Pages::put(&mut self.data, whole);
+            g.pages = pages;
+            g.whole = true;
+        }
+        self.made_whole(device, queue);
+        self.regroup(device)
+    }
     /// Room on the card for as many pieces as its land has room for (`Land::room`, which grows in a beat when one more is wanted than it held:
     /// `Cache::growing`): its lists for them made longer in that beat, before its pieces are made (`encoder`), what they held kept. Asks the
     /// computer for memory once, in a scene drawn beside another's.
@@ -260,6 +286,28 @@ impl Scene {
         (self.given.near, self.given.fine, self.given.all) = (land.near as u32, land.fine as u32, land.quarters.len() as u32);
         self.land_whole = land.waiting() == 0;
         true
+    }
+}
+
+/// What a scene drawn beside lacks to be made whole (`Scene::whole_asked`): its pages (whether its world keeps its craters' freshness), its grass's lists.
+pub struct WholeAsked {
+    pages: Option<bool>,
+    grass: Vec<(&'static str, usize, wgpu::BufferUsages)>,
+}
+/// That, made (`Scene::whole_given`).
+pub struct WholeMade {
+    pages: Option<(Pages, [wgpu::TextureView; 2])>,
+    grass: Vec<(&'static str, wgpu::Buffer, u64)>,
+}
+impl WholeAsked {
+    /// Made, on any thread.
+    pub fn make(self, device: &wgpu::Device) -> WholeMade {
+        let pages = self.pages.map(|fresh| Pages::made(device, world::pieces::PAGES, fresh));
+        let grass = self.grass.into_iter().map(|(name, bytes, usage)| {
+            let (b, size) = crate::data::grass_list(device, name, bytes, usage);
+            (name, b, size)
+        });
+        WholeMade { pages, grass: grass.collect() }
     }
 }
 

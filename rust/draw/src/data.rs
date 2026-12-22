@@ -22,6 +22,13 @@ pub(crate) fn grass_lists() -> impl Iterator<Item = (&'static str, usize, wgpu::
     crate::grass::lists().into_iter().chain(crate::meadow::lists())
 }
 
+/// One of its grass's lists, of so many bytes, on any thread (the card's device is shared): it, and its size.
+pub(crate) fn grass_list(device: &wgpu::Device, name: &str, bytes: usize, usage: wgpu::BufferUsages) -> (wgpu::Buffer, u64) {
+    let size = (bytes as u64).next_multiple_of(16).max(16);
+    // (Nought in every byte, as wgpu makes it.)
+    (device.create_buffer(&wgpu::BufferDescriptor { label: Some(name), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), size)
+}
+
 /// What another pass draws into besides being read: the air's picture, as the eye climbs.
 const DRAWN: &str = "u_farAirs";
 
@@ -34,9 +41,7 @@ impl Data {
     pub(crate) fn grass(&mut self, device: &wgpu::Device) {
         for (name, bytes, usage) in grass_lists() {
             if !self.buffers.contains_key(name) {
-                let size = (bytes as u64).next_multiple_of(16).max(16);
-                // (Nought in every byte, as wgpu makes it.)
-                let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some(name), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+                let (b, size) = grass_list(device, name, bytes, usage);
                 self.buffers.insert(name.into(), b);
                 self.bytes += size;
             }
