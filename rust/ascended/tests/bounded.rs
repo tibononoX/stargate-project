@@ -12,18 +12,31 @@ const SIZE: [u32; 2] = [320, 184];
 
 /// The view drawn with its patch `reach` m round its spot, or the whole world, `grown` in it, once it has settled.
 fn settled(card: &Card, pool: &Pool, (reach, grown): (Option<f64>, Grown)) -> View {
+    settled_panned(card, pool, (reach, grown), [0.0; 2])
+}
+/// The same, its eye slid by the mouse held, px, before it settles.
+fn settled_panned(card: &Card, pool: &Pool, (reach, grown): (Option<f64>, Grown), panned: [f64; 2]) -> View {
     let root = desk::files::root().unwrap();
     let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());
     let told = Told::of(["--world=3000", "--quiet", "--hour=12", "--now=0", "--clear"].into_iter().map(String::from)).unwrap();
     let at = Aim { at: [0.0, 60.0], high: 4.0, round: 0.0, lift: 0.6, far: 300.0 };
     let mut v = ascended::view::View::open(card, pool, (&told, &root), (SIZE, wgpu::TextureFormat::Rgba8Unorm), Some(at)).expect("a viewer's view");
     (v.rect, v.reach, v.grown) = (Some([0, 0, SIZE[0], SIZE[1]]), reach, grown);
-    for _ in 0..300 {
-        let mut encoder = card.device.create_command_encoder(&Default::default());
-        v.frame((card, pool, &reports), &mut encoder).unwrap();
-        card.queue.submit([encoder.finish()]);
-        v.sent();
-    }
+    let o = v.orbit.as_mut().unwrap();
+    o.pan(panned);
+    o.arrived();
+    // (A few frames to put the eye and keep the world to its patch; then all it wants waited for, as a shot does; then a few more.)
+    let frames = |v: &mut View, n: usize| {
+        for _ in 0..n {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            v.frame((card, pool, &reports), &mut encoder).unwrap();
+            card.queue.submit([encoder.finish()]);
+            v.sent();
+        }
+    };
+    frames(&mut v, 10);
+    v.flown.settled(card, pool, &mut v.scene).unwrap();
+    frames(&mut v, 30);
     v
 }
 /// Its picture, its first row the lowest.
@@ -64,4 +77,24 @@ fn a_viewer_s_patch_grows_what_is_ticked() {
     let whole = counted(&settled(&card, &pool, (None, Grown::ALL)));
     assert!(patch.0 + patch.1 > 0, "all ticked, its trees: {patch:?}");
     assert!(patch.1 < whole.1, "as dots, fewer than the whole world's: {} and {}", patch.1, whole.1);
+}
+
+/// The eye slid 150 m to the left of a patch 40 m round leaves the patch where it was framed (the owner, 2026-12-22: "The actual displayed circled
+/// should stay on the tree/patch whatever, shouldn't follow the camera"): the spot looked at is the backdrop, the patch is drawn to its right.
+#[test]
+fn a_viewer_s_patch_stays_where_it_was_framed() {
+    let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
+    let backdrop = BACKDROP.map(|c| (c * 255.0).round() as u8);
+    let is_backdrop = |p: &[u8]| (0..3).all(|k| p[k].abs_diff(backdrop[k]) <= 1);
+    // (A pixel slides the spot 0.0012 of how far off the eye is: 300 m.)
+    let v = settled_panned(&card, &pool, (Some(40.0), Grown::ALL), [150.0 / (0.0012 * 300.0), 0.0]);
+    let o = v.orbit.as_ref().unwrap();
+    assert!((o.off[1] - 150.0).abs() < 1.0 && o.off[0].abs() < 1.0, "the patch 150 m to the right of the spot: {:?}", o.off);
+    let picture = draw::pictures::read(&card.device, &card.queue, v.scene.picture()).unwrap();
+    let at = |[x, y]: [u32; 2]| picture[((y * SIZE[0] + x) * 4) as usize..][..4].to_vec();
+    let middle = at([SIZE[0] / 2, SIZE[1] / 2]);
+    assert!(is_backdrop(&middle), "the spot looked at, 150 m from the patch: the backdrop {middle:?}");
+    let right = (SIZE[0] / 2..SIZE[0]).filter(|x| !is_backdrop(&at([*x, SIZE[1] / 2]))).count();
+    let left = (0..SIZE[0] / 2).filter(|x| !is_backdrop(&at([*x, SIZE[1] / 2]))).count();
+    assert!(right > 0 && left == 0, "the patch to the right of it, none to the left: {right} and {left} pixels");
 }

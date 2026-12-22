@@ -90,3 +90,29 @@ fn bare() -> forms::species::Genes {
     }))
     .unwrap()
 }
+
+/// Every species of a world has its two names (`forms::names`), each Latin one its own in its world: a genus ending as its form's do, and one of
+/// what it is noticed by; plainly, that and its form.
+#[test]
+fn every_species_has_its_names() {
+    let pool = base::jobs::Pool::for_this_computer();
+    let mut worlds = 0;
+    for seed in [3000, 3001, 3002, 3003, 3004] {
+        let facts = std::sync::Arc::new(world::worlds::Facts::new(world::worlds::Which::gate(seed)).unwrap());
+        let mapped = world::worlds::Mapped::new(facts, world::map::crew::Crew(Some(&pool)));
+        let Some(trees) = mapped.trees() else { continue };
+        worlds += 1;
+        let wholes: Vec<&forms::species::Whole> = trees.wholes.iter().collect();
+        let names = forms::names::names_of(&wholes, seed);
+        assert_eq!(names.len(), wholes.len());
+        let latin: std::collections::HashSet<&String> = names.iter().map(|n| &n.latin).collect();
+        assert_eq!(latin.len(), names.len(), "World {seed}: each Latin name its own: {names:?}");
+        for (n, w) in names.iter().zip(&wholes) {
+            let (genus, noticed) = n.latin.split_once(' ').unwrap();
+            assert!(genus.starts_with(|c: char| c.is_uppercase()) && genus.ends_with(forms::names::ENDINGS[w.form as usize]), "{n:?}");
+            let traits = forms::names::traits_of(w);
+            assert!(traits.iter().any(|t| t.0 == noticed && n.plain.starts_with(t.1)), "World {seed}: {n:?} is of its traits {traits:?}");
+        }
+    }
+    assert!(worlds >= 2, "trees on {worlds} of the worlds tried");
+}

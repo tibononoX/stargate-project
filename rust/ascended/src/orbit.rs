@@ -1,6 +1,7 @@
 //! The eye of a viewer's own view (docs/ascended-editor-plan/01-the-tree-viewer.md, its view): round a spot of the world's ground, as the web's
-//! tree maker turns round its trees. A button held over the view and the mouse moved turn it round and up; the wheel brings it nearer or
-//! farther; W A S D move the spot over the ground, the arrows turn. It follows what is asked a little behind (sticky, not rigid).
+//! tree maker turns round its trees. The left button held over the view and the mouse moved turn it round and up; the right button held
+//! slides its spot over the ground, the ground following the mouse (the owner, 2026-12-22: "holding right click allows you to pan the view like
+//! WASD does"); the wheel brings it nearer or farther; W A S D move the spot over the ground, the arrows turn. It follows what is asked a little behind (sticky, not rigid).
 use std::collections::HashSet;
 use std::time::Instant;
 
@@ -21,6 +22,8 @@ const FOLLOW: f64 = 12.0;
 const TURN: f64 = 0.005;
 const PACE: f64 = 0.8;
 const ARROWS: f64 = 1.2;
+/// The spot slid by a pixel the mouse moves, as a share of how far off the eye is: about what a pixel spans there.
+const SLID: f64 = 0.0012;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Aim {
@@ -37,8 +40,9 @@ pub struct Orbit {
     /// What is asked, and where the eye is on its way to it.
     pub asked: Aim,
     now: Aim,
-    /// A button held over the view: the mouse turns it.
+    /// The left button held over the view: the mouse turns it; the right: the mouse slides its spot.
     pub turning: bool,
+    pub panning: bool,
     held: HashSet<KeyCode>,
     /// The chart its spot is on: the gate's, or one laid at a place far off (the Nature Viewer's grass, where a kind grows), on which a few
     /// metres are as they are on the ground; never the gate's chart stretched thousands of km away.
@@ -48,16 +52,38 @@ pub struct Orbit {
     ground: f64,
     /// How far the spot it looks at is straight ahead of the eye, m, as it was last put (`crate::bounded`).
     pub ahead: f64,
+    /// Where it was framed (a patch's middle, where a kind grows), on its chart: the eye slid or turned leaves it (the owner, 2026-12-22: "The
+    /// actual displayed circled should stay on the tree/patch whatever, shouldn't follow the camera"); and how far it is from the spot, m,
+    /// ahead and to the right, as last put.
+    pub middle: [f64; 2],
+    pub off: [f64; 2],
     last: Instant,
 }
 
 impl Orbit {
     pub fn new(asked: Aim) -> Orbit {
-        Orbit { asked, now: asked, turning: false, held: HashSet::new(), chart: Chart::default(), reader: None, ground: 0.0, ahead: asked.far, last: Instant::now() }
+        Orbit {
+            asked,
+            now: asked,
+            turning: false,
+            panning: false,
+            held: HashSet::new(),
+            chart: Chart::default(),
+            reader: None,
+            ground: 0.0,
+            ahead: asked.far,
+            middle: asked.at,
+            off: [0.0; 2],
+            last: Instant::now(),
+        }
+    }
+    /// Where it is asked to be at once, not followed (a shot, a test): where it was framed kept.
+    pub fn arrived(&mut self) {
+        self.now = self.asked;
     }
     /// Gone to at once, not followed: a new spot.
     pub fn jump(&mut self, to: Aim) {
-        (self.asked, self.now) = (to, to);
+        (self.asked, self.now, self.middle) = (to, to, to.at);
     }
     /// Sent to a place of the planet (`way`, its unit way from its middle) at once, its spot there: on a chart laid there, its axes the gate's
     /// carried there.
@@ -71,19 +97,28 @@ impl Orbit {
     /// Back on the gate's chart, for a spot given on it (the trees' patches): at once if it was far off.
     pub fn home(&mut self, to: Aim) {
         if self.chart == Chart::default() {
-            self.asked = to;
+            (self.asked, self.middle) = (to, to.at);
         } else {
             self.chart = Chart::default();
             self.jump(to);
         }
     }
-    /// Where its spot is, as a place of the planet: its unit way from the middle.
-    pub fn spot_way(&self, radius: f64) -> [f64; 3] {
-        self.chart.way(self.now.at, radius)
+    /// Where it was framed, as a place of the planet: its unit way from the planet's middle.
+    pub fn middle_way(&self, radius: f64) -> [f64; 3] {
+        self.chart.way(self.middle, radius)
     }
     pub fn turn(&mut self, [x, y]: [f64; 2]) {
         self.asked.round -= x * TURN;
         self.asked.lift = (self.asked.lift + y * TURN).clamp(LIFT[0], LIFT[1]);
+    }
+    /// The mouse moved with the right button held, px: the spot slid over the ground as W A S D move it, the ground under the mouse following
+    /// it (as far as a pixel spans that far off).
+    pub fn pan(&mut self, [x, y]: [f64; 2]) {
+        let (s, c) = self.asked.round.sin_cos();
+        let k = SLID * self.asked.far.max(4.0);
+        let (ahead, right) = (y * k, -x * k);
+        self.asked.at[0] += -s * ahead + c * right;
+        self.asked.at[1] += -c * ahead - s * right;
     }
     pub fn wheel(&mut self, lines: f32) {
         self.asked.far = (self.asked.far * 0.88f64.powf(f64::from(lines))).clamp(FAR[0], FAR[1]);
@@ -105,7 +140,7 @@ impl Orbit {
     }
     pub fn let_go(&mut self) {
         self.held.clear();
-        self.turning = false;
+        (self.turning, self.panning) = (false, false);
     }
 
     /// The eye put where the orbit has it this frame: the keys held moved, what is asked followed, never under the ground.
@@ -148,6 +183,9 @@ impl Orbit {
             pitch = (y - middle[1]).atan2(lc * n.far);
         }
         self.ahead = (lc * n.far).hypot(y - middle[1]);
+        let d = [self.middle[0] - n.at[0], self.middle[1] - n.at[1]];
+        let (s, c) = n.round.sin_cos();
+        self.off = [-s * d[0] - c * d[1], c * d[0] - s * d[1]];
         let eye = chart.way([x, z], radius);
         flown.at = At::on_chart(&chart, [x, z], y, toward(&flown.over.under.chart, eye, chart.way(n.at, radius)), pitch, radius);
     }

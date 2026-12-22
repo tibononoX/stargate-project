@@ -19,7 +19,8 @@ const FLYING: &[Key] = &[
 ];
 /// A viewer's view, its eye turned round a spot.
 pub const ROUND: &[Key] = &[
-    Key { key: "Mouse", verb: Verb::Hold, does: "Turn round" },
+    Key { key: "Left mouse", verb: Verb::Hold, does: "Turn round" },
+    Key { key: "Right mouse", verb: Verb::Hold, does: "Move over the ground" },
     Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
     Key { key: "W A S D", verb: Verb::Press, does: "Move over the ground" },
 ];
@@ -56,7 +57,11 @@ impl Tab for Seen {
             Key { key: "Esc", verb: Verb::Press, does: "Free the mouse; the address book's search cleared, then shut" },
             Key { key: "F", verb: Verb::Press, does: "On foot: use what is looked at (the DHD, the jumper's door, its seat)" },
             Key { key: "PageUp", verb: Verb::Press, does: "An hour later; PageDown sooner" },
-            Key { key: "Mouse", verb: Verb::Hold, does: "The Nature Viewer's view: a button held, the mouse turns round its trees; the wheel nearer, W A S D move" },
+            Key {
+                key: "Left mouse",
+                verb: Verb::Hold,
+                does: "The Nature Viewer's view: held, the mouse turns round its trees; the right held, moves over the ground as W A S D; the wheel nearer",
+            },
         ],
     };
 

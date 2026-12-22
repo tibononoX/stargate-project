@@ -16,3 +16,4 @@ pub mod rocks;
 pub mod species;
 pub mod things;
 pub mod year;
+pub mod names;

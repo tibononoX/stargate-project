@@ -218,7 +218,7 @@ impl View {
             self.scene.draw(&card.queue, encoder, None, None);
             if let (Some(reach), Some(o)) = (self.reach, &self.orbit) {
                 let b = self.bounded.get_or_insert_with(|| crate::bounded::Bounded::new(&card.device));
-                b.cut((&card.device, &card.queue), encoder, &self.scene, (o.ahead, crate::bounded::ground(reach)));
+                b.cut((&card.device, &card.queue), encoder, &self.scene, (o.ahead, o.off, crate::bounded::ground(reach)));
             }
         }
         self.overlays(card, encoder);
@@ -230,7 +230,7 @@ impl View {
     /// (each telling draws the sun's maps again); its grass shown or not.
     fn kept_to(&mut self) {
         let radius = self.flown.over.place().globe.radius;
-        let Some(way) = self.orbit.as_ref().map(|o| o.spot_way(radius)) else { return };
+        let Some(way) = self.orbit.as_ref().map(|o| o.middle_way(radius)) else { return };
         let within = |on: bool| if on { self.reach.map(|r| (way, r)) } else { Some((way, 0.0)) };
         let now = (within(self.grown.trees), within(self.grown.things));
         let moved = |a: Option<([f64; 3], f64)>, b: Option<([f64; 3], f64)>| match (a, b) {

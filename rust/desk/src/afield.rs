@@ -436,10 +436,17 @@ impl Afield {
             }
         }
     }
-    /// The tiles whose trees may stand within `reach` of a place on the chart, each way.
+    /// The tiles whose trees may stand within `reach` of a place on the chart, each way; kept to a patch, as their dots are: none all past it,
+    /// the copy of one across its rim.
     pub fn within(&self, at: [f64; 3], reach: f64, into: &mut Vec<u64>) {
         into.clear();
-        into.extend(self.there.iter().filter(|h| (0..3).step_by(2).all(|k| (h.now(h.middle)[k] - at[k]).abs() < reach + h.radius)).map(|h| key(h.tile)));
+        for h in self.there.iter().filter(|h| (0..3).step_by(2).all(|k| (h.now(h.middle)[k] - at[k]).abs() < reach + h.radius)) {
+            match across(self.trimmed_to, h.now(h.middle), h.radius) {
+                Some(false) => into.push(key(h.tile)),
+                Some(true) => into.extend(self.trimmed.iter().map(|t| t.0).find(|k| *k == key(h.tile) | TRIMMED)),
+                None => {}
+            }
+        }
     }
     /// How many are there: a number that changes as they come.
     pub fn there(&self) -> usize {
