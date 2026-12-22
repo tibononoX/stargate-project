@@ -380,6 +380,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let was30_: f32 = cw30_;
   let was31_: f32 = cw31_;
   let lost_: f32 = smoothstep(600.0, 2000.0, px);
+  toneQ_ = q;
   let field: f32 = mix(choiceAt(q, px), 0.0, lost_) + farField(d, px);
   let growing: f32 = growingWarmth(warm, k.x);
   // (Its wet ground, by its lakes and on its quiet coasts: wetGround.ts, as the land near one has it.)
@@ -582,7 +583,8 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   // (In the near land's bands (glTrial.ts, docs/land-up-close-plan/10 R2): as much of the light as it faces, level ground lit as it faces it; the sunlit
   // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
   let facing: f32 = dot(n, from_);
-  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);
+  let bands_: f32 = bandsOver(facing, from_.y, px);
+  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.18) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.5) + 1.10 * (facing - bands_)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);
   // (An airless world from high up as its dust is, as the other pages' ball of it: docs/real-sky-plan/11 phase 5.)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from_), -1.0, 1.0))), fr.u_dust.z);

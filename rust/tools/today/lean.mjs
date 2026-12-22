@@ -119,6 +119,19 @@ const HIGH = [
   ['made/wetGround, relief, world, fromHigh\n', 'made/wetGround, relief, world, fromHigh, seaDepth\n'],
   ['  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n  water = shallowsFar(water, m, k, w, d, px, lakes);\n',
    '  var water: vec3f = seaSeen(mix(high - surface, m.x - w.x, lakes), under, px, m, k, w, d, lakes);\n'],
+  // (9b, s: the land lit by its own form at every size a pixel shows: once a pixel is wide, the bands by the level ground's facing, all of its form lit
+  // as the finer is, 1.1 a unit of facing, near and far alike: fromHigh.wgsl bandsOver.)
+  ['  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.050) + 0.3 * tone(big_ - 0.5, 0.050) + 1.10 * (facing - big_))',
+   '  let bands_: f32 = bandsOver(big_, from_.y, px);\n  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_))'],
+  ['  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(',
+   '  let bands_: f32 = bandsOver(facing, from_.y, px);\n  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.18) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.5) + 1.10 * (facing - bands_)) * 0.75 * hiddenShade('],
+  // (9b, s: the near land's covers and lines by the land as the pixel sees it, where its mesh is coarser: fromHigh.wgsl finerHere. Its land told where G is read.)
+  ['  g_lie = vec3f(unpack2x16float(c.z), kz_.y);\n', '  g_lie = vec3f(unpack2x16float(c.z), kz_.y);\n  finerLie_ = g_lie;\n  finerOn_ = true;\n'],
+  ['coversHere(q_, v_at.y, mesh, px, normalize(v_way));', 'finerHere(v_q, px, mesh, n);\n  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));'],
+  ['  lines_ = linesAt(q, v_at.y, n);\n', '  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));\n'],
+  // (9b, u: the ground's tone tied to the land, read at the planet's point where its covers are worked out, near and far: fromHigh.wgsl landToneAt.)
+  ['  nearWay_ = way;\n', '  nearWay_ = way;\n  toneQ_ = q;\n'],
+  ['  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n', '  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n  toneQ_ = q;\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
