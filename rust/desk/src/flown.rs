@@ -111,6 +111,9 @@ pub struct Flown {
     kept_season: Option<f64>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
+    /// Drawn as the reference (rust-plan/13, step 0; `reference.rs`): every level of its map read wherever it is held, its squares pinned, no page
+    /// baked for afar shown.
+    pub(crate) reference: bool,
     /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
     pub before_air: bool,
     /// The jumper's HUD, from the seat it is flown from.
@@ -162,7 +165,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -308,7 +311,7 @@ impl Flown {
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the land chosen", Instant::now());
         let seen = self.over.seen(&self.at, &view);
-        self.over.land.afar.able = scene.afar_able();
+        (self.over.land.afar.able, self.over.land.afar.off) = (scene.afar_able(), self.reference);
         self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let part = (&"the land told the card", Instant::now());
@@ -327,7 +330,7 @@ impl Flown {
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
-        moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), self.before_air);
+        moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         scene.ground_rings(&card.device, self.high())?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
@@ -457,10 +460,12 @@ impl Flown {
 /// What the moment is told past its sky and land: the land's colour before its air, if asked (`--before-air`); the moons and planets whose lands
 /// are drawn beside, laid in since the beat before (`others`): their balls left out of the sky (`bodies`, which each of the sky's planets is), their
 /// lands drawn by their own scenes.
-fn moment_told(moment: &mut Moment, o: &crate::switching::Others, bodies: impl Iterator<Item = Option<usize>>, before_air: bool) {
+/// `reference`: drawn as the reference (`reference.rs`), every level of its map read wherever it is held.
+fn moment_told(moment: &mut Moment, o: &crate::switching::Others, bodies: impl Iterator<Item = Option<usize>>, (before_air, reference): (bool, bool)) {
     if before_air {
         moment.frame.u_albedo = -1.0;
     }
+    crate::reference::every_level(moment, reference);
     let apart = |id: usize| o.beside.iter().any(|b| b.shown && b.id as usize == id) && o.laid.iter().flatten().any(|l| l.0 as usize == id);
     moment.apart(bodies.enumerate().filter(|(_, b)| b.is_some_and(apart)).map(|(k, _)| k));
 }

@@ -45,6 +45,8 @@ pub struct Squares {
     /// Wanted for the land baked for afar (`pieces::afar`), the most first: the least wanted of all, in what room the rest leaves.
     afar: Vec<TileKey>,
     round: Vec<(f64, TileKey)>,
+    /// Held whatever the eye (`pin`): none, as it is played; a view's squares, for the reference drawing (rust-plan/13, step 0).
+    pinned: Vec<TileKey>,
     /// How far its levels reach round the last eye, times their own: as far as was asked, or as there was room for.
     pub reach: f64,
 }
@@ -56,6 +58,7 @@ impl Squares {
             also: Vec::with_capacity(BESIDES),
             afar: Vec::with_capacity(crate::pieces::afar::ASKS),
             round: Vec::with_capacity(8 * room),
+            pinned: Vec::new(),
             reach: 1.0,
         }
     }
@@ -112,6 +115,16 @@ impl Squares {
             }
         });
     }
+    /// Held from the next beat on, whatever the eye, before all else; meanwhile its finest level is not wanted round an eye (the coarser are, which
+    /// its pieces are made from), nor anything for afar. Empty: as it is played. No more than `pin_room` of them are held.
+    pub(super) fn pin(&mut self, keys: &[TileKey]) {
+        self.pinned.clear();
+        self.pinned.extend_from_slice(keys);
+    }
+    /// How many squares may be pinned: its room, less what its gate and its pieces keep, and what its coarser levels round an eye take.
+    pub fn pin_room(&self, p: &Placed) -> usize {
+        self.cache.room().saturating_sub(2 * BESIDES + p.around.len())
+    }
     /// Wanted for the land baked for afar, the next beat, the most first.
     pub(super) fn afar(&mut self, keys: &[TileKey]) {
         self.afar.clear();
@@ -127,8 +140,12 @@ impl Squares {
         for k in &self.also {
             self.cache.want(*k, worth(LEVELS + 1, 0.0));
         }
+        let pinned = self.pinned.len().min(self.pin_room(p));
+        for k in &self.pinned[..pinned] {
+            self.cache.want(*k, worth(LEVELS + 3, 0.0));
+        }
         // (Under the coarsest round an eye at its farthest: never in the place of what is.)
-        for (n, k) in self.afar.iter().enumerate() {
+        for (n, k) in self.afar.iter().enumerate().filter(|_| pinned == 0) {
             self.cache.want(*k, worth(0, 1.0) - 1.0 - n as Worth / self.afar.capacity() as Worth);
         }
         let radius_km = p.globe.radius / 1000.0;
@@ -137,14 +154,15 @@ impl Squares {
             let lift = long(eye.at).max(1e-9);
             let at = aside(eye.at.map(|v| v / lift), radius_km).map(|v| v * lift);
             self.round.clear();
-            for level in 1..=finest(radius_km) {
+            let levels = finest(radius_km);
+            for level in 1..=levels {
                 let own = reach_of(level, radius_km);
-                if eye.high < SEEN * own * p.globe.radius {
+                if eye.high < SEEN * own * p.globe.radius && (pinned == 0 || level < levels) {
                     round(level, at, own * eye.reach, |key, off| self.round.push((off / (own * eye.reach), key)));
                 }
             }
             self.round.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-            let room = self.cache.room().saturating_sub(BESIDES + p.around.len());
+            let room = self.cache.room().saturating_sub(BESIDES + p.around.len() + pinned);
             let share = self.round.get(room).map_or(1.0, |first| first.0 * (1.0 - 1e-9)).max(1.0 / eye.reach.max(1.0));
             self.reach = eye.reach * share;
             for (off, key) in self.round.iter().take_while(|r| r.0 <= share) {

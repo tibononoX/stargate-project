@@ -18,6 +18,7 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 - `world/tests/tiles.rs`
 - `world/tests/tile_lists.rs`
 - `world/tests/shelves.rs`
+- `world/tests/edges.rs`
 - `world/tests/common/tile.rs`
 
 **Door**: `Planes::new` once a world; `make` a tile, or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has.
@@ -48,6 +49,7 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 - A tile made from its seed is today's, within a metre but for 6 cells in 331,000: `a_tile_made_here_is_today_s`.
 - The rule by itself, from today's own lists, by one and by eight, the same bits: `a_tile_is_today_s_by_one_and_by_eight`.
 - A coarser level's shelf is its finest level's mean, as deep as 300 m at most: on world 3000's shelf, off it by 0.7 m on the second level (12.7 m on its own), by none on the third (3.0): `a_coarser_level_s_shelf_is_its_finest_level_s`.
+- The finest level's squares meet along their edges, their borders their neighbours' own to the bit, over world 3000's shelf (8 by 8 squares): `the_finest_squares_meet_along_their_edges` (rust-plan/13).
 
 ## Why so
 

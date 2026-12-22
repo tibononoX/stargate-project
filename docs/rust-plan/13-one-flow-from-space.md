@@ -187,3 +187,17 @@ part); the numbers of anyone's morphing. The two research reports in full: kept 
 | 4 | Light: the basis, the horizons, the slopes' spread | relief from orbit at a low star with its shade, as the reference has it |
 | 5 | The woods in the pages; the sea's waves to glint; the mesh by screen error | the reference's aims met at every height over five worlds |
 | 6 | The ground underfoot: N1 with step 3, then N2 to N6, a family at a time | the reference's aims held down to standing; the owner walks it |
+
+**Step 0, done 2026-12-22** (the owner: "start the plan"; `desk --reference=...`, [benches and pictures](../../rust/docs/systems/benches-and-pictures.md)): the reference drawn
+on the card from the map's finest level everywhere, 4 x 4 as fine, by parts of the window as its squares fit the room. World 3000's shelf, 0.71 N, 41.05 W, straight down,
+1280 x 720, ΔE of 144 parts:
+
+| km | 37 | 100 | 250 | 400 | 700 | 1,100 |
+|---|---|---|---|---|---|---|
+| the parts' means; their points | 0.05; 0.40 | 0.14; 0.49 | 0.67; 1.18 | 0.68; 1.37 | 0.68; 1.32 | 0.66; 1.42 |
+| parts over 3; its time | 0; 7 s | 0; 8 s | 13; 34 s | 9; 77 s | 8; 251 s | 13; 716 s (6,659 squares) |
+
+Here, since 947ad670, what is drawn is within the aim on the whole at every height: the shelf keeps its place and width (the owner to fly it again). The worst parts
+are the star's glint on the sea and, from 1,100 km, snow. Found with it: the finest level's squares meet along their edges to the bit (`world/tests/edges.rs`); held
+alone, the finest leave the mesh's pieces waiting for the coarser levels, and the coarsest pieces stand in with the base map's sea. Not measured: 3,000 km (some
+50,000 squares, an hour); a wide view's reference waits for pages that hold the finest truth (step 2).

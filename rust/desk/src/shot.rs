@@ -63,11 +63,15 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     }
     // (The flights over the place `--at` names, its ground as it was read standing there; else by the gate.)
     let over = if t.from.on.is_some() { crate::pops::Over::there(flown.at.up, flown.over.under.high, flown.over.radius()) } else { crate::pops::Over::GATE };
-    if t.from.on.is_some() && (t.pops.is_some() || t.pops_finer.is_some() || t.scales.is_some()) {
+    if t.from.on.is_some() && (t.pops.is_some() || t.pops_finer.is_some() || t.scales.is_some() || t.reference.is_some()) {
         println!("flown over {:?}, its ground {:.0} m over the gate's", t.from.on.unwrap_or_default(), over.ground);
     }
     if let Some(heights) = &t.scales {
         println!("{}", crate::scales::measured(&card, &pool, (&mut flown, over), &mut scene, heights, t.shot.as_deref())?);
+        return Ok(());
+    }
+    if let Some(heights) = &t.reference {
+        println!("{}", crate::reference::measured(&card, &pool, (&mut flown, over), &mut scene, heights, t.shot.as_deref())?);
         return Ok(());
     }
     if let Some(n) = t.pops_finer {
