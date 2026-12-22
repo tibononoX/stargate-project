@@ -26,7 +26,7 @@ fn pixels(in: HoloCard) -> @location(0) vec4f {
     n = -n;
   }
   let lit = holo.light.w + (1.0 - holo.light.w) * max(dot(n, holo.light.xyz), 0.0);
-  let look = select(holo.thing, holo.room, in.in_room > 0.5);
-  let a = look.a * SEEN;
+  let look = select(holo.thing, holo.room, in.how.x > 0.5);
+  let a = look.a * SEEN * in.how.y;
   return vec4f(look.rgb * lit * a, a);
 }

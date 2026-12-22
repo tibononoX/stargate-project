@@ -16,14 +16,14 @@ struct Holo {
 
 // A tree's card on it (the owner, 2026-12-22: "draw the impostor cards instead of the middle lod for the trees"): where on the card a pixel is (-1 to
 // 1 each way), which cell of its pictures and which layer (the nearest of its 12 by 12 ways to the eye's), its place in the block's frame, whether it
-// stands in the jumper's room; that picture's right, up and way out, in the block's frame, for its surface's turn.
+// stands in the jumper's room and how much of it is seen (a small one far off fades); that picture's right, up and way out, in the block's frame, for its surface's turn.
 struct HoloCard {
   @builtin(position) at: vec4f,
   @location(0) f: vec2f,
   @location(1) @interpolate(flat) cell: vec2f,
   @location(2) @interpolate(flat) layer: i32,
   @location(3) place: vec3f,
-  @location(4) @interpolate(flat) in_room: f32,
+  @location(4) @interpolate(flat) how: vec2f,
   @location(5) @interpolate(flat) right: vec3f,
   @location(6) @interpolate(flat) up: vec3f,
   @location(7) @interpolate(flat) out: vec3f,

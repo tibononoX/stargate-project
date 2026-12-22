@@ -13,7 +13,7 @@ use crate::hud_flight::{Seen, compass};
 use crate::hud_holo::Shown;
 use crate::hud_orbit::{POINTS, Path};
 use crate::hud_painter::Painter;
-use crate::hud_relief::{RADII, Relief};
+use crate::hud_relief::{KEPT, RADII, Relief};
 use crate::hud_stands::{Near, Room, around};
 use crate::hud_track::{Land, Track};
 
@@ -129,10 +129,11 @@ impl ByMode {
                 let level = nose[0].hypot(nose[2]);
                 let ahead = if level > 1e-6 { [nose[0] / level, nose[2] / level] } else { [0.0, -1.0] };
                 let gate = chart.flat(place.globe.from_map(place.gate.place.up), radius);
-                // (What stands round, a share of it this frame: as far as the block's corners, and a crown's width past them.)
+                // (What stands round, a share of it this frame: as far as the block's corners, and a crown's width past them; no farther than the relief
+                // keeps it.)
                 let room = Room { at: spot, ahead };
                 self.room = room;
-                let near = Near::of(place, chart, spot, (RADII[k] * core::f64::consts::SQRT_2 + 8.0, self.relief.share()));
+                let near = Near::of(place, chart, spot, ((RADII[k] * core::f64::consts::SQRT_2).min(KEPT) + 8.0, self.relief.share()));
                 self.relief.stood(&room, &mut |out| around(forest, (gate, chart.at_gate), &near, out));
                 let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate, landing: self.relief.landing(&room) };
                 crate::hud_holo::holo(painter, (laid, edged.sign), (&self.relief, &shown), &mut self.holo);
