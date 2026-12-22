@@ -235,7 +235,7 @@ Phase 5 is done (16 h). Phase 9 holds three sub-phases, 9a, 9b and 9c, and no st
 - o. **Real glaciers** (to whether near tongues are paint only: "Real glaciers"): an ice surface, the valley's floor flattened under it, near and far the same. 8 to 14 h.
 - p. **Banks, reefs and tidal flats** in warm shallow seas ("Add banks, reefs, flats"), new land seen from orbit as lighter shallows and turquoise. 6 to 10 h.
 - q. **A lake district's smallest lakes drawn near too** (the owner: the same lakes from orbit and on the ground; on worlds over some 6,140 km of radius no level of the map drew them). 3 to 5 h.
-- r. **The trees follow the Graphics setting** ("trees (how far)": Low 3 km, Medium 5, Ultra 8; they were drawn to 6.5 km at every quality, BUGS.md). 1 to 2 h.
+- r. **The trees follow the Graphics setting** ("trees (how far)": Low 3 km, Medium 5, Ultra 8; they were drawn to 6.5 km at every quality, BUGS.md). 1 to 2 h. **Done the same day**: the forest takes `Reach::trees`, its far tiles kept as many as that reach's square asks (1,600 at 6.5 km, 2,424 at 8).
 - k's rest: the owner's 400 km picture, whether straight down or toward the horizon not known: both views at 2560 x 1440, then the mend. 3 to 5 h.
 
 Not in it: clouds (with the weather); human marks. Shade in the air between peaks is 9c's.
