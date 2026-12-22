@@ -34,6 +34,8 @@ struct Cell {
     seen: bool,
 }
 pub struct Meadowed {
+    /// None drawn whatever the place (the Ascended Editor's Nature Viewer, its grass's box unticked).
+    pub off: bool,
     turf: Turf,
     chart: Option<Chart>,
     /// Its pictures, painted on a job's thread, till they are given: each size's, and what each of its world's kinds is seen as far off.
@@ -74,6 +76,7 @@ impl Meadowed {
         let mut steps: Vec<(i32, i32)> = (0..CELLS as i32).map(|k| (k / ACROSS as i32 - half, k % ACROSS as i32 - half)).collect();
         steps.sort_by(|a, b| f64::from(a.0 * a.0 + a.1 * a.1).sqrt().total_cmp(&f64::from(b.0 * b.0 + b.1 * b.1).sqrt()));
         Meadowed {
+            off: false,
             turf: Turf::new(p.mapped.map.size),
             chart: None,
             pictures: Some(pool.ask(Need::Ahead, {
@@ -125,7 +128,7 @@ impl Meadowed {
             self.rings.iter_mut().flatten().flatten().for_each(|c| c.done = false);
         }
         // (None on a world where no plant grows, from so high, nor before its pictures are there.)
-        let on = self.pictured && high < REACH && p.numbers.kit_.y <= 0.5;
+        let on = !self.off && self.pictured && high < REACH && p.numbers.kit_.y <= 0.5;
         let shown = if on { (0..RINGS).take_while(|r| ring(*r).inner < REACH).count() } else { 0 };
         let shows = |round: &[f64; 4]| sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3]);
         let mut told = [[[0f32; 4]; 8]; 2];

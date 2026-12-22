@@ -96,6 +96,24 @@ pub fn numbers_of(p: &Packed) -> Tree {
     }
 }
 
+/// A tree's look at this moment of its year told into its numbers (`Grown::looks`; the Ascended Editor's trees stood in rows too): its leaves'
+/// tones and how many are on, the north's at `phase` and the south's `later` more; a blossoming tree's flowers, of `blossom`'s colour, a short
+/// while before its leaves.
+pub fn dress(numbers: &mut Tree, (whole, age): (&Whole, forms::age::Age), (phase, later): (f64, f64), blossom: Option<[f32; 3]>) {
+    for (h, at) in [phase, phase + later].into_iter().enumerate() {
+        let look = whole.look(at, age);
+        numbers.u_toneAs[h] = Pad { v: three(look.tone[0]), pad: 0.0 };
+        numbers.u_toneBs[h] = Pad { v: three(look.tone[1]), pad: 0.0 };
+        numbers.u_shares[h] = V4::new(look.leaves as f32, 0.0, 0.0, 0.0);
+        // (The small blossoming trees stand in flower a short while, before their leaves, on their buds.)
+        if let Some(b) = blossom {
+            let share = crate::blossom::flowering(at);
+            numbers.u_blooms[h] = V4::new(b[0], b[1], b[2], share);
+            numbers.u_budsOf[h] = V4::new(if share > 0.0 { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0);
+        }
+    }
+}
+
 impl Grown {
     /// Its world's trees asked for, the oldest first: they take the longest.
     pub fn new(p: &Placed, pool: &Pool) -> Grown {
@@ -188,18 +206,8 @@ impl Grown {
         self.told = Some(phase);
         for (which, model) in self.models.iter_mut().enumerate() {
             let (Some(m), Some(Some((whole, _)))) = (model, self.species.get(which / AGES.len())) else { continue };
-            for (h, at) in [phase, phase + later].into_iter().enumerate() {
-                let look = whole.look(at, AGES[which % AGES.len()]);
-                m.numbers.u_toneAs[h] = Pad { v: three(look.tone[0]), pad: 0.0 };
-                m.numbers.u_toneBs[h] = Pad { v: three(look.tone[1]), pad: 0.0 };
-                m.numbers.u_shares[h] = V4::new(look.leaves as f32, 0.0, 0.0, 0.0);
-                // (The small blossoming trees stand in flower a short while, before their leaves, on their buds.)
-                if which / AGES.len() == self.own.get(crate::blossom::KIND).copied().unwrap_or(usize::MAX) {
-                    let share = crate::blossom::flowering(at);
-                    m.numbers.u_blooms[h] = V4::new(self.blossom[0], self.blossom[1], self.blossom[2], share);
-                    m.numbers.u_budsOf[h] = V4::new(if share > 0.0 { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0);
-                }
-            }
+            let blossoms = which / AGES.len() == self.own.get(crate::blossom::KIND).copied().unwrap_or(usize::MAX);
+            dress(&mut m.numbers, (whole, AGES[which % AGES.len()]), (phase, later), blossoms.then_some(self.blossom));
             scene.tree_told(queue, which, &m.numbers);
         }
         let species = &self.species;

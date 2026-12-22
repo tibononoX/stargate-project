@@ -57,6 +57,8 @@ pub struct Layout {
     kept: serde_json::Map<String, serde_json::Value>,
     /// How many tabs were made, from the start: one moved keeps what it holds, never made again.
     pub made: u32,
+    /// The editor's settings (its Settings menu).
+    pub settings: crate::settings::Settings,
 }
 
 impl Layout {
@@ -72,7 +74,12 @@ impl Layout {
         if front != Which::View && outs.iter().all(|o| o.which != front) {
             dock.show(front);
         }
-        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0 }
+        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0, settings: Default::default() }
+    }
+
+    /// With these settings (as kept).
+    pub fn set(self, settings: crate::settings::Settings) -> Layout {
+        Layout { settings, ..self }
     }
 
     /// A tab taken out of the dock into a window of its own (all but the View): what it holds goes with it.
@@ -179,7 +186,7 @@ impl Layout {
                 if tabs.is_empty() {
                     continue;
                 }
-                ui.menu_button(egui::RichText::new(g.name()).font(look::strong(0.9)).color(look::TEXT), |ui| {
+                crate::settings::menu(ui, g.name(), |ui| {
                     for w in tabs {
                         let out = self.out.iter().any(|o| o.which == w);
                         let r = ui.selectable_label(self.dock.has(w) || out, egui::RichText::new(w.name()).font(look::read(0.95)));
@@ -205,6 +212,8 @@ impl Layout {
                     }
                 });
             }
+            drop(self.settings.weather_menu(ui));
+            self.settings.menu(ui);
         });
     }
 

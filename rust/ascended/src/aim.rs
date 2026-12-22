@@ -73,7 +73,11 @@ impl View {
     /// A mouse button over the view (`left`, else the right), pressed or let go.
     pub fn clicked(&mut self, left: bool, down: bool) {
         if let Some(o) = &mut self.orbit {
-            o.turning = down;
+            if left {
+                o.turning = down;
+            } else {
+                o.panning = down;
+            }
             self.keyed |= down;
             return;
         }
@@ -108,8 +112,12 @@ impl View {
 
     /// The mouse moved, px, as the device tells it.
     pub fn moved(&mut self, x: f64, y: f64) {
-        if let Some(o) = self.orbit.as_mut().filter(|o| o.turning) {
-            o.turn([x, y]);
+        if let Some(o) = self.orbit.as_mut().filter(|o| o.turning || o.panning) {
+            if o.turning {
+                o.turn([x, y]);
+            } else {
+                o.pan([x, y]);
+            }
             return;
         }
         self.screened.input.moved = [self.screened.input.moved[0] + x, self.screened.input.moved[1] + y];
@@ -121,7 +129,7 @@ impl View {
     /// Whether the mouse is to be caught (hidden and held) now: the right button held, or caught on foot, and not while the DHD or the book has it.
     pub fn catches(&mut self) -> bool {
         if let Some(o) = &self.orbit {
-            return o.turning;
+            return o.turning || o.panning;
         }
         let on = (self.looking || self.caught) && !self.handed() && !self.booked() && self.keyed;
         self.fly.looking = on;

@@ -80,6 +80,27 @@ fn a_viewer_s_view_turns_round_its_spot() {
     assert!(!v.catches(), "let go, freed");
     frames(&mut v, 60);
     assert!((v.flown.at.yaw - (aim.round - 1.0)).abs() < 0.05, "turned round: {}", v.flown.at.yaw);
+    // (The right button held slides its spot over the ground, the ground following the mouse; where it was framed stays.)
+    let was = v.orbit.as_ref().unwrap().asked.at;
+    v.clicked(false, true);
+    assert!(v.catches(), "the right button held catches the mouse");
+    v.moved(-100.0, 0.0);
+    v.clicked(false, false);
+    let o = v.orbit.as_ref().unwrap();
+    let slid = (o.asked.at[0] - was[0]).hypot(o.asked.at[1] - was[1]);
+    assert!(slid > 1.0 && o.middle == aim.at, "slid {slid} m, its middle kept: {:?}", o.middle);
+    // (Its year bar moves the world's date, the hour kept.)
+    let hour = v.here().hour.unwrap();
+    for to in [0.6, 0.1] {
+        v.set_year(to);
+        frames(&mut v, 3);
+        assert!((v.year() - to).abs() < 0.02, "its time of year {} for {to}", v.year());
+        assert!((v.here().hour.unwrap() - hour).abs() < 0.1, "its hour kept: {:?} for {hour}", v.here().hour);
+    }
+    // (The haze and fog unticked: none of the ground's fog and dust in its light.)
+    v.flown.over.light.clear_air = true;
+    frames(&mut v, 2);
+    assert_eq!(v.flown.over.light.hour.mist, [0.0; 4], "no fog nor dust");
 }
 
 fn bare() -> forms::species::Genes {
@@ -89,4 +110,91 @@ fn bare() -> forms::species::Genes {
         "crook": 0.0, "lop": 0.0, "years": 0.0, "vigour": 0.0
     }))
     .unwrap()
+}
+
+/// Every species of a world has its two names (`forms::names`), each Latin one its own in its world: a genus ending as its form's do, and one of
+/// what it is noticed by; plainly, that and its form.
+#[test]
+fn every_species_has_its_names() {
+    let pool = base::jobs::Pool::for_this_computer();
+    let mut worlds = 0;
+    for seed in [3000, 3001, 3002, 3003, 3004] {
+        let facts = std::sync::Arc::new(world::worlds::Facts::new(world::worlds::Which::gate(seed)).unwrap());
+        let mapped = world::worlds::Mapped::new(facts, world::map::crew::Crew(Some(&pool)));
+        let Some(trees) = mapped.trees() else { continue };
+        worlds += 1;
+        let wholes: Vec<&forms::species::Whole> = trees.wholes.iter().collect();
+        let names = forms::names::trees::names_of(&wholes, seed);
+        assert_eq!(names.len(), wholes.len());
+        let latin: std::collections::HashSet<&String> = names.iter().map(|n| &n.latin).collect();
+        assert_eq!(latin.len(), names.len(), "World {seed}: each Latin name its own: {names:?}");
+        for (n, w) in names.iter().zip(&wholes) {
+            let (genus, noticed) = n.latin.split_once(' ').unwrap();
+            assert!(genus.starts_with(|c: char| c.is_uppercase()) && genus.ends_with(forms::names::trees::ENDINGS[w.form as usize]), "{n:?}");
+            let traits = forms::names::trees::traits_of(w);
+            assert!(traits.iter().any(|t| t.0 == noticed && n.plain.starts_with(t.1)), "World {seed}: {n:?} is of its traits {traits:?}");
+        }
+    }
+    assert!(worlds >= 2, "trees on {worlds} of the worlds tried");
+}
+
+/// A viewer's view is framed only through its orbit's own doors (`jump`, `home`, `sent`), which set where it was framed with it: a spot set
+/// alone left the patch cut round where the view first stood (the owner's patch of forest all backdrop, 2026-12-22). (An orbit's fields are
+/// never `self`'s outside it.)
+#[test]
+fn a_viewer_s_view_is_framed_through_its_doors() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = vec![src.clone()];
+    let mut set = Vec::new();
+    while let Some(p) = files.pop() {
+        if p.is_dir() {
+            files.extend(std::fs::read_dir(&p).unwrap().map(|e| e.unwrap().path()));
+        } else if p.extension().is_some_and(|e| e == "rs") && p.file_name().is_some_and(|n| n != "orbit.rs") {
+            let text = std::fs::read_to_string(&p).unwrap();
+            set.extend(text.lines().filter(|l| (l.contains(".asked = ") || l.contains(".middle = ")) && !l.contains("self.")).map(|l| format!("{}: {}", p.display(), l.trim())));
+        }
+    }
+    assert!(set.is_empty(), "set outside the orbit's doors:\n{}", set.join("\n"));
+}
+
+/// A tree stood in a viewer's view is dressed for the moment of its year as the game's are (`desk::pool::dress`): told it, and told again as
+/// the date moves (its year's bar), in its half of the planet. A birch of world 3000, by its gate in the south: in leaf in its summer, bare in
+/// its winter (the owner, 2026-12-22: "the new year slider it added isn't changing the tree's look"; they stood at full leaf whatever the date).
+#[test]
+fn a_viewer_s_trees_are_dressed_for_their_year() {
+    use desk::told::{By, Told};
+    let (Ok(card), pool) = (desk::card::Card::new(By::default()), base::jobs::Pool::for_this_computer()) else { return };
+    let root = desk::files::root().expect("its files");
+    let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());
+    let told = Told::of(["--world=3000", "--quiet", "--hour=12", "--now=0"].into_iter().map(String::from)).expect("told");
+    let aim = ascended::orbit::Aim { at: [20.0, 40.0], high: 5.0, round: 0.5, lift: 0.3, far: 30.0 };
+    let mut v = ascended::view::View::open(&card, &pool, (&told, &root), ([64, 64], wgpu::TextureFormat::Rgba8Unorm), Some(aim)).expect("a world");
+    v.rect = Some([0, 0, 64, 64]);
+    let frames = |v: &mut ascended::view::View, n: usize| {
+        for _ in 0..n {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            v.frame((&card, &pool, &reports), &mut encoder).expect("a frame");
+            card.queue.submit([encoder.finish()]);
+            v.sent();
+        }
+    };
+    assert!(ascended::stood::south(v.flown.over.place()), "world 3000's gate is in the south");
+    let trees = v.flown.over.place().mapped.trees().expect("its trees");
+    // (Its first that sheds in the cold: its birch.)
+    let birch = trees.wholes.iter().position(|w| w.habit == forms::year::Habit::Cold).expect("a birch");
+    let whole = trees.wholes[birch].clone();
+    let (_, packed) = ascended::families::trees::grown(&whole, 0, 2);
+    v.stood.model(0, packed, ascended::stood::Dressed { whole: whole.clone(), age: forms::age::AGES[2], blossoms: false });
+    // (Its light and its year once it has drawn.)
+    frames(&mut v, 10);
+    // (Its south's look, the second it is told, as the view's year: the south's.)
+    for (south, leaves) in [(0.25, true), (0.75, false), (0.25, true)] {
+        v.set_year(south);
+        frames(&mut v, 3);
+        let numbers = v.stood.told(0).expect("told on the card");
+        let on = numbers.u_shares[1].x;
+        assert_eq!(on > 0.5, leaves, "at {south} of its south's year ({}): {on} of its leaves on", v.year());
+        let look = whole.look(v.year(), forms::age::AGES[2]);
+        assert!((f64::from(on) - look.leaves).abs() < 1e-3, "as its species' look then: {on} for {}", look.leaves);
+    }
 }

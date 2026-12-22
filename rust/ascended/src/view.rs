@@ -25,6 +25,21 @@ const VIEWER: [u64; 2] = [3, 4];
 const SNAP: u32 = 8;
 const SETTLE: Duration = Duration::from_millis(300);
 
+/// The patches a viewer's forest is kept to: its trees', its things'.
+type Kept = (Option<([f64; 3], f64)>, Option<([f64; 3], f64)>);
+
+/// Which of the world's own grow in a viewer's patch: its trees, its grass, its things (today's rocks and small plants).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Grown {
+    pub trees: bool,
+    pub grass: bool,
+    pub things: bool,
+}
+impl Grown {
+    pub const ALL: Grown = Grown { trees: true, grass: true, things: true };
+    pub const NONE: Grown = Grown { trees: false, grass: false, things: false };
+}
+
 pub struct View {
     pub flown: Flown,
     pub scene: Scene,
@@ -38,6 +53,14 @@ pub struct View {
     pub sown: crate::families::sown::Sown,
     /// A viewer's: its eye turned round a spot.
     pub orbit: Option<crate::orbit::Orbit>,
+    /// A viewer's: how far round its spot the world's trees are drawn, m, its land a little farther (`bounded::ground`); past it, and its sky,
+    /// a plain backdrop (`crate::bounded`); none, all of the world.
+    pub reach: Option<f64>,
+    bounded: Option<crate::bounded::Bounded>,
+    /// A viewer's: which of the world's own grow in its patch (the Nature Viewer's boxes; its rows alone, none).
+    pub grown: Grown,
+    /// The patches the forest was last told to keep its trees and its things to (each its middle a place of the planet, its reach).
+    kept: Option<Kept>,
     /// egui's ids of its two pictures.
     pub ids: [u64; 2],
     heard: Option<desk::heard::Heard>,
@@ -107,6 +130,10 @@ impl View {
             sown: Default::default(),
             ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
             orbit: orbit.map(crate::orbit::Orbit::new),
+            reach: None,
+            bounded: None,
+            grown: Grown::ALL,
+            kept: None,
             heard,
             watch: desk::watch::Watch::new(root, folder),
             pads: Default::default(),
@@ -132,6 +159,7 @@ impl View {
         self.screened.lost();
         self.stood.again();
         self.sown.again();
+        (self.bounded, self.kept) = (None, None);
         (self.over, self.lent, self.grounds) = (None, None, Skyward::default());
         Ok(())
     }
@@ -180,6 +208,7 @@ impl View {
                 o.home(framed);
             }
             o.place(&mut self.flown);
+            self.kept_to();
         }
         self.fly.on();
         let width = self.scene.size()[0];
@@ -187,10 +216,32 @@ impl View {
         let there = desk::played::beat(&mut self.flown, &mut self.scene, (&self.fly, &mut self.held, &mut self.grounds), with, encoder, width)?;
         if there {
             self.scene.draw(&card.queue, encoder, None, None);
+            if let (Some(reach), Some(o)) = (self.reach, &self.orbit) {
+                let b = self.bounded.get_or_insert_with(|| crate::bounded::Bounded::new(&card.device));
+                b.cut((&card.device, &card.queue), encoder, &self.scene, (o.ahead, o.off, crate::bounded::ground(reach)));
+            }
         }
         self.overlays(card, encoder);
         self.counted();
         Ok(())
+    }
+
+    /// A viewer's trees and things kept to its patch (none if unticked), told the forest once the patch moved a metre or something changed
+    /// (each telling draws the sun's maps again); its grass shown or not.
+    fn kept_to(&mut self) {
+        let radius = self.flown.over.place().globe.radius;
+        let Some(way) = self.orbit.as_ref().map(|o| o.middle_way(radius)) else { return };
+        let within = |on: bool| if on { self.reach.map(|r| (way, r)) } else { Some((way, 0.0)) };
+        let now = (within(self.grown.trees), within(self.grown.things));
+        let moved = |a: Option<([f64; 3], f64)>, b: Option<([f64; 3], f64)>| match (a, b) {
+            (Some((a, r)), Some((b, s))) => r != s || (r > 0.0 && (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt() * radius > 1.0),
+            (a, b) => a.is_some() != b.is_some(),
+        };
+        if self.kept.is_none_or(|k| moved(k.0, now.0) || moved(k.1, now.1)) {
+            self.kept = Some(now);
+            self.flown.keep_within(now);
+        }
+        self.flown.grass_shown(self.grown.grass);
     }
 
     fn counted(&mut self) {
@@ -247,5 +298,19 @@ impl View {
         if let Some(now) = self.here().hour {
             self.flown.later((hour - now + 12.0).rem_euclid(24.0) - 12.0);
         }
+    }
+    /// Where its trees are in their year, 0 their spring's equinox, a quarter their summer's middle, as the forest tells them (desk::flown `year`):
+    /// its north's, half a year on in its south (by the gate, as its trees stood there have it: `stood::south`; else by the eye's latitude).
+    pub fn year(&self) -> f64 {
+        let l = &self.flown.over.light;
+        let south = match self.flown.over.under.chart.at_gate {
+            true => crate::stood::south(self.flown.over.place()),
+            false => self.here().on.is_some_and(|o| o[0] < 0.0),
+        };
+        (l.hour.season + 0.25 + if south { l.sky.tones.later() } else { 0.0 }).rem_euclid(1.0)
+    }
+    /// Its trees' time of year set to `phase` (`families::year::set`).
+    pub fn set_year(&mut self, phase: f64) {
+        crate::families::year::set(self, phase);
     }
 }

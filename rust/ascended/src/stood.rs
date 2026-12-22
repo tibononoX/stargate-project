@@ -29,9 +29,28 @@ struct Ball {
     lies: bool,
 }
 
+/// Whether the trees stood by the gate have the south's seasons: as the world's own there have (`world::moment::gate_foot::north_of`, its
+/// latitude, or on a world locked to its sun how far it is from the way to that; the world's woods draw it tree by tree within a band of the
+/// equator).
+pub fn south(place: &world::worlds::Placed) -> bool {
+    world::moment::gate_foot::north_of(place) < 0.5
+}
+
+/// What dresses a tree stood for the moment of its year: its species as grown (its numbers as tried), its age, whether it is the small
+/// blossoming kind (`desk::blossom::KIND`), in flower a short while before its leaves.
+pub struct Dressed {
+    pub whole: forms::species::Whole,
+    pub age: forms::age::Age,
+    pub blossoms: bool,
+}
+
 #[derive(Default)]
 pub struct Stood {
-    queued: Vec<(usize, Packed)>,
+    queued: Vec<(usize, Packed, Dressed)>,
+    /// Each slot's numbers on the card and what dresses them: its species, its age, whether it blossoms; and the moment of its year they were
+    /// last told at, its north's and its south's later (the game's trees': `desk::pool::dress`).
+    dressed: Vec<Option<(draw::bound::made::Tree, Dressed)>>,
+    told: Option<(f64, f64)>,
     balls: Vec<Option<Ball>>,
     /// The slots stood, in rows of seven at most (twelve in two of six), left to right, the first row nearest.
     row: Vec<usize>,
@@ -50,11 +69,15 @@ pub struct Stood {
 }
 
 impl Stood {
-    /// A tree's model for slot `k` of the editor's, put on the card at the next frame.
-    pub fn model(&mut self, k: usize, packed: Packed) {
+    /// A tree's model for slot `k` of the editor's, put on the card at the next frame, dressed for the moment of its year (`Dressed`).
+    pub fn model(&mut self, k: usize, packed: Packed, dressed: Dressed) {
         if k < SLOTS {
-            self.queued.push((k, packed));
+            self.queued.push((k, packed, dressed));
         }
+    }
+    /// The numbers slot `k` was last told on the card, dressed for the moment of its year (`Dressed`); none till it is put.
+    pub fn told(&self, k: usize) -> Option<&draw::bound::made::Tree> {
+        self.dressed.get(k)?.as_ref().map(|d| &d.0)
     }
     /// These slots stood, as soon as each is on the card.
     pub fn stand(&mut self, row: &[usize]) {
@@ -83,14 +106,38 @@ impl Stood {
     /// A lost card: its models were the old card's; the tabs, made again, put them again.
     pub fn again(&mut self) {
         (self.queued, self.balls, self.reader, self.changed, self.reframe) = (Vec::new(), Vec::new(), None, true, true);
+        (self.dressed, self.told) = (Vec::new(), None);
+    }
+
+    /// Every slot on the card dressed again for the moment of its year once it moved (a day's worth at the least, as the game's own:
+    /// `desk::pool::Grown::looks`), the north's and the south's: the year's bar, the date moved by hand, or the clock running.
+    fn dress(&mut self, card: &Card, scene: &Scene, flown: &Flown, year: (f64, f64)) {
+        if self.told.is_some_and(|t| (t.0 - year.0).abs() < 1e-4 && t.1 == year.1) {
+            return;
+        }
+        self.told = Some(year);
+        let colour = desk::blossom::colour(flown.over.place());
+        for (k, slot) in self.dressed.iter_mut().enumerate() {
+            let Some((numbers, d)) = slot else { continue };
+            desk::pool::dress(numbers, (&d.whole, d.age), year, d.blossoms.then_some(colour));
+            scene.tree_told(&card.queue, FIRST + k, numbers);
+        }
     }
 
     /// Each frame, before the world's beat: the models come put on the card, the rows told the forest once something changed.
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, flown: &mut Flown) {
-        for (k, p) in self.queued.drain(..) {
-            let numbers = desk::pool::numbers_of(&p);
+        let year = (flown.over.light.hour.season + 0.25, flown.over.light.sky.tones.later());
+        self.dress(card, scene, flown, year);
+        for (k, p, dressed) in self.queued.drain(..) {
+            let mut numbers = desk::pool::numbers_of(&p);
+            let blossom = dressed.blossoms.then(|| desk::blossom::colour(flown.over.place()));
+            desk::pool::dress(&mut numbers, (&dressed.whole, dressed.age), year, blossom);
+            if self.dressed.len() <= k {
+                self.dressed.resize_with(k + 1, || None);
+            }
             let levels = [(&p.full.corners[..], &p.full.index[..], p.full.twigs), (&p.mid.corners[..], &p.mid.index[..], p.mid.twigs)];
             scene.tree((&card.device, &card.queue), FIRST + k, levels, &numbers);
+            self.dressed[k] = Some((numbers, dressed));
             if self.balls.len() <= k {
                 self.balls.resize(k + 1, None);
             }
@@ -109,11 +156,12 @@ impl Stood {
             return;
         };
         self.shown.clear();
+        let south = south(flown.over.place());
         for (k, b, [x, z]) in &placed.trees {
             let at = [spot[0] + x, spot[1] + z];
             // (The land's height where it stands; none till its squares are there: asked again next frame.)
             let Some(foot) = land_at(flown, reader, at) else { return };
-            self.shown.push(desk::forest::Shown { slot: FIRST + k, at, foot, size: 1.0, turn: 0.0, centre: b.centre, radius: b.radius, lies: b.lies });
+            self.shown.push(desk::forest::Shown { slot: FIRST + k, at, foot, size: 1.0, turn: 0.0, centre: b.centre, radius: b.radius, lies: b.lies, south });
         }
         // (The glade takes in the eye framed on them, a little more: what stands between hides them else.)
         let framed = placed.framed(spot);

@@ -24,6 +24,15 @@ fn run() -> Result<(), String> {
     args.retain(|a| !a.starts_with("--shot="));
     let open = args.iter().find_map(|a| a.strip_prefix("--open=")).map(|w| desk::told::which(w).ok_or(format!("--open={w}?\n{}", ascended::HELP))).transpose()?;
     args.retain(|a| !a.starts_with("--open="));
+    // (`--size`, the game's picture's: here the window's, pixels; the UI the same size in it whatever it is.)
+    let size = args
+        .iter()
+        .find_map(|a| a.strip_prefix("--size="))
+        .map(|s| s.split_once('x').and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?])).ok_or(format!("--size={s}?")))
+        .transpose()?;
+    args.retain(|a| !a.starts_with("--size="));
+    let state = args.iter().find_map(|a| a.strip_prefix("--state=")).map(PathBuf::from);
+    args.retain(|a| !a.starts_with("--state="));
     if !args.iter().any(|a| a.starts_with("--world=") || a.starts_with("--resume")) {
         args.push("--world=3000".into());
     }
@@ -36,7 +45,8 @@ fn run() -> Result<(), String> {
     let events = EventLoop::with_user_event().build().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
     let proxy = events.create_proxy();
-    let mut program = Program::new(Opened { told, root, pool: Pool::for_this_computer(), reports: reports.clone(), shot, open, proxy });
+    let state = state.unwrap_or_else(|| ascended::state::file(&root));
+    let mut program = Program::new(Opened { told, root, state, pool: Pool::for_this_computer(), reports: reports.clone(), shot, open, size, proxy });
     events.run_app(&mut program).map_err(|e| e.to_string())?;
     match program.failed {
         Some(e) => {

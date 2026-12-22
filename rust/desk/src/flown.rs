@@ -210,6 +210,15 @@ impl Flown {
     pub fn show(&mut self, shown: &[crate::forest::Shown], cleared: Option<([f64; 2], f64)>) {
         self.forest.show(shown, cleared);
     }
+    /// The world's own trees, and its things, each kept to a patch round a place of the planet (its unit way from the middle, its reach, m),
+    /// or not (the Ascended Editor's Nature Viewer): none past it drawn, nor their shadows; a reach of 0, none of them at all.
+    pub fn keep_within(&mut self, kept: (Option<([f64; 3], f64)>, Option<([f64; 3], f64)>)) {
+        self.forest.keep_within(kept);
+    }
+    /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
+    pub fn grass_shown(&mut self, on: bool) {
+        self.forest.grass_shown(on);
+    }
     /// Its own world's squares, once they are there: what its land is drawn from (the Ascended Editor reads its height by them).
     pub fn squares(&self) -> Option<&world::worlds::Squares> {
         self.made.squares()
