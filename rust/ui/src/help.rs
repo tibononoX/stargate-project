@@ -1,39 +1,32 @@
-//! A tool's or a tab's help, as plain values a `const` holds (docs/ascended-editor-plan, part 03 §1): what it is for, its parts, its keys.
-//! The editor's Helpbook shows it; the tool's own hints come from its keys, so the two say the same. Its title is the tool's name. No
-//! figure is typed in it: those are the code's.
+//! A tool's help, as the Ascended Editor's Helpbook shows it (docs/ascended-editor-plan/03-tabs.md §1): plain values, a `const` holding a page,
+//! so that a tool's crate gives its page without knowing the editor. No figure typed in them: a row's figures are its table's.
 
-/// A tool's help.
+/// A tab's page: what it is for, two lines at most; its parts; its keys, hinted in its bottom right corner.
 #[derive(Clone, Copy, Debug)]
 pub struct Page {
-    /// What it is for, two lines at most.
     pub about: &'static str,
     pub parts: &'static [Part],
     pub keys: &'static [Key],
 }
-
-/// A part of a tool: its "?" shows `does` while pointed at.
+/// A part of the tab; the "?" by it shows `does` while hovered.
 #[derive(Clone, Copy, Debug)]
 pub struct Part {
     pub name: &'static str,
     pub does: &'static str,
 }
-
-/// A key and what it does, hinted in the tool's bottom right corner: `key` as "Shift + Left".
+/// A key, as "Shift + Left"; `verb` the word written before it.
 #[derive(Clone, Copy, Debug)]
 pub struct Key {
     pub key: &'static str,
     pub verb: Verb,
     pub does: &'static str,
 }
-
-/// The word written before the key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Verb {
     Press,
     Hold,
     Turn,
 }
-
 impl Verb {
     pub fn word(self) -> &'static str {
         match self {
@@ -43,10 +36,9 @@ impl Verb {
         }
     }
 }
-
 impl Page {
-    /// What a part does, by its name; nothing if the page hasn't it.
-    pub fn part(&self, name: &str) -> &'static str {
-        self.parts.iter().find(|p| p.name == name).map_or("", |p| p.does)
+    /// The part named so, if the page has it.
+    pub fn part(&self, name: &str) -> Option<&Part> {
+        self.parts.iter().find(|p| p.name == name)
     }
 }

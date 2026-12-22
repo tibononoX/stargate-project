@@ -6,6 +6,7 @@ pub mod controls;
 mod controls_page;
 mod dev;
 pub mod help;
+pub mod input;
 pub mod look;
 mod map;
 mod menu;

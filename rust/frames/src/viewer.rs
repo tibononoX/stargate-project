@@ -179,8 +179,8 @@ pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles,
         let mut x = r.right() - UNIT;
         let y = r.bottom() - HINT_ROW / 2.0 - i as f32 * HINT_ROW;
         for &k in row {
-            let (verb, key, does) = &hints[k];
-            x = look::hinted(ui.painter(), pos2(x, y), verb, key, does, HINT) - 1.2 * UNIT;
+            let (_, key, does) = &hints[k];
+            x = look::hint(ui.painter(), pos2(x, y), key, does, HINT) - 1.2 * UNIT;
         }
     }
     asked
@@ -265,7 +265,8 @@ fn keys(ui: &Ui, view: &mut View, video: &Video, tiles: &Tiles) -> Option<Asked>
     })
 }
 
-/// The keys hinted, from the help page's, right to left: (the verb, the key, what it does); F's words the tags it gives.
+/// The keys hinted, from the help page's (each pressed: `look::hint`), right to left: (the verb, the key, what it does); F's words the tags
+/// it gives.
 pub fn hinted(tags: &[String]) -> Vec<(&'static str, &'static str, String)> {
     HELP.keys
         .iter()
@@ -286,7 +287,7 @@ fn laid(p: &Painter, hints: &[(&str, &str, String)], width: f32) -> Vec<Vec<usiz
     let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
     let mut used = 0.0;
     for (i, (verb, key, does)) in hints.iter().enumerate() {
-        let w = look::hint_width(p, verb, key, does, HINT) + 1.2 * UNIT;
+        let w = hint_width(p, verb, key, does) + 1.2 * UNIT;
         if used + w > width && rows.last().is_some_and(|r| !r.is_empty()) {
             rows.push(Vec::new());
             used = 0.0;
@@ -297,4 +298,10 @@ fn laid(p: &Painter, hints: &[(&str, &str, String)], width: f32) -> Vec<Vec<usiz
         used += w;
     }
     rows
+}
+
+/// How wide a hint is, as `look::hint` lays it: what it does, the key on its rectangle, the verb, and the spaces between, points.
+fn hint_width(p: &Painter, verb: &str, key: &str, does: &str) -> f32 {
+    let w = |text: &str, font| p.layout_no_wrap(text.into(), font, look::TEXT).size().x;
+    w(does, look::read(HINT)) + w(key, look::strong(HINT * 0.9)) + w(verb, look::read(HINT)) + 1.8 * UNIT
 }

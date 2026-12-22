@@ -285,13 +285,13 @@ fn a_video_is_known_by_its_kind() {
 #[test]
 fn the_help_page_says_every_part_and_every_key_of_the_large_view() {
     for part in ["Spacing", "Shots", "Tiles", "Chosen", "Tags", "Pictures", "Large view"] {
-        assert!(!HELP.part(part).is_empty(), "{part} has its words");
+        assert!(HELP.part(part).is_some_and(|p| !p.does.is_empty()), "{part} has its words");
     }
     let keys: Vec<&str> = HELP.keys.iter().map(|k| k.key).collect();
     assert_eq!(keys, ["Left, Right", "Shift + Left, Right", "Up, Down", "K", "F", "S", "C", "Esc"]);
-    assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()));
+    assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()), "each pressed, as `look::hint` hints it");
     assert!(HELP.about.len() < 300, "two lines at most");
-    assert!(HELP.part("Tags").contains(r"D:\Stargate\ShowRefs"), "where the resources are");
+    assert!(HELP.part("Tags").is_some_and(|p| p.does.contains(r"D:\Stargate\ShowRefs")), "where the resources are");
 }
 
 #[test]
@@ -652,4 +652,23 @@ fn a_tag_is_added_and_the_tags_read_in_threads() {
     assert!(matches!(first, Ok(Msg::Added(Ok(ref n))) if n == "DHD"));
     let Ok(Msg::Shelf(at, Ok(read))) = then else { panic!("the tags read again") };
     assert_eq!((at, read.tags.len(), read.tags[0].about.as_str()), (root, 1, "every side"));
+}
+
+#[test]
+fn the_runners_keys_reach_egui_by_their_names() {
+    use winit::keyboard::KeyCode as C;
+    for (code, key) in [
+        (C::ArrowLeft, egui::Key::ArrowLeft),
+        (C::ArrowDown, egui::Key::ArrowDown),
+        (C::PageUp, egui::Key::PageUp),
+        (C::Escape, egui::Key::Escape),
+        (C::KeyK, egui::Key::K),
+        (C::KeyF, egui::Key::F),
+        (C::KeyS, egui::Key::S),
+        (C::KeyC, egui::Key::C),
+        (C::Enter, egui::Key::Enter),
+        (C::Backspace, egui::Key::Backspace),
+    ] {
+        assert_eq!(ui::input::key_of(&format!("{code:?}")), Some(key), "{code:?}");
+    }
 }

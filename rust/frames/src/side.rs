@@ -293,7 +293,7 @@ fn headed(ui: &mut Ui, part: &str) {
     ui.horizontal(|ui| {
         let w = ui.available_width() - 1.6 * UNIT;
         ui.allocate_ui(vec2(w, 1.4 * UNIT), |ui| look::heading(ui, part));
-        look::help(ui, HELP.part(part));
+        look::help(ui, HELP.part(part).map_or("", |p| p.does));
     });
 }
 
