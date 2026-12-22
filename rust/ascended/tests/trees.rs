@@ -2,7 +2,8 @@
 #![allow(clippy::unwrap_used)]
 use ascended::families::trees::{GENES, grown};
 
-/// A world's own species, grown by the viewer, is the tree the game's pool grows: the same mesh from the same species, tree and age.
+/// A world's own species, grown by the viewer, is the tree the game's pool grows: the same mesh from the same species, tree and age, on its
+/// world's gravity (its broad boughs sagging, `made_in`).
 #[test]
 fn the_tree_viewer_grows_what_the_game_grows() {
     let pool = base::jobs::Pool::for_this_computer();
@@ -10,11 +11,14 @@ fn the_tree_viewer_grows_what_the_game_grows() {
     let mapped = world::worlds::Mapped::new(facts, world::map::crew::Crew(Some(&pool)));
     let trees = mapped.trees().expect("World 3000 grows trees");
     let whole = &trees.wholes[0];
-    let (f, packed) = grown(whole, 0, 2);
-    let game = forms::mesh::tree::made(whole, 0, forms::age::AGES[2]);
+    let (f, packed) = grown(whole, 0, 2, trees.world.gravity);
+    let game = forms::mesh::tree::made_in(whole, 0, forms::age::AGES[2], trees.world.gravity);
     assert_eq!(f.tall, game.tall);
     assert_eq!(f.triangles[0], game.tree.full.len() / (forms::mesh::STRIDE * 3));
-    assert_eq!(packed.full.index.len(), game.packed().full.index.len(), "the same mesh");
+    let (ours, game) = (&packed.full, &game.packed().full);
+    assert!(ours.index == game.index && ours.corners == game.corners, "the same mesh, sagging as the game's");
+    let unsagged = forms::mesh::tree::made(whole, 0, forms::age::AGES[2]).packed();
+    println!("on {:.2} g, sagging: {}", trees.world.gravity, unsagged.full.corners != ours.corners);
     assert!(f.tall > 1.0 && f.triangles[0] > 100, "{f:?}");
 }
 
@@ -183,7 +187,7 @@ fn a_viewer_s_trees_are_dressed_for_their_year() {
     // (Its first that sheds in the cold: its birch.)
     let birch = trees.wholes.iter().position(|w| w.habit == forms::year::Habit::Cold).expect("a birch");
     let whole = trees.wholes[birch].clone();
-    let (_, packed) = ascended::families::trees::grown(&whole, 0, 2);
+    let (_, packed) = ascended::families::trees::grown(&whole, 0, 2, trees.world.gravity);
     v.stood.model(0, packed, ascended::stood::Dressed { whole: whole.clone(), age: forms::age::AGES[2], blossoms: false });
     // (Its light and its year once it has drawn.)
     frames(&mut v, 10);

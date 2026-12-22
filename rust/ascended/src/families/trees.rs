@@ -87,10 +87,11 @@ pub struct Facts {
     pub took: f64,
 }
 
-/// One tree of `whole`, by its number, at an age: grown and meshed as the game's pool grows them (`desk::pool`), measured, packed for the card.
-pub fn grown(whole: &Whole, tree: u32, age: usize) -> (Facts, Packed) {
+/// One tree of `whole`, by its number, at an age, on a world of so much gravity (g): grown and meshed as the game's pool grows them
+/// (`desk::pool`: its broad boughs sagging, `made_in`), measured, packed for the card.
+pub fn grown(whole: &Whole, tree: u32, age: usize, gravity: f64) -> (Facts, Packed) {
     let from = Instant::now();
-    let made = forms::mesh::tree::made(whole, tree, AGES[age.min(AGES.len() - 1)]);
+    let made = forms::mesh::tree::made_in(whole, tree, AGES[age.min(AGES.len() - 1)], gravity);
     let took = from.elapsed().as_secs_f64() * 1000.0;
     let corners = forms::mesh::STRIDE * 3;
     let reach = made.tree.full.chunks_exact(forms::mesh::STRIDE).map(|c| f64::from(c[0]).hypot(f64::from(c[2]))).fold(0.0, f64::max);
@@ -319,6 +320,7 @@ impl Trees {
         }
         // (New asks drop those before: an `Asked` dropped is not begun, or told it is not wanted.)
         let wholes = self.wholes().to_vec();
+        let gravity = self.trees.as_ref().and_then(Option::as_ref).map_or(1.0, |t| t.world.gravity);
         self.asked = row
             .into_iter()
             .filter_map(|(k, want)| {
@@ -326,7 +328,7 @@ impl Trees {
                 whole.genes = want.genes;
                 let (tree, age) = (want.tree, want.age);
                 let need = if k == chosen { Need::UnderTheFeet } else { Need::Ahead };
-                Some((k, want, pool.ask(need, move |_| grown(&whole, tree, age))))
+                Some((k, want, pool.ask(need, move |_| grown(&whole, tree, age, gravity))))
             })
             .collect();
     }
