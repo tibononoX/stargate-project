@@ -157,6 +157,12 @@ finest level (435 m) its shapes are 23 lattices of noise, held by the slope of t
 - **New for the pages, made from the rest**: the heights' spread, the materials' and the woods' means, the light's basis, the horizons. No new rule of
   the land: sums over it.
 
+**Seen in the Planet Viewer** (the owner, 2026-12-22: "Make sure the planet viewer will be updated to visualize those new changes"): the Ascended Editor's
+([its plan](../ascended-editor-plan/05-the-planet-viewer.md), on its own branch till merged). Each step below comes with its steps there, made by this
+plan's session once the viewer is in the trunk, or by the editor's on the doors this plan adds: each level of the map and what it adds to its parent (its
+residual, by level); the coast's and the shelf's share at each level side by side; the pages (which are made, their sizes, the heights' spread, their
+colours, the woods' cover); the light's basis lit by a star turned by hand, and the horizons; the reference and its error by place.
+
 **Not kept by it**: the clouds and the weather (their own plan), the outline of what is smaller than the mesh's error against the sky.
 
 **Cost, estimated**: some 32 bytes a point (heights' spread 10, colours and covers 8, light 8 to 12, horizons 4), packed where it can be; 15 to 30 million
@@ -174,7 +180,7 @@ part); the numbers of anyone's morphing. The two research reports in full: kept 
 
 | | Step | Ends when |
 |---|---|---|
-| 0 | The reference drawing and its comparison | today's flight has its error at each height, the shelf's among them |
+| 0 | The reference drawing and its comparison | today's flight has its error at each height, the shelf's among them; seen in the Planet Viewer too |
 | 1 | The truth: levels from their parents, residuals of mean nought, one rule on the card and the processor; `tiles/shelves.rs` goes | a level averaged is its parent; the reference's error down |
 | 2 | Pages keep the heights' spread and the colours; the far live rules go | the shelf as wide at every height; within the aims from 3,000 km to 3 km |
 | 3 | Pages to a few metres, the coarse made once a world, reads added while seen; the near detail of mean nought on top | the pop flight finds nothing from 3,000 km to standing |
