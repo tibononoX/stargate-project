@@ -61,6 +61,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | The climate map in eight passes (winds, currents, rain, evaporation, storms); Köppen's classes into biomes | [terrain/4.7-4.8](terrain/4.7-4.8-climate-map.md) |
 | Wet and dry seasons: what the Earth's land gets month by month, measured, and the rule | [terrain/4.7, dry season](terrain/4.7-dry-season.md) |
 | The sea's year and its ice, measured on the Earth's sea; warm worlds' poles; the rule | [terrain/4.9](terrain/4.9-sea-ice.md) |
+| **The climate map against the real Earth**: its score (Köppen, warmth and rain by latitude and continent, sea ice, snow), which passes cause the errors, the plan of fixes; the test and its data | [terrain/4.10](terrain/4.10-the-earth-check.md) |
 | **Biomes**: where each lies, Earth's shares, alien worlds | [terrain/5](terrain/5-biomes.md) |
 | Each biome a climate, water, salt or fire makes, its ground, plants and year; the list checked against the Earth and the show | [biomes-plan/03](biomes-plan/03-the-climates-biomes.md), [04](biomes-plan/04-places-worlds-and-alien-life.md), [07](biomes-plan/07-the-list-checked.md) |
 | **Plants**: what grows in each biome, layer by layer, and how much; each plant's size, outline, build, year, how the wind moves it; why plants look as they do, by climate and gravity | [FLORA](FLORA.md), its index; [flora/03](flora/03-why-plants-look-so.md) |
@@ -83,11 +84,11 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | **The biomes heard in 3D, each from where it is**: its day and night by the 3D clock, each bird in its own patch, a ring of sounds round the ear (as ambisonics decoded to speakers) | [sound-plan/08](sound-plan/08-the-biomes-heard-in-3d.md) |
 | **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](GROUNDS.md) |
 
-**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S248 with their links; search it for `[S41]`, or by subject:
+**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S253 with their links; search it for `[S41]`, or by subject:
 plates, heat, heights S1 to S11 · craters, regolith S12 to S15 · rivers, ice, sand, the basics S16 to S18 · climate S19 to S22, S55 to S75 · biomes S23, S24 ·
 ranges and erosion S25 to S31 · ice ages, seas, floods S32 to S37 · rivers S38 to S42, S46 to S48, S54 · lakes S43, S44 · old land, loess S45, S52, S53 · making terrain by computer S49, S50, S97, S98, S106, S120 ·
 volcanoes S76 to S96 · mountains up close S99 to S105 · where biomes meet S107 to S119 · the rarer biomes S121 to S131, S142 to S148 · seasons and the rain belt S132, S133, S151 ·
-the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157 · snow, its wind, avalanches and scree S158 to S220 · the sea's ice through its year, its past S221 to S226 · how each biome stands: gaps, burns, giants, savanna clumps and mounds, the ground's small shapes, hills by climate S227 to S247 · ice wedges by the year's cold S248. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
+the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157 · snow, its wind, avalanches and scree S158 to S220 · the sea's ice through its year, its past S221 to S226 · how each biome stands: gaps, burns, giants, savanna clumps and mounds, the ground's small shapes, hills by climate S227 to S247 · ice wedges by the year's cold S248 · albedos S249 · the real Earth's snow, classes, heights and mean S250 to S253. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
 
 ## How others do it
 

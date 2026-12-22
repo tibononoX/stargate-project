@@ -144,6 +144,9 @@ pub struct Climate {
     pub koppen: Vec<u8>,
     pub cells: Vec<f32>,
     pub jets: usize,
+    /// Each cell's warmth at each of its four moments, °C, and its rain at each, m a year.
+    pub seasons: Vec<[f32; MOMENTS]>,
+    pub rains: Vec<[f32; MOMENTS]>,
 }
 
 /// Rain on a range against at its foot (Roe 2005): growing with height up to some 2.5 km, to some 1.25 km in the tropics, drier above.
@@ -353,6 +356,8 @@ pub fn climate_of(f: &ClimateFacts<'_>, crew: Crew<'_>) -> Climate {
         koppen: years.iter().map(|y| y.koppen).collect(),
         cells: years.iter().flat_map(|y| y.cells).collect(),
         jets: skies.winds.jets,
+        seasons: moments.iter().map(|m| m.seasons).collect(),
+        rains: moments.iter().map(|m| m.rains).collect(),
     }
 }
 
