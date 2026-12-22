@@ -8,12 +8,16 @@ use draw::bound::made::{Painted, Tree};
 use draw::scene::Scene;
 use draw::sown::{AT, Kinds, MANY, Turned};
 use draw::strewn::{Drawn, Triangles};
-use forms::flora::cacti::{LowCactus, LowForm};
+pub use forms::flora::cacti::LowCactus;
+use forms::flora::cacti::LowForm;
 use forms::flora::year::{Blooms, LookNow};
 use forms::flora::{Plant, STRIDE};
 use forms::things::Ball;
 
 use crate::sprigs::{four, three, told_once, year_told};
+
+/// Where the kinds shown apart begin among a world's own, the Ascended Editor's (`Sown::show`): past any world's, four at most.
+pub const SHOWN: usize = 16;
 
 /// How far a prickly pear's pads stray from facing east and west, radians, one standard deviation (~: some twist of their own on top, in its model).
 const PADS_SPREAD: f64 = 0.35;
@@ -53,10 +57,13 @@ fn of(p: &Plant) -> Made {
     Made { corners, triangles, numbers }
 }
 
-/// A world's own kinds on the card: the kinds, their numbers in the trees' list, its flowers' colours, their block, when of its year they were told.
+/// A world's own kinds on the card: the kinds, their numbers in the trees' list, its flowers' colours, their block, when of its year they were told;
+/// the kinds shown apart (the Ascended Editor's: `SHOWN` on), theirs.
 pub struct Sown {
     kinds: Vec<LowCactus>,
     numbers: Vec<Tree>,
+    shown: Vec<LowCactus>,
+    shown_numbers: Vec<Tree>,
     blooms: Blooms,
     block: Box<Kinds>,
     told: Option<f64>,
@@ -64,14 +71,19 @@ pub struct Sown {
 impl Sown {
     /// Its world's flowers' colours given.
     pub fn new(blooms: Blooms) -> Sown {
-        Sown { kinds: Vec::new(), numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None }
+        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None }
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> core::ops::Range<usize> {
         AT..AT + self.kinds.len()
     }
+    /// The things' kinds those shown apart are.
+    pub fn shown_kinds(&self) -> core::ops::Range<usize> {
+        AT + SHOWN..AT + SHOWN + self.shown.len()
+    }
     fn get(&self, kind: usize) -> Option<&LowCactus> {
-        kind.checked_sub(AT).and_then(|i| self.kinds.get(i))
+        let i = kind.checked_sub(AT)?;
+        if i < SHOWN { self.kinds.get(i) } else { self.shown.get(i - SHOWN) }
     }
     /// Their models onto the card, their numbers into their block, told at once (the season's looks with the next beat).
     pub fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<LowCactus>, made: &[Made]) {
@@ -85,9 +97,26 @@ impl Sown {
         self.kinds = kinds;
         self.kinds.truncate(made.len());
         self.numbers = made.iter().take(self.kinds.len()).map(|m| m.numbers).collect();
-        *self.block = block_of(&self.kinds);
+        *self.block = block_of(&self.kinds, &self.shown);
         self.told = None;
         self.kinds()
+    }
+    /// Kinds shown apart, past the world's own (the Ascended Editor's, any form whatever its world): their models onto the card as kinds
+    /// `AT + SHOWN` on, their numbers into their block; those shown before let go.
+    pub fn show(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<LowCactus>, made: &[Made]) {
+        for (kind, m) in self.keep_shown(kinds, made).zip(made) {
+            scene.things.put(device, kind, &m.corners, Triangles::Wide(&m.triangles), Drawn::Sown);
+        }
+        scene.sown_told(queue, &self.block);
+    }
+    /// Those shown apart kept with their numbers, their block made again: the things' kinds they are put on the card as.
+    fn keep_shown(&mut self, kinds: Vec<LowCactus>, made: &[Made]) -> core::ops::Range<usize> {
+        self.shown = kinds;
+        self.shown.truncate(made.len().min(MANY - SHOWN));
+        self.shown_numbers = made.iter().take(self.shown.len()).map(|m| m.numbers).collect();
+        *self.block = block_of(&self.kinds, &self.shown);
+        self.told = None;
+        self.shown_kinds()
     }
     /// A kind's own numbers as its pictures are painted: as a plant's, in its year's look most in flower, its skin what its far pictures are tinted
     /// from (its only leaves are its buds' cards).
@@ -106,9 +135,15 @@ impl Sown {
     pub fn ball(&self, kind: usize) -> ([f64; 3], f64) {
         self.get(kind).map_or(([0.0; 3], 0.0), |k| (k.ball.centre, k.ball.radius))
     }
-    /// Each one's ball, in their order.
-    pub fn balls(&self) -> impl Iterator<Item = Ball> + '_ {
-        self.kinds.iter().map(|k| k.ball)
+    /// Each one's ball by its kind from `AT`, the world's then those shown apart, none between.
+    pub fn balls(&self) -> Vec<Ball> {
+        let none = Ball { centre: [0.0; 3], radius: 0.0 };
+        let mut b: Vec<Ball> = self.kinds.iter().map(|k| k.ball).collect();
+        if !self.shown.is_empty() {
+            b.resize(SHOWN, none);
+            b.extend(self.shown.iter().map(|k| k.ball));
+        }
+        b
     }
     /// How big a kind is, m: its least, how much more at its most (`things::sized`).
     pub fn sized(&self, kind: usize) -> [f64; 2] {
@@ -120,11 +155,13 @@ impl Sown {
     }
     /// Each kind's look at this moment of its year, the north's and the south's `later` more: told again as the season goes on.
     pub fn looks(&mut self, queue: &wgpu::Queue, scene: &Scene, (phase, later): (f64, f64)) {
-        if self.kinds.is_empty() || self.told.is_some_and(|t| (t - phase).abs() < 1e-4) {
+        if (self.kinds.is_empty() && self.shown.is_empty()) || self.told.is_some_and(|t| (t - phase).abs() < 1e-4) {
             return;
         }
         self.told = Some(phase);
-        for (i, (k, n)) in self.kinds.iter().zip(&mut self.numbers).enumerate() {
+        let world = self.kinds.iter().zip(&mut self.numbers).enumerate();
+        let shown = self.shown.iter().zip(&mut self.shown_numbers).enumerate().map(|(i, kn)| (SHOWN + i, kn));
+        for (i, (k, n)) in world.chain(shown) {
             for (h, at) in [phase, phase + later].into_iter().enumerate() {
                 let look = k.look(at, Some(&self.blooms));
                 year_told(n, h, &look);
@@ -136,10 +173,11 @@ impl Sown {
     }
 }
 
-/// Their block, but for their looks: each one's ball, its scale, how it is turned and by how much it strays.
-fn block_of(kinds: &[LowCactus]) -> Kinds {
+/// Their block, but for their looks: each one's ball, its scale, how it is turned and by how much it strays; the world's, then those shown apart.
+fn block_of(kinds: &[LowCactus], shown: &[LowCactus]) -> Kinds {
     let mut b = Kinds::zeroed();
-    for (i, k) in kinds.iter().take(MANY).enumerate() {
+    let shown = shown.iter().enumerate().map(|(i, k)| (SHOWN + i, k));
+    for (i, k) in kinds.iter().take(SHOWN).enumerate().chain(shown).filter(|(i, _)| *i < MANY) {
         let (turned, spread) = match k.form {
             LowForm::Barrel => (Turned::ToTheSun, forms::flora::cacti::LEAN_SPREAD),
             LowForm::Pads => (Turned::EastWest, PADS_SPREAD),
@@ -205,6 +243,30 @@ mod tests {
         // (A world with none: no kind, its block empty.)
         assert_eq!(s.take(Vec::new(), &[]), 43..43);
         assert_eq!(*s.block, Kinds::zeroed());
+    }
+
+    /// Kinds shown apart (the Ascended Editor's) lie past the world's own, from `AT + SHOWN`, whatever the world has: each its ball and its numbers
+    /// in its block's slot; the world's own kept as they were, and kept when the world's are put again.
+    #[test]
+    fn kinds_shown_apart_lie_past_the_world_s_own() {
+        let kinds = four_kinds();
+        let made = made(&kinds);
+        let mut s = Sown::new(forms::flora::year::BLOOMS.map(|b| b[0]));
+        s.take(kinds[..2].to_vec(), &made[..2]);
+        assert_eq!(s.keep_shown(kinds.clone(), &made), AT + SHOWN..AT + SHOWN + 4);
+        const { assert!(SHOWN >= forms::flora::cacti::MOST && AT + SHOWN + 4 <= AT + MANY, "past any world's own, within the things' six bits") };
+        for (i, k) in kinds.iter().enumerate() {
+            assert_eq!(s.ball(AT + SHOWN + i), (k.ball.centre, k.ball.radius), "{}", k.name());
+            assert_eq!(s.block.own[SHOWN + i][0], k.scale as f32, "{}", k.name());
+        }
+        let balls = s.balls();
+        assert_eq!(balls.len(), SHOWN + 4);
+        assert!(balls[2..SHOWN].iter().all(|b| b.radius == 0.0) && balls[0] == kinds[0].ball && balls[SHOWN + 3] == kinds[3].ball);
+        // (The world's own put again: those shown apart kept.)
+        s.take(kinds[..1].to_vec(), &made[..1]);
+        assert_eq!((s.kinds(), s.shown_kinds()), (AT..AT + 1, AT + SHOWN..AT + SHOWN + 4));
+        assert_eq!(s.block.balls[SHOWN + 1][3], kinds[1].ball.radius as f32);
+        assert_eq!(s.ball(AT + 1).1, 0.0, "none of a kind neither has");
     }
 
     /// Far off a kind is its skin in its tones now, always seen.

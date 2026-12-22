@@ -213,6 +213,20 @@ impl Flown {
     pub fn show(&mut self, shown: &[crate::forest::Shown], cleared: Option<([f64; 2], f64)>) {
         self.forest.show(shown, cleared);
     }
+    /// Low cacti of any form shown apart, past its world's own (the Ascended Editor's Nature Viewer): made and put on the card with the next beat,
+    /// as the things' kinds `shown_kinds` gives; drawn by the world's own kinds' programs, as the game draws them.
+    pub fn sow_shown(&mut self, kinds: Vec<crate::sown::LowCactus>) {
+        self.forest.things_mut().sow_shown(kinds);
+    }
+    /// The things' kinds those shown apart are, once on the card (`desk::sown::SHOWN` past the world's first own kind).
+    pub fn shown_kinds(&self) -> core::ops::Range<usize> {
+        self.forest.things().shown_kinds()
+    }
+    /// Things shown where they are asked, of any kind on the card (today's, the world's own, those shown apart), listed and culled with the world's
+    /// own each beat (`Flown::show` the trees').
+    pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
+        self.forest.things_mut().show_things(shown);
+    }
     /// Its own world's squares, once they are there: what its land is drawn from (the Ascended Editor reads its height by them).
     pub fn squares(&self) -> Option<&world::worlds::Squares> {
         self.made.squares()
@@ -229,7 +243,6 @@ impl Flown {
     pub fn now(&self) -> f64 {
         self.when.time
     }
-    /// How high over the ground, m.
     /// Whether the eye stands where it was put: an eye put by `--at` waits till its ground is read there, then stands so high over it.
     pub fn landed(&mut self) -> bool {
         let (Some(high), Some(squares)) = (self.landing, self.made.squares()) else { return self.landing.is_none() };
@@ -238,6 +251,7 @@ impl Flown {
         }
         self.landing.is_none()
     }
+    /// How high over the ground, m.
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
