@@ -332,16 +332,27 @@ pub(super) fn globes(g: &LowCactus, l: &mut Level) -> Mesh {
     m
 }
 
-/// A joint of a cholla: from a to b, its radius; whether it is a tip (its flowers, its end closed) or lies dropped on the ground.
+/// How far a cholla's coat of spines stands out over its young stems, where it hides them whole, m: its spines are 2 to 3 cm long and all but hide them
+/// (F176), so that a joint is seen as thick as its coat, not as its stem.
+const COAT: f64 = 0.02;
+/// How a cholla's stem thickens with the joints it carries: as their number to this (~: a trunk of some 10 cm under a plant of 2.5 m, 25 on the
+/// largest canes, F176).
+const CARRIES: f64 = 0.28;
+/// The thickest a young stem is under its coat, and a trunk, m (their radii): 3 to 6 cm across, however tall the plant (but no thinner than a twelfth
+/// of a joint's length, where a weak pull stretches it); 25 on the largest canes (F176).
+const YOUNG: f64 = 0.03;
+const TRUNK: f64 = 0.12;
+/// A joint of a cholla: from a to b, its radius, its coat of spines in it; whether it is a tip (its flowers, its end closed) or lies dropped on the ground.
 pub(super) struct Joint {
-    a: V3,
-    b: V3,
-    r: f64,
+    pub(super) a: V3,
+    pub(super) b: V3,
+    pub(super) r: f64,
     tip: bool,
     lying: bool,
 }
 /// A cholla's joints: a short trunk of thicker joints, then whorls of two to four joints at each tip, rising, each growing whorls of its own,
-/// breadth first, till its height is reached or its joints are all grown; a few dropped round its foot; laid out to its height.
+/// breadth first, till its height is reached or its joints are all grown; a few dropped round its foot; laid out to its height; each as thick as
+/// what it carries asks, and its coat of spines, worn off the old ones.
 pub(super) fn joints_of(g: &LowCactus) -> Vec<Joint> {
     let mut s = Stream::new(g.seed, MODEL);
     let (long, rad) = (g.part, 0.5 * g.part * g.shape);
@@ -350,10 +361,13 @@ pub(super) fn joints_of(g: &LowCactus) -> Vec<Joint> {
     let most = (g.parts as usize).saturating_sub(dropped).max(8);
     let trunk = ((g.long * s.between(0.25, 0.45) / long).ceil() as usize).max(1);
     let mut out: Vec<Joint> = Vec::new();
+    // (Which each grows from; how many each carries, itself with them.)
+    let mut from_: Vec<Option<usize>> = Vec::new();
     let (mut at, mut way) = ([0.0; 3], up);
     for _ in 0..trunk {
         let b = add(at, mul(way, long * s.between(0.9, 1.1)));
-        out.push(Joint { a: at, b, r: 1.35 * rad, tip: false, lying: false });
+        from_.push(out.len().checked_sub(1));
+        out.push(Joint { a: at, b, r: rad, tip: false, lying: false });
         at = b;
         way = unit(add(way, [0.15 * (s.share() - 0.5), 0.0, 0.15 * (s.share() - 0.5)]));
     }
@@ -372,7 +386,8 @@ pub(super) fn joints_of(g: &LowCactus) -> Vec<Joint> {
             let flat = [cos(az), 0.0, sin(az)];
             let dir = unit(add(mul(unit(add(mul(flat, cos(rise)), mul(up, sin(rise)))), 0.75), mul(way, 0.25)));
             let b = add(at, mul(dir, long * s.between(0.8, 1.2)));
-            out.push(Joint { a: at, b, r: rad * (1.0 - 0.06 * f64::from(born.min(5))), tip: true, lying: false });
+            from_.push(Some(from));
+            out.push(Joint { a: at, b, r: rad * (1.0 - 0.04 * f64::from(born.min(5))), tip: true, lying: false });
             grew = true;
             if b[1] < g.long * 0.92 && born < 8 {
                 grow.push_back((out.len() - 1, unit(add(dir, [0.0, 0.3, 0.0])), born + 1));
@@ -385,21 +400,29 @@ pub(super) fn joints_of(g: &LowCactus) -> Vec<Joint> {
     // (Laid out to its height: what tops it, its highest joint's end.)
     let top = out.iter().map(|j| j.b[1] + j.r).fold(0.0, f64::max).max(1e-6);
     let k = g.long / top;
-    for j in &mut out {
-        (j.a, j.b, j.r) = (mul(j.a, k), mul(j.b, k), j.r * k);
+    let mut carried = vec![1.0f64; out.len()];
+    for i in (0..out.len()).rev() {
+        if let Some(f) = from_[i] {
+            carried[f] += carried[i];
+        }
+    }
+    let coat = |n: f64| COAT * clamp(g.spines / 0.7) / (1.0 + 0.05 * (n - 1.0));
+    let young = YOUNG.max(long * k / 12.0);
+    for (j, n) in out.iter_mut().zip(&carried) {
+        (j.a, j.b, j.r) = (mul(j.a, k), mul(j.b, k), ((j.r * k).min(young) * pow(*n, CARRIES) + coat(*n)).min(TRUNK));
     }
     // (The joints it has dropped, lying round its foot: they root, as a teddy-bear cholla's do.)
     let spread = out.iter().map(|j| length([j.b[0], j.b[2]])).fold(0.0, f64::max).max(2.0 * long);
     for _ in 0..dropped {
         let (a, d, far, len) = (s.share() * TAU, s.share() * TAU, s.between(0.3, 0.9) * spread, long * k * s.between(0.7, 1.0));
-        let r = rad * k;
+        let r = (rad * k).min(young) + coat(1.0);
         let mid = [far * cos(a), r, far * sin(a)];
         let half = mul([cos(d), 0.0, sin(d)], 0.5 * len);
         out.push(Joint { a: sub(mid, half), b: add(mid, half), r, tip: false, lying: true });
     }
     out
 }
-/// A cholla: its joints, each a tube fuller at its middle, painted dotted; a halo of spines, two crossed fringe cards a joint (one, thinly
+/// A cholla: its joints, each a club, narrow where it grows from the last, painted dotted; a halo of spines, two crossed fringe cards a joint (one, thinly
 /// spined); flowers at its tips. Its middle level each joint a three-sided tube, a flower card every second tip.
 pub(super) fn cholla(g: &LowCactus, l: &mut Level) -> Mesh {
     let mut m = Mesh { out: Vec::new(), bark: g.skin };
@@ -414,16 +437,16 @@ pub(super) fn cholla(g: &LowCactus, l: &mut Level) -> Mesh {
         let mut rings = if l.mid {
             vec![ring(j.a, 0.9 * j.r, 0.0), ring(j.b, 0.9 * j.r, long)]
         } else {
-            vec![ring(j.a, 0.8 * j.r, 0.0), ring(mul(add(j.a, j.b), 0.5), j.r, 0.5 * long), ring(j.b, 0.8 * j.r, long)]
+            vec![ring(j.a, 0.72 * j.r, 0.0), ring(add(j.a, mul(sub(j.b, j.a), 0.4)), j.r, 0.4 * long), ring(j.b, if j.tip || j.lying { 0.78 } else { 0.9 } * j.r, long)]
         };
         if !l.mid && (j.tip || j.lying) {
-            rings.push(ring(add(j.b, mul(way, 0.45 * j.r)), 0.0, long + 0.45 * j.r));
+            rings.push(ring(add(j.b, mul(way, 0.55 * j.r)), 0.0, long + 0.55 * j.r));
         }
         narrowing(&mut rings);
         smooth(&mut m, &rings, sides, Skin::Dotted, g.skin);
         let other = cross(way, side);
         if !l.mid {
-            let wide = (j.r + 0.012 + 0.05 * g.spines) / 0.7;
+            let wide = (j.r + 0.006 + 0.03 * g.spines) / 0.7;
             card(&mut m, &[j.a, j.b], |_| wide, other, g.spine, mat::TWIG, |_| other);
             if g.spines >= 0.3 {
                 card(&mut m, &[j.a, j.b], |_| wide, side, g.spine, mat::TWIG, |_| side);

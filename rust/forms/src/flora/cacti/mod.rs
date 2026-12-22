@@ -155,7 +155,7 @@ pub const RANGES: Lows = [
         tall: [0.3, 4.0],
         part: [0.06, 0.3],
         parts: [24.0, 42.0],
-        shape: [0.12, 0.55],
+        shape: [0.16, 0.55],
         rib_every: [0.0, 0.0],
         ribs: [0, 0],
         spines: [0.35, 0.7],
@@ -333,6 +333,8 @@ impl LowCactus {
         let mut c = Stream::new(own, COLOURS);
         let straw = c.between(f.straw[0], f.straw[1]);
         let skin = Colours::of([green_of(straw), green_of(straw + 0.12)], w, place, Habit::Dry, &mut c).cols[0];
+        // (A cholla's seen through its coat of spines, which all but hides its young stems: F176.)
+        let skin = if form == LowForm::Cholla { core::array::from_fn(|i| lerp(skin[i], spine[i], 0.45 * spines)) } else { skin };
         let mut fl = Stream::new(own, FLOWERS);
         let bloom = f.blooms[((fl.share() * f.blooms.len() as f64) as usize).min(f.blooms.len() - 1)];
         let flower = BLOOMS[bloom][((fl.share() * BLOOMS[bloom].len() as f64) as usize).min(BLOOMS[bloom].len() - 1)];
@@ -412,6 +414,13 @@ impl LowCactus {
         let year = self.year_in(blooms);
         let share = |l: &Look| l.bloom.map_or(0.0, |b| b.1);
         year.iter().fold(year[1], |best, l| if share(l) > share(&best) { *l } else { best })
+    }
+    /// A cholla's joints as it is seen, its coat of spines in them: from where to where, how thick each is (its radius), m; none of the other forms.
+    pub fn joints(&self) -> Vec<(V3, V3, f64)> {
+        if self.form != LowForm::Cholla {
+            return Vec::new();
+        }
+        joints_of(self).iter().map(|j| (j.a, j.b, j.r)).collect()
     }
     /// A *Mammillaria*'s tubercles, each head's (where its model has them, in full): their middles on the head, its foot's middle 0 and its axis y,
     /// their radii.

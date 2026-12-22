@@ -194,5 +194,7 @@ their "path B" ("why would we write something only to replace it after?"): the c
 world's own low kinds (`flora::cacti`), placed by rules of ours (`treePlaces.wgsl`, `thingSizes.wgsl`, `lies.wgsl`, taken whole from the made
 text) in the place of a share of the desert's grey shrubs and its empty tussock cells, drawn by programs of ours (`sown`, `sownFar`,
 `sownShade`: rust/docs/systems/things-drawn.md), each form askable by name for the Nature Viewer. Seen in the game on worlds 6 and 66 where the
-world's own lists stand them; not timed (the owner: "Skip the timings for these"); the big low cacti no thicker than the grey shrubs they
-replace (some 1 to 4 a hectare, short of part 04's 10), spines on the low globes and pads painted only. Waiting for the owner's OK before slice 3.
+world's own lists stand them; not timed (the owner: "Skip the timings for these"); the big low cacti some 40 a hectare on
+the mean beside 25 columns, counted where the game's own lists stand them (0 to 71 over 24 deserts of worlds 6 and 66; the "1 to 4" first written
+here was a guess): over part 04's 10, within a stand's 44 to 156, so left as it is; its chollas made stouter the same day, seen as thick as their
+coat of spines; spines on the low globes and pads painted only. Waiting for the owner's OK before slice 3.

@@ -36,7 +36,8 @@ seed, climate and ground, the web game's no measure of them (the rework, part 01
 - **Barrels** [F174]: old ones **2 to 6 times as tall as wide** (*F. cylindraceus* 3 m × 0.5); a ring of flowers at the crown. They **lean due south**:
   77 % of tips within 15° of it [F175].
 - **Globes and chollas** [F176]: *Mammillaria* heads 1 to 20 cm, mounds to 100 heads, tubercles on the golden angle, flowers from between them.
-  Teddy-bear cholla 0.3 to 1.5 m, joints that break off and root, a silver halo; jumping cholla to 4 m, fruit in hanging chains. A dead cholla is a
+  Teddy-bear cholla 0.3 to 1.5 m, joints that break off and root, a silver halo; jumping cholla to 4 m, fruit in hanging chains. Their spines, 2 to 3 cm,
+  all but hide the young stems (sparse on the old): a joint is seen as thick as its coat, not as its 3 cm or so of stem; a cane's trunk to 25 cm. A dead cholla is a
   lattice tube, 8 helices one way and 13 the other [F169].
 - **Prickly pears**: pads face east and west, or north and south above 27° N only where they grow in winter [F177]; *O. fragilis* takes −29 °C (the
   mean of 20 hardened populations) and grows north to 56°17′ N [F178].

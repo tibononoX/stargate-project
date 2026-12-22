@@ -15,8 +15,9 @@ const ROOM: usize = 4;
 /// Two rows a kind.
 pub const ROWS: usize = 2 * MOST;
 /// Of a desert's cells that would be its grey shrub, how many are its world's big low kinds, all together, the rest its grey shrub as before; of
-/// those that would be its tussock (none stands on a world with the cacti: the hummock grass is the other worlds'), how many its globes (~: a few
-/// big ones a hectare, the stony desert's some 10 with its columns, biomes-plan/08; mounds of globes under them).
+/// those that would be its tussock (none stands on a world with the cacti: the hummock grass is the other worlds'), how many its globes. So
+/// some 40 big ones a hectare stand on the mean, beside some 25 columns (counted on worlds 6 and 66, world/tests/thick.rs; a dense stand's 44 to 156,
+/// biomes-plan/08); mounds of globes under them.
 const BIG_SHARE: f64 = 0.6;
 const SMALL_SHARE: f64 = 0.15;
 /// How much of that each big form takes against the others: chollas stand thick (plan 04).

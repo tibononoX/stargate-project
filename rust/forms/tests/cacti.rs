@@ -75,9 +75,25 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
         }
         LowForm::Cholla | LowForm::Pads => {
             assert!(k.part >= f.part[0] * g * 0.999 && k.part <= f.part[1] * g * 1.001, "{what}: its part {} m", k.part);
+            joints_hold(k, what);
             assert!(k.parts as f64 >= f.parts[0] && k.parts as f64 <= f.parts[1], "{what}: {} parts", k.parts);
         }
     }
+}
+
+/// A cholla's joints read stout, not as sticks: each at least a seventh as thick as long as it is seen, its coat of spines with it, a fifth on the
+/// whole (a tall cane's joints, some 40 cm by 9); its trunk thicker than its tips by what it carries, no thicker than the largest canes' (25 cm, F176).
+fn joints_hold(k: &LowCactus, what: &str) {
+    let joints = k.joints();
+    if joints.is_empty() {
+        return;
+    }
+    let long = |(a, b, _): &([f64; 3], [f64; 3], f64)| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
+    let stout: Vec<f64> = joints.iter().map(|j| 2.0 * j.2 / long(j)).collect();
+    let mean = stout.iter().sum::<f64>() / stout.len() as f64;
+    assert!(stout.iter().all(|s| *s > 1.0 / 7.0) && mean > 0.2, "{what}: joints {mean:.2} as thick as long, the thinnest {:.2}", stout.iter().fold(9.0f64, |a, b| a.min(*b)));
+    let (trunk, tip) = (joints[0].2, joints.iter().fold(9.0f64, |a, j| a.min(j.2)));
+    assert!(trunk > 1.08 * tip && trunk < 0.125 && tip < 0.075, "{what}: a trunk {:.0} cm thick, its thinnest joint {:.0}", 200.0 * trunk, 200.0 * tip);
 }
 
 #[test]
