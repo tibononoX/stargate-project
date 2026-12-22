@@ -518,6 +518,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   var ice: f32 = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / linesWide(0.1 + 0.004 * soft));
   // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
   ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());
+  ice = glacierTongues(ice, summer, w.y, m.w * fr.u_land.y, sea, rain, px);
   ice = iceTongues(ice, summer, w.y, m.w * fr.u_land.y, sea);
   c = mix(c, fr.u_snow, ice);
   if (burns()) {
@@ -540,8 +541,9 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
   c = mix(c, vec3f(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
   // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
-  let under: f32 = mix(high - surface, m.x - w.x, lakes);
+  let under: f32 = shallowsUnder(mix(high - surface, m.x - w.x, lakes), m, k, w, d, lakes);
   var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);
+  water = shallowsFar(water, m, k, w, d, px, lakes);
   water = mix(water, vec3f(0.2, 0.46, 0.48), 0.7 * salt);
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.

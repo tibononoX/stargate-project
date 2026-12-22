@@ -210,9 +210,9 @@ fn farField(d: vec3f, px: f32) -> f32 {
 var<private> nearWay_: vec3f = vec3f(0.0, 1.0, 0.0);
 
 // Ice ends in tongues down valleys: a glacier fills its valley, some 25 times as wide as the river it gives (so much of a pixel), down to where the
-// summer is some 6 °C warmer than where ice lies (900 m lower), in mountains.
+// summer is some 6 °C warmer than where ice lies (900 m lower), in mountains. A world with real glaciers has its own (glaciers.wgsl, 9b o).
 fn iceTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32) -> f32 {
-  if (fr.u_globe.w < 1.5) {
+  if (fr.u_globe.w < 1.5 || world_.glaciers_ > 0.0) {
     return ice;
   }
   let tongue: f32 = clamp(25.0 * river, 0.0, 1.0) * (1.0 - smoothstep(-1.0, 5.0, summer)) * smoothstep(0.15, 0.45, mountains) * (1.0 - sea);

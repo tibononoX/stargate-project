@@ -80,6 +80,27 @@ const HIGH = [
   ['      airTo(way, off, v_at.y, &through, &inAir);', '      airToSeen(way, off, v_at.y, &through, &inAir);'],
   // (Haze by place, B2, near too: on foot, the low haze and the dust where the eye is.)
   ['fr.u_hazeHaze * thick.z) * off + lowMist_;', 'fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;'],
+  // (Real glaciers, 9b o, world/rules/glaciers.wgsl: the land's valleys worn into troughs under its glaciers and their ice over them, near and far
+  // the same land, the ground one walks on; the far land's tongues by the same rule. Without world_.glaciers_, today's land and A4's tongues.)
+  ['//! uses: bound, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n',
+   '//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n'],
+  ['  lastShape = shapeFrom(sum / 6.0, low);\n', '  lastShape = shapeFrom(sum / 6.0, low);\n  glacierDeep_ = sum / 6.0;\n'],
+  ['  h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);\n',
+   '  h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);\n  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n'],
+  ['  seaHere_ = water.a.x > -0.5;\n  h = wet.x;\n', '  seaHere_ = water.a.x > -0.5;\n  h = glacierOn(wet.x);\n'],
+  ['  ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());\n',
+   '  ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());\n  ice = glacierTongues(ice, summer, w.y, m.w * fr.u_land.y, sea, rain, px);\n'],
+  // (Banks, reefs and tidal flats, 9b p, world/rules/shallows.wgsl: new sea floor in warm shallow seas, near and far the same; the far reefs, narrower
+  // than a pixel, by their share of it. Without world_.shallows_, today's sea floor.)
+  ['//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n',
+   '//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, shallows, sums, world\n'],
+  ['  glacierDeep_ = sum / 6.0;\n', '  glacierDeep_ = sum / 6.0;\n  shallowsLow_ = low;\n'],
+  ['  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n',
+   '  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n  h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);\n'],
+  ['  let under: f32 = mix(high - surface, m.x - w.x, lakes);\n',
+   '  let under: f32 = shallowsUnder(mix(high - surface, m.x - w.x, lakes), m, k, w, d, lakes);\n'],
+  ['  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n',
+   '  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n  water = shallowsFar(water, m, k, w, d, px, lakes);\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
