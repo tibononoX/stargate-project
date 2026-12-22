@@ -65,8 +65,8 @@ fn the_jumper_is_sat_in_flown_and_left() {
     assert_eq!((b.at.map(f64::to_bits), b.q.map(f64::to_bits), again.at.up.map(f64::to_bits)), (first.0.at.map(f64::to_bits), first.0.q.map(f64::to_bits), first.1.up.map(f64::to_bits)), "played again, it ends elsewhere");
 }
 
-/// Nose up at full throttle: through the air, kept from the planet's middle where space begins, in space mode by itself, out past thirty radii
-/// among the stars; its sky's bodies told as play meets them.
+/// Nose held straight up at full throttle, never on the ground again: through the air, kept from the planet's middle where space begins, in space
+/// mode by itself, out past thirty radii among the stars; its sky's bodies told as play meets them.
 #[test]
 fn it_flies_up_into_space() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -78,11 +78,16 @@ fn it_flies_up_into_space() {
     for k in 0..900 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
     }
+    // (Steered up, not its stick pulled for so long: 700 beats of it turned the nose over onto its back and down into the land, so that it flew up
+    // or not by how it bounced there, 2026-12-22.)
+    let up = f.at.up;
     let (mut stages, mut most) = ([None; 3], 0f64);
     for k in 0..30_000 {
-        f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, if k < 700 { 1.0 } else { 0.0 }, 0.0], throttle: 1.0, ..sat });
+        let [yaw, pitch, roll] = steered(&f, up, false);
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, roll], throttle: 1.0, ..sat });
         let s = f.ship.as_ref().unwrap();
         let fl = &s.flying;
+        assert!(!fl.ship.touching, "beat {k}: on the ground again: {:?}", fl.ship);
         most = most.max(fl.drive);
         for (stage, there) in stages.iter_mut().zip([fl.aloft.is_some(), fl.space.is_some(), fl.far.is_some()]) {
             *stage = stage.or(there.then_some(k));
