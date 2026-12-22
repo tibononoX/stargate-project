@@ -61,7 +61,7 @@ fn airUpTo(behind: vec3f, d: vec3f, far: f32) -> vec3f {
   let o = up * (1.0 + fr.u_globe.y);
   var air = meets(up, d, fr.u_airs.z);
   air = vec2f(max(air.x, 0.0), min(air.y, far));
-  let land = meets(up, d, world_.globeUnder_);
+  let land = meets(up, d, world_.globeUnder_ + min(fr.u_globe.y, 0.0));
   if (land.x <= land.y && land.x > 0.0) {
     air.y = min(air.y, land.x);
   }

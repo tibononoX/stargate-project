@@ -42,10 +42,12 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     var mine = LAND;
     // (The same as the colour's own test, a little wider, for the square's other pixels: `home`'s 210 km along the ground, `px`'s 300 m, the sea's level.)
     let wide = bitcast<f32>(a.w);
-    let far = distance(normalize(fr.u_up + q / world_.R_), fr.u_origin[1]) * world_.R_ > 205000.0;
+    let way = normalize(fr.u_up + q / world_.R_);
+    let far = distance(way, fr.u_origin[1]) * world_.R_ > 205000.0;
     if (far || 0.7 * wide > 250.0 || high < fr.u_land.x + 0.51 + wide) { mine |= PLANET; }
-    // (As near as its ground's textures reach, and a pixel's width more.)
-    if (distance(q, fr.u_lift) < fr.u_nearTo + 2.0 * wide) { mine |= NEAR; }
+    // (As near as its ground's textures reach, and a pixel's width more: from its land, so high over the ball it is told on. Without that, land far under
+    // or over the gate's was never near, and black round the eye, where the far land's colours leave the near ground's to it.)
+    if (distance(q + high * way, fr.u_lift) < fr.u_nearTo + 2.0 * wide) { mine |= NEAR; }
     var burn = 0u;
     for (var n = 0; n < fr.u_fireCount; n++) {
       let A = fr.u_fires[21 * n];
