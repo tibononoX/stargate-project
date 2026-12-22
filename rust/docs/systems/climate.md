@@ -11,14 +11,18 @@ A world's year, cell by cell: its warmth, its rain, its seasons, its driest mome
 - `world/src/map/warmth.rs`
 - `world/src/map/currents.rs`
 - `world/src/map/year.rs`
+- `world/tests/earth/main.rs`
+- `world/tests/earth/given.rs`
+- `world/tests/earth/score.rs`
+- `world/tests/earth/picture.rs`
 
-**Door**: `climate`: `swings_in`, `sunward_of`, `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`; `year`'s `climate_of` is the map's alone.
+**Door**: `climate`: `swings_in`, `sunward_of`, `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
 
-Door sum: `a17a6428`
+Door sum: `c3d39fd7`
 
 ## In and out
 
-In (`ClimateFacts`): the cells' heights, its oceans, its warmth by latitude, its tilt, year, spin, air and sunlight. Out (`Climate`): °C, m a year, and four numbers a cell for the land's rules: how much warmer its warmest moment is than its year, what its rain's season adds to its dry edge (m), its driest moment's share, its belts' rain.
+In (`ClimateFacts`): the cells' heights, its oceans, its warmth by latitude, its tilt, year, spin, air and sunlight. Out (`Climate`): °C, m a year, each cell's four moments' warmth and rain, and four numbers a cell for the land's rules: how much warmer its warmest moment is than its year, what its rain's season adds to its dry edge (m), its driest moment's share, its belts' rain.
 
 ## How it is built
 
@@ -41,6 +45,9 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
 
 - It is today's, through the map's lists: `the_maps_are_today_s` (one locked world among them, 66).
 - The Earth has its tropics at 30°, one jet, its winds, its year's swing: `the_earth_has_its_tropics_and_its_jet`.
+- Given the Earth's real heights and seas, orbit, tilt and sun, its classes are as near the real Earth's as first measured, or nearer:
+  `the_earth_s_climate_against_the_real_one` (`world/tests/earth`, its data `world/tests/given/earth` made by `scripts/earth`; its score and what
+  each pass gets wrong: docs/terrain/4.10-the-earth-check.md at the root of the repository). It prints the score; its pictures go to `out/earth/`.
 
 ## Why so
 

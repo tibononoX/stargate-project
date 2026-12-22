@@ -54,6 +54,10 @@ impl Personed {
     pub fn head(&self, p: [f64; 3]) -> Option<[f64; 3]> {
         self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::HEAD, p))
     }
+    /// How high the ground is that each of his feet was put on, his left first.
+    pub fn footing(&self) -> Option<[f64; 2]> {
+        self.walker.as_ref().map(|w| w.feet.map(|f| f.on.y))
+    }
     /// How he stands now, for sitting down from it.
     pub fn standing(&self, at: forms::person::pose::Spot) -> Option<sim::seated::Stood> {
         self.walker.as_ref().map(|w| sim::seated::Stood::of(w, at))

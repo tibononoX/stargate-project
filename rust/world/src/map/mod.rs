@@ -44,9 +44,11 @@ use shapes::Shapes;
 use stands::Standing;
 use valleys::Valleys;
 use volcanoes::Volcano;
+pub use warmth::years_by_latitude;
 use water::Water;
 use ways::{V3, cell_of, map_at, noise3};
 pub use wet::{DRY, LOESS_SHOWS, SEA_OVER, WET};
+pub use year::{Climate, ClimateFacts, climate_of};
 
 /// Cells along a face's side (some 120 km apart on the trial's world).
 pub const FACE: usize = 96;

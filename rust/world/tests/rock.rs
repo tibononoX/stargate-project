@@ -157,6 +157,20 @@ fn a_small_moon_s_land_stands_where_its_shape_has_it() {
     }
 }
 
+/// Seed 107's smallest moon, 180 km in its planet's sky, is that size as its own world too (BUGS.md, 2026-12-21: "162 km as its own world"; closed
+/// as no fault, the owner, 2026-12-22): its land stands 180 km from its middle on the mean, as its sky's ball does; 162 km is its map's sphere,
+/// at its lowest place, which its heights stand over (`making.rs`), the radius one stands on it by.
+#[test]
+fn a_small_moon_is_one_size_in_a_sky_and_as_its_own_world() {
+    let pool = Pool::for_this_computer();
+    let m = Mapped::new(Arc::new(Facts::new(Which::named(107, "planet-107-3-moon-3").unwrap()).unwrap()), Crew(Some(&pool)));
+    let sphere = m.map.radius_km * 1000.0;
+    let cells = 6 * m.map.size * m.map.size;
+    let mean = (0..cells).map(|c| sphere + f64::from(m.map.cells[4 * c])).sum::<f64>() / cells as f64;
+    println!("its map's sphere {:.1} km, its land {:.1} km from its middle on the mean", sphere / 1000.0, mean / 1000.0);
+    assert!((mean - 180_000.0).abs() < 3600.0 && sphere < mean - 10_000.0, "{sphere} {mean}");
+}
+
 /// None of a world's hills on a small moon (world/rules/relief.wgsl `hilly_`): its relief nothing and its slopes none, at any land, by any climate; the same
 /// airless world's 300 km or more round has them.
 #[test]

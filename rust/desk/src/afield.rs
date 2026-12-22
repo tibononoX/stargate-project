@@ -16,9 +16,14 @@ use world::worlds::Placed;
 use crate::card::Card;
 use crate::sight::Sight;
 
-/// So many tiles asked of the jobs at a time; so many kept on the card at the most, before those out of reach are let go.
+/// So many tiles asked of the jobs at a time; so many kept on the card at the most, before those out of reach are let go: 1,600 to the 6.5 km
+/// trees were drawn to at every quality, as many as the square of the reach the Graphics setting gives (`kept`), to Ultra's 8 km.
 const AT_ONCE: usize = 12;
-const KEPT: usize = 1600;
+const KEPT: usize = 2424;
+
+fn kept(reach: f64) -> usize {
+    ((1600.0 * (reach / 6500.0).powi(2)).ceil() as usize).min(KEPT)
+}
 
 /// How far a far tree fades out past its own chance's reach, in octaves of how many it stands for: as the dots' `FADES_` (tools/today/modules.mjs).
 pub const FADES: f64 = 0.5;
@@ -304,7 +309,7 @@ impl Afield {
                 busy += 1;
             }
         }
-        while self.there.len() > KEPT {
+        while self.there.len() > kept(reach) {
             let Some(old) = self.there.iter().position(|h| !self.round.contains(&h.tile)) else { break };
             scene.trees.tile_gone(key(self.there.swap_remove(old).tile));
         }

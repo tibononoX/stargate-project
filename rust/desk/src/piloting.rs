@@ -15,9 +15,9 @@ use world::worlds::Squares;
 /// Where it is parked, on the gate's chart, m, and how it is turned: its nose along -z, its ramp towards the gate's front (today's
 /// `SHIP_SPOT`).
 pub const SPOT: ([f64; 2], f64) = ([11.0, 2.0], core::f64::consts::PI);
-/// The pilot's eyes in its own frame (port, up, nose), m: his hips on the seat as today's has them, and so far over them till his body is
-/// moved.
-const EYES: [f64; 3] = [0.56, 0.778_917_164_687_865_8 + 0.62, 1.586_673_821_927_888_6 + 0.05];
+/// The pilot's eyes in its own frame (port, up, nose; over its foot), m, where his body is not set down in it (sat in at once, a run resumed
+/// seated): his hips on the seat as today's has them, its floor `STANDS` over its foot, and so far over and ahead of them as his posed eyes are.
+const EYES: [f64; 3] = [0.56, 0.778_917_164_687_865_8 + sim::ship::STANDS + 0.72, 1.586_673_821_927_888_6 + 0.002];
 /// The earth's pull, m/s².
 const G: f64 = 9.806_65;
 
@@ -90,6 +90,10 @@ impl Piloting {
         self.up = chart.way([at[0], at[2]], r);
         self.cockpit = Some(followed(self.cockpit.as_ref(), &self.flying.ship, [1.0, 0.0, 0.0, 0.0], here.gravity, step, &COCKPIT, self.motion));
     }
+    /// The sky's bodies told again as they are from its world now: the switch's beat, over to another (`Flown::over_to`).
+    pub fn told_again(&mut self, over: &Over) {
+        told(&over.light.sky.system, &over.light.hour.heavens, over.radius(), &mut self.bodies, &mut self.grounds);
+    }
     /// Over to another world of its system (`to`, among the bodies it was last told; `axes`: the sky's it leaves), whose frame is its own from
     /// now on: `over`, that world's, its hour told already. False: it is not in space, where alone another world takes it.
     pub fn over_to(&mut self, to: &space::Body, axes: [[f64; 3]; 3], over: &mut Over, squares: &Squares, still: bool) -> bool {
@@ -121,10 +125,11 @@ impl Piloting {
     /// The eye from its pilot's seat, his head turned so far from ahead (round, down): where it is and how it looks, the jumper's turn and
     /// its speeding up felt very faintly.
     pub fn eye(&self, chart: &Chart, r: f64, head: [f64; 2]) -> At {
-        self.eye_from(chart, r, head, sim::seated::pilot())
+        self.eye_from(chart, r, head, (sim::seated::pilot(), None))
     }
-    /// The same from any of its places (`sim::seated::places`), his head turned from the way it faces.
-    pub fn eye_from(&self, chart: &Chart, r: f64, [yaw, pitch]: [f64; 2], place: usize) -> At {
+    /// The same from any of its places (`sim::seated::places`), his head turned from the way it faces; from his eyes as he sits there, in its own
+    /// frame, once his body is set down (`boarding::Sitting::eye`).
+    pub fn eye_from(&self, chart: &Chart, r: f64, [yaw, pitch]: [f64; 2], (place, eye): (usize, Option<[f64; 3]>)) -> At {
         let b = &self.flying.ship;
         let [port, up, nose] = ways_in(self.cockpit.map_or(b.q, |c| c.q));
         let faces = sim::seated::places().get(place).copied();
@@ -133,7 +138,7 @@ impl Piloting {
             [0, 1, 2].map(|k| port[k] * x + up[k] * y + nose[k] * z)
         };
         let (foot, shove) = (foot_of(b), self.cockpit.map_or([0.0; 3], |c| c.shove));
-        let seat = out_of(&sim::ship::matrix_of(b.q), sim::seated::eyes_of(place, EYES));
+        let seat = out_of(&sim::ship::matrix_of(b.q), eye.unwrap_or_else(|| sim::seated::eyes_of(place, EYES)));
         let at = [0, 1, 2].map(|k| foot[k] + seat[k] + shove[k]);
         let [yaw, pitch, roll] = eye_turn(along([-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()]), along([-yaw.cos(), 0.0, -yaw.sin()]));
         At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }

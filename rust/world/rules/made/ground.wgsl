@@ -271,8 +271,9 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   standC_ = standHere(v_shape.x, v_shape.y, sunnyOf(n));
   firsC_ = firShare(warm, field);
   // (Its season now: its winter's warmth at its year's coldest, the field making its snow's edge ragged.)
-  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * field;
-  fieldC_ = field;
+  let snowField_: f32 = field - 2.0 * farField(nearWay_, 0.0);
+  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;
+  fieldC_ = snowField_;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
   snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_, 0.3);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)

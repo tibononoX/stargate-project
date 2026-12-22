@@ -25,9 +25,10 @@ pub const MADE_PX: f64 = 0.2;
 pub const RELIEF: f64 = 8000.0;
 /// A ball's baked ground's texels a face's side.
 pub const BALL_TEXELS: f64 = 512.0;
-/// The most worlds held beside one's own; the most of those with a scene on the card.
+/// The most worlds held beside one's own; the most of those with a scene on the card, as many as may be drawn beside one's own at once (the
+/// owner, 2026-12-22: "we'll very rarely have more than 3 planets in the same sky"; today's two).
 pub const HELD_MOST: usize = 4;
-pub const SCENES_MOST: usize = 2;
+pub const SCENES_MOST: usize = 3;
 /// A scene is made within so many times where its world's frame takes the ship, and let go of past twice that.
 pub const SCENE_FROM: f64 = 2.0;
 

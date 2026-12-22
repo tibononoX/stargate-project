@@ -13,8 +13,8 @@ use crate::afar::{Afar, Ask, which_of};
 use crate::flown::Flown;
 
 /// So many px across a body is drawn, or more, its ground asked for; its finer one from, and let go under (world.ts GROUND_FROM, FINE_FROM, FINE_TO).
-const GROUND_FROM: f64 = 4.0;
-const FINE_FROM: f64 = 250.0;
+pub(crate) const GROUND_FROM: f64 = 4.0;
+pub(crate) const FINE_FROM: f64 = 250.0;
 const FINE_TO: f64 = 150.0;
 
 /// Each sky place's cube, by the number it is kept by; the finer one's.
@@ -80,6 +80,17 @@ impl Skyward {
         g.means.extend((0..bodies.bodies.len()).filter_map(|b| Some((Some(b), mean(Which::of_map(own.seed, &bodies, b)?)?))));
         g.means.extend(mean(own).map(|m| (None, m)));
         f.over.light.sky.tell_grounds(g);
+        // (And the worlds beside: which of them a ball could stand for, its grounds there.)
+        let balls = &mut f.others.balls;
+        if balls.capacity() == 0 {
+            balls.reserve(PLANETS);
+        }
+        balls.clear();
+        for (p, w) in f.over.light.hour.planets.iter().zip(&whiches) {
+            if let (Some(body), Some(w), false) = (p.body, *w, balls.len() == balls.capacity()) {
+                balls.push((body as u32, afar.of((w, SMALL)).is_some(), afar.of((w, SIDE)).is_some()));
+            }
+        }
     }
     /// What the sky asks for, the biggest drawn last (`focal`: px a radian across, at the middle of the view).
     pub fn asked(&mut self, afar: &Afar, f: &Flown, focal: f64) -> Vec<Ask> {

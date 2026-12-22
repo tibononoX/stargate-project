@@ -330,7 +330,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
   let surface: f32 = w.x + fr.u_land.x;
   let lakes: f32 = smoothstep(1.0, 3.0, abs(w.x));
-  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / (0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)))), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / (1.0 + 0.01 * px)), lakes);
+  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x))), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)), lakes);
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
   // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
   let warm: f32 = m.y - fr.u_land.z * (landHigh_ - m.x - fr.u_land.x);
@@ -510,12 +510,12 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let rough: f32 = 260.0 * (mix(lookAt_(15, LOOK15_, q, 45), 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(lookAt_(16, LOOK16_, q, 46), 0.5, lost(px, 230.0)) - 0.5) + farRough(d, px);
   // (Its lines as wide as its land rises within a pixel, by its slope there and by how mountainous it is, what is too fine to see of it; and as ragged as its noise had
   // them, once that is lost. Half a pixel's width whatever its land, snow lay thin over every bare height from space; by its slope alone, its lines were a map's.)
-  let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), 0.03 + 0.12 * m.w), 90.0 * lost(px, 900.0))) + farRoughLost(px);
+  let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), linesRise(0.03 + 0.12 * m.w, px, m.w * fr.u_land.y)), 90.0 * lost(px, 900.0))) + farRoughLost(px);
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
   let steep: f32 = max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));
-  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer + 0.006 * rough) / (0.1 + 0.004 * soft)) * (1.0 - isDry()), steep);
+  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer + 0.006 * rough) / linesWide(0.1 + 0.004 * soft)) * (1.0 - isDry()), steep);
   c = mix(c, stone, bare);
-  var ice: f32 = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
+  var ice: f32 = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / linesWide(0.1 + 0.004 * soft));
   // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
   ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());
   ice = iceTongues(ice, summer, w.y, m.w * fr.u_land.y, sea);
@@ -527,7 +527,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let lushWoods: f32 = woods * (1.0 - bare) * (1.0 - ice);
   // And its snow, where its warmth now is under freezing: ragged, less of it on its steep ground, less of it seen on its woods.
   let now: f32 = warm + k.x * mix(fr.u_turned[1].w, fr.u_turned[0].w, north);
-  let edge: f32 = 0.3 + 0.004 * soft;
+  let edge: f32 = linesWide(0.3 + 0.004 * soft);
   // (Without water, a Mars's frost alone, where it is as cold now as its caps are all summer: its year, kit.ts.)
   let lies: f32 = smoothstep(-1.0, 1.0, (mix(-1.0, world_.kit_.z, isDry()) - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge);
   c = mix(clamp(c, vec3f(0.0), vec3f(1.0)), fr.u_snow * 0.97, lies * (1.0 - 0.45 * min(1.0, lushWoods)));

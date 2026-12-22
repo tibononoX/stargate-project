@@ -533,3 +533,15 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - [S249] What surfaces reflect of the sunlight (their albedo): T. Oke, Boundary Layer Climates, 2nd ed. (1987), table 1.1: grass 0.16 to 0.26, leafy
   broadleaf woods 0.15 to 0.20, conifers 0.05 to 0.15, dark wet to light dry soils 0.05 to 0.40, deserts 0.20 to 0.45, dry sand 0.35 to 0.45, fresh snow 0.80
   to 0.95. From its table as widely quoted, not reread here.
+- [S250] The northern land's snow, the year's mean extent: 23.7 million km² in 2025, 1.2 under the mean of 1991-2020 (so 24.9), Rutgers University
+  Global Snow Lab, https://climate.rutgers.edu/snowcover/ (its monthly areas from NOAA's snow cover climate record). Read through a search's summary.
+- [S251] The Earth's Köppen-Geiger classes and the climate they are made from, 1901-2099: H. Beck, T. McVicar, N. Vergopolan, A. Berg, N. Lutsko,
+  A. Dufour, Z. Zeng, X. Jiang, A. van Dijk and D. Miralles, "High-resolution (1 km) Köppen-Geiger maps for 1901–2099 based on constrained CMIP6
+  projections", Scientific Data 10, 724 (2023), https://doi.org/10.1038/s41597-023-02549-6; data https://figshare.com/articles/dataset/21789074,
+  CC BY 4.0. The Earth check (4.10) keeps coarse copies of its 1991-2020 map (half a degree) and of its monthly warmth and rain (a degree, as four
+  seasons), in rust/world/tests/given/earth.
+- [S252] The Earth's heights and its sea's depths: ETOPO1, its ice surface, a minute of arc (C. Amante and B. Eakins, NOAA National Geophysical Data
+  Center, 2009, https://doi.org/10.7289/V5C8276M), read every quarter degree from NOAA's ERDDAP (`etopo180`); free to use and give on. The Earth check
+  keeps a copy every half degree.
+- [S253] The Earth's mean warmth at the ground: 13.9 °C over the 20th century (NOAA NCEI, https://www.ncei.noaa.gov/access/monitoring/global/),
+  some 0.6 °C more over 1991-2020: some 14.5 °C. Derived, not read as one figure.

@@ -120,14 +120,16 @@ mod tests {
         (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
         (&["ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, REACH).then_some(&eye)"),
         (&["things", "plant"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
-        (&["specks"], include_str!("specked.rs"), "self.round.contains(&h.tile) && sight.shows_under(h.middle, h.radius, h.top)"),
-        (&["blades"], include_str!("turfed.rs"), "if !sight.shows([middle[0], f64::from(patch[3]), middle[1]], 4.2) {"),
-        (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0], round[1], round[2]], round[3])"),
+        (&["specks"], include_str!("specked.rs"), "self.round.contains(&h.tile) && sight.shows_under(now(h), h.radius, h.top)"),
+        (&["blades"], include_str!("turfed.rs"), "if !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
+        (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),
         (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * t.size) {"),
-        (&["afar", "dots"], include_str!("afield.rs"), "self.round.contains(&h.tile) && sight.shows_under(h.middle, h.radius, h.top)"),
+        (&["afar", "dots"], include_str!("afield.rs"), "self.round.contains(&h.tile) && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
     ];
-    /// The land, which leaves out its own pieces out of the view and past the planet's horizon (`world::pieces`), the sky, and what is made of the picture.
-    const NOT_ON_THE_LAND: &[&str] = &["air", "pack", "coarse", "sort", "mark", "colour", "sky", "over", "smooth", "keep", "show"];
+    /// The land, which leaves out its own pieces out of the view and past the planet's horizon (`world::pieces`), the sky and how much of its sun's
+    /// disc is seen (`sunseen`, one small square where the sun is), another world's land laid in from its own scene, whose land leaves out its own
+    /// pieces the same way (`others`), and what is made of the picture (its sun's light through what stands, `rays` and `shafts`).
+    const NOT_ON_THE_LAND: &[&str] = &["air", "pack", "coarse", "sort", "mark", "colour", "sky", "over", "smooth", "keep", "show", "sunseen", "others", "rays", "shafts"];
 
     /// What the player cannot see is not drawn (the owner's rule; today's `web/test/culling.test.ts`): every renderer asks the sight of what it draws,
     /// the sight is risen before any of them lists, and the trees' cut-out leaves are drawn depth first, then lit once a pixel. A program new in the frame
@@ -151,11 +153,13 @@ mod tests {
         // (The sight risen before anything is listed: the gate, the jumper, the person, the trees.)
         let flown = include_str!("flown.rs");
         let at = |s: &str| flown.find(s).unwrap_or_else(|| panic!("flown.rs: {s}"));
-        assert!(at("self.forest.occlude(&mut self.sight);") < at("self.sight.rise();"));
+        assert!(at("self.forest.occlude(&mut self.sight, &self.over.under.chart, r);") < at("self.sight.rise();"));
         for later in ["self.gate_beat(", "self.jumper_beat(", "p.beat(card, scene, here, seen_him)", "self.forest.beat("] {
             assert!(at("self.sight.rise();") < at(later), "{later} before the sight is risen");
         }
-        assert!(include_str!("forest.rs").contains("self.afield.occlude(sight);"));
+        assert!(include_str!("forest.rs").contains("self.afield.occlude(sight, chart, radius);"));
+        // (Another world beside drawn only in view: its scene runs every pass of a frame.)
+        assert!(include_str!("beside.rs").contains("let shown = in_view(&self.at, (&chart, r), (n.b.at, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);"));
         // (The trees' depth alone first, then lit where theirs is the nearest.)
         let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");

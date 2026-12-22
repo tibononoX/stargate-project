@@ -6,7 +6,7 @@ use draw::given::Given;
 use draw::ground::{MOST, SQUARES};
 use draw::programs::Trust;
 use draw::scene::Scene;
-use world::moment::{At, Back, Chart, Moment, Over, View, When};
+use world::moment::{At, Back, Chart, Moment, Over, Room, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Which};
 
@@ -235,7 +235,7 @@ impl Flown {
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
         let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
-        let part = (&"the world beside", Instant::now());
+        let part = (&"the worlds beside", Instant::now());
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
@@ -252,9 +252,10 @@ impl Flown {
         let (place, r) = (self.over.place().clone(), self.over.radius());
         let on = Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / r)), high: self.high().max(0.0) / self.finer, reach: REACH };
         let part = (&"the world's making", Instant::now());
-        // (Another world's squares round the same eye with its own, if its land is drawn beside: `beside.rs`.)
-        let beside = self.beside_at();
-        let its = beside.and_then(|(w, e)| Some((w, e, &self.others.ahead.held()?.over.land.wanted[..])));
+        // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
+        self.beside_at();
+        let ahead = &self.others.ahead;
+        let its = self.others.beside.iter().filter_map(|b| Some((b.world, b.on, &ahead.get(b.id)?.over.land.wanted[..])));
         self.made.beat(on, &self.over.land.wanted, its, pool);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let squares = self.made.squares().ok_or("no world")?;
@@ -274,12 +275,17 @@ impl Flown {
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
+        // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
+        self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
-        // (A moon whose land is drawn beside, laid in since the beat before: its ball left out of the sky; its land drawn by its own scene.)
-        if let Some(b) = self.others.beside.filter(|_| self.others.laid.is_some()) {
-            let planets = self.over.light.hour.planets.iter().enumerate();
-            self.moment.apart(planets.filter(|(_, p)| p.body == Some(b.id as usize)).map(|(k, _)| k));
-        }
+        // (The moons and planets whose lands are drawn beside, laid in since the beat before: their balls left out of the sky; their lands drawn by
+        // their own scenes.)
+        let o = &self.others;
+        let apart = |id: usize| o.beside.iter().any(|b| b.shown && b.id as usize == id) && o.laid.iter().flatten().any(|l| l.0 as usize == id);
+        let planets = self.over.light.hour.planets.iter().enumerate();
+        self.moment.apart(planets.filter(|(_, p)| p.body.is_some_and(apart)).map(|(k, _)| k));
+        // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
+        scene.ground_rings(&card.device, self.high())?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
         // (The near ground kept painted again as the season turns: the owner, 2026-12-21, "Phase 4 leftover (repainted as seasons), needs to be done".)
         let season = self.over.light.hour.season;
@@ -325,7 +331,7 @@ impl Flown {
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
+            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)

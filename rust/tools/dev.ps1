@@ -2,9 +2,11 @@
 # From rust/:  .\tools\dev.ps1 --world=3000 --hour=10 --walk
 # Every option after the script's own goes to the game, at each start. -Fresh: each start as told, not where the last one was.
 # -Slow: the debug build (faster to build, slower to play). Shaders and land rules are taken in by the running game itself.
+# -WithGame: it ends as the game is closed by the player (its menu's Quit, its window's cross), as the launcher starts it; a game that failed leaves it watching.
 param(
     [switch]$Fresh,
     [switch]$Slow,
+    [switch]$WithGame,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Told = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -57,9 +59,18 @@ function Start-Game($first) {
     $exe = Join-Path $runs ("desk-{0}.exe" -f ($script:n % 2))
     Copy-Item $built $exe -Force
     $kept = if ($Fresh) { @() } elseif ($first) { @('--resume=new') } else { @('--resume') }
-    $all = @($Told) + $kept
+    # (Quoted where it holds a space: Start-Process joins them as they are, and --who="a b" reached the game as --who=a.)
+    $all = @(@($Told) + $kept | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } })
     Write-Host "[dev] desk $($all -join ' ')" -ForegroundColor Cyan
-    Start-Process -FilePath $exe -ArgumentList $all -WorkingDirectory $root -NoNewWindow -PassThru
+    $p = Start-Process -FilePath $exe -ArgumentList $all -WorkingDirectory $root -NoNewWindow -PassThru
+    # (Its handle held from the start: without it PowerShell never knows how it ended.)
+    $null = $p.Handle
+    return $p
+}
+
+# Closed by the player, not by this runner (which waits for it), nor failed.
+function Test-Closed($game) {
+    return $WithGame -and $null -ne $game -and $game.HasExited -and $game.ExitCode -eq 0
 }
 
 $game = $null
@@ -69,11 +80,13 @@ try {
     Write-Host "[dev] watching the Rust of: $($crates -join ', '). Ctrl+C to stop (the game stays open)." -ForegroundColor Cyan
     while ($true) {
         Start-Sleep -Milliseconds 300
+        if (Test-Closed $game) { Write-Host "[dev] the game was closed: the runner ends with it" -ForegroundColor Cyan; break }
         $now = Get-Newest
         if ($now -le $seen) { continue }
         # (Several files saved at once: one build, once nothing has changed for a moment.)
         do { $seen = $now; Start-Sleep -Milliseconds 400; $now = Get-Newest } while ($now -gt $seen)
         if (Invoke-Build) {
+            if (Test-Closed $game) { Write-Host "[dev] the game was closed: the runner ends with it" -ForegroundColor Cyan; break }
             Stop-Game $game
             $game = Start-Game ($null -eq $game)
         }
