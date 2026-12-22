@@ -475,6 +475,45 @@ impl WorldGrass {
         (self.kinds.len().min(MOST) as f32, kinds, slots, shade)
     }
 }
+/// How far apart, radians, the places `where_grows` gives are at the least.
+const SPREAD: f64 = 0.05;
+
+/// Where a kind of a world's grass grows (its slot's summers holding a cell's, or under the trees of a wooded cover), as the Nature Viewer goes
+/// there: its cells' middles, latitude and longitude in degrees east as `--at` takes them (`seed` the world's own), each some 290 km from the
+/// others at least; first those whose eight neighbours are of its cover too, then where its summer is the middle of its slot's; at most `most`.
+pub fn where_grows(map: &GlobeMap, covers: &[Option<Q>], grass: &WorldGrass, seed: u32, kind: usize, most: usize) -> Vec<[f64; 2]> {
+    use crate::map::ways::{cell_around, face_way};
+    let n = map.size;
+    let mut found: Vec<(bool, f64, usize, [f64; 3])> = Vec::new();
+    for c in 0..covers.len() {
+        let Some(q) = covers[c] else { continue };
+        let Some(cover) = number(Cover::Map(q)) else { continue };
+        let p = place_at(map, c, 0.0);
+        let slot = grass.slots[cover].iter().flatten().find(|s| (s.from..s.to).contains(&p.summer));
+        let shade = wooded(cover) && grass.shade[cover] == Some(kind);
+        if !(shade || slot.is_some_and(|s| s.kind == kind)) || grows(&p, false) < 0.25 {
+            continue;
+        }
+        let (face, j, i) = (c / (n * n), (c / n) % n, c % n);
+        let (i, j) = (i as i32, j as i32);
+        let whole = (-1..=1).all(|a| (-1..=1).all(|b| covers.get(cell_around(face, i + a, j + b, n)).copied().flatten() == Some(q)));
+        // (Its slot's summers held to a hundred degrees each side: the middle of those it has.)
+        let off = slot.map_or(0.0, |s| (p.summer - (s.from.max(p.summer - 10.0) + s.to.min(p.summer + 10.0)) / 2.0).abs());
+        let way = face_way(face, (f64::from(i) + 0.5) / n as f64, (f64::from(j) + 0.5) / n as f64);
+        found.push((whole, off, c, way));
+    }
+    found.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
+    let mut kept: Vec<[f64; 3]> = Vec::new();
+    for (_, _, _, way) in found {
+        if kept.len() == most {
+            break;
+        }
+        if kept.iter().all(|k| crate::map::ways::angle(*k, way) >= SPREAD) {
+            kept.push(way);
+        }
+    }
+    kept.into_iter().map(|w| crate::other_world::lat_lon_on_planet(seed, w).map(f64::to_degrees)).collect()
+}
 /// The block's grass of a world that may have none: none, all 0.
 pub fn rows_of(grass: Option<&WorldGrass>) -> (f32, [[f32; 4]; MOST * ROWS], [[f32; 4]; 128], [[f32; 4]; 8]) {
     grass.map_or((0.0, [[0.0; 4]; MOST * ROWS], [[0.0; 4]; 128], [[0.0; 4]; 8]), WorldGrass::rows)

@@ -11,7 +11,7 @@ use rules::environment::{Environment, seeded_planet};
 use rules::system::{StarSystem, star_system};
 use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
 use world::numbers::covers::{COVERS, Cover, covers_of};
-use world::numbers::grass::{GRASSY, Group, TWINS, WorldGrass, grass_of, unlike, wooded};
+use world::numbers::grass::{GRASSY, Group, TWINS, WorldGrass, grass_of, unlike, where_grows, wooded};
 use world::numbers::{Whose, of};
 
 /// So many worlds, of maps so big.
@@ -376,6 +376,28 @@ fn some_worlds_kinds() {
                 k.heads,
                 k.head
             );
+        }
+    }
+}
+
+/// Where a kind grows, as the Nature Viewer goes there: each of world 3000's kinds with a slot on one of the map's covers has places, each on a
+/// cell whose cover has it in a slot (or under its trees), spread apart.
+#[test]
+fn a_kind_grows_where_it_is_said_to() {
+    let m = Made::new(3000, FACE);
+    let covers = covers_of(&m.map);
+    let g = m.grass().expect("world 3000 grows grass");
+    for k in 0..g.kinds.len() {
+        let on_map = (0..32).any(|c| matches!(COVERS[c], Cover::Map(_)) && (g.slots[c].iter().flatten().any(|s| s.kind == k) || g.shade[c] == Some(k)));
+        let places = where_grows(&m.map, &covers, &g, m.seed, k, 8);
+        assert!(!on_map || !places.is_empty(), "kind {k}: on the map's covers, yet no place");
+        for (n, [lat, lon]) in places.iter().enumerate() {
+            let c = world::map::ways::cell_of(world::other_world::way_on_planet(m.seed, *lat, *lon), m.map.size);
+            let cover = COVERS.iter().position(|v| covers[c].is_some_and(|q| *v == Cover::Map(q))).expect("a map cover");
+            assert!(g.slots[cover].iter().flatten().any(|s| s.kind == k) || g.shade[cover] == Some(k), "kind {k}, place {n}: its cell's cover has it not");
+            for [la, lo] in &places[..n] {
+                assert!((la - lat).abs() + (lo - lon).abs() > 1.0, "kind {k}: two places together");
+            }
         }
     }
 }

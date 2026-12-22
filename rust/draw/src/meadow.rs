@@ -50,6 +50,8 @@ pub struct Meadow {
     /// The cells whose cards' numbers are still to be worked out, till a frame is drawn that does; how many of them the card is told now.
     todo: Vec<[u32; 2]>,
     work: u32,
+    /// How many layers its pictures have, once given (`Scene::meadow_pictured`); none before.
+    layers: u32,
 }
 impl Meadow {
     /// A cell's cards told: those of the ring's cell kept at `slot`.
@@ -129,6 +131,7 @@ impl crate::scene::Scene {
         };
         let t = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &bytes);
         self.data.pictures.insert(PICTURES.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
+        self.meadow.layers = layers;
         self.regroup(device)
     }
     /// Each of its world's kinds of grass's seen shares at three slants, measured on its pictures (forms::grass), written into its rows of the
@@ -148,6 +151,22 @@ impl crate::scene::Scene {
             let rows = &w.grassKinds_[..(seen.len() * ROWS).min(w.grassKinds_.len())];
             queue.write_buffer(b, at as u64, bytemuck::cast_slice(rows));
         }
+    }
+    /// The world's block as the scene has it: its grass rows, slots and shade as given (a viewer's, `world_anew`) or as they came.
+    pub fn world_block(&self) -> &world::given::World_ {
+        &self.given.world
+    }
+    /// The world's block given anew, on the card and in the scene's own copy: a viewer's (the Nature Viewer's grass page: a kind's numbers tried,
+    /// one kind alone on every cover, or the world's own again). Nothing the game keeps.
+    pub fn world_anew(&mut self, queue: &wgpu::Queue, w: world::given::World_) {
+        self.given.world = w;
+        if let Some(b) = self.data.buffers.get("world_") {
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&self.given.world));
+        }
+    }
+    /// How many layers the far grass's pictures given have (`meadow_pictured`): none before they are.
+    pub fn meadow_layers(&self) -> u32 {
+        self.meadow.layers
     }
     /// A cell's cards told.
     pub fn meadow_cell(&self, queue: &wgpu::Queue, of: (usize, usize), cards: &[f32]) {

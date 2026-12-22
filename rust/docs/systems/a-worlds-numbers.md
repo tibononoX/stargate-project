@@ -11,9 +11,9 @@ The one block that every rule of land reads of a world, on the card and by the p
 - `world/tests/numbers.rs`
 - `world/tests/grass.rs`
 
-**Door**: `own_forms::blooms_of` (a world's flowers' colours); `of`, `with` (its trees and its grass known), `trees`, `grass`, `Whose`; `WorldTrees` (its `species` as told, its `wholes` beside them), `roles_of`, `roles_by`, `trees_by`; `covers_of`, `cell_areas`, `covers::beside` (the map's covers a narrow one lies by); a world's grass (`grass`): `grass_of`, `WorldGrass` (`rows`, the block's), `rows_of`, `Lines` (`of`, `c4_at`), `Niche`, `Place`, `Slot`, `Group` (`group_of`), `Home`, `wooded`, what may grow where (`may_take`, `fits`, `dry_form`, `tall_bunch`, `one_level`), how unlike two kinds are (`unlike`, `TWINS`), `GRASSY`, `OWN`, `RINGS`, `TALL_RAIN`, `TALL_BUNCH`, `C4_LINE`; `own_forms::forms_of`, `bulges_of`; `kinds::TRUNK` (each kind's grown trunk at its foot, by hand, where a world has none of its own: today's `TRUNK`). A species itself: [a world's species](a-worlds-species.md).
+**Door**: `own_forms::blooms_of` (a world's flowers' colours); `of`, `with` (its trees and its grass known), `trees`, `grass`, `Whose`; `WorldTrees` (its `species` as told, its `wholes` beside them), `roles_of`, `roles_by`, `trees_by`; `covers_of`, `cell_areas`, `covers::beside` (the map's covers a narrow one lies by); a world's grass (`grass`): `grass_of`, `WorldGrass` (`rows`, the block's), `rows_of`, `Lines` (`of`, `c4_at`), `Niche`, `Place`, `Slot`, `Group` (`group_of`), `Home`, `wooded`, `where_grows` (where a kind grows on the map, as the Nature Viewer goes there), what may grow where (`may_take`, `fits`, `dry_form`, `tall_bunch`, `one_level`), how unlike two kinds are (`unlike`, `TWINS`), `GRASSY`, `OWN`, `RINGS`, `TALL_RAIN`, `TALL_BUNCH`, `C4_LINE`; `own_forms::forms_of`, `bulges_of`; `kinds::TRUNK` (each kind's grown trunk at its foot, by hand, where a world has none of its own: today's `TRUNK`). A species itself: [a world's species](a-worlds-species.md).
 
-Door sum: `358fa26f`
+Door sum: `a55abe90`
 
 ## In and out
 
@@ -36,6 +36,7 @@ In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMa
 
 - A world's kinds of grass are its places' (600 worlds of 24 cells a face's side): the warm path only where the mean year is over 8.9 °C, sedges and rushes only on wet or cold covers, rolled leaves and bunches in rings only where dry or cold, tall bunches only where the rain is over 0.6 m a year, a salt marsh's of one level, the shade's thin and headless: `a_world_s_kinds_are_plausible_by_place`.
 - Grass only where life can be, and on covers that take some; a shade kind on woods alone: `grass_grows_only_where_life_can`.
+- Where a kind grows is where its slots or its shade put it, its places apart (world 3000): `a_kind_grows_where_it_is_said_to`.
 - Every kind within its ranges, none over the thigh, its tint near 1: `every_kind_is_within_its_ranges_under_the_thigh`.
 - 16 kinds at most, a slot for each grassy cover a world has: `a_world_has_a_slot_for_each_grassy_cover_and_sixteen_kinds_at_most`.
 - No two kinds of a world twins: `no_two_kinds_of_a_world_are_twins`; two seeds of the same places, their kinds apart: `two_seeds_of_the_same_places_grow_kinds_apart`; the same seed, the same kinds to the bit: `the_same_seed_grows_the_same_kinds`.
