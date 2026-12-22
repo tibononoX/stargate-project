@@ -173,7 +173,7 @@ impl Walking {
         if let Some(forest) = forest.filter(|_| !((self.gathered[0] - x).abs() < 1.0 && (self.gathered[1] - z).abs() < 1.0)) {
             self.gathered = [x, z];
             self.met.gather(forest.things(), place, &chart, [x, z], NEAR_ROCKS + 1.5);
-            forest.trunks(place, &chart, [x, z], NEAR_ROCKS + 1.5, &mut self.met.blocks);
+            forest.trunks(place, &chart, [x, z], NEAR_ROCKS + 1.5, |x, z, r, foot| self.met.post(x, z, r, foot));
         }
         let rocks = &self.met.rocks;
         // (Where the jumper stands turned off square, its floors are the ground there.)
