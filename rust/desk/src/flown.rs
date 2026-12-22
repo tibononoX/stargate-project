@@ -129,13 +129,15 @@ impl Flown {
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
         let began = Instant::now();
         let (made, place) = Made::new(which, (from.gate, from.today_s_land), SQUARES, pool)?;
-        let over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
+        let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         let scene = scene_of(card, pool, &over, window, trust.clone())?;
         let start = (from.place, None);
         let mut at = started((from.place, from.at), over.radius());
         if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
             at = At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 };
+            // (Its chart laid under the eye there, as a flight there lays it: else a shot keeps it at the gate, and draws only the far look.)
+            over.follow(&mut at);
         }
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
