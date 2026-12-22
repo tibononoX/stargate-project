@@ -85,3 +85,17 @@ Waits on: the owner.
 
 - **Worlds without a name named as the show's are** (P3X-421; the owner, 2026-12-17: "keep this for later"). Designed and counted in [PLANET_NAMES](../PLANET_NAMES.md); its letters
   are still to be settled. Nothing built.
+
+### An accurate Earth, made by our own rules (the owner, 2026-12-22: not a priority)
+"If that can be used to have an accurate Earth (without civilizations, and not a priority) in our game that could be great too." The climate map's Earth
+check ([terrain/4.10](../terrain/4.10-the-earth-check.md)) gives the map the Earth's real heights and seas, its orbit, tilt and sun, and scores what our
+rules make of them against the real Earth. Once that score is good, the same could make a playable Earth: its land from the Earth's real heights (a
+coarse grid like the check's, its finer relief by our own rules, as every world's is), its climate, rivers, biomes and plants all by our rules, no
+city, road, field or person. The Earth stays a blueprint for the rules, never copied cover by cover: only its heights are given.
+Waits on: the owner; and the Earth check's fixes first.
+
+### Orbits: what the shapes of 2026-12-22 left (docs/planet-plan/03-orbits.md)
+- **The gate's sky's card, its giant and its own moons** (seen 2026-12-22, older than the orbits): the card (`GateSky`) tells its sun, its planets and its
+  other suns as the scene's sky has them since then, but a giant's moon's giant by its clock (`giant_now`), where the scene's sky turns its meridian to the
+  giant; and the gate's sky's moons by the clock's elongations. Nothing in Play in 3D shows the card yet. To read them from the bodies too, when a card
+  needs them.

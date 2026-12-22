@@ -309,7 +309,7 @@ const FLIGHT: [(&str, &str); 3] = [
 /// What each way of going and turning does, said with its ways.
 fn axis_help(axis: usize) -> String {
     format!(
-        "Flying the jumper, {} and {}: its axes (a controller's, a stick's, a throttle's, or the mouse as a stick) and pairs of keys or buttons, one each way; the strongest wins. + Axis, then move one; + Keys, then press each way's in turn. Click an axis to tune it.",
+        "Flying the jumper, {} and {}: its axes (a controller's, a stick's, a throttle's, or the mouse as a stick) and pairs of keys or buttons, one each way; the strongest wins. + Axis, then move one well over (a quarter of its way, from wherever it rests); + Keys, then press each way's in turn. Click an axis to tune it.",
         WAYS[axis][0].to_lowercase(),
         WAYS[axis][1].to_lowercase()
     )
@@ -365,7 +365,7 @@ const BUTTON_HELP: [&str; 7] = [
     "In either pilot's seat, powered: its headlight on, or off.",
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does.",
     "In any seat of it: held half a second, you stand up, once it has landed.",
-    "Held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead.",
+    "In either pilot's seat, held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {

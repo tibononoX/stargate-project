@@ -123,7 +123,7 @@ pub struct SystemSky {
 pub const SUN_RADIUS_AU: f64 = 0.00465;
 pub const EARTH_RADIUS_AU: f64 = 4.26e-5;
 
-fn magnitude_of(flux: f64) -> f64 {
+pub(crate) fn magnitude_of(flux: f64) -> f64 {
     if flux > 0.0 { -26.74 - 2.5 * log10(flux) } else { 99.0 }
 }
 fn star_size(star: &Star, distance: f64) -> f64 {

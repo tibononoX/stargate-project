@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, world, fromHigh
+//! uses: bound, fires, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, world, fromHigh, seaDepth
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -380,6 +380,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let was30_: f32 = cw30_;
   let was31_: f32 = cw31_;
   let lost_: f32 = smoothstep(600.0, 2000.0, px);
+  toneQ_ = q;
   let field: f32 = mix(choiceAt(q, px), 0.0, lost_) + farField(d, px);
   let growing: f32 = growingWarmth(warm, k.x);
   // (Its wet ground, by its lakes and on its quiet coasts: wetGround.ts, as the land near one has it.)
@@ -397,7 +398,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     t1_ = 0.0;
   }
   wetTide_ = t1_;
-  coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), above_);
+  coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y), above_);
   // (What fire laid over them, as the near land has read it for this pixel: fire.ts.)
   if (burns()) {
     fired(warm, wets, field, above_);
@@ -508,16 +509,18 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   cw30_ = was30_;
   cw31_ = was31_;
   let rough: f32 = 260.0 * (mix(lookAt_(15, LOOK15_, q, 45), 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(lookAt_(16, LOOK16_, q, 46), 0.5, lost(px, 230.0)) - 0.5) + farRough(d, px);
+  farLinesBy(px);
   // (Its lines as wide as its land rises within a pixel, by its slope there and by how mountainous it is, what is too fine to see of it; and as ragged as its noise had
   // them, once that is lost. Half a pixel's width whatever its land, snow lay thin over every bare height from space; by its slope alone, its lines were a map's.)
   let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), linesRise(0.03 + 0.12 * m.w, px, m.w * fr.u_land.y)), 90.0 * lost(px, 900.0))) + farRoughLost(px);
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
-  let steep: f32 = max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));
+  let steep: f32 = max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));
   let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer + 0.006 * rough) / linesWide(0.1 + 0.004 * soft)) * (1.0 - isDry()), steep);
   c = mix(c, stone, bare);
   var ice: f32 = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / linesWide(0.1 + 0.004 * soft));
   // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
   ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());
+  ice = glacierTongues(ice, summer, w.y, m.w * fr.u_land.y, sea, rain, px);
   ice = iceTongues(ice, summer, w.y, m.w * fr.u_land.y, sea);
   c = mix(c, fr.u_snow, ice);
   if (burns()) {
@@ -540,8 +543,8 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
   c = mix(c, vec3f(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
   // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
-  let under: f32 = mix(high - surface, m.x - w.x, lakes);
-  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);
+  let under: f32 = shallowsUnder(mix(high - surface, m.x - w.x, lakes), m, k, w, d, lakes);
+  var water: vec3f = seaSeen(mix(high - surface, m.x - w.x, lakes), under, px, m, k, w, d, lakes);
   water = mix(water, vec3f(0.2, 0.46, 0.48), 0.7 * salt);
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
@@ -553,6 +556,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let still: vec3f = mix(water, fr.u_snow, floes);
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
   canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
+  c = farMosaic(c, d, px, woods);
   let ponds_: f32 = pondsFar(sea + river);
   canopyFar_ *= 1.0 - ponds_;
   return vec4f(mix(mix(c, mix(seaAt(-4.0), fr.u_snow, floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
@@ -579,7 +583,8 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   // (In the near land's bands (glTrial.ts, docs/land-up-close-plan/10 R2): as much of the light as it faces, level ground lit as it faces it; the sunlit
   // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
   let facing: f32 = dot(n, from_);
-  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);
+  let bands_: f32 = bandsOver(facing, from_.y, px);
+  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.18) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.5) + 1.10 * (facing - bands_)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);
   // (An airless world from high up as its dust is, as the other pages' ball of it: docs/real-sky-plan/11 phase 5.)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from_), -1.0, 1.0))), fr.u_dust.z);

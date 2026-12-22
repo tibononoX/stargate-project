@@ -159,7 +159,7 @@ mod tests {
         }
         assert!(include_str!("forest.rs").contains("self.afield.occlude(sight, chart, radius);"));
         // (Another world beside drawn only in view: its scene runs every pass of a frame.)
-        assert!(include_str!("beside.rs").contains("let shown = in_view(&self.at, (&chart, r), (middle, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);"));
+        assert!(include_str!("beside.rs").contains("let shown = in_view(&self.at, (&chart, r), (n.b.at, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);"));
         // (The trees' depth alone first, then lit where theirs is the nearest.)
         let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");

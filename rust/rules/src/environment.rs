@@ -242,6 +242,10 @@ pub fn rock_of(environment: &Environment, seed: u32) -> Rock {
 
 /// The axis's tilt that a warmth's spread from equator to poles is measured by, degrees.
 const EARTH_TILT: f64 = 23.44;
+/// The fall from a turning world's equator to its poles, fitted on the Earth's sea's year by latitude ([S221], docs/terrain/4.10, 2026-12-22): so many
+/// times steeper than its air alone makes it, and flatter across its tropics by so much of the fourth wave (`P4`, its mean over the sphere none).
+const FALL: f64 = 1.12;
+const FLAT_TROPICS: f64 = -0.053;
 
 /// The mean where the gate stands, °C: by its latitude and its axis's `tilt` (none: the one told by hand, else Earth's), or by how high a still sun stands.
 pub fn gate_temperature(env: &Environment, tilt: Option<f64>) -> f64 {
@@ -253,7 +257,8 @@ pub fn gate_temperature(env: &Environment, tilt: Option<f64>) -> f64 {
         return mean + 1.6 * contrast * (sun - 0.25);
     }
     let p2 = |x: f64| (3.0 * x * x - 1.0) / 2.0;
+    let p4 = |x: f64| (35.0 * x * x * x * x - 30.0 * x * x + 3.0) / 8.0;
     let s = sin(env.day.latitude * RAD);
     let spread = p2(cos(tilt * RAD)) / p2(cos(EARTH_TILT * RAD));
-    mean + contrast * spread * (1.0 / 3.0 - s * s)
+    mean + contrast * spread * FALL * (1.0 / 3.0 - s * s + FLAT_TROPICS * p4(s))
 }

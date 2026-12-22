@@ -1,0 +1,127 @@
+//! The eye of a viewer's own view (docs/ascended-editor-plan/01-the-tree-viewer.md, its view): round a spot of the world's ground, as the web's
+//! tree maker turns round its trees. A button held over the view and the mouse moved turn it round and up; the wheel brings it nearer or
+//! farther; W A S D move the spot over the ground, the arrows turn. It follows what is asked a little behind (sticky, not rigid).
+use std::collections::HashSet;
+use std::time::Instant;
+
+use winit::keyboard::KeyCode;
+use world::moment::gate_foot::GateFoot;
+use world::moment::{At, Chart};
+
+use crate::view::View;
+
+/// As near and as far as it goes, m; as low and as high as it looks down from, radians.
+const FAR: [f64; 2] = [2.0, 400.0];
+const LIFT: [f64; 2] = [-0.6, 1.45];
+/// The eye never lower over its own ground, m: one standing.
+const EYE: f64 = 1.6;
+/// How fast it follows what is asked, a second; radians a pixel moved; the spot's pace, its distance a second; the arrows', radians a second.
+const FOLLOW: f64 = 12.0;
+const TURN: f64 = 0.005;
+const PACE: f64 = 0.8;
+const ARROWS: f64 = 1.2;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Aim {
+    /// The spot looked at on the gate's chart, m; how high over its ground; round it (0: from its south), radians; how far down one looks; how far off.
+    pub at: [f64; 2],
+    pub high: f64,
+    pub round: f64,
+    pub lift: f64,
+    pub far: f64,
+}
+
+pub struct Orbit {
+    /// What is asked, and where the eye is on its way to it.
+    pub asked: Aim,
+    now: Aim,
+    /// A button held over the view: the mouse turns it.
+    pub turning: bool,
+    held: HashSet<KeyCode>,
+    reader: Option<GateFoot>,
+    /// The ground under the spot, m over the gate's ground, as last read.
+    ground: f64,
+    last: Instant,
+}
+
+impl Orbit {
+    pub fn new(asked: Aim) -> Orbit {
+        Orbit { asked, now: asked, turning: false, held: HashSet::new(), reader: None, ground: 0.0, last: Instant::now() }
+    }
+    /// Gone to at once, not followed: a new spot.
+    pub fn jump(&mut self, to: Aim) {
+        (self.asked, self.now) = (to, to);
+    }
+    pub fn turn(&mut self, [x, y]: [f64; 2]) {
+        self.asked.round -= x * TURN;
+        self.asked.lift = (self.asked.lift + y * TURN).clamp(LIFT[0], LIFT[1]);
+    }
+    pub fn wheel(&mut self, lines: f32) {
+        self.asked.far = (self.asked.far * 0.88f64.powf(f64::from(lines))).clamp(FAR[0], FAR[1]);
+    }
+    /// A key down or up: whether it is one of the orbit's.
+    pub fn key(&mut self, key: KeyCode, down: bool) -> bool {
+        use KeyCode as K;
+        if !matches!(key, K::KeyW | K::KeyA | K::KeyS | K::KeyD | K::ArrowLeft | K::ArrowRight | K::ArrowUp | K::ArrowDown | K::Equal | K::Minus | K::NumpadAdd | K::NumpadSubtract)
+        {
+            return false;
+        }
+        if down && self.held.insert(key) && matches!(key, K::Equal | K::NumpadAdd | K::Minus | K::NumpadSubtract) {
+            self.wheel(if matches!(key, K::Equal | K::NumpadAdd) { 2.0 } else { -2.0 });
+        }
+        if !down {
+            self.held.remove(&key);
+        }
+        true
+    }
+    pub fn let_go(&mut self) {
+        self.held.clear();
+        self.turning = false;
+    }
+
+    /// The eye put where the orbit has it this frame: the keys held moved, what is asked followed, never under the ground.
+    pub fn place(&mut self, flown: &mut desk::flown::Flown) {
+        let dt = self.last.elapsed().as_secs_f64().min(0.1);
+        self.last = Instant::now();
+        let on = |k: KeyCode| f64::from(u8::from(self.held.contains(&k)));
+        use KeyCode as K;
+        let (ahead, right) = (on(K::KeyW) - on(K::KeyS), on(K::KeyD) - on(K::KeyA));
+        let (s, c) = self.asked.round.sin_cos();
+        let step = PACE * self.asked.far.max(4.0) * dt;
+        self.asked.at[0] += (-s * ahead + c * right) * step;
+        self.asked.at[1] += (-c * ahead - s * right) * step;
+        self.asked.round += (on(K::ArrowLeft) - on(K::ArrowRight)) * ARROWS * dt;
+        self.asked.lift = (self.asked.lift + (on(K::ArrowUp) - on(K::ArrowDown)) * ARROWS * dt).clamp(LIFT[0], LIFT[1]);
+        let k = 1.0 - (-FOLLOW * dt).exp();
+        let (a, n) = (self.asked, &mut self.now);
+        let ease = |from: f64, to: f64| from + (to - from) * k;
+        n.at = [ease(n.at[0], a.at[0]), ease(n.at[1], a.at[1])];
+        (n.high, n.round, n.lift) = (ease(n.high, a.high), ease(n.round, a.round), ease(n.lift, a.lift));
+        n.far = (n.far.ln() + (a.far.ln() - n.far.ln()) * k).exp();
+        let n = *n;
+        let reader = self.reader.get_or_insert_with(|| GateFoot::new(flown.over.place()));
+        if let Some(g) = crate::stood::land_at(flown, reader, n.at) {
+            self.ground = g;
+        }
+        let middle = [n.at[0], self.ground + n.high, n.at[1]];
+        let (s, c) = n.round.sin_cos();
+        let (ls, lc) = n.lift.sin_cos();
+        let [x, z] = [middle[0] + s * lc * n.far, middle[2] + c * lc * n.far];
+        let mut y = middle[1] + ls * n.far;
+        let mut pitch = n.lift;
+        if let Some(under) = crate::stood::land_at(flown, reader, [x, z])
+            && y < under + EYE
+        {
+            y = under + EYE;
+            pitch = (y - middle[1]).atan2(lc * n.far);
+        }
+        flown.at = At::on_chart(&Chart::default(), [x, z], y, n.round, pitch, flown.over.place().globe.radius);
+    }
+}
+
+impl View {
+    /// Whether the view is a viewer's, turned round a spot.
+    pub fn orbits(&self) -> bool {
+        self.orbit.is_some()
+    }
+}

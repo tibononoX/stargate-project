@@ -142,11 +142,21 @@ pub fn round_solid(x: f64, z: f64, r: f64) -> Solid {
     let poly: Vec<f64> = (0..16).map(|k| ((k >> 1) as f64 * core::f64::consts::PI / 4.0, k % 2 == 1)).map(|(a, odd)| if odd { z + r * sin(a) } else { x + r * cos(a) }).collect();
     Solid { poly: Some(poly.into()), ..Solid::boxed([x - r, x + r], [z - r, z + r], 99.0) }
 }
-/// The same standing on ground `foot` m high (a stump, a tree's trunk): as tall over it, wherever its ground is. (Today's posts are 99 m over the gate's
-/// ground: on land higher than that, one walked through them.)
+/// The same standing on ground `foot` m high (a stump, a tree's trunk): as tall over it, wherever its ground is (today's posts are 99 m over the gate's
+/// ground: on land higher than that, one walked through them); its eight sides round its circle, not in it, so none walks into its bark (by a big
+/// trunk's 1.4 m, 11 cm of it).
 pub fn round_post(x: f64, z: f64, r: f64, foot: f64) -> Solid {
     let top = foot.max(0.0) + 99.0;
-    Solid { top0: top, top1: top, ..round_solid(x, z, r) }
+    Solid { top0: top, top1: top, ..round_solid(x, z, round_out(r)) }
+}
+/// The box round the post `round_post` makes of a circle of `r` m at `x`, `z` (x0, x1, z0, z1): what a post kept is known again by.
+pub fn post_around(x: f64, z: f64, r: f64) -> [f64; 4] {
+    let r = round_out(r);
+    [x - r, x + r, z - r, z + r]
+}
+/// How far its eight sides' corners are from its middle, for them to go round a circle of `r` m.
+fn round_out(r: f64) -> f64 {
+    r / cos(core::f64::consts::PI / 8.0)
 }
 /// What of a gate stops whoever walks, on its own chart (x to its right, z towards who faces it; today's `CameraTrial.tsx` `BUILT`, `SHUT`): the
 /// ring's two feet where it goes into the ground, its DHD (where Play in 3D has it: `forms::dhd::told::SPOT`) a post as wide as its base, and, while

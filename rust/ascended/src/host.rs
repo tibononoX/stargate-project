@@ -1,0 +1,460 @@
+//! The editor's window (docs/ascended-editor-plan/02-the-program.md §5): the game's card and a surface, one egui context in the gate room's
+//! look, one painter (`draw::screens`). A frame: egui's layout first (it gives the view's rectangle), then the world's frame into the view's
+//! pictures, lent to the painter, then the painter over the window; a lost card met. The world runs only while the window has the focus.
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use base::jobs::Pool;
+use desk::card::Card;
+use desk::reports::Reports;
+use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
+use packet::screens::Shapes;
+use winit::application::ApplicationHandler;
+use winit::event::{DeviceEvent, ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow};
+use winit::keyboard::PhysicalKey;
+use winit::window::{Window, WindowId};
+
+use crate::layout::Layout;
+use crate::tab::Host;
+use crate::view::View;
+use crate::views::{Shown, Views};
+
+/// `--shot` is taken so many frames after the world is first shown: its land in, its edges smoothed.
+const SHOT_AFTER: u32 = 600;
+
+pub struct Opened {
+    pub told: desk::told::Told,
+    pub root: PathBuf,
+    pub pool: Pool,
+    pub reports: Arc<Reports>,
+    /// `--shot`: the window's picture written there once the world has settled, then it shuts.
+    pub shot: Option<PathBuf>,
+    pub proxy: winit::event_loop::EventLoopProxy<()>,
+}
+
+struct Screen {
+    card: Card,
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    painter: draw::screens::Screens,
+}
+
+impl Screen {
+    fn new(by: desk::told::By, window: &Arc<Window>) -> Result<Screen, String> {
+        let (card, surface) = Card::for_window(by, window.clone())?;
+        let can = surface.get_capabilities(&card.adapter);
+        // (The colours as they are to be shown: the world's picture and egui's are.)
+        let format = can.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f).or(can.formats.first().copied()).ok_or("the window takes no picture")?;
+        let inner = window.inner_size();
+        let mut config = surface.get_default_config(&card.adapter, inner.width.max(1), inner.height.max(1)).ok_or("the window is not the card's")?;
+        config.format = format;
+        config.present_mode = wgpu::PresentMode::AutoVsync;
+        surface.configure(&card.device, &config);
+        let painter = draw::screens::Screens::new(&card.device, format);
+        Ok(Screen { card, surface, config, painter })
+    }
+}
+
+pub struct Program {
+    o: Opened,
+    window: Option<Arc<Window>>,
+    screen: Option<Screen>,
+    views: Option<Views>,
+    layout: Layout,
+    ctx: egui::Context,
+    events: Vec<Event>,
+    modifiers: Modifiers,
+    /// The pointer, in the window's pixels.
+    at: Option<[f64; 2]>,
+    caught: desk::caught::Caught,
+    toast: Option<ui::Toast>,
+    start: Instant,
+    out: Shapes,
+    paced: Instant,
+    again: Option<Instant>,
+    /// Frames drawn since the view shown was, for `--shot`; which it was.
+    shown: (u32, Shown),
+    pub failed: Option<String>,
+}
+
+fn context(proxy: &winit::event_loop::EventLoopProxy<()>) -> egui::Context {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let proxy = proxy.clone();
+    ctx.set_request_repaint_callback(move |asked| {
+        if asked.delay.is_zero() {
+            proxy.send_event(()).ok();
+        }
+    });
+    ctx
+}
+
+impl Program {
+    pub fn new(o: Opened) -> Program {
+        let (front, kept) = crate::state::read(&o.root);
+        let ctx = context(&o.proxy);
+        Program {
+            o,
+            window: None,
+            screen: None,
+            views: None,
+            layout: Layout::new(front, kept),
+            ctx,
+            events: Vec::new(),
+            modifiers: Modifiers::NONE,
+            at: None,
+            caught: Default::default(),
+            toast: None,
+            start: Instant::now(),
+            out: Shapes::default(),
+            paced: Instant::now(),
+            again: None,
+            shown: (0, Shown::World),
+            failed: None,
+        }
+    }
+
+    fn ppp(&self) -> f32 {
+        self.screen.as_ref().map_or(1.0, |s| ui::look::pixels_per_point([s.config.width, s.config.height]))
+    }
+
+    /// A lost card: another, the world made again on it, a new egui context, each tab made again from what it keeps.
+    fn lost(&mut self) -> Result<(), String> {
+        if self.again.is_some_and(|t| t.elapsed() < Duration::from_secs(5)) {
+            return Err("the card is lost again as soon as it is had".into());
+        }
+        self.again = Some(Instant::now());
+        let Some(window) = &self.window else { return Ok(()) };
+        self.screen = None;
+        let screen = Screen::new(self.o.told.by, window)?;
+        if let Some(vs) = &mut self.views {
+            for v in vs.each() {
+                v.again(&screen.card, &self.o.pool, &self.o.root, self.o.told.by, screen.config.format)?;
+            }
+        }
+        self.o.reports.card(&screen.card);
+        self.screen = Some(screen);
+        self.ctx = context(&self.o.proxy);
+        self.layout.again();
+        println!("the card was lost; another, and the world on it");
+        Ok(())
+    }
+
+    fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
+        if self.screen.as_ref().is_some_and(|s| s.card.lost()) {
+            self.lost()?;
+        }
+        let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
+        // (The Tree viewer's view, asked for: a second copy of the world, opened before the frame; a while, once.)
+        if views.wanted {
+            views.wanted = false;
+            let (size, at) = (views.world.scene.size(), crate::orbit::Aim { at: [0.0, 0.0], high: 6.0, round: 0.0, lift: 0.2, far: 40.0 });
+            match View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), Some(at)) {
+                Ok(v) => views.trees = Some(v),
+                Err(e) => {
+                    self.o.reports.failed(&format!("the Tree viewer's view: {e}"));
+                    views.shown = Shown::World;
+                }
+            }
+        }
+        use wgpu::CurrentSurfaceTexture as T;
+        let frame = match s.surface.get_current_texture() {
+            T::Success(t) | T::Suboptimal(t) => t,
+            T::Outdated | T::Lost => {
+                s.surface.configure(&s.card.device, &s.config);
+                return Ok(());
+            }
+            T::Validation => {
+                s.card.lose();
+                return Ok(());
+            }
+            _ => return Ok(()),
+        };
+        let size = [s.config.width, s.config.height];
+        let ppp = ui::look::pixels_per_point(size);
+        let mut raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32) / ppp)), ..Default::default() };
+        raw.viewport_id = ViewportId::ROOT;
+        raw.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
+        raw.time = Some(self.start.elapsed().as_secs_f64());
+        raw.focused = views.world.focused;
+        raw.events = std::mem::take(&mut self.events);
+        let time = self.start.elapsed().as_secs_f64();
+        for v in views.each() {
+            v.screened.input.time = time;
+        }
+        let (layout, pool, root, toast) = (&mut self.layout, &self.o.pool, &self.o.root, &mut self.toast);
+        let ctx = self.ctx.clone();
+        let mut full = ctx.run_ui(raw, |ui| {
+            let mut host = Host { views, pool, toast, keyed: true, ctx: &ctx, root, front: layout.front };
+            layout.ui(ui, &mut host);
+        });
+        let prims = self.ctx.tessellate(std::mem::take(&mut full.shapes), full.pixels_per_point);
+        self.out.clear();
+        ui::shapes::fill(&mut self.out, &prims, &full.textures_delta, full.pixels_per_point);
+        full.textures_delta.clear();
+        let mut encoder = s.card.device.create_command_encoder(&Default::default());
+        for v in views.each() {
+            v.frame((&s.card, &self.o.pool, &self.o.reports), &mut encoder)?;
+            v.lend(&mut s.painter, &s.card.device);
+        }
+        let into = frame.texture.create_view(&Default::default());
+        cleared(&mut encoder, &into);
+        s.painter.draw(&s.card.device, &s.card.queue, &mut encoder, &into, size, &self.out);
+        let shot = self.o.shot.clone().filter(|_| self.shown.0 > SHOT_AFTER);
+        let picture = shot.as_ref().map(|_| offscreen(s, &mut encoder, size, &self.out));
+        s.card.queue.submit([encoder.finish()]);
+        for v in views.each() {
+            v.sent();
+        }
+        s.card.queue.present(frame);
+        window.set_cursor(cursor(full.platform_output.cursor_icon));
+        let view = views.shown();
+        self.caught.wanted = view.catches();
+        self.caught.keep(window, false);
+        if self.shown.1 != views.shown {
+            self.shown = (0, views.shown);
+        }
+        if views.seen().lent.is_some() {
+            self.shown.0 += 1;
+        }
+        // (`--shot`: some frames after the world is shown, its edges smoothed and its land in.)
+        if let (Some(to), Some(p)) = (shot, picture) {
+            let rgba = draw::pictures::read(&s.card.device, &s.card.queue, &p)?;
+            let rgba = if s.config.format.remove_srgb_suffix() == wgpu::TextureFormat::Bgra8Unorm { bgra_to_rgba(rgba) } else { rgba };
+            std::fs::write(&to, rgba).map_err(|e| format!("{}: {e}", to.display()))?;
+            println!("{}: {} x {}", to.display(), size[0], size[1]);
+            events.exit();
+        }
+        Ok(())
+    }
+
+    fn quit(&mut self) {
+        crate::state::write(&self.o.root, self.layout.front, self.layout.kept());
+    }
+}
+
+/// The window cleared to the ground's colour: the painter lays over what is there.
+fn cleared(encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView) {
+    let g = ui::look::GROUND;
+    let clear = wgpu::Color { r: f64::from(g.r()) / 255.0, g: f64::from(g.g()) / 255.0, b: f64::from(g.b()) / 255.0, a: 1.0 };
+    drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+        label: Some("ground"),
+        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+            view: into,
+            depth_slice: None,
+            resolve_target: None,
+            ops: wgpu::Operations { load: wgpu::LoadOp::Clear(clear), store: wgpu::StoreOp::Store },
+        })],
+        ..Default::default()
+    }));
+}
+
+/// The window's picture drawn again into one that can be read back (`--shot`).
+fn offscreen(s: &mut Screen, encoder: &mut wgpu::CommandEncoder, size: [u32; 2], out: &Shapes) -> wgpu::Texture {
+    let t = s.card.device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("the window's picture"),
+        size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: s.config.format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let into = t.create_view(&Default::default());
+    cleared(encoder, &into);
+    s.painter.draw(&s.card.device, &s.card.queue, encoder, &into, size, out);
+    t
+}
+
+/// A key, to the view while it has the keys and no field types; else to egui.
+fn keyed(view: &mut View, (events, modifiers): (&mut Vec<Event>, Modifiers), wants_keys: bool, event: winit::event::KeyEvent) {
+    let down = event.state == ElementState::Pressed;
+    let PhysicalKey::Code(code) = event.physical_key else { return };
+    if view.keyed && !wants_keys {
+        if !event.repeat || !down {
+            view.key(code, down, event.text.as_deref());
+        }
+        return;
+    }
+    if let Some(key) = ui::input::key_of(&format!("{code:?}")) {
+        events.push(Event::Key { key, physical_key: Some(key), pressed: down, repeat: event.repeat, modifiers });
+    }
+    if let Some(text) = event.text.filter(|t| down && !modifiers.ctrl && t.chars().all(|c| !c.is_control())) {
+        events.push(Event::Text(text.to_string()));
+    }
+}
+
+fn bgra_to_rgba(mut v: Vec<u8>) -> Vec<u8> {
+    for p in v.chunks_exact_mut(4) {
+        p.swap(0, 2);
+    }
+    v
+}
+
+fn cursor(c: egui::CursorIcon) -> winit::window::CursorIcon {
+    use winit::window::CursorIcon as W;
+    match c {
+        egui::CursorIcon::PointingHand => W::Pointer,
+        egui::CursorIcon::Text => W::Text,
+        egui::CursorIcon::ResizeHorizontal | egui::CursorIcon::ResizeColumn => W::EwResize,
+        egui::CursorIcon::Grab => W::Grab,
+        egui::CursorIcon::Grabbing => W::Grabbing,
+        _ => W::Default,
+    }
+}
+
+impl ApplicationHandler for Program {
+    fn resumed(&mut self, events: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+        let title = self.o.told.who.as_ref().map_or_else(|| "Ascended Editor".into(), |w| format!("Ascended Editor ({w})"));
+        let made = events
+            .create_window(Window::default_attributes().with_title(title).with_inner_size(winit::dpi::LogicalSize::new(1600.0, 960.0)))
+            .map_err(|e| e.to_string())
+            .map(Arc::new)
+            .and_then(|w| Screen::new(self.o.told.by, &w).map(|s| (w, s)))
+            .and_then(|(w, s)| {
+                let size = [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8];
+                let v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
+                self.o.reports.card(&s.card);
+                Ok((w, s, v))
+            });
+        match made {
+            Ok((w, s, v)) => (self.window, self.screen, self.views) = (Some(w), Some(s), Some(Views::new(v))),
+            Err(e) => {
+                self.failed = Some(e);
+                events.exit();
+            }
+        }
+    }
+
+    fn user_event(&mut self, _: &ActiveEventLoop, (): ()) {
+        if let Some(w) = &self.window {
+            w.request_redraw();
+        }
+    }
+
+    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => {
+                self.quit();
+                return events.exit();
+            }
+            WindowEvent::RedrawRequested => {
+                if let Err(e) = self.draw(events) {
+                    self.o.reports.failed(&e);
+                    self.failed = Some(e);
+                    events.exit();
+                }
+                return;
+            }
+            _ => {}
+        }
+        let ppp = self.ppp();
+        let wants_keys = self.ctx.egui_wants_keyboard_input();
+        let Some(views) = &mut self.views else { return };
+        if let WindowEvent::Focused(on) = event {
+            views.each().for_each(|v| v.focus(on));
+        }
+        let view = views.shown();
+        match event {
+            WindowEvent::Resized(size) => {
+                if let Some(s) = &mut self.screen {
+                    (s.config.width, s.config.height) = (size.width.max(1), size.height.max(1));
+                    s.surface.configure(&s.card.device, &s.config);
+                }
+            }
+            WindowEvent::Focused(_) => {}
+            WindowEvent::CursorMoved { position, .. } => {
+                self.at = Some([position.x, position.y]);
+                view.pointed(self.at);
+                self.events.push(Event::PointerMoved(pos2(position.x as f32 / ppp, position.y as f32 / ppp)));
+            }
+            WindowEvent::CursorLeft { .. } => {
+                self.at = None;
+                view.pointed(None);
+                self.events.push(Event::PointerGone);
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                let down = state == ElementState::Pressed;
+                let over = view.pointed(self.at);
+                if over || !down {
+                    if matches!(button, MouseButton::Left | MouseButton::Right) {
+                        view.clicked(button == MouseButton::Left, down);
+                    }
+                } else if button == MouseButton::Left {
+                    // (A click out of the view: the keys are the column's.)
+                    view.keyed = false;
+                    view.let_go();
+                }
+                let button = match button {
+                    MouseButton::Right => PointerButton::Secondary,
+                    MouseButton::Middle => PointerButton::Middle,
+                    _ => PointerButton::Primary,
+                };
+                let pos = self.at.map_or(Pos2::ZERO, |[x, y]| pos2(x as f32 / ppp, y as f32 / ppp));
+                self.events.push(Event::PointerButton { pos, button, pressed: down, modifiers: self.modifiers });
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let (unit, d) = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => (egui::MouseWheelUnit::Line, vec2(x, y)),
+                    MouseScrollDelta::PixelDelta(p) => (egui::MouseWheelUnit::Point, vec2(p.x as f32, p.y as f32) / ppp),
+                };
+                if view.pointed(self.at) {
+                    view.wheel(if unit == egui::MouseWheelUnit::Line { d.y } else { d.y / 40.0 });
+                } else {
+                    self.events.push(Event::MouseWheel { unit, delta: d, phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: self.modifiers });
+                }
+            }
+            WindowEvent::ModifiersChanged(m) => {
+                let s = m.state();
+                self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
+                self.events.push(Event::ModifiersChanged(self.modifiers));
+            }
+            WindowEvent::KeyboardInput { event, .. } => keyed(view, (&mut self.events, self.modifiers), wants_keys, event),
+            WindowEvent::DroppedFile(path) => {
+                self.layout.dropped(&path);
+            }
+            _ => return,
+        }
+        if let Some(w) = &self.window {
+            w.request_redraw();
+        }
+    }
+
+    fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
+        if let (Some(vs), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.views, event)
+            && self.caught.on
+        {
+            vs.shown().moved(x, y);
+        }
+    }
+
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.quit();
+    }
+
+    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        let (Some(w), Some(v)) = (&self.window, self.views.as_ref().map(|vs| &vs.world)) else { return };
+        if !v.focused && self.o.shot.is_none() {
+            events.set_control_flow(ControlFlow::Wait);
+            return;
+        }
+        // (The player's frame limit, as the game keeps it.)
+        if let Some(each) = v.screened.frame_time().map(Duration::from_secs_f64) {
+            let (now, next) = (Instant::now(), self.paced + each);
+            if now < next {
+                events.set_control_flow(ControlFlow::WaitUntil(next));
+                return;
+            }
+            self.paced = if now - next < each { next } else { now };
+        }
+        events.set_control_flow(ControlFlow::Poll);
+        w.request_redraw();
+    }
+}

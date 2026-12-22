@@ -16,7 +16,8 @@ use forms::mesh::tree::made;
 use forms::species::Whole;
 use world::worlds::Placed;
 
-/// One of the pool as its standing ones are listed: its ball in its own frame, whether it lies, its numbers but for its year's.
+/// One of the pool as its standing ones are listed: its ball in its own frame, whether it lies, how thick its trunk is at its foot (its radius, m), its
+/// numbers but for its year's.
 pub struct Model {
     pub centre: [f64; 3],
     pub radius: f64,
@@ -24,6 +25,7 @@ pub struct Model {
     /// How high its top is; how its larger pictures are stretched to fill them.
     pub top: f64,
     pub squash: [f64; 3],
+    pub foot: f64,
     /// Its leaves' box: its middle and half its size each way (none of it finite, it has none).
     pub crown: [f64; 3],
     pub crown_size: [f64; 3],
@@ -68,7 +70,8 @@ fn three(v: [f64; 3]) -> V3<f32> {
 fn four(v: &[f64]) -> V4<f32> {
     V4::new(v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32)
 }
-fn numbers_of(p: &Packed) -> Tree {
+/// A tree's numbers on the card from its model, but for its year's look (`Grown::looks`): the editor's trees take them so too.
+pub fn numbers_of(p: &Packed) -> Tree {
     let none = [V4::new(1.0, 1.0, 1.0, 0.0); 2];
     Tree {
         u_bark: three(p.bark),
@@ -153,7 +156,7 @@ impl Grown {
                     let numbers = numbers_of(&p);
                     scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
                     let (centre, radius, crown, crown_size) = (p.centre, p.radius, p.crown, p.crown_size);
-                    self.models[which] = Some(Model { centre, radius, lies: p.end.is_some(), top: p.top, squash: p.squash, crown, crown_size, numbers });
+                    self.models[which] = Some(Model { centre, radius, lies: p.end.is_some(), top: p.top, squash: p.squash, foot: p.foot, crown, crown_size, numbers });
                     self.told = None;
                     self.unpictured.push(which);
                 }

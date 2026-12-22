@@ -79,7 +79,8 @@ impl Scene {
     }
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
     pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
-        let runs = |s: &Scene, k: usize| s.runs[usize::from(screen.is_none())][k] && (FRAME[k].when != When::Climbing || s.climbed) && (!s.covered || FRAME[k].when == When::Shown);
+        let lane = if self.beside_only { 2 } else { usize::from(screen.is_none()) };
+        let runs = |s: &Scene, k: usize| s.runs[lane][k] && (FRAME[k].when != When::Climbing || s.climbed) && (!s.covered || FRAME[k].when == When::Shown);
         if !(0..FRAME.len()).all(|k| !runs(self, k) || self.programs.ready(&FRAME[k])) {
             return false;
         }
@@ -103,6 +104,10 @@ impl Scene {
                 Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
             }
+        }
+        // (No screen: the tunnel's white over the view's picture, as the screen's pass lays it.)
+        if screen.is_none() {
+            self.trip_whitened(encoder);
         }
         self.sun_seen.copy(encoder);
         self.climbed = false;

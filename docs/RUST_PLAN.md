@@ -29,6 +29,7 @@ Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or
 | [10-sound.md](rust-plan/10-sound.md) | The sound's groundwork: how it gets to the ear, wide sounds, the mixer, the place kept for the weather, recordings and their terms |
 | [11-planets-from-space.md](rust-plan/11-planets-from-space.md) | Planets from space to the ground (phase 5b): their look from high up, the air, how detail changes unseen on the way down, how it is judged |
 | [12-the-jumpers-hud.md](rust-plan/12-the-jumpers-hud.md) | The jumper's HUD built into its glass (phase 8's HUD): how it is drawn, its seven phases and the polish, the first three in detail |
+| [RUST_WEATHER_PLAN](RUST_WEATHER_PLAN.md) | The weather, a plan of its own (2026-12-22, nothing built): seeded by place, the same for all, drawn from the ground to orbit and heard; its phases "weather 1" to "weather 14" |
 
 **In short**
 1. **Nothing is global.** A world is a value one can have several of. Today it is 13 module variables that 9 modules follow by hand.

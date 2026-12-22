@@ -173,6 +173,16 @@ fn world_of(id: &str, w: &Real, insolation: f64) -> World {
     }
 }
 
+/// When a planet of the Sun is nearest it, as the season it has then (its solar longitude, Ls, degrees from its northern spring): the Earth's on
+/// 3 January, Mars's in its southern summer (NASA's fact sheets [S256]). None for the others, whose axes or orbits make no seasons of it.
+pub fn nearest_season(id: &str) -> Option<f64> {
+    match id {
+        "earth" => Some(283.0),
+        "mars" => Some(251.0),
+        _ => None,
+    }
+}
+
 /// The Sun, its planets, their great moons.
 pub fn solar_bodies() -> Vec<SystemBody> {
     let star = sun();

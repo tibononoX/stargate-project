@@ -1,12 +1,13 @@
 //! The rest of a seed, against today's (tools/today/answers/more.ts): its rock and colours, its history, where its bodies are and what they do next, its wet
 //! ground, its gusts and its flashes; worlds set by hand; Earth.
+//! Its bodies laid as today's were, every orbit round and flat (`system_bodies_as_today`): the orbits' shapes are our own since 2026-12-22 (tests/orbits.rs).
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
 mod common;
 
 use common::{Apart, Tell, answers};
 use rules::address::seeded_address;
-use rules::bodies::{Role, SystemBodies, in_shadow, next_eclipse, next_full, next_horizon, next_nearest, sky_of, system_bodies};
+use rules::bodies::{Role, SystemBodies, in_shadow, next_eclipse, next_full, next_horizon, next_nearest, sky_of, system_bodies, system_bodies_as_today};
 use rules::calendar::{season_temperature, season_turn, with_season};
 use rules::environment::{Environment, resolve_environment, rock_of, season_of, seeded_environment, seeded_planet, sky_clock, variant_of};
 use rules::geology::globe_land;
@@ -69,7 +70,7 @@ fn the_rest_of_a_seed_is_today_s() {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let body = &system.planet;
-        let map = system_bodies(&system, &env, seed);
+        let map = system_bodies_as_today(&system, &env, seed);
         let mut look = |name: &str, ours: &dyn Tell| ours.tell(&mut apart, seed, name, &line[name]);
         #[derive(Serialize)]
         struct Address {
@@ -114,7 +115,7 @@ fn by_hand(line: &Value, seed: u32, now: f64, apart: &mut Apart) {
     look("back", &seeded_environment(&env, seed).day);
     look("rock", &rock_of(&env, seed));
     look("system", &system);
-    look("eclipse", &next_eclipse(&system_bodies(&system, &env, seed), now, 6));
+    look("eclipse", &next_eclipse(&system_bodies_as_today(&system, &env, seed), now, 6));
 }
 
 #[test]
@@ -150,9 +151,10 @@ fn its_ground_and_its_storms_are_today_s() {
 #[test]
 fn earth_is_today_s() {
     let mut apart = Apart::default();
-    let mut line = answers("earth").remove(0);
+    let line = &answers("earth")[0];
     // (Today's tells a real moon's ground twice.)
-    for world in line["bodies"].as_array_mut().unwrap().iter_mut().filter_map(|b| b["world"].as_object_mut()) {
+    let mut bodies = line["bodies"].clone();
+    for world in bodies.as_array_mut().unwrap().iter_mut().filter_map(|b| b["world"].as_object_mut()) {
         world.remove("surface");
     }
     let env = earth_environment();
@@ -160,7 +162,11 @@ fn earth_is_today_s() {
     let map = system_bodies(&system, &env, 0);
     env.tell(&mut apart, 0, "env", &line["env"]);
     system.tell(&mut apart, 0, "system", &line["system"]);
-    map.bodies.tell(&mut apart, 0, "bodies", &line["bodies"]);
+    map.bodies.tell(&mut apart, 0, "bodies", &bodies);
+    // (Kept whole as the Rust's own, while keeping: its copy above is not the line.)
+    if !today::differs(&bodies, &map.bodies, today::LAST_PLACES).is_empty() {
+        common::found(&line["bodies"], &map.bodies);
+    }
     variant_of(&env, 0).tell(&mut apart, 0, "biome", &line["biome"]);
     for moment in line["moments"].as_array().unwrap() {
         let now = moment["now"].as_f64().unwrap();

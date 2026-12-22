@@ -1,0 +1,245 @@
+//! A view of the world (docs/ascended-editor-plan/02-the-program.md §4-5): the game's own world (`desk::flown::Flown`), beaten through the
+//! game's own frame door (`desk::played`), drawn with no screen into its picture, the game's overlays (the address book, the aim, the compass,
+//! the seated hints) drawn by the game's own screens into a picture of their own laid over it. The world's view is heard as the game is and
+//! opens flying, the game's free camera, F6 putting one on foot; a viewer's (`crate::views`) is silent, its eye turned round a spot
+//! (`crate::orbit`). Its input is taken only over its rectangle.
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use base::jobs::Pool;
+use base::profile::Profiler;
+use desk::card::Card;
+use desk::controls::Held;
+use desk::flown::Flown;
+use desk::fly::Fly;
+use desk::reports::Reports;
+use desk::screened::Screened;
+use desk::skyward::Skyward;
+use draw::scene::Scene;
+
+/// egui's ids of the two pictures lent by the world's view: the world's, its overlays'; a viewer's the two next.
+pub const WORLD: u64 = 1;
+pub const OVER: u64 = 2;
+const VIEWER: [u64; 2] = [3, 4];
+/// The view's size is snapped to so many pixels, and the scene made anew once it has held still so long.
+const SNAP: u32 = 8;
+const SETTLE: Duration = Duration::from_millis(300);
+
+pub struct View {
+    pub flown: Flown,
+    pub scene: Scene,
+    pub fly: Fly,
+    pub held: Held,
+    pub(crate) grounds: Skyward,
+    pub screened: Screened,
+    /// A tab's trees stood in it (the Tree viewer's).
+    pub stood: crate::stood::Stood,
+    /// A viewer's: its eye turned round a spot.
+    pub orbit: Option<crate::orbit::Orbit>,
+    /// egui's ids of its two pictures.
+    pub ids: [u64; 2],
+    heard: Option<desk::heard::Heard>,
+    watch: desk::watch::Watch,
+    pads: desk::pads::Pads,
+    profiler: Profiler,
+    /// Its rectangle in the window, px: left, top, width, height; none while it is not shown.
+    pub rect: Option<[u32; 4]>,
+    /// The size asked and since when, till the scene takes it.
+    wanted: Option<([u32; 2], Instant)>,
+    /// The overlays' picture, the view's size.
+    pub(crate) over: Option<wgpu::Texture>,
+    /// The size last lent to the painter: lent again once the pictures are made anew.
+    pub lent: Option<[u32; 2]>,
+    /// The keys are the view's (it was clicked last, and no field types).
+    pub keyed: bool,
+    /// The right button held over it: the mouse looks round while it is.
+    pub(crate) looking: bool,
+    /// On foot, the mouse caught by a click in the view, freed by Esc.
+    pub(crate) caught: bool,
+    pub(crate) pointer: Option<[f32; 2]>,
+    /// The window has the focus: else the world is not beaten and is silent.
+    pub focused: bool,
+    /// Frames drawn since the last count, and when it began; frames a second.
+    frames: (u32, Instant),
+    pub rate: f64,
+}
+
+impl View {
+    /// A world of `told` opened on `card`, its scene at `size`, flying over it (the game's free camera, even when it resumes); a viewer's,
+    /// `orbit`: silent, its eye turned round a spot.
+    pub fn open(
+        card: &Card,
+        pool: &Pool,
+        (told, root): (&desk::told::Told, &Path),
+        (size, format): ([u32; 2], wgpu::TextureFormat),
+        orbit: Option<crate::orbit::Aim>,
+    ) -> Result<View, String> {
+        let which = told.world.ok_or("no world to open (--world=3000)")?;
+        let trust = desk::open::trust(card, told.by, &root.join("cache"));
+        let (mut flown, mut scene) = Flown::new(card, pool, which, &told.from, (size, format), trust)?;
+        flown.look_from_high(!told.old_look, card, &scene);
+        scene.resize(&card.device, &card.queue, size)?;
+        let mut screened = Screened::reading(&root.join(desk::screened::FILE));
+        screened.applied(Some(&mut flown), Some(&mut scene));
+        if let Some(r) = told.resumed.as_ref().filter(|_| orbit.is_none()) {
+            r.put(&mut flown, &mut screened);
+        }
+        // (Flying first, always: the character is put down by F6.)
+        if flown.walks {
+            flown.walk();
+        }
+        let mut heard = (!told.quiet && orbit.is_none()).then(|| desk::heard::Heard::open(root));
+        if let Some(h) = &mut heard {
+            screened.heard(h);
+        }
+        let folder = root.join("worlds").join(&told.view).join("card");
+        Ok(View {
+            flown,
+            scene,
+            fly: Fly::over(),
+            held: Held::default(),
+            grounds: Skyward::default(),
+            screened,
+            stood: Default::default(),
+            ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
+            orbit: orbit.map(crate::orbit::Orbit::new),
+            heard,
+            watch: desk::watch::Watch::new(root, folder),
+            pads: Default::default(),
+            profiler: Profiler::new(1024),
+            rect: None,
+            wanted: None,
+            over: None,
+            lent: None,
+            keyed: false,
+            looking: false,
+            caught: false,
+            pointer: None,
+            focused: true,
+            frames: (0, Instant::now()),
+            rate: 0.0,
+        })
+    }
+
+    /// A lost card met: the world made again on the new one, where it was.
+    pub fn again(&mut self, card: &Card, pool: &Pool, root: &Path, by: desk::told::By, format: wgpu::TextureFormat) -> Result<(), String> {
+        let size = self.scene.size();
+        self.scene = self.flown.again(card, pool, (size, format), desk::open::trust(card, by, &root.join("cache")))?;
+        self.screened.lost();
+        self.stood.again();
+        (self.over, self.lent, self.grounds) = (None, None, Skyward::default());
+        Ok(())
+    }
+
+    /// The size the view's rectangle asks, snapped; the scene made at it once it has held still.
+    fn sized(&mut self, card: &Card) -> Result<(), String> {
+        let Some([_, _, w, h]) = self.rect else { return Ok(()) };
+        let want = [(w / SNAP * SNAP).max(SNAP), (h / SNAP * SNAP).max(SNAP)];
+        if want == self.scene.size() {
+            self.wanted = None;
+            return Ok(());
+        }
+        match self.wanted {
+            Some((w, since)) if w == want && since.elapsed() >= SETTLE => {
+                self.scene.resize(&card.device, &card.queue, want)?;
+                (self.wanted, self.over, self.lent) = (None, None, None);
+            }
+            Some((w, _)) if w == want => {}
+            _ => self.wanted = Some((want, Instant::now())),
+        }
+        Ok(())
+    }
+
+    /// One frame of the world into `encoder`: its beat by the game's door, its scene drawn into its picture, the game's overlays into theirs.
+    pub fn frame(&mut self, (card, pool, reports): (&Card, &Pool, &Reports), encoder: &mut wgpu::CommandEncoder) -> Result<(), String> {
+        if self.rect.is_none() || !self.focused {
+            return Ok(());
+        }
+        self.sized(card)?;
+        self.watch.look(card, pool, &mut self.scene);
+        if let Some(h) = &mut self.heard {
+            h.beat(&self.flown, self.screened.input.time);
+        }
+        self.pads.read(&mut self.screened.input.pad);
+        self.pads.shown(&mut self.screened.input.pads);
+        // (The controllers only while the editor has the focus and the view the keys: gilrs reads them whatever window has it; a viewer's none.)
+        if self.keyed && self.orbit.is_none() {
+            self.held.pads.clone_from(&self.pads.list);
+        } else {
+            self.held.pads.clear();
+        }
+        self.stood.beat(card, &mut self.scene, &mut self.flown);
+        if let Some(o) = &mut self.orbit {
+            if let Some(framed) = self.stood.framing.take() {
+                o.asked = framed;
+            }
+            o.place(&mut self.flown);
+        }
+        self.fly.on();
+        let width = self.scene.size()[0];
+        let with = desk::played::With { card, pool, reports, profiler: &self.profiler };
+        let there = desk::played::beat(&mut self.flown, &mut self.scene, (&self.fly, &mut self.held, &mut self.grounds), with, encoder, width)?;
+        if there {
+            self.scene.draw(&card.queue, encoder, None, None);
+        }
+        self.overlays(card, encoder);
+        self.counted();
+        Ok(())
+    }
+
+    fn counted(&mut self) {
+        self.frames.0 += 1;
+        let since = self.frames.1.elapsed();
+        if since >= Duration::from_millis(500) {
+            self.rate = f64::from(self.frames.0) / since.as_secs_f64();
+            self.frames = (0, Instant::now());
+        }
+    }
+
+    /// The scene sent to the card: what it read back is taken.
+    pub fn sent(&mut self) {
+        if self.rect.is_some() && self.focused {
+            self.flown.sent(&mut self.scene);
+        }
+    }
+
+    /// Its two pictures lent to the painter, once they are made anew.
+    pub fn lend(&mut self, painter: &mut draw::screens::Screens, device: &wgpu::Device) {
+        let size = self.scene.size();
+        if self.lent == Some(size) || self.over.is_none() {
+            return;
+        }
+        painter.lend(device, self.ids[0], Some(self.scene.picture()), false);
+        painter.lend(device, self.ids[1], self.over.as_ref(), false);
+        self.lent = Some(size);
+    }
+
+    /// The focus of the editor's window: without it the world waits and is silent.
+    pub fn focus(&mut self, on: bool) {
+        self.focused = on;
+        if !on {
+            self.let_go();
+        }
+        if let Some(h) = &mut self.heard {
+            let mut s = self.screened.ui.settings.sound.clone();
+            if !on {
+                s.whole = 0.0;
+            }
+            h.set(&s);
+        }
+    }
+
+    /// The hour where one is, 0 to 24, and where one is: the world's name, the place; as the game's screens are told them.
+    pub fn here(&self) -> ui::Here {
+        let mut here = ui::Here::default();
+        let mut galaxy = None;
+        desk::whereabouts::here_of(&mut here, &mut galaxy, &self.flown, (None, self.scene.size()));
+        here
+    }
+    /// The hour where one is set to `hour`.
+    pub fn set_hour(&mut self, hour: f64) {
+        if let Some(now) = self.here().hour {
+            self.flown.later((hour - now + 12.0).rem_euclid(24.0) - 12.0);
+        }
+    }
+}

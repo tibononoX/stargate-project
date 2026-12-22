@@ -17,6 +17,7 @@ fn main_() {
   // (What the land is, rock or soil by how steep: by its mesh's slopes, as it was; the finer ones light it only.)
   let mesh: vec3f = n;
   n = g_n;
+  farSteepWide(n);
   let mapRead: bool = false;
   var d_: vec3f = vec3f(0.0, 1.0, 0.0);
   var m_: vec4f = vec4f(0.0);
@@ -46,7 +47,8 @@ fn main_() {
       craterFresh_ = bitcast<f32>(select(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y, far_.y, far_.x != 0u));
     }
   }
-  coversHere(q_, v_at.y, mesh, px, normalize(v_way));
+  finerHere(v_q, px, mesh, n);
+  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
   let dDeep_: f32 = fwidth(pieceWater_.x);
   if (waterKept()) {
@@ -91,7 +93,8 @@ fn main_() {
   // (By its star's way there, not the eye's: on a small moon 400 km off it stands 12 degrees higher or lower, and the country round the eye was lit past the
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.050) + 0.3 * tone(big_ - 0.5, 0.050) + 1.10 * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
+  let bands_: f32 = bandsOver(big_, from_.y, px);
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_)) * min(1.5, 0.75 / max(level, 0.45));
   // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
@@ -116,6 +119,7 @@ fn main_() {
     ringWood_ = wood;
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
+    c = farMosaic(c, nearWay_, px, max(wood, woods_g));
   }
   let dryLit_: f32 = lit;
   let gdx: vec3f = dpdx(v_at);
@@ -466,6 +470,10 @@ fn main_() {
   let v_air: vec4f = airAt(v_at, way, off, home, &through_);
   let v_shine: vec4f = vec4f(through_, 1.0);
   let lin_: vec3f = c;
+  if (fr.u_albedo < -0.5) {
+    o = vec4f(asSeen(c), 1.0);
+    return;
+  }
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine.xyz + v_air.xyz);
   if (fr.u_globe.x > 0.0) {
@@ -515,6 +523,8 @@ fn fromG() {
   let kz_: vec2f = unpack2x16float(c.y);
   v_k = vec3f(unpack2x16float(c.x), kz_.x);
   g_lie = vec3f(unpack2x16float(c.z), kz_.y);
+  finerLie_ = g_lie;
+  finerOn_ = true;
   v_out = octTo(c.w);
   g_n = octTo(select(d.x, fetch_u_onceN(p, 0).x, fetch_u_onceN(p, 0).x != 0u));
   let zs: vec2f = unpack2x16float(d.z);

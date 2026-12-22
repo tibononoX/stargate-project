@@ -82,6 +82,7 @@ fn sunnyOf(n: vec3f) -> f32 {
 
 fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   nearWay_ = way;
+  toneQ_ = q;
   // (Where it lies and how its slope faces: docs/LAND_UP_CLOSE_PLAN.md phase 4.)
   let sr: vec2f = shiftedBy(own_.x - fr.u_land.z * high, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(n));
   let summer: f32 = sr.x;
@@ -92,6 +93,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   let field: f32 = choiceAt(q, px) + farField(nearWay_, 0.0);
   // (Its borders a pixel wide: how much its margins change across one.)
   let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;
+  farCoverWide(field);
   let growing: f32 = growingWarmth(warm, half_);
   // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
   let above_: f32 = overSea(high - fr.u_land.x, sealess_);
@@ -317,7 +319,8 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   }
   stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5, 0.03), 0.5, fades(px, 190.0)));
   soil_ = mix(soilOf(tops_, px), 1.0, max(bared_, mudK_));
-  lines_ = linesAt(q, v_at.y, n);
+  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));
+  farRoughWide(q);
 }
 
 // Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.

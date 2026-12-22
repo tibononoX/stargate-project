@@ -17,9 +17,9 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 - `forms/src/mesh/packed.rs`
 - `forms/tests/meshed.rs`
 
-**Door**: `mesh::tree`: `made`, `Made` (`packed`), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers).
+**Door**: `mesh::tree`: `made`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers).
 
-Door sum: `3cc66ff3`
+Door sum: `0c440ba9`
 
 ## In and out
 

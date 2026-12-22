@@ -191,4 +191,35 @@ mod tests {
         planets.sort_by(|a, b| a.0.total_cmp(&b.0));
         assert!(planets.len() > 1 && planets.windows(2).all(|w| w[0].1 <= w[1].1), "{planets:?}");
     }
+
+    /// True scale draws each orbit as the rules lay it (docs/planet-plan/03-orbits.md): its ellipse, its tilt, the body on it.
+    #[test]
+    fn true_scale_draws_each_orbit_as_the_rules_have_it() {
+        let (mut tilted, mut oval) = (0, 0);
+        for seed in (0..2000).step_by(41) {
+            let b = system(seed);
+            let up = parents(&b);
+            let now = 1.765e12;
+            let truth = laid(&b, &up, now, 1.0);
+            for (i, x) in b.bodies.iter().enumerate() {
+                let Some(o) = &x.orbit else { continue };
+                let from = up[i].map_or([0.0; 3], |p| truth.at[p]);
+                for k in 0..12 {
+                    let a = std::f64::consts::TAU * f64::from(k) / 12.0;
+                    let drawn = sub(orbit_point(&b, &up, &truth, i, 1.0, a).expect("an orbit"), from);
+                    let ruled = orbit_at(o.distance, o.e, o.p, o.q, a);
+                    assert!(length(sub(drawn, ruled)) <= 1e-9 * o.distance, "seed {seed}: {}'s orbit drawn off the rules' at {a}", x.id);
+                }
+                let on = orbit_point(&b, &up, &truth, i, 1.0, angle_now(&b, &up, &truth, i)).expect("an orbit");
+                assert!(length(sub(on, truth.at[i])) <= 1e-9 * o.distance.max(1e-9) + 1e-12, "seed {seed}: {} off its drawn orbit", x.id);
+                if x.role == Role::Planet {
+                    let north = crate::map::view::cross(o.p, o.q);
+                    tilted += usize::from(north[2] < (0.5f64).to_radians().cos());
+                    oval += usize::from(o.e > 0.05);
+                }
+            }
+        }
+        // (Seeded systems are no longer round and flat.)
+        assert!(tilted > 20 && oval > 20, "{tilted} tilted, {oval} oval");
+    }
 }

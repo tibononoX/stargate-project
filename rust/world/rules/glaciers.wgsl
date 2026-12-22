@@ -1,0 +1,120 @@
+//! uses: fromHigh, made/blocks, made/pieces, made/rivers, world
+
+// Real glaciers (9b, o; the owner, 2026-12-22, asked whether the near tongues could be paint on the land alone, as the far land's were: "Real glaciers"):
+// where its far land painted ice in tongues down its valleys, its land has them, the same near and far, and one walks on their ice. A glacier fills
+// its river's valley from over its snow line (a summer of -1 °C) down as far as its climate feeds it: some 300 m either side of its river where it is
+// fed, 25 times as wide as the river it gives (the far land's tongues' own share of a pixel) at its snout, at most 450 m either side, as far as its map
+// knows of a river. Its ice lies over its valley's floor, thickest along its middle, flat across and falling to its edges: 100 m and three times its
+// river's width (at most world_.glaciers_) where it is fed, no more than its valley is deep allows, thinner towards its snout as the square root of
+// how far up it is, as its width (Nye's profile of a glacier's tongue). Its valley's floor worn under it into a trough, its finer crests taken off it,
+// and some way past its snout, as the larger glaciers of its colder past left it. Its ice is its ground's cover: what reads the warmth there reads it
+// as cold as ice keeps it. With world_.glaciers_ none, today's land, and its far land's tongues as 9b's A4 had them.
+
+// How many °C warmer than its snow line its tongues reach down its valleys, by its snow (rain, m a year): the Earth's dry ranges' glaciers end
+// some 400 m under their snow line, its wet coasts' over 1,200 m (New Zealand's into the rain forest).
+fn glacierReach(rain: f32) -> f32 {
+  return 3.0 + 5.0 * smoothstep(0.2, 1.5, rain);
+}
+
+// How far up its tongue a valley's floor so warm in summer is, 0 at its snout, 1 at its snow line and over it; in mountains alone (as the far
+// land's tongues).
+fn glacierAlong(summer: f32, rain: f32, mountains: f32) -> f32 {
+  let r: f32 = glacierReach(rain);
+  return clamp((r - 1.0 - summer) / r, 0.0, 1.0) * smoothstep(0.15, 0.45, mountains);
+}
+
+// How wide a glacier is either side of its river so wide (W, m), so far up its tongue; how thick its ice stands over its valley's floor along its
+// middle, m.
+fn glacierWide(W: f32, along: f32) -> f32 {
+  return min(450.0, 12.5 * W + 300.0 * sqrt(along));
+}
+
+fn glacierThick(W: f32, along: f32) -> f32 {
+  return min(world_.glaciers_, 100.0 + 3.0 * W) * sqrt(along);
+}
+
+// The far land's, in the place of fromHigh.wgsl's iceTongues: so much of a pixel so wide (px, m) as its glaciers have of it, by the share of the map's
+// cell its river covers there (25 times it, and the width it has where it is fed over the cell's, taken as no narrower than the finest level's 460 m).
+fn glacierTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32, rain: f32, px: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || world_.glaciers_ <= 0.0) {
+    return ice;
+  }
+  let along: f32 = glacierAlong(summer, rain, mountains);
+  let share: f32 = 25.0 * river + step(0.001, river) * 600.0 * sqrt(along) / max(px, 460.0);
+  return max(ice, clamp(share, 0.0, 1.0) * smoothstep(0.0, 0.15, along) * (1.0 - sea));
+}
+
+// What its land keeps of its glacier there for after its rivers' beds are cut in (glacierOn): its ice's top (less from_; far under where none), how
+// much colder than the land there its ice keeps it, °C.
+var<private> glacierTop_: f32 = -30000.0;
+var<private> glacierCold_: f32 = 0.0;
+// How deep its valley is there, m: how far its map's heights 900 m round it stand over its own on the mean (landAt's ring, shapeFrom); and its
+// relief's, by its river: within some 800 m of a river its relief is held to `lowOf` its mean (rivers.wgsl hilly), 0.4 of that mean and 20 m under
+// it, some 400 to 600 m where it is all mountains. Its ice fills it no higher than some two thirds of that and 20 m: a glacier lies in its trough,
+// under its shoulders, not on a ridge of its own over a plain.
+var<private> glacierDeep_: f32 = 0.0;
+// How much a trough wears its valley's floor at most, m.
+const TROUGH_: f32 = 80.0;
+
+// Its ground h (less from_, as landAt has it before its rivers' beds are cut in) worn into its glaciers' troughs: within a third of its glacier's
+// half width the crests finer than its ranges (fineRise_, what `floored` keeps off a valley's floor) taken off it, TROUGH_ at most, less towards its
+// edge; past its snout, as far again as half its tongue's reach. Its ice lies over it, along its middle as thick as glacierThick, flat across and
+// falling to its edges. All by the warmth of its own ground there: the map's river's own level (r.z) is its course's from the map's coarsest cells,
+// some 1,500 m and more over its valley's floor in the wet range at -7.96, 47.69, and would have it 10 to 20 °C too cold.
+// map: its map there (lastMap: its height and its year's warmth there, its rain, how mountainous); half_: half its year's swing; px: the spacing
+// what draws it has (a glacier narrower than some two of it left out, as the rivers' beds); gate: how far from the gate, m (none round it).
+fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, from_: f32) -> f32 {
+  glacierTop_ = -30000.0;
+  glacierCold_ = 0.0;
+  if (world_.glaciers_ <= 0.0) {
+    return h;
+  }
+  let mountains: f32 = map.w * fr.u_land.y;
+  let reach: f32 = glacierReach(map.z);
+  let summer: f32 = map.y + half_ - fr.u_land.z * (h + from_ - map.x);
+  let along: f32 = glacierAlong(summer, map.z, mountains);
+  // (Its trough as wide as its glacier where it is fed.)
+  let worn0: f32 = smoothstep(0.0, 0.3, (1.5 * reach - 1.0 - summer) / (1.5 * reach)) * smoothstep(0.15, 0.45, mountains);
+  if (along <= 0.0 && worn0 <= 0.0) {
+    return h;
+  }
+  var worn: f32 = 0.0;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let r: vec4f = w.r[i];
+    let W: f32 = r.y;
+    if (W <= 0.0) {
+      continue;
+    }
+    let wide: f32 = glacierWide(W, max(along, worn0));
+    let x: f32 = abs(r.x) / wide;
+    if (x >= 1.0) {
+      continue;
+    }
+    let held: f32 = r.w * smoothstep(1.0, 3.0, W) * smoothstep(3.0, 8.0, 2.0 * wide / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate);
+    worn = max(worn, held * worn0 * (1.0 - smoothstep(0.35, 1.0, x)));
+    let thick: f32 = min(glacierThick(W, along), 20.0 + 0.65 * max(0.0, glacierDeep_ + 0.4 * mean_ + 20.0)) * held;
+    // (Flat across, falling to its edges; over its ground as worn, below.)
+    let ice: f32 = x / (glacierWide(W, along) / wide);
+    glacierTop_ = max(glacierTop_, thick * max(0.0, 1.0 - ice * ice * ice * ice));
+  }
+  let out: f32 = h - min(TROUGH_, 0.85 * worn * max(0.0, fineRise_));
+  if (glacierTop_ > 0.0) {
+    glacierTop_ += out;
+    glacierCold_ = max(0.0, summer + 8.0);
+  } else {
+    glacierTop_ = -30000.0;
+  }
+  return out;
+}
+
+// Its ground once its rivers' beds are cut in (h), its glacier's ice over it where that stands higher: its water and its rivers under the ice, none
+// seen; the warmth its map gives there as cold as the ice keeps it (some -8 °C of summer), so that its cover is ice near as far and nothing grows on it.
+fn glacierOn(h: f32) -> f32 {
+  if (glacierTop_ <= h) {
+    return h;
+  }
+  lastWater = vec4f(-60.0, 0.0, lastWater.z, 0.0);
+  lastRivers = vec3u(0u);
+  lastMap.y -= glacierCold_;
+  return glacierTop_;
+}

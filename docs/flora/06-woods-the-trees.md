@@ -74,7 +74,7 @@ There already (`witnessSpruce`); good as it is, a narrower form to add · 4,850 
 - **Outline**: a dense pointed cone, dark to the ground. *10 m*: drooping boughs, needles all round the twig, long hanging cones. *100 m*: its boughs
   in storeys, each a lit upper edge over a dark fringe; no sky through a young one grown in the open, some through an old one or one from a wood.
   *1 km*: a dark spire; a wood of them a saw's edge.
-- **Built** (seen in some twenty photographs [F147], the owner: "look at many spruces"): one straight stem; a whorl of 4 to 6 boughs each year
+- **Built** (seen in some twenty photographs [F200], the owner: "look at many spruces"): one straight stem; a whorl of 4 to 6 boughs each year
   [F5]. Near the top the boughs rise at 30 to 50 degrees; half way they reach out level; low down they leave the stem level or a little down and
   sag along their length. At every height a bough's last metre turns up, so the outline is a saw of upturned tips. Along each bough side twigs
   leave it to both sides every few centimetres: on most grown trees (the comb form, the commonest) they **hang straight down from it like the

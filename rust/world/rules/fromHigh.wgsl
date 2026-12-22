@@ -1,4 +1,4 @@
-//! uses: bound, lattice, made/blocks, made/cover, made/look, world
+//! uses: bound, lattice, made/blocks, made/cover, made/look, relief, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -210,9 +210,9 @@ fn farField(d: vec3f, px: f32) -> f32 {
 var<private> nearWay_: vec3f = vec3f(0.0, 1.0, 0.0);
 
 // Ice ends in tongues down valleys: a glacier fills its valley, some 25 times as wide as the river it gives (so much of a pixel), down to where the
-// summer is some 6 °C warmer than where ice lies (900 m lower), in mountains.
+// summer is some 6 °C warmer than where ice lies (900 m lower), in mountains. A world with real glaciers has its own (glaciers.wgsl, 9b o).
 fn iceTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32) -> f32 {
-  if (fr.u_globe.w < 1.5) {
+  if (fr.u_globe.w < 1.5 || world_.glaciers_ > 0.0) {
     return ice;
   }
   let tongue: f32 = clamp(25.0 * river, 0.0, 1.0) * (1.0 - smoothstep(-1.0, 5.0, summer)) * smoothstep(0.15, 0.45, mountains) * (1.0 - sea);
@@ -372,10 +372,180 @@ fn linesRise(today: f32, px: f32, mountains: f32) -> f32 {
   return min(today, riseWithin(px, mountains) / max(0.5 * px, 1.0));
 }
 
-// Those lines' width, °C, and as wide again as the summer's warmth changes across a texel.
+// Those lines' width, °C, and as wide again as the summer's warmth changes across a texel; drawn live, across a pixel (`farLinesBy`).
 fn linesWide(today: f32) -> f32 {
-  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+  if (fr.u_globe.w < 1.5) {
     return today;
   }
+  if (bakeWide_ < 0.5) {
+    // (The far land drawn live: as wide again as their warmth changes across a pixel, k's rest.)
+    return select(length(vec2f(today, farLineW_)), today, farLineW_ <= 0.0);
+  }
   return length(vec2f(today, texelSummer_));
+}
+
+// The far land's borders graded over a pixel or two, as the near land's are (9b, k's rest; the owner's picture from 400 km, 2026-12-21: "stair-stepped
+// borders between snow, woods and grass"), behind the same switch. The far land (globe.wgsl groundAt) widened its covers' borders and its snow, ice and
+// bare rock lines by a guess of how much a pixel so wide holds (0.6 of a margin per 1,500 m of a pixel; half a pixel's rise along its slope, 0.004 degC
+// a m): what makes them changes three to five times as much across a pixel (from 400 km, some 320 m: its height along its slope, 0.0065 degC a m, its
+// covers' field of 3 km and 900 m cells, its roughness of 900 m), and they were drawn a pixel hard, broken into specks and islands, the field's cells'
+// edges showing as square notches some 3 km wide. The near land takes how much they change across a pixel itself (`fwidth`: ground.wgsl coversHere,
+// linesAt's `tone`). The far land is drawn in a branch, where a pixel's neighbours are not worked out; but the near land's covers and lines are worked
+// out at every pixel first, of the same field and the same roughness (the far's lost as a pixel grows too wide for them): what those change across a
+// pixel is told there, and what its height changes is its slope times the pixel (`farRise`). The far
+// land's borders are as wide again as all that, in quadrature with its own guess. Where no near land is worked out first (the planet's ball in the sky,
+// the bake), none: `farLive_`.
+var<private> farLive_: bool = false;
+var<private> farFieldW_: f32 = 0.0;
+var<private> farRoughW_: vec3f = vec3f(0.0);
+var<private> farLineW_: f32 = 0.0;
+
+// What the covers' field changes across a pixel, in their margins.
+fn farCoverWide(field: f32) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farLive_ = true;
+  farFieldW_ = fwidthFine(field);
+}
+
+// What the roughness's three parts change across a pixel.
+fn farRoughWide(q: vec3f) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farRoughW_ = vec3f(fwidthFine(lookAt_(15, LOOK15_, q, 45)), fwidthFine(lookAt_(16, LOOK16_, q, 46)), fwidthFine(farRough(nearWay_, 0.0)));
+}
+
+// What its slopes' steepness (the up of the slopes' normal, as the far land is given it) changes across a pixel: its bare rock on what is too steep for soil
+// was a line 0.04 of it wide, where it changes by some 0.1 across a pixel in mountains from 400 km.
+var<private> farSteepW_: f32 = 0.0;
+
+fn farSteepWide(n: vec3f) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farSteepW_ = fwidthFine(n.y);
+}
+
+// So much of the far land too steep for soil, by how far past bare rock's slope it is (today: 0.02 either way).
+fn farSteep(over: f32) -> f32 {
+  let e: f32 = select(0.02, length(vec2f(0.02, farSteepW_)), farLive_);
+  return smoothstep(-e, e, over);
+}
+
+// A cover's border in the far land (s: farBorders'), as wide again as what its covers go by changes across a pixel: the field, as far as it is not lost,
+// and its warmth, by its summer (1.5 degC a margin) or by how wet it is, which goes by its warmth too (cover.ts: the log of its rain over its dry edge, 0.18 a
+// margin: as much as 5.5 margins a degC where that edge is low, in the cold), whichever goes faster, at most 3 margins a degC.
+fn farBordersBy(s: f32, px: f32, warm: f32, term: f32) -> f32 {
+  if (!farLive_) {
+    return s;
+  }
+  let edge: f32 = 0.02 * warm + term;
+  let wet: f32 = select(0.0, 0.02 / max(edge, 0.02) / 0.1823, edge > 0.02);
+  let w: f32 = (1.0 - smoothstep(600.0, 2000.0, px)) * farFieldW_ + farRise(px) * min(3.0, max(1.0 / 1.5, wet));
+  return sqrt(s * s + w * w);
+}
+
+// What the far land's warmth changes across a pixel so wide by its height, degC: its slope (wetTan_, as groundAt tells it) times the pixel, 1.8 times
+// (fwidth of the warmth itself over that, measured at the owner's place from 400 km: 2.0 on the median straight down in the far corners, 1.3 looking 30
+// degrees down; its relief finer than its slopes' normal, and fwidth's sum of the two ways).
+fn farRise(px: f32) -> f32 {
+  return 1.8 * fr.u_land.z * min(wetTan_, 3.0) * px;
+}
+
+// The far land's lines' width for a pixel so wide, degC: their warmth's change across it, by its height and its roughness as far as it is seen.
+fn farLinesBy(px: f32) {
+  if (!farLive_) {
+    return;
+  }
+  farLineW_ = farRise(px) + 0.006 * (260.0 * (1.0 - lost(px, 900.0)) * farRoughW_.x + 120.0 * (1.0 - lost(px, 230.0)) * farRoughW_.y + (1.0 - lost(px, 6500.0)) * farRoughW_.z);
+}
+
+// The ground's middle sizes (9b, l; the owner's even rule, 2026-12-22: each size from 1 to 32 km within 1.5 times its neighbours, no size standing
+// out, judged on the land's colour before the air). Seen from afar the land's colour was its covers' big patches (snow, rock, desert, woods) and
+// little between: its power doubled with each octave up, 1 to 32 km (desk --scales). What varies a ground's tone within a cover is laid over its open
+// ground, its rock and its snow, each size lost into its mean as a pixel grows too wide for it, on the near land and the far alike (the same place,
+// the same pixel), none under woods (their trees are drawn near; their colour from afar is theirs) nor on water. Its tone a share up or down: so much
+// on open ground and rock, less on snow, which saturates and looks soiled above that.
+// Tied to the land (9b, u; the owner, 2026-12-22, shown l's mosaic from 400 km, six value noises of 1 to 32 km, read as a noise laid evenly over the
+// land: "Tie it to the land"): by what the land's rules know there. Its hollows wetter and its rises drier, by the relief's own soft hills (the
+// lattices of 1,900 and 620 m the land's height is made of, relief.wgsl: what its light shows, darker and greener where it lies low); its soils, the
+// country's own (the look's cells of 7.3 and 26 km that its tides and its sea ice go by); and what its covers go by, the field that moves their
+// borders (choiceAt's 0.9 and 3 km, farField's 6.5, 24 and 80 km: where it plays cooler and wetter, darker, as the woods and the snow there go
+// further), so that the tone follows the patches of woods and the snow's edge, never across them. Weaker than l's, the slopes' own shade
+// (bandsOver) carrying more of the detail.
+const MOSAIC_: f32 = 0.30;
+const MOSAIC_SNOW_: f32 = 0.12;
+// (Where the land's tone is read: the planet's point a step from the eye, told where its covers are worked out, near and far.)
+var<private> toneQ_: vec3f = vec3f(0.0);
+
+// The land's tone at q (d: the way from the planet's middle), -1 (wetter, cooler) to 1 (drier) at most, for a pixel so wide, m.
+fn landToneAt(q: vec3f, d: vec3f, px: f32) -> f32 {
+  // (Kept till a pixel is half as wide again as the relief keeps them, 3 times the pixel there, for its heights: only their tone is read here.)
+  let a: vec4f = softFrom_(latticeIf_(4, R_ALL_[4], SIZE_ALL_[4], q, 11, 0.5 * px, 0), 1900.0, 0.5 * px);
+  let b: vec4f = softFrom_(latticeIf_(5, R_ALL_[5], SIZE_ALL_[5], q, 12, 0.5 * px, 4), 620.0, 0.5 * px);
+  let high: f32 = (0.5 * (a.x - 0.5) + 0.5 * (b.x - 0.5)) * hilly_();
+  let soils: f32 = 0.35 * (mix(lookAt_(20, LOOK20_, q, 97), 0.5, smoothstep(2080.0, 7280.0, px)) - 0.5) + 0.65 * (mix(lookAt_(21, LOOK21_, q, 98), 0.5, smoothstep(584.0, 2044.0, px)) - 0.5);
+  let field: f32 = mix(choiceAt(q, px), 0.0, smoothstep(600.0, 2000.0, px)) + farField(d, px);
+  return clamp(TONE_HILLS_ * high + TONE_SOILS_ * soils + TONE_FIELD_ * field, -1.0, 1.0);
+}
+const TONE_HILLS_: f32 = 2.4;
+const TONE_SOILS_: f32 = 1.6;
+const TONE_FIELD_: f32 = 0.45;
+
+// A ground's colour c (what it reflects) with its tone: wooded, so much of it under woods; the wetter a little greener.
+fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
+  if (fr.u_globe.w < 1.5) {
+    return c;
+  }
+  let light: f32 = dot(c, vec3f(0.3, 0.6, 0.1));
+  let a: f32 = mix(MOSAIC_, MOSAIC_SNOW_, smoothstep(0.45, 0.75, light)) * (1.0 - clamp(wooded, 0.0, 1.0));
+  return c * (1.0 + a * landToneAt(toneQ_, d, px) * vec3f(1.1, 0.9, 1.1));
+}
+
+// The land lit by its own form at every size a pixel shows (9b, s; the owner, 2026-12-22, asked whether the mountains' detail should come from the slopes'
+// shade or a softer contrast between snow and rock: "Do what's best for seamless visual transition, and what's more realistic"). The land's big forms (its
+// mesh's, 70 m apart and more) are lit in the far land's bands (R2), what is finer softly over them, 1.1 a unit of how much more it faces the star. The bands
+// lie flat once a slope faces the star at 0.9 and more, and nearly so from 0.6: under a high star (world 3000's mountains at the gate hour, 63 degrees up)
+// a flank turned 20 degrees from it was 6 % darker than the level ground, one turned to it no brighter (as the star's light falls, 24 % and 11 %), and from
+// afar, where all a pixel shows is big forms, the land lost its shade: ridges, valleys and their flanks hardly drawn. Once a pixel is wide (from 10 m, all
+// of it from 100 m), the bands go by the level ground's facing, the star's height there, and all the land's form is lit as the finer is: near, today's.
+fn bandsOver(big: f32, level: f32, px: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return big;
+  }
+  return mix(big, level, smoothstep(10.0, 100.0, px));
+}
+
+// The near land's covers by the land as the pixel sees it (9b, s). Its covers, its snow, ice and bare rock lines and its rock on what is too steep go by
+// its height and its slope; the near land took them from its mesh, whose points are some 2 km apart and more from 150 km up (the pieces' spacing grows
+// with the distance), the finer relief in its light alone (pass_relief): so its snow line followed a land smoothed over 2 to 4 km, in round patches,
+// where the far land past its disc goes by its relief at the pixel (globe groundAt, farHigh). Where the mesh is coarser than the pixel, as pass_relief
+// fades its slopes in, its height takes what the relief the pixel sees adds to what the mesh holds, and its slope the pixel's own (n, G's): the snow
+// lies by the land's own form down to the pixel, near and far the same. Told by the passes that read G (finerLie_: its land, how mountainous and how cut,
+// and how high over its sea); none elsewhere, and on foot, where the mesh is finer than the pixel, none either.
+var<private> finerLie_: vec3f = vec3f(0.0);
+var<private> finerOn_: bool = false;
+var<private> finerRise_: f32 = 0.0;
+var<private> finerN_: vec3f = vec3f(0.0, 1.0, 0.0);
+
+fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
+  finerRise_ = 0.0;
+  finerN_ = mesh;
+  if (fr.u_globe.w < 1.5 || !finerOn_) {
+    return;
+  }
+  let spacing: f32 = world_.spacing_ / exp2(v_depth);
+  let e: f32 = max(70.0, px);
+  let fade: f32 = max(0.0, smoothstep(e, 2.0 * e, spacing) - 0.05) / 0.95;
+  if (fade <= 0.0 || fr.u_finer < 0.5) {
+    return;
+  }
+  let was: f32 = byShore_;
+  byShore_ = hilled(finerLie_.z);
+  // (What the pixel sees over what the mesh holds, as pass_relief tells its slopes: its points 0.44 of their spacing apart in its slopes' reads.)
+  finerRise_ = fade * (reliefAt(q, finerLie_.xy, px) - reliefAt(q, finerLie_.xy, 0.44 * spacing));
+  byShore_ = was;
+  finerN_ = normalize(mix(mesh, n, fade));
 }

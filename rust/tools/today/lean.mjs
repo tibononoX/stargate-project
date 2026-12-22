@@ -80,6 +80,58 @@ const HIGH = [
   ['      airTo(way, off, v_at.y, &through, &inAir);', '      airToSeen(way, off, v_at.y, &through, &inAir);'],
   // (Haze by place, B2, near too: on foot, the low haze and the dust where the eye is.)
   ['fr.u_hazeHaze * thick.z) * off + lowMist_;', 'fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;'],
+  // (Real glaciers, 9b o, world/rules/glaciers.wgsl: the land's valleys worn into troughs under its glaciers and their ice over them, near and far
+  // the same land, the ground one walks on; the far land's tongues by the same rule. Without world_.glaciers_, today's land and A4's tongues.)
+  ['//! uses: bound, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n',
+   '//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n'],
+  ['  lastShape = shapeFrom(sum / 6.0, low);\n', '  lastShape = shapeFrom(sum / 6.0, low);\n  glacierDeep_ = sum / 6.0;\n'],
+  ['  h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);\n',
+   '  h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);\n  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n'],
+  ['  seaHere_ = water.a.x > -0.5;\n  h = wet.x;\n', '  seaHere_ = water.a.x > -0.5;\n  h = glacierOn(wet.x);\n'],
+  ['  ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());\n',
+   '  ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());\n  ice = glacierTongues(ice, summer, w.y, m.w * fr.u_land.y, sea, rain, px);\n'],
+  // (Banks, reefs and tidal flats, 9b p, world/rules/shallows.wgsl: new sea floor in warm shallow seas, near and far the same; the far reefs, narrower
+  // than a pixel, by their share of it. Without world_.shallows_, today's sea floor.)
+  ['//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n',
+   '//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, shallows, sums, world\n'],
+  ['  glacierDeep_ = sum / 6.0;\n', '  glacierDeep_ = sum / 6.0;\n  shallowsLow_ = low;\n'],
+  ['  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n',
+   '  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n  h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);\n'],
+  ['  let under: f32 = mix(high - surface, m.x - w.x, lakes);\n',
+   '  let under: f32 = shallowsUnder(mix(high - surface, m.x - w.x, lakes), m, k, w, d, lakes);\n'],
+  ['  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n',
+   '  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n  water = shallowsFar(water, m, k, w, d, px, lakes);\n'],
+  // (9b, k's rest: the far land's borders graded over a pixel or two, as the near land's: what its covers' field, its height and its roughness change
+  // across a pixel, told where the near land works them out at every pixel, before the far land's branch (fromHigh.wgsl farCoverWide, farRoughWide, farSteepWide).)
+  ['  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n', '  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n  farCoverWide(field);\n'],
+  ['  lines_ = linesAt(q, v_at.y, n);\n}', '  lines_ = linesAt(q, v_at.y, n);\n  farRoughWide(q);\n}'],
+  ['+ farRough(d, px);\n  // (Its lines', '+ farRough(d, px);\n  farLinesBy(px);\n  // (Its lines'],
+  ['  n = g_n;\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_', '  n = g_n;\n  farSteepWide(n);\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_'],
+  ['max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(', 'max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep('],
+  ['farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y)', 'farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y)'],
+  // (9b, l: the land's colour before the air, as it is lit, for the measure of its detail by size: desk --before-air, --scales; the frame's u_albedo -1.)
+  ['  let lin_: vec3f = c;\n', '  let lin_: vec3f = c;\n  if (fr.u_albedo < -0.5) {\n    o = vec4f(asSeen(c), 1.0);\n    return;\n  }\n'],
+  // (9b, l: the ground's middle sizes, a mosaic of 1 to 16 km over its open ground, its rock and its snow, near and far: fromHigh.wgsl farMosaic.)
+  ['    c *= 1.0 + 0.50 * craterFresh_;\n  }\n', '    c *= 1.0 + 0.50 * craterFresh_;\n    c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n  }\n'],
+  ['  let ponds_: f32 = pondsFar(sea + river);\n', '  c = farMosaic(c, d, px, woods);\n  let ponds_: f32 = pondsFar(sea + river);\n'],
+  // (9b, t: the sea's colour by its depth and what lies under it, its floor seen through clear water to some 10 to 20 m, near and far the same:
+  // world/rules/seaDepth.wgsl. Without the switch, today's seaBy and shallowsFar.)
+  ['made/wetGround, relief, world, fromHigh\n', 'made/wetGround, relief, world, fromHigh, seaDepth\n'],
+  ['  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n  water = shallowsFar(water, m, k, w, d, px, lakes);\n',
+   '  var water: vec3f = seaSeen(mix(high - surface, m.x - w.x, lakes), under, px, m, k, w, d, lakes);\n'],
+  // (9b, s: the land lit by its own form at every size a pixel shows: once a pixel is wide, the bands by the level ground's facing, all of its form lit
+  // as the finer is, 1.1 a unit of facing, near and far alike: fromHigh.wgsl bandsOver.)
+  ['  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.050) + 0.3 * tone(big_ - 0.5, 0.050) + 1.10 * (facing - big_))',
+   '  let bands_: f32 = bandsOver(big_, from_.y, px);\n  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_))'],
+  ['  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(',
+   '  let bands_: f32 = bandsOver(facing, from_.y, px);\n  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.18) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.5) + 1.10 * (facing - bands_)) * 0.75 * hiddenShade('],
+  // (9b, s: the near land's covers and lines by the land as the pixel sees it, where its mesh is coarser: fromHigh.wgsl finerHere. Its land told where G is read.)
+  ['  g_lie = vec3f(unpack2x16float(c.z), kz_.y);\n', '  g_lie = vec3f(unpack2x16float(c.z), kz_.y);\n  finerLie_ = g_lie;\n  finerOn_ = true;\n'],
+  ['coversHere(q_, v_at.y, mesh, px, normalize(v_way));', 'finerHere(v_q, px, mesh, n);\n  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));'],
+  ['  lines_ = linesAt(q, v_at.y, n);\n', '  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));\n'],
+  // (9b, u: the ground's tone tied to the land, read at the planet's point where its covers are worked out, near and far: fromHigh.wgsl landToneAt.)
+  ['  nearWay_ = way;\n', '  nearWay_ = way;\n  toneQ_ = q;\n'],
+  ['  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n', '  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n  toneQ_ = q;\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

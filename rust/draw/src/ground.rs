@@ -39,11 +39,18 @@ pub struct Ground {
     frame: Box<Frame>,
     lattices: Lattices,
     pub pages: Pages,
+    /// Whether its pages are all there (`Pages::all`), else one alone, in a scene drawn beside another's (`Scene::new_beside`); whether its
+    /// world keeps its craters' freshness in them.
+    whole: bool,
+    fresh: bool,
+    /// How many pieces its lists have room for (`Land::room`).
+    room: usize,
 }
 
 impl Ground {
-    /// Its map put on the card, room made for the rest, in the place of what `data` has by those names.
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed, programs: &Programs, data: &mut Data) -> Result<Ground, String> {
+    /// Its map put on the card, room made for the rest (for `room` pieces), in the place of what `data` has by those names: its pages all
+    /// (`whole`), or one alone till they are wanted (`Scene::whole_land`).
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed, programs: &Programs, data: &mut Data, (whole, room): (bool, usize)) -> Result<Ground, String> {
         use wgpu::BufferUsages as U;
         for (name, view) in MAPS.into_iter().zip(map_cubes(device, queue, p)) {
             data.pictures.insert(name.into(), view);
@@ -63,15 +70,16 @@ impl Ground {
         let buffer = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | U::COPY_DST, mapped_at_creation: false });
         let places = vec![0u32; (6 * LEVELS as usize * ACROSS * ACROSS).div_ceil(4)];
         let places_there = buffer("u_where", 4 * places.len() as u64, U::STORAGE);
-        let atlas = buffer("u_atlas", ROOM as u64 * HEIGHTS, U::STORAGE | U::COPY_SRC);
-        let slopes = buffer("u_slopes", ROOM as u64 * SLOPES, U::STORAGE | U::COPY_SRC);
+        let atlas = buffer("u_atlas", room as u64 * HEIGHTS, U::STORAGE | U::COPY_SRC);
+        let slopes = buffer("u_slopes", room as u64 * SLOPES, U::STORAGE | U::COPY_SRC);
         let making = buffer("making", MOST as u64 * EACH, U::STORAGE | U::COPY_SRC);
         for (name, b) in [("u_where", &places_there), ("u_atlas", &atlas), ("u_slopes", &slopes), ("making", &making)] {
             data.buffers.insert(name.into(), b.clone());
         }
         data.pieces = buffer("the pieces", 4 * ROOM as u64 * 64, U::VERTEX);
         data.buffers.insert(WHICH.into(), buffer(WHICH, 4 * (ROOM * size_of::<Which>()) as u64, U::STORAGE));
-        let pages = Pages::all(device, data, p.numbers.craterRule_.x > 0.0 && p.numbers.craterRule_.y < 1e-3);
+        let fresh = p.numbers.craterRule_.x > 0.0 && p.numbers.craterRule_.y < 1e-3;
+        let pages = if whole { Pages::all(device, data, fresh) } else { Pages::new(device, data, 1, false) };
         let (frame, lattices) = (Box::new(Frame::zeroed()), Lattices::zeroed());
         let told = (0..MOST)
             .map(|_| {
@@ -80,7 +88,13 @@ impl Ground {
                 Ok((f, l, group))
             })
             .collect::<Result<_, String>>()?;
-        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages })
+        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages, whole, fresh, room })
+    }
+    /// Its lists for the pieces made longer, for `room` of them, what they held copied in: the pieces' heights and their slopes.
+    fn grow(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, data: &mut Data, room: usize) {
+        self.atlas = longer(device, encoder, data, (&self.atlas, "u_atlas"), room as u64 * HEIGHTS);
+        self.slopes = longer(device, encoder, data, (&self.slopes, "u_slopes"), room as u64 * SLOPES);
+        self.room = room;
     }
 
     /// Its squares as they are now held: those that came put on the card, those that went forgotten.
@@ -167,17 +181,98 @@ pub struct Makes<'a> {
 impl Scene {
     /// A world's land in the place of the view's own: its map at once, its squares and its pieces as they come (`land`).
     pub fn live(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed) -> Result<(), String> {
+        self.live_for(device, queue, p, ROOM)
+    }
+    /// The same, room on the card for so many of its pieces (`Land::room`).
+    pub(crate) fn live_for(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed, room: usize) -> Result<(), String> {
         self.given.world = p.numbers;
-        self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data)?);
+        self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data, (!self.beside_only, room))?);
         if let Some(b) = self.data.buffers.get("world_") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&p.numbers));
         }
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
         Ok(())
     }
+    /// Its land made whole, if it was drawn only beside another's (`new_beside`): all its pages (some 361 MB on a world with air, 453 without:
+    /// 1,024 layers of 256 x 256 points and their half sizes), its grass's lists (some 43 MB), room for all its pieces (`ROOM`, its land's
+    /// grown with it: `Land::whole_room`). Before its relief's pages are wanted (`Land::pages_soon`) or its frame takes the jumper, so that none
+    /// of it is made later than in a scene that had it all from the start.
+    pub fn whole_land(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<(), String> {
+        if self.made_whole(device, queue) { self.regroup(device) } else { Ok(()) }
+    }
+    /// The same, its groups not made again: whether anything was made.
+    pub(crate) fn made_whole(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> bool {
+        let grass = !self.data.has_grass();
+        self.data.grass(device);
+        let Some(g) = self.ground.as_mut().filter(|g| !g.whole || g.room < ROOM) else { return grass };
+        if g.room < ROOM {
+            let mut encoder = device.create_command_encoder(&Default::default());
+            g.grow(device, &mut encoder, &mut self.data, ROOM);
+            queue.submit([encoder.finish()]);
+        }
+        if !g.whole {
+            g.pages = Pages::all(device, &mut self.data, g.fresh);
+            g.whole = true;
+        }
+        true
+    }
+    /// What it lacks to be made whole (`whole_land`), if anything: to be made on another thread (`WholeAsked::make`, the card's device is shared)
+    /// and put in its place in a frame (`whole_given`), none of its some 400 MB made in one of the game's (54 ms for its pages, 12 for its grass's
+    /// lists, on an RTX 4060 Ti).
+    pub fn whole_asked(&self) -> Option<WholeAsked> {
+        let g = self.ground.as_ref()?;
+        let grass: Vec<_> = crate::data::grass_lists().filter(|(name, ..)| !self.data.buffers.contains_key(*name)).collect();
+        (!g.whole || !grass.is_empty()).then(|| WholeAsked { pages: (!g.whole).then_some(g.fresh), grass })
+    }
+    /// That, made, put in its place, its room for pieces grown too: its land whole from this frame.
+    pub fn whole_given(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, made: WholeMade) -> Result<(), String> {
+        for (name, b, size) in made.grass {
+            if !self.data.buffers.contains_key(name) {
+                self.data.buffers.insert(name.into(), b);
+                self.data.bytes += size;
+            }
+        }
+        if let (Some(g), Some((pages, whole))) = (self.ground.as_mut(), made.pages)
+            && !g.whole
+        {
+            Pages::put(&mut self.data, whole);
+            g.pages = pages;
+            g.whole = true;
+        }
+        self.made_whole(device, queue);
+        self.regroup(device)
+    }
+    /// Room on the card for as many pieces as its land has room for (`Land::room`, which grows in a beat when one more is wanted than it held:
+    /// `Cache::growing`): its lists for them made longer in that beat, before its pieces are made (`encoder`), what they held kept. Asks the
+    /// computer for memory once, in a scene drawn beside another's.
+    pub fn room_for(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, room: usize) -> Result<(), String> {
+        let Some(g) = self.ground.as_mut().filter(|g| g.room < room) else { return Ok(()) };
+        g.grow(device, encoder, &mut self.data, room);
+        self.regroup(device)
+    }
+    /// Its pieces' lists as another scene's of the same world hold them (`from`): the world left at a switch, its scene opened anew (desk's
+    /// `Making::keep`) while its land still tells its pieces made there; its room grown to that one's first. What it draws from its first frame is
+    /// what that one drew, none of it made again.
+    pub fn pieces_from(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
+        let (Some(was), Some(g)) = (from.ground.as_ref(), self.ground.as_mut()) else { return Ok(()) };
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let grew = g.room < was.room;
+        if grew {
+            g.grow(device, &mut encoder, &mut self.data, was.room);
+        }
+        for (there, here) in [(&was.atlas, &g.atlas), (&was.slopes, &g.slopes)] {
+            encoder.copy_buffer_to_buffer(there, 0, here, 0, there.size().min(here.size()));
+        }
+        queue.submit([encoder.finish()]);
+        if grew { self.regroup(device) } else { Ok(()) }
+    }
     /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
     pub fn land(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, p: &Placed, squares: &Squares, land: &Land) -> bool {
         let Some(g) = &mut self.ground else { return true };
+        // (Its pieces have no room on the card yet: `room_for` first.)
+        if land.room() > g.room {
+            return false;
+        }
         g.squares(queue, squares);
         let by = Makes { programs: &self.programs, shared: &self.groups.shared, own: &self.groups.own };
         if !land.making.is_empty() && !g.make(queue, encoder, &by, p, &land.making) {
@@ -192,6 +287,37 @@ impl Scene {
         self.land_whole = land.waiting() == 0;
         true
     }
+}
+
+/// What a scene drawn beside lacks to be made whole (`Scene::whole_asked`): its pages (whether its world keeps its craters' freshness), its grass's lists.
+pub struct WholeAsked {
+    pages: Option<bool>,
+    grass: Vec<(&'static str, usize, wgpu::BufferUsages)>,
+}
+/// That, made (`Scene::whole_given`).
+pub struct WholeMade {
+    pages: Option<(Pages, [wgpu::TextureView; 2])>,
+    grass: Vec<(&'static str, wgpu::Buffer, u64)>,
+}
+impl WholeAsked {
+    /// Made, on any thread.
+    pub fn make(self, device: &wgpu::Device) -> WholeMade {
+        let pages = self.pages.map(|fresh| Pages::made(device, world::pieces::PAGES, fresh));
+        let grass = self.grass.into_iter().map(|(name, bytes, usage)| {
+            let (b, size) = crate::data::grass_list(device, name, bytes, usage);
+            (name, b, size)
+        });
+        WholeMade { pages, grass: grass.collect() }
+    }
+}
+
+/// A list made so long, what `was` held copied in, in its place among `data`'s by its name.
+fn longer(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, data: &mut Data, (was, name): (&wgpu::Buffer, &str), size: u64) -> wgpu::Buffer {
+    use wgpu::BufferUsages as U;
+    let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some(name), size, usage: U::STORAGE | U::COPY_SRC | U::COPY_DST, mapped_at_creation: false });
+    encoder.copy_buffer_to_buffer(was, 0, &b, 0, was.size().min(size));
+    data.buffers.insert(name.into(), b.clone());
+    b
 }
 
 /// The quarters drawn this beat, in their order.

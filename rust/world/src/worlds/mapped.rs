@@ -66,6 +66,8 @@ impl Mapped {
         let mut n = numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map);
         if !f.ranges {
             n.ranges_ = 0.0;
+            n.glaciers_ = 0.0;
+            n.shallows_ = 0.0;
         }
         n
     }

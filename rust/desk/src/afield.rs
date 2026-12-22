@@ -122,11 +122,21 @@ pub struct Afield {
     shown: Vec<(u64, u32)>,
     /// The trees drawn by their pictures this beat: those of the patches the eye sees in the tiles near enough.
     afar: Vec<Stood>,
+    /// A clearing among them, on the gate's chart (`Forest::show`): its middle and its reach, m; none drawn there by their pictures.
+    pub cleared: Option<([f64; 2], f64)>,
 }
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15) }
+        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None }
+    }
+}
+
+/// Trees drawn by their pictures this beat, but those in a clearing (the Ascended Editor's); with none, the game's own path, asking for no memory.
+fn stand_afar(afar: &mut Vec<Stood>, cleared: Option<([f64; 2], f64)>, trees: impl Iterator<Item = Stood>) {
+    match cleared {
+        None => afar.extend(trees),
+        Some(([cx, cz], r)) => afar.extend(trees.filter(|s| (f64::from(s.place[0]) - cx).hypot(f64::from(s.place[2]) - cz) >= r)),
     }
 }
 
@@ -328,7 +338,7 @@ impl Afield {
             for k in 0..PATCHES {
                 let [x, y, z, round, top] = p.balls[k];
                 if p.ends[k + 1] > p.ends[k] && sight.shows_under(h.now([x, y, z]), round, top) {
-                    self.afar.extend(p.trees[p.ends[k] as usize..p.ends[k + 1] as usize].iter().map(|s| h.stood(s)));
+                    stand_afar(&mut self.afar, self.cleared.filter(|_| chart.at_gate), p.trees[p.ends[k] as usize..p.ends[k + 1] as usize].iter().map(|s| h.stood(s)));
                 }
             }
             if self.afar.len() == before {

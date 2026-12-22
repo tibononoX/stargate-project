@@ -24,6 +24,8 @@ use crate::sky::{Eye, ORBIT_FROM, PLANETS};
 use crate::worlds::{Placed, Squares};
 
 pub use light::{Light, When};
+/// A room the eye is in, as its `Light` is told it.
+pub use crate::sky::eye::Room;
 pub use place::{At, Chart, LOOKS, moved_by};
 pub use under::{Reach, Under};
 
