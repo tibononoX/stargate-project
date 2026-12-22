@@ -8,7 +8,7 @@ use ascended::tabs::Which;
 fn a_layout_kept_is_read_again_the_same() {
     let tabs = |w: &[Which], front| Kept::Tabs(w.iter().map(|w| Kept::Tab(*w)).collect(), front);
     let kept = Kept::Column(vec![
-        (Kept::Row(vec![(tabs(&[Which::View], 0), 2.5), (tabs(&[Which::Worlds, Which::Trees, Which::Light], 1), 1.0)]), 3.0),
+        (Kept::Row(vec![(tabs(&[Which::View], 0), 2.5), (tabs(&[Which::Worlds, Which::Nature, Which::Light], 1), 1.0)]), 3.0),
         (Kept::Grid(vec![tabs(&[Which::Helpbook], 0), tabs(&[Which::FrameTiles], 0)]), 1.25),
     ]);
     let written = kept.written();
@@ -21,6 +21,15 @@ fn a_layout_kept_is_read_again_the_same() {
     for wrong in [twice, Kept::Tab(Which::Light).written(), serde_json::json!({ "row": "nothing" })] {
         assert_eq!(Dock::new(Some(&wrong)).kept(), Kept::first(), "{wrong} gives the first");
     }
+
+    // (The families' tabs, one with the Nature Viewer since 2026-12-22: a layout kept with them keeps the rest as it was, it once, where it was
+    // if it was there, else in the first one's place; the tab in front still in front, a part left empty gone.)
+    let old = |right: serde_json::Value| serde_json::json!({ "row": [[3.0, { "tabs": ["View"], "front": 0 }], [1.0, right]] });
+    let both = old(serde_json::json!({ "column": [[1.0, { "tabs": ["Grass", "Nature Viewer", "Worlds"], "front": 2 }], [0.5, { "tabs": ["Low cacti"], "front": 0 }]] }));
+    let want = |k| Kept::Row(vec![(tabs(&[Which::View], 0), 3.0), (k, 1.0)]);
+    assert_eq!(Dock::new(Some(&both)).kept(), want(Kept::Column(vec![(tabs(&[Which::Nature, Which::Worlds], 1), 1.0)])));
+    let alone = old(serde_json::json!({ "tabs": ["Column cacti", "Light and layers", "Grass"], "front": 0 }));
+    assert_eq!(Dock::new(Some(&alone)).kept(), want(tabs(&[Which::Nature, Which::Light], 0)));
 
     let mut d = Dock::new(None);
     d.show(Which::Worlds);

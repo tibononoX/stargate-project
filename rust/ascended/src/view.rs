@@ -95,19 +95,12 @@ pub struct View {
 }
 
 impl View {
-    /// Whose turn it is to stand rows and things in it (`Stood::turn`): what stood let go of as another tab takes it.
-    pub fn turn(&mut self, who: &'static str, front: bool) -> crate::stood::Turn {
-        let turn = self.stood.turn(who, front);
-        if turn == crate::stood::Turn::Taken {
-            self.cleared();
-        }
-        turn
-    }
-    /// No rows nor things stood in it, nothing cleared.
+    /// No rows nor things stood in it, nothing cleared, no grass alone: a page of the Nature Viewer left.
     pub fn cleared(&mut self) {
         self.stood.stand(&[]);
         self.stood.clear_round(0.0);
         self.flown.show_things(&[]);
+        self.sown.alone(None);
     }
     /// A world of `told` opened on `card`, its scene at `size`, flying over it (the game's free camera, even when it resumes); a viewer's,
     /// `orbit`: silent, its eye turned round a spot.

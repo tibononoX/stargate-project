@@ -1,7 +1,8 @@
-//! The families' tabs on their shared frame (docs/ascended-editor-plan/03-tabs.md §3, §4, phase A5): what the Grass tab shows is what the game
-//! makes; a bar moved is its row's number; a thing Saved is written whole and read again as the game reads it.
-use ascended::families::family::moved;
-use ascended::families::grass_forms::made;
+//! The numbers under the Nature Viewer's pages (docs/ascended-editor-plan/03-tabs.md §3, §4): what the grass's page shows is what the game makes
+//! from the forms as tried; a bar moved is its row's number; what is tried is kept; a thing Saved is written whole and read again as the game
+//! reads it.
+use ascended::families::grass::made;
+use ascended::families::recipes::{Recipes, moved};
 use forms::grass::{HIGH, PER_KIND, WIDE, card_sizes, seen_of};
 use world::numbers::grass::{FORM_ROWS, FORMS, NAMES, grass_with};
 use world::saved::{CODE, Saved};
@@ -12,10 +13,10 @@ fn world_3000(pool: &base::jobs::Pool) -> Placed {
     Placed::new(std::sync::Arc::new(Mapped::new(std::sync::Arc::new(Facts::new(Which::gate(3000)).expect("world 3000")), crew())), Stand::Drawn, crew())
 }
 
-/// The Grass tab's grass, its forms untouched, is the world's own as the game makes it, its kinds seen far off as measured on their pictures,
+/// The grass's page's grass, its forms untouched, is the world's own as the game makes it, its kinds seen far off as measured on their pictures,
 /// those pictures the card's; a form tried, the game's maker given the same forms makes the same, and that form's kinds alone are changed.
 #[test]
-fn the_grass_tab_makes_what_the_game_makes() {
+fn the_grass_page_makes_what_the_game_makes() {
     let pool = base::jobs::Pool::for_this_computer();
     let p = world_3000(&pool);
     let own = p.mapped.grass().expect("world 3000's grass");
@@ -60,7 +61,7 @@ fn the_grass_tab_makes_what_the_game_makes() {
 }
 
 /// A bar moved sets its row's number on its step within its ends, a range's other end pushed along; every row is one of the forms' numbers,
-/// told in the Helpbook under the tab's page; each family tab's rows its family's (grass, the column cacti, the low cacti).
+/// told in the Helpbook under the Nature Viewer's page, each family's, the only tab with any.
 #[test]
 fn the_grass_rows_are_its_maker_s_numbers() {
     assert_eq!(FORM_ROWS.map(|r| r.key), world::numbers::grass::Form::NUMBERS);
@@ -71,11 +72,11 @@ fn the_grass_rows_are_its_maker_s_numbers() {
     assert!(tall.holds(&v) && v[1] == 0.5, "{v:?}");
     let stiff = FORM_ROWS.iter().find(|r| !r.range).expect("a row of one");
     assert!(stiff.holds(&moved(stiff, &[1.0], 0, 0.5)));
-    // (The Helpbook's table under each family tab's page: its family's rows, each its ends and its step; no other tab's.)
+    // (The Helpbook's tables under the Nature Viewer's page: each family's rows, each its ends and its step; no other tab's.)
     use ascended::tabs::Which;
-    let families = [(Which::Grass, "grass"), (Which::ColumnCacti, "column-cacti"), (Which::LowCacti, "low-cacti")];
-    assert!(families.iter().all(|(w, f)| w.rows() == world::saved::rows_of(f) && !w.rows().is_empty()));
-    assert!(Which::ALL.iter().filter(|w| families.iter().all(|(f, _)| f != *w)).all(|w| w.rows().is_empty()));
+    let told: Vec<_> = Which::Nature.rows().into_iter().map(|(_, rows)| rows).collect();
+    assert_eq!(told, world::saved::FAMILIES.map(|(f, _)| world::saved::rows_of(f)), "every family the game saves");
+    assert!(told.iter().all(|r| !r.is_empty()) && Which::ALL.iter().filter(|w| **w != Which::Nature).all(|w| w.rows().is_empty()));
     let said = ascended::helpbook::row_said(&tall);
     assert!(said.starts_with(tall.help) && said.contains("From 0.01 to 2 m, by 0.005") && said.contains("a range"), "{said}");
 }
@@ -122,4 +123,34 @@ fn a_cactus_saved_is_read_again_as_the_game_reads_it() {
     std::fs::remove_dir_all(&root).ok();
     assert!(named && refused.is_empty(), "{refused:?}");
     assert!(tried != CODE && read == tried, "the same table");
+}
+
+/// What is tried and not saved is kept, by family and thing, tried again as it is opened again, and counted; no plant is made from it while a
+/// bar is still moving. What the families' tabs kept, till they were one with the Nature Viewer (2026-12-22), is taken in with it.
+#[test]
+fn what_is_tried_is_kept_and_what_the_old_tabs_tried_is_taken_in() {
+    let root = std::env::temp_dir().join(format!("ascended-tried-{}", std::process::id()));
+    let mut r = Recipes::opened(&root, None);
+    assert!(r.unsaved() == 0 && r.rested().is_some_and(|s| *s == CODE), "nothing saved nor tried, the code's");
+    let row = &world::saved::rows_of("low-cacti")[0];
+    r.tried(("low-cacti", 3), row, vec![0.5, 2.0]);
+    assert!(r.unsaved() == 1 && r.is_tried(("low-cacti", 3)) && !r.is_tried(("low-cacti", 2)));
+    assert!(r.rested().is_none(), "a bar still moving");
+    let again = Recipes::opened(&root, Some(&r.kept()));
+    assert!(again.unsaved() == 1 && again.rested().is_some_and(|s| s.lows[3].tall == [0.5, 2.0]), "tried again");
+
+    let old = serde_json::json!({
+        "Nature Viewer": { "page": "Cacti", "species": 4 },
+        "Grass": { "thing": "hay meadow", "tried": { "hay meadow": { "tall": [0.3, 0.7] } } },
+        "Column cacti": { "tried": { "cardon": { "stems": [2.0, 4.0] } } },
+        "Low cacti": { "tried": {} },
+    });
+    let mut tabs = old.as_object().cloned().expect("tabs");
+    ascended::families::nature::taken_in(&mut tabs);
+    assert_eq!(tabs.keys().collect::<Vec<_>>(), ["Nature Viewer"], "one tab's now");
+    let nature = &tabs["Nature Viewer"];
+    assert!(nature["page"] == "Cacti" && nature["species"] == 4, "what it kept itself left as it was: {nature}");
+    let r = Recipes::opened(&root, nature.get("recipes"));
+    let k = NAMES.iter().position(|n| *n == "hay meadow").expect("a form");
+    assert!(r.unsaved() == 2 && r.rested().is_some_and(|s| s.grass[k].tall == [0.3, 0.7] && s.columns[1].stems == [2, 4]), "{nature}");
 }

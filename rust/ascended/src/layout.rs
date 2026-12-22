@@ -169,7 +169,7 @@ impl Layout {
                 which.was().iter().for_each(|w| _ = self.kept.remove(*w));
             }
         }
-        if which == Which::Trees {
+        if which == Which::Nature {
             (host.views.trees, host.views.wanted, host.views.shown) = (None, false, crate::views::Shown::World);
         }
         if self.front == which {
@@ -204,7 +204,7 @@ impl Layout {
                                 self.front = w;
                             }
                             // (The Nature Viewer's own view comes with it.)
-                            if w == Which::Trees {
+                            if w == Which::Nature {
                                 host.views.want_trees();
                             }
                             ui.close();

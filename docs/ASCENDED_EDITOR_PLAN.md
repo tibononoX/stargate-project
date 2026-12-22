@@ -26,7 +26,7 @@ The first draft's questions, answered in the session's chat, word for word; unde
     Kit opens a cell. "The viewer": AE's view and its list of worlds (Q4). A planet edited: a later phase with a plan of its own (AP).
 - **W3** (what may be saved): "Save as new default should be renamed as "Saved" and be specific to the thing it's saving only"
   - Never a whole editor or family: each thing (a grass kind, a cactus form, a stone kind) saved alone, one file a thing, read by the game over its code's numbers;
-    the control named "Saved" (Q2). The Nature Viewer: nothing (W12).
+    the control named "Saved" (Q2). The trees: nothing (W12).
 - **W4** (the web game): "Web game is to be diregarded completely for this, it's only for the Rust game"
   - Nothing in AE is held to, compared with or written for the web game; its Tree maker is only a list of what to offer; `web/src/defaults/` neither read nor written.
 - **W5** (help): "Help should be in a dedicated window aka Helpbook about the tool, or display while hovering a ? when relevant"
@@ -48,7 +48,7 @@ The first draft's questions, answered in the session's chat, word for word; unde
     files apart from the session expanding the trees, which has AE in its own build once A1 and A2 are merged into `rust-conversion` (part 04, A2).
 - **W12** (the trees' rules saved): "only rust ones, bu tthe tree viewer should only be a viewer, can't edit the trees per say, just visualize the change makes to them
   (without saving anything)"
-  - The Nature Viewer saves nothing: changes shown, nothing kept where the game reads. Which of the Rust trees' rules may be saved later, and by what, the owner
+  - The trees' page saves nothing (the whole Nature Viewer till W16): changes shown, nothing kept where the game reads. Which of the Rust trees' rules may be saved later, and by what, the owner
     names: never the viewer. Whether the viewer may try a tree's numbers: Q3.
 - **W13** (asked: "where one is" over the editor): "starts in freecam, character mode optional in it to debug stuff"
   - Answered for the camera: AE opens flying, the game's free camera, even when it resumes; F6 puts the character down to try walking, the jumper, the gate. Where
@@ -59,6 +59,10 @@ The first draft's questions, answered in the session's chat, word for word; unde
   view trees, like the current webgl does"
   - The Nature Viewer has a view of its own (part 01 §4): a second copy of the world AE runs, its eye turned round a patch of the world's own woods near its gate (the
     Rust game stands its woods on the world's map, so the patch is the game's own); the web's five ways to show trees; tabs over the view choose the world's or its.
+- **W16** (2026-12-22, once the Grass, Column cacti and Low cacti tabs stood beside the Nature Viewer's pages): "What's the difference between the pages and the tab
+  for vegetation? Aren't they redundant?", then, to one place for both: "Yes, one place"
+  - One tab, the Nature Viewer, a page for each family: what the world has, then the numbers of the form chosen and their Saved. The trees stay only looked at (W12); the
+    grass keeps the one set of bars that can be saved. A new family is a page, never a tab.
 
 Relayed the same day: the frame tiles tool is to be part of AE, its place left in it, each session in its own files; the plant families come into AE each in the
 slice that builds it in the game, the trees first.

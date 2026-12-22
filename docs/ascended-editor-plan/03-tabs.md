@@ -94,21 +94,21 @@ tabs! {                                     // ascended/src/tabs.rs
 | 6 | **The look**: UI_STYLE by `ui::look` and its kit; no stock egui widget; real figures, "–" when unknown | read |
 | 7 | **Any rect**: only inside `ui.max_rect()`, no frame or title of its own; under its least size, one column that scrolls | `tests/tabs.rs`: each at 320 by 600 and 1600 by 900 points |
 | 8 | **The game only through the host**: no `draw`, `wgpu`, scene or device of its own, so what it shows is culled and made again as the game's | read |
-| 9 | **Saved** only through `host.saved`, the Rule rows of the thing in front; never a try; never from the Nature Viewer (W12) | `a_try_is_never_saved`, `the_tree_viewer_saves_nothing` |
+| 9 | **Saved** only through `host.saved`, the Rule rows of the thing in front; never a try; never a tree's (W12, W16) | `a_try_is_never_saved`, `the_tree_viewer_saves_nothing` |
 | 10 | **The Rust game only** (W4, W8): what it shows is what the game makes from the same numbers | `the_<family>_tab_makes_what_the_game_makes` |
 | 11 | **Limits**: 800 lines a file, 100 a function, 8 arguments, 8 systems used by a file: cut, never raised | the docs' check |
 | 12 | **Its page** under `rust/docs/systems`: `the-ascended-editor.md` (host, view, dock, registry, Helpbook, Saved), `the-tree-viewer.md`, `ae-families.md` (cut near 120 lines), each tool its own | the docs' check |
 
 ## 3. The families
 
-**A family's tab**: its members down one side, with their figures; shown in AE's view, in the world's light: one, its ages, twelve of one (its seed under each; one
+**A family's page** (a tab of its own till W16, 2026-12-22: all in the Nature Viewer since, its rows and Saved under it): its members down one side, with their figures; shown in AE's view, in the world's light: one, its ages, twelve of one (its seed under each; one
 clicked, it alone), one of each member, later where the world grows it; its rows (tries over one member, rules of the family) as bars with their "?", a changed one
 amber with "Back to its own" or "Back to saved"; the time of year, the age; the facts measured from what was made (triangles against the limit, size, why a try
 failed); its seed ‹ ›, "Another", locks; undo by egui's own `Undoer` (in its core: 100 steps) ~; Saved, a thing at a time (§4).
 
 **Their shared frame**, cut out of the Nature Viewer when grass, the second family, comes (A5): a `Family` trait (`NAME`, `HELP`, how it reaches the scene, `AGES`,
 `ROWS`: key, name, help, lowest, highest, step, unit, try or rule, and a number, a whole number or a choice; `members`, `numbers`, `make` on the pool, `facts`, `model`,
-`thing`, its Saved name) and one tab for all, `Of<F: Family>`. Each maker gives its numbers by name (`NAMES`, `values`, `from_values`, as `numbers!`): rows tested so.
+`thing`, its Saved name) and one tab for all, `Of<F: Family>` (`Recipes` under each page since W16, no trait). Each maker gives its numbers by name (`NAMES`, `values`, `from_values`, as `numbers!`): rows tested so.
 
 | Family | With the plant maker's slice | Its members | Its shows, ages, year | Saved, a thing at a time | First in `forms` |
 |---|---|---|---|---|---|
@@ -135,7 +135,7 @@ are the owner's, never a seed's: shown and measured, saved only at the owner's w
 - **One file a thing**, `rust/saved/<family>/<thing>.json` (`rust/saved/grass/meadow.json`), in git, committed with the rest, never reset; written by AE alone, on that
   thing's "Saved" (the index's Q2), under `files::root()`, beside then renamed over (no copy reads half a file); two sessions saving two things never meet in git.
 - **What**: the Rule rows of the thing in front, whole (a number saved equal to the code's stays the owner's when the code's moves), keys sorted, each figure snapped
-  to its row's step. Never a try (one member drawn by its seed); never from the Nature Viewer (W12).
+  to its row's step. Never a try (one member drawn by its seed); never a tree's (W12, W16).
 - **How the game reads it**: built in (`desk/build.rs` lists the files there are, `rerun-if-changed`: none needed empty); laid over the code's numbers key by key as a
   world is made (the same key and kind, finite, else the code's); given to the makers as values (law 1). In a `watch` build read again as it changes (`Watch` looks at
   `rust/saved/` too) and what it feeds made again; the two places that put the code's tables back, `Watch::take` and a lost card, lay the saved over again.

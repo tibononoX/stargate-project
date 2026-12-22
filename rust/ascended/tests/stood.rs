@@ -1,16 +1,15 @@
-//! The Nature Viewer's view shared by the tabs that stand something in it (`ascended::stood::Turn`): one's at a time, brought back for it.
+//! What the Nature Viewer's pages stand in its view: brought back to the gate for it, let go of as a page is left.
 use ascended::families::cacti::{read, whole_of};
 use ascended::families::trees::grown;
 use forms::age::AGES;
 
-/// The Nature Viewer's view is one tab's at a time: the one there keeps it while it is seen, till another is clicked or it is gone; what stood
-/// is let go of with it. Sent far off by a tab before (the grass's, a biome's), it comes back to the gate for what is to stand there: low cacti,
-/// a column's row. The eye is framed on a row once its new model came, not on the last one.
+/// The Nature Viewer's view, sent far off by a page before (the grass's, a biome's), comes back to the gate for what is to stand there: low
+/// cacti, a column's row; a page left leaves none of its rows waiting. The eye is framed on a row once its new model came, not on the last one.
 #[test]
-fn the_view_is_one_tab_s_at_a_time_and_comes_back_for_it() {
+fn the_view_comes_back_for_what_is_to_stand_there() {
     use ascended::families::cacti_low::Low;
     use ascended::orbit::Aim;
-    use ascended::stood::{Dressed, Turn};
+    use ascended::stood::Dressed;
     use desk::told::{By, Told};
     let (Ok(card), pool) = (desk::card::Card::new(By::default()), base::jobs::Pool::for_this_computer()) else { return };
     let root = desk::files::root().expect("its files");
@@ -35,16 +34,6 @@ fn the_view_is_one_tab_s_at_a_time_and_comes_back_for_it() {
         println!("{what}: {:.1} s", from.elapsed().as_secs_f64());
     };
     let r = read(&v.flown.over.place().mapped).expect("world 66 grows");
-
-    // (Whose it is.)
-    assert_eq!((v.turn("Low cacti", true), v.turn("Low cacti", false)), (Turn::Taken, Turn::Its));
-    frame(&mut v);
-    assert_eq!((v.turn("Low cacti", false), v.turn("Trees", false)), (Turn::Its, Turn::Anothers), "seen beside it, not clicked");
-    v.stood.stand(&[0]);
-    assert_eq!((v.turn("Trees", true), v.stood.waits()), (Turn::Taken, None), "clicked: the last one's rows let go of");
-    frame(&mut v);
-    frame(&mut v);
-    assert_eq!(v.turn("Low cacti", false), Turn::Taken, "the one there no longer seen");
 
     // (Low cacti stood after a trip far off.)
     let far = |v: &mut ascended::view::View| {
@@ -80,7 +69,9 @@ fn the_view_is_one_tab_s_at_a_time_and_comes_back_for_it() {
     };
     let ((small, p, d), (tall, q, e)) = (model(forms::flora::ribbed::ColumnForm::Woolly), model(forms::flora::ribbed::ColumnForm::Cardon));
     assert!(tall > 1.5 * small, "{small} and {tall}");
-    assert_eq!(v.turn("Column cacti", true), Turn::Taken);
+    v.stood.stand(&[0]);
+    v.cleared();
+    assert_eq!(v.stood.waits(), None, "a page left, its rows let go of");
     far(&mut v);
     v.stood.at([0.0, 60.0]);
     v.stood.stand(&[0]);
