@@ -9,7 +9,7 @@ use crate::tab::{Group, Host, Tab};
 pub struct Seen;
 
 /// The keys hinted in the view's corner: flying, on foot, in a viewer's view.
-pub const HINTED: [&[Key]; 3] = [FLYING, ON_FOOT, ROUND];
+pub const HINTED: [&[Key]; 4] = [FLYING, ON_FOOT, ROUND, PLANET];
 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
@@ -24,6 +24,8 @@ pub const ROUND: &[Key] = &[
     Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
     Key { key: "W A S D", verb: Verb::Press, does: "Move over the ground" },
 ];
+/// The Planet Viewer's planet's.
+const PLANET: &[Key] = &[Key { key: "Left mouse", verb: Verb::Hold, does: "Turn it round" }, Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" }];
 const ON_FOOT: &[Key] = &[
     Key { key: "Click", verb: Verb::Press, does: "Catch the mouse" },
     Key { key: "Esc", verb: Verb::Press, does: "Free it" },
@@ -78,6 +80,16 @@ impl Tab for Seen {
         let px = |v: f32| (v * ppp).round().max(0.0) as u32;
         for v in host.views.each() {
             v.rect = None;
+        }
+        // (The Planet Viewer's planet, in place of a world's view: the whole of it, no day bar.)
+        if host.views.shown == crate::views::Shown::Planet {
+            let crate::views::Views { planet, world, .. } = &mut *host.views;
+            if let Some(planet) = planet {
+                planet.beat(ui.ctx(), host.pool, world);
+                planet.ui(ui, whole);
+                hints(&ui.painter_at(whole), whole, PLANET);
+                return;
+            }
         }
         let making = host.views.shown == crate::views::Shown::Nature && host.views.trees.is_none();
         let view = host.views.shown();

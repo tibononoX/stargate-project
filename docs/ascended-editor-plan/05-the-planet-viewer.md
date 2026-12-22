@@ -1,0 +1,48 @@
+# 05. The Planet Viewer
+
+**Asked**, the owner, 2026-12-22: "Add a modernized, up to date with Rust version planet viewer (to see the different layers and map generating a planet, all
+the steps basically)". The web's 3D planet viewer (`/tools/planet3d`, [PLANET_VIEWER_PLAN](../PLANET_VIEWER_PLAN.md)) is the list of what to offer, as the Tree
+maker was for the Nature Viewer (W4: nothing held to it): its steps, flat or a globe, what is under the pointer, the numbers that made it.
+
+## What it is
+
+- **Its view**: a third choice over the View, "Planet", beside "World" and the Nature Viewer: the planet whole, flat (its longitudes across) or a globe turned
+  by the mouse held, nearer by the wheel; the gate marked. No second world: the map the game made for the world opened (`Mapped`: its `GlobeMap`, its
+  `MapPlan`), the Worlds tab's (A3), so it is the game's to the cell.
+- **Its tab**, in Tools: which step, flat or globe, the step's key (its colours and what they mean), the world's numbers that made it; under the pointer, the
+  place and its cell's numbers. How each step is made behind its "?" (never a block of text), from the code that makes it.
+- **Its steps**, in the order the Rust map makes them (`world::map::globe_plan`: `Grid`, `Crust`, `Raw`, `Warmths`, `Sea`, `Top`, `Told`), each painted from what
+  that step left in the map: where a step's own state is gone by the end (its land before it was worn), what survives of it, till AV3.
+
+| Step | What it shows | From |
+|---|---|---|
+| Its cells | its six faces of 96 by 96 cells, some 120 km each | `GlobeMap::size`, `ways::cell_of` |
+| Its plates | each plate its own colour, its crust's kind | `MapPlan::ground` (`Ground::round`) |
+| Where they meet | where plates push together or part, how hard | `Ground::shape` (`meet`, `push`) |
+| Its continents | its continental crust | `Ground::crust` |
+| Its land before its sea | its height from its plates, its volcanoes and craters, before its sea wore it | `Ground::shape` (`raw`) |
+| Its sea | its height over its sea and its sea's depth, once worn to it | `GlobeMap::cells` (0) |
+| Its mountains | how mountainous each cell is | `GlobeMap::cells` (3) |
+| Its warmth | its year's warmth, °C | `GlobeMap::cells` (1) |
+| Its rain | its rain, m a year | `GlobeMap::cells` (2) |
+| Its water | its lakes and its rivers by their flow, salt water apart | `GlobeMap::water` |
+| Its covers | what grows or lies on each cell (forest, grass, desert, ice...) | `world::numbers::covers::covers_of` |
+
+Its gate marked over every step (where it stands: `Placed::gate`).
+
+## Phases
+
+| | What | Done when |
+|---|---|---|
+| AV1 | The view and its tab; the eleven steps above from the world's own map; flat and globe; what is under the pointer; the step's key and numbers | each step shows the world opened, as the game made it, flat or turned. **Done** (2026-12-22): [its system page](../../rust/docs/systems/the-planet-viewer.md) |
+| AV2 | Its rivers as lines, its valleys, its rivers' shapes, its past climates' marks, its ice ages, its shelves; its finer levels as it is drawn nearer (the map's tiles); a season bar for warmth and rain at a moment | each shown, finer where near |
+| AV3 | Its numbers set by hand and the map made again on the pool (a seed typed, any body of its system); the steps' own states (its land before it was worn), by doors in `world::map` to ask of their owners first | a map made by hand is shown step by step, the game's untouched |
+
+AV1 shown to the owner and agreed before AV2. Nothing it does is saved, nor changes the game.
+
+## How it is built
+
+- `ascended/src/tools/planet.rs`: the tab; `ascended/src/planet/`: its pictures (painted on the pool, a step at a time, 1024 by 512 over its longitudes and
+  latitudes, kept while the world is the same) and its globe (a sphere of some 2,000 corners carrying the picture, turned and drawn by egui, its far side left out).
+- What is under the pointer: the way there, its cell (`ways::cell_of`), its numbers read from the lists, as the step's key names them.
+- The View tab draws it when "Planet" is chosen; its hints in the bottom right corner (the mouse held turns, the wheel nearer).

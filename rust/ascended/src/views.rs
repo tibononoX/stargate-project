@@ -8,13 +8,15 @@ use crate::view::View;
 pub enum Shown {
     World,
     Nature,
+    Planet,
 }
 impl Shown {
-    pub const ALL: [Shown; 2] = [Shown::World, Shown::Nature];
+    pub const ALL: [Shown; 3] = [Shown::World, Shown::Nature, Shown::Planet];
     pub fn name(self) -> &'static str {
         match self {
             Shown::World => "World",
             Shown::Nature => "Nature Viewer",
+            Shown::Planet => "Planet",
         }
     }
 }
@@ -26,11 +28,13 @@ pub struct Views {
     pub shown: Shown,
     /// The Nature Viewer's asked for and not yet made.
     pub wanted: bool,
+    /// The Planet Viewer's planet, its world's map step by step (`planet::viewed`), once it is asked for: drawn in place of a view, no world's.
+    pub planet: Option<crate::planet::viewed::Viewed>,
 }
 
 impl Views {
     pub fn new(world: View) -> Views {
-        Views { world, trees: None, shown: Shown::World, wanted: false }
+        Views { world, trees: None, shown: Shown::World, wanted: false, planet: None }
     }
     /// The view shown: the Nature Viewer's while it is chosen and made, else the world's.
     pub fn shown(&mut self) -> &mut View {
@@ -49,10 +53,19 @@ impl Views {
     pub fn each(&mut self) -> impl Iterator<Item = &mut View> {
         std::iter::once(&mut self.world).chain(self.trees.as_mut())
     }
-    /// Which can be chosen: the world's, and the Nature Viewer's once asked for.
+    /// Which can be chosen: the world's, the Nature Viewer's and the planet once asked for.
     pub fn choices(&self) -> impl Iterator<Item = Shown> + use<> {
-        let trees = self.trees.is_some() || self.wanted;
-        Shown::ALL.into_iter().filter(move |s| *s == Shown::World || trees)
+        let (trees, planet) = (self.trees.is_some() || self.wanted, self.planet.is_some());
+        Shown::ALL.into_iter().filter(move |s| match s {
+            Shown::World => true,
+            Shown::Nature => trees,
+            Shown::Planet => planet,
+        })
+    }
+    /// The Planet Viewer's planet asked for, and shown.
+    pub fn want_planet(&mut self) {
+        self.planet.get_or_insert_with(Default::default);
+        self.shown = Shown::Planet;
     }
     /// The Nature Viewer's view asked for, and shown.
     pub fn want_trees(&mut self) {
