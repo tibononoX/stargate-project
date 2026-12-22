@@ -28,9 +28,10 @@ pub struct Ahead {
     pub(crate) times: Option<Option<crate::window::Clock>>,
 }
 impl Ahead {
-    /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on.
+    /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on, room for all its pieces.
     pub fn whole(&mut self, card: &Card) -> Result<(), String> {
-        self.scene.whole_land(&card.device)?;
+        self.over.land.whole_room();
+        self.scene.whole_land(&card.device, &card.queue)?;
         self.over.land.hold_pages(true);
         Ok(())
     }
@@ -52,7 +53,7 @@ impl Making {
         if self.has(id) || self.made.len() >= SCENES || self.job.as_ref().is_some_and(|j| j.0 == id || !first) {
             return;
         }
-        self.job = Some((id, world, pool.ask(need, move |_| Over::new(place.clone(), Land::new(&place, detail)))));
+        self.job = Some((id, world, pool.ask(need, move |_| Over::new(place.clone(), Land::beside(&place, detail)))));
     }
     /// Room for the one so many places down those wanted (`wanted`, the first first): made by letting go of the one held ranked last, after it,
     /// one not wanted last of all; never one of `kept` (drawn beside, `Others.stays`). For the first, always but while it is being made (another

@@ -18,6 +18,8 @@ use crate::worlds::{Placed, Squares};
 
 /// How many pieces are held, at most as many as the card's lists have room for.
 pub const ROOM: usize = 1024;
+/// How many a world drawn beside another's holds room for at first (`Land::beside`): seed 107's moons, seen from 28 to 3,000 km, used 50 to 227.
+pub const BESIDE_ROOM: usize = 256;
 /// How long a new piece takes to come from its parent's shape to its own, s.
 const FADE: f64 = 0.6;
 /// The most the land rises or falls from a piece's middle on the sphere, m: for how near it may come.
@@ -168,11 +170,21 @@ impl Held for Asked<'_> {
 
 impl Land {
     pub fn new(p: &Placed, detail: Detail) -> Land {
+        Land::made(p, detail, ROOM)
+    }
+    /// One drawn only beside another world's (desk's `beside.rs`): room for `BESIDE_ROOM` pieces, all its room once one more is wanted (the
+    /// card's lists for them grown with it: `room`), or once it is made whole (`whole_room`); no pages held (`hold_pages`).
+    pub fn beside(p: &Placed, detail: Detail) -> Land {
+        let mut land = Land::made(p, detail, BESIDE_ROOM);
+        land.pages_held = false;
+        land
+    }
+    fn made(p: &Placed, detail: Detail, room: usize) -> Land {
         let radius = p.globe.radius + p.globe.land[0];
         let ranges = Ranges::new(radius, detail);
         Land {
             bounds: Bounds::new(&p.mapped.map),
-            held: Cache::new("pieces of land", ROOM),
+            held: Cache::growing("pieces of land", room, ROOM),
             pages: Cache::new("pages", PAGES),
             paged: (0..LEAF).take_while(|d| spacing_of(*d, p.globe.radius) / 2.0 > PAGED).count(),
             pages_held: true,
@@ -248,6 +260,14 @@ impl Land {
             self.pages = Cache::new("pages", PAGES);
         }
         self.pages_held = held;
+    }
+    /// How many pieces it has room for now: `ROOM`, or fewer drawn beside (`beside`), the card's lists for them as long.
+    pub fn room(&self) -> usize {
+        self.held.room()
+    }
+    /// All its room, now (`beside`).
+    pub fn whole_room(&mut self) {
+        self.held.grow();
     }
     /// How many beats it would have wanted a page it did not hold (`hold_pages`): none, if `pages_soon` was asked before each.
     pub fn pages_missed(&self) -> u32 {

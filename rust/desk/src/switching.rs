@@ -146,6 +146,7 @@ impl Flown {
         let Ahead { id, world, mut over, scene: mut next, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
+        over.land.whole_room();
         over.land.hold_pages(true);
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);

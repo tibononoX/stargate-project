@@ -13,9 +13,9 @@ Which pieces of land an eye sees, each as fine as it is near; which are to be ma
 - `world/src/pieces/round.rs`
 - `world/tests/pieces.rs`
 
-**Door**: `Land` (`new`, `beat`, `give`, `waiting`, `paged`, `hold_pages`: whether its scene holds its pages, none while it is drawn only beside another's; `pages_soon`: whether an eye may want one soon, within 1.25 times the reach of the coarsest depth that has them; `pages_missed`: the beats it would have wanted one it did not hold; `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
+**Door**: `Land` (`new`, `beside`: one drawn only beside another world's, room for `BESIDE_ROOM` pieces at first, no pages held; `room`, `whole_room`; `beat`, `give`, `waiting`, `paged`, `hold_pages`: whether its scene holds its pages, none while it is drawn only beside another's; `pages_soon`: whether an eye may want one soon, within 1.25 times the reach of the coarsest depth that has them; `pages_missed`: the beats it would have wanted one it did not hold; `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `BESIDE_ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
 
-Door sum: `7dfc89e0`
+Door sum: `f8ed5a27`
 
 ## In and out
 
@@ -30,6 +30,7 @@ In: a `Placed`, its `Squares`, a `Seen` (where the eye is, its axes, the sides o
 - `Part`: near pieces, far ones, then the coarsest three depths: three programs.
 - **Pages**: a quarter's finer relief is kept in a page; as it turns into its parent it reads the parent's too. Not there yet: a coarser one over the same ground (`page_for`). The coarsest have none.
 - Room short: `share_for` draws the land in detail less far at once, and back by a hundredth a beat.
+- A world drawn beside another's (`beside`) holds room for 256 pieces (`BESIDE_ROOM`; seed 107's moons from 28 to 3,000 km used 50 to 227), all 1,024 once one more is wanted (`Cache::growing`, which takes the same slots as a cache with all its room, so its land is chosen and made as it would have been), the card's lists grown in the same beat (`Scene::room_for`), or once it is made whole (`whole_room`).
 - Pages not held (`hold_pages`, a world drawn beside another's): none wanted, `pages_of` all none. A piece finer than the three coarsest is drawn only within its depth's range of the eye, measured on the ball through the ground under it, so none is drawn while the eye is higher over that ground than the range of the coarsest depth that has pages: `pages_soon` tells it, ahead by a quarter.
 
 ## What is modular

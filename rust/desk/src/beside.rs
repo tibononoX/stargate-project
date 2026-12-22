@@ -175,6 +175,8 @@ impl Flown {
             a.whole(card).ok()?;
         }
         a.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
+        // (Its land's room grown this beat, one more piece wanted than it had: the card's for them too, before they are made.)
+        a.scene.room_for(&card.device, encoder, a.over.land.room()).ok()?;
         if !a.scene.land(&card.queue, encoder, &place, squares, &a.over.land) {
             return None;
         }

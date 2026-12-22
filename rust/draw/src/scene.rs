@@ -222,7 +222,7 @@ impl Scene {
     pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
         if self.beside_only {
             self.beside_only = false;
-            self.made_whole(device);
+            self.made_whole(device, queue);
             self.pictures = Pictures::new(device, queue, from.pictures.size, false).ok_or("no pictures")?;
             self.regroup(device)?;
         }
