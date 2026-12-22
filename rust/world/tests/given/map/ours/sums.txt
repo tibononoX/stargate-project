@@ -1,5 +1,5 @@
-3000 map.cells.f32 9caced3ad0b9a325
-3000 map.climate.f32 37f9193990b9a325
+3000 map.cells.f32 1a5e855770b9a325
+3000 map.climate.f32 132f622510b9a325
 3000 map.water.f32 2f56adec70b9a325
 3000 map.wet.f32 03583d7710b9a325
 3000 plan.baseRain.f32 f3cc0d8fb1480325
@@ -48,8 +48,8 @@
 3000 plan.water.order.i32 ed24620551480325
 3000 plan.water.runoff.f32 0f7f5422d1480325
 3000 plan.water.silt.f32 25002d5111480325
-114 map.cells.f32 aa4292e3f0b9a325
-114 map.climate.f32 cdbe53ff50b9a325
+114 map.cells.f32 39bff65af0b9a325
+114 map.climate.f32 578e40ea90b9a325
 114 map.water.f32 f2f97ea2b0b9a325
 114 map.wet.f32 bc89d20e10b9a325
 114 plan.baseRain.f32 703133c691480325
@@ -102,8 +102,8 @@
 41 map.cells.f32 c6a6669010b9a325
 41 map.climate.f32 f1e3e5e650b9a325
 41 plan.summers.f32 f600f4d61e020dbf
-6 map.cells.f32 c18b427e70b9a325
-6 map.climate.f32 bc6b5c0050b9a325
+6 map.cells.f32 b3058fb710b9a325
+6 map.climate.f32 3d54c1bbf0b9a325
 6 map.water.f32 57c4722230b9a325
 6 map.wet.f32 d50acbe690b9a325
 6 plan.baseRain.f32 7639a753d1480325
@@ -133,8 +133,8 @@
 6 plan.water.longest.f32 c5eb395e31480325
 6 plan.water.runoff.f32 6b6625e1f1480325
 6 plan.water.silt.f32 162dac9151480325
-86 map.cells.f32 77d4271a70b9a325
-86 map.climate.f32 c047cb40f0b9a325
+86 map.cells.f32 c623f44910b9a325
+86 map.climate.f32 8a0c9c3930b9a325
 86 map.water.f32 42ca6a1b50b9a325
 86 map.wet.f32 8d9ec33830b9a325
 86 plan.baseRain.f32 4445c72e91480325
@@ -209,8 +209,8 @@
 66 plan.water.order.i32 b5daf40551480325
 66 plan.water.runoff.f32 ee92451731480325
 66 plan.water.silt.f32 fcc145fe51480325
-3000-96 map.cells.f32 de434cb95575a325
-3000-96 map.climate.f32 ab143fced575a325
+3000-96 map.cells.f32 bd0ee5883575a325
+3000-96 map.climate.f32 0263d5d2d575a325
 3000-96 map.water.f32 43577e8a3575a325
 3000-96 map.wet.f32 ea3f67121575a325
 3000-96 plan.baseRain.f32 fe3444256a770325

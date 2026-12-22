@@ -21,8 +21,11 @@ struct SeaYear {
     holds: f64,
     melts: f64,
     colder: f64,
+    /// How much less a sea swings under its jets, where the westerlies mix its water deep, and how wide that is, degrees (docs/terrain/4.10,
+    /// fix 4: the Southern Ocean at 55° froze in winter).
+    mixed: [f64; 2],
 }
-const SEAS: SeaYear = SeaYear { even: 0.8, chill: [0.6, 8.0, 0.0], ices: [1.0, -6.0], swings: 1.5, half: 0.15, strong: [20.0, 0.8], holds: -5.0, melts: 0.5, colder: 2.0 };
+const SEAS: SeaYear = SeaYear { even: 0.8, chill: [0.6, 8.0, 0.0], ices: [1.0, -6.0], swings: 1.5, half: 0.15, strong: [20.0, 0.8], holds: -5.0, melts: 0.5, colder: 2.0, mixed: [0.5, 10.0] };
 /// How much of its sun's swing a land keeps (docs/terrain/4.10, fix 2, 2026-12-22): of its winter half, where the world has the Earth's sea
 /// and air (the sea's air the winds carry over it holds the rest back: the Earth's land winters were 5.9 °C too cold, its summers right); of
 /// its summer half under ice all year (its white sends the rest back: Antarctica's summers were 18 °C too warm).
@@ -426,6 +429,11 @@ impl<'a> Seasons<'a> {
             SWINGS.sea + if sea { icy(f64::from(year)) * (SEAS.swings * SWINGS.coast - SWINGS.sea) } else { 0.0 }
         };
         let (one, two) = swings_in(earths, s.days);
+        // (Under its jets the westerlies mix its sea's water deep: it swings less.)
+        let a = s.lat(c).abs();
+        let jets = s.bands.peaks.iter().fold(0.0f64, |m, j| m.max(super::climate::bell(a - j, SEAS.mixed[1])));
+        let mixed = if sea { 1.0 - SEAS.mixed[0] * jets } else { 1.0 };
+        let (one, two) = (one * mixed, two * mixed);
         let sun = s.suns[c].map(f64::from);
         Swing { year, once: (one / s.thick) as f32, twice: (two / s.thick) as f32, wave: ((sun[0] + sun[2] - sun[1] - sun[3]) / 4.0) as f32 }
     }

@@ -62,6 +62,8 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
   summers 18 too warm. A dry world, or one of thin air, keeps its whole winter: `a_land_s_winter_is_held_by_its_sea_s_air`.
 - Under a subtropical high, a land beyond its coasts' reach is on the high's dry side, and a continent's east coast takes the sea's air of its
   west flank 2.5 times; the belts bend 5° by the seed, the Earth's own wander (`HIGHS`, `BENDS_BY`; fix 3 of docs/terrain/4.10, 2026-12-22).
+- A sea swings half as much under its jets, where the westerlies mix its water deep (`SEAS.mixed`; fix 4 of docs/terrain/4.10, 2026-12-22:
+  the Southern Ocean at 55° froze in winter).
 - A planet of the Sun goes round on its real orbit (its eccentricity from the ephemeris, its nearest approach in its season, `nearest_season`);
   a seed's world on its seed's (`orbit_of`), as today's; the map is told which (`MapOrbit::round`).
 - What today's climate tells and nothing but its viewer's panels reads (its aridity, its clouds, its contrast, its belts by latitude alone) is not moved.
