@@ -116,12 +116,13 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> Beside {
       continue;
     }
     let b = fr.u_planets[i];
-    if (b.w >= 0.0) {
+    // (Only one with air: an airless world's scene draws no sky to be laid in, this world's own is drawn there.)
+    if (b.w >= 0.0 || fr.u_planetLight[i].w <= 1.0) {
       continue;
     }
     let along = dot(way, b.xyz);
     let off = length(way - b.xyz * along);
-    if (along > 0.0 && atan2(off, along) < -b.w * max(fr.u_planetLight[i].w, 1.0)) {
+    if (along > 0.0 && atan2(off, along) < -b.w * fr.u_planetLight[i].w) {
       let o = otherAt(k, p);
       return Beside(vec4f(airOver(o.xyz, d, way, 1e30), o.w), AIR_DEEP);
     }

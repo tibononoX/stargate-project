@@ -193,6 +193,10 @@ impl Flown {
     pub fn laid_beside(&self) -> impl Iterator<Item = u32> + '_ {
         self.others.laid.iter().flatten().map(|l| l.0)
     }
+    /// Which worlds have scenes of their own made, drawn beside or not, by their places on the system's map.
+    pub fn scenes_beside(&self) -> impl Iterator<Item = u32> + '_ {
+        self.others.ahead.held()
+    }
     /// What was sent to the card read back as it comes: its own scene's, and the scenes' beside it, which keep their light and their grounds'
     /// colours as its own does.
     pub fn sent(&mut self, scene: &mut Scene) {

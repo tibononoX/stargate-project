@@ -91,6 +91,8 @@ impl Making {
         let kind = if over.light.sky.airless() { "airless" } else { "living" };
         let mut scene = Scene::new(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust.clone())?;
         scene.over(&card.device, &card.queue, &over)?;
+        // (Drawn beside one's own till its frame takes the jumper: its colour and its depth alone, `Scene::take_over` then.)
+        scene.beside_only(&card.device, &card.queue)?;
         self.count += 1;
         if self.made.capacity() == 0 {
             self.made.reserve(SCENES);
@@ -108,6 +110,10 @@ impl Making {
             self.made.swap_remove(0);
         }
         self.opened(card, pool, (id, world, over), window, trust)
+    }
+    /// Which worlds have their scenes there.
+    pub fn held(&self) -> impl Iterator<Item = u32> + '_ {
+        self.made.iter().map(|a| a.id)
     }
     /// Whether a world has its scene there.
     pub fn has(&self, id: u32) -> bool {

@@ -37,8 +37,10 @@ pub struct Scene {
     pub(crate) climbed: bool,
     /// Whether northern lights lie over the land, the eye over them.
     pub(crate) northern: bool,
-    /// The passes that run: with a screen to show it on, and without.
-    pub(crate) runs: [Vec<bool>; 2],
+    /// The passes that run: with a screen to show it on, without, and drawn only to be laid into another's (`beside_only`).
+    pub(crate) runs: [Vec<bool>; 3],
+    /// Whether it is drawn only to be laid into another's.
+    pub(crate) beside_only: bool,
     arena: Arena,
     /// The land made here, in the place of the view's own.
     pub(crate) ground: Option<Ground>,
@@ -95,7 +97,7 @@ impl Scene {
         let mut data = Data::new(device, queue, &given)?;
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        let pictures = Pictures::new(device, queue, given.size).ok_or("no pictures")?;
+        let pictures = Pictures::new(device, queue, given.size, false).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
             size: size_of::<made::Draw>() as u64,
@@ -103,7 +105,12 @@ impl Scene {
             mapped_at_creation: false,
         });
         let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, numbers: &[], but: &[] })?;
-        let runs = [Res::Screen, Res::View].map(|r| needed(FRAME, &[r]));
+        let mut beside = needed(FRAME, &[Res::Colour, Res::Depth]);
+        // (An airless world's sky is not laid in: the one it is laid into draws its own there.)
+        if given.kind == "airless" {
+            beside.iter_mut().zip(FRAME).filter(|(_, p)| p.name == "sky").for_each(|(r, _)| *r = false);
+        }
+        let runs = [needed(FRAME, &[Res::Screen]), needed(FRAME, &[Res::View]), beside];
         let first = eye::of(&given.see);
         let mut s = Scene {
             given,
@@ -117,6 +124,7 @@ impl Scene {
             climbed: false,
             northern: false,
             runs,
+            beside_only: false,
             arena: Arena::new(ARENA),
             ground: None,
             whole: None,
@@ -195,6 +203,31 @@ impl Scene {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&all));
         }
     }
+    /// Drawn only to be laid into another's (`beside`), from now on: its colour and its depth, its land and its air round it; none of its smoothing
+    /// over frames, what it keeps of them, its sun's rays; an airless world's sky none either (phase 9a a, the owner, 2026-12-22: "make it
+    /// cheap"). Its pictures made again without them.
+    pub fn beside_only(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<(), String> {
+        self.beside_only = true;
+        self.pictures = Pictures::new(device, queue, self.pictures.size, true).ok_or("no pictures")?;
+        self.regroup(device)
+    }
+    /// One drawn beside taken over as the one drawn (`from`, the one it takes the place of, at its size): its pictures made whole, and what that
+    /// one kept of its frames handed to it, so that its first frame is smoothed as that one's next would have been, from what was seen.
+    pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
+        if self.beside_only {
+            self.beside_only = false;
+            self.pictures = Pictures::new(device, queue, from.pictures.size, false).ok_or("no pictures")?;
+            self.regroup(device)?;
+        }
+        if let (Some(kept), Some(into)) = (from.pictures.view(Res::History), self.pictures.view(Res::History))
+            && from.pictures.size == self.pictures.size
+        {
+            let mut encoder = device.create_command_encoder(&Default::default());
+            encoder.copy_texture_to_texture(kept.texture().as_image_copy(), into.texture().as_image_copy(), kept.texture().size());
+            queue.submit([encoder.finish()]);
+        }
+        Ok(())
+    }
     /// What it drew last, its colour before its edges are smoothed and its depth: for another scene to lay in beside its own (`beside`).
     pub fn as_drawn(&self) -> Option<[wgpu::TextureView; 2]> {
         Some([self.pictures.view(Res::Colour)?.clone(), self.pictures.deep.clone()])
@@ -231,7 +264,7 @@ impl Scene {
 
     pub fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2]) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
-            self.pictures = Pictures::new(device, queue, size).ok_or("no pictures")?;
+            self.pictures = Pictures::new(device, queue, size, self.beside_only).ok_or("no pictures")?;
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }
@@ -338,8 +371,13 @@ pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) ->
     for s in &p.slots {
         if !own.contains_key(s.base) {
             let binds = &p.binds[s.base];
-            // (A program whose own block has no room yet waits for it, drawing nothing: the gate's and its DHD's, till their pieces are given.)
+            // (A program whose own block has no room yet waits for it, drawing nothing: the gate's and its DHD's, till their pieces are given; one
+            // that reads what a scene drawn beside has not, never runs there.)
             if binds.iter().any(|b| WAITED.contains(&b.name) && !from.data.buffers.contains_key(b.name) && !from.data.pictures.contains_key(b.name)) {
+                continue;
+            }
+            let lacks = |r: Res| crate::pictures::NOT_BESIDE.contains(&r) && from.pictures.is_some_and(|p| p.view(r).is_none());
+            if binds.iter().any(|b| crate::list::made_by_a_pass(b.name).is_some_and(lacks)) {
                 continue;
             }
             own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, binds.iter().any(|b| b.what == What::Draw)));

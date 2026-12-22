@@ -396,3 +396,72 @@ fn two_worlds_are_drawn_beside_at_once() {
     println!("the middle moon laid in at step {first:?}; both at once in {two} beats");
     assert!(two > 8, "both laid in at once: {two} beats");
 }
+
+/// What a scene beside takes, a world's (its place on the system's map) seen from so far over its ground, the eye within it looking outward,
+/// in a window so large: on the card, ms, pass by pass, its frames 120 to 240 after it is first laid in, by its own clock; and the card's memory
+/// it was given, bytes, when it was opened and since (the allocator's own count, the beats another scene was opened left out).
+fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (target, over): (u32, f64)) -> (Vec<(&'static str, f64)>, [i64; 2]) {
+    let from = From { now: Some(27.15e6), ..From::default() };
+    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(card, pool, Which::gate(107), &from, (size, common::PLAIN), trust).expect("a world");
+    f.bare = true;
+    f.settled(card, pool, &mut scene).expect("settled");
+    f.step(&Asked { walks: true, ..Asked::default() });
+    let bytes = || card.device.generate_allocator_report().map_or(0, |r| r.total_allocated_bytes as i64);
+    let (mut sky, mut laid, mut passes, mut memory) = (desk::skyward::Skyward::default(), 0, Vec::<(&'static str, f64)>::new(), [0i64; 2]);
+    for k in 0..40_000usize {
+        f.step(&Asked::default());
+        let s = f.ship.as_ref().unwrap();
+        let m = s.bodies().iter().find(|o| o.id == Some(target)).copied().unwrap();
+        let out = m.at.map(|c| c / length(m.at));
+        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + over)), out);
+        if k % 8 != 0 {
+            continue;
+        }
+        let (held, was) = (f.scenes_beside().collect::<Vec<_>>(), bytes());
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        sky.tell(&mut f);
+        let there = f.beat(card, pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+        sky.beat((&card.device, &card.queue, &mut encoder), pool, &mut scene, &f, size[0]).expect("the grounds");
+        if there {
+            scene.draw(&card.queue, &mut encoder, None, None);
+        }
+        card.queue.submit([encoder.finish()]);
+        f.sent(&mut scene);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        let (now, opened) = (f.scenes_beside().collect::<Vec<_>>(), bytes() - was);
+        // (Its own opening, and what came since while it alone was held as it was.)
+        if !held.contains(&target) && now.contains(&target) {
+            memory[0] += opened;
+        } else if now.contains(&target) && now == held && laid <= 240 {
+            memory[1] += opened;
+        }
+        laid += usize::from(f.laid_beside().any(|l| l == target));
+        if (120..240).contains(&laid) && let Some(p) = f.beside_passes(target) {
+            for (name, ms) in p {
+                match passes.iter_mut().find(|q| q.0 == *name) {
+                    Some(q) => q.1 += ms / 120.0,
+                    None => passes.push((name, ms / 120.0)),
+                }
+            }
+        }
+        if laid >= 240 {
+            break;
+        }
+    }
+    println!("{size:?}, the world {target} from {:.0} km: laid in {laid} beats; on the card {:.3} ms ({}); its memory {:.1} MB opened, {:.1} MB since", over / 1e3, passes.iter().map(|p| p.1).sum::<f64>(), passes.iter().map(|(n, ms)| format!("{n} {ms:.3}")).collect::<Vec<_>>().join(", "), memory[0] as f64 / 1e6, memory[1] as f64 / 1e6);
+    (passes, memory)
+}
+
+/// What a scene beside takes, seed 107's small moon from 1,500 km and its middle moon from 3,000 km, at 1600 x 900 and 2560 x 1440 (phase 9a a,
+/// the owner, 2026-12-22: "make it cheap"): told, not held to a figure; only that its clock and the allocator were read.
+#[test]
+fn what_a_scene_beside_takes() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    for size in [[1600, 900], [2560, 1440]] {
+        for world in [(12, 1.5e6), (13, 3.0e6)] {
+            let (passes, memory) = beside_cost(&card, &pool, size, world);
+            assert!(!passes.is_empty() && memory[0] > 0, "{size:?}: its clock and the allocator read");
+        }
+    }
+}

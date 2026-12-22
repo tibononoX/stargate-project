@@ -134,7 +134,9 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let Ahead { id, world, over, scene: next, .. } = ahead;
+        let Ahead { id, world, over, scene: mut next, .. } = ahead;
+        // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
+        next.take_over(&card.device, &card.queue, scene)?;
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
         // (The look from high up as it was told, today's kept with --old-look.)
