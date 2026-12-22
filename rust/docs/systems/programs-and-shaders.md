@@ -26,7 +26,7 @@ Shaders joined from modules by name, checked as the crate is built, made into pr
 
 **Door**: `Library`, `Joined`, `make::programs::Programs`; `draw::programs::Programs` (`ask`, `take`, `ready`; `binds`: what a program binds of its own, all that any of its kinds does, so that one group serves them all), `Trust`, `Texts`, `BAKED` (the formats the land baked for afar is drawn into, [its page](the-land-baked-for-afar.md)); `Dxil`; `bound::made` (the blocks' structs, what each program binds; a picture's shape: flat, of layers, a cube, or a block, `Shape::D3`, the rocks' grain's); `Watch`, `Kept`, `weighed`.
 
-Door sum: `5f53fed3`
+Door sum: `2d8800c4`
 
 ## In and out
 
@@ -40,7 +40,7 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 4. naga checks each text in the build. A fault names the module and its line.
 5. Run: `Programs::ask` makes each on the pool; the frame takes those that came. A program asked again is drawn with as it was until the new one is there.
 6. Direct3D 12: wgpu keeps nothing between starts. `dxil.rs` writes the card's text itself, by the registers wgpu gives, has it compiled once, and hands wgpu the code from then on. Kept in `rust/cache/`, a file named by the text, what it binds, and `MADE_BY`: another wgpu or other rows there, and all are made again. The folder may be deleted. On Vulkan the card's driver keeps its own.
-7. `Watch` looks at the files 20 times a second while the window is open. A rule of `world/rules/` saved changes the card's land at once, the processor's only once built again.
+7. `Watch` looks at the files 20 times a second while the window is open; at `rust/saved/` too, what the Ascended Editor saved read again and given to the world here (`Watch::look`'s answer, `Flown::saved_anew`). A rule of `world/rules/` saved changes the card's land at once, the processor's only once built again.
 
 ## What is modular
 

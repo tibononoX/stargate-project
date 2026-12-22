@@ -94,6 +94,13 @@ impl Lying {
     pub fn grass_shown(&mut self, on: bool) {
         (self.turf.off, self.meadow.off) = (!on, !on);
     }
+    /// Its grass made again from these forms, and on another card (`Meadowed::regrow`, `again`).
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
+        match forms {
+            Some(f) => self.meadow.regrow(p, pool, f),
+            None => self.meadow.again(p, pool),
+        }
+    }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
         self.quarry.waits()

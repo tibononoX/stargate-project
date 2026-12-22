@@ -30,6 +30,13 @@ impl Tab for Helpbook {
             let front = host.front;
             look::heading(ui, front.name());
             page(ui, &front.help());
+            if !front.rows().is_empty() {
+                ui.add_space(0.5 * look::UNIT);
+                look::heading(ui, "Its numbers");
+                for row in front.rows() {
+                    entry(ui, row.name, &row_said(row));
+                }
+            }
         });
     }
 }
@@ -43,6 +50,13 @@ pub fn page(ui: &mut egui::Ui, p: &Page) {
     for k in p.keys {
         entry(ui, &format!("{} {}", k.verb.word(), k.key), k.does);
     }
+}
+
+/// A family's row as the Helpbook tells it: what it does, its bar's ends, its step, whether it is a range.
+pub fn row_said(r: &world::saved::Row) -> String {
+    let unit = if r.unit.is_empty() { String::new() } else { format!(" {}", r.unit) };
+    let range = if r.range { "; a range, its least and its most" } else { "" };
+    format!("{}. From {} to {}{unit}, by {}{range}.", r.help, r.ends[0], r.ends[1], r.step)
 }
 
 fn entry(ui: &mut egui::Ui, name: &str, does: &str) {

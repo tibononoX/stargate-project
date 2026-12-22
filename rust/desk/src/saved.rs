@@ -43,6 +43,25 @@ pub fn read(files: &[(&str, &str, &str)]) -> (Saved, Vec<String>) {
     (saved, refused)
 }
 
+/// What is saved now under `root` (`rust/`): the code's, each file of `rust/saved/<family>/` laid over as the game builds it in; what could not
+/// be, in words. A running copy's (`Watch`) and the Ascended Editor's.
+pub fn on_disk(root: &std::path::Path) -> (Saved, Vec<String>) {
+    let mut files: Vec<(String, String, String)> = Vec::new();
+    for (family, _) in FAMILIES {
+        for entry in std::fs::read_dir(root.join("saved").join(family)).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.extension().is_some_and(|e| e == "json")
+                && let (Some(name), Ok(text)) = (path.file_stem(), std::fs::read_to_string(&path))
+            {
+                files.push((family.to_string(), name.to_string_lossy().into_owned(), text));
+            }
+        }
+    }
+    files.sort();
+    let each: Vec<(&str, &str, &str)> = files.iter().map(|(f, n, t)| (f.as_str(), n.as_str(), t.as_str())).collect();
+    read(&each)
+}
+
 /// What was saved when the game was built, read for a world to be made (a few small files); what could not be laid said on the console.
 pub fn built() -> Arc<Saved> {
     let (saved, refused) = read(FILES);

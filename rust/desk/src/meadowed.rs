@@ -7,7 +7,10 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::meadow::{ACROSS, CELLS, RINGS, each, first};
 use draw::scene::Scene;
 use forms::grass::{EACH, HIGH, KINDS, PER_KIND, WIDE, card_sizes, seen_of};
+use forms::place::TreeWorld;
 use world::moment::Chart;
+use world::numbers::covers::covers_of;
+use world::numbers::grass::{Forms, WorldGrass, grass_with};
 use world::turf::{Turf, ring};
 use world::worlds::{Placed, Squares};
 
@@ -41,6 +44,8 @@ pub struct Meadowed {
     /// Its pictures, painted on a job's thread, till they are given: each size's, and what each of its world's kinds is seen as far off.
     pictures: Option<Asked<Painted>>,
     pictured: bool,
+    /// The grass's forms as last read again by a running copy (`Flown::saved_anew`): its grass made again from them, on another card too.
+    forms: Option<Forms>,
     /// Each ring's cells, each kept where its place in rows, round and round, puts it.
     rings: Vec<Vec<Option<Cell>>>,
     /// The cells round the one the eye is in, the nearest first: their steps from it.
@@ -56,15 +61,17 @@ pub struct Meadowed {
 struct Painted {
     sizes: Vec<Vec<u8>>,
     seen: Vec<[[f32; 2]; 3]>,
+    /// Made again (`regrow`): the world's grass, laid in its block before its pictures are given (none: none grows).
+    grass: Option<Option<WorldGrass>>,
 }
 fn painted(kinds: &[forms::grass::genes::Grass]) -> Painted {
     if kinds.is_empty() {
-        return Painted { sizes: Vec::new(), seen: Vec::new() };
+        return Painted { sizes: Vec::new(), seen: Vec::new(), grass: None };
     }
     let sizes = card_sizes(kinds);
     let each = PER_KIND * WIDE * HIGH * 4;
     let seen = kinds.iter().enumerate().map(|(k, g)| seen_of(g, &sizes[0][k * each..(k + 1) * each])).collect();
-    Painted { sizes, seen }
+    Painted { sizes, seen, grass: None }
 }
 fn slot((i, j): (i32, i32)) -> usize {
     let a = ACROSS as i32;
@@ -84,6 +91,7 @@ impl Meadowed {
                 move |_| painted(&mapped.grass().map(|g| g.kinds).unwrap_or_default())
             })),
             pictured: false,
+            forms: None,
             rings: (0..RINGS).map(|_| vec![None; CELLS]).collect(),
             steps,
             wanted: (0..RINGS).map(|_| Vec::with_capacity(CELLS)).collect(),
@@ -93,14 +101,37 @@ impl Meadowed {
             runs: Vec::with_capacity(RINGS * CELLS),
         }
     }
+    /// Its grass made again from these forms (a Saved read again by a running copy, the code's with it laid over), on the pool: laid in the
+    /// world's block, its pictures painted anew and given, its cells' cards worked out again. Kept, to be made again on another card (`again`).
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Forms) {
+        self.forms = Some(forms);
+        let mapped = p.mapped.clone();
+        self.pictures = Some(pool.ask(Need::Ahead, move |_| {
+            let (f, map) = (&mapped.facts, &mapped.map);
+            let g = grass_with(map, &covers_of(map), f.seed, &TreeWorld::of(&f.env, &f.system, &f.body), &forms);
+            Painted { grass: Some(g.clone()), ..painted(&g.map(|g| g.kinds).unwrap_or_default()) }
+        }));
+    }
+    /// On another card: its grass made again from the forms last read again, if any (the new card's block has the world's as it was built).
+    pub fn again(&mut self, p: &Placed, pool: &Pool) {
+        if let Some(forms) = self.forms {
+            self.regrow(p, pool, forms);
+        }
+    }
     /// Its pictures given to the card once they are painted.
     fn painted(&mut self, card: &Card, scene: &mut Scene) {
         let Some(asked) = &mut self.pictures else { return };
         match asked.take() {
             State::Waiting => {}
             State::Failed => self.pictures = None,
-            State::Done(Painted { sizes, seen }) => {
+            State::Done(Painted { sizes, seen, grass }) => {
                 self.pictures = None;
+                if let Some(g) = grass {
+                    let mut w = *scene.world_block();
+                    world::numbers::grass_laid(&mut w, g.as_ref());
+                    scene.world_anew(&card.queue, w);
+                    self.rings.iter_mut().flatten().flatten().for_each(|c| c.done = false);
+                }
                 // (A world where no grass grows has none: its grass is never drawn.)
                 if seen.is_empty() {
                     return;

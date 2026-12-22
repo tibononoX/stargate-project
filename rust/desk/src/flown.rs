@@ -190,7 +190,17 @@ impl Flown {
         if let Some(g) = &self.over.light.galaxy {
             scene.stars(&card.device, &card.queue, g)?;
         }
+        // (What a running copy read again of the Ascended Editor's Saved, laid over again: the new card's block has the world's as it was built.)
+        self.forest.regrow(self.over.place(), pool, None);
         Ok(scene)
+    }
+    /// What the Ascended Editor saved, read again by a running copy (`Watch`; docs/ascended-editor-plan/03-tabs.md §4): every world made from now
+    /// has it laid over the code's, and the grass here is made again from it, on this card and on another.
+    pub fn saved_anew(&mut self, saved: crate::made::Saved, pool: &Pool) {
+        let forms = saved.grass;
+        self.made.saved_anew(saved);
+        let place = self.over.place().clone();
+        self.forest.regrow(&place, pool, Some(forms));
     }
     /// The look from high up as the plan's part 11 has it, or today's (`--old-look`): its air's tables told again for it.
     pub fn look_from_high(&mut self, on: bool, card: &Card, scene: &Scene) {

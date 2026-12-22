@@ -7,6 +7,9 @@ use base::table::Id;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
 use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
 
+/// What the Ascended Editor saved, as each world made is given it (`desk::saved`), and the grass's forms its grass is made from.
+pub type Saved = std::sync::Arc<world::saved::Saved>;
+pub type Forms = world::numbers::grass::Forms;
 /// The most other worlds held beside its own, made ahead as a ship nears them: as many as the ship's choice holds (`sim::near`). With two, a
 /// third world near was never made: its choice kept asking, the table full.
 pub const OTHERS: usize = sim::near::HELD_MOST;
@@ -65,6 +68,10 @@ impl Made {
         self.worlds.ask(which, Need::Ahead, pool)
     }
     /// Whether one of them has its map yet.
+    /// What the Ascended Editor saved, read again: laid over the code's for every world made from now.
+    pub(crate) fn saved_anew(&mut self, saved: Saved) {
+        self.worlds.saved = saved;
+    }
     pub(crate) fn mapped(&self, id: Id<World>) -> bool {
         self.worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))
     }

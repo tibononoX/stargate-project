@@ -24,7 +24,7 @@ In: what is saved under `rust/saved/<family>/` (read from the files when a tab o
 
 **The frame** (`family.rs`): `Of<F: Family>`, one `Tab` for every family (its line in `tabs.rs`: `Grass = Of<GrassForms>`). Its things in a dropdown, each with what the world makes of it (`Family::here`) and "tried" where tried and not saved; the family's facts and view (`Family::ui`); its rows as bars, from the family's rows (`world::saved::rows_of`): a range two bars (its least, its most, pushed along to stay the right way up), on its row's step within its ends (`moved`, `Row::snapped`); amber where it is not as saved, its saved and its own figures under the pointer. "Back to saved", "Back to its own", "Saved". A change rests 0.18 s, then the family is given every thing as tried (`Family::beat`). What was tried and not saved is kept in the editor's state and tried again at the next start; how many are is the tab's `unsaved`.
 
-**Saved** (`saved.rs`; part 03 §4): a thing's numbers written whole to `rust/saved/<family>/<thing>.json` (`world::saved::file_of`), each on its row's step, keys sorted, beside then renamed over; read back with every file there, as the game reads them (`desk::saved::read`). The game builds them in at its next build (`desk/build.rs`), laid over the code's as each world is made ([a world's numbers](a-worlds-numbers.md)).
+**Saved** (`saved.rs`; part 03 §4): a thing's numbers written whole to `rust/saved/<family>/<thing>.json` (`world::saved::file_of`), each on its row's step, keys sorted, beside then renamed over; read back with every file there, as the game reads them (`desk::saved::read`). The game builds them in at its next build (`desk/build.rs`), laid over the code's as each world is made ([a world's numbers](a-worlds-numbers.md)); a running copy built with `watch` reads them again as they change, and the editor's World view is given them at once (`Flown::saved_anew`: the grass there made again, on another card too). **The Helpbook** tells a family's rows under its tab's page, each its ends and its step (`Tab::ROWS`, `helpbook::row_said`).
 
 **Grass** (`grass_forms.rs`): its things the forms (`numbers::grass::NAMES`), each with its family, habits, blades and heads (the code's, not tried) and its ten numbers (`FORM_ROWS`: eight ranges, a stiffness and a wetness). The world's grass made again from the forms as tried by the game's own maker (`grass_with`), its pictures painted and its kinds seen far off measured on them as the game does (`made`), put in the Nature Viewer's view whole, its kinds, slots and shade (`Sown::whole`). Each kind's form found again by its seed (`WorldGrass::form_of_kind`): the kinds of the form chosen listed, the view sent where the one chosen grows (`where_grows`), down in it at 15:00, the kind alone on every cover or among the others.
 
@@ -37,6 +37,7 @@ In: what is saved under `rust/saved/<family>/` (read from the files when a tab o
 - The Grass tab's grass is the world's own with nothing tried, its pictures the card's; a form tried, the game's maker makes the same, that form's kinds alone changed: `the_grass_tab_makes_what_the_game_makes`.
 - A bar moved is its row's number on its step, a range the right way up: `the_grass_rows_are_its_maker_s_numbers`.
 - A thing Saved is written whole, on its steps, its keys sorted, and read again as the game reads it: `a_form_saved_is_read_again_as_the_game_reads_it`.
+- A thing saved reaches a running copy's card, and another card once one is lost: `the_saved_reach_the_card` ([a world's numbers](a-worlds-numbers.md)).
 - Each family's rows are its things' numbers, the code's within them (`each_family_s_rows_are_its_things_numbers`); every saved number within its row (`every_saved_number_is_within_its_row`); each kind of a world has its form (`a_world_s_grass_is_made_from_its_forms`).
 
 ## Why so
@@ -49,4 +50,4 @@ The world's grass made again and its pictures painted on the pool: 0.11 s on wor
 
 ## State
 
-A5's first part built (2026-12-22): the frame, Saved, the Grass tab. To come in A5: a saved thing read again by a running copy (`Watch`) and after a lost card, the numbers' table in the Helpbook, `card_pictures` given its grasses by value.
+A5 built (2026-12-22): the frame, Saved, the Grass tab, a Saved read again by a running copy and after a lost card, the rows in the Helpbook; `card_pictures` took its grasses as a value already. Left: the owner seeing a form Saved in its world.

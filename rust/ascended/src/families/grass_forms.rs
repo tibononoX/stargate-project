@@ -119,6 +119,7 @@ impl Family for GrassForms {
     const NAME: &'static str = "Grass";
     const FAMILY: &'static str = "grass";
     const HELP: Page = HELP;
+    const ROWS: &'static [world::saved::Row] = &world::numbers::grass::FORM_ROWS;
 
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> GrassForms {
         host.views.want_trees();

@@ -3,7 +3,7 @@
 //! from the files there, not from what this copy was built with.
 use std::path::{Path, PathBuf};
 
-use world::saved::{FAMILIES, Saved, file_of, rows_of};
+use world::saved::{Saved, file_of, rows_of};
 
 /// `rust/saved/`, `root` being `rust/`.
 pub fn folder(root: &Path) -> PathBuf {
@@ -36,18 +36,5 @@ pub fn write(root: &Path, family: &str, thing: &str, saved: &Saved) -> Result<Pa
 
 /// What is saved now: the code's numbers, each file under `rust/saved/` laid over as the game will build it in; what could not be, in words.
 pub fn on_disk(root: &Path) -> (Saved, Vec<String>) {
-    let mut files: Vec<(String, String, String)> = Vec::new();
-    for (family, _) in FAMILIES {
-        for entry in std::fs::read_dir(folder(root).join(family)).into_iter().flatten().flatten() {
-            let path = entry.path();
-            if path.extension().is_some_and(|e| e == "json")
-                && let (Some(name), Ok(text)) = (path.file_stem(), std::fs::read_to_string(&path))
-            {
-                files.push((family.to_string(), name.to_string_lossy().into_owned(), text));
-            }
-        }
-    }
-    files.sort();
-    let read: Vec<(&str, &str, &str)> = files.iter().map(|(f, n, t)| (f.as_str(), n.as_str(), t.as_str())).collect();
-    desk::saved::read(&read)
+    desk::saved::on_disk(root)
 }
