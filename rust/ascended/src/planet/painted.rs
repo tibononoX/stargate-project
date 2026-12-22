@@ -1,12 +1,13 @@
 //! The Planet Viewer's pictures of a world's map, a step at a time (docs/ascended-editor-plan/05-the-planet-viewer.md): what each step left in each
 //! of its cells, or worked out again from its plates at each pixel; what is told of a place under the pointer; its rivers as lines.
+use world::map::Stages;
 use world::map::lattices::Places;
 use world::map::plates::{Finer, Meet};
 use world::map::ways::{V3, cell_of, face_way};
 use world::map::{WET, covers::QuickBiome};
 use world::worlds::Mapped;
 
-use super::{CRUST, FACES, HEIGHTS, Here, ICE, MARKS, MEETS, SHAPES, SHELVES, Step, VALLEYS, WATERS, coloured, covered, hue, mix, scaled};
+use super::{CRUST, FACES, HEIGHTS, Here, ICE, MARKS, MEETS, SHAPES, SHELVES, Step, VALLEYS, WARMTH, WATERS, coloured, covered, hue, mix, scaled};
 use super::{HIGH, WIDE, way_at};
 
 /// A moment of its year: how far through it from its north's spring equinox (0 to 1); how much later its south's is (`Tones::later`).
@@ -40,8 +41,15 @@ pub fn here_of(mapped: &Mapped, c: usize, d: V3, when: Option<When>, most: f32) 
     Here { high: cell(0), warmth, rain, mountains: cell(3), sea: cell(0) <= 0.0 && map.wet[c * WET] >= -0.5, standing: f64::from(w[0]), salt: w[1] > 0.5, river }
 }
 
-/// A step's picture of a world's map: four bytes a pixel, rows from its north pole (at a moment of its year, for warmth and rain).
-pub fn painted(step: Step, mapped: &Mapped, when: Option<When>) -> Vec<u8> {
+/// What its map's own stages left, made again stage by stage as the game makes its map (`globe_steps`, its map `Mapped`'s to the bit).
+pub fn stages(mapped: &Mapped) -> Stages {
+    let f = &mapped.facts;
+    world::map::globe_steps(&f.env, f.seed, &f.body, f.system.star.age, mapped.map.size, &f.orbit, None).2
+}
+
+/// A step's picture of a world's map: four bytes a pixel, rows from its north pole (at a moment of its year, for warmth and rain); a stage's own
+/// (`Step::staged`) from `stages`, grey without.
+pub fn painted(step: Step, mapped: &Mapped, when: Option<When>, stages: Option<&Stages>) -> Vec<u8> {
     let map = &mapped.map;
     let covers = (step == Step::Covers).then(|| world::numbers::covers::covers_of(map));
     let most = most_flow(map);
@@ -55,6 +63,8 @@ pub fn painted(step: Step, mapped: &Mapped, when: Option<When>) -> Vec<u8> {
                 mix(FACES[face], [255, 255, 255], if (i + j) % 2 == 0 { 0.0 } else { 0.35 })
             }
             Step::Plates | Step::Meet | Step::Continents | Step::Raw => plated(step, &mapped.plan, d),
+            Step::Zonal => stages.map_or([90, 90, 90], |s| scaled(&WARMTH, f64::from(s.years[c]))),
+            Step::Worn => stages.map_or([90, 90, 90], |s| scaled(&HEIGHTS, f64::from(s.worn[c]))),
             Step::Covers => covers.as_ref().and_then(|v| v.get(c).copied().flatten()).map_or([20, 50, 100], covered),
             Step::Shelves | Step::Valleys | Step::Shapes | Step::Marks | Step::Ice => marked(step, mapped, c),
             Step::Volcanoes => super::fiery::ground(&mapped.plan, c, coloured(Step::Sea, &here_of(mapped, c, d, None, most)).unwrap_or([0, 0, 0])),
@@ -158,7 +168,7 @@ pub fn rivers(mapped: &Mapped, least: f32) -> Vec<(V3, V3, f32)> {
 
 /// What is told of a place: its latitude and longitude, its cell, and what each step left there; the step's own first (`covers`: its map's,
 /// `covers_of`, made once; at a moment of its year, its warmth and rain then too).
-pub fn told(step: Step, mapped: &Mapped, covers: &[Option<QuickBiome>], d: V3, when: Option<When>) -> Vec<(String, String)> {
+pub fn told(step: Step, mapped: &Mapped, covers: &[Option<QuickBiome>], d: V3, (when, stages): (Option<When>, Option<&Stages>)) -> Vec<(String, String)> {
     let (map, plan) = (&mapped.map, &mapped.plan);
     let [lat, lon] = world::other_world::lat_lon_on_planet(mapped.facts.seed, d).map(f64::to_degrees);
     let c = cell_of(d, map.size);
@@ -220,6 +230,11 @@ pub fn told(step: Step, mapped: &Mapped, covers: &[Option<QuickBiome>], d: V3, w
             let at = own.iter().position(|(s, ..)| *s == step).map_or(own.len(), |k| k + 1);
             own.insert(at, (step, name.into(), v));
         }
+    }
+    if let Some(s) = stages {
+        own.push((Step::Raw, "Before its sea".into(), format!("{:.0} m over the level its sea was drawn to, its cell's", f64::from(s.raw[c]) - s.raw_level)));
+        own.push((Step::Zonal, "By latitude".into(), format!("its year {:.1} °C, its summer {:.1} °C", s.years[c], s.summers[c])));
+        own.push((Step::Worn, "As its sea left it".into(), format!("{:.0} m over its sea", s.worn[c])));
     }
     if let Some(q) = covers.get(c).copied().flatten() {
         own.push((Step::Covers, "Cover".into(), crate::families::rows::words(&format!("{q:?}"))));

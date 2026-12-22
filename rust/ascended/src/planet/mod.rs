@@ -28,7 +28,9 @@ pub enum Step {
     Continents,
     Raw,
     Volcanoes,
+    Zonal,
     Sea,
+    Worn,
     Shelves,
     Mountains,
     Warmth,
@@ -48,14 +50,16 @@ pub enum Key {
 }
 
 impl Step {
-    pub const ALL: [Step; 17] = [
+    pub const ALL: [Step; 19] = [
         Step::Cells,
         Step::Plates,
         Step::Meet,
         Step::Continents,
         Step::Raw,
         Step::Volcanoes,
+        Step::Zonal,
         Step::Sea,
+        Step::Worn,
         Step::Shelves,
         Step::Mountains,
         Step::Warmth,
@@ -75,7 +79,9 @@ impl Step {
             Step::Continents => "Its continents",
             Step::Raw => "Its land before its sea",
             Step::Volcanoes => "Its volcanoes and craters",
+            Step::Zonal => "Its warmth by latitude",
             Step::Sea => "Its sea",
+            Step::Worn => "Its land as its sea left it",
             Step::Shelves => "Its shelves",
             Step::Mountains => "Its mountains",
             Step::Warmth => "Its warmth",
@@ -112,6 +118,12 @@ impl Step {
             Step::Sea => {
                 "Its sea filled to the share of water its world has; its land worn down towards it, its history and its glaciers' work (`Sea`): each cell's height over its sea, m, and its sea's depth. Nearer, its finer tiles' own."
             }
+            Step::Zonal => {
+                "Its warmth before its climate, as its sea and its ice ages first read it: its latitude's year at its sea, °C, by its sun, its tilt and its air, nothing yet of its land's height, its currents or its winds (`Warmths`). Under the pointer, its warmest season too."
+            }
+            Step::Worn => {
+                "Its land as its sea left it, m over its sea then: worn towards it, its shelves filled, its history's falls and its glaciers' work done, before its climate, its rivers and its marks raised and carved it (`Sea`). Made again stage by stage, the map's own (`globe_steps`)."
+            }
             Step::Shelves => {
                 "Its coasts' shelves, where its continents' edges are filled with what its rivers bring: its shallow shelf to its brink, its slope, its deep floor, from what its plates do there (`shelves_of`)."
             }
@@ -144,7 +156,8 @@ impl Step {
             Step::Plates => Key::Kinds(&[([150, 110, 200], "each plate its colour"), ([210, 200, 170], "lighter: its continents")]),
             Step::Meet => Key::Kinds(&MEETS),
             Step::Continents => Key::Scale(&CRUST, "crust"),
-            Step::Raw | Step::Sea => Key::Scale(&HEIGHTS, "m"),
+            Step::Raw | Step::Sea | Step::Worn => Key::Scale(&HEIGHTS, "m"),
+            Step::Zonal => Key::Scale(&WARMTH, "°C"),
             Step::Volcanoes => Key::Kinds(&fiery::KEY),
             Step::Shelves => Key::Kinds(&SHELVES),
             Step::Mountains => Key::Scale(&MOUNTAINS, "mountainous"),
@@ -161,6 +174,10 @@ impl Step {
     /// Whether it is shown at a moment of its year.
     pub fn seasonal(self) -> bool {
         matches!(self, Step::Warmth | Step::Rain)
+    }
+    /// Whether it is a stage's own, which its map's end no longer has: shown from its map made again stage by stage (`world::map::globe_steps`).
+    pub fn staged(self) -> bool {
+        matches!(self, Step::Zonal | Step::Worn)
     }
     /// Whether it is drawn finer nearer: from its finer tiles (`near`), or worked out again from its plates at each pixel.
     pub fn finer(self) -> bool {

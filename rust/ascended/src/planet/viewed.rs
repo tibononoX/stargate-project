@@ -43,6 +43,9 @@ pub struct Viewed {
     gate: V3,
     pictures: HashMap<Of, TextureHandle>,
     painting: Option<(Of, Asked<Vec<u8>>)>,
+    /// What its map's own stages left, made again the first time a stage's step is shown (`Step::staged`).
+    stages: Option<Arc<world::map::Stages>>,
+    staging: Option<Asked<world::map::Stages>>,
     /// Its map's covers, made once (the readout's); its rivers' lines.
     covers: Option<Arc<Vec<Option<QuickBiome>>>>,
     covering: Option<Asked<Vec<Option<QuickBiome>>>>,
@@ -74,6 +77,8 @@ impl Default for Viewed {
             gate: [0.0, 1.0, 0.0],
             pictures: HashMap::new(),
             painting: None,
+            stages: None,
+            staging: None,
             covers: None,
             covering: None,
             lines: None,
@@ -104,9 +109,14 @@ impl Viewed {
         self.took(ctx);
         let Some(mapped) = self.mapped.clone() else { return };
         let of = self.of_now();
-        if self.painting.is_none() && !self.pictures.contains_key(&of) {
-            let (step, when, m) = (self.step, self.moment(), mapped.clone());
-            self.painting = Some((of, pool.ask(Need::UnderTheFeet, move |_| painted(step, &m, when))));
+        if self.step.staged() && self.stages.is_none() {
+            if self.staging.is_none() {
+                let m = mapped.clone();
+                self.staging = Some(pool.ask(Need::UnderTheFeet, move |_| super::painted::stages(&m)));
+            }
+        } else if self.painting.is_none() && !self.pictures.contains_key(&of) {
+            let (step, when, m, s) = (self.step, self.moment(), mapped.clone(), self.stages.clone());
+            self.painting = Some((of, pool.ask(Need::UnderTheFeet, move |_| painted(step, &m, when, s.as_deref()))));
         }
         if self.covers.is_none() && self.covering.is_none() {
             let m = mapped.clone();
@@ -122,6 +132,7 @@ impl Viewed {
     fn fresh(&mut self) {
         (self.covers, self.lines, self.pointed) = (None, None, None);
         (self.pictures, self.painting, self.covering, self.lining, self.near, self.nearing) = (HashMap::new(), None, None, None, None, None);
+        (self.stages, self.staging) = (None, None);
         self.tiles.clear();
     }
     /// A map made by hand asked for: the world's facts with these numbers (`Tried`), made on the pool, shown once made.
@@ -161,6 +172,11 @@ impl Viewed {
             let image = egui::ColorImage::from_rgba_unmultiplied([WIDE, HIGH], &rgba);
             self.pictures.insert(*of, ctx.load_texture(format!("planet {}", of.0.name()), image, TextureOptions::LINEAR));
             self.painting = None;
+        }
+        if let Some(asked) = &mut self.staging
+            && let State::Done(s) = asked.take()
+        {
+            (self.stages, self.staging) = (Some(Arc::new(s)), None);
         }
         if let Some(asked) = &mut self.covering
             && let State::Done(c) = asked.take()
@@ -211,7 +227,7 @@ impl Viewed {
     }
     /// Whether its step's picture, or its near one, is being painted.
     pub fn painting(&self) -> bool {
-        (self.painting.is_some() && !self.pictures.contains_key(&self.of_now())) || self.nearing.is_some()
+        (self.painting.is_some() && !self.pictures.contains_key(&self.of_now())) || self.nearing.is_some() || self.staging.is_some()
     }
     /// The level its near picture shows (0: its map's own).
     pub fn level(&self) -> u32 {
@@ -220,7 +236,7 @@ impl Viewed {
     /// What is told of the place under the pointer (`super::told`).
     pub fn told(&self) -> Option<Vec<(String, String)>> {
         let (mapped, covers, d) = (self.mapped.as_ref()?, self.covers.as_ref()?, self.pointed?);
-        Some(super::told(self.step, mapped, covers, d, self.moment()))
+        Some(super::told(self.step, mapped, covers, d, (self.moment(), self.stages.as_deref())))
     }
     /// The middle looked at taken back to its gate.
     pub fn home(&mut self) {
