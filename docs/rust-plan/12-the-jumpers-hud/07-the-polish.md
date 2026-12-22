@@ -22,6 +22,13 @@ The owner, 2026-12-22, from the pictures of the seat in each mode:
   of the whole pane's top and bottom carried by each); each row's words start 34 points past the spine where it is. Each tab of the sill has one too,
   30 %, 12 points soft. A first try, a dark smudge under each line of words, was dropped.
 
+- **"Have the hologram display all the trees around the jumper, and highlight ground that are landable around it for quick identification"**, then
+  "You don't have to draw far trees at all, just keep high trees 100m around the jumper, and all trees at 35meters": the relief keeps every thing
+  standing within 100 m (it had kept the tallest of each cell; `hud_relief::KEPT`); the hologram shows all of it within 35 m and the trees 15 m high or
+  more out to 100 m, by their models, none farther (`hud_holo::ALL`, `HIGH`). Each cell of the block's ground where the jumper, set down on its middle
+  facing as it does, would find nothing standing in its room, dry and not too steep, is green (`hud_holo::held`, `Room::holds` as its landing counts it);
+  past 100 m, not known, never. Hovering 31.6 m up in the jungle: 786 things kept, the HUD laid in 0.58 ms (2.9 ms when every thing round was kept).
+
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.2 to 0.4 ms.
 **By the owner**: from the seat.

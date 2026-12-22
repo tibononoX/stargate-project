@@ -23,16 +23,16 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 `Flown::hud_marks`, `hud_track`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, the pilot's seat for tests. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
 `Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`,
 `chosen`. `desk::hud_modes`: `ByMode` (`lay`, `pictured`, `path`: its path in space, [in space](the-jumpers-hud-space.md); `places`). `desk::hud_track`: `Mark`, `Land`, `Track` (`beat`, `held`), `MARKS`, `EVERY`, `seen_from`,
-`bent`. `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `landing`),
-`Landing`, `RADII`, `CELLS`, `READS`, `STEEP`. `desk::hud_holo`: `Shown`, `Kept`, `View` (`of`, `own`, `chart`, `lift`, `at`, `eye`, `camera`, `unit`,
+`bent`. `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `stands_round`,
+`landing`), `Landing`, `KEPT`, `RADII`, `CELLS`, `READS`, `STEEP`. `desk::hud_holo`: `Shown`, `Kept`, `View` (`of`, `own`, `chart`, `lift`, `at`, `eye`, `camera`, `unit`,
 `projected`, `window`, `seen`), `Sink` (`new`, `face`, `line`), `holo`, `SIDE`, `EASE`, `P3`, `add`, `sub`, `scale`, `dot`. `desk::hud_pictured`: `Pictured`
-(`begin`, `tree`, `told`, `mark`), `see`, `NEAR`. `desk::hud_solids`: `stands`, `gate`, `jumper`, `THING`, `IN_ROOM`. `desk::hud_stands`: `Stands`, `Tree`,
+(`begin`, `tree`, `told`, `mark`), `see`. `desk::hud_solids`: `stands`, `gate`, `jumper`, `THING`, `IN_ROOM`. `desk::hud_stands`: `Stands`, `Tree`,
 `Form` (`top`, `reach`, `reaches`), `Near` (`of`), `Room` (`holds`, `points`), `around`, `SHARES`, `LOW`, `LONG`, `WIDE`, `TALL`, `ROOM`, `HEADROOM`.
 `desk::hud_painter`: `Painter` (`begin`, `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`), `Pen`
 (`of`, `glowing`, `faded`), `Ink`, `Align`, `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `WHITE`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `a5149fa7`
+Door sum: `66bc2de9`
 
 ## In and out
 
@@ -56,13 +56,13 @@ reader (two of eight a frame), laid on the planet's ball as the land (`seen_from
 **In hover** (`hud_relief.rs`, `hud_stands.rs`, `hud_holo.rs`, `hud_solids.rs`, laid by `hud_modes.rs`; in full, part 12's phase 3): the ground within
 25 to 400 m by the radio height (five times it) is read on a grid fixed to the land, 8 cells to the half side, 32 points a frame nearest first, as far as
 the block's corners: its height, whether it is the sea. What stands is told one way whatever it is (`Stands`: a crown on a trunk, round or a block, the
-word a landing is refused by), its sources listed in `around` alone, a quarter a frame, the tallest of each cell kept. It may set down where nothing over
+word a landing is refused by), its sources listed in `around` alone, a quarter a frame, all within 100 m kept. It may set down where nothing over
 0.4 m stands in its room (hard things within a metre of its outline, leaves within it, a crown over its roof not), none of it the sea or over 15°. It is
 drawn as a block of the land seen in perspective from behind and over the jumper (the owner's reference: a terrain hologram): its top the ground on a
-16-cell grid turned with it, each face lit by its turn, too steep amber, the sea blue; its front wall gridded to its floor, its corners lit; its room on
+16-cell grid turned with it, each face lit by its turn, too steep amber, the sea blue, where it fits green; its front wall gridded to its floor, its corners lit; its room on
 the ground, cyan or amber; CLEAR TO LAND or NO LANDING and why; faces and lines laid far first (`Kept`), a face turned away not at all. What stands is in a
-picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): the trees within 150 m by their models' middle level, their
-height eased as a whole; all else and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
+picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): all trees within 35 m, the 15 m high to 100 m, by their models'
+middle level, their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
 it is, a lit solid over all.
 
 **On the card** (pass `hud`, after `shafts`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
@@ -93,7 +93,7 @@ drawn by `hud_solids::stands` as a solid of its form.
   round's, `the_quarters_are_chosen_as_the_second_round_s`.
 - The relief's points are read once, nearest first, `a_point_is_read_once_nearest_first`; over 15° is too steep, `a_slope_over_fifteen_degrees_is_too_steep`;
   what stands in its room refuses it, `what_stands_in_its_room_refuses_it`, as do the sea and a slope, said once all is told,
-  `it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit`; the jumper is as big as it is, `the_jumper_is_as_big_as_it_is_against_what_stands`.
+  `it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit`; the jumper is as big as it is, `the_jumper_is_as_big_as_it_is_against_what_stands`; green where it fits, `landable_ground_is_where_nothing_stands_in_the_jumper_s_room`.
 - The block lies as the jumper heads, `the_block_lies_as_the_jumper_heads`; a face turned away is not drawn and the far come first,
   `faces_turned_away_are_not_drawn_and_the_far_come_first`; what stands is a solid of its form, `what_stands_is_a_solid_of_its_form`; its picture sees as
   the block does, `the_picture_sees_as_the_block_does`; a tree by its model where it stands, its shape kept, `a_tree_is_told_where_it_stands`.

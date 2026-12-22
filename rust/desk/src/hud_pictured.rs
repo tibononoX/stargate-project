@@ -1,14 +1,12 @@
 //! The hologram's own picture (rust/docs/systems/the-jumpers-hud.md, phase 3; the owner, 2026-12-22: "Build the pass, but only for near trees anyway,
 //! not far ones"): what it is told this frame, laid by `hud_holo.rs` (its eye as the block's, its ground's depth, what stands by a solid of its form,
-//! the trees within `NEAR` of the jumper by their models' middle level, `draw::holo`), and its mark on the glass, between the ground and the jumper.
+//! the trees it shows (`hud_holo::ALL`, `HIGH`) by their models' middle level, `draw::holo`), and its mark on the glass, between the ground and the jumper.
 use draw::holo::{Block, FLATS, Flat};
 use draw::trees::{Run, Stood};
 
 use crate::hud_holo::{EASE, P3, SIDE, View};
 use crate::hud_stands::{Stands, Tree};
 
-/// Trees nearer the jumper than so far (m) are drawn by their models: the farther by a solid of their form.
-pub const NEAR: f64 = 150.0;
 /// Its picture's side is made in steps of so many px: it is made again only as the window or the view changes it by so much.
 const STEP: u32 = 64;
 /// So many trees on it at the most.

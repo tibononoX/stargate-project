@@ -9,9 +9,9 @@ use draw::hud::{MOST, Mark};
 
 use crate::hud_edge::{Laid, inward};
 use crate::hud_painter::{AMBER, Align, CYAN, Ink, PALE, Painter, Pen};
-use crate::hud_pictured::{NEAR, Pictured};
-use crate::hud_relief::{Landing, RADII, Relief, STEEP};
-use crate::hud_stands::Room;
+use crate::hud_pictured::Pictured;
+use crate::hud_relief::{KEPT, Landing, RADII, Relief, STEEP};
+use crate::hud_stands::{LONG, ROOM, Room, WIDE};
 
 /// A place in the block's own frame, points: right, up, ahead.
 pub type P3 = [f64; 3];
@@ -37,8 +37,13 @@ const LAND: ([f32; 3], f32) = ([0.07, 0.27, 0.42], 0.82);
 const TOO_STEEP: ([f32; 3], f32) = ([0.78, 0.46, 0.1], 0.85);
 const SEA: ([f32; 3], f32) = ([0.14, 0.34, 0.9], 0.75);
 const WALLED: ([f32; 3], f32) = ([0.05, 0.2, 0.32], 0.6);
+/// Ground it may set down on as it faces now (the owner, 2026-12-22: "highlight ground that are landable around it for quick identification").
+const LANDABLE: ([f32; 3], f32) = ([0.1, 0.62, 0.38], 0.85);
 /// The letters' size its word is told in (`hud::SIZES`).
 const SAID: usize = 3;
+/// Every thing standing within so far of it is shown (m); out to `KEPT`, the trees so high or higher over their foot; none farther (`hud_relief::KEPT`).
+const ALL: f64 = 35.0;
+const HIGH: f64 = 15.0;
 
 /// What the plate shows this frame: the place under the jumper on the chart (m) and its heading there (a level unit way, on the chart's x and z); its
 /// height over the ground (m) (its feet's); the gate's place on the chart; whether it may set down where it is (none: not known yet).
@@ -243,11 +248,14 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
         ground_room(&mut sink, r, &room);
         // (What stands, into its picture: a tree near by its model, all else by a solid of its form.)
         sink.pictured = true;
-        for s in r.stands_near(shown.at, view.radius * core::f64::consts::SQRT_2) {
-            let near = (s.at[0] - shown.at[0]).hypot(s.at[1] - shown.at[1]) <= NEAR;
-            match s.tree.filter(|_| near) {
+        // (Every thing within `ALL` of it; out to `KEPT`, the high trees alone; none farther (the owner, 2026-12-22: "You don't have to draw far
+        // trees at all, just keep high trees 100m around the jumper, and all trees at 35meters").)
+        for s in r.stands_near(shown.at, KEPT) {
+            let near = (s.at[0] - shown.at[0]).hypot(s.at[1] - shown.at[1]) <= ALL;
+            match s.tree.filter(|_| near || s.form.top() >= HIGH) {
                 Some(t) => sink.picture.tree(&view, (s, &t), r.height(s.at).unwrap_or(s.foot) - view.under, room.holds(s)),
-                None => crate::hud_solids::stands(&mut sink, r, (s, room.holds(s))),
+                None if near => crate::hud_solids::stands(&mut sink, r, (s, room.holds(s))),
+                None => {}
             }
         }
         crate::hud_solids::gate(&mut sink, r);
@@ -305,6 +313,7 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
         }
     }
     let floor = rise.iter().flatten().flatten().fold(0.0f64, |m, h| m.min(v.lift(*h))) - WALL;
+    let held = held(r, v);
     let top = |i: usize, j: usize| rise[i][j].map(|h| v.at([place(i), place(j)], h));
     // (The faces; each cell's depth kept, for the lines between them to lie over both.)
     let mut depth = [[f64::INFINITY; GRID]; GRID];
@@ -318,8 +327,10 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
                 SEA
             } else if 0.5 * dx.hypot(dz) / cell > STEEP {
                 TOO_STEEP
-            } else {
+            } else if held[i][j] {
                 LAND
+            } else {
+                LANDABLE
             };
             let middle = scale(add(add(a, b), add(c, d)), 0.25);
             // (Its depth in the picture: what stands behind it is hidden there.)
@@ -350,6 +361,29 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
         }
     }
     walls(s, (&top, floor));
+}
+
+/// Which of the block's cells the jumper, set down with its middle on the cell's and facing as it does now, would find something standing in
+/// (`Room::holds`, as its landing counts it); those whose middle is farther than what stands is kept (`KEPT`), not known: held.
+fn held(r: &Relief, v: &View) -> [[bool; GRID]; GRID] {
+    let cell = 2.0 * v.radius / GRID as f64;
+    let middle = |i: usize| -v.radius + (i as f64 + 0.5) * cell;
+    let room = 0.5 * LONG.hypot(WIDE) + ROOM;
+    let mut held: [[bool; GRID]; GRID] = core::array::from_fn(|i| core::array::from_fn(|j| middle(i).hypot(middle(j)) + room > KEPT));
+    for s in r.stands_round(v.shown.at, KEPT) {
+        let o = v.own(s.at);
+        let k = ((room + s.form.reach()) / cell).ceil() as i64;
+        let (ci, cj) = (((o[0] + v.radius) / cell).floor() as i64, ((o[1] + v.radius) / cell).floor() as i64);
+        for i in (ci - k).max(0)..=(ci + k).min(GRID as i64 - 1) {
+            for j in (cj - k).max(0)..=(cj + k).min(GRID as i64 - 1) {
+                let (i, j) = (i as usize, j as usize);
+                if !held[i][j] && (Room { at: v.chart([middle(i), middle(j)]), ahead: v.shown.ahead }).holds(s) {
+                    held[i][j] = true;
+                }
+            }
+        }
+    }
+    held
 }
 
 /// Its walls, those turned to the eye: each side's pieces from the ground's edge down to its floor, lines down each and along its floor and halfway, its
@@ -463,6 +497,33 @@ pub(crate) mod tests {
     pub(crate) fn view(radius: f64) -> View {
         let shown = Shown { at: [100.0, 50.0], ahead: [0.0, -1.0], high: 2.0, gate: [88.0, 52.0], landing: None };
         View::of(radius, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], 1.0), shown, 0.0)
+    }
+
+    /// A cell is landable where the jumper, set down on it as it faces, would find nothing standing in it: not by a tree, yes farther off; past what
+    /// stands is kept (`KEPT`), not known, so never.
+    #[test]
+    fn landable_ground_is_where_nothing_stands_in_the_jumper_s_room() {
+        use crate::hud_stands::{Form, SHARES, Stands};
+        let tree = Stands { at: [100.0, 40.0], foot: 0.0, form: Form::Crown { low: 2.0, high: 10.0, wide: 2.0, trunk: 0.3 }, what: "TREES", drawn: true, tree: None };
+        let mut r = Relief::default();
+        let room = Room { at: [100.0, 50.0], ahead: [0.0, -1.0] };
+        for _ in 0..SHARES {
+            r.stood(&room, &mut |out| out(tree));
+        }
+        let cell_of = |v: &View, c: [f64; 2]| {
+            let (o, size) = (v.own(c), 2.0 * v.radius / GRID as f64);
+            (((o[0] + v.radius) / size) as usize, ((o[1] + v.radius) / size) as usize)
+        };
+        let v = view(25.0);
+        let near = held(&r, &v);
+        let (i, j) = cell_of(&v, tree.at);
+        assert!(near[i][j], "on the tree");
+        let (i, j) = cell_of(&v, [118.0, 62.0]);
+        assert!(!near[i][j], "18 m right and 12 behind, clear");
+        let wide = view(200.0);
+        let far = held(&r, &wide);
+        let (i, j) = cell_of(&wide, [270.0, 50.0]);
+        assert!(far[i][j], "170 m off: what stands there is not kept");
     }
 
     /// The block's middle is the spot under the jumper, its far side ahead of it, its right the jumper's; its front's foot where it was put; what is
