@@ -1,104 +1,209 @@
-//! The layout, fixed in A1 and A2 (docs/ascended-editor-plan/02-the-program.md §7): the View, its views' tabs over it once there are two (the
-//! world's, the Tree viewer's), and a column at its right holding the Windows menu by group, the tab chosen, and the Helpbook under it; the
-//! status strip along the bottom. Docked from A3 (egui_tiles).
-use egui::{Align2, Rect, Stroke, pos2, vec2};
+//! The layout (docs/ascended-editor-plan/02-the-program.md §7): our own window's frame (`ui::chrome`, from A3), the Windows menus by group in
+//! its heading; the tabs docked under it (`dock.rs`, from A3: the View, and the others side by side, in rows or under tabs, dragged and
+//! snapped); the status strip along the bottom. The tab in front is the last one clicked: its keys are its own, the Helpbook shows its page.
+use egui::{Align2, Rect, pos2, vec2};
 use ui::look;
 
+use crate::dock::Dock;
 use crate::tab::{Group, Host};
 use crate::tabs::{Open, Which};
 
-/// The column's width and the strip's height, units.
-const COLUMN: f32 = 24.0;
+/// The strip's height; between the frame and what it holds, at its sides and its foot (past its cut corners), units.
 const STRIP: f32 = 2.2;
+const SIDES: f32 = 0.7;
 /// The views' tabs' height over the view, units.
 const VIEWS: f32 = 2.6;
 
+/// A tab taken out into a window of its own (A3, step 4): which, where its window was and how big, pixels (none: where Windows puts it).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Out {
+    pub which: Which,
+    pub at: Option<[i32; 2]>,
+    pub size: [u32; 2],
+}
+
+impl Out {
+    /// Its window's size at first, pixels.
+    pub const SIZE: [u32; 2] = [720, 880];
+    /// egui's viewport for its window: the same for the same tab, run after run.
+    pub fn viewport(&self) -> egui::ViewportId {
+        Out::viewport_of(self.which)
+    }
+    pub fn viewport_of(which: Which) -> egui::ViewportId {
+        egui::ViewportId::from_hash_of(("ascended-out", which.name()))
+    }
+    pub fn written(&self) -> serde_json::Value {
+        serde_json::json!({ "tab": self.which.name(), "at": self.at, "size": self.size })
+    }
+    /// None: not one written so, or the View (it stays in the editor's window).
+    pub fn read(v: &serde_json::Value) -> Option<Out> {
+        let which = Which::named(v.get("tab")?.as_str()?).filter(|w| *w != Which::View)?;
+        let pair = |key: &str| -> Option<[i64; 2]> { Some([v.get(key)?.get(0)?.as_i64()?, v.get(key)?.get(1)?.as_i64()?]) };
+        let at = pair("at").map(|[x, y]| [x as i32, y as i32]);
+        let size = pair("size").map_or(Out::SIZE, |[w, h]| [w.clamp(200, 8000) as u32, h.clamp(200, 8000) as u32]);
+        Some(Out { which, at, size })
+    }
+}
+
 pub struct Layout {
-    /// The tab chosen in the column.
+    /// The tab in front: the last one clicked.
     pub front: Which,
+    pub dock: Dock,
+    /// The tabs taken out, each in a window of its own; one asked to be brought before the others (from the Windows menus).
+    pub out: Vec<Out>,
+    pub raise: Option<Which>,
     open: Vec<Open>,
     /// What each tab kept, read from the state file, given to it as it opens.
     kept: serde_json::Map<String, serde_json::Value>,
+    /// How many tabs were made, from the start: one moved keeps what it holds, never made again.
+    pub made: u32,
 }
 
 impl Layout {
-    pub fn new(front: Which, kept: serde_json::Map<String, serde_json::Value>) -> Layout {
-        Layout { front, open: Vec::new(), kept }
-    }
-
-    /// The tab `which`, opened if it is not.
-    fn opened(&mut self, which: Which, host: &mut Host<'_>) -> usize {
-        if let Some(i) = self.open.iter().position(|o| o.which() == which) {
-            return i;
+    pub fn new(front: Which, kept: serde_json::Map<String, serde_json::Value>, (dock, out): (Option<&serde_json::Value>, &[Out])) -> Layout {
+        let mut dock = Dock::new(dock);
+        let mut outs: Vec<Out> = Vec::new();
+        for o in out.iter().filter(|o| o.which != Which::View) {
+            if outs.iter().all(|k| k.which != o.which) {
+                dock.remove(o.which);
+                outs.push(*o);
+            }
         }
-        let o = which.open(host, self.kept.get(which.name()));
-        self.open.push(o);
-        self.open.len() - 1
+        if front != Which::View && outs.iter().all(|o| o.which != front) {
+            dock.show(front);
+        }
+        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0 }
     }
 
-    /// The whole window laid out over `ui`.
-    pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
-        let all = ui.max_rect();
-        let u = look::UNIT;
-        let column = (COLUMN * u).min(all.width() * 0.45);
-        let strip = Rect::from_min_max(pos2(all.left(), all.bottom() - STRIP * u), all.max);
-        let side = Rect::from_min_max(pos2(all.right() - column, all.top()), pos2(all.right(), strip.top()));
-        let mut seen = Rect::from_min_max(all.min, pos2(side.left(), strip.top()));
+    /// A tab taken out of the dock into a window of its own (all but the View): what it holds goes with it.
+    pub fn take_out(&mut self, which: Which) {
+        if which == Which::View || self.out.iter().any(|o| o.which == which) {
+            return;
+        }
+        self.dock.remove(which);
+        self.out.push(Out { which, at: None, size: Out::SIZE });
+    }
+    /// A window out shut: its tab back in the dock, as it was.
+    pub fn put_back(&mut self, which: Which) {
+        if let Some(k) = self.out.iter().position(|o| o.which == which) {
+            self.out.remove(k);
+            self.dock.show(which);
+        }
+    }
+
+    /// A window out's own pass, over `ui`, in our frame (`full`: it takes the whole screen); what its frame was asked for.
+    pub fn ui_out(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, which: Which, full: bool) -> Option<ui::chrome::Asked> {
         host.front = self.front;
-        if host.views.choices().count() > 1 {
-            let bar = Rect::from_min_max(seen.min, pos2(seen.right(), seen.top() + VIEWS * u));
-            child(ui, bar.shrink2(vec2(0.6 * u, 0.3 * u)), "views", |ui| views_tabs(ui, host));
-            seen.min.y = bar.bottom();
+        host.keyed = true;
+        let Layout { front, open, kept, made, .. } = self;
+        ui::chrome::window(ui, (&which.name().to_uppercase(), full, SIDES), |ui, part| {
+            if part == ui::chrome::Part::Body {
+                pane(ui, which, (open, kept, made), host);
+                if which != Which::Helpbook && ui.input(|i| i.pointer.any_pressed()) && ui.rect_contains_pointer(ui.max_rect()) {
+                    *front = which;
+                }
+            }
+        })
+    }
+
+    /// The whole window laid out over `ui`, in our own frame (`full`: it takes the whole screen); what the frame was asked for.
+    pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, full: bool) -> Option<ui::chrome::Asked> {
+        // (Each window out declared to egui in this pass, or it forgets it: their passes are run by the host, one after another.)
+        for o in &self.out {
+            ui.ctx().show_viewport_deferred(o.viewport(), egui::ViewportBuilder::default().with_title(o.which.name()), |_, _| {});
         }
-        let v = self.opened(Which::View, host);
-        child(ui, seen, "view", |ui| self.open[v].ui(ui, host));
-        ui.painter().rect_filled(side, 0.0, look::GLASS[0]);
-        ui.painter().line_segment([side.left_top(), side.left_bottom()], Stroke::new(1.0, look::LINE));
-        let inner = side.shrink2(vec2(0.8 * u, 0.8 * u));
-        // (A tab 2.9 units and its spacing; a group's heading.)
-        let groups = Group::ALL.iter().filter(|g| self.listed().any(|w| w.group() == **g)).count();
-        let menu = Rect::from_min_size(inner.min, vec2(inner.width(), 3.3 * u * self.listed().count() as f32 + 1.4 * u * groups as f32));
-        child(ui, menu, "windows", |ui| self.menu(ui, host));
-        let body_h = (inner.bottom() - menu.bottom()) * 0.55;
-        let body = Rect::from_min_max(pos2(inner.left(), menu.bottom() + 0.6 * u), pos2(inner.right(), menu.bottom() + body_h));
-        let front = self.opened(self.front, host);
-        child(ui, body, "front", |ui| egui::ScrollArea::vertical().id_salt("front").show(ui, |ui| self.open[front].ui(ui, host)).inner);
-        let book = Rect::from_min_max(pos2(inner.left(), body.bottom() + 0.6 * u), inner.max);
-        ui.painter().line_segment([pos2(inner.left(), book.top() - 0.3 * u), pos2(inner.right(), book.top() - 0.3 * u)], Stroke::new(1.0, look::FRAME));
-        let h = self.opened(Which::Helpbook, host);
-        child(ui, book, "helpbook", |ui| self.open[h].ui(ui, host));
+        ui::chrome::window(ui, ("ASCENDED EDITOR", full, SIDES), |ui, part| match part {
+            ui::chrome::Part::Heading => self.menu(ui, host),
+            ui::chrome::Part::Body => self.body(ui, host),
+        })
+    }
+
+    /// The tabs docked, the strip under them.
+    fn body(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+        let all = ui.max_rect();
+        let strip = Rect::from_min_max(pos2(all.left(), all.bottom() - STRIP * look::UNIT), all.max);
+        let docked = Rect::from_min_max(all.min, pos2(all.right(), strip.top()));
+        let titles: Vec<(Which, String)> = self.open.iter().map(|o| (o.which(), o.unsaved())).filter(|t| t.1 > 0).map(|(w, n)| (w, format!("{} ({n})", w.name()))).collect();
+        // (A view not laid out this frame, its tab behind another's or shut, is neither beaten nor drawn.)
+        for v in host.views.each() {
+            v.rect = None;
+        }
+        let Layout { front, dock, open, kept, made, .. } = self;
+        host.front = *front;
+        let mut pressed = None;
+        let done = child(ui, docked, "dock", |ui| {
+            dock.ui(ui, &titles, |ui, which| {
+                host.keyed = which == *front;
+                pane(ui, which, (open, kept, made), host);
+                if ui.rect_contains_pointer(ui.max_rect()) && ui.input(|i| i.pointer.any_pressed()) {
+                    pressed = Some(which);
+                }
+            })
+        });
+        if let Some(w) = done.clicked.or(pressed).filter(|w| *w != Which::Helpbook) {
+            *front = w;
+        }
+        for w in done.shut {
+            self.shut(w, host);
+        }
+        if let Some(w) = done.taken {
+            self.take_out(w);
+        }
         crate::strip::ui(ui, strip, host.views.seen());
     }
 
-    /// The tabs the Windows menu lists: all but the View and the Helpbook, which are always shown.
-    fn listed(&self) -> impl Iterator<Item = Which> {
-        Which::ALL.iter().copied().filter(|w| !matches!(w, Which::View | Which::Helpbook))
-    }
-
-    /// The Windows menu, by group; a group with no tab yet is not listed.
-    fn menu(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
-        for g in Group::ALL {
-            let tabs: Vec<Which> = self.listed().filter(|w| w.group() == g).collect();
-            if tabs.is_empty() {
-                continue;
-            }
-            ui.label(egui::RichText::new(g.name().to_uppercase()).font(look::titled(0.62)).color(look::HEADING));
-            for w in tabs {
-                let unsaved = self.open.iter().find(|o| o.which() == w).map_or(0, Open::unsaved);
-                let words = if unsaved > 0 { format!("{} ({unsaved})", w.name()) } else { w.name().to_string() };
-                let r = look::tab(ui, &words, self.front == w);
-                if r.hovered() {
-                    look::tell(ui, w.name(), w.help().about);
-                }
-                if r.clicked() {
-                    self.front = w;
-                    // (The Tree viewer's own view comes with it.)
-                    if w == Which::Trees {
-                        host.views.want_trees();
-                    }
-                }
+    /// A tab shut: what it keeps kept, all it made let go of; the Tree viewer's own view with it.
+    fn shut(&mut self, which: Which, host: &mut Host<'_>) {
+        if let Some(k) = self.open.iter().position(|o| o.which() == which) {
+            let o = self.open.swap_remove(k);
+            if let Some(kept) = o.kept() {
+                self.kept.insert(which.name().to_string(), kept);
             }
         }
+        if which == Which::Trees {
+            (host.views.trees, host.views.wanted, host.views.shown) = (None, false, crate::views::Shown::World);
+        }
+        if self.front == which {
+            self.front = Which::View;
+        }
+    }
+
+    /// The Windows menus, one by group, each a dropdown of its tabs; a group with no tab yet is not listed. The View is always there.
+    fn menu(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+        ui.horizontal_centered(|ui| {
+            ui.label(egui::RichText::new("WINDOWS").font(look::titled(0.62)).color(look::HEADING));
+            for g in Group::ALL {
+                let tabs: Vec<Which> = Which::ALL.iter().copied().filter(|w| *w != Which::View && w.group() == g).collect();
+                if tabs.is_empty() {
+                    continue;
+                }
+                ui.menu_button(egui::RichText::new(g.name()).font(look::strong(0.9)).color(look::TEXT), |ui| {
+                    for w in tabs {
+                        let out = self.out.iter().any(|o| o.which == w);
+                        let r = ui.selectable_label(self.dock.has(w) || out, egui::RichText::new(w.name()).font(look::read(0.95)));
+                        if r.hovered() {
+                            look::tell(ui, w.name(), w.help().about);
+                        }
+                        if r.clicked() {
+                            // (One out: its window brought before the others.)
+                            if out {
+                                self.raise = Some(w);
+                            } else {
+                                self.dock.show(w);
+                            }
+                            if w != Which::Helpbook {
+                                self.front = w;
+                            }
+                            // (The Tree viewer's own view comes with it.)
+                            if w == Which::Trees {
+                                host.views.want_trees();
+                            }
+                            ui.close();
+                        }
+                    }
+                });
+            }
+        });
     }
 
     /// What each open tab keeps, with what was kept of those not opened this time, for the state file.
@@ -124,6 +229,35 @@ impl Layout {
         self.kept = self.kept();
         self.open.clear();
     }
+}
+
+/// A tab's body over `ui`'s rectangle, opened if it is not: the View under its views' tabs (once there are two); the others on the glass, in
+/// a column that scrolls.
+fn pane(ui: &mut egui::Ui, which: Which, (open, kept, made): (&mut Vec<Open>, &serde_json::Map<String, serde_json::Value>, &mut u32), host: &mut Host<'_>) {
+    let k = match open.iter().position(|o| o.which() == which) {
+        Some(k) => k,
+        None => {
+            *made += 1;
+            open.push(which.open(host, kept.get(which.name())));
+            open.len() - 1
+        }
+    };
+    let r = ui.max_rect();
+    let u = look::UNIT;
+    if which == Which::View {
+        let mut seen = r;
+        if host.views.choices().count() > 1 {
+            let bar = Rect::from_min_max(r.min, pos2(r.right(), r.top() + VIEWS * u));
+            child(ui, bar.shrink2(vec2(0.6 * u, 0.3 * u)), "views", |ui| views_tabs(ui, host));
+            seen.min.y = bar.bottom();
+        }
+        child(ui, seen, "view", |ui| open[k].ui(ui, host));
+        return;
+    }
+    ui.painter().rect_filled(r, 0.0, look::GLASS[0]);
+    child(ui, r.shrink(0.8 * u), which.name(), |ui| {
+        egui::ScrollArea::vertical().id_salt(which.name()).show(ui, |ui| open[k].ui(ui, host));
+    });
 }
 
 /// The views' tabs, side by side: the one shown lit.

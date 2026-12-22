@@ -48,8 +48,9 @@ pub struct View {
     wanted: Option<([u32; 2], Instant)>,
     /// The overlays' picture, the view's size.
     pub(crate) over: Option<wgpu::Texture>,
-    /// The size last lent to the painter: lent again once the pictures are made anew.
-    pub lent: Option<[u32; 2]>,
+    /// The size last lent to the painter, and the worlds gone over to by then: lent again once the pictures are made anew, or are
+    /// another scene's (a world opened in place, or gone to through the gate).
+    pub lent: Option<([u32; 2], u32)>,
     /// The keys are the view's (it was clicked last, and no field types).
     pub keyed: bool,
     /// The right button held over it: the mouse looks round while it is.
@@ -205,13 +206,13 @@ impl View {
 
     /// Its two pictures lent to the painter, once they are made anew.
     pub fn lend(&mut self, painter: &mut draw::screens::Screens, device: &wgpu::Device) {
-        let size = self.scene.size();
-        if self.lent == Some(size) || self.over.is_none() {
+        let now = (self.scene.size(), self.flown.switches());
+        if self.lent == Some(now) || self.over.is_none() {
             return;
         }
         painter.lend(device, self.ids[0], Some(self.scene.picture()), false);
         painter.lend(device, self.ids[1], self.over.as_ref(), false);
-        self.lent = Some(size);
+        self.lent = Some(now);
     }
 
     /// The focus of the editor's window: without it the world waits and is silent.
