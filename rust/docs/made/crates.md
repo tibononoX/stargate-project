@@ -9,7 +9,7 @@ Made from the code by `tools docs`, never by hand.
 | `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 98 | 16763 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 195 | 11866 |
 | `forms` | `base`, `rules` | `today` | 158 | 26669 |
-| `frames` | `draw`, `packet`, `ui` |  | 25 | 6018 |
+| `frames` | `draw`, `packet`, `ui` |  | 25 | 6287 |
 | `make` |  |  | 13 | 2112 |
 | `packet` |  |  | 4 | 284 |
 | `rules` | `base` | `today` | 72 | 14596 |

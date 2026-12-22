@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde_json::{Value, json};
 
 use crate::names::{frame_name, free};
-use crate::outside::png_arguments;
+use crate::outside::pngs as pngs_made;
 use crate::probe::{Tools, Video};
 use crate::spacing::time_written;
 use crate::{Msg, Sent};
@@ -436,33 +436,47 @@ fn said(n: usize, what: &str, with: &[String]) -> String {
     if with.is_empty() { format!("Kept {n} {what}{s}, no tag") } else { format!("Tagged {n} {what}{s}: {}", with.join(", ")) }
 }
 
-/// Frames of a video tagged: each made by ffmpeg in `pictures/` unless already there, then given the tags. Then `Msg::Kept`.
-pub fn tag_frames(tools: &Tools, video: &Video, frames: Vec<u64>, with: Vec<String>, note: String, files: Files, sent: &Sent) {
+/// Frames of a video tagged: each made by ffmpeg in `pictures/` unless already there, then given the tags (`with`) and the note; the job
+/// `job` told of each (`Msg::Step`). Then `Msg::Kept`.
+pub fn tag_frames(tools: &Tools, video: &Video, frames: Vec<u64>, (with, note): (Vec<String>, String), files: Files, job: u32, sent: &Sent) {
     let (tools, video, sent) = (tools.clone(), video.clone(), sent.clone());
-    std::thread::spawn(move || sent(Msg::Kept(framed(&tools, &video, &frames, &with, &note, &files))));
+    std::thread::spawn(move || {
+        let n = frames.len();
+        let kept = framed(&tools, &video, &frames, &with, &note, &files, &|i| sent(Msg::Step(job, i, n)));
+        sent(Msg::Step(job, n, n));
+        sent(Msg::Kept(kept));
+    });
 }
 
-fn framed(tools: &Tools, video: &Video, frames: &[u64], with: &[String], note: &str, files: &Files) -> Result<String, String> {
+/// (Those made by ffmpeg `WORKERS` at once, `outside::pngs`, their names given first: none taken twice.)
+fn framed(tools: &Tools, video: &Video, frames: &[u64], with: &[String], note: &str, files: &Files, step: &(dyn Fn(usize) + Sync)) -> Result<String, String> {
     let folder = files.root.join(PICTURES);
     std::fs::create_dir_all(&folder).map_err(|e| format!("Not kept: {e}"))?;
     let (_, index) = load(&files.root)?;
     let source = video.path.to_string_lossy().into_owned();
     let day = today();
-    let mut made = Vec::new();
+    let (mut lines, mut todo, mut taken) = (Vec::new(), Vec::new(), BTreeSet::new());
     for f in frames {
         // (A frame kept before is that picture, whatever it is named: it is given the tags.)
         let kept = index.iter().find(|p| p["source"].as_str() == Some(source.as_str()) && p["frame"].as_u64() == Some(*f)).and_then(|p| p["file"].as_str());
         if let Some(file) = kept.filter(|k| files.root.join(k).is_file()) {
-            made.push(frame_line(file, video, *f, &day));
+            lines.push(Some(frame_line(file, video, *f, &day)));
             continue;
         }
-        let file = free(&frame_name(&video.name(), &source, video.rate.time_of(*f), with), |n| folder.join(n).exists());
-        let out = folder.join(&file);
-        let made_now = tools.command("ffmpeg").args(png_arguments(video, *f, &out)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
-        if made_now.is_ok_and(|s| s.success()) {
-            made.push(frame_line(&format!("{PICTURES}/{file}"), video, *f, &day));
+        let file = free(&frame_name(&video.name(), &source, video.rate.time_of(*f), with), |n| taken.contains(n) || folder.join(n).exists());
+        taken.insert(file.clone());
+        lines.push(None);
+        todo.push((*f, folder.join(&file), lines.len() - 1, frame_line(&format!("{PICTURES}/{file}"), video, *f, &day)));
+    }
+    let kept_before = lines.len() - todo.len();
+    let pngs: Vec<(u64, PathBuf)> = todo.iter().map(|(f, out, ..)| (*f, out.clone())).collect();
+    let made_now = pngs_made(tools, video, &pngs, &|i| step(kept_before + i));
+    for ((_, _, at, line), ok) in todo.into_iter().zip(made_now) {
+        if ok {
+            lines[at] = Some(line);
         }
     }
+    let made: Vec<Value> = lines.into_iter().flatten().collect();
     let n = made.len();
     tag_all(files, made, with, note)?;
     if n == frames.len() { Ok(said(n, "frame", with)) } else { Err(format!("{} (of {})", said(n, "frame", with), frames.len())) }

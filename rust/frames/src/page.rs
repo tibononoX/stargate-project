@@ -4,8 +4,8 @@
 use ui::help::{Key, Page, Part, Verb};
 
 pub const HELP: Page = Page {
-    about: "A video's frames as tiles, to find a shot of the show quickly; the show's resources, pictures tagged by subject for the work to \
-            come. ffmpeg reads the video where it lies (any codec); nothing leaves this computer.",
+    about: "A video's frames as tiles, to find a shot of the show quickly, and the show's resources: pictures tagged by subject. ffmpeg \
+            reads any codec; nothing leaves this computer.",
     parts: &[
         Part { name: "Spacing", does: "Which frames become tiles. Each shot: the first frame after each cut, by ffmpeg's scene score of every frame." },
         Part {
@@ -16,27 +16,29 @@ pub const HELP: Page = Page {
             name: "Tiles",
             does: "Their width on the screen. The frame rate: the video's own, as ffprobe reads it; pick another if frame numbers seem off. Every \
                    tile is made, those in view first, the rest in the background (Made), kept in the system's temporary folder while the tool is \
-                   open (2 GB at most, those farthest from the view let go first) and removed when it closes.",
+                   open (2 GB at most, those farthest from the view let go first) and removed when it closes. Frames kept or saved go \
+                   first: the background waits for them.",
         },
         Part {
             name: "Chosen",
             does: "Click a tile anywhere, Ctrl held or not, to choose it, again to let it go; Shift+click: the tiles from the one last clicked, \
                    in place of those chosen, Ctrl+Shift+click: added, either: let go if all were chosen (as Windows' Explorer); K in the large \
-                   view. Deselect all, or Esc. Marked on the scroll bar: green, chosen; amber, the tile last opened. Saved as PNG at the video's \
+                   view. Deselect all, or Esc. Marked on the scroll bar: green, chosen; amber, the tile last opened; the bar dragged onto a green mark shows its tile in the \
+                   middle. Saved as PNG at the video's \
                    full size, named short with no space (the show and episode, the time, the tags picked: sg1-s01e02_12-34.000_gate-dhd.png), \
-                   in a folder beside the video, or another one (kept for the next videos).",
+                   in a folder beside the video, or another one (kept for the next videos), four at once, a bar saying how far.",
         },
         Part {
             name: "Tags",
             does: "Subjects (the DHD, the gate room, the jumper's cockpit, a light) for the work to come. Those picked are the ones the frames \
                    chosen are kept in the resources with (F in the large view, the frame shown), those given to the pictures chosen, and those \
-                   the resources show (Picked tags); the note goes with what is kept. Amber: a tag a session asked for, no picture yet; its \
-                   words on hover say what to find.",
+                   the resources show (Picked tags); the note goes with what is kept: four frames at once, a bar saying how far. Amber: a \
+                   tag a session asked for, no picture yet; its words on hover say what to find.",
         },
         Part { name: "Pictures", does: "Every picture in the show's resources, those put in by hand too; or those with every tag picked, or those with no tag." },
         Part {
             name: "Chosen pictures",
-            does: "Chosen as the tiles are (Ctrl, Shift), marked green on the scroll bar; double click: opened. The tags picked added to them, \
+            does: "Chosen as the tiles are (Ctrl, Shift), marked green on the scroll bar (dragged onto a mark, its picture in the middle); double click: opened. The tags picked added to them, \
                    or taken from them. Deselect all, or Esc.",
         },
         Part {
