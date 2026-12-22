@@ -103,6 +103,10 @@ impl Orbit {
             self.jump(to);
         }
     }
+    /// Whether its spot is far off, on a chart laid there (`sent`), not the gate's.
+    pub fn away(&self) -> bool {
+        self.chart != Chart::default()
+    }
     /// Where it was framed, as a place of the planet: its unit way from the planet's middle.
     pub fn middle_way(&self, radius: f64) -> [f64; 3] {
         self.chart.way(self.middle, radius)

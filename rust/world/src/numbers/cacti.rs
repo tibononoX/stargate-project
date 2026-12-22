@@ -2,7 +2,7 @@
 //! deserts are (`forms::flora::cacti::low_cacti`), only on a world with the cacti's form; their two rows a kind at the end of its block (`lowMany_`,
 //! `lowKinds_`, world/rules/world.wgsl), which the rules place them by (world/rules/treePlaces.wgsl `cactusOf`, `cactusKept`; lies.wgsl `roomOf`, `cactusWarm`);
 //! read back from the block by kind, so that the processor's things are as big and take as much room as the rules made them (`world::strewn`).
-use ::forms::flora::cacti::{FROST, LowCactus, LowForm, MOST, low_cacti};
+use ::forms::flora::cacti::{FROST, LowCactus, LowForm, Lows, MOST, RANGES, low_cacti_in};
 use ::forms::place::{TreePlace, TreeWorld};
 use ::forms::things;
 
@@ -24,10 +24,19 @@ const WEIGHT: [f64; 4] = [1.0, 0.0, 1.5, 1.0];
 
 /// A world's low kinds: none but where it has the cacti's form and a desert (`place`, its trees' role there).
 pub fn low_of(seed: u32, forms: i32, place: Option<&TreePlace>, world: &TreeWorld) -> Vec<LowCactus> {
+    low_of_in(seed, forms, place, world, &RANGES)
+}
+/// The same, its forms' ranges as the Ascended Editor saved them (`world::saved::Saved::lows`).
+pub fn low_of_in(seed: u32, forms: i32, place: Option<&TreePlace>, world: &TreeWorld, lows: &Lows) -> Vec<LowCactus> {
     match place {
-        Some(place) if forms & CACTUS != 0 => low_cacti(seed, place, world, ROOM),
+        Some(place) if forms & CACTUS != 0 => low_cacti_in(seed, place, world, ROOM, lows),
         _ => Vec::new(),
     }
+}
+
+/// A world's column cactus whole, its forms' ranges as the Ascended Editor saved them (`Saved::columns`; `ribbed::whole_in`).
+pub fn column_whole(seed: u32, (place, world): (&TreePlace, &TreeWorld), want: ::forms::species::Want, saved: &crate::saved::Saved) -> ::forms::species::Whole {
+    ::forms::flora::ribbed::whole_in(seed, place, world, want, None, &saved.columns)
 }
 
 /// Whether a kind is placed in a big thing's cell (a grey shrub's) or a small one's (a tussock's).

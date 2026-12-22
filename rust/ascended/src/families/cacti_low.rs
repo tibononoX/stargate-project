@@ -27,7 +27,7 @@ pub fn lows_of(r: &Read, tree: u32) -> Vec<LowCactus> {
         .iter()
         .map(|(_, form)| match r.low.iter().find(|k| k.form == *form).filter(|_| tree == 0) {
             Some(own) => own.clone(),
-            None => LowCactus::of(*form, seed, &r.place, &r.world),
+            None => LowCactus::of_in(*form, seed, &r.place, &r.world, &r.lows[*form as usize]),
         })
         .collect()
 }
@@ -57,8 +57,9 @@ pub fn laid_out(kinds: &[LowCactus], chosen: usize, shown: usize) -> Vec<(usize,
 pub struct Low {
     asking: Option<Asked<Vec<LowCactus>>>,
     pub kinds: Vec<LowCactus>,
-    /// Waiting to be stood (their kinds on the card, their ground read), and how: which is chosen, what is shown.
-    standing: Option<(usize, usize)>,
+    /// Waiting to be stood (their kinds on the card, their ground read), and how: which is chosen, what is shown; whether the eye is framed on
+    /// them then.
+    standing: Option<((usize, usize), bool)>,
     reader: Option<GateFoot>,
 }
 impl Low {
@@ -67,9 +68,10 @@ impl Low {
         let r = r.clone();
         self.asking = Some(pool.ask(Need::UnderTheFeet, move |_| lows_of(&r, tree)));
     }
-    /// Shown otherwise: stood again once their kinds and their ground are there.
-    pub fn stand(&mut self, chosen: usize, shown: usize) {
-        self.standing = Some((chosen, shown));
+    /// Shown otherwise (which is chosen, what is shown): stood again once their kinds and their ground are there, the eye framed on them again
+    /// or left as it was turned (tried).
+    pub fn stand(&mut self, how: (usize, usize), frame: bool) {
+        self.standing = Some((how, frame || self.standing.is_some_and(|s| s.1)));
     }
     /// None shown: they leave the view.
     pub fn gone(&mut self, view: &mut crate::view::View) {
@@ -87,7 +89,11 @@ impl Low {
             view.flown.sow_shown(kinds.clone());
             (self.kinds, self.asking) = (kinds, None);
         }
-        let (Some((chosen, shown)), None) = (self.standing, &self.asking) else { return };
+        let (Some(((chosen, shown), frame)), None) = (self.standing, &self.asking) else { return };
+        // (The eye sent far off before: back first, or their ground is never there to stand them on.)
+        if let Some(o) = view.orbit.as_mut().filter(|o| o.away()) {
+            o.home(Aim { at: spot, high: 1.0, round: ROUND, lift: LIFT, far: 8.0 });
+        }
         let at = view.flown.shown_kinds().start;
         if view.flown.shown_kinds().len() < self.kinds.len() || self.kinds.is_empty() {
             return;
@@ -104,7 +110,7 @@ impl Low {
         }
         view.flown.show_things(&things);
         let middle = things.iter().fold([0.0; 2], |m, t| [m[0] + t.at[0] / things.len() as f64, m[1] + t.at[1] / things.len() as f64]);
-        if let Some(o) = &mut view.orbit {
+        if let Some(o) = view.orbit.as_mut().filter(|_| frame) {
             o.home(Aim { at: middle, high: 0.5 * tallest, round: ROUND, lift: LIFT, far: (1.1 * reach + 1.2 * tallest).max(2.5) });
         }
         self.standing = None;

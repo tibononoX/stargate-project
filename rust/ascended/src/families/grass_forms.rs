@@ -145,6 +145,8 @@ impl Family for GrassForms {
         if now != self.of {
             (self.of, self.made, self.forms, self.places, self.finding) = (now, None, Vec::new(), Vec::new(), None);
         }
+        // (Its view its own: another tab's rows and things let go of as it comes to it.)
+        host.turn(Self::NAME);
         let forms = tried.map(|t| t.grass).or_else(|| (self.made.is_none() && self.making.is_none()).then_some(FORMS));
         if let Some(forms) = forms {
             let p = GrassForms::place(host);
