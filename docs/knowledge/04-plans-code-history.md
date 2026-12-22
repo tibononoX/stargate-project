@@ -1,0 +1,37 @@
+# Knowledge, part 04: plans and decisions; code, measures, history
+
+Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your row, open that one file, read only the part you need.
+
+## Plans and decisions
+
+| What | Where |
+|---|---|
+| **What is wrong in the game**, mended or not | [BUGS](../BUGS.md) |
+| **What waits**, not started or put off, and why | [BACKLOG](../BACKLOG.md): [before the cutover](../backlog/01-before-the-cutover.md), [the worlds](../backlog/02-the-worlds.md), [the 3D game](../backlog/03-the-3d-game.md) |
+| The rebuild's phases, what must match the old app | [rebuild-plan/02](../rebuild-plan/02-3-phases.md) |
+| Where a plan stands | its own index (`docs/NAME_PLAN.md`), then its phases' "Done" |
+| **The owner's standing rules** | CLAUDE.md (how to work, what must hold), [LOOK_RULES](../LOOK_RULES.md) (how it must look) |
+| Their decisions, by subject: terrain | [terrain/10-13](../terrain/10-13-progress.md) (section 13) |
+| planets and seeds · weather · sound | [planet-plan/01](../planet-plan/01-what-there-was.md) · [weather-plan/03](../weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) · [sound-plan/05](../sound-plan/05-the-violent-worlds-storms.md) |
+| the land up close (D, E and G) | [05](../land-up-close-plan/05-decisions-and-risks.md), [08](../land-up-close-plan/08-each-pixel-once.md), [10](../land-up-close-plan/10-one-ground-at-every-distance.md) |
+| the biomes (B) | [biomes-plan/06](../biomes-plan/06-decisions-and-risks.md) |
+| the plants: how high, how thick, how they differ from world to world (B10 to B13) | [biomes-plan/06](../biomes-plan/06-decisions-and-risks.md) |
+| the land from orbit · frame rate (F) | [planet-terrain-plan/04](../planet-terrain-plan/04-phases-5-to-8.md) · [frame-rate-plan/04](../frame-rate-plan/04-decisions-and-rules.md) |
+| the gate · the DHD · the character ("What was chosen") | [GATE_PLAN](../GATE_PLAN.md) · [DHD_PLAN](../DHD_PLAN.md) · [character-plan/01](../character-plan/01-what-was-chosen.md) |
+
+**Written, but on branches not merged yet**: nothing now (2026-12-13). A line a branch here (read with `git show <branch>:<file>`); once merged, its row goes in the tables above and its line here goes.
+
+## Code, measures, history
+
+| What | Where |
+|---|---|
+| **Where a file is and what it does** | [LAYOUT](../LAYOUT.md): [root and shared](../layout/01-root-and-shared.md), [server, mobile, desktop, CI](../layout/02-server-mobile-ci.md), [web core and sound](../layout/03-web-core-and-sound.md), [maps, land, sky, graphics](../layout/04-web-maps-land-sky-gl.md), [scene, gate, character, DHD](../layout/05-web-scene-gate-tools.md), [Play in 3D, the viewers](../layout/06-web-play-in-3d-and-viewers.md) |
+| Running the project, its API and realtime | [README](../../README.md) |
+| **Where a frame's time goes** in Play in 3D, and how to measure it | [FRAME_RATE_PLAN](../FRAME_RATE_PLAN.md); from high up, [land 07](../land-up-close-plan/07-the-cost-from-high-up.md) and [09](../land-up-close-plan/09-each-pixel-once-built.md); on foot, and where the first load's time goes, [frame rate 05](../frame-rate-plan/05-on-the-ground-and-the-load.md) |
+| **WebGPU and Rust** for Play in 3D: what there is to convert, the architecture and textures it asks for, what it gives, phases; **the trial in Rust**, done: the land's pictures, times and compiling against WebGL's, what was learnt | [WEBGPU_PLAN](../WEBGPU_PLAN.md) (section 9) |
+| **Play in 3D in Rust**: how today's code is built and what holds it back, the architecture to follow, the renderer, play, sound, budgets, tests, phases (a plan; the trial and phases 1 to 3 done); better land, edges smoothed over frames and crash reports, the sound's groundwork, planets from space (its parts 08 to 11); **what is there now**, a page a system | [RUST_PLAN](../RUST_PLAN.md); ../rust/docs/MAP.md |
+| What slowed the 2D game, browser by browser | [rebuild-plan/05](../rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) ("What the first logs found"), [GL_PLAN](../GL_PLAN.md) |
+| Firefox and Floorp on the graphics card (Play in 3D dropped them, 2026-12-14: Chromium only, [GROUND_PLAN](../GROUND_PLAN.md) "What must hold") | [GPU_TERRAIN_PLAN](../GPU_TERRAIN_PLAN.md) |
+| The old database: what its data looks like (counts only) | [rebuild-plan/01](../rebuild-plan/01-1-target-architecture.md) (section 2) |
+| The old app | [LEGACY](../LEGACY.md); how the live one looks: `git show origin/dev:frontend/...` |
+| **What was done each day** | [JOURNAL](../JOURNAL.md), then `git log` |
