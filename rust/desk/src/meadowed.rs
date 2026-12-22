@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use base::jobs::{Asked, Need, Pool, State};
 use draw::meadow::{ACROSS, CELLS, RINGS, each, first};
 use draw::scene::Scene;
-use forms::grass::{EACH, HIGH, KINDS, LAYERS, WIDE, card_sizes};
+use forms::grass::{EACH, GRASSES, HIGH, KINDS, PER_KIND, WIDE, card_sizes, todays};
 use world::moment::Chart;
 use world::turf::{Turf, ring};
 use world::worlds::{Placed, Squares};
@@ -62,7 +62,8 @@ impl Meadowed {
         Meadowed {
             turf: Turf::new(p.mapped.map.size),
             chart: None,
-            pictures: Some(pool.ask(Need::Ahead, |_| card_sizes())),
+            // (Today's nine as genes, till each world's own kinds are made: the plant maker's slice 1.)
+            pictures: Some(pool.ask(Need::Ahead, |_| card_sizes(&todays()))),
             pictured: false,
             rings: (0..RINGS).map(|_| vec![None; CELLS]).collect(),
             steps,
@@ -82,7 +83,8 @@ impl Meadowed {
             State::Done(sizes) => {
                 self.pictures = None;
                 let sizes: Vec<&[u8]> = sizes.iter().map(Vec::as_slice).collect();
-                self.pictured = scene.meadow_pictured(&card.device, &card.queue, (WIDE as u32, HIGH as u32, LAYERS as u32), &sizes).is_ok();
+                let layers = (GRASSES.len() * PER_KIND) as u32;
+                self.pictured = scene.meadow_pictured(&card.device, &card.queue, (WIDE as u32, HIGH as u32, layers), &sizes).is_ok();
             }
         }
     }
