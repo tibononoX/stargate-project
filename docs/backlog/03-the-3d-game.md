@@ -173,7 +173,7 @@ the baseline: the game's Earth at the Earth's own time, every other world follow
 a preview that never moves the world's own moment ("In system map only, the user should be able to change time speed but just for preview, it shouldn't affect
 the actual world"). Today: Play in 3D already runs live at real time (`tuner/camera/dayClock.ts`, `realMoment`) and offers held and faster paces (`PACES`: held,
 1x, 10x, 60x, 300x); the Rust game's setting offers the same (`rust/ui/src/settings.rs`, `Clock`), its "1x" still the 2D game's pace, 60 times life, until desk
-runs on `sim::clock::DayClock` (docs/rust-plan/04-the-living-parts.md, which plans the faster paces as the player's, to be put right). Both star maps already run a
+runs on `sim::clock::DayClock` (docs/rust-plan/04-the-living-parts.md, put right the same day). Both star maps already run a
 preview clock of their own, up to a hundred years a second each way, the world's moment untouched (`tuner/camera/maps/mapSpeeds.ts`, `rust/ui/src/map/clock.rs`).
 How the pictures and the tests fix a moment (Play in 3D's `?hour=`, `?day=`, `?now=`, the Rust game's own) is settled when the work starts. The 2D game keeps
 its own clock. Asked while answering the Rust weather plan's questions (docs/rust-weather-plan/13-questions.md, 12). Waits on: the Rust game on `DayClock`.
