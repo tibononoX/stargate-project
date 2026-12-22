@@ -107,7 +107,7 @@ impl Finest for Underfoot<'_> {
         let w = self.at(d);
         let k = self.kept.iter().position(|k| k.0 == w.tile).unwrap_or_else(|| {
             let mut made = TileNumbers::default();
-            make(self.plan, self.map, self.planes, w.tile, &mut self.lists, &mut made);
+            make(self.plan, self.map, self.planes, w.tile, &mut self.lists, &mut made, false);
             self.kept.push((w.tile, made));
             self.kept.len() - 1
         });

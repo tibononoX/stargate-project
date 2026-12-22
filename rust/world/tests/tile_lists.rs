@@ -97,7 +97,7 @@ fn a_tile_made_here_is_today_s() {
     for seed in WORLDS {
         let w = world(seed, 32, &pool);
         for (at, key) in told(seed) {
-            make(&w.plan, &w.map, &w.planes, key, &mut lists, &mut made);
+            make(&w.plan, &w.map, &w.planes, key, &mut lists, &mut made, false);
             let (land, water): (Vec<f32>, Vec<f32>) = (list(&format!("{at}.land.f32")).unwrap(), list(&format!("{at}.water.f32")).unwrap());
             assert!(land.len() == made.land.len() && water.len() == made.water.len(), "{at}: as many numbers");
             cells += CELLS;
@@ -139,7 +139,7 @@ fn how_long_a_tile_takes() {
             set_up(&w.plan, &w.map, &w.planes, k, &mut lists);
             texels = texels.max(lists.texels.len());
         });
-        let whole = time(&mut |k| make(&w.plan, &w.map, &w.planes, k, &mut lists, &mut made));
+        let whole = time(&mut |k| make(&w.plan, &w.map, &w.planes, k, &mut lists, &mut made, false));
         println!("level {level}: lists {listed:.2} ms, rule {:.2} ms; {texels} texels at most", whole - listed);
     }
 }

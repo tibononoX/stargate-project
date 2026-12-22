@@ -84,7 +84,7 @@ impl Mapped {
         numbers::trees(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map)
     }
     pub fn tile(&self, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
-        make(&self.plan, &self.map, &self.planes, key, lists, out);
+        make(&self.plan, &self.map, &self.planes, key, lists, out, self.facts.ranges);
     }
 }
 /// Where one stands on a world: where its seed draws its gate; where one comes down (latitude and longitude, degrees); or where its gate is said to be (the

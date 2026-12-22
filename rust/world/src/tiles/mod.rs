@@ -3,6 +3,7 @@ mod chords;
 pub mod finest;
 pub mod laid;
 pub mod lists;
+mod shelves;
 mod twigs;
 
 use core::f64::consts::PI;
@@ -144,8 +145,9 @@ pub struct TileNumbers {
     pub land: Vec<f32>,
     pub water: Vec<f32>,
 }
-/// Makes a tile: its lists, then the rule over all its cells. Asks for no memory once `lists` and `out` have held one as large.
-pub fn make(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
+/// Makes a tile: its lists, then the rule over all its cells; with `shelves` (a world's own new land, `Facts::ranges`; none for one held to today's),
+/// a coarser level's shelves as its finest level has them (`shelves.rs`). Asks for no memory once `lists` and `out` have held one as large.
+pub fn make(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists, out: &mut TileNumbers, shelves: bool) {
     let t = set_up(plan, map, planes, key, lists);
     out.land.resize(4 * CELLS, 0.0);
     out.water.resize(4 * CELLS * (1 + RIVERS_KEPT), 0.0);
@@ -163,6 +165,10 @@ pub fn make(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists
                 put(beside, k * CELLS + c, lanes, v);
             }
         }
+    }
+    if let Some(fine) = shelves.then(|| shelves::finest_of(plan, &t)).flatten() {
+        let mut s = State::new(&fine, &planes.cells, &lists.texels, &plan.summers);
+        shelves::shelves(&t, &mut s, &mut out.land, seen);
     }
 }
 fn put(out: &mut [f32], c: usize, lanes: usize, v: V4<F8>) {
