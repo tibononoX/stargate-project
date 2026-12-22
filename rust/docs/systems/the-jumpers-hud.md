@@ -20,7 +20,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 **Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`,
 `CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
 `Scene::holo_sized`, `holo_size`, `holo_told`. `desk::hud`: `Lens` (`turned`, `on_window`, `way`), `Pane` (`at`), `Hud`, `POINTS`, `SIZES`;
-`Flown::hud_marks`, `hud_track`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`; `hud::seated`, the pilot's seat for tests. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
+`Flown::hud_marks`, `hud_track`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, the pilot's seat for tests. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
 `Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`,
 `chosen`. `desk::hud_modes`: `ByMode` (`lay`, `pictured`, `path`: its path in space, [in space](the-jumpers-hud-space.md); `places`). `desk::hud_track`: `Mark`, `Land`, `Track` (`beat`, `held`), `MARKS`, `EVERY`, `seen_from`,
 `bent`. `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `landing`),
@@ -32,7 +32,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`of`, `glowing`, `faded`), `Ink`, `Align`, `Words`, `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `WHITE`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `16df81f0`
+Door sum: `e350be2a`
 
 ## In and out
 

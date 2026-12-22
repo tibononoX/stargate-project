@@ -176,10 +176,10 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help)
 /// What a key does, said for each of the game's own (`OWN`) and on foot.
 const KEY_HELP: &str = "Its key: click it, then press another. Esc keeps the one it has.";
 const OWN_HELP: [&str; 4] = [
-    "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. Its key: click it, then press another.",
+    "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. At the jumper's controls, held: the cursor, to pick a row of its HUD's display. Its key: click it, then press another.",
     "The next way of seeing: from behind, near or far, or through one's own eyes. Its key: click it, then press another.",
     "The star map: the ground round you, the system, the galaxy. Its key: click it, then press another.",
-    "The address book: the worlds and their addresses. Its key: click it, then press another.",
+    "The address book: the worlds and their addresses. At the jumper's controls, its power up: its HUD's displays, one after another, then put away. Its key: click it, then press another.",
 ];
 
 /// On foot (today's "On foot"): a key each, the game's own keys after them (the view's is the camera's); all back to the game's.

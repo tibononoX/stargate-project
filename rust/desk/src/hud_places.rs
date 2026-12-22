@@ -66,6 +66,8 @@ pub struct Here<'a> {
     pub gate: [f64; 3],
     pub bodies: &'a [Body],
     pub going: Option<[f64; 3]>,
+    /// The body kept as the target (a display's row picked): marked even where it is not seen.
+    pub kept: Option<u32>,
 }
 
 impl Places {
@@ -90,12 +92,17 @@ impl Places {
             for b in h.bodies.iter().filter(|b| matches!(b.key, Key::Moon(_) | Key::Planet(_) | Key::Giant | Key::GiantMoon(_))) {
                 let name = b.id.and_then(|i| self.names.get(i as usize)).map_or("", String::as_str);
                 // (A planet of the system marked only where it is seen; its own moons and the giant always.)
-                let always = !matches!(b.key, Key::Planet(_));
+                let always = !matches!(b.key, Key::Planet(_)) || b.id.is_some() && b.id == h.kept;
                 if always || on_glass(h, b.at) {
                     destination(p, h, b.at, (name, b.radius));
                 }
             }
         }
+    }
+
+    /// A body's name, as the star map says it.
+    pub fn name_of(&self, id: u32) -> &str {
+        self.names.get(id as usize).map_or("", String::as_str)
     }
 
     fn places(&mut self, p: &mut Painter, h: &Here<'_>) {
@@ -154,7 +161,7 @@ fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>) {
 
 /// A destination (its place from the planet's middle; its name and radius, m): bracketed where it is seen through the glass, its name, how far to it
 /// (to its ground) and, closing on it, how soon; else docked on the glass's edge, the same said.
-fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, radius): (&str, f64)) {
+pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, radius): (&str, f64)) {
     let (lens, u) = (h.glass.lens, p.unit);
     let e = h.from.way(at);
     let far = (length(e) - radius).max(0.0);

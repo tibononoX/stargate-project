@@ -38,7 +38,7 @@ HUD plan".
 | 3 | **Hover**: the ground's relief as a hologram on a beam out of the sill's middle notch, brighter higher, too steep hatched amber, the gate on it | set down by the gate beside `edge-hover`; the relief read without a frame slowed | 2 to 4 h. **Built** 2026-12-22, its tests run (below); the owner's look from the seat to come |
 | 4 | **Space**: its path till it meets the ground (Kepler's; the drive counted, or said not), the X where it does, its apses; where it goes docked on the edge when off the glass | beside `edge-space`; a path into the ground marked before it gets there | 2 to 3 h. **Built** 2026-12-22, its tests run ([part 3](12-the-jumpers-hud/03-space.md)); the owner's look from the seat to come |
 | 5 | **Places and destinations**: the land's places (far from where one looks a diamond, near it a name and one fact), a destination docked on the rail when out of sight, the target kept | world 3000's places marked; the gate docked when behind | 3 to 4 h. **Built** 2026-12-22, its tests run ([part 4](12-the-jumpers-hud/04-places.md)); the target kept moves to phase 6 |
-| 6 | **Displays**: H calls one out of the pillar, its rows on its spine; F held picks a row and runs its line to the world; the orbit's comes by itself, warned in amber first; the key, the dimmer | beside `edge-flight-display`, `edge-space-display`, `edge-flow` | 3 to 5 h |
+| 6 | **Displays**: H calls one out of the pillar, its rows on its spine; F held picks a row and runs its line to the world; the orbit's comes by itself, warned in amber first; the key, the dimmer | beside `edge-flight-display`, `edge-space-display`, `edge-flow` | 3 to 5 h. **Built** 2026-12-22, its tests run ([part 5](12-the-jumpers-hud/05-displays.md)), with the target kept; the dimmer waits for the cockpit's |
 | 7 | **The land's information** from the planet's making, in the rows (rock, cover, water, air) | the rows from world 3000's own numbers | 2 to 3 h |
 | 8 | **The polish** (the owner, 2026-12-22, on phase 2: "a good start, we'll have polish pass at the end of plan"): what the owner sees from the seat in every mode, mended together | the owner's OK | as the owner's look asks |
 
@@ -52,6 +52,7 @@ How each phase was built and checked:
 | [02-hover.md](12-the-jumpers-hud/02-hover.md) | Phase 3: the relief, what stands on it in 3D and the landing, the trees by their own models |
 | [03-space.md](12-the-jumpers-hud/03-space.md) | Phase 4: the path in space, where it meets the ground, its apses; what is out of sight docked on the glass's edge |
 | [04-places.md](12-the-jumpers-hud/04-places.md) | Phase 5: the land's places, the destinations bracketed or docked; the units (m, km, ls, ly; c) |
+| [05-displays.md](12-the-jumpers-hud/05-displays.md) | Phase 6: the displays out of the pillar, their rows, the cursor and the target kept, the orbit's by itself |
 
 ## Risks
 

@@ -346,7 +346,13 @@ impl Running {
             h.pointer.at = Some(self.caught.at);
             h.frees_mouse()
         });
-        self.caught.keep(&self.window, a.holds || dhd);
+        // (At the jumper's controls, the use key held with a display out: the cursor, to pick its rows.)
+        let cursor = !a.holds && self.flown.as_ref().is_some_and(Flown::hud_cursor);
+        self.caught.keep(&self.window, a.holds || dhd || cursor);
+        if let Some(f) = &mut self.flown {
+            let s = self.window.inner_size();
+            f.hud_pointer(cursor.then(|| [self.caught.at[0] * f64::from(s.width), self.caught.at[1] * f64::from(s.height)]));
+        }
         self.fly.looking = self.caught.on;
         self.screened.aim = self.caught.on;
         crate::screened::Screened::booked(self.flown.as_mut(), a.book);

@@ -41,8 +41,8 @@ pub struct Screened {
     file: Option<PathBuf>,
     began: Instant,
     here: ui::Here,
-    /// Whether one was seated when the hints were last made.
-    hinted: Option<bool>,
+    /// Whether one was seated when the hints were last made, and what the HUD's display key then brought.
+    hinted: Option<(bool, Option<(&'static str, bool)>)>,
     /// The world last named for the map, and the body its system's map calls it.
     galaxy: Option<(world::other_world::Which, Option<String>)>,
     /// What the developer's panel is told of the frames and of how fast one goes.
@@ -116,10 +116,13 @@ impl Screened {
         }
         g.hand.shut_book();
     }
-    /// A key pressed in play: the address book's, the player's, opens or shuts it.
+    /// A key pressed in play: the address book's, the player's, opens or shuts it; at the jumper's controls with its HUD up, it calls the HUD's
+    /// displays instead (the second round's H).
     pub fn book_key(&self, key: winit::keyboard::KeyCode, flown: Option<&mut Flown>) {
         if crate::controls::named(key) == Some(self.ui.settings.controls.controls().own[3])
-            && let Some(g) = flown.and_then(|f| f.gated.as_mut())
+            && let Some(f) = flown
+            && !f.hud_call()
+            && let Some(g) = f.gated.as_mut()
         {
             g.hand.book_key();
         }
@@ -148,9 +151,9 @@ impl Screened {
         self.input.time = self.began.elapsed().as_secs_f64();
         let full = self.ui.shown.is_some() || self.ui.dev.0;
         if let Some(f) = flown {
-            let seated = f.seated;
-            if self.hinted != Some(seated) {
-                self.hints(seated);
+            let (seated, hud) = (f.seated, f.hud_keys());
+            if self.hinted != Some((seated, hud)) {
+                self.hints(seated, hud);
             }
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
@@ -184,19 +187,25 @@ impl Screened {
         asked
     }
 
-    fn hints(&mut self, seated: bool) {
+    /// The key hints: seated, leaving, the power and the view; at the controls with the HUD up (`hud`: what its display key brings next, whether
+    /// one is out), the display key, and while one is out the use key held for the cursor.
+    fn hints(&mut self, seated: bool, hud: Option<(&'static str, bool)>) {
         let c = self.ui.settings.controls.controls();
         let key = |p: &[sim::binds::Press]| p.first().map(|p| ui::controls::bound_name(&ui::controls::Bound::Press(p.clone())));
         let b = &c.binds.buttons;
         self.here.hints = if seated {
-            [(key(&b[sim::binds::LEAVE]), "Hold to leave the seat"), (key(&b[sim::binds::POWER]), "Power"), (Some(ui::controls::key_name(&c.own[1])), "Change the view")]
+            let own = |k: usize| Some(ui::controls::key_name(&c.own[k]));
+            let (call, cursor) = (hud.map(|h| (own(3), h.0)), hud.filter(|h| h.1).map(|_| (own(0), "Hold for the cursor")));
+            [(key(&b[sim::binds::LEAVE]), "Hold to leave the seat"), (key(&b[sim::binds::POWER]), "Power"), (own(1), "Change the view")]
                 .into_iter()
+                .chain(call)
+                .chain(cursor)
                 .filter_map(|(k, d)| Some((k?, d)))
                 .collect()
         } else {
             Vec::new()
         };
-        self.hinted = Some(seated);
+        self.hinted = Some((seated, hud));
     }
 
     /// The build's word, a toast top right till another; none, nothing.

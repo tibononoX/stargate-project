@@ -17,8 +17,8 @@ use crate::hud_track::Land;
 
 /// The second round's pictures' pixels a radian (1,584 px wide at 91.5°): a point of theirs, so much of a radian here.
 pub const POINTS: f64 = 771.0;
-/// The letters' sizes, points: figures; their units; what is said in the tab and under the height; small words; the smallest.
-pub const SIZES: [f64; 5] = [26.0, 15.0, 14.0, 13.0, 12.0];
+/// The letters' sizes, points: figures; their units; what is said in the tab and under the height; small words; the smallest; a display's heading.
+pub const SIZES: [f64; 6] = [26.0, 15.0, 14.0, 13.0, 12.0, 20.0];
 /// How deep in the face the pane is: its plane, m off the face (`forms::jumper::windshield`); where the frame's face round it is, out of which its
 /// opening's wall goes down to the pane (the windshield's `UP` over the face it is sunk in).
 const DEEP: f64 = -SUNK - PANE;
@@ -79,6 +79,8 @@ pub struct Hud {
     fades: Vec<f32>,
     modes: ByMode,
     took: std::time::Duration,
+    /// Laid this frame: at the controls, its power up.
+    up: bool,
 }
 impl Default for Hud {
     fn default() -> Hud {
@@ -103,6 +105,7 @@ impl Default for Hud {
             fades: Vec::with_capacity(most),
             modes: ByMode::default(),
             took: std::time::Duration::ZERO,
+            up: false,
         }
     }
 }
@@ -115,6 +118,7 @@ impl crate::flown::Flown {
         let shown = !self.bare && self.seated && self.chased.is_none() && self.pilots();
         let Some(p) = self.ship.as_ref().filter(|p| shown && p.flying.ship.drive > 0.002) else {
             self.hud.painter.marks.clear();
+            self.hud.up = false;
             self.hud.modes.track.marks = Default::default();
             self.hud.took = started.elapsed();
             scene.hud_told(&card.queue, &Block::default(), &[]);
@@ -125,6 +129,7 @@ impl crate::flown::Flown {
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide()));
         let unit = focal / POINTS;
         let h = &mut self.hud;
+        h.up = true;
         // (Its letters at their sizes on this window, made anew where it or the view's width changes; given again to a new card.)
         let wanted = (size[0], (unit * 1000.0).round() as u32);
         let remade = h.made_for != Some(wanted) || h.painter.letters.is_none();
@@ -207,6 +212,37 @@ impl crate::flown::Flown {
     /// highest and lowest over the ground (m).
     pub fn hud_path(&self) -> Option<(Option<f64>, [f64; 2])> {
         self.hud.modes.path.map(|p| (p.meets.map(|m| m.after), p.apses))
+    }
+    /// The display key, at the controls with the HUD up: the next display out, or them put away; false where the HUD is not up (the key is then the
+    /// address book's).
+    pub fn hud_call(&mut self) -> bool {
+        if self.hud.up {
+            let d = &mut self.hud.modes.displays;
+            d.call(d.mode.unwrap_or(Mode::Hover));
+        }
+        self.hud.up
+    }
+    /// For its hints, the HUD up: what the display key brings next, and whether a display is out (the cursor on the use key held).
+    pub fn hud_keys(&self) -> Option<(&'static str, bool)> {
+        let d = &self.hud.modes.displays;
+        self.hud.up.then(|| (d.next(d.mode.unwrap_or(Mode::Hover)).map_or("Put the display away", |s| s.called()), d.out.is_some()))
+    }
+    /// Whether the cursor is out: the use key held at the controls, a display out.
+    pub fn hud_cursor(&self) -> bool {
+        self.hud.up && self.hud.modes.displays.out.is_some() && self.controls.using()
+    }
+    /// Where the cursor is (window px; none: not out).
+    pub fn hud_pointer(&mut self, at: Option<[f64; 2]>) {
+        self.hud.modes.displays.point(at);
+    }
+    /// The display out (its title), and how many rows it has this frame.
+    pub fn hud_display(&self) -> Option<(&'static str, usize)> {
+        let d = &self.hud.modes.displays;
+        d.out.map(|s| (s.title(), d.rows.len()))
+    }
+    /// For the tests' pictures: the displays' time put ahead (s).
+    pub fn hud_hurry(&mut self, s: f64) {
+        self.hud.modes.displays.hurry(s);
     }
     /// How many places of the land its world has for it (`hud_places.rs`).
     pub fn hud_places(&self) -> usize {

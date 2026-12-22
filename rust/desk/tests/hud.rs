@@ -105,6 +105,23 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
     (hover, hovered)
 }
 
+/// The display key at the controls: the land's display out of the pillar, its rows (`out/hud-flight-land.rgba`); then the system's, then put away.
+fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
+    assert!(f.hud_call(), "the HUD's key at the controls");
+    f.hud_hurry(1.0);
+    // (The cursor out in a corner, over no row: the display used, kept out however long the land takes to load.)
+    f.hud_pointer(Some([1.0, 1.0]));
+    pictured(card, pool, (f, s), "flight-land");
+    let land = f.hud_display();
+    println!("in flight, its display out: {land:?}");
+    assert!(land.is_some_and(|(t, rows)| t == "THE LAND" && rows > 0), "the land's display, its rows");
+    f.hud_pointer(None);
+    f.hud_call();
+    assert_eq!(f.hud_display().map(|d| d.0), Some("SYSTEM"));
+    f.hud_call();
+    assert_eq!(f.hud_display(), None, "put away");
+}
+
 /// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon and its track
 /// on the land laid: `out/hud-flight.rgba`, `-slow`, `-turn`); nose up into space: the HUD is laid in each, more than its rail alone; its power off, none.
 /// How long the HUD takes to lay in flight is told.
@@ -133,6 +150,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     assert!(b.flies, "in flight mode");
     let flight = pictured(&card, &pool, (&mut f, &mut s), "flight");
     let fast = f.hud_track();
+    called(&card, &pool, (&mut f, &mut s));
     let level = |f: &Flown| (-4.0 * sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1]).clamp(-1.0, 1.0);
     for _ in 0..1800 {
         let pitch = level(&f);
@@ -177,12 +195,23 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, -0.6, 0.0], throttle: 0.2, ..sat });
     }
     assert!(f.ship.as_ref().unwrap().flying.space.is_some(), "in space mode after {k} beats");
+    // (The cursor out in a corner, over no row, from here on: a display that comes out used, however long the land takes to load.)
+    f.hud_pointer(Some([1.0, 1.0]));
     let space = pictured(&card, &pool, (&mut f, &mut s), "space");
     // (Climbing out on a path that falls back: where it meets the ground marked, ahead of it, while it is still high.)
     let (meets, apses) = f.hud_path().expect("its path in space");
     let high = f.ship.as_ref().unwrap().flying.ship.at[1];
     println!("in space at {high:.0} m: its path meets the ground in {meets:?} s, its highest and lowest {apses:?} m");
     assert!(meets.is_some_and(|t| t > 0.0) && apses[1] < 0.0 && high > 0.0, "a path into the ground marked before it gets there");
+    // (Its path meeting the ground within 3 min, the orbit's display comes out by itself once the rail has warned.)
+    f.hud_hurry(2.0);
+    pictured(&card, &pool, (&mut f, &mut s), "space-orbit");
+    f.hud_hurry(1.0);
+    pictured(&card, &pool, (&mut f, &mut s), "space-orbit");
+    f.hud_pointer(None);
+    let orbit = f.hud_display();
+    println!("in space, its display out by itself: {orbit:?}");
+    assert!(orbit.is_some_and(|(t, rows)| t == "ORBIT" && rows >= 4), "the orbit's display, by itself");
     println!("marks laid: hover {hover}, flight {flight}, space {space} (space mode after {k} beats)");
     assert!(hover > 100 && flight > 100 && space > 100, "laid: {hover} {flight} {space}");
     f.step(&Asked { does: POWER, ..sat });

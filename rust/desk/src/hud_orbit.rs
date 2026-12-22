@@ -25,10 +25,12 @@ pub struct Path {
     pub apses: [f64; 2],
     pub highest: Option<Point>,
     pub lowest: Option<Point>,
+    /// How fast it goes at the lowest it comes, as the stars see it (m/s): where it meets the ground, else its periapsis.
+    pub fastest: f64,
 }
 impl Default for Path {
     fn default() -> Path {
-        Path { points: [Point::default(); POINTS], count: 0, meets: None, apses: [f64::INFINITY, 0.0], highest: None, lowest: None }
+        Path { points: [Point::default(); POINTS], count: 0, meets: None, apses: [f64::INFINITY, 0.0], highest: None, lowest: None, fastest: 0.0 }
     }
 }
 impl Path {
@@ -101,6 +103,9 @@ pub fn path(p: [f64; 3], v: [f64; 3], mu: f64, spin: [f64; 3], ground: f64) -> O
     };
     path.lowest = (lo > ground && e > 1e-6).then(|| before(0.0)).flatten();
     path.highest = (e < 1.0 && e > 1e-6).then(|| before(core::f64::consts::PI)).flatten();
+    // (Its energy kept: v² = mu (2/r - (1 - e²)/l).)
+    let low = if path.meets.is_some() { ground } else { lo };
+    path.fastest = (mu * (2.0 / low - (1.0 - e * e) / l)).max(0.0).sqrt();
     Some(path)
 }
 
@@ -180,6 +185,7 @@ mod tests {
         let last = p.points()[POINTS - 1];
         assert!((last.after - turn).abs() < 1.0 && length(sub(last.at, [r, 0.0, 0.0])) < 10.0, "{last:?} after {turn} s");
         assert!((p.apses[0] - 4.0e5).abs() < 1.0 && (p.apses[1] - 4.0e5).abs() < 1.0, "{:?}", p.apses);
+        assert!((p.fastest - v).abs() < 0.01, "as fast all round: {} for {v}", p.fastest);
     }
 
     /// Too slow 400 km up: it comes down ahead of it, past its highest (where it is), its lowest under the ground; the place it meets is on the ground,

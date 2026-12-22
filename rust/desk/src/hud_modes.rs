@@ -6,6 +6,7 @@ use sim::views::ways_in;
 use world::moment::At;
 use world::worlds::Ground;
 
+use crate::hud_display::{Displays, To};
 use crate::hud_dock::Glass;
 use crate::hud_edge::{Edged, Flight, Laid, Mode};
 use crate::hud_orbit::{POINTS, Path};
@@ -36,6 +37,8 @@ pub struct ByMode {
     meet: Option<[f64; 3]>,
     /// The land's places and the destinations (`hud_places.rs`).
     pub places: crate::hud_places::Places,
+    /// The displays called out of the pillar (`hud_display.rs`).
+    pub displays: Displays,
 }
 impl ByMode {
     /// What the mode lays past the edge this frame (the edge laid: `laid`, `edged`; the flight it tells of), on the land under the eye `at`, of the
@@ -73,8 +76,10 @@ impl ByMode {
             gate: [0, 1, 2].map(|k| gate[k] * (land.radius + GATE_HIGH)),
             bodies: pilot.bodies(),
             going: flight.going,
+            kept: self.displays.kept.and_then(|k| if let To::Body(id) = k.to { Some(id) } else { None }),
         };
         self.places.lay(painter, &here);
+        self.displays(painter, (laid, edged), (&here, flight.mode));
         if flight.mode == Mode::Space {
             if let Some(path) = self.path.as_ref() {
                 crate::hud_space::space(painter, glass, &from, path, &mut self.line);
@@ -117,6 +122,29 @@ impl ByMode {
                 crate::hud_holo::holo(painter, (laid, edged.sign), (&self.relief, &shown), &mut self.holo);
             }
             Mode::Space => {}
+        }
+    }
+    /// The displays this frame: the orbit's out by itself where the path meets the ground soon; the one out, its rows; the place kept as the target.
+    fn displays(&mut self, painter: &mut Painter, (laid, edged): (&Laid<'_>, &Edged), (here, mode): (&crate::hud_places::Here<'_>, Mode)) {
+        let d = &mut self.displays;
+        d.by_itself(mode, self.path.as_ref().and_then(|p| p.meets).map(|m| m.after));
+        if let Some(shown) = d.out {
+            let told = crate::hud_rows::Told { path: self.path.as_ref(), places: &self.places, bodies: here.bodies, from: here.from };
+            crate::hud_rows::rows(&mut d.rows, shown, &told);
+        }
+        let (lens, glass, from) = (here.glass.lens, here.glass, here.from);
+        let place_on = |to: To| {
+            let e = match to {
+                To::At(at) => from.seen(at)?,
+                To::Body(id) => from.way(here.bodies.iter().find(|b| b.id == Some(id))?.at),
+            };
+            lens.on_window(lens.turned(e)).filter(|w| glass.through(*w))
+        };
+        d.lay(painter, (laid, edged.sign, edged.figures), &place_on);
+        if let Some(k) = d.kept
+            && let To::At(at) = k.to
+        {
+            crate::hud_places::destination(painter, here, at, (k.name.as_str(), 0.0));
         }
     }
     /// In space, its path as Kepler has it: from its place and speed as the stars see it, its drive along its nose counted, round a ground as high as
