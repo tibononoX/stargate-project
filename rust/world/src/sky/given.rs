@@ -149,7 +149,8 @@ impl Sky {
         let (a, r) = (self.air_now(), self.radius);
         f.u_hazeHigh = three([a.gas * r, a.dust * r, a.haze * r]);
         f.u_hazeGas = three(each(|i| (a.gas_takes[i] + a.ozone_takes[i] * (a.ozone[1] / a.gas) * exp(-a.ozone[0] / a.gas)) / r));
-        (f.u_hazeDust, f.u_hazeHaze) = (three(a.dust_takes.map(|c| c / r)), three(a.haze_takes.map(|c| c / r)));
+        let hazy = if self.hazy() { 1.0 / r } else { 0.0 };
+        (f.u_hazeDust, f.u_hazeHaze) = (three(a.dust_takes.map(|c| c * hazy)), three(a.haze_takes.map(|c| c * hazy)));
         (f.u_hazeEye, f.u_mistEye) = (eye.y as f32, eye.y as f32);
         f.u_mist = fours(mist_at_eye(h.mist, eye.y));
     }

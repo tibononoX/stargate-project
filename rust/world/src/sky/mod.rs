@@ -36,6 +36,10 @@ pub fn star_light() -> f64 {
     pow(10.0, -0.4 * 26.74)
 }
 /// The stars' light with the zodiacal and the Milky Way's on level ground: so many lux of the Sun's.
+/// No haze over the land for now (the owner, 2026-12-22, of the veil that came over the sea from 2 km down: "remove it completely from the planet
+/// for now, no haze until weather is being worked on"): from high up its land is seen through its air's gas alone, none of its haze, its dust, the
+/// weather's fog and dust or the low mist (world/rules/fromHigh.wgsl `HAZE_ON_LAND_`, the same). The sky keeps its own.
+pub const HAZE_ON_LAND: bool = false;
 const STARLIGHT: f64 = 5e-4 / SUN_CD;
 /// The sky's exposure, a share of the eye's by day.
 const EXPOSED: f64 = 0.55;
@@ -218,6 +222,11 @@ impl Sky {
     /// Its air as the sky is drawn by: from high up, only the share of its haze that lies over all of it.
     pub fn air_now(&self) -> &AirLayers {
         if self.from_high { &self.air_everywhere } else { &self.air }
+    }
+    /// Whether its land is seen through haze: its air's haze and dust, the weather's fog and dust near the ground. Today's look always; from high up
+    /// as `HAZE_ON_LAND` has it.
+    pub fn hazy(&self) -> bool {
+        !self.from_high || HAZE_ON_LAND
     }
     /// Nothing is drawn for Earth's own system: its planets are no worlds of ours.
     fn earth(&self) -> bool {

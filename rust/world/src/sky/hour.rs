@@ -233,7 +233,7 @@ impl Sky {
         out.overcast = overcast(&air).max(if w.dark > 0.001 { 0.6 * w.dark } else { 0.0 });
         let (low, rising) = decks_of(&w, &self.env);
         out.cover = low.max(0.9 * rising).max(self.env.atmosphere.clouds * 0.9).min(1.0);
-        out.mist = mist_of(&w);
+        out.mist = if self.hazy() { mist_of(&w) } else { [0.0; 4] };
         out.weather = Some(w);
     }
     /// Its light worked out again every two seconds of its time; its night's side where it is.

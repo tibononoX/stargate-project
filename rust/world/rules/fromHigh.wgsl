@@ -87,9 +87,19 @@ fn placedDensities(at: vec3f, high: f32) -> vec4f {
     return n;
   }
   let p: vec2f = hazePlaced(at);
-  n.z += p.x * hazeLow(high);
-  n.y *= p.y;
+  n.z = (n.z + p.x * hazeLow(high)) * HAZE_ON_LAND_;
+  n.y *= p.y * HAZE_ON_LAND_;
   return n;
+}
+
+// No haze over the land for now (the owner, 2026-12-22: "no haze until weather is being worked on"; world/src/sky/mod.rs `HAZE_ON_LAND`, the same),
+// behind the same switch: the land seen through its air's gas alone, near and far, from space to the ground; none of its haze, its dust, the
+// weather's fog (none told: world/src/sky/hour.rs) or the low mist (`hazeOnLand`). The sky's own picture keeps them.
+const HAZE_ON_LAND_: f32 = 0.0;
+
+// How much of the haze over the land is seen: today's all of it.
+fn hazeOnLand() -> f32 {
+  return select(1.0, HAZE_ON_LAND_, fr.u_globe.w >= 1.5);
 }
 
 // The near air's, on foot: what the haze and dust where the eye is take a metre more, on the whole along a way from h0 to h1 (m over the gate's

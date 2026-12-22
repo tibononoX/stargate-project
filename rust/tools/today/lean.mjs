@@ -79,6 +79,8 @@ const HIGH = [
   ['      airTo(way, off, v_at.y, &through, &inAir);', '      airToSeen(way, off, v_at.y, &through, &inAir);'],
   // (Haze by place, B2, near too: on foot, the low haze and the dust where the eye is.)
   ['fr.u_hazeHaze * thick.z) * off + lowMist_;', 'fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;'],
+  // (No haze over the land for now, the owner, 2026-12-22: nor its low mist, fromHigh.wgsl `hazeOnLand`.)
+  ['  let lowMist_: f32 = max(0.0, off - 220.0) * low / 4200.0;\n', '  let lowMist_: f32 = max(0.0, off - 220.0) * low / 4200.0 * hazeOnLand();\n'],
   // (Real glaciers, 9b o, world/rules/glaciers.wgsl: the land's valleys worn into troughs under its glaciers and their ice over them, near and far
   // the same land, the ground one walks on; the far land's tongues by the same rule. Without world_.glaciers_, today's land and A4's tongues.)
   ['//! uses: bound, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n',

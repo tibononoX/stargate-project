@@ -128,6 +128,28 @@ fn the_card_is_given_what_today_s_is() {
     assert!(wrong.is_empty(), "{} of them:\n{}", wrong.len(), wrong.join("\n"));
 }
 
+/// No haze over the land for now (the owner, 2026-12-22: "no haze until weather is being worked on"): from high up, in fog, the near air takes its gas
+/// alone, none of its haze or dust, and the weather's fog and dust near the ground are none; today's look keeps them all.
+#[test]
+fn the_land_is_seen_through_its_gas_alone() {
+    let pool = Pool::new(4);
+    let (p, mut sky) = world(Which::gate(3000), &pool);
+    let time = time_at(&p.gate.env.day, 10.0, 0.0, 1.765e12);
+    let eye = Eye { y: 2000.0, high: 2000.0, aloft: Some(2000.0 / sky.radius), ..Eye::GATE };
+    let seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, sun_seen: 1.0, look: None };
+    for from_high in [true, false] {
+        sky.from_high = from_high;
+        let mut hour = Hour::default();
+        sky.at(time, Some(WeatherKind::Fog), &eye, &mut hour);
+        let mut f: Box<Frame> = Box::new(Frame::zeroed());
+        sky.give(&hour, &eye, &seen, &mut f);
+        let some = |v: [f32; 3]| v.iter().any(|c| *c > 0.0);
+        let (gas, haze, dust) = ([f.u_hazeGas.x, f.u_hazeGas.y, f.u_hazeGas.z], [f.u_hazeHaze.x, f.u_hazeHaze.y, f.u_hazeHaze.z], [f.u_hazeDust.x, f.u_hazeDust.y, f.u_hazeDust.z]);
+        assert!(some(gas), "its gas always: {gas:?}");
+        assert_eq!((some(haze), some(dust), hour.mist[0] > 0.0), (!from_high, !from_high, !from_high), "from high up {from_high}: {haze:?} {dust:?} {:?}", hour.mist);
+    }
+}
+
 /// The pictures the processor makes: the sun's light through the air, the planets' airs, the stars.
 fn pictures(at: &Path, view: &Value, sky: &Sky, hour: &Hour, galaxy: &GalaxySky, wrong: &mut Vec<String>) {
     let mut look = |name: &str, ours: Vec<f64>, hair: f64| {

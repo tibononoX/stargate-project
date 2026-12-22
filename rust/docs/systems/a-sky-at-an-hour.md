@@ -24,7 +24,7 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 
 **Door**: `Tones::later` (how much later the south's year is); `Sky` (`new`, `at`, `land_light`, `wanted`, `shafts` (the sun's light through what stands, as it is laid: [a world on the card](a-world-on-the-card.md)), `give`, `give_own`, `give_seasons`, `give_aurora`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`); `Grounds` (the grounds the card keeps, as `Sky::grounds` is told them each frame), `SkyPlanet` (its `body`, its `ground`: its place among the sky's grounds and its turn, `near`: the finer one's turn), `PLANET_SLOTS`, `Turn`, `ground_turn`, `moon_face`, `turned`; `horizon_dip`, `under` (a body wholly under the horizon), `Sky::culls`, `Sky::tell_grounds` (the grounds told, each kept one's mean and the finer one's highest land), `Close::relief`.
 
-Door sum: `73c4fafe`
+Door sum: `747d8a36`
 
 ## In and out
 
@@ -51,6 +51,7 @@ A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A 
 - Bodies wholly under the horizon are left out, unlike today's (the owner's rule: nothing drawn that cannot be seen): the world's own ball between the eye and them (`horizon_dip`: the horizon sinks as the eye rises), their top edge too; the moons kept are then the widest of those over it, and no ground is baked for those left out (the game asks only for what the sky lists). The tests held to today's figures tell the sky without (`Sky::culls`): `bodies_under_the_horizon_are_left_out` (33 left out in the 10 hours kept here). Hills are not yet counted, only the ball; nor the giant, drawn apart.
 - Once filled, it asks for no memory: `a_sky_asks_for_no_memory`.
 - Its calendar goes at its orbit's pace, its system's bodies', and evenly held to today's: `its_seasons_go_at_its_orbit_s_pace`.
+- From high up, for now, no haze over the land: the near air's haze and dust none, the weather's fog and dust none, its gas kept; today's look keeps them (`HAZE_ON_LAND`, [sky and air](sky-and-air.md)): `the_land_is_seen_through_its_gas_alone`.
 
 ## Why so
 
