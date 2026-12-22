@@ -44,7 +44,7 @@ fn seed_of(line: &Value) -> u32 {
 fn a_seeds_facts_are_today_s() {
     let mut apart = Apart::default();
     for line in answers("facts") {
-        let seed = seed_of(&line);
+        let seed = seed_of(line);
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let bodies = system_bodies(&system, &env, seed);
@@ -69,7 +69,7 @@ const NEAR_THE_SUN: Within = Within { share: 1e-11, much: 1e-10 };
 fn its_sky_is_today_s() {
     let mut apart = Apart::default();
     for line in answers("facts") {
-        let seed = seed_of(&line);
+        let seed = seed_of(line);
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let bodies = system_bodies(&system, &env, seed);
@@ -96,7 +96,7 @@ fn its_sky_is_today_s() {
 fn its_weather_is_today_s() {
     let mut apart = Apart::default();
     for line in answers("facts") {
-        let seed = seed_of(&line);
+        let seed = seed_of(line);
         let env = seeded_planet(seed);
         climate(&env, Some(seed), None).tell(&mut apart, seed, "climate", &line["climate"]);
         storm_power(&env, seed).tell(&mut apart, seed, "storms", &line["storms"]);
@@ -119,7 +119,7 @@ fn its_weather_is_today_s() {
 fn its_address_is_today_s() {
     // (None of these seeds is a world of the show's: those have addresses of their own, told by tables that stay in today's game.)
     for line in answers("facts") {
-        let (address, poo) = seeded_address(seed_of(&line), |_| false).unwrap();
+        let (address, poo) = seeded_address(seed_of(line), |_| false).unwrap();
         assert!(line["gate"]["address"] == *address && line["gate"]["poo"] == poo, "{}", line["seed"]);
     }
 }

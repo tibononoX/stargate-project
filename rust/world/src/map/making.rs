@@ -3,12 +3,12 @@ use core::f64::consts::PI;
 use base::jobs::Pool;
 use base::sums::{self, smooth};
 use rules::calendar::tidal_heat;
-use rules::environment::Environment;
+use rules::environment::{Environment, Made};
 use rules::geology::{EARTH_HEAT, GlobeLand, globe_land, inner_heat};
 use rules::history::{IceAges, TideRaiser, raisers_of, tides_of};
 use rules::system::{PlanetBody, star_system};
 
-use super::climate::{Winds, tropics_of};
+use super::climate::{Winds, orbit_of, real_orbit, tropics_of};
 use super::craters::{CraterFacts, crater_world};
 use super::crew::Crew;
 use super::fire::{LiveFire, live_fire, may_live};
@@ -32,11 +32,15 @@ pub struct MapOrbit {
     pub year_days: f64,
     pub raisers: Vec<TideRaiser>,
     pub steadied: bool,
+    /// Its orbit's eccentricity, and when it is nearest its sun, radians of its year from its northern summer's solstice (`orbit_of`, `real_orbit`).
+    pub round: (f64, f64),
 }
 /// A gate's world's, from its own system.
 pub fn gate_orbit(env: &Environment, seed: u32) -> MapOrbit {
     let r = raisers_of(env, seed);
-    MapOrbit { year_days: star_system(env, seed).orbit.period_days, raisers: r.raisers, steadied: r.steadied }
+    // (The Earth goes round the Sun as it does; any other gate's world by its seed.)
+    let round = if env.world == Some(Made::Earth) { real_orbit("earth") } else { None }.unwrap_or_else(|| orbit_of(seed));
+    MapOrbit { year_days: star_system(env, seed).orbit.period_days, raisers: r.raisers, steadied: r.steadied, round }
 }
 
 pub(super) struct World<'a> {
@@ -124,6 +128,7 @@ impl World<'_> {
             zonal: &warmths.years,
             sunward: warmths.sunward,
             year: self.orbit.year_days,
+            orbit: self.orbit.round,
             tilt: warmths.tilt,
             day_hours: body.day_hours,
             retrograde: body.retrograde,

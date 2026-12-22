@@ -11,7 +11,7 @@ use rules::environment::{Environment, seeded_planet};
 use rules::system::{PlanetBody, star_system};
 use serde::Serialize;
 use serde_json::Value;
-use today::{LAST_PLACES, apart, differs, folder, lines};
+use today::{Kept, LAST_PLACES, apart, folder};
 use world::map::crew::Crew;
 use world::map::place::Placed;
 use world::other_world::{OwnWorld, lat_lon_on_planet, way_on_planet, world_of};
@@ -22,9 +22,9 @@ const RAD: f64 = std::f64::consts::PI / 180.0;
 fn kept(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/given").join(name)
 }
-/// All of today's, or the few kept here.
-fn told(name: &str) -> Vec<Value> {
-    lines(name).unwrap_or_else(|| std::fs::read_to_string(kept(name)).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect())
+/// All of today's, or the few kept here; the Rust's own where a rule left today's game on purpose (`today::Kept`).
+fn told(name: &str) -> Kept {
+    Kept::read(&kept(""), name)
 }
 fn which_of(line: &Value) -> Which {
     Which::named(line["system"].as_u64().unwrap() as u32, line["which"].as_str().unwrap()).unwrap()
@@ -48,8 +48,9 @@ fn what_a_body_is_is_today_s() {
     }
     let (mut wrong, mut many) = (Vec::new(), 0);
     let mut last = None;
-    for line in told("bodies.jsonl") {
-        let which = which_of(&line);
+    let all = told("bodies.jsonl");
+    for line in all.lines() {
+        let which = which_of(line);
         if last.as_ref().is_none_or(|(seed, _, _)| *seed != which.seed) {
             let env = seeded_planet(which.seed);
             let system = star_system(&env, which.seed);
@@ -59,18 +60,24 @@ fn what_a_body_is_is_today_s() {
         let ours = world_of(which.body, gate, system, which.seed);
         let name = format!("{} {}", which.seed, line["which"]);
         let Some(OwnWorld { seed, env, body, orbit }) = ours else {
-            assert!(line["own"].is_null(), "{name}: none here");
+            if !line["own"].is_null() {
+                wrong.push(format!("{name}: none here"));
+                all.found(&line["own"], &Value::Null);
+            }
             continue;
         };
         many += 1;
         let told = Told { seed, env: &env, body: &body, orbit: Orbit { year_days: orbit.year_days, raisers: &orbit.raisers, steadied: orbit.steadied } };
-        let mut found = differs(&line["own"], &told, LAST_PLACES);
+        let mut found = all.differs(&line["own"], &told, LAST_PLACES);
         let way = way_on_planet(seed, 0.4 / RAD, 2.1 / RAD);
-        found.extend(differs(&line["way"], &way, LAST_PLACES));
-        found.extend(differs(&line["back"], &lat_lon_on_planet(seed, way), LAST_PLACES));
+        found.extend(all.differs(&line["way"], &way, LAST_PLACES));
+        found.extend(all.differs(&line["back"], &lat_lon_on_planet(seed, way), LAST_PLACES));
         wrong.extend(found.into_iter().take(3).map(|f| format!("{name}{f}")));
     }
     println!("{many} worlds");
+    if all.keep() {
+        return;
+    }
     assert!(many > 10 && wrong.is_empty(), "{} names:\n{}", wrong.len(), wrong[..wrong.len().min(30)].join("\n"));
 }
 
@@ -116,8 +123,8 @@ fn walk(folder: &Path, today: &Value, ours: &Value, at: &str, wrong: &mut Vec<St
 fn a_body_s_map_is_today_s() {
     let Some(folder) = folder().filter(|f| f.join("lands.jsonl").exists()) else { return println!("today's answers are not here") };
     let pool = Pool::for_this_computer();
-    for line in told("lands.jsonl") {
-        let (which, name) = (which_of(&line), format!("{}-{}", line["system"], line["which"].as_str().unwrap()));
+    for line in told("lands.jsonl").lines() {
+        let (which, name) = (which_of(line), format!("{}-{}", line["system"], line["which"].as_str().unwrap()));
         let m = mapped(which, 32, &pool);
         let ours = serde_json::json!({ "map": m.map, "plan": m.plan });
         let mut wrong = Vec::new();
@@ -145,8 +152,8 @@ fn other(today: &Value, ours: &Placed) -> Vec<String> {
 #[test]
 fn one_comes_down_on_a_body_where_today_s_does() {
     let pool = Pool::for_this_computer();
-    for line in told("lands.jsonl") {
-        let m = mapped(which_of(&line), 96, &pool);
+    for line in told("lands.jsonl").lines() {
+        let m = mapped(which_of(line), 96, &pool);
         let places = m.places(Crew(Some(&pool)));
         let down = m.landing(&places, [0.5 / RAD, -1.2 / RAD]);
         let drawn = m.gate(&places).0;

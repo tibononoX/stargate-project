@@ -545,3 +545,11 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   keeps a copy every half degree.
 - [S253] The Earth's mean warmth at the ground: 13.9 °C over the 20th century (NOAA NCEI, https://www.ncei.noaa.gov/access/monitoring/global/),
   some 0.6 °C more over 1991-2020: some 14.5 °C. Derived, not read as one figure.
+- [S254] The Sun's light at the Earth's mean distance: 1360.8 W/m², from SORCE's TIM (G. Kopp and J. Lean, "A new, lower value of total solar
+  irradiance: Evidence and climate significance", Geophysical Research Letters 38, 2011, https://doi.org/10.1029/2010GL045777).
+- [S255] How much of the Sun's light the Earth sends back: 0.29 (CERES, 2000-2010; G. Stephens et al., "The albedo of Earth", Reviews of Geophysics
+  53, 2015, https://doi.org/10.1002/2014RG000449).
+- [S256] The planets' facts: their mean warmth at the ground (the Earth 15 °C, Mars -63, Venus 464), their air, when they are nearest the Sun
+  (the Earth on 3 January; Mars at Ls 251°, in its southern summer); NASA's planetary fact sheets (D. Williams, NSSDCA,
+  https://nssdc.gsfc.nasa.gov/planetary/factsheet/); Titan's -179 °C at 1.5 bar from Huygens (M. Fulchignoni et al., Nature 438, 2005,
+  https://doi.org/10.1038/nature04314).

@@ -4,6 +4,9 @@ use base::bytemuck::{self, Pod};
 use serde::Serialize;
 pub use serde_json::Value;
 
+mod kept;
+pub use kept::{Kept, keeping};
+
 /// Where today's answers are: `rust/answers/`, or the folder `STARGATE_ANSWERS` names. None where they were not written out.
 pub fn folder() -> Option<PathBuf> {
     let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("../answers");

@@ -15,10 +15,11 @@ A world's year, cell by cell: its warmth, its rain, its seasons, its driest mome
 - `world/tests/earth/given.rs`
 - `world/tests/earth/score.rs`
 - `world/tests/earth/picture.rs`
+- `world/tests/earth/solar.rs`
 
-**Door**: `climate`: `swings_in`, `sunward_of`, `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
+**Door**: `climate`: `swings_in`, `sunward_of`, `orbit_of` and `real_orbit` (a seed's orbit, a planet of the Sun's), `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
 
-Door sum: `c3d39fd7`
+Door sum: `fa492d3f`
 
 ## In and out
 
@@ -48,11 +49,16 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
 - Given the Earth's real heights and seas, orbit, tilt and sun, its classes are as near the real Earth's as first measured, or nearer:
   `the_earth_s_climate_against_the_real_one` (`world/tests/earth`, its data `world/tests/given/earth` made by `scripts/earth`; its score and what
   each pass gets wrong: docs/terrain/4.10-the-earth-check.md at the root of the repository). It prints the score; its pictures go to `out/earth/`.
+  Its sunlight is the Sun's light over its distance squared, its orbit the Earth's real one (`real_orbit`).
+- The solar system's bodies with air are each within 8 °C of their real mean by the air's rule: `the_solar_system_s_warmth` (the owner's
+  benchmark, 2026-12-22).
 
 ## Why so
 
 - A sweep is worked out where it is asked, the four of a coast kept with it (`Coast`): today's kept all of them by their way, in a list a cell.
 - The rings are all made at once, 721 of them: each cell then reads without waiting.
+- A planet of the Sun goes round on its real orbit (its eccentricity from the ephemeris, its nearest approach in its season, `nearest_season`);
+  a seed's world on its seed's (`orbit_of`), as today's; the map is told which (`MapOrbit::round`).
 - What today's climate tells and nothing but its viewer's panels reads (its aridity, its clouds, its contrast, its belts by latitude alone) is not moved.
 
 ## Cost

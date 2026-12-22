@@ -6,14 +6,13 @@
 mod given;
 mod picture;
 mod score;
-
-use core::f64::consts::PI;
+mod solar;
 
 use base::jobs::Pool;
 use base::sums;
 use rules::geology::lapse_rate;
 use rules::solar::{earth_body, earth_environment};
-use world::map::climate::{EARTH_YEAR, orbit_of, tropics_of};
+use world::map::climate::{EARTH_YEAR, real_orbit, tropics_of};
 use world::map::crew::Crew;
 use world::map::water::oceans_of;
 use world::map::ways::Grid;
@@ -22,23 +21,17 @@ use world::map::{Climate, ClimateFacts, FACE, climate_of, years_by_latitude};
 use given::Earth;
 use score::Score;
 
-/// When the Earth is nearest the sun, radians of its year from the June solstice (the map's first moment): January the 3rd.
-const PERIHELION: f64 = PI + (13.0 / 365.25) * 2.0 * PI;
-/// So many seeds with the Earth's orbit: a seed also bends the rain's belts its own way (`BENDS_BY`), which the Earth has not.
-const SEEDS: usize = 5;
-
-/// Seeds whose orbit is the Earth's: its eccentricity 0.017, nearest the sun in early January.
-fn earth_seeds(n: usize) -> Vec<u32> {
-    let apart = |a: f64, b: f64| ((a - b + PI).rem_euclid(2.0 * PI) - PI).abs();
-    (1..).filter(|s| orbit_of(*s).0 >= 0.016 && orbit_of(*s).0 <= 0.018 && apart(orbit_of(*s).1, PERIHELION) < 0.12).take(n).collect()
-}
+/// The seeds the Earth is made with: the Earth's own (the address book's 0) and four more; a seed only bends the rain's belts its own way
+/// (`BENDS_BY`), which the Earth has not. Its orbit is the Earth's real one whatever the seed (`real_orbit`).
+const SEEDS: [u32; 5] = [0, 1, 2, 3, 4];
 
 /// The Earth's climate as the map makes it from its land, seeded so.
 fn made(grid: &Grid, earth: &Earth, seed: u32, trial: Trial, crew: Crew<'_>) -> (Climate, Vec<u8>) {
     let (env, body) = (earth_environment(), earth_body());
     let ocean = oceans_of(&earth.above, grid);
     let sea = sea_share(grid, &ocean);
-    let zonal = trial.zonal(years_by_latitude(&env, seed, body.day_hours, sea, true));
+    let round = real_orbit("earth").unwrap();
+    let zonal = trial.zonal(years_by_latitude(&env, seed, (body.day_hours, sea), round.0, true));
     let facts = ClimateFacts {
         grid,
         above: &earth.above,
@@ -47,12 +40,13 @@ fn made(grid: &Grid, earth: &Earth, seed: u32, trial: Trial, crew: Crew<'_>) -> 
         zonal: &zonal,
         sunward: None,
         year: EARTH_YEAR,
+        orbit: round,
         tilt: env.year.map_or(23.44, |y| y.tilt),
         day_hours: body.day_hours,
         retrograde: body.retrograde,
         radius: body.radius,
         pressure: env.atmosphere.pressure,
-        insolation: env.star.insolation,
+        insolation: solar::light_of("earth").unwrap(),
         liquid: true,
         plants: true,
         tropics: tropics_of(body.day_hours, body.radius),
@@ -135,6 +129,19 @@ impl Trial {
     }
 }
 
+/// The solar system's bodies, each one's mean warmth by our air's rule against its real one; the Earth's sunlight the star model's.
+#[test]
+fn the_solar_system_s_warmth() {
+    let all = solar::bodies();
+    println!("{}", solar::report(&all));
+    // (Those with air, by the air's rule fitted on them: within so many °C.)
+    for m in all.iter().filter(|m| m.pressure > 0.003) {
+        assert!((m.ours - m.real).abs() < 8.0, "{}: {:.1} °C by our rules, {:.1} as it is", m.name, m.ours, m.real);
+    }
+    let earth = solar::light_of("earth").unwrap();
+    assert!((earth - earth_environment().star.insolation).abs() < 0.01, "the Earth's light: {earth} by the Sun and its distance");
+}
+
 #[test]
 fn the_earth_s_climate_against_the_real_one() {
     let pool = Pool::new(8);
@@ -143,7 +150,7 @@ fn the_earth_s_climate_against_the_real_one() {
     let Some(earth) = given::earth(&grid) else {
         panic!("no Earth at {}: made by scripts/earth/coarse.mjs", given::folder().display());
     };
-    let seeds = earth_seeds(SEEDS);
+    let seeds = SEEDS;
     let lapse = lapse_rate(&earth_environment(), 1.0);
     let scores: Vec<(u32, Score, Climate, Vec<u8>)> = seeds
         .iter()
@@ -154,12 +161,18 @@ fn the_earth_s_climate_against_the_real_one() {
         .collect();
     let (seed, first, climate, ocean) = &scores[0];
     println!("{}", score::report(*seed, first));
-    println!("Over {} seeds with the Earth's orbit ({:?}):", scores.len(), seeds);
+    println!(
+        "Over {} seeds ({:?}), the Earth's orbit, e {:.4}, nearest the Sun {:.2} rad after its June solstice:",
+        scores.len(),
+        seeds,
+        real_orbit("earth").unwrap().0,
+        real_orbit("earth").unwrap().1
+    );
     for (s, sc, _, _) in &scores {
         println!("  seed {s:>6}: main letter {:5.1} %, full class {:5.1} %, warmth RMSE {:4.1} °C, rain |log2| {:4.2}", sc.letter, sc.full, sc.t_rmse, sc.rain_log);
     }
     picture::all(&grid, &earth, climate, ocean);
-    println!("{}", seas(&years_by_latitude(&earth_environment(), *seed, 23.93, sea_share(&grid, ocean), true)));
+    println!("{}", seas(&years_by_latitude(&earth_environment(), *seed, (23.93, sea_share(&grid, ocean)), real_orbit("earth").unwrap().0, true)));
     println!("Trials, seed {seed}: the map's input warmth by latitude changed, all else as made");
     for trial in [Trial::AsMade, Trial::EarthMean, Trial::EarthSeas] {
         let (climate, ocean) = made(&grid, &earth, *seed, trial, crew);

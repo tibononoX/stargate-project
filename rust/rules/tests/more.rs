@@ -150,9 +150,10 @@ fn its_ground_and_its_storms_are_today_s() {
 #[test]
 fn earth_is_today_s() {
     let mut apart = Apart::default();
-    let mut line = answers("earth").remove(0);
+    let line = &answers("earth")[0];
     // (Today's tells a real moon's ground twice.)
-    for world in line["bodies"].as_array_mut().unwrap().iter_mut().filter_map(|b| b["world"].as_object_mut()) {
+    let mut bodies = line["bodies"].clone();
+    for world in bodies.as_array_mut().unwrap().iter_mut().filter_map(|b| b["world"].as_object_mut()) {
         world.remove("surface");
     }
     let env = earth_environment();
@@ -160,7 +161,11 @@ fn earth_is_today_s() {
     let map = system_bodies(&system, &env, 0);
     env.tell(&mut apart, 0, "env", &line["env"]);
     system.tell(&mut apart, 0, "system", &line["system"]);
-    map.bodies.tell(&mut apart, 0, "bodies", &line["bodies"]);
+    map.bodies.tell(&mut apart, 0, "bodies", &bodies);
+    // (Kept whole as the Rust's own, while keeping: its copy above is not the line.)
+    if !today::differs(&bodies, &map.bodies, today::LAST_PLACES).is_empty() {
+        common::found(&line["bodies"], &map.bodies);
+    }
     variant_of(&env, 0).tell(&mut apart, 0, "biome", &line["biome"]);
     for moment in line["moments"].as_array().unwrap() {
         let now = moment["now"].as_f64().unwrap();
