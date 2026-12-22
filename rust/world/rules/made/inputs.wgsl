@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, sums, world
+//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, sums, world
 
 // Its way from the planet's middle (the gate's land's frame): what its map and the gate's country are read by.
 var<private> v_way: vec3f;
@@ -313,6 +313,7 @@ fn noWater() -> Water_ {
 fn waterThere(rivers: bool) -> Water_ {
   var w: Water_ = noWater();
   met_ = false;
+  meresCleared(rivers);
   if (read_ < 0 || isDry() > 0.5) {
     return w;
   }
@@ -349,6 +350,7 @@ fn waterThere(rivers: bool) -> Water_ {
     if (b == 0) {
       calm += by * (v.z - 64.0 * floor(v.z / 64.0)) / 63.0;
     }
+    meresRead(rivers, b, o, by, v.z);
     let told: i32 = i32(v.w);
     let stem: i32 = told & 2047;
     if (stem == 0) {

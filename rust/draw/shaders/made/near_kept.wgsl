@@ -432,6 +432,10 @@ fn main_() {
     c = waterOver(c, q_, v_at.y, px);
     lit = mix(lit, dryLit_, max(waterK_, filmK_));
   }
+  if (waterKept()) {
+    c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
+    lit = mix(lit, dryLit_, meresK_);
+  }
   // (Its lava, its ash, its springs: firePaint.ts.)
   if (burns() && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
     c = fireOver(c, px);
