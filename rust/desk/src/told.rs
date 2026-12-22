@@ -122,7 +122,7 @@ pub struct By {
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
-pub(crate) fn which(named: &str) -> Option<Which> {
+pub fn which(named: &str) -> Option<Which> {
     match named.split_once(',') {
         None => Some(Which::gate(named.parse().ok()?)),
         Some((seed, body)) => Which::named(seed.parse().ok()?, body),

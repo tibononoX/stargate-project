@@ -2,6 +2,7 @@
 //! room's look (docs/UI_STYLE.md) by egui, into plain lists of triangles (`packet::screens`) that `draw` lays over the frame. Told each frame what
 //! the window did (`Input`) and where one is (`Here`); gives what the game is asked (`Asked`). Knows nothing of the card nor the window.
 pub mod book;
+pub mod chrome;
 pub mod controls;
 mod controls_page;
 mod dev;

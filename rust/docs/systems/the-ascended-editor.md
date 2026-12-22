@@ -19,27 +19,34 @@ The owner's own program that runs the Rust game inside, to see and set all it ma
 - `ascended/src/tab.rs`
 - `ascended/src/tabs.rs`
 - `ascended/src/layout.rs`
+- `ascended/src/dock.rs`
 - `ascended/src/strip.rs`
 - `ascended/src/state.rs`
 - `ascended/src/helpbook.rs`
 - `ascended/src/editor/mod.rs`
 - `ascended/src/editor/seen.rs`
 - `ascended/src/editor/light.rs`
+- `ascended/src/editor/worlds.rs`
 - `ascended/src/families/mod.rs`
 - `ascended/src/families/trees.rs`
 - `ascended/src/families/patch.rs`
+- `ascended/src/tools/mod.rs`
+- `ascended/src/tools/frames.rs`
 - `ascended/build.rs`
 - `ascended/tests/tabs.rs`
 - `ascended/tests/trees.rs`
+- `ascended/tests/worlds.rs`
+- `ascended/tests/dock.rs`
 - `ui/src/input.rs`
+- `ui/src/chrome.rs`
 
-**Door**: `ascended [told]`, from `rust/`: `.\tools\dev.ps1 -Program ascended --who="<whose copy>"` (rebuilt as its Rust is saved), or `cargo run --profile live -p ascended -- --world=3000`; `--help` for its options, the game's own where they are the same (`desk::told`), and `--shot=<file>`. In the crate: `ascended::tab` (`Tab`, `Host`, `Group`, `tabs!`), `ascended::tabs` (`Which`, `Open`), `ascended::view` (`View`, `WORLD`, `OVER`), `ascended::views` (`Views`, `Shown`), `ascended::orbit` (`Orbit`, `Aim`), `ascended::stood` (`Stood`, `FIRST`, `SLOTS`, `land_at`), `ascended::host` (`Program`, `Opened`), `ascended::layout` (`Layout`, `left_text`), `ascended::strip` (`ui`), `ascended::state` (`read`, `write`), `ascended::helpbook` (`Helpbook`, `page`), `ascended::editor::seen` (`Seen`, `HINTED`, `hints`), `ascended::editor::light` (`Light`, `bar`), `ascended::families::trees` (`Trees`, `Shows`, `Facts`, `GENES`, `grown`), `ascended::families::patch` (`patches`), `ascended::HELP`. In the game's crates, for it: `desk::played`, `desk::forest::Shown`, `Flown::show`, `Flown::squares`, `desk::pool::numbers_of` (on [a world flown over](a-world-flown-over.md)), `ui::input` (`key_of`, `modifiers`).
+**Door**: `ascended [told]`, from `rust/`: `.\tools\dev.ps1 -Program ascended --who="<whose copy>"` (rebuilt as its Rust is saved), or `cargo run --profile live -p ascended -- --world=3000`; `--help` for its options, the game's own where they are the same (`desk::told`), `--open=<world>` and `--shot=<file>`. In the crate: `ascended::tab` (`Tab`, `Host`, `Group`, `tabs!`), `ascended::tabs` (`Which`, `Open`), `ascended::view` (`View`, `WORLD`, `OVER`), `ascended::views` (`Views`, `Shown`), `ascended::orbit` (`Orbit`, `Aim`), `ascended::stood` (`Stood`, `FIRST`, `SLOTS`, `land_at`), `ascended::host` (`Program`, `Opened`), `ascended::layout` (`Layout`, `left_text`), `ascended::dock` (`Dock`, `Kept`), `ascended::tools::frames` (`Frames`), `ascended::strip` (`ui`), `ascended::state` (`State`, `read`, `write`), `ascended::helpbook` (`Helpbook`, `page`), `ascended::editor::seen` (`Seen`, `HINTED`, `hints`), `ascended::editor::light` (`Light`, `bar`), `ascended::editor::worlds` (`Worlds`, `bodies_of`, `place_of`), `ascended::families::trees` (`Trees`, `Shows`, `Facts`, `GENES`, `grown`), `ascended::families::patch` (`patches`), `ascended::HELP`. In the game's crates, for it: `desk::played`, `desk::forest::Shown`, `Flown::show`, `Flown::squares`, `desk::pool::numbers_of` (on [a world flown over](a-world-flown-over.md)), `Flown::open` (on [the trip through the gate](the-trip-through.md)), `desk::told::which`, `ui::input` (`key_of`, `modifiers`); `ui::chrome` (`window`, `edge`, `sizing`, `Asked`, `Edge`, `Part`, `CUT`: a window of ours from edge to edge, for any program of ours).
 
-Door sum: `89d3c90d`
+Door sum: `279fca28`
 
 ## In and out
 
-In: the game's world by `--world`, `--resume` (where the game was, flying), `--at`, `--from`, `--hour`; the player's `settings.json`, read; egui's whole input from its window; the controllers while it has the focus. Out: its window; its state, `rust/ascended.json` (out of git: the tab in front, what each tab keeps); its reports in `logs/ascended/`.
+In: the game's world by `--world`, `--resume` (where the game was, flying), `--at`, `--from`, `--hour`; the player's `settings.json`, read; egui's whole input from its window; the controllers while it has the focus. Out: its window; its state, `rust/ascended.json` (out of git: the tab in front, what each tab keeps, how they are docked); its reports in `logs/ascended/`.
 
 ## How it is built
 
@@ -49,7 +56,9 @@ In: the game's world by `--world`, `--resume` (where the game was, flying), `--a
 
 **The Tree viewer's view** (the owner, 2026-12-22: "in its own render winder, showing a patch of forest"): a second `View` of the same world, made when the Tree viewer is first opened (`Views::want_trees`, before the next frame), silent, its pictures lent as egui's `User(3)` and `(4)`; tabs over the view ("World", "Tree viewer") choose which is shown, and only that one is beaten and drawn. Its eye is turned round a spot (`orbit.rs`: a button held and the mouse moved, the wheel, W A S D, the arrows; followed a little behind; never under 1.6 m over the ground), written each frame before the world's beat (`At::on_chart`). The spot is a patch of the world's own woods near its gate (`families/patch.rs`: its trees counted on the woods' tiles within 1,200 m, the thickest 40 m cells first, 160 m apart). The tab's trees are put on the card in AE's own slots (384 to 447, `stood.rs`) and stood there in rows (seven at most, twelve in two of six, 2 m between crowns) through the forest's door (`Flown::show`): listed with the world's own, culled by the same sight, in the sun's near map, kept at their middle level past it; the world's trees round them left out, near and by their pictures, as far as the eye framed on them. A patch of forest shows the patch alone, the eye in it.
 
-**Tabs**: one `enum` made by `tabs!` (`Which`, `Open`), each method a `match`; a tab added is its line in `tabs.rs`. A1's: the View (in the middle), the Light and layers (the hour, the day), the Tree viewer (A2, a viewer only: the world's own species by kind, their seven ages, a tree by its number, its numbers tried live and never saved, each tree grown on the pool once a change has rested 180 ms, its facts measured from what was made), the Helpbook (what is pointed at, the page of the tab in front, made from its `HELP`). **The layout**, fixed in A1 and A2: the View; a column at its right with the Windows menu by group, the tab chosen, the Helpbook under it; the status strip along the bottom (the world, the hour, the height, on foot or flying, frames a second; a figure's digits each in a cell).
+**Tabs**: one `enum` made by `tabs!` (`Which`, `Open`), each method a `match`; a tab added is its line in `tabs.rs`. A1's: the View (in the middle), the Light and layers (the hour, the day), the Tree viewer (A2, a viewer only: the world's own species by kind, their seven ages, a tree by its number, its numbers tried live and never saved, each tree grown on the pool once a change has rested 180 ms, its facts measured from what was made), the Helpbook (what is pointed at, the page of the tab in front, made from its `HELP`). **Its window's frame** is ours from edge to edge (A3, `ui::chrome`, the frame tiles' made winit-free; the owner, 2026-12-22: "Windows' frame until A3"): no title bar nor border of Windows', the gate room's frame at its edge, its corners cut (the ground's colour there: the game's card shows nothing through), moved by its heading (twice: the whole screen), sized by its edges, its own three at the top right. **The layout** (A3, `dock.rs`, the only file that names egui_tiles 0.19): the Windows menus in the frame's heading, a dropdown by group; the tabs docked under it, side by side, in rows, a grid or together under tabs, dragged by their titles, a cyan target where they land, the edges between dragged; any but the View shut by its cross (what it keeps kept, what it made let go of: the Tree viewer's own view with it); the status strip along the bottom. At first the View, and a column at its right holding the Light and layers over the Helpbook; a tab opened from a menu joins the tabs of that column. The tab in front is the last one clicked: its keys are its own, the Helpbook shows its page. A view whose tab is behind another is neither beaten nor drawn. The arrangement is kept in the state file in our own words (`Kept`: a tab, tabs and the one in front, a row or a column of parts with their shares, a grid); one not whole (no View, a tab twice) gives the first. **The frame tiles** (Tools) are a tab through their own program's door (`frames::FrameTiles`, `tools/frames.rs`): their code in `rust/frames/`, their settings in their own file, their pictures held under 16 million pixels beside the world's.
+
+**The Worlds tab** (A3): any world opened in place in the view through the game's door (`Flown::open`): the system's bodies that have ground and the 183 canon worlds, each a dropdown (the owner, 2026-12-22: "Always prefer dropdown menu"), the canon ones filtered as one types; a seed typed as `--world` takes it, with a place as `--at`; the world where the game was (`resume.txt`, read). The old world is drawn till the new one is ready; "busy" said where there is no room. The Tree viewer follows: its species read again, its patches counted again, its own view made anew on the new world. `--open=<world>` does the same once the first world is shown, for a shot.
 
 ## What is modular
 
@@ -66,6 +75,9 @@ A tab: its file and its line in `tabs.rs`. A layer of the frame, the lamp, docki
 - The Tree viewer's patches are the world's own thickest woods near its gate, apart: `the_tree_viewer_s_patches_are_the_world_s_thickest_woods`.
 - A viewer's view turns round its spot, as far off as asked, over the ground, turned by the mouse held: `a_viewer_s_view_turns_round_its_spot`.
 - Its rows stand as the web's tree maker lines them, no crown in another: `the_rows_stand_apart_twelve_in_two`.
+- Our frame's edges size the window and its middle does not, a cut corner by both its sides: `our_frame_s_edges_size_the_window_and_its_middle_does_not`, `our_frame_s_cut_corner_sizes_by_both_its_sides`.
+- An arrangement kept is read again the same; one not whole gives the first; a tab shown comes in once, in the column at the right: `a_layout_kept_is_read_again_the_same`.
+- The Worlds tab lists its system's bodies that have ground, each once, and reads a place as `--at` takes it: `the_worlds_tab_lists_a_system_s_grounds_and_reads_a_place`.
 
 ## Why so
 
@@ -77,4 +89,4 @@ A copy of the game on the card: the world's own, its view's pictures (some 108 b
 
 ## State
 
-A1 built (2026-12-22): the program, its view of the game's world with the game's overlays, heard as the game, flying first and F6 on foot, the controllers while it has the focus, a lost card met; the fixed layout, the Light and layers tab (hour, day), the Helpbook and the "?", the status strip; the dev runner's `-Program ascended`. A2 (2026-12-22): the Tree viewer's tab, its tries and its facts, growing what the game grows; its own view of the world (W15), at a patch of the world's woods, its trees in rows in a glade or the patch alone, turned round. Not yet: the person stood by them, the sun's maps centred on the spot, before and now, the year's bar and chart, a patch's measures, the reasons a check failed and the triangles' limit (in `forms`, the tree session's files); AE's own place kept across the runner's restarts (each starts as told); A3 onwards.
+A1 built (2026-12-22): the program, its view of the game's world with the game's overlays, heard as the game, flying first and F6 on foot, the controllers while it has the focus, a lost card met; the fixed layout, the Light and layers tab (hour, day), the Helpbook and the "?", the status strip; the dev runner's `-Program ascended`. A2 (2026-12-22): the Tree viewer's tab, its tries and its facts, growing what the game grows; its own view of the world (W15), at a patch of the world's woods, its trees in rows in a glade or the patch alone, turned round. A3, steps 1 to 3 (2026-12-22): the Worlds tab, any world opened in place; the tabs docked, the frame tiles one of them; our own window's frame. Not yet, A3's step 4: a tab taken out into a window of its own. Not yet: the person stood by them, the sun's maps centred on the spot, before and now, the year's bar and chart, a patch's measures, the reasons a check failed and the triangles' limit (in `forms`, the tree session's files); AE's own place kept across the runner's restarts (each starts as told); A3 onwards.

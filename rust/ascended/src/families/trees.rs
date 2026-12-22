@@ -109,6 +109,8 @@ struct Want {
 }
 
 pub struct Trees {
+    /// The world its species are of: the world's view's, read again when that one opens another (the Worlds tab).
+    of: world::worlds::Which,
     world: Option<Asked<Option<WorldTrees>>>,
     trees: Option<Option<WorldTrees>>,
     /// The patches of the world's woods near its gate, the thickest first, as they are counted.
@@ -267,13 +269,11 @@ impl Tab for Trees {
 
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Trees {
         host.views.want_trees();
-        let place = host.views.world.flown.over.place().clone();
-        let (p, q) = (place.clone(), place);
-        let world = Some(host.pool.ask(Need::Ahead, move |_| p.mapped.trees()));
-        let counting = Some(host.pool.ask(Need::Ahead, move |_| crate::families::patch::patches(&q)));
+        let (world, counting) = Trees::asked(host);
         let n = |k: &str| kept.and_then(|v| v.get(k)?.as_u64()).unwrap_or(0);
         let shows = Shows::ALL.into_iter().find(|s| kept.and_then(|v| v.get("shows")?.as_str()) == Some(s.name())).unwrap_or(Shows::Ages);
         Trees {
+            of: host.views.world.flown.which(),
             world,
             trees: None,
             counting,
@@ -297,6 +297,7 @@ impl Tab for Trees {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+        self.followed(host);
         if let Some(view) = &mut host.views.trees {
             self.beat(host.pool, view);
         }
@@ -348,6 +349,25 @@ impl Tab for Trees {
 }
 
 impl Trees {
+    /// The world's species and its patches near its gate, asked of the pool.
+    fn asked(host: &Host<'_>) -> (Option<Asked<Option<WorldTrees>>>, Option<Asked<Vec<([f64; 2], usize)>>>) {
+        let place = host.views.world.flown.over.place().clone();
+        let (p, q) = (place.clone(), place);
+        (Some(host.pool.ask(Need::Ahead, move |_| p.mapped.trees())), Some(host.pool.ask(Need::Ahead, move |_| crate::families::patch::patches(&q))))
+    }
+    /// Another world opened in the world's view: its species read again, its patches counted again, its own view made again of it.
+    fn followed(&mut self, host: &mut Host<'_>) {
+        let now = host.views.world.flown.which();
+        if now == self.of {
+            return;
+        }
+        (self.world, self.counting) = Trees::asked(host);
+        (self.of, self.trees, self.patches, self.patch, self.species, self.tried, self.facts) = (now, None, Vec::new(), 0, 0, None, None);
+        self.asked.clear();
+        self.reframe = true;
+        host.views.trees = None;
+        host.views.wanted = true;
+    }
     /// What the view shows, the patch it is in, and the world's own trees round the rows.
     fn shown(&mut self, ui: &mut egui::Ui) {
         look::heading(ui, "Shown");

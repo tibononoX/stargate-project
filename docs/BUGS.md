@@ -62,7 +62,6 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] The Rust game, world 3000 at -45.952,-43.094 from 75 km: one lake frozen on one side of a straight diagonal line and open on the other (lake ice by each piece's depth?) · *found by a helper's pop flight, 2026-12-22*
 
 **The Rust game, found by reading** (by the Ascended Editor's research, 2026-12-22; not seen in play, not run)
-- [ ] Through the gate to another system's world (or one opened in place), the night sky stays the first world's: its stars carried over (desk/src/switching.rs:119-122), a seed's stars asked once (desk/src/made.rs:26, 74-81) · *2026-12-22, found by reading*
 - [ ] The shadows of what stands, switched off mid-run, would freeze: `Suns::give` returns when off and only ever writes `u_shaded` 1 (world/src/moment/suns.rs:125-134); latent while `--bare` is set at start alone · *2026-12-22, found by reading*
 - [ ] The star map's pointing hand never shows: egui's cursor (`set_cursor_icon`, ui/src/map/galaxy.rs:218, system.rs:312) is never read by the window · *2026-12-22, found by reading*
 
@@ -70,6 +69,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: through the gate to another system's world (or one opened in place), the night sky stayed the first world's: its stars carried over, a seed's stars asked once; now the new system's asked as one goes over, the old shown till they come · *2026-12-22, found by reading, mended 2026-12-22*
 - [x] The Rust game: a VIRPIL stick's axes, shown moving in the devices' list, never bound on the Controls page: an axis was taken only once moved more than half its whole way from where it rested, more than a stick goes from its middle to an end; now a quarter of its way, the one moved furthest, a hat from its middle · *the owner's words, 2026-12-22, mended 2026-12-22*
 - [x] The Rust game: one walked into the bigger trees, inside their trunks: an ancient tree's or a relic's post was half as thick as its trunk is drawn (today's numbers), and every post's eight sides stood inside its bark; now as thick as its model's trunk, its sides round it · *video 5, 0:09, 0:16, mended 2026-12-22*
 - [x] The Rust game: in the jumper's seats it is not flown from, the view turned only while Left Alt was held or after a tap; now the mouse looks round there always, its key the pilots' alone · *video 4, 0:23 to 0:31, mended 2026-12-22*
