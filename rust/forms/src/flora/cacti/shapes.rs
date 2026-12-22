@@ -350,55 +350,72 @@ pub(super) struct Joint {
     tip: bool,
     lying: bool,
 }
-/// A cholla's joints: a short trunk of thicker joints, branched from its middle up (a jumping cholla's branches low, F176: bare to its top, laid out to
-/// its height, it read as a small tree), then whorls of two to four joints at each tip, rising, each growing whorls of its own,
-/// breadth first, till its height is reached or its joints are all grown; a few dropped round its foot; laid out to its height; each as thick as
+/// How high a cholla's trunk is before it forks, of its height; how much of its joints its stems may take, the rest at their sides.
+const TRUNK_TO: f64 = 0.2;
+const STEMS_TAKE: f64 = 0.62;
+/// A cholla's joints: a short trunk that forks low into two to four stems (a tall one's fewer: F176, a jumping cholla's branches low), each climbing
+/// joint on joint to its height, bent out, then up; then joints at their sides, from the fork to the top, some with one of their own; a few dropped
+/// round its foot; laid out to its height. (Grown by whorls at its tips, a tall one had spent its joints low: its crown was short, and its trunk
+/// bare to two thirds of it once laid out, a small tree.) Its joints as long as its stems ask, where they are too few for so high; each as thick as
 /// what it carries asks, and its coat of spines, worn off the old ones.
 pub(super) fn joints_of(g: &LowCactus) -> Vec<Joint> {
     let mut s = Stream::new(g.seed, MODEL);
-    let (long, rad) = (g.part, 0.5 * g.part * g.shape);
-    let up = [0.0, 1.0, 0.0];
     let dropped = 2 + (s.share() * 5.0) as usize;
     let most = (g.parts as usize).saturating_sub(dropped).max(8);
-    let trunk = ((g.long * s.between(0.2, 0.36) / long).ceil() as usize).max(1);
+    // (How long its joints are so that so many stems reach its height with their share of them; the fewer stems the higher it is.)
+    let asked = |stems: f64| g.long * (TRUNK_TO + stems * (1.0 - TRUNK_TO) / 0.86) / (STEMS_TAKE * most as f64);
+    let stems = [4.0, 3.0].into_iter().find(|n| asked(*n) <= 1.15 * g.part).unwrap_or(2.0);
+    let long = g.part.max(asked(stems));
+    let rad = 0.5 * long * g.shape;
     let mut out: Vec<Joint> = Vec::new();
     // (Which each grows from; how many each carries, itself with them.)
     let mut from_: Vec<Option<usize>> = Vec::new();
-    let (mut at, mut way) = ([0.0; 3], up);
-    for _ in 0..trunk {
-        let b = add(at, mul(way, long * s.between(0.9, 1.1)));
-        from_.push(out.len().checked_sub(1));
-        out.push(Joint { a: at, b, r: rad, tip: false, lying: false });
-        at = b;
-        way = unit(add(way, [0.15 * (s.share() - 0.5), 0.0, 0.15 * (s.share() - 0.5)]));
+    let mut put = |out: &mut Vec<Joint>, from: Option<usize>, dir: V3, far: f64, r: f64| {
+        let a = from.map_or([0.0; 3], |f: usize| out[f].b);
+        if let Some(f) = from {
+            out[f].tip = false;
+        }
+        from_.push(from);
+        out.push(Joint { a, b: add(a, mul(dir, far)), r, tip: true, lying: false });
+        out.len() - 1
+    };
+    let mut foot = None;
+    for _ in 0..((TRUNK_TO * g.long / long).round() as usize).max(1) {
+        let dir = unit([0.16 * (s.share() - 0.5), 1.0, 0.16 * (s.share() - 0.5)]);
+        foot = Some(put(&mut out, foot, dir, long * s.between(0.9, 1.1), rad));
     }
-    // (Its tip first; then its joints from its middle up, each a branch or two at its side.)
-    let mut grow = VecDeque::from([(out.len() - 1, way, 0u32)]);
-    grow.extend((0..trunk - 1).rev().filter(|i| out[*i].b[1] >= 0.45 * at[1]).map(|i| (i, up, 5)));
-    while let Some((from, way, born)) = grow.pop_front() {
-        let at = out[from].b;
-        let k = if born == 0 { 3 + usize::from(s.share() < 0.5) } else { 1 + (s.share() * 2.6) as usize };
-        let turned = s.share() * TAU;
-        let mut grew = false;
-        for i in 0..k {
-            if out.len() >= most {
-                break;
+    // (Its stems, a joint each in turn, so that none goes without.)
+    let turned = s.share() * TAU;
+    let mut heads: Vec<(Option<usize>, f64, f64)> =
+        (0..stems as usize).map(|i| (foot, turned + TAU * i as f64 / stems + 0.5 * (s.share() - 0.5), g.long * if i == 0 { 1.0 } else { s.between(0.72, 0.97) })).collect();
+    let mut nodes: Vec<(usize, f64)> = Vec::new();
+    let mut step = 0;
+    while !heads.is_empty() && out.len() < most {
+        heads.retain_mut(|(from, az, to)| {
+            let at = from.map_or(0.0, |f| out[f].b[1]);
+            if at + 0.45 * long >= *to || out.len() >= most {
+                return false;
             }
-            let az = turned + TAU * i as f64 / k as f64 + 0.4 * (s.share() - 0.5);
-            let rise = s.between(0.55, 1.0) + 0.08 * f64::from(born);
-            let flat = [cos(az), 0.0, sin(az)];
-            let dir = unit(add(mul(unit(add(mul(flat, cos(rise)), mul(up, sin(rise)))), 0.75), mul(way, 0.25)));
-            let b = add(at, mul(dir, long * s.between(0.8, 1.2)));
-            from_.push(Some(from));
-            out.push(Joint { a: at, b, r: rad * (1.0 - 0.04 * f64::from(born.min(5))), tip: true, lying: false });
-            grew = true;
-            if b[1] < g.long * 0.92 && born < 8 {
-                grow.push_back((out.len() - 1, unit(add(dir, [0.0, 0.3, 0.0])), born + 1));
-            }
+            // (Out at the fork, up from there, never quite straight.)
+            let lean = if step == 0 { s.between(0.75, 1.0) } else { s.between(0.12, 0.5) };
+            *az += 0.9 * (s.share() - 0.5);
+            let k = put(&mut out, *from, [sin(lean) * cos(*az), cos(lean), sin(lean) * sin(*az)], long * s.between(0.88, 1.12), rad);
+            nodes.push((k, *az));
+            *from = Some(k);
+            true
+        });
+        step += 1;
+    }
+    // (At their sides, spread over all their joints from the fork up, then on those.)
+    let mut k = 0;
+    while out.len() < most && !nodes.is_empty() {
+        let (from, az) = nodes[(k * 5 + 1) % nodes.len()];
+        let (side, lean) = (az + if s.share() < 0.5 { 1.0 } else { -1.0 } * s.between(0.7, 2.3), s.between(0.65, 1.15));
+        let new = put(&mut out, Some(from), [sin(lean) * cos(side), cos(lean), sin(lean) * sin(side)], long * s.between(0.6, 0.95), 0.92 * rad);
+        if s.share() < 0.4 {
+            nodes.push((new, side));
         }
-        if grew {
-            out[from].tip = false;
-        }
+        k += 1;
     }
     // (Laid out to its height: what tops it, its highest joint's end.)
     let top = out.iter().map(|j| j.b[1] + j.r).fold(0.0, f64::max).max(1e-6);

@@ -319,5 +319,5 @@ pub fn whole_in(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want, asked: Opti
 /// One of a column species, by its own number (0 the species as described), at an age: laid out and meshed, nothing grown (`tries` 0).
 pub fn made(species: &Whole, ribbed: &Ribbed, tree: u32, age: Age) -> Made {
     let (tree, tall, foot) = tube::tree_of(ribbed, species.seed, tree, age, &species.at(age).matter);
-    Made { tree, tries: 0, tall, foot, perch: None, end: None }
+    Made { tree, tries: 0, tall, foot, feet: Vec::new(), perch: None, end: None }
 }

@@ -83,6 +83,9 @@ Later, and not trees: a **dwarf carpet** (*Sasa*, 0.3 to 3 m, a floor under tree
 
 ## Where, and only where life is
 
+- **In tracts** (2026-12-22, `world/rules/bamboo.wgsl`): two in five of a monsoon forest's trees within a tract, none out of one, one in five over all;
+  tracts 100 to 400 m across. Counted: 24 to 34 clumps a hectare in them, over 25 to 41 % of the forest (biomes-plan/08 asks 40 over half; a giant's
+  clump is 20 m wide). They stand as small as that forest's other trees, whose size is by how well its wood grows: a giant of 29 m some 14.
 - Kind 18 stands where the made rule gives it (monsoon forest). The `mountain` form belongs in the cloud forest and the `grove` in warm wet hills,
   where the rules never give 18: placing it there means the functions that choose those woods' trees (`jungleOf`, `treePlacesGlsl.wgsl` l.365,
   for the cloud forest) written whole in rules of ours (part 01), and `Spot::kind` with them, which moves their other trees too: later work
@@ -101,6 +104,10 @@ Later, and not trees: a **dwarf carpet** (*Sasa*, 0.3 to 3 m, a floor under tree
   every clump of a world at an age is the same, turned (0 to 2π) and sized (to 1.27) by its stand (`woods.rs` l.103-107).
 - **Rings by length and bend**, not by internode: one every ~1.2 m along the culm, closer where it arches. A ring doubled at each of 25 to 75
   nodes would be 50 to 150 spans a culm, 600 to 1,800 triangles at 6 sides.
+- **As built** (2026-12-22), simpler than the paragraph below: each corner of a culm tells how many internodes lie below it, by its form's own profile
+  (`mat::CULM`, 59), so that each whole number is a node, as a cactus's ribs are counted: right at both levels wherever the rings are, and no profile
+  in the world's block. Painted by `draw/shaders/culms.wgsl`, called from both paints by `lean.mjs`; the node's look (ridge, groove, wax ring, hairs,
+  second colour, stripes, kept sheaths) in the model's own bark numbers.
 - **Nodes in paint**, relief by shading, never by moving the mesh. `u_barkC` (`flora.wgsl` l.522-527, from `Bark::of_stem`) holds one even
   spacing a model: a palm's rings, not internodes by the skewed profile. So each corner of a culm tells **its place along the culm**, 0 at its
   foot to 1 at its tip, and the side it faces, in its place on its card (two half floats of the packed corner, `packed.rs`), and its culm's count

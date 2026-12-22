@@ -142,6 +142,7 @@ impl Spot {
             return if u / cloud < 0.8 { Kind::MossyTree } else { Kind::TreeFern };
         }
         if u < cloud + monsoon {
+            // (Its bamboo in tracts, by its place: world/rules/bamboo.wgsl. One in five over all.)
             return parted((u - cloud) / monsoon, [(0.7, Kind::CanopyTree), (0.8, Kind::Palm)], Kind::Bamboo);
         }
         parted((u - cloud - monsoon) / 1e-6f64.max(1.0 - cloud - monsoon), [(0.6, Kind::CanopyTree), (0.9, Kind::Palm)], Kind::TreeFern)

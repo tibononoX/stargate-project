@@ -17,7 +17,9 @@ mod wood;
 /// Numbers a corner: its place, the way it is lit from, its colour (or the way its wood runs), its material, its two own.
 pub const STRIDE: usize = 12;
 /// Materials, as the trees' shader paints them: a bare twig, a cactus's skin (its ribs by u, a crest at each whole number; its spines along them by
-/// v, m), a spray of leaves, bark, torn wood, a tuft's frond.
+/// v, m), a spray of leaves, bark, torn wood, a tuft's frond, a bamboo's culm (its wax, -1 a shoot in its sheaths, how dry, how far up it in its colour; u
+/// round it, v how many internodes lie below, less an even number a culm: a node at each whole one, its branch and its groove on u 0 over an even one, 0.5
+/// an odd one).
 pub mod mat {
     pub const TWIG: f64 = 20.0;
     pub const CACTUS: f64 = 35.0;
@@ -25,6 +27,7 @@ pub mod mat {
     pub const BARK: f64 = 56.0;
     pub const TORN: f64 = 57.0;
     pub const PLUME: f64 = 58.0;
+    pub const CULM: f64 = 59.0;
     /// Those that are leaves (a crown's, darker inside it): today's list whole, the hand-made trees' too.
     pub const LEAVES: [u32; 27] = [13, 12, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 34, 38, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51, 53, 55, 58];
 }
@@ -35,7 +38,7 @@ pub(crate) struct Mesh {
     pub out: Vec<f64>,
 }
 impl Mesh {
-    fn corner(&mut self, p: V3, n: V3, col: V3, mat: f64, uv: Uv) {
+    pub fn corner(&mut self, p: V3, n: V3, col: V3, mat: f64, uv: Uv) {
         self.out.extend([p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], mat, uv[0], uv[1]]);
     }
     pub fn tri(&mut self, p: [V3; 3], uv: [Uv; 3], col: V3, mat: f64, normals: [V3; 3]) {

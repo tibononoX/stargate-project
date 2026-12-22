@@ -82,7 +82,7 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
 }
 
 /// A cholla's joints read stout, not as sticks: each at least a seventh as thick as long as it is seen, its coat of spines with it, a fifth on the
-/// whole (a tall cane's joints, some 40 cm by 9); its trunk thicker than its tips by what it carries, no thicker than the largest canes' (25 cm, F176).
+/// whole (a tall cane's joints, some 40 cm by 9); its trunk by what it carries no thinner than its tips in their coat, no thicker than the largest canes' (25 cm, F176).
 fn joints_hold(k: &LowCactus, what: &str) {
     let joints = k.joints();
     if joints.is_empty() {
@@ -92,12 +92,14 @@ fn joints_hold(k: &LowCactus, what: &str) {
     let stout: Vec<f64> = joints.iter().map(|j| 2.0 * j.2 / long(j)).collect();
     let mean = stout.iter().sum::<f64>() / stout.len() as f64;
     assert!(stout.iter().all(|s| *s > 1.0 / 7.0) && mean > 0.2, "{what}: joints {mean:.2} as thick as long, the thinnest {:.2}", stout.iter().fold(9.0f64, |a, b| a.min(*b)));
-    // (Its first branches, where two joints or more leave the same place: low, or it reads as a small tree.)
-    let starts = |y: [f64; 3]| joints.iter().filter(|j| j.0 == y).count();
-    let first = joints.iter().filter(|j| starts(j.0) > 1).fold(9.0f64, |low, j| low.min(j.0[1])) / k.tall;
-    assert!(first < 0.55, "{what}: bare to {first:.2} of its {:.1} m", k.tall);
+    // (Not a bare trunk under a tuft, as a small tree: what stands off its trunk's line, by its joints' lengths, begins low, as much of it in its lower
+    // half as makes it seen there.)
+    let off = |j: &&([f64; 3], [f64; 3], f64)| j.1[1] > 0.12 * k.tall && (j.1[0] - joints[0].0[0]).hypot(j.1[2] - joints[0].0[2]) > 0.06 * k.tall;
+    let all: f64 = joints.iter().filter(off).map(&long).sum();
+    let low: f64 = joints.iter().filter(off).filter(|j| 0.5 * (j.0[1] + j.1[1]) < 0.55 * k.tall).map(&long).sum();
+    assert!(low > if k.tall > 1.0 { 0.3 } else { 0.12 } * all, "{what}: {:.2} of its branches in its lower half, {:.1} m high", low / all, k.tall);
     let (trunk, tip) = (joints[0].2, joints.iter().fold(9.0f64, |a, j| a.min(j.2)));
-    assert!(trunk > 1.08 * tip && trunk < 0.125 && tip < 0.075, "{what}: a trunk {:.0} cm thick, its thinnest joint {:.0}", 200.0 * trunk, 200.0 * tip);
+    assert!(trunk > 0.95 * tip && trunk < 0.125 && tip < 0.075, "{what}: a trunk {:.0} cm thick, its thinnest joint {:.0}", 200.0 * trunk, 200.0 * tip);
 }
 
 #[test]

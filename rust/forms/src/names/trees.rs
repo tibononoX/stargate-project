@@ -3,6 +3,7 @@
 //! alone. The web's tree maker's (web/src/tuner/trees/names.ts). Pure.
 use crate::bark::BarkSort;
 use crate::builds::FrondMake;
+use crate::flora::culms::{BambooForm, Culms};
 use crate::leaf::NeedleMake;
 use crate::pigment::{Autumn, Guise};
 use crate::species::{Build, Form, Whole};
@@ -11,9 +12,9 @@ use crate::year::Habit;
 use super::{Family, Name, Told, Trait, named};
 
 /// The genera's endings by form (`Form`'s order), all feminine, as Latin's trees are.
-pub const ENDINGS: [&str; 9] = ["ora", "essa", "ara", "anda", "ella", "issa", "una", "ossa", "ica"];
+pub const ENDINGS: [&str; 10] = ["ora", "essa", "ara", "anda", "ella", "issa", "una", "ossa", "ica", "usa"];
 /// What each form is called plainly.
-const NOUN: [&str; 9] = ["broadwood", "column", "umbrella", "giant", "dwarfwood", "spire", "palm", "treefern", "spearwood"];
+const NOUN: [&str; 10] = ["broadwood", "column", "umbrella", "giant", "dwarfwood", "spire", "palm", "treefern", "spearwood", "bamboo"];
 
 fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
     x.clamp(lo, hi)
@@ -22,8 +23,44 @@ fn share(x: f64) -> f64 {
     x.clamp(0.0, 1.0)
 }
 
+/// What one would notice of a bamboo: its culms' colour, its form, their nodes and sheaths, then its leaves.
+fn traits_of_bamboo(s: &Whole, g: &Culms) -> Vec<Trait> {
+    let (c, l, n) = (s.matter.bark.col, &s.matter.leaf, &g.node);
+    let is = |form: BambooForm, how: f64| if g.form == form { how } else { 0.0 };
+    let bright = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    let all = [
+        ("striata", "Striped", if n.stripes > 0.0 { 1.2 } else { 0.0 }),
+        ("nigra", "Black", if bright < 0.16 { 1.15 } else { 0.0 }),
+        ("aurea", "Golden", if n.stripes == 0.0 && c[0] > 1.1 * c[1] && c[1] > 1.4 * c[2] && bright > 0.3 { 1.1 } else { 0.0 }),
+        ("glauca", "Blue-grey", if n.ring >= 0.8 { 0.6 } else { 0.0 }),
+        ("sanguinea", "Blood", if s.colours.guise == Guise::Red { 1.05 } else { 0.0 }),
+        ("spinosa", "Thorny", is(BambooForm::Thorned, 1.0)),
+        ("gigantea", "Giant", is(BambooForm::Giant, 0.95)),
+        ("nemoralis", "Grove", is(BambooForm::Grove, 0.8)),
+        ("pendula", "Weeping", is(BambooForm::Mountain, 0.5) + share((g.arch - 0.3) / 0.4)),
+        ("vestita", "Sheathed", 0.7 * n.kept),
+        ("nodosa", "Knotted", share((n.ridge - 0.5) / 0.6)),
+        ("macrophylla", "Bigleaf", share((l.long - 0.2) / 0.2)),
+        ("microphylla", "Smallleaf", share((0.07 - l.long) / 0.04)),
+        ("caespitosa", "Clumped", is(BambooForm::Thicket, 0.4)),
+        ("excelsa", "Tall", share(g.tall / 60.0)),
+        ("communis", "Common", 0.02),
+        ("vulgaris", "Plain", 0.01),
+    ];
+    sorted(all.into())
+}
+/// Those it has, the strongest first.
+fn sorted(all: Vec<Trait>) -> Vec<Trait> {
+    let mut kept: Vec<_> = all.into_iter().filter(|t| t.2 > 0.0).collect();
+    kept.sort_by(|a, b| b.2.total_cmp(&a.2));
+    kept
+}
+
 /// What one would notice of it, the strongest first: its Latin and its plain word, how far it is from the usual, 0 to some 1.
 pub fn traits_of(s: &Whole) -> Vec<Trait> {
+    if let Build::Culms { culms } = &s.build {
+        return traits_of_bamboo(s, culms);
+    }
     let (g, m, c, l) = (&s.genes, &s.matter, &s.colours, &s.matter.leaf);
     let needles = l.needles.map(|n| n.make);
     let slim = g.foot / (0.0105 * g.tall.powf(1.25));
@@ -91,13 +128,14 @@ pub fn traits_of(s: &Whole) -> Vec<Trait> {
         ("communis", "Common", 0.02),
         ("vulgaris", "Plain", 0.01),
     ];
-    let mut kept: Vec<_> = all.into_iter().filter(|t| t.2 > 0.0).collect();
-    kept.sort_by(|a, b| b.2.total_cmp(&a.2));
-    kept
+    sorted(all.into())
 }
 
-/// Its kin, for its genus: by its fronds, its needles, its leaflets or lobes, or a whole leaf.
+/// Its kin, for its genus: by its fronds, its needles, its leaflets or lobes, or a whole leaf; the bamboos' their own.
 fn kin(s: &Whole) -> u32 {
+    if matches!(s.build, Build::Culms { .. }) {
+        return 11;
+    }
     let l = &s.matter.leaf;
     match (s.matter.frond.map(|f| f.make), l.needles.map(|n| n.make)) {
         (Some(FrondMake::Feather), _) => 7,

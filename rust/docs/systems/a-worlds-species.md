@@ -20,9 +20,9 @@ What grows on a world, from its seed: each species that fills a kind's place the
 - `forms/src/names/trees.rs`
 - `forms/tests/names.rs`
 
-**Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`, `through` (a year smooth through its four moments, step by step); `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort` (`Ribbed`: a column cactus, [a tree meshed](a-tree-meshed.md)), `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`; `age`: `Age`, `AGES`, `Aged`, `Whole::at`, `Look`, `Whole::look` (its leaves' tones and how many are on it at a moment of its year); `names`: `named`, `Told`, `Family`, `Trait`, `PLAINEST`, `Name`, `STEMS` (the namer every family names its own by); `names::trees`: `names_of`, `traits_of`, `ENDINGS` (a species' Latin and plain names, the Ascended Editor's Nature Viewer's list).
+**Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`, `through` (a year smooth through its four moments, step by step); `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort` (`Ribbed`: a column cactus, `Culms`: a bamboo, [a tree meshed](a-tree-meshed.md)), `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`; `age`: `Age`, `AGES`, `Aged`, `Whole::at`, `Look`, `Whole::look` (its leaves' tones and how many are on it at a moment of its year); `names`: `named`, `Told`, `Family`, `Trait`, `PLAINEST`, `Name`, `STEMS` (the namer every family names its own by); `names::trees`: `names_of`, `traits_of`, `ENDINGS` (a species' Latin and plain names, the Ascended Editor's Nature Viewer's list).
 
-Door sum: `64532675`
+Door sum: `690c1be6`
 
 ## In and out
 
@@ -52,10 +52,18 @@ A world's column cactus (kind 12) leaves today's game (rust/docs/recipes/leaving
 the cacti's form (`RIBBED_ON`), its reach and foot its own, never old or dead (`APART`); `the_plants_of_a_world_are_today_s` held to a copy of the
 Rust's own (`world/tests/given/ours/trees.jsonl`), which differs from today's in kind 12 alone, on worlds 6 and 66 (the plant maker's slice 2).
 
+A monsoon forest's bamboo (kind 18) leaves it too (the plant maker's slice 3, docs/plant-maker-plan/03-bamboo.md): today's Rust stood a reach and a
+thickness by hand and drew nothing. Now one of five forms by its seed and its place, a clump a tree, never old nor dead (`APART`), by its own maker
+(`forms::flora::culms`, `numbers::bamboo`); in tracts, not sown evenly (`world/rules/bamboo.wgsl`), one in five of the forest's trees over all as
+before, so that every other kind keeps its share. `the_plants_of_a_world_are_today_s` is held to the Rust's own copy, apart in kinds 12 and 18
+alone; `trees_and_stones_stand_where_today_s_do` passes as written (99 of 14,149 trees of another kind, all in monsoon forests).
+
 ## Cost
 
 [A world's numbers](a-worlds-numbers.md).
 
 ## State
+
+2026-12-22: `Sort::Culms`, `Build::Culms` and `Form::Clump`: a bamboo, its genes its own maker's (`flora::culms`), its form by its place's cold, warmth and rain; its plain name a bamboo's, by its culms' colour first (`names/trees.rs`, `traits_of_bamboo`).
 
 Moved here from `world` on 2026-12-20; a species whole, and at its seven ages, since the same day. Its trees are grown by [a tree grown](a-tree-grown.md); meshed by [a tree meshed](a-tree-meshed.md).

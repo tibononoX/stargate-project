@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, dhd, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, trip, world
+//! uses: afar, bound, culms, dhd, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, trip, world
 
 var<private> p_at: vec4f;
 
@@ -876,6 +876,12 @@ fn year_trees(col: vec3f, uv: vec2f, k: f32, is: i32) -> vec3f {
 // As painted_trees(), with the flora's barks (small scales; a pine's grey plates below, thin orange flakes above), twigs and needles, and the year_trees.
 fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {
   *foliage = 0.0;
+  if (mat == 59) {
+    return culmPaint(uv, at, colour, tr.u_bark, tr.u_barkA, tr.u_barkB, tr.u_barkC, n);
+  }
+  if (mat == 56 && tr.u_barkC.w < 0.0) {
+    return culmTwig(at, tr.u_bark);
+  }
   if (mat == 30 || mat == 31) {
     let n0: vec3f = (*n);
     let A: vec3f = normalize(colour);
@@ -1842,6 +1848,12 @@ fn year_bake(col: vec3f, uv: vec2f, k: f32, is: i32) -> vec3f {
 // As painted_bake(), with the flora's barks (small scales; a pine's grey plates below, thin orange flakes above), twigs and needles, and the year_bake.
 fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {
   *foliage = 0.0;
+  if (mat == 59) {
+    return culmPaint(uv, at, colour, tr.u_bark, tr.u_barkA, tr.u_barkB, tr.u_barkC, n);
+  }
+  if (mat == 56 && tr.u_barkC.w < 0.0) {
+    return culmTwig(at, tr.u_bark);
+  }
   if (mat == 30 || mat == 31) {
     let n0: vec3f = (*n);
     let A: vec3f = normalize(colour);

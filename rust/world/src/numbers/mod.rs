@@ -1,4 +1,5 @@
 //! What a world's rules are told of it, once: the one block that all of them read, on the card and by the processor.
+pub mod bamboo;
 pub mod cacti;
 pub mod cacti_rows;
 pub mod covers;

@@ -23,7 +23,7 @@ enum Most {
     Any,
 }
 /// What each place asks of the species that fills it, a wood's main trees first.
-const ASKS: [(Kind, Want, Most); 29] = {
+const ASKS: [(Kind, Want, Most); 30] = {
     const BROAD: Want = Want::a(Sort::Broad);
     const SPREAD: Want = Want { flat: Some(false), ..BROAD };
     const PLAIN: Want = Want { column: Some(false), ..SPREAD };
@@ -59,6 +59,8 @@ const ASKS: [(Kind, Want, Most); 29] = {
         (Kind::Mangrove, Want { tall: 0.5, stilts: Some(true), keeps: true, ..PLAIN }, Most::Any),
         // (The desert's column, ribbed, the plant maker's (docs/plant-maker-plan/04): grown only on a world with the cactus form, `RIBBED_ON`.)
         (Kind::ColumnCactus, Want::a(Sort::Ribbed), Most::Any),
+        // (The monsoon forest's bamboo, one of five forms, the plant maker's (docs/plant-maker-plan/03): its culms its own maker's.)
+        (Kind::Bamboo, Want::a(Sort::Culms), Most::Any),
     ]
 };
 /// How many are drawn where one is picked, and how many more for those that won't do.
@@ -68,8 +70,8 @@ const SPARE: usize = 3;
 const RARE: f64 = 0.01;
 /// The most species a world has.
 const MOST: usize = 20;
-/// Two no species fills yet: how far they reach, how thick they are, m (the column cactus's where its world has no cactus form).
-const BY_HAND: [(Kind, f32, f32); 2] = [(Kind::Bamboo, 3.9, 0.4), (Kind::ColumnCactus, 0.9, 0.3)];
+/// One no species fills where its world has no cactus form, the column cactus: how far it reaches, how thick it is, m.
+const BY_HAND: [(Kind, f32, f32); 1] = [(Kind::ColumnCactus, 0.9, 0.3)];
 /// Grown only on a world with this form (`own_forms`): the column cactus, its ribbed maker's; elsewhere left to `BY_HAND`, as it was, or half the
 /// worlds would grow it for nothing (seven ages, some 76 ms each).
 const RIBBED_ON: (Kind, i32) = (Kind::ColumnCactus, super::own_forms::CACTUS);
@@ -260,6 +262,7 @@ fn picked((kind, want, most): (Kind, Want, Most), seed: u32, role: &Role, t: &Wo
     // (A column cactus by its forms' ranges as saved: the code's where none are.)
     let made = |s: u32| match want.sort {
         Sort::Ribbed => super::cacti::column_whole(s, (&role.place, &t.world), want, saved),
+        Sort::Culms => super::bamboo::bamboo_whole(s, (&role.place, &t.world), want, saved),
         _ => whole_of(s, &role.place, &t.world, want),
     };
     let wholes: Vec<Whole> = (0..among + SPARE).map(|k| made(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32))).collect();

@@ -4,18 +4,18 @@ Made from the code by `tools docs`, never by hand.
 
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
-| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `packet`, `rules`, `sim`, `ui`, `world` |  | 70 | 10714 |
+| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `packet`, `rules`, `sim`, `ui`, `world` |  | 70 | 11052 |
 | `base` |  |  | 16 | 2737 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 119 | 21876 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 218 | 14299 |
-| `forms` | `base`, `rules` | `today` | 174 | 30352 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 117 | 21725 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 219 | 14373 |
+| `forms` | `base`, `rules` | `today` | 180 | 31883 |
 | `frames` | `draw`, `packet`, `ui` |  | 25 | 6287 |
 | `make` |  |  | 13 | 2112 |
 | `packet` |  |  | 4 | 284 |
 | `rules` | `base` | `today` | 72 | 14611 |
-| `sim` | `base`, `rules`, `forms` | `today` | 97 | 17630 |
+| `sim` | `base`, `rules`, `forms` | `today` | 95 | 17309 |
 | `sound` | `base`, `rules` |  | 24 | 4465 |
 | `today` | `base` |  | 2 | 294 |
-| `tools` | `draw`, `make` |  | 86 | 9597 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 31 | 8309 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 170 | 30226 |
+| `tools` | `draw`, `make` |  | 86 | 9605 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 31 | 8293 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 172 | 30243 |

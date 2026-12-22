@@ -18,12 +18,18 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 - `forms/src/flora/ribbed/mod.rs`
 - `forms/src/flora/ribbed/lay.rs`
 - `forms/src/flora/ribbed/tube.rs`
+- `forms/src/flora/culms/mod.rs`
+- `forms/src/flora/culms/forms.rs`
+- `forms/src/flora/culms/profile.rs`
+- `forms/src/flora/culms/lay.rs`
+- `forms/src/flora/culms/tube.rs`
 - `forms/tests/meshed.rs`
 - `forms/tests/ribbed.rs`
+- `forms/tests/culms.rs`
 
-**Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md); a column cactus its own maker's), `LIMITS`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers). The column cacti (`flora::ribbed`, plant-maker-plan/04): `whole` (a `Whole` of `Sort::Ribbed`, of a form asked or its seed's), `whole_in` (the same from a table of the forms' ranges given, as the Ascended Editor saved it: `Columns`), `made`, `Ribbed` (`of`, `of_in`; its `most` and `ribs` from the table it was drawn by, what laying it out reads), `ColumnForm`, `COLUMN_FORMS` (each by its name), `FORMS` (`Range`, `Ribs`), `AIMS`, `RATIO`, `most_triangles`, `laid` (`Laid`, `Stem`, `Ring`: its stems' rings and their ribs).
+**Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md); a column cactus, a bamboo its own maker's), `LIMITS`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it; `feet`: a bamboo's posts, x, z and radius, empty for every other), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers). The column cacti (`flora::ribbed`, plant-maker-plan/04): `whole` (a `Whole` of `Sort::Ribbed`, of a form asked or its seed's), `whole_in` (the same from a table of the forms' ranges given, as the Ascended Editor saved it: `Columns`), `made`, `Ribbed` (`of`, `of_in`; its `most` and `ribs` from the table it was drawn by, what laying it out reads), `ColumnForm`, `COLUMN_FORMS` (each by its name), `FORMS` (`Range`, `Ribs`), `AIMS`, `RATIO`, `most_triangles`, `laid` (`Laid`, `Stem`, `Ring`: its stems' rings and their ribs). The bamboos (`flora::culms`, plant-maker-plan/03): `whole` (a `Whole` of `Sort::Culms`, of a form asked or its place's and its seed's), `whole_in` (from a table of the forms' ranges given: `Bamboos`), `made`, `Culms` (`of`, `of_in`; `Node`, what its nodes are painted by; its `own`, its form's own numbers from the table it was drawn by: laying out and meshing read nothing else), `BambooForm`, `BAMBOO_FORMS` (each by its name), `FORMS` (`Range`, its `odds_at` a place; `Own`), `RATIO`, `most_triangles`, `laid` (`Laid`, `Culm`, `Ring`, `COUNT`), `Joints` (a culm's internodes: `below`, how many lie under a place; `SHORT`).
 
-Door sum: `81966122`
+Door sum: `f827bd63`
 
 ## In and out
 
@@ -40,6 +46,8 @@ In: a species whole, the tree's number in it, its age (`made`); or a skeleton an
 5. **As the game keeps it** (`packed.rs`, `Made::packed`): each corner once, in 20 bytes in place of 48 (its place 16 bits each way over the tree's own box, its own number with it; its normal 8 bits each way with its material; its colour 10 bits each; its place on its card two half floats), and which makes each corner of each triangle; where its twigs begin; how it is stretched to fill its pictures (`squash`).
 
 The field is kept in 32 bits and every sum is in today's order, as in the growing: the folding picks the cheapest edge each time, and one last place would pick another.
+
+**A bamboo** (`flora/culms`), nothing grown: its form's ranges are one table (`forms.rs`). `lay.rs` places 6 to 8 culms (a clump's round its foot, leaning out, a grove's 1.5 m apart and more), each a line that bends over at its top as far as its form arches, one or two of this year's white with wax, a shoot or two in their sheaths, an old one's last dead. `profile.rs` gives each its internodes, short at the foot, longest at some 0.42 of their count. `tube.rs` meshes them: rings by length and by bend, never one a node: each corner tells how many internodes lie below it (`mat::CULM`), and the paint draws a node at every whole number, so the middle level's few rings keep them all. Branches leave the nodes on one side and the other in turn (full level only); leaves are the trees' sprays, few leaves to each, hanging, each culm's lit as one plume, as many as its triangles leave room for and bigger for those missing.
 
 ## What is modular
 
@@ -58,6 +66,8 @@ To the bit, not to a likeness: the same reason as the growing, and here it costs
 Some 76 ms a tree on one thread, growing and both levels together (measured over the test's 888); a grid of up to seven million cells for a moment.
 
 ## State
+
+2026-12-22: the bamboos (kind 18) are made here, nothing grown: five forms (thicket, giant, thorned, grove, mountain), each of seven ages within its form's aim (`culms.rs`), some 3 ms an age. Their branches are of `mat::BARK`, whose paint reads the bark's twelve numbers: a bamboo's twelve mean its nodes, so that paint must not read them for one.
 
 2026-12-22: the plank roots are the Rust game's own, no longer today's (the owner: "their trunk's base is doubled and spiky", "reshape the plank roots in Rust"): stood round the trunk's own middle (round the model's, they met beside a trunk that stands off it, two of them a pointed cone), some 4.5 m high at the most (7.5), a wedge a third of the trunk's width where it meets it, their top edge a fuller curve (`planks`). A tree on plank roots is meshed otherwise than today's since.
 

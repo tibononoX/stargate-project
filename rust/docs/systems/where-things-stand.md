@@ -15,6 +15,7 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/rules/placeLists.wgsl`
 - `world/rules/fires.wgsl`
 - `world/rules/treePlaces.wgsl`
+- `world/rules/bamboo.wgsl`
 - `world/rules/thingSizes.wgsl`
 - `world/src/patch/trees.rs`
 - `world/src/patch/stand.rs`

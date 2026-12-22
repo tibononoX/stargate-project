@@ -1,6 +1,6 @@
 // Where trees and things stand, and what each is: ours since 2026-12-22 (the plant maker's slice 2, docs/plant-maker-plan/04), taken whole
 // from tools/today/modules.mjs's made text (today's treePlaces.glsl), to grow each world's own kinds. Today's lines kept as they were.
-//! uses: bound, fromHigh, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, sums, world
+//! uses: bamboo, bound, fromHigh, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, sums, world
 
 // Its way out of the planet where a thing may be (its relief's point q's): its fresh craters' blocks there (relief.ts craterBlocks).
 var<private> thingUp_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -430,8 +430,9 @@ fn savannaOf(k: f32, wets: f32) -> u32 {
   return select(10u, 9u, (k - baobab) / (1.0 - baobab) < 0.9 + -0.6000000000000001 * wet);
 }
 
-// Which of a jungle's trees (treePlaces.ts jungleOf: the same): a cloud forest's, a monsoon forest's, the lowland's; a giant now and then.
-fn jungleOf(u: f32, giant: f32, warm: f32, wets: f32) -> u32 {
+// Which of a jungle's trees (treePlaces.ts jungleOf: the same but for the bamboo's tracts): a cloud forest's, a monsoon forest's, the lowland's; a giant
+// now and then. A monsoon forest's: its bamboo as much of them as its place's tract has it (bamboo.wgsl); of the rest seven canopy trees to a palm.
+fn jungleOf(u: f32, giant: f32, warm: f32, wets: f32, q: vec3f) -> u32 {
   let cloud: f32 = below_(vec2f(16.0, 21.0), warm);
   let monsoon: f32 = below_(vec2f(1.6, 2.6), wets) * (1.0 - cloud);
   if (giant < 0.016 * (1.0 - cloud)) {
@@ -442,7 +443,8 @@ fn jungleOf(u: f32, giant: f32, warm: f32, wets: f32) -> u32 {
   }
   if (u < cloud + monsoon) {
     let k: f32 = (u - cloud) / monsoon;
-    return select(select(18u, 15u, k < 0.8), 13u, k < 0.7);
+    let others: f32 = 1.0 - bambooIn(q);
+    return select(select(18u, 15u, k < others), 13u, k < 0.875 * others);
   }
   let k: f32 = (u - cloud - monsoon) / max(1e-6, 1.0 - cloud - monsoon);
   return select(select(16u, 15u, k < 0.9), 13u, k < 0.6);

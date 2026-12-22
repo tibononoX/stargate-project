@@ -514,7 +514,7 @@ fn main_() {
       } else {
         var t30_: u32;
         if (jungle_) {
-          t30_ = jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets);
+          t30_ = jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets, q);
         } else {
           var t29_: u32;
           if (top == 16) {

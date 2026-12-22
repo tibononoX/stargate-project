@@ -295,7 +295,17 @@ impl Forest {
     pub fn trunks(&self, p: &Placed, chart: &Chart, at: [f64; 2], reach: f64, mut put: impl FnMut(f64, f64, f64, f64)) {
         for t in self.woods.standing() {
             let ([x, z], _) = t.on(p, chart);
-            if (x - at[0]).hypot(z - at[1]) <= reach {
+            let off = (x - at[0]).hypot(z - at[1]);
+            // (A bamboo's: each of its feet a post, where its culms come up, turned and sized as it stands.)
+            if let Some((_, m)) = self.grown.model(t.tree).filter(|(_, m)| !m.feet.is_empty()) {
+                let (s, c) = t.turn.sin_cos();
+                for [fx, fz, r] in m.feet.iter().filter(|_| off <= reach + m.radius * t.size) {
+                    let (fx, fz) = (x + (fx * c - fz * s) * t.size, z + (fx * s + fz * c) * t.size);
+                    if (fx - at[0]).hypot(fz - at[1]) <= reach {
+                        put(fx, fz, r * t.size, t.foot);
+                    }
+                }
+            } else if off <= reach {
                 put(x, z, self.trunk(t.tree) * t.size, t.foot);
             }
         }
