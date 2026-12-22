@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The jumper's HUD, built into the glass's edge: the pick, second round</title>
+<!-- The jumper's HUD (docs/jumper-plan/14-hud.md), second round, after the owner's word on the first pick (2026-12-21): "too cluttered", unsure of the plain
+     boxes, "make use of the windshield's edge shapes, adding some accent lines", "work more on the UX and flow". Four variants were drawn, criticised and judged
+     (2026-12-22); this is the winner (the glass's edge as the HUD's home) with what the judges took from the others. Drawn over Play in 3D (world 3000, the pilot's
+     seat, the HUD off; the old heading tape covered with the picture's own sky). Figures are today's HUD's at those moments; the land's places, their distances,
+     the relief, the weather, the ground ahead and the planet's size in the orbit's sketch are samples. Illustrations only. -->
+<style>
+  :root { --ground:#01070d; --glass:#041421; --cyan:#7fe9ff; --text:#d3f4ff; --second:#7fb6cb; --lime:#cbe83a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 15px/1.45 'Chakra Petch', 'Segoe UI', system-ui, sans-serif; }
+  header, section { max-width: 1640px; margin: 0 auto; padding: 22px 28px; }
+  h1, h2 { font-family: 'Michroma', 'Segoe UI', sans-serif; font-weight: 400; letter-spacing: .04em; margin: 0 0 6px; }
+  h1 { font-size: 22px; color: var(--cyan); }
+  h2 { font-size: 17px; color: #6fa8ff; display: flex; align-items: center; gap: 10px; }
+  h2::before { content: ''; width: 9px; height: 9px; background: var(--lime); display: inline-block; }
+  .lead { color: var(--second); max-width: 1100px; margin: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 10px; }
+  @media (max-width: 1100px) { .pair { grid-template-columns: 1fr; } }
+  figure { margin: 0; border: 1px solid rgba(42,169,207,.35); background: var(--glass); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+  figure svg { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  figure.big { position: fixed; inset: 0; z-index: 9; background: #000; display: grid; place-items: center; clip-path: none; border: 0; }
+  figure.big svg { width: min(100%, 184vh); cursor: zoom-out; }
+  figure.big figcaption { display: none; }
+  figcaption { padding: 6px 12px 8px; font-size: 13px; color: var(--second); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td { border-top: 1px solid rgba(42,169,207,.2); padding: 5px 10px 5px 0; vertical-align: top; }
+  td:first-child { color: var(--cyan); white-space: nowrap; width: 170px; }
+  /* The HUD's own drawing: every mark carries its dark edge. */
+  .hud { filter: drop-shadow(0 0 1px rgba(0,6,12,.95)) drop-shadow(0 0 3px rgba(0,6,12,.5)); }
+  .hud text { font-family: 'Chakra Petch', 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Michroma&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <h1>The jumper's HUD, built into the glass's edge</h1>
+  <p class="lead">The windscreen's own edge is the HUD's home: a lit line in the frame, the show's blue, doubled and notched, along the pillar and the stepped sill.
+  The mode sits in a tab of the sill; a called display slides out of the pillar along it; destinations out of sight dock on it. Speed and height stand beside the nose;
+  the middle of the glass keeps only what marks the world. Click a picture to see it whole.</p>
+</header>
+<section id="edge"></section>
+<section id="flow"></section>
+
+<script>
+const W = 1584, H = 861;
+const DIR = 'pictures/';
+const DEBUG = /debug/.test(location.hash);
+const GOLD = '#ffe2a0', PALE = '#d6efff', CYAN = '#5fe8f0', BLUE = '#3f9bff', BLUE2 = '#a8d8ff', WARN = '#ffb02e', KEY = '#7fe9ff', AMBER = '#ffc878', LIT = '#9ff6ff';
+const t = (x, y, s, o = {}) => `<text x="${x}" y="${y}" fill="${o.fill || GOLD}" font-size="${o.size || 17}" font-weight="${o.weight || 600}" text-anchor="${o.anchor || 'start'}"${o.ls ? ` letter-spacing="${o.ls}"` : ''}${o.op != null ? ` opacity="${o.op}"` : ''}${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ''}>${s}</text>`;
+const ln = (x1, y1, x2, y2, c = CYAN, w = 2, o = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${o}/>`;
+const f1 = (v) => (+v).toFixed(1);
+
+// ---------- The glass's edge, measured on the pictures (2026-12-21) ----------
+const PILLAR = [[68, 0], [100, 100], [140, 200], [191, 290], [249, 400], [322, 500], [391, 580], [450, 652]];
+const SILL = [[450, 652], [559, 681], [962, 682], [1008, 703], [1140, 703], [1281, 672], [1552, 672], [1560, 686], [1584, 686]];
+const GLASS = [...PILLAR, ...SILL.slice(1), [1584, 0]];
+// The pillar smoothed (Catmull-Rom), the sill kept sharp.
+const smooth = (p, n) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+  for (let k = 0; k < n; k++) { const u = k / n, u2 = u * u, u3 = u2 * u; o.push([0, 1].map((j) => 0.5 * (2 * b[j] + (-a[j] + c[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u2 + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * u3))); } } return o; };
+const EDGE = [...smooth(PILLAR, 10), ...SILL];
+// The edge sampled every ~3 px with its normal into the glass (mitred at the sill's corners), s its length from the pillar's top.
+const SAMPLES = (() => {
+  const v = EDGE, n = v.length, seg = [];
+  for (let i = 0; i < n - 1; i++) { const dx = v[i + 1][0] - v[i][0], dy = v[i + 1][1] - v[i][1], L = Math.hypot(dx, dy); seg.push({ L, dx: dx / L, dy: dy / L, nx: dy / L, ny: -dx / L }); }
+  const out = []; let s = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const g = seg[i]; let nx = g.nx, ny = g.ny;
+    if (i > 0) { const p = seg[i - 1]; let mx = p.nx + g.nx, my = p.ny + g.ny; const m = Math.hypot(mx, my); mx /= m; my /= m; const k = Math.min(2, 1 / (mx * g.nx + my * g.ny)); nx = mx * k; ny = my * k; }
+    out.push({ x: v[i][0], y: v[i][1], nx, ny, s });
+    const steps = Math.max(1, Math.floor(g.L / 3));
+    for (let j = 1; j < steps; j++) { const f = j / steps; out.push({ x: v[i][0] + g.dx * g.L * f, y: v[i][1] + g.dy * g.L * f, nx: g.nx, ny: g.ny, s: s + g.L * f }); }
+    s += g.L;
+  }
+  const g = seg[n - 2]; out.push({ x: v[n - 1][0], y: v[n - 1][1], nx: g.nx, ny: g.ny, s });
+  return out;
+})();
+const TOTAL = SAMPLES[SAMPLES.length - 1].s;
+const S_CORNER = SAMPLES.find((p) => p.x === 450 && p.y === 652).s;
+const sAtY = (y) => { for (let i = 1; i < SAMPLES.length; i++) { const a = SAMPLES[i - 1], b = SAMPLES[i]; if (a.s > S_CORNER) break; if (a.y <= y && b.y >= y) return a.s + (b.s - a.s) * ((y - a.y) / ((b.y - a.y) || 1)); } return S_CORNER; };
+const sAtX = (x) => { for (let i = 1; i < SAMPLES.length; i++) { const a = SAMPLES[i - 1], b = SAMPLES[i]; if (a.s >= S_CORNER && a.x <= x && b.x >= x) return a.s + (b.s - a.s) * ((x - a.x) / ((b.x - a.x) || 1)); } return TOTAL; };
+const at = (s, d = 0) => { let i = SAMPLES.findIndex((p) => p.s >= s); if (i <= 0) i = 1; const a = SAMPLES[i - 1], b = SAMPLES[i], f = Math.min(1, Math.max(0, (s - a.s) / ((b.s - a.s) || 1)));
+  const nx = a.nx + (b.nx - a.nx) * f, ny = a.ny + (b.ny - a.ny) * f; return { x: a.x + (b.x - a.x) * f + nx * d, y: a.y + (b.y - a.y) * f + ny * d, nx, ny }; };
+// A line along the edge, d px into the glass, from s0 to s1; bump(s) adds to d (the show's notches).
+const along = (s0, s1, d, bump = () => 0) => { const p = [at(s0, d + bump(s0))]; for (const q of SAMPLES) if (q.s > s0 && q.s < s1) { const dd = d + bump(q.s); p.push({ x: q.x + q.nx * dd, y: q.y + q.ny * dd }); } p.push(at(s1, d + bump(s1)));
+  return 'M' + p.map((q) => `${f1(q.x)},${f1(q.y)}`).join(' L'); };
+const notches = (list) => (s) => { let v = 0; for (const n of list) { const a = Math.abs(s - n.s), half = n.w / 2, r = n.r || 6; if (a <= half) v = Math.max(v, n.h); else if (a < half + r) v = Math.max(v, n.h * (1 - (a - half) / r)); } return v; };
+const S_AXIS = sAtX(792);
+// Where the pillar is at a height (its edge, for placing).
+const pillarX = (y) => at(sAtY(y), 0).x;
+
+// Filters and gradients in the picture's own units (a level line has no height, and a filter sized by it would draw nothing).
+const defs = `<defs><clipPath id="glass"><polygon points="${GLASS.map((p) => p.join(',')).join(' ')}"/></clipPath>
+  <filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="soft" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="feather" filterUnits="userSpaceOnUse" x="0" y="-60" width="${W}" height="200"><feGaussianBlur stdDeviation="6"/></filter>
+  <mask id="tapeMask" maskUnits="userSpaceOnUse" x="0" y="-60" width="${W}" height="200"><rect x="600" y="-30" width="384" height="88" fill="#fff" filter="url(#feather)"/></mask>
+  <linearGradient id="railFade" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="420"><stop offset="0" stop-color="${BLUE}" stop-opacity="0"/><stop offset=".5" stop-color="${BLUE}" stop-opacity=".5"/><stop offset="1" stop-color="${BLUE}"/></linearGradient>
+  <linearGradient id="innerFade" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="470"><stop offset="0" stop-color="${BLUE2}" stop-opacity="0"/><stop offset="1" stop-color="${BLUE2}" stop-opacity=".6"/></linearGradient>
+  <linearGradient id="innerOut" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="660"><stop offset="0" stop-color="${BLUE2}" stop-opacity="0"/><stop offset=".23" stop-color="${BLUE2}" stop-opacity=".35"/><stop offset=".31" stop-color="${BLUE2}" stop-opacity="0"/><stop offset=".88" stop-color="${BLUE2}" stop-opacity="0"/><stop offset="1" stop-color="${BLUE2}" stop-opacity=".6"/></linearGradient>
+  <radialGradient id="smoke" fx=".3"><stop offset="0" stop-color="rgb(2,12,20)" stop-opacity=".4"/><stop offset=".55" stop-color="rgb(2,12,20)" stop-opacity=".3"/><stop offset="1" stop-color="rgb(2,12,20)" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hdrFade" gradientUnits="userSpaceOnUse" x1="380" x2="660"><stop offset="0" stop-color="${BLUE}"/><stop offset="1" stop-color="${BLUE}" stop-opacity="0"/></linearGradient>
+  <linearGradient id="horizon" gradientUnits="userSpaceOnUse" x1="200" x2="1584"><stop offset="0" stop-color="${CYAN}" stop-opacity=".3"/><stop offset=".42" stop-color="${CYAN}" stop-opacity=".85"/><stop offset=".58" stop-color="${CYAN}" stop-opacity=".85"/><stop offset="1" stop-color="${CYAN}" stop-opacity=".2"/></linearGradient>
+  <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="0" y1="676" x2="0" y2="592"><stop offset="0" stop-color="${CYAN}" stop-opacity=".4"/><stop offset="1" stop-color="${CYAN}" stop-opacity="0"/></linearGradient>
+  <linearGradient id="pathFade" gradientUnits="userSpaceOnUse" x1="0" y1="35" x2="0" y2="66"><stop offset="0" stop-color="${GOLD}" stop-opacity=".25"/><stop offset="1" stop-color="${GOLD}"/></linearGradient>
+</defs>`;
+
+// ---------- The rail: the frame's lit line, doubled and notched ----------
+// Its root is the corner where the pillar meets the sill; the mode's tab is a raised notch of the sill, left of the middle.
+const TAB = { a: sAtX(572), b: sAtX(730) };
+const rail = ({ mode, thr = 0, levelAt = null, displayOut = false, warnAt = null }) => {
+  const bump = notches([{ s: S_AXIS, w: 26, h: 7 }, { s: sAtY(230), w: 30, h: 5 }, { s: sAtY(520), w: 22, h: 5 }, { s: (TAB.a + TAB.b) / 2, w: TAB.b - TAB.a, h: 22, r: 9 }, { s: sAtX(1281) + 22, w: 30, h: 5 }]);
+  // The outer line; a little dimmer while a display is out, so that the display's spine is the one bright curve by the pillar.
+  let s = `<path d="${along(sAtY(30), TOTAL, 5, bump)}" fill="none" stroke="url(#railFade)" stroke-width="2.4" stroke-opacity="${displayOut ? 0.5 : 0.8}" filter="url(#glow)"/>`;
+  // The inner line, thin and pale, broken round the tab and the middle notch; along the pillar it gives way while a display is out.
+  s += `<path d="${along(sAtY(150), S_CORNER + 2, 12)}" fill="none" stroke="url(#${displayOut ? 'innerOut' : 'innerFade'})" stroke-width="1"/>`;
+  s += `<path d="${along(S_CORNER + 2, TAB.a - 10, 12)}" fill="none" stroke="${BLUE2}" stroke-opacity=".6" stroke-width="1"/>`;
+  s += `<path d="${along(TAB.b + 10, S_AXIS - 34, 12)}" fill="none" stroke="${BLUE2}" stroke-opacity=".6" stroke-width="1"/>`;
+  s += `<path d="${along(S_AXIS + 34, TOTAL, 12)}" fill="none" stroke="${BLUE2}" stroke-opacity=".6" stroke-width="1"/>`;
+  // The root: a node at the corner and a third short line up the pillar.
+  const c = at(S_CORNER, 5);
+  s += `<path d="${along(S_CORNER - 70, S_CORNER - 4, 19)}" fill="none" stroke="${BLUE2}" stroke-opacity=".45" stroke-width="1"/>`;
+  s += `<path d="M${f1(c.x)},${f1(c.y - 6)} l6,6 l-6,6 l-6,-6 z" fill="${BLUE2}" filter="url(#glow)"/>`;
+  // The mode's tab: its word level, and the throttle beside it.
+  const a = at(TAB.a, 0), b = at(TAB.b, 0);
+  s += t(f1(a.x + 16), 672, mode, { size: 14, fill: BLUE2, ls: 2.6 });
+  s += t(f1(b.x - 14), 672, `THR <tspan fill="${GOLD}" font-size="15">${thr}</tspan> %`, { size: 13, fill: PALE, anchor: 'end' });
+  if (levelAt != null) { const p = at(levelAt, 0), q = at(levelAt, 18); s += ln(f1(p.x), f1(p.y), f1(q.x), f1(q.y), CYAN, 2.4); }
+  // A warning on the rail where a display will come out by itself (amber, pulsing: drawn with its echoes).
+  if (warnAt != null) s += [[5, 3.4, 1], [11, 1.4, 0.45], [17, 1, 0.22]].map(([d, w, o]) => `<path d="${along(warnAt - 26 - d, warnAt + 26 + d, d)}" fill="none" stroke="${WARN}" stroke-width="${w}" stroke-opacity="${o}" filter="url(#glow)"/>`).join('');
+  return s;
+};
+// Speed and height, beside the nose (about 12 degrees under where it goes in flight): the jumper's own, gold; under height, its companion, cyan.
+const figures = (speed, sunit, height, hunit, sub, pre = '') => `
+  ${t(752, 441, `${speed}<tspan font-size="15" fill="${PALE}"> ${sunit}</tspan>`, { size: 26, anchor: 'end' })}
+  ${t(838, 441, `${pre ? `<tspan font-size="17" fill="${CYAN}">${pre} </tspan>` : ''}${height}<tspan font-size="15" fill="${PALE}"> ${hunit}</tspan>`, { size: 26 })}
+  ${sub ? t(840, 463, sub, { size: 14, fill: CYAN }) : ''}`;
+// A destination out of sight, docked on the rail where its direction leaves the glass: an arrow pointing to it, a gold mark on the rail, its name inside.
+const dock = (s, name, far, deg) => { const q = at(s, 16), dx = Math.cos(deg * Math.PI / 180), dy = Math.sin(deg * Math.PI / 180);
+  const tip = `M${f1(q.x + dx * 9)},${f1(q.y + dy * 9)} L${f1(q.x - dx * 5 - dy * 8)},${f1(q.y - dy * 5 + dx * 8)} L${f1(q.x - dx * 2)},${f1(q.y - dy * 2)} L${f1(q.x - dx * 5 + dy * 8)},${f1(q.y - dy * 5 - dx * 8)} Z`;
+  const mark = `<path d="${along(s - 16, s + 16, 5)}" fill="none" stroke="${GOLD}" stroke-width="3" filter="url(#glow)"/>`;
+  const y = deg === 90 ? q.y - 15 : q.y - 2;
+  return `${mark}<path d="${tip}" fill="${GOLD}"/>${t(f1(q.x + 14), f1(y), name, { size: 16 })}${t(f1(q.x + 14), f1(y + 17), far, { size: 14, fill: PALE })}`; };
+const going = (x, y) => `<g stroke="${GOLD}" stroke-width="2.2" fill="none"><circle cx="${x}" cy="${y}" r="8"/>${ln(x - 24, y, x - 9, y, GOLD, 2.2)}${ln(x + 9, y, x + 24, y, GOLD, 2.2)}${ln(x, y - 9, x, y - 18, GOLD, 2.2)}</g>`;
+const nose = (x, y) => `<path d="M${x - 20},${y} h9 l5,6 l6,-6 l6,6 l5,-6 h9" stroke="${CYAN}" stroke-width="1.6" fill="none" opacity=".75"/>`;
+// A place of the land, marked where it is. Far from where one looks, a bare diamond; near the middle (or when it matters) it opens: a stalk, its name, one fact.
+// While a display is out, its name only (the facts are the display's).
+const WHITE = '#eef6fb';
+const place = (x, y, name, fact) => `<path d="M${x},${y - 5} l5,5 l-5,5 l-5,-5 z" fill="none" stroke="${CYAN}" stroke-width="1.6" opacity="${name ? 1 : 0.65}"/>${name ? `${ln(x, y - 6, x, y - (fact ? 44 : 26), CYAN, 1.1)}${t(x + 7, y - (fact ? 33 : 18), name, { size: 15, fill: WHITE })}${fact ? t(x + 7, y - 15, fact, { size: 13, fill: CYAN }) : ''}` : ''}`;
+const brackets = (x, y, r, c = GOLD) => `<g stroke="${c}" stroke-width="2" fill="none">${[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => `<path d="M${x + a * r},${y + b * (r - 6)} V${y + b * r} H${x + a * (r - 6)}"/>`).join('')}</g>`;
+
+// ---------- The game's hints, bottom right ----------
+const measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (s, size, weight = 500) => { c.font = `${weight} ${size}px 'Chakra Petch', 'Segoe UI', sans-serif`; return c.measureText(s).width; }; })();
+const hints = (rows, base = 'rgb(9,12,18)') => {
+  let s = `<defs><linearGradient id="hp" x1="0" x2="1"><stop offset="0" stop-color="${base}" stop-opacity="0"/><stop offset=".4" stop-color="${base}"/></linearGradient><linearGradient id="hq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".45" stop-color="#fff"/></linearGradient><mask id="hm"><rect x="1150" y="760" width="434" height="101" fill="url(#hq)"/></mask></defs><rect x="1150" y="760" width="434" height="101" fill="url(#hp)" mask="url(#hm)"/>`;
+  rows.forEach(([verb, key, what], i) => {
+    const y = H - 18 - (rows.length - 1 - i) * 26;
+    const kw = Math.max(20, measure(key, 13, 600) + 12);
+    const kx = W - 16 - measure(what, 15) - 7 - kw;
+    s += t(W - 16, y, what, { fill: '#eef6fb', size: 15, anchor: 'end', weight: 500 }) + `<rect x="${kx}" y="${y - 15}" width="${kw}" height="20" rx="2" fill="${KEY}"/>` + t(kx + kw / 2, y, key, { fill: '#02131c', size: 13, anchor: 'middle' }) + t(kx - 6, y, verb, { fill: '#eef6fb', size: 15, anchor: 'end', weight: 500 });
+  });
+  return s;
+};
+
+// ---------- A called display: it slides out of the pillar along the rail and hangs on a line parallel to the pillar's curve (the spine) ----------
+// No pane: its text has one left edge, a soft dark smoke behind each line of it only. Its tab names it, and faintly what H brings next.
+// stage: 1 the rail lights where it leaves; 2 its tab and spine; 3 all of it (the flow's pictures show the three).
+const SPINE_D = 64, XR = 636;
+const spineX = (y) => { let best = null; for (const q of SAMPLES) { if (q.s > S_CORNER) break; const x = q.x + q.nx * SPINE_D, yy = q.y + q.ny * SPINE_D; if (best === null || Math.abs(yy - y) < Math.abs(best[1] - y)) best = [x, yy]; } return best[0]; };
+let UNDER = '';
+const smoke = (y, x = 436, w = 212, h = 32) => `<rect x="${x}" y="${y - h / 2 - 5}" width="${w}" height="${h}" fill="url(#smoke)"/>`;
+const display = ({ y0, y1, title, next, lines = [], smokeX = 436, tie = null, stage = 3, warn = false, body }) => {
+  const r0x = pillarX(y0) + 6;
+  const lit = stage === 1 ? 44 : 22;
+  let s = `<path d="${along(sAtY(y0) - lit, sAtY(y0) + lit, 5)}" fill="none" stroke="${warn ? WARN : BLUE2}" stroke-width="${stage === 1 ? 4.2 : 3.2}" filter="url(#glow)"/>`;
+  if (stage === 1) return s + `<path d="M${f1(r0x)},${y0} l10,-11 h26" stroke="${BLUE}" stroke-width="2.4" fill="none" filter="url(#glow)" opacity=".7"/>`;
+  if (stage === 3) UNDER += lines.map((y) => smoke(y, smokeX, 646 - smokeX)).join('');
+  const tw = measure(title, 13, 600) * 1.16 + 22, tx1 = r0x + 10 + tw;
+  s += `<path d="M${f1(r0x)},${y0} l10,-11 H${f1(tx1)} l10,11" stroke="${BLUE}" stroke-width="2.4" fill="none" filter="url(#glow)"/>`;
+  s += `<path d="M${f1(tx1 + 10)},${y0} H660" stroke="url(#hdrFade)" stroke-width="1.6" fill="none"/>`;
+  s += `<path d="M${f1(r0x + 14)},${y0 + 4} H${f1(tx1 + 2)}" stroke="${GOLD}" stroke-width="1.2" opacity=".6"/>`;
+  s += t(f1(r0x + 18), y0 - 1, title, { size: 13, fill: '#e6f4ff', ls: 2 });
+  if (next) s += t(f1(tx1 + 18), y0 - 4, `▸ ${next}`, { size: 12, fill: BLUE2, ls: 1.6, op: 0.85 });
+  let sp = ''; for (let y = y0; y <= y1; y += 4) sp += `${sp ? ' L' : 'M'}${f1(spineX(y))},${y}`;
+  s += `<path d="${sp}" stroke="${BLUE}" stroke-width="1.8" fill="none" filter="url(#glow)"${stage === 2 ? ' opacity=".7"' : ''}/>`;
+  if (stage === 2) return s;
+  if (tie) { const x = spineX(tie[0]); s += `${ln(f1(x), tie[0], tie[1], tie[0], BLUE, 1.4)}<circle cx="${f1(x)}" cy="${tie[0]}" r="3.5" fill="${BLUE2}" filter="url(#glow)"/>`; }
+  return s + body(spineX);
+};
+// A row that can be picked (F), as the show's: a glowing node on the spine, its line on to an arrow; its name over the line (white), its distance (cyan).
+// The picked row's node is lit, and its line carries on, dashed, to its place on the world.
+const row = (sx, y, tx, name, far, o = {}) => { const x = sx(y), c = CYAN;
+  return `<circle cx="${f1(x)}" cy="${y}" r="4.5" fill="${o.lit ? c : 'rgba(95,232,240,.3)'}" stroke="${c}" stroke-width="1.5" filter="url(#glow)"/>${ln(f1(x + 8), y, XR - 6, y, c, o.lit ? 1.5 : 1.1, `opacity="${o.lit ? 0.9 : 0.55}"`)}<path d="M${XR},${y} l-8,-4 v8 z" fill="${c}" opacity="${o.lit ? 1 : 0.6}"/>
+  ${t(tx, y - 6, name, { size: 15, fill: WHITE })}${t(XR - 2, y - 6, far, { size: 14, fill: CYAN, anchor: 'end' })}
+  ${o.to ? `<path d="M${XR + 6},${y} ${o.to.map((p) => `L${p[0]},${p[1]}`).join(' ')}" stroke="${CYAN}" stroke-width="1.3" stroke-dasharray="5 6" opacity=".6" fill="none"/>` : ''}`; };
+const bars = (x, y, w, h, vals, c = CYAN) => vals.map((v, i) => `<rect x="${f1(x + i * (w / vals.length) + 0.8)}" y="${f1(y + h - v * h)}" width="${f1(w / vals.length - 1.6)}" height="${f1(v * h)}" fill="${c}" opacity=".8"/>`).join('');
+
+const debugEdge = () => DEBUG ? `<polyline points="${[...PILLAR, ...SILL.slice(1)].map((p) => p.join(',')).join(' ')}" fill="none" stroke="red" stroke-width="1"/>` : '';
+// The old heading tape (top middle) is covered with the picture's own sky, taken from beside it (the sky) or under it (the forest's leaves).
+const PATCH = { ground: [0, -52], flight: [-400, 0], space: [-400, 0] };
+const takeUnder = () => { const u = UNDER; UNDER = ''; return u; };
+// A picture's inside (its image and the HUD), so that the flow can show parts of it.
+const scene = (pic, body) => `${defs}<image href="${DIR}${pic}.jpg" width="${W}" height="${H}"/>
+  <image href="${DIR}${pic}.jpg" x="${PATCH[pic][0]}" y="${PATCH[pic][1]}" width="${W}" height="${H}" mask="url(#tapeMask)"/>
+  <g clip-path="url(#glass)">${takeUnder()}</g><g class="hud" clip-path="url(#glass)">${body}</g>${debugEdge()}`;
+const svg = (pic, body, hintRows) => `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${scene(pic, body)}${hintRows ? hints(hintRows) : ''}</svg>`;
+
+// ---------- Hover: the ground's relief under it, a hologram on a beam out of the sill's middle notch (the relief a sample) ----------
+const holo = (() => {
+  const cx = 792, fy = 632, depth = 96, rx = 200, amp = 42;
+  // A rise behind on the left, too steep to set down on; a hollow on the right; the spot under it nearly level.
+  const h = (u, v) => 0.95 * Math.exp(-((u + 0.52) ** 2 + (v - 0.8) ** 2) / 0.07) - 0.42 * Math.exp(-((u - 0.52) ** 2 + (v - 0.38) ** 2) / 0.06) + 0.07 * Math.sin(u * 7 + v * 5) * (Math.abs(u) > 0.25 ? 1 : 0.2);
+  const inside = (u, v) => u * u + (2 * v - 1) ** 2 <= 1.0001;
+  const P = (u, v, lift = true) => [cx + u * rx * (1 - 0.18 * v), fy - v * depth - (lift ? h(u, v) * amp : 0)];
+  const lit = (u, v) => Math.max(0, Math.min(1, (h(u, v) + 0.45) / 1.35));
+  const steep = (u, v) => { const e = 0.02; return Math.hypot((h(u + e, v) - h(u - e, v)) / (2 * e), (h(u, v + e) - h(u, v - e)) / (2 * e)) > 2.6; };
+  let s = `<path d="M780,676 L804,676 L814,${fy} L770,${fy} Z" fill="url(#beam)"/>`;
+  // The mesh: across and along, each piece as bright as its ground is high.
+  const seg = (a, b, u, v) => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${CYAN}" stroke-width="${f1(0.8 + 0.7 * lit(u, v))}" stroke-opacity="${f1(0.28 + 0.72 * lit(u, v))}"/>`;
+  const N = 28;
+  for (let i = 1; i < 12; i++) { const v = i / 12; for (let k = 0; k < N; k++) { const u0 = -1 + 2 * k / N, u1 = -1 + 2 * (k + 1) / N; if (inside(u0, v) && inside(u1, v)) s += seg(P(u0, v), P(u1, v), (u0 + u1) / 2, v); } }
+  for (let j = 1; j < 14; j++) { const u = -1 + 2 * j / 14; for (let k = 0; k < N; k++) { const v0 = k / N, v1 = (k + 1) / N; if (inside(u, v0) && inside(u, v1)) s += seg(P(u, v0), P(u, v1), u, (v0 + v1) / 2); } }
+  // Too steep to set down: hatched amber (never colour alone).
+  for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) { const u = -1 + (j + 0.5) / 10, v = (i + 0.5) / 20; if (!inside(u, v) || !steep(u, v)) continue;
+    const [x, y] = P(u, v); s += ln(f1(x - 4), f1(y + 3), f1(x + 4), f1(y - 3), WARN, 1.4, 'opacity=".85"'); }
+  // Its rim, a level plate: cyan where it can set down, amber by the steep rise.
+  for (const [a0, a1, c] of [[0.16, 1.5, CYAN], [1.7, 3.05, WARN], [3.3, 4.5, CYAN], [4.92, 6.12, CYAN]]) { const pts = []; for (let k = 0; k <= 30; k++) { const a = a0 + (a1 - a0) * k / 30; pts.push(P(Math.cos(a), (Math.sin(a) + 1) / 2, false)); }
+    s += `<polyline points="${pts.map((p) => p.map(f1).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="2" filter="url(#glow)"/>`; }
+  // The Stargate on the relief, where it is (to the left, as its dock on the pillar says).
+  const [qx, qy] = P(-0.6, 0.42);
+  s += `<ellipse cx="${f1(qx)}" cy="${f1(qy - 11)}" rx="5" ry="11" fill="none" stroke="${GOLD}" stroke-width="2"/>${ln(f1(qx - 8), f1(qy), f1(qx + 8), f1(qy), GOLD, 1.6)}`;
+  // The jumper over the spot under it.
+  const [gx, gy] = P(0, 0.5);
+  s += `<ellipse cx="${f1(gx)}" cy="${f1(gy)}" rx="12" ry="4" fill="rgba(95,232,240,.25)" stroke="${CYAN}" stroke-width="1.4"/>`;
+  s += ln(f1(gx), f1(gy - 5), f1(gx), f1(gy - 28), GOLD, 1.3, 'stroke-dasharray="3 3"');
+  s += `<path d="M${f1(gx - 14)},${f1(gy - 29)} h28 l-4,-10 h-20 z" fill="rgba(255,226,160,.25)" stroke="${GOLD}" stroke-width="1.4"/>`;
+  return s;
+})();
+
+// ---------- Flight: the horizon drawn on the land, and its ground track by time ----------
+const HZ = 300, HEADING = 130, PX_DEG = 11, RADIO = 616, SPEED = 30.4;
+const horizonLine = (from, to = 700) => {
+  let s = `<path d="M${f1(from)},${HZ} H${to} M884,${HZ} H1584" stroke="url(#horizon)" stroke-width="1.4" fill="none"/>`;
+  s += [-1, 1].map((k) => `<path d="M${792 + k * 92},${HZ - 6} v12" stroke="${CYAN}" stroke-width="1.6"/>`).join('');
+  for (let deg = 60; deg <= 210; deg += 10) { const x = 792 + (deg - HEADING) * PX_DEG; if (x < from + 10 || (x > to - 4 && x < 888)) continue;
+    const name = { 90: 'E', 180: 'S' }[deg]; s += ln(x, HZ, x, HZ + (name ? 8 : 4), CYAN, 1.2, `opacity="${name ? 0.9 : 0.55}"`);
+    if (name) s += t(x, HZ + 21, name, { size: 13, fill: PALE, anchor: 'middle' }); }
+  // Its heading, on the horizon under where it goes.
+  s += `<path d="M792,${HZ + 12} l-4,6 h8 z" fill="${CYAN}"/>` + t(792, HZ + 34, `${HEADING}`, { size: 14, fill: PALE, anchor: 'middle' });
+  return s; };
+// The ground under its path, a flat line across it every 15 s, 120 m wide, drawn on the land: from a distance d, it is atan(616 m / d) under the horizon
+// (level flight; the land taken as level).
+const track = () => {
+  const yAt = (d) => HZ + Math.atan(RADIO / d) * 180 / Math.PI * PX_DEG, hw = (d) => (60 / d) * 180 / Math.PI * PX_DEG;
+  let s = '';
+  for (const sec of [45, 60, 75, 120]) { const d = SPEED * sec, y = yAt(d), w = hw(d), o = sec === 60 ? 0.95 : sec === 120 ? 0.45 : 0.6;
+    s += ln(f1(792 - w), f1(y), f1(792 + w), f1(y), CYAN, sec === 60 ? 2 : 1.5, `opacity="${o}"`);
+    if (sec === 60) s += t(f1(792 + w + 12), f1(y + 5), `1 min · ${(d / 1000).toFixed(1)} km`, { size: 13, fill: PALE });
+    if (sec === 120) s += t(f1(792 + w + 10), f1(y + 5), '2 min', { size: 12, fill: PALE, op: 0.75 }); }
+  return s; };
+const flightCommon = (displayOut) => `${rail({ mode: 'FLIGHT', levelAt: sAtY(HZ), displayOut })}
+  ${going(792, HZ)}${nose(792, 432)}${figures('30.4', 'm/s', '2,394', 'm', 'R 616 m')}${dock(sAtX(1030), 'Stargate', '2.6 km', 90)}`;
+const GROUND_AHEAD = [0.3, 0.34, 0.4, 0.38, 0.45, 0.52, 0.6, 0.56, 0.5, 0.47, 0.55, 0.66, 0.72, 0.68, 0.58, 0.5, 0.44, 0.4, 0.37, 0.35];
+const RIVER = [1004, 470], RIDGE = [1336, 384];
+const landDisplay = (stage) => display({ y0: 342, y1: 492, title: 'THE LAND', next: 'SYSTEM', stage, lines: [384, 406, 446, 478], body: (sx) => {
+  // The ground ahead, 20 km (a sample), against its height (the dashed gold line, the jumper's 2,394 m); the ridge is its highest bar, 1,620 m.
+  const bx = sx(398) + 12, bw = 455 - bx, top = 362, bh = 36, k = (1620 / 2394) / 0.72;
+  return `${ln(f1(bx), top, 455, top, GOLD, 1.3, 'stroke-dasharray="5 4"')}<path d="M${f1(bx - 9)},${top - 4} l7,4 l-7,4 z" fill="${GOLD}"/>
+  ${bars(bx, top, bw, bh, GROUND_AHEAD.map((v) => v * k))}
+  ${t(f1(sx(414) + 12), 414, 'ahead · 20 km', { size: 13, fill: PALE })}
+  ${t(470, 384, 'Temperate forest', { size: 20, fill: WHITE })}
+  ${t(470, 406, '741 hPa · 1.1 g · light haze', { size: 14, fill: CYAN })}
+  ${row(sx, 452, 470, 'River · flows NE', '5 km')}
+  ${row(sx, 484, 470, 'Ridge · granite', '14 km', { lit: true, to: [[RIDGE[0] - 114, 484], [RIDGE[0] - 16, 386]] })}`; } });
+const flightWith = (stage) => `
+  ${horizonLine(stage === 3 ? 560 : pillarX(HZ) + 20)}${track()}
+  ${stage >= 2 ? `${place(...RIDGE, 'Ridge')}${place(...RIVER, 'River')}${stage === 3 ? brackets(...RIDGE, 13) : ''}` : `${place(...RIDGE, '')}${place(...RIVER, 'River', 'flows NE · 5 km')}`}
+  ${flightCommon(stage >= 2)}${stage ? landDisplay(stage) : ''}`;
+
+// ---------- Space: its path onto the planet, the orbit ----------
+// Where it goes is just above the view: docked on its edge; its path runs out of it, straight (it lies in the vertical plane through the view's middle).
+const trajectory = (pe, lit) => `<path d="M776,3 H808" stroke="${GOLD}" stroke-width="3" filter="url(#glow)"/><path d="M792,8 l-8,9 l8,-3 l8,3 z" fill="${GOLD}"/>
+  <g stroke="${GOLD}" stroke-width="1.8" fill="none"><circle cx="792" cy="29" r="5"/>${ln(778, 29, 786, 29, GOLD, 1.8)}${ln(798, 29, 806, 29, GOLD, 1.8)}</g>
+  <path d="M792,35 L792,110" stroke="url(#pathFade)" stroke-width="2.4"/>
+  ${[52, 82].map((y) => `<path d="M785,${y - 4} l7,7 l7,-7" stroke="${GOLD}" stroke-width="2" fill="none"/>`).join('')}
+  ${lit ? `<circle cx="792" cy="120" r="17" fill="none" stroke="${WARN}" stroke-width="1.2" opacity=".5"/><circle cx="792" cy="120" r="25" fill="none" stroke="${WARN}" stroke-width="1" opacity=".25"/>` : ''}
+  <g>${ln(783, 111, 801, 129, WARN, 2.6)}${ln(801, 111, 783, 129, WARN, 2.6)}</g>
+  ${t(812, 124, 'meets the ground', { size: 15, fill: WARN })}${pe ? t(812, 142, 'PE −5,941 km', { size: 14, fill: WARN }) : ''}`;
+const MOON = `<circle cx="296" cy="66" r="3.2" fill="#d9dee2"/>${brackets(296, 66, 13)}${t(318, 62, 'Moon a', { size: 16 })}${t(318, 80, '113,812 km', { size: 14, fill: PALE })}`;
+const orbitSketch = (cx, cy) => {
+  // A sketch, not to scale: the planet's size a sample, heights above the ground drawn larger. Its apoapsis above, its periapsis deep inside: past the
+  // apoapsis, coming down, it meets the ground a little ahead.
+  const R = 40, rA = R + 26, rP = 12, a = (rA + rP) / 2, e = (rA - rP) / (rA + rP), p = a * (1 - e * e), apDir = -1.75;
+  const Q = (th) => { const r = p / (1 + e * Math.cos(th)), al = apDir + Math.PI + th; return [cx + r * Math.cos(al), cy + r * Math.sin(al), r]; };
+  const thOf = (r) => Math.acos((p / r - 1) / e), thG = thOf(R), thJ = thOf(R + 15);
+  const arc = (t0, t1, n = 80) => { const o = []; for (let i = 0; i <= n; i++) o.push(Q(t0 + (t1 - t0) * i / n)); return o.map((q) => `${f1(q[0])},${f1(q[1])}`).join(' '); };
+  let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="rgba(95,232,240,.12)" stroke="${CYAN}" stroke-width="1.5"/>`;
+  s += `<polyline points="${arc(thG, 2 * Math.PI - thG)}" fill="none" stroke="${GOLD}" stroke-width="2.4"/>`;
+  s += `<polyline points="${arc(-thG, thG)}" fill="none" stroke="${WARN}" stroke-width="1.4" stroke-dasharray="3 4" opacity=".85"/>`;
+  const [ax, ay] = Q(Math.PI); s += `<circle cx="${f1(ax)}" cy="${f1(ay)}" r="3.5" fill="${GOLD}"/>${t(f1(ax + 8), f1(ay - 6), 'AP', { size: 12, fill: PALE })}`;
+  const [jx, jy] = Q(2 * Math.PI - thJ), [kx, ky] = Q(2 * Math.PI - thJ + 0.12), ang = Math.atan2(ky - jy, kx - jx) * 180 / Math.PI;
+  s += `<g transform="translate(${f1(jx)},${f1(jy)}) rotate(${f1(ang)})"><path d="M9,0 L-7,-7 L-3,0 L-7,7 Z" fill="${CYAN}" stroke="#02131c" stroke-width=".8"/></g>`;
+  const [gx, gy] = Q(2 * Math.PI - thG); s += `<path d="M${f1(gx - 6)},${f1(gy - 6)} l12,12 m0,-12 l-12,12" stroke="${WARN}" stroke-width="2.6"/>`;
+  return s;
+};
+const orbitDisplay = (stage, warn) => display({ y0: 342, y1: 430, title: 'ORBIT', next: 'SYSTEM', stage, warn, lines: [392, 426, 446, 478], smokeX: 474, tie: [430, 338], body: () => `
+  ${orbitSketch(402, 430)}
+  ${t(496, 392, 'AP', { size: 13, fill: PALE })}${t(526, 392, '1,804 km', { size: 20, fill: CYAN })}
+  ${t(496, 426, 'PE', { size: 13, fill: PALE })}${t(526, 426, '−5,941 km', { size: 20, fill: WARN })}
+  ${t(526, 446, 'under the ground', { size: 13, fill: WARN })}
+  ${t(496, 478, 'max', { size: 13, fill: PALE })}${t(526, 478, '90.43 km/s', { size: 16, fill: CYAN })}` });
+// stage 0: nothing called; 1: its path meets the ground near, the rail's warning where the orbit will come out; 2: its tab rises by itself; 3: out.
+const spaceWith = (stage) => `${rail({ mode: 'SPACE', displayOut: stage >= 2, warnAt: stage === 1 ? sAtY(342) : null })}
+  ${trajectory(stage < 3, stage >= 1)}${MOON}${nose(792, 432)}${figures('6.69', 'km/s', '390.0', 'km', stage >= 3 ? '' : 'AP 1,804 km')}
+  ${stage >= 2 ? orbitDisplay(stage, true) : ''}`;
+
+// ---------- The pictures ----------
+const hover = svg('ground', `
+  ${rail({ mode: 'HOVER' })}${holo}${nose(792, 432)}
+  ${figures('0.0', 'm/s', '4.2', 'm', 'alt 1,726 m', 'R')}
+  ${dock(sAtY(300), 'Stargate', '11 m', 180)}`, [['Press', 'X', 'Flight mode'], ['Press', 'H', 'The land']]);
+const flight = svg('flight', flightWith(0), [['Press', 'X', 'Hover mode'], ['Press', 'H', 'The land']]);
+const flightLand = svg('flight', flightWith(3), [['Press', 'H', 'System'], ['Hold', 'F', 'Cursor']]);
+const space = svg('space', spaceWith(0), [['Press', 'H', 'Orbit']]);
+const spaceOrbit = svg('space', spaceWith(3), [['Press', 'H', 'System']]);
+
+// The flow: two strips of three moments, each a part of a picture.
+const crop = (x, y, w, h, vb, pic, body) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid slice">${scene(pic, body)}</svg>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="rgba(42,169,207,.45)"/>`;
+const flow = (() => {
+  const CW = 504, CH = 297, GX = 18, X0 = 22, VBF = [170, 236, 860, 507], VBS = [140, 0, 860, 507];
+  const strip = (y, label, pic, vb, bodies, caps) => t(X0, y, label, { size: 19, fill: '#7fe9ff', weight: 600 }) + bodies.map((b, i) => {
+    const x = X0 + i * (CW + GX);
+    return crop(x, y + 14, CW, CH, vb, pic, b()) + t(x + 2, y + 14 + CH + 24, `<tspan fill="${GOLD}">${i + 1}</tspan>  ${caps[i]}`, { size: 15, fill: PALE, weight: 500 });
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#03101a"/>
+    ${strip(44, 'Press H: a display comes out of the pillar', 'flight', VBF, [1, 2, 3].map((k) => () => flightWith(k)),
+      ['The rail lights where it will leave', 'Its tab rises, naming what H brings next', 'Its rows; F held picks one, a line to its place'])}
+    ${strip(460, 'By itself: the path meets the ground', 'space', VBS, [1, 2, 3].map((k) => () => spaceWith(k)),
+      ['The X and the rail warn first, amber', 'Near, the orbit\'s tab rises by itself', 'Out; the X stays lit on the planet'])}</svg>`;
+})();
+
+const FIGS = [
+  [hover, '0 · Hover: the ground under it as a hologram on a beam out of the sill\'s middle notch, brighter where higher, the steep rise hatched amber, the gate on it; the gate docked on the pillar.'],
+  [flight, '1 · Flight: the horizon on the land out of the pillar\'s level tick, the ground under its path by time; the river near the middle opened, the ridge far off a bare mark; the gate below, docked in the sill\'s dip.'],
+  [flightLand, '2 · H: the land\'s display out of the pillar, its tab naming what H brings next. The picked row (the ridge) runs on, dashed, to its place, bracketed on the land.'],
+  [space, '3 · Space: where it goes docked on the view\'s top edge, its path onto the planet\'s edge (amber: it meets the ground). The moon in its brackets.'],
+  [spaceOrbit, '4 · The orbit\'s display, out of the pillar the same way; what it shows leaves the figures and the X.'],
+  [flow, '5 · The flow: H, and the orbit\'s display coming by itself.'],
+];
+document.getElementById('edge').innerHTML = `<h2>Built into the glass's edge</h2><div class="pair">${FIGS.map(([s, c]) => `<figure>${s}<figcaption>${c}</figcaption></figure>`).join('')}</div>`;
+document.getElementById('flow').innerHTML = `<h2>The flow</h2><table>${[
+  ['Coming on (U)', 'A blue streak runs out of the corner node, up the pillar and along the sill; the mode\'s tab, then the figures, come on behind it.'],
+  ['Always', 'The rail; the mode and throttle in its tab; speed and height beside the nose; destinations on what they are, or docked on the rail.'],
+  ['By mode (X, height)', 'Hover: the relief rises out of the middle notch. Flight: it sinks back, the horizon draws out of the pillar\'s tick. Space: the path.'],
+  ['Places', 'A bare mark far from where one looks; near the middle, or when it matters, its name and one fact. Dangers and destinations never fold.'],
+  ['Called (H)', 'The mode\'s own display, then the next, then Close: its tab says what comes next. About 10 s unlooked at, it slides back.'],
+  ['Cursor (F held)', 'Only where a row has a node: the lit node moves, its line runs to its place on the world. The view never moves.'],
+  ['By itself', 'Its path into the ground: the X and the rail warn in amber first; near, the orbit\'s display comes out.'],
+].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+document.querySelectorAll('figure').forEach((f) => f.addEventListener('click', () => f.classList.toggle('big')));
+// `#only=3`: that picture alone, at its own size (for making the pictures).
+const only = /only=(\d+)/.exec(location.hash);
+if (only) {
+  const pic = document.querySelectorAll('figure > svg')[Number(only[1])];
+  document.body.innerHTML = '';
+  document.body.style.overflow = 'hidden';
+  pic.setAttribute('width', W); pic.setAttribute('height', H);
+  document.body.appendChild(pic);
+}
+</script>
+</body>
+</html>

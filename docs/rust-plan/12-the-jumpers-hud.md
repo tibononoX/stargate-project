@@ -1,0 +1,64 @@
+# 12. The jumper's HUD, built into its glass
+
+Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2026-12-21: "a better UI and a HUD better built into the Jumper itself"; the pick and its second round in
+[jumper-plan/14-hud.md](../jumper-plan/14-hud.md) (its pictures `edge-*`); 2026-12-22, on the second round with the path's lines made flat: "Alright start building
+it!". It is phase 8's HUD ([06](06-the-phases.md), row 8), which the plan had said would "stay as they are" until the owner reopened it. Hours are guesses.
+
+## What there is
+
+- **Today's** (WebGL): five panes on the dashboard before each pilot's seat (`jumperHud.ts`, `hudPicture.ts`, `glHudPane.ts`), the target marked on the glass as
+  Elite's (`navMark.ts`, `glNavMark.ts`). The pick leaves them on purpose: the HUD moves onto the glass and its edge.
+- **The Rust game**: no HUD (`rust/docs/systems/play.md`, "Not yet"). It has what one is built on: the frame's passes after the smoothing (`draw/src/list.rs`),
+  the cockpit drawn into the depth, the glass's outline (`forms::jumper::windshield::glass`), the eye from the seat (`desk/src/piloting.rs`), the flight's figures
+  (`sim::ship::Body`, `sim::flying::Flying`, `sim::aloft::apses_of`, used by no screen yet), the game's two faces (`ui/src/look.rs`).
+
+## How it is drawn, in every phase
+
+1. **A pass of its own**, `hud`, onto the view after the sun's light through what stands (`shafts`): crisp, never smoothed over frames nor kept in their
+   history, never spread as the sun's shafts.
+2. **On the glass.** Every mark lies where its way from the eye meets the pane's plane, at that depth: what is nearer than the glass (the pillar, the dash) hides
+   it as it hides the land, and each pixel is cut where the glass ends (its outline, as today's nav mark is), whichever way one looks.
+3. **Collimated.** What marks the world (where it goes, the nose, the horizon, places, the path) is placed by the view's turn alone, so it stays on what it marks as
+   the head and the seat move; what belongs to the frame (the rail, the tab, the displays) is fixed to the glass.
+4. **No memory asked in a frame.** desk lays it out each frame into lists kept from frame to frame, told the card in one write; its letters are a picture made
+   once (again when the window or the view's width changes) from the game's faces by `ui`; figures written a digit at a time. No egui each frame.
+5. **Sizes by angle.** The second round's pictures are 1,584 px wide at 91.5° (771 px a radian): a point there is 1/771 of a radian here. Letters 20′ at least.
+6. **Readable** (14-hud's research): a dark edge round every mark; a colour a meaning (gold the jumper and destinations, white names, cyan the land and what
+   displays show, blue the frame, amber danger only); its brightness eased in and out.
+
+## The phases
+
+One at a time, each with its tests, then the owner's eyes; the next only on their OK.
+
+| | Phase | Ends when | Time |
+|---|---|---|---|
+| 1 | **The painter and the edge**: the pass, its program, the letters' picture, the lists; the rail along the pillar and the sill (doubled, notched, its node at the corner), lit as the power comes up; the mode's tab with the throttle; the nose; where it goes; speed and height beside the nose with their companion (radio height in flight, height over the sea in hover, apoapsis in space) | seen from the pilot's seat in hover, flight and space; no memory asked flying powered; a mark at infinity stays on its way as the head turns; nothing drawn off the glass | 3 to 5 h |
+| 2 | **Flight**: the horizon on the land out of the pillar's level tick, the heading under where it goes; the ground under its path every 15 s, the minute named with its distance | flown over world 3000 beside `edge-flight` | 2 to 3 h |
+| 3 | **Hover**: the ground's relief as a hologram on a beam out of the sill's middle notch, brighter higher, too steep hatched amber, the gate on it | set down by the gate beside `edge-hover`; the relief read without a frame slowed | 2 to 4 h |
+| 4 | **Space**: its path till it meets the ground (Kepler's; the drive counted, or said not), the X where it does, its apses; where it goes docked on the edge when off the glass | beside `edge-space`; a path into the ground marked before it gets there | 2 to 3 h |
+| 5 | **Places and destinations**: the land's places (far from where one looks a diamond, near it a name and one fact), a destination docked on the rail when out of sight, the target kept | world 3000's places marked; the gate docked when behind | 3 to 4 h |
+| 6 | **Displays**: H calls one out of the pillar, its rows on its spine; F held picks a row and runs its line to the world; the orbit's comes by itself, warned in amber first; the key, the dimmer | beside `edge-flight-display`, `edge-space-display`, `edge-flow` | 3 to 5 h |
+| 7 | **The land's information** from the planet's making, in the rows (rock, cover, water, air) | the rows from world 3000's own numbers | 2 to 3 h |
+
+**In all 17 to 27 h.**
+
+## Phase 1
+
+- **draw**: the pass after `shafts` reading the depth; the program `hud` (one instance a line or a letter, widened on the screen, put back on the pane's plane
+  for its depth and its place on the glass; a soft edge and a dark one; the letters from their picture); the block, the list and the glass's outline;
+  `Scene::hud_put` when the letters are made, `Scene::hud_told` each frame.
+- **ui**: the letters' picture, Chakra Petch and Michroma at the sizes asked, with a table of where each letter is and how wide.
+- **desk**: each frame from the pilot's seat (none from the chase view, other seats or the power off): the eye in the jumper's frame, the glass's edge and the
+  marks projected, the figures written, the lists told.
+- **Docs**: a page, `rust/docs/systems/the-jumpers-hud.md`; MAP's jumper row; `play.md` and `the-jumper.md` point to it.
+
+**Checked by itself**: the pass's place and its reads (the frame list's tests), the sight's guard (a pass of no land), no memory asked flying powered
+(`desk/tests/memory.rs`, a new case seated at the controls), a mark at infinity landing where the frame's own matrix puts that way, the glass's edge inside the
+glass, the figures' words, the letters' table. **By the owner**: how it looks from the seat, in each mode.
+
+## Risks
+
+- The depth the cockpit leaves is a hair aside each frame (the edges' smoothing): where a mark meets the dash's edge it may shimmer by a pixel.
+- Letters stand upright on the screen, not laid slant on the glass: a little off where the glass is seen at a slant.
+- Shared files with the phase 9 sessions (`desk/src/flown.rs`, `draw/src/list.rs`, `draw/src/programs.rs`, MAP): small edits, merged often.
+- No way to start in the pilot's seat: tried by hand in the game.
