@@ -396,7 +396,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen")),
         depth_compare: Some(if base == "over" {
             C::Less
-        } else if base == "trees" {
+        } else if matches!(base, "trees" | "sown") {
             // (Lit where its own depth, drawn first, is the nearest.)
             C::Equal
         } else if matches!(d, Deep::New | Deep::On) || base == "hud" {

@@ -71,6 +71,11 @@ impl Mapped {
         let f = &self.facts;
         numbers::fungi::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved })
     }
+    /// Its own bushes (none where nothing grows).
+    pub fn bushes(&self) -> Vec<numbers::bushes::Shrub> {
+        let f = &self.facts;
+        numbers::bushes::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved })
+    }
     /// Its own stones (its bedrock's, a river's, those of its ice, of its wind...).
     pub fn stones(&self) -> Vec<numbers::stones::Stone> {
         let f = &self.facts;

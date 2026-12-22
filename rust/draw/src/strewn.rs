@@ -69,7 +69,7 @@ impl Drawn {
     pub fn of(program: &str) -> Drawn {
         match program {
             "plant" | "plantshade" => Drawn::Plants,
-            "sown" | "sownShade" => Drawn::Sown,
+            "sown" | "sown_early" | "sownShade" => Drawn::Sown,
             "stones" | "stoneShade" => Drawn::Stones,
             _ => Drawn::Things,
         }

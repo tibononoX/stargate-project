@@ -29,6 +29,8 @@ What lies and grows among the trees, on the card and in the picture: rocks, bush
 - `draw/shaders/pass/plantshade_corners.wgsl`
 - `draw/src/sown.rs`
 - `draw/shaders/fungi.wgsl`
+- `draw/shaders/shrubs.wgsl`
+- `draw/shaders/pass/sown_early.wgsl`
 - `draw/shaders/sown/kinds.wgsl`
 - `draw/shaders/sown/near.wgsl`
 - `draw/shaders/sown/far.wgsl`
@@ -44,11 +46,9 @@ What lies and grows among the trees, on the card and in the picture: rocks, bush
 - `draw/shaders/pass/stoneShade_corners.wgsl`
 - `draw/shaders/pass/stonePainter.wgsl`
 
-**Door**: `Scene::grain` (the rocks' grain given: its two blocks with their smaller ones), `strewn::GRAIN`; `Scene.things` (`Things`): `put` (a kind's model: its corners, its `Triangles`, which programs draw it, `Drawn`), `has`, `lie` (those lying this frame, by lots of a kind), `count`; `Lain`, `Lot`; the pass `things`, its two programs (`things`: rocks, stones, the tuft; `plant`: the plants, each kind's own numbers in the trees' list from `trees::PLANTS_AT` on; `specks`: those past their models' reach, by their pictures). Their pictures (`specks.rs`): `Scene::thing_pictured` (a kind's, painted into its layer: its own numbers, `made::Painted`, its ball), `Scene::things_specks` (what the specks are told, `made::Specks`), `Scene::things_pictures`; `Scene.far_things` (`specks::Tiles`): `put`, `gone`, `show`, `count`; `specks::Specks` (the pictures themselves), `specks::Far` (a thing far off), `FRAMES`, `PX`, `SIZES`, `LIST`, `NAMES`, `OWN`, `painted`. A world's
-own kinds (`sown.rs`): `sown::AT`, `TAKEN`, `ours` (whether a kind is one of them), `MANY`, `BLOCK`, `Kinds` (their block), `Turned`, `Scene::sown_told`, `Scene.sown_far` (those far off, by the
-tile), their programs `sown`, `sownFar`, `sownShade`. A world's stones (`stones.rs`): `BLOCK`, `ROWS`, `FORMS`, `Level`, `Kinds`, `slot` (a form's model at a level), `Scene::stones_told`, `Scene.stone_far`, their programs `stones`, `stoneFar`, `stoneShade`, `stonePainter`; `specks::Paints` (which paints a kind's pictures).
+**Door**: `Scene::grain` (the rocks' grain given: its two blocks with their smaller ones), `strewn::GRAIN`; `Scene.things` (`Things`): `put` (a kind's model: its corners, its `Triangles`, which programs draw it, `Drawn`), `has`, `lie` (those lying this frame, by lots of a kind), `count`; `Lain`, `Lot`; the pass `things`, its two programs (`things`: rocks, stones, the tuft; `plant`: the plants, each kind's own numbers in the trees' list from `trees::PLANTS_AT` on; `specks`: those past their models' reach, by their pictures). Their pictures (`specks.rs`): `Scene::thing_pictured` (a kind's, painted into its layer: its own numbers, `made::Painted`, its ball), `Scene::things_specks` (what the specks are told, `made::Specks`), `Scene::things_pictures`; `Scene.far_things` (`specks::Tiles`): `put`, `gone`, `show`, `count`; `specks::Specks` (the pictures themselves), `specks::Far` (a thing far off), `FRAMES`, `PX`, `SIZES`, `LIST`, `NAMES`, `OWN`, `painted`. A world's own kinds (`sown.rs`): `sown::AT`, `TAKEN`, `ours` (whether a kind is one of them), `MANY`, `BLOCK`, `Kinds` (their block), `Turned`, `Scene::sown_told`, `Scene.sown_far` (those far off, by the tile), their programs `sown`, `sownFar`, `sownShade`. A world's stones (`stones.rs`): `BLOCK`, `ROWS`, `FORMS`, `Level`, `Kinds`, `slot` (a form's model at a level), `Scene::stones_told`, `Scene.stone_far`, their programs `stones`, `stoneFar`, `stoneShade`, `stonePainter`; `specks::Paints` (which paints a kind's pictures).
 
-Door sum: `840c3d2d`
+Door sum: `f45e5b6a`
 
 ## In and out
 
@@ -64,27 +64,11 @@ The 32 plants are drawn by a program of their own (today's `things-plant`: `made
 
 Past where its model is drawn a thing is drawn by its pictures (the program `specks`, in the same pass; today's `things-speck`, `made/pass_specks*`, `made/specked`): a square turned to the eye, as wide as its ball is seen, at its ball's near side's depth, each pixel read off the three pictures round the eye's way and lit as the model is; it fades in where the model gives way, and out as it gets under a pixel or nears the end of its kind's reach (3 km for the big ones, 250 m for the small: told with each thing). Today's text reads a thing off the card's own lists; here the processor tells it whole (`tools/today/modules.mjs` `GIVEN_SPECKS`), and its point is a square of four corners, as a tree's dot is. The pictures (`specks.rs`): a layer a kind, 8 by 8 ways of 32 px, five sizes, painted once a world on the card, four times as fine then made smaller (the trees' `mean4`, `mean2`): a rock, a stone or the tuft by `painter` (with the rocks' grain), a plant by `sprigged` (today's `things-painter`, `things-plant-picture`), each side's own numbers in a list (`paintsOf`). Who tells: `desk/src/quarry.rs` paints two kinds a beat once the models are on the card; `desk/src/specked.rs` keeps the tiles of the things far off, the big ones' and the small ones', each made on a job's thread and kept on the card, moved onto the chart now as the trees' tiles are (`Tiles::moved`), shown while in view ([a world flown over](a-world-flown-over.md)).
 
-**A world's own kinds** (the plant maker's, docs/plant-maker-plan/08, slice 2 on: its low cacti first): kinds 43 to 63 of a thing's word,
-after today's 43, and those of today's a family has taken (`sown::TAKEN`: 17, the mushroom), made from the world's seed, so that no table of today's (`SCALES`, `BALLS`, `PAIRS`, `SIZED`, `u_plantLooks`, 43 long, read
-past their end as kind 42) can tell them. They are drawn by programs of their own beside today's, which leave them alone (`Drawn`; a tile's far
-ones in a list of their own): `sown` (their models, `pass/sown_corners` with `sown/near`, a copy of `made/pass_plant_corners`' body, painted and
-lit by today's plants' pixels, `pass/plant`), `sownFar` (their pictures, `sown/far` from `made/pass_specks_corners`, its pixels today's
-`pass/specks`), `sownShade` (in the sun's maps, `sown/shade` from `made/pass_plantshade_corners`, its pixels `pass/plantshade`). What differs
-from today's is read from their block (`sownKinds`, `sown/kinds.wgsl`, filled by the world: `desk/src/sown.rs`): each kind's ball and scale, how
-it is turned (any way; a barrel's tip to the sun's side, away from the shade `u_shady`; a prickly pear's faces east and west), within its spread
-(a logistic draw of its own turn), and its look far off now; its year, its skin and its crown in the trees' list after today's plants'
-(`PLANTS_AT` + its kind); its pictures in the things' layers, at its kind's (`quarry::LAYERS`). A kind its world has not has its ball 0, and
-is drawn nowhere. A kind with a season (the mushrooms, slice 4) stands by each one's own number under the share of its year now (`sownNow`): from
-its first autumn rains to its first frosts where the year's warmth swings, the same share all year where it does not (between 2 and 8 °C either
-way, some of each), none in frost nor under snow.
+**A world's own kinds** (the plant maker's, docs/plant-maker-plan/08, slice 2 on: its low cacti first): kinds 43 to 63 of a thing's word, after today's 43, and those of today's a family has taken (`sown::TAKEN`: 17, the mushroom; 0, 18, 22, 24, 34, 35, the bushes), made from the world's seed, so that no table of today's (`SCALES`, `BALLS`, `PAIRS`, `SIZED`, `u_plantLooks`, 43 long, read past their end as kind 42) can tell them. They are drawn by programs of their own beside today's, which leave them alone (`Drawn`; a tile's far ones in a list of their own): `sown` (their models, `pass/sown_corners` with `sown/near`, a copy of `made/pass_plant_corners`' body, painted and lit by today's plants' pixels, `pass/plant`), `sownFar` (their pictures, `sown/far` from `made/pass_specks_corners`, its pixels today's `pass/specks`), `sownShade` (in the sun's maps, `sown/shade` from `made/pass_plantshade_corners`, its pixels `pass/plantshade`). What differs from today's is read from their block (`sownKinds`, `sown/kinds.wgsl`, filled by the world: `desk/src/sown.rs`): each kind's ball and scale, how it is turned (any way; a barrel's tip to the sun's side, away from the shade `u_shady`; a prickly pear's faces east and west), within its spread (a logistic draw of its own turn), and its look far off now; its year, its skin and its crown in the trees' list after today's plants' (`PLANTS_AT` + its kind); its pictures in the things' layers, at its kind's (`quarry::LAYERS`). A kind its world has not has its ball 0, and is drawn nowhere. A kind with a season (the mushrooms, slice 4) stands by each one's own number under the share of its year now (`sownNow`): from its first autumn rains to its first frosts where the year's warmth swings, the same share all year where it does not (between 2 and 8 °C either way, some of each), none in frost nor under snow.
 
-**A world's own stones** (the plant maker's slice 5; `desk/src/stones.rs`): kinds 1 to 8, 11, 12 and 50 to 55 (`forms::things::STONES`), by
-programs of their own. Their models are in slots past the kinds (`stones::slot`: a kind's four forms, three levels each); which form one is, by a
-chance of its own. Whole down to 130 pixels across, its middle level from there, each giving way to the other over 25 pixels by the same dither
-(`stoneLess_`, `desk::stones::LEVELS`), its pictures under 22. Their block (`stoneKinds`, `stones/kinds.wgsl`: nine rows a kind) tells their ball,
-colour, grain, beds, how each comes to lie on its slope (`stoneLaid_`, the same as `sim::met::laid`) and its skin; `stones/paint.wgsl` paints them:
-patches, beds and cracks, flecks and pits, its rubbed edges, furrows and dark runs down it, ice's scratches, a desert's varnish, salt, lichens of
-its rock's two colours, moss by its cover; then its ground's colour at its foot. Marks run straight, never round it in waves.
+Their depth is drawn first (`sown_early`, in the trees' `early` pass, the same pixels giving no colour), then they are lit in the trees' own pass where theirs is the nearest: a bush is a heap of cut-outs, each pixel lit once. A bush's leaf is a tree's spray cut by its own leaf's numbers and its stems a tree's bark (materials 55 and 56), which the plants' pixels had not: `shrubs.wgsl`, put in the made text by `tools/today/lean.mjs`, near, in their pictures and in the sun's maps. What carpets its ground (a low bush: its season's number under 0) keeps its model to 48 pixels across and goes under the snow as today's berries do, the rest as today's thorns (`sownAs`, `Sown::carpets`).
+
+**A world's own stones** (the plant maker's slice 5; `desk/src/stones.rs`): kinds 1 to 8, 11, 12 and 50 to 55 (`forms::things::STONES`), by programs of their own. Their models are in slots past the kinds (`stones::slot`: a kind's four forms, three levels each); which form one is, by a chance of its own. Whole down to 130 pixels across, its middle level from there, each giving way to the other over 25 pixels by the same dither (`stoneLess_`, `desk::stones::LEVELS`), its pictures under 22. Their block (`stoneKinds`, `stones/kinds.wgsl`: nine rows a kind) tells their ball, colour, grain, beds, how each comes to lie on its slope (`stoneLaid_`, the same as `sim::met::laid`) and its skin; `stones/paint.wgsl` paints them: patches, beds and cracks, flecks and pits, its rubbed edges, furrows and dark runs down it, ice's scratches, a desert's varnish, salt, lichens of its rock's two colours, moss by its cover; then its ground's colour at its foot. Marks run straight, never round it in waves.
 
 Their shadows: what is big within a sun's map's reach is drawn into it after the trees, its depth alone (the programs `rockshade`, `plantshade`, `sownShade` and `stoneShade`, a stone by its middle level near, by its rough copy far: today's `things-model-depth` and `things-plant-depth`, told no focal, so that a thing is its model there however far the eye is); in the near map the ferns and the stones over 0.45 m within 50 m too, in the far one only what is wider than 0.9 m ([trees drawn](trees-drawn.md), "Their shadows": `Scene::trees_shade_near`, `trees_shade_far` take them; `desk/src/lying.rs` `cast` lists them).
 
@@ -102,8 +86,7 @@ Today's own program, as the trees': what it paints is what today's game paints.
 
 ## Cost
 
-A world's own kinds' pictures: a layer of 256 by 256, five sizes, two pictures (colour, ways): 0.70 MB a layer, four layers 2.8 MB, on every
-world (made once with the scene). Their block 1.3 KB. Not yet timed on the card.
+A world's own kinds' pictures: a layer of 256 by 256, five sizes, two pictures (colour, ways): 0.70 MB a layer, four layers 2.8 MB, on every world (made once with the scene). Their block 1.3 KB. Not yet timed on the card.
 
 On the ground at 2560 x 1440 (Direct3D 12): rocks, stones and plants by their models 0.17 ms; with their specks 0.41; the whole pass with the grass's blades and cards 0.77.
 
@@ -111,7 +94,6 @@ On the ground at 2560 x 1440 (Direct3D 12): rocks, stones and plants by their mo
 
 2026-12-20: a world's rocks and stones, the grass tuft and the 32 plants lie drawn near, where today's do (the ground view beside today's taken with all it draws: the same stones at the same places, a bush and shrubs where today's stand), and past their models' reach by their pictures (stones and rocks far among the trees); the `things` pass takes 0.41 ms at 2560 x 1440. The small plants and the specks are not yet compared closely with today's: today's grass hides most of them in the picture taken with all it draws. They throw their shadows (tried with things made five times as big: the shadows fall from them as the trees' do). Not yet: a thing hidden behind hills or thick woods is still drawn where it is in view.
 
-2026-12-22: a world's own kinds drawn by programs of their own (`sown`, `sownFar`, `sownShade`): its low cacti, then its mushrooms, both seen in
-the game where the world's own lists stand them. The mushrooms throw no shadow (small things but the ferns throw none).
+2026-12-22: a world's own kinds drawn by programs of their own (`sown`, `sownFar`, `sownShade`): its low cacti, then its mushrooms, both seen in the game where the world's own lists stand them. The mushrooms throw no shadow (small things but the ferns throw none). That night its bushes (slice 6), seen in the engine: every form close, and the world's own on a heath, a savanna, a wood's edge and in a jungle of world 3000; not timed.
 
 2026-12-22, later: a world's own stones in place of today's rocks and stones (slice 5), seen in the engine close and on three grounds of two worlds; not timed. Things shown apart (the Ascended Editor's) have no snow on them and are in the sun's maps from the first frame.

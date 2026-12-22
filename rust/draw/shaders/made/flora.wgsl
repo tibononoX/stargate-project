@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, trip, world
+//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, trip, world
 
 var<private> p_at: vec4f;
 
@@ -2852,7 +2852,7 @@ fn painted_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: p
 }
 
 fn leafy_plant(m: i32) -> bool {
-  return m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
+  return m == 55 || m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
 }
 
 // What its year_plant makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -2992,6 +2992,9 @@ fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {
   if (is == 2) {
     return uv.x < 0.12 || heads_plant(uv, vec2f(7.0, 2.5), 0.22);
   }
+  if (m == 55) {
+    return offSpray_(uv);
+  }
   if (smallLeaves(m)) {
     return leafOf_plant(m, uv) < 0;
   }
@@ -3077,6 +3080,17 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   *foliage = 0.0;
   if (mat == 46) {
     return fungusPaint(uv, colour, k);
+  }
+  if (mat == 56) {
+    return grownBark(at, colour, sun, n);
+  }
+  if (mat == 55) {
+    *foliage = 1.0;
+    let tone: f32 = sprayTone_(uv);
+    if (tone < 0.0) {
+      return colour * -tone;
+    }
+    return year_plant(colour * tone, uv, k, is);
   }
   if (mat == 30 || mat == 31) {
     let n0: vec3f = (*n);
@@ -3345,7 +3359,7 @@ fn cut_plantshade(m: i32, uv: vec2f) -> bool {
 }
 
 fn leafy_plantshade(m: i32) -> bool {
-  return m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
+  return m == 55 || m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
 }
 
 // What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -3484,6 +3498,9 @@ fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {
   }
   if (is == 2) {
     return uv.x < 0.12 || heads_plantshade(uv, vec2f(7.0, 2.5), 0.22);
+  }
+  if (m == 55) {
+    return offSprayShade_(uv);
   }
   if (smallLeaves(m)) {
     return leafOf_plantshade(m, uv) < 0;

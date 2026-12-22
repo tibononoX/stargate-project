@@ -119,7 +119,7 @@ mod tests {
         (&["gate", "gateLines", "dhd", "sheetdeep", "sheet", "lay"], include_str!("stands.rs"), "let in_view = self.sight.shows(BALL.0, BALL.1);"),
         (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
         (&["ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, REACH).then_some(&eye)"),
-        (&["things", "stones", "plant", "sown"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
+        (&["things", "stones", "plant", "sown_early", "sown"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
         (&["specks", "sownFar", "stoneFar"], include_str!("specked.rs"), "self.round.contains(&h.tile) && sight.shows_under(now(h), h.radius, h.top)"),
         (&["blades"], include_str!("turfed.rs"), "if !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
         (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),
@@ -160,8 +160,8 @@ mod tests {
         assert!(include_str!("forest.rs").contains("self.afield.occlude(sight, chart, radius);"));
         // (Another world beside drawn only in view: its scene runs every pass of a frame.)
         assert!(include_str!("beside.rs").contains("let shown = in_view(&self.at, (&chart, r), (n.b.at, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);"));
-        // (The trees' depth alone first, then lit where theirs is the nearest.)
-        let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
+        // (The trees' and the world's own plants' depth alone first, then lit where theirs is the nearest.)
+        let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
     }
 }

@@ -1,7 +1,7 @@
 //! uses: bound, plants, made/pass_plant
 
 var<private> gl_FragCoord: vec4f;
-// A plant is drawn once, lit: not its depth first.
+// Lit: today's plants drawn once; those of a world's own kinds where their depth, drawn first, is the nearest (sown_early.wgsl).
 fn isEarly_() -> bool { return false; }
 
 @fragment

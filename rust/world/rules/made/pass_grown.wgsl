@@ -372,7 +372,7 @@ fn main_() {
     // (A salt flat's rim, its glasswort's alone among what is small: nearWater.ts RIM.)
     var t8_: i32;
     if (low_ >= 0) {
-      t8_ = low_;
+      t8_ = bushWet_(low_, top);
     } else {
       var t7_: i32;
       if (fr.u_what > 1 && salt0 > 0.14 && kind_ != 11 && !isStone_(kind_)) {

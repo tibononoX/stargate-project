@@ -1,5 +1,6 @@
 //! What a world's rules are told of it, once: the one block that all of them read, on the card and by the processor.
 pub mod bamboo;
+pub mod bushes;
 pub mod cacti;
 pub mod cacti_rows;
 pub mod covers;
@@ -120,6 +121,7 @@ pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     let mut w = with(world, map, trees.as_ref(), grass_for(map, &covers, world).as_ref());
     fungi::laid(&mut w, &fungi::fungi_of(map, &covers, world));
     stones::laid(&mut w, map, &covers, world);
+    bushes::laid(&mut w, &bushes::bushes_of(map, &covers, world));
     w
 }
 /// A block's grass laid anew from a world's grass (none: none grows): how many kinds, their rows, each cover's slots, the kinds under trees. A
@@ -129,7 +131,7 @@ pub fn grass_laid(w: &mut World_, grass: Option<&WorldGrass>) {
     w.grassMany_ = many;
     (w.grassKinds_, w.grassSlots_, w.grassShade_) = (kinds.map(four), slots.map(four), shade.map(four));
 }
-/// The same, its trees and its grass known, its mushrooms and its stones not told yet (`fungi::laid`, `stones::laid`).
+/// The same, its trees and its grass known, its mushrooms, its stones and its bushes not told yet (each one's `laid`).
 pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Option<&WorldGrass>) -> World_ {
     let (own, elders) = tree_rows(trees);
     let (many, kinds, slots, shade) = rows_of(grass);
@@ -195,6 +197,9 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         pad5: [0; 3],
         stoneTop_: [four([0.0; 4]); 2],
         stoneKinds_: [four([0.0; 4]); stones::ROWS],
+        bushMany_: 0.0,
+        pad6: [0; 3],
+        bushKinds_: [four([0.0; 4]); bushes::ROWS],
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

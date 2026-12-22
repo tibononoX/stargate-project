@@ -1,4 +1,4 @@
-//! The things of a world's own kinds on the card (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms): kinds 43 to 63 of a
+//! The things of a world's own kinds on the card (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms, its bushes): kinds 43 to 63 of a
 //! thing's word, after today's, and today's that a maker has taken over (`ours`), drawn by programs of their own (`sown`, `sownFar`, `sownShade`, draw/shaders/sown): their models as the things' are
 //! (`Things`, by `Drawn::Sown`), their pictures in the things' own, each its kind's layer, those far off by the tile (`Scene::sown_far`); each kind's
 //! numbers in a block its world fills (`Kinds`), its year's in the trees' list after today's plants' (`trees::PLANTS_AT` + its kind).
@@ -7,8 +7,9 @@ use base::bytemuck;
 /// The first of them past today's 43, and how many a thing's kind may be (its six bits).
 pub const AT: usize = 43;
 pub const MANY: usize = 64;
-/// Today's kinds a maker of the world's own has taken over: its mushroom (the world's first, `world::numbers::fungi`).
-pub const TAKEN: [usize; 1] = [17];
+/// Today's kinds a maker of the world's own has taken over: its bushes (`world::numbers::bushes`), its mushroom (the world's
+/// first, `world::numbers::fungi`).
+pub const TAKEN: [usize; 7] = [0, 17, 18, 22, 24, 34, 35];
 /// Whether a thing's kind is one of its world's own, drawn by these programs, or one of today's.
 pub fn ours(kind: usize) -> bool {
     kind >= AT || TAKEN.contains(&kind)
@@ -19,7 +20,7 @@ pub const BLOCK: &str = "sownKinds";
 /// Each kind's numbers (draw/shaders/sown/kinds.wgsl): its ball for a model a metre high (its middle over its foot, how far round), none for a kind
 /// its world has not; what its model is drawn times, how it is turned (`TURNED`), by how much it strays from that (radians, one standard
 /// deviation); how many of it
-/// stand all year where there is no winter (none: every one, always); its look far off now, the north's then the south's (its colour, how many stand
+/// stand all year where there is no winter (none: every one, always; under none: the same, and it carpets its ground); its look far off now, the north's then the south's (its colour, how many stand
 /// now where there is one). By its kind.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
@@ -72,7 +73,7 @@ mod tests {
     #[test]
     fn its_programs_are_today_s_plants_and_specks() {
         use crate::strewn::Drawn;
-        for (ours, today, by) in [("sown", "plant", Drawn::Sown), ("sownShade", "plantshade", Drawn::Sown), ("sownFar", "specks", Drawn::Things)] {
+        for (ours, today, by) in [("sown", "plant", Drawn::Sown), ("sown_early", "plant", Drawn::Sown), ("sownShade", "plantshade", Drawn::Sown), ("sownFar", "specks", Drawn::Things)] {
             assert_eq!(format!("{:?}", crate::laid::of(ours)), format!("{:?}", crate::laid::of(today)), "{ours}");
             assert_eq!(Drawn::of(ours), by, "{ours}");
             let program = crate::bound::made::PROGRAMS.iter().find(|p| p.name.split('.').next() == Some(ours)).unwrap_or_else(|| panic!("{ours}: no program"));

@@ -32,7 +32,7 @@ pub const LAYERS: [(Layer, &str, &[&str]); 16] = [
     (Layer::Person, "Person", &["person"]),
     (Layer::Jumper, "Jumper", &["ship", "shipGlass", "shipGlow"]),
     (Layer::Rocks, "Rocks and stones", &["things", "stones"]),
-    (Layer::Plants, "Plants", &["plant", "sown"]),
+    (Layer::Plants, "Plants", &["plant", "sown_early", "sown"]),
     (Layer::FarThings, "Far things", &["specks", "sownFar", "stoneFar"]),
     (Layer::GrassNear, "Grass near", &["blades"]),
     (Layer::GrassFar, "Grass far", &["cards"]),
@@ -97,7 +97,7 @@ mod tests {
             assert!(of.iter().all(|p| programs().any(|q| q == *p)), "{name}: {of:?}, each the frame's");
         }
         let some = Layers::ALL.with(Layer::TreesNear, true).with(Layer::Sky, true);
-        assert!(some.hides("trees_early") && some.hides("trees") && some.hides("sky") && !some.hides("afar") && !some.hides("show"));
+        assert!(some.hides("trees_early") && !some.hides("sown_early") && some.hides("trees") && some.hides("sky") && !some.hides("afar") && !some.hides("show"));
         assert_eq!(some.with(Layer::Sky, false).with(Layer::TreesNear, false), Layers::ALL);
     }
 }

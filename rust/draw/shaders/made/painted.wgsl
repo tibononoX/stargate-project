@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted
+//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted, shrubs
 
 fn rockPaint_painter(at: vec3f, n: ptr<function, vec3f>, bed: f32, stone: vec3f, moss: vec3f, grows: vec4f, light: f32, own: f32, px: f32, up: f32, shade: f32, foot: f32, cut: f32) -> vec3f {
   rockPx_ = px;
@@ -232,7 +232,7 @@ fn painted_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n
 }
 
 fn leafy_sprigged(m: i32) -> bool {
-  return m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
+  return m == 55 || m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
 }
 
 // What its year_sprigged makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -372,6 +372,9 @@ fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {
   if (is == 2) {
     return uv.x < 0.12 || heads_sprigged(uv, vec2f(7.0, 2.5), 0.22);
   }
+  if (m == 55) {
+    return offSpray_(uv);
+  }
   if (smallLeaves(m)) {
     return leafOf_sprigged(m, uv) < 0;
   }
@@ -457,6 +460,17 @@ fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec
   *foliage = 0.0;
   if (mat == 46) {
     return fungusPaint(uv, colour, k);
+  }
+  if (mat == 56) {
+    return grownBark_bake(at, colour, sun, n);
+  }
+  if (mat == 55) {
+    *foliage = 1.0;
+    let tone: f32 = sprayTone_(uv);
+    if (tone < 0.0) {
+      return colour * -tone;
+    }
+    return year_sprigged(colour * tone, uv, k, is);
   }
   if (mat == 30 || mat == 31) {
     let n0: vec3f = (*n);

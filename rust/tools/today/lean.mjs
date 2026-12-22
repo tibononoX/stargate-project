@@ -197,6 +197,8 @@ const HIGH = [
    '    // (A small stone wholly in its cell, on its ground there: stonePlaces.wgsl stoneHeld_.)\n    let held_: vec2i = stoneHeld_(kind_, in_, size_);\n    let to_: vec3f = stepIn(vec2f(held_) / 256.0 * fr.u_side);\n    y -= dot(n3, to_) / max(up.x, 0.2);\n    let there_: vec2u = vec2u(vec2i(at) + held_);\n    o = vec4u(there_.x | (there_.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0'],
   ['made/wetGround, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first',
    'made/wetGround, stonePlaces, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first'],
+  // (A bog's heather its world's own low bush there, the plant maker's slice 6: bushPlaces.wgsl.)
+  ['      t8_ = low_;\n', '      t8_ = bushWet_(low_, top);\n'],
   // (Its six numbers more: rocks too, far off by their pictures.)
   ['fn rocky(kind: i32) -> bool {\n  return (kind >= 1 && kind <= 8) || (kind >= 11 && kind <= 12);', 'fn rocky(kind: i32) -> bool {\n  return (kind >= 1 && kind <= 8) || (kind >= 11 && kind <= 12) || (kind >= 50 && kind <= 55);'],
   // (Their skins, near and in their pictures: fungi.wgsl.)
@@ -212,6 +214,17 @@ const HIGH = [
    'fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 59) {\n    return culmPaint(uv, at, colour, tr.u_bark, tr.u_barkA, tr.u_barkB, tr.u_barkC, n);\n  }\n  if (mat == 56 && tr.u_barkC.w < 0.0) {\n    return culmTwig(at, tr.u_bark);\n  }\n'],
   ['//! uses: afar, bound, dhd, horizon, made/air, made/airNear, made/blocks,', '//! uses: afar, bound, culms, dhd, horizon, made/air, made/airNear, made/blocks,'],
   ['//! uses: afar, bound, culms, dhd, horizon, made/air,', '//! uses: afar, bound, culms, dhd, fungi, horizon, made/air,'],
+  // (A world's own bushes' sprays and bark, the plant maker's slice 6: shrubs.wgsl. The plants' pixels knew neither.)
+  ['fn leafy_plant(m: i32) -> bool {\n  return m == 12 ', 'fn leafy_plant(m: i32) -> bool {\n  return m == 55 || m == 12 '],
+  ['  if (smallLeaves(m)) {\n    return leafOf_plant(m, uv) < 0;', '  if (m == 55) {\n    return offSpray_(uv);\n  }\n  if (smallLeaves(m)) {\n    return leafOf_plant(m, uv) < 0;'],
+  ['fn leafy_plantshade(m: i32) -> bool {\n  return m == 12 ', 'fn leafy_plantshade(m: i32) -> bool {\n  return m == 55 || m == 12 '],
+  ['  if (smallLeaves(m)) {\n    return leafOf_plantshade(m, uv) < 0;', '  if (m == 55) {\n    return offSprayShade_(uv);\n  }\n  if (smallLeaves(m)) {\n    return leafOf_plantshade(m, uv) < 0;'],
+  ['fn leafy_sprigged(m: i32) -> bool {\n  return m == 12 ', 'fn leafy_sprigged(m: i32) -> bool {\n  return m == 55 || m == 12 '],
+  ['  if (smallLeaves(m)) {\n    return leafOf_sprigged(m, uv) < 0;', '  if (m == 55) {\n    return offSpray_(uv);\n  }\n  if (smallLeaves(m)) {\n    return leafOf_sprigged(m, uv) < 0;'],
+  ['fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 46) {\n    return fungusPaint(uv, colour, k);\n  }\n', 'fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 46) {\n    return fungusPaint(uv, colour, k);\n  }\n  if (mat == 56) {\n    return grownBark(at, colour, sun, n);\n  }\n  if (mat == 55) {\n    *foliage = 1.0;\n    let tone: f32 = sprayTone_(uv);\n    if (tone < 0.0) {\n      return colour * -tone;\n    }\n    return year_plant(colour * tone, uv, k, is);\n  }\n'],
+  ['fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 46) {\n    return fungusPaint(uv, colour, k);\n  }\n', 'fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 46) {\n    return fungusPaint(uv, colour, k);\n  }\n  if (mat == 56) {\n    return grownBark_bake(at, colour, sun, n);\n  }\n  if (mat == 55) {\n    *foliage = 1.0;\n    let tone: f32 = sprayTone_(uv);\n    if (tone < 0.0) {\n      return colour * -tone;\n    }\n    return year_sprigged(colour * tone, uv, k, is);\n  }\n'],
+  ['made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, trip, world', 'made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, trip, world'],
+  ['//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted\n', '//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted, shrubs\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

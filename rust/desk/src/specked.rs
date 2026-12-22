@@ -222,7 +222,8 @@ mod tests {
     #[test]
     fn a_world_s_own_kinds_are_drawn_far_by_theirs() {
         assert_eq!((world::numbers::trees::LOW_AT, forms::things::MANY), (draw::sown::AT, draw::sown::AT));
-        assert!(world::numbers::fungi::KINDS.iter().all(|k| draw::sown::ours(*k)) && (0..draw::sown::AT).filter(|k| draw::sown::ours(*k)).eq([17]));
+        assert!(world::numbers::fungi::KINDS.iter().all(|k| draw::sown::ours(*k)) && (0..draw::sown::AT).filter(|k| draw::sown::ours(*k)).eq([0, 17, 18, 22, 24, 34, 35]));
+        assert!(world::numbers::bushes::KINDS.iter().all(|k| draw::sown::ours(*k)));
         let (mut today, mut sown, mut stones) = (Vec::new(), Vec::new(), Vec::new());
         for kind in [0, 1, 12, 17, 42, 43, 44, 46, 50, 55, 63] {
             let mut far = Far::default();
@@ -230,6 +231,6 @@ mod tests {
             sorted(far, (&mut today, &mut sown, &mut stones));
         }
         let kinds = |l: &[Far]| l.iter().map(|f| f.lain.own[0] as usize).collect::<Vec<_>>();
-        assert_eq!((kinds(&today), kinds(&sown), kinds(&stones)), (vec![0, 42], vec![17, 43, 44, 46, 63], vec![1, 12, 50, 55]));
+        assert_eq!((kinds(&today), kinds(&sown), kinds(&stones)), (vec![42], vec![0, 17, 43, 44, 46, 63], vec![1, 12, 50, 55]));
     }
 }

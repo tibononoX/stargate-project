@@ -146,7 +146,7 @@ impl Leaf {
 }
 
 /// How a card bears its leaves: so many pairs along its twig and one at its end, each so long (a share of the card), the card so wide (half, a share).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spray {
     pub pairs: f64,
     pub each: f64,

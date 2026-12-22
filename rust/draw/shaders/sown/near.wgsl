@@ -26,7 +26,7 @@ fn main_() {
   v_h = i32(south);
   var t1_: f32;
   if (fr.u_focal > 0.0) {
-    t1_ = givenWay(kind, px);
+    t1_ = givenWay(sownAs(i), px);
   } else {
     t1_ = 0.0;
   }
@@ -36,7 +36,7 @@ fn main_() {
   round__plant(at);
   v_leaf = fr.u_leaves[12];
   // (Its chance its light's: each its own, 0.82 to 1.16. None of a kind its world has not.)
-  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(at, 1.0), ball.w > 0.0 && v_how.z < 1.0 && thereNow(kind, snow, now, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)) && sownNow(i, south, a_own.w, now, snow, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)));
+  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(at, 1.0), ball.w > 0.0 && v_how.z < 1.0 && thereNow(sownAs(i), snow, now, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)) && sownNow(i, south, a_own.w, now, snow, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)));
 }
 
 var<private> a_at: vec3f;

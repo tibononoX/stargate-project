@@ -72,5 +72,11 @@ struct World_ {
   stoneMany_: f32,
   stoneTop_: array<vec4f, 2>,
   stoneKinds_: array<vec4f, 80>,
+  // Its bushes (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md): how many kinds it grows (0 in today's game, whose blocks end before it:
+  // today's six), the things' kinds 0, 18, 22, 24, 34, 35, 56, 57 in their order; two rows a kind (world/src/numbers/bushes.rs `laid`): its size's
+  // least, m, how much more at its most, the covers it grows on, a bit each (the first sixteen, the rest); how thick it stands there (0 to 1), how
+  // much of that under trees, the room it takes round it, times its size (0: a low one, on the small cells).
+  bushMany_: f32,
+  bushKinds_: array<vec4f, 16>,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

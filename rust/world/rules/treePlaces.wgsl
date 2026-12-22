@@ -1,6 +1,6 @@
 // Where trees and things stand, and what each is: ours since 2026-12-22 (the plant maker's slice 2, docs/plant-maker-plan/04), taken whole
 // from tools/today/modules.mjs's made text (today's treePlaces.glsl), to grow each world's own kinds. Today's lines kept as they were.
-//! uses: bamboo, bound, fromHigh, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, stonePlaces, sums, world
+//! uses: bamboo, bound, bushPlaces, fromHigh, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, stonePlaces, sums, world
 
 // Its way out of the planet where a thing may be (its relief's point q's): its fresh craters' blocks there (relief.ts craterBlocks).
 var<private> thingUp_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -67,7 +67,7 @@ fn mayBe(q: vec3f, wood: f32, u_in: f32, shape: f32) -> i32 {
     if (takes(&u, 0.006 * wood)) {
       return 32;
     }
-    return select(-1, 0, takes(&u, 0.03));
+    return select(-1, 0, takes(&u, bushy_()));
   }
   if (takes(&u, 0.075 * (0.16 + 0.8 * smoothstep(0.5, 0.75, stony)))) {
     return select(11, -1, world_.stoneMany_ > 0.0);
@@ -107,8 +107,24 @@ fn gumsBy(wets: f32) -> f32 {
   return 1.0 - smoothstep(2.2, 3.2, wets);
 }
 
-// A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same).
-fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
+// A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same); a world's own bushes in today's bushes' (bushPlaces.wgsl).
+fn ofCover(kind_in: i32, cover: i32, k_in: f32) -> i32 {
+  if (world_.bushMany_ <= 0.0 || (kind_in != 0 && kind_in != 13 && kind_in != 18 && kind_in != 34)) {
+    return ofCoverToday(kind_in, cover, k_in);
+  }
+  // (What takes a big cell's bush's place and is none, in its own share of them: a jungle's big leaves, driftwood, bracken, a desert's cacti.)
+  let big: bool = kind_in == 0;
+  var kind: i32 = kind_in;
+  if (kind_in == 13 || (big && k_in < NOT_BUSHES_)) {
+    kind = ofCoverToday(kind_in, cover, select(k_in, k_in / NOT_BUSHES_, big));
+    if (!isBush_(kind)) {
+      return kind;
+    }
+  }
+  // (Under 0 where the cover has none: `keptAt` keeps none.)
+  return bushAt_(cover, big);
+}
+fn ofCoverToday(kind: i32, cover: i32, k: f32) -> i32 {
   if (isFungus_(kind)) {
     return fungusOf(cover, k);
   }
@@ -159,9 +175,9 @@ fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
 
 fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
   if (isStone_(kind_in)) { return 1.0; } // (As often as it is already: stonePlaces.wgsl `stoneHere_`.)
-  if (isFungus_(kind_in)) {
-    return fungusKept(kind_in, wooded, trees, grows, cover, rock, wets);
-  }
+  if (kind_in < 0) { return 0.0; }
+  if (isFungus_(kind_in)) { return fungusKept(kind_in, wooded, trees, grows, cover, rock, wets); }
+  if (isBush_(kind_in)) { return bushKept_(kind_in, q, wooded, grows, cover, rock, wets, near, clump); }
   // (A world's own low cacti: a big one kept as the grey shrub it takes the place of, so that no other moves; a small one by its own.)
   if (kind_in >= CACTUS_AT_ && cactusRow(kind_in, 1).z < 0.5) {
     return cactusKept(kind_in, q, summer, rock, cover);
@@ -293,7 +309,7 @@ fn sizeIn(kind: i32, r: f32, grows: f32) -> f32 {
   if (kind == 1) {
     return (1.9 * r * r * r + 2.2 * pow_(r, 16.0)) / 4.1;
   }
-  return select(r, (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - 0.3, kind == 0);
+  return select(r, (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - 0.3, kind == 0 && !isBush_(kind));
 }
 
 // A world's own low cacti (the plant maker's slice 2, docs/plant-maker-plan/04-cacti.md), the things' kinds from 43 on: two rows each of its block's

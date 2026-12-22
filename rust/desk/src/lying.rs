@@ -412,6 +412,7 @@ impl Lying {
     fn far(&self, kind: usize, size: f64, focal: f64) -> f64 {
         // (What is thin is its model farther; what carpets the ground, or stands in closed beds, its picture sooner.)
         let to = match things::name(kind) {
+            _ if draw::sown::ours(kind) => if self.quarry.sown.carpets(kind) { 48.0 } else { 22.0 },
             "tuft" | "white" | "spike" => 10.0,
             "berry" | "lichen" => 48.0,
             "reed" | "cattail" | "papyrus" | "pencils" => 36.0,

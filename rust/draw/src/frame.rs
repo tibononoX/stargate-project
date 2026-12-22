@@ -212,7 +212,7 @@ impl Scene {
                     self.trees.draw(p);
                 }
             }
-            "things" | "stones" | "plant" | "sown" => {
+            "things" | "stones" | "plant" | "sown" | "sown_early" => {
                 if self.with(p, base, None).is_some() {
                     self.things.draw(p, crate::strewn::Drawn::of(base));
                 }

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use base::jobs::Pool;
 use world::map::crew::Crew;
-use world::numbers::{cacti, fungi, sown, stones};
+use world::numbers::{bushes, cacti, fungi, sown, stones};
 use world::patch::trees::{What, tile_at};
 use world::strewn::Strewn;
 use world::tiles::{Lists, TileNumbers};
@@ -46,11 +46,11 @@ fn the_things_near_a_gate_lie_on_its_ground() {
             assert!(ground.hold(&p, way, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)));
             worst = worst.max((ground.bed(&p, way) - t.foot).abs());
             *kinds.entry(cacti::low(&p.numbers, t.kind).map_or(forms::things::name(t.kind), |l| l.form.name())).or_insert(0) += 1;
-            // (Its world's own low cacti, mushrooms and stones by its block, today's others by their tables: `numbers::sown`.)
+            // (Its world's own low cacti, mushrooms, bushes and stones by its block, today's others by their tables: `numbers::sown`.)
             let [least, most] = [0, 127].map(|w| sown::size_of(&p.numbers, t.kind, w));
             let stone = stones::which(&p.numbers, t.kind).is_some();
             assert!(t.kind < 64 && (least - 1e-9..=most + 1e-9).contains(&t.size), "{t:?}");
-            assert!(t.kind < forms::things::MANY || cacti::low(&p.numbers, t.kind).is_some() || fungi::sized(&p.numbers, t.kind).is_some() || stone, "{t:?}: a kind its world has");
+            assert!(t.kind < forms::things::MANY || cacti::low(&p.numbers, t.kind).is_some() || fungi::sized(&p.numbers, t.kind).is_some() || bushes::sized(&p.numbers, t.kind).is_some() || stone, "{t:?}: a kind its world has");
             // (A big thing in the big ones' tiles, a small one in theirs; a stone in either, by its size.)
             assert!(if stone { if what == What::Big { t.size > 0.98 * stones::BIG } else { t.size < 1.02 * stones::BIG } } else { sown::room_of(&p.numbers, t.kind).is_some() == (what == What::Big) }, "{t:?}");
             let [x, z] = t.on(&p, &chart).0;

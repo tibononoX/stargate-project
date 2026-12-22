@@ -236,24 +236,27 @@ pub struct Look {
 impl Whole {
     /// As its year has it at `phase` (0 its spring's equinox, a quarter its summer's middle); a dead one, no leaf, ever.
     pub fn look(&self, phase: f64, age: Age) -> Look {
-        let (c, y) = (&self.colours, &self.year);
         if age.dead() {
-            return Look { tone: c.dead, leaves: 0.0 };
+            return Look { tone: self.colours.dead, leaves: 0.0 };
         }
-        let at = |v: &[f64]| crate::year::LeafYear::at(v, phase);
-        let (leaves, fresh, turned) = (at(&y.leaves), at(&y.fresh), at(&y.turned));
-        let blend = |a: crate::bark::V3, b: crate::bark::V3, t: f64| mix(a, b, t.clamp(0.0, 1.0));
-        let white = [1.0; 3];
-        if self.habit == crate::year::Habit::Keeps {
-            // (A little darker in the cold is the light's part: the crown's newest shoots alone show here.)
-            return Look { tone: [blend(white, c.fresh[0], 0.6 * fresh), blend(white, c.fresh[1], fresh)], leaves: 1.0 };
-        }
-        if leaves < c.held.max(0.03) {
-            return Look { tone: c.dead, leaves: c.held };
-        }
-        // (Those still on it when most have gone are dead already.)
-        let gone = if turned > 0.9 { 1.0 - leaves / 0.5 } else { 0.0 };
-        let tone = |k: usize| blend(blend(blend(white, c.fresh[k], fresh), c.turns[k], turned), c.dead[k], gone);
-        Look { tone: [tone(0), tone(1)], leaves }
+        look_of(&self.colours, &self.year, self.habit, phase)
     }
+}
+/// A living plant's look at `phase` of its year, by its colours, its leaves' year and what it does with them: a tree's, a bush's (`flora::shrubs`).
+pub(crate) fn look_of(c: &crate::pigment::Colours, y: &crate::year::LeafYear, habit: crate::year::Habit, phase: f64) -> Look {
+    let at = |v: &[f64]| crate::year::LeafYear::at(v, phase);
+    let (leaves, fresh, turned) = (at(&y.leaves), at(&y.fresh), at(&y.turned));
+    let blend = |a: crate::bark::V3, b: crate::bark::V3, t: f64| mix(a, b, t.clamp(0.0, 1.0));
+    let white = [1.0; 3];
+    if habit == crate::year::Habit::Keeps {
+        // (A little darker in the cold is the light's part: the crown's newest shoots alone show here.)
+        return Look { tone: [blend(white, c.fresh[0], 0.6 * fresh), blend(white, c.fresh[1], fresh)], leaves: 1.0 };
+    }
+    if leaves < c.held.max(0.03) {
+        return Look { tone: c.dead, leaves: c.held };
+    }
+    // (Those still on it when most have gone are dead already.)
+    let gone = if turned > 0.9 { 1.0 - leaves / 0.5 } else { 0.0 };
+    let tone = |k: usize| blend(blend(blend(white, c.fresh[k], fresh), c.turns[k], turned), c.dead[k], gone);
+    Look { tone: [tone(0), tone(1)], leaves }
 }

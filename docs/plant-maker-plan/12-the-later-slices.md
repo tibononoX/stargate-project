@@ -202,4 +202,4 @@ world's own lists stand them; not timed (the owner: "Skip the timings for these"
 the mean beside 25 columns, counted where the game's own lists stand them (0 to 71 over 24 deserts of worlds 6 and 66; the "1 to 4" first written
 here was a guess): over part 04's 10, within a stand's 44 to 156, so left as it is; its chollas made stouter the same day, seen as thick as their
 coat of spines; spines on the low globes and pads painted only. Slice 3, the bamboo, built the same day (part 03). Slice 4, the mushrooms, the same day, on the
-owner's go for the night, relayed (its "Made" above). Slice 5, the stones, that night (part 13, "As built"); slices 6 to 8 follow in order.
+owner's go for the night, relayed (its "Made" above). Slice 5, the stones, that night (part 13, "As built"). Slice 6, the bushes, after it (part 16); slices 7 and 8 follow.

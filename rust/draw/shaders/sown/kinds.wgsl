@@ -1,16 +1,22 @@
 //! uses: made/blocks
 
-// The things of a world's own kinds, made from its seed (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms): kinds 43 to 63
-// of a thing's word, after today's 43, and 17, each its numbers as its world made them (draw/src/sown.rs, told by desk/src/sown.rs): its ball for a model a
+// The things of a world's own kinds, made from its seed (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms, its bushes): kinds 43 to 63
+// of a thing's word, after today's 43, and today's a maker has taken over, each its numbers as its world made them (draw/src/sown.rs, told by desk/src/sown.rs): its ball for a model a
 // metre high (its middle over its foot, how far round); what its model is drawn times, how it is turned (0 any way; 1 its tip to the sun's side, a
 // barrel's; 2 its faces east and west, a prickly pear's), by how much it strays from that (radians, one standard deviation), how many of it
-// stand all year where there is no winter (0: every one, always); its look far off now in each half of the planet, as today's plants'
+// stand all year where there is no winter (0: every one, always; under 0: the same, and it carpets its ground, a low bush); its look far off now in each half of the planet, as today's plants'
 // (`u_plantLooks`), and how many stand now where there is a winter. A kind its world has not: its ball 0, drawn nowhere.
 struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, looks: array<vec4f, 128> }
 @group(3) @binding(116) var<uniform> sownKinds: SownKinds;
 
 // Which of them a kind is.
 fn sownOf(kind: i32) -> i32 { return clamp(kind, 0, 63); }
+
+// As which of today's kinds it gives way to its picture and goes under the snow: what carpets the ground as the berries (18), what stands over it as the
+// thorns (22); a mushroom by its own (17).
+fn sownAs(i: i32) -> i32 {
+  return select(select(22, 17, i == 17), 18, sownKinds.own[i].w < 0.0);
+}
 
 // Whether one of a kind that has a season stands now (a mushroom's, docs/plant-maker-plan/05: from its first autumn rains to its first frosts): its
 // chance (0 to 1) under the share of its year where there are winters, the more the further its warmth swings (`half_`, °C), and the same all year

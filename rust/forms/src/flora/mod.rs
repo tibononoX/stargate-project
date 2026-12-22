@@ -9,6 +9,7 @@ pub mod makers;
 pub mod more;
 pub mod parts;
 pub mod ribbed;
+pub mod shrubs;
 pub mod year;
 
 use base::sums::length;

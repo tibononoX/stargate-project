@@ -5,7 +5,7 @@ Part of [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md). The bushes as the flora want
 [biomes-plan/08](../biomes-plan/08-what-grows-in-each.md). This part: what a shrub is, the kinds a world's places call for, how the game makes them,
 from a mat at the ankle to some 8 m. Herbs, ferns, cushions: part [10](10-small-plants.md); climbers: [11](11-vines-and-lianas.md); how a family
 replaces today's: [01](01-the-maker-now.md). Sources: [flora/21](../flora/21-sources.md). Code read at rust-conversion's 6b00fd81 (2026-12-22);
-paths from `rust/`; nothing built or run. ~: unsure.
+paths from `rust/`. ~: unsure. **Built that night**: what differs is in part [16](16-bushes-as-built.md).
 
 ## What there is, and what slice 6 replaces
 
