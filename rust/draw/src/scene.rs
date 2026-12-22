@@ -165,20 +165,35 @@ impl Scene {
         self.sky_group(device)
     }
 
-    /// Another world's land laid in beside this one's, before its sky: its colour and its depth as that world's own scene drew them this frame from
-    /// the same eye (`as_drawn`); none, no more. Told only as that changes: its program's group is made again.
-    pub fn beside(&mut self, device: &wgpu::Device, other: Option<[wgpu::TextureView; 2]>) -> Result<(), String> {
-        match other {
-            Some([colour, deep]) => {
-                self.data.pictures.insert(OTHER.into(), colour);
-                self.data.pictures.insert(OTHER_DEEP.into(), deep);
-            }
-            None => {
-                self.data.pictures.remove(OTHER);
-                self.data.pictures.remove(OTHER_DEEP);
+    /// Other worlds' lands laid in beside this one's, before its sky, up to `BESIDE` (the owner, 2026-12-22: "we'll very rarely have more than 3
+    /// planets in the same sky"): each its colour and its depth as that world's own scene drew them this frame from the same eye (`as_drawn`);
+    /// none, no more. Each place bound: those past the last hold the first again, which the nearest of them all, taken pixel by pixel, does not
+    /// change (`pass/others.wgsl`). Told only as they change: its program's group is made again.
+    pub fn beside(&mut self, device: &wgpu::Device, others: &[[wgpu::TextureView; 2]]) -> Result<(), String> {
+        for (k, [colour, deep]) in OTHERS.iter().enumerate() {
+            match others.get(k).or(others.first()) {
+                Some([c, d]) => {
+                    self.data.pictures.insert((*colour).into(), c.clone());
+                    self.data.pictures.insert((*deep).into(), d.clone());
+                }
+                None => {
+                    self.data.pictures.remove(*colour);
+                    self.data.pictures.remove(*deep);
+                }
             }
         }
         self.regroup(device)
+    }
+    /// Which of its sky's planets each of those laid in is (`Light::hour.planets`), for the ring of its air (`pass/others.wgsl`): none, below
+    /// nought.
+    pub fn beside_airs(&self, queue: &wgpu::Queue, which: [i32; BESIDE]) {
+        if let Some(b) = self.data.buffers.get(BESIDES) {
+            let mut all = [-1.0f32; 4];
+            for (a, w) in all.iter_mut().zip(which) {
+                *a = w as f32;
+            }
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&all));
+        }
     }
     /// What it drew last, its colour before its edges are smoothed and its depth: for another scene to lay in beside its own (`beside`).
     pub fn as_drawn(&self) -> Option<[wgpu::TextureView; 2]> {
@@ -307,13 +322,15 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 }
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 27] = [
+const WAITED: [&str; 31] = [
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
-    "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHER, OTHER_DEEP,
+    "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
 ];
-/// Another world's land as its scene drew it, its colour and its depth, as `pass/others.wgsl` names them.
-const OTHER: &str = "u_other";
-const OTHER_DEEP: &str = "u_otherDeep";
+/// The most other worlds' lands laid in beside this one's at once: as many as are drawn beside (`sim::near::SCENES_MOST`).
+pub const BESIDE: usize = 3;
+/// Other worlds' lands as their scenes drew them, each its colour and its depth, as `pass/others.wgsl` names them; which of the sky's planets each is.
+const OTHERS: [[&str; 2]; BESIDE] = [["u_other", "u_otherDeep"], ["u_other1", "u_otherDeep1"], ["u_other2", "u_otherDeep2"]];
+pub(crate) const BESIDES: &str = "besides";
 
 pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) -> Result<Groups, String> {
     let shared = |g: usize| from.group(device, "shared", &p.shared[g], made::SHARED[g]);

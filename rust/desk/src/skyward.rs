@@ -13,7 +13,7 @@ use crate::afar::{Afar, Ask, which_of};
 use crate::flown::Flown;
 
 /// So many px across a body is drawn, or more, its ground asked for; its finer one from, and let go under (world.ts GROUND_FROM, FINE_FROM, FINE_TO).
-const GROUND_FROM: f64 = 4.0;
+pub(crate) const GROUND_FROM: f64 = 4.0;
 pub(crate) const FINE_FROM: f64 = 250.0;
 const FINE_TO: f64 = 150.0;
 

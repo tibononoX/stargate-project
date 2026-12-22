@@ -335,3 +335,64 @@ fn a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged() {
     let most = steps.iter().rev().take(8).copied().fold(0.0, f64::max);
     assert!(switch <= 1.5 * most + 0.5, "the switch {switch:.2} against the last frames' {most:.2}");
 }
+
+
+/// The eye put at a place (m, from its world's middle, in its land's frame) looking along a way.
+fn look_from(f: &mut Flown, p: [f64; 3], ahead: [f64; 3]) {
+    let far = length(p);
+    let up = p.map(|c| c / far);
+    let frame = f.over.under.chart.frame(up);
+    let local = |v: [f64; 3]| [0, 1, 2].map(|k| (0..3).map(|i| v[i] * frame[k][i]).sum::<f64>());
+    let a = ahead.map(|c| c / length(ahead));
+    let right = [a[1] * up[2] - a[2] * up[1], a[2] * up[0] - a[0] * up[2], a[0] * up[1] - a[1] * up[0]];
+    let [yaw, pitch, roll] = sim::views::eye_turn(local(a), local(right.map(|c| c / length(right))));
+    (f.at.up, f.at.y, f.at.yaw, f.at.pitch, f.at.roll) = (up, far - f.over.radius(), yaw, pitch, roll);
+}
+
+/// Phase 9a a: several worlds drawn beside at once (the owner, 2026-12-22: "we'll very rarely have more than 3 planets in the same sky"). Seed
+/// 107's middle moon (479 km) and its smallest (180 km) lined up with their planet (the system's clock at 7.55 h, 27.18e6 ms), the eye free, no
+/// jumper sat in: first 1,500 km within the middle moon, looking at it outward, its relief seen; then as far within the small one, looking the
+/// same way, the middle moon behind it, 35,000 km off, its relief no longer seen but drawn beside still, as it never left the view. Both lands
+/// laid in at once, each by its own scene, the small moon's in front where they meet (the nearest pixel by pixel).
+#[test]
+fn two_worlds_are_drawn_beside_at_once() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { now: Some(27.15e6), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(107), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.bare = true;
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.step(&Asked { walks: true, ..Asked::default() });
+    let (middle, small) = (13, 12);
+    let (mut sky, mut two, mut first) = (desk::skyward::Skyward::default(), 0, None);
+    for k in 0..24_000usize {
+        f.step(&Asked::default());
+        let s = f.ship.as_ref().unwrap();
+        let find = |id: u32| s.bodies().iter().find(|o| o.id == Some(id)).copied().unwrap();
+        let laid: Vec<u32> = f.laid_beside().collect();
+        // (Within the middle moon till its land is laid in, and some; then within the small one.)
+        first = first.or((laid.contains(&middle)).then_some(k));
+        let m = find(if first.is_some_and(|j| k > j + 240) { small } else { middle });
+        let out = m.at.map(|c| c / length(m.at));
+        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), out);
+        if k % 8 == 0 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            sky.tell(&mut f);
+            let there = f.beat(&card, &pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+            sky.beat((&card.device, &card.queue, &mut encoder), &pool, &mut scene, &f, 320).expect("the grounds");
+            if there {
+                scene.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            f.sent(&mut scene);
+            card.device.poll(wgpu::PollType::Poll).expect("drawn");
+            let laid: Vec<u32> = f.laid_beside().collect();
+            two += usize::from(laid.contains(&middle) && laid.contains(&small));
+            if two > 60 {
+                break;
+            }
+        }
+    }
+    println!("the middle moon laid in at step {first:?}; both at once in {two} beats");
+    assert!(two > 8, "both laid in at once: {two} beats");
+}

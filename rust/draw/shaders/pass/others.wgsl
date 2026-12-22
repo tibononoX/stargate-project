@@ -1,12 +1,23 @@
 //! uses: bound, made/air, made/blocks, made/globe, made/inputs, made/sky, relief
 
-// Another world beside this one's (desk/src/beside.rs): its own scene drew it from the same eye, into its colour and its depth; laid in here
-// where it is nearer than all this one has drawn, before the sky, which is drawn only where nothing is. Its depth is told as this one's is (piece.wgsl
-// `placed`): so near over how far, the eye the same. Round its land, where the way passes through its air, the sky its scene drew there: its air
-// as it draws it, over the stars behind; as this one's sky would have them. Those drawn beside are the sky's planets whose radius is told below
-// nought (`Moment::apart`), `u_planetLight`'s w how far their air reaches, in their radii.
+// Other worlds beside this one's (desk/src/beside.rs), up to three: each its own scene drew from the same eye, into its colour and its depth; laid
+// in here where the nearest of them is nearer than all this one has drawn, before the sky, which is drawn only where nothing is. Their depths are
+// told as this one's is (piece.wgsl `placed`): so near over how far, the eye the same; the nearest taken pixel by pixel, each laid in whole by
+// its own scene, so none is laid over another and none needs to be laid into another's. Places none holds hold the first again
+// (`Scene::beside`). Round each land, where the way passes through its air, the sky its scene drew there: its air as it draws it, over the stars
+// behind; as this one's sky would have them. Those drawn beside are the sky's planets whose radius is told below nought (`Moment::apart`),
+// `u_planetLight`'s w how far their air reaches, in their radii; which of them each is, `besides`.
 @group(3) @binding(105) var u_other: texture_2d<f32>;
 @group(3) @binding(106) var u_otherDeep: texture_depth_2d;
+@group(3) @binding(107) var u_other1: texture_2d<f32>;
+@group(3) @binding(108) var u_otherDeep1: texture_depth_2d;
+@group(3) @binding(109) var u_other2: texture_2d<f32>;
+@group(3) @binding(110) var u_otherDeep2: texture_depth_2d;
+// Which of the sky's planets each is, below nought none (`Scene::beside_airs`).
+struct Besides {
+  which: vec4f,
+}
+@group(3) @binding(111) var<uniform> besides: Besides;
 
 struct Beside {
   @location(0) o: vec4f,
@@ -74,23 +85,35 @@ fn airUpTo(behind: vec3f, d: vec3f, far: f32) -> vec3f {
   return throughAir(behind, through, asSeen(fr.u_globe.z * light));
 }
 
+// What the one in that place drew there.
+fn otherAt(k: i32, p: vec2i) -> vec4f {
+  if (k == 0) {
+    return textureLoad(u_other, p, 0);
+  }
+  if (k == 1) {
+    return textureLoad(u_other1, p, 0);
+  }
+  return textureLoad(u_other2, p, 0);
+}
+
 @fragment
 fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> Beside {
   let p = vec2i(at.xy);
-  let deep = textureLoad(u_otherDeep, p, 0);
+  let deeps = vec3f(textureLoad(u_otherDeep, p, 0), textureLoad(u_otherDeep1, p, 0), textureLoad(u_otherDeep2, p, 0));
+  let deep = max(deeps.x, max(deeps.y, deeps.z));
   let d = normalize(fr.u_way * vec3f(window, 1.0));
   let way = fr.u_frame * vec3f(d.x, d.y, -d.z);
   if (deep > 0.0) {
     // (How far along the way: its depth is so near over how far ahead, the way's length so many times that.)
     let far = SO_NEAR / deep * length(fr.u_way * vec3f(window, 1.0)) / world_.R_;
-    let o = textureLoad(u_other, p, 0);
+    let o = otherAt(select(select(2, 1, deep == deeps.y), 0, deep == deeps.x), p);
     return Beside(vec4f(airOver(o.xyz, d, way, far), o.w), deep);
   }
-  // (Where it drew nothing but its sky: its air, if the way passes through that of one drawn beside; else this one's own sky.)
-  var through = false;
-  for (var i: i32 = 0; i < 17; i++) {
-    if (i >= fr.u_planetCount) {
-      break;
+  // (Where they drew nothing but their sky: the air of the first whose air the way passes through; else this one's own sky.)
+  for (var k: i32 = 0; k < 3; k++) {
+    let i = i32(besides.which[k]);
+    if (i < 0 || i >= fr.u_planetCount) {
+      continue;
     }
     let b = fr.u_planets[i];
     if (b.w >= 0.0) {
@@ -98,11 +121,11 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> Beside {
     }
     let along = dot(way, b.xyz);
     let off = length(way - b.xyz * along);
-    through = through || (along > 0.0 && atan2(off, along) < -b.w * max(fr.u_planetLight[i].w, 1.0));
+    if (along > 0.0 && atan2(off, along) < -b.w * max(fr.u_planetLight[i].w, 1.0)) {
+      let o = otherAt(k, p);
+      return Beside(vec4f(airOver(o.xyz, d, way, 1e30), o.w), AIR_DEEP);
+    }
   }
-  if (!through) {
-    discard;
-  }
-  let o = textureLoad(u_other, p, 0);
-  return Beside(vec4f(airOver(o.xyz, d, way, 1e30), o.w), AIR_DEEP);
+  discard;
+  return Beside(vec4f(0.0), 0.0);
 }
