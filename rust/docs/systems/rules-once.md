@@ -24,7 +24,7 @@ A rule of the world written once, in the card's language: the card runs it as it
 
 **Door**: `rules::written` and `Entry` (the generator); `world::land`: `one::State`, `eight::State`; the same of each rule asked in `world/build.rs` (`ASKED`: the ground's `groundHere`, `groundCovers`, `heightAt`, `bedAt` among them); what they are given, once for all: `world::given` (each struct with its `PARTS`, so that text can fill it by name).
 
-Door sum: `67e991b5`
+Door sum: `37907523`
 
 ## In and out
 

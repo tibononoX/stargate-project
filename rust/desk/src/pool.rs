@@ -12,7 +12,7 @@ use crate::groups::{CONIFERS, PAGES};
 use draw::scene::Scene;
 use forms::age::AGES;
 use forms::mesh::packed::Packed;
-use forms::mesh::tree::made;
+use forms::mesh::tree::made_in;
 use forms::species::Whole;
 use world::worlds::Placed;
 
@@ -22,6 +22,9 @@ pub struct Model {
     pub centre: [f64; 3],
     pub radius: f64,
     pub lies: bool,
+    /// Where the far end of what lies of it is, in its own frame, and where a young tree may grow on it (a dead one's: `forms::mesh::packed`).
+    pub end: Option<[f64; 3]>,
+    pub perch: Option<[f64; 3]>,
     /// How high its top is; how its larger pictures are stretched to fill them.
     pub top: f64,
     pub squash: [f64; 3],
@@ -100,6 +103,8 @@ impl Grown {
     /// Its world's trees asked for, the oldest first: they take the longest.
     pub fn new(p: &Placed, pool: &Pool) -> Grown {
         let trees = p.mapped.trees();
+        // (Their broad boughs sag by their world's pull, g: docs/seeded-trees-plan/10, phase 2.)
+        let gravity = trees.as_ref().map_or(1.0, |t| t.world.gravity);
         let feet = trees.as_ref().map_or_else(Vec::new, |t| t.foot.to_vec());
         let mut species: Vec<Option<(Whole, usize)>> = Vec::new();
         for (k, (kind, _)) in trees.iter().flat_map(|t| t.species.iter()).enumerate() {
@@ -118,7 +123,7 @@ impl Grown {
                 let Some((whole, own)) = s else { continue };
                 if *own == kind {
                     let (whole, age) = (whole.clone(), *age);
-                    asked.push((kind * AGES.len() + age as usize, pool.ask(Need::Ahead, move |_| made(&whole, 0, age).packed())));
+                    asked.push((kind * AGES.len() + age as usize, pool.ask(Need::Ahead, move |_| made_in(&whole, 0, age, gravity).packed())));
                 }
             }
         }
@@ -155,8 +160,8 @@ impl Grown {
                     self.asked.swap_remove(k);
                     let numbers = numbers_of(&p);
                     scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
-                    let (centre, radius, crown, crown_size) = (p.centre, p.radius, p.crown, p.crown_size);
-                    self.models[which] = Some(Model { centre, radius, lies: p.end.is_some(), top: p.top, squash: p.squash, foot: p.foot, crown, crown_size, numbers });
+                    let (centre, radius, crown, crown_size, end, perch) = (p.centre, p.radius, p.crown, p.crown_size, p.end, p.perch);
+                    self.models[which] = Some(Model { centre, radius, lies: end.is_some(), end, perch, top: p.top, squash: p.squash, foot: p.foot, crown, crown_size, numbers });
                     self.told = None;
                     self.unpictured.push(which);
                 }
@@ -279,6 +284,10 @@ impl Grown {
     /// How high over its foot each of the pool reaches at the most, in its size's metres (its ball's top); not grown yet, NaN.
     pub fn tops(&self) -> Arc<[f64]> {
         self.models.iter().map(|m| m.as_ref().map_or(f64::NAN, |m| m.centre[1] + m.radius)).collect()
+    }
+    /// How tall each of the pool stands, as its bend is drawn (`bent.rs` `tall`), in its size's metres: its top; one that lies, 0; not grown yet, NaN.
+    pub fn heights(&self) -> Arc<[f64]> {
+        self.models.iter().map(|m| m.as_ref().map_or(f64::NAN, |m| if m.lies { 0.0 } else { m.top })).collect()
     }
     pub fn own(&self) -> Arc<[usize]> {
         self.own.clone()

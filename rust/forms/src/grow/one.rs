@@ -5,6 +5,7 @@ use base::sums::exp;
 use super::aged::{aged_by, whole};
 use super::crown::grow;
 use super::plume::{grow_forked, grow_plume, plume_stands};
+use super::sag::sagged;
 use super::spire::{grow_spire, spire_stands};
 use super::{Skeleton, stands};
 use crate::age::Age;
@@ -17,7 +18,12 @@ pub struct Grown {
     pub tries: u32,
 }
 
+/// As today's game grows it.
 pub fn grown(species: &Whole, tree: u32, age: Age) -> Grown {
+    grown_in(species, tree, age, 0.0)
+}
+/// The same on a world of so much gravity (g), the Rust game's own: a crown's boughs sag under their weight (`sag`), before age takes any of them; none at 0.
+pub fn grown_in(species: &Whole, tree: u32, age: Age, gravity: f64) -> Grown {
     let aged = species.at(age);
     let at = aged.genes;
     let mut best: Option<Skeleton> = None;
@@ -68,6 +74,9 @@ pub fn grown(species: &Whole, tree: u32, age: Age) -> Grown {
         }
     }
     let salt = f64::from(species.seed) * 31.0 + f64::from(tree);
-    let tree = aged_by(best.unwrap_or_else(|| unreachable!("it is grown once at least")), age, salt);
+    let best = best.unwrap_or_else(|| unreachable!("it is grown once at least"));
+    // (A spire's boughs, a palm's or a tree fern's fronds hang as their own builders made them.)
+    let best = if matches!(aged.build, Build::Crown) { sagged(best, gravity) } else { best };
+    let tree = aged_by(best, age, salt);
     Grown { tree, tries }
 }

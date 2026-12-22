@@ -4,7 +4,7 @@ const CORNERS_: array<vec2f, 6> = array<vec2f, 6>(vec2f(-1.0, -1.0), vec2f(1.0, 
 
 @vertex
 fn corners(f: Far) -> Sided {
-  a_place = fallen_(f.a_place);
+  a_place = fallen_(bentFoot_(f.a_place, f.bend));
   a_how = f.a_how;
   a_ground = f.a_ground;
   a_which = f32(f.which);

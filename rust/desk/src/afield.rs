@@ -40,6 +40,8 @@ struct Room {
     of: Option<(Arc<Placed>, Chart, Arc<[usize]>, Tile)>,
     /// How high each of the pool reaches over its foot, in its size's metres (`pool.rs` `tops`); NaN, not grown yet.
     tops: Arc<[f64]>,
+    /// How tall each stands, as its bend is drawn (`pool.rs` `heights`).
+    heights: Arc<[f64]>,
     woods: Option<Woods>,
     stood: Vec<Stood>,
     middle: [f64; 3],
@@ -152,6 +154,7 @@ pub struct Asks<'a> {
     pub own: &'a Arc<[usize]>,
     /// How high each of the pool reaches over its foot, in its size's metres.
     pub tops: &'a Arc<[f64]>,
+    pub heights: &'a Arc<[f64]>,
     pub all: bool,
     /// As the far trees are told it (`made::Afar::u_zoom`): how far off they are, for their thinning.
     pub zoom: f64,
@@ -161,13 +164,14 @@ fn key(t: Tile) -> u64 {
 }
 /// A tree as the card is told it: its foot on the chart and its size; its turn, its light, its chance, how thick its wood is round it; its ground's way
 /// up, then its half of the planet and its wood's cover (the first bit, then three); which of the pool it is drawn as.
-pub fn stood(t: &Standing, [x, z]: [f64; 2], lean: [f64; 2], which: usize) -> Stood {
+pub fn stood(t: &Standing, [x, z]: [f64; 2], lean: [f64; 2], which: usize, bend: [f32; 4]) -> Stood {
     let l = (lean[0] * lean[0] + 1.0 + lean[1] * lean[1]).sqrt();
     Stood {
         place: [x as f32, t.foot as f32, z as f32, t.size as f32],
         how: [t.turn as f32, t.light as f32, t.chance as f32, t.thick as f32],
         how2: [(-lean[0] / l) as f32, (1.0 / l) as f32, (-lean[1] / l) as f32, f32::from(u8::from(t.south)) + 2.0 * f32::from(t.grove)],
         which: which as u32,
+        bend,
     }
 }
 
@@ -181,10 +185,13 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let across = (TILE / PATCH) as usize;
     let mut patches = [(0u32, f64::INFINITY); PATCHES];
     room.by.clear();
-    for s in &trees {
+    // (Each one's bend, worked out as the near trees' are: `forest.rs`.)
+    let bends = world::bend::tile(&world::bend::Here::of(p), p, chart, *t, &trees, |_| false);
+    for (s, b) in trees.iter().zip(&bends) {
         let Some(which) = own.get(s.tree / 7).copied().filter(|o| *o != usize::MAX).map(|o| o * 7 + s.tree % 7) else { continue };
         let (at, lean) = s.on(p, chart);
-        room.stood.push(stood(s, at, lean, which));
+        let high = room.heights.get(which).copied().filter(|h| h.is_finite()).unwrap_or(0.0);
+        room.stood.push(stood(s, at, lean, which, crate::bent::tall(crate::bent::told(b), high * s.size, high <= 0.0)));
         let of = |c: f64, first: i32| (((c - f64::from(first * TILE)) / f64::from(PATCH)).floor() as usize).min(across - 1);
         let k = of(s.cell[1], t.j) * across + of(s.cell[0], t.i);
         patches[k] = (patches[k].0 + 1, patches[k].1.min(s.foot));
@@ -248,7 +255,7 @@ impl There {
         let [x, _, z] = self.now([s.place[0], 0.0, s.place[2]].map(f64::from));
         let [c, n] = [m[0] as f32, m[1] as f32];
         let g = s.how2;
-        Stood { place: [x as f32, s.place[1], z as f32, s.place[3]], how2: [c * g[0] - n * g[2], g[1], n * g[0] + c * g[2], g[3]], ..*s }
+        Stood { place: [x as f32, s.place[1], z as f32, s.place[3]], how2: [c * g[0] - n * g[2], g[1], n * g[0] + c * g[2], g[3]], bend: crate::bent::turned(s.bend, m), ..*s }
     }
 }
 
@@ -257,7 +264,7 @@ impl Afield {
     /// the view, not behind hills nor thick woods) shown. Those within `pictured` m of the eye are drawn by their trees' pictures too: `nearest`, how near the nearest tile
     /// that has each of the pool is.
     pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, sight: &Sight, nearest: &mut Vec<f64>) {
-        let Asks { place: p, up, chart, eye, reach, pictured, own, tops, all, zoom } = *asks;
+        let Asks { place: p, up, chart, eye, reach, pictured, own, tops, heights, all, zoom } = *asks;
         if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
             self.world = Some(p.clone());
             // (Another world: what is being made is let go, and the hands' woods with it.)
@@ -314,6 +321,7 @@ impl Afield {
                 }
                 r.of = Some((p.clone(), *chart, own.clone(), t));
                 r.tops = tops.clone();
+                r.heights = heights.clone();
             }) {
                 *at = Some(t);
                 busy += 1;
@@ -397,7 +405,7 @@ mod tests {
     /// The tiles leave out no tree the dots would draw: as far as each one's chance reaches, faded, it is among a tile's first.
     #[test]
     fn none_left_out() {
-        let mut stood: Vec<Stood> = (0..4000).map(|k| Stood { place: [0.0, 0.0, 0.0, 0.6 + (k % 7) as f32 * 0.1], how: [0.0, 0.5, ((k * 7919) % 4000) as f32 / 4000.0, 0.0], how2: [0.0; 4], which: 0 }).collect();
+        let mut stood: Vec<Stood> = (0..4000).map(|k| Stood { place: [0.0, 0.0, 0.0, 0.6 + (k % 7) as f32 * 0.1], how: [0.0, 0.5, ((k * 7919) % 4000) as f32 / 4000.0, 0.0], how2: [0.0; 4], which: 0, bend: draw::trees::BEND }).collect();
         stood.sort_unstable_by(|a, b| a.how[2].total_cmp(&b.how[2]));
         let chances = Chances::of(&stood);
         for (off, zoom) in [(300.0, 1.0), (900.0, 1.0), (1500.0, 1.0), (3000.0, 0.8), (6500.0, 1.2), (40_000.0, 1.0)] {

@@ -11,6 +11,9 @@ fn corners(c: Corner) -> Shady {
   a_how2 = c.a_how2;
   tr = treesOf[c.which];
   main_();
+  // (As it grew bent: its place in the sun's map as `main_` put it, again.)
+  v_at = bent_(v_at, c.a_place.xyz, c.bend);
+  gl_Position = dr.u_see * vec4f(v_at, 1.0);
   return Shady(mapped_(gl_Position), v_mat, v_uv, v_k_shady, v_h, c.which);
 }
 var<private> gl_Position: vec4f;

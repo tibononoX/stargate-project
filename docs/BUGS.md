@@ -72,6 +72,8 @@ Three games, three lists: a bug goes under the game it was seen in, and under bo
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: trees on plank roots seemed to stand in a second, spiky trunk (world 3000's gate): their walls stood round the model's middle, not their trunk's, and met beside it, two of them a pointed cone, thin boards up to 7.5 m high; now round the trunk, lower, wedges ("their trunk's base is doubled and spiky, it was already the case before") · *2026-12-22, mended the same day*
+- [x] The Rust game: some standing trees near fallen ones with their roots tilted up off one side, a fallen one's slope put on them (the fallen trees' slopes kept by their cell rounded, which two trees can share: 178 of the 13,911 round world 3000's gate) · *2026-12-22, mended the same day*
 - [x] The Rust game would not open a world to fly over at 025cfd34 ("shared: u_bakedOf is not there", 2 s in): the land baked for afar put its stand-ins in only where it found none of its pictures, and a view given empty has a point for every picture bound, its pages' too, though not its table; now by its table (`Pages::new`). A plain view opened, so the tests run did not see it · *2026-12-22, mended the same day*
 - [x] The Rust game: the grass's seed heads their kind's colour near, white on its far cards ("grass tips colored close to the camera but white afar, make sure impostors follows the grass type, colors, sizes etc correctly"): the cards' pictures painted a head as straw made brighter · *the owner's words, 2026-12-22, mended the same day: a picture's second channel holds how much of a texel is heads, coloured by its kind's heads' colour as near (`card_pixels.wgsl`), and far off its straw and heads by their shares (`grassFarStraw`); docs/plant-maker-plan/15*
 - [x] The Rust game: on foot from the start at a place far from the gate (`--walk --at=...`), the player falls through the land before its ground there has come, and is drawn from under it (world 66 at -44.047,72.469: 294 m under; world 3000's gate too, by the owner; world 113 at 64.793,-162.246: 233.8 m under, "You're still under the ground"); flying is held over the ground (`beats.rs`), walking is not · *found by the plant maker timing, the owner's words, 2026-12-22, mended the same day: a walker over a metre under the land is stood on it again (`desk/src/walking.rs` `UNDER_LAND`), 1.7 m up there since*
@@ -88,6 +90,8 @@ Mended; the owner has yet to see them right in the game.
 # Play in 3D, the WebGL game
 
 ## Not mended
+
+- [ ] Trees on plank roots seem to stand in a second, spiky trunk: their walls of bark read face-on as a pointed cone beside it (`trees/grownMesh.ts` planks; the same in the Rust game) · *2026-12-22*
 
 **Detail changing in sight** (planned: [DETAIL_PLAN](DETAIL_PLAN.md))
 - [ ] The tree line drops on far ridges, and does not follow the trees' real height · *video 1, 3:09*

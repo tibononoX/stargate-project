@@ -48,10 +48,10 @@ sagging. Do it only for RUST version of course". The WebGL game stays as it is.
 
 | | What | Done |
 |---|---|---|
-| 1 | Fallen trees from end to end; young trees on the dead ones | |
-| 2 | Sagging boughs | |
-| 3 | Each tree's bend: the card's side (near trees, their shadows, their pictures) | |
-| 4 | Each tree's bend: toward the light, the wind, palms by the sea | |
-| 5 | Seen and timed in the game | |
+| 1 | Fallen trees from end to end; young trees on the dead ones | 2026-12-22 (`desk/src/lain.rs`; `world::woods::lean_on`) |
+| 2 | Sagging boughs | 2026-12-22 (`forms/src/grow/sag.rs`: a broad crown's middle level bough 0.97 m down at 1 g, 0.47 at 0.5, 1.25 at 2, of 40) |
+| 3 | Each tree's bend: the card's side (near trees, their shadows, their pictures) | 2026-12-22 (`trees.wgsl` `bent_`, `afar.wgsl` `bentFoot_`; `desk/src/bent.rs`) |
+| 4 | Each tree's bend: toward the light, the wind, palms by the sea | 2026-12-22 (`world/src/bend.rs`; round world 3000's gate a broadleaf leans 1.4° on the whole, 5.2° the most, a palm 2.1° and 8°; its wind 3.1 m/s, 6 of 39,000 shorn) |
+| 5 | Seen and timed in the game | 2026-12-22 (world 3000's gate, alone: the card's frame 10.6 ms against 10.75 before; [trees drawn](../../rust/docs/systems/trees-drawn.md), Cost) |
 
 Sources: [flora/21](../flora/21-sources.md), F228 to F231.

@@ -18,6 +18,8 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/live.rs`
 - `desk/src/pool.rs`
 - `desk/src/forest.rs`
+- `desk/src/lain.rs`
+- `desk/src/bent.rs`
 - `desk/src/afield.rs`
 - `desk/src/sight.rs`
 - `desk/src/groups.rs`
@@ -47,9 +49,11 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **The world's frame** (`played.rs`, 2026-12-22): `played::beat` (with `played::With`): play told what is held, the reports and the grounds told, the world's beat, its parts timed, the worlds' grounds; one door for the game's window and the Ascended Editor, so a step added is the editor's at once. The holder meets a lost card first, draws the scene after it and calls `Flown::sent`.
 
+**Fallen trees laid, young trees on dead ones** (`lain.rs`, 2026-12-22, seeded trees part 10): `Lain::lay` (each beat, at most 24 of the near tiles' lying trees not laid yet: laid along the land from end to end, `world::woods::Woods::lying`; kept by their cell till the chart is laid anew), `Lain::lean` (a tree's lean: as laid, else its foot's slope), `nursed` (a dead one's young tree, if it bears one: which, where, how big), `NURSE`. `pool::Model` keeps a lying model's `end` and its `perch`; `Grown::heights` how tall each stands for its bend. Each tree's bend (`bent.rs`, seeded trees part 10, phase 4): `of_tile` (a tile's, `world::bend::tile`, where its trees are made: the near tiles' job and the far ones', so a tree leans the same at every distance), `told`, `tall` (as the card has it: `draw::trees::BEND`; upright where it lies), `turned` (when the chart is laid anew), `Bent` (the near tiles' kept: `put`, `has`, `keep`, `of`). The pool grows its trees with its world's pull (`forms::mesh::tree::made_in`): their broad boughs sag.
+
 **Trees stood from outside** (2026-12-22, for the Ascended Editor's Tree viewer, its Nature Viewer since): `Flown::show` gives the forest trees not of the world (`forest::Shown`: a slot of the card's, where it stands and its foot, its ball), listed each beat with the world's own, culled by the same sight, in the sun's near map, kept at their middle level past it (they have no pictures); and a glade among the world's own (`cleared`, near the gate only), left out of the forest's lists, its sun's near map and the far trees' pictures (`Afield::cleared`; with none the game's own path, unchanged). `Flown::squares` gives its world's squares, which the land's height is read from; `pool::numbers_of` a model's numbers for the card. The game never calls them.
 
-Door sum: `ae9f23ac`
+Door sum: `5358b391`
 
 ## In and out
 
