@@ -256,9 +256,13 @@ impl Trees {
                 State::Failed => drop(self.asked.swap_remove(k)),
                 State::Done((f, p)) => {
                     let (at, want, _) = self.asked.swap_remove(k);
+                    // (Dressed as its species, its numbers as tried, for the moment of its year: `stood::Dressed`.)
+                    let Some(mut whole) = self.wholes().get(want.species).cloned() else { continue };
+                    whole.genes = want.genes;
+                    let blossoms = self.trees.as_ref().and_then(Option::as_ref).and_then(|t| t.species.get(want.species)).is_some_and(|s| s.0 as usize == desk::blossom::KIND);
+                    view.stood.model(at, p, crate::stood::Dressed { whole, age: AGES[want.age.min(AGES.len() - 1)], blossoms });
                     self.facts.retain(|(k, ..)| *k != at);
                     self.facts.push((at, want, f));
-                    view.stood.model(at, p);
                 }
             }
         }

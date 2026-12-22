@@ -300,10 +300,13 @@ impl View {
         }
     }
     /// Where its trees are in their year, 0 their spring's equinox, a quarter their summer's middle, as the forest tells them (desk::flown `year`):
-    /// its north's, half a year on in its south.
+    /// its north's, half a year on in its south (by the gate, as its trees stood there have it: `stood::south`; else by the eye's latitude).
     pub fn year(&self) -> f64 {
         let l = &self.flown.over.light;
-        let south = self.here().on.is_some_and(|o| o[0] < 0.0);
+        let south = match self.flown.over.under.chart.at_gate {
+            true => crate::stood::south(self.flown.over.place()),
+            false => self.here().on.is_some_and(|o| o[0] < 0.0),
+        };
         (l.hour.season + 0.25 + if south { l.sky.tones.later() } else { 0.0 }).rem_euclid(1.0)
     }
     /// Its trees' time of year set to `phase` (`families::year::set`).

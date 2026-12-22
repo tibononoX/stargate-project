@@ -156,3 +156,45 @@ fn a_viewer_s_view_is_framed_through_its_doors() {
     }
     assert!(set.is_empty(), "set outside the orbit's doors:\n{}", set.join("\n"));
 }
+
+/// A tree stood in a viewer's view is dressed for the moment of its year as the game's are (`desk::pool::dress`): told it, and told again as
+/// the date moves (its year's bar), in its half of the planet. A birch of world 3000, by its gate in the south: in leaf in its summer, bare in
+/// its winter (the owner, 2026-12-22: "the new year slider it added isn't changing the tree's look"; they stood at full leaf whatever the date).
+#[test]
+fn a_viewer_s_trees_are_dressed_for_their_year() {
+    use desk::told::{By, Told};
+    let (Ok(card), pool) = (desk::card::Card::new(By::default()), base::jobs::Pool::for_this_computer()) else { return };
+    let root = desk::files::root().expect("its files");
+    let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());
+    let told = Told::of(["--world=3000", "--quiet", "--hour=12", "--now=0"].into_iter().map(String::from)).expect("told");
+    let aim = ascended::orbit::Aim { at: [20.0, 40.0], high: 5.0, round: 0.5, lift: 0.3, far: 30.0 };
+    let mut v = ascended::view::View::open(&card, &pool, (&told, &root), ([64, 64], wgpu::TextureFormat::Rgba8Unorm), Some(aim)).expect("a world");
+    v.rect = Some([0, 0, 64, 64]);
+    let frames = |v: &mut ascended::view::View, n: usize| {
+        for _ in 0..n {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            v.frame((&card, &pool, &reports), &mut encoder).expect("a frame");
+            card.queue.submit([encoder.finish()]);
+            v.sent();
+        }
+    };
+    assert!(ascended::stood::south(v.flown.over.place()), "world 3000's gate is in the south");
+    let trees = v.flown.over.place().mapped.trees().expect("its trees");
+    // (Its first that sheds in the cold: its birch.)
+    let birch = trees.wholes.iter().position(|w| w.habit == forms::year::Habit::Cold).expect("a birch");
+    let whole = trees.wholes[birch].clone();
+    let (_, packed) = ascended::families::trees::grown(&whole, 0, 2);
+    v.stood.model(0, packed, ascended::stood::Dressed { whole: whole.clone(), age: forms::age::AGES[2], blossoms: false });
+    // (Its light and its year once it has drawn.)
+    frames(&mut v, 10);
+    // (Its south's look, the second it is told, as the view's year: the south's.)
+    for (south, leaves) in [(0.25, true), (0.75, false), (0.25, true)] {
+        v.set_year(south);
+        frames(&mut v, 3);
+        let numbers = v.stood.told(0).expect("told on the card");
+        let on = numbers.u_shares[1].x;
+        assert_eq!(on > 0.5, leaves, "at {south} of its south's year ({}): {on} of its leaves on", v.year());
+        let look = whole.look(v.year(), forms::age::AGES[2]);
+        assert!((f64::from(on) - look.leaves).abs() < 1e-3, "as its species' look then: {on} for {}", look.leaves);
+    }
+}

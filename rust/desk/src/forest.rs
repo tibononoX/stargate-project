@@ -30,7 +30,8 @@ const ROUND: f64 = 8.0;
 const PICTURED: [f64; 2] = [400.0, 80.0];
 
 /// A tree stood from outside the world's woods (the Ascended Editor's Nature Viewer): its slot on the card (`Scene::tree`), where it stands on the
-/// gate's chart and its foot's height, m; its size, its turn; its model's ball in its own frame, and whether it lies.
+/// gate's chart and its foot's height, m; its size, its turn; its model's ball in its own frame, whether it lies, and whether it has the south's
+/// seasons (its look the second of the two it is told: `pool::dress`; as a world's tree's `south`).
 #[derive(Clone, Copy, Debug)]
 pub struct Shown {
     pub slot: usize,
@@ -41,6 +42,7 @@ pub struct Shown {
     pub centre: [f64; 3],
     pub radius: f64,
     pub lies: bool,
+    pub south: bool,
 }
 
 pub struct Forest {
@@ -172,7 +174,7 @@ impl Forest {
                 lists.push((which, Stood { place, how: [t.turn as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32 }));
             }
             for s in self.shown.iter().filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
-                let how2 = [if s.lies { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0];
+                let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
                 lists.push((
                     s.slot,
                     Stood { place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32], how: [s.turn as f32, 1.0, 0.0, 1.0], how2, which: s.slot as u32 },
@@ -355,7 +357,7 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, bool, Stood)>, (chart, sight)
         }
         // (They have no pictures: past their middle level they stay at it.)
         let far = (off * zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]))).min(LEVEL_AT[1] - FADE_OVER[1]);
-        let how2 = [if s.lies { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0];
+        let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
         let stood = |from: f64, to: f64| Stood {
             place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
             how: [s.turn as f32, 1.0, from as f32, to as f32],
