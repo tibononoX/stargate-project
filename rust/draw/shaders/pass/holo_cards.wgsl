@@ -3,9 +3,12 @@
 // The small pictures, as the dots read them: every tree of the pool's, a layer a tree (`pictured.rs`).
 @group(3) @binding(28) var u_farColours: texture_2d_array<f32>;
 @group(3) @binding(29) var u_farSurfaces: texture_2d_array<f32>;
+// How much of what is behind a tree it hides.
+const SEEN: f32 = 0.8;
 
 // Its pixel: none past the block's sides, nor where its picture covers less than half; else lit by its surface's turn (as its picture keeps it) to the
-// light, turned to the eye, amber in the jumper's room. Premultiplied.
+// light, turned to the eye, amber in the jumper's room; 80 % of it, so that the jumper is seen a little through a tree before it (the owner,
+// 2026-12-22: "if a tree is in front, show it in front (make the trees in front have like 80% opacity so you can see through a bit)"). Premultiplied.
 @fragment
 fn pixels(in: HoloCard) -> @location(0) vec4f {
   if (holoOff_(in.place)) {
@@ -24,5 +27,6 @@ fn pixels(in: HoloCard) -> @location(0) vec4f {
   }
   let lit = holo.light.w + (1.0 - holo.light.w) * max(dot(n, holo.light.xyz), 0.0);
   let look = select(holo.thing, holo.room, in.in_room > 0.5);
-  return vec4f(look.rgb * lit * look.a, look.a);
+  let a = look.a * SEEN;
+  return vec4f(look.rgb * lit * a, a);
 }

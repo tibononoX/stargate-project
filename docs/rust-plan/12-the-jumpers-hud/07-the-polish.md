@@ -35,6 +35,10 @@ The owner, 2026-12-22, from the pictures of the seat in each mode:
   `draw/shaders/pass/holo_cards*.wgsl`; the middle level's pass `holotrees` is gone). A tree of the pool with no pictures yet is not drawn. Its pass on
   the card: 0.007 ms, 46 trees low and 316 at 31 m (the middle level's was 0.08 ms low).
 
+- **"Don't always draw the jumper above the cards, if a tree is in front, show it in front (make the trees in front have like 80% opacity so you can
+  see through a bit)"**: the jumper is drawn into the hologram's picture with the solids, before the trees, so the depth puts a tree before it before
+  it; every tree's card covers 80 % of what is behind it, blended (`holo_cards.wgsl` `SEEN`), the jumper and the ground's grid seen a little through.
+
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.2 to 0.4 ms.
 **By the owner**: from the seat.

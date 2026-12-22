@@ -3,8 +3,8 @@
 //! and over it, fixed to the glass on a beam out of the sill's middle notch. Its top the ground, shaded and gridded, too steep amber and the sea blue;
 //! its walls gridded down to its floor, its corners lit; its room on the ground and whether it may set down there; faces and lines laid far first, each
 //! face lit by its turn. Then what stands on it, in a picture of its own (`hud_pictured.rs`, the owner: "Build the pass, but only for near trees anyway,
-//! not far ones"): the trees near by their pictures, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them. Then the jumper
-//! as a solid over all. Laid from what `hud_relief.rs` keeps, each frame.
+//! not far ones"): the trees near by their pictures, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them, and the jumper
+//! as a solid among them, a tree before it seen through a little. Laid from what `hud_relief.rs` keeps, each frame.
 use draw::hud::{MOST, Mark};
 
 use crate::hud_edge::{Laid, inward};
@@ -259,15 +259,13 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
             }
         }
         crate::hud_solids::gate(&mut sink, r);
+        // (The jumper in the picture too, so that a tree before it is before it, the jumper seen a little through it (the owner, 2026-12-22: "Don't
+        // always draw the jumper above the cards, if a tree is in front, show it in front").)
+        crate::hud_solids::jumper(&mut sink);
     }
     far_first(p, from, kept);
     kept.picture.told();
     kept.picture.mark(p);
-    // (The jumper over all else, seen through what stands before it: where one is is never hidden.)
-    kept.depths.clear();
-    let from = p.marks.len();
-    crate::hud_solids::jumper(&mut Sink::new(p, kept, &view));
-    far_first(p, from, kept);
     said(p, (foot, right, up), shown.landing);
 }
 

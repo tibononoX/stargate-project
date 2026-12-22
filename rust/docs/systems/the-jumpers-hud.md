@@ -63,7 +63,7 @@ drawn as a block of the land seen in perspective from behind and over the jumper
 the ground, cyan or amber; CLEAR TO LAND or NO LANDING and why; faces and lines laid far first (`Kept`), a face turned away not at all. What stands is in a
 picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): all trees within 35 m, the 15 m high to 100 m, by their pictures
 (cards), their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
-it is, a lit solid over all.
+it is, a lit solid among them; each tree 80 % over what is behind it.
 
 **On the card** (pass `hud`, after `shafts`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
 instance a mark, four corners (`pass/hud_corners.wgsl`): a line widened by its half width and the light round it, mitred where a path's pieces meet; a
