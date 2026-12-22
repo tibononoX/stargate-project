@@ -16,7 +16,8 @@ use forms::mesh::tree::made;
 use forms::species::Whole;
 use world::worlds::Placed;
 
-/// One of the pool as its standing ones are listed: its ball in its own frame, whether it lies, its numbers but for its year's.
+/// One of the pool as its standing ones are listed: its ball in its own frame, whether it lies, how thick its trunk is at its foot (its radius, m), its
+/// numbers but for its year's.
 pub struct Model {
     pub centre: [f64; 3],
     pub radius: f64,
@@ -24,6 +25,7 @@ pub struct Model {
     /// How high its top is; how its larger pictures are stretched to fill them.
     pub top: f64,
     pub squash: [f64; 3],
+    pub foot: f64,
     numbers: Tree,
 }
 /// A world's pool: each kind's species and the kind whose trees it is drawn as (its own, or another's that has the same); those still being grown; each of
@@ -149,7 +151,7 @@ impl Grown {
                     self.asked.swap_remove(k);
                     let numbers = numbers_of(&p);
                     scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
-                    self.models[which] = Some(Model { centre: p.centre, radius: p.radius, lies: p.end.is_some(), top: p.top, squash: p.squash, numbers });
+                    self.models[which] = Some(Model { centre: p.centre, radius: p.radius, lies: p.end.is_some(), top: p.top, squash: p.squash, foot: p.foot, numbers });
                     self.told = None;
                     self.unpictured.push(which);
                 }

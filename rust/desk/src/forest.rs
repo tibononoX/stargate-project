@@ -169,14 +169,20 @@ impl Forest {
         &self.things
     }
     /// The trunks of its trees standing within `reach` m of a place of the chart, round posts as thick as each is at its foot, for whoever walks
-    /// (today's `glTrial.ts` `near`, its woods' part).
+    /// (today's `glTrial.ts` `near`, its woods' part): as its model is drawn, once it is grown; till then as today's has it (`trunk_of`). Today's
+    /// numbers have an ancient tree's or a relic's half as thick as its model grows it, which one walked into (the owner, 2026-12-22: "some bigger
+    /// trees have collision issues").
     pub fn trunks(&self, p: &Placed, chart: &Chart, at: [f64; 2], reach: f64, out: &mut Vec<sim::foot::Solid>) {
         for t in self.woods.standing() {
             let ([x, z], _) = t.on(p, chart);
             if (x - at[0]).hypot(z - at[1]) <= reach {
-                out.push(sim::met::round_post(x, z, world::woods::trunk_of(self.grown.feet(), t.tree) * t.size, t.foot));
+                out.push(sim::met::round_post(x, z, self.trunk(t.tree) * t.size, t.foot));
             }
         }
+    }
+    /// How thick a tree of the pool is at its foot, m in its model's size: its drawn model's trunk, else today's number.
+    pub fn trunk(&self, tree: usize) -> f64 {
+        self.grown.model(tree).map_or_else(|| world::woods::trunk_of(self.grown.feet(), tree), |(_, m)| m.foot)
     }
     /// Whether some of its far tiles are still to come.
     pub fn waits_afield(&self) -> bool {
