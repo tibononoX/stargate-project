@@ -149,7 +149,7 @@ pub fn flown(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mut S
     Ok((pops, said))
 }
 /// Beats drawn, the first `beat` s on and the others none, till all it waits for has been there for `calm` of them, or `most` are drawn: whether it was.
-fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (beat, calm, most): (f64, usize, usize)) -> Result<bool, String> {
+pub(crate) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (beat, calm, most): (f64, usize, usize)) -> Result<bool, String> {
     let mut still = 0;
     for n in 0..most {
         let mut encoder = card.device.create_command_encoder(&Default::default());

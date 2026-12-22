@@ -63,7 +63,7 @@ pub struct Flown {
     pub others: crate::switching::Others,
     pub(crate) screen: wgpu::TextureFormat,
     pub(crate) trust: Trust,
-    wide: f32,
+    pub(crate) wide: f32,
     pub(crate) when: When,
     pace: f64,
     pub(crate) still: bool,
@@ -98,6 +98,8 @@ pub struct Flown {
     kept_season: Option<f64>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
+    /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
+    pub before_air: bool,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -129,19 +131,21 @@ impl Flown {
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
         let began = Instant::now();
         let (made, place) = Made::new(which, (from.gate, from.today_s_land), SQUARES, pool)?;
-        let over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
+        let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         let scene = scene_of(card, pool, &over, window, trust.clone())?;
         let start = (from.place, None);
         let mut at = started((from.place, from.at), over.radius());
         if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
             at = At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 };
+            // (Its chart laid under the eye there, as a flight there lays it: else a shot keeps it at the gate, and draws only the far look.)
+            over.follow(&mut at);
         }
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, parts: Vec::new(), solid: pool.into() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -278,12 +282,7 @@ impl Flown {
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
-        // (The moons and planets whose lands are drawn beside, laid in since the beat before: their balls left out of the sky; their lands drawn by
-        // their own scenes.)
-        let o = &self.others;
-        let apart = |id: usize| o.beside.iter().any(|b| b.shown && b.id as usize == id) && o.laid.iter().flatten().any(|l| l.0 as usize == id);
-        let planets = self.over.light.hour.planets.iter().enumerate();
-        self.moment.apart(planets.filter(|(_, p)| p.body.is_some_and(apart)).map(|(k, _)| k));
+        moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), self.before_air);
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         scene.ground_rings(&card.device, self.high())?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
@@ -391,6 +390,17 @@ impl Flown {
         println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
         Ok(())
     }
+}
+
+/// What the moment is told past its sky and land: the land's colour before its air, if asked (`--before-air`); the moons and planets whose lands
+/// are drawn beside, laid in since the beat before (`others`): their balls left out of the sky (`bodies`, which each of the sky's planets is), their
+/// lands drawn by their own scenes.
+fn moment_told(moment: &mut Moment, o: &crate::switching::Others, bodies: impl Iterator<Item = Option<usize>>, before_air: bool) {
+    if before_air {
+        moment.frame.u_albedo = -1.0;
+    }
+    let apart = |id: usize| o.beside.iter().any(|b| b.shown && b.id as usize == id) && o.laid.iter().flatten().any(|l| l.0 as usize == id);
+    moment.apart(bodies.enumerate().filter(|(_, b)| b.is_some_and(apart)).map(|(k, _)| k));
 }
 
 #[cfg(test)]

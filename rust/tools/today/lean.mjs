@@ -101,6 +101,19 @@ const HIGH = [
    '  let under: f32 = shallowsUnder(mix(high - surface, m.x - w.x, lakes), m, k, w, d, lakes);\n'],
   ['  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n',
    '  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n  water = shallowsFar(water, m, k, w, d, px, lakes);\n'],
+  // (9b, k's rest: the far land's borders graded over a pixel or two, as the near land's: what its covers' field, its height and its roughness change
+  // across a pixel, told where the near land works them out at every pixel, before the far land's branch (fromHigh.wgsl farCoverWide, farRoughWide, farSteepWide).)
+  ['  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n', '  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n  farCoverWide(field);\n'],
+  ['  lines_ = linesAt(q, v_at.y, n);\n}', '  lines_ = linesAt(q, v_at.y, n);\n  farRoughWide(q);\n}'],
+  ['+ farRough(d, px);\n  // (Its lines', '+ farRough(d, px);\n  farLinesBy(px);\n  // (Its lines'],
+  ['  n = g_n;\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_', '  n = g_n;\n  farSteepWide(n);\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_'],
+  ['max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(', 'max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep('],
+  ['farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y)', 'farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y)'],
+  // (9b, l: the land's colour before the air, as it is lit, for the measure of its detail by size: desk --before-air, --scales; the frame's u_albedo -1.)
+  ['  let lin_: vec3f = c;\n', '  let lin_: vec3f = c;\n  if (fr.u_albedo < -0.5) {\n    o = vec4f(asSeen(c), 1.0);\n    return;\n  }\n'],
+  // (9b, l: the ground's middle sizes, a mosaic of 1 to 16 km over its open ground, its rock and its snow, near and far: fromHigh.wgsl farMosaic.)
+  ['    c *= 1.0 + 0.50 * craterFresh_;\n  }\n', '    c *= 1.0 + 0.50 * craterFresh_;\n    c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n  }\n'],
+  ['  let ponds_: f32 = pondsFar(sea + river);\n', '  c = farMosaic(c, d, px, woods);\n  let ponds_: f32 = pondsFar(sea + river);\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

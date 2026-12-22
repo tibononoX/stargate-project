@@ -132,6 +132,7 @@ fn main_() {
     sky *= 1.0 - 0.28 * wood;
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
+    c = farMosaic(c, nearWay_, px, max(wood, woods_g));
   }
   let dryLit_: f32 = lit;
   let gdx: vec3f = dpdx(v_at);
@@ -464,6 +465,10 @@ fn main_() {
   let v_air: vec4f = airAt(v_at, way, off, home, &through_);
   let v_shine: vec4f = vec4f(through_, 1.0);
   let lin_: vec3f = c;
+  if (fr.u_albedo < -0.5) {
+    o = vec4f(asSeen(c), 1.0);
+    return;
+  }
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine.xyz + v_air.xyz);
   if (fr.u_globe.x > 0.0) {
