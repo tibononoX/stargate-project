@@ -12,29 +12,39 @@ pub const HELP: Page = Page {
             name: "Shots",
             does: "Threshold: how much a frame must change from the one before to be a cut (ffmpeg's scene score; lower finds more). Moved at once, no new scan.",
         },
-        Part { name: "Tiles", does: "Their width on the screen. The frame rate: the video's own, as ffprobe reads it; pick another if frame numbers seem off." },
+        Part {
+            name: "Tiles",
+            does: "Their width on the screen. The frame rate: the video's own, as ffprobe reads it; pick another if frame numbers seem off. Every \
+                   tile is made, those in view first, the rest in the background (Made), kept in the system's temporary folder while the tool is \
+                   open (2 GB at most, those farthest from the view let go first) and removed when it closes.",
+        },
         Part {
             name: "Chosen",
             does: "Click a tile anywhere, Ctrl held or not, to choose it, again to let it go; Shift+click: the tiles from the one last clicked, \
                    in place of those chosen, Ctrl+Shift+click: added, either: let go if all were chosen (as Windows' Explorer); K in the large \
-                   view. Deselect all, or Esc. Saved as PNG at the video's full size, named short with no space (the show and episode, the time, the \
-                   tags picked: sg1-s01e02_12-34.000_gate-dhd.png), in a folder beside the video, or the one picked (kept for the next \
-                   videos).",
+                   view. Deselect all, or Esc. Marked on the scroll bar: green, chosen; amber, the tile last opened. Saved as PNG at the video's \
+                   full size, named short with no space (the show and episode, the time, the tags picked: sg1-s01e02_12-34.000_gate-dhd.png), \
+                   in a folder beside the video, or another one (kept for the next videos).",
         },
         Part {
             name: "Tags",
-            does: "Subjects (the DHD, the gate room, the jumper's cockpit, a light) for the work to come, kept in the show's resources: \
-                   D:\\Stargate\\ShowRefs, or the folder chosen, out of the repository (it is public). Pick tags, then tag what is chosen: the \
-                   frames of the video (F in the large view, the frame shown), or pictures of the resources; a picture pasted (a screen taken, \
-                   Win+Shift+S, or picture files copied) gets them too. Pictures put in the folder by hand are tagged from the resources. Amber: \
-                   a tag a session asked for, no picture yet; its words on hover say what to find. Choose the folder: the pictures kept and \
-                   tagged move there with their tags (none written over), the frames given their short names; the same folder again: its \
-                   frames renamed.",
+            does: "Subjects (the DHD, the gate room, the jumper's cockpit, a light) for the work to come. Those picked are the ones the frames \
+                   chosen are kept in the resources with (F in the large view, the frame shown), those given to the pictures chosen, and those \
+                   the resources show (Picked tags); the note goes with what is kept. Amber: a tag a session asked for, no picture yet; its \
+                   words on hover say what to find.",
+        },
+        Part { name: "Pictures", does: "Every picture in the show's resources, those put in by hand too; or those with every tag picked, or those with no tag." },
+        Part {
+            name: "Chosen pictures",
+            does: "Chosen as the tiles are (Ctrl, Shift), marked green on the scroll bar; double click: opened. The tags picked added to them, \
+                   or taken from them. Deselect all, or Esc.",
         },
         Part {
-            name: "Pictures",
-            does: "Every picture in the show's resources, those put in by hand too; or those with every tag picked, or those with none. Chosen as \
-                   the tiles are (Ctrl, Shift); double click: opened. Deselect all, or Esc.",
+            name: "Folder",
+            does: "The show's resources: D:\\Stargate\\ShowRefs, or the folder chosen, out of the repository (it is public). Paste a picture: \
+                   a screen taken (Win+Shift+S) or picture files copied, kept with the tags picked. Choose another: the pictures kept and \
+                   tagged move there with their tags (none written over), the frames given their short names; the same folder again: its \
+                   frames renamed. Read it again: the pictures put in by hand since.",
         },
         Part {
             name: "Large view",

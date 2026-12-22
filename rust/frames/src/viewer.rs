@@ -15,8 +15,8 @@ use crate::spacing::{Tiles, time_written};
 const BEHIND: u64 = 6;
 const AHEAD: u64 = 18;
 /// The hints' size, and the rows they are laid in.
-const HINT: f32 = 0.85;
-const HINT_ROW: f32 = 1.8 * UNIT;
+const HINT: f32 = 0.95;
+const HINT_ROW: f32 = 2.0 * UNIT;
 /// The bar under the picture holds its words and its buttons on one line from this width, points.
 const ONE_LINE: f32 = 56.0 * UNIT;
 

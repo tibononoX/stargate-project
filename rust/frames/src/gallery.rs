@@ -11,6 +11,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, TextureHandle, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use crate::bar;
 use crate::probe::Tools;
 use crate::resources::{self, Shelf};
 use crate::select::{Clicks, Held};
@@ -220,8 +221,9 @@ impl Gallery {
         let gap = 0.6 * UNIT;
         let tile = tile.min(r.width() - 2.0 * gap).max(UNIT);
         let tile_h = (tile * THUMB[1] as f32 / THUMB[0] as f32).round();
-        let under = 2.4 * UNIT;
-        let cols = (((r.width() - gap) / (tile + gap)).floor() as usize).max(1);
+        let under = 2.8 * UNIT;
+        // (Laid beside the scroll bar, always there.)
+        let cols = (((r.width() - 2.0 * gap - bar::WIDTH - bar::MARGIN) / (tile + gap)).floor() as usize).max(1);
         let rows = shown.len().div_ceil(cols);
         let mut clicked = None;
         let (mut wanted, mut in_view) = (Vec::new(), 0);
@@ -229,8 +231,10 @@ impl Gallery {
             let words = if self.files.is_empty() { "No picture in the resources yet" } else { "No picture has these tags" };
             ui.painter().text(r.center(), Align2::CENTER_CENTER, words, look::read(1.1), look::SECOND);
         }
+        let row_h = tile_h + under + gap;
         ui.scope_builder(egui::UiBuilder::new().max_rect(r.shrink(gap / 2.0)), |ui| {
-            egui::ScrollArea::vertical().id_salt("resources").auto_shrink(false).show_rows(ui, tile_h + under + gap, rows, |ui, range| {
+            bar::styled(ui);
+            let out = egui::ScrollArea::vertical().id_salt("resources").auto_shrink(false).show_rows(ui, row_h, rows, |ui, range| {
                 for row in range {
                     let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), tile_h + under + gap), Sense::hover());
                     for c in 0..cols {
@@ -247,6 +251,9 @@ impl Gallery {
                     }
                 }
             });
+            // (The pictures chosen marked on the bar.)
+            let at = shown.iter().enumerate().filter(|(_, f)| self.chosen.contains(*f)).map(|(i, _)| ((i / cols) as f32 * row_h + tile_h / 2.0, look::GREEN));
+            bar::marks(ui, bar::rect(out.inner_rect, ui.max_rect()), rows as f32 * row_h, at);
         });
         if wanted != self.asked {
             self.reader.want(wanted.clone());
@@ -295,12 +302,12 @@ impl Gallery {
         let w = r.width();
         let line = |text: &str, y: f32, font, c| {
             let g = ui.painter().layout(text.to_string(), font, c, w);
-            let shown = Rect::from_min_size(pos2(r.left(), y), vec2(w, 0.9 * UNIT));
+            let shown = Rect::from_min_size(pos2(r.left(), y), vec2(w, 1.15 * UNIT));
             ui.painter().with_clip_rect(shown).galley(shown.min, g, c);
         };
-        line(&words.0, r.bottom() + 0.2 * UNIT, look::read(0.8), words.1);
+        line(&words.0, r.bottom() + 0.2 * UNIT, look::read(0.95), words.1);
         let name = file.rsplit('/').next().unwrap_or(file);
-        line(name, r.bottom() + 0.2 * UNIT + under / 2.0, look::read(0.75), look::SECOND);
+        line(name, r.bottom() + 0.2 * UNIT + under / 2.0, look::read(0.85), look::SECOND);
         if seen.double_clicked() {
             Some(Clicked::Open)
         } else if seen.clicked() {

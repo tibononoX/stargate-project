@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
-use frames::decode::{Decoder, Run, arguments};
+use frames::decode::{Decoder, Run, arguments, step_of};
 use frames::gallery::{Gallery, THUMB, thumb_arguments};
 use frames::outside::png_arguments;
 use frames::probe::{Tools, Video, fraction, probe, read};
@@ -14,7 +14,7 @@ use frames::resources::{
 };
 use frames::scan::{Line, Scan, read_line};
 use frames::settings::{self, Settings};
-use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, run_of, runs, time_written, times_text};
+use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, run_of, runs, spread, time_written, times_text};
 use frames::{BUDGET, Choice, FrameTiles, HELP, Msg, Sent, TILE, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
 use ui::help::Verb;
 
@@ -85,6 +85,34 @@ fn a_cut_is_a_score_over_the_threshold_one_in_a_flash() {
 }
 
 #[test]
+fn the_tiles_in_view_are_spread_over_the_decoders_each_run_reading_on() {
+    // (Two rows of six every 2 s at 23.976: 12 tiles 48 frames apart, over 4 processes; a run no shorter than 96 frames.)
+    let view: Vec<u64> = (0..12).map(|i| i * 48).collect();
+    let spread4 = spread(&view, 96, 4, 24);
+    assert_eq!(spread4.len(), 4, "{spread4:?}");
+    assert_eq!(spread4.concat(), view, "each once, in order");
+    assert!(spread4.iter().all(|r| r.last().unwrap_or(&0) - r[0] <= 132), "{spread4:?}");
+    // (Every frame: 60 in view, read on rather than sought again from one key frame, 24 a run at most; tiles far apart: a run each; none
+    // in view, none.)
+    assert_eq!(spread(&(0..60).collect::<Vec<_>>(), 96, 4, 24).iter().map(Vec::len).collect::<Vec<_>>(), [24, 24, 12]);
+    assert_eq!(spread(&[0, 500, 1000], 96, 4, 24), [vec![0], vec![500], vec![1000]]);
+    assert!(spread(&[], 96, 4, 24).is_empty());
+}
+
+#[test]
+fn the_tiles_chosen_are_marked_on_the_scroll_bar_at_their_place_in_the_list() {
+    use frames::bar::places;
+    let (green, amber) = (ui::look::GREEN, ui::look::AMBER);
+    let bar = egui::Rangef::new(100.0, 500.0);
+    // (A list 4000 points tall on a bar of 400: a tenth; at 1.5 pixels a point, each on a whole pixel.)
+    let at = places(bar, 4000.0, 1.5, [(0.0, green), (2000.0, green), (4000.0, green), (9000.0, green)].into_iter());
+    assert_eq!(at, [(100.0, green), (300.0, green), (500.0, green)], "the top, the middle, the end; past it, on the end");
+    let one = places(bar, 4000.0, 1.0, [(1000.0, green), (1003.0, amber), (1001.0, green)].into_iter());
+    assert_eq!(one, [(200.0, amber)], "on one pixel: drawn once, the tile opened");
+    assert!(places(bar, 0.0, 1.0, [(0.0, green)].into_iter()).is_empty(), "no list, no marks");
+}
+
+#[test]
 fn frames_near_each_other_are_read_in_one_run() {
     assert_eq!(runs(&[0, 48, 96, 400, 401, 2000], 96, 24), [vec![0, 48, 96], vec![400, 401], vec![2000]]);
     assert_eq!(runs(&[5, 3], 96, 24), [vec![5], vec![3]]);
@@ -101,8 +129,13 @@ fn a_run_seeks_before_its_first_frame_and_keeps_its_frames_at_its_size() {
     assert!(a.contains(&format!("-ss {:.6} -i D:/v.mkv", NTSC.seek_to(48))), "{a}");
     assert!(a.contains("select='eq(n,0)+eq(n,2)+eq(n,48)',scale=320:180"), "{a}");
     assert!(a.contains("-frames:v 3 -f rawvideo -pix_fmt rgba -"), "{a}");
+    assert!(a.contains("-skip_loop_filter all -ss"), "a tile's without the deblocking: {a}");
     let one = arguments(&video("v.mkv"), &Run { frames: vec![7], size: [64, 36], view: true }).join(" ");
-    assert!(one.contains("-vf scale=64:36") && !one.contains("select"), "{one}");
+    assert!(one.contains("-vf scale=64:36") && !one.contains("select") && !one.contains("skip_loop_filter"), "{one}");
+    let every = |frames: Vec<u64>| arguments(&video("v.mkv"), &Run { frames, size: [64, 36], view: false }).join(" ");
+    assert!(every((10..250).collect()).contains("-vf scale=64:36"), "frames that follow each other: none picked");
+    assert!(every((0..240).map(|i| 5 + i * 48).collect()).contains("select='not(mod(n,48))'"), "evenly spaced: one term, however many");
+    assert_eq!((step_of(&[3]), step_of(&[3, 5, 7]), step_of(&[3, 5, 8])), (Some(1), Some(2), None));
     let png = png_arguments(&video("v.mkv"), 48, Path::new("o.png")).join(" ");
     assert!(png.contains("-frames:v 1 -vf scale=854:480 o.png"), "{png}");
 }
@@ -165,7 +198,7 @@ fn the_frames_decoded_are_those_asked() {
     let v = probe(&tools, &clip).expect("probed");
     assert_eq!((v.rate, v.size, v.frames()), (NTSC, [64, 36], 144));
     let (sent, got) = channel();
-    let d = Decoder::new(&tools, &v, &sent, 1);
+    let d = Decoder::kept_in(&tools, &v, &sent, 1, &clip.with_file_name("tiles"));
     let asked = [vec![0], vec![59, 60, 61], vec![82, 83, 84, 85, 86, 87], vec![3, 48], vec![143]];
     d.want(asked.iter().map(|f| Run { frames: f.clone(), size: [32, 18], view: false }).collect());
     let mut left: Vec<u64> = asked.concat();
@@ -281,7 +314,7 @@ fn a_video_is_known_by_its_kind() {
 
 #[test]
 fn the_help_page_says_every_part_and_every_key_of_the_large_view_and_of_the_tiles() {
-    for part in ["Spacing", "Shots", "Tiles", "Chosen", "Tags", "Pictures", "Large view"] {
+    for part in ["Spacing", "Shots", "Tiles", "Chosen", "Tags", "Pictures", "Chosen pictures", "Folder", "Large view"] {
         assert!(!HELP.part(part).is_empty(), "{part} has its words");
     }
     let keys = |k: &[ui::help::Key]| k.iter().map(|k| k.key).collect::<Vec<_>>();
@@ -290,7 +323,7 @@ fn the_help_page_says_every_part_and_every_key_of_the_large_view_and_of_the_tile
     assert_eq!(HELP.keys.len(), VIEW_KEYS.len() + TILE_KEYS.len(), "the Helpbook says them all");
     assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()));
     assert!(HELP.about.len() < 300, "two lines at most");
-    assert!(HELP.part("Tags").contains(r"D:\Stargate\ShowRefs"), "where the resources are");
+    assert!(HELP.part("Folder").contains(r"D:\Stargate\ShowRefs"), "where the resources are");
 }
 
 #[test]
@@ -464,7 +497,7 @@ fn dropped_its_decoder_its_pictures_reader_and_its_scan_wait_for_nothing() {
     let clip = coded(&tools, "dropped");
     let v = probe(&tools, &clip).expect("probed");
     let (sent, got) = slow();
-    let d = Decoder::new(&tools, &v, &sent, 1);
+    let d = Decoder::kept_in(&tools, &v, &sent, 1, &clip.with_file_name("tiles"));
     d.want(vec![Run { frames: vec![0, 1, 2, 3], size: [32, 18], view: false }]);
     let decoding = matches!(got.recv_timeout(Duration::from_secs(30)), Ok(Msg::Picture(..)));
     let at = Instant::now();
@@ -701,6 +734,8 @@ fn a_click_anywhere_on_a_tile_chooses_it_again_lets_it_go_and_a_double_click_ope
     t.set_resources(dir.clone());
     let r = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(1600.0, 900.0));
     drawn(&ctx, &mut t, r, Vec::new(), |t| t.held().1 > 0);
+    let made = words(&drawn(&ctx, &mut t, r, Vec::new(), |t| t.made() == (4, 4)));
+    let made = (t.made(), made.contains("4 / 4"));
     let click = |t: &mut FrameTiles, i: u32, modifiers: egui::Modifiers, n: usize| {
         let mut shapes = Vec::new();
         for e in clicks(tile_at(r, i), modifiers, n) {
@@ -735,6 +770,7 @@ fn a_click_anywhere_on_a_tile_chooses_it_again_lets_it_go_and_a_double_click_ope
     std::fs::remove_dir_all(&dir).ok();
     std::fs::remove_dir_all(clip.with_file_name("")).ok();
     // (Every 2 s of a clip of 6 s at 23.976 frames a second: the tiles are frames 0, 48, 95, 143.)
+    assert_eq!(made, ((4, 4), true), "every tile made, and said so");
     assert_eq!((one, none), (vec![0], vec![]), "a click chooses, a click again lets go");
     assert_eq!(run, [0, 48, 95], "Shift+click: from the one last clicked");
     assert_eq!(run_again, Vec::<u64>::new(), "Shift+click on a run all chosen: let go");
