@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treePlacesGlsl, made/treeStands, made/turf, made/wetGround, sums, world
+//! uses: bound, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, sums, treePlaces, world
 
 fn main_() {
   o = vec4u(0u);

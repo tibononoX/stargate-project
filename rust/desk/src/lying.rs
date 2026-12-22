@@ -52,6 +52,7 @@ pub struct Lying {
     /// itself, unless all are asked now.
     strewers: [(Hand<Strewing>, Option<Tile>, Vec<world::strewn::Lying>); 2],
     quarry: crate::quarry::Quarry,
+    /// Each kind's ball: today's, then the world's own kinds' once they are made.
     balls: Vec<Ball>,
     /// Those listed this beat, before they are sorted by kind: kept from beat to beat.
     lists: Vec<(usize, Lain)>,
@@ -109,9 +110,14 @@ impl Lying {
     pub fn waits_far(&self) -> bool {
         self.quarry.unpainted() || self.far.iter().any(Specked::waits) || self.turf.waits() || self.meadow.waits()
     }
-    /// Its rocks, once made, onto the card, with their grain and the tuft.
+    /// Its rocks, once made, onto the card, with their grain and the tuft; its own kinds' balls after today's.
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
+        let waited = self.quarry.waits();
         self.quarry.taken(card, scene);
+        if waited && !self.quarry.waits() {
+            self.balls.truncate(things::MANY);
+            self.balls.extend(self.quarry.sown.balls());
+        }
     }
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,
@@ -130,6 +136,7 @@ impl Lying {
         self.meadow.beat((card, scene), (p, squares), (grass, eye, high), sight, ((phase, painted), all));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.sprigs.looks(&card.queue, scene, (phase, later), window);
+        self.quarry.sown.looks(&card.queue, scene, (phase, later));
         self.quarry.paint(card, scene, if all { things::MANY } else { 2 });
         lap(&mut self.parts, &"what lies: rocks, sprigs");
         // (Those far off: none from higher than any of its kind is drawn.)
@@ -142,9 +149,12 @@ impl Lying {
             self.shown.clear();
         }
         scene.far_things.show(&self.shown);
+        scene.sown_far.show(&self.shown);
         lap(&mut self.parts, &"what lies: far off");
-        // (No farther than the widest of each may still be its model.)
-        let widest = |small: bool| (0..things::MANY).filter(|k| things::room(*k).is_none() == small).map(|k| self.far(k, things::sized(k).iter().sum(), focal)).fold(0.0, f64::max);
+        // (No farther than the widest of each may still be its model: the world's own kinds among the big ones.)
+        let sown = self.quarry.sown.kinds().map(|k| (k, false, self.quarry.sown.sized(k)));
+        let kinds = (0..things::MANY).map(|k| (k, things::room(k).is_none(), things::sized(k))).chain(sown);
+        let widest = |small: bool| kinds.clone().filter(|k| k.1 == small).map(|(k, _, sized)| self.far(k, sized.iter().sum(), focal)).fold(0.0, f64::max);
         let reach = [REACH[0].min(widest(false)), REACH[1].min(widest(true))];
         // (Over the ground, so much less of it round: none from higher than it reaches.)
         let round = |reach: f64| if high < reach { (reach * reach - high * high).sqrt() } else { 0.0 };
@@ -167,7 +177,7 @@ impl Lying {
         let laid = laid(&self.placed[0], &self.big, p, chart).chain(laid(&self.placed[1], &self.small, p, chart));
         let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
         for (t, ([x, z], lean)) in laid.filter(|(t, (at, _))| scene.things.has(t.kind) && !crate::forest::outside(kept, *at)) {
-            let ball = self.balls[t.kind];
+            let Some(ball) = self.balls.get(t.kind) else { continue };
             let middle = [x + ball.centre[0] * t.size, t.foot + ball.centre[1] * t.size, z + ball.centre[2] * t.size];
             let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
             // (Out of the view, or behind hills and thick woods: left out.)
@@ -276,7 +286,7 @@ impl Lying {
         lists.clear();
         let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
         let within = |x: f64, z: f64, reach: f64| (x - at[0]) * (x - at[0]) + (z - at[2]) * (z - at[2]) < reach * reach && !crate::forest::outside(kept, [x, z]);
-        for (t, ([x, z], lean)) in laid(&self.placed[0], &self.big, p, chart).filter(|(t, _)| scene.things.has(t.kind) && (!far || 2.0 * self.balls[t.kind].radius * t.size > 0.9)) {
+        for (t, ([x, z], lean)) in laid(&self.placed[0], &self.big, p, chart).filter(|(t, _)| scene.things.has(t.kind) && self.balls.get(t.kind).is_some_and(|b| !far || 2.0 * b.radius * t.size > 0.9)) {
             if within(x, z, reach) {
                 lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));
             }
@@ -309,6 +319,6 @@ impl Lying {
             "reed" | "cattail" | "papyrus" | "pencils" => 36.0,
             _ => 22.0,
         };
-        2.0 * self.balls[kind].radius * size * focal / to
+        2.0 * self.balls.get(kind).map_or(0.0, |b| b.radius) * size * focal / to
     }
 }

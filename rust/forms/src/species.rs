@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 pub use crate::bark::BarkSort;
 use crate::bark::{Bark, V3, mix, times};
 use crate::builds::{Conifer, Forked, Frond, Plume, Spire, Tuft};
+use crate::flora::ribbed::Ribbed;
 use crate::leaf::{Leaf, LeafPlace};
 use crate::pigment::{Colours, green_of};
 pub use crate::pigment::{Guise, Shade};
@@ -24,6 +25,8 @@ pub enum Sort {
     Palm,
     Fern,
     Forked,
+    /// A column cactus, ribbed (`flora::ribbed`).
+    Ribbed,
 }
 /// And, of a broad one, how it is (none said: its seed's); so many times as tall as its climate's own.
 #[derive(Clone, Copy, Debug)]
@@ -141,13 +144,15 @@ impl Genes {
         0.7f64.min(0.1f64.max((self.tall / 38.0).min(self.wide / 10.0)))
     }
 }
-/// How its trees are built: a crown grown bud by bud, a straight stem in rings of boughs, a tuft of leaves on a stem or on each of its forks.
+/// How its trees are built: a crown grown bud by bud, a straight stem in rings of boughs, a tuft of leaves on a stem or on each of its forks; or a column
+/// cactus, laid out and meshed by its own maker, nothing grown (`flora::ribbed`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "as", rename_all = "lowercase")]
 pub enum Build {
     Crown,
     Spire { spire: Spire },
     Plume { plume: Plume, forked: Forked },
+    Ribbed { ribbed: Ribbed },
 }
 /// What its trees are made of: whether never bare; its bark; its leaves' two tones, its twigs' colour; its leaf; its fronds, in place of any other leaf.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -252,6 +257,9 @@ pub fn species_of(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want) -> Specie
     whole_of(seed, p, w, want).told()
 }
 pub fn whole_of(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want) -> Whole {
+    if want.sort == Sort::Ribbed {
+        return crate::flora::ribbed::whole(seed, p, w, want, None);
+    }
     let mut r = Stream::new(seed, 12);
     let [led, fine, droop, bold, spread, _, _, hue]: [f64; 8] = std::array::from_fn(|_| r.share());
     let mark = Mark::of(w, p);

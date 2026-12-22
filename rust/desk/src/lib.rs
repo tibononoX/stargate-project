@@ -70,6 +70,7 @@ pub mod quarry;
 pub mod specked;
 pub mod stands;
 pub mod sprigs;
+pub mod sown;
 pub mod switching;
 pub mod reports;
 pub mod resume;

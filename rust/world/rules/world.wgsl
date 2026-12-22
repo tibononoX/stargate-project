@@ -50,5 +50,12 @@ struct World_ {
   grassKinds_: array<vec4f, 128>,
   grassSlots_: array<vec4f, 128>,
   grassShade_: array<vec4f, 8>,
+  // Its low cacti (the plant maker's slice 2, docs/plant-maker-plan/04-cacti.md): how many kinds it grows (0 in today's game, whose blocks end
+  // before it: none), the things' kinds 43, 44... in their order; two rows a kind (world/src/numbers/cacti.rs `rows_of`): its form (0 barrel, 1
+  // globes, 2 cholla, 3 pads), its size's least, m, how much more at its most, the room it takes round it, times its size (0: a small one); the
+  // warmth of the coldest season it lives through, °C, its share of the cells it takes (a desert's grey shrubs' for a big one, its tussocks' for a
+  // small one), 1 big or 0 small, how far it leans to the sun's side, radians.
+  lowMany_: f32,
+  lowKinds_: array<vec4f, 8>,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

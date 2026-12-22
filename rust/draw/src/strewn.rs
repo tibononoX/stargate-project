@@ -49,12 +49,29 @@ pub struct Lot {
     pub count: u32,
 }
 /// A kind's model on the card: its corners (nine numbers each; a plant's, twelve), which makes each corner of each triangle (none: three corners a
-/// triangle, in turn), in numbers of 16 bits or of 32; whether it is a plant, drawn by the plants' program.
+/// triangle, in turn), in numbers of 16 bits or of 32; which programs draw it.
 struct Model {
     corners: wgpu::Buffer,
     index: Option<(wgpu::Buffer, wgpu::IndexFormat)>,
     count: u32,
-    plant: bool,
+    by: Drawn,
+}
+/// Which programs draw a kind: the things' (a rock, a stone, the tuft), the plants', or those of a world's own kinds (`sown.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Drawn {
+    Things,
+    Plants,
+    Sown,
+}
+impl Drawn {
+    /// By a program's name: the plants' near or in a sun's map, a world's own kinds' (`sown`, `sownShade`); else the things'.
+    pub fn of(program: &str) -> Drawn {
+        match program {
+            "plant" | "plantshade" => Drawn::Plants,
+            "sown" | "sownShade" => Drawn::Sown,
+            _ => Drawn::Things,
+        }
+    }
 }
 /// Which makes each corner of each triangle.
 pub enum Triangles<'a> {
@@ -71,8 +88,8 @@ pub struct Things {
     lots: Vec<Lot>,
 }
 impl Things {
-    /// A kind's model put on the card.
-    pub fn put(&mut self, device: &wgpu::Device, kind: usize, corners: &[f32], triangles: Triangles<'_>, plant: bool) {
+    /// A kind's model put on the card, drawn by those programs.
+    pub fn put(&mut self, device: &wgpu::Device, kind: usize, corners: &[f32], triangles: Triangles<'_>, by: Drawn) {
         use base::bytemuck::cast_slice;
         if self.models.len() <= kind {
             self.models.resize_with(kind + 1, || None);
@@ -87,7 +104,7 @@ impl Things {
             }
             Triangles::Wide(t) => (Some((made("a thing's triangles", cast_slice(t), wgpu::BufferUsages::INDEX), wgpu::IndexFormat::Uint32)), t.len()),
         };
-        self.models[kind] = Some(Model { corners: made("a thing's corners", cast_slice(corners), wgpu::BufferUsages::VERTEX), index, count: count as u32, plant });
+        self.models[kind] = Some(Model { corners: made("a thing's corners", cast_slice(corners), wgpu::BufferUsages::VERTEX), index, count: count as u32, by });
     }
     pub fn has(&self, kind: usize) -> bool {
         self.models.get(kind).is_some_and(Option::is_some)
@@ -126,16 +143,16 @@ impl Things {
             None => p.draw(0..m.count, side..side + 1),
         }
     }
-    /// Those drawn by the things' program, or the plants.
-    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, plants: bool) {
+    /// Those drawn by those programs.
+    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, by: Drawn) {
         let Some(lying) = &self.lying else { return };
-        self.draw_with(p, plants, lying, &self.lots);
+        self.draw_with(p, by, lying, &self.lots);
     }
-    /// Some of them, told in a list of their own (`lying`, by `lots`): those the things' program draws, or the plants.
-    pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, plants: bool, lying: &wgpu::Buffer, lots: &[Lot]) {
+    /// Some of them, told in a list of their own (`lying`, by `lots`): those drawn by those programs.
+    pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, by: Drawn, lying: &wgpu::Buffer, lots: &[Lot]) {
         let each = size_of::<Lain>() as u64;
         for l in lots.iter().filter(|l| l.count > 0) {
-            let Some(Some(m)) = self.models.get(l.kind).filter(|m| m.as_ref().is_some_and(|m| m.plant == plants)) else { continue };
+            let Some(Some(m)) = self.models.get(l.kind).filter(|m| m.as_ref().is_some_and(|m| m.by == by)) else { continue };
             p.set_vertex_buffer(0, m.corners.slice(..));
             p.set_vertex_buffer(1, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
             match &m.index {

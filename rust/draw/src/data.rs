@@ -85,6 +85,8 @@ impl Data {
         // (A thing's sides as its pictures are made, and what the things seen by them are told: `Specks`.)
         buffers.insert(crate::specks::LIST.into(), buffer(crate::specks::LIST, &vec![0; (crate::specks::FRAMES * crate::specks::FRAMES) as usize * size_of::<made::Painted>()], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::specks::OWN.into(), buffer(crate::specks::OWN, &vec![0; size_of::<made::Specks>()], wgpu::BufferUsages::UNIFORM));
+        // (A world's own kinds' numbers: none till its are made, `Scene::sown_told`.)
+        buffers.insert(crate::sown::BLOCK.into(), buffer(crate::sown::BLOCK, &vec![0; size_of::<crate::sown::Kinds>()], wgpu::BufferUsages::UNIFORM));
         // (The grass's lists: `grass`, where its grass may be drawn.)
         // (The pool's trees' own numbers: none till a world's are grown, `Trees`.)
         buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));

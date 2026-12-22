@@ -1,4 +1,5 @@
 //! What a world's rules are told of it, once: the one block that all of them read, on the card and by the processor.
+pub mod cacti;
 pub mod covers;
 pub mod grass;
 pub mod kinds;
@@ -108,7 +109,8 @@ fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
 /// The block of a world, its planet's map made: its cells' covers read once, for its trees and its grass.
 pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     let covers = covers_of(map);
-    let trees = trees_by(&roles_by(map, own_forms::forms_of(world.seed), &covers), map, world.seed, world.env, world.system, world.body);
+    let forms = own_forms::forms_of(world.seed);
+    let trees = trees_by(&roles_by(map, forms, &covers), (map, forms), world.seed, world.env, world.system, world.body);
     with(world, map, trees.as_ref(), grass_for(map, &covers, world).as_ref())
 }
 /// A block's grass laid anew from a world's grass (none: none grows): how many kinds, their rows, each cover's slots, the kinds under trees. A
@@ -122,6 +124,7 @@ pub fn grass_laid(w: &mut World_, grass: Option<&WorldGrass>) {
 pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Option<&WorldGrass>) -> World_ {
     let (own, elders) = tree_rows(trees);
     let (many, kinds, slots, shade) = rows_of(grass);
+    let (low_many, low_kinds) = cacti::rows_of(trees.map_or(&[][..], |t| &t.low));
     // (Its map's sphere: a small moon's at its lowest place, `map::rock`; any other world's its own.)
     let radius = map.radius_km * 1000.0;
     let cells = cells_of(radius);
@@ -173,6 +176,9 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         grassKinds_: kinds.map(four),
         grassSlots_: slots.map(four),
         grassShade_: shade.map(four),
+        lowMany_: low_many,
+        pad3: [0; 3],
+        lowKinds_: low_kinds.map(four),
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

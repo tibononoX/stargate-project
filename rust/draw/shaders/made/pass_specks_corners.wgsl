@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, made/thingsGlsl, specks
+//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, thingSizes
 
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
