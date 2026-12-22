@@ -114,6 +114,11 @@ const HIGH = [
   // (9b, l: the ground's middle sizes, a mosaic of 1 to 16 km over its open ground, its rock and its snow, near and far: fromHigh.wgsl farMosaic.)
   ['    c *= 1.0 + 0.50 * craterFresh_;\n  }\n', '    c *= 1.0 + 0.50 * craterFresh_;\n    c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n  }\n'],
   ['  let ponds_: f32 = pondsFar(sea + river);\n', '  c = farMosaic(c, d, px, woods);\n  let ponds_: f32 = pondsFar(sea + river);\n'],
+  // (9b, t: the sea's colour by its depth and what lies under it, its floor seen through clear water to some 10 to 20 m, near and far the same:
+  // world/rules/seaDepth.wgsl. Without the switch, today's seaBy and shallowsFar.)
+  ['made/wetGround, relief, world, fromHigh\n', 'made/wetGround, relief, world, fromHigh, seaDepth\n'],
+  ['  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n  water = shallowsFar(water, m, k, w, d, px, lakes);\n',
+   '  var water: vec3f = seaSeen(mix(high - surface, m.x - w.x, lakes), under, px, m, k, w, d, lakes);\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
