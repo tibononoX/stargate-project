@@ -2,9 +2,9 @@
 //! "show-resources" folder that you can go through later on for references"; "Let me paste screens manually inside [...] too, so I can
 //! organize from external resources too that aren't videos"; "Labels should be more like TAGS, that I can assign a picture or frame
 //! selection to, tags can be manually created or created by you for me to research later"; "keep a databse of these on
-//! D:/Stargate/ShowRefs"). Outside the repository, which is public: `pictures/` (the frames and pictures the tool keeps), `tags.json` (the tags, the owner's
-//! and those the sessions ask for), `index.json` (each picture's tags and where it came from), README.md (docs/systems/frame-tiles.md,
-//! "The show's resources").
+//! D:/Stargate/ShowRefs"). Outside the repository, which is public: `pictures/` (the frames and pictures the tool keeps), `tags.json`
+//! (the tags, the owner's and those the sessions ask for), `index.json` (each picture's tags and where it came from), README.md
+//! (docs/systems/frame-tiles.md, "The show's resources"). Every read and write in a thread, its answer a message: no frame waits on them.
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -89,6 +89,13 @@ pub struct Tag {
     pub count: usize,
 }
 
+/// The tags and the index as read: each tag with its count, each picture's tags.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Read {
+    pub tags: Vec<Tag>,
+    pub tagged: Vec<(String, Vec<String>)>,
+}
+
 /// Where they are kept, the tags, those picked to tag with, and what is being typed.
 pub struct Shelf {
     pub files: Files,
@@ -105,8 +112,9 @@ pub struct Shelf {
 }
 
 impl Shelf {
+    /// The resources in this folder, their tags not read yet (`read`); none (an empty path): not known yet.
     pub fn new(folder: PathBuf) -> Shelf {
-        let mut s = Shelf {
+        Shelf {
             files: Files::new(folder),
             tags: Vec::new(),
             picked: BTreeSet::new(),
@@ -115,19 +123,18 @@ impl Shelf {
             note: String::new(),
             tagged: Vec::new(),
             problem: None,
-        };
-        s.read();
-        s
+        }
     }
 
-    /// The tags and the index read again; the tags picked that are no more, let go.
-    pub fn read(&mut self) {
-        match load(&self.files.root) {
-            Ok((tags, index)) => {
-                self.tags = shown(&tags, &index);
-                self.tagged = index.iter().filter_map(|p| Some((p["file"].as_str()?.to_string(), tags_of(p)))).collect();
-                self.problem = None;
-            }
+    /// Whether its folder is known (it is, once the tool's settings are read).
+    pub fn ready(&self) -> bool {
+        !self.files.root.as_os_str().is_empty()
+    }
+
+    /// The tags and the index as read; the tags picked that are no more, let go.
+    pub fn took(&mut self, read: Result<Read, String>) {
+        match read {
+            Ok(r) => (self.tags, self.tagged, self.problem) = (r.tags, r.tagged, None),
             Err(e) => self.problem = Some(e),
         }
         let names: Vec<String> = self.tags.iter().map(|t| t.name.clone()).collect();
@@ -142,35 +149,64 @@ impl Shelf {
     pub fn tags_of(&self, file: &str) -> &[String] {
         self.tagged.iter().find(|(f, _)| f == file).map_or(&[], |(_, t)| t.as_slice())
     }
+}
 
-    /// A tag added by the owner (the one already there, in other letters' case), and picked.
-    pub fn add(&mut self) -> Result<(), String> {
-        let name = self.new_tag.trim().to_string();
-        if name.is_empty() {
-            return Err("Type the tag's name".into());
-        }
-        {
-            let _one = self.files.hold()?;
-            let (mut tags, _) = load(&self.files.root)?;
-            let kept = add_tag(&mut tags, &name, &self.about, "owner", &today());
-            std::fs::create_dir_all(&self.files.root).map_err(|e| e.to_string())?;
-            write_array(&self.files.root.join(TAGS), &tags)?;
-            self.picked.insert(kept);
-        }
-        self.read();
-        (self.new_tag, self.about) = (String::new(), String::new());
-        Ok(())
+/// The tags and the index of the resources in `root`, as shown.
+pub fn read_shelf(root: &Path) -> Result<Read, String> {
+    let (tags, index) = load(root)?;
+    Ok(Read { tags: shown(&tags, &index), tagged: index.iter().filter_map(|p| Some((p["file"].as_str()?.to_string(), tags_of(p)))).collect() })
+}
+
+/// The tags and the index read again, in a thread; then `Msg::Shelf`.
+pub fn read(files: &Files, sent: &Sent) {
+    let (root, sent) = (files.root.clone(), sent.clone());
+    std::thread::spawn(move || {
+        let read = read_shelf(&root);
+        sent(Msg::Shelf(root, read));
+    });
+}
+
+/// The pictures in the resources listed, in a thread; then `Msg::Listed`.
+pub fn list(root: PathBuf, sent: &Sent) {
+    let sent = sent.clone();
+    std::thread::spawn(move || {
+        let files = pictures_in(&root);
+        sent(Msg::Listed(root, files));
+    });
+}
+
+/// A tag added by the owner, in a thread: then `Msg::Added` with the name it is kept under (the one already there, in other letters'
+/// case), and the tags read again.
+pub fn add(files: Files, name: String, about: String, sent: &Sent) {
+    let sent = sent.clone();
+    std::thread::spawn(move || {
+        sent(Msg::Added(added(&files, &name, &about)));
+        let read = read_shelf(&files.root);
+        sent(Msg::Shelf(files.root, read));
+    });
+}
+
+/// A tag written into `tags.json`; its name as kept.
+pub fn added(files: &Files, name: &str, about: &str) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("Type the tag's name".into());
     }
+    let _one = files.hold()?;
+    let (mut tags, _) = load(&files.root)?;
+    let kept = add_tag(&mut tags, name, about, "owner", &today());
+    std::fs::create_dir_all(&files.root).map_err(|e| e.to_string())?;
+    write_array(&files.root.join(TAGS), &tags)?;
+    Ok(kept)
 }
 
 /// Where they are kept at first: the folder the owner chose last in the tool ("Or just make it possible to choose the folder
-/// manually"); else the owner's database (`HOME`) where its drive is; else beside the main checkout of the repository the program was
-/// built in (its `.git` a folder, not a worktree's file); else in the user's Documents.
-pub fn first_folder() -> PathBuf {
+/// manually", `chosen`); else the owner's database (`HOME`) where its drive is; else beside the main checkout of the repository the
+/// program was built in (its `.git` a folder, not a worktree's file); else in the user's Documents. Asks the disk: in a thread.
+pub fn first_folder(chosen: Option<PathBuf>) -> PathBuf {
     let exe = std::env::current_exe().ok();
     let beside = exe.as_deref().and_then(Path::parent).and_then(|d| beside_checkout(d, |p| p.is_dir()));
     let user = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map_or_else(|| PathBuf::from("."), PathBuf::from);
-    let chosen = settings_file().and_then(|s| remembered(&s));
     first_of(chosen, Path::new(HOME), |d| d.is_dir(), beside, user.join("Documents").join(NAME))
 }
 
@@ -179,28 +215,6 @@ pub fn first_folder() -> PathBuf {
 pub fn first_of(chosen: Option<PathBuf>, home: &Path, there: impl Fn(&Path) -> bool, beside: Option<PathBuf>, documents: PathBuf) -> PathBuf {
     let drive = home.ancestors().last().unwrap_or(home);
     chosen.unwrap_or_else(|| if there(drive) { home.to_path_buf() } else { beside.unwrap_or(documents) })
-}
-
-/// Where the folder chosen is remembered: the user's own settings of Windows (`%APPDATA%\Stargate\frame-tiles.json`).
-pub fn settings_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Stargate").join("frame-tiles.json"))
-}
-
-/// The folder remembered in a settings file, if any.
-pub fn remembered(settings: &Path) -> Option<PathBuf> {
-    let text = std::fs::read_to_string(settings).ok()?;
-    let v: Value = serde_json::from_str(&text).ok()?;
-    v["resources"].as_str().filter(|s| !s.trim().is_empty()).map(PathBuf::from)
-}
-
-/// A folder chosen, remembered in the settings file (its other settings kept).
-pub fn remember(settings: &Path, folder: &Path) -> Result<(), String> {
-    let mut v = std::fs::read_to_string(settings).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object).unwrap_or_else(|| json!({}));
-    v["resources"] = folder.to_string_lossy().into();
-    if let Some(d) = settings.parent() {
-        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
-    }
-    std::fs::write(settings, serde_json::to_string_pretty(&v).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
 }
 
 /// The resources beside the first folder up from `from` whose `.git` is a folder (`is_dir` asked of that `.git`).
@@ -499,8 +513,14 @@ fn pasted(with: &[String], note: &str, files: &Files) -> Result<String, String> 
     Ok(said(n, "picture", with))
 }
 
-/// A folder of the resources shown in Windows' Explorer, made if it isn't there, so pictures can be put in by hand.
-pub fn show(folder: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
-    std::process::Command::new("explorer").arg(folder).spawn().map(drop).map_err(|e| e.to_string())
+/// A folder of the resources shown in Windows' Explorer, made if it isn't there, so pictures can be put in by hand; in a thread, then
+/// `Msg::Note` if it can't be.
+pub fn show(folder: PathBuf, sent: &Sent) {
+    let sent = sent.clone();
+    std::thread::spawn(move || {
+        let shown = std::fs::create_dir_all(&folder).and_then(|()| std::process::Command::new("explorer").arg(&folder).spawn().map(drop));
+        if let Err(e) = shown {
+            sent(Msg::Note(format!("Not opened: {e}")));
+        }
+    });
 }

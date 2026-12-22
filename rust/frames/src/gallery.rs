@@ -1,7 +1,8 @@
 //! The show's resources seen (the owner, 2026-12-22: "tags [...] that I can assign a picture or frame selection to"): every picture in
 //! them, those put in by hand too, as tiles with their tags under; all, those with every tag picked, or those with none. A click
 //! chooses a picture, a double click opens it in Windows' viewer. Each tile's picture read by ffmpeg (any of `resources::KINDS`) at one
-//! size, in two threads, as it comes into view.
+//! size, in two threads, as it comes into view; as many kept on the card as the tool's budget gives them. The folder listed in a thread;
+//! dropped, it waits for nothing.
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -11,13 +12,16 @@ use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, TextureHandle, Ui, 
 use ui::look::{self, UNIT};
 
 use crate::probe::Tools;
-use crate::resources::{Shelf, pictures_in};
+use crate::resources::{self, Shelf};
 use crate::{Msg, Sent};
 
 /// The pictures' size as read, pixels: each fitted in it, the rest clear.
 pub const THUMB: [u32; 2] = [384, 216];
-/// The pictures kept on the card at most.
-const KEPT: usize = 400;
+
+/// How many pictures a budget of pixels holds, one at least.
+pub fn held(pixels: u64) -> usize {
+    usize::try_from(pixels / (u64::from(THUMB[0]) * u64::from(THUMB[1]))).unwrap_or(usize::MAX).max(1)
+}
 
 struct Queue {
     wanted: VecDeque<String>,
@@ -27,24 +31,21 @@ struct Queue {
 /// The two threads that read the pictures.
 struct Reader {
     queue: Arc<(Mutex<Queue>, Condvar)>,
-    threads: Vec<std::thread::JoinHandle<()>>,
 }
 
 impl Reader {
     fn new(tools: &Tools, root: PathBuf, sent: &Sent) -> Reader {
         let queue = Arc::new((Mutex::new(Queue { wanted: VecDeque::new(), closed: false }), Condvar::new()));
-        let threads = (0..2)
-            .map(|_| {
-                let (queue, tools, root, sent) = (queue.clone(), tools.clone(), root.clone(), sent.clone());
-                std::thread::spawn(move || {
-                    while let Some(file) = next(&queue) {
-                        let rgba = read(&tools, &root.join(&file));
-                        sent(Msg::Thumb(file, rgba));
-                    }
-                })
-            })
-            .collect();
-        Reader { queue, threads }
+        for _ in 0..2 {
+            let (queue, tools, root, sent) = (queue.clone(), tools.clone(), root.clone(), sent.clone());
+            std::thread::spawn(move || {
+                while let Some(file) = next(&queue) {
+                    let rgba = read(&tools, &root.join(&file));
+                    sent(Msg::Thumb(file, rgba));
+                }
+            });
+        }
+        Reader { queue }
     }
 
     /// What is wanted now, in place of what was and is not begun.
@@ -64,10 +65,8 @@ impl Drop for Reader {
             q.wanted.clear();
             q.closed = true;
         }
+        // (A thread reading a picture ends once it is read; none is waited for.)
         wake.notify_all();
-        for t in self.threads.drain(..) {
-            t.join().ok();
-        }
     }
 }
 
@@ -123,12 +122,16 @@ pub struct Gallery {
     seen: VecDeque<String>,
     asked: Vec<String>,
     reader: Reader,
+    /// The pictures kept on the card at most (`held`).
+    most: usize,
 }
 
 impl Gallery {
+    /// The resources in `root`, listed in a thread (`list`); their pictures read as they come into view.
     pub fn new(tools: &Tools, root: PathBuf, sent: &Sent) -> Gallery {
         let reader = Reader::new(tools, root.clone(), sent);
-        let mut g = Gallery {
+        resources::list(root.clone(), sent);
+        Gallery {
             root,
             files: Vec::new(),
             chosen: BTreeSet::new(),
@@ -139,14 +142,18 @@ impl Gallery {
             seen: VecDeque::new(),
             asked: Vec::new(),
             reader,
-        };
-        g.scan();
-        g
+            most: held(crate::app::BUDGET / 4),
+        }
     }
 
-    /// The pictures listed again (some put in by hand, some kept); those read before kept, those that failed tried again.
-    pub fn scan(&mut self) {
-        self.files = pictures_in(&self.root);
+    /// The pictures listed again, in a thread (some put in by hand, some kept); then `Msg::Listed`.
+    pub fn list(&self, sent: &Sent) {
+        resources::list(self.root.clone(), sent);
+    }
+
+    /// The pictures listed: those read before kept, those that failed tried again.
+    pub fn listed(&mut self, files: Vec<String>) {
+        self.files = files;
         let files: BTreeSet<&String> = self.files.iter().collect();
         self.chosen.retain(|c| files.contains(c));
         self.pictures.retain(|f, _| files.contains(f));
@@ -168,6 +175,25 @@ impl Gallery {
             .collect()
     }
 
+    /// The pictures kept on the card held under a budget of pixels: the least lately seen let go.
+    pub fn limit(&mut self, pixels: u64) {
+        self.most = held(pixels);
+        self.fit();
+    }
+
+    fn fit(&mut self) {
+        while self.seen.len() > self.most {
+            if let Some(old) = self.seen.pop_front() {
+                self.pictures.remove(&old);
+            }
+        }
+    }
+
+    /// How many pictures are on the card.
+    pub fn count(&self) -> usize {
+        self.pictures.len()
+    }
+
     /// A picture read, or not.
     pub fn take(&mut self, ctx: &egui::Context, file: String, rgba: Option<Vec<u8>>) {
         let Some(rgba) = rgba else {
@@ -178,24 +204,22 @@ impl Gallery {
         let image = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
         let t = ctx.load_texture(format!("resource {file}"), image, egui::TextureOptions::LINEAR);
         self.pictures.insert(file.clone(), t);
+        self.seen.retain(|s| *s != file);
         self.seen.push_back(file);
-        while self.seen.len() > KEPT {
-            if let Some(old) = self.seen.pop_front() {
-                self.pictures.remove(&old);
-            }
-        }
+        self.fit();
     }
 
     /// The gallery in `r`, tiles `tile` wide; what was clicked.
     pub fn ui(&mut self, ui: &mut Ui, r: Rect, tile: f32, shelf: &Shelf) -> Option<Clicked> {
         let shown = self.shown(shelf);
-        let tile_h = (tile * THUMB[1] as f32 / THUMB[0] as f32).round();
         let gap = 0.6 * UNIT;
+        let tile = tile.min(r.width() - 2.0 * gap).max(UNIT);
+        let tile_h = (tile * THUMB[1] as f32 / THUMB[0] as f32).round();
         let under = 2.4 * UNIT;
         let cols = (((r.width() - gap) / (tile + gap)).floor() as usize).max(1);
         let rows = shown.len().div_ceil(cols);
         let mut clicked = None;
-        let mut wanted = Vec::new();
+        let (mut wanted, mut in_view) = (Vec::new(), 0);
         if shown.is_empty() {
             let words = if self.files.is_empty() { "No picture in the resources yet" } else { "No picture has these tags" };
             ui.painter().text(r.center(), Align2::CENTER_CENTER, words, look::read(1.1), look::SECOND);
@@ -210,7 +234,9 @@ impl Gallery {
                         if let Some(k) = self.one(ui, at, file, shelf.tags_of(file), under) {
                             clicked = Some(k);
                         }
-                        if !self.pictures.contains_key(file) && !self.failed.contains(file) {
+                        // (No more in view read than the card keeps: those read would let go of those in view, read again.)
+                        in_view += 1;
+                        if in_view <= self.most && !self.pictures.contains_key(file) && !self.failed.contains(file) {
                             wanted.push(file.clone());
                         }
                     }

@@ -5,6 +5,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use crate::page::VIDEOS;
 use crate::probe::{Tools, Video};
 use crate::spacing::file_name;
 use crate::{Msg, Sent};
@@ -48,9 +49,11 @@ pub fn first_folder(video: &Video) -> PathBuf {
 
 /// Windows' dialog to open a video, then `Msg::Opened`.
 pub fn pick_video(sent: &Sent) {
-    let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; \
-                  $d.Filter = 'Videos|*.mkv;*.mp4;*.avi;*.m4v;*.mov;*.webm;*.ts;*.vob;*.mpg;*.wmv|All files|*.*'; \
-                  if ($d.ShowDialog() -eq 'OK') { $d.FileName }";
+    let kinds = VIDEOS.map(|v| format!("*.{v}")).join(";");
+    let script = format!(
+        "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; \
+         $d.Filter = 'Videos|{kinds}|All files|*.*'; if ($d.ShowDialog() -eq 'OK') {{ $d.FileName }}"
+    );
     asked(script, sent, Msg::Opened);
 }
 
@@ -58,17 +61,17 @@ pub fn pick_video(sent: &Sent) {
 pub fn pick_folder(sent: &Sent) {
     let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; \
                   $d.Description = 'Where the chosen frames are saved'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }";
-    asked(script, sent, Msg::Folder);
+    asked(script.into(), sent, Msg::Folder);
 }
 
 /// Windows' dialog to pick the folder the show's resources are kept in, then `Msg::Resources`.
 pub fn pick_resources(sent: &Sent) {
     let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; \
                   $d.Description = 'Where the show resources are kept (the pictures, their tags)'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }";
-    asked(script, sent, Msg::Resources);
+    asked(script.into(), sent, Msg::Resources);
 }
 
-fn asked(script: &'static str, sent: &Sent, then: fn(Option<PathBuf>) -> Msg) {
+fn asked(script: String, sent: &Sent, then: fn(Option<PathBuf>) -> Msg) {
     let sent = sent.clone();
     std::thread::spawn(move || {
         let out = powershell().args(["-STA", "-Command", &format!("[Console]::OutputEncoding = [Text.Encoding]::UTF8; {script}")]).stdin(Stdio::null()).output();

@@ -1,17 +1,24 @@
 //! One frame large, over the tiles: stepped a frame or a second at a time, or to the tile before or after; chosen, saved, its time copied.
-//! The frames round it are decoded at the view's size as it opens (a few behind, more ahead), so a step is shown at once.
+//! The frames round it are decoded at the view's size as it opens (a few behind, more ahead, as many as its share of the tool's budget
+//! holds), so a step is shown at once. Its keys read only while the tool has them; hinted from its help page's (`page::HELP`).
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use egui::{Align2, Color32, Key, Rect, TextureHandle, TextureOptions, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Key, Painter, Rect, TextureHandle, TextureOptions, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use crate::decode::{Picture, Run};
+use crate::page::HELP;
 use crate::probe::Video;
 use crate::spacing::{Tiles, time_written};
 
-/// The frames decoded round the one shown: so many before it, so many after.
+/// The frames decoded round the one shown, at most: so many before it, so many after.
 const BEHIND: u64 = 6;
 const AHEAD: u64 = 18;
+/// The hints' size, and the rows they are laid in.
+const HINT: f32 = 0.85;
+const HINT_ROW: f32 = 1.8 * UNIT;
+/// The bar under the picture holds its words and its buttons on one line from this width, points.
+const ONE_LINE: f32 = 56.0 * UNIT;
 
 pub enum Asked {
     /// Back to the tiles, from this frame.
@@ -29,11 +36,31 @@ pub struct View {
     size: [u32; 2],
     pictures: HashMap<u64, TextureHandle>,
     missing: HashSet<u64>,
+    /// The pixels its pictures may take on the card.
+    pub budget: u64,
 }
 
 impl View {
-    pub fn new(frame: u64) -> View {
-        View { frame, size: [0, 0], pictures: HashMap::new(), missing: HashSet::new() }
+    pub fn new(frame: u64, budget: u64) -> View {
+        View { frame, size: [0, 0], pictures: HashMap::new(), missing: HashSet::new(), budget }
+    }
+
+    /// The frames kept round the one shown: so many before, so many after (the share of the budget allowing).
+    pub fn reach(&self) -> (u64, u64) {
+        let each = u64::from(self.size[0]) * u64::from(self.size[1]);
+        let n = (self.budget / each.max(1)).max(1);
+        let behind = BEHIND.min((n - 1) / 4);
+        (behind, AHEAD.min(n - 1 - behind))
+    }
+
+    /// How many pictures are on the card.
+    pub fn count(&self) -> usize {
+        self.pictures.len()
+    }
+
+    /// Their size, pixels.
+    pub fn size(&self) -> [u32; 2] {
+        self.size
     }
 
     pub fn clear(&mut self) {
@@ -55,8 +82,9 @@ impl View {
 
     /// The frames round the one shown that aren't decoded yet; those far from it let go.
     pub fn wanted(&mut self, video: &Video) -> Option<Run> {
-        let (from, to) = (self.frame.saturating_sub(BEHIND), (self.frame + AHEAD).min(video.frames().saturating_sub(1)));
-        self.pictures.retain(|f, _| (from.saturating_sub(BEHIND)..=to + AHEAD).contains(f));
+        let (behind, ahead) = self.reach();
+        let (from, to) = (self.frame.saturating_sub(behind), (self.frame + ahead).min(video.frames().saturating_sub(1)));
+        self.pictures.retain(|f, _| (from..=self.frame + ahead).contains(f));
         if self.size[0] == 0 {
             return None;
         }
@@ -88,13 +116,16 @@ fn contiguous(frames: &[u64]) -> Vec<u64> {
     out
 }
 
-/// The view in `r`; what it asks.
-/// `tags`: those the frame shown is tagged with by F.
-pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles, chosen: &BTreeSet<u64>, tags: &[String]) -> Option<Asked> {
-    let mut asked = keys(ui, view, video, tiles);
-    let bar_h = 3.2 * UNIT;
-    let hints_h = 1.8 * UNIT;
-    let room = Rect::from_min_max(r.min, pos2(r.right(), r.bottom() - bar_h - hints_h));
+/// The view in `r`; what it asks. `keyed`: its keys are read (the tool has them); `tags`: those the frame shown is tagged with by F.
+#[allow(clippy::too_many_arguments)]
+pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles, chosen: &BTreeSet<u64>, tags: &[String], keyed: bool) -> Option<Asked> {
+    let mut asked = if keyed { keys(ui, view, video, tiles) } else { None };
+    let hints = hinted(tags);
+    let rows = laid(ui.painter(), &hints, r.width() - 2.0 * UNIT);
+    let one_line = r.width() >= ONE_LINE;
+    let bar_h = if one_line { 3.2 * UNIT } else { bar_lines(r.width()) * 1.9 * UNIT + 1.2 * UNIT };
+    let hints_h = rows.len() as f32 * HINT_ROW;
+    let room = Rect::from_min_max(r.min, pos2(r.right(), (r.bottom() - bar_h - hints_h).max(r.top() + UNIT)));
     let ppp = ui.ctx().pixels_per_point();
     let ratio = video.size[0] as f32 / video.size[1].max(1) as f32;
     let fit = if room.width() / room.height() > ratio { vec2(room.height() * ratio, room.height()) } else { vec2(room.width(), room.width() / ratio) };
@@ -122,43 +153,78 @@ pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles,
     }
     let bar = Rect::from_min_max(pos2(r.left(), room.bottom()), pos2(r.right(), room.bottom() + bar_h));
     p.line_segment([bar.left_top(), bar.right_top()], egui::Stroke::new(2.0, look::LINE));
-    let tile = tiles.from(view.frame + 1).saturating_sub(1);
-    let on_tile = tiles.count() > 0 && tiles.frame_of(tile) == view.frame;
     ui.scope_builder(UiBuilder::new().max_rect(bar.shrink2(vec2(UNIT, 0.6 * UNIT))), |ui| {
-        ui.horizontal_centered(|ui| {
-            ui.spacing_mut().item_spacing.x = 1.2 * UNIT;
-            ui.label(egui::RichText::new(time_written(video.rate.time_of(view.frame), ':')).font(look::titled(1.4)).color(look::WHITE));
-            ui.label(egui::RichText::new(format!("frame {}", view.frame)).font(look::read(1.1)));
-            let of = if on_tile { format!("tile {} of {}", tile + 1, tiles.count()) } else { format!("after tile {} of {}", tile + 1, tiles.count()) };
-            ui.label(egui::RichText::new(of).font(look::read(1.0)).color(look::SECOND));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.spacing_mut().item_spacing = vec2(1.2 * UNIT, 0.4 * UNIT);
+        if one_line {
+            ui.horizontal_centered(|ui| {
+                said(ui, view, video, tiles);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 0.5 * UNIT;
+                    if let Some(a) = buttons(ui, view, video, chosen, true) {
+                        asked = Some(a);
+                    }
+                });
+            });
+        } else {
+            ui.horizontal_wrapped(|ui| said(ui, view, video, tiles));
+            ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.5 * UNIT;
-                if look::button(ui, "Close", true, false).clicked() {
-                    asked = Some(Asked::Close(view.frame));
-                }
-                if look::button(ui, "Copy time", true, false).clicked() {
-                    asked = Some(Asked::Copy(view.frame));
-                }
-                if look::button(ui, "Save", true, false).clicked() {
-                    asked = Some(Asked::Save(view.frame));
-                }
-                if look::button(ui, "Tag", true, false).clicked() {
-                    asked = Some(Asked::Tag(view.frame));
-                }
-                let is = chosen.contains(&view.frame);
-                if look::button(ui, if is { "Chosen" } else { "Choose" }, false, is).clicked() {
-                    asked = Some(Asked::Choose(view.frame));
-                }
-                if look::button(ui, ">", true, false).clicked() {
-                    view.frame = (view.frame + 1).min(video.frames().saturating_sub(1));
-                }
-                if look::button(ui, "<", true, false).clicked() {
-                    view.frame = view.frame.saturating_sub(1);
+                if let Some(a) = buttons(ui, view, video, chosen, false) {
+                    asked = Some(a);
                 }
             });
-        });
+        }
     });
-    hints(ui, pos2(r.right() - UNIT, r.bottom() - hints_h / 2.0), tags);
+    for (i, row) in rows.iter().enumerate() {
+        let mut x = r.right() - UNIT;
+        let y = r.bottom() - HINT_ROW / 2.0 - i as f32 * HINT_ROW;
+        for &k in row {
+            let (verb, key, does) = &hints[k];
+            x = look::hinted(ui.painter(), pos2(x, y), verb, key, does, HINT) - 1.2 * UNIT;
+        }
+    }
+    asked
+}
+
+/// The lines the bar takes under `ONE_LINE`: its words', then its buttons'.
+fn bar_lines(width: f32) -> f32 {
+    let words = if width < 24.0 * UNIT { 2.0 } else { 1.0 };
+    words + (32.0 * UNIT / (width - 2.0 * UNIT).max(UNIT)).ceil()
+}
+
+/// The frame's time, its number, its tile.
+fn said(ui: &mut Ui, view: &View, video: &Video, tiles: &Tiles) {
+    let tile = tiles.from(view.frame + 1).saturating_sub(1);
+    let on_tile = tiles.count() > 0 && tiles.frame_of(tile) == view.frame;
+    ui.label(egui::RichText::new(time_written(video.rate.time_of(view.frame), ':')).font(look::titled(1.4)).color(look::WHITE));
+    ui.label(egui::RichText::new(format!("frame {}", view.frame)).font(look::read(1.1)));
+    let of = if on_tile { format!("tile {} of {}", tile + 1, tiles.count()) } else { format!("after tile {} of {}", tile + 1, tiles.count()) };
+    ui.label(egui::RichText::new(of).font(look::read(1.0)).color(look::SECOND));
+}
+
+/// The bar's buttons, from the right (`from_right`) or from the left; what was asked (a step is taken at once).
+fn buttons(ui: &mut Ui, view: &mut View, video: &Video, chosen: &BTreeSet<u64>, from_right: bool) -> Option<Asked> {
+    let is = chosen.contains(&view.frame);
+    let mut order = ["<", ">", if is { "Chosen" } else { "Choose" }, "Tag", "Save", "Copy time", "Close"];
+    if from_right {
+        order.reverse();
+    }
+    let mut asked = None;
+    for b in order {
+        let lesser = !matches!(b, "Choose" | "Chosen");
+        if !look::button(ui, b, lesser, b == "Chosen").clicked() {
+            continue;
+        }
+        match b {
+            "<" => view.frame = view.frame.saturating_sub(1),
+            ">" => view.frame = (view.frame + 1).min(video.frames().saturating_sub(1)),
+            "Tag" => asked = Some(Asked::Tag(view.frame)),
+            "Save" => asked = Some(Asked::Save(view.frame)),
+            "Copy time" => asked = Some(Asked::Copy(view.frame)),
+            "Close" => asked = Some(Asked::Close(view.frame)),
+            _ => asked = Some(Asked::Choose(view.frame)),
+        }
+    }
     asked
 }
 
@@ -199,14 +265,36 @@ fn keys(ui: &Ui, view: &mut View, video: &Video, tiles: &Tiles) -> Option<Asked>
     })
 }
 
-/// The keys, in the view's bottom right corner (docs/LOOK_RULES.md).
-fn hints(ui: &Ui, right: egui::Pos2, tags: &[String]) {
-    let p = ui.painter();
-    let mut x = right.x;
-    let tag = if tags.is_empty() { "keep, no tag".to_string() } else { format!("tag {}", tags.join(", ")) };
-    let mut keys = vec![("Esc", "the tiles"), ("C", "copy the time"), ("S", "save"), ("F", tag.as_str())];
-    keys.extend([("K", "choose"), ("Up, Down", "the tile before, after"), ("Shift", "a second"), ("Left, Right", "a frame")]);
-    for (key, does) in keys {
-        x = look::hint(p, pos2(x, right.y), key, does, 0.85) - 1.2 * UNIT;
+/// The keys hinted, from the help page's, right to left: (the verb, the key, what it does); F's words the tags it gives.
+pub fn hinted(tags: &[String]) -> Vec<(&'static str, &'static str, String)> {
+    HELP.keys
+        .iter()
+        .rev()
+        .map(|k| {
+            let does = match k.key {
+                "F" if tags.is_empty() => "keep, no tag".to_string(),
+                "F" => format!("tag {}", tags.join(", ")),
+                _ => k.does.to_string(),
+            };
+            (k.verb.word(), k.key, does)
+        })
+        .collect()
+}
+
+/// The hints laid in rows `width` wide at most, from the bottom right corner (docs/LOOK_RULES.md): the lowest row first.
+fn laid(p: &Painter, hints: &[(&str, &str, String)], width: f32) -> Vec<Vec<usize>> {
+    let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
+    let mut used = 0.0;
+    for (i, (verb, key, does)) in hints.iter().enumerate() {
+        let w = look::hint_width(p, verb, key, does, HINT) + 1.2 * UNIT;
+        if used + w > width && rows.last().is_some_and(|r| !r.is_empty()) {
+            rows.push(Vec::new());
+            used = 0.0;
+        }
+        if let Some(r) = rows.last_mut() {
+            r.push(i);
+        }
+        used += w;
     }
+    rows
 }
