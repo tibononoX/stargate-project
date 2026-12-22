@@ -328,3 +328,54 @@ fn tileRead(st3: vec3f) -> vec4f {
   }
   return mix(look_u_tiles(st3, 0.0), smooth_, k);
 }
+
+// Today's surface.ts's two gains in the ground baked from afar (9b, h), behind the same switch, and for the bake alone (pass/globed.wgsl sets
+// `bakeWide_`): the far land drawn live keeps its edges as they were, since it has nothing a pixel to widen its lakes and lines by again. 1. Its
+// coasts, lakes and snow, ice and bare rock lines mixed by how much its ground rises and falls within a texel, at most (surface.ts RELIEF: 40 m on a
+// plain or a sea's floor, 1,540 m where it is all mountains), not by the texel's width: crisp over a plain, mottled over ranges. 2. And as wide again
+// as what makes them changes from one texel to the next (surfaceTexture.ts: half the change across a texel, `texelSea_`, `texelLake_`,
+// `texelSummer_`): a texel wide where they cross, never stairs. The one without the other made them stairs. Each returns today's with `--old-look`.
+var<private> bakeWide_: f32 = 0.0;
+var<private> texelSea_: f32 = 0.0;
+var<private> texelLake_: f32 = 0.0;
+var<private> texelSummer_: f32 = 0.0;
+const RISE_FLAT_: f32 = 40.0;
+const RISE_RANGES_: f32 = 1500.0;
+
+// How much the ground rises and falls within a pixel so wide, m, at most: so mountainous (the map's, as high as its ranges stand).
+fn riseWithin(px: f32, mountains: f32) -> f32 {
+  return min(0.5 * px, RISE_FLAT_ + RISE_RANGES_ * clamp(mountains, 0.0, 1.0));
+}
+
+// A coast's width, m (today: by the pixel's width), by its land's rise there and how hilly it is so high over its sea (surface.ts `shore`).
+fn shoreWide(today: f32, px: f32, mountains: f32, hilledHere: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return length(vec2f(0.2 + 0.5 * riseWithin(px, mountains) * max(0.04, hilledHere), texelSea_));
+}
+
+// A lake's shore, m.
+fn lakeWide(today: f32, px: f32, mountains: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return length(vec2f(1.0 + 0.5 * riseWithin(px, mountains), texelLake_));
+}
+
+// The share of half a pixel its snow, ice and bare rock lines are spread over by its land's heights (today: 0.03 + 0.12 of its map's mountains),
+// no more than the ground rises within it.
+fn linesRise(today: f32, px: f32, mountains: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return min(today, riseWithin(px, mountains) / max(0.5 * px, 1.0));
+}
+
+// Those lines' width, °C, and as wide again as the summer's warmth changes across a texel.
+fn linesWide(today: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return length(vec2f(today, texelSummer_));
+}

@@ -49,6 +49,13 @@ const HIGH = [
   // (Its water, A5: the lakes its map's levels leave out, their share of a pixel; its sea's depths within a pixel; the star's glint by the wind.)
   ['  *w = look_u_water(q, 0.0);\n  let off', '  *w = look_u_water(q, 0.0);\n  pondsOnMap(w);\n  let off'],
   ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n  }', '    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n    pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(size), k);\n  }'],
+  // (Its ground baked from afar, h: today's surface.ts's coasts, lakes and lines, mixed by the land's rise within a texel and a texel wide.)
+  ['(high - surface) / (0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)))', '(high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x))'],
+  ['(m.x - w.x) / (1.0 + 0.01 * px)', '(m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)'],
+  ['0.03 + 0.12 * m.w)', 'linesRise(0.03 + 0.12 * m.w, px, m.w * fr.u_land.y))'],
+  ['0.006 * rough) / (0.1 + 0.004 * soft)', '0.006 * rough) / linesWide(0.1 + 0.004 * soft)'],
+  ['0.005 * rough) / (0.1 + 0.004 * soft)', '0.005 * rough) / linesWide(0.1 + 0.004 * soft)'],
+  ['let edge: f32 = 0.3 + 0.004 * soft;', 'let edge: f32 = linesWide(0.3 + 0.004 * soft);'],
   // (Its map's finer levels read smoothly from afar, k.)
   ['    m = mix(m, look_u_tiles(st3, 0.0), k);', '    m = mix(m, tileRead(st3), k);'],
   ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);', '    *w = mix((*w), tileRead(st3 + vec3f(0.0, 0.0, 128.0)), k);'],

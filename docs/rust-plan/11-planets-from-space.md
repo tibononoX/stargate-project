@@ -82,7 +82,7 @@ Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say w
 
 ## When: during, as a phase of its own after play
 
-**The rest, sub-phase 9b** (the owner, 2026-12-21: "Can you make a whole phase for those items?", then "phase 5 is 100%, should be complete" and "put all the secondary phases inside the main 9th one", as sub-phases): what 5b left (the near tiles' borders, tongues and floes, small streams, the second measure and its three slow pops, the ridges' measure, the floes' flicker), with the ground repainted by season and wet and `surface.ts`'s two gains in the one land shader; its list in [part 06](06-the-phases.md), "Phase 9's sub-phases", 9b. After the owner's OK.
+**The rest, sub-phase 9b** (the owner, 2026-12-21: "Can you make a whole phase for those items?", then "phase 5 is 100%, should be complete" and "put all the secondary phases inside the main 9th one", as sub-phases): what 5b left (the near tiles' borders, tongues and floes, small streams, the second measure and its three slow pops, the ridges' measure, the floes' flicker), with the ground repainted by season and wet and `surface.ts`'s two gains in the one land shader (done for the bake, 2026-12-22); its list in [part 06](06-the-phases.md), "Phase 9's sub-phases", 9b. After the owner's OK.
 
 **Phase 5b, between Play (5) and the Gate (6).** Its first part was made there; **the rest (steps 2 to 6) comes right after phase 6, before phase 7** (the owner, 2026-12-20, who had first put it after phase 9: "Phase 5 isn't finished, have it finish it after finishing phase 6, then start phase 7 and continue on").
 
