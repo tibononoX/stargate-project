@@ -9,12 +9,14 @@ use frames::gallery::{Gallery, THUMB, thumb_arguments};
 use frames::outside::png_arguments;
 use frames::probe::{Tools, Video, fraction, probe, read};
 use frames::resources::{
-    Files, HOME, INDEX, PICTURES, README, Shelf, TAGS, Tag, add_tag, beside_checkout, day_written, first_of, frame_line, kept_line, load, moment_written, pictures_in, remember,
-    remembered, shown, tag, tag_all, tag_frames, tags_of, untag,
+    Files, HOME, INDEX, PICTURES, README, Shelf, TAGS, Tag, add_tag, added, beside_checkout, day_written, first_of, frame_line, kept_line, load, moment_written, pictures_in,
+    shown, tag, tag_all, tag_frames, tags_of, untag,
 };
 use frames::scan::{Line, Scan, read_line};
-use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, file_name, run_of, runs, time_written, times_text};
-use frames::{Msg, Sent};
+use frames::settings::{self, Settings};
+use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, run_of, runs, time_written, times_text};
+use frames::{BUDGET, Choice, FrameTiles, HELP, Msg, Sent, TILE, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
+use ui::help::Verb;
 
 const NTSC: Rate = Rate { num: 24000, den: 1001 };
 const PAL: Rate = Rate { num: 25, den: 1 };
@@ -62,14 +64,11 @@ fn each_spacing_gives_its_tiles_in_order() {
 }
 
 #[test]
-fn a_time_is_written_to_the_millisecond_and_a_saved_frame_named_by_it() {
+fn a_time_is_written_to_the_millisecond() {
     assert_eq!(time_written(0.0, ':'), "00:00.000");
     assert_eq!(time_written(83.4567, ':'), "01:23.457");
     assert_eq!(time_written(3723.5, ':'), "1:02:03.500");
     assert_eq!(time_written(3723.5, '-'), "1-02-03.500");
-    assert_eq!(file_name("Some video.mkv", 83.457, 2001), "Some video 01-23.457 f2001.png");
-    assert_eq!(file_name("a:b?c*.mp4", 0.0, 0), "a b c 00-00.000 f0.png");
-    assert_eq!(file_name(".mkv", 1.0, 24), "video 00-01.000 f24.png");
     assert_eq!(times_text("v.mkv", &[48, 0], Rate { num: 24, den: 1 }), "v.mkv  00:00.000  frame 0\nv.mkv  00:02.000  frame 48");
 }
 
@@ -238,18 +237,60 @@ fn the_resources_go_to_the_owners_database_where_its_drive_is() {
 }
 
 #[test]
-fn the_folder_chosen_is_remembered_with_the_other_settings() {
+fn the_settings_are_read_in_their_ranges_and_written_keeping_the_others_keys() {
     let dir = shelf_folder("settings");
-    let settings = dir.join("Stargate").join("frame-tiles.json");
-    let none = remembered(&settings);
-    let first = remember(&settings, Path::new("E:/refs"));
-    let after = remembered(&settings);
-    std::fs::write(&settings, "{\"other\": 3, \"resources\": \"E:/refs\"}").ok();
-    let again = remember(&settings, Path::new("D:/Stargate/ShowRefs"));
-    let text = std::fs::read_to_string(&settings).unwrap_or_default();
+    let file = dir.join("Stargate").join("frame-tiles.json");
+    let none = settings::read(&file);
+    let mut keys = serde_json::Map::new();
+    keys.insert("resources".into(), "E:/refs".into());
+    let first = settings::write(&file, &keys);
+    let after = settings::read(&file).resources;
+    std::fs::write(&file, r#"{"other": 3, "resources": "E:/refs", "tile": 9000, "spacing": "Each Shot", "every_frames": 24, "frames": " "}"#).ok();
+    let read = settings::read(&file);
+    let was = read.clone();
+    let now = Settings { tile: Some(300.0), video: Some(PathBuf::from("D:/v.mkv")), frame: Some(48), resources: Some(PathBuf::from("X:/never")), ..was.clone() };
+    let keys = settings::changes(&was, &now);
+    let again = settings::write(&file, &keys);
+    let written = settings::read(&file);
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    let gone = settings::write(&file, &settings::changes(&now, &Settings { frame: None, ..now.clone() }));
+    let left = settings::read(&file).frame;
+    std::fs::write(&file, "{ broken").ok();
+    let refused = settings::write(&file, &keys);
+    let kept = std::fs::read_to_string(&file).unwrap_or_default();
     std::fs::remove_dir_all(&dir).ok();
-    assert_eq!((none, first, after), (None, Ok(()), Some(PathBuf::from("E:/refs"))));
-    assert!(again.is_ok() && text.contains("\"other\": 3") && text.contains("D:/Stargate/ShowRefs"), "{text}");
+    assert_eq!((none, first, after), (Settings::default(), Ok(()), Some(PathBuf::from("E:/refs"))));
+    assert_eq!((read.tile, read.spacing, read.every_frames, read.frames), (None, Some(Choice::Shots), Some(24), None), "out of range, or empty: none");
+    assert_eq!(keys.keys().map(String::as_str).collect::<Vec<_>>(), ["frame", "tile", "video"], "the changed only, never the resources' folder");
+    assert!(again.is_ok() && text.contains("\"other\": 3") && text.contains("E:/refs"), "{text}");
+    assert_eq!((written.tile, written.frame, written.video), (Some(300.0), Some(48), Some(PathBuf::from("D:/v.mkv"))));
+    assert_eq!((gone, left), (Ok(()), None), "a key none is taken out");
+    assert!(refused.is_err() && kept == "{ broken", "a file that can't be read is never written over");
+}
+
+#[test]
+fn a_video_is_known_by_its_kind() {
+    for v in ["D:/e.mkv", "D:/e.MP4", "e.avi", "e.vob", "e.ts"] {
+        assert!(is_video(Path::new(v)), "{v}");
+    }
+    for v in ["D:/e.png", "D:/e", "D:/mkv", "e.srt"] {
+        assert!(!is_video(Path::new(v)), "{v}");
+    }
+    assert_eq!(VIDEOS.len(), 10);
+}
+
+#[test]
+fn the_help_page_says_every_part_and_every_key_of_the_large_view_and_of_the_tiles() {
+    for part in ["Spacing", "Shots", "Tiles", "Chosen", "Tags", "Pictures", "Large view"] {
+        assert!(!HELP.part(part).is_empty(), "{part} has its words");
+    }
+    let keys = |k: &[ui::help::Key]| k.iter().map(|k| k.key).collect::<Vec<_>>();
+    assert_eq!(keys(VIEW_KEYS), ["Left, Right", "Shift + Left, Right", "Up, Down", "K", "F", "S", "C", "Esc"]);
+    assert_eq!(keys(TILE_KEYS), ["Click, Ctrl + Click", "Shift + Click", "Ctrl + Shift + Click", "Double click", "Esc"]);
+    assert_eq!(HELP.keys.len(), VIEW_KEYS.len() + TILE_KEYS.len(), "the Helpbook says them all");
+    assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()));
+    assert!(HELP.about.len() < 300, "two lines at most");
+    assert!(HELP.part("Tags").contains(r"D:\Stargate\ShowRefs"), "where the resources are");
 }
 
 #[test]
@@ -329,8 +370,13 @@ fn every_picture_of_the_resources_is_found_those_put_in_by_hand_too() {
         std::fs::write(root.join(f), b"x").ok();
     }
     let files = pictures_in(&root);
-    let (sent, _got) = channel();
+    let (sent, got) = channel();
     let mut g = Gallery::new(&Tools::default(), root.clone(), &sent);
+    let listed = match got.recv_timeout(Duration::from_secs(10)) {
+        Ok(Msg::Listed(r, f)) if r == root => f,
+        _ => Vec::new(),
+    };
+    g.listed(listed);
     let mut shelf = Shelf::new(root.clone());
     shelf.tagged = vec![("mine/art/A.JPG".into(), vec!["DHD".into(), "night".into()]), ("d.webp".into(), vec!["dhd".into()])];
     shelf.picked = ["DHD".to_string()].into();
@@ -373,7 +419,8 @@ fn frames_tagged_are_kept_in_pictures_and_indexed_once() {
     assert_eq!(first.as_deref(), Ok("Tagged 2 frames: colours"));
     assert_eq!(again.as_deref(), Ok("Tagged 2 frames: Colours, a cut near"));
     assert_eq!(readme, README);
-    assert_eq!(files, [format!("{PICTURES}/coded 00-00.125 f3.png"), format!("{PICTURES}/coded 00-03.754 f90.png"), format!("{PICTURES}/coded 00-04.171 f100.png")]);
+    let named = ["coded_00-00.125_colours.png", "coded_00-03.754_colours.png", "coded_00-04.171_colours-a-cut-near.png"];
+    assert_eq!(files, named.map(|n| format!("{PICTURES}/{n}")), "named short, each frame once (90 kept again is the same picture)");
     let got: Vec<(u64, Vec<String>)> = index.iter().map(|p| (p["frame"].as_u64().unwrap_or(0), tags_of(p))).collect();
     let s = |a: &[&str]| a.iter().map(|x| x.to_string()).collect::<Vec<_>>();
     assert_eq!(got, [(3, s(&["colours"])), (90, s(&["colours", "a cut near"])), (100, s(&["colours", "a cut near"]))]);
@@ -397,4 +444,305 @@ fn a_picture_is_read_for_its_tile_at_one_size() {
     let at = |x: u32, y: u32| &rgba[((y * w + x) * 4) as usize..((y * w + x) * 4 + 4) as usize];
     assert!(at(w / 2, h / 2)[0] > 200 && at(w / 2, h / 2)[3] == 255);
     assert_eq!(at(2, h / 2)[3], 0);
+}
+
+/// A sender as slow as a window that takes two seconds to take each message: a thread sending is held that long.
+fn slow() -> (Sent, mpsc::Receiver<Msg>) {
+    let (tx, rx) = mpsc::channel();
+    (
+        Arc::new(move |m| {
+            drop(tx.send(m));
+            std::thread::sleep(Duration::from_secs(2));
+        }),
+        rx,
+    )
+}
+
+#[test]
+fn dropped_its_decoder_its_pictures_reader_and_its_scan_wait_for_nothing() {
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
+    let clip = coded(&tools, "dropped");
+    let v = probe(&tools, &clip).expect("probed");
+    let (sent, got) = slow();
+    let d = Decoder::new(&tools, &v, &sent, 1);
+    d.want(vec![Run { frames: vec![0, 1, 2, 3], size: [32, 18], view: false }]);
+    let decoding = matches!(got.recv_timeout(Duration::from_secs(30)), Ok(Msg::Picture(..)));
+    let at = Instant::now();
+    drop(d);
+    let decoder = at.elapsed();
+    let scan = Scan::start(&tools, &v, &sent, 3).expect("started");
+    let scanning = got.recv_timeout(Duration::from_secs(30)).is_ok();
+    let at = Instant::now();
+    drop(scan);
+    let scanned = at.elapsed();
+    let root = clip.with_file_name("pictures");
+    std::fs::create_dir_all(&root).ok();
+    let made = tools.command("ffmpeg").args(["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=90x160", "-frames:v", "1"]).arg(root.join("a.png")).status();
+    let mut g = Gallery::new(&tools, root.clone(), &sent);
+    g.listed(pictures_in(&root));
+    // (Its reader asked for the picture in view by a frame drawn; then held by the slow sender.)
+    let ctx = egui::Context::default();
+    let shelf = Shelf::new(root.clone());
+    let all = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+    ctx.run_ui(egui::RawInput::default(), |ui| drop(g.ui(ui, all, 220.0, &shelf))).textures_delta.clear();
+    let (mut read, until) = (false, Instant::now() + Duration::from_secs(60));
+    while !read && Instant::now() < until {
+        read = matches!(got.recv_timeout(Duration::from_secs(5)), Ok(Msg::Thumb(..)));
+    }
+    let at = Instant::now();
+    drop(g);
+    let reader = at.elapsed();
+    std::fs::remove_dir_all(clip.with_file_name("")).ok();
+    assert!(made.is_ok_and(|s| s.success()) && decoding && scanning && read);
+    let quick = Duration::from_millis(500);
+    assert!(decoder < quick && scanned < quick && reader < quick, "dropped in {decoder:?}, {scanned:?}, {reader:?}, a thread held two seconds");
+}
+
+/// Frames drawn of the tool over `r`, in a screen of 2000 by 1200 points, until `done` (30 s at most); the last frame's shapes.
+fn drawn(ctx: &egui::Context, t: &mut FrameTiles, r: egui::Rect, events: Vec<egui::Event>, done: impl Fn(&FrameTiles) -> bool) -> Vec<egui::epaint::ClippedShape> {
+    let until = Instant::now() + Duration::from_secs(30);
+    let mut events = events;
+    loop {
+        let raw = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(2000.0, 1200.0))),
+            events: std::mem::take(&mut events),
+            // (The time, so two clicks close together are a double click.)
+            time: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_secs_f64()),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(raw, |ui| drop(ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| t.ui(ui, true))));
+        // (The pictures given to the card, here to none.)
+        out.textures_delta.clear();
+        if done(t) || Instant::now() > until {
+            return out.shapes;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// What was drawn outside `r` (shapes, as clipped), if anything.
+fn outside(shapes: &[egui::epaint::ClippedShape], r: egui::Rect) -> Vec<String> {
+    shapes
+        .iter()
+        .filter_map(|c| {
+            let seen = c.shape.visual_bounding_rect().intersect(c.clip_rect);
+            (seen.is_positive() && !r.expand(1.0).contains_rect(seen)).then(|| format!("{seen:?}"))
+        })
+        .collect()
+}
+
+/// The words drawn.
+fn words(shapes: &[egui::epaint::ClippedShape]) -> String {
+    let mut all = String::new();
+    for c in shapes {
+        if let egui::Shape::Text(t) = &c.shape {
+            all.push_str(t.galley.text());
+            all.push('\n');
+        }
+    }
+    all
+}
+
+#[test]
+fn it_opens_at_once_then_reads_its_settings_and_keeps_them_as_they_change() {
+    let dir = shelf_folder("kept");
+    let file = dir.join("frame-tiles.json");
+    std::fs::write(&file, r#"{"other": 1, "tile": 300, "spacing": "every N frames", "every_frames": 24, "frames": "E:/frames", "video": "E:/gone.mkv", "frame": 7}"#).ok();
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut t = FrameTiles::kept_in(&ctx, Tools::default(), None, Some(file.clone()));
+    t.set_resources(dir.clone());
+    let r = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(1600.0, 900.0));
+    drawn(&ctx, &mut t, r, Vec::new(), |t| t.settings().tile == Some(300.0));
+    let k = t.settings();
+    let written = |t: &mut FrameTiles| {
+        drawn(&ctx, t, r, Vec::new(), |_| std::fs::read_to_string(&file).is_ok_and(|s| s.contains("every_seconds")));
+        std::fs::read_to_string(&file).unwrap_or_default()
+    };
+    let text = written(&mut t);
+    drop(t);
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!((k.tile, k.spacing, k.every_frames, k.frames), (Some(300.0), Some(Choice::EveryFrames), Some(24), Some(PathBuf::from("E:/frames"))));
+    assert_eq!((k.video, k.frame), (None, None), "a video no longer there isn't opened again");
+    assert!(text.contains("\"other\": 1") && text.contains("\"tile\": 300") && text.contains("every_seconds"), "{text}");
+    assert!(text.contains("E:/gone.mkv"), "the last video is kept till another is read: {text}");
+}
+
+#[test]
+fn it_draws_only_inside_the_rect_it_is_given_however_small() {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let dir = shelf_folder("rect");
+    let mut t = FrameTiles::kept_in(&ctx, Tools::default(), None, None);
+    t.set_resources(dir.clone());
+    let wide = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(1600.0, 900.0));
+    let narrow = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(320.0, 600.0));
+    let shapes = drawn(&ctx, &mut t, wide, Vec::new(), |t| t.settings().spacing.is_some());
+    assert_eq!(outside(&shapes, wide), Vec::<String>::new());
+    let shapes = drawn(&ctx, &mut t, narrow, Vec::new(), |_| true);
+    assert_eq!(outside(&shapes, narrow), Vec::<String>::new());
+    assert!(words(&shapes).contains("No video yet"));
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: the video not tried") };
+    let clip = coded(&tools, "rect");
+    let mut t = FrameTiles::kept_in(&ctx, tools, Some(clip.clone()), None);
+    t.set_resources(dir.clone());
+    drawn(&ctx, &mut t, wide, Vec::new(), |t| t.held().1 > 0);
+    let shapes = drawn(&ctx, &mut t, wide, Vec::new(), |_| true);
+    assert_eq!(outside(&shapes, wide), Vec::<String>::new());
+    // (The first tile double-clicked, seen large.)
+    for e in clicks(tile_at(wide, 0), egui::Modifiers::NONE, 2) {
+        drawn(&ctx, &mut t, wide, e, |_| true);
+    }
+    let large = drawn(&ctx, &mut t, wide, Vec::new(), |t| t.held().1 > 8);
+    let small = drawn(&ctx, &mut t, narrow, Vec::new(), |_| true);
+    drop(t);
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::remove_dir_all(clip.with_file_name("")).ok();
+    assert!(words(&large).contains("frame 0") && words(&small).contains("frame 0"), "seen large: {}", words(&small));
+    assert_eq!((outside(&large, wide), outside(&small, narrow)), (Vec::new(), Vec::new()));
+}
+
+#[test]
+fn its_pictures_are_held_under_the_budget_it_is_given() {
+    assert_eq!(BUDGET, 128_000_000);
+    assert!(TILE.0 < TILE.2 && TILE.2 < TILE.1);
+    let (tiles, view, pictures) = frames::shares(16_000_000);
+    assert!(tiles + view + pictures <= 16_000_000 && tiles >= view && view > 0 && pictures > 0);
+    assert_eq!(frames::gallery::held(pictures), 48);
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let clip = coded(&tools, "budget");
+    let dir = shelf_folder("budget-shelf");
+    let file = dir.join("frame-tiles.json");
+    std::fs::write(&file, r#"{"spacing": "every frame", "tile": 80}"#).ok();
+    let mut t = FrameTiles::kept_in(&ctx, tools, Some(clip.clone()), Some(file));
+    t.set_resources(dir.clone());
+    let r = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 900.0));
+    // (Tiles of every frame, small: more than the budget holds.)
+    let shown = drawn(&ctx, &mut t, r, Vec::new(), |t| t.held().1 > 20);
+    let before = t.held();
+    let budget = 20 * 64 * 36;
+    t.set_budget(budget);
+    let at_once = t.held();
+    let frames = std::cell::Cell::new(0);
+    drawn(&ctx, &mut t, r, Vec::new(), |_| {
+        frames.set(frames.get() + 1);
+        frames.get() > 20
+    });
+    let after = t.held();
+    drop(t);
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::remove_dir_all(clip.with_file_name("")).ok();
+    assert!(before.1 > 20, "{before:?} {}", words(&shown));
+    assert!(at_once.0 <= budget && after.0 <= budget, "held {at_once:?}, then {after:?}, under {budget}");
+}
+
+#[test]
+fn a_tag_is_added_and_the_tags_read_in_threads() {
+    let root = shelf_folder("added");
+    let files = Files::new(root.clone());
+    let none = added(&files, "  ", "");
+    let (sent, got) = channel();
+    frames::resources::add(files.clone(), " DHD ".into(), "every side".into(), &sent);
+    let first = got.recv_timeout(Duration::from_secs(10));
+    let then = got.recv_timeout(Duration::from_secs(10));
+    std::fs::remove_dir_all(&root).ok();
+    assert!(none.is_err());
+    assert!(matches!(first, Ok(Msg::Added(Ok(ref n))) if n == "DHD"));
+    let Ok(Msg::Shelf(at, Ok(read))) = then else { panic!("the tags read again") };
+    assert_eq!((at, read.tags.len(), read.tags[0].about.as_str()), (root, 1, "every side"));
+}
+
+#[test]
+fn the_runners_keys_reach_egui_by_their_names() {
+    use winit::keyboard::KeyCode as C;
+    for (code, key) in [
+        (C::ArrowLeft, egui::Key::ArrowLeft),
+        (C::ArrowDown, egui::Key::ArrowDown),
+        (C::PageUp, egui::Key::PageUp),
+        (C::Escape, egui::Key::Escape),
+        (C::KeyK, egui::Key::K),
+        (C::KeyF, egui::Key::F),
+        (C::KeyS, egui::Key::S),
+        (C::KeyC, egui::Key::C),
+        (C::Enter, egui::Key::Enter),
+        (C::Backspace, egui::Key::Backspace),
+    ] {
+        assert_eq!(ui::input::key_of(&format!("{code:?}")), Some(key), "{code:?}");
+    }
+}
+
+/// Where the tile `i` of the first row lies, in `r` at 1600 by 900 points, tiles 220 points wide, five in a row, beside the settings.
+fn tile_at(r: egui::Rect, i: u32) -> egui::Pos2 {
+    egui::pos2(r.left() + 18.5 * ui::look::UNIT + 2.0 + 80.0 + 110.0 + i as f32 * 230.0, r.top() + 3.6 * ui::look::UNIT + 2.0 + 10.0 + 60.0)
+}
+
+/// `n` clicks at a place, keys held, a frame's events each, then the pointer gone.
+fn clicks(at: egui::Pos2, modifiers: egui::Modifiers, n: usize) -> Vec<Vec<egui::Event>> {
+    let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers };
+    let mut frames = vec![vec![egui::Event::PointerMoved(at)]];
+    for _ in 0..n {
+        frames.push(vec![press(true)]);
+        frames.push(vec![press(false)]);
+    }
+    frames.push(vec![egui::Event::PointerGone]);
+    frames
+}
+
+#[test]
+fn a_click_anywhere_on_a_tile_chooses_it_again_lets_it_go_and_a_double_click_opens_it() {
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let clip = coded(&tools, "clicks");
+    let dir = shelf_folder("clicks-shelf");
+    let mut t = FrameTiles::kept_in(&ctx, tools, Some(clip.clone()), None);
+    t.set_resources(dir.clone());
+    let r = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(1600.0, 900.0));
+    drawn(&ctx, &mut t, r, Vec::new(), |t| t.held().1 > 0);
+    let click = |t: &mut FrameTiles, i: u32, modifiers: egui::Modifiers, n: usize| {
+        let mut shapes = Vec::new();
+        for e in clicks(tile_at(r, i), modifiers, n) {
+            shapes = drawn(&ctx, t, r, e, |_| true);
+        }
+        std::thread::sleep(Duration::from_millis(400));
+        shapes
+    };
+    click(&mut t, 0, egui::Modifiers::NONE, 1);
+    let one = t.chosen();
+    click(&mut t, 0, egui::Modifiers::NONE, 1);
+    let none = t.chosen();
+    let (ctrl, shift) = (egui::Modifiers::CTRL, egui::Modifiers::SHIFT);
+    click(&mut t, 0, egui::Modifiers::NONE, 1);
+    click(&mut t, 2, shift, 1);
+    let run = t.chosen();
+    click(&mut t, 2, shift, 1);
+    let run_again = t.chosen();
+    click(&mut t, 3, ctrl, 1);
+    click(&mut t, 0, ctrl, 1);
+    click(&mut t, 2, ctrl | shift, 1);
+    let added = t.chosen();
+    click(&mut t, 2, ctrl, 1);
+    click(&mut t, 3, shift, 1);
+    let in_place = t.chosen();
+    let esc = vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }];
+    let hinted = words(&drawn(&ctx, &mut t, r, esc.clone(), |_| true));
+    let cleared = t.chosen();
+    let opened = click(&mut t, 2, egui::Modifiers::NONE, 2);
+    let after_double = t.chosen();
+    drop(t);
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::remove_dir_all(clip.with_file_name("")).ok();
+    // (Every 2 s of a clip of 6 s at 23.976 frames a second: the tiles are frames 0, 48, 95, 143.)
+    assert_eq!((one, none), (vec![0], vec![]), "a click chooses, a click again lets go");
+    assert_eq!(run, [0, 48, 95], "Shift+click: from the one last clicked");
+    assert_eq!(run_again, Vec::<u64>::new(), "Shift+click on a run all chosen: let go");
+    assert_eq!(added, [0, 48, 95, 143], "Ctrl+click: one more, the others kept; Ctrl+Shift+click: the run from it added");
+    assert_eq!(in_place, [95, 143], "Shift+click: the run from the last clicked without Shift, in place of the others");
+    assert_eq!(cleared, Vec::<u64>::new(), "Esc lets all go");
+    for k in TILE_KEYS {
+        assert!(hinted.contains(k.key) && hinted.contains(k.does), "{} hinted: {hinted}", k.key);
+    }
+    assert!(words(&opened).contains("frame 95") && after_double.is_empty(), "a double click opens it, choosing nothing: {after_double:?}");
 }

@@ -109,15 +109,6 @@ pub fn time_written(t: f64, sep: char) -> String {
     if h > 0 { format!("{h}{sep}{rest}") } else { rest }
 }
 
-/// A saved frame's file name: the video's name without its extension, its time and its frame; nothing a folder refuses.
-pub fn file_name(video: &str, t: f64, frame: u64) -> String {
-    let stem = video.rsplit_once('.').map_or(video, |(s, _)| s);
-    let clean: String = stem.chars().map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { ' ' } else { c }).collect();
-    let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
-    let base = if clean.is_empty() { "video".to_string() } else { clean };
-    format!("{base} {} f{frame}.png", time_written(t, '-'))
-}
-
 /// The chosen frames' times, a line each, to paste in notes.
 pub fn times_text(video: &str, frames: &[u64], rate: Rate) -> String {
     let mut f = frames.to_vec();

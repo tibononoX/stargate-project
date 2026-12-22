@@ -1,5 +1,6 @@
 //! The shots: ffmpeg's scene score of every frame (how much it changed from the one before, `select='gte(scene,0)'`), read as ffmpeg goes,
 //! with how far it is. Each frame's score kept, so the threshold is moved without a new scan (`spacing::cuts_of`). Small pictures, for speed.
+//! Dropped, its ffmpeg is ended and waited for in a thread of its own: nothing waits on it.
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Stdio};
 
@@ -11,7 +12,7 @@ use crate::{Msg, Sent};
 const BATCH: usize = 200;
 
 pub struct Scan {
-    child: Child,
+    child: Option<Child>,
 }
 
 impl Scan {
@@ -73,14 +74,16 @@ impl Scan {
             told(Msg::Scores(id, batch));
             told(Msg::Scanned(id, 1.0));
         });
-        Ok(Scan { child })
+        Ok(Scan { child: Some(child) })
     }
 }
 
 impl Drop for Scan {
     fn drop(&mut self) {
-        self.child.kill().ok();
-        self.child.wait().ok();
+        if let Some(mut child) = self.child.take() {
+            child.kill().ok();
+            std::thread::spawn(move || drop(child.wait()));
+        }
     }
 }
 

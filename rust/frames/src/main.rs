@@ -15,7 +15,7 @@ use packet::screens::Shapes;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::keyboard::PhysicalKey;
 use winit::window::{ResizeDirection, Window, WindowId};
 
 const HELP: &str = "frames [video] [--ffmpeg=<the folder of ffmpeg.exe and ffprobe.exe>] [--resources=<folder>]\n  A video's frames as tiles. ffmpeg and ffprobe \
@@ -118,7 +118,7 @@ impl Program {
         let tiles = &mut self.tiles;
         let whole = window.is_maximized();
         let mut asked = None;
-        let mut full = self.ctx.run_ui(raw, |ui| asked = chrome::window(ui, whole, |ui| tiles.ui(ui)));
+        let mut full = self.ctx.run_ui(raw, |ui| asked = chrome::window(ui, whole, |ui| tiles.ui(ui, true)));
         let prims = self.ctx.tessellate(std::mem::take(&mut full.shapes), full.pixels_per_point);
         self.out.clear();
         ui::shapes::fill(&mut self.out, &prims, &full.textures_delta, full.pixels_per_point);
@@ -245,13 +245,14 @@ impl ApplicationHandler for Program {
             }
             WindowEvent::ModifiersChanged(m) => {
                 let s = m.state();
-                self.modifiers = Modifiers { alt: s.alt_key(), ctrl: s.control_key(), shift: s.shift_key(), mac_cmd: false, command: s.control_key() };
+                self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
                 self.events.push(Event::ModifiersChanged(self.modifiers));
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 let pressed = event.state == ElementState::Pressed;
+                // (A key by its place's name, as winit writes it: "KeyA", "ArrowLeft".)
                 if let PhysicalKey::Code(code) = event.physical_key
-                    && let Some(key) = key_of(code)
+                    && let Some(key) = ui::input::key_of(&format!("{code:?}"))
                 {
                     self.events.push(Event::Key { key, physical_key: Some(key), pressed, repeat: event.repeat, modifiers: self.modifiers });
                 }
@@ -282,36 +283,6 @@ fn cursor(c: egui::CursorIcon) -> winit::window::CursorIcon {
         egui::CursorIcon::Grabbing => W::Grabbing,
         _ => W::Default,
     }
-}
-
-fn key_of(code: KeyCode) -> Option<egui::Key> {
-    use KeyCode as C;
-    use egui::Key as K;
-    Some(match code {
-        C::ArrowLeft => K::ArrowLeft,
-        C::ArrowRight => K::ArrowRight,
-        C::ArrowUp => K::ArrowUp,
-        C::ArrowDown => K::ArrowDown,
-        C::PageUp => K::PageUp,
-        C::PageDown => K::PageDown,
-        C::Home => K::Home,
-        C::End => K::End,
-        C::Escape => K::Escape,
-        C::Enter | C::NumpadEnter => K::Enter,
-        C::Tab => K::Tab,
-        C::Backspace => K::Backspace,
-        C::Delete => K::Delete,
-        C::Space => K::Space,
-        C::KeyK => K::K,
-        C::KeyF => K::F,
-        C::KeyS => K::S,
-        C::KeyC => K::C,
-        C::KeyA => K::A,
-        C::KeyV => K::V,
-        C::KeyX => K::X,
-        C::KeyZ => K::Z,
-        _ => return None,
-    })
 }
 
 fn main() {

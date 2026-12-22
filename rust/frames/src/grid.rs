@@ -1,5 +1,5 @@
-//! The tiles in rows, only those in view drawn; their pictures kept on the card up to a budget, the least lately seen let go first; what is
-//! in view asked of the decoder first, then the rows after it, then the one before.
+//! The tiles in rows, only those in view drawn; their pictures kept on the card up to their share of the tool's budget, the least lately
+//! seen let go first; what is in view asked of the decoder first, then the rows after it, then the one before, no more than the share holds.
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, UiBuilder, pos2, vec2};
@@ -7,10 +7,9 @@ use ui::look::{self, UNIT};
 
 use crate::decode::{MOST, NEAR, Picture, Run};
 use crate::probe::Video;
+use crate::select::Held;
 use crate::spacing::{Tiles, runs, time_written};
 
-/// The tiles' pictures kept, pixels (some 256 MB on the card).
-const BUDGET: u64 = 64_000_000;
 /// Between tiles, and the line under each, points.
 const GAP: f32 = 10.0;
 const LABEL: f32 = 20.0;
@@ -23,15 +22,42 @@ struct Kept1 {
 }
 
 /// The tiles' pictures, by frame.
-#[derive(Default)]
 pub struct Kept {
     pictures: HashMap<u64, Kept1>,
     missing: HashSet<u64>,
     pixels: u64,
     clock: u64,
+    /// The pixels they may take on the card.
+    budget: u64,
+}
+
+impl Default for Kept {
+    fn default() -> Kept {
+        Kept { pictures: HashMap::new(), missing: HashSet::new(), pixels: 0, clock: 0, budget: crate::app::BUDGET / 2 }
+    }
 }
 
 impl Kept {
+    /// Held under a budget of pixels: the least lately seen let go.
+    pub fn limit(&mut self, budget: u64) {
+        self.budget = budget;
+        self.fit(None);
+    }
+
+    /// The pixels on the card.
+    pub fn pixels(&self) -> u64 {
+        self.pixels
+    }
+
+    fn fit(&mut self, keep: Option<u64>) {
+        while self.pixels > self.budget {
+            let Some((&oldest, _)) = self.pictures.iter().filter(|(f, _)| Some(**f) != keep).min_by_key(|(_, k)| k.used) else { break };
+            if let Some(k) = self.pictures.remove(&oldest) {
+                self.pixels -= k.pixels;
+            }
+        }
+    }
+
     pub fn clear(&mut self) {
         self.pictures.clear();
         self.missing.clear();
@@ -48,12 +74,7 @@ impl Kept {
             self.pixels -= old.pixels;
         }
         self.pixels += pixels;
-        while self.pixels > BUDGET && self.pictures.len() > 1 {
-            let Some((&oldest, _)) = self.pictures.iter().filter(|(f, _)| **f != p.frame).min_by_key(|(_, k)| k.used) else { break };
-            if let Some(k) = self.pictures.remove(&oldest) {
-                self.pixels -= k.pixels;
-            }
-        }
+        self.fit(Some(p.frame));
     }
 
     pub fn missed(&mut self, frames: &[u64]) {
@@ -77,13 +98,13 @@ impl Kept {
     }
 }
 
+/// What a click on a tile asked (the owner, 2026-12-22: "selecting a frame can be done by clicking anywhere on its tile [...], and double
+/// clicking should open the frame instead of single click"); what it does to the frames chosen: `select`.
 pub enum Clicked {
-    /// A tile to see large, by its index.
+    /// A tile to see large, by its index (a double click).
     Open(u64),
-    /// A frame chosen or left, by its tile's index and its frame.
-    Choose(u64, u64),
-    /// The tiles from the one last chosen or opened to this one chosen (Shift+click).
-    Range(u64),
+    /// A click anywhere on a tile, by its index, and the keys held.
+    Choose(u64, Held),
 }
 
 /// The grid in `r`: what was clicked, and the frames to decode, the most wanted first. `focus`: a tile to scroll to now, and the one to mark.
@@ -99,6 +120,7 @@ pub fn grid(
     focus: (Option<u64>, Option<u64>),
 ) -> (Option<Clicked>, Vec<Run>) {
     let ratio = video.size[0] as f32 / video.size[1].max(1) as f32;
+    let tile = tile.min(r.width() - 2.0 * GAP).max(UNIT);
     let tile_h = (tile / ratio).round();
     let row_h = tile_h + LABEL + GAP;
     let cols = (((r.width() - GAP) / (tile + GAP)).floor() as u64).max(1);
@@ -133,8 +155,15 @@ pub fn grid(
             wanted = (frames(first * cols, (last + 1) * cols), frames((last + 1) * cols, (last + 4) * cols), frames(first.saturating_sub(1) * cols, first * cols));
         });
     });
-    let todo = |f: &Vec<u64>| f.iter().copied().filter(|f| !kept.kept(*f, size[0])).collect::<Vec<_>>();
-    let asked = [todo(&wanted.0), todo(&wanted.1), todo(&wanted.2)].iter().flat_map(|f| runs(f, NEAR, MOST)).map(|frames| Run { frames, size, view: false }).collect();
+    // (No more frames wanted than the budget holds, those in view first: those decoded would let go of those in view, decoded again.)
+    let mut room = usize::try_from(kept.budget / (u64::from(size[0]) * u64::from(size[1])).max(1)).unwrap_or(usize::MAX).max(1);
+    let mut todo = |f: &Vec<u64>| {
+        let n = f.len().min(room);
+        room -= n;
+        f[..n].iter().copied().filter(|f| !kept.kept(*f, size[0])).collect::<Vec<_>>()
+    };
+    let wanted = [todo(&wanted.0), todo(&wanted.1), todo(&wanted.2)];
+    let asked = wanted.iter().flat_map(|f| runs(f, NEAR, MOST)).map(|frames| Run { frames, size, view: false }).collect();
     (clicked, asked)
 }
 
@@ -172,24 +201,8 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
     let y = r.bottom() + LABEL / 2.0 + 1.0;
     p.text(pos2(r.left(), y), Align2::LEFT_CENTER, time_written(video.rate.time_of(frame), ':'), look::read(0.8), look::LIME);
     p.text(pos2(r.right(), y), Align2::RIGHT_CENTER, frame.to_string(), look::read(0.75), look::SECOND);
-    if !response.clicked() {
-        return None;
+    if response.double_clicked() {
+        return Some(Clicked::Open(i));
     }
-    let on_mark = response.interact_pointer_pos().is_some_and(|at| mark.contains(at));
-    // (The keys held at the click itself: egui keeps those at the frame's end, gone if let go within it.)
-    let held = ui.input(|i| {
-        i.events
-            .iter()
-            .rev()
-            .find_map(|e| if let egui::Event::PointerButton { button: egui::PointerButton::Primary, modifiers, .. } = e { Some(*modifiers) } else { None })
-            .unwrap_or(i.modifiers)
-    });
-    let (ctrl, shift) = (held.ctrl || held.command, held.shift);
-    Some(if shift {
-        Clicked::Range(i)
-    } else if ctrl || on_mark {
-        Clicked::Choose(i, frame)
-    } else {
-        Clicked::Open(i)
-    })
+    response.clicked().then(|| Clicked::Choose(i, Held::at_click(ui)))
 }
