@@ -11,7 +11,7 @@ real Earth: its own check, `docs/terrain/4.10-the-earth-check.md` (on the branch
   parts), its cloud by layer, its wind, its snow and its storms average to the map's (a test of [part 05](05-the-map-and-the-ground.md)). What the weather adds is
   when and how: which hours, which front, the spells, the day's course, the extremes.
 - **One source for both**: a field the weather needs and the map lacks is made in the map, by a rule the climate's Earth check scores, never guessed a second time in
-  the weather; so the evaporation, the land's covers and the sky one sees agree.
+  the weather; so the evaporation, the land's covers and the sky one sees agree. The owner's yes, 2026-12-22 ([part 13](13-questions.md), 17).
 
 ## What the map works out, and what it keeps
 
@@ -24,7 +24,8 @@ real Earth: its own check, `docs/terrain/4.10-the-earth-check.md` (on the branch
   the storms' coasts, the class (`making.rs`:88-115, 290-347).
 - **Since the climate's Earth check** (on its branch): `Climate` keeps each cell's four moments' warmth and rain while the map is made (`6ee6a0e9`), and the map takes
   a world's orbit as a fact, the Sun's planets their real one (`af0eac67`); its later fixes change rules inside `year.rs` and `currents.rs` (`6141e0a7`, `9f274a4b`,
-  `47ed617b`), no door.
+  `47ed617b`), no door. Its sixth (`65f9ed0e`) gives a world with no sea a ground of its own (`ClimateFacts.ground`, by `ground_of`: the average ground's
+  height; 0 with a sea), `high(c)` the height over it: **the weather measures heights from the same ground** (warmth by height, the air's pressure; weather 13).
 
 ## What the weather needs, and where it comes from
 
@@ -46,8 +47,8 @@ real Earth: its own check, `docs/terrain/4.10-the-earth-check.md` (on the branch
 - **What it takes**: the kept list some 38 numbers a cell, 2.8 MB packed; with the new rules some 76 to 79, 4.9 to 5.0 MB [D], some 1.9 times the map's three
   cubes. **On the processor, in the weather's own table made with the world**, beside its quantiles; **never in `GlobeMap`**, which stays as it is (agreed with the
   climate's check, 2026-12-22). The card reads the weather map made from them (part 05).
-- **Two files shared**: `world/src/map/year.rs` (`Climate`, `climate_of`) and `currents.rs` take the new fields here and the climate check's fixes there: whichever
-  lands second rebases.
+- **Three files shared**: `world/src/map/year.rs` (`Climate`, `climate_of`), `currents.rs` and `making.rs` take the new fields here and the climate check's fixes
+  there: whichever lands second rebases.
 
 ## Three clashes, settled
 

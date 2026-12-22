@@ -51,7 +51,7 @@ game's beat, under the comfort slider.
   [W130, W131, W170]; a long storm's flashes are held in brightness, not only spaced. **A frame test** holds it: the toned picture's brightness, by windows of a
   tenth of the view, through a night storm, the kawoosh and the tunnel. **A "fewer flashes" setting** keeps the bolt and drops the view's brightening.
 - **From afar and from orbit**: a flash lights a patch of cloud (some 450 km² for 0.3 s [W155]), far storms light their tops on the horizon with no thunder
-  heard; whether the 900 ms rule thins these small ones too is the owner's ([part 13](13-questions.md)).
+  heard; these small ones flash as they come, the 900 ms rule read by the view's share (the owner, 2026-12-22, [part 13](13-questions.md), 10).
 - **A storm's own shapes**: the shelf on its gust front, rain shafts and virga, mammatus under the anvil (part 07); a tropical cyclone's eye and bands near; a
   squall line's dark wall.
 - **Vortices**: tornadoes, rare children of the strongest storms; waterspouts over warm shallow seas, mostly in fair weather (50 to 500 a year round the Florida
@@ -59,15 +59,16 @@ game's beat, under the comfort slider.
 
 ## 4. The gate in weather
 
-The game's first sight of every world. **The owner's word first** ([part 13](13-questions.md), 11): rain on the event horizon changes its look.
+The game's first sight of every world.
 
-- **The event horizon** is calm, rings only where something touches it (LOOK_RULES): the rain, hail and snow that strike its face (the share that slants onto it)
-  ring it as a puddle is ringed, steady rain a texture of rings, and pass into it: no splash, nothing wet behind it. The kawoosh clears what falls through it.
+- **The event horizon stays calm in rain** (the owner, 2026-12-22, [part 13](13-questions.md), 11): the rain, hail and snow that strike its face pass into it
+  without a ring or a splash, nothing wet behind it. The kawoosh clears what falls through it.
 - **The ring and the DHD** shelter the ground in the rain's depth picture, take wet and snow on their upper faces and ice in a freeze (part 08); the horizon's and
   the kawoosh's light lights the rain, the snow and the fog round them; at night the open gate shines in the wet ground and the puddles before it.
 - **The cave's shaft** dims to the sky's light under cloud (LOOK_RULES), rain and snow falling down it, the storm heard through it; **a gate under the sea** sees an
-  overcast's dimness and a storm's swell from below and hears the rain on the surface (part 10).
-- **The jumper**: mist or frost inside the glass when cold and damp, ice in a cold cloud, lightning striking it, flying blind in cloud (part 13, 6).
+  overcast's dimness from below (a storm's swell is the water's own work, part 08) and hears the rain on the surface (part 10).
+- **The jumper**: mist or frost inside the glass when cold and damp; ice in a cold cloud, lightning striking it and flying blind in cloud come with the weather
+  felt, later (weather 15; part 13, 6).
 
 ## 5. On other worlds
 
@@ -99,5 +100,5 @@ A dust wall and a vortex are drawn by the clouds' march (part 07). **What goes f
 
 - The processor's fog the card's (law 4); what fog, rain and dust hide is not drawn, and the saving is timed.
 - A flash rises once and falls once; the frame test finds no window of the view brightening twice within 900 ms over a quarter of it, nor regular bands of rain.
-- The event horizon rings only where something touches it; nothing passes through to wet what is behind it.
+- The event horizon shows no ring from rain, hail or snow; nothing passes through to wet what is behind it.
 - Each world's bows, drops and seasons from its own numbers: none placed by hand.

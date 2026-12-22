@@ -46,7 +46,7 @@ recorded as rust-plan 10 says of every family (recordings free, true to the show
 
 - **`wind(spot, hour)` answers from the weather** (part 08's one wind): its mean, its way and **the gusts, heard where each patch is: upwind first**, each plant
   bed swelling as its own patch arrives. Its hour is used at last.
-- **By what it blows through**: conifers, broadleaves in leaf or bare, grass, rock edges, the gate, the jumper's hull; at the ear by the head's turn.
+- **By what it blows through**: conifers, broadleaves in leaf or bare, grass, rock edges, the gate, the jumper's hull; the debris it carries, tumbling and striking (part 08); at the ear by the head's turn.
 - **At speed**: the wind at the ear is the air's speed past the head or the hull, one's own speed less the wind; the jumper's own air over its hull is the
   jumper's sound, the weather's gusts added to it.
 
