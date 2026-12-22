@@ -140,6 +140,10 @@ struct Watch {
     /// the mean and the most, of 255.
     lit_off: [(f64, u8); 2],
     lit_was: (f64, u8),
+    /// Each beat's time, ms (the beat, the grounds, the draw, sent; the card not waited for); the world beside made whole: how long that took,
+    /// and the beat it was in, ms.
+    beats: Vec<f64>,
+    whole: Option<(f64, f64)>,
 }
 
 /// Two pictures apart over the pixels lit in either (a colour over 16 of 255 on the mean): the mean, and the most.
@@ -260,7 +264,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
         f.step(&a);
         if k % 8 == 0 {
             // (A beat as the window has it: the sky told the grounds kept, the world's beat, then the grounds the sky asks for made.)
-            let gone = f.others.gone;
+            let (gone, timed) = (f.others.gone, std::time::Instant::now());
             let mut encoder = card.device.create_command_encoder(&Default::default());
             sky.tell(&mut f);
             let there = f.beat(card, pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
@@ -271,6 +275,11 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             card.queue.submit([encoder.finish()]);
             f.sent(&mut scene);
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
+            let took = timed.elapsed().as_secs_f64() * 1000.0;
+            seen.beats.push(took);
+            if let Some(p) = f.parts.iter().find(|p| *p.0 == desk::ahead::WHOLE) {
+                seen.whole = Some((p.2.as_secs_f64() * 1000.0, took));
+            }
             seen.drawn(&f, card, &scene, gone, down);
         }
         if k % 6000 == 0 {
@@ -281,6 +290,10 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     let tail = &seen.steps[seen.steps.len().saturating_sub(8)..];
     let w = &seen;
     println!("its land drawn beside in {} beats, the last frames off the one before by {tail:.2?} of 255; the switch's {:.2?}; {} pixels lit", w.beside, w.switch, w.shown);
+    let mut sorted = w.beats.clone();
+    sorted.sort_by(f64::total_cmp);
+    let (median, slowest) = (sorted.get(sorted.len() / 2).copied().unwrap_or(0.0), sorted.last().copied().unwrap_or(0.0));
+    println!("the world beside made whole in {:.1?} ms, the beat it was in {:.1?} ms; the beats' median {median:.1} ms, the slowest {slowest:.1}", w.whole.map(|w| w.0), w.whole.map(|w| w.1));
     println!("after it, the world left drawn beside in {} frames of the {} it was in view, then its ball by {:.2?} (the frames after the switch {:.2?}); over the lit pixels, that frame {:.2?}, the one before {:.2?}", w.after.1, w.after.0, w.to_ball, w.later, w.lit_off[0], w.lit_off[1]);
     Flight { f, landed, seen }
 }

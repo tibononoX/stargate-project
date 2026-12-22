@@ -79,6 +79,8 @@ pub struct Seen {
     pub ground: f64,
     pub axes: [V3; 3],
     pub sides: [[f64; 4]; 4],
+    /// How wide a pixel is in the middle of what it sees, radians.
+    pub pixel: f64,
 }
 /// A piece to be made, in which slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,6 +142,8 @@ pub struct Land {
     pub paging: Vec<Paging>,
     /// The map's squares the pieces that wait are made from.
     pub wanted: Vec<TileKey>,
+    /// The land baked for afar: which pages, baked from which squares, this beat (afar.rs).
+    pub afar: super::afar::Afar,
     burning: Burning,
 }
 /// The fires whose ground is seen, the nearest, till the eye is far from where they were looked for.
@@ -206,6 +210,7 @@ impl Land {
             broad: 0,
             making: Vec::with_capacity(64),
             wanted: Vec::with_capacity(256),
+            afar: super::afar::Afar::default(),
             burning: Burning { near: fires::Few::default(), from: [0.0; 3], reach: 0.0, count: 0 },
         }
     }
@@ -301,6 +306,7 @@ impl Land {
         let used = asked.used;
         self.place(p, at, now);
         self.page(p, at);
+        self.afar.beat(p, squares, (&sides, eye.pixel), g.to_map(at), now);
         let full = self.ask(p, squares, now, budget);
         let waiting = self.missing.len() - self.making.len();
         self.share = share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full);

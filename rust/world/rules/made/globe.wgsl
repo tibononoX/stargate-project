@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, world, fromHigh
+//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, world, fromHigh, seaDepth
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -330,7 +330,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
   let surface: f32 = w.x + fr.u_land.x;
   let lakes: f32 = smoothstep(1.0, 3.0, abs(w.x));
-  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x))), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)), lakes);
+  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x), n.y)), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)), lakes);
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
   // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
   let warm: f32 = m.y - fr.u_land.z * (landHigh_ - m.x - fr.u_land.x);
@@ -380,6 +380,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let was30_: f32 = cw30_;
   let was31_: f32 = cw31_;
   let lost_: f32 = smoothstep(600.0, 2000.0, px);
+  toneQ_ = q;
   let field: f32 = mix(choiceAt(q, px), 0.0, lost_) + farField(d, px);
   let growing: f32 = growingWarmth(warm, k.x);
   // (Its wet ground, by its lakes and on its quiet coasts: wetGround.ts, as the land near one has it.)
@@ -543,8 +544,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   c = mix(c, vec3f(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
   // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
   let under: f32 = shallowsUnder(mix(high - surface, m.x - w.x, lakes), m, k, w, d, lakes);
-  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);
-  water = shallowsFar(water, m, k, w, d, px, lakes);
+  var water: vec3f = seaSeen(mix(high - surface, m.x - w.x, lakes), under, px, m, k, w, d, lakes);
   water = mix(water, vec3f(0.2, 0.46, 0.48), 0.7 * salt);
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
@@ -571,7 +571,7 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   // (Its grass and its crowns by how steeply one looks down on them there.)
   crownUp_ = clamp(look.y, 0.0, 1.0);
   grazes_ = clamp(dot(n, look), 0.0, 1.0);
-  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);
+  let g: vec4f = farGround(d, q, high, n, px, home, m, w);
   if (fr.u_albedo > 0.5) {
     return g.xyz;
   }
@@ -583,7 +583,8 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   // (In the near land's bands (glTrial.ts, docs/land-up-close-plan/10 R2): as much of the light as it faces, level ground lit as it faces it; the sunlit
   // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
   let facing: f32 = dot(n, from_);
-  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);
+  let bands_: f32 = bandsOver(facing, from_.y, px);
+  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.18) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.5) + 1.10 * (facing - bands_)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);
   // (An airless world from high up as its dust is, as the other pages' ball of it: docs/real-sky-plan/11 phase 5.)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from_), -1.0, 1.0))), fr.u_dust.z);

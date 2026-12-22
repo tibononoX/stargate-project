@@ -15,7 +15,7 @@ Which pieces of land an eye sees, each as fine as it is near; which are to be ma
 
 **Door**: `Land` (`new`, `beside`: one drawn only beside another world's, room for `BESIDE_ROOM` pieces at first, no pages held; `room`, `whole_room`; `beat`, `give`, `waiting`, `paged`, `hold_pages`: whether its scene holds its pages, none while it is drawn only beside another's; `pages_soon`: whether an eye may want one soon, within 1.25 times the reach of the coarsest depth that has them; `pages_missed`: the beats it would have wanted one it did not hold; `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `BESIDE_ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
 
-Door sum: `f8ed5a27`
+Door sum: `a159827f`
 
 ## In and out
 

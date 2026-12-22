@@ -17,20 +17,39 @@ use world::worlds::Which;
 
 const SIZE: [u32; 2] = [1584, 861];
 
-/// A few frames drawn as the window would, the last read and written there.
+/// A few frames drawn as the window would, the last read and written there; the longest the HUD took to lay in them and the middle one, told; the
+/// hologram's pass on the card, where it is drawn and the card tells the time.
 fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &str) -> usize {
+    let mut took = [std::time::Duration::ZERO; 12];
+    let mut times = draw::times::Times::new(&card.device, &card.queue);
+    let mut holo = Vec::new();
     // (From high up some of its land may still be waited for: drawn as it is.)
     if let Err(e) = f.settled(card, pool, s) {
         println!("{name}: {e}");
     }
-    for _ in 0..12 {
+    for t in &mut took {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         if f.beat(card, pool, s, &mut encoder, 1.0 / 60.0).expect("a beat") {
-            s.draw(&card.queue, &mut encoder, None, None);
+            s.draw(&card.queue, &mut encoder, None, times.as_mut());
         }
         card.queue.submit([encoder.finish()]);
         s.sent(&mut f.over.back);
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        *t = f.hud_track().2;
+        if let Some(times) = times.as_mut() {
+            let read = times.read;
+            times.sent();
+            holo.extend(times.last.iter().filter(|(n, _)| times.read > read && *n == "hologram").map(|t| t.1));
+        }
+    }
+    holo.sort_by(f64::total_cmp);
+    if let Some(ms) = holo.get(holo.len() / 2) {
+        println!("{name}: its hologram's pass {ms:.3} ms on the card in the middle of {} frames", holo.len());
+    }
+    took.sort();
+    println!("{name}: the HUD laid in {:?} at the longest of its frames, {:?} in the middle", took[11], took[6]);
+    if let Some((trees, runs, flat)) = f.hud_picture() {
+        println!("{name}: its hologram's picture: {trees} trees by their models in {runs} draws, {flat} corners of flat faces");
     }
     let picture = draw::pictures::read(&card.device, &card.queue, s.picture()).expect("read");
     // (Its rows from the top, as shown.)
@@ -39,6 +58,49 @@ fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &s
     std::fs::create_dir_all("../out").ok();
     std::fs::write(format!("../out/hud-{name}.rgba"), &shown).expect("written");
     f.hud_marks()
+}
+
+/// Lifted and hovering by the gate, then higher and down again: its relief read at each (`out/hud-hover.rgba`, `-hover-high`). How many marks it laid
+/// low, and how long it took.
+fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Asked) -> (usize, std::time::Duration) {
+    let sat = *sat;
+    for _ in 0..400 {
+        f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
+    }
+    let hover = pictured(card, pool, (f, s), "hover");
+    let (hovered, relief, (kept, landing)) = (f.hud_track().2, f.hud_relief(), f.hud_landing());
+    let b = f.ship.as_ref().unwrap().flying.ship;
+    println!("hovering {:.1} m up, its relief read at {relief} points, {kept} standing on it; landing {landing:?}", f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN));
+    assert!(!b.flies && relief > 200, "in hover, its relief read: {relief} points");
+    assert!(landing.is_some(), "whether it may set down is known");
+    // (Higher, still hovering: the plate wider, more of the land on it.)
+    let mut k = 0;
+    while k < 3000 && f.ship.as_ref().unwrap().high.is_none_or(|h| h < 30.0) {
+        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], ..sat });
+        k += 1;
+    }
+    for _ in 0..120 {
+        f.step(&sat);
+    }
+    pictured(card, pool, (f, s), "hover-high");
+    let (kept, landing) = f.hud_landing();
+    println!(
+        "hovering {:.1} m up after {k} beats, its relief read at {} points, {kept} standing on it, landing {landing:?}; the HUD laid in {:?}",
+        f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN),
+        f.hud_relief(),
+        f.hud_track().2
+    );
+    assert!(kept > 0, "what stands round shown from high");
+    // (Down again where it was, for the flight as before.)
+    let mut k = 0;
+    while k < 3000 && f.ship.as_ref().unwrap().high.is_some_and(|h| h > 3.0) {
+        f.step(&Asked { fly: [0.0, 0.0, -1.0, 0.0, 0.0, 0.0], ..sat });
+        k += 1;
+    }
+    for _ in 0..120 {
+        f.step(&sat);
+    }
+    (hover, hovered)
 }
 
 /// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon and its track
@@ -55,11 +117,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     f.step(&sat);
     f.sit();
     f.step(&Asked { does: POWER, ..sat });
-    for _ in 0..400 {
-        f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
-    }
-    let hover = pictured(&card, &pool, (&mut f, &mut s), "hover");
-    let hovered = f.hud_track().2;
+    let (hover, hovered) = hovering(&card, &pool, (&mut f, &mut s), &sat);
     for k in 0..600 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 300 { MODE } else { 0 }, throttle: 0.5, ..sat });
     }
@@ -105,9 +163,12 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
         turning.2
     );
     assert!(fast.0 > 0 && slow.0 > 0 && turning.0 > 0, "its track on the land, fast, slow and turning");
+    // (Up into space: its nose held some 37° up, its wings level, whatever it was doing.)
     let mut k = 0;
     while k < 30_000 && f.ship.as_ref().unwrap().flying.space.is_none() {
-        f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, if k < 700 { 1.0 } else { 0.0 }, 0.0], throttle: 1.0, ..sat });
+        let ways = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q);
+        let (pitch, roll) = ((-4.0 * (ways[2][1] - 0.6)).clamp(-1.0, 1.0), (-4.0 * ways[0][1]).clamp(-1.0, 1.0));
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, pitch, roll], throttle: 1.0, ..sat });
         k += 1;
     }
     for _ in 0..240 {

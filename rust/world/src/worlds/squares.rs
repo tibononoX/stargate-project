@@ -42,13 +42,22 @@ pub struct Squares {
     /// What it lacks, the best of it.
     best: Option<Worth>,
     also: Vec<TileKey>,
+    /// Wanted for the land baked for afar (`pieces::afar`), the most first: the least wanted of all, in what room the rest leaves.
+    afar: Vec<TileKey>,
     round: Vec<(f64, TileKey)>,
     /// How far its levels reach round the last eye, times their own: as far as was asked, or as there was room for.
     pub reach: f64,
 }
 impl Squares {
     pub fn new(room: usize) -> Squares {
-        Squares { cache: Cache::new("squares", room), best: None, also: Vec::with_capacity(BESIDES), round: Vec::with_capacity(8 * room), reach: 1.0 }
+        Squares {
+            cache: Cache::new("squares", room),
+            best: None,
+            also: Vec::with_capacity(BESIDES),
+            afar: Vec::with_capacity(crate::pieces::afar::ASKS),
+            round: Vec::with_capacity(8 * room),
+            reach: 1.0,
+        }
     }
     pub fn get(&self, key: TileKey) -> Option<&TileNumbers> {
         if let Found::Own(v) = self.cache.get(key) { Some(v) } else { None }
@@ -60,6 +69,10 @@ impl Squares {
     /// All there are, each with its slot: its own till it is let go.
     pub fn held(&self) -> impl Iterator<Item = (usize, TileKey, &TileNumbers)> {
         self.cache.held()
+    }
+    /// Whether a square has its room and is being made, or waits for a hand.
+    pub fn coming(&self, key: TileKey) -> bool {
+        self.cache.slot(key).is_some() && self.get(key).is_none()
     }
     pub fn told(&self) -> Told {
         self.cache.told()
@@ -99,6 +112,11 @@ impl Squares {
             }
         });
     }
+    /// Wanted for the land baked for afar, the next beat, the most first.
+    pub(super) fn afar(&mut self, keys: &[TileKey]) {
+        self.afar.clear();
+        self.afar.extend(keys.iter().take(self.afar.capacity()));
+    }
     /// What is wanted this beat: round its gate always, so that one may come through; what was asked besides; round each eye, level by level, as far as there is
     /// room for, every level by the same share less: so each still gives way to the coarser.
     pub(super) fn beat<'a>(&mut self, p: &Placed, eyes: impl Iterator<Item = &'a Eye>) {
@@ -108,6 +126,10 @@ impl Squares {
         }
         for k in &self.also {
             self.cache.want(*k, worth(LEVELS + 1, 0.0));
+        }
+        // (Under the coarsest round an eye at its farthest: never in the place of what is.)
+        for (n, k) in self.afar.iter().enumerate() {
+            self.cache.want(*k, worth(0, 1.0) - 1.0 - n as Worth / self.afar.capacity() as Worth);
         }
         let radius_km = p.globe.radius / 1000.0;
         for eye in eyes {

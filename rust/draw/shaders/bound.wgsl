@@ -36,6 +36,14 @@ fn pieceAt_(p: vec2i, side: i32) -> i32 {
 }
 fn fetch_u_slopes(p: vec2i, lod: i32) -> vec4u { return u_slopes[pieceAt_(p, SLOPES_)]; }
 fn fetch_u_atlas(p: vec2i, lod: i32) -> vec4u { return u_atlas[pieceAt_(p, HEIGHTS_)]; }
+// The land baked for afar (draw/src/afar.rs): its pages, each with its half sizes, what it reflects and how much of it is water, then its woods; which
+// page each place has (world/src/pieces/afar.rs `Leaf::index`): the page counted from 1, how far it has come in from the 16th bit.
+@group(1) @binding(7) var u_baked: texture_2d_array<f32>;
+@group(1) @binding(8) var u_bakedMore: texture_2d_array<f32>;
+@group(1) @binding(9) var<storage, read> u_bakedOf: array<u32>;
+fn look_u_baked(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_baked, held, p.xy, i32(round(p.z)), lod); }
+fn look_u_bakedMore(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_bakedMore, held, p.xy, i32(round(p.z)), lod); }
+fn fetch_u_bakedOf(k: i32) -> u32 { return u_bakedOf[k]; }
 
 // 2: the air and the light.
 @group(2) @binding(0) var u_skyView: texture_2d<f32>;

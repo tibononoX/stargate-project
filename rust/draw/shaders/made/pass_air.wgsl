@@ -18,7 +18,8 @@ fn main_() {
   var light: vec3f;
   let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
   airPlaced_ = true;
-  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), select(tableLean(high - y), (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), fr.u_globe.w < 1.5), &through, &light);
+  let reach_: f32 = select(off, max(off, y - high), fr.u_globe.w >= 1.5) / world_.R_;
+  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, reach_), reach_, tableSteps(), select(tableLean(high - y), (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), fr.u_globe.w < 1.5), &through, &light);
   o = vec4f(select(light / max(fr.u_farAir.z, 1e-6), through, lets), 1.0);
 }
 

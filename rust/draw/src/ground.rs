@@ -45,6 +45,8 @@ pub struct Ground {
     fresh: bool,
     /// How many pieces its lists have room for (`Land::room`).
     room: usize,
+    /// Its land baked for afar, made the first time a page of it is (`Scene::afar`).
+    pub(crate) afar: Option<crate::afar::Afar>,
 }
 
 impl Ground {
@@ -80,6 +82,8 @@ impl Ground {
         data.buffers.insert(WHICH.into(), buffer(WHICH, 4 * (ROOM * size_of::<Which>()) as u64, U::STORAGE));
         let fresh = p.numbers.craterRule_.x > 0.0 && p.numbers.craterRule_.y < 1e-3;
         let pages = if whole { Pages::all(device, data, fresh) } else { Pages::new(device, data, 1, false) };
+        // (None of another world's land baked for afar: its own made as it is baked, `Scene::afar`.)
+        crate::afar::stand_ins(device, data);
         let (frame, lattices) = (Box::new(Frame::zeroed()), Lattices::zeroed());
         let told = (0..MOST)
             .map(|_| {
@@ -88,7 +92,7 @@ impl Ground {
                 Ok((f, l, group))
             })
             .collect::<Result<_, String>>()?;
-        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages, whole, fresh, room })
+        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages, whole, fresh, room, afar: None })
     }
     /// Its lists for the pieces made longer, for `room` of them, what they held copied in: the pieces' heights and their slopes.
     fn grow(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, data: &mut Data, room: usize) {
@@ -216,6 +220,32 @@ impl Scene {
         }
         true
     }
+    /// What it lacks to be made whole (`whole_land`), if anything: to be made on another thread (`WholeAsked::make`, the card's device is shared)
+    /// and put in its place in a frame (`whole_given`), none of its some 400 MB made in one of the game's (54 ms for its pages, 12 for its grass's
+    /// lists, on an RTX 4060 Ti).
+    pub fn whole_asked(&self) -> Option<WholeAsked> {
+        let g = self.ground.as_ref()?;
+        let grass: Vec<_> = crate::data::grass_lists().filter(|(name, ..)| !self.data.buffers.contains_key(*name)).collect();
+        (!g.whole || !grass.is_empty()).then(|| WholeAsked { pages: (!g.whole).then_some(g.fresh), grass })
+    }
+    /// That, made, put in its place, its room for pieces grown too: its land whole from this frame.
+    pub fn whole_given(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, made: WholeMade) -> Result<(), String> {
+        for (name, b, size) in made.grass {
+            if !self.data.buffers.contains_key(name) {
+                self.data.buffers.insert(name.into(), b);
+                self.data.bytes += size;
+            }
+        }
+        if let (Some(g), Some((pages, whole))) = (self.ground.as_mut(), made.pages)
+            && !g.whole
+        {
+            Pages::put(&mut self.data, whole);
+            g.pages = pages;
+            g.whole = true;
+        }
+        self.made_whole(device, queue);
+        self.regroup(device)
+    }
     /// Room on the card for as many pieces as its land has room for (`Land::room`, which grows in a beat when one more is wanted than it held:
     /// `Cache::growing`): its lists for them made longer in that beat, before its pieces are made (`encoder`), what they held kept. Asks the
     /// computer for memory once, in a scene drawn beside another's.
@@ -223,6 +253,22 @@ impl Scene {
         let Some(g) = self.ground.as_mut().filter(|g| g.room < room) else { return Ok(()) };
         g.grow(device, encoder, &mut self.data, room);
         self.regroup(device)
+    }
+    /// Its pieces' lists as another scene's of the same world hold them (`from`): the world left at a switch, its scene opened anew (desk's
+    /// `Making::keep`) while its land still tells its pieces made there; its room grown to that one's first. What it draws from its first frame is
+    /// what that one drew, none of it made again.
+    pub fn pieces_from(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
+        let (Some(was), Some(g)) = (from.ground.as_ref(), self.ground.as_mut()) else { return Ok(()) };
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let grew = g.room < was.room;
+        if grew {
+            g.grow(device, &mut encoder, &mut self.data, was.room);
+        }
+        for (there, here) in [(&was.atlas, &g.atlas), (&was.slopes, &g.slopes)] {
+            encoder.copy_buffer_to_buffer(there, 0, here, 0, there.size().min(here.size()));
+        }
+        queue.submit([encoder.finish()]);
+        if grew { self.regroup(device) } else { Ok(()) }
     }
     /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
     pub fn land(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, p: &Placed, squares: &Squares, land: &Land) -> bool {
@@ -244,6 +290,28 @@ impl Scene {
         (self.given.near, self.given.fine, self.given.all) = (land.near as u32, land.fine as u32, land.quarters.len() as u32);
         self.land_whole = land.waiting() == 0;
         true
+    }
+}
+
+/// What a scene drawn beside lacks to be made whole (`Scene::whole_asked`): its pages (whether its world keeps its craters' freshness), its grass's lists.
+pub struct WholeAsked {
+    pages: Option<bool>,
+    grass: Vec<(&'static str, usize, wgpu::BufferUsages)>,
+}
+/// That, made (`Scene::whole_given`).
+pub struct WholeMade {
+    pages: Option<(Pages, [wgpu::TextureView; 2])>,
+    grass: Vec<(&'static str, wgpu::Buffer, u64)>,
+}
+impl WholeAsked {
+    /// Made, on any thread.
+    pub fn make(self, device: &wgpu::Device) -> WholeMade {
+        let pages = self.pages.map(|fresh| Pages::made(device, world::pieces::PAGES, fresh));
+        let grass = self.grass.into_iter().map(|(name, bytes, usage)| {
+            let (b, size) = crate::data::grass_list(device, name, bytes, usage);
+            (name, b, size)
+        });
+        WholeMade { pages, grass: grass.collect() }
     }
 }
 

@@ -26,7 +26,18 @@ pub struct Pages {
 }
 impl Pages {
     /// `layers`: as many as are to be held; `fresh`: whether its world has craters to be kept (one without air): its pages are finer, 256 points a side, not 128.
+    /// With them, where there is no table of them yet, a point each in the place of its land's pages baked for afar (`Scene::afar`; made anew
+    /// with each world's land, `Ground::new`). By the table: a view given empty has a point for every picture bound, those pages' too (`Given::empty`).
     pub fn new(device: &wgpu::Device, data: &mut Data, layers: usize, fresh: bool) -> Pages {
+        let (pages, whole) = Pages::made(device, layers, fresh);
+        Pages::put(data, whole);
+        if !data.buffers.contains_key(crate::afar::TABLE) {
+            crate::afar::stand_ins(device, data);
+        }
+        pages
+    }
+    /// The same, made on any thread (the card's device is shared): its pictures for the shaders apart, put in their places by `put`.
+    pub(crate) fn made(device: &wgpu::Device, layers: usize, fresh: bool) -> (Pages, [wgpu::TextureView; 2]) {
         let side = 256;
         let own = [layers as u32, if fresh { layers as u32 } else { 1 }];
         let kinds: [wgpu::Texture; 2] = core::array::from_fn(|k| {
@@ -43,9 +54,7 @@ impl Pages {
             })
         });
         let whole = wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() };
-        for (name, t) in NAMES.iter().zip(&kinds) {
-            data.pictures.insert((*name).into(), t.create_view(&whole));
-        }
+        let views = [0, 1].map(|k| kinds[k].create_view(&whole));
         let one = |t: &wgpu::Texture, layer, size| {
             t.create_view(&wgpu::TextureViewDescriptor {
                 dimension: Some(wgpu::TextureViewDimension::D2),
@@ -59,7 +68,13 @@ impl Pages {
         let each = |k: u32| core::array::from_fn(|t| one(&kinds[t], (k / SIZES).min(own[t] - 1), k % SIZES));
         let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
         let quarters = device.create_buffer(&wgpu::BufferDescriptor { label: Some("pages made"), size: 64 * 64, usage, mapped_at_creation: false });
-        Pages { into: (0..SIZES * layers as u32).map(each).collect(), quarters }
+        (Pages { into: (0..SIZES * layers as u32).map(each).collect(), quarters }, views)
+    }
+    /// Its pictures put where the shaders read them, by their names.
+    pub(crate) fn put(data: &mut Data, whole: [wgpu::TextureView; 2]) {
+        for (name, view) in NAMES.iter().zip(whole) {
+            data.pictures.insert((*name).into(), view);
+        }
     }
     pub fn all(device: &wgpu::Device, data: &mut Data, fresh: bool) -> Pages {
         Pages::new(device, data, PAGES, fresh)

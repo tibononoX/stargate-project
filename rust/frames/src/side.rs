@@ -4,7 +4,7 @@
 use egui::{Align2, Color32, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use crate::app::{Choice, FrameTiles, Seen, TILE};
+use crate::app::{Choice, FrameTiles, Job, Seen, TILE};
 use crate::outside;
 use crate::page::HELP;
 use crate::spacing::{Rate, THRESHOLD, time_written};
@@ -82,38 +82,35 @@ pub fn settings(ui: &mut Ui, app: &mut FrameTiles) {
     });
 }
 
-/// Every setting, one under the other.
+/// Every setting, one under the other, in parts (the owner, 2026-12-22: "improve the UX, make the UI more readable", "Resources tab
+/// should be more intuitive too"): the video's (its spacing, its tiles, the frames chosen, the tags to keep them with) or the resources'
+/// (which pictures are shown, the tags, the pictures chosen); then the resources' folder. What was done last, under it all.
 pub fn all(ui: &mut Ui, app: &mut FrameTiles) {
-    ui.spacing_mut().item_spacing = vec2(0.5 * UNIT, 0.45 * UNIT);
+    ui.spacing_mut().item_spacing = vec2(0.5 * UNIT, 0.5 * UNIT);
     if app.seen == Seen::Resources {
         pictures(ui, app);
+        ui.add_space(0.8 * UNIT);
+        tags(ui, app);
+        ui.add_space(0.8 * UNIT);
+        chosen_pictures(ui, app);
     } else {
         video(ui, app);
+        ui.add_space(0.8 * UNIT);
+        tags(ui, app);
     }
-    ui.add_space(0.6 * UNIT);
-    tags(ui, app);
+    ui.add_space(0.8 * UNIT);
+    folder(ui, app);
     if !app.note.is_empty() {
-        ui.label(egui::RichText::new(&app.note).font(look::read(0.9)).color(look::LIME));
+        ui.add_space(0.4 * UNIT);
+        ui.label(egui::RichText::new(&app.note).font(look::read(1.0)).color(look::LIME));
     }
 }
 
 fn video(ui: &mut Ui, app: &mut FrameTiles) {
     headed(ui, "Spacing");
     let before = app.choice;
-    egui::Grid::new("spacing").num_columns(2).spacing(vec2(0.4 * UNIT, 0.4 * UNIT)).show(ui, |ui| {
-        for (i, (c, label)) in
-            [(Choice::EveryFrame, "Every frame"), (Choice::EveryFrames, "Every N frames"), (Choice::EverySeconds, "Every N seconds"), (Choice::Shots, "Each shot")]
-                .into_iter()
-                .enumerate()
-        {
-            if look::button(ui, label, true, app.choice == c).clicked() {
-                app.choice = c;
-            }
-            if i % 2 == 1 {
-                ui.end_row();
-            }
-        }
-    });
+    let spacings = [(Choice::EveryFrame, "every frame"), (Choice::EveryFrames, "every N frames"), (Choice::EverySeconds, "every N seconds"), (Choice::Shots, "each shot")];
+    pick(ui, "A tile for", "spacing", &mut app.choice, &spacings);
     match app.choice {
         Choice::EveryFrames => row(ui, "N frames", |ui| ui.add(egui::DragValue::new(&mut app.every_frames).range(2..=10_000).speed(0.2))),
         Choice::EverySeconds => row(ui, "N seconds", |ui| ui.add(egui::DragValue::new(&mut app.every_seconds).range(0.1..=600.0).speed(0.05).max_decimals(2))),
@@ -125,11 +122,11 @@ fn video(ui: &mut Ui, app: &mut FrameTiles) {
     if app.choice == Choice::Shots {
         shots(ui, app);
     }
-    ui.add_space(0.6 * UNIT);
+    ui.add_space(0.8 * UNIT);
     headed(ui, "Tiles");
     row(ui, "Size", |ui| ui.add(egui::Slider::new(&mut app.tile, TILE.0..=TILE.1).step_by(10.0)));
     rate(ui, app);
-    ui.add_space(0.6 * UNIT);
+    ui.add_space(0.8 * UNIT);
     chosen(ui, app);
 }
 
@@ -171,44 +168,63 @@ fn rate(ui: &mut Ui, app: &mut FrameTiles) {
 fn chosen(ui: &mut Ui, app: &mut FrameTiles) {
     headed(ui, "Chosen");
     let n = app.chosen.len();
-    row(ui, &format!("{n} frame{}", if n == 1 { "" } else { "s" }), |ui| ui.label(""));
+    count(ui, n, "frame");
+    ui.add_enabled_ui(n > 0, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            if look::button(ui, "Save", false, false).clicked() {
+                app.save(app.chosen.iter().copied().collect());
+            }
+            if look::button(ui, "Copy times", true, false).clicked() {
+                let frames: Vec<u64> = app.chosen.iter().copied().collect();
+                app.copy(&frames);
+            }
+            if look::button(ui, "Deselect all", true, false).clicked() {
+                app.chosen.clear();
+            }
+        });
+    });
+    progress(ui, app, Job::SAVING);
+    let to = app.folder.clone().or_else(|| app.video.as_ref().map(outside::first_folder));
+    if let Some(f) = to {
+        place(ui, "Saved in", &f);
+    }
     ui.horizontal_wrapped(|ui| {
-        if look::button(ui, "Save", false, false).clicked() && n > 0 {
-            app.save(app.chosen.iter().copied().collect());
-        }
-        if look::button(ui, "Copy times", true, false).clicked() && n > 0 {
-            let frames: Vec<u64> = app.chosen.iter().copied().collect();
-            app.copy(&frames);
-        }
-        if look::button(ui, "Folder", true, false).clicked() {
+        if look::button(ui, "Another folder", true, false).clicked() {
             outside::pick_folder(&app.sent);
         }
         if app.folder.is_some() && look::button(ui, "Beside the video", true, false).clicked() {
             app.folder = None;
         }
-        if look::button(ui, "Deselect all", true, false).clicked() {
-            app.chosen.clear();
-        }
     });
-    let to = app.folder.clone().or_else(|| app.video.as_ref().map(outside::first_folder));
-    if let Some(f) = to {
-        ui.label(egui::RichText::new(format!("To {}", f.display())).font(look::read(0.8)).color(look::SECOND));
-    }
 }
 
-/// The tags: picked to tag with (and to show the resources that have them), added, given to the chosen, a picture pasted.
+/// How many are chosen, in big letters.
+fn count(ui: &mut Ui, n: usize, what: &str) {
+    ui.label(egui::RichText::new(format!("{n} {what}{}", if n == 1 { "" } else { "s" })).font(look::strong(1.1)).color(if n > 0 { look::GREEN } else { look::SECOND }));
+}
+
+/// A folder: what it is for, its name, its whole path when pointed at.
+fn place(ui: &mut Ui, what: &str, folder: &std::path::Path) {
+    let name = folder.file_name().map_or_else(|| folder.display().to_string(), |n| n.to_string_lossy().into_owned());
+    ui.horizontal_wrapped(|ui| {
+        ui.label(egui::RichText::new(what).font(look::read(1.0)).color(look::SECOND));
+        ui.label(egui::RichText::new(name).font(look::read(1.0)).color(look::TEXT)).on_hover_text(folder.display().to_string());
+    });
+}
+
+/// The tags: picked (to keep frames or tag pictures with, and to show the resources that have them), added; the note kept with them.
 fn tags(ui: &mut Ui, app: &mut FrameTiles) {
     headed(ui, "Tags");
     if let Some(p) = &app.shelf.problem {
-        ui.label(egui::RichText::new(p).font(look::read(0.85)).color(look::AMBER));
+        ui.label(egui::RichText::new(p).font(look::read(0.95)).color(look::AMBER));
     }
     let tags = app.shelf.tags.clone();
     ui.horizontal_wrapped(|ui| {
         for t in &tags {
             let on = app.shelf.picked.contains(&t.name);
-            let words = if t.count > 0 { format!("{} {}", t.name, t.count) } else { t.name.clone() };
+            let words = if t.count > 0 { format!("{} ({})", t.name, t.count) } else { t.name.clone() };
             let seen = if t.asked && t.count == 0 && !on {
-                let b = egui::Button::new(egui::RichText::new(words).font(look::read(0.9)).color(look::AMBER)).stroke(Stroke::new(1.0, look::AMBER)).fill(look::GROUND);
+                let b = egui::Button::new(egui::RichText::new(words).font(look::read(1.0)).color(look::AMBER)).stroke(Stroke::new(1.0, look::AMBER)).fill(look::GROUND);
                 ui.add(b)
             } else {
                 look::button(ui, &words, true, on)
@@ -219,6 +235,8 @@ fn tags(ui: &mut Ui, app: &mut FrameTiles) {
             }
         }
     });
+    let picked = if app.shelf.picked.is_empty() { "none".to_string() } else { app.shelf.picked().join(", ") };
+    ui.label(egui::RichText::new(format!("Picked: {picked}")).font(look::read(1.0)).color(if app.shelf.picked.is_empty() { look::SECOND } else { look::LIME }));
     ui.horizontal(|ui| {
         let typed = ui.add(egui::TextEdit::singleline(&mut app.shelf.new_tag).hint_text("New tag").desired_width(ui.available_width() - 4.4 * UNIT).font(look::read(1.0)));
         let entered = typed.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -227,72 +245,101 @@ fn tags(ui: &mut Ui, app: &mut FrameTiles) {
         }
     });
     if !app.shelf.new_tag.trim().is_empty() {
-        ui.add(egui::TextEdit::singleline(&mut app.shelf.about).hint_text("What it is for (if anything)").desired_width(f32::INFINITY).font(look::read(0.9)));
+        ui.add(egui::TextEdit::singleline(&mut app.shelf.about).hint_text("What it is for (if anything)").desired_width(f32::INFINITY).font(look::read(1.0)));
     }
-    ui.add(egui::TextEdit::singleline(&mut app.shelf.note).hint_text("Note: what to look at, if anything").desired_width(f32::INFINITY).font(look::read(0.9)));
-    let picked = if app.shelf.picked.is_empty() { "no tag".to_string() } else { app.shelf.picked().join(", ") };
-    ui.label(egui::RichText::new(format!("Picked: {picked}")).font(look::read(0.85)).color(look::SECOND));
-    ui.horizontal_wrapped(|ui| {
-        if app.seen == Seen::Video {
-            let n = app.chosen.len();
-            if look::button(ui, &format!("Tag {n} chosen"), false, false).clicked() {
-                if n == 0 {
-                    app.note = "Choose frames first: click them, Shift+click a run".into();
-                } else {
-                    app.tag_frames(app.chosen.iter().copied().collect());
-                }
+    ui.add(egui::TextEdit::singleline(&mut app.shelf.note).hint_text("Note kept with them, if any").desired_width(f32::INFINITY).font(look::read(1.0)));
+    if app.seen == Seen::Video {
+        let n = app.chosen.len();
+        ui.add_enabled_ui(n > 0, |ui| {
+            if look::button(ui, &format!("Keep {n} in the resources"), false, false).clicked() {
+                app.tag_frames(app.chosen.iter().copied().collect());
             }
-        } else {
-            let n = app.gallery.as_ref().map_or(0, |g| g.chosen.len());
-            if look::button(ui, &format!("Tag {n} chosen"), false, false).clicked() {
-                app.tag_pictures(false);
-            }
-            if look::button(ui, "Take the tags", true, false).clicked() {
-                app.tag_pictures(true);
-            }
-        }
-        if look::button(ui, "Paste a picture", true, false).clicked() {
-            app.paste();
-        }
-        if look::button(ui, "Open the folder", true, false).clicked() {
-            app.show_folder();
-        }
-        if look::button(ui, "Choose the folder", true, false).clicked() {
-            outside::pick_resources(&app.sent);
-        }
-    });
-    let root = if app.shelf.ready() { app.shelf.files.root.display().to_string() } else { "…".into() };
-    ui.label(egui::RichText::new(format!("In {root}")).font(look::read(0.8)).color(look::SECOND));
+        });
+    }
+    progress(ui, app, Job::KEEPING);
 }
 
-/// The resources' own settings: the tiles' size, the pictures with no tag, the folder listed again.
-fn pictures(ui: &mut Ui, app: &mut FrameTiles) {
-    headed(ui, "Pictures");
-    row(ui, "Size", |ui| ui.add(egui::Slider::new(&mut app.tile, TILE.0..=TILE.1).step_by(10.0)));
-    let mut again = false;
-    let Some(g) = &mut app.gallery else { return };
-    ui.horizontal_wrapped(|ui| {
-        if look::button(ui, "Picked tags only", true, g.only_picked).clicked() {
-            (g.only_picked, g.bare) = (!g.only_picked, false);
-        }
-        if look::button(ui, "No tag only", true, g.bare).clicked() {
-            (g.bare, g.only_picked) = (!g.bare, false);
-        }
-        if look::button(ui, "Deselect all", true, false).clicked() {
+/// How far the frames being kept or saved (`what`) are, a job a line: its words, then a bar cut in segments, amber (the owner,
+/// 2026-12-22: "add a progress bar to it as well").
+fn progress(ui: &mut Ui, app: &FrameTiles, what: &str) {
+    for j in app.jobs.values().filter(|j| j.what == what) {
+        let s = if j.total == 1 { "" } else { "s" };
+        ui.label(egui::RichText::new(format!("{what} {} of {} frame{s}", j.done, j.total)).font(look::read(1.0)).color(look::AMBER));
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 0.75 * UNIT), egui::Sense::hover());
+        segments(ui, r, j.done as f32 / j.total.max(1) as f32, look::AMBER);
+    }
+}
+
+/// The resources' pictures chosen: given the tags picked, or rid of them.
+fn chosen_pictures(ui: &mut Ui, app: &mut FrameTiles) {
+    headed_as(ui, "Chosen", "Chosen pictures");
+    let n = app.gallery.as_ref().map_or(0, |g| g.chosen.len());
+    let picked = !app.shelf.picked.is_empty();
+    count(ui, n, "picture");
+    ui.add_enabled_ui(n > 0 && picked, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            if look::button(ui, "Add the picked tags", false, false).clicked() {
+                app.tag_pictures(false);
+            }
+            if look::button(ui, "Remove the picked tags", true, false).clicked() {
+                app.tag_pictures(true);
+            }
+        });
+    });
+    ui.add_enabled_ui(n > 0, |ui| {
+        if look::button(ui, "Deselect all", true, false).clicked()
+            && let Some(g) = &mut app.gallery
+        {
             g.chosen.clear();
         }
-        again = look::button(ui, "Read the folder again", true, false).clicked();
     });
-    if again {
-        app.reread();
+}
+
+/// The resources' folder: where it is, a picture pasted in, opened, another chosen, read again.
+fn folder(ui: &mut Ui, app: &mut FrameTiles) {
+    headed(ui, "Folder");
+    if app.shelf.ready() {
+        let root = app.shelf.files.root.clone();
+        place(ui, "Resources in", &root);
+    } else {
+        ui.label(egui::RichText::new("Reading the resources…").font(look::read(1.0)).color(look::SECOND));
     }
+    ui.horizontal_wrapped(|ui| {
+        if look::button(ui, "Paste a picture", false, false).clicked() {
+            app.paste();
+        }
+        if look::button(ui, "Open it", true, false).clicked() {
+            app.show_folder();
+        }
+        if look::button(ui, "Choose another", true, false).clicked() {
+            outside::pick_resources(&app.sent);
+        }
+        if look::button(ui, "Read it again", true, false).clicked() {
+            app.reread();
+        }
+    });
+}
+
+/// Which pictures are shown, and their size.
+fn pictures(ui: &mut Ui, app: &mut FrameTiles) {
+    headed(ui, "Pictures");
+    let Some(g) = &mut app.gallery else { return };
+    let mut shown = (g.only_picked, g.bare);
+    pick(ui, "Shown", "shown", &mut shown, &[((false, false), "all"), ((true, false), "with the tags picked"), ((false, true), "with no tag")]);
+    (g.only_picked, g.bare) = shown;
+    row(ui, "Size", |ui| ui.add(egui::Slider::new(&mut app.tile, TILE.0..=TILE.1).step_by(10.0)));
 }
 
 /// A part's heading, its "?" saying its words of the help page.
 fn headed(ui: &mut Ui, part: &str) {
+    headed_as(ui, part, part);
+}
+
+/// A heading, its "?" saying the words of another part of the help page.
+fn headed_as(ui: &mut Ui, heading: &str, part: &str) {
     ui.horizontal(|ui| {
         let w = ui.available_width() - 1.6 * UNIT;
-        ui.allocate_ui(vec2(w, 1.4 * UNIT), |ui| look::heading(ui, part));
+        ui.allocate_ui(vec2(w, 1.4 * UNIT), |ui| look::heading(ui, heading));
         look::help(ui, HELP.part(part));
     });
 }
@@ -307,6 +354,18 @@ fn row<R>(ui: &mut Ui, name: &str, set: impl FnOnce(&mut Ui) -> R) {
         .response
         .rect;
     ui.painter().line_segment([r.left_bottom() + vec2(0.0, 2.0), r.right_bottom() + vec2(0.0, 2.0)], Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+}
+
+/// A setting's row whose value is one of a few, picked from a dropdown (the owner, 2026-12-22: "Always prefer dropdown menu").
+fn pick<T: PartialEq + Copy>(ui: &mut Ui, name: &str, id: &str, value: &mut T, among: &[(T, &str)]) {
+    let now = among.iter().find(|(v, _)| v == value).map_or("", |(_, w)| w);
+    row(ui, name, |ui| {
+        egui::ComboBox::from_id_salt(id).selected_text(now).show_ui(ui, |ui| {
+            for (v, words) in among {
+                ui.selectable_value(value, *v, *words);
+            }
+        })
+    });
 }
 
 /// A bar cut in segments, as a level meter.
@@ -352,7 +411,11 @@ pub fn strip(ui: &mut Ui, r: Rect, app: &FrameTiles) {
     for (i, (name, value)) in figures.iter().enumerate() {
         let at = pos2(inner.left() + (i % per_row) as f32 * (w + gap), inner.top() + (i / per_row) as f32 * (h + gap));
         let t = Rect::from_min_size(at, vec2(w, h));
-        let lit = *name == "Tiles" && app.scanning();
+        let lit = (*name == "Tiles" && app.scanning())
+            || (*name == "Made" && app.tiles().is_some() && {
+                let (m, n) = app.made();
+                (m as u64) < n
+            });
         let p = p.with_clip_rect(t.intersect(p.clip_rect()));
         p.rect_filled(t, 0.0, Color32::from_rgb(0x10, 0x4c, 0x64));
         p.rect_stroke(t, 0.0, Stroke::new(1.0, if lit { look::AMBER } else { look::LINE }), StrokeKind::Inside);
@@ -372,7 +435,16 @@ fn video_figures(app: &FrameTiles) -> Vec<(&'static str, String)> {
         ("Size", v.as_ref().map_or_else(dash, |v| format!("{} × {}", v.size[0], v.size[1]))),
         ("Codec", v.as_ref().map_or_else(dash, |v| v.codec.to_uppercase())),
         ("Tiles", tiles.map_or_else(dash, |t| t.to_string())),
-        ("Pictures kept", app.kept.count().to_string()),
+        // (The tiles made so far, in the background too: lit while some are left.)
+        (
+            "Made",
+            if tiles.is_some() {
+                let (m, n) = app.made();
+                format!("{m} / {n}")
+            } else {
+                dash()
+            },
+        ),
         ("Chosen", app.chosen.len().to_string()),
     ]
 }

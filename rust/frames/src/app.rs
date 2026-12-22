@@ -3,7 +3,7 @@
 //! figures along the bottom; under its least size, all in one column that scrolls. Whatever window holds it, its runner or the editor to
 //! come (docs/ascended-editor-plan, part 03 §5), only calls `ui`, inside the rect it is given: its threads wake that window through egui
 //! (`Context::request_repaint`), and what they sent is taken in at the next frame. No frame waits: the disk and ffmpeg are the threads'.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
@@ -31,6 +31,18 @@ pub enum Choice {
     EveryFrames,
     EverySeconds,
     Shots,
+}
+
+/// Frames being kept in the resources or saved, as one job: what it is, so many made of so many.
+pub(crate) struct Job {
+    pub(crate) what: &'static str,
+    pub(crate) done: usize,
+    pub(crate) total: usize,
+}
+
+impl Job {
+    pub(crate) const KEEPING: &str = "Keeping";
+    pub(crate) const SAVING: &str = "Saving";
 }
 
 /// What the main part shows: the video's frames, or the show's resources.
@@ -63,6 +75,10 @@ pub struct FrameTiles {
     /// The decoder's number: what an earlier one still sends is left.
     decoders: u32,
     asked: Vec<Run>,
+    /// The tiles given to the decoder to make in the background, by their count, first and last frames and size: given again when they change.
+    planned: Option<(u64, u64, u64, [u32; 2])>,
+    /// The tiles' size in pixels, as last laid out.
+    size: [u32; 2],
     scan: Option<Scan>,
     /// The scan's number: what an earlier one still sends is left.
     scans: u32,
@@ -88,6 +104,9 @@ pub struct FrameTiles {
     /// Their pictures, once they are seen.
     pub(crate) gallery: Option<Gallery>,
     pub(crate) note: String,
+    /// The frames being kept or saved, by their job's number: the background held till all are done.
+    pub(crate) jobs: BTreeMap<u32, Job>,
+    jobs_begun: u32,
     /// The tile to scroll to (the one last seen large).
     focus: Option<u64>,
     focused: Option<u64>,
@@ -128,6 +147,10 @@ impl FrameTiles {
             decoder: None,
             decoders: 0,
             asked: Vec::new(),
+            planned: None,
+            size: [0, 0],
+            jobs: BTreeMap::new(),
+            jobs_begun: 0,
             scan: None,
             scans: 0,
             scanned: None,
@@ -297,6 +320,7 @@ impl FrameTiles {
         self.decoder = None;
         self.kept.clear();
         self.asked.clear();
+        self.planned = None;
         if let Some(v) = self.read() {
             self.decoders += 1;
             self.decoder = Some(Decoder::new(&self.tools, &v, &self.sent, self.decoders));
@@ -348,8 +372,24 @@ impl FrameTiles {
             return;
         }
         let folder = self.folder.clone().unwrap_or_else(|| outside::first_folder(&v));
-        self.note = format!("Saving {} frame{}", frames.len(), if frames.len() == 1 { "" } else { "s" });
-        outside::save(&self.tools, &v, frames, folder, self.shelf.picked(), &self.sent);
+        self.note.clear();
+        let job = self.begin(Job::SAVING, frames.len());
+        outside::save(&self.tools, &v, frames, folder, self.shelf.picked(), job, &self.sent);
+    }
+
+    /// A job of frames kept or saved begun: its number. The background is held till it is done.
+    fn begin(&mut self, what: &'static str, total: usize) -> u32 {
+        self.jobs_begun += 1;
+        self.jobs.insert(self.jobs_begun, Job { what, done: 0, total });
+        if let Some(d) = &self.decoder {
+            d.hold(true);
+        }
+        self.jobs_begun
+    }
+
+    /// The frames being kept or saved, of every job: so many made of so many.
+    pub fn working(&self) -> (usize, usize) {
+        self.jobs.values().fold((0, 0), |(d, t), j| (d + j.done, t + j.total))
     }
 
     /// Whether the resources can be tagged now; else why not, said.
@@ -375,8 +415,9 @@ impl FrameTiles {
         if frames.is_empty() || !self.shelf_ok() {
             return;
         }
-        self.note = format!("Keeping {} frame{}", frames.len(), if frames.len() == 1 { "" } else { "s" });
-        resources::tag_frames(&self.tools, &v, frames, self.shelf.picked(), self.shelf.note.clone(), self.shelf.files.clone(), &self.sent);
+        self.note.clear();
+        let job = self.begin(Job::KEEPING, frames.len());
+        resources::tag_frames(&self.tools, &v, frames, (self.shelf.picked(), self.shelf.note.clone()), self.shelf.files.clone(), job, &self.sent);
     }
 
     /// The pictures chosen in the resources given the tags picked, or with `take` the tags taken from them.
@@ -432,6 +473,14 @@ impl FrameTiles {
                 Msg::Probed(Err(e)) => self.problem = Some(e),
                 Msg::Probed(Ok(_)) => {}
                 Msg::Picture(id, _) | Msg::Missing(id, ..) if id != self.decoders => {}
+                // (Only the frame drawn again: the figure of the tiles made.)
+                Msg::Made(_) => {}
+                Msg::Step(job, done, total) if done >= total => drop(self.jobs.remove(&job)),
+                Msg::Step(job, done, _) => {
+                    if let Some(j) = self.jobs.get_mut(&job) {
+                        j.done = j.done.max(done);
+                    }
+                }
                 Msg::Picture(_, p) if p.view => {
                     if let Some(v) = &mut self.view {
                         v.take(ctx, p);
@@ -493,6 +542,10 @@ impl FrameTiles {
                 Msg::Opened(None) | Msg::Folder(None) | Msg::Resources(None) => {}
                 Msg::Copied(ok) => self.note = if ok { "Copied".into() } else { "Not copied".into() },
             }
+        }
+        // (The background held while frames are kept or saved, a decoder made meanwhile too; let go on once all are.)
+        if let Some(d) = &self.decoder {
+            d.hold(!self.jobs.is_empty());
         }
     }
 
@@ -601,8 +654,22 @@ impl FrameTiles {
             }
         } else {
             let r = viewer::tile_hints(ui, r);
-            let (clicked, wanted) = grid::grid(ui, r, &tiles, &mut self.kept, &v, self.tile, &self.chosen, (self.focus.take(), self.focused));
-            runs.extend(wanted);
+            let asked = grid::grid(ui, r, &tiles, &mut self.kept, &v, self.tile, &self.chosen, (self.focus.take(), self.focused));
+            runs.extend(asked.runs);
+            self.size = asked.size;
+            // (What is asked first, then the background: else its processes take the tiles in view.)
+            self.ask(&runs);
+            if let Some(d) = &self.decoder {
+                d.focus(asked.first);
+                // (Every tile, made in the background: given again when they change, as the shots' scan goes or the size does.)
+                let n = tiles.count();
+                let key = (n, if n > 0 { tiles.frame_of(0) } else { 0 }, if n > 0 { tiles.frame_of(n - 1) } else { 0 }, asked.size);
+                if self.planned != Some(key) {
+                    d.plan(Arc::new((0..n).map(|i| tiles.frame_of(i)).collect()), asked.size);
+                    self.planned = Some(key);
+                }
+            }
+            let clicked = asked.clicked;
             if keyed && escaped(ui) {
                 self.chosen.clear();
             }
@@ -617,12 +684,31 @@ impl FrameTiles {
                 None => {}
             }
         }
-        if runs != self.asked
+        self.ask(&runs);
+    }
+
+    /// The runs asked of the decoder, when they changed.
+    fn ask(&mut self, runs: &[Run]) {
+        if runs != self.asked.as_slice()
             && let Some(d) = &self.decoder
         {
-            d.want(runs.clone());
-            self.asked = runs;
+            d.want(runs.to_vec());
+            self.asked = runs.to_vec();
         }
+    }
+
+    /// The tiles made, on disk, of the tiles of the video at their size now.
+    pub fn made(&self) -> (usize, u64) {
+        let made = self.decoder.as_ref().map_or(0, |d| d.store().count(self.size));
+        (made, self.tiles().map_or(0, |t| t.count()))
+    }
+
+    /// Shut, as the window does: its tiles on disk removed now (waited for), those of the decoders before too.
+    pub fn close(&mut self) {
+        if let Some(d) = &self.decoder {
+            d.close();
+        }
+        crate::store::close_all(&crate::store::folder());
     }
 
     /// The pictures it holds on the card: the tiles', the large view's, the resources', in pixels and in pictures.

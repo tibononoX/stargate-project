@@ -113,6 +113,53 @@ const HIGH = [
   // (9b, l: the ground's middle sizes, a mosaic of 1 to 16 km over its open ground, its rock and its snow, near and far: fromHigh.wgsl farMosaic.)
   ['    c *= 1.0 + 0.50 * craterFresh_;\n  }\n', '    c *= 1.0 + 0.50 * craterFresh_;\n    c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n  }\n'],
   ['  let ponds_: f32 = pondsFar(sea + river);\n', '  c = farMosaic(c, d, px, woods);\n  let ponds_: f32 = pondsFar(sea + river);\n'],
+  // (9b, t: the sea's colour by its depth and what lies under it, its floor seen through clear water to some 10 to 20 m, near and far the same:
+  // world/rules/seaDepth.wgsl. Without the switch, today's seaBy and shallowsFar.)
+  ['made/wetGround, relief, world, fromHigh\n', 'made/wetGround, relief, world, fromHigh, seaDepth\n'],
+  ['  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n  water = shallowsFar(water, m, k, w, d, px, lakes);\n',
+   '  var water: vec3f = seaSeen(mix(high - surface, m.x - w.x, lakes), under, px, m, k, w, d, lakes);\n'],
+  // (9b, s: the land lit by its own form at every size a pixel shows: once a pixel is wide, the bands by the level ground's facing, all of its form lit
+  // as the finer is, 1.1 a unit of facing, near and far alike: fromHigh.wgsl bandsOver.)
+  ['  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.050) + 0.3 * tone(big_ - 0.5, 0.050) + 1.10 * (facing - big_))',
+   '  let bands_: f32 = bandsOver(big_, from_.y, px);\n  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_))'],
+  ['  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(',
+   '  let bands_: f32 = bandsOver(facing, from_.y, px);\n  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.18) + 0.3 * smoothstep(-0.05, 0.05, bands_ - 0.5) + 1.10 * (facing - bands_)) * 0.75 * hiddenShade('],
+  // (9b, s: the near land's covers and lines by the land as the pixel sees it, where its mesh is coarser: fromHigh.wgsl finerHere. Its land told where G is read.)
+  ['  g_lie = vec3f(unpack2x16float(c.z), kz_.y);\n', '  g_lie = vec3f(unpack2x16float(c.z), kz_.y);\n  finerLie_ = g_lie;\n  finerOn_ = true;\n'],
+  ['coversHere(q_, v_at.y, mesh, px, normalize(v_way));', 'finerHere(v_q, px, mesh, n);\n  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));'],
+  ['  lines_ = linesAt(q, v_at.y, n);\n', '  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));\n'],
+  // (9b, u: the ground's tone tied to the land, read at the planet's point where its covers are worked out, near and far: fromHigh.wgsl landToneAt.)
+  ['  nearWay_ = way;\n', '  nearWay_ = way;\n  toneQ_ = q;\n'],
+  ['  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n', '  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n  toneQ_ = q;\n'],
+  // (9b, y: the far air's picture summed down to each of its heights. Its distances begin at the eye's height over its highest layer, so that a low
+  // layer's nearest are nearer than straight down to it: their sums ended so far over it, without its lowest and haziest kilometres, and the land
+  // under the eye was read from them: the sea there a dark disc as wide as the eye was high, which went over the coasts as one came down.)
+  ['\n  airPlaced_ = true;\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(),',
+   '\n  airPlaced_ = true;\n  let reach_: f32 = select(off, max(off, y - high), fr.u_globe.w >= 1.5) / world_.R_;\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, reach_), reach_, tableSteps(),'],
+  // (9b, y: the far land's coast drawn live as wide as its land rises across half a pixel, by its slope: fromHigh.wgsl shoreWide.)
+  ['m.w * fr.u_land.y, hilled(m.x))), 1.0 - smoothstep(', 'm.w * fr.u_land.y, hilled(m.x), n.y)), 1.0 - smoothstep('],
+  // (9b, q: a lake district's smallest lakes drawn near, the land's own (world/rules/meres.wgsl): their district's share and kind read with the map's
+  // water, each found by its lattice in landAt, its hills calmed round it, its ground and its water laid in; where a piece is too coarse to hold them,
+  // their share of the near land's paint, as the far land's (world/rules/meresPaint.wgsl). Without world_.meres_, today's land and paint.)
+  ['//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, shallows, sums, world\n',
+   '//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, relief, shallows, sums, world\n'],
+  ['//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, sums, world\n',
+   '//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, sums, world\n'],
+  ['  var w: Water_ = noWater();\n  met_ = false;\n', '  var w: Water_ = noWater();\n  met_ = false;\n  meresCleared(rivers);\n'],
+  ['      calm += by * (v.z - 64.0 * floor(v.z / 64.0)) / 63.0;\n    }\n', '      calm += by * (v.z - 64.0 * floor(v.z / 64.0)) / 63.0;\n    }\n    meresRead(rivers, b, o, by, v.z);\n'],
+  ['  shallowsLow_ = low;\n', '  shallowsLow_ = low;\n  mereAt(d, own, water, px, level, gate);\n'],
+  ['  let hills: vec2f = hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks);\n', '  let hills: vec2f = mereHills(hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks));\n'],
+  ['  var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);\n',
+   '  var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);\n  h = mereGround(h);\n  let mereBy_: f32 = mereShore(h);\n'],
+  ['  h += bumped(over) * banks.w * even_', '  h += bumped(over) * mereBy_ * banks.w * even_'],
+  ['* clamp(over / 2.0, 0.0, 1.0) * banks.w * smoothstep(20.0, 50.0, gate);\n', '* clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);\n'],
+  ['  let wet: vec4f = waterOn(water, h, lies, px, fr.u_high);\n', '  let wet: vec4f = mereWet(waterOn(mereWater(water), h, lies, px, fr.u_high));\n'],
+  ['//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround\n',
+   '//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround, meresPaint\n'],
+  ['    lit = mix(lit, dryLit_, max(waterK_, filmK_));\n  }\n', '    lit = mix(lit, dryLit_, max(waterK_, filmK_));\n  }\n  if (waterKept()) {\n    c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));\n    lit = mix(lit, dryLit_, meresK_);\n  }\n'],
+  // (9b, y: the land baked for afar, read by the far land at its pixel's size where its pages hold it: fromHigh.wgsl farGround.)
+  ['  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);\n',
+   '  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = farGround(d, q, high, n, px, home, m, w);\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

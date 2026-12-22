@@ -5,14 +5,15 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use crate::decode::{MOST, NEAR, Picture, Run};
+use crate::bar;
+use crate::decode::{MOST, NEAR, Picture, Run, WORKERS};
 use crate::probe::Video;
 use crate::select::Held;
-use crate::spacing::{Tiles, runs, time_written};
+use crate::spacing::{Tiles, runs, spread, time_written};
 
 /// Between tiles, and the line under each, points.
 const GAP: f32 = 10.0;
-const LABEL: f32 = 20.0;
+const LABEL: f32 = 24.0;
 
 struct Kept1 {
     texture: TextureHandle,
@@ -107,41 +108,54 @@ pub enum Clicked {
     Choose(u64, Held),
 }
 
-/// The grid in `r`: what was clicked, and the frames to decode, the most wanted first. `focus`: a tile to scroll to now, and the one to mark.
+/// What the grid asks: what was clicked, the frames to decode (the most wanted first), the tiles' size in pixels, the first tile in view.
+pub struct Asked {
+    pub clicked: Option<Clicked>,
+    pub runs: Vec<Run>,
+    pub size: [u32; 2],
+    pub first: u64,
+}
+
+/// The grid in `r`. `focus`: a tile to scroll to now, and the one to mark.
 #[allow(clippy::too_many_arguments)]
-pub fn grid(
-    ui: &mut Ui,
-    r: Rect,
-    tiles: &Tiles,
-    kept: &mut Kept,
-    video: &Video,
-    tile: f32,
-    chosen: &BTreeSet<u64>,
-    focus: (Option<u64>, Option<u64>),
-) -> (Option<Clicked>, Vec<Run>) {
+pub fn grid(ui: &mut Ui, r: Rect, tiles: &Tiles, kept: &mut Kept, video: &Video, tile: f32, chosen: &BTreeSet<u64>, focus: (Option<u64>, Option<u64>)) -> Asked {
     let ratio = video.size[0] as f32 / video.size[1].max(1) as f32;
     let tile = tile.min(r.width() - 2.0 * GAP).max(UNIT);
     let tile_h = (tile / ratio).round();
     let row_h = tile_h + LABEL + GAP;
-    let cols = (((r.width() - GAP) / (tile + GAP)).floor() as u64).max(1);
+    // (Laid beside the scroll bar, always there.)
+    let room = r.width() - 4.0 - bar::WIDTH - bar::MARGIN;
+    let cols = (((room - GAP) / (tile + GAP)).floor() as u64).max(1);
     let rows = tiles.count().div_ceil(cols);
-    let left = ((r.width() - cols as f32 * (tile + GAP) + GAP) / 2.0).max(0.0);
+    let left = ((room - cols as f32 * (tile + GAP) + GAP) / 2.0).max(0.0);
     let ppp = ui.ctx().pixels_per_point();
     let width = (((tile * ppp) / 16.0).ceil() * 16.0).min(video.size[0] as f32) as u32;
     let size = [width, ((width as f32 / ratio / 2.0).round() * 2.0).max(2.0) as u32];
     let mut clicked = None;
     let mut wanted: (Vec<u64>, Vec<u64>, Vec<u64>) = Default::default();
+    let mut first_in_view = 0;
+    // (Where each tile chosen lies in the whole list, its middle: marked on the bar, the list snapped to it as the bar is dragged over.)
+    let place = |i: u64| GAP + (i / cols) as f32 * row_h + tile_h / 2.0;
+    let index = |f: u64| tiles.from(f + 1).saturating_sub(1);
+    let whole = rows as f32 * row_h + GAP;
+    let places: Vec<f32> = chosen.iter().map(|f| place(index(*f))).collect();
+    let bar_id = egui::Id::NULL.with("frames-tiles-bar");
     ui.scope_builder(UiBuilder::new().max_rect(r.shrink(2.0)), |ui| {
+        bar::styled(ui);
         let mut area = egui::ScrollArea::vertical().id_salt("tiles").auto_shrink(false);
+        let snap = bar::snapped(ui, bar_id, whole, &places);
         if let Some(i) = focus.0 {
             area = area.vertical_scroll_offset(((i / cols) as f32 * row_h - (r.height() - row_h) / 2.0).max(0.0));
+        } else if let Some((offset, _)) = snap {
+            area = area.vertical_scroll_offset(offset);
         }
-        area.show_viewport(ui, |ui, seen| {
+        let out = area.show_viewport(ui, |ui, seen| {
             ui.set_min_height(rows as f32 * row_h + GAP);
             let top = ui.min_rect().top() + GAP;
             let x0 = ui.min_rect().left() + left;
             let first = ((seen.top() - GAP) / row_h).floor().max(0.0) as u64;
             let last = (((seen.bottom() - GAP) / row_h).floor().max(0.0) as u64).min(rows.saturating_sub(1));
+            first_in_view = first * cols;
             for row in first..=last {
                 for i in row * cols..((row + 1) * cols).min(tiles.count()) {
                     let at = pos2(x0 + (i % cols) as f32 * (tile + GAP), top + row as f32 * row_h);
@@ -154,6 +168,14 @@ pub fn grid(
             let frames = |a: u64, b: u64| (a.min(tiles.count())..b.min(tiles.count())).map(|i| tiles.frame_of(i)).collect::<Vec<_>>();
             wanted = (frames(first * cols, (last + 1) * cols), frames((last + 1) * cols, (last + 4) * cols), frames(first.saturating_sub(1) * cols, first * cols));
         });
+        // (The tiles chosen marked on the bar, and the one last opened; the one snapped to, lit.)
+        let on = bar::rect(out.inner_rect, ui.max_rect());
+        bar::remember(ui, bar_id, on, out.inner_rect.height());
+        let at = places.iter().map(|p| (*p, look::GREEN)).chain(focus.1.map(|i| (place(i), look::AMBER)));
+        bar::marks(ui, on, whole, at);
+        if let Some((_, p)) = snap {
+            bar::lit(ui, on, whole, p);
+        }
     });
     // (No more frames wanted than the budget holds, those in view first: those decoded would let go of those in view, decoded again.)
     let mut room = usize::try_from(kept.budget / (u64::from(size[0]) * u64::from(size[1])).max(1)).unwrap_or(usize::MAX).max(1);
@@ -162,9 +184,11 @@ pub fn grid(
         room -= n;
         f[..n].iter().copied().filter(|f| !kept.kept(*f, size[0])).collect::<Vec<_>>()
     };
-    let wanted = [todo(&wanted.0), todo(&wanted.1), todo(&wanted.2)];
-    let asked = wanted.iter().flat_map(|f| runs(f, NEAR, MOST)).map(|frames| Run { frames, size, view: false }).collect();
-    (clicked, asked)
+    // (Those in view spread over the processes, made at once; then the rows after, the one before.)
+    let [view, after, before] = [todo(&wanted.0), todo(&wanted.1), todo(&wanted.2)];
+    let runs = spread(&view, NEAR, WORKERS, MOST).into_iter().chain(runs(&after, NEAR, MOST)).chain(runs(&before, NEAR, MOST));
+    let first = if tiles.count() > 0 { tiles.frame_of(first_in_view.min(tiles.count() - 1)) } else { 0 };
+    Asked { clicked, runs: runs.map(|frames| Run { frames, size, view: false }).collect(), size, first }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -177,7 +201,7 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
             p.image(t, r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
         }
         None if kept.missing.contains(&frame) => {
-            p.text(r.center(), Align2::CENTER_CENTER, "No picture", look::read(0.8), look::SECOND);
+            p.text(r.center(), Align2::CENTER_CENTER, "No picture", look::read(0.95), look::SECOND);
         }
         None => {}
     }
@@ -199,8 +223,8 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
         p.rect_stroke(mark, 0.0, Stroke::new(2.0, look::LINE), StrokeKind::Inside);
     }
     let y = r.bottom() + LABEL / 2.0 + 1.0;
-    p.text(pos2(r.left(), y), Align2::LEFT_CENTER, time_written(video.rate.time_of(frame), ':'), look::read(0.8), look::LIME);
-    p.text(pos2(r.right(), y), Align2::RIGHT_CENTER, frame.to_string(), look::read(0.75), look::SECOND);
+    p.text(pos2(r.left(), y), Align2::LEFT_CENTER, time_written(video.rate.time_of(frame), ':'), look::read(0.95), look::LIME);
+    p.text(pos2(r.right(), y), Align2::RIGHT_CENTER, frame.to_string(), look::read(0.85), look::SECOND);
     if response.double_clicked() {
         return Some(Clicked::Open(i));
     }

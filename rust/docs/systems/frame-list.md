@@ -13,9 +13,9 @@ The passes of a frame, in their order, each saying what it reads and writes: fro
 - `draw/src/pictures.rs`
 - `draw/src/times.rs`
 
-**Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw` (told the queue too: each frame is seen a hair aside, `Aside`, `Scene::smoothing`, `Scene::shaken`: [smooth edges](smooth-edges.md); it holds the trees' pictures too, [trees drawn](trees-drawn.md), and the things' with those far off by the tile, [things drawn](things-drawn.md); before the things' pass it has the card work out the grass's tufts, [grass](grass.md)), `screens::Screens` (what the [screens](screens.md) laid out, drawn over the frame before it is sent), `map::Mapper` (the star map under them, [screens](screens.md), told the world's ground on a cube: `globed`, [a world on the card](a-world-on-the-card.md)); `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read` (`read_layer`, `read_layer_at`: a layer of several, one of its smaller sizes); `NEEDS`, `USES`, `limits`; `hud`, the jumper's HUD, drawn by a pass of its own after `shafts`, onto the view ([the jumper's HUD](the-jumpers-hud.md)).
+**Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw` (told the queue too: each frame is seen a hair aside, `Aside`, `Scene::smoothing`, `Scene::shaken`: [smooth edges](smooth-edges.md); it holds the trees' pictures too, [trees drawn](trees-drawn.md), and the things' with those far off by the tile, [things drawn](things-drawn.md); before the things' pass it has the card work out the grass's tufts, [grass](grass.md)), `screens::Screens` (what the [screens](screens.md) laid out, drawn over the frame before it is sent), `map::Mapper` (the star map under them, [screens](screens.md), told the world's ground on a cube: `globed`, [a world on the card](a-world-on-the-card.md)); `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read` (`read_layer`, `read_layer_at`: a layer of several, one of its smaller sizes); `NEEDS`, `USES`, `limits`; `hud`, the jumper's HUD, drawn by a pass of its own after `shafts`, onto the view, and `holo`, its hologram's own picture, drawn first in a frame it is told in ([the jumper's HUD](the-jumpers-hud.md)).
 
-Door sum: `e0a2d0d3`
+Door sum: `072d06e0`
 
 ## In and out
 
@@ -27,7 +27,7 @@ Door sum: `e0a2d0d3`
 - `FRAME` is a constant. `needed` goes through it from its end: a pass whose results nobody wants does not run.
 - `life` tells from which pass to which a thing is in use: two alike that never are at once lie in one memory (`places`); after its last use it is not kept.
 - `frame.rs` opens each pass by what the list says, then draws its programs: the land's pieces, a triangle over the window, or squares the card counted itself.
-- `Times`: two marks a pass, read some frames later, never waited for.
+- `Times`: two marks a pass (the jumper's hologram's too), read some frames later, never waited for.
 
 ## What is modular
 

@@ -8,6 +8,9 @@ use crate::data::Data;
 /// The list of the pool's trees' own numbers, as the shaders name it; how many it has room for (a tree's number is told in 9 bits).
 pub const LIST: &str = "treesOf";
 pub const MOST: usize = 512;
+/// So many runs at the most, one of the pool's at each of its two levels: a list of them is made this large once, then kept (a frame asks for no
+/// memory).
+pub const RUNS: usize = 2 * MOST;
 /// Where the plants among the things have their own numbers in it, a kind after another: after the trees' (`shaders/plants.wgsl`).
 pub const PLANTS_AT: usize = 448;
 /// A corner's bytes, as it is kept (`forms::mesh::packed`).
@@ -118,6 +121,9 @@ impl Trees {
             queue.write_buffer(b, 0, bytes);
         }
         let made = &self.made;
+        if self.runs.capacity() < RUNS {
+            self.runs.reserve(RUNS);
+        }
         self.runs.clear();
         self.runs.extend(runs.iter().filter(|r| r.count > 0 && made.get(r.tree).is_some_and(Option::is_some)));
     }

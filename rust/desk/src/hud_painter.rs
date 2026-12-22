@@ -105,6 +105,10 @@ impl Painter {
     }
     /// The same, each piece of it (from each point to the next) as much of it as `fade` says.
     pub fn path_faded(&mut self, points: &[[f64; 2]], pen: &Pen, closed: bool, fade: &dyn Fn(usize) -> f32) {
+        self.path_by(points, closed, &|i| pen.faded(fade(i)));
+    }
+    /// The same, each piece of it drawn with the pen `pen_of` gives it.
+    pub fn path_by(&mut self, points: &[[f64; 2]], closed: bool, pen_of: &dyn Fn(usize) -> Pen) {
         let n = points.len();
         if n < 2 {
             return;
@@ -120,8 +124,19 @@ impl Painter {
         let last = if closed { n } else { n - 1 };
         for i in 0..last {
             let j = (i + 1) % n;
-            self.segment((points[i], corner(i)), (points[j], corner(j)), &pen.faded(fade(i)), false);
+            self.segment((points[i], corner(i)), (points[j], corner(j)), &pen_of(i), false);
         }
+    }
+    /// A triangle filled (its corners, px), of a colour and so much of it.
+    pub fn triangle(&mut self, [a, b, c]: [[f64; 2]; 3], colour: [f32; 3], alpha: f32) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), 0.0, 0.0], Self::colour(colour, alpha), [2.0, 0.0, 0.0, 0.0]]);
+    }
+    /// The hologram's picture laid on the window (`draw::holo`): its top left, its top right and its bottom left (px), how far into the picture its
+    /// far corner is (0 to 1 across and down), so much of it.
+    pub fn picture(&mut self, [a, b, c]: [[f64; 2]; 3], far: [f32; 2], alpha: f32) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), far[0], far[1]], [alpha; 4], [3.0, 0.0, 0.0, 0.0]]);
     }
     /// A ring about a place, so wide (points).
     pub fn ring(&mut self, at: [f64; 2], r: f64, pen: &Pen) {

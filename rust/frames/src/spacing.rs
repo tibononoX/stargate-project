@@ -153,6 +153,21 @@ pub fn runs(frames: &[u64], near: u64, most: usize) -> Vec<Vec<u64>> {
     out
 }
 
+/// The tiles in view spread over `parts` processes, to be made at once: runs as `runs` makes them, each no longer than a part of their
+/// span, nor shorter than `near` (reading on from one is cheaper than another seeking).
+pub fn spread(frames: &[u64], near: u64, parts: usize, most: usize) -> Vec<Vec<u64>> {
+    let (Some(first), Some(last)) = (frames.first(), frames.last()) else { return Vec::new() };
+    let span = (last.saturating_sub(*first) / parts.max(1) as u64).max(near);
+    let mut out: Vec<Vec<u64>> = Vec::new();
+    for &f in frames {
+        match out.last_mut() {
+            Some(run) if run.len() < most && run.last().is_some_and(|l| f > *l && f - l <= near) && f - run[0] <= span => run.push(f),
+            _ => out.push(vec![f]),
+        }
+    }
+    out
+}
+
 /// The tiles Shift+click chooses: from the one last chosen or opened to this one, either way, both kept; a thousand at most, from this one.
 pub fn run_of(from: u64, to: u64) -> std::ops::RangeInclusive<u64> {
     if from <= to { from.max(to.saturating_sub(999))..=to } else { to..=from.min(to + 999) }

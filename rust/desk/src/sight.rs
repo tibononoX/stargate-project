@@ -95,7 +95,7 @@ mod tests {
         // (Level at the gate, 2 m up, looking all round: no side.)
         let at = At { up: [0.0, 1.0, 0.0], y: 2.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let id = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-        let seen = Seen { up: at.up, high: 2.0, ground: 0.0, axes: id, sides: [[0.0, 0.0, 0.0, 1.0]; 4] };
+        let seen = Seen { up: at.up, high: 2.0, ground: 0.0, axes: id, sides: [[0.0, 0.0, 0.0, 1.0]; 4], pixel: 1e-3 };
         s.look(&at, &Chart::default(), &seen, 0.0156, 6.4e6);
         s
     }

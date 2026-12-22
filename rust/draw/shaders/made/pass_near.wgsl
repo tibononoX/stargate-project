@@ -63,7 +63,8 @@ fn main_() {
     // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)
     craterFresh_ = pieceCraters_.y;
   }
-  coversHere(q_, v_at.y, mesh, px, normalize(v_way));
+  finerHere(v_q, px, mesh, n);
+  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
   let dDeep_: f32 = fwidth(pieceWater_.x);
   if (waterKept()) {
@@ -108,7 +109,8 @@ fn main_() {
   // (By its star's way there, not the eye's: on a small moon 400 km off it stands 12 degrees higher or lower, and the country round the eye was lit past the
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.050) + 0.3 * tone(big_ - 0.5, 0.050) + 1.10 * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
+  let bands_: f32 = bandsOver(big_, from_.y, px);
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_)) * min(1.5, 0.75 / max(level, 0.45));
   // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
@@ -373,6 +375,10 @@ fn main_() {
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
     c = waterOver(c, q_, v_at.y, px);
     lit = mix(lit, dryLit_, max(waterK_, filmK_));
+  }
+  if (waterKept()) {
+    c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
+    lit = mix(lit, dryLit_, meresK_);
   }
   // (Its lava, its ash, its springs: firePaint.ts.)
   if (burns() && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {

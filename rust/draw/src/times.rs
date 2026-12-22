@@ -1,7 +1,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const PASSES: u32 = crate::list::FRAME.len() as u32;
+// (The frame's passes, and the jumper's hologram's: `holo.rs`.)
+const PASSES: u32 = crate::list::FRAME.len() as u32 + 1;
 /// How many frames' answers are on their way at once.
 const AWAY: usize = 4;
 

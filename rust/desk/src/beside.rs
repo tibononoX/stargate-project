@@ -170,9 +170,10 @@ impl Flown {
         }
         let place = a.over.place().clone();
         let seen = a.over.seen(&b.at, view);
-        // (Its relief's pages, once one may be wanted soon: before, as in a scene that had them from the start.)
+        // (Its relief's pages, once one may be wanted soon: asked for, made on a job's thread and put in their place a few beats later, still
+        // before any is wanted (`Land::pages_soon`'s margin), as in a scene that had them from the start: `switching.rs`.)
         if a.over.land.pages_soon(&seen) {
-            a.whole(card).ok()?;
+            a.wants_whole = true;
         }
         a.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
         // (Its land's room grown this beat, one more piece wanted than it had: the card's for them too, before they are made.)

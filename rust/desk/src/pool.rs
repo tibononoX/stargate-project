@@ -26,6 +26,9 @@ pub struct Model {
     pub top: f64,
     pub squash: [f64; 3],
     pub foot: f64,
+    /// Its leaves' box: its middle and half its size each way (none of it finite, it has none).
+    pub crown: [f64; 3],
+    pub crown_size: [f64; 3],
     numbers: Tree,
 }
 /// A world's pool: each kind's species and the kind whose trees it is drawn as (its own, or another's that has the same); those still being grown; each of
@@ -170,7 +173,8 @@ impl Grown {
                     self.asked.swap_remove(k);
                     let numbers = numbers_of(&p);
                     scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
-                    self.models[which] = Some(Model { centre: p.centre, radius: p.radius, lies: p.end.is_some(), top: p.top, squash: p.squash, foot: p.foot, numbers });
+                    let (centre, radius, crown, crown_size) = (p.centre, p.radius, p.crown, p.crown_size);
+                    self.models[which] = Some(Model { centre, radius, lies: p.end.is_some(), top: p.top, squash: p.squash, foot: p.foot, crown, crown_size, numbers });
                     self.told = None;
                     self.unpictured.push(which);
                 }

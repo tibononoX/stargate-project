@@ -2,6 +2,7 @@
 //! A program of its own, for the kit of tools to come: `frames [video] [--ffmpeg=<folder>]` (docs/systems/frame-tiles.md). Its door for
 //! the Ascended Editor's Tools (docs/ascended-editor-plan, part 03 §5): `FrameTiles` (`new`, `open`, `ui`, `set_budget`), `HELP`, `is_video`.
 mod app;
+pub mod bar;
 pub mod decode;
 pub mod gallery;
 mod grid;
@@ -15,6 +16,7 @@ pub mod select;
 pub mod settings;
 mod side;
 pub mod spacing;
+pub mod store;
 pub mod transfer;
 mod viewer;
 
@@ -33,10 +35,14 @@ pub enum Msg {
     Picture(u32, decode::Picture),
     /// Frames ffmpeg never gave (past the video's end, a broken file); for the view or not.
     Missing(u32, Vec<u64>, bool),
+    /// More tiles made in the background by the decoder of this number (on disk: `store`).
+    Made(u32),
     /// Scores of the scan of this number (one started again sends under a new one).
     Scores(u32, Vec<spacing::Score>),
     /// How far the scan of this number is, 0 to 1.
     Scanned(u32, f32),
+    /// Frames kept or saved, of the job of this number: so many made of so many (all: it is done, the background goes on).
+    Step(u32, usize, usize),
     Saved(Result<String, String>),
     /// Frames or pictures tagged in the show's resources, or why not.
     Kept(Result<String, String>),

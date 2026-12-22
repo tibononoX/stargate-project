@@ -14,7 +14,7 @@ The one block that every rule of land reads of a world, on the card and by the p
 
 **Door**: `own_forms::blooms_of` (a world's flowers' colours); `of`, `with` (its trees and its grass known), `trees`, `grass`, `Whose`; `WorldTrees` (its `species` as told, its `wholes` beside them), `roles_of`, `roles_by`, `trees_by`; `covers_of`, `cell_areas`, `covers::beside` (the map's covers a narrow one lies by); a world's grass (`grass`): `grass_of` (by its world to living things, `TreeWorld`, as a test tries one), `grass_for` (by its own), `WorldGrass` (`rows`, the block's; `covers`, each cover's grass's colour, `CoverGrass`: its kinds' green and straw by their shares, what its plants are made of), `rows_of`, `Lines` (`of`, `c4_at`), `Niche`, `Place`, `Slot`, `Group` (`group_of`), `Home`, `wooded`, `where_grows` (where a kind grows on the map, as the Nature Viewer goes there), what may grow where (`may_take`, `fits`, `dry_form`, `tall_bunch`, `one_level`), how unlike two kinds are (`unlike`, `TWINS`), `GRASSY`, `OWN`, `RINGS`, `TALL_RAIN`, `TALL_BUNCH`, `C4_LINE`; `own_forms::forms_of`, `bulges_of`; `kinds::TRUNK` (each kind's grown trunk at its foot, by hand, where a world has none of its own: today's `TRUNK`). A species itself: [a world's species](a-worlds-species.md).
 
-Door sum: `47aeb1bc`
+Door sum: `99708bb0`
 
 ## In and out
 

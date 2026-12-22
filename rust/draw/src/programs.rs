@@ -37,6 +37,10 @@ pub struct Slot {
 }
 
 /// The programs a view needs: asked for on the pool, each drawn with once it is there.
+/// What the land baked for afar is drawn into, a page at a time (`afar.rs`, its `COLOUR` and `MORE`): what it reflects and how much of it is water;
+/// how much of it is the crowns of woods, and how wooded it is.
+pub const BAKED: [wgpu::TextureFormat; 2] = [wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureFormat::Rg8Unorm];
+
 pub struct Programs {
     pub slots: Vec<Slot>,
     pub shared: [wgpu::BindGroupLayout; 3],
@@ -247,6 +251,8 @@ impl Order {
             "shafts" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::shafts::SCREEN), ..t })).collect(),
             "sunseen" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
+            "baked" => BAKED.map(|f| Some(f.into())).into(),
+            "holoflat" | "holotrees" => vec![Some(crate::holo::FORMAT.into())],
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
             "bake" | "mean4" | "mean2" | "grouper" | "painter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "bake_twigs" => {
@@ -295,6 +301,8 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
+            } else if matches!(self.base, "holoflat" | "holotrees") {
+                Some(crate::holo::depth())
             } else if matches!(self.base, "puffs0" | "puffs1") {
                 // (Its nearest first, then its colour where that is.)
                 let first = self.base == "puffs0";

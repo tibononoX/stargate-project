@@ -4,13 +4,17 @@
 # -Slow: the debug build (faster to build, slower to play). Shaders and land rules are taken in by the running game itself.
 # -WithGame: it ends as the game is closed by the player (its menu's Quit, its window's cross), as the launcher starts it; a game that failed leaves it watching.
 # -Program ascended: the Ascended Editor in the game's place (rust/ascended), each start as told (it never keeps where the game is).
+# (Its own options by name only: the first of the game's, --world=3000, would else be taken for -Program, which is first, and refused.)
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [ValidateSet('desk', 'ascended')][string]$Program = 'desk',
     [switch]$Fresh,
     [switch]$Slow,
     [switch]$WithGame,
-    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Told = @()
+    [Parameter(ValueFromRemainingArguments = $true)][object[]]$Told = @()
 )
+# (An option told bare with commas, --at=22.7,40.9, comes as a list: joined again by its commas, not by spaces, as the game reads it.)
+$Told = @($Told | ForEach-Object { if ($_ -is [array]) { ($_ | ForEach-Object { [string]$_ }) -join ',' } else { [string]$_ } })
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root

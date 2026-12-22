@@ -1,0 +1,87 @@
+# The land baked for afar
+
+## Job
+
+The land seen from far enough drawn as the land drawn nearer shows it, its mean: each square of the map's coarser levels baked once into a page, read from afar at
+the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against 754: "The 754km one should be what the 2800km displays", "Build the bake").
+**Not its job**: the far land's own rules ([relief](relief.md) `fromHigh.wgsl`, globe's `groundAt`, which it bakes and stands in for); the star map's ball (`globed.rs`).
+
+## Owns
+
+- `world/src/pieces/afar.rs`
+- `draw/src/afar.rs`
+- `draw/shaders/pass/baked.wgsl`
+
+Its reader is the far land's: `fromHigh.wgsl` `bakedGround`, `farGround` (`litGround` asks for it in the place of `groundAt`: `tools/today/lean.mjs`).
+
+**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`; `Worlds::afar`; `Seen::pixel`.
+
+Door sum: `85757768`
+
+## In and out
+
+In: each beat, the eye in the map's frame, its sides and how wide its pixels are (`Land::beat`), the squares held, whether the card can bake. Out: the
+pages to bake this beat and where, the finer laid into the coarser, the squares asked for the next beat (the least wanted of all, `Squares::afar`), the
+table the shaders read the pages by (each place's page, how far each page has come in, the pixel's width), its rows that changed: `u_baked`,
+`u_bakedMore`, `u_bakedOf`.
+
+## How it is built
+
+- Four levels of pages, each 128 points a side with its half sizes: a square of the map's first level (6 along a face), one of its second (24), a
+  quarter of one of those (48), a sixteenth (96). The first baked from its own level's map, the others from the second's.
+- A page is wanted where some of it is seen at from 1 to 2 times its points' size (the second level's to 4; the finest's from 0.5, the coarsest's past
+  0.7), the pixel as the reader has it, within the eye's sides and its horizon, the coarsest first, then the nearest; 512 pages held, the one wanted
+  longest ago given to another. So a place has one level's page, but where a page reaches past the next level's.
+- Baked once its square and the eight round it are held (the map is read aside into them, `asideOf`: up to some 100 km on world 3000), a band of its
+  rows at a time, as many reads a beat as one page of the third level's or four of the finest (`A_BEAT`): a page of the second level's over four beats,
+  shown and come in once whole. Each point the mean of reads some 0.6 km apart on world 3000 (8 by 8 on
+  the second level's, 4 by 4 on the third's, 2 by 2 on the finest; 4 by 4 of some 4.9 km on the first's), each read as the far land reads it as a pixel
+  as wide as they are apart (its map, its relief, its coasts finer than its mesh, `groundAt`), its slope towards the next read each way, seen from
+  straight above. So the three finer levels read the same places the same way, and one's point is the mean of the finer's: no step between them.
+  What it reflects is averaged (`reflects`), and undone when it is read.
+- On the card: baked into a page of its own, copied into its place, halved down to one point; a page of the second level then laid into its first level's
+  (its quarter of a quarter, 32 points), so the coarsest holds the finer map where that has been baked.
+- Read: the finest page there whose points are at most some 1.7 times the pixel, as it comes in (0.6 s) over the coarser, the land drawn live for what is
+  left; none under 0.75 of the finest page's point (some 0.6 to 0.9 km on world 3000): there the land is drawn live as before. The pixel's size its own:
+  how far the eye is, how wide a pixel is in the middle of the view, how slant the sphere is seen there, as the far land's `px` is on smooth ground;
+  never the mesh's, which steps as the mesh's detail does, and stepped the pages read with it (snow on far islands changing at set heights).
+- Its pages kept with the land's own on the card (`Ground`): made the first time one is baked, anew with each world's land; a point each in their
+  place till then (`stand_ins`, put where the land's pages are, `Pages::new`, `Ground::new`).
+- Its table told by its rows that changed; how far pages have come in, each beat while any is coming.
+- Baked again as the season turns, each shown as it was meanwhile.
+- With `--old-look`, or on a world held to today's game, none is baked or read: its far land is today's.
+
+## What is modular
+
+Its levels, sizes and reads: the constants of `world/src/pieces/afar.rs` (`ACROSS`, `READS`, `SIDE`, `PAGES`), read by `bakedGround` as numbers of its own
+(96 and how many times coarser each level is, the table's rows), held to them by `the_far_land_reads_the_table_as_it_is`. What a page keeps: a format
+more in `draw/src/programs.rs` (`BAKED`, which the bake's pages take) and `pass/baked.wgsl`.
+
+## What must hold
+
+- Each place has a row of its own; a square's eight round it are found past its face's edges; the shader reads the table where it is:
+  `each_place_has_its_own_row`, `a_square_and_the_eight_round_it_past_its_face`, `the_far_land_reads_the_table_as_it_is`.
+
+## Why so
+
+From 2,800 km the land drew far less than a pixel can hold. Measured: the finer levels asked for from four times as high changed little and made small pops at
+some 2,400 km; reading the map through its cells kept an inlet but brought back the saw of steps 9b k mended; the same land drawn four times finer and
+shrunk matched the 754 km view. Drawing finely and averaging is what holds, and baked once it costs no frame more than its bake.
+
+## Cost
+
+Some 67 MB of the card's once a page is baked (512 pages, four bytes a point and two, with their half sizes). On the owner's card (RTX 4060 Ti,
+2026-12-22) its bakes take some 1.6 to 2.5 ms a beat on average while pages come in (1,158 and 1,728 ms over 703 beats on the pop flight at 2560
+by 1440, 489 pages wanted at most; 480 ms over 297 beats at 960 by 540), 4 ms a beat at most on a quiet card, some 9 ns a read; nothing once they are
+baked. A beat's took 92 ms once, when the land's own work before it took 60: the card busy with all else. Timed on the card a beat at a time (`Took`: a mark before the land's own work of the beat, one before the bakes, one after), told at the end of
+a pop flight; a beat's over 8 ms told in the log, with what it baked.
+
+## State
+
+Works on world 3000. The owner, shown its bay from 2,800 km baked against the same from 754 km shrunk to its pixels: "that baked version is already
+much more convincing"; of its reefs' turquoise, which the 754 km view shows paler: "turquoise is expected and good as it actually appears at finer
+levels". The pop flight down to the bay and back, against the same without the pages (2560 by 1440): under 300 km the same pops, none of the
+pages'; over 300 km 14 frames where there were none: the land's light at its mesh's steps on its now sharp snow (by 5 to 14 of 255; 3 to 8 at 960 by
+540; BUGS.md), and at 2,580 km a far island's tip, never drawn from there before, coming in with its page (its 0.6 s on the clock, over the flight's
+first frames, slow while it loads, so four frames); those by the old hand-over to the land drawn live (656 and 521 km) gone with the fourth level.
+Not yet: the land's light, the relief's slopes, baked too; a season's pages shown at once, not come in.

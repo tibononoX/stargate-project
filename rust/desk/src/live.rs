@@ -16,7 +16,10 @@ fn seen(scene: &Scene) -> Seen {
     let (up, lift) = (three([f.u_up.x, f.u_up.y, f.u_up.z]), f64::from(f.u_lift.y));
     let row = |r: usize| [0, 1, 2, 3].map(|c| f64::from(see[4 * c + r]));
     let sides = [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| core::array::from_fn(|k| row(3)[k] + sign * row(axis)[k]));
-    Seen { up, high: lift / up[1], ground: f.u_terrain.x.into(), axes: f.u_eyeFrame.map(|a| three([a.v.x, a.v.y, a.v.z])), sides }
+    // (A pixel's width in the middle, radians: its view's first row is right times the tangent of half its width, turned back.)
+    let wide = 1.0 / row(0)[..3].iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-9);
+    let pixel = 2.0 * wide / f64::from(scene.size()[0].max(1));
+    Seen { up, high: lift / up[1], ground: f.u_terrain.x.into(), axes: f.u_eyeFrame.map(|a| three([a.v.x, a.v.y, a.v.z])), sides, pixel }
 }
 
 /// The land of a view made again, wholly: how long it took is told.

@@ -30,6 +30,8 @@ draw paint pass/window pass/paint
 draw halve pass/window pass/halve
 # The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs.
 draw globed pass/window pass/globed world
+# The land baked for afar, a page at a time: draw/src/afar.rs.
+draw baked pass/window pass/baked world
 # The near ground painted from above, kept in rings: draw/src/rings.rs.
 draw ringed pass/window pass/ring world
 draw pages pass/pages_corners pass/pages world
@@ -94,6 +96,9 @@ draw smooth pass/window pass/smooth
 draw keep pass/window pass/keep
 # The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.
 draw hud pass/hud_corners pass/hud
+# Its hologram in hover, into a picture of its own the HUD lays on the glass: its flat faces, then what stands by its models: draw/src/holo.rs.
+draw holoflat pass/holo_flat_corners pass/holo_flat
+draw holotrees pass/holo_trees_corners pass/holo_trees
 draw show pass/window pass/show
 run sort pass/sort.tiles_
 run heights pass/make.heights world

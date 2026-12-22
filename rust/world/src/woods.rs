@@ -301,4 +301,8 @@ impl Woods {
     pub fn standing(&self) -> impl Iterator<Item = &Standing> {
         self.held.iter().filter(|h| self.near.contains(&h.0)).flat_map(|h| h.1.iter())
     }
+    /// The same, by their tile.
+    pub fn tiles(&self) -> impl Iterator<Item = (Tile, &[Standing])> {
+        self.held.iter().filter(|h| self.near.contains(&h.0)).map(|h| (h.0, &h.1[..]))
+    }
 }

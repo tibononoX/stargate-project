@@ -131,7 +131,8 @@ impl Over {
             let (w, a) = (row(3), row(axis));
             [w[0] + sign * a[0], w[1] + sign * a[1], w[2] + sign * a[2], 0.0]
         });
-        Seen { up: at.up, high: at.y, ground: self.under.high, axes: self.under.chart.frame(at.up), sides }
+        let pixel = 2.0 * f64::from(v.wide) / f64::from(v.across.max(1));
+        Seen { up: at.up, high: at.y, ground: self.under.high, axes: self.under.chart.frame(at.up), sides, pixel }
     }
 
     /// Its sky, its light and its land at a time; its pieces have been chosen (`land.beat`).
