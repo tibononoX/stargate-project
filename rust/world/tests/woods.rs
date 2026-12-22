@@ -58,3 +58,18 @@ fn a_world_s_species_are_all_made() {
         }
     }
 }
+
+/// How thick a trunk is at its foot, for whoever walks into it (today's `footOfTree`): its world's own species' of its kind where it has one, else the
+/// kind's by hand; at its age, the young slender, the ancient nearly three times as thick.
+#[test]
+fn a_trunk_is_as_thick_as_its_kind_and_age() {
+    use world::numbers::kinds::{KINDS, Kind, TRUNK};
+    use world::woods::{AGES, trunk_of};
+    let oak = Kind::Oak as usize * AGES;
+    assert!((trunk_of(&[], oak + 2) - TRUNK[Kind::Oak as usize]).abs() < 1e-12, "a grown oak by hand");
+    assert!((trunk_of(&[], oak) - 0.31 * TRUNK[Kind::Oak as usize]).abs() < 1e-12 && (trunk_of(&[], oak + 4) - 2.8 * TRUNK[Kind::Oak as usize]).abs() < 1e-12, "young, ancient");
+    let mut feet = [0f32; KINDS];
+    feet[Kind::Oak as usize] = 0.75;
+    assert!((trunk_of(&feet, oak + 3) - 1.6 * 0.75).abs() < 1e-6, "its world's own oak, old");
+    assert!((trunk_of(&feet, Kind::Birch as usize * AGES + 2) - TRUNK[Kind::Birch as usize]).abs() < 1e-12, "none of its own: by hand");
+}

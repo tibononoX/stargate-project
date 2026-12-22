@@ -36,6 +36,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --pops-finer=24   the second measure: down the same flight, at so many heights, the view drawn as it is and again with its land twice as fine (its
                     pieces, and its map's levels from twice as high), part by part: what the land lacks there, where the first measure sees nothing come
                     at once; with --shot=out/finer, the pictures of each height where it lacks much
+                    (both flown over the place --at names, its heights over its ground there, in the place of by the gate)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
   --old-look        as today's game had it, to compare: from high up, the eye metered with the black round the planet, the land's air not read from the air's picture alone; its land without its mountains' ranges
@@ -236,5 +237,13 @@ mod tests {
         let of = |a: &str| Told::of(a.split(' ').map(String::from));
         assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
+    }
+    /// The flights that tell pops over a place told by `--at` (shot.rs flies them over it): its latitude and longitude kept, no window.
+    #[test]
+    fn the_pops_are_flown_over_a_place() {
+        let of = |a: &str| Told::of(a.split(' ').map(String::from));
+        assert!(of("--world=3000 --at=-45.952,-43.094 --pops=30").is_ok_and(|t| t.pops == Some((30.0, None)) && t.from.on == Some([-45.952, -43.094]) && !t.window()));
+        assert!(of("--world=3000 --pops-finer=31 --at=-75,10").is_ok_and(|t| t.pops_finer == Some(31) && t.from.on == Some([-75.0, 10.0]) && !t.window()));
+        assert!(of("--pops=30 --at=-75").is_err());
     }
 }

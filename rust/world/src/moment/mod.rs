@@ -175,11 +175,12 @@ impl Over {
 impl Moment {
     /// Bodies of its sky left out of it, their lands drawn in their stead beside this world's by their own scenes (desk/src/beside.rs): `ks`,
     /// their places among the sky's planets (`Light::hour.planets`). From out in space every moon is drawn as the planets are (`Sky::planets`): its
-    /// place there is told no way, which the sky passes over. Its air's row, its ground and its light stay where they are, for the others' places.
+    /// radius there is told below nought, which the sky passes over, and by which the land beside is laid in with its air round it
+    /// (`pass/others.wgsl`). Its way, its air's row, its ground and its light stay where they are.
     pub fn apart(&mut self, ks: impl IntoIterator<Item = usize>) {
         for k in ks.into_iter().filter(|&k| k < PLANETS) {
             for f in [&mut *self.frame, &mut *self.sky] {
-                f.u_planets[k] = V4::new(0.0, 0.0, 0.0, f.u_planets[k].w);
+                f.u_planets[k].w = -f.u_planets[k].w.abs();
             }
         }
     }
@@ -210,7 +211,7 @@ fn sees(at: &At, wide: f32, tall: f32) -> ([f32; 16], [f32; 12]) {
 mod tests {
     use super::*;
 
-    /// The moon whose land is drawn beside is gone from its sky, in both frames; the others stay as they were.
+    /// The body whose land is drawn beside is told apart in its sky, in both frames, its way kept; the others stay as they were.
     #[test]
     fn a_body_drawn_beside_is_left_out_of_the_sky() {
         let mut m = Moment::default();
@@ -222,7 +223,7 @@ mod tests {
         let was = m.frame.u_planets;
         m.apart([1]);
         for f in [&*m.frame, &*m.sky] {
-            assert_eq!([f.u_planets[1].x, f.u_planets[1].y, f.u_planets[1].z, f.u_planets[1].w], [0.0, 0.0, 0.0, 0.01], "its way is told none");
+            assert_eq!([f.u_planets[1].x, f.u_planets[1].y, f.u_planets[1].z, f.u_planets[1].w], [1.0, 0.0, 0.0, -0.01], "its radius below nought, its way kept");
             assert_eq!((f.u_planets[0], f.u_planets[2]), (was[0], was[2]), "the others as they were");
         }
     }

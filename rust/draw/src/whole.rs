@@ -25,7 +25,8 @@ pub(crate) struct Whole {
     airs: wgpu::Texture,
     pub(crate) sky: wgpu::Buffer,
     paint: Paint,
-    pub(crate) rings: Rings,
+    /// The near ground kept, made the first time its eye comes near its land (`ground_rings`).
+    pub(crate) rings: Option<Rings>,
     shade: Shade,
     aurora: Aurora,
     globed: Globed,
@@ -58,9 +59,8 @@ impl Scene {
         let paint = Paint::new(device, queue, &self.programs, &mut self.data, o.light.sky.seed)?;
         let shade = Shade::new(device, &self.programs, &mut self.data)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
-        let rings = Rings::new(device, &self.programs, &mut self.data, &self.pictures)?;
         self.live(device, queue, o.place())?;
-        self.whole = Some(Whole { tables, through, airs, sky, paint, rings, shade, aurora, globed: Globed::new(device), grounds: None });
+        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, shade, aurora, globed: Globed::new(device), grounds: None });
         self.sky_group(device)
     }
     /// The star's light through its air told again, its table made again (`Light::look_from_high`).
@@ -71,13 +71,24 @@ impl Scene {
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
     pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32) -> Result<Vec<u8>, String> {
-        self.whole.as_ref().filter(|w| w.rings.whole()).ok_or("its rings are not painted")?.rings.read(device, queue, ring)
+        self.whole.as_ref().and_then(|w| w.rings.as_ref()).filter(|r| r.whole()).ok_or("its rings are not painted")?.read(device, queue, ring)
     }
     /// The near ground to be painted again, all of it.
     pub fn ground_anew(&mut self) {
-        if let Some(w) = &mut self.whole {
-            w.rings.anew();
+        if let Some(r) = self.whole.as_mut().and_then(|w| w.rings.as_mut()) {
+            r.anew();
         }
+    }
+    /// The near ground's rings made, the first time its eye is within `rings::MADE_FROM` of its land (`high`, m): a world's scene made ahead and
+    /// drawn beside one's own, whose eye is always far off, never has them (some 320 MB of the card's: six rings of 2048 x 2048 points and the
+    /// tiles they are laid from). Till then its shaders read a point where they are, as where no world is drawn whole.
+    pub fn ground_rings(&mut self, device: &wgpu::Device, high: f64) -> Result<(), String> {
+        let Some(w) = &mut self.whole else { return Ok(()) };
+        if w.rings.is_some() || high > rings::MADE_FROM {
+            return Ok(());
+        }
+        w.rings = Some(Rings::new(device, &self.programs, &mut self.data, &self.pictures)?);
+        self.regroup(device)
     }
     /// Its stars, which come after it.
     pub fn stars(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, g: &GalaxySky) -> Result<(), String> {
@@ -132,10 +143,12 @@ impl Scene {
             w.paint.draw(encoder, &self.programs, &self.groups.shared, none);
         }
         // (Once the ground's textures have their means: the near ground painted from above, a few tiles of its rings.)
-        if m.frame.u_groundOn > 0.5 {
+        if m.frame.u_groundOn > 0.5
+            && let Some(rings) = &mut w.rings
+        {
             let (data, fine, triangles) = (&self.data, self.given.fine, (self.given.index.len() / 2) as u32);
             let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, data };
-            w.rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole), |p| {
+            rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole), |p| {
                 p.set_vertex_buffer(0, data.grid.slice(..));
                 p.set_vertex_buffer(1, data.pieces.slice(..));
                 p.set_index_buffer(data.index.slice(..), wgpu::IndexFormat::Uint16);

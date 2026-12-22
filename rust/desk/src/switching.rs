@@ -38,6 +38,10 @@ pub struct Others {
     pub(crate) times: Option<Option<crate::window::Clock>>,
     /// How many times one went over to another world.
     pub gone: u32,
+    /// The world left at the last switch: drawn beside by its own scene while that is held, however small (`beside.rs`).
+    pub(crate) left: Option<u32>,
+    /// Whether the world beside was left undrawn this beat, out of the view (`beside::in_view`).
+    pub(crate) unseen: bool,
 }
 impl Flown {
     /// A beat of the worlds beside its own: those the jumper nears made ahead, the one that takes it gone over to. Only sat in it, in space.
@@ -53,10 +57,18 @@ impl Flown {
         let me = &map.bodies[system.me];
         let round = map.parent(me).filter(|_| me.role == Role::Moon).and_then(|p| map.bodies.iter().position(|b| b.id == p.id));
         let round = round.and_then(|r| bodies.iter().find(|b| b.id == Some(r as u32)));
-        let sphere = round.map_or(system.sphere, |r| system.sphere.min(moon_reach(self.over.radius(), system.mass, (r.at[0] * r.at[0] + r.at[1] * r.at[1] + r.at[2] * r.at[2]).sqrt(), r.mass)));
+        // (A moon's never under the reach at which it took the ship, its Hill sphere as `worlds_near` has it: else its planet would take it back at
+        // once.)
+        let sphere = round.map_or(system.sphere, |r| {
+            let from = (r.at[0] * r.at[0] + r.at[1] * r.at[1] + r.at[2] * r.at[2]).sqrt();
+            let took = (from * (system.mass / (3.0 * r.mass.max(1e-12))).cbrt()).max(sim::drive::MOON_REACH_LEAST * self.over.radius());
+            system.sphere.min(moon_reach(self.over.radius(), system.mass, from, r.mass)).max(took)
+        });
         let own = Own { moon: round.map(|_| system.me as u32), round: round.map(|r| r.key), sphere };
         if o.lands.is_empty() {
-            o.lands.extend(bodies.iter().filter_map(|b| if let Key::Planet(k) = b.key { Some((k, world::worlds::Facts::new(Which { seed, body: world::other_world::Body::Planet(k) }).is_some())) } else { None }));
+            // (The gate's planet too, the world one came from: its moons' planet.)
+            let gate = |k: u8| map.system.planets.get(usize::from(k)).is_some_and(|p| p.gate);
+            o.lands.extend(bodies.iter().filter_map(|b| if let Key::Planet(k) = b.key { Some((k, gate(k) || world::worlds::Facts::new(Which { seed, body: world::other_world::Body::Planet(k) }).is_some())) } else { None }));
         }
         let (lands, size) = (&o.lands, scene.size());
         // (Every moon a world, a small one too, taken within as many of its radii as it lets go of the ship at least: phase 9a.)
@@ -99,6 +111,7 @@ impl Flown {
         // (The look from high up as it was told, today's kept with --old-look.)
         let _ = std::mem::replace(scene, next);
         self.look_from_high(old.light.sky.from_high, card, scene);
+        let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)
         let left = self.made.enter(world);
         self.others.held.retain(|h| h.id != id);
@@ -108,6 +121,9 @@ impl Flown {
         if to.is_some() {
             self.others.held.push(Held { id: was, world: left });
             self.others.lands.clear();
+            // (Its land drawn beside the new one's from the first frame, from its sky and its land as they were: no pop where its ball would be.)
+            self.others.ahead.keep(card, pool, (was, left, old), (scene.size(), self.screen), &self.trust)?;
+            self.others.left = Some(was);
         } else {
             // (Through a gate: another system, none of this one's worlds near it.)
             for h in self.others.held.drain(..) {
@@ -116,7 +132,7 @@ impl Flown {
             self.made.let_go(left);
             self.others = Others { gone: self.others.gone, ..Default::default() };
         }
-        if let Some(g) = &old.light.galaxy {
+        if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());
         }

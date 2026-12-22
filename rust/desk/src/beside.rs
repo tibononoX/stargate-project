@@ -4,7 +4,7 @@
 //! frame takes the ship (`switching.rs`), that scene, which drew it so the frame before, is the one drawn: the moon does not change at the switch.
 use draw::ground::MOST;
 use draw::scene::Scene;
-use sim::near::LAND_PX;
+use sim::near::{LAND_PX, RELIEF};
 use sim::space::Kind;
 use sim::views::eye_turn;
 use world::moment::{At, Chart, View};
@@ -52,25 +52,51 @@ pub fn seen_there(at: &At, (chart, r, axes): (&Chart, f64, &[V3; 3]), (middle, c
     At { up, y: far - r_there, yaw, pitch, roll }
 }
 
+/// The way the eye looks, in its land's frame.
+fn ahead_of(at: &At, chart: &Chart) -> V3 {
+    let frame = chart.frame(at.up);
+    let back = packet::eye::axes(&packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide: 1.0 })[2];
+    core::array::from_fn(|i| -(0..3).map(|k| f64::from(back[k]) * frame[k][i]).sum::<f64>())
+}
+
+/// Whether a ball (its middle from this world's, in its land's frame; how far out its land and its air reach, m) is within the view from `at`
+/// over this world (`r`, its radius; `wide`: the tangent of half the view's width), with room for a window as tall as it is wide and a tenth
+/// of a radian more: a world beside is drawn a little before it comes in, its frame before smoothed with it. What the player cannot see is not
+/// drawn (the owner's rule).
+pub fn in_view(at: &At, (chart, r): (&Chart, f64), (middle, reach): (V3, f64), wide: f64) -> bool {
+    let to: V3 = core::array::from_fn(|i| middle[i] - at.up[i] * (r + at.y));
+    let far = dot(to, to).sqrt();
+    if far <= reach {
+        return true;
+    }
+    let off = (dot(to, ahead_of(at, chart)) / far).clamp(-1.0, 1.0).acos();
+    off - (reach / far).asin() < (wide * core::f64::consts::SQRT_2).atan() + 0.1
+}
+
 impl Flown {
-    /// The world whose land is drawn beside one's own this beat, if any, and the eye over it, for its squares: the nearest moon the ship nears
-    /// whose scene is ready, airless (a haze would hide its ground from this one's air), its relief seen; only from over one's own world's air,
-    /// where every body is drawn where it is from the eye (`ORBIT_FROM`).
+    /// The world whose land is drawn beside one's own this beat, if any, and the eye over it, for its squares: the nearest moon or planet the
+    /// ship nears whose scene is ready, its relief seen, or the world left at the switch, which its scene drew till then (no pop to its ball); its
+    /// air round it as its own scene draws it (`pass/others.wgsl`); only from over one's own world's air, where every body is drawn where it is
+    /// from the eye (`ORBIT_FROM`). Out of the view (`in_view`) it is not drawn, its squares kept round its eye all the same, so that it is
+    /// drawn the beat it comes in.
     pub(crate) fn beside_at(&mut self) -> Option<(WorldId, Eye)> {
-        self.others.beside = None;
+        (self.others.beside, self.others.unseen) = (None, false);
         if self.high() < ORBIT_FROM {
             return None;
         }
         let (chart, r, axes) = (self.over.under.chart, self.over.radius(), self.over.light.hour.heavens.axes);
+        let wide = f64::from(self.wide());
         let o = &mut self.others;
-        let n = o.near.iter().find(|n| n.b.key.kind() == Kind::Moon && n.px >= LAND_PX)?;
+        // (Of those, the one whose scene is made: one at a time.)
+        let n = o.near.iter().find(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.left == Some(n.id)) && o.ahead.has(n.id))?;
         let (id, middle) = (n.id, n.b.at);
-        let a = o.ahead.ready(id).filter(|a| a.over.light.sky.airless())?;
+        let a = o.ahead.ready(id)?;
         let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
         let at = seen_there(&self.at, (&chart, r, &axes), (middle, &a.over.under.chart, r_there, &axes_there));
         let high = (at.y - a.over.under.high).max(0.0) / self.finer;
         let on = Eye { at: a.over.place().globe.to_map(at.up).map(|v| v * (1.0 + at.y / r_there)), high, reach: REACH };
-        o.beside = Some(Beside { id, world: a.world, at });
+        let shown = in_view(&self.at, (&chart, r), (middle, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);
+        (o.beside, o.unseen) = (shown.then_some(Beside { id, world: a.world, at }), !shown);
         Some((a.world, on))
     }
     /// That world's land drawn by its own scene this beat (its pieces chosen, its moment told), seen as far aside as this one's next frame, and
@@ -107,6 +133,10 @@ impl Flown {
         }
         a.scene.aside_as(scene);
         a.scene.draw(&card.queue, encoder, None, crate::window::timed(&mut self.others.times, card)).then_some((a.count, size))
+    }
+    /// Whether a world beside was left undrawn this beat, out of the view.
+    pub fn beside_unseen(&self) -> bool {
+        self.others.unseen
     }
     /// Whether another world's land was laid into this beat's frame.
     pub fn drawn_beside(&self) -> bool {
@@ -178,6 +208,25 @@ mod tests {
         // (Its place: as far from that middle as the eye is.)
         let p: V3 = core::array::from_fn(|i| at.up[i] * (r.0 + at.y) - middle[i]);
         assert!((dot(p, p).sqrt() - (r.1 + there.y)).abs() < 1e-3);
+    }
+
+    /// A moon straight ahead is in view, behind not; one a quarter turn aside only once it is so wide that its edge comes in; one whose land
+    /// the eye is in always.
+    #[test]
+    fn a_world_beside_is_drawn_only_in_view() {
+        let chart = Chart::default();
+        let (r, wide) = (6.0e6, 1.0264);
+        let at = At { up: [0.6, 0.0, 0.8], y: 4.0e5, yaw: 0.4, pitch: 0.3, roll: -0.2 };
+        let eye: V3 = core::array::from_fn(|i| at.up[i] * (r + at.y));
+        let ahead = ahead_of(&at, &chart);
+        let side = [ahead[1] * at.up[2] - ahead[2] * at.up[1], ahead[2] * at.up[0] - ahead[0] * at.up[2], ahead[0] * at.up[1] - ahead[1] * at.up[0]];
+        let side = side.map(|c| c / dot(side, side).sqrt());
+        let put = |way: V3, far: f64| -> V3 { core::array::from_fn(|i| eye[i] + way[i] * far) };
+        assert!(in_view(&at, (&chart, r), (put(ahead, 1.0e8), 1.0e6), wide));
+        assert!(!in_view(&at, (&chart, r), (put(ahead.map(|c| -c), 1.0e8), 1.0e6), wide));
+        assert!(!in_view(&at, (&chart, r), (put(side, 1.0e8), 1.0e6), wide));
+        assert!(in_view(&at, (&chart, r), (put(side, 1.0e8), 9.0e7), wide));
+        assert!(in_view(&at, (&chart, r), (put(side, 1.0e6), 2.0e6), wide));
     }
 
     fn out(axes: &[V3; 3], v: V3) -> V3 {

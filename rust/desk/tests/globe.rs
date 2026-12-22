@@ -10,7 +10,10 @@ use desk::start::From;
 use desk::told::By;
 use world::worlds::Which;
 
-/// Its ground from afar, baked on a cube for the star map once the world is drawn whole: its land's colours, its seas, never black nor all one.
+/// Its ground from afar, baked on a cube for the star map once the world is drawn whole: its land's colours, its seas, never black nor all one. Its
+/// coasts, lakes and lines crisp, as today's surface.ts bakes them, yet never stairs (9b, h; `world/rules/fromHigh.wgsl` `bakeWide_`): of its
+/// neighbouring texels, more than 20,000 pairs a colour apart by over 48 of 255 (17,167 before, 22,259 after, 2026-12-22), and of them no more
+/// than 40 in 1,000 a hard step, a texel each side within 6 of its own neighbour (37 before, 33 after).
 #[test]
 fn the_ground_from_afar_is_baked() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -26,6 +29,76 @@ fn the_ground_from_afar_is_baked() {
     let apart = faces.chunks_exact(4).map(|p| (0..3).map(|k| (f64::from(p[k]) - mean[k]).powi(2)).sum::<f64>()).sum::<f64>() / points;
     println!("its mean colour {mean:.1?}, {:.1} apart", apart.sqrt());
     assert!(mean.iter().sum::<f64>() > 60.0 && apart.sqrt() > 10.0, "{mean:?}, {apart}");
+    let (sharp, steps) = steps_of(&faces, 512);
+    println!("{sharp} pairs of texels over 48 of 255 apart, {steps} of them hard steps ({:.0} in 1,000)", 1000.0 * steps as f64 / sharp.max(1) as f64);
+    assert!(sharp > 20_000 && steps * 1000 <= 40 * sharp, "{sharp} {steps}");
+}
+
+/// Of the faces' neighbouring texels (`side` a face, one under the other), how many pairs are over 48 of 255 apart in a colour, and how many of
+/// those are a hard step: the texel before and the one after each within 6 of its own.
+fn steps_of(faces: &[u8], side: usize) -> (usize, usize) {
+    let at = |x: usize, y: usize| &faces[4 * (y * side + x)..4 * (y * side + x) + 3];
+    let apart = |a: &[u8], b: &[u8]| (0..3).map(|k| a[k].abs_diff(b[k])).max().unwrap_or(0);
+    let (mut sharp, mut steps) = (0, 0);
+    let rows = faces.len() / 4 / side;
+    for y in 0..rows {
+        for x in 0..side {
+            for (dx, dy) in [(1, 0), (0, 1)] {
+                // (Never across a face's edge, nor from a texel at one.)
+                let (x0, y0, x2, y2, x3, y3) = (x.wrapping_sub(dx), y.wrapping_sub(dy), x + dx, y + dy, x + 2 * dx, y + 2 * dy);
+                if x0 >= side || y0 >= rows || x3 >= side || y3 >= rows || y0 / side != y3 / side {
+                    continue;
+                }
+                if apart(at(x, y), at(x2, y2)) > 48 {
+                    sharp += 1;
+                    steps += usize::from(apart(at(x0, y0), at(x, y)) <= 6 && apart(at(x2, y2), at(x3, y3)) <= 6);
+                }
+            }
+        }
+    }
+    (sharp, steps)
+}
+
+/// From far off, where the planet is small, its night side stays dark past its day's edge: world 3000 from 200,000 km straight down at 4 h, a
+/// crescent lit. The far air's picture, too coarse for a planet so small, laid its lit air's light over the night side in patches (the owner,
+/// 2026-12-21, of the planet seen from its moon: "That shadow doesn't look right"); there each pixel now sums its own way through the air
+/// (`world/rules/fromHigh.wgsl` `airToSeen`). Of its disc up to a seventh of its radius from its middle towards the light, past the day's
+/// edge, no pixel is lit (the brightest 2 of 255): before, 28 of 644 were, by up to 64. The picture is left in `rust/out/night-3000.rgba` (320 x 180) to be
+/// looked at.
+#[test]
+fn the_night_side_from_afar_stays_dark() {
+    const SIZE: [u32; 2] = [320, 180];
+    const UP: f64 = 2e8;
+    const WIDE: f64 = 0.12;
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, UP, 0.0, 90.0], wide: Some(WIDE), hour: Some(4.0), now: Some(1_765_000_000_000.0), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SIZE, common::PLAIN), trust).expect("a world");
+    flown.look_from_high(true, &card, &scene);
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    // (Drawn once, its edges not smoothed over frames: one frame's picture.)
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    assert!(scene.draw(&card.queue, &mut encoder, None, None), "drawn");
+    card.queue.submit([encoder.finish()]);
+    let pixels = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
+    let _ = std::fs::write("../out/night-3000.rgba", &pixels);
+    // (Its disc round the window's middle, a little inside its edge; the way to its light on the window by where its light lies.)
+    let r = flown.over.radius();
+    let whole = (r / ((r + UP).powi(2) - r * r).sqrt()) / WIDE * f64::from(SIZE[0]) / 2.0;
+    let disc = 0.95 * whole;
+    let on: Vec<([f64; 2], f64)> = pixels
+        .chunks_exact(4)
+        .enumerate()
+        .map(|(k, p)| ([(k % SIZE[0] as usize) as f64 + 0.5 - f64::from(SIZE[0]) / 2.0, (k / SIZE[0] as usize) as f64 + 0.5 - f64::from(SIZE[1]) / 2.0], p[..3].iter().map(|c| f64::from(*c)).sum::<f64>() / 3.0))
+        .filter(|([x, y], _)| x * x + y * y < disc * disc)
+        .collect();
+    let all: f64 = on.iter().map(|(_, l)| l).sum();
+    let to = [0, 1].map(|i| on.iter().map(|(p, l)| p[i] * l).sum::<f64>() / all);
+    let n = (to[0] * to[0] + to[1] * to[1]).sqrt();
+    let night: Vec<f64> = on.iter().filter(|(p, _)| (0.0..1.0 / 7.0).contains(&((p[0] * to[0] + p[1] * to[1]) / n / whole))).map(|(_, l)| *l).collect();
+    let lit = night.iter().filter(|l| **l > 16.0).count();
+    println!("its disc {:.0} pixels across, {} of them; up to a seventh of its radius towards the light, {lit} of {} lit, the brightest {:.0} of 255", 2.0 * whole, on.len(), night.len(), night.iter().fold(0.0f64, |m, l| m.max(*l)));
+    assert!(night.len() > 100 && all > 0.0 && lit == 0, "{lit} of {}", night.len());
 }
 
 /// The planet's map of the world one is on lays that ground on its ball (today's `u_cubed`): drawn as the game draws it, over black, its ball is

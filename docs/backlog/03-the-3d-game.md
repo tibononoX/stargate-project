@@ -164,4 +164,4 @@ on it and carried with its turning (phases 2 and 3). Waits on: the owner.
 
 ### Woods that keep their height past the last tree (the owner, 2026-12-21: "Put this one in the backlog instead")
 
-In the Rust game (docs/rust-plan/11-planets-from-space.md, C4's rest): past the last tree drawn, the land raised by the crowns' height, with their colour and shade, so a wooded ridge's outline holds as one goes away from it. Done when five ridges move under a pixel from Low to Ultra. Waits on: the owner.
+In the Rust game (docs/rust-plan/11-planets-from-space.md, C4's rest): past the last tree drawn, the land raised by the crowns' height, with their colour and shade, so a wooded ridge's outline holds as one goes away from it. Done when five ridges move under a pixel from Low to Ultra. With it, phase 9b's e, the five ridges' measure, and d's tree line on far ridges (the owner, 2026-12-22: to the backlog with this; today's drop to be written here when measured). Waits on: the owner.

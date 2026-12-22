@@ -19,6 +19,8 @@ const ACROSS: u32 = SIDE / TILE;
 const A_FRAME: usize = 4;
 /// How far the first ring reaches each way, m: 3.9 mm a point; the last, 32 times as far.
 const FIRST: f64 = 4.0;
+/// How near its land the eye first comes before the rings are made, m: far above what the last of them, 128 m each way, shows at all.
+pub const MADE_FROM: f64 = 50_000.0;
 pub const NAMES: [&str; 3] = ["u_ringColour", "u_ringShape", "u_ringMore"];
 
 /// What the shaders are told of the rings (`rings.wgsl`): the part of each that is painted, on the chart, m (its least x and z, its most); then the width

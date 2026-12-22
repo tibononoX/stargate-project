@@ -37,6 +37,12 @@ fn the_jumper_is_sat_in_flown_and_left() {
     f.keep();
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&Asked { does: POWER, ..sat });
+    // (The view from its seat as high as his eyes are when his body is set down there, 1.33 m over its floor: it was 0.83, the owner's
+    // play-through, 2026-12-21: "Sitting on pilot seat puts your view way too low".)
+    let b = f.ship.as_ref().unwrap().flying.ship;
+    let over = f.at.y - (sim::views::foot_of(&b)[1] + sim::ship::STANDS + forms::jumper::cabin::floor());
+    println!("the eye from its pilot's seat {over:.3} m over its floor");
+    assert!((over - 1.331).abs() < 0.01, "the eye from its pilot's seat {over:.2} m over its floor");
     for k in 0..900 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
     }
@@ -119,6 +125,8 @@ struct Flight {
     steps: Vec<f64>,
     switch: Option<f64>,
     shown: usize,
+    /// After the switch: the frames drawn, and those with the world left drawn beside.
+    after: (usize, usize),
 }
 
 fn length(v: [f64; 3]) -> f64 {
@@ -134,18 +142,16 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     // (To a small moon, the land alone, no tree and no jumper drawn: its pictures compare the land and the sky.)
     f.bare = smallest;
     f.settled(card, pool, &mut scene).expect("settled");
-    let sat = Asked { walks: true, ..Asked::default() };
-    f.step(&sat);
-    f.sit();
-    f.step(&Asked { does: POWER, ..sat });
+    let sat = seated(&mut f);
     let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
-    let (mut beside, mut last, mut steps, mut switch, mut after, mut lit, mut shown) = (0usize, None::<Vec<u8>>, Vec::new(), None, 0, false, 0);
+    let (mut beside, mut last, mut steps, mut switch, mut after, mut lit, mut shown, mut left) = (0usize, None::<Vec<u8>>, Vec::new(), None, 0, false, 0, (0, 0));
     for k in 0..90_000usize {
         let s = f.ship.as_ref().unwrap();
         let (b, fl, r) = (s.flying.ship, &s.flying, f.over.radius());
         let at = fl.aloft.map_or_else(|| f.over.under.chart.way([b.at[0], b.at[2]], r).map(|c| c * (r + b.at[1])), |a| a.p);
         let high = (at[0] * at[0] + at[1] * at[1] + at[2] * at[2]).sqrt() - r;
         let up = at.map(|c| c / (r + high));
+        let ahead = [up[1] * 0.9 - up[2] * 0.1, up[2] * 0.3 - up[0] * 0.9, up[0] * 0.1 - up[1] * 0.3];
         let over = s.high;
         let kept = if fl.far.is_some() { "among the stars" } else if fl.aloft.is_some() { "from its middle" } else { "on the chart" };
         let mut a = sat;
@@ -170,19 +176,19 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
                 None => (a.fly[2], a.does) = (1.0, if high > 12.0 && !b.flies { MODE } else { 0 }),
             }
         } else if !down {
+            // (After it, round to the planet left, which is drawn beside whenever it is in view, from the first frame.)
             after += 1;
-            if after > 64 {
+            if after > 960 {
                 break;
             }
+            a.fly = round_to_the_planet_left(&f, at).map_or(a.fly, |[yaw, pitch, roll]| [0.0, 0.0, 0.0, yaw, pitch, roll]);
         } else if b.flies && s.high.is_none_or(|h| h > 150.0) {
             // (Down at its middle; from three kilometres, along its ground and sinking, wings level.)
-            let ahead = [up[1] * 0.9 - up[2] * 0.1, up[2] * 0.3 - up[0] * 0.9, up[0] * 0.1 - up[1] * 0.3];
             let far = s.high.is_none_or(|h| h > 3000.0);
             let to = if far { up.map(|c| -c) } else { [0, 1, 2].map(|i| ahead[i] - 0.4 * up[i]) };
             let [yaw, pitch, roll] = steered(&f, to, !far);
             (a.fly, a.throttle) = ([0.0, 0.0, 0.0, yaw, pitch, roll], if far { 1.0 } else { 0.0 });
         } else {
-            let ahead = [up[1] * 0.9 - up[2] * 0.1, up[2] * 0.3 - up[0] * 0.9, up[0] * 0.1 - up[1] * 0.3];
             let [yaw, pitch, roll] = steered(&f, ahead, true);
             (a.fly, a.does) = ([0.0, 0.0, -1.0, yaw, pitch, roll], if b.flies { MODE } else { 0 });
             if b.touching && b.on {
@@ -200,6 +206,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             card.queue.submit([encoder.finish()]);
             f.sent(&mut scene);
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
+            left = (left.0 + usize::from(gone == 1 && !f.beside_unseen()), left.1 + usize::from(gone == 1 && f.drawn_beside()));
             // (While its land is drawn beside, and at the switch: each picture against the one before.)
             let switched = gone == 0 && f.others.gone == 1;
             if f.drawn_beside() || (switched && last.is_some()) {
@@ -207,7 +214,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
                 let off = last.as_ref().map(|was: &Vec<u8>| was.iter().zip(&now).map(|(a, b)| f64::from(a.abs_diff(*b))).sum::<f64>() / now.len() as f64);
                 match (switched, off) {
                     (true, Some(d)) => switch = Some(d),
-                    (false, Some(d)) => steps.push(d),
+                    (false, Some(d)) if gone == 0 => steps.push(d),
                     _ => {}
                 }
                 beside += usize::from(f.drawn_beside());
@@ -224,8 +231,25 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     }
     println!("{}\nin {:.0} s of the clock", said.join("\n"), began.elapsed().as_secs_f64());
     let tail = &steps[steps.len().saturating_sub(8)..];
-    println!("its land drawn beside in {beside} beats, the last frames off the one before by {tail:.2?} of 255; the switch's {switch:.2?}; {shown} pixels lit");
-    Flight { f, landed, beside, steps, switch, shown }
+    println!("its land drawn beside in {beside} beats, the last frames off the one before by {tail:.2?} of 255; the switch's {switch:.2?}; {shown} pixels lit; after it, the world left drawn beside in {} frames of the {} it was in view", left.1, left.0);
+    Flight { f, landed, beside, steps, switch, shown, after: left }
+}
+
+/// Sat in the jumper's seat, its power on: what is asked of the controls then.
+fn seated(f: &mut Flown) -> Asked {
+    let sat = Asked { walks: true, ..Asked::default() };
+    f.step(&sat);
+    f.sit();
+    f.step(&Asked { does: POWER, ..sat });
+    sat
+}
+
+/// The way round to the planet left, after the switch: one's own is the moon now (`Home`), the planet left the nearest of the others.
+fn round_to_the_planet_left(f: &Flown, at: [f64; 3]) -> Option<[f64; 3]> {
+    let off = |o: &sim::space::Body| length([0, 1, 2].map(|i| o.at[i] - at[i]));
+    let planets = f.ship.as_ref()?.bodies().iter().filter(|o| matches!(o.key, sim::space::Which::Planet(_)));
+    let p = planets.min_by(|x, y| off(x).total_cmp(&off(y)))?;
+    Some(steered(f, [0, 1, 2].map(|i| p.at[i] - at[i]), false))
 }
 
 /// The phase's measure, in the program: from the gate's world up into space, to its biggest moon, whose own world is made ahead as it is
@@ -242,12 +266,15 @@ fn it_flies_to_a_moon_and_lands_on_it() {
 
 /// Phase 9a, step 4: a small moon's land (seed 107's smallest, 180 km) drawn beside the planet's by its own scene, made ahead, from the same
 /// eye, its ball left out of the sky; its frame takes the jumper and that scene is the one drawn: the frame after the switch differs from the
-/// one before no more than the frames before it did from one another (the seamless-travel rule: no pop).
+/// one before no more than the frames before it did from one another (the seamless-travel rule: no pop). Then the planet left, with its air,
+/// is drawn beside the moon's whenever it is in view, the eye turned round to it after the switch (out of view it is not drawn).
 #[test]
 fn a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let Flight { f, beside, steps, switch, shown, .. } = to_a_moon(&card, &pool, 107, true, false);
+    let Flight { f, beside, steps, switch, shown, after, .. } = to_a_moon(&card, &pool, 107, true, false);
     assert_eq!(f.others.gone, 1, "its moon's frame took it once");
+    // (The planet left, with its air, drawn beside the moon's by the scene that drew it till then: from the first frame after.)
+    assert!(after.0 > 4 && after.1 == after.0, "the world left drawn beside in {} frames of {}", after.1, after.0);
     assert!(beside > 8, "its land was drawn beside: {beside} beats");
     // (Some 40 pixels across at the switch, 1,250 lit: without its land laid in, a few stars.)
     assert!(shown > 400, "the moon seen before the switch: {shown} pixels lit");

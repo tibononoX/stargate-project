@@ -60,7 +60,8 @@ impl Flown {
         self.timed(&"play: the jumper parked", Self::parked);
         let moves = self.board(a, BEAT);
         self.seats(a);
-        let (pilots, place) = (self.pilots(), self.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map_or_else(sim::seated::pilot, |s| s.place));
+        let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
+        let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
@@ -81,7 +82,7 @@ impl Flown {
                         c.motion = self.motion;
                         c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), a.head, BEAT)
                     }
-                    None => ship.eye_from(&chart, r, a.head, place),
+                    None => ship.eye_from(&chart, r, a.head, (place, eye)),
                 };
                 return;
             }
@@ -162,7 +163,10 @@ impl Flown {
     fn afoot(&mut self, a: &Asked) {
         let Some(squares) = self.made.squares() else { return };
         let place = self.over.place().clone();
-        let things = (!self.bare).then(|| self.forest.things());
+        let forest = (!self.bare).then_some(&self.forest);
+        // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
+        let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
+        let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
         // (Between two gates nothing of one's own moves; out of the one there, forward by oneself till right in front of it.)
         if self.trip.going() {
             return;
@@ -175,7 +179,7 @@ impl Flown {
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;
-        self.at = self.walking.step((&place, squares, &mut self.over.under), (things, ship), &self.at, &asked, BEAT);
+        self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, ship, gate), &self.at, &asked, BEAT);
     }
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {

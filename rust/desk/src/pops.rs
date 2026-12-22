@@ -1,10 +1,12 @@
-//! A flight that tells pops (plan, part 11): always the same, straight down from 3,000 km to standing over a place by the gate and back up,
+//! A flight that tells pops (plan, part 11): always the same, straight down from 3,000 km to standing over a place by the gate (or over the
+//! place `--at` names) and back up,
 //! each frame drawn once all it waits for is there, and compared with the frame before, part by part of the picture: where a part changes
 //! many times more than it had been changing and than it goes on changing, something has popped (what sweeps by goes on); it has a moment, a
 //! height and a place in the picture. And the second measure: down the same flight, at a few heights, the view against the same drawn with its
 //! land twice as fine: what it lacks there (what goes or comes slowly, over many frames, the first does not see).
 use base::jobs::Pool;
 use draw::scene::Scene;
+use rules::light::V3;
 use world::moment::{At, Chart};
 use world::pieces::Detail;
 
@@ -16,6 +18,21 @@ const BEAT: f64 = 1.0 / 60.0;
 /// From so high to so low, m; over a place so far from the gate on its chart, m.
 const HIGH: [f64; 2] = [3.0e6, 3.0];
 const OVER: [f64; 2] = [40.0, 260.0];
+/// Where a flight is flown: over a place on the gate's chart, m, east and south of it; and how high its ground is over the gate's, m (what
+/// the flight's heights are over).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Over {
+    pub flat: [f64; 2],
+    pub ground: f64,
+}
+impl Over {
+    /// By the gate, as the flight has always been.
+    pub const GATE: Over = Over { flat: OVER, ground: 0.0 };
+    /// Over the place one is at (`--at`), the way to it, as its ground is there (over the gate's, m).
+    pub fn there(way: V3, ground: f64, radius: f64) -> Over {
+        Over { flat: Chart::default().flat(way, radius), ground }
+    }
+}
 /// The picture's parts, across and down.
 const PARTS: [usize; 2] = [16, 9];
 /// A part pops when it changes so many times more than the middle of its last frames' changes, and by so much more (of 255).
@@ -44,13 +61,15 @@ pub struct Pop {
 }
 /// Where the eye is so far through the flight (0 to 1: down in its first half, up again in its second); or, `along` so high, m, level over
 /// the land, looking ahead and a little down, a tenth of its height a second for so many seconds.
-fn eye(f: &Flown, through: f64, along: Option<(f64, f64)>) -> At {
+/// Over `o`, on a world of so many metres' radius.
+fn eye(o: Over, radius: f64, through: f64, along: Option<(f64, f64)>) -> At {
+    let flat = o.flat;
     if let Some((high, seconds)) = along {
-        return At::on_chart(&Chart::default(), [OVER[0], OVER[1] - 0.1 * high * seconds * through], high, 0.0, 0.35, f.over.radius());
+        return At::on_chart(&Chart::default(), [flat[0], flat[1] - 0.1 * high * seconds * through], o.ground + high, 0.0, 0.35, radius);
     }
     let u = 1.0 - (2.0 * through - 1.0).abs();
     let high = (HIGH[0].ln() + (HIGH[1].ln() - HIGH[0].ln()) * u).exp();
-    At::on_chart(&Chart::default(), OVER, high, 0.4, 1.4 - 1.25 * u * u, f.over.radius())
+    At::on_chart(&Chart::default(), flat, o.ground + high, 0.4, 1.4 - 1.25 * u * u, radius)
 }
 /// How much each part of a picture differs from the one before: the mean of its colours' change, of 255; and, times `SHARP`, the share of its
 /// points one of whose colours changed by more than `MUCH` (a small thing that comes or goes changes few points, but much): the greater.
@@ -74,14 +93,14 @@ fn parts(now: &[u8], was: &[u8], [wide, tall]: [usize; 2]) -> Vec<f64> {
 }
 /// So many seconds of it down, and as many up. `seen`: where the pictures before and after its worst pops go, by their frame.
 /// `along`: level so high over the gate's ground instead, for so many seconds.
-/// `see`: the frames whose pictures, before and after, are written whatever they hold (a list's, flown again).
-pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (seconds, along): (f64, Option<f64>), (seen, see): (Option<&str>, &[usize])) -> Result<(Vec<Pop>, String), String> {
+/// `see`: the frames whose pictures, before and after, are written whatever they hold (a list's, flown again). `o`: over where.
+pub fn flown(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mut Scene, (seconds, along): (f64, Option<f64>), (seen, see): (Option<&str>, &[usize])) -> Result<(Vec<Pop>, String), String> {
     let frames = (if along.is_some() { 1.0 } else { 2.0 } * seconds / BEAT) as usize;
     let size = scene.size().map(|v| v as usize);
     let (mut was, mut all, mut highs): (Vec<u8>, Vec<Vec<f64>>, Vec<f64>) = (Vec::new(), Vec::new(), Vec::new());
     let (mut kept, mut unsettled): (Vec<(usize, Vec<u8>, Vec<u8>)>, usize) = (Vec::new(), 0);
     for k in 0..frames {
-        f.at = eye(f, k as f64 / frames as f64, along.map(|high| (high, seconds)));
+        f.at = eye(o, f.over.radius(), k as f64 / frames as f64, along.map(|high| (high, seconds)));
         f.over.follow(&mut f.at);
         // (Drawn once all it waits for is there: what pops then is no late piece, but one thing becoming another.)
         unsettled += usize::from(!drawn(card, pool, f, scene, (BEAT, 2, 40))?);
@@ -155,14 +174,15 @@ fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (beat, calm
 /// The second measure, at so many heights down the flight (as far apart each as the flight's own steps): the view as it is drawn, and again with its
 /// land `FINER` times as fine (its pieces; its map's levels asked for from as many times as high), part by part. A line a height: how much it lacks
 /// on the whole and in its worst part (of 255), how many of its parts lack much. `seen`: where the pictures of a height that lacks much go.
-pub fn finer(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, heights: usize, seen: Option<&str>) -> Result<String, String> {
+/// `o`: over where.
+pub fn finer(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mut Scene, heights: usize, seen: Option<&str>) -> Result<String, String> {
     let size = scene.size().map(|v| v as usize);
     let was = f.detail();
     let fine = Detail { k: was.k * FINER, finest: was.finest * FINER, ..was };
     let mut out = format!("the land {FINER} times as fine, {} by {}:\n", size[0], size[1]);
     let mut lacking = 0;
     for k in 0..heights {
-        f.at = eye(f, 0.5 * k as f64 / heights.max(2).saturating_sub(1) as f64, None);
+        f.at = eye(o, f.over.radius(), 0.5 * k as f64 / heights.max(2).saturating_sub(1) as f64, None);
         f.over.follow(&mut f.at);
         let mut both = Vec::new();
         for (finer, detail) in [(1.0, was), (FINER, fine)] {
@@ -207,4 +227,27 @@ pub fn told(pops: &[Pop]) -> String {
         out += &format!("{name}: {} frames with a pop, {} parts, the worst by {:.1}\n", these.len(), these.iter().map(|p| p.parts).sum::<usize>(), these.iter().map(|p| p.by).fold(0.0, f64::max));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Over a place told, every eye of the flight is straight over it, as high over its ground as over the gate's: by the gate, as it was.
+    #[test]
+    fn the_flight_is_flown_over_the_place_told() {
+        let r = 7.0e6;
+        let way = Chart::default().way([-1.9e6, 3.1e6], r);
+        let (o, gate) = (Over::there(way, 412.0, r), Over::GATE);
+        for k in 0..=20 {
+            let through = f64::from(k) / 20.0;
+            let [a, b] = [eye(o, r, through, None), eye(gate, r, through, None)];
+            assert!((0..3).all(|i| (a.up[i] - way[i]).abs() < 1e-9) && (a.y - 412.0 - b.y).abs() < 1e-6 && a.pitch == b.pitch && a.yaw == b.yaw, "{a:?} {b:?}");
+            let u = 1.0 - (2.0 * through - 1.0).abs();
+            let high = (HIGH[0].ln() + (HIGH[1].ln() - HIGH[0].ln()) * u).exp();
+            assert_eq!(b, At::on_chart(&Chart::default(), OVER, high, 0.4, 1.4 - 1.25 * u * u, r));
+        }
+        let level = eye(o, r, 0.5, Some((2000.0, 30.0)));
+        assert!((level.y - 2412.0).abs() < 1e-6 && (Chart::default().flat(level.up, r)[1] - (o.flat[1] - 3000.0)).abs() < 1e-3);
+    }
 }

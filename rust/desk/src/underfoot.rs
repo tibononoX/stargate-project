@@ -1,9 +1,10 @@
-//! What whoever walks meets near him: the rocks there as they lie, and its stumps, round posts (today's `glThings.ts` `near`).
+//! What whoever walks meets near him: the rocks there as they lie, and its stumps, round posts as tall over their ground wherever it is (today's
+//! `glThings.ts` `near`; the trees' trunks: `forest.rs`).
 use std::sync::Arc;
 
 use forms::things::{self, Model};
 use sim::foot::Solid;
-use sim::met::{Lies, RockHere, laid, round_solid};
+use sim::met::{Lies, RockHere, laid, round_post};
 use world::moment::Chart;
 use world::worlds::Placed;
 
@@ -71,7 +72,7 @@ fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], rea
                 let r = 0.4 * t.size;
                 match was.1.iter().find(|w| [w.x0, w.x1, w.z0, w.z1] == [x - r, x + r, z - r, z + r]) {
                     Some(w) => posts.push(w.clone()),
-                    None => posts.push(round_solid(x, z, r)),
+                    None => posts.push(round_post(x, z, r, t.foot)),
                 }
             }
         }

@@ -21,7 +21,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 **Light and looks**
 - [ ] Faint straight rays in the sky beside the moon · *video 1, 3:25*
-- [ ] Grass by the gate as flat pale triangles in the moonlight · *video 1, 0:46, 0:59*
+- [ ] Grass by the gate as flat pale triangles in the moonlight, and in the Rust game by day, all over the clearing · *video 1, 0:46, 0:59; video 3, 0:00 to 0:30*
 - [ ] Some trees pale and bright on black ground · *video 1, 2:31*
 - [ ] A bluish patch some 200 m wide on the woods round the player, seen from straight above (world 3000, -10.129, -72.659, 450 and 900 m up) · *2026-12-16*
 - [ ] Someone standing in the gate's shadow is still lit by the sun · *2026-12-11*
@@ -42,11 +42,26 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] Covers not today's at over 1 % of places (world 161, 107, 41: lava plains, high ground, ice), and more stands at a seed alone than today's (world `worlds`) · *2026-12-21*
 - [ ] The moon view drawn 113 of 255 apart from today's picture, nearly every pixel (planet-3000-3-moon-3, desk `whole`) · *2026-12-21*
 - [ ] The suns view drawn 48 of 255 apart from today's picture, every pixel (world 69 at 9 h, 900 m up, desk `whole`) · *2026-12-21*
+- [x] From a moon, its planet never among the worlds near when it is the gate's: no way back to the gate's world by its own frame (`sim::near` was told it had no land) · *2026-12-21, mended the same day*
+- [x] A small moon's own reach (six of the world's radii) shorter than the one at which it took the jumper (its Hill sphere, by the sky's radius): its planet took it back at once, over and over, once the planet was near · *2026-12-21, mended the same day*
+- [x] Seed 107's smallest moon 180 km in its planet's sky, 162 km as its own world: one moon, two sizes · *2026-12-21; no fault, closed with a test, the owner's word, 2026-12-22: its land is 177.5 km from its middle on the mean, its craters' hollows in it; 162 km is its map's sphere at its lowest place (world/tests/rock.rs `a_small_moon_is_one_size_in_a_sky_and_as_its_own_world`)*
+- [x] The Rust game, the look from high up: the season's snow near (and what lies by it) took the far land's raggedness the other way round from the far land's snow, so the two lines differed by about 1.2 °C where they meet (up to some 5); and the grass's tufts kept today's snow and rock lines without it, so they grew on rock the ground showed, or stopped short of it, by up to some 500 m of height · *found by reading in the phase 9 mapping, 2026-12-22, mended the same day*
+- [x] The Rust game: a third world near was never made ahead, its choice asking each frame of a store that held two (`desk/src/made.rs` `OTHERS` 2 against `sim::near::HELD_MOST` 4); and a world drawn beside was drawn out of the view too, a whole scene's frame for nothing, its scene holding the near ground's rings it never paints (some 320 MB) · *found by reading in the phase 9 mapping, 2026-12-22, mended the same day*
+- [x] The Rust game: the Graphics setting "trees (how far)" reaches only the painted crowns (`u_treesTo`); the trees themselves are drawn to 6.5 km at every quality (`desk/src/forest.rs` `REACH`, against `screened.rs`) · *found by reading in the phase 9 mapping, 2026-12-22; the owner: they follow it, Low 3 km, Medium 5, Ultra 8 (plan 06, 9b r); mended the same day*
+- [x] The Rust game's culling guard test (`desk/src/sight.rs` `every_renderer_asks_the_sight`) failing: five of the lines it looks for had moved (the far tiles kept through a re-centre, `by` and `now`), and four passes new in the frame were never named (`sunseen`, `others`, `rays`, `shafts`) · *found by reading by the plant generator's session, 2026-12-22, mended the same day*
+- [x] A planet's night side lit past its day's edge from far off: a wide grey band from its moon, lit patches from 200,000 km (the far air's picture too coarse for a small planet) · *the owner, 2026-12-21, mended the same day*
+- [ ] Seed 107's smallest moon's flight (desk jumper `a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged`) drew the moon beside in 0 beats before the switch while three other sessions' builds and flights ran: its scene not made in time, the switch then a pop; alone, 711 beats. Seen twice (2026-12-21, 2026-12-22) · *2026-12-22*
+- [ ] The Rust game, world 3000 at -45.952,-43.094 by night: at some 1,480 km the whole night side's glow changes at once from brown to purple (`--pops=30 --at=...`, 144 parts by up to 400 of 255 going up) · *found by a helper's pop flight, 2026-12-22, not looked into*
+- [ ] The Rust game, over the gate's clearing at 9 to 32 m: 259 frames of pops, 2,598 parts (`--pops=30`), no pictures kept · *found by a helper's pop flight, 2026-12-22, not looked into*
+- [ ] The Rust game, world 3000 at -45.952,-43.094 from 75 km: one lake frozen on one side of a straight diagonal line and open on the other (lake ice by each piece's depth?) · *found by a helper's pop flight, 2026-12-22*
 
 ## To confirm
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: sat in the jumper's pilot's seat, the view far too low: 0.83 m over its floor, some 0.5 m under his eyes; now from his posed eyes, 1.33 m over it, as today's · *video 3, 0:52, mended 2026-12-21*
+- [x] The Rust game: in the jumper, its floor slippery and the player going through it: his body's feet were put on the land some 0.65 m under its cabin's floor, which the rules' walker stood on; now on its floors · *video 3, 0:33 to 0:47, mended 2026-12-21*
+- [x] The Rust game: one walked through the gate, its DHD and the trees: the walker met only rocks and stumps; now the ring's feet, the DHD and the trunks as today's has them, and every such post as tall over its own ground (today's stood 99 m over the gate's ground) · *video 3, 0:04, 0:10, 0:13, mended 2026-12-21*
 - [x] The ground gone, pale between the trees, as the jumper comes down low from space (K'Tau, -14.008, 58.507): under 1,000 m its land stayed the last picture made of it from higher up, since 4a85b2ec (2026-12-16) makes one from 700 m up · *the owner, 2026-12-17, mended the same day*
 - [x] The jumper's lamps come on bright, then dim · *video 1, 1:01, mended 2026-12-16*
 - [x] Powering up changes how the outside is seen · *video 1, 1:11, mended 2026-12-16*
@@ -77,3 +92,4 @@ Mended; the owner has yet to see them right in the game.
 
 1. The night flight over the rivers, world 3000, 2026-12-16: `debugRun-rivers-ground-night-16-12-26.mkv`.
 2. From space to the ground, P3W-451, 2026-12-14.
+3. The Rust game on foot by the gate, the jumper walked in and sat in, world 3000, 2026-12-21: `2026-12-21_22-55-39.mkv`.
