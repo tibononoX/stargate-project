@@ -60,6 +60,11 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] The Rust game, over the gate's clearing at 9 to 32 m: 259 frames of pops, 2,598 parts (`--pops=30`), no pictures kept · *found by a helper's pop flight, 2026-12-22, not looked into*
 - [ ] The Rust game, world 3000 at -45.952,-43.094 from 75 km: one lake frozen on one side of a straight diagonal line and open on the other (lake ice by each piece's depth?) · *found by a helper's pop flight, 2026-12-22*
 
+**The Rust game, found by reading** (by the Ascended Editor's research, 2026-12-22; not seen in play, not run)
+- [ ] Through the gate to another system's world (or one opened in place), the night sky stays the first world's: its stars carried over (desk/src/switching.rs:119-122), a seed's stars asked once (desk/src/made.rs:26, 74-81) · *2026-12-22, found by reading*
+- [ ] The shadows of what stands, switched off mid-run, would freeze: `Suns::give` returns when off and only ever writes `u_shaded` 1 (world/src/moment/suns.rs:125-134); latent while `--bare` is set at start alone · *2026-12-22, found by reading*
+- [ ] The star map's pointing hand never shows: egui's cursor (`set_cursor_icon`, ui/src/map/galaxy.rs:218, system.rs:312) is never read by the window · *2026-12-22, found by reading*
+
 ## To confirm
 
 Mended; the owner has yet to see them right in the game.

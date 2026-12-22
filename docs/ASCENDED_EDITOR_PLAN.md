@@ -1,0 +1,119 @@
+# The Ascended Editor: a program of its own that runs the Rust game, to see and set all it makes
+
+**Asked**, the owner, 2026-12-21, as another session relayed it: "have it port to rust the tree viewer as well, we need to start making some kind of 'Creation Kit'
+like interface for me to edit and visualize everything in one place". Its name is the owner's: the **Ascended Editor** (AE); Bethesda's Creation Kit is named only as
+an outside example. Into it, as each comes: the frame tiles tool (another session's), the trees, then each family of the plant maker ([PLANT_MAKER_PLAN](PLANT_MAKER_PLAN.md)).
+The owner's answers to the first draft (a screen of the game's own program, now gone: what held of it is in these parts) changed it whole.
+
+| Part | What it holds | Lines |
+|---|---|---|
+| This page | What the owner chose, where we stand, the design and the phases in short, what is still open, what comes with it | |
+| [01](ascended-editor-plan/01-the-tree-viewer.md) | **The Tree viewer**: the web's Tree maker as a list only, control by control; what Rust has and `forms` lacks; its trees in AE's view, stood among the world's by the forest, the person by them while one flies, Orbit, their shadows and year; growing on the pool; before and now; day one, later, never; its tests | 129 |
+| [02](ascended-editor-plan/02-the-program.md) | **The program**: a crate of its own running the game through `desk`; the doors to add, each with its phase; a planet opened like a cell; flying first, F6 on foot; the view by the game's passes, the game's overlays on it (the address book, the aim, the compass, the seated hints), the controllers; what is heard; its light, the layers, the lamp; a fixed layout, then windows docked, snapped and taken out; its look, the Helpbook, the "?", the hints; the laws | 199 |
+| [03](ascended-editor-plan/03-tabs.md) | **Tabs**: how a tab is made and added, the help's types; the rules each keeps; the families, each with its slice; Saved, a thing at a time; later kinds; the tools: the frame tiles' place and their contract, what else may come | 200 |
+| [04](ascended-editor-plan/04-the-phases.md) | **The phases**: how each is checked and AE is run; A1 the program and its view, A2 the Tree viewer right after it, A3 worlds and windows, A4 layers and the lamp, A5 to A12 the families, AT the frame tiles, AP a planet edited; each with what done means, its tests, how it is checked, its risks and cost; the work in the same files | 177 |
+
+## What the owner chose (2026-12-21)
+
+The first draft's questions, answered in the session's chat, word for word; under each, how this plan reads it, where it needed reading.
+
+- **W1** (its name): "Ascended Editor"
+  - AE in the docs; `ascended` in the code (`rust/ascended/`, `ascended.exe`).
+- **W2** (where it lives): "Program of its own but it needs to run the game inside, really kind of like the CK able to load cells to edit it ect, I want to be able
+  to open a planet from the viewer, and edit it for example (for future features etc)"
+  - A crate and program of its own that runs the game's own world, passes, controls and sound (`desk` used as a library); a planet opened in place, as the Creation
+    Kit opens a cell. "The viewer": AE's view and its list of worlds (Q4). A planet edited: a later phase with a plan of its own (AP).
+- **W3** (what may be saved): "Save as new default should be renamed as "Saved" and be specific to the thing it's saving only"
+  - Never a whole editor or family: each thing (a grass kind, a cactus form, a stone kind) saved alone, one file a thing, read by the game over its code's numbers;
+    the control named "Saved" (Q2). The Tree viewer: nothing (W12).
+- **W4** (the web game): "Web game is to be diregarded completely for this, it's only for the Rust game"
+  - Nothing in AE is held to, compared with or written for the web game; its Tree maker is only a list of what to offer; `web/src/defaults/` neither read nor written.
+- **W5** (help): "Help should be in a dedicated window aka Helpbook about the tool, or display while hovering a ? when relevant"
+  - The Helpbook, a window of AE like the others; and a "?" whose text shows while it is hovered, where a row or a part needs more than its name: the Helpbook's text.
+- **W6** (the view's light): "View's light should be true to the game, and also give the possibility to toggle layers, or have an artificial light that bypasses the
+  real one for dev purposes"
+  - The world lit as the game lights it; layers (sets of the frame's programs) turned off and on; a lamp in place of the sun's light on the land and what stands,
+    the sky left the world's.
+- **W7** (admins only): "The tool should be made as a standalone app anyway, not put online, so only me can have it for noww, disregard access levels etc"
+  - No accounts, access levels or feature gates; never served, shipped nor installed. Whether its code goes in the game's repository or is kept apart: Q5.
+- **W8** (a real world's trees): "as said everything should be based on the Rust version from now on"
+  - A world's trees as the Rust game grows them, by role; never the web's lands by cover.
+- **W9** (docking): "I don't understand you, but if you mean "Having windows you can snap and organize or externalize from the app" then yes"
+  - Tabs that snap side by side or together, arranged and resized, and taken out into windows of their own (A3): a library for the docking (Q1); the windows taken
+    out are AE's own work, as no library makes them. Till then a fixed layout, so nothing waits for Q1.
+- **W10** (the hub): "No place on the hub for the dev tool"
+- **W11** (today's Tree maker): "Tree maker can be rebuild in rust for the new rust version, right now (we're expanding it already in a parellel session)"
+  - The Tree viewer is A2, right after A1 (AE's window, its view, tabs in a fixed layout, the Helpbook, the "?"), waiting for neither Q1 nor the Worlds tab (A3); in
+    files apart from the session expanding the trees, which has AE in its own build once A1 and A2 are merged into `rust-conversion` (part 04, A2).
+- **W12** (the trees' rules saved): "only rust ones, bu tthe tree viewer should only be a viewer, can't edit the trees per say, just visualize the change makes to them
+  (without saving anything)"
+  - The Tree viewer saves nothing: changes shown, nothing kept where the game reads. Which of the Rust trees' rules may be saved later, and by what, the owner
+    names: never the viewer. Whether the viewer may try a tree's numbers: Q3.
+- **W13** (asked: "where one is" over the editor): "starts in freecam, character mode optional in it to debug stuff"
+  - Answered for the camera: AE opens flying, the game's free camera, even when it resumes; F6 puts the character down to try walking, the jumper, the gate. Where
+    one is was not answered: the plan's own choice is the view's top right, the toast under it, as UI_STYLE has them while a menu is open (AE's windows always are).
+- **W14** (CLAUDE.md): "Yes, we'll need to review our Claude.MD for the rust game specifically"
+  - A task of its own; what this plan changes there is under "What comes with it".
+
+Relayed the same day: the frame tiles tool is to be part of AE, its place left in it, each session in its own files; the plant families come into AE each in the
+slice that builds it in the game, the trees first.
+
+## Where we stand
+
+- **No editor in Rust, but its pieces**: `desk`'s modules are all public, and its own tests make a world, fly it, walk it, seat one in the jumper and draw it with no
+  screen into `Scene::picture()`; egui in the gate room's look (`ui::look`), drawn by `draw::screens`; the pool, the caches; the makers (`forms`).
+- **The frame tiles** (`claude/frame-tiles-473bb7`, at `5fec8252`, not merged): a crate and program of its own, one door for any egui window, made for AE's Tools;
+  its resources' folder already kept in a settings file of its own, where it is to keep all its settings (part 03 §5).
+- **Lacking** (part 02 §2): the world's frame, beat and draw, as a door of its own (mixed with the game's screens in `window.rs`); the game's overlays for a view not
+  the window's; the tunnel's white without a screen; a world opened in place from outside; trees and the person stood from outside; a card with more than one window;
+  a picture lent to the painter; layers; a lamp; egui's whole input; one scale for several windows. Some 1,200 lines, half moved.
+- **Found on the way** by reading, for BUGS.md (not this plan's file): a world opened in place keeps the first one's night sky (`desk/src/switching.rs:119-122`; the
+  gate's trips too); turned off mid-run, the shadows would freeze (`Suns::give` never writes `u_shaded` 0: latent while `--bare` is set at start alone); the star
+  map's pointing hand never shows (egui's cursor is never read: `ui/src/lib.rs`, `run_ui`).
+
+## The design in short
+
+**A program of its own that runs the game**: `rust/ascended/`, a crate the game never knows, using `desk` as a library, so its world, passes, light, sound and controls
+are the game's own. It opens flying (the game's free camera); F6 puts the character down. **The view** is the game's scene drawn with no screen into its picture,
+lent to the painter and shown in a tab, lit and heard as in the game, the game's overlays on it (the address book, the aim, the compass, the seated hints); its
+layers (sets of the frame's programs) go off and on; a lamp takes the sun's place by the frame's numbers alone, never in a shader's text. A planet is opened in place
+from a list of worlds, as the gate's trip opens one: no frame waits. **Windows**: a fixed layout first (the View and a column), then tabs docked, snapped and taken
+out into windows of their own; one egui context and one painter for all, in the gate room's look. **Tabs** are one `enum`, a line a tab: the Editor's (View, Worlds,
+Light and layers, Helpbook), the families' (the Tree viewer, then each plant family with its slice), the Tools' (the frame tiles first). **Help**: the Helpbook, a
+window like the others, and a "?" shown while hovered. **Saved** writes one thing alone (`rust/saved/<family>/<thing>.json`); the Tree viewer saves nothing.
+
+## The phases in short
+
+| | What | Done when |
+|---|---|---|
+| A1 | The program: the doors its view needs; AE's window and its view, the game's picture with its overlays, heard as the game, flying first, F6 on foot, the controllers; tabs in a fixed layout, the Helpbook and the "?" | AE's view is the game's picture; on foot the DHD is dialled and the gate crossed in it |
+| A2 | The Tree viewer (part 01), right after A1 (W11: "right now") | a world's trees in AE are the game's, and nothing it does is saved |
+| A3 | Worlds opened in place; tabs docked by the library chosen (Q1); our frame; windows taken out | any world opens in place; tabs snap, are kept, taken out and put back |
+| A4 | Layers and the lamp | each layer goes and comes; the lamp lights from any way |
+| A5 to A12 | Grass, cacti, bamboo, mushrooms, stones; bushes, small plants, vines and lianas: each with the plant maker's slice that builds it; Saved with grass | each in AE as the game makes it; a thing Saved is the game's |
+| AT | The frame tiles in Tools, by their session (part 03 §5), any time after A1 | opened, used and shut in AE as alone |
+| AP | A planet edited (W2, later): a plan of its own | |
+
+Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner
+(`.\tools\dev.ps1 -Program ascended --who="<the session's title>"`).
+
+## For the owner to choose
+
+| | Question | Proposed |
+|---|---|---|
+| Q1 | The docking library (a new dependency; W9), needed from A3 | **egui_tiles 0.19.0**: by Rerun, who make egui; 2026-12-02; MIT or Apache 2.0; 88 KB, 3,824 lines; 3.1 M downloads; made for egui 0.38, the game's. Taken without its default features (`serde`, which turns on egui's) it brings nothing else (its ahash, itertools and log are egui's already), and only AE builds it, never the game. Tabs, rows and grids, a tab dragged shows where it lands, edges dragged: all drawn in the gate room's look. **Against law 9** (MAP: "no call by a table of functions in a loop that runs per thing"): its `Tree::ui` takes `&mut dyn Behavior`, some ten calls through a table a frame, one a tile; said on AE's page as its one exception. Or **none**: our own docking, no exception, some 600 lines and 300 of tests in place of its 300 and 200 (the windows taken out, 400, ours either way). Not egui_dock 0.23.0 (MIT, 5,794 lines and four crates more, one of them, `paste`, no longer kept; its tabs drawn its own rounded way, no hook to draw them). No library takes a tab out into a window of its own: that part is ours either way (part 02 §7) |
+| Q2 | W3's "Saved": a button's name or a state; where it writes | **Both**: one control a thing, named "Saved": lit amber with its square while what is in hand differs from what is saved, clicked to save it, then steady green; the toast "Saved: meadow grass". Its file `rust/saved/<family>/<thing>.json`, in git. Or a button "Save" whose thing then shows "Saved" |
+| Q3 | W12: may the Tree viewer try a tree's numbers? | **Yes, as tries never saved** (B): a tree's 23 numbers, a world's 7 and a place's 6 moved to see what they do, shown at once, forgotten at "Back to its own" (kept meanwhile in AE's own state, out of git, as where one was). Or (A) none: only what is looked at changes (world, place, species, seed, tree, age, time of year), and the generator's code, seen after each build |
+| Q4 | W2's "open a planet from the viewer": which viewer? | **AE's own**: its Worlds window (the canon worlds, the address book, the system's bodies, a seed typed) from A3, then a body of its view's sky clicked, then the game's star map as a window of AE ~. The web's star system and planet viewers are left aside (W4) |
+| Q5 | W7, "so only me can have it": where AE's code is kept | **In the game's repository**, as the frame tiles' is (on its branch): one workspace, a door of the game's and AE's use of it in one commit; never built for anyone nor put online, but readable by anyone once the Rust game is pushed to GitHub (none of it is yet). Or **a private repository of its own** beside this one, naming the game's crates by path: no one else sees it; two histories kept in step, a door changed in two commits |
+
+## What comes with it
+
+- **Not done yet, and not this plan's files**: its row in docs/KNOWLEDGE.md, for this page and its four parts, in the commit that adds them (CLAUDE.md, "In the
+  same change"), that commit also cutting KNOWLEDGE.md under its 200 lines (219 today); the three bugs above in docs/BUGS.md, each "found by reading", the day
+  they were found; the plant maker's O12 (PLANT_MAKER_PLAN.md), whose "its ranges Saved by family" predates W3, made "each thing Saved by itself".
+- **In `rust/docs`, with A1**: AE's pages (`the-ascended-editor.md`, then `the-tree-viewer.md`, `ae-families.md`), MAP's crate row and its lines under "I want to change"
+  and "To run" (MAP is at its 120 lines), WORDS.md's tab, layer and lamp, and which "tile" is meant (frame tiles, egui_tiles' tiles).
+- **For the review of CLAUDE.md for the Rust game (W14)**: AE counts as a copy for "one game at a time"; "the numbers the owner saved win" and "In the same change"
+  name `web/src/defaults/` alone (a line for `rust/saved/`); a row "a tab of AE: its Helpbook page", as a web tool has its hub line; "Tools are for admins" is the
+  web's (W7); the Rust game is tried by the dev runner, not the web's packaged copy.
