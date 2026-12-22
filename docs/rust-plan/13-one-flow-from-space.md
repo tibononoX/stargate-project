@@ -43,7 +43,8 @@ Seen in all of them: **one hierarchy, the finer made from the coarser** (Proland
   It does not keep the coarser's *average* by itself; taking each residual's mean out over its parent's cell would (ours, to try).
 - **The detail near the sea's level held small** (Proland lets the residual's strength follow slope and curvature): if each level may move the coast by
   less than one of its own cells, and a level is drawn only where its cells are about a pixel, the coast only gains wiggles smaller than a pixel. An island
-  appears only where it first is a pixel wide. (Ours: an inference from the sources, not anyone's published rule.)
+  appears only where it first is a pixel wide. (Ours: an inference from the sources, not anyone's published rule.) **Not taken**: it makes coasts poorer
+  (fewer islets and fjords); the pixel's mean of the finest truth keeps them still without it (the design, 1 and 2).
 - **Thresholds at the finest data only, results averaged upwards** (the filtering survey above): what a page keeps is the share of land, the colour with the
   shallow sea's already applied, the share of snow; never the rules run again on coarse inputs. A coarse distance to the coast keeps a magnified edge sharp
   (Green, Valve 2007, [PDF](https://cdn.akamai.steamstatic.com/apps/valve/2007/SIGGRAPH2007_AlphaTestedMagnification.pdf)).
@@ -74,29 +75,58 @@ Seen in all of them: **one hierarchy, the finer made from the coarser** (Proland
 
 ## A design for ours
 
-The planet's generation is ours to change (the owner: "there's no limit set in stone"); every world's land may move (CLAUDE.md).
+Written again the same day (the owner, 2026-12-22: "is this the best we can do to insure best quality possible, or can we improve upon it?", then "Rewrite
+it with the upgrades, and then see if you can improve it even more"). The first version held the detail small by the coast, averaged pages from the map's
+levels 1 and 2, lit them by averaged colour and slopes apart, and had nothing to measure against. The planet's generation is ours to change (the owner:
+"there's no limit set in stone"); every world's land may move (CLAUDE.md).
 
-1. **One hierarchy of the map.** The 96-cell planes the root; each level its parent made finer plus a residual (the octaves it adds today), its mean over
-   each parent cell taken out, made from a seed by level and place so it is the same each time it is made. Near the sea's level, the snow line and a
-   shelf's edge, the residual no larger than the slope times the level's cell. The finest level (435 m) today; more levels finer if the ground needs them.
-2. **What is decided is decided once, at the finest data**: sea or land, the shallow sea's colour, snow, the covers. Coarser levels keep shares and averaged
-   colours, and a distance to the coast.
-3. **Pages for all the land's look at every distance**, a virtual texture from the planet's whole down to a few metres a point by the eye: colour (what it
-   reflects), the shares (water, snow, woods), the normals' moments, the horizons. Each page the mean of the finer's results, made over frames the coarse
-   first, the coarser always there to stand in. The live rules go: what is drawn live is only the near ground's finest detail, on top, its mean nought, faded
-   by the pixel. (The bake of 9b y is the start of it: its pages are these pages' coarse end.)
-4. **The pieces' mesh as now** (CDLOD), each piece morphing to its parent's own surface, which a hierarchy gives exactly.
-5. **Light**: the normals' moments lit by the sun of the hour; the horizons for shade thrown far; the sun's maps near. The sea by part 11's glint, its waves'
-   share moving from mesh to normal to glint with the pixel.
-6. **The test**: at fixed places, a view drawn with a level and with the next one averaged down to its size must agree (colour, land's share, light) within a
-   margin; at every level's border and where pages hand over to the near detail. The pop flight and F4's colours for the eye.
+**The aim, said as a test**: every pixel, at every height, shows what the finest truth under it would show, averaged over the pixel; the reference (8)
+cannot tell them apart. A page that comes late shows as softness that sharpens, never as land that moves: the coarser one standing in is the mean of the
+same truth.
 
-**Cost, to be measured**: the pages seen at once some 15 to 30 million points (one or two a pixel, mips, a margin), some 16 bytes each with the moments
-and horizons: some 250 to 500 MB on the card (the owner's: 2.8 of 15.7 GB used); the making spread over frames as the bake's is (2.7 ms a beat now);
-horizons some 0.5 to 1 ms a frame. Fast descents ask the most: the coarse pages first, the finer as they come, nothing waiting.
+1. **The land is one truth, to the metre.** Stored levels where a rule needs its neighbours (the map's planes; later erosion and rivers, which no rule at
+   one point alone can make: [part 08](08-better-land.md), 9), each its parent made finer plus a residual whose mean over each parent cell is nought, its
+   seed by level and place; below the finest stored level, a rule of the place alone (today's octaves of `reliefAt` and `overAt`). The same rules on the
+   card and the processor (`world/build.rs` already makes the card's rules into Rust), so the feet, the collisions and the pages read one land. Finer
+   stored levels (some 110 m) when the near ground wants them. Coasts as rich as the rules make them: nothing is held small by the sea.
+2. **What a page's point keeps**, each the mean of the finer under it down to the finest truth:
+   - **its heights' spread**: the mean, and four heights that cut its area into five equal shares (8 bytes). From them the shader finds, for any sea
+     level, snow line or tree line, how much of the pixel lies under it: the shelf's shallows, the coast, the snow by season, the tides one day; live,
+     from the same numbers at every distance. A shallow sea's colour from the depths' spread, never from a mean depth.
+   - **the colour of what lies there**: the near ground's paint at its own mean (each material's smallest mip: so the near paint is, on average, the page),
+     soils, rock, sand; and **of what stands there**: the woods' cover, their crowns' height, colour and shade beneath (a forest seen from orbit before its
+     first tree is drawn, Star Citizen v5's lesson; ours from the trees the near game places, [part 11](11-planets-from-space.md) C4).
+   - **how it sends back a star's light from each way**: a few numbers of a basis over the half sphere (precomputed radiance transfer: Sloan, Kautz and
+     Snyder 2002; a basis for the half sphere: Habel and Wimmer 2010; both from memory, to read). Colour, slopes and their own shade held together: snow on
+     the shaded side, rock on the steep one, dark woods in the valleys. Made once, right at every hour; several stars and moons summed, the sky's own light
+     with them.
+   - **its horizons**, in 8 ways or Fourier-compressed (Fritsch 2025): the sharp shade thrown far at a low star, which the basis blurs.
+   - **its slopes' spread** for glints on ice, wet rock and the sea (Toksvig's: the length of the mean normal; LEAN's two moments if its patent allows).
+3. **Pages from the planet's whole down to a few metres a point**, a virtual texture: 128 points a side and a border of 4 (filtered along the view from low
+   over the ground, anisotropic), on the cube made even (an equal-area mapping: corners' points as wide as the middle's, where today they are half), packed
+   on the card as made. Down to some 28 km a point (6 × 384², under 30 MB a world) made once per world on the card, from the finest truth up, in the
+   background, and saved; made too when a world is made ahead for the trip to it (the seamless travel rule). Finer ones made as one flies: each point
+   first from 16 reads of the truth some four levels finer, then more reads added frame by frame while it is seen, till its mean is exact. Asked for by what
+   the screen needs and by where the flight will be in two seconds; the coarser always there.
+4. **Near the ground**, the paint, the grass, the stones and the parallax as now, on top of the finest page, their mean nought against it; noise faded by
+   the pixel (Quilez) only where it goes in linearly.
+5. **The mesh**: the quadtree as now, its heights the truth's means at its level (so it morphs to its parent's own surface, Proland's way), split by its
+   error on the screen rather than its distance (part 11 C1), so a range on the horizon keeps its outline.
+6. **The sea**: its surface a layer of its own; the shallows' colour by (2); its waves from mesh to normals to glint (Bruneton, Neyret, Holzschuch 2010).
+7. **The air** as it is (part 11, B), given the pages' mean heights for its way down to the land.
+8. **The reference and the test**: a slow drawing of any view, each pixel the mean of the finest truth read many times over it (on the card, seconds a
+   frame). The flight from 3,000 km to standing compared with it at each height: colour within 3 ΔE, the land's share within a hundredth, coasts within a
+   pixel; and at every level's border and every hand-over of pages. The pop flight and F4's colours for the eye; the owner's eyes last.
 
-**Risks**: the hierarchy changes every world's land (allowed); the near land's paint, grass and trees read the land's numbers and must read the same
-hierarchy; the patent on LEAN (read it, or keep the slopes' spread another way, Toksvig's: [NVIDIA](https://developer.download.nvidia.com/whitepapers/2006/Mipmapping_Normal_Maps.pdf)).
+**Not kept by it**: the clouds and the weather (their own plan), the outline of what is smaller than the mesh's error against the sky.
+
+**Cost, estimated**: some 32 bytes a point (heights' spread 10, colours and covers 8, light 8 to 12, horizons 4), packed where it can be; 15 to 30 million
+points seen at once: some 300 to 600 MB on the card (the owner's: 2.8 of 15.7 GB used). The making in the bake's beat budget (2.7 ms now). Shading reads a
+few pages a pixel, cheaper than the live rules it replaces; horizons some 0.5 to 1 ms a frame (Fritsch's figures). The once-a-world bake some tens of
+seconds in the background (a guess, to be measured).
+
+**Risks**: every world's land moves (allowed); the near ground's paint, grass and trees must read the same truth; the light's basis at a very low star
+(why the horizons are kept); the patent on LEAN (read it, or keep Toksvig's); memory on smaller cards (fewer fine pages, a setting).
 
 **Not found**: how Star Citizen and Elite keep coasts (Elite's landable worlds have no seas); Asobo's water masks in detail (their slides, over 10 MB, read in
 part); the numbers of anyone's morphing. The two research reports in full: kept by the session, not in the repository.
@@ -105,8 +135,9 @@ part); the numbers of anyone's morphing. The two research reports in full: kept 
 
 | | Step | Ends when |
 |---|---|---|
-| 1 | The hierarchy: each level its parent's plus a mean-free residual, held near the thresholds; the shelves step (`tiles/shelves.rs`) goes | a level averaged equals its parent within a margin, everywhere; the coast moves by less than a cell a level |
-| 2 | Pages keep results (shares, colours), the live far rules gone where pages are | F4 shows pages from space to the near ground; the shelf the same width all the way |
-| 3 | Pages down to the near ground, the near detail mean-free on top | the pop flight finds nothing from 3,000 km to standing |
-| 4 | Normals' moments, then horizons | relief from orbit at a low sun with its shade; no flat bright land |
-| 5 | The sea's waves to normals to glint | the glint the same size and strength from the shore to orbit |
+| 0 | The reference drawing and its comparison | today's flight has its error at each height, the shelf's among them |
+| 1 | The truth: levels from their parents, residuals of mean nought, one rule on the card and the processor; `tiles/shelves.rs` goes | a level averaged is its parent; the reference's error down |
+| 2 | Pages keep the heights' spread and the colours; the far live rules go | the shelf as wide at every height; within the aims from 3,000 km to 3 km |
+| 3 | Pages to a few metres, the coarse made once a world, reads added while seen; the near detail of mean nought on top | the pop flight finds nothing from 3,000 km to standing |
+| 4 | Light: the basis, the horizons, the slopes' spread | relief from orbit at a low star with its shade, as the reference has it |
+| 5 | The woods in the pages; the sea's waves to glint; the mesh by screen error | the reference's aims met at every height over five worlds |
