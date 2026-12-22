@@ -522,7 +522,7 @@ impl Flown {
             still = if waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
             if from.elapsed() > LONG {
                 let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
-                return Err(format!("not settled in {} s: {} still wait ({} pieces)", LONG.as_secs(), what.join(", "), self.over.land.waiting()));
+                return Err(format!("not settled in {} s: {} still wait ({} pieces; its trees: {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.forest.waits_for()));
             }
         }
         self.whole = false;

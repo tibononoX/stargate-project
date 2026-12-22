@@ -34,7 +34,7 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 
 ## How it is built
 
-1. A module names those it uses on its first line (`//! uses: bound, relief`). `Library::joined_with` takes what a program's entry reaches, item by item, and no more.
+1. A module names those it uses on its first line (`//! uses: bound, relief`). `Library::joined_with` takes what a program's entry reaches, item by item, and no more. It goes by the words: a local value named as another module's function brings that function in, and the blocks it reads (`rubbed`, the bamboo's and the jumper's, 2026-12-22: no tree had its picture where no jumper was; draw `a_thing_s_numbers_are_asked_by_its_own_programs`).
 2. A program of a kind (a world with no air, a tile with no volcano) is the same with some modules in the place of others: told in `programs.txt`, nowhere else.
 3. A table of numbers (`const X = array<...>`) is moved to a block the card reads (`tables`): left in the text, it makes a compiler slow, and a change to it a new program.
 4. naga checks each text in the build. A fault names the module and its line.

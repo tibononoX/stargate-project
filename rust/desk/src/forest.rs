@@ -145,8 +145,7 @@ impl Forest {
                 self.bent.put(t, *chart, middle, bends);
             }
         }
-        let kept: Vec<_> = self.woods.kept().collect();
-        self.bent.keep(|t| kept.contains(&t));
+        self.bent.keep(|t| self.woods.kept().any(|k| k == t));
     }
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
         Forest { shown: Vec::new(), cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }
@@ -154,6 +153,10 @@ impl Forest {
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
         self.grown.waits() || self.things.waits()
+    }
+    /// What `waits` waits for, told: its trees', its rocks'.
+    pub fn waits_for(&self) -> String {
+        format!("{}, its rocks made {}", self.grown.waits_for(), !self.things.waits())
     }
     /// A number that changes as its trees come (their models, their tiles near and far): what stands in the sun's maps is drawn again then.
     pub fn stood(&self) -> u64 {

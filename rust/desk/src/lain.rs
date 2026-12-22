@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use world::moment::Chart;
+use world::patch::trees::Tile;
 use world::woods::{Standing, Woods};
 use world::worlds::Placed;
 
@@ -19,6 +20,10 @@ const KEPT: usize = 20_000;
 pub struct Lain {
     chart: Option<[f64; 3]>,
     kept: HashMap<(usize, u64, u64), [f64; 2]>,
+    /// The room of a beat's own lists, kept so that a beat asks for no memory: those found, with their tile and their end; one tile's; as laid.
+    found: Vec<(Tile, Standing, [f64; 2])>,
+    one: Vec<(Standing, [f64; 2])>,
+    laid: Vec<Option<[f64; 2]>>,
 }
 
 /// Its own place, exactly: two trees whose cells round alike are two (a standing one took a fallen one's slope so, its roots tilted up off one side).
@@ -31,29 +36,37 @@ impl Lain {
     pub fn lay(&mut self, woods: &mut Woods, grown: &Grown, p: &Placed, chart: &Chart) {
         let at = chart.way([0.0, 0.0], p.globe.radius);
         if self.chart != Some(at) || self.kept.len() > KEPT {
-            (self.chart, self.kept) = (Some(at), HashMap::new());
+            self.chart = Some(at);
+            self.kept.clear();
+            // (Room for all of them at once.)
+            self.kept.reserve(KEPT + EACH_BEAT);
+            self.one.reserve(EACH_BEAT);
+            self.found.reserve(EACH_BEAT);
+            self.laid.reserve(EACH_BEAT);
         }
-        let mut new = Vec::new();
+        self.found.clear();
         for (tile, trees) in woods.tiles() {
             for t in trees.iter().filter(|t| !self.kept.contains_key(&key(t))) {
-                if new.len() >= EACH_BEAT {
+                if self.found.len() >= EACH_BEAT {
                     break;
                 }
                 let Some((_, m)) = grown.model(t.tree) else { continue };
                 if let Some(e) = m.end.filter(|_| m.lies) {
                     // (Its far end turned as it is, as big as it is.)
                     let (c, s) = (t.size * t.turn.cos(), t.size * t.turn.sin());
-                    new.push((tile, *t, [e[0] * c - e[2] * s, e[0] * s + e[2] * c]));
+                    self.found.push((tile, *t, [e[0] * c - e[2] * s, e[0] * s + e[2] * c]));
                 }
             }
         }
         // (A tile's at once: its squares read once.)
-        new.sort_by_key(|n| (n.0.face, n.0.i, n.0.j));
-        for one in new.chunk_by(|a, b| a.0 == b.0) {
-            let lie: Vec<_> = one.iter().map(|n| (n.1, n.2)).collect();
-            for (n, lean) in one.iter().zip(woods.lying(p, chart, one[0].0, &lie)) {
+        self.found.sort_unstable_by_key(|n| (n.0.face, n.0.i, n.0.j));
+        for one in self.found.chunk_by(|a, b| a.0 == b.0) {
+            self.one.clear();
+            self.one.extend(one.iter().map(|n| (n.1, n.2)));
+            woods.lying(p, chart, one[0].0, &self.one, &mut self.laid);
+            for (n, lean) in one.iter().zip(&self.laid) {
                 if let Some(lean) = lean {
-                    self.kept.insert(key(&n.1), lean);
+                    self.kept.insert(key(&n.1), *lean);
                 }
             }
         }
