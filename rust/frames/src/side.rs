@@ -231,6 +231,9 @@ fn tags(ui: &mut Ui, app: &mut FrameTiles) {
         if look::button(ui, "Open the folder", true, false).clicked() {
             app.show_folder();
         }
+        if look::button(ui, "Choose the folder", true, false).clicked() {
+            outside::pick_resources(&app.sent);
+        }
     });
     ui.label(egui::RichText::new(format!("In {}", app.shelf.files.root.display())).font(look::read(0.8)).color(look::SECOND));
 }

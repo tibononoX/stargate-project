@@ -19,7 +19,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{ResizeDirection, Window, WindowId};
 
 const HELP: &str = "frames [video] [--ffmpeg=<the folder of ffmpeg.exe and ffprobe.exe>] [--resources=<folder>]\n  A video's frames as tiles. ffmpeg and ffprobe \
-                    from the PATH, or that folder. Frames flagged with a label go to the show's resources: show-resources beside the repository, or that folder.";
+                    from the PATH, or that folder. Frames tagged go to the show's resources: D:\\Stargate\\ShowRefs, or that folder.";
 
 struct Card {
     device: wgpu::Device,

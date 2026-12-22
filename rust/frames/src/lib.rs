@@ -35,6 +35,8 @@ pub enum Msg {
     Thumb(String, Option<Vec<u8>>),
     Opened(Option<PathBuf>),
     Folder(Option<PathBuf>),
+    /// The folder the show's resources are kept in, chosen.
+    Resources(Option<PathBuf>),
     Copied(bool),
 }
 

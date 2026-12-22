@@ -37,7 +37,7 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 | [STORY_STUDY](STORY_STUDY.md): **how such a story is written**: its engine, shape, openings, clues, wrong explanations, blame | [story-study/01](story-study/01-the-engine-clues-and-blame.md) |
 | The team, clocks, endings, what fails; **fifteen rules and a blank for our missions** | [story-study/02](story-study/02-the-team-endings-and-the-game.md) |
 | The 68 standalone episodes, a note on each | [story-study/03](story-study/03-the-68-one-by-one.md) |
-| **Pictures of the show the owner tagged** by subject (the DHD, a set, a light), to see how a thing looks: frames (their episode, time), pictures of elsewhere; **to ask the owner for pictures of something, add a tag** to its `tags.json` | `show-resources/`, beside the repository's main checkout (out of it: it is public; from a worktree, beside the folder of `git rev-parse --git-common-dir`): its README.md; made with the frame tiles, [rust/docs/systems/frame-tiles.md](../rust/docs/systems/frame-tiles.md) |
+| **Pictures of the show the owner tagged** by subject (the DHD, a set, a light), to see how a thing looks: frames (their episode, time), pictures of elsewhere; **to ask the owner for pictures of something, add a tag** to its `tags.json` | `D:\Stargate\ShowRefs`, out of the repository (it is public), or the folder the owner chose in the tool (`resources` in `%APPDATA%\Stargate\frame-tiles.json`): its README.md; made with the frame tiles, [rust/docs/systems/frame-tiles.md](../rust/docs/systems/frame-tiles.md) |
 | **How its things look**: the gate's proportions and details; the DHD and the SGC's keyboard; the puddle jumper, its ramp, its inside, walking into it and flying it in Play in 3D, and Play in 3D's key bindings and controllers (jumper-plan/10-flying.md; what was done of it, jumper-plan/11-flown.md; flying it from planet to planet, jumper-plan/12-between-planets.md) | [GATE_PLAN](GATE_PLAN.md), [DHD_PLAN](DHD_PLAN.md), [JUMPER_PLAN](JUMPER_PLAN.md) |
 | The open event horizon, the kawoosh, the closing, the gate's light, as in the clips | [LOOK_RULES](LOOK_RULES.md) (what holds now), [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) (how it was made) |
 
@@ -191,7 +191,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | The papers on planets | The science | [terrain/sources.md](terrain/sources.md), with links |
 | [Carnegie Mellon's motion capture](http://mocap.cs.cmu.edu) | Real walks, runs, jumps | Free for all uses; credited on /legal, with the Open Motion Project's |
 
-**Kept out of this repository, which is public**: pictures and clips of the show (those the owner tagged: `show-resources/`, above), other people's models, the transcripts, the old database's dump, the hidden gates' addresses. The sessions started from the owner's main
+**Kept out of this repository, which is public**: pictures and clips of the show (those the owner tagged: `D:\Stargate\ShowRefs`, above), other people's models, the transcripts, the old database's dump, the hidden gates' addresses. The sessions started from the owner's main
 one share a notes folder (its path is in their first instructions) with the reference pictures of the gate, its signs and the jumper (`gate-refs`, `gate-signs`, `jumper-refs`), the
 scripts and raw tables behind the canon planets (`lore-build`) and the biomes' counts (`biomes-plan`), and hand-over notes (`loading-time-findings.md`, `star-map.md`, `sound-ambience-handover.md`...).
 

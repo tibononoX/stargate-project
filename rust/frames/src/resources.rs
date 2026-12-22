@@ -1,8 +1,8 @@
 //! The show's resources (the owner, 2026-12-22: "select multiple frames and flag them [...], saving them in a documented
 //! "show-resources" folder that you can go through later on for references"; "Let me paste screens manually inside [...] too, so I can
 //! organize from external resources too that aren't videos"; "Labels should be more like TAGS, that I can assign a picture or frame
-//! selection to, tags can be manually created or created by you for me to research later"). Outside the repository, which is public:
-//! beside its main checkout, `show-resources/`: `pictures/` (the frames and pictures the tool keeps), `tags.json` (the tags, the owner's
+//! selection to, tags can be manually created or created by you for me to research later"; "keep a databse of these on
+//! D:/Stargate/ShowRefs"). Outside the repository, which is public: `pictures/` (the frames and pictures the tool keeps), `tags.json` (the tags, the owner's
 //! and those the sessions ask for), `index.json` (each picture's tags and where it came from), README.md (docs/systems/frame-tiles.md,
 //! "The show's resources").
 use std::collections::BTreeSet;
@@ -18,7 +18,9 @@ use crate::probe::{Tools, Video};
 use crate::spacing::{file_name, time_written};
 use crate::{Msg, Sent};
 
-/// The folder's name.
+/// The owner's database of them, where its drive is.
+pub const HOME: &str = r"D:\Stargate\ShowRefs";
+/// The folder's name, where the owner's drive isn't.
 pub const NAME: &str = "show-resources";
 /// The tags, a JSON array.
 pub const TAGS: &str = "tags.json";
@@ -161,15 +163,44 @@ impl Shelf {
     }
 }
 
-/// Where they are kept at first: beside the main checkout of the repository the program was built in (its `.git` a folder, not a
-/// worktree's file), else in the user's Documents.
+/// Where they are kept at first: the folder the owner chose last in the tool ("Or just make it possible to choose the folder
+/// manually"); else the owner's database (`HOME`) where its drive is; else beside the main checkout of the repository the program was
+/// built in (its `.git` a folder, not a worktree's file); else in the user's Documents.
 pub fn first_folder() -> PathBuf {
     let exe = std::env::current_exe().ok();
-    let found = exe.as_deref().and_then(Path::parent).and_then(|d| beside_checkout(d, |p| p.is_dir()));
-    found.unwrap_or_else(|| {
-        let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map_or_else(|| PathBuf::from("."), PathBuf::from);
-        home.join("Documents").join(NAME)
-    })
+    let beside = exe.as_deref().and_then(Path::parent).and_then(|d| beside_checkout(d, |p| p.is_dir()));
+    let user = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map_or_else(|| PathBuf::from("."), PathBuf::from);
+    let chosen = settings_file().and_then(|s| remembered(&s));
+    first_of(chosen, Path::new(HOME), |d| d.is_dir(), beside, user.join("Documents").join(NAME))
+}
+
+/// The folder chosen, else `home` if its drive is there (`there` asked of the drive), else the folder beside the checkout, else
+/// `documents`.
+pub fn first_of(chosen: Option<PathBuf>, home: &Path, there: impl Fn(&Path) -> bool, beside: Option<PathBuf>, documents: PathBuf) -> PathBuf {
+    let drive = home.ancestors().last().unwrap_or(home);
+    chosen.unwrap_or_else(|| if there(drive) { home.to_path_buf() } else { beside.unwrap_or(documents) })
+}
+
+/// Where the folder chosen is remembered: the user's own settings of Windows (`%APPDATA%\Stargate\frame-tiles.json`).
+pub fn settings_file() -> Option<PathBuf> {
+    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Stargate").join("frame-tiles.json"))
+}
+
+/// The folder remembered in a settings file, if any.
+pub fn remembered(settings: &Path) -> Option<PathBuf> {
+    let text = std::fs::read_to_string(settings).ok()?;
+    let v: Value = serde_json::from_str(&text).ok()?;
+    v["resources"].as_str().filter(|s| !s.trim().is_empty()).map(PathBuf::from)
+}
+
+/// A folder chosen, remembered in the settings file (its other settings kept).
+pub fn remember(settings: &Path, folder: &Path) -> Result<(), String> {
+    let mut v = std::fs::read_to_string(settings).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object).unwrap_or_else(|| json!({}));
+    v["resources"] = folder.to_string_lossy().into();
+    if let Some(d) = settings.parent() {
+        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(settings, serde_json::to_string_pretty(&v).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
 }
 
 /// The resources beside the first folder up from `from` whose `.git` is a folder (`is_dir` asked of that `.git`).

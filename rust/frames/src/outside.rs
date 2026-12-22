@@ -61,6 +61,13 @@ pub fn pick_folder(sent: &Sent) {
     asked(script, sent, Msg::Folder);
 }
 
+/// Windows' dialog to pick the folder the show's resources are kept in, then `Msg::Resources`.
+pub fn pick_resources(sent: &Sent) {
+    let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; \
+                  $d.Description = 'Where the show resources are kept (the pictures, their tags)'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }";
+    asked(script, sent, Msg::Resources);
+}
+
 fn asked(script: &'static str, sent: &Sent, then: fn(Option<PathBuf>) -> Msg) {
     let sent = sent.clone();
     std::thread::spawn(move || {

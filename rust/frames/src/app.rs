@@ -145,10 +145,13 @@ impl FrameTiles {
         std::thread::spawn(move || sent(Msg::Probed(probe(&tools, &path))));
     }
 
-    /// The show's resources kept in this folder, in place of the one beside the repository.
+    /// The show's resources kept in this folder, in place of the owner's database (`resources::HOME`).
     pub fn set_resources(&mut self, folder: PathBuf) {
         self.shelf = Shelf::new(folder);
         self.gallery = None;
+        if self.seen == Seen::Resources {
+            self.see(Seen::Resources);
+        }
     }
 
     /// The video's frames, or the resources (listed again).
@@ -338,7 +341,15 @@ impl FrameTiles {
                     self.note = format!("Frames go to {}", p.display());
                     self.folder = Some(p);
                 }
-                Msg::Opened(None) | Msg::Folder(None) => {}
+                Msg::Resources(Some(p)) => {
+                    let kept = resources::settings_file().map(|s| resources::remember(&s, &p));
+                    self.note = match kept {
+                        Some(Err(e)) => format!("Resources in {}, not remembered: {e}", p.display()),
+                        _ => format!("Resources in {}", p.display()),
+                    };
+                    self.set_resources(p);
+                }
+                Msg::Opened(None) | Msg::Folder(None) | Msg::Resources(None) => {}
                 Msg::Copied(ok) => self.note = if ok { "Copied".into() } else { "Not copied".into() },
             }
         }

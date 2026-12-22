@@ -9,8 +9,8 @@ use frames::gallery::{Gallery, THUMB, thumb_arguments};
 use frames::outside::png_arguments;
 use frames::probe::{Tools, Video, fraction, probe, read};
 use frames::resources::{
-    Files, INDEX, PICTURES, README, Shelf, TAGS, Tag, add_tag, beside_checkout, day_written, frame_line, kept_line, load, moment_written, pictures_in, shown, tag, tag_all,
-    tag_frames, tags_of, untag,
+    Files, HOME, INDEX, PICTURES, README, Shelf, TAGS, Tag, add_tag, beside_checkout, day_written, first_of, frame_line, kept_line, load, moment_written, pictures_in, remember,
+    remembered, shown, tag, tag_all, tag_frames, tags_of, untag,
 };
 use frames::scan::{Line, Scan, read_line};
 use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, file_name, run_of, runs, time_written, times_text};
@@ -223,6 +223,33 @@ fn the_resources_lie_beside_the_main_checkout_from_a_worktree_too() {
     assert_eq!(beside_checkout(&main.join("rust/target/release"), is_main), want);
     assert_eq!(beside_checkout(&main.join(".claude/worktrees/w/rust/target/release"), is_main), want);
     assert_eq!(beside_checkout(Path::new("C:/elsewhere/bin"), is_main), None);
+}
+
+#[test]
+fn the_resources_go_to_the_owners_database_where_its_drive_is() {
+    let home = Path::new(r"D:\Stargate\ShowRefs");
+    assert_eq!(HOME, r"D:\Stargate\ShowRefs");
+    let (beside, documents) = (Some(PathBuf::from("F:/dev/show-resources")), PathBuf::from("C:/me/Documents/show-resources"));
+    assert_eq!(first_of(None, home, |d| d == Path::new(r"D:\"), beside.clone(), documents.clone()), home);
+    assert_eq!(first_of(None, home, |_| false, beside.clone(), documents.clone()), PathBuf::from("F:/dev/show-resources"));
+    assert_eq!(first_of(None, home, |_| false, None, documents.clone()), documents);
+    let chosen = Some(PathBuf::from("E:/refs"));
+    assert_eq!(first_of(chosen, home, |_| true, beside, documents), PathBuf::from("E:/refs"), "the folder chosen first");
+}
+
+#[test]
+fn the_folder_chosen_is_remembered_with_the_other_settings() {
+    let dir = shelf_folder("settings");
+    let settings = dir.join("Stargate").join("frame-tiles.json");
+    let none = remembered(&settings);
+    let first = remember(&settings, Path::new("E:/refs"));
+    let after = remembered(&settings);
+    std::fs::write(&settings, "{\"other\": 3, \"resources\": \"E:/refs\"}").ok();
+    let again = remember(&settings, Path::new("D:/Stargate/ShowRefs"));
+    let text = std::fs::read_to_string(&settings).unwrap_or_default();
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!((none, first, after), (None, Ok(()), Some(PathBuf::from("E:/refs"))));
+    assert!(again.is_ok() && text.contains("\"other\": 3") && text.contains("D:/Stargate/ShowRefs"), "{text}");
 }
 
 #[test]
