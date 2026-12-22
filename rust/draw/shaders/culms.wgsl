@@ -40,9 +40,9 @@ fn culmPaint(uv: vec2f, at: vec3f, told: vec3f, bark: vec3f, A: vec4f, B: vec4f,
   // (Dead: straw, greyer at its foot.)
   let straw = mix(vec3f(0.62, 0.53, 0.36), vec3f(0.74, 0.62, 0.38), told.z);
   c = mix(c, straw * (0.92 + 0.12 * culmDraw(k, 5.0)), told.y);
-  // (Its first year's powder, thickest under each node and rubbed off in streaks.)
-  let rubbed = 0.65 + 0.35 * culmRound(round_, 7.0, 41.0 + k);
-  c = mix(c, vec3f(0.76, 0.83, 0.79), wax * mix(0.38, (0.24 + 0.3 * f * f) * rubbed, near));
+  // (Its first year's powder, thickest under each node and worn off in streaks.)
+  let worn = 0.65 + 0.35 * culmRound(round_, 7.0, 41.0 + k);
+  c = mix(c, vec3f(0.76, 0.83, 0.79), wax * mix(0.38, (0.24 + 0.3 * f * f) * worn, near));
 
   // Its nodes: the scar a dark line; the swelling over it, a ridge of its own on some; white wax, or pale hairs, beside it.
   var high = 0.0;

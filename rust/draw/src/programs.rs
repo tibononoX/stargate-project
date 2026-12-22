@@ -413,6 +413,15 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
 mod tests {
     use super::*;
 
+    /// The jumper's numbers are its own programs' alone: a shader is cut to what it names, word by word, and a local value of the bamboo's paint
+    /// named as one of the jumper's functions (`rubbed`, 2026-12-22) had the trees' programs ask for them, so that where no jumper's were there no
+    /// tree got its picture, on any world, nor a word said.
+    #[test]
+    fn only_the_jumper_reads_its_numbers() {
+        let others: Vec<&str> = made::PROGRAMS.iter().filter(|p| p.own.iter().any(|b| b.name == "shp") && !p.name.starts_with("ship")).map(|p| p.name).collect();
+        assert!(others.is_empty(), "they read the jumper's numbers: {others:?}");
+    }
+
     #[test]
     fn a_salted_shader_is_another() {
         for p in made::PROGRAMS.iter().filter(|p| ["colour", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {

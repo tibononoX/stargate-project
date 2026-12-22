@@ -80,3 +80,53 @@ fn the_shadows_stay_off_across_beats() {
     f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
     assert!(f.moment.frame.u_shaded == 1.0, "read again");
 }
+
+/// In a grove of world 35's bamboo (the plant maker's slice 3): each culm a post of its own where it comes up, as its model has it, turned and sized as
+/// it stands, none in the grove's empty middle; run at one, he stops at it; run between two, he goes through.
+#[test]
+fn a_grove_s_culms_stop_him_one_by_one() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { place: [0.0, 0.0, 1.7, 0.0, 0.0], on: Some([15.5902545, -76.8731329]), hour: Some(18.0), now: Some(1_766_332_504_044.0), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(35), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.step(&Asked { walks: true, ..Asked::default() });
+    f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    let (place, chart) = (f.over.place().clone(), f.over.under.chart);
+    let trees = place.mapped.trees().expect("its trees");
+    let k = trees.species.iter().position(|(kind, _)| *kind == world::numbers::kinds::Kind::Bamboo).expect("its bamboo");
+    let mut woods = world::woods::Woods::new(place.mapped.map.size);
+    assert!(woods.hold(&place, f.at.up, 60.0, 9), "its woods");
+    let him = f.walking.feet().expect("on foot");
+    let off = |t: &world::woods::Standing| {
+        let [x, z] = t.on(&place, &chart).0;
+        (x - him[0]).hypot(z - him[2])
+    };
+    let bamboo = |t: &&world::woods::Standing| t.tree / world::woods::AGES == world::numbers::kinds::Kind::Bamboo as usize && t.tree % world::woods::AGES == 2;
+    let tree = *woods.standing().filter(bamboo).min_by(|a, b| off(a).total_cmp(&off(b))).expect("a grown grove near");
+    let made = forms::mesh::tree::made_in(&trees.wholes[k], 0, forms::age::Age::Grown, trees.world.gravity);
+    let ([tx, tz], (s, c)) = (tree.on(&place, &chart).0, tree.turn.sin_cos());
+    let culms: Vec<[f64; 3]> = made.feet.iter().map(|[x, z, r]| [tx + (x * c - z * s) * tree.size, tz + (x * s + z * c) * tree.size, r * tree.size]).collect();
+    let mut posts = Vec::new();
+    f.forest().trunks(&place, &chart, [tx, tz], 6.0, |x, z, r, _| posts.push([x, z, r]));
+    println!("a grove {:.1} m off, {} culms, {} posts within 6 m of its middle", off(&tree), culms.len(), posts.len());
+    assert!(culms.len() >= 5, "a grove, single culms: {}", culms.len());
+    for c in &culms {
+        assert!(posts.iter().any(|p| (0..3).all(|k| (p[k] - c[k]).abs() < 1e-3)), "no post at the culm {c:?}: {posts:?}");
+    }
+    assert!(posts.iter().all(|p| p[2] < 0.3), "one post for the whole grove: {posts:?}");
+
+    // (The culm farthest from every other post, so that nothing else stops him; run at from 2 m off, on its clear side.)
+    let clear = |c: &[f64; 3]| posts.iter().filter(|p| (p[0] - c[0]).hypot(p[1] - c[1]) > 1e-3).map(|p| (p[0] - c[0]).hypot(p[1] - c[1])).fold(f64::INFINITY, f64::min);
+    let culm = *culms.iter().max_by(|a, b| clear(a).total_cmp(&clear(b))).expect("culms");
+    let mut nearest = f64::INFINITY;
+    for _ in 0..600 {
+        let [x, _, z] = f.walking.feet().expect("on foot");
+        nearest = nearest.min((x - culm[0]).hypot(z - culm[1]));
+        f.step(&Asked { walks: true, foot: [0.0, -1.0], yaw: (-(culm[0] - x)).atan2(-(culm[1] - z)), pace: 1, ..Asked::default() });
+        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    }
+    let want = culm[2] + sim::foot::RADIUS;
+    println!("he came within {nearest:.3} m of the culm's middle; it and he {want:.3} m, the next post {:.2} m from it", clear(&culm));
+    assert!(nearest > want - 0.15 && nearest < want + 0.5, "stopped at the culm: {nearest:.3} m at the nearest, {want:.3} wanted");
+}

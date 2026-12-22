@@ -155,6 +155,10 @@ impl Forest {
     pub fn waits(&self) -> bool {
         self.grown.waits() || self.things.waits()
     }
+    /// What `waits` waits for, told: its trees', its rocks'.
+    pub fn waits_for(&self) -> String {
+        format!("{}, its rocks made {}", self.grown.waits_for(), !self.things.waits())
+    }
     /// A number that changes as its trees come (their models, their tiles near and far): what stands in the sun's maps is drawn again then.
     pub fn stood(&self) -> u64 {
         self.grown.there() as u64 * 1_000_000 + self.made * 4096 + self.afield.there() as u64 + (self.shown_told << 40)

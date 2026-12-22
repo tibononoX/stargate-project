@@ -167,6 +167,11 @@ impl Grown {
     pub fn waits(&self) -> bool {
         !self.asked.is_empty() || !self.unpictured.is_empty() || (!self.grouped && self.layers.iter().any(Option::is_some))
     }
+    /// What of it is still to come: which are growing (as `kind * ages + age`), which have no picture yet, whether their groups have theirs.
+    pub fn waits_for(&self) -> String {
+        let growing: Vec<usize> = self.asked.iter().map(|a| a.0).collect();
+        format!("growing {growing:?}, no picture yet {:?}, grouped {}", self.unpictured, self.grouped)
+    }
     /// Those grown since it was last asked, onto the card.
     pub fn taken(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene) {
         let mut k = 0;
