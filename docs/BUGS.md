@@ -70,6 +70,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: a VIRPIL stick's axes, shown moving in the devices' list, never bound on the Controls page: an axis was taken only once moved more than half its whole way from where it rested, more than a stick goes from its middle to an end; now a quarter of its way, the one moved furthest, a hat from its middle · *the owner's words, 2026-12-22, mended 2026-12-22*
 - [x] The Rust game: one walked into the bigger trees, inside their trunks: an ancient tree's or a relic's post was half as thick as its trunk is drawn (today's numbers), and every post's eight sides stood inside its bark; now as thick as its model's trunk, its sides round it · *video 5, 0:09, 0:16, mended 2026-12-22*
 - [x] The Rust game: in the jumper's seats it is not flown from, the view turned only while Left Alt was held or after a tap; now the mouse looks round there always, its key the pilots' alone · *video 4, 0:23 to 0:31, mended 2026-12-22*
 - [x] The Rust game: the jumper's cabin white at night, its lamps far too bright: they were drawn full, not dimmed by the dark outside, and the eye not metered by the cabin; now both as today's · *video 4, 0:08 to 0:33, mended 2026-12-22*
