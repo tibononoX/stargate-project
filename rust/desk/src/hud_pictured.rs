@@ -1,18 +1,16 @@
 //! The hologram's own picture (rust/docs/systems/the-jumpers-hud.md, phase 3; the owner, 2026-12-22: "Build the pass, but only for near trees anyway,
 //! not far ones"): what it is told this frame, laid by `hud_holo.rs` (its eye as the block's, its ground's depth, what stands by a solid of its form,
-//! the trees within `NEAR` of the jumper by their models' middle level, `draw::holo`), and its mark on the glass, between the ground and the jumper.
+//! the trees it shows (`hud_relief::KEPT`) by their pictures, `draw::holo`), and its mark on the glass, between the ground and the jumper.
 use draw::holo::{Block, FLATS, Flat};
-use draw::trees::{Run, Stood};
+use draw::trees::Stood;
 
 use crate::hud_holo::{EASE, P3, SIDE, View};
 use crate::hud_stands::{Stands, Tree};
 
-/// Trees nearer the jumper than so far (m) are drawn by their models: the farther by a solid of their form.
-pub const NEAR: f64 = 150.0;
 /// Its picture's side is made in steps of so many px: it is made again only as the window or the view changes it by so much.
 const STEP: u32 = 64;
 /// So many trees on it at the most.
-const TREES: usize = 1024;
+const TREES: usize = 4096;
 
 /// What its picture is told this frame (none laid: not drawn), kept from frame to frame.
 #[derive(Default)]
@@ -23,7 +21,6 @@ pub struct Pictured {
     pub size: [u32; 2],
     pub flat: Vec<Flat>,
     pub stood: Vec<Stood>,
-    pub runs: Vec<Run>,
     pub laid: bool,
     /// Where on the window its picture's top left, top right and bottom left are (px).
     corners: [[f64; 2]; 3],
@@ -34,11 +31,9 @@ impl Pictured {
         if self.flat.capacity() < FLATS {
             self.flat.reserve(FLATS);
             self.stood.reserve(TREES);
-            self.runs.reserve(TREES);
         }
         self.flat.clear();
         self.stood.clear();
-        self.runs.clear();
         self.laid = false;
         // (The block as far as it may reach, seen: its sides, its ground eased no higher or lower than so far.)
         let mut box_ = [f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY];
@@ -65,7 +60,7 @@ impl Pictured {
             eye: [f(eye[0]), f(eye[1]), f(eye[2]), 1.0],
         };
     }
-    /// A tree on it by its model: its foot on the relief's ground there (m over the spot's), eased as the block eases it; none past its sides.
+    /// A tree on it by its pictures: its foot on the relief's ground there (m over the spot's), eased as the block eases it; none past its sides.
     pub fn tree(&mut self, v: &View, (st, tree): (&Stands, &Tree), ground: f64, in_room: bool) {
         let at = v.own(st.at);
         if at[0].abs() > v.radius || at[1].abs() > v.radius || self.stood.len() >= TREES {
@@ -84,16 +79,8 @@ impl Pictured {
             bend: draw::trees::BEND,
         });
     }
-    /// The trees told by runs, each of the pool's after another.
+    /// The trees told.
     pub fn told(&mut self) {
-        self.stood.sort_unstable_by_key(|s| s.which);
-        self.runs.clear();
-        for (k, s) in self.stood.iter().enumerate() {
-            match self.runs.last_mut() {
-                Some(r) if r.tree == s.which as usize => r.count += 1,
-                _ => self.runs.push(Run { tree: s.which as usize, mid: true, first: k as u32, count: 1 }),
-            }
-        }
         self.laid = true;
     }
     /// Its mark on the window, its picture as much as it was drawn into.
@@ -144,7 +131,7 @@ mod tests {
         assert!(p.size[0] % STEP == 0 && p.size[0] >= p.used[0] && p.used[0] > 200);
     }
 
-    /// A tree is told by its model where it stands on the block, as high as the block eases it, its shape kept; the trees by runs of the pool's.
+    /// A tree is told where it stands on the block, as high as the block eases it, its shape kept.
     #[test]
     fn a_tree_is_told_where_it_stands() {
         let v = crate::hud_holo::tests::view(25.0);
@@ -159,8 +146,8 @@ mod tests {
         p.tree(&v, (&st(at(40.0, 0.0)), &tree(2, 4.0)), 0.0, false);
         p.told();
         assert_eq!(p.stood.len(), 2, "none past its sides");
-        assert_eq!(p.runs.iter().map(|r| r.tree).collect::<Vec<_>>(), [1, 3]);
-        let (tall, low) = (&p.stood[0], &p.stood[1]);
+        let (low, tall) = (&p.stood[0], &p.stood[1]);
+        assert_eq!((low.which, tall.which), (3, 1));
         assert!((low.place[0] as f64 - 5.0 * v.k).abs() < 1e-3 && (low.place[2] as f64 - 10.0 * v.k).abs() < 1e-3 && low.place[1].abs() < 1e-3);
         assert!(low.how[1] > 0.9 && tall.how[1] < 0.5 && tall.how[2] == 1.0, "{:?} {:?}", low.how, tall.how);
         assert!((f64::from(tall.place[1]) + f64::from(tall.how[1]) * 40.0 * v.k - v.lift(42.0)).abs() < 1e-3);

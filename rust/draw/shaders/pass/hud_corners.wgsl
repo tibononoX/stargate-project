@@ -31,7 +31,7 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
   } else {
-    // (Its top left, its top right, its bottom left; how far into the picture its far corner is.)
+    // (Its top left, its top right, its bottom left; how far into the picture its far corner is: a pane's, how wide and high it is, px.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
     local = s * m1.zw;
   }

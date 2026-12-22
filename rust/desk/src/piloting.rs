@@ -60,6 +60,10 @@ impl Piloting {
     pub fn gravity(&self) -> f64 {
         self.here.as_ref().map_or(G, |h| h.gravity)
     }
+    /// The air of the world it was last by (none: none).
+    pub fn air(&self) -> Option<&sim::air::Air> {
+        self.here.as_ref().and_then(|h| h.air.as_ref())
+    }
     /// The sky's bodies as it was last told them, the planet first.
     pub fn bodies(&self) -> &[space::Body] {
         &self.bodies

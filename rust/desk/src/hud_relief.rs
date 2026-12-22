@@ -14,6 +14,9 @@ pub const CELLS: i64 = 8;
 const REACH: i64 = 13;
 /// Its slots along a side: a cell's slot is its place on the land modulo so many, more than the cells it reads across.
 const SIDE: usize = 28;
+/// So many things standing kept at the most; none farther from the jumper than so far (m).
+const MOST: usize = 8192;
+pub const KEPT: f64 = 200.0;
 /// How many of the grid's points are read a frame.
 pub const READS: usize = 32;
 /// Too steep to set down: a slope over 15°, rise over run (a guess: the jumper has no rule for it yet).
@@ -27,18 +30,18 @@ pub enum Landing {
 }
 
 /// What is kept from frame to frame: each slot the cell it holds (its place over the cell's size, on the chart), its ground's height there (m over the
-/// gate's ground, raised to the sea) and whether it is the sea; the tallest thing standing in each slot's cell, and in which cell; what the grid is of
+/// gate's ground, raised to the sea) and whether it is the sea; every thing standing round, as each share last told it; what the grid is of
 /// (its world, its chart, its radius's place in `RADII`); what of the things' last shares stood in the jumper's room, and how many shares were told.
 pub struct Relief {
     slots: [Option<([i64; 2], f64, bool)>; SIDE * SIDE],
-    stands: [Option<([i64; 2], Stands)>; SIDE * SIDE],
+    stands: [Vec<Stands>; SHARES],
     pub(crate) of: Option<(Which, Chart, usize)>,
     in_room: [Option<&'static str>; SHARES],
     told: usize,
 }
 impl Default for Relief {
     fn default() -> Relief {
-        Relief { slots: [None; SIDE * SIDE], stands: [None; SIDE * SIDE], of: None, in_room: [None; SHARES], told: 0 }
+        Relief { slots: [None; SIDE * SIDE], stands: Default::default(), of: None, in_room: [None; SHARES], told: 0 }
     }
 }
 impl Relief {
@@ -55,7 +58,7 @@ impl Relief {
     pub fn beat(&mut self, of: (Which, Chart, usize), at: [f64; 2], read: &mut dyn FnMut([f64; 2]) -> Option<(f64, bool)>) -> usize {
         if self.of != Some(of) {
             self.slots.fill(None);
-            self.stands.fill(None);
+            self.stands.iter_mut().for_each(Vec::clear);
             (self.of, self.in_room, self.told) = (Some(of), [None; SHARES], 0);
         }
         let size = RADII[of.2] / CELLS as f64;
@@ -119,35 +122,34 @@ impl Relief {
     pub fn share(&self) -> usize {
         self.told % SHARES
     }
-    /// This frame's share of what stands round (`around` tells each of it): each drawn kept as the tallest of its cell, those standing in the jumper's
-    /// room noted.
+    /// This frame's share of what stands round (`around` tells each of it): every thing of it within `KEPT` of the jumper kept, in place of what that share told before (the owner,
+    /// 2026-12-22: "Have the hologram display all the trees around the jumper"), those standing in the jumper's room noted.
     pub fn stood(&mut self, room: &Room, around: &mut dyn FnMut(&mut dyn FnMut(Stands))) {
-        // (On a grid half as fine as its heights': so many cells across its radius at most, whatever it is.)
-        let Some(size) = self.size().map(|s| 2.0 * s) else { return };
-        let (stands, mut word) = (&mut self.stands, None);
+        let share = self.told % SHARES;
+        let (kept, mut word) = (&mut self.stands[share], None);
+        kept.clear();
         around(&mut |s: Stands| {
             if word.is_none() && room.holds(&s) {
                 word = Some(s.what);
             }
-            if !s.drawn {
-                return;
-            }
-            let key = [(s.at[0] / size).round() as i64, (s.at[1] / size).round() as i64];
-            let slot = &mut stands[slot_of(key)];
-            if slot.is_none_or(|(k, t)| k != key || t.foot + t.form.top() < s.foot + s.form.top()) {
-                *slot = Some((key, s));
+            if kept.len() < MOST / SHARES && (s.at[0] - room.at[0]).hypot(s.at[1] - room.at[1]) <= KEPT {
+                kept.push(s);
             }
         });
-        self.in_room[self.told % SHARES] = word;
+        self.in_room[share] = word;
         self.told += 1;
     }
-    /// How many it keeps, each the tallest of its cell.
+    /// How many things it keeps.
     pub fn kept(&self) -> usize {
-        self.stands.iter().flatten().count()
+        self.stands.iter().map(Vec::len).sum()
     }
-    /// What stands within so far of a place of the chart (m): the tallest of each cell.
+    /// What stands within so far of a place of the chart (m), every thing the relief draws.
     pub fn stands_near(&self, at: [f64; 2], reach: f64) -> impl Iterator<Item = &Stands> {
-        self.stands.iter().flatten().map(|(_, s)| s).filter(move |s| (s.at[0] - at[0]).hypot(s.at[1] - at[1]) <= reach)
+        self.stands_round(at, reach).filter(|s| s.drawn)
+    }
+    /// The same, those it does not draw too (the gate, with its own mark).
+    pub fn stands_round(&self, at: [f64; 2], reach: f64) -> impl Iterator<Item = &Stands> {
+        self.stands.iter().flatten().filter(move |s| (s.at[0] - at[0]).hypot(s.at[1] - at[1]) <= reach)
     }
     /// Whether the jumper may set down in its room: refused by what stands in it, the sea under it or its ground too steep; none, not all of it known
     /// yet (every share told, its ground read).
@@ -253,7 +255,7 @@ mod tests {
         }
     }
 
-    /// What stands is told a share a frame: the tallest of a cell kept; the landing is said only once every share is told and the ground read, refused
+    /// What stands is told a share a frame, every thing kept; the landing is said only once every share is told and the ground read, refused
     /// by what stands in the room, by the sea, by a slope; clear else.
     #[test]
     fn it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit() {
@@ -275,7 +277,7 @@ mod tests {
         }
         assert_eq!(told, 3);
         let kept: Vec<f64> = r.stands_near([0.0, 0.0], 25.0).map(|s| s.form.top()).collect();
-        assert!(kept.contains(&11.0) && !kept.contains(&8.0) && kept.contains(&7.0), "the tallest of a cell: {kept:?}");
+        assert!(kept.contains(&11.0) && kept.contains(&8.0) && kept.contains(&7.0), "every thing kept: {kept:?}");
         assert_eq!(r.landing(&room), Some(Landing::Refused("TREES")), "a tree 6 m ahead, its crown 2 m round and low, its outline 4.6 m ahead");
         let mut clear = Relief::default();
         read(&mut clear, &|_| (0.0, false));

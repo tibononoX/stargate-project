@@ -5,7 +5,7 @@ use egui::epaint::text::{Fonts, TextOptions};
 use egui::{Color32, FontFamily, FontId};
 
 /// The letters drawn: those of ASCII that print, then these.
-pub const MORE: [char; 4] = ['°', '·', '∞', '−'];
+pub const MORE: [char; 6] = ['°', '·', '∞', '−', '²', '³'];
 pub const COUNT: usize = 95 + MORE.len();
 /// Room left round each letter for its dark edge, px; how wide the picture is.
 const ROOM: usize = 3;

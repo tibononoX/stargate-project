@@ -3,15 +3,15 @@
 //! and over it, fixed to the glass on a beam out of the sill's middle notch. Its top the ground, shaded and gridded, too steep amber and the sea blue;
 //! its walls gridded down to its floor, its corners lit; its room on the ground and whether it may set down there; faces and lines laid far first, each
 //! face lit by its turn. Then what stands on it, in a picture of its own (`hud_pictured.rs`, the owner: "Build the pass, but only for near trees anyway,
-//! not far ones"): the trees near by their models, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them. Then the jumper
-//! as a solid over all. Laid from what `hud_relief.rs` keeps, each frame.
+//! not far ones"): the trees near by their pictures, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them, and the jumper
+//! as a solid among them, a tree before it seen through a little. Laid from what `hud_relief.rs` keeps, each frame.
 use draw::hud::{MOST, Mark};
 
 use crate::hud_edge::{Laid, inward};
 use crate::hud_painter::{AMBER, Align, CYAN, Ink, PALE, Painter, Pen};
-use crate::hud_pictured::{NEAR, Pictured};
-use crate::hud_relief::{Landing, RADII, Relief, STEEP};
-use crate::hud_stands::Room;
+use crate::hud_pictured::Pictured;
+use crate::hud_relief::{KEPT, Landing, RADII, Relief, STEEP};
+use crate::hud_stands::{LONG, ROOM, Room, WIDE};
 
 /// A place in the block's own frame, points: right, up, ahead.
 pub type P3 = [f64; 3];
@@ -37,8 +37,17 @@ const LAND: ([f32; 3], f32) = ([0.07, 0.27, 0.42], 0.82);
 const TOO_STEEP: ([f32; 3], f32) = ([0.78, 0.46, 0.1], 0.85);
 const SEA: ([f32; 3], f32) = ([0.14, 0.34, 0.9], 0.75);
 const WALLED: ([f32; 3], f32) = ([0.05, 0.2, 0.32], 0.6);
+/// Ground it may set down on as it faces now (the owner, 2026-12-22: "highlight ground that are landable around it for quick identification").
+const LANDABLE: ([f32; 3], f32) = ([0.1, 0.62, 0.38], 0.85);
 /// The letters' size its word is told in (`hud::SIZES`).
 const SAID: usize = 3;
+/// Every thing standing within so far of it is shown (m) by a solid; every tree out to `KEPT` by its pictures (`hud_relief::KEPT`), none farther.
+const ALL: f64 = 35.0;
+/// The trees fade from so high over the ground (m) to gone at so high (the owner, 2026-12-22: "make them fade out gently when high enough until they
+/// disappear (as they're irrelevant)").
+const TREES_FADE: [f64; 2] = [40.0, 80.0];
+/// How long its radius takes to go two thirds of the way to a new one (s).
+const ZOOM: f64 = 0.25;
 
 /// What the plate shows this frame: the place under the jumper on the chart (m) and its heading there (a level unit way, on the chart's x and z); its
 /// height over the ground (m) (its feet's); the gate's place on the chart; whether it may set down where it is (none: not known yet).
@@ -52,13 +61,29 @@ pub struct Shown {
 }
 
 /// What is kept from frame to frame to lay its faces far first: each mark's depth, their order, and room to lay them again (made once); what its
-/// picture is told.
+/// picture is told; the radius it shows (m) and when it was last laid.
 #[derive(Default)]
 pub struct Kept {
     depths: Vec<f32>,
     order: Vec<(f32, u32)>,
     again: Vec<Mark>,
     pub picture: Pictured,
+    zoom: Option<(f64, std::time::Instant)>,
+}
+impl Kept {
+    /// The radius it shows now (m), eased toward the one its height asks (`to`), by as much of the way, in proportion, as `ZOOM` makes of the time
+    /// since it was last laid (the owner, 2026-12-22: "Make the automatic zoom levels change smoothly instead of instant"); at once the first time.
+    pub fn zoomed(&mut self, to: f64, now: std::time::Instant) -> f64 {
+        let r = match self.zoom {
+            Some((r, then)) => {
+                let t = now.saturating_duration_since(then).as_secs_f64();
+                (r.ln() + (to.ln() - r.ln()) * (1.0 - (-t / ZOOM).exp())).exp()
+            }
+            None => to,
+        };
+        self.zoom = Some((r, now));
+        r
+    }
 }
 
 /// The block as the eye sees it: where its middle falls on the window (px), its ways right and up there (units), how many px a point is; how many points
@@ -226,7 +251,8 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     let ln = n[0].hypot(n[1]).max(1e-9);
     let up = [n[0] / ln, n[1] / ln];
     let right = if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] };
-    let view = View::of(RADII[of.2], (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
+    let radius = kept.zoomed(RADII[of.2], std::time::Instant::now());
+    let view = View::of(radius, (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
     beam(p, (foot, right, up));
     if kept.depths.capacity() < MOST {
         kept.depths.reserve(MOST);
@@ -234,32 +260,35 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
         kept.again.reserve(MOST);
     }
     kept.depths.clear();
-    kept.picture.begin(&view, (light(), SHADE), (crate::hud_solids::THING, crate::hud_solids::IN_ROOM));
+    let seen = trees_seen(shown.high);
+    let ([thing, room_look], dim) = ([crate::hud_solids::THING, crate::hud_solids::IN_ROOM], seen as f32);
+    kept.picture.begin(&view, (light(), SHADE), ((thing.0, thing.1 * dim), (room_look.0, room_look.1 * dim)));
     let room = Room { at: shown.at, ahead: shown.ahead };
     let from = p.marks.len();
     {
         let mut sink = Sink::new(p, kept, &view);
         block(&mut sink, r);
         ground_room(&mut sink, r, &room);
-        // (What stands, into its picture: a tree near by its model, all else by a solid of its form.)
+        // (What stands, into its picture: a tree near by its pictures, all else by a solid of its form.)
         sink.pictured = true;
-        for s in r.stands_near(shown.at, view.radius * core::f64::consts::SQRT_2) {
-            let near = (s.at[0] - shown.at[0]).hypot(s.at[1] - shown.at[1]) <= NEAR;
-            match s.tree.filter(|_| near) {
+        // (Every thing within `ALL` of it; every tree out to `KEPT` by its pictures, as much as its height lets them be seen (the owner,
+        // 2026-12-22: "Can we extend impostors to larger radius now?"); none farther.)
+        for s in r.stands_near(shown.at, if seen > 0.0 { KEPT } else { ALL }) {
+            let near = (s.at[0] - shown.at[0]).hypot(s.at[1] - shown.at[1]) <= ALL;
+            match s.tree.filter(|_| seen > 0.0) {
                 Some(t) => sink.picture.tree(&view, (s, &t), r.height(s.at).unwrap_or(s.foot) - view.under, room.holds(s)),
-                None => crate::hud_solids::stands(&mut sink, r, (s, room.holds(s))),
+                None if near => crate::hud_solids::stands(&mut sink, r, (s, room.holds(s))),
+                None => {}
             }
         }
         crate::hud_solids::gate(&mut sink, r);
+        // (The jumper in the picture too, so that a tree before it is before it, the jumper seen a little through it (the owner, 2026-12-22: "Don't
+        // always draw the jumper above the cards, if a tree is in front, show it in front").)
+        crate::hud_solids::jumper(&mut sink);
     }
     far_first(p, from, kept);
     kept.picture.told();
     kept.picture.mark(p);
-    // (The jumper over all else, seen through what stands before it: where one is is never hidden.)
-    kept.depths.clear();
-    let from = p.marks.len();
-    crate::hud_solids::jumper(&mut Sink::new(p, kept, &view));
-    far_first(p, from, kept);
     said(p, (foot, right, up), shown.landing);
 }
 
@@ -305,6 +334,7 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
         }
     }
     let floor = rise.iter().flatten().flatten().fold(0.0f64, |m, h| m.min(v.lift(*h))) - WALL;
+    let held = held(r, v);
     let top = |i: usize, j: usize| rise[i][j].map(|h| v.at([place(i), place(j)], h));
     // (The faces; each cell's depth kept, for the lines between them to lie over both.)
     let mut depth = [[f64::INFINITY; GRID]; GRID];
@@ -318,8 +348,10 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
                 SEA
             } else if 0.5 * dx.hypot(dz) / cell > STEEP {
                 TOO_STEEP
-            } else {
+            } else if held[i][j] {
                 LAND
+            } else {
+                LANDABLE
             };
             let middle = scale(add(add(a, b), add(c, d)), 0.25);
             // (Its depth in the picture: what stands behind it is hidden there.)
@@ -350,6 +382,35 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
         }
     }
     walls(s, (&top, floor));
+}
+
+/// How much its trees are seen at a height over the ground (m): whole, fading, none (`TREES_FADE`).
+fn trees_seen(high: f64) -> f64 {
+    let t = ((high - TREES_FADE[0]) / (TREES_FADE[1] - TREES_FADE[0])).clamp(0.0, 1.0);
+    1.0 - t * t * (3.0 - 2.0 * t)
+}
+
+/// Which of the block's cells the jumper, set down with its middle on the cell's and facing as it does now, would find something standing in
+/// (`Room::holds`, as its landing counts it); those whose middle is farther than what stands is kept (`KEPT`), not known: held.
+fn held(r: &Relief, v: &View) -> [[bool; GRID]; GRID] {
+    let cell = 2.0 * v.radius / GRID as f64;
+    let middle = |i: usize| -v.radius + (i as f64 + 0.5) * cell;
+    let room = 0.5 * LONG.hypot(WIDE) + ROOM;
+    let mut held: [[bool; GRID]; GRID] = core::array::from_fn(|i| core::array::from_fn(|j| middle(i).hypot(middle(j)) + room > KEPT));
+    for s in r.stands_round(v.shown.at, KEPT) {
+        let o = v.own(s.at);
+        let k = ((room + s.form.reach()) / cell).ceil() as i64;
+        let (ci, cj) = (((o[0] + v.radius) / cell).floor() as i64, ((o[1] + v.radius) / cell).floor() as i64);
+        for i in (ci - k).max(0)..=(ci + k).min(GRID as i64 - 1) {
+            for j in (cj - k).max(0)..=(cj + k).min(GRID as i64 - 1) {
+                let (i, j) = (i as usize, j as usize);
+                if !held[i][j] && (Room { at: v.chart([middle(i), middle(j)]), ahead: v.shown.ahead }).holds(s) {
+                    held[i][j] = true;
+                }
+            }
+        }
+    }
+    held
 }
 
 /// Its walls, those turned to the eye: each side's pieces from the ground's edge down to its floor, lines down each and along its floor and halfway, its
@@ -420,7 +481,7 @@ fn ground_room(s: &mut Sink<'_>, r: &Relief, room: &Room) {
     }
 }
 
-/// Whether it may set down, beside the beam: CLEAR TO LAND, or NO LANDING and why; nothing while it is not known.
+/// Whether it may set down, beside the hologram: CLEAR TO LAND, or NO LANDING and why; nothing while it is not known.
 fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), landing: Option<Landing>) {
     let (word, why, colour) = match landing {
         Some(Landing::Clear) => ("CLEAR TO LAND", "", CYAN),
@@ -429,7 +490,8 @@ fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), land
     };
     let ink = Ink { size: SAID, colour, alpha: 1.0, spacing: 1.6 };
     let u = p.unit;
-    let at = [foot[0] + (right[0] * 36.0 + up[0] * 14.0) * u, foot[1] + (right[1] * 36.0 + up[1] * 14.0) * u];
+    // (Past the hologram's side and over the sill's tabs, where speed and height are.)
+    let at = [foot[0] + (right[0] * 170.0 + up[0] * 44.0) * u, foot[1] + (right[1] * 170.0 + up[1] * 44.0) * u];
     let wide = p.word(at, word, &ink, Align::Start);
     p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
 }
@@ -462,6 +524,56 @@ pub(crate) mod tests {
     pub(crate) fn view(radius: f64) -> View {
         let shown = Shown { at: [100.0, 50.0], ahead: [0.0, -1.0], high: 2.0, gate: [88.0, 52.0], landing: None };
         View::of(radius, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], 1.0), shown, 0.0)
+    }
+
+    /// Its radius eases to a new one, in proportion: two thirds of the way in `ZOOM`, nearly all in four times that; the first is at once.
+    #[test]
+    fn its_zoom_eases_to_the_new_radius() {
+        let mut k = Kept::default();
+        let t0 = std::time::Instant::now();
+        assert_eq!(k.zoomed(25.0, t0), 25.0);
+        let at = |s: f64| t0 + std::time::Duration::from_secs_f64(s);
+        let r = k.zoomed(100.0, at(ZOOM));
+        assert!((r / 25.0).ln() / (4.0f64).ln() > 0.6 && r < 70.0, "{r}");
+        let r = k.zoomed(100.0, at(5.0 * ZOOM));
+        assert!(r > 95.0 && r <= 100.0, "{r}");
+    }
+
+    /// Its trees are whole low, fade from 40 m over the ground, and are gone at 80.
+    #[test]
+    fn its_trees_fade_with_height() {
+        assert_eq!(trees_seen(10.0), 1.0);
+        assert_eq!(trees_seen(40.0), 1.0);
+        assert!((trees_seen(60.0) - 0.5).abs() < 1e-9);
+        assert_eq!(trees_seen(80.0), 0.0);
+        assert_eq!(trees_seen(300.0), 0.0);
+    }
+
+    /// A cell is landable where the jumper, set down on it as it faces, would find nothing standing in it: not by a tree, yes farther off; past what
+    /// stands is kept (`KEPT`), not known, so never.
+    #[test]
+    fn landable_ground_is_where_nothing_stands_in_the_jumper_s_room() {
+        use crate::hud_stands::{Form, SHARES, Stands};
+        let tree = Stands { at: [100.0, 40.0], foot: 0.0, form: Form::Crown { low: 2.0, high: 10.0, wide: 2.0, trunk: 0.3 }, what: "TREES", drawn: true, tree: None };
+        let mut r = Relief::default();
+        let room = Room { at: [100.0, 50.0], ahead: [0.0, -1.0] };
+        for _ in 0..SHARES {
+            r.stood(&room, &mut |out| out(tree));
+        }
+        let cell_of = |v: &View, c: [f64; 2]| {
+            let (o, size) = (v.own(c), 2.0 * v.radius / GRID as f64);
+            (((o[0] + v.radius) / size) as usize, ((o[1] + v.radius) / size) as usize)
+        };
+        let v = view(25.0);
+        let near = held(&r, &v);
+        let (i, j) = cell_of(&v, tree.at);
+        assert!(near[i][j], "on the tree");
+        let (i, j) = cell_of(&v, [118.0, 62.0]);
+        assert!(!near[i][j], "18 m right and 12 behind, clear");
+        let wide = view(400.0);
+        let far = held(&r, &wide);
+        let (i, j) = cell_of(&wide, [370.0, 50.0]);
+        assert!(far[i][j], "270 m off: what stands there is not kept");
     }
 
     /// The block's middle is the spot under the jumper, its far side ahead of it, its right the jumper's; its front's foot where it was put; what is

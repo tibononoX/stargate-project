@@ -113,6 +113,10 @@ impl crate::scene::Scene {
         self.ship.pending.clear();
         self.ship.view.clear();
     }
+    /// The draws of one of its programs into the view let go, this frame: what lies behind them seen as it is without them (`desk/tests/windshield.rs`).
+    pub fn ship_left(&mut self, program: &str) {
+        self.ship.view.retain(|d| d.program != program);
+    }
     /// One of today's draw calls: by this program, of this mesh, told so (today's names), into that.
     pub fn ship_drawn(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), program: &'static str, mesh: usize, told: &[(&str, Vec<f32>)], onto: Onto) -> Result<(), String> {
         let slot = self.ship.used;

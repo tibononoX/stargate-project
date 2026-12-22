@@ -252,7 +252,9 @@ impl Order {
             "sunseen" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
             "baked" => BAKED.map(|f| Some(f.into())).into(),
-            "holoflat" | "holotrees" => vec![Some(crate::holo::FORMAT.into())],
+            "holoflat" => vec![Some(crate::holo::FORMAT.into())],
+            // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
+            "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
             "bake" | "mean4" | "mean2" | "grouper" | "painter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "bake_twigs" => {
@@ -290,7 +292,7 @@ impl Order {
                 compilation_options: options(&a),
                 buffers: crate::laid::of(self.base),
             },
-            primitive: wgpu::PrimitiveState { topology: crate::shafts::topology(self.base, strip), ..Default::default() },
+            primitive: primitive(self.base, strip),
             depth_stencil: if matches!(self.base, "bake" | "bake_twigs" | "grouper" | "painter" | "sprigged") {
                 // (Its twigs as far as can be: drawn where the depth is still as it was begun.)
                 let solid = self.base != "bake_twigs";
@@ -301,7 +303,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if matches!(self.base, "holoflat" | "holotrees") {
+            } else if matches!(self.base, "holoflat" | "holocards") {
                 Some(crate::holo::depth())
             } else if matches!(self.base, "puffs0" | "puffs1") {
                 // (Its nearest first, then its colour where that is.)
@@ -367,6 +369,12 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
             (0..layers).map(move |_| one(format))
         })
         .collect()
+}
+
+/// How a program's triangles are laid. The jumper's glass is seen from its outside alone, as today's culls its back: from within, what is out there
+/// as it is outside. Its triangles turn the other way round here than in today's, the chart being a mirror of today's world: its front is culled.
+fn primitive(base: &str, strip: bool) -> wgpu::PrimitiveState {
+    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), cull_mode: (base == "shipGlass").then_some(wgpu::Face::Front), ..Default::default() }
 }
 
 /// How each program meets the depth and the marks already there.
