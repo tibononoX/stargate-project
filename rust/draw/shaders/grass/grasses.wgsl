@@ -1,5 +1,8 @@
-// Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/airNear, made/blocks, made/crowns, made/flora, made/lamps
+//! uses: bound, made/airNear, made/blocks, made/crowns, made/flora, made/lamps, world
+
+// What the grass's passes share, today's game's as it was made into made/grassy, ours since 2026-12-22 and made anew by the plant maker's slice 1:
+// a world's own kinds of grass, their numbers in its block (`grassRow`), which of them a tuft is of by its cover, its wood and its summer
+// (`grassKindOf`), how its blades and cards are lit, and how much of its ground's colour and of straw a card is seen as so steeply (`seenBy_`).
 
 const LOOK22_: mat3x3f = mat3x3f(0.110832549, -0.00648548244, -0.00444562537, 0.00594378023, 0.110231096, -0.0126275875, 0.00514747938, 0.0123581150, 0.110301675);
 
@@ -10,12 +13,6 @@ var<private> t_form: vec4f;
 var<private> t_tone: vec4f;
 
 var<private> t_lie: vec4f;
-
-const G_TALL: array<f32, 9> = array<f32, 9>(0.320, 0.090, 0.220, 0.400, 0.300, 0.420, 0.120, 0.420, 0.360);
-
-const G_THICK: array<f32, 9> = array<f32, 9>(1.000, 1.500, 0.300, 0.850, 0.550, 0.900, 0.600, 1.100, 1.300);
-
-const G_CLUMPS: array<f32, 9> = array<f32, 9>(0.000, 0.000, 0.500, 0.000, 0.800, 0.200, 0.400, 0.200, 0.100);
 
 fn summerHere(high: f32) -> f32 {
   return fr.u_here.x - fr.u_here.z * high;
@@ -30,51 +27,46 @@ fn standOf_(i: i32) -> vec3f {
   return select(select(select(select(select(select(select(select(select(select(select(select(vec3f(0.0, 0.0, 1.0), vec3f(1.00, 0.00, 0.62), i == 29), vec3f(1.00, 0.00, 0.80), i == 27), vec3f(1.00, 0.00, 0.60), i == 26), vec3f(1.00, 0.00, 0.72), i == 25), vec3f(1.00, 0.00, 0.78), i == 23), vec3f(1.00, 0.00, 0.50), i == 22), vec3f(1.00, 0.00, 0.70), i == 21), vec3f(1.00, 0.00, 0.74), i == 20), vec3f(1.00, 1.00, 0.76), i == 8), vec3f(1.00, 0.00, 2.00), i == 7), vec3f(1.00, 0.00, 0.74), i == 4), vec3f(1.00, 0.00, 0.78), i == 3);
 }
 
-// Which grass a tuft is of its cover's (GRASSES): a meadow's alpine turf where its summer is cool, a wood's floor's under its trees, by its chance.
-fn grassOf__tufts(cover: i32, wood: f32, summer: f32, chance: f32) -> i32 {
-  if (cover == 5) {
-    return select(0, 1, fract(chance * 31.7) < smoothstep(11.0, 8.0, summer));
+// A world's own grass (forms::grass::genes `Grass::rows`): row `r` of its kind `k`. 0: tall, thick, clumps, wide; 1: lean, heads, dead, blades
+// shown of six; 2: tint, taper; 3: straw, twist; 4: heads' colour, head; 5: section, rolls, awns, family; 6, 7: seen so steeply, shade, habit.
+fn grassRow(k: i32, r: i32) -> vec4f {
+  return world_.grassKinds_[clamp(k, 0, 15) * 8 + r];
+}
+
+// Which of its world's kinds a tuft of a cover is, -1 none: under its trees (as much as its wood is), its cover's kind of the shade; elsewhere
+// one of its cover's four slots whose summers hold the tuft's own, their edges soft over some 3 degrees, picked by their shares off `patches` (a
+// noise some metres across, 0 to 1), so that kinds grow in patches, not tuft by tuft; past every slot's summers, its slot of the largest share.
+fn grassKindOf(cover: i32, wood: f32, summer: f32, patches: f32, chance: f32) -> i32 {
+  let shade: i32 = i32(world_.grassShade_[cover / 4][cover % 4] + 0.5) - 1;
+  if (shade >= 0 && fract(chance * 23.3) < wood) {
+    return shade;
   }
-  if (cover == 4) {
-    return select(3, 2, fract(chance * 23.3) < wood);
+  var weights: vec4f = vec4f(0.0);
+  var kinds: vec4i = vec4i(-1);
+  var best: i32 = -1;
+  var most: f32 = 0.0;
+  for (var s: i32 = 0; s < 4; s++) {
+    let slot: vec4f = world_.grassSlots_[cover * 4 + s];
+    if (slot.x < 0.5) {
+      continue;
+    }
+    kinds[s] = i32(slot.x + 0.5) - 1;
+    weights[s] = slot.y * smoothstep(slot.z - 1.5, slot.z + 1.5, summer) * (1.0 - smoothstep(slot.w - 1.5, slot.w + 1.5, summer));
+    if (slot.y > most) {
+      most = slot.y;
+      best = kinds[s];
+    }
   }
-  if (cover == 20) {
-    return select(3, 2, fract(chance * 23.3) < wood);
+  var pick: f32 = clamp(patches, 0.0, 0.999) * dot(weights, vec4f(1.0));
+  for (var s: i32 = 0; s < 4; s++) {
+    if (weights[s] > 0.0) {
+      pick -= weights[s];
+      if (pick < 0.0) {
+        return kinds[s];
+      }
+    }
   }
-  if (cover == 6) {
-    return 4;
-  }
-  if (cover == 21) {
-    return 4;
-  }
-  if (cover == 22) {
-    return 6;
-  }
-  if (cover == 23) {
-    return 2;
-  }
-  if (cover == 24) {
-    return 7;
-  }
-  if (cover == 29) {
-    return 7;
-  }
-  if (cover == 28) {
-    return 8;
-  }
-  if (cover == 31) {
-    return 4;
-  }
-  if (cover == 26) {
-    return 6;
-  }
-  if (cover == 7) {
-    return 5;
-  }
-  if (cover == 2) {
-    return 6;
-  }
-  return 0;
+  return best;
 }
 
 fn comes(off: f32, a: f32, b: f32, chance: f32) -> f32 {
@@ -89,14 +81,6 @@ fn plantsOf(cover: i32, north: f32) -> vec3f {
   let i: i32 = cover * 3;
   return mix(fr.u_tones[i + 96], fr.u_tones[i], north);
 }
-
-const G_WIDE: array<f32, 9> = array<f32, 9>(1.000, 0.600, 0.900, 1.400, 1.100, 2.000, 0.700, 1.400, 1.100);
-
-const G_LEAN: array<f32, 9> = array<f32, 9>(1.000, 0.700, 1.800, 1.200, 1.200, 1.100, 0.700, 0.900, 0.450);
-
-const G_HEADS: array<f32, 9> = array<f32, 9>(0.080, 0.050, 0.000, 0.120, 0.150, 0.120, 0.040, 0.030, 0.050);
-
-const G_DEAD: array<f32, 9> = array<f32, 9>(0.000, 0.000, 0.000, 0.060, 0.150, 0.100, 0.200, 0.040, 0.060);
 
 var<private> v_thin_blades: f32;
 
@@ -159,12 +143,6 @@ fn lampsOn_1_blades(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   return torchOn(rel, n, wrap) + gate;
 }
 
-const SEEN0_: array<vec2f, 9> = array<vec2f, 9>(vec2f(0.636, 0.384), vec2f(0.809, 0.184), vec2f(1.0, 0.0), vec2f(0.515, 0.504), vec2f(0.842, 0.15), vec2f(0.463, 0.549), vec2f(0.888, 0.1), vec2f(0.738, 0.266), vec2f(0.67, 0.342));
-
-const SEEN1_: array<vec2f, 9> = array<vec2f, 9>(vec2f(0.628, 0.391), vec2f(0.792, 0.207), vec2f(1.0, 0.0), vec2f(0.511, 0.506), vec2f(0.832, 0.161), vec2f(0.459, 0.554), vec2f(0.877, 0.113), vec2f(0.738, 0.265), vec2f(0.66, 0.355));
-
-const SEEN2_: array<vec2f, 9> = array<vec2f, 9>(vec2f(0.675, 0.355), vec2f(0.828, 0.187), vec2f(1.0, 0.0), vec2f(0.56, 0.467), vec2f(0.844, 0.154), vec2f(0.503, 0.525), vec2f(0.898, 0.096), vec2f(0.791, 0.217), vec2f(0.718, 0.308));
-
 // Its place in its picture, and which; how much of its picture's light and dark shows.
 var<private> v_card: vec3f;
 
@@ -179,9 +157,10 @@ var<private> v_air_cards: vec4f;
 
 var<private> v_shine_cards: vec4f;
 
-fn seenBy_(type_: i32, up: f32) -> vec2f {
-  let a: vec2f = mix(SEEN0_[type_], SEEN1_[type_], clamp((up - 0.19) / 0.41, 0.0, 1.0));
-  return mix(a, SEEN2_[type_], clamp((up - 0.6) / 0.4, 0.0, 1.0));
+fn seenBy_(kind: i32, up: f32) -> vec2f {
+  let low: vec4f = grassRow(kind, 6);
+  let a: vec2f = mix(low.xy, low.zw, clamp((up - 0.19) / 0.41, 0.0, 1.0));
+  return mix(a, grassRow(kind, 7).xy, clamp((up - 0.6) / 0.4, 0.0, 1.0));
 }
 
 fn landOpen_cards(rel: vec3f, n: vec3f) -> f32 {

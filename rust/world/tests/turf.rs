@@ -93,3 +93,51 @@ fn a_squares_covers_are_packed_as_today_s() {
     }
     assert!(all.len() >= 100);
 }
+
+/// Far from the gate its grass grows by its own place's climate (before 2026-12-22 by the gate's, read once a world: BUGS.md): its chart laid anew
+/// where the eye is, the summer (as it would be at the gate's ground's height), rain and dry edge it is told are its middle's.
+#[test]
+fn the_grass_reads_its_own_place_s_climate() {
+    use base::bytemuck::Zeroable;
+    use world::given::Frame;
+    use world::moment::{At, Chart, Under, View};
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(2, 128, pool.threads());
+    let id = worlds.ask(Which::gate(3000), Need::Ahead, &pool).unwrap();
+    until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
+    let p = worlds.get(id).unwrap().placed().unwrap().clone();
+    let (r, lapse) = (p.globe.radius, p.globe.land[2] as f32);
+    let (mut under, mut ground, mut f) = (Under::new(p.clone()), Ground::new(96), Box::new(Frame::zeroed()));
+    let view = View { walks: true, wide: 1.0, tall: 0.6, across: 1280 };
+    let told = |under: &mut Under, at: &At, squares: &_, f: &mut Frame| {
+        under.read(at.up, squares);
+        under.give(at, &view, None, squares, 0.0, f);
+        [f.u_here.x, f.u_here.y, f.u_here.w]
+    };
+    let at = |flat: [f64; 2], chart: &Chart| At::on_chart(chart, flat, 2.0, 0.0, 0.0, r);
+    let gate = at([0.0, 0.0], &Chart::default());
+    let eye = |a: &At| [(id, Eye { at: p.globe.to_map(a.up), high: 0.0, reach: 0.4 })];
+    let mut was = [0f32; 3];
+    until(&mut worlds, &eye(&gate), &pool, |w| {
+        was = told(&mut under, &gate, &w.get(id).unwrap().squares, &mut f);
+        was != [0.0; 3] && ground.hold(&p, [0.0, 1.0, 0.0], |k| w.get(id).unwrap().squares.get(k))
+    });
+    let h = ground.here(&p, [0.0, 1.0, 0.0]);
+    assert!((was[0] - (h.summer + lapse * h.bed as f32)).abs() < 1e-3 && was[1] == h.rain, "by the gate: {was:?} against {h:?}");
+    // (Some 400 km off, the land's chart laid where the eye is as it would be on the way.)
+    let mut far = at([400_000.0, 150_000.0], &Chart::default());
+    let mut chart = Chart::default();
+    chart.follow(&mut far, r);
+    under.chart = chart;
+    let mut now = [0f32; 3];
+    until(&mut worlds, &eye(&far), &pool, |w| {
+        now = told(&mut under, &far, &w.get(id).unwrap().squares, &mut f);
+        now != was
+    });
+    let middle = under.grass.way([0.0, 0.0], r);
+    let world = worlds.get(id).unwrap();
+    assert!(ground.hold(&p, middle, |k| world.squares.get(k)));
+    let h = ground.here(&p, middle);
+    println!("the gate's summer, rain, dry edge {was:?}; 400 km off {now:?}");
+    assert!((now[0] - (h.summer + lapse * h.bed as f32)).abs() < 1e-3 && now[1] == h.rain && (now[2] - (0.02 * (h.summer - h.half) + h.term)).abs() < 1e-5, "{now:?} against {h:?}");
+}

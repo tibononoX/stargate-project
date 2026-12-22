@@ -1,4 +1,4 @@
-//! uses: bound, tufts, made/pass_tufts_corners
+//! uses: bound, tufts, grass/tuft
 
 // One tuft's numbers: which band it is of by its place in the run, which patch and which of the table's tufts by its place in its band.
 @compute @workgroup_size(64)

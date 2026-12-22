@@ -1,5 +1,6 @@
-// Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/flora, made/grassy, made/inputs, made/lamps, tufts
+//! uses: bound, grass/grasses, made/blocks, made/flora, made/inputs, made/lamps, tufts
+
+// A far card's corners: today's things-cards, as it was made into made/pass_cards_corners. Run by pass/cards_corners.wgsl.
 
 var<private> v_at: vec3f;
 
@@ -28,12 +29,12 @@ fn main_() {
   v_at = foot + a_corner.y * tall * vec3f(lean.x, 1.0 - 0.22 * min(1.6, dot(lean, lean)), lean.y);
   v_out = normalize(v_ground_cards + 0.25 * vec3f(cos(a_form.y), 0.0, sin(a_form.y)));
   // (Its grass's own pictures, their straw and seed heads in them, blade by blade (glTrial.ts); its straw on the whole for far off.)
-  let type_: i32 = i32(a_lie.w + 0.5);
+  let kind: i32 = i32(a_lie.w + 0.5);
   v_color = a_tone.xyz;
-  v_seen = seenBy_(type_, above);
+  v_seen = seenBy_(kind, above);
   // (Melting into its flat colour over the last half of how far they are drawn, as its ground takes it on (glTrial.ts basesAt): no line where they end.)
   v_grain = 1.0 - smoothstep(0.5, 0.95, off / fr.u_grassReach);
-  v_card = vec3f(0.5 + 0.5 * a_corner.x * select(1.0, -1.0, fract(a_form.z * 29.3) < 0.5), a_corner.y, f32(type_ * 32) + crd.u_picture + floor(fract(a_form.z * 13.7) * 8.0));
+  v_card = vec3f(0.5 + 0.5 * a_corner.x * select(1.0, -1.0, fract(a_form.z * 29.3) < 0.5), a_corner.y, f32(kind * 32) + crd.u_picture + floor(fract(a_form.z * 13.7) * 8.0));
   round__cards(v_at);
   // (Blades stand: they turn a side to the gate.)
   var t1_: vec3f;

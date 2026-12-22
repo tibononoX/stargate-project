@@ -1,4 +1,4 @@
-//! The Tree viewer grows what the game grows and saves nothing (docs/ascended-editor-plan/01-the-tree-viewer.md §9).
+//! The Nature Viewer grows the trees the game grows and saves nothing (docs/ascended-editor-plan/01-the-tree-viewer.md §9).
 #![allow(clippy::unwrap_used)]
 use ascended::families::trees::{GENES, grown};
 
@@ -30,7 +30,7 @@ fn every_number_tried_is_its_own() {
     }
 }
 
-/// The patches the Tree viewer's view goes to are the world's own woods near its gate: the thickest first, each apart from the others.
+/// The patches the Nature Viewer's view goes to are the world's own woods near its gate: the thickest first, each apart from the others.
 #[test]
 fn the_tree_viewer_s_patches_are_the_world_s_thickest_woods() {
     use world::worlds::{Facts, Mapped, Placed, Stand, Which};

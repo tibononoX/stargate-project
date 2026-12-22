@@ -8,6 +8,7 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 ## Owns
 
 - `world/rules/ground.wgsl`
+- `world/rules/grassSeen.wgsl`
 - `world/src/patch/mod.rs`
 - `world/src/patch/read.rs`
 - `world/src/patch/fires.rs`
@@ -25,6 +26,7 @@ In: a place as a tile of the trees' lattice and so many cells from its middle; t
 
 - All is told from a middle near by, in 64 bits (`Globe::land_from`), then worked out in small steps in 32: the ground holds to under a millimetre anywhere on the planet.
 - `land_from` is for any patch: a tile of trees now, a piece of the land drawn next.
+- What grass makes of the open ground's colour where no blade nor card is drawn (`grassed`, in `grassSeen.wgsl`: the far land and the ground past the grass's cards) is a rule of ours since 2026-12-22, today's moved as it was out of `made/turf`, for [the grass](grass.md)'s maker to make anew.
 - `Reader` holds eight of the map's squares, copied beside one another, for one who reads alone: a thread of the pool, the feet. Where a cover begins is judged by the big forms, not by the bumps underfoot.
 
 ## What is modular

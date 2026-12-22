@@ -48,6 +48,7 @@ pub mod meadowed;
 pub mod memory;
 pub mod made;
 pub mod open;
+pub mod opening;
 pub mod pads;
 pub mod played;
 pub mod piloting;

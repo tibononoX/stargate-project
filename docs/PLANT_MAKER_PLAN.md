@@ -18,6 +18,7 @@ game's own copy, alone (`--who="Plant generator, timing"`), its frame cost told.
 | 2026-12-22 | "And same applies for rocks, don't limit to the few types we have already" | a world's own rocks and stones, big rocks included (parts 06, 13) |
 | 2026-12-22 | "It's a full rework" | every family made anew from the world's seed, climate and ground, and replacing today's for it whole: bushes and small plants too (part 01) |
 | 2026-12-22 | "Why so much mending?" | the plan kept lean: no step that only keeps today's answers unchanged, one check a doc, the questions the rework answers closed |
+| 2026-12-22 | the plan's questions, as the coordinating session relayed them: O1 "As proposed"; O10 "As proposed"; O15 "Tree grower"; O20 "In the trees' models"; O13 not put to the owner apart, the proposal standing for the owner to object to, each slice reporting its real figures | the order grass, cacti, bamboo, mushrooms, rocks and stones, bushes, small plants, vines and lianas; stones as things from 0.3 m, at most 4,000 small and 250 big a hectare; tall bushes grown by the trees' grower; lianas over 5 cm in the trees' models; part 08's budgets |
 
 **The session's reading of the rework**, not the owner's words: today's fixed lists (nine grass rows, six bedrocks of ten rock forms, 32 plants
 held to the web game's) are neither the target nor the limit; each family's kinds come from a maker of its own, a cap and a cost said; the
@@ -28,7 +29,7 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 |---|---|---|
 | This page | The request, what the owner chose, where we stand, the slices in short, costs and risks, what is left for the owner | |
 | [01](plant-maker-plan/01-the-maker-now.md) | **The maker now, and how each family replaces today's**: the rework read; three ways in (a tree kind, a thing, the grass) and the rocks'; where a kind is chosen; what each family finds and replaces (today's 43 things dealt out, four kept); how a family replaces today's (four ways, its tests let go); a world's kinds as values, made with the world at the switch (ahead asked of the main Rust session), unit costs; what Rust has to build with; the limits (31 of 31 tree slots, 64 thing numbers a world, 2,048 layers, covers full, 64 KB a block); salts; culling; the frame; found on the way | 200 |
-| [02](plant-maker-plan/02-grasses.md) | **Grasses**: what there is and what goes; what a grass is made of (habit, leaves, heads, sedges and rushes, C3 and C4, curing, grazing, fire); genes; a world's kinds by its places, 16 at most, kept apart; how a tuft picks its kind; to the thigh (0.9 m); made with the world, its cost; drawn by our module and passes, our `grassed`; culled; tested, the nine rows a yardstick; its budget | 200 |
+| [02](plant-maker-plan/02-grasses.md) | **Grasses**: what there is and what goes; what a grass is made of (habit, leaves, heads, sedges and rushes, C3 and C4, curing, grazing, fire); genes; a world's kinds by its places, 16 at most, kept apart; how a tuft picks its kind; as tall as real grass, walked through (part 15); made with the world, its cost; drawn by our module and passes, our `grassed`; culled; tested, the nine rows a yardstick; its budget | 200 |
 | [03](plant-maker-plan/03-bamboo.md) | **Bamboo**: what a bamboo is (culms, internodes, nodes, sheaths, branches, leaves, clumps and groves, flowering); one of five forms a world in slot 18, its cost; genes; where; a maker of its own through the pool (`Build::Culms`), 6 to 8 culms a model, rings by length, nodes painted by a call of ours; aims per form; its foot; the other kinds held; drawn, culled, tested | 170 |
 | [04](plant-maker-plan/04-cacti.md) | **Cacti**: ribs from the areoles' angle; the saguaro, other columns, barrels, globes, chollas, pads, look-alikes; one column form a world in slot 12 (`Build::Ribbed`), grown only with the cactus form; a world's own low kinds, four at most, the first family on our things' programs and rules; genes; where; a ribbed tube maker, aims per form, its foot; drawn, culled, tested | 159 |
 | [05](plant-maker-plan/05-mushrooms.md) | **Mushrooms**: today's (five agarics); how a cap opens, gills, veils, proportions, clusters, rings, seasons, glow; a world's own kinds, four at most, a hand high; genes; where; outlines morphed, gills and skirts painted by our programs; specks gone by their size; drawn, culled, tested | 125 |
@@ -40,6 +41,8 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [11](plant-maker-plan/11-vines-and-lianas.md) | **Vines and lianas**: how climbers climb, twine and hang, how many trees carry them; seven kinds, five in slice 8, a world's own form of each; genes; **how a climber reaches a tree's skeleton** (laid in the meshing, between the wood and the leaves); masses and thick ropes in the host's model, the thinner apart, drawn by laden runs; nothing between trees yet; culled with the host; where; tested; methods | 199 |
 | [12](plant-maker-plan/12-the-later-slices.md) | **The build plan, slices 3 to 8**: bamboo, mushrooms, rocks and stones, bushes, small plants, vines and lianas, each as in part 08; what each family hands the Ascended Editor (one table); the state | 171 |
 | [13](plant-maker-plan/13-stones-lying-and-drawn.md) | **Rocks and stones, how they lie and are drawn**: the two lattices and our rules; k at a place; the floors and caps (0.3 m and 4,000 a hectare small, 0.6 m and 250 big); how each sits; under the floor; life on them only where it can be; what one walks on; drawn (a kind's numbers in the block, a middle level, pictures, shadows); culled; tests; timed, the budget; what slice 5 replaces | 161 |
+| [14](plant-maker-plan/14-colours.md) | **Every plant's colours, by its star; the ground by its grass** (the owner, 2026-12-22): the rule for every family (its star's pigment as trees' are, its own straw, the ground coloured by what grows on it, fungi and stones apart); grass's colours (a kind's green by `Colours::of`, a cover's grass, its plants through the year, a blade's tint, far off, cost); tested; not yet | 48 |
+| [15](plant-maker-plan/15-tall-grass.md) | **Grass as tall as it grows, walked through** (the owner, 2026-12-22): how tall grass grows on the Earth, form by form; a kind's height by its form, its wetness and its gravity, 2 m of leaf at most; new forms (tallgrass prairie, wild grain, giants); one's way through it kept and the blades pushed aside, standing again; its cost; tests | 52 |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 
@@ -90,15 +93,12 @@ family of things; stones change every world's look; bushes bring the run small p
   then, through a gate, what grows is made as one steps out, as the trees are), are asked of the main Rust session; phase 9 is changing some
   of the same files (`pool.rs`, `forest.rs`, `lean.mjs`).
 
-## For the owner to choose
+## The owner's choices, and what is left
 
-| | Question | Proposed |
-|---|---|---|
-| O1 | The order (O12 in it: bushes, small plants, vines and lianas after stones) | **Grass, cacti, bamboo, mushrooms, stones; then bushes, small plants, vines and lianas.** Or cacti and bamboo first, to fill phase 4's hole sooner; every family of things after the cacti, small plants after grass and bushes |
-| O10 | Stones: the floor and the caps | **Stones as things from 0.3 m** (today's from 0.1 m), under it the ground's paint and parallax; **at most 4,000 a hectare small and 250 big** (from 0.6 m), both floors rising where the law asks more (0.38 m and 0.97 m at k = 0.3: part 13); small stones over 0.5 m stop the walker and cast near |
-| O13 | Budgets | **As part 08's tables**: kinds a world at most (grass 16, low cacti 4, mushrooms 4, stones 16, bushes 8, small plants 24: 56 thing numbers; with today's four kept, 60 of 64); ~91 MB of the card a world at every cap, ~180 MB once made ahead and two held; ~2 s of one thread a world; each slice's frame, beat and sun's maps |
-| O15 | How bushes are made | **Tall ones grown** by a shrub build of the trees' grower (stems from the foot, renewed, a dead share): ~2,000 triangles, ~76 ms each. Or the flora's makers alone: ~1 ms, less real |
-| O20 | Thick lianas | **In the trees' models** (over 5 cm ~: every tree of a kind's laden age carries the same, by its role's place); or girths capped at 5 cm ~ and every rope apart; or only kinds whose every cover takes climbers laden |
+**Decided** (2026-12-22, above): O1 the order as proposed; O10 stones from 0.3 m, at most 4,000 small and 250 big a hectare; O15 tall bushes
+grown by the trees' grower; O20 lianas over 5 cm in the trees' models. **O13, the budgets**: part 08's tables stand (~91 MB of the card a
+world at every cap, ~180 MB with two held, ~2 s of one thread a world), each slice reporting its real figures for the owner to object to.
+Nothing is left open for the owner before slice 1; each slice's pictures and figures come to the owner for an OK before the next.
 
 **Closed**: O2, cacti a world (the rework: one column form a world, up to four low kinds); O3, a 32nd tree slot (a fact: none, a family's forms
 vary within its slot); O4, O11 and O19, later work the owner may ask for, named in their parts' "Not done here": bamboo outside the monsoon

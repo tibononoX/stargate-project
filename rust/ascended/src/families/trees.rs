@@ -1,4 +1,5 @@
-//! The Tree viewer (docs/ascended-editor-plan/01-the-tree-viewer.md), a viewer only (W12): the world's own species as the Rust game grows
+//! The Nature Viewer, its trees' page (named the Tree viewer till the owner, 2026-12-22: "make it part of the tree viewer, that we can rename
+//! "Nature Viewer" from now on"; its grass's page: `families::grass`). The trees (docs/ascended-editor-plan/01-the-tree-viewer.md), a viewer only (W12): the world's own species as the Rust game grows
 //! them, by kind, at its seven ages, any tree of one by its number; its 23 numbers tried live and forgotten at "Back to its own" (Q3, the
 //! owner, 2026-12-22: tried, never saved); each tree grown on the pool once a change has rested, its facts measured from what was made. Shown
 //! in a view of its own (`crate::views`; the owner, 2026-12-22: "in its own render window, showing a patch of forest with options to view
@@ -99,6 +100,22 @@ impl Shows {
     }
 }
 
+/// Which page the Nature Viewer shows: its trees or its grass.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Side {
+    Trees,
+    Grass,
+}
+impl Side {
+    pub const ALL: [Side; 2] = [Side::Trees, Side::Grass];
+    pub fn name(self) -> &'static str {
+        match self {
+            Side::Trees => "Trees",
+            Side::Grass => "Grass",
+        }
+    }
+}
+
 /// What is asked of the pool: the species, the tree, its age, its numbers as tried.
 #[derive(Clone, Debug, PartialEq)]
 struct Want {
@@ -109,6 +126,8 @@ struct Want {
 }
 
 pub struct Trees {
+    /// The world its species are of: the world's view's, read again when that one opens another (the Worlds tab).
+    of: world::worlds::Which,
     world: Option<Asked<Option<WorldTrees>>>,
     trees: Option<Option<WorldTrees>>,
     /// The patches of the world's woods near its gate, the thickest first, as they are counted.
@@ -132,6 +151,10 @@ pub struct Trees {
     asked: Vec<(usize, Want, Asked<(Facts, Packed)>)>,
     /// What was last grown of the tree chosen: what was asked, what it measured.
     facts: Option<(Want, Facts)>,
+    /// Its page shown, and its grass's, made the first time it is.
+    page: Side,
+    grass: Option<crate::families::grass::Grasses>,
+    grass_kept: Option<serde_json::Value>,
 }
 
 impl Trees {
@@ -237,10 +260,11 @@ impl Trees {
 }
 
 impl Tab for Trees {
-    const NAME: &'static str = "Tree viewer";
+    const NAME: &'static str = "Nature Viewer";
+    const WAS: &'static [&'static str] = &["Tree viewer"];
     const GROUP: Group = Group::Families;
     const HELP: Page = Page {
-        about: "The world's own trees as the Rust game grows them, in a view of their own, and what a change does to them. A viewer: nothing it does is saved.",
+        about: "The world's own trees and grass as the Rust game makes them, in a view of their own, and what a change does to them. A viewer: nothing it does is saved.",
         parts: &[
             Part { name: "The world", does: "The world the view runs; its species, one a kind it fills (oak, spruce, palm...), as its numbers choose them." },
             Part { name: "Species", does: "Which of the world's species: its kind, its seed." },
@@ -256,6 +280,24 @@ impl Tab for Trees {
                 name: "Measured",
                 does: "From the tree grown: how high, its trunk at its foot, the tries its check took, its triangles in full and at the middle level, the time to grow it.",
             },
+            Part { name: "Page", does: "Its trees or its grass: what the viewer shows and tries, in the same view." },
+            Part {
+                name: "Grass: the kind",
+                does: "One of the world's own kinds of grass, made from its places, its seed and its gravity (16 at most): its form, its path, its height, what it was made for and where it grows (each cover by the summers it takes, and under which trees).",
+            },
+            Part {
+                name: "Grass: its pictures",
+                does: "Its 32 far pictures, painted from its numbers and its own seed: a row for each of the four sorts of card, eight of each, coloured as the cards are. Seen far off: how much of its ground's colour and of straw the land shows of it, at three slants, measured on them.",
+            },
+            Part {
+                name: "Grass: where it grows",
+                does: "Places of the world's map where it grows, the middles of its stretches first, some 290 km apart: the view goes there, down in it, at 15:00 there.",
+            },
+            Part { name: "Grass: in the view", does: "It alone on every cover, or among the world's other kinds as they grow; the view sent where it grows again." },
+            Part {
+                name: "Grass: its numbers",
+                does: "Its numbers tried within the ranges every kind is drawn in, or another seed of it: painted and shown in the view at once, never saved; amber while tried.",
+            },
         ],
         keys: &[
             Key { key: "Mouse", verb: Verb::Hold, does: "In its view: turn round" },
@@ -267,13 +309,11 @@ impl Tab for Trees {
 
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Trees {
         host.views.want_trees();
-        let place = host.views.world.flown.over.place().clone();
-        let (p, q) = (place.clone(), place);
-        let world = Some(host.pool.ask(Need::Ahead, move |_| p.mapped.trees()));
-        let counting = Some(host.pool.ask(Need::Ahead, move |_| crate::families::patch::patches(&q)));
+        let (world, counting) = Trees::asked(host);
         let n = |k: &str| kept.and_then(|v| v.get(k)?.as_u64()).unwrap_or(0);
         let shows = Shows::ALL.into_iter().find(|s| kept.and_then(|v| v.get("shows")?.as_str()) == Some(s.name())).unwrap_or(Shows::Ages);
         Trees {
+            of: host.views.world.flown.which(),
             world,
             trees: None,
             counting,
@@ -289,21 +329,31 @@ impl Tab for Trees {
             reframe: true,
             asked: Vec::new(),
             facts: None,
+            page: Side::ALL.into_iter().find(|p| kept.and_then(|v| v.get("page")?.as_str()) == Some(p.name())).unwrap_or(Side::Trees),
+            grass: None,
+            grass_kept: kept.and_then(|v| v.get("grass")).cloned(),
         }
     }
 
     fn kept(&self) -> Option<serde_json::Value> {
-        Some(serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "clear": self.clear, "patch": self.patch }))
+        let grass = self.grass.as_ref().map(crate::families::grass::Grasses::kept).or_else(|| self.grass_kept.clone());
+        Some(
+            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "clear": self.clear, "patch": self.patch, "page": self.page.name(), "grass": grass }),
+        )
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+        self.followed(host);
+        if self.paged(ui, host) {
+            return;
+        }
         if let Some(view) = &mut host.views.trees {
             self.beat(host.pool, view);
         }
         if !self.asked.is_empty() || self.changed.is_some() || self.world.is_some() || self.counting.is_some() {
             ui.ctx().request_repaint_after(Duration::from_millis(60));
         }
-        if host.views.shown != crate::views::Shown::Trees {
+        if host.views.shown != crate::views::Shown::Nature {
             ui.horizontal(|ui| {
                 if look::button(ui, "Show its view", true, false).clicked() {
                     host.views.want_trees();
@@ -348,6 +398,66 @@ impl Tab for Trees {
 }
 
 impl Trees {
+    /// The page chosen; the grass's shown if it is (true). Its trees' rows let go of while the grass is shown, stood again as they come back.
+    fn paged(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) -> bool {
+        let mut to = None;
+        ui.horizontal(|ui| {
+            egui::ComboBox::from_id_salt("nature page").selected_text(self.page.name()).width(ui.available_width() - 2.0 * look::UNIT).height(24.0 * look::UNIT).show_ui(
+                ui,
+                |ui| {
+                    for p in Side::ALL {
+                        if ui.selectable_label(p == self.page, p.name()).clicked() && p != self.page {
+                            to = Some(p);
+                        }
+                    }
+                },
+            );
+            look::help(ui, Trees::HELP.part("Page"));
+        });
+        if let Some(p) = to {
+            self.page = p;
+            if let Some(view) = &mut host.views.trees {
+                view.stood.stand(&[]);
+                view.stood.clear_round(0.0);
+            }
+            if p == Side::Trees {
+                self.moved();
+            }
+        }
+        if self.page != Side::Grass {
+            return false;
+        }
+        if host.views.shown != crate::views::Shown::Nature {
+            ui.horizontal(|ui| {
+                if look::button(ui, "Show its view", true, false).clicked() {
+                    host.views.want_trees();
+                }
+            });
+        }
+        let kept = self.grass_kept.take();
+        let grass = self.grass.get_or_insert_with(|| crate::families::grass::Grasses::opened(host, kept.as_ref()));
+        grass.ui(ui, host, &Trees::HELP);
+        true
+    }
+    /// The world's species and its patches near its gate, asked of the pool.
+    fn asked(host: &Host<'_>) -> (Option<Asked<Option<WorldTrees>>>, Option<Asked<Vec<([f64; 2], usize)>>>) {
+        let place = host.views.world.flown.over.place().clone();
+        let (p, q) = (place.clone(), place);
+        (Some(host.pool.ask(Need::Ahead, move |_| p.mapped.trees())), Some(host.pool.ask(Need::Ahead, move |_| crate::families::patch::patches(&q))))
+    }
+    /// Another world opened in the world's view: its species read again, its patches counted again, its own view made again of it.
+    fn followed(&mut self, host: &mut Host<'_>) {
+        let now = host.views.world.flown.which();
+        if now == self.of {
+            return;
+        }
+        (self.world, self.counting) = Trees::asked(host);
+        (self.of, self.trees, self.patches, self.patch, self.species, self.tried, self.facts) = (now, None, Vec::new(), 0, 0, None, None);
+        self.asked.clear();
+        self.reframe = true;
+        host.views.trees = None;
+        host.views.wanted = true;
+    }
     /// What the view shows, the patch it is in, and the world's own trees round the rows.
     fn shown(&mut self, ui: &mut egui::Ui) {
         look::heading(ui, "Shown");

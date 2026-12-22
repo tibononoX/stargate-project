@@ -32,8 +32,10 @@ pub struct View {
     pub held: Held,
     pub(crate) grounds: Skyward,
     pub screened: Screened,
-    /// A tab's trees stood in it (the Tree viewer's).
+    /// A tab's trees stood in it (the Nature Viewer's).
     pub stood: crate::stood::Stood,
+    /// Its grass as the Nature Viewer's grass page asks: a kind's numbers tried, it alone, its pictures painted anew.
+    pub sown: crate::families::sown::Sown,
     /// A viewer's: its eye turned round a spot.
     pub orbit: Option<crate::orbit::Orbit>,
     /// egui's ids of its two pictures.
@@ -48,8 +50,9 @@ pub struct View {
     wanted: Option<([u32; 2], Instant)>,
     /// The overlays' picture, the view's size.
     pub(crate) over: Option<wgpu::Texture>,
-    /// The size last lent to the painter: lent again once the pictures are made anew.
-    pub lent: Option<[u32; 2]>,
+    /// The size last lent to the painter, and the worlds gone over to by then: lent again once the pictures are made anew, or are
+    /// another scene's (a world opened in place, or gone to through the gate).
+    pub lent: Option<([u32; 2], u32)>,
     /// The keys are the view's (it was clicked last, and no field types).
     pub keyed: bool,
     /// The right button held over it: the mouse looks round while it is.
@@ -101,6 +104,7 @@ impl View {
             grounds: Skyward::default(),
             screened,
             stood: Default::default(),
+            sown: Default::default(),
             ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
             orbit: orbit.map(crate::orbit::Orbit::new),
             heard,
@@ -127,6 +131,7 @@ impl View {
         self.scene = self.flown.again(card, pool, (size, format), desk::open::trust(card, by, &root.join("cache")))?;
         self.screened.lost();
         self.stood.again();
+        self.sown.again();
         (self.over, self.lent, self.grounds) = (None, None, Skyward::default());
         Ok(())
     }
@@ -169,9 +174,10 @@ impl View {
             self.held.pads.clear();
         }
         self.stood.beat(card, &mut self.scene, &mut self.flown);
+        self.sown.beat(card, &mut self.scene);
         if let Some(o) = &mut self.orbit {
             if let Some(framed) = self.stood.framing.take() {
-                o.asked = framed;
+                o.home(framed);
             }
             o.place(&mut self.flown);
         }
@@ -205,13 +211,13 @@ impl View {
 
     /// Its two pictures lent to the painter, once they are made anew.
     pub fn lend(&mut self, painter: &mut draw::screens::Screens, device: &wgpu::Device) {
-        let size = self.scene.size();
-        if self.lent == Some(size) || self.over.is_none() {
+        let now = (self.scene.size(), self.flown.switches());
+        if self.lent == Some(now) || self.over.is_none() {
             return;
         }
         painter.lend(device, self.ids[0], Some(self.scene.picture()), false);
         painter.lend(device, self.ids[1], self.over.as_ref(), false);
-        self.lent = Some(size);
+        self.lent = Some(now);
     }
 
     /// The focus of the editor's window: without it the world waits and is silent.

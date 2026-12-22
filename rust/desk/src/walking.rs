@@ -16,6 +16,8 @@ const CROUCHED: f64 = 0.5;
 /// `OVER_GROUND`).
 const NEAR_ROCKS: f64 = 5.0;
 const OVER_GROUND: f64 = 0.008;
+/// So far under the land, m, a walker is not where he could be (more than a step down into it), but was put there before its ground came.
+const UNDER_LAND: f64 = 1.0;
 /// How much the view moves with his head through his eyes (today's setting at its default, its most).
 const HEAD_BOB: f64 = 0.75;
 /// The ground's view goes no farther off him by hand, m (today's CameraTrial `PAN_MOST`).
@@ -189,8 +191,19 @@ impl Walking {
             sim::met::gate_built(shut, &mut self.joined);
         }
         let ground = Ground { earth: &earth, solids: ship.map_or(&[][..], |g| &g.solids), blocks: &self.joined };
-        // (Stood anew: on what is under his feet there, the jumper's floors too.)
-        let was = self.walker.take().unwrap_or_else(|| Mover::standing([x, ground.surface_at(x, z, at.y - EYES + 0.3), z], 0.0));
+        // (Stood anew: on what is under his feet there, the jumper's floors too. And never under the land: where its ground came only after he was
+        // put there (a place far from the gate, its squares made after), he is stood on it, his body with him (docs/BUGS.md, the owner twice,
+        // 2026-12-22: "You're still under the ground").)
+        let was = match self.walker.take() {
+            Some(w) if w.y < land(w.x, w.z) + OVER_GROUND - UNDER_LAND => {
+                if let Some(p) = &mut self.person {
+                    p.stood();
+                }
+                Mover::standing([x, ground.surface_at(x, z, land(x, z) + OVER_GROUND + 0.3), z], w.facing)
+            }
+            Some(w) => w,
+            None => Mover::standing([x, ground.surface_at(x, z, at.y - EYES + 0.3), z], 0.0),
+        };
         let was = self.person.as_ref().map_or(was, |p| p.drive(&was));
         let m = moved(&Mover { x, z, ..was }, &input, &ground, s, 1.0);
         if let Some(p) = &mut self.person {

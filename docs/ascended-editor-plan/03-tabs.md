@@ -18,7 +18,7 @@ rust/ascended/
   src/dock.rs               the layout: fixed in A1 and A2, docked from A3; the only file that names the docking library
   src/editor/, helpbook.rs  the Editor's tabs: View, Worlds, Light and layers; the Helpbook (W5), made from each tab's page
   src/saved.rs, family.rs   Saved, a thing at a time; the families' shared frame (both with grass, A5)
-  src/families/trees/       the Tree viewer (A2)
+  src/families/trees/       the Nature Viewer (A2); its grass's page families/grass.rs
   src/families/<family>.rs  grass, cacti, bamboo, mushrooms, stones, bushes, small, vines: each with its slice
   src/tools/                frames.rs, the frame tiles' adapter, some 30 lines (their code stays in rust/frames/); <tool>/, a tool that lives only in AE
   tests/tabs.rs             what every tab keeps (§2), over `Which::ALL`; tests/<family>.rs, each family's own
@@ -39,7 +39,7 @@ pub trait Tab: Sized {
     fn unsaved(&self) -> usize { 0 }                                            // its things changed and not Saved, shown amber
 }
 pub struct Host<'a> {
-    pub owner: Owner,                       // the open tab calling: two Tree viewers side by side are two owners
+    pub owner: Owner,                       // the open tab calling: two Nature Viewers side by side are two owners
     pub pool: &'a base::jobs::Pool,
     pub world: Option<&'a Opened>,          // the planet opened: its `Which`, seed, numbers; none while none is
     pub view: &'a mut View,                 // the one view: stand models and the person at a spot, look at it, what was clicked there
@@ -94,7 +94,7 @@ tabs! {                                     // ascended/src/tabs.rs
 | 6 | **The look**: UI_STYLE by `ui::look` and its kit; no stock egui widget; real figures, "–" when unknown | read |
 | 7 | **Any rect**: only inside `ui.max_rect()`, no frame or title of its own; under its least size, one column that scrolls | `tests/tabs.rs`: each at 320 by 600 and 1600 by 900 points |
 | 8 | **The game only through the host**: no `draw`, `wgpu`, scene or device of its own, so what it shows is culled and made again as the game's | read |
-| 9 | **Saved** only through `host.saved`, the Rule rows of the thing in front; never a try; never from the Tree viewer (W12) | `a_try_is_never_saved`, `the_tree_viewer_saves_nothing` |
+| 9 | **Saved** only through `host.saved`, the Rule rows of the thing in front; never a try; never from the Nature Viewer (W12) | `a_try_is_never_saved`, `the_tree_viewer_saves_nothing` |
 | 10 | **The Rust game only** (W4, W8): what it shows is what the game makes from the same numbers | `the_<family>_tab_makes_what_the_game_makes` |
 | 11 | **Limits**: 800 lines a file, 100 a function, 8 arguments, 8 systems used by a file: cut, never raised | the docs' check |
 | 12 | **Its page** under `rust/docs/systems`: `the-ascended-editor.md` (host, view, dock, registry, Helpbook, Saved), `the-tree-viewer.md`, `ae-families.md` (cut near 120 lines), each tool its own | the docs' check |
@@ -106,26 +106,26 @@ clicked, it alone), one of each member, later where the world grows it; its rows
 amber with "Back to its own" or "Back to saved"; the time of year, the age; the facts measured from what was made (triangles against the limit, size, why a try
 failed); its seed ‹ ›, "Another", locks; undo by egui's own `Undoer` (in its core: 100 steps) ~; Saved, a thing at a time (§4).
 
-**Their shared frame**, cut out of the Tree viewer when grass, the second family, comes (A5): a `Family` trait (`NAME`, `HELP`, how it reaches the scene, `AGES`,
+**Their shared frame**, cut out of the Nature Viewer when grass, the second family, comes (A5): a `Family` trait (`NAME`, `HELP`, how it reaches the scene, `AGES`,
 `ROWS`: key, name, help, lowest, highest, step, unit, try or rule, and a number, a whole number or a choice; `members`, `numbers`, `make` on the pool, `facts`, `model`,
 `thing`, its Saved name) and one tab for all, `Of<F: Family>`. Each maker gives its numbers by name (`NAMES`, `values`, `from_values`, as `numbers!`): rows tested so.
 
 | Family | With the plant maker's slice | Its members | Its shows, ages, year | Saved, a thing at a time | First in `forms` |
 |---|---|---|---|---|---|
 | **Trees** | none: A2 (part 01) | a world's species by role (28 `ASKS`), any seed's | 7 ages; twelve trees; twelve species; a patch later | **none from the viewer** (W12); which of the Rust trees' rules may be saved later, and by what, the owner names | the free draw, the reasons, names, `said_of`, places, the season's word |
-| **Grass** | 1 | the nine rows (meadow, alpine, floor, woodland, steppe, savanna, tundra, wet, salt), a world's own kind a row after slice 1 (O6) | a patch, blades near and cards far; the nine side by side; its cards' sheet (288 layers, 0.14 s) | a kind (its ranges); an Earth row (`GRASSES`); the bar ends at the owner's cap, 0.9 m where one walks | `card_pictures` takes its grasses as a value (it reads `GRASSES` today) |
+| **Grass** | 1 | a world's own kinds, made anew from its seed as its places call for, 16 at most (the owner's rework, 2026-12-22: not today's nine rows) | a patch, blades near and cards far; its kinds side by side; its cards' sheet | a kind (its ranges); an Earth row (`GRASSES`); the bar ends at the owner's cap, 0.9 m where one walks | `card_pictures` takes its grasses as a value (it reads `GRASSES` today) |
 | **Cacti** | 2 | five column forms in slot 12; barrels, globes, chollas, pads as things | the columns' ages; flowers and fruit through the year | a column form; a low kind | its ribbed maker, new in the slice |
 | **Bamboo** | 3 | five forms in slot 18: thicket, giant, thorned, grove, mountain | a clump, twelve clumps, a grove; 7 ages; a flowering world | a form | its maker, new in the slice |
 | **Mushrooms** | 4 | agaric, bolete, funnel, parasol, ink cap, puffball; wood tufts and brackets on stumps ~ | a group, a ring; from the egg to upturned; autumn alone | a kind; the cap's bar ends at 25 cm (O9) | two thing kinds, new |
-| **Stones** | 5 | ten kinds by ground (river cobble to plate); a world's ten forms in six bedrocks | twelve of a kind; how it sits; what grows on it | a kind; a bedrock's style | `pieces_of` takes its style as a value (it calls `style_of` inside) |
-| **Bushes** | after 5, when asked (O12's order) | bush, thorn, grey shrub, heather, gorse (one model each today) | twelve once seeded | a kind | a seeded maker; `flora/kinds.rs` is written from the web's text, so their numbers go first to a table of their own |
-| **Small plants** | after 5, when asked | ferns, flowers, rosettes, cushions; herbs (none today) | as bushes | a kind | as bushes |
+| **Stones** | 5 | a world's own rocks and stones, big rocks among them, 16 kinds at most, made from its seed (the rework: not today's ten by ground) | twelve of a kind; how it sits; what grows on it | a kind; a bedrock's style | `pieces_of` takes its style as a value (it calls `style_of` inside) |
+| **Bushes** | after 5, when asked (O12's order) | a world's own, 8 kinds at most, made from its seed (the rework: not today's five) | twelve once seeded | a kind | a seeded maker; `flora/kinds.rs` is written from the web's text, so their numbers go first to a table of their own |
+| **Small plants** | after 5, when asked | a world's own ferns, flowers, rosettes, cushions, herbs, 24 kinds at most, made from its seed | as bushes | a kind | as bushes |
 | **Vines, lianas** | after 5, when asked | lianas, moss beards, perched rosettes, brackets, on a host tree; ivy later | a host with its parts; twelve hosts | a part kind; its host only viewed (W12) | no maker in Rust yet |
 
-**Each family's slice brings**: its numbers by name, its ranges in one table of its maker's file (the plant maker's part 08); `families/<family>.rs`; its line in
+**Each family's slice brings**: its numbers by name, its ranges in one table of its maker's file (PLANT_MAKER_PLAN, part 12: those rows are AE's file, the maker's numbers its own); `families/<family>.rs`; its line in
 `tabs.rs`; its rows on `ae-families.md`; `the_<family>_tab_makes_what_the_game_makes`, `the_<family>_rows_are_its_maker_s_numbers`; what the host adds for its way
 (slots past the world's for trees and columns, thing kinds for low plants and stones, the world's block for grass); `rust/saved/<family>/`, empty till a thing is
-Saved. A family whose slice ends before AE has its Tree viewer comes in right after it, from its one table.
+Saved. A family whose slice ends before AE has its Nature Viewer comes in right after it, from its one table.
 
 **Later kinds**, each its own plan when it comes: biomes (what one holds: its covers, its families and their shares, on a patch of its own); the gate (its measures
 are the owner's, never a seed's: shown and measured, saved only at the owner's word); a world's own numbers, as its rules read them from its block (part 04, AP).
@@ -135,7 +135,7 @@ are the owner's, never a seed's: shown and measured, saved only at the owner's w
 - **One file a thing**, `rust/saved/<family>/<thing>.json` (`rust/saved/grass/meadow.json`), in git, committed with the rest, never reset; written by AE alone, on that
   thing's "Saved" (the index's Q2), under `files::root()`, beside then renamed over (no copy reads half a file); two sessions saving two things never meet in git.
 - **What**: the Rule rows of the thing in front, whole (a number saved equal to the code's stays the owner's when the code's moves), keys sorted, each figure snapped
-  to its row's step. Never a try (one member drawn by its seed); never from the Tree viewer (W12).
+  to its row's step. Never a try (one member drawn by its seed); never from the Nature Viewer (W12).
 - **How the game reads it**: built in (`desk/build.rs` lists the files there are, `rerun-if-changed`: none needed empty); laid over the code's numbers key by key as a
   world is made (the same key and kind, finite, else the code's); given to the makers as values (law 1). In a `watch` build read again as it changes (`Watch` looks at
   `rust/saved/` too) and what it feeds made again; the two places that put the code's tables back, `Watch::take` and a lost card, lay the saved over again.

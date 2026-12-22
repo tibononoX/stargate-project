@@ -119,6 +119,10 @@ const OFF_MAPS: [(Cover, &[QuickBiome]); 9] = [
     (Cover::FreshLava, &[]),
     (Cover::OldLava, &[]),
 ];
+/// The map's covers beside which one on no map lies (none: anywhere, as its own rule has it).
+pub fn beside(cover: Cover) -> &'static [QuickBiome] {
+    OFF_MAPS.iter().find(|(c, _)| *c == cover).map_or(&[], |(_, by)| by)
+}
 /// Those off the map that this world has, where trees stand; `live`: its volcanoes are.
 pub fn off_maps(covers: &[Option<QuickBiome>], live: bool) -> Vec<(Cover, &'static [QuickBiome])> {
     let there = |by: &QuickBiome| covers.contains(&Some(*by));

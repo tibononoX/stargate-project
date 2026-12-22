@@ -1,7 +1,7 @@
 # The Ascended Editor, part 04: the phases
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). One phase at a time, each shown to the owner and agreed before the next (CLAUDE.md); a phase marked done
-here when it is. The program is part 02, its tabs part 03, the Tree viewer part 01. Built on `rust-conversion`: the world left at a switch kept and drawn beside
+here when it is. The program is part 02, its tabs part 03, the Nature Viewer (the Tree viewer) part 01. Built on `rust-conversion`: the world left at a switch kept and drawn beside
 (`c3138be6`: `Others.left`, `Making::keep`, which a world opened in place builds on), its culling test passing (`5e65aea6`), its runner quoting a `--who` with
 spaces (`bbed9989`). ~: unsure.
 
@@ -67,7 +67,9 @@ game reads the controllers whatever has the focus (both move while both are open
 **Cost** ~: the game's crates some 620 lines, half moved; AE some 1,100 (the host 300, the view and its overlays 350, the tabs and their fixed layout 150, the
 Helpbook 150, the status strip 100, the rest 50); the tests some 300. Two to three sessions.
 
-## A2. The Tree viewer (part 01)
+## A2. The Tree viewer (part 01), the Nature Viewer since 2026-12-22
+
+Its grass's page (part 01 §10) built on 2026-12-22 on the plant maker's branch, after the grass's slice 1: a viewer's page, not A5's family tab.
 
 Right after A1 (W11: "right now"): it needs A1's view, its `Tab` door and its Helpbook; its world is the one AE runs (`--world`, where it was, or through the gate).
 
@@ -96,7 +98,9 @@ world's pool, which slices 2 and 3 widen (kinds 12 and 18); the eye written from
 
 ## A3. Worlds and windows
 
-Four steps, each committed:
+Four steps, each committed. **Done** (2026-12-22): any world opened in place (the system's bodies and the canon worlds as dropdowns, the owner: "Always
+prefer dropdown menu"; the address book not yet), the tabs docked with egui_tiles, the frame tiles one of them, our own frame; a tab taken out by its menu (not yet by
+a drag past the edge, nor from one window onto another).
 
 1. **Worlds opened in place**: their doors (part 02 §2, §3: `Flown::open`, a new system's night sky); the Worlds tab (the canon worlds, the address book, the
    system's bodies with ground, a seed, a place, where the game was), "busy" said, the eye at the start place.
@@ -133,7 +137,7 @@ bamboo, mushrooms, stones proposed); bushes, small plants, vines and lianas each
 
 | Phase | Family | Slice | Its own, beside part 03 §3 |
 |---|---|---|---|
-| A5 | Grass | 1 | **the shared frame** (`Family`, `Of<F>`) cut out of the Tree viewer; **Saved** (part 03 §4: `rust/saved/`, the game's reading, `Watch`); the numbers' table in the Helpbook; `card_pictures` by value |
+| A5 | Grass | 1 | **the shared frame** (`Family`, `Of<F>`) cut out of the Nature Viewer; **Saved** (part 03 §4: `rust/saved/`, the game's reading, `Watch`); the numbers' table in the Helpbook; `card_pictures` by value |
 | A6 | Cacti | 2 | AE's slots for a column form; low kinds as things (stood through `lying.rs`, as trees through the forest) |
 | A7 | Bamboo | 3 | a clump stood as the world stands it |
 | A8 | Mushrooms | 4 | rings and groups at a spot; autumn alone |

@@ -1,4 +1,7 @@
-# The Ascended Editor, part 01: the Tree viewer
+# The Ascended Editor, part 01: the Nature Viewer (the Tree viewer)
+
+Renamed by the owner, 2026-12-22: "I want a tool to explore grass variation, make it part of the tree viewer, that we can rename "Nature Viewer" from now on,
+and have it in the AE". Its trees are §1 to §9, as they were planned; its grass §10. Its file keeps its name.
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). The web game's Tree maker rebuilt in Rust, in AE, as a **viewer** (W11, W12): it shows the Rust game's
 trees as the game grows them, and what a change does to them; it saves nothing, and has no "Saved". The web tool is read only as a list of what to offer (W4):
@@ -61,7 +64,7 @@ Each new function of `forms` is tested by what must be true of it, never against
 ## 4. How it shows them in AE
 
 - **In a view of its own** (W15, the owner, 2026-12-22: "in its own render winder, showing a patch of forest with options to view trees, like the current webgl
-  does"): a second copy of the world AE runs (`crate::views`, made when the Tree viewer is first opened, a few seconds; silent; its pictures lent apart), chosen by
+  does"): a second copy of the world AE runs (`crate::views`, made when the Nature Viewer is first opened, a few seconds; silent; its pictures lent apart), chosen by
   tabs over the view ("World", "Tree viewer"); the one shown alone is beaten and drawn. It stands at a **patch of the world's woods** near its gate: the thickest
   places within 1,200 m, counted on the woods' own tiles (40 m cells, 160 m apart at least, 24 at most; `families/patch.rs`), ‹ › going from one to the next.
 - **Shown** as the web's: one tree, its seven ages, twelve of it, the world's species (all of them, 27 on World 3000), in rows of seven at most (twelve in two of
@@ -130,3 +133,20 @@ Each row its "?" where its name is not enough; its keys hinted in its bottom rig
   clearing), `a_person_stood_by_shows_only_while_one_flies`. `every_renderer_asks_the_sight` (`desk/src/sight.rs`): its forest row rewritten with the forest's door,
   since AE's trees kept past `most` at the middle level change the line it seeks in `forest.rs` (`sight.rs:126`); its person row's line kept by the person's door.
 - Every tab's (part 03 §2): drawn without waiting, shut leaving nothing, its Helpbook page, at a narrow and a wide size.
+
+## 10. Its grass (2026-12-22)
+
+A page of the same tab, chosen by a dropdown (Trees, Grass), in the same view; a viewer as its trees are: nothing saved, nothing written where the game reads.
+Built on the grass's slice 1 (docs/plant-maker-plan/02-grasses.md: a world's own kinds, `world::numbers::grass`; their far pictures, `forms::grass`).
+
+- **The world**: how many kinds, its lines (the warm path over a mean year of so many °C, cold under a summer of so many).
+- **The kind**, a dropdown: its form, its path (C3 or C4), its height and its blades, what it was made for and its share of the grassy land, the covers it grows on
+  by the summers it takes, the woods it grows under.
+- **Its pictures**: its 32 far pictures (four sorts of card, eight of each), coloured as its cards are, and what it is seen as far off at three slants.
+- **Its numbers**: twelve bars within the ranges every kind is drawn in, "Another seed", "Back to its own"; painted on the pool once they rest 180 ms, amber while tried.
+- **In the view**: where it grows (8 places of the world's map, the middles of its stretches first, ‹ ›), the eye 4.5 m from a spot in it at 15:00 there; it alone
+  on every cover, or among the others; its numbers as tried and its pictures painted anew. The orbit stands on a chart laid at the place (`Orbit::sent`).
+- **Tests** (`ascended/tests/grass.rs`): `the_view_shows_a_kind_alone_or_as_tried`, `every_grass_number_tried_is_its_own`,
+  `a_viewer_sent_where_a_kind_grows_stands_there`; the old name kept: `a_renamed_tab_is_found_by_its_old_name` (`Tab::WAS`).
+- **Not yet**: the grass beside the trees on one page; a kind's year (its green and its straw by the season); the person stood by it for scale; A5's family tab
+  with Saved, which this page does not stand for.

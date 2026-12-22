@@ -37,7 +37,7 @@ impl Tab for Seen {
         parts: &[
             Part {
                 name: "Its views",
-                does: "The world's, and the Tree viewer's own once it is open: a second copy of the world round a patch of its woods. The one shown alone runs.",
+                does: "The world's, and the Nature Viewer's own once it is open: a second copy of the world round a patch of its woods. The one shown alone runs.",
             },
             Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
             Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
@@ -51,7 +51,7 @@ impl Tab for Seen {
             Key { key: "Esc", verb: Verb::Press, does: "Free the mouse; the address book's search cleared, then shut" },
             Key { key: "F", verb: Verb::Press, does: "On foot: use what is looked at (the DHD, the jumper's door, its seat)" },
             Key { key: "PageUp", verb: Verb::Press, does: "An hour later; PageDown sooner" },
-            Key { key: "Mouse", verb: Verb::Hold, does: "The Tree viewer's view: a button held, the mouse turns round its trees; the wheel nearer, W A S D move" },
+            Key { key: "Mouse", verb: Verb::Hold, does: "The Nature Viewer's view: a button held, the mouse turns round its trees; the wheel nearer, W A S D move" },
         ],
     };
 
@@ -67,7 +67,7 @@ impl Tab for Seen {
         for v in host.views.each() {
             v.rect = None;
         }
-        let making = host.views.shown == crate::views::Shown::Trees && host.views.trees.is_none();
+        let making = host.views.shown == crate::views::Shown::Nature && host.views.trees.is_none();
         let view = host.views.shown();
         view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
         let p = ui.painter_at(r);

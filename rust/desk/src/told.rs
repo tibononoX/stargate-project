@@ -47,6 +47,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
   --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
   --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
+  --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --clear           without clouds, fog or rain, at any hour
   --wide=1.0264     the tangent of half the window's width
@@ -83,6 +84,7 @@ pub struct Told {
     pub crowns: Option<String>,
     pub bare: bool,
     pub sunmap: Option<f64>,
+    pub suns_timed: bool,
     /// What is asked kept beat by beat in this file as the window closes; or such a file played before a picture is taken.
     pub keep: Option<std::path::PathBuf>,
     pub play: Option<std::path::PathBuf>,
@@ -122,7 +124,7 @@ pub struct By {
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
-pub(crate) fn which(named: &str) -> Option<Which> {
+pub fn which(named: &str) -> Option<Which> {
     match named.split_once(',') {
         None => Some(Which::gate(named.parse().ok()?)),
         Some((seed, body)) => Which::named(seed.parse().ok()?, body),
@@ -192,6 +194,7 @@ impl Told {
                     t.pops = Some((s.parse().map_err(|_| wrong())?, high.map(str::parse).transpose().map_err(|_| wrong())?));
                 }
                 "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
+                "--suns-timed" => t.suns_timed = true,
                 "--keep" => t.keep = Some(value.into()),
                 "--play" => t.play = Some(value.into()),
                 "--lights" => {
@@ -243,6 +246,7 @@ mod tests {
         let of = |a: &str| Told::of(a.split(' ').map(String::from));
         assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
+        assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));
     }
     /// The flights that tell pops over a place told by `--at` (shot.rs flies them over it): its latitude and longitude kept, no window.
     #[test]

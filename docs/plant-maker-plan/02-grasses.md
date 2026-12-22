@@ -102,13 +102,11 @@ l.82: how much grows, the wood, how tall, how dry, by place). Where grass grows 
 kinds chosen by summer need the summer where the tuft is: slice 1 reads it again where the grass's chart is laid (every 6 km, `under.rs` l.41),
 with that place's half of the year, not once at the gate.
 
-## To the thigh
+## As tall as real grass, walked through
 
-Where one walks grass comes to the thigh at most, lower round the gate; over one's head only reeds, which one goes round (the owner: LOOK_RULES
-l.180). The thigh is some 0.5 to 0.9 m up ~: **no blade nor head over 0.9 m**. A tuft's tallest blade, a seed stem with its head, is some 2.0
-times its kind's height (× 1.06 at most, `pass_tufts_corners.wgsl` l.104; × 1.35, × 1.4 a stem, `pass_blades_corners.wgsl` l.32): so a kind is
-0.45 m at most, the tallest's leaves to some 0.65 m, their heads to 0.9. Round the gate 0.62 as tall within 6 m, whole from 20 m, as now
-(`turf.wgsl` l.93). The maker holds the cap; real tallgrass of 1.5 to 2.4 m (flora/02) is drawn as its thigh-high kind.
+Until 2026-12-22 grass came to the thigh at most (0.45 m a kind, its heads to 0.9). The owner then: "make grass as tall as it could get in real life,
+and depending on the conditions of the planet", walked through by pushing it aside. Its heights, its giants and how it parts round one: [15](15-tall-grass.md).
+Round the gate 0.62 as tall within 6 m, whole from 20 m, as before (`turf.wgsl` l.93).
 
 ## Made with the world, and what it costs
 

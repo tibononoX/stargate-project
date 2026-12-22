@@ -8,10 +8,10 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | Part | What it holds | Lines |
 |---|---|---|
 | This page | What the owner chose, where we stand, the design and the phases in short, what is still open, what comes with it | |
-| [01](ascended-editor-plan/01-the-tree-viewer.md) | **The Tree viewer**: the web's Tree maker as a list only, control by control; what Rust has and `forms` lacks; its own view of the world (W15), a patch of its woods, its trees stood in a glade by the forest, the person by them, the view turned round them, their shadows and year; growing on the pool; before and now; day one, later, never; its tests | 132 |
+| [01](ascended-editor-plan/01-the-tree-viewer.md) | **The Nature Viewer** (the Tree viewer till 2026-12-22): the web's Tree maker as a list only, control by control; what Rust has and `forms` lacks; its own view of the world (W15), a patch of its woods, its trees stood in a glade by the forest, the person by them, the view turned round them, their shadows and year; growing on the pool; before and now; day one, later, never; its tests; its grass's page (§10) | 152 |
 | [02](ascended-editor-plan/02-the-program.md) | **The program**: a crate of its own running the game through `desk`; the doors to add, each with its phase; a planet opened like a cell; flying first, F6 on foot; the view by the game's passes, the game's overlays on it (the address book, the aim, the compass, the seated hints), the controllers; what is heard; its light, the layers, the lamp; a fixed layout, then windows docked, snapped and taken out; its look, the Helpbook, the "?", the hints; the laws | 199 |
 | [03](ascended-editor-plan/03-tabs.md) | **Tabs**: how a tab is made and added, the help's types; the rules each keeps; the families, each with its slice; Saved, a thing at a time; later kinds; the tools: the frame tiles' place and their contract, what else may come | 200 |
-| [04](ascended-editor-plan/04-the-phases.md) | **The phases**: how each is checked and AE is run; A1 the program and its view, A2 the Tree viewer right after it, A3 worlds and windows, A4 layers and the lamp, A5 to A12 the families, AT the frame tiles, AP a planet edited; each with what done means, its tests, how it is checked, its risks and cost; the work in the same files | 177 |
+| [04](ascended-editor-plan/04-the-phases.md) | **The phases**: how each is checked and AE is run; A1 the program and its view, A2 the Nature Viewer right after it, A3 worlds and windows, A4 layers and the lamp, A5 to A12 the families, AT the frame tiles, AP a planet edited; each with what done means, its tests, how it is checked, its risks and cost; the work in the same files | 179 |
 
 ## What the owner chose (2026-12-21)
 
@@ -25,7 +25,7 @@ The first draft's questions, answered in the session's chat, word for word; unde
     Kit opens a cell. "The viewer": AE's view and its list of worlds (Q4). A planet edited: a later phase with a plan of its own (AP).
 - **W3** (what may be saved): "Save as new default should be renamed as "Saved" and be specific to the thing it's saving only"
   - Never a whole editor or family: each thing (a grass kind, a cactus form, a stone kind) saved alone, one file a thing, read by the game over its code's numbers;
-    the control named "Saved" (Q2). The Tree viewer: nothing (W12).
+    the control named "Saved" (Q2). The Nature Viewer: nothing (W12).
 - **W4** (the web game): "Web game is to be diregarded completely for this, it's only for the Rust game"
   - Nothing in AE is held to, compared with or written for the web game; its Tree maker is only a list of what to offer; `web/src/defaults/` neither read nor written.
 - **W5** (help): "Help should be in a dedicated window aka Helpbook about the tool, or display while hovering a ? when relevant"
@@ -43,11 +43,11 @@ The first draft's questions, answered in the session's chat, word for word; unde
     out are AE's own work, as no library makes them. Till then a fixed layout, so nothing waits for Q1.
 - **W10** (the hub): "No place on the hub for the dev tool"
 - **W11** (today's Tree maker): "Tree maker can be rebuild in rust for the new rust version, right now (we're expanding it already in a parellel session)"
-  - The Tree viewer is A2, right after A1 (AE's window, its view, tabs in a fixed layout, the Helpbook, the "?"), waiting for neither Q1 nor the Worlds tab (A3); in
+  - The Nature Viewer is A2, right after A1 (AE's window, its view, tabs in a fixed layout, the Helpbook, the "?"), waiting for neither Q1 nor the Worlds tab (A3); in
     files apart from the session expanding the trees, which has AE in its own build once A1 and A2 are merged into `rust-conversion` (part 04, A2).
 - **W12** (the trees' rules saved): "only rust ones, bu tthe tree viewer should only be a viewer, can't edit the trees per say, just visualize the change makes to them
   (without saving anything)"
-  - The Tree viewer saves nothing: changes shown, nothing kept where the game reads. Which of the Rust trees' rules may be saved later, and by what, the owner
+  - The Nature Viewer saves nothing: changes shown, nothing kept where the game reads. Which of the Rust trees' rules may be saved later, and by what, the owner
     names: never the viewer. Whether the viewer may try a tree's numbers: Q3.
 - **W13** (asked: "where one is" over the editor): "starts in freecam, character mode optional in it to debug stuff"
   - Answered for the camera: AE opens flying, the game's free camera, even when it resumes; F6 puts the character down to try walking, the jumper, the gate. Where
@@ -56,7 +56,7 @@ The first draft's questions, answered in the session's chat, word for word; unde
   - A task of its own; what this plan changes there is under "What comes with it".
 - **W15** (2026-12-22, A2's trees first stood in the world's view): "The tree viewer should be in its own render winder, showing a patch of forest with options to
   view trees, like the current webgl does"
-  - The Tree viewer has a view of its own (part 01 §4): a second copy of the world AE runs, its eye turned round a patch of the world's own woods near its gate (the
+  - The Nature Viewer has a view of its own (part 01 §4): a second copy of the world AE runs, its eye turned round a patch of the world's own woods near its gate (the
     Rust game stands its woods on the world's map, so the patch is the game's own); the web's five ways to show trees; tabs over the view choose the world's or its.
 
 Relayed the same day: the frame tiles tool is to be part of AE, its place left in it, each session in its own files; the plant families come into AE each in the
@@ -83,15 +83,15 @@ lent to the painter and shown in a tab, lit and heard as in the game, the game's
 layers (sets of the frame's programs) go off and on; a lamp takes the sun's place by the frame's numbers alone, never in a shader's text. A planet is opened in place
 from a list of worlds, as the gate's trip opens one: no frame waits. **Windows**: a fixed layout first (the View and a column), then tabs docked, snapped and taken
 out into windows of their own; one egui context and one painter for all, in the gate room's look. **Tabs** are one `enum`, a line a tab: the Editor's (View, Worlds,
-Light and layers, Helpbook), the families' (the Tree viewer, then each plant family with its slice), the Tools' (the frame tiles first). **Help**: the Helpbook, a
-window like the others, and a "?" shown while hovered. **Saved** writes one thing alone (`rust/saved/<family>/<thing>.json`); the Tree viewer saves nothing.
+Light and layers, Helpbook), the families' (the Nature Viewer, then each plant family with its slice), the Tools' (the frame tiles first). **Help**: the Helpbook, a
+window like the others, and a "?" shown while hovered. **Saved** writes one thing alone (`rust/saved/<family>/<thing>.json`); the Nature Viewer saves nothing.
 
 ## The phases in short
 
 | | What | Done when |
 |---|---|---|
 | A1 | The program: the doors its view needs; AE's window and its view, the game's picture with its overlays, heard as the game, flying first, F6 on foot, the controllers; tabs in a fixed layout, the Helpbook and the "?" | AE's view is the game's picture; on foot the DHD is dialled and the gate crossed in it |
-| A2 | The Tree viewer (part 01), right after A1 (W11: "right now") | a world's trees in AE are the game's, and nothing it does is saved |
+| A2 | The Tree viewer (part 01; the Nature Viewer since 2026-12-22, its grass's page built the same day), right after A1 (W11: "right now") | a world's trees in AE are the game's, and nothing it does is saved |
 | A3 | Worlds opened in place; tabs docked by the library chosen (Q1); our frame; windows taken out | any world opens in place; tabs snap, are kept, taken out and put back |
 | A4 | Layers and the lamp | each layer goes and comes; the lamp lights from any way |
 | A5 to A12 | Grass, cacti, bamboo, mushrooms, stones; bushes, small plants, vines and lianas: each with the plant maker's slice that builds it; Saved with grass | each in AE as the game makes it; a thing Saved is the game's |

@@ -89,6 +89,10 @@ impl Made {
         self.stars = None;
         if let State::Done(Some(g)) = state { Some(Arc::new(g)) } else { None }
     }
+    /// The stars of another seed's system asked for (a world of another system gone over to): taken as the old ones are, once there.
+    pub fn stars_of(&mut self, seed: u32, pool: &Pool) {
+        self.stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), seed)));
+    }
     pub fn waits(&self) -> bool {
         self.stars.is_some()
     }

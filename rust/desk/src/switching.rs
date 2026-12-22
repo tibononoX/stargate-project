@@ -50,6 +50,12 @@ pub struct Others {
     /// view (`beside.rs`), never let go of meanwhile.
     pub(crate) stays: Vec<u32>,
 }
+impl Others {
+    /// Whether that world is one of those held beside its own (a world opened in place may be the same one: `opening.rs`).
+    pub(crate) fn holds(&self, world: WorldId) -> bool {
+        self.held.iter().any(|h| h.world == world)
+    }
+}
 impl Flown {
     /// A beat of the worlds beside its own: those the jumper nears made ahead, the one that takes it gone over to, sat in it in space. On the
     /// chart and on foot, those near the eye, still drawn beside as long as their relief is seen, none taking it (the owner, 2026-12-22: "Remove
@@ -180,7 +186,11 @@ impl Flown {
             self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &was_drawn)?;
             crate::beside::stays(&mut self.others.stays, was);
         } else {
-            // (Through a gate: another system, none of this one's worlds near it.)
+            // (Through a gate: another system, none of this one's worlds near it; its own stars asked for, the old ones shown till they come.)
+            let seed = self.over.place().mapped.facts.which.seed;
+            if seed != old.place().mapped.facts.which.seed {
+                self.made.stars_of(seed, pool);
+            }
             for h in self.others.held.drain(..) {
                 self.made.let_go(h.world);
             }

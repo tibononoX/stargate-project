@@ -1,5 +1,6 @@
 //! What a world's rules are told of it, once: the one block that all of them read, on the card and by the processor.
 pub mod covers;
+pub mod grass;
 pub mod kinds;
 pub mod own_forms;
 pub mod trees;
@@ -11,8 +12,10 @@ use base::stream::Stream;
 use rules::environment::Environment;
 use rules::system::{PlanetBody, StarSystem};
 
+use self::covers::covers_of;
+use self::grass::{WorldGrass, grass_for, rows_of};
 use self::kinds::{CROWN, KINDS, NEVER_DEAD};
-use self::trees::{WorldTrees, trees_of};
+use self::trees::{WorldTrees, roles_by, trees_by, trees_of};
 use crate::given::World_;
 use crate::map::GlobeMap;
 use crate::map::climate::sunward_of;
@@ -98,13 +101,16 @@ fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
     (own, elders)
 }
 
-/// The block of a world, its planet's map made.
+/// The block of a world, its planet's map made: its cells' covers read once, for its trees and its grass.
 pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
-    with(world, map, trees(world, map).as_ref())
+    let covers = covers_of(map);
+    let trees = trees_by(&roles_by(map, own_forms::forms_of(world.seed), &covers), map, world.seed, world.env, world.system, world.body);
+    with(world, map, trees.as_ref(), grass_for(map, &covers, world).as_ref())
 }
-/// The same, its trees known.
-pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_ {
+/// The same, its trees and its grass known.
+pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Option<&WorldGrass>) -> World_ {
     let (own, elders) = tree_rows(trees);
+    let (many, kinds, slots, shade) = rows_of(grass);
     // (Its map's sphere: a small moon's at its lowest place, `map::rock`; any other world's its own.)
     let radius = map.radius_km * 1000.0;
     let cells = cells_of(radius);
@@ -151,9 +157,18 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_
         glaciers_: GLACIERS as f32,
         shallows_: SHALLOWS as f32,
         meres_: meres_of(radius) as f32,
+        grassMany_: many,
+        pad2: [0; 3],
+        grassKinds_: kinds.map(four),
+        grassSlots_: slots.map(four),
+        grassShade_: shade.map(four),
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.
 pub fn trees(world: &Whose, map: &GlobeMap) -> Option<WorldTrees> {
     trees_of(map, own_forms::forms_of(world.seed), world.seed, world.env, world.system, world.body)
+}
+/// A world's own grass (none where nothing grows), which its block tells of by `WorldGrass::rows`.
+pub fn grass(world: &Whose, map: &GlobeMap) -> Option<WorldGrass> {
+    grass_for(map, &covers_of(map), world)
 }

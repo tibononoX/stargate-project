@@ -60,6 +60,12 @@ impl Mapped {
         let place = places.place_at(way_on_planet(self.facts.seed, latitude, longitude), 0.0);
         Gate { env: placed_environment(&self.facts.env, &place), place }
     }
+    /// Its grass's own kinds (none where nothing grows), as its block's grass rows are made from them (some milliseconds): what its far cards'
+    /// pictures are painted by.
+    pub fn grass(&self) -> Option<numbers::grass::WorldGrass> {
+        let f = &self.facts;
+        numbers::grass(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map)
+    }
     /// What its rules are told of it.
     pub fn numbers(&self) -> World_ {
         let f = &self.facts;

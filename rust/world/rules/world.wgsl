@@ -43,5 +43,12 @@ struct World_ {
   // Its lake districts' smallest lakes drawn near (9b, q: meres.wgsl): how many of their lattice's cells, some 1 km each, a face's side has; 0 in
   // today's game, whose blocks end before it.
   meres_: f32,
+  // Its grass (the plant maker's slice 1, docs/plant-maker-plan/02-grasses.md): how many kinds it grows (0 in today's game, whose blocks end
+  // before it: no kind); each kind's eight rows (forms::grass::genes `Grass::rows`); each cover's four slots, a slot its kind and 1 (0: none),
+  // its share, the summers it grows in from and to, °C; each cover's kind under trees and 1 (0: none), four covers a row.
+  grassMany_: f32,
+  grassKinds_: array<vec4f, 128>,
+  grassSlots_: array<vec4f, 128>,
+  grassShade_: array<vec4f, 8>,
 }
 @group(0) @binding(1) var<uniform> world_: World_;
