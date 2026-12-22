@@ -40,5 +40,8 @@ struct World_ {
   // Its warm seas' banks, reefs and tidal flats (9b, p): how deep its banks' tops lie at the most under its surface, m; 0 in today's game, whose
   // blocks end before it.
   shallows_: f32,
+  // Its lake districts' smallest lakes drawn near (9b, q: meres.wgsl): how many of their lattice's cells, some 1 km each, a face's side has; 0 in
+  // today's game, whose blocks end before it.
+  meres_: f32,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

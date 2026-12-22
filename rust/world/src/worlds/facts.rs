@@ -22,7 +22,7 @@ pub struct Facts {
     /// The gate's world of its system, and that system: the same for all its bodies.
     pub home: Environment,
     pub system: StarSystem,
-    /// Its new land, the game's own: its mountains' ranges (9b, i), its glaciers (9b, o), its warm seas' banks, reefs and tidal flats (9b, p); none, today's land, for what is held to today's game (`Worlds::as_today`, `--old-look`).
+    /// Its new land, the game's own: its mountains' ranges (9b, i), its glaciers (9b, o), its warm seas' banks, reefs and tidal flats (9b, p), its lake districts' smallest lakes near (9b, q); none, today's land, for what is held to today's game (`Worlds::as_today`, `--old-look`).
     pub ranges: bool,
     /// Its system's orbits oval and tilted (docs/planet-plan/03-orbits.md), the game's own; none, today's round and flat ones and its year as today's
     /// climate drew it (`today_s_round`), for what is held to today's game (`Worlds::as_today`, `--old-look`).

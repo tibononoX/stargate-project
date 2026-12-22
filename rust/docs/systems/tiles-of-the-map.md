@@ -26,7 +26,7 @@ Door sum: `7eb74a91`
 ## In and out
 
 In: a world's map and plan, its `Planes`, a key (level 1 to 4, face, along, down). `Lists` and `TileNumbers` are the caller's, one of each a thread, filled again. Out, 66 by 66 cells, one more all round than the tile's: `land`, height (m over the sea), warmth (°C), rain (m a year), mountains; `water`, its surface (m),
-how much of it a river covers, its salt, its gravel, then the same room again for each of the three rivers beside a cell: how far off (m), how wide, its bed, which it is.
+how much of it a river covers, its salt, its gravel, then the same room again for each of the three rivers beside a cell: how far off (m), how wide, its bed, which it is. Under each bed, six bits of room: the first's, how far the land's relief is let be by the map's lakes, a 63rd at a time; the second's, its lake district's share of lake (to 0.126, a 63rd of it at a time), the third's its kind (1 the ice's, 2 the frozen ground's): what the near land draws its smallest lakes by (9b, q, `meres.wgsl`).
 
 ## How it is built
 

@@ -236,16 +236,20 @@ fn waterOf(surface: f32, ponded: bool, salted: f32, over: f32) -> vec4f {
   return vec4f(surface, floor(max(stream, g_river) * 1000.0 + 0.5) / 1000.0, floor(salt * 1000.0 + 0.5) / 1000.0, floor(g_gravel * 1000.0 + 0.5) / 1000.0);
 }
 
-// The rivers beside it, for the land near one; how far its land's relief is let be.
-fn besideOf(ponded: bool) {
+// The rivers beside it, for the land near one; how far its land's relief is let be. (The first keeps that in its spare room, a 63rd at a time; the
+// second its lake district's share of lake, the third its kind, for the land near one to draw its smallest lakes by: meres.wgsl, 9b q.)
+fn besideOf(ponded: bool, share: f32, district: i32) {
   var calm: f32 = 1.0;
   if (ponded) { calm = smooth_(0.0, p_holds - 1.5 * tile_.cellM, p_off); }
   if (g_lake.x > 0.0) { calm = 0.0; }
   for (var k: i32 = 0; k < 3; k++) {
-    beside_[k] = vec4f(5.0 * tile_.cellM, 0.0, 6144000.0 + floor(calm * 63.0 + 0.5), 0.0);
-    if (nearest_[k].y != 0) { beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, calm); }
+    let kept: f32 = select(select(calm, clamp(share / MERE_SHARE_KEPT, 0.0, 1.0), k == 1), f32(district) / 63.0, k == 2);
+    beside_[k] = vec4f(5.0 * tile_.cellM, 0.0, 6144000.0 + floor(kept * 63.0 + 0.5), 0.0);
+    if (nearest_[k].y != 0) { beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept); }
   }
 }
+// The most of a district's share kept there (the ice's is 0.12 at most: map/shapes.rs GLACIAL_SHARE).
+const MERE_SHARE_KEPT: f32 = 0.126;
 
 // A cell of the tile, one more all round it: past its face's edge, the next face's land there.
 fn tileCell(a: i32, b: i32) {
@@ -266,5 +270,5 @@ fn tileCell(a: i32, b: i32) {
   let m: vec4f = plane(CELLS_, own);
   land_ = landOf(own, m, C.y);
   water_ = waterOf(select(floor(select(g_still, level, ponded) + 0.5), 0.0, g_sea), ponded, C.x, g_h - m.x);
-  if (tile_.beside > 0) { besideOf(ponded); }
+  if (tile_.beside > 0) { besideOf(ponded, C.z, district); }
 }
