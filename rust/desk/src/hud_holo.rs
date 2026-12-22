@@ -41,9 +41,11 @@ const WALLED: ([f32; 3], f32) = ([0.05, 0.2, 0.32], 0.6);
 const LANDABLE: ([f32; 3], f32) = ([0.1, 0.62, 0.38], 0.85);
 /// The letters' size its word is told in (`hud::SIZES`).
 const SAID: usize = 3;
-/// Every thing standing within so far of it is shown (m); out to `KEPT`, the trees so high or higher over their foot; none farther (`hud_relief::KEPT`).
+/// Every thing standing within so far of it is shown (m) by a solid; every tree out to `KEPT` by its pictures (`hud_relief::KEPT`), none farther.
 const ALL: f64 = 35.0;
-const HIGH: f64 = 15.0;
+/// The trees fade from so high over the ground (m) to gone at so high (the owner, 2026-12-22: "make them fade out gently when high enough until they
+/// disappear (as they're irrelevant)").
+const TREES_FADE: [f64; 2] = [40.0, 80.0];
 /// How long its radius takes to go two thirds of the way to a new one (s).
 const ZOOM: f64 = 0.25;
 
@@ -258,7 +260,9 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
         kept.again.reserve(MOST);
     }
     kept.depths.clear();
-    kept.picture.begin(&view, (light(), SHADE), (crate::hud_solids::THING, crate::hud_solids::IN_ROOM));
+    let seen = trees_seen(shown.high);
+    let ([thing, room_look], dim) = ([crate::hud_solids::THING, crate::hud_solids::IN_ROOM], seen as f32);
+    kept.picture.begin(&view, (light(), SHADE), ((thing.0, thing.1 * dim), (room_look.0, room_look.1 * dim)));
     let room = Room { at: shown.at, ahead: shown.ahead };
     let from = p.marks.len();
     {
@@ -267,11 +271,11 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
         ground_room(&mut sink, r, &room);
         // (What stands, into its picture: a tree near by its pictures, all else by a solid of its form.)
         sink.pictured = true;
-        // (Every thing within `ALL` of it; out to `KEPT`, the high trees alone; none farther (the owner, 2026-12-22: "You don't have to draw far
-        // trees at all, just keep high trees 100m around the jumper, and all trees at 35meters").)
-        for s in r.stands_near(shown.at, KEPT) {
+        // (Every thing within `ALL` of it; every tree out to `KEPT` by its pictures, as much as its height lets them be seen (the owner,
+        // 2026-12-22: "Can we extend impostors to larger radius now?"); none farther.)
+        for s in r.stands_near(shown.at, if seen > 0.0 { KEPT } else { ALL }) {
             let near = (s.at[0] - shown.at[0]).hypot(s.at[1] - shown.at[1]) <= ALL;
-            match s.tree.filter(|_| near || s.form.top() >= HIGH) {
+            match s.tree.filter(|_| seen > 0.0) {
                 Some(t) => sink.picture.tree(&view, (s, &t), r.height(s.at).unwrap_or(s.foot) - view.under, room.holds(s)),
                 None if near => crate::hud_solids::stands(&mut sink, r, (s, room.holds(s))),
                 None => {}
@@ -378,6 +382,12 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
         }
     }
     walls(s, (&top, floor));
+}
+
+/// How much its trees are seen at a height over the ground (m): whole, fading, none (`TREES_FADE`).
+fn trees_seen(high: f64) -> f64 {
+    let t = ((high - TREES_FADE[0]) / (TREES_FADE[1] - TREES_FADE[0])).clamp(0.0, 1.0);
+    1.0 - t * t * (3.0 - 2.0 * t)
 }
 
 /// Which of the block's cells the jumper, set down with its middle on the cell's and facing as it does now, would find something standing in
@@ -529,6 +539,16 @@ pub(crate) mod tests {
         assert!(r > 95.0 && r <= 100.0, "{r}");
     }
 
+    /// Its trees are whole low, fade from 40 m over the ground, and are gone at 80.
+    #[test]
+    fn its_trees_fade_with_height() {
+        assert_eq!(trees_seen(10.0), 1.0);
+        assert_eq!(trees_seen(40.0), 1.0);
+        assert!((trees_seen(60.0) - 0.5).abs() < 1e-9);
+        assert_eq!(trees_seen(80.0), 0.0);
+        assert_eq!(trees_seen(300.0), 0.0);
+    }
+
     /// A cell is landable where the jumper, set down on it as it faces, would find nothing standing in it: not by a tree, yes farther off; past what
     /// stands is kept (`KEPT`), not known, so never.
     #[test]
@@ -550,10 +570,10 @@ pub(crate) mod tests {
         assert!(near[i][j], "on the tree");
         let (i, j) = cell_of(&v, [118.0, 62.0]);
         assert!(!near[i][j], "18 m right and 12 behind, clear");
-        let wide = view(200.0);
+        let wide = view(400.0);
         let far = held(&r, &wide);
-        let (i, j) = cell_of(&wide, [270.0, 50.0]);
-        assert!(far[i][j], "170 m off: what stands there is not kept");
+        let (i, j) = cell_of(&wide, [370.0, 50.0]);
+        assert!(far[i][j], "270 m off: what stands there is not kept");
     }
 
     /// The block's middle is the spot under the jumper, its far side ahead of it, its right the jumper's; its front's foot where it was put; what is

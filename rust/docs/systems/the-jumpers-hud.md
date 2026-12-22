@@ -56,13 +56,13 @@ reader (two of eight a frame), laid on the planet's ball as the land (`seen_from
 **In hover** (`hud_relief.rs`, `hud_stands.rs`, `hud_holo.rs`, `hud_solids.rs`, laid by `hud_modes.rs`; in full, part 12's phase 3): the ground within
 25 to 400 m by the radio height (five times it; shown eased to it, `Kept::zoomed`) is read on a grid fixed to the land, 8 cells to the half side, 32 points a frame nearest first, as far as
 the block's corners: its height, whether it is the sea. What stands is told one way whatever it is (`Stands`: a crown on a trunk, round or a block, the
-word a landing is refused by), its sources listed in `around` alone, a quarter a frame, all within 100 m kept. It may set down where nothing over
+word a landing is refused by), its sources listed in `around` alone, a quarter a frame, all within 200 m kept. It may set down where nothing over
 0.4 m stands in its room (hard things within a metre of its outline, leaves within it, a crown over its roof not), none of it the sea or over 15°. It is
 drawn as a block of the land seen in perspective from behind and over the jumper (the owner's reference: a terrain hologram): its top the ground on a
 16-cell grid turned with it, each face lit by its turn, too steep amber, the sea blue, where it fits green; its front wall gridded to its floor, its corners lit; its room on
 the ground, cyan or amber; CLEAR TO LAND or NO LANDING and why; faces and lines laid far first (`Kept`), a face turned away not at all. What stands is in a
-picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): all trees within 35 m, the 15 m high to 100 m, by their pictures
-(cards), their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
+picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): all trees within 200 m by their pictures
+(cards), fading from 40 m up to gone at 80, their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
 it is, a lit solid among them; each tree 80 % over what is behind it.
 
 **On the card** (pass `hud`, after `shafts`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
@@ -110,7 +110,7 @@ models are on the card already, and thousands of corners each.
 Some 400 to 500 marks a frame, 1,600 hovering, of room for 8,192 (512 KB, kept), the glass's outline (128 corners) and its block; the letters' picture 1,024
 px wide, as high as its five sizes ask, made again as the window's or the view's width changes. The reader of the land, some 6 MB, made the first time it
 hovers or flies; the relief's slots, 100 KB; the hologram's picture, some 600 by 400 px (2 MB), its flat corners 1 MB. In `desk/tests/hud.rs`, its middle
-frames: 0.2 to 0.3 ms in flight; hovering 0.4 low, 0.7 at 31 m (46 and 316 trees by their pictures, 786 things kept); its pass on the card 0.007 ms.
+frames: 0.2 to 0.3 ms in flight; hovering 0.4 low, 0.9 at 31 m (46 and 1,813 trees by their pictures, 2,708 things kept); its pass on the card 0.01 ms.
 
 ## State
 

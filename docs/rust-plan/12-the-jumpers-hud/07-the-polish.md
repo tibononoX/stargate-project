@@ -42,6 +42,11 @@ The owner, 2026-12-22, from the pictures of the seat in each mode:
 - **"Make the automatic zoom levels change smoothly instead of instant"**: the radius the hologram shows eases to the one the radio height asks (25 to
   400 m), in proportion, two thirds of the way in a quarter of a second (`hud_holo::Kept::zoomed`, `ZOOM`); the grid it reads switches as before.
 
+- **"Can we extend impostors to larger radius now? Maybe make them fade out gently when high enough until they disappear (as they're irrelevant)"**:
+  every tree within 200 m is shown by its card (the relief keeps 200 m, `hud_relief::KEPT`; rocks and the like still within 35 m); the trees fade from
+  40 m over the ground to gone at 80 (`hud_holo::TREES_FADE`, smoothly), and above it none are laid at all. Hovering 31.6 m up in the jungle: 1,813 trees,
+  their pass on the card 0.01 ms, the HUD laid in 0.9 ms (0.6 with the trees to 100 m).
+
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.2 to 0.4 ms.
 **By the owner**: from the seat.

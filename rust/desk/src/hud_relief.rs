@@ -15,8 +15,8 @@ const REACH: i64 = 13;
 /// Its slots along a side: a cell's slot is its place on the land modulo so many, more than the cells it reads across.
 const SIDE: usize = 28;
 /// So many things standing kept at the most; none farther from the jumper than so far (m).
-const MOST: usize = 4096;
-pub const KEPT: f64 = 100.0;
+const MOST: usize = 8192;
+pub const KEPT: f64 = 200.0;
 /// How many of the grid's points are read a frame.
 pub const READS: usize = 32;
 /// Too steep to set down: a slope over 15°, rise over run (a guess: the jumper has no rule for it yet).
