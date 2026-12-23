@@ -1,6 +1,6 @@
 # 16. Flying better: the jumper's speeds, feel, outside camera, displays, and what lies on the land
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Ideas, 2026-12-23: nothing is agreed, nothing is built.** The owner: "Let's brainstorm a plan to improve the feeling and speeds of the jumper's flights, its UX and how we
+Part of [RUST_PLAN](../RUST_PLAN.md). **Phase 1, the outside camera, chosen by the owner on 2026-12-23; the rest are ideas. Nothing is built.** The owner: "Let's brainstorm a plan to improve the feeling and speeds of the jumper's flights, its UX and how we
 can bring it on par with modern space games (like Elite and its menus's fluidity, layout etc, and how supercruise speeds scales up or down smoothly etc ...), ideas, how could we improve its
 current HUD, should information be directly overlayed on land for example?"; then: "Oh and add "better external camera" to your reserarch too, it really needs improvements".
 
@@ -8,6 +8,7 @@ current HUD, should information be directly overlayed on land for example?"; the
 |---|---|
 | [01-what-was-found.md](16-flying-better/01-what-was-found.md) | How it flies today, worked out from its code; Canonn's paper on Elite's supercruise; Elite's approach, glide and panels; NASA's tests of marks laid on the world; cameras; what could not be read |
 | [02-the-ideas.md](16-flying-better/02-the-ideas.md) | Each idea, by subject: the outside camera, the feel, the speeds, the displays, the land; what is advised against |
+| [03-the-outside-camera.md](16-flying-better/03-the-outside-camera.md) | Phase 1 step by step: what there is to build on, five steps, what must hold |
 
 ## In short
 
@@ -15,13 +16,13 @@ current HUD, should information be directly overlayed on land for example?"; the
 - **On the land: yes, for what belongs to a place** (where to set down, the way to the gate, a river's name). What belongs to the jumper (speed, height, mode) stays on the glass's edge.
 - **The outside camera** is the weakest part: always 22 m behind whatever the speed, through trees, with no speed nor height shown.
 
-## The phases, if the owner agrees
+## The phases
 
 One at a time, each tried in the open game by orders, then the owner's eyes. Hours are guesses.
 
 | | Phase | Ends when | Time |
 |---|---|---|---|
-| 1 | **The outside camera** ([ideas](16-flying-better/02-the-ideas.md#the-outside-camera)) | hovering by the gate, crossing a forest low and leaving for space, the jumper is always seen whole, never through a tree, and the speed is seen | 4 to 7 h |
+| 1 | **The outside camera** ([its five steps](16-flying-better/03-the-outside-camera.md#the-steps)) | hovering by the gate, crossing a forest low and leaving for space, the jumper is always seen whole, never through a tree, and the speed is seen | 6 to 7 h |
 | 2 | **The feel of speed** ([ideas](16-flying-better/02-the-ideas.md#the-feel-of-speed)) | with the figures hidden, 100 m/s, 1 km/s and a cruise are told apart from the seat; nothing moves at 0 % of the comfort slider | 4 to 6 h |
 | 3 | **Speed that is read, and the arrival** ([ideas](16-flying-better/02-the-ideas.md#speeds-and-the-arrival)) | from one planet to another and down to a gate with no figure to work out | 4 to 6 h |
 | 4 | **Displays as quick as Elite's** ([ideas](16-flying-better/02-the-ideas.md#the-displays)) | a target picked in under two seconds, with the keys alone or the mouse alone | 5 to 8 h |
@@ -33,4 +34,5 @@ Phases 4 and 5 are drawn with the HUD's painter, so by whoever holds that plan. 
 
 ## For the owner to say
 
-1. Which phase first. Advised: the outside camera.
+1. Which phase first. **Settled, 2026-12-23: "The outside camera".**
+2. Which comes after it. Advised: the feel of speed.
