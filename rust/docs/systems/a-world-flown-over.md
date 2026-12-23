@@ -29,6 +29,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/crowns.rs`
 - `desk/src/canopy.rs`
 - `desk/src/blossom.rs`
+- `desk/src/lips.rs`
 - `desk/src/lying.rs`
 - `desk/src/quarry.rs`
 - `desk/src/sprigs.rs`
