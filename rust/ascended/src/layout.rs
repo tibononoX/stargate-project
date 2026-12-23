@@ -294,7 +294,7 @@ fn pane(ui: &mut egui::Ui, which: Which, (open, kept, made): (&mut Vec<Open>, &s
         return;
     }
     child(ui, r.shrink(0.8 * u), which.name(), |ui| {
-        egui::ScrollArea::vertical().id_salt(which.name()).show(ui, |ui| laid(ui, over));
+        look::list(ui, egui::ScrollArea::vertical().id_salt(which.name()), |ui| laid(ui, over));
     });
 }
 
