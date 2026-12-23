@@ -88,7 +88,7 @@ export function heavy(line) {
 }
 
 /** The short name a shell line gives the turn tool, or undefined. */
-export const named = (line) => line.match(/turn\.mjs["']?(?:\s+(?!--\s)\S+)*?\s+--who=([a-z0-9-]+)(?=\s|$)/)?.[1];
+export const named = (line) => line.match(/turn\.mjs["']?(?:\s+(?!--\s)\S+)*?\s+--who=["']?([a-z0-9-]+)(?![\w<])/)?.[1];
 
 const slashes = (p) => p.replaceAll('\\', '/').replace(/\/$/, '');
 

@@ -81,6 +81,8 @@ test('a session is called as it last called itself in that folder, else by its w
 test('the name a session gives the turn tool is read', () => {
   expect(named('cd a && node F:/r/scripts/turn.mjs --who=load-time --timing -- cargo test')).toBe('load-time');
   expect(named('node F:/r/scripts/turn.mjs --timing --for=x --who=plants')).toBe('plants');
+  expect(named('node F:/r/scripts/turn.mjs --who=moss; node F:/r/scripts/turn.mjs list')).toBe('moss');
+  expect(named('(node F:/r/scripts/turn.mjs --who="moss")')).toBe('moss');
   expect(named('node F:/r/scripts/turn.mjs list')).toBeUndefined();
   expect(named('node a.mjs --who=x')).toBeUndefined();
   expect(named('node F:/r/scripts/turn.mjs --who=<your short name> -- x')).toBeUndefined();
