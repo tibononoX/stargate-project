@@ -189,7 +189,7 @@ With `--suns-timed` the sun's maps are drawn every beat and F8 tells their last 
 
 ## State
 
-Nothing built. Written 2026-12-21; bushes, small plants and climbers added on 2026-12-22 (parts 09 to 11), mended against the code, then
+All built (2026-12-22 and 23). Written 2026-12-21; bushes, small plants and climbers added on 2026-12-22 (parts 09 to 11), mended against the code, then
 rewritten the same day for the owner's full rework: each family made anew and replacing today's whole, by modules of our own; slice 0 down to the
 sun's maps' flag and the places; the questions the rework answers closed. The owner's OK and answers the same day; slice 0 built (the flag,
 its card times, the places above). Slice 1, the grass, built the same day (rust/docs/systems/grass.md): timed at the places above, mended

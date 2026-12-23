@@ -1,7 +1,7 @@
 # 11. Planets from space to the ground
 
 Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2026-12-17: "look into how we can drastically improve the planets look from space, down to the ground, I mean their LODs and how smooth it switches and how detail is kept all the way from and to space, and should we
-include it during the rework too?" **Agreed the same day** ("Yes, add it"), the air with it. It takes in [DETAIL_PLAN](../DETAIL_PLAN.md)'s phases 4 to 6 and item 6 of [part 08](08-better-land.md). Nothing here is built; hours are guesses.
+include it during the rework too?" **Agreed the same day** ("Yes, add it"), the air with it. It takes in [DETAIL_PLAN](../DETAIL_PLAN.md)'s phases 4 to 6 and item 6 of [part 08](08-better-land.md). **Where it stands** (2026-12-23): built, steps 1 to 6 and what was left of them (part 06, 9b); taken further by [13](13-one-flow-from-space.md), which wins where the two differ (how the land's detail is chosen: C, 1). Not built: the shade in the air between peaks (B, 3), a step of [the new light](15-the-new-light.md); the woods' height past the last tree and the five ridges' measure (C, 4), in [the backlog](../backlog/03-the-3d-game.md). "What one sees today" is of before; hours are guesses.
 
 ## What one sees today
 
@@ -82,7 +82,7 @@ Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say w
 
 ## When: during, as a phase of its own after play
 
-**The rest, sub-phase 9b** (the owner, 2026-12-21: "Can you make a whole phase for those items?", then "phase 5 is 100%, should be complete" and "put all the secondary phases inside the main 9th one", as sub-phases): what 5b left (the near tiles' borders, tongues and floes, small streams, the second measure and its three slow pops, the ridges' measure, the floes' flicker), with the ground repainted by season and wet and `surface.ts`'s two gains in the one land shader (done for the bake, 2026-12-22); its list in [part 06](06-the-phases.md), "Phase 9's sub-phases", 9b. After the owner's OK.
+**The rest, sub-phase 9b** (the owner, 2026-12-21: "Can you make a whole phase for those items?", then "phase 5 is 100%, should be complete" and "put all the secondary phases inside the main 9th one", as sub-phases): what 5b left (the near tiles' borders, tongues and floes, small streams, the second measure and its three slow pops, the ridges' measure, the floes' flicker), with the ground repainted by season and wet and `surface.ts`'s two gains in the one land shader (done for the bake, 2026-12-22); its list in [part 06](06-the-phases.md), "Phase 9's sub-phases", 9b. Done on 2026-12-23.
 
 **Phase 5b, between Play (5) and the Gate (6).** Its first part was made there; **the rest (steps 2 to 6) comes right after phase 6, before phase 7** (the owner, 2026-12-20, who had first put it after phase 9: "Phase 5 isn't finished, have it finish it after finishing phase 6, then start phase 7 and continue on").
 
@@ -142,7 +142,5 @@ Not found by it, since they come by and by and not in a frame: ponds going betwe
 - Figures with the switch, world 3000: from 3 km near level at 14 h 107.6 132.6 154.7 of 255 (107.2 132.3 154.6 before these); from 3,000 km at 14 h, the limb in view, 35.1 39.1 45.5 (35.0 39.1 45.4); from 400 km at 17 h, the limb in view, 41.4 49.4 64.7 (41.2 49.2 64.3); 3 of 255 at most anywhere. The pop flight with the switch (`--world=3000 --hour=14 --now=1765000000000`): over 300 km 9 frames with a single part (the floes' hole at 700 km), 300 m to 300 km none, under 300 m 116 frames, 552 parts (crowns flown through: 116 and 548 with B6 off, the same flight).
 
 **The owner's eyes**: at steps 4 and 6 the pictures are made, the question put on the status page in `ask`, and the work goes on with phase 6 meanwhile. (The owner, 2026-12-20: no pictures or side-by-sides for them; so what changes the look from high up stayed behind `--high-look` and was said on the status page, not shown, till the owner made it the game's own, 2026-12-21.) What they want otherwise is mended when they have answered.
-
-**On the status page** it is part of phase 5 (nine phases, nine chevrons): its steps there, after play's.
 
 **Risks**: spreads of slopes that glitter (kept wide, and smoothed over time); more contrast that shows faults of the map hidden by the veil till now (likely: they go in the list, and the worst wait for erosion, part 08, 9); memory for the spreads (two numbers a cell: some MB).

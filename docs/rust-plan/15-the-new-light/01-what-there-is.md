@@ -5,6 +5,14 @@ A part of [15, the new light](../15-the-new-light.md). Read in the code of `rust
 **Not read whole**: each program's own lighting from its first line. The list of who is lit differently from the land (below) is therefore the plan's
 part 03's and the web game's, not a fresh count: step p7-03 begins by counting it again.
 
+**Since then**, the same day (looked at again in the evening's code):
+
+- **The scene's fourth number is used**: what sways in the wind writes there how fast it goes, in 8 bits, for the smoothing (`draw/shaders/swift.wgsl`, `pass/smooth.wgsl`). The float picture
+  must keep a fourth number, so no format of three; and the smoothing in light must go on reading it.
+- Ticket 97 is mended (the jumper out of the air lit by where it is) and so is 91 (the frozen sea: the land's shadow on it, not its mesh's slope).
+- The copies of the lamps' two functions are 21, no longer 23: two programs went with the old models. The open sea has a small program of its own (`draw/shaders/open_sea.wgsl`).
+- No time is left on the card: [15](../15-the-new-light.md), "What was found", 6.
+
 ## In one paragraph
 
 Light is already worked out in true amounts, in the eye's own units: what the sun, the sky, the ground and the lamps give, times the exposure the eye

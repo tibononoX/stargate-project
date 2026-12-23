@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use egui::{Align2, Rect, Response, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use super::large::Large;
 use super::{Asked, Shown, Writing};
 use crate::parts::{columns, dropdown, heading, laid, none, say, scrolled, square, tip, under};
 use crate::read::docs::{Bug, Mend};
@@ -40,7 +41,7 @@ fn list(v: &View, which: usize) -> Vec<Item> {
             1 => ", 1 file".into(),
             n => format!(", {n} files"),
         };
-        let state = if t.issue.state == State::Hand { format!("In hand, {}", t.hand) } else { format!("{}, {}", t.issue.state.words(), t.by) };
+        let state = if t.issue.state == State::Hand { format!("In hand, {}", t.hand) } else { format!("{}{}, {}", if t.new.is_some() { "Not opened yet. " } else { "" }, t.issue.state.words(), t.by) };
         let at = match t.issue.state {
             State::Open => At::Ahead,
             State::Hand | State::Review => At::Now,
@@ -101,7 +102,9 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     }
     let new = Rect::from_min_size(pos2(menu.right() - 12.0 * UNIT, menu.top()), vec2(11.4, 2.0) * UNIT);
     if at_right(ui, new, |ui| look::button(ui, "New ticket", false, false).clicked()) {
-        begin(shown, Draft::default());
+        // (One already being written stays: it is not to be lost.)
+        let one = shown.draft.take();
+        begin(shown, one.unwrap_or_default());
     }
     let items = &lists[shown.which.min(3)];
     scrolled(ui, place, ["open", "review", "closed", "later"][shown.which.min(3)], |ui| {
@@ -162,9 +165,35 @@ pub fn pick(shown: &mut Shown, one: Option<Picked>) {
         shown.pictures = Default::default();
     }
 }
+/// Written: what was being said is let go, the ticket opened, or the next one where it was closed. What was begun meanwhile stays, and what is shown with
+/// it: a film takes a while to copy.
+pub fn sent(shown: &mut Shown, w: &Writing, n: u32) {
+    shown.failed = None;
+    let of = match (&shown.draft, w.n) {
+        (Some(d), None) if d.title == w.draft.title => d,
+        (None, None) if shown.issue == Some(Picked::Bug(w.draft.bug.clone())) => &w.draft,
+        (_, Some(n)) if shown.issue == Some(Picked::Ticket(n)) => &shown.reply,
+        _ => return,
+    };
+    let text = of.text.strip_prefix(w.draft.text.as_str()).unwrap_or(&of.text).trim_start().to_string();
+    let files: Vec<PathBuf> = of.files.iter().filter(|f| !w.draft.files.contains(f)).cloned().collect();
+    let more = Draft { text, files, ..Draft::default() };
+    if w.n.is_some() && shown.draft.is_some() {
+        return shown.reply = more;
+    }
+    let new = shown.draft.take().is_some();
+    if new {
+        shown.which = 0;
+    }
+    // (One closed gives its place to the next: so many can be gone through.)
+    let closed = w.to.is_some_and(State::closed) && !new && more == Draft::default();
+    let one = if closed { shown.next.take() } else { Some(Picked::Ticket(n)) };
+    pick(shown, one);
+    shown.reply = more;
+}
 /// A new ticket's page, with what is known of it.
 pub fn begin(shown: &mut Shown, d: Draft) {
-    (shown.draft, shown.whose, shown.focus, shown.failed) = (Some(d), 0, true, None);
+    (shown.draft, shown.whose, shown.focus, shown.failed) = (Some(d), None, true, None);
 }
 
 fn at_right<T>(ui: &mut Ui, r: Rect, inside: impl FnOnce(&mut Ui) -> T) -> T {
@@ -218,7 +247,14 @@ fn ticket(ui: &mut Ui, r: Rect, v: &View, t: &Ticket, shown: &mut Shown) {
     let state = if t.issue.state == State::Hand { format!("In hand, {}", t.hand) } else { t.issue.state.words().into() };
     let place = title(ui, r, &t.issue.title, &format!("Ticket {}. {state}. Opened by {}, {}", t.issue.n, t.by, t.opened));
     let (top, below) = under(place, place.height() / UNIT - if shown.reply.files.is_empty() { 10.0 } else { 17.0 });
+    if let Some(name) = t.new.as_ref().filter(|n| shown.seen.as_ref() != Some(n)) {
+        shown.seen = Some(name.clone());
+        shown.asked.push(Asked::Settle(name.clone()));
+    }
     scrolled(ui, top, &format!("ticket {}", t.issue.n), |ui| {
+        if !t.why.is_empty() {
+            why(ui, &t.why);
+        }
         if !t.issue.text.is_empty() {
             paragraph(ui, &t.issue.text, 1.08);
             ui.add_space(1.0 * UNIT);
@@ -241,6 +277,19 @@ fn ticket(ui: &mut Ui, r: Rect, v: &View, t: &Ticket, shown: &mut Shown) {
         ui.add_space(0.6 * UNIT);
     });
     answer(ui, below, v, t, shown);
+}
+
+/// Why it is the owner's to check, before all the rest: a bar at its left, as those that wait have.
+fn why(ui: &mut Ui, words: &str) {
+    let width = ui.available_width() - 0.8 * UNIT;
+    let words = laid(ui.painter(), words, look::read(1.08), look::WHITE, width - 2.6 * UNIT, 400);
+    let (r, _) = ui.allocate_exact_size(vec2(width, words.size().y + 3.4 * UNIT), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.8));
+    p.rect_filled(Rect::from_min_size(r.min, vec2(0.3 * UNIT, r.height())), 0.0, look::AMBER);
+    p.text(r.min + vec2(1.4, 0.7) * UNIT, Align2::LEFT_TOP, "Yours to check", look::strong(1.0), look::AMBER);
+    say(p, r.min + vec2(1.4, 2.4) * UNIT, words);
+    ui.add_space(1.2 * UNIT);
 }
 
 /// Whom what the owner does with a ticket is told: the session that has it in hand, else that opened it; for one that is nobody's, the session
@@ -329,7 +378,7 @@ fn bug(ui: &mut Ui, r: Rect, b: &Bug, shown: &mut Shown) {
             }
         });
         if let Some(to) = made {
-            shown.asked.push(Asked::Write(Writing { n: None, title: b.short.clone(), draft: of(b.text.clone()), to: Some(to), tell: String::new() }));
+            shown.asked.push(Asked::Write(Writing { n: None, title: b.short.clone(), draft: of(b.text.clone()), to: Some(to), tell: TICKETS.into() }));
         }
     }
     text(ui, place, &b.text);
@@ -366,7 +415,7 @@ fn writing(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let ready = !d.title.trim().is_empty() && !shown.busy;
         at_right(ui, last, |ui| {
             if look::button(ui, if shown.busy { "Writing" } else { "Open the ticket" }, !ready, false).clicked() && ready {
-                let tell = shown.whose.checked_sub(1).and_then(|k| v.people.get(k)).map_or(TICKETS.into(), |p| p.short.clone());
+                let tell = shown.whose.as_ref().map_or(TICKETS.into(), |p| p.short.clone());
                 shown.asked.push(Asked::Write(Writing { n: None, title: d.title.clone(), draft: d.clone(), to: None, tell }));
             }
             left = look::button(ui, "Leave it", true, false).clicked();
@@ -406,13 +455,18 @@ fn adding(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, new: bool) {
         shown.add([PathBuf::from(&l.whole)]);
     }
     if new {
-        let names: Vec<String> = ["For whoever takes it".to_string()].into_iter().chain(v.people.iter().map(|p| format!("For {}", p.title))).collect();
+        // (The one chosen is kept itself, not its place: the list goes by who was last at work, and one may leave it.)
+        let mut people = v.people.clone();
+        people.extend(shown.whose.clone().filter(|w| v.people.iter().all(|p| p.short != w.short)));
+        let names: Vec<String> = ["For whoever takes it".to_string()].into_iter().chain(people.iter().map(|p| format!("For {}", p.title))).collect();
+        let mut k = shown.whose.as_ref().and_then(|w| people.iter().position(|p| p.short == w.short)).map_or(0, |k| k + 1);
         let whose = Rect::from_min_size(pos2(add.right() + 17.6 * UNIT, r.top()), vec2(22.0, 2.0) * UNIT);
-        dropdown(ui, whose, "whose", &names, &mut shown.whose);
+        dropdown(ui, whose, "whose", &names, &mut k);
+        shown.whose = k.checked_sub(1).map(|k| people.swap_remove(k));
     }
 }
 
-/// Its files: the pictures small, a film for a video, the rest by their names. A click opens one; `held`, not written yet, a cross takes one away:
+/// Its files: the pictures small, a film for a video, the rest by their names. A click opens one, a picture here; `held`, not written yet, a cross takes one away:
 /// which.
 fn files(ui: &mut Ui, files: &[PathBuf], shown: &mut Shown, held: bool) -> Option<usize> {
     if files.is_empty() {
@@ -441,7 +495,10 @@ fn files(ui: &mut Ui, files: &[PathBuf], shown: &mut Shown, held: bool) -> Optio
             }
         }
         if seen.clicked() {
-            shown.asked.push(Asked::Show(f.clone()));
+            match Large::of(files, k) {
+                Some(l) => shown.large = Some(l),
+                None => shown.asked.push(Asked::Show(f.clone())),
+            }
         }
         seen.on_hover_ui(|ui| tip(ui, &name(f)));
     }

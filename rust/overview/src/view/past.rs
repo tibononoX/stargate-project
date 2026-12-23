@@ -1,6 +1,6 @@
 //! The turns looked back on (the owner, 2026-12-23: "turns statistics below"): over a time, what they took of the two there are, how long the sessions
 //! waited, how busy the computer was, each session's part and each kind's.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::runs::Span;
 use super::{Read, Tile, many, turned};
@@ -76,7 +76,10 @@ pub fn back(r: &Read, over: Span, clock: Clock, now: i64) -> Back {
         return Back { stretches, ..Back::default() };
     }
     let mut kinds = shares(&all, |t| kind(t).into());
-    let mut sessions = shares(&all, |t| turned(r, &t.who));
+    // (Each looked for once: a month holds thousands of turns, of a few sessions.)
+    let who: BTreeSet<&str> = all.iter().map(|t| t.who.as_str()).collect();
+    let who: BTreeMap<&str, String> = who.into_iter().map(|w| (w, turned(r, w))).collect();
+    let mut sessions = shares(&all, |t| who[t.who.as_str()].clone());
     for s in [&mut kinds, &mut sessions] {
         s.sort_by_key(|s| (std::cmp::Reverse(s.ran), s.name.clone()));
     }

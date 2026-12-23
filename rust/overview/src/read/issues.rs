@@ -100,6 +100,13 @@ pub struct Issue {
     pub files: Vec<PathBuf>,
 }
 
+impl Issue {
+    /// What a session said as it gave it to the owner to look at: why it could not check it itself. None, where it is not theirs to look at.
+    pub fn given(&self) -> Option<&Said> {
+        self.said.iter().rev().find(|s| s.to == Some(State::Review)).filter(|s| self.state == State::Review && s.who != OWNER)
+    }
+}
+
 /// A ticket as its lines leave it.
 pub fn issue(n: u32, dir: &Path, lines: &[Value]) -> Issue {
     let mut t = Issue { n, ..Issue::default() };
@@ -204,8 +211,13 @@ fn taken(dir: &Path) -> Result<u32> {
         })
         .unwrap_or(Err(ErrorKind::Other.into()))
 }
+/// Every file handed can be read: nothing is begun that would be left half made.
+fn there(d: &Draft) -> Result<()> {
+    d.files.iter().try_for_each(|f| std::fs::File::open(f).map(|_| ()))
+}
 /// Opens one, in the state given it; its number.
 pub fn open(dir: &Path, d: &Draft, state: State, at: i64) -> Result<u32> {
+    there(d)?;
     let n = taken(dir)?;
     let into = dir.join(n.to_string());
     let mut told = vec![json!({ "at": at, "who": OWNER, "do": "open", "title": d.title.trim(), "text": d.text.trim() })];
@@ -221,6 +233,7 @@ pub fn open(dir: &Path, d: &Draft, state: State, at: i64) -> Result<u32> {
 }
 /// Says more of one, adds files to it, moves it.
 pub fn more(dir: &Path, n: u32, d: &Draft, to: Option<State>, at: i64) -> Result<()> {
+    there(d)?;
     let into = dir.join(n.to_string());
     let mut told = files(&into, &d.files, at)?;
     let text = d.text.trim();
