@@ -535,7 +535,7 @@ mod tests {
     /// Whatever is drawn before the land takes the place of what is there, and clears the land's mark: laid over it, it would be laid over nothing.
     #[test]
     fn the_land_is_left_out_under_what_stands_on_it() {
-        let colour = FRAME.iter().position(|p| p.name == "colour").unwrap();
+        let colour = FRAME.iter().take_while(|p| p.name != "colour").count();
         let standing: Vec<_> = FRAME[..colour].iter().filter(|p| p.writes().any(|r| r == Res::Colour) || p.name == "early").collect();
         assert_eq!(standing.iter().map(|p| p.name).collect::<Vec<_>>(), ["things", "early", "trees", "afar", "dots"]);
         for (base, p) in standing.iter().flat_map(|p| p.programs.iter().map(move |b| (*b, *p))).filter(|(b, _)| *b != "sunseen") {
