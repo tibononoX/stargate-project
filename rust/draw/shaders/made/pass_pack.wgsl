@@ -29,6 +29,16 @@ fn main_() {
     let d: vec3f = normalize(v_way);
     let e1: vec3f = normalize(v_along - d * dot(d, v_along));
     let e2: vec3f = cross(d, e1);
+    // (The eye under water: the bed's own slopes, its water's level surface less how its depth changes. A piece's second way goes against e2.)
+    if (drowned() && pieceWater_.x > 0.0) {
+      let t: vec2f = 2.0 * v_abk.xy;
+      let lo: vec2f = max(t - 1.0, vec2f(0.0));
+      let hi: vec2f = min(t + 1.0, vec2f(64.0));
+      let apart: vec2f = (hi - lo) * 0.5 * world_.spacing_ / exp2(v_depth + v_abk.z);
+      let falls: vec2f = vec2f(deepOn(v_slots.x, vec2f(hi.x, t.y)) - deepOn(v_slots.x, vec2f(lo.x, t.y)), deepOn(v_slots.x, vec2f(t.x, lo.y)) - deepOn(v_slots.x, vec2f(t.x, hi.y))) / apart;
+      let bed: vec3f = normalize(vec3f(s.xy / sqrt(max(1e-4, 1.0 - dot(s.xy, s.xy))) + falls, 1.0));
+      s = vec4f(bed.xy, bed.xy);
+    }
     let back_: mat3x3f = transpose(fr.u_origin);
     n = normalize(back_ * carried(s.x * e1 + s.y * e2 + sqrt(max(0.0, 1.0 - dot(s.xy, s.xy))) * d, d, fr.u_origin[1]));
     mesh = normalize(back_ * carried(s.z * e1 + s.w * e2 + sqrt(max(0.0, 1.0 - dot(s.zw, s.zw))) * d, d, fr.u_origin[1]));

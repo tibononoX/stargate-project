@@ -114,6 +114,13 @@ impl Ground {
         let (e, level) = self.on(p, d);
         f64::from(self.state(p).bedAt(e)) + level
     }
+    /// The same as it is drawn to an eye under water: no more than so deep, m, under its water's top.
+    pub fn bottom(&self, p: &Placed, d: V3, deepest: f64) -> f64 {
+        let (e, level) = self.on(p, d);
+        let mut s = self.state(p);
+        let bed = f64::from(s.bedAt(e));
+        bed + (f64::from(s.lastWater.x) - deepest).max(0.0) + level
+    }
     /// Its covers there, their borders soft over `wide` m: as the grass on it reads them (`world/rules/ground.wgsl` `groundCovers`).
     pub fn covers(&self, p: &Placed, d: V3, wide: f64) -> Covered {
         let (e, _) = self.on(p, d);

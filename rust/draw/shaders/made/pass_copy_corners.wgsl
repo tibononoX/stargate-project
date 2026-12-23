@@ -75,7 +75,10 @@ fn main_() {
   // there, the deep sea had more air before it than its coasts, from space: paler, 2026-12-12.)
   // (A hollow lower than the sea, further under it than that, as it lies.)
   let dips: f32 = 0.01 * max(0.0, 2.0 * world_.R_ * length(a_along.xyz) / length(a_middle.xyz) - 20.0);
-  let rel: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01) * d;
+  if (drowned() && waterKept()) {
+    h -= bedUnder(slot, v_slots, v_abk);
+  }
+  let rel: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01 || drowned()) * d;
   // (No slope of its own: each pixel has its patch's, at twice its grid's resolution, glLandOnce.ts SLOPES_NORMAL_GLSL.)
   v_out = vec3f(0.0, 1.0, 0.0);
   v_at = vec3f(p.x, h, p.y);

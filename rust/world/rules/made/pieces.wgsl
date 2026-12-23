@@ -54,6 +54,13 @@ fn waterKept() -> bool {
   return isDry() < 0.5;
 }
 
+// Whether the eye is under water (`u_seaWaves.w`: how deep, m, 0 over it): the land is then drawn by its bed, no water over it (pass/smooth.wgsl has it seen
+// through the water), as deep as DEEPEST_ at the most (`Under::DEEPEST`, the same: a point keeps its water's depth no deeper than 256 m).
+const DEEPEST_: f32 = 250.0;
+fn drowned() -> bool {
+  return fr.u_seaWaves.w > 0.0;
+}
+
 fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
   let root: f32 = sign(deep) * sqrt(abs(deep));
   let d: u32 = u32(clamp((root - -8.0) / 24.0, 0.0, 1.0) * 8191.0 + 0.5);
