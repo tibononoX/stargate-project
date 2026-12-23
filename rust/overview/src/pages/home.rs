@@ -23,7 +23,7 @@ const WAITS: usize = 3;
 const WAIT: f32 = 3.4;
 const WAIT_ALL: f32 = 4.7;
 const LINE: f32 = 3.3;
-const ROW: f32 = 1.95;
+const ROW: f32 = 2.25;
 /// How many of those in line are told, and of the sessions that use the most.
 const NEXT: usize = 3;
 const MOST: usize = 3;
@@ -43,7 +43,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     working(ui, place, v, shown);
     tokens(ui, under(rest, APART).1, v, shown);
 
-    let (place, rest) = under(second, 15.0 + ROW * NEXT as f32);
+    let (place, rest) = under(second, 15.6 + ROW * NEXT as f32);
     at_computer(ui, place, v, shown);
     let (place, rest) = under(under(rest, APART).1, 10.6);
     computer(ui, place, v, shown);
@@ -103,14 +103,24 @@ fn row(ui: &mut Ui, when: &str, who: &str, what: &str, end: f32) -> (Rect, Respo
         x += if when.len() < 3 { 1.4 } else { 3.6 } * UNIT;
     }
     let far = r.right() - end * UNIT;
+    let all = far - x;
     if !who.is_empty() {
-        let who = laid(p, who, look::strong(0.95), look::CYAN, (0.5 * (far - x)).max(UNIT), 1);
+        // (Its name whole where there is room for both; else half of it at least.)
+        let what = laid(p, what, look::read(0.95), look::TEXT, 0.5 * all, 1).size().x;
+        let who = laid(p, who, look::strong(0.95), look::CYAN, (all - what - UNIT).max(UNIT), 1);
         let wide = who.size().x;
         say(p, pos2(x, r.top()), who);
         x += wide + 0.8 * UNIT;
     }
     say(p, pos2(x, r.top()), laid(p, what, look::read(0.95), look::TEXT, (far - x).max(UNIT), 1));
     (r, seen)
+}
+/// Lines one under the other, nothing between them.
+fn rows(ui: &mut Ui, r: Rect, inside: impl FnOnce(&mut Ui)) {
+    ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        inside(ui);
+    });
 }
 /// As many lines as there is room for.
 fn room(r: Rect) -> usize {
@@ -242,7 +252,7 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         top,
         [(count(all.written), "Written", look::WHITE), (count(all.new), "New to the model", look::WHITE), (count(all.again), "Read again", look::WHITE)],
     );
-    ui.scope_builder(egui::UiBuilder::new().max_rect(rest), |ui| {
+    rows(ui, rest, |ui| {
         if u.sessions.is_empty() {
             none(ui, "None today.");
         }
@@ -271,7 +281,7 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
     }
     place = under(place, 2.0 * one + 1.1).1;
-    ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| {
+    rows(ui, place, |ui| {
         for n in v.next.iter().take(NEXT) {
             let (r, seen) = row(ui, &n.when, &n.who, &n.text, 7.6);
             if let Some(at) = n.starts {
@@ -285,7 +295,7 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let more = if v.next.len() > NEXT { format!("{} more in line. ", v.next.len() - NEXT) } else { String::new() };
     let p = ui.painter();
     let words = laid(p, &format!("{more}{}", v.today), look::read(0.95), look::SECOND, r.width(), 1);
-    say(p, pos2(r.left(), place.top() + (NEXT as f32 * ROW + 0.1) * UNIT), words);
+    say(p, pos2(r.left(), place.top() + (NEXT as f32 * ROW + 0.45) * UNIT), words);
 }
 
 fn computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
@@ -323,13 +333,13 @@ fn telemetry(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let place = block(ui, r, "Telemetry", &words, Page::Telemetry, shown);
     let Some(runs) = runs else { return };
     if runs.each.is_empty() {
-        ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| none(ui, "No run of the game today."));
+        rows(ui, place, |ui| none(ui, "No run of the game today."));
         return;
     }
     let (top, rest) = under(place, 2.5);
     let all = rates(ui.painter(), top.min, Align2::LEFT_TOP, runs.all.rates(), 1.5);
     ui.painter().text(pos2(all.right() + 1.2 * UNIT, all.bottom() - 0.2 * UNIT), Align2::LEFT_BOTTOM, "all together", look::read(0.95), look::SECOND);
-    ui.scope_builder(egui::UiBuilder::new().max_rect(rest), |ui| {
+    rows(ui, rest, |ui| {
         for one in runs.each.iter().take(room(rest)) {
             let (r, seen) = row(ui, if one.going { "Now" } else { &one.when }, &one.who, &one.place, 11.6);
             rates(ui.painter(), r.right_top(), Align2::RIGHT_TOP, one.run.rates(), 0.95);
@@ -371,7 +381,7 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     pieces(p, Rect::from_min_size(pos2(r.left(), rest.top() + 0.7 * UNIT), vec2(r.width(), 0.55 * UNIT)), &d.plan);
     let rest = under(rest, 2.0).1;
     let hand: Vec<_> = d.plan.phases.iter().enumerate().filter(|p| p.1.at() == At::Now).take(4).collect();
-    ui.scope_builder(egui::UiBuilder::new().max_rect(rest), |ui| {
+    rows(ui, rest, |ui| {
         if hand.is_empty() {
             none(ui, if d.next.is_empty() { "All of it is done." } else { &d.next });
         }
@@ -394,7 +404,7 @@ fn branches(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let (top, rest) = under(place, 3.9);
     let all = [(n(0) + n(1), "To merge", false), (n(2), "Committed", false), (n(4), "Left, not merged", true), (n(5), "Commits today", false)];
     figures(ui.painter(), top, all.map(|(n, word, look_at)| (n.to_string(), word, some(n, look_at))));
-    ui.scope_builder(egui::UiBuilder::new().max_rect(rest), |ui| {
+    rows(ui, rest, |ui| {
         for k in v.tree.knots.iter().filter(|k| k.merge).take(room(rest)) {
             let (_, seen) = row(ui, &k.row.when, &k.row.who, &k.row.text, 0.0);
             if seen.on_hover_ui(|ui| tip(ui, &k.row.whole)).clicked() {
@@ -412,7 +422,7 @@ fn issues(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     figures(ui.painter(), top, all.map(|(n, word, look_at)| (n.to_string(), word, some(n, look_at))));
     let mut open: Vec<_> = v.tickets.iter().filter(|t| [State::Hand, State::Open].contains(&t.issue.state)).collect();
     open.sort_by_key(|t| (t.issue.state != State::Hand, -t.issue.last));
-    ui.scope_builder(egui::UiBuilder::new().max_rect(rest), |ui| {
+    rows(ui, rest, |ui| {
         for t in open.into_iter().take(room(rest)) {
             let (r, seen) = row(ui, "", "", &format!("{}. {}", t.issue.n, t.issue.title), 5.0);
             let (word, colour) = if t.issue.state == State::Hand { ("In hand", look::AMBER) } else { ("Open", look::SECOND) };
