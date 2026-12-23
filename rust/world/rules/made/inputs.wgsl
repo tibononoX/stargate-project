@@ -103,24 +103,6 @@ fn octOf(n_in: vec3f) -> u32 {
   return pack2x16snorm(e);
 }
 
-var<private> top_: vec2i;
-
-fn wAt(p: vec2i) -> f32 {
-  if (any((p < vec2i(0))) || any((p > top_))) {
-    return 0.0;
-  }
-  return bitcast<f32>(fetch_u_w(p, 0).x);
-}
-
-// (A line of four: whether its middle step, inside the square, is a jump.)
-fn jump(a: f32, b: f32, c: f32, d: f32) -> bool {
-  if (b <= 0.0 || c <= 0.0) {
-    return true;
-  }
-  let side: f32 = max(select(0.0, abs(b - a), a > 0.0), select(0.0, abs(d - c), d > 0.0));
-  return abs(c - b) > 4.0 * side + 1e-4 * max(b, c);
-}
-
 // (Its footprint and its slopes' normal, G's.)
 var<private> g_L: f32;
 
@@ -249,30 +231,6 @@ fn shadowAt_sunMap3(q: vec3f, texel: f32, bias: f32) -> f32 {
 
 fn one(i: vec2i, n: i32) -> f32 {
   return f32(mix_(i.x, i.y, n)) / 4294967296.0;
-}
-
-const RING1: array<vec2i, 8> = array<vec2i, 8>(vec2i(-1, -1), vec2i(0, -1), vec2i(1, -1), vec2i(-1, 0), vec2i(1, 0), vec2i(-1, 1), vec2i(0, 1), vec2i(1, 1));
-
-const RING2: array<vec2i, 16> = array<vec2i, 16>(vec2i(-2, -2), vec2i(-1, -2), vec2i(0, -2), vec2i(1, -2), vec2i(2, -2), vec2i(-2, -1), vec2i(2, -1), vec2i(-2, 0), vec2i(2, 0), vec2i(-2, 1), vec2i(2, 1), vec2i(-2, 2), vec2i(-1, 2), vec2i(0, 2), vec2i(1, 2), vec2i(2, 2));
-
-var<private> p_: vec2i;
-
-var<private> z_: f32;
-
-var<private> dz_: vec2f;
-
-var<private> best_: f32;
-
-var<private> at_: vec2i;
-
-fn tryAt(o: vec2i) {
-  let q: vec2i = clamp(p_ + o, vec2i(0), top_);
-  let d: f32 = fetch_u_onceDepth(q, 0).x;
-  let e: f32 = select(1e9, abs(d - (z_ + f32(o.x) * dz_.x + f32(o.y) * dz_.y)), d > 0.0);
-  if (e < best_) {
-    best_ = e;
-    at_ = q;
-  }
 }
 
 // How dense its rings are rho of its radii from its middle, and how bright the ringlet there is.

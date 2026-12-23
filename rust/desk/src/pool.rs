@@ -173,12 +173,12 @@ impl Grown {
         (self.there(), self.asked.len())
     }
     pub fn waits(&self) -> bool {
-        !self.asked.is_empty() || !self.unpictured.is_empty() || (!self.grouped && self.layers.iter().any(Option::is_some))
+        !self.asked.is_empty() || !self.unpictured.is_empty() || (!self.grouped && self.layers.iter().any(Option::is_some)) || self.canopy.waits()
     }
     /// What of it is still to come: which are growing (as `kind * ages + age`), which have no picture yet, whether their groups have theirs.
     pub fn waits_for(&self) -> String {
         let growing: Vec<usize> = self.asked.iter().map(|a| a.0).collect();
-        format!("growing {growing:?}, no picture yet {:?}, grouped {}", self.unpictured, self.grouped)
+        format!("growing {growing:?}, no picture yet {:?}, grouped {}, their colours from afar asked for {}", self.unpictured, self.grouped, self.canopy.waits())
     }
     /// Those grown since it was last asked, onto the card; one of them pictured, or all of them.
     pub fn taken(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, all: bool) {
@@ -207,6 +207,9 @@ impl Grown {
         // (Its pictures from all sides: one tree's a call in play, once what makes them is there.)
         while self.pictured(card, scene) && all {}
         self.group(card, scene);
+        if self.canopy.taken() {
+            self.told = None;
+        }
     }
     /// One tree's pictures made, if one has none and they can be.
     fn pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene) -> bool {
@@ -257,8 +260,7 @@ impl Grown {
         let pages: Vec<_> = (0..PAGES).map(|p| crate::groups::page(p, &tree)).collect();
         self.grouped = scene.trees_grouped(card, self.all, &pages);
         if self.grouped {
-            self.canopy.read(card, scene, &self.living());
-            self.told = None;
+            self.canopy.ask(card, scene, self.living());
         }
     }
     /// Each kind's living trees for the crowns' reading: its kind, its ball's radius, its layer of the small pictures.

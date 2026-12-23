@@ -113,3 +113,28 @@ fn full_minute(ears: Ears) -> f32 {
         took
     }
 }
+
+#[test]
+fn silenced_it_goes_quiet_with_no_click_and_comes_back_from_where_it_was() {
+    let mut m = mixer(Ears::Headphones(HEADS[1]));
+    m.order(Order::Start(0, wind(5), at(Vec3::Z)));
+    let (mut off, mut on) = (false, false);
+    let pcm = render(&mut m, 4.0, |m, t| {
+        if t >= 1.5 && !off {
+            off = true;
+            m.order(Order::Out(0.0));
+        }
+        if t >= 2.5 && !on {
+            on = true;
+            m.order(Order::Out(1.0));
+        }
+    });
+    let left = channel(&pcm, 2, 0);
+    let s = |t: f32| (t * RATE) as usize;
+    assert!(left[s(1.6)..s(2.49)].iter().all(|x| *x == 0.0), "nothing while it is silenced");
+    let (before, after) = (level(&left[s(0.5)..s(1.5)]), level(&left[s(2.6)..]));
+    assert!(before > -60.0 && (before - after).abs() < 4.0, "before {before:.1} dB, after {after:.1}");
+    // (The step from one sample to the next as it goes and comes back, against the wind's own.)
+    let step = |a: f32, b: f32| left[s(a)..s(b)].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
+    assert!(step(1.49, 1.6) < 2.0 * step(0.5, 1.4) && step(2.49, 2.6) < 2.0 * step(0.5, 1.4));
+}

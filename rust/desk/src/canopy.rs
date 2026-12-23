@@ -1,5 +1,7 @@
 //! The woods' crowns from afar, kept for a world: read off its pool's pictures once they are made (`crowns.rs` has the sums), told to the land each
 //! season as its kinds' looks have them then.
+use std::collections::HashMap;
+
 use base::bytemuck::Zeroable;
 use base::num::V4;
 use draw::scene::Scene;
@@ -10,30 +12,64 @@ use crate::crowns::{Crowns, Now, Read, VIEWS, cover_crowns, crowns_of};
 /// The crowns as read; what the land is told of them now, till it is taken.
 #[derive(Default)]
 pub struct Canopy {
+    asked: Option<Asked>,
     crowns: Option<Crowns>,
     tell: Option<world::moment::Crowns>,
 }
 
+/// The pictures asked back of the card: whose they are (a tree's kind, its ball's radius, its layer), each layer's colours and surfaces.
+struct Asked {
+    trees: Vec<(usize, f64, u32)>,
+    small: HashMap<u32, [draw::pictures::Asked; 2]>,
+}
+
+/// How many times smaller they are read, in halves: 8 points a side of a picture.
+const SMALLER: u32 = 2;
+
 impl Canopy {
-    /// Read off the pool's living trees' small pictures, smaller still (8 points a side of a picture): waited for. `trees`: each one's kind, its ball's
-    /// radius, its layer of the pictures.
-    pub fn read(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, trees: &[(usize, f64, u32)]) {
-        const SMALLER: u32 = 2;
+    /// The pool's living trees' small pictures asked back of the card, smaller still. `trees`: each one's kind, its ball's radius, its layer of the
+    /// pictures. Waited for here, so that `taken` has them at once; but for a page, which cannot wait: there its frames go on till they come.
+    pub fn ask(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, trees: Vec<(usize, f64, u32)>) {
         let Some(far) = scene.trees_pictures() else { return };
-        let mut small = std::collections::HashMap::new();
-        for (_, _, layer) in trees {
-            if !small.contains_key(layer) {
-                let read = |k: usize| draw::pictures::read_layer_at(device, queue, &far[k], *layer, SMALLER).ok();
-                let (Some(colours), Some(surfaces)) = (read(0), read(1)) else { return };
-                small.insert(*layer, (colours, surfaces));
+        let mut small = HashMap::new();
+        for (_, _, layer) in &trees {
+            small.entry(*layer).or_insert_with(|| [0, 1].map(|k: usize| draw::pictures::ask_layers_at(device, queue, &far[k], (*layer, 1), SMALLER)));
+        }
+        self.asked = Some(Asked { trees, small });
+        if !cfg!(target_arch = "wasm32") {
+            device.poll(wgpu::PollType::wait_indefinitely()).ok();
+        }
+    }
+    /// Whether they are still to come.
+    pub fn waits(&self) -> bool {
+        self.asked.is_some()
+    }
+    /// The crowns read off them, once they are all there: whether they were now. (In a page they were never there at once, and its far woods kept the
+    /// colours of before any is read: 2026-12-23.)
+    pub fn taken(&mut self) -> bool {
+        let Some(asked) = &self.asked else { return false };
+        let mut small = HashMap::new();
+        for (layer, [colours, surfaces]) in &asked.small {
+            match (colours.read(), surfaces.read()) {
+                (Some(Ok(c)), Some(Ok(s))) => {
+                    small.insert(*layer, (c, s));
+                }
+                (Some(Err(e)), _) | (_, Some(Err(e))) => {
+                    println!("its woods from a little up keep the colours of before: {e}");
+                    self.asked = None;
+                    return false;
+                }
+                _ => return false,
             }
         }
+        let trees = self.asked.take().map(|a| a.trees).unwrap_or_default();
         let reads: Vec<_> = trees.iter().filter_map(|(kind, radius, layer)| small.get(layer).map(|s| Read { colours: &s.0, surfaces: &s.1, kind: *kind, radius: *radius })).collect();
         let (frames, px) = (draw::pictured::FRAMES as usize, (draw::pictured::PX >> SMALLER) as usize);
         let c = crowns_of(&reads, frames, px, |i, j| draw::pictured::frame_at(i as u32, j as u32)[0][1]);
         let told = |t: [f64; 4]| format!("{:.3} {:.3} {:.3}, light {:.2}", t[0], t[1], t[2], t[3]);
         println!("its woods from a little up, off their trees' pictures: firs {}; broadleaves {}", told(c.tones[1]), told(c.tones[VIEWS + 1]));
         self.crowns = Some(c);
+        true
     }
     /// A kind's crown's colour on the whole from a little up, and the light left in it: off its own pictures, once read, where its world grows it.
     pub fn kind(&self, kind: usize) -> Option<[f32; 4]> {

@@ -12,7 +12,7 @@ pub struct Seen {
 }
 
 /// The keys hinted in the view's corner: flying, on foot, in a viewer's view.
-pub const HINTED: [&[Key]; 6] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND];
+pub const HINTED: [&[Key]; 7] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, HEARD];
 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
@@ -42,6 +42,13 @@ const GROUND: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Slide" },
     Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
 ];
+/// The Audio Tuner's place's.
+const HEARD: &[Key] = &[
+    Key { key: "Left mouse", verb: Verb::Hold, does: "Turn one's head" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "How far the map reaches" },
+    Key { key: "1 to 4", verb: Verb::Press, does: "Dawn, noon, dusk, midnight" },
+    Key { key: "Space", verb: Verb::Press, does: "Silence it, or hear it again" },
+];
 const ON_FOOT: &[Key] = &[
     Key { key: "Click", verb: Verb::Press, does: "Catch the mouse" },
     Key { key: "Esc", verb: Verb::Press, does: "Free it" },
@@ -57,7 +64,7 @@ impl Tab for Seen {
         parts: &[
             Part {
                 name: "Its views",
-                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground. The one shown alone runs.",
+                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above. The one shown alone runs.",
             },
             Part {
                 name: "Its seed",
@@ -84,6 +91,8 @@ impl Tab for Seen {
                 verb: Verb::Hold,
                 does: "The Nature Viewer's view and the Model Viewer's: held, the mouse turns round what is shown; the right held, moves over the ground (slides a model alone) as W A S D; the wheel nearer",
             },
+            Key { key: "Space", verb: Verb::Press, does: "The Audio Tuner's place: silenced, or heard again" },
+            Key { key: "1 to 4", verb: Verb::Press, does: "The Audio Tuner's place: at dawn, noon, dusk, midnight" },
         ],
     };
 
@@ -124,6 +133,14 @@ impl Tab for Seen {
             let plate = p.add(egui::Shape::Noop);
             let under = hints(&p, whole, GROUND).expand(0.6 * look::UNIT);
             p.set(plate, egui::Shape::rect_filled(under, 3.0, Color32::from_black_alpha(150)));
+            let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+            return;
+        }
+        if sounds(ui, host.views, whole) {
+            let under = hints(&ui.painter_at(whole), whole, HEARD);
+            if let Some(s) = &mut host.views.sounds {
+                s.ground.taken = vec![under, crate::editor::seed::corner(whole)];
+            }
             let _ = self.seed.ui(ui, (host.views, host.pool), whole);
             return;
         }
@@ -187,6 +204,23 @@ fn textures(ui: &mut egui::Ui, views: &mut crate::views::Views, whole: Rect, loa
     if t.waits_for_its_world() {
         world.rect = t.rect;
     }
+    if let Some(l) = loading {
+        ui::loading::drawn(ui.painter(), &desk::loading::shown(l), whole, (ui.input(|i| i.time), false));
+    }
+    true
+}
+
+/// The Audio Tuner's place, in place of a world's view (its hour is its own). True: it is shown.
+fn sounds(ui: &mut egui::Ui, views: &mut crate::views::Views, whole: Rect) -> bool {
+    let loading = views.loading();
+    let shown = views.shown == crate::views::Shown::Sounds;
+    let crate::views::Views { sounds, world, .. } = views;
+    let Some(s) = sounds else { return false };
+    s.rect = None;
+    if !shown {
+        return false;
+    }
+    s.ui(ui, whole, &world.flown);
     if let Some(l) = loading {
         ui::loading::drawn(ui.painter(), &desk::loading::shown(l), whole, (ui.input(|i| i.time), false));
     }

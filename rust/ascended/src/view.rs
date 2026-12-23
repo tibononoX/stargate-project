@@ -231,13 +231,18 @@ impl View {
         // (One that loads beats whether shown or not, the window looked at or not, or its world would never come: the seed changed with the Nature
         // Viewer in front, another window worked in meanwhile.)
         let loads = self.flown.loading().is_some();
-        self.ran = loads || (self.rect.is_some() && self.focused);
+        let seen = self.rect.is_some() && self.focused;
+        self.ran = loads || seen;
+        // (Silenced where it is while it is not seen: its last beat's sounds would go on for ever.)
+        if let Some(h) = &mut self.heard {
+            h.silence(!seen);
+        }
         if !self.ran {
             return Ok(());
         }
         self.sized(card)?;
         self.watch.look(card, pool, &mut self.scene);
-        if let Some(h) = &mut self.heard {
+        if let Some(h) = self.heard.as_mut().filter(|_| seen) {
             h.beat(&self.flown, self.screened.input.time);
         }
         self.pads.read(&mut self.screened.input.pad);
@@ -332,14 +337,13 @@ impl View {
         self.focused = on;
         if !on {
             self.let_go();
+            // (At once: a window put away has no other frame.)
+            self.heard.iter_mut().for_each(|h| h.silence(true));
         }
-        if let Some(h) = &mut self.heard {
-            let mut s = self.screened.ui.settings.sound.clone();
-            if !on {
-                s.whole = 0.0;
-            }
-            h.set(&s);
-        }
+    }
+    /// The game's own sound of it (none: it is silent).
+    pub fn sounding(&self) -> Option<&desk::heard::Heard> {
+        self.heard.as_ref()
     }
 
     /// The hour where one is, 0 to 24, and where one is: the world's name, the place; as the game's screens are told them.

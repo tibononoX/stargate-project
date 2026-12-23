@@ -45,6 +45,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   ground \"Sand\" [\"Low sun\" \"10 m\" \"A slope\" B]   the editor's Texture Viewer, that kind, all else as those words of its tab's say (a light, a
                     distance, a shape, what is shown, a kind it meets, propositions by their letters, today's): done once it is drawn
   grounds \"Sand\" sand.png [today's B]   that kind by each light, at each distance and shape, today's beside its propositions (or those named), in one
+  sound \"Woods\" [\"Dusk\" \"A wind\" \"only Birds\" \"facing 90\"]   the editor's Audio Tuner, on that cover (or \"The world opened\"), all else as those words of
+                    its tab's say: what is heard there, layer by layer, and where each sound is; no words: as it is now. A copy given orders is silent
   close             the program closed";
 
 /// A place of the window: px, or what is so named (which of several, from 1).
@@ -119,6 +121,8 @@ pub enum Order {
     /// The Ascended Editor's Texture Viewer shown, as its dropdowns' words say; its pictures of a kind, in one.
     Ground(Vec<String>),
     Grounds(Vec<String>, PathBuf),
+    /// Its Audio Tuner's place heard, as its dropdowns' words say.
+    Sound(Vec<String>),
     Close,
 }
 
@@ -289,6 +293,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             let (kind, to) = (w.text("which kind")?, w.text("into which file")?);
             Order::Grounds([vec![kind], w.rest()].concat(), to.into())
         }
+        "sound" => Order::Sound(w.rest()),
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
     };
@@ -468,6 +473,7 @@ mod tests {
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
+            ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
             ("close", Order::Close),
         ] {
             assert_eq!(one(line), order, "{line}");
