@@ -72,9 +72,21 @@ stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools
 built by parts as before, never from it. A build that behaves oddly: once with `RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to
 `merging`.
 
-## 5. One open copy
+## 5. One open copy, driven
 
 Never start a program again to look at its next page or view: many pictures from one start, or one open copy that is driven. Close it when done.
+
+**Whatever is tried or checked in the game is done in an open copy that is driven** (the owner, 2026-12-23: "Make it a new rule that any testing of feature or check in game should use the new way
+developed by" Tool - Ascended Editor "to control the game, the sessions needs to test their main work this way now"). The game, or the Ascended Editor, of your own build, opened once and given orders
+as a hand would give them: walk, turn, press, click, dial, fly, change of world, place or hour; it answers with what the screen shows, as text, and with pictures. How:
+[driving an open copy](../rust/docs/recipes/driving-an-open-copy.md).
+
+- **Before you hand a piece over**, do its main thing there as a player would, not a picture of it alone: go up to it, use it, look at it from near and from afar. Your note to `merging` says what you tried
+  and what you saw; `merging` asks for it where it lacks. A piece that shows nothing in the game (docs, scripts, tests) says so.
+- **It takes the place of no test**, and it is not for these: a timing (a driven copy is slowed), the counts and comparisons made with no window (pops, sizes of detail, a picture against another
+  build's), what is heard, a pad's sticks. Those go on as before.
+- **It can't do what you need?** A note to `ascended-editor`, which keeps the tool; never a start for each picture in its place.
+- What only the owner can judge stays theirs: show them the pictures.
 
 ## 6. How many sessions, their names, their end
 
@@ -86,7 +98,9 @@ Two or three that build. More only for what builds nothing: research, plans, wri
   session names it so. A name the owner gave is theirs.
 - **Those that stay** (the owner, 2026-12-23: "Yes set it up"), as their work never ends: **Stargate Galaxy** (`stargate-game`), the one the owner talks to, which passes on their
   decisions and keeps no long job of its own; **Tool - Merging** (`merging`); **Debug - Optimization** (`optimization`), speed, memory, load times, builds; **Debug - Tickets** (`tickets`),
-  the bugs, from the ticket to its mending or to the session whose part it is. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
+  the bugs, from the ticket to its mending or to the session whose part it is. And two tools the owner comes back to (the same day: "make Ascended editor and Overviewer tools sessions
+  persistent, I'll refer to them when needed"): **Tool - Ascended Editor** (`ascended-editor`), the editor and the orders that drive an open copy; **Tool - Overview app** (`overview`), the owner's
+  overview. Once their work in hand is done these two rest, and begin nothing new until the owner, or a note about their tool, asks. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
   takes its place and its short name. All others last as long as their goal.
 - **Its end** (the same day: "when a sub-session's work is completed and checked, have it deleted to save space and declutter"): once its work is merged and checked, the merging
   session tells Stargate Galaxy, which has it deleted, its folder and its branch with it. It cannot be undone, so the merging session first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does

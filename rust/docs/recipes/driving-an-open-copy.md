@@ -1,6 +1,6 @@
 # Driving an open copy
 
-One copy of the game or of the Ascended Editor, opened once and given orders: its pages turned, its world walked, pictures of each step, with no new start between them. What it is made of: [a copy driven](../systems/a-copy-driven.md).
+One copy of the game or of the Ascended Editor, opened once and given orders: its pages turned, its world walked, pictures of each step, with no new start between them. What it is made of: [a copy driven](../systems/a-copy-driven.md). It is how every check in the game is made (the owner, 2026-12-23; [the workflow](../../../docs/WORKFLOW.md), 5).
 
 1. Build it, in a turn (docs/WORKFLOW.md): `cargo build --profile live -p desk` (or `-p ascended`), in your own `CARGO_TARGET_DIR`.
 2. Open it, in a turn, from `rust/`: `node ../scripts/turn.mjs --who=<short name> --for="<what for>" -- node tools/drive.mjs <folder> --open=<its .exe> --world=3000 --who="<your session>"`, any of its options after. The turn is over once its world is in; the copy stays open. The folder is yours, one a copy; what the copy prints is in its `log.txt`. It opens none while another session times something. Its window stands behind the others and hears no hand but yours: the owner goes on working.

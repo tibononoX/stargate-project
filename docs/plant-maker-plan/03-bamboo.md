@@ -86,10 +86,20 @@ Later, and not trees: a **dwarf carpet** (*Sasa*, 0.3 to 3 m, a floor under tree
 - **In tracts** (2026-12-22, `world/rules/bamboo.wgsl`): two in five of a monsoon forest's trees within a tract, none out of one, one in five over all;
   tracts 100 to 400 m across. Counted: 24 to 34 clumps a hectare in them, over 25 to 41 % of the forest (biomes-plan/08 asks 40 over half; a giant's
   clump is 20 m wide). They stand as small as that forest's other trees, whose size is by how well its wood grows: a giant of 29 m some 14.
-- Kind 18 stands where the made rule gives it (monsoon forest). The `mountain` form belongs in the cloud forest and the `grove` in warm wet hills,
-  where the rules never give 18: placing it there means the functions that choose those woods' trees (`jungleOf`, `treePlacesGlsl.wgsl` l.365,
-  for the cloud forest) written whole in rules of ours (part 01), and `Spot::kind` with them, which moves their other trees too: later work
-  (O4, "Not done here").
+- **In cloud forests too** (2026-12-23, p3-09, the owner: "Yes, give it, is it a totally new biome? It's okay adds variety"; it is no new biome, it
+  is the jungle's cool side, 16 to 21 degrees on the mean): a world has one bamboo (slot 18, every slot being taken), so it stands in the larger of
+  its two forests. More cloud forest than monsoon: the `mountain` form, among the cloud forest's mossy trees and tree ferns, in the same tracts, one
+  tree in five over all; its monsoon forest then has none. Told by a bit of the world's forms (`own_forms::CLOUDED`, `trees::forms_on`).
+- **And in the cooler ones**: a mild wood's mountains, from 700 to 1,100 m up, never cold (its summer under 3 °C warmer than its year), 8 °C and over
+  on the mean, are cloud forest too, where the Earth's mountain bamboo grows (East Africa's belts, the Andes' *Chusquea*). Both kinds of cloud forest
+  count toward which forest has the bamboo, and both have it (`kinds::cool_cloud`, `cloudTreeOf`). Of 60 worlds, 16 have the mountain's bamboo, 25 the monsoon's.
+  Counted on world 53 as the game lists its trees: some 46 clumps a hectare in its tracts there, 20 on a jungle's slopes, where the lowland's trees thin
+  out into the cloud forest.
+- **A jungle's cloud forests are on its slopes**: hardly a cell of a world's map (some 100 km wide) is cool enough on the mean, one world of sixty, while
+  the card has each place's warmth at its own height. So a cell's mountains are asked at their own coolness (`trees::cooler_up`: 6.5 °C a kilometre, as
+  high over the cell as it stands over its sea, half a kilometre at most), for the bamboo and for what its ridges grow. That also gave their mossy trees
+  a species on worlds that had none: 22 of 55 with jungles, whose cool slopes were counted as grown and drew nothing there.
+- The `grove` in warm wet hills stays later work ("Not done here").
 - Never where frost lasts for the tropical forms; never on a world without life; never in deserts, steppe, tundra, salt, mangroves [F159].
 
 ## How it is made
@@ -172,6 +182,6 @@ Later, and not trees: a **dwarf carpet** (*Sasa*, 0.3 to 3 m, a floor under tree
 - **Wind**: bamboo bows deepest of all (flora/11), but no tree sways yet; it needs each culm's pivot and the smoothing told how it moved.
 - **Sound**: its creak and knock, through the place's air (CLAUDE.md), with the woods' sounds later.
 - Dwarf carpets, climbers, culms lying dead.
-- **Later, if the owner asks** (O4, closed as later work): the `mountain` form in the cloud forest and the `grove` in warm wet hills, once those
-  woods' tree-choosing rules (`jungleOf`...) are ours, which moves their other trees; a flowering world's dead clumps, with `NEVER_DEAD` and the
+- **Later, if the owner asks** (O4, closed as later work): the `grove` in warm wet hills, once those woods' tree-choosing rules are ours, which
+  moves their other trees (the `mountain` form in the cloud forest: done, 2026-12-23); a flowering world's dead clumps, with `NEVER_DEAD` and the
   made never-dead test changed together.

@@ -40,6 +40,10 @@ pub mod mat {
     pub const CREEPER_FALLS: f64 = 66.0;
     pub const BEARD: f64 = 67.0;
     pub const SHELF: f64 = 68.0;
+    /// A cholla's (draw/shaders/chollas.wgsl): a card of a joint in its coat of spines, a joint's own skin or bark, a chain of its fruit.
+    pub const COAT: f64 = 69.0;
+    pub const JOINT: f64 = 70.0;
+    pub const CHAIN: f64 = 71.0;
     /// Those that are leaves (a crown's, darker inside it): today's list whole, the hand-made trees' too.
     pub const LEAVES: [u32; 31] = [13, 12, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 34, 38, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51, 53, 55, 58, 60, 61, 62, 63];
 }

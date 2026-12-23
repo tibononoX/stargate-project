@@ -1,5 +1,5 @@
 use super::covers::Cover;
-use super::own_forms::{BAOBAB, BEECH, BLOSSOM, LARCH, PINE};
+use super::own_forms::{BAOBAB, BEECH, BLOSSOM, CLOUDED, LARCH, PINE};
 use crate::map::covers::QuickBiome as Q;
 
 /// The trees' kinds: a place each to fill, which a world's own species does. Their order is the card's.
@@ -73,6 +73,16 @@ pub struct Spot {
     pub ridge: f64,
     pub forms: i32,
 }
+/// How much of a jungle is cloud forest where it is so warm, °C, and how much monsoon forest where its rain is so many times its dry edge
+/// (world/rules/treePlaces.wgsl `jungleOf`).
+pub fn jungles(warm: f64, wets: f64) -> [f64; 2] {
+    let cloud = below((16.0, 21.0), warm);
+    [cloud, below((1.6, 2.6), wets) * (1.0 - cloud)]
+}
+/// How much of a mild wood is cloud forest: a mountain's, so high over its sea, m, that never turns cold (its summer so little warmer than its year).
+pub fn cool_cloud(warm: f64, swing: f64, above: f64) -> f64 {
+    below((2.0, 3.0), swing) * rise((8.0, 10.0), warm) * rise((700.0, 1100.0), above)
+}
 impl Spot {
     fn has(&self, form: i32) -> bool {
         self.forms & form != 0
@@ -98,9 +108,9 @@ impl Spot {
         }
     }
     fn wood(&self, u: f64, clouded: bool) -> Kind {
-        let cloud = if clouded { below((2.0, 3.0), self.summer - self.warm) * rise((8.0, 10.0), self.warm) * rise((700.0, 1100.0), self.above) } else { 0.0 };
+        let cloud = if clouded { cool_cloud(self.warm, self.summer - self.warm, self.above) } else { 0.0 };
         if u < cloud {
-            return if u / cloud < 0.8 { Kind::MossyTree } else { Kind::TreeFern };
+            return self.cloud(u / cloud);
         }
         let r = (u - cloud) / (1.0 - cloud);
         if r < self.firs { self.conifer(r / self.firs) } else { self.broadleaf((r - self.firs) / (1.0 - self.firs)) }
@@ -132,18 +142,23 @@ impl Spot {
         }
         if (k - baobab) / (1.0 - baobab) < 0.9 + (0.3 - 0.9) * wet { Kind::Acacia } else { Kind::BushTree }
     }
+    /// A cloud forest's. (Its bamboo in tracts, by its place: world/rules/bamboo.wgsl; one in five over all, in the one of its world's two forests that has
+    /// it, this or the monsoon's.)
+    fn cloud(&self, k: f64) -> Kind {
+        let others = if self.has(CLOUDED) { 0.8 } else { 1.0 };
+        parted(k, [(0.8 * others, Kind::MossyTree), (others, Kind::TreeFern)], Kind::Bamboo)
+    }
     fn jungle(&self, u: f64, giant: f64) -> Kind {
-        let cloud = below((16.0, 21.0), self.warm);
-        let monsoon = below((1.6, 2.6), self.wets) * (1.0 - cloud);
+        let [cloud, monsoon] = jungles(self.warm, self.wets);
         if giant < 0.016 * (1.0 - cloud) {
             return Kind::Giant;
         }
         if u < cloud {
-            return if u / cloud < 0.8 { Kind::MossyTree } else { Kind::TreeFern };
+            return self.cloud(u / cloud);
         }
         if u < cloud + monsoon {
-            // (Its bamboo in tracts, by its place: world/rules/bamboo.wgsl. One in five over all.)
-            return parted((u - cloud) / monsoon, [(0.7, Kind::CanopyTree), (0.8, Kind::Palm)], Kind::Bamboo);
+            let others = if self.has(CLOUDED) { 1.0 } else { 0.8 };
+            return parted((u - cloud) / monsoon, [(0.875 * others, Kind::CanopyTree), (others, Kind::Palm)], Kind::Bamboo);
         }
         parted((u - cloud - monsoon) / 1e-6f64.max(1.0 - cloud - monsoon), [(0.6, Kind::CanopyTree), (0.9, Kind::Palm)], Kind::TreeFern)
     }
