@@ -1,12 +1,12 @@
-//! uses: bound
+//! uses: bound, made/bulges
 
 // The near ground as it is kept (draw/src/rings.rs): painted from straight above into rings round whoever walks, each twice as wide and half as fine as the
 // one inside it; each of its sixteen tiles at its own place of the chart, wrapped round, so that walking paints only what comes in. The part of each ring
 // that is painted, on the chart, m (its least x and z, its most); the width of one of its points, m (x), 0 where none is.
 struct Rings { held: array<vec4f, 6>, points: array<vec4f, 6> }
 @group(3) @binding(42) var<uniform> rings: Rings;
-// Its colour (the root of half of it); how its bumps tilt it (x and z, by four, about a half), how high they stand (0 to 1), how deep (m, by four); how
-// wet it is, and how much of a wood stands over it.
+// Its colour (the root of half of it), and how its bumps tilt it up, asked for on steep ground alone; how they tilt it along (x and z), how high they stand
+// (0 to 1), how deep (m, by four); how wet it is, and how much of a wood stands over it. What tilts, by four, about a half.
 @group(3) @binding(43) var u_ringColour: texture_2d_array<f32>;
 @group(3) @binding(44) var u_ringShape: texture_2d_array<f32>;
 @group(3) @binding(45) var u_ringMore: texture_2d_array<f32>;
@@ -32,6 +32,19 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
     if (t > 0.0 && all(p > r.xy + in_) && all(p < r.zw - in_) && (2.0 * t >= narrow || k == 5)) { return k; }
   }
   return -1;
+}
+// Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart: one of its square's four begins no farther than a pixel looks
+// sideways through the ground's depth, or up towards the sun from there (0.5 m each at the most). Its square alone was asked, 2 m a side, and most of a
+// heath's ground round its rocks was painted anew though no lip was near.
+fn lipMet(p: vec2f) -> bool {
+  let near = moundsNear(p);
+  for (var i = 0; i < 4; i++) {
+    let k = select(select(select(near.w, near.z, i == 2), near.y, i == 1), near.x, i == 0);
+    if (k <= 0) { continue; }
+    let m = mounds_.mound_[k - 1];
+    if (length(p - m.xy) - m.z < 3.0 * (0.5625 * m.z + 0.03) + 0.5) { return true; }
+  }
+  return false;
 }
 fn ringUv(k: i32, p: vec2f) -> vec2f { return p / (RING_SIDE_ * rings.points[k].x); }
 // Read as a pixel sees it, dx and dy its steps on the chart, m.
