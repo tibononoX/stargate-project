@@ -156,6 +156,10 @@ pub fn steps(p: &Painter, r: Rect, done: usize, of: usize) {
 pub fn lit(part: f32) -> usize {
     (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize
 }
+/// The same of a time: all of it lit only once it is reached.
+pub fn filled(ran: i64, of: i64) -> usize {
+    (ran.clamp(0, of) * SEGMENTS as i64 / of.max(1)) as usize
+}
 
 /// A row one clicks: lit where pointed at, marked once chosen; where its words begin.
 pub fn clicked(ui: &mut Ui, high: f32, on: bool) -> (Rect, Response) {
@@ -194,6 +198,7 @@ pub fn counting(p: &Painter, at: Pos2, text: &str, font: FontId, colour: Color32
 }
 /// What is said beside a timing's session.
 pub const BOTH: &str = "Timing, takes both turns";
+pub const OPEN: &str = "Its copy of the game or the editor is open: the turn is kept until it is closed";
 /// A row: when, whose over what, the last word at its right and what goes under it; a faint line under it. All of it shows as it is pointed at.
 pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
     let width = ui.available_width() - 0.6 * UNIT;

@@ -132,6 +132,10 @@ fn how_long_a_turn_usually_takes_comes_from_those_before_it_or_is_not_told() {
     assert_eq!(usual(&tests, &kind(of("bash b.sh"), "build")), None);
     assert_eq!(usual(&tests, &Ticket { who: "sea".into(), ..kind(of("bash b.sh"), "tests") }), None);
     assert_eq!(usual(&tests, &Ticket { timing: true, ..of("bash b.sh") }), None);
+    // One that opens a copy, by those that kept their turn until theirs was closed, not by how long one took to open.
+    let opened = |ms, kept| Done { ticket: Ticket { kept, ..kind(of("node drive.mjs"), "open") }, ended: ms, good: true, load: None };
+    assert_eq!(usual(&[opened(900, true), opened(40, false)], &kind(of("node drive.mjs"), "open")), Some(900));
+    assert_eq!(usual(&[opened(40, false)], &kind(of("node drive.mjs"), "open")), None);
 }
 
 /// When those in line should start: as the turns before them end, a timing once all have, and none said past what is not known.

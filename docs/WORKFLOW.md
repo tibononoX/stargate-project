@@ -21,13 +21,14 @@ A build, a test run, a run of pictures, a full check:
   turn beside, the memory left, the graphics card, and how long somebody waited while the processor was under 60 %. A third turn waits for those figures and the owner's yes.
 - Run it in the background, and write the next piece or its test meanwhile.
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
-- Without a turn: reading, git, formatting, one quick test already built, a copy that is open and driven.
-- **Opening a copy to drive takes a turn** (the owner, 2026-12-23), over once its world is in: `-- node tools/drive.mjs <folder> --open=...` (its kind, `open`, is seen by itself). Loading a
-  world is as heavy as a build. While a timing is about to start, none is opened.
+- Without a turn: reading, git, formatting, one quick test already built, the orders to a copy that is open.
+- **A copy of the game or of the editor holds a turn until it is closed** (the owner, 2026-12-23: "a game run or AE run needs a slot until it's done"), since it loads again at each change of world or place:
+  `-- node tools/drive.mjs <folder> --open=...`, which comes back once its world is in, the turn kept by itself. Have all your orders ready, and close it as soon as they are done. With open copies in both
+  turns, one of them yours, a job of yours is not run and says so: close yours first. So is a timing of yours beside your own copy. While a timing is about to start, none is opened.
 - The owner's own game and launcher never wait, and are never wrapped.
 
 **A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed (never the owner's own game); builds and
-tests go on meanwhile. So close yours as soon as you have done with it. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
+tests go on meanwhile. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
 all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
 
 `... turn.mjs list` says who runs and who waits.

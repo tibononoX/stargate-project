@@ -1,10 +1,10 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, told, unread } from './turn.mjs';
-import { summed } from './turnLoad.mjs';
+import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, stuck, told, unread } from './turn.mjs';
+import { joined, summed } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
 
@@ -175,3 +175,54 @@ test('a session that waits for a note is woken by one to its name, not by one to
   expect(out).toContain('moss is done');
   expect((await run('--who=merging', '--wait', '--', 'x')).code).toBe(1);
 }, 30_000);
+
+test('nobody waits for its own open copy: a timing beside it, or a job when open copies hold every turn', () => {
+  const kept = { started: 1, kept: [7] };
+  const mine = t('a', 'plants', 1, kept);
+  const job = t('c', 'plants', 3);
+  expect(stuck([mine, job], 'c')).toBe(false);
+  expect(stuck([mine, t('b', 'sea', 2, { started: 2 }), job], 'c')).toBe(false);
+  expect(stuck([mine, t('b', 'sea', 2, kept), job], 'c')).toBe(true);
+  expect(stuck([t('b', 'sea', 2, kept), t('d', 'editor', 2, kept), job], 'c')).toBe(false);
+  expect(stuck([mine, { ...job, timing: true }], 'c')).toBe(true);
+});
+
+test('two stretches of a turn are told as one, each by how long it was', () => {
+  const a = { cpu: 80, high: 95, beside: 1, free: 20, room: 5 };
+  const b = { cpu: 20, high: 40, alone: 20, beside: 0, free: 25, card: 30, held: 900, room: 10 };
+  expect(joined(a, 1000, b, 3000)).toEqual({ cpu: 35, high: 95, alone: 20, beside: 1, free: 20, card: 30, held: 900, room: 15 });
+  expect(joined(undefined, 0, b, 1)).toBe(b);
+});
+
+test('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 40_000 }, async () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'kept-'));
+  const until = async (what) => {
+    for (let k = 0; k < 150; k++) {
+      const got = what();
+      if (got) return got;
+      await new Promise((r) => setTimeout(r, 100)); // Not an animation: a test's own wait.
+    }
+    throw new Error('waited 15 s for nothing');
+  };
+  let copy;
+  try {
+    // (A program that stands for the game: it runs on once the turn's command is over.)
+    const here = JSON.stringify(new URL('./turn.mjs', import.meta.url).href);
+    const opens = `const { spawn } = await import('node:child_process'); const { copyOpened } = await import(${here}); const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true, stdio: 'ignore' }); c.unref(); copyOpened(c.pid); process.exit(0);`;
+    const said = execFileSync(process.execPath, [new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, ''), '--who=sea', '--for=A copy opened', '--', process.execPath, '--input-type=module', '-e', opens], { env: { ...process.env, STARGATE_TURNS: at }, encoding: 'utf8' });
+    expect(said).toContain('keeps this turn until it is closed');
+    const tickets = () => readdirSync(at).filter((f) => f.endsWith('.ticket'));
+    const held = JSON.parse(readFileSync(path.join(at, tickets()[0]), 'utf8'));
+    [copy] = held.kept;
+    expect([held.who, held.kind, held.started > 0, readdirSync(at).includes('done.jsonl')]).toEqual(['sea', 'open', true, false]);
+    process.kill(copy);
+    copy = undefined;
+    await until(() => !tickets().length);
+    const done = readFileSync(path.join(at, 'done.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(done.map((d) => [d.who, d.kind, d.kept, d.code, d.ended > held.started])).toEqual([['sea', 'open', true, 0, true]]);
+    expect(readdirSync(at).filter((f) => f.endsWith('.copy'))).toEqual([]);
+  } finally {
+    if (copy) process.kill(copy);
+    rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});

@@ -43,6 +43,8 @@ pub struct Ticket {
     pub root: String,
     pub asked: i64,
     pub started: Option<i64>,
+    /// What it ran is over, but left a copy of the game or of the editor open: it holds the turn until that is closed.
+    pub kept: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Done {
@@ -139,6 +141,7 @@ fn ticket(v: &Value) -> Ticket {
         root: text(v, "root"),
         asked: whole(v, "asked").unwrap_or(0),
         started: whole(v, "started"),
+        kept: v.get("kept").is_some(),
     }
 }
 
@@ -168,10 +171,11 @@ pub fn queue(tickets: &[Ticket], now: i64) -> Vec<Ticket> {
 }
 
 /// How long such a turn took before, the middle one of that session's last three: of the same command or for the same thing, else of the same kind; none
-/// known, none. (Tried on the 178 turns before 2026-12-23, 11 h: half of the first are off by less than a third, half of the others by less than twice.)
+/// known, none. One that opens a copy goes by those that kept theirs, as all do now. (Tried on the 178 turns before 2026-12-23, 11 h: half of the first are off by less than a third, half of the others by less than twice.)
 pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
     let middle = |like: &dyn Fn(&Ticket) -> bool| {
-        let same = done.iter().rev().filter(|d| d.good && d.ticket.who == t.who && d.ticket.timing == t.timing && like(&d.ticket));
+        let copy = t.kept || t.kind == OPENS;
+        let same = done.iter().rev().filter(|d| d.good && d.ticket.kept == copy && d.ticket.who == t.who && d.ticket.timing == t.timing && like(&d.ticket));
         let mut took: Vec<i64> = same.take(3).map(|d| d.ended - d.ticket.started.unwrap_or(d.ended)).collect();
         took.sort_unstable();
         took.get(took.len() / 2).copied()

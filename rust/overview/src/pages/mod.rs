@@ -175,9 +175,9 @@ front."
         Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
 sorted again, those at work first, each time it is opened.",
         Page::Turns => {
-            "Two heavy jobs run at once, a timing alone. A merge of this overview goes before all. Two runs of pictures are kept apart, for 5 minutes at most, while a test or a build waits.\n\n\
-A timing lets others start for 15 minutes at most, or until a second one waits; it also waits for the copies of the game the sessions drive to be closed, never for yours.\n\n\
-Estimated: how long such a job of that session took before; in line, how long it should have waited when it starts. Often off by a third, at times by twice.\n\n\
+            "Two heavy jobs run at once, a timing alone. A merge of this overview goes first. A copy of the game or the editor a session opens holds its turn until it is closed.\n\n\
+A timing lets others start for 15 minutes at most, or until a second one waits; it also waits for the sessions' open copies, never for your own game.\n\n\
+Estimated: how long such a job of that session took before, which the bar fills up to; in line, how long it should have waited when it starts. Often off by a third, at times by twice.\n\n\
 Finished: put the mouse on one to read what the computer did meanwhile. To spare: how long somebody waited while the processor was under 60 %.\n\n\
 Statistics, further down: a timing counts for both turns; the processor is known since 23 December 2026.\n\n\
 The computer is read every second while this page is shown, never while the window is not seen."

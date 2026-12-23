@@ -85,6 +85,8 @@ pub struct Slot {
     /// How long such a one usually takes, ms.
     pub usual: Option<i64>,
     pub timing: bool,
+    /// It only holds its turn for the copy it left open.
+    pub kept: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Doing {
@@ -389,7 +391,7 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
 
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
-    Slot { who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing }
+    Slot { who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing, kept: t.kept }
 }
 
 /// A commit's words without what git's own say, and its first ones.
