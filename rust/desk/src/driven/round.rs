@@ -4,7 +4,7 @@ use forms::jumper::cabin::bulkhead_at;
 use forms::jumper::ramp::hinge;
 use forms::jumper::told::into_ship;
 use sim::aboard::{REACH, ShipPart, aboard_at, does_to};
-use sim::dhd_use::{Eye, Near, Size, Spot, What, dhd_hint, idle, part_on, way_at};
+use sim::dhd_use::{Book, Eye, Near, Size, Spot, What, dhd_hint, idle, part_on, way_at};
 use sim::seated::{flies_from, pilot, places};
 use sim::ship::{LONG, WIDE};
 
@@ -24,7 +24,12 @@ pub fn states(f: &Flown) -> Vec<State> {
     all.extend(use_key(f).map(|(key, does, _)| (key, does)));
     all.extend(jumper(f).into_iter().map(|(name, is)| (name.to_string(), is)));
     all.extend(gate(f).map(|is| ("the gate".into(), is)));
+    all.extend(book(f).map(|open| ("the address book".into(), if open { "open" } else { "shut" }.into())));
     all
+}
+/// Whether the address book is open; none: no gate here.
+pub(super) fn book(f: &Flown) -> Option<bool> {
+    f.gated.as_ref().map(|g| g.hand.book() != Book::Shut)
 }
 /// What is so now and was not, in one line: told after an order.
 pub fn changed(was: &[State], now: &[State]) -> String {
@@ -85,7 +90,7 @@ fn doing(f: &Flown) -> String {
             format!("sat in {}{}", seat(k), if flies_from(k) { "" } else { ", from which the jumper is not flown" })
         }
         _ if sitting.is_some() => format!("sitting down in {}", seat(sitting.unwrap_or(0))),
-        (_, true) => match aboard(f) {
+        (_, true) => match room(f) {
             Some(room) => format!("on foot, aboard the jumper, {room}"),
             None => "on foot".into(),
         },
@@ -105,7 +110,7 @@ pub fn seat(k: usize) -> String {
     }
 }
 /// Which part of the jumper one stands in, on foot.
-fn aboard(f: &Flown) -> Option<&'static str> {
+pub(super) fn room(f: &Flown) -> Option<&'static str> {
     let (b, feet) = (f.ship.as_ref()?.flying.ship, f.walking.feet()?);
     let p = parked_of(&b);
     if !aboard_at(&f.boarding.as_ref()?.now.floors, &p, feet) {
@@ -122,7 +127,8 @@ fn aboard(f: &Flown) -> Option<&'static str> {
 }
 /// How far one is from the jumper's hull, m, and on which side of it; none: no jumper here. 0: within it.
 fn off_ship(f: &Flown) -> Option<(f64, &'static str)> {
-    let p = parked_of(&f.ship.as_ref()?.flying.ship);
+    // (Far from the gate the chart is laid elsewhere: its place says nothing there.)
+    let p = parked_of(&f.ship.as_ref().filter(|_| f.over.under.chart.at_gate)?.flying.ship);
     let [x, z] = here(f);
     let [u, _, w] = into_ship(&p, [x, f.at.y, z], false);
     let (out, along) = ((u.abs() - WIDE / 2.0).max(0.0), (w.abs() - LONG / 2.0).max(0.0));
@@ -149,7 +155,8 @@ fn jumper(f: &Flown) -> Vec<(&'static str, String)> {
 }
 /// What goes from 0 to 1: `at` one end, on its way back, on its way there, at the other.
 fn going([at, to]: [f64; 2], names: [&str; 4]) -> String {
-    let k = match ((at - to).abs() < 1e-3, to > 0.5) {
+    // (At rest to the last hair: till then its ramp is a plate on its way, which one walks onto nowhere.)
+    let k = match (at == to, to > 0.5) {
         (true, false) => 0,
         (false, false) => 1,
         (false, true) => 2,

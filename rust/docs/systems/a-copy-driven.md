@@ -15,6 +15,11 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/pictured.rs`
 - `desk/src/driven/sheet.rs`
 - `desk/src/driven/round.rs`
+- `desk/src/driven/goals.rs`
+- `desk/src/driven/things.rs`
+- `desk/src/driven/walk.rs`
+- `desk/src/driven/way.rs`
+- `desk/src/driven/meets.rs`
 - `desk/tests/driven.rs`
 - `desk/src/driven/tests.rs`
 - `desk/src/window/driven.rs`
@@ -26,7 +31,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 **Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order`, `HELP`, `Over`, `Shooting`, `behind`, `windows_own`), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
 
-Door sum: `c2565588`
+Door sum: `1ea60d88`
 
 ## In and out
 
@@ -42,10 +47,13 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 
 **Answered in words** (`round.rs`; the owner, 2026-12-23, plan [part 08](../../../docs/ascended-editor-plan/08-driving-by-goals.md)): what an order may change is told as names and states (what one does, what the use key would do, the jumper's ramp, door and power, the gate, the screen open), compared before and after each order, and only what changed is said. What the use key would do is asked of the rules that act on it (`sim::aboard::used::looked_within`, `sim::dhd_use::part_on`), never guessed. An order gone wrong is answered with why, where one is and `wrong.png`. The compass's sliding figures are told only by `screen all` (`Words::aside`), the developer's lines by `here all`. The view is clicked before the mouse is to turn it, unless a menu, the DHD or a loading screen has it: then that is said.
 
+**By goal** (`goals.rs`): `walk`, `use`, `sit`, `power`, `leave`. Each frame it is asked anew, of the world as it is, what is lacking (in a seat: up first; the ramp up: that first), and that one step is done with the keys and the mouse, through `Drives::hears` as the rest; nothing in the world is set. A thing is what `here` calls it (`things.rs`); where one stands to use it is found, not written: the nearest place of the way from which `looked_within` has F act on it, and not in the way of what closes. The way (`way.rs`, pure): squares of 25 cm, 40 m wide, laid along the jumper, whose door is hardly wider than one; shut where `Ground::fits` says he does not (`sim/src/foot/walls.rs`, the walk's own rule); the shortest over them, its corners cut straight. What he meets (`meets.rs`): what `walking.rs` gathers, 30 m round and all of the jumper. Held up 2 s, a new way once, then what is before him is said.
+
 **Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
 
 ## What is modular
 
+- **A thing to walk to and use**: its name, its place, from where F acts on it (`things.rs`).
 - **An order**: its line in `HELP`, its case in `orders::read`, its acts in `hand::plan`; one no hand does, in `Over::does`, or in a program's own `does`.
 - **Another program driven**: its `Drives`.
 - **A widget of ours that egui cannot name**: `widget_info` where it is drawn, as the bars have.
@@ -59,6 +67,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - Silent, the game and the editor (the owner's word), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
 - What an order changed told, one gone wrong with where one is and a picture: `an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture`, `only_what_an_order_changed_is_told_after_it`; each seat by a name of its own: `each_seat_has_a_name_of_its_own`; what the use key would do, near the ramp, too far, turned away: `what_the_use_key_would_do_is_told_as_it_is` (desk/tests/driven.rs).
 - The view clicked by itself, never a menu: `the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it`; the compass's figures aside: `what_slides_by_is_told_only_where_all_is_asked`; the pictures in one sheet: `the_pictures_since_the_last_sheet_lie_side_by_side_each_with_its_name`.
+- By goal: a way straight over open ground, round a wall and through a door, none, to the squares' edge, up a ramp and not under its floor: `over_open_ground_it_goes_straight`, `round_a_wall_and_through_a_door_one_wide`, `shut_in_it_says_how_near_one_comes`, `a_place_far_off_is_gone_toward_to_the_squares_edge`, `a_floor_is_come_onto_by_its_ramp_never_from_under_it`; a thing by its name: `a_thing_is_found_by_its_name_or_its_beginning_and_several_are_told`; the jumper boarded from its nose, powered, left, shut in it, out to the DHD: `the_jumper_is_boarded_from_its_nose_by_one_order` (desk/tests/driven.rs).
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 
