@@ -1,4 +1,5 @@
 use core::f64::consts::PI;
+use std::collections::BTreeMap;
 
 use base::stream::Stream;
 use base::sums;
@@ -6,11 +7,12 @@ use rules::environment::{Biome, Environment};
 use rules::geology::{Regime, continent_share};
 use rules::system::PlanetBody;
 
+use super::belts::Belts;
 use super::craters::{CraterFacts, crater_world};
 use super::crew::Crew;
 use super::kit::{GroundKind, Kit, ground_kind};
 use super::map_craters::map_craters;
-use super::plates::{Finer, Ground, Meet, Plate, Round, plates_of};
+use super::plates::{Finer, Ground, Meet, Plate, Round, plates_of, push_of};
 use super::rock::{ROCK_UNDER, RockShape};
 use super::volcanoes::{BigFacts, PlateFacts, Volcano, big_volcanoes};
 use super::water::Hollow;
@@ -22,6 +24,9 @@ use super::{DEEP, VENTS};
 const SPREAD_RIM: f64 = 0.6;
 const SPREAD_MOST: f64 = 0.5;
 const SPREAD_OVER: f64 = 1.15;
+/// Which of its plates' meetings are belts on land: how near their edge a cell counts, km; so many km² of them.
+const BELT_NEAR: f64 = 160.0;
+const BELT_LEAST: f64 = 125_000.0;
 
 /// Its plates, and each cell's: how far their edge is, km; its crust and how old its ocean's floor is, Myr, both none without plates.
 pub struct Crust {
@@ -38,7 +43,8 @@ impl Crust {
         let rock = (body.radius_km * 1000.0 < ROCK_UNDER).then(|| RockShape::new(seed, body.radius_km * 1000.0));
         let plated = body.regime == Regime::Plates && rock.is_none();
         let plates = if plated { plates_of(seed, body.radius) } else { Vec::new() };
-        let mut ground = Ground { land, plates, radius_km: body.radius_km, spread: 0.0, turns: Turns::default(), rock };
+        let belts = Belts::new(&land, plates.len());
+        let mut ground = Ground { land, plates, radius_km: body.radius_km, spread: 0.0, belts, turns: Turns::default(), rock };
         if !plated {
             return Crust { ground, rounds: Vec::new(), edges: vec![0.0; n], crust: vec![0.0; n], ages: vec![0.0; n] };
         }
@@ -54,12 +60,27 @@ impl Crust {
         let mut crust: Vec<f32> = crew.fill(n, |c| ground.crust(grid.ways[c], &rounds[c], ground.grain(grid.ways[c], 0)) as f32);
         ground.spread = spread_of(&crust, grid, 1.0 - land.sea);
         crust.iter_mut().for_each(|v| *v = (f64::from(*v) + ground.spread) as f32);
+        let met = met(&ground, grid, &rounds, &crust);
+        ground.belts.settle(met);
         let ages = crew.fill(n, |c| ground.floor_age(grid.ways[c], swerves[c], &rounds[c]) as f32);
         Crust { ground, rounds, edges, crust, ages }
     }
     pub fn plated(&self) -> bool {
         !self.ground.plates.is_empty()
     }
+}
+/// Where two of its plates push together on its land: which, the longest first.
+fn met(g: &Ground, grid: &Grid, rounds: &[Round], crust: &[f32]) -> Vec<(usize, usize)> {
+    let km = 4.0 * PI * g.radius_km * g.radius_km / grid.total;
+    let mut found: BTreeMap<(usize, usize), f64> = BTreeMap::new();
+    for (c, r) in rounds.iter().enumerate() {
+        if crust[c] >= 0.5 && g.edge(r) <= BELT_NEAR && push_of(&g.plates[r.first], &g.plates[r.second], grid.ways[c]) > 0.05 {
+            *found.entry((r.first.min(r.second), r.first.max(r.second))).or_default() += grid.area(c) * km;
+        }
+    }
+    let mut long: Vec<((usize, usize), f64)> = found.into_iter().filter(|(_, area)| *area >= BELT_LEAST).collect();
+    long.sort_by(|a, b| b.1.total_cmp(&a.1));
+    long.into_iter().map(|(pair, _)| pair).collect()
 }
 /// Which carry continents: in a seeded order, until they make its share of continental crust, a little more (their edges are shelves).
 fn carry(plates: &mut [Plate], owned: &[f64], seed: u32, share: f64) {

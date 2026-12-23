@@ -1,10 +1,12 @@
 //! A planet's map and what it was made from, for its finer levels: worked out once from its world's own data.
+pub mod belts;
 pub mod climate;
 pub mod coasts;
 pub mod covers;
 pub mod craters;
 pub mod crew;
 mod currents;
+mod edges;
 pub mod fire;
 pub mod kit;
 mod land;
