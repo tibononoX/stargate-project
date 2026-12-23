@@ -9,6 +9,7 @@ pub mod card;
 pub mod booked;
 pub mod caught;
 pub mod chased;
+pub mod clocked;
 pub mod controls;
 pub mod crowns;
 pub mod files;

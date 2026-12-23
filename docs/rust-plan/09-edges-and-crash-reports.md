@@ -52,7 +52,7 @@ The owner, 2026-12-17: "We'll also need a rework of the menus and options, strea
 
 | Page | Holds (proposed) |
 |---|---|
-| Game | The worlds' clock: real time (the default), faster, held, or an hour picked; Width of the view (on foot, through the eyes, flying); how far the camera stays behind; comfort, 0 to 100 % (inertia, shake); language of the units |
+| Game | Width of the view (on foot, through the eyes, flying); how far the camera stays behind; comfort, 0 to 100 % (inertia, shake); language of the units |
 | Graphics | **Quality** (Low, Medium, High, Ultra, Custom), then: screen and window, frame limit, drawn size, edge smoothing, land, ground up close, trees, grass and small things, shadows, sun through the leaves; Vulkan or Direct3D 12 (asks for a new start) |
 | Sound | The whole, then by kind; headphones or speakers |
 | Controls | Every key, pad and stick in one list, searched by name or by pressing it; speed of the mouse and sticks, dead zones, curves |

@@ -2,6 +2,7 @@
 //! at the bottom left; its figures come from the game live, in groups that follow what one does (as today's figures in the view's corner); its
 //! buttons are the keys of `desk` that try things.
 use egui::{Rect, Sense, Ui, UiBuilder, pos2, vec2};
+use sim::clock::{PACES, Pace};
 
 use crate::Asked;
 use crate::look::{self, SECOND, TEXT, UNIT};
@@ -51,10 +52,10 @@ const BUTTONS: [(Do, &str); 8] = [
 const WIDE: f32 = 21.0 * UNIT;
 const NAME: f32 = 6.5 * UNIT;
 
-/// The panel at the bottom left, small and see-through: its figures in groups as the game gives them (what one does decides which), then
-/// its buttons, a row of small ones.
+/// The panel at the bottom left, small and see-through: its figures in groups as the game gives them (what one does decides which), then the worlds'
+/// clock's pace and hour, then its buttons, a row of small ones.
 /// Gives where it is drawn.
-pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) -> Rect {
+pub fn panel(ui: &mut Ui, lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), asked: &mut Asked) -> Rect {
     let screen = ui.max_rect();
     let room = Rect::from_min_max(pos2(screen.left() + 1.2 * UNIT, screen.top() + 6.0 * UNIT), pos2(screen.left() + 1.2 * UNIT + WIDE, screen.bottom() - 1.2 * UNIT));
     let behind = ui.painter().add(egui::Shape::Noop);
@@ -83,6 +84,9 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) -> Rect {
                 DevLine::Graph(values, mark) => graph(ui, values, *mark),
             }
         }
+        if let Some(pace) = pace {
+            clock(ui, pace, hour, asked);
+        }
         ui.add_space(0.35 * UNIT);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(0.25 * UNIT, 0.25 * UNIT);
@@ -106,6 +110,40 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) -> Rect {
     ];
     ui.painter().set(behind, egui::Shape::Vec(shapes));
     r
+}
+
+/// The worlds' clock, for who works on the game alone (the owner, 2026-12-22: "Speeding or holding the clock will be only a debug option"): how it goes
+/// on, one of many; the hour where one is, from which it then goes on as life does.
+fn clock(ui: &mut Ui, pace: Pace, hour: Option<f64>, asked: &mut Asked) {
+    let named = |ui: &mut Ui, name: &str| {
+        let (r, named) = ui.allocate_exact_size(vec2(NAME, 1.1 * UNIT), Sense::hover());
+        named.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, name));
+        ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, name, look::read(0.72), SECOND);
+    };
+    ui.add_space(0.25 * UNIT);
+    ui.horizontal(|ui| {
+        named(ui, "Its pace");
+        let said = |p: Pace| egui::RichText::new(p.name()).font(look::read(0.72));
+        egui::ComboBox::from_id_salt("its pace").selected_text(said(pace)).width(ui.available_width()).show_ui(ui, |ui| {
+            for p in PACES {
+                if ui.selectable_label(p == pace, said(p)).clicked() && p != pace {
+                    asked.pace = Some(p);
+                }
+            }
+        });
+    });
+    let Some(h) = hour else { return };
+    ui.horizontal(|ui| {
+        named(ui, "The hour here");
+        let mut v = h.rem_euclid(24.0) as f32;
+        let told = |v: f32| {
+            let m = (v * 60.0) as u32;
+            format!("{:02}:{:02}", m / 60, m % 60)
+        };
+        if crate::pages::bar_sized(ui, &mut v, [0.0, 23.75, 0.25], (vec2(9.5 * UNIT, 0.9 * UNIT), look::read(0.72)), told) {
+            asked.hour = Some(f64::from(v));
+        }
+    });
 }
 
 /// A figure's last values as a line, under it: from 0 to a little over the highest (or the mark), the mark a faint line across.

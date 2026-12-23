@@ -96,10 +96,12 @@ impl Lamp {
     }
 }
 
-/// What an eye looks through, when: the server's ms, the seconds since it was last told, a weather chosen by hand.
+/// What an eye looks through, when: the world's moment, the rules' clock's ms; what is played, real ms (the gusts in its grass: `desk::clocked`); the
+/// seconds since it was last told; a weather chosen by hand.
 #[derive(Clone, Copy, Debug)]
 pub struct When {
     pub time: f64,
+    pub played: f64,
     pub since: f64,
     pub forced: Option<WeatherKind>,
 }

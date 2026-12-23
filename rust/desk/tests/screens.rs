@@ -28,6 +28,7 @@ fn here() -> Here {
         hints: vec![("Y".into(), "Hold to leave the seat")],
         map: Some(map),
         dev: Some(dev()),
+        pace: Some(sim::clock::Pace::Live),
         book: None,
         aim: false,
         toast: None,
