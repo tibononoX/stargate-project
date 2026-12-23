@@ -102,7 +102,8 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   lines_ = linesAt(q, high, n);
   let field: f32 = toldChoice_ + farField(nearWay_, 0.0);
   // (Its borders a pixel wide: how much its margins change across one.)
-  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;
+  let ends_: f32 = field + coverEnds(v_at.xz, px);
+  let s: f32 = 0.6 * (fwidth(ends_) + fwidth(summer) / 1.5) + 0.002 + endsWide(px);
   farCoverWide(field);
   stonyBy(n.y, steepOver(n.y, high), v_shape.y, fwidth(n.y));
   let growing: f32 = growingWarmth(warm, half_);
@@ -122,7 +123,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
     t1_ = 0.0;
   }
   wetTide_ = t1_;
-  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, field, s, above_);
+  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (What fire laid over them, by its live volcanoes: fire.ts.)
   if (burns()) {
     fireAt(v_q, px);
