@@ -77,6 +77,30 @@ impl Lain {
     }
 }
 
+/// The most mounds kept near.
+pub const TORN: usize = 256;
+/// A mound's size for its tree's trunk's radius at its foot: a plate of roots and earth some eight times as wide as the trunk is thick.
+const PLATE: f64 = 2.4;
+/// The earth a tree that lies tore up as it fell (docs/plant-maker-plan/19-what-is-left.md): a raw mound across its foot, its pit behind it, turned by
+/// its fall, as big as its trunk was thick, on its foot's slope; as warm as its place, for the snow. None for a tree that stands or broke.
+pub fn torn(grown: &Grown, t: &Standing, p: &Placed, chart: &Chart, [x, z]: [f64; 2], foot: [f64; 2]) -> Option<draw::strewn::Lain> {
+    let (_, m) = grown.model(t.tree)?;
+    let e = m.end.filter(|_| m.lies)?;
+    let (c, s) = (t.turn.cos(), t.turn.sin());
+    let turn = (e[0] * s + e[2] * c).atan2(e[0] * c - e[2] * s);
+    let size = (PLATE * m.foot * t.size).clamp(0.35, 1.6);
+    let map = &p.mapped.map;
+    let cell = world::map::ways::cell_of(p.globe.to_map(chart.way([x, z], p.globe.radius)), map.size);
+    let warm = [map.cells[world::map::WET * cell + 1], map.climate[4 * cell]];
+    let kind = world::numbers::remains::kind_of(forms::flora::remains::Form::Uprooted);
+    let south = if t.south { 32.0 } else { 0.0 };
+    Some(draw::strewn::Lain {
+        place: [x as f32, t.foot as f32, z as f32, size as f32],
+        how: [turn as f32, t.light as f32, foot[0] as f32, foot[1] as f32],
+        own: [kind as f32, 5.0 + south, warm[0], warm[1]],
+    })
+}
+
 /// How many dead ones in one, of those broken or fallen, bear a young tree of their own kind (today's `treeStands.ts` `NURSE`, its first: today's
 /// game reads it alone, a land's whose trees stand apart too; the owner, 2026-12-16: "maybe a new baby tree can grow out of a dead one").
 pub const NURSE: f64 = 0.4;

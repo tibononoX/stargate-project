@@ -23,6 +23,7 @@ use crate::year::Habit;
 mod chollas;
 mod shapes;
 pub use chollas::{CHOLLA_MOST, Cholla, HABITS};
+pub(super) use shapes::side_of;
 pub use shapes::tubercles_on;
 use shapes::*;
 
@@ -43,6 +44,8 @@ pub const MOST: usize = 4;
 /// Triangles a kind's model at most, in full and at its middle level (plan 08: some 0.7 MB of specks a kind, its model small).
 pub const FULL_MOST: usize = 1500;
 pub const MID_MOST: usize = 400;
+/// A prickly pear's: its pads are many.
+pub const PADS_MOST: [usize; 2] = [2300, 900];
 /// What a model is laid out to, under those, so a seed's draws never pass them.
 const FULL_AIM: f64 = 1440.0;
 const MID_AIM: f64 = 390.0;
@@ -66,7 +69,7 @@ pub enum LowForm {
     Globes,
     /// A cholla: short joints branched again and again into a crown, its old wood bare, dropped joints round its foot; five ways of growing (`HABITS`).
     Cholla,
-    /// A prickly pear: chains of pads, each from the last one's rim.
+    /// A prickly pear: pads, each from the upper rim of another.
     Pads,
 }
 /// The four, by name, as a viewer asks for them.
@@ -116,7 +119,7 @@ pub struct Ranges {
     pub flowers: usize,
     pub kept: f64,
 }
-/// The table (F169 to F178): barrels 0.3 to 3 m, old ones 2 to 6 times as tall as wide, 13 to 28 ribs, *F. wislizeni*'s −10 °C, its yellow fruit
+/// The table (F169 to F178): barrels 0.3 to 3 m, young ones a little taller than wide, old ones 2 to 6 times, 13 to 28 ribs, *F. wislizeni*'s −10 °C, its yellow fruit
 /// kept all winter; *Mammillaria* heads 5 to 20 cm in mounds of 3 to 100, a hedgehog's 4 to 26 ribs; chollas 0.3 to 4 m, joints of 6 to 30 cm, as
 /// their way of growing has them within these (`chollas::HABITS`, whose fruit's colour is theirs); prickly pears of 15 to 30 cm pads, *O. fragilis*'s −29 °C, purple-red fruit.
 pub const RANGES: Lows = [
@@ -124,7 +127,7 @@ pub const RANGES: Lows = [
         tall: [0.35, 3.0],
         part: [0.25, 0.8],
         parts: [1.0, 1.0],
-        shape: [2.05, 5.95],
+        shape: [1.3, 5.95],
         rib_every: [0.06, 0.1],
         ribs: [13, 28],
         spines: [0.25, 0.6],
@@ -174,7 +177,7 @@ pub const RANGES: Lows = [
     Ranges {
         tall: [0.3, 3.5],
         part: [0.15, 0.3],
-        parts: [12.0, 42.0],
+        parts: [14.0, 90.0],
         shape: [0.6, 0.85],
         rib_every: [0.0, 0.0],
         ribs: [0, 0],
@@ -300,7 +303,8 @@ impl LowCactus {
             LowForm::Barrel => {
                 // (An old barrel's length along its axis over its width first, then its length within what both allow; its ribs by its girth.)
                 let lean = sh.between(f.lean[0], f.lean[1]);
-                let shape = sh.between(f.shape[0], f.shape[1]);
+                // (More of them squat than tall: the tallest of a world's are its oldest.)
+                let shape = lerp(f.shape[0], f.shape[1], pow(sh.share(), 2.0));
                 let lo = (f.tall[0] / cos(lean)).max(f.part[0] * shape);
                 let hi = f.tall[1].min(f.part[1] * shape);
                 let long = s.between(lo, hi) * g;
@@ -326,6 +330,8 @@ impl LowCactus {
                 let (tall, part) = ways.map_or((f.tall, f.part), |h| (both(h.tall, f.tall), both(h.joint, f.part)));
                 let long = s.between(tall[0], tall[1].min(0.97 * f.tall[1])) * g;
                 let part = s.between(part[0], part[1]) * g;
+                // (A prickly pear no more than some eight of its pads high: past that its few would stand in chains.)
+                let long = if ways.is_none() { long.min(8.0 * part) } else { long };
                 let high = clamp((long / g - tall[0]) / (tall[1] - tall[0]).max(1e-6));
                 let parts = round(lerp(f.parts[0], f.parts[1], ways.map_or(high, |h| lerp(h.many[0], h.many[1], high)))) as u32;
                 let shape = cholla.as_ref().map_or_else(|| sh.between(f.shape[0], f.shape[1]), |c| within(c.thick / part, f.shape[0], f.shape[1]));
@@ -451,6 +457,11 @@ impl LowCactus {
     /// A cholla's plant's joints (`stands`): from where to where, how thick its stem is and how far its spines stand out of it, m; none of the other forms.
     pub fn joints(&self, nth: usize) -> Vec<(V3, V3, [f64; 2])> {
         self.grown(nth).iter().map(|j| (j.a, j.b, [j.r, j.coat])).collect()
+    }
+    /// A prickly pear's pads: from where it grew to its tip, m, and which it grew from (none: the ground); none of the other forms.
+    pub fn pads(&self) -> Vec<(V3, V3, Option<usize>)> {
+        let all = if self.form == LowForm::Pads { pads_of(self) } else { Vec::new() };
+        all.iter().map(|p| (p.rim(PI), p.rim(0.0), Some(p.from).filter(|f| *f != usize::MAX))).collect()
     }
     /// A *Mammillaria*'s tubercles, each head's (where its model has them, in full): their middles on the head, its foot's middle 0 and its axis y,
     /// their radii.

@@ -135,6 +135,7 @@ impl<K: Little> Stand<K> {
             return;
         }
         let reader = self.reader.get_or_insert_with(|| GateFoot::new(view.flown.over.place()));
+        let south = crate::stood::south(view.flown.over.place());
         let mut things = Vec::new();
         let (mut reach, mut tallest) = (0f64, 0f64);
         for (k, [x, z], size, turn) in laid_out(&self.kinds, chosen.min(self.kinds.len() - 1), shown) {
@@ -142,7 +143,7 @@ impl<K: Little> Stand<K> {
             // (The land's height where it stands; none till its squares are there: asked again next frame.)
             let Some(foot) = crate::stood::land_at(&view.flown, reader, place) else { return };
             let model = if matches!(shown, Show::One | Show::Side) { self.kinds[k].itself() } else { None };
-            things.push(ShownThing { kind: at + k, at: place, foot, size, turn, model });
+            things.push(ShownThing { kind: at + k, at: place, foot, size, turn, model, south });
             (reach, tallest) = (reach.max(x.hypot(z) + 0.5 * self.kinds[k].across(size)), tallest.max(self.kinds[k].high(size)));
         }
         view.flown.show_things(&things);

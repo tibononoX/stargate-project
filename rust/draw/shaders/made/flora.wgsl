@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, climbers, chollas, trip, world
+//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, climbers, chollas, remains, trip, world
 
 var<private> p_at: vec4f;
 
@@ -3114,6 +3114,9 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
       return colour * -tone;
     }
     return year_plant(colour * tone, uv, k, is);
+  }
+  if (mat >= 72) {
+    return leftPaint_(mat, uv, at, colour, *n, foliage);
   }
   if (mat >= 69) {
     return chollaPaint_(mat, uv, colour, k, foliage);
