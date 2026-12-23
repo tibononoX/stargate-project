@@ -1,4 +1,4 @@
-//! uses: bound, farPages, lattice, made/blocks, made/cover, made/look, relief, soils, world
+//! uses: bound, farPages, lattice, made/blocks, made/cover, made/look, north, relief, soils, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -199,9 +199,19 @@ fn farRough(d: vec3f, px: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return 0.0;
   }
+  var r: vec3f;
+  if (told_) {
+    r = toldRough_;
+  } else {
+    r = roughOf(d);
+  }
+  return 500.0 * r.x * (1.0 - lost(px, 80000.0)) + 380.0 * r.y * (1.0 - lost(px, 24000.0)) + 170.0 * r.z * (1.0 - lost(px, 6500.0));
+}
+
+// Its three sizes there, 80, 24 and 6.5 km, nothing lost.
+fn roughOf(d: vec3f) -> vec3f {
   let p: vec3f = fr.u_toMap * d * (world_.R_ / 80000.0);
-  return 500.0 * (farNoise(p, 7100) - 0.5) * (1.0 - lost(px, 80000.0)) + 380.0 * (farNoise(3.3 * p + 0.5, 7101) - 0.5) * (1.0 - lost(px, 24000.0))
-    + 170.0 * (farNoise(12.3 * p + 0.25, 7102) - 0.5) * (1.0 - lost(px, 6500.0));
+  return vec3f(farNoise(p, 7100) - 0.5, farNoise(3.3 * p + 0.5, 7101) - 0.5, farNoise(12.3 * p + 0.25, 7102) - 0.5);
 }
 
 fn farRoughLost(px: f32) -> f32 {
@@ -619,6 +629,8 @@ fn bandsOver(big: f32, level: f32, px: f32) -> f32 {
 var<private> finerLie_: vec3f = vec3f(0.0);
 var<private> finerOn_: bool = false;
 var<private> finerRise_: f32 = 0.0;
+// The same as its page keeps it (draw's finer.wgsl), told where G is read: 6e4, not kept.
+var<private> finerKept_: f32 = 6e4;
 var<private> finerN_: vec3f = vec3f(0.0, 1.0, 0.0);
 
 fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
@@ -633,11 +645,16 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   if (fade <= 0.0 || fr.u_finer < 0.5) {
     return;
   }
+  finerN_ = normalize(mix(mesh, n, fade));
+  // (Kept in its page whole: read there, not worked out again, and gone as its pixel grows too wide for it.)
+  if (finerKept_ < 5e4) {
+    finerRise_ = fade * finerKept_;
+    return;
+  }
   let was: f32 = byShore_;
   byShore_ = hilled(finerLie_.z);
   gullyUp_ = normalize(v_way);
   // (What the pixel sees over what the mesh holds, as pass_relief tells its slopes: its points 0.44 of their spacing apart in its slopes' reads.)
   finerRise_ = fade * reliefRise(q, finerLie_.xy, px, 0.44 * spacing);
   byShore_ = was;
-  finerN_ = normalize(mix(mesh, n, fade));
 }

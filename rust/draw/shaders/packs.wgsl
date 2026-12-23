@@ -1,4 +1,4 @@
-//! uses: packed, made/inputs, made/pass_pack
+//! uses: north, packed, made/inputs, made/pass_pack
 
 var<private> gl_FragCoord: vec4f;
 
@@ -28,8 +28,9 @@ fn ownOf_(in: Packed) {
   v_north = in.v_north;
   main_();
 }
-// With its finer relief.
-fn withFiner_(slopes: vec2f, fresh: f32) -> Buffer {
+// With its finer relief: its slopes, how much higher it stands (6e4: not kept, worked out where it is read), how fresh its craters are.
+fn withFiner_(slopes: vec2f, rise: f32, fresh: f32) -> Buffer {
+  g3.y = pack2x16float(vec2f(northTo_(v_north.xy), rise));
   g3.x = octOf(normalize(octTo(g3.x) + vec3f(slopes.x, 0.0, slopes.y)));
   if (!waterKept()) { g1.y = bitcast<u32>(fresh); }
   return Buffer(g0, g1, g2, g3, gw);

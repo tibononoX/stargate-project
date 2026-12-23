@@ -44,6 +44,12 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   if (w.x <= -59.0 && w.y <= 0.0 && w.z == 0.0 && stones <= 0.0) {
     return;
   }
+  // (Over 2.3 m above its water, no river in its pixel, no salt and no gravel: nothing below but its loess.)
+  if (w.x < -2.3 - 0.5 * dD && w.y <= 0.023622047244094488 && w.z <= 0.1 && stones < 0.02 && !drowned()) {
+    soilC_ = mix(soilC_, vec3f(0.720, 0.640, 0.440), 0.5 * clamp(-w.z, 0.0, 1.0));
+    grassC_ = mix(grassC_, vec3f(0.720, 0.640, 0.440), 0.4 * clamp(-w.z, 0.0, 1.0));
+    return;
+  }
   let n: f32 = mix(0.6 * lookAt_(11, LOOK11_, q, 41) + 0.4 * lookAt_(13, LOOK13_, q, 43), 0.5, smoothstep(8.0, 60.0, px)) - 0.5;
   saltK_ = smoothstep(0.18, 0.48, w.z * (1.0 + 1.2 * n)) * smoothstep(0.91, 0.97, ny);
   // (Its wet season's film of still water: nearWater.ts FILM.)
