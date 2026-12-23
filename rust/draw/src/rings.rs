@@ -246,9 +246,9 @@ impl Rings {
     pub fn whole(&self) -> bool {
         self.each.iter().all(|r| r.wanted().iter().all(|t| r.painted(*t) && !r.rough[Ring::slot(*t)]))
     }
-    /// A ring's colours read back, waited for: for tools and tests.
-    pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32) -> Result<Vec<u8>, String> {
-        crate::pictures::read_layer(device, queue, &self.kept[0], ring)
+    /// One of a ring's pictures read back (of `NAMES`: 0 its colours, 1 its shape), waited for: for tools and tests.
+    pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
+        crate::pictures::read_layer(device, queue, &self.kept[which], ring)
     }
 }
 

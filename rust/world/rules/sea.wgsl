@@ -108,3 +108,15 @@ fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lak
   }
   return mix(c, o, much);
 }
+
+// What wet ground gives back over its own light (rust-plan/13, N6: "wet ground darker and glossier"): the thin water on its grains, a share of the sky by its
+// slant and the star in it, broad where it is damp, closer where it is soaked. wet: how wet, 0 to 1; n: its finest slope; ambient, direct: what lights it there.
+fn wetShine(wet: f32, n: vec3f, look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
+  let sharp: f32 = mix(20.0, 140.0, wet * wet);
+  // (Its grains stand out of the water: seen from low over it, less of the sky than off still water.)
+  let back: f32 = 0.02 + 0.5 * pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 5.0);
+  let half_: vec3f = normalize(look + sun);
+  let shown: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, half_), 0.0, 1.0), 5.0);
+  let lobe: f32 = (sharp + 8.0) / 16.0 * pow(max(dot(n, half_), 0.0), sharp);
+  return wet * (ambient * back + direct * shown * lobe * max(dot(n, sun), 0.0));
+}

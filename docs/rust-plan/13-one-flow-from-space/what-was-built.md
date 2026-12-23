@@ -136,3 +136,11 @@ waits with the speed pass. Not timed yet: the whole step's cost.
 - **The ground by what made it** (N3, and N6's wet by its water; [the ground](../../../rust/docs/systems/ground.md)): covers meet along the land's own hollows and rises down to a stride, not in
   round patches with cut edges; steep slopes are stony, near and from afar alike; the patches underfoot crumble at their edges; the ground is wet and silted by its water. Materials were met by
   their heights already. Against the reference at the same place: 0.44 to 2.32 by the parts' means, 1 to 100 km (10 km: 1.63 before, 0.44 now).
+- **Its relief lit truly** (N4) and **wet ground** (N6): the ground's crevices see less of the sky, by the heights kept in its rings, as light on the whole as before; wet ground is darker and glossy,
+  the sky and the star given back by its slant, where it was a paler patch. Its bumps are seen by parallax as before (the owner, 2026-12-13: no mesh moved).
+- **What lies on it from the same truth** (N5): stones gather where a slope is painted stony and under its cliffs, grass thins there; a river's pebbles on its gravel and dead wood in the woods were placed
+  so already by the plants' own rules.
+- **Its rings the finest pages** (N1): each ring is the mean of the finer one, measured: within 0.3 % at three places, so nothing was to be corrected. **Not done, a change to the plan**: the band
+  from 130 m to 1 km read from more rings, a gain of speed alone. Past 130 m the land's colour hangs on how one looks at it (its crowns hide its floor by the slant), which no picture painted from
+  above keeps; it waits with the speed pass.
+- In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.

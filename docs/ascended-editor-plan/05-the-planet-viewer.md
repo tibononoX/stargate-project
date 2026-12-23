@@ -47,7 +47,8 @@ Its gate marked over every step (where it stands: `Placed::gate`).
 | AV3 | Its numbers set by hand and the map made again on the pool (a seed typed, any body of its system); the steps' own states (its land before it was worn), by doors in `world::map` to ask of their owners first | a map made by hand is shown step by step, the game's untouched. **First half done** (2026-12-22): its seed, star's age, size, turn, orbit's eccentricity and crust's regime by hand, its map made again; a seed typed, any body of its system: the view's seed corner and the Worlds tab. **Second half done** (2026-12-22): its warmth by latitude, its land as its sea left it, its land before its sea under the pointer, from `world::map::globe_steps` (agreed with rust-conversion), the world's own map to the bit (`every_step_of_a_planet_is_painted`) |
 
 With [one flow from space](../rust-plan/13-one-flow-from-space.md), as each of its steps lands (the owner, 2026-12-22): its coast by level and what a level adds (step 1);
-its land from afar, four steps: how fine each place's page is, what lies there, what stands there, its woods' cover (step 2).
+its land from afar, four steps: how fine each place's page is, what lies there, what stands there, its woods' cover (step 2);
+its relief by a low star (step 4); its ground underfoot, a square round the place clicked: its gullies and ledges, what made it, how wet it is (step 6).
 
 AV1 shown to the owner and agreed before AV2. Nothing it does is saved, nor changes the game.
 

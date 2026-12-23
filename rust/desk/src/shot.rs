@@ -85,7 +85,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     }
     if let Some(to) = &t.rings {
         for ring in 0..draw::rings::RINGS as u32 {
-            std::fs::write(format!("{to}-{ring}.rgba"), scene.kept_ground(&card.device, &card.queue, ring)?).map_err(|e| format!("{to}: {e}"))?;
+            std::fs::write(format!("{to}-{ring}.rgba"), scene.kept_ground(&card.device, &card.queue, ring, 0)?).map_err(|e| format!("{to}: {e}"))?;
         }
     }
     if let Some(to) = &t.shot {
