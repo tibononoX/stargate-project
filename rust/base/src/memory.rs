@@ -193,7 +193,7 @@ unsafe impl GlobalAlloc for Memory {
     }
 }
 
-/// How much more a page's memory is given each time it has to grow, bytes; how large it was after the last.
+/// How much more a page's memory is given each time it has to grow, bytes; how large it was after the last (the most a number holds: being given).
 const STEP: usize = 128 << 20;
 static GIVEN: AtomicUsize = AtomicUsize::new(0);
 /// How large a page's memory is; elsewhere it is the computer's own business.
@@ -204,16 +204,18 @@ fn whole() -> usize {
     0
 }
 /// A large piece, the library's own. If the page's memory grew for it, more is had with it: a world takes over 2 GB, some 20,000 times 64 KB past the
-/// first (`room`), each with every thread that asks for a large piece waiting.
+/// first (`room`), some 3 ms each at that size, every thread that asks for a large piece waiting.
 ///
 /// # Safety
 /// As `GlobalAlloc::alloc`: the layout's size is not 0.
 unsafe fn large(l: Layout) -> *mut u8 {
     let p = unsafe { System.alloc(l) };
     let (was, now) = (GIVEN.load(Relaxed), whole());
-    // (By one thread alone; near the most a page may have there is none to be had, and it goes on as it can.)
-    if now > was && GIVEN.compare_exchange(was, now + STEP, Relaxed, Relaxed).is_ok() {
+    // (By one thread alone; near the most a page may have there is none to be had, and it goes on as it can. As large as it is then, not as it should
+    // be: what was had before may have held the step, and it would grow as much again 64 KB at a time.)
+    if now > was && GIVEN.compare_exchange(was, usize::MAX, Relaxed, Relaxed).is_ok() {
         room(STEP);
+        GIVEN.store(whole(), Relaxed);
     }
     p
 }
