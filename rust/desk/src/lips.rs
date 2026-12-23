@@ -84,6 +84,10 @@ pub struct Lip {
 fn wide(from: f64) -> f64 {
     WIDE * from + PLUS
 }
+/// A rock's lips as it is met where it lies: `at` on the chart, its size, its turn, its ground's lean.
+pub fn laid(foot: &Footing, lies: sim::met::Lies, (at, size, turn, lean): ([f64; 2], f64, f64, [f64; 2])) -> impl Iterator<Item = Lip> + use<> {
+    lips(foot, (at, size), &sim::met::laid(lies, turn, [-lean[0], 1.0, -lean[1]]))
+}
 /// A rock's lips, where it lies: `at` on the chart, its size, `to` from its own frame to the world's (`sim::met::laid`). One round it if it is as wide as
 /// it is long; two or three along it, else it would show past its flanks. None if too low to count.
 pub fn lips(foot: &Footing, (at, size): ([f64; 2], f64), to: &[f64; 9]) -> impl Iterator<Item = Lip> + use<> {

@@ -9,6 +9,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 
 - `desk/src/bench.rs`
 - `desk/src/tries.rs`
+- `desk/src/views.rs`
 - `tools/today/game.mjs`
 - `tools/today/inPage.js`
 - `tools/today/writeOut.mjs`
@@ -24,7 +25,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/tries.mjs`
 - `tools/today/tries.test.mjs`
 
-**Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
+**Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
 
 Door sum: `f45483f7`
 

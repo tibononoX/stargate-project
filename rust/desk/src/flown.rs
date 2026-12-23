@@ -276,10 +276,6 @@ impl Flown {
     pub fn later(&mut self, hours: f64) {
         self.when.time += hours / 24.0 * self.over.place().gate.env.day.minutes * 60_000.0;
     }
-    /// The hour its gate's clock shows, on the day it is.
-    pub fn at_hour(&mut self, hour: f64) {
-        self.when.time = rules::environment::time_at(&self.over.place().gate.env.day, hour, 0.0, self.when.time);
-    }
     /// Its clock's pace: so many of its seconds a second of ours (0: held).
     pub fn paced(&mut self, pace: f64) {
         self.pace = pace;

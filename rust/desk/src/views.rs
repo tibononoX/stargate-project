@@ -43,7 +43,8 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
         let up = v.on.map_or([0.0, 1.0, 0.0], |[latitude, longitude]| place.globe.from_map(way_on_planet(place.mapped.facts.seed, latitude, longitude)));
         f.at = At { up, y: v.high, yaw: v.turned[0].to_radians(), pitch: v.turned[1].to_radians(), roll: 0.0 };
         f.over.follow(&mut f.at);
-        f.at_hour(v.hour);
+        // (On the day it is there.)
+        f.when.time = rules::environment::time_at(&place.gate.env.day, v.hour, 0.0, f.when.time);
         // (Put at its height over its ground once that is read there, as a start by `--at` is; then again, by its finest squares.)
         for _ in 0..2 {
             f.landing = Some(v.high);
