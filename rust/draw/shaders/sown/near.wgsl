@@ -26,7 +26,7 @@ fn main_() {
   v_h = i32(south);
   var t1_: f32;
   if (fr.u_focal > 0.0) {
-    t1_ = givenWay(sownAs(i), px);
+    t1_ = sownGiven(i, px);
   } else {
     t1_ = 0.0;
   }
@@ -34,7 +34,8 @@ fn main_() {
   v_how = vec4f(atan2(to[0].z, to[0].x), a_how.y, t1_, 1.0);
   v_at = at;
   round__plant(at);
-  v_leaf = fr.u_leaves[12];
+  // (Its leaves in their own colours, made for its star already: not the world's tint over today's green ones, which would be twice.)
+  v_leaf = vec3f(1.0);
   // (Its chance its light's: each its own, 0.82 to 1.16. None of a kind its world has not.)
   gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(at, 1.0), ball.w > 0.0 && v_how.z < 1.0 && thereNow(sownAs(i), snow, now, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)) && sownNow(i, south, a_own.w, now, snow, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)));
 }

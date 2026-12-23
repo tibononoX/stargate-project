@@ -373,14 +373,14 @@ impl Lying {
         (laid(&self.placed[0], &self.big, p, chart).chain(small), &self.quarry)
     }
     /// Those that throw a shadow into one of the sun's maps (`far`: the second), listed: what is big within `reach` m of a place of the chart, in the
-    /// far one what is wide alone (today's `FAR_WIDE`), in the near one the ferns and the bigger small stones within 50 m too.
+    /// far one what is wide alone (today's `FAR_WIDE`), in the near one the ferns, the reeds and the bigger small stones within 50 m too.
     pub fn cast(&mut self, scene: &Scene, p: &Placed, chart: &Chart, (at, reach): ([f64; 3], f64), far: bool) -> (&[Lain], &[Lot]) {
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
         let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
         let within = |x: f64, z: f64, reach: f64| (x - at[0]) * (x - at[0]) + (z - at[2]) * (z - at[2]) < reach * reach && !crate::forest::outside(kept, [x, z]);
         let by = |kind: usize, chance: f64| self.quarry.stones.shaded(kind, chance, far).unwrap_or(kind);
-        let small = |t: &world::strewn::Lying| things::name(t.kind) == "fern" || (t.size > crate::stones::FELT && things::stone_of(t.kind).is_some());
+        let small = |t: &world::strewn::Lying| self.quarry.sown.casts(t.kind) || (t.size > crate::stones::FELT && things::stone_of(t.kind).is_some());
         for (t, ([x, z], lean)) in laid(&self.placed[0], &self.big, p, chart).filter(|(t, _)| self.has(scene, t.kind) && self.balls.get(t.kind).is_some_and(|b| !far || 2.0 * b.radius * t.size > 0.9)) {
             if within(x, z, reach) {
                 lists.push((by(t.kind, t.chance), crate::specked::lain(t, [x, z], lean)));
@@ -411,13 +411,7 @@ impl Lying {
     /// How far off a thing so big of its kind is still drawn as its model, m.
     fn far(&self, kind: usize, size: f64, focal: f64) -> f64 {
         // (What is thin is its model farther; what carpets the ground, or stands in closed beds, its picture sooner.)
-        let to = match things::name(kind) {
-            _ if draw::sown::ours(kind) => if self.quarry.sown.carpets(kind) { 48.0 } else { 22.0 },
-            "tuft" | "white" | "spike" => 10.0,
-            "berry" | "lichen" => 48.0,
-            "reed" | "cattail" | "papyrus" | "pencils" => 36.0,
-            _ => 22.0,
-        };
+        let to = if draw::sown::ours(kind) { self.quarry.sown.reach(kind) } else { 22.0 };
         2.0 * self.balls.get(kind).map_or(0.0, |b| b.radius) * size * focal / to
     }
 }

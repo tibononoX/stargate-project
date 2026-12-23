@@ -45,7 +45,7 @@ fn main_() {
   let px: f32 = 2.0 * r * fr.u_focal / max(off, 0.01);
   // Its share of the dither: from where its model gives way; as its block came; gone as it is too small to be seen, and by how far they are drawn, each a little its own.
   let gone: f32 = clamp((px - 0.9) / 0.5, 0.0, 1.0) * (1.0 - clamp((off / a_more.z - 0.8 - 0.14 * own.z) / 0.06, 0.0, 1.0));
-  let shown: f32 = min(givenWay(sownAs(i), px), 1.0 * gone);
+  let shown: f32 = min(sownGiven(i, px), 1.0 * gone);
   let clip: vec4f = dr.u_see * vec4f(centre - fr.u_eyeAt, 1.0);
   let edge: vec2f = clip.w + 2.0 * px / sp.u_window * clip.w;
   let where_: i32 = i32(a_own.y + 0.5);
@@ -77,7 +77,7 @@ fn main_() {
   v_centre = centre;
   // (Its radius; how soft its light's edges are, the smaller the softer; how much of a pixel it fills where it is less than one; how thick its wood is there.)
   v_ball = vec4f(r, mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), a_more.y);
-  v_tintA = look_.xyz * fr.u_leaves[12] * own.y;
+  v_tintA = look_.xyz * own.y;
   v_tintB = vec3f(0.0);
   // (A plant's model wears no snow, as the trees' don't.)
   v_snow = 0.0;

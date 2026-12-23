@@ -78,5 +78,12 @@ struct World_ {
   // much of that under trees, the room it takes round it, times its size (0: a low one, on the small cells).
   bushMany_: f32,
   bushKinds_: array<vec4f, 16>,
+  // Its small plants (the plant maker's slice 7, docs/plant-maker-plan/10-small-plants.md): how many kinds it grows (0 in today's game, whose blocks end
+  // before it: today's 22), the things' kinds 10, 13 to 16, 19 to 21, 25 to 27, 29 to 31, 33, 36 to 42 in their order; two rows a kind
+  // (world/src/numbers/herbs.rs `laid`): its size's least, m, how much more at its most, the room it takes round it, times its size (0: a small one,
+  // on the small cells), how thick it stands; its law (herbPlaces.wgsl `herbKept_`). Then for each cover the kind of each part, 0 none, four to a row.
+  herbMany_: f32,
+  herbKinds_: array<vec4f, 44>,
+  herbHere_: array<vec4f, 176>,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

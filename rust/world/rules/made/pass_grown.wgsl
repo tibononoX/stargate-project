@@ -372,11 +372,11 @@ fn main_() {
     // (A salt flat's rim, its glasswort's alone among what is small: nearWater.ts RIM.)
     var t8_: i32;
     if (low_ >= 0) {
-      t8_ = bushWet_(low_, top);
+      t8_ = herbOf_(bushWet_(low_, top), top);
     } else {
       var t7_: i32;
       if (fr.u_what > 1 && salt0 > 0.14 && kind_ != 11 && !isStone_(kind_)) {
-        t7_ = 36;
+        t7_ = herbOf_(36, 28);
       } else {
         t7_ = ofCover(kind_, top, f32((h3 >> 8u) & 255u) / 256.0);
       }
@@ -385,7 +385,7 @@ fn main_() {
     kind_ = t8_;
     var t9_: f32;
     if (low_ >= 0) {
-      t9_ = 1.0 - rock;
+      t9_ = select(1.0 - rock, 0.0, kind_ < 0);
     } else {
       t9_ = keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets, near_, clump_);
     }

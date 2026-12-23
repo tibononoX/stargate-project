@@ -4,6 +4,7 @@
 pub mod cacti;
 pub mod culms;
 pub mod fungi;
+pub mod herbs;
 pub mod kinds;
 pub mod makers;
 pub mod more;

@@ -13,7 +13,7 @@ use crate::card::Card;
 use crate::sown::Own;
 use crate::stones::Stone;
 
-/// The things' pictures' layers, one a kind: today's, then room for a world's own past them (its low cacti, its mushrooms, its stones, its bushes), the same on every world.
+/// The things' pictures' layers, one a kind: today's, then room for a world's own past them (its low cacti, its mushrooms, its stones, its bushes, its small plants), the same on every world.
 pub const LAYERS: usize = 58;
 
 /// A world's stones and their forms, and their grain with its smaller blocks; the plants' models; its own kinds and theirs.
@@ -46,8 +46,8 @@ impl Quarry {
                 }
                 sizes
             });
-            // (Its own kinds: its low cacti, where its deserts call for them; its mushrooms, its woods and its meadows; its bushes, its places.)
-            let own = crate::sown::of_world(mapped.trees().map(|t| t.low).unwrap_or_default(), mapped.mushrooms(), mapped.bushes());
+            // (Its own kinds: its low cacti, where its deserts call for them; its mushrooms, its woods and its meadows; its bushes and its small plants, its places.)
+            let own = crate::sown::of_world(mapped.trees().map(|t| t.low).unwrap_or_default(), mapped.mushrooms(), mapped.bushes(), mapped.herbs());
             let sown = crate::sown::made(own.iter().map(|k| &k.1));
             let stones = crate::stones::of_world(mapped.stones());
             let forms = crate::stones::made(stones.iter().map(|k| &k.1));

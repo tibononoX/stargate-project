@@ -3,7 +3,8 @@
 Part of [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md). As the flora wants them: flora [07](../flora/07-woods-low-plants.md),
 [09](../flora/09-desert-plants.md), [12](../flora/12-jungle-low-plants.md), [13](../flora/13-cold-and-dry-lands.md), [15](../flora/15-mild-coasts-low-plants.md),
 [17](../flora/17-wet-ground-low-plants.md). Dwarf shrubs: part [09](09-bushes.md); how a family replaces today's: [01](01-the-maker-now.md). Sources:
-[flora/21](../flora/21-sources.md). Code read at rust-conversion's 6b00fd81 (2026-12-22); paths from `rust/`; nothing built or run. ~: unsure.
+[flora/21](../flora/21-sources.md). Code read at rust-conversion's 6b00fd81 (2026-12-22); paths from `rust/`; ~: unsure. **Built that night**: what
+differs is in part [17](17-small-plants-as-built.md).
 
 ## What there is, and what slice 7 replaces
 

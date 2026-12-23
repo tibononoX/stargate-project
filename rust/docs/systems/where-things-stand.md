@@ -18,6 +18,7 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/rules/bamboo.wgsl`
 - `world/rules/stonePlaces.wgsl`
 - `world/rules/bushPlaces.wgsl`
+- `world/rules/herbPlaces.wgsl`
 - `world/rules/thingSizes.wgsl`
 - `world/src/patch/trees.rs`
 - `world/src/patch/stand.rs`
@@ -54,6 +55,8 @@ In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its no
 
 - **A world's own bushes** (`bushPlaces.wgsl`, docs/plant-maker-plan/16-bushes-as-built.md): in the cells of today's six (0, 18, 22, 24, 34, 35), by its block's two rows a kind. A big cell in ten may have a tall one (today three in a hundred), the first three tenths of these keeping what takes a bush's place and is none (a jungle's big leaves, bracken, driftwood, a desert's cacti); the small cells' berries and heather, and the tufts a heath gives up, are its cover's low kind; a bog's heather too. Kept (`bushKept_`) by how thick its kind and its cover stand, its soil, patches, its bearing of shade; a savanna's in its trees' clumps and round its mounds, a desert's by its rain; none on bare rock, off its covers, nor on a world without life. A cactus too cold where it stands is the desert's tall bush again, or nothing.
 
+- **A world's own small plants** (`herbPlaces.wgsl`, docs/plant-maker-plan/17-small-plants-as-built.md): each cell is asked what it holds as today's was, and today's number is a part, which its cover's own kind takes (`herbOf_`, by its block's `herbHere_`); none takes it, none stands. A big cell in seven that may have a bush is a tall herb's or bracken's on woods, meadows, tussock moor, temperate rainforest and green ribbons (`herbBig_`). Kept (`herbKept_`) as its part always was, as thick as its kind stands, or by its kind's law: a creeper on a wood's floor or a sward, in patches; a rosette on dry open ground; a tall herb where the soil is deep and wet; bracken where woods thin out.
+
 ## What is modular
 
 A kind more, or where it grows: in today's tables while today's game leads, and the modules made again ([leaving today's game](../recipes/leaving-todays-game.md)). Then here.
@@ -73,6 +76,7 @@ If it is the rule, ask `grown`, `storeys`, `clear` of `stand.rs` for that cell i
 - A palm by the sea leans 10 to 30° out over it, one in four not: `a_palm_by_the_sea_leans_out_over_it`; the same tree the same, never over 35°: `the_same_tree_bends_the_same_and_never_over_the_most`.
 - A world's low cacti take a desert's grey shrubs and tussocks alone, every other cell as it was but those within two cells of one as what lies big is cleared; none off a desert, none colder than it lives through, none in the other size's cells (the eight worlds, given four kinds): `low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone`.
 - A world's mushrooms take today's mushrooms' cells and empty ones alone, every other cell as it was, none off their covers, some in rings (the eight worlds, given four kinds): `a_world_s_mushrooms_take_today_s_and_empty_cells_alone`; on world 3000, counted as the game lists them, 25 a hectare on the mean in woods, 29 in meadows: `mushrooms_stand_in_their_own_woods_and_meadows`.
+- A world's small plants only on covers where they take a part, in their own size's cells, each of a size its kind has, two worlds: `small_plants_stand_in_their_own_covers`.
 - A world's bushes only on their own covers and in their own size's cells, each of a size its kind has, under 150 tall and 2,500 low a hectare, two worlds: `bushes_stand_in_their_own_covers`.
 - A world's stones as many on each ground as their laws have them, at the caps at the most, none under its least size or in the other size's cells, two worlds: `stones_lie_as_many_and_as_big_as_their_laws_have_them`.
 - Round world 3000's gate, what is big within 150 m and small within 40 m lies on their ground (4 cm at most), each of a kind and a size its rules allow, none in the gate's room: `the_things_near_a_gate_lie_on_its_ground`.
@@ -81,7 +85,7 @@ If it is the rule, ask `grown`, `storeys`, `clear` of `stand.rs` for that cell i
 
 Everything that stands is the planet's, by its place: gone and come back to, it is the same. So it is never kept on the disk, only made again.
 
-The low cacti leave today's game (the plant maker's slice 2, its path B, the owner, 2026-12-22): today's blocks have none (`lowMany_` 0), so `trees_and_stones_stand_where_today_s_do` holds as it was; their own test sets them against the same world without them. So do its mushrooms (slice 4: `fungiMany_` 0 in today's blocks), and its stones (slice 5: `stoneMany_` 0) and its bushes (slice 6: `bushMany_` 0).
+The low cacti leave today's game (the plant maker's slice 2, its path B, the owner, 2026-12-22): today's blocks have none (`lowMany_` 0), so `trees_and_stones_stand_where_today_s_do` holds as it was; their own test sets them against the same world without them. So do its mushrooms (slice 4: `fungiMany_` 0 in today's blocks), and its stones (slice 5: `stoneMany_` 0) and its bushes (slice 6: `bushMany_` 0), and its small plants (slice 7: `herbMany_` 0).
 
 ## Cost
 

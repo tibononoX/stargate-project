@@ -199,6 +199,10 @@ const HIGH = [
    'made/wetGround, stonePlaces, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first'],
   // (A bog's heather its world's own low bush there, the plant maker's slice 6: bushPlaces.wgsl.)
   ['      t8_ = low_;\n', '      t8_ = bushWet_(low_, top);\n'],
+  // (And its small plants its own, none where it has none, a salt flat's rim's too, slice 7: herbPlaces.wgsl.)
+  ['      t8_ = bushWet_(low_, top);\n', '      t8_ = herbOf_(bushWet_(low_, top), top);\n'],
+  ['        t7_ = 36;\n', '        t7_ = herbOf_(36, 28);\n'],
+  ['      t9_ = 1.0 - rock;\n', '      t9_ = select(1.0 - rock, 0.0, kind_ < 0);\n'],
   // (Its six numbers more: rocks too, far off by their pictures.)
   ['fn rocky(kind: i32) -> bool {\n  return (kind >= 1 && kind <= 8) || (kind >= 11 && kind <= 12);', 'fn rocky(kind: i32) -> bool {\n  return (kind >= 1 && kind <= 8) || (kind >= 11 && kind <= 12) || (kind >= 50 && kind <= 55);'],
   // (Their skins, near and in their pictures: fungi.wgsl.)
@@ -225,6 +229,21 @@ const HIGH = [
   ['fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 46) {\n    return fungusPaint(uv, colour, k);\n  }\n', 'fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 46) {\n    return fungusPaint(uv, colour, k);\n  }\n  if (mat == 56) {\n    return grownBark_bake(at, colour, sun, n);\n  }\n  if (mat == 55) {\n    *foliage = 1.0;\n    let tone: f32 = sprayTone_(uv);\n    if (tone < 0.0) {\n      return colour * -tone;\n    }\n    return year_sprigged(colour * tone, uv, k, is);\n  }\n'],
   ['made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, trip, world', 'made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, trip, world'],
   ['//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted\n', '//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted, shrubs\n'],
+  // (A world's own small plants' fronds, heads, whorls and stems, slice 7: herbs.wgsl.)
+  ['fn head(m: i32) -> bool {\n  return m == 40 || m == 41 || m == 42 || m == 43;', 'fn head(m: i32) -> bool {\n  return m == 40 || m == 41 || m == 42 || m == 43 || m == 61;'],
+  ['fn leafy_plant(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_plant(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
+  ['fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['fn leafy_plantshade(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_plantshade(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
+  ['fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['fn leafy_sprigged(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_sprigged(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
+  ['fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['    return year_plant(colour * tone, uv, k, is);\n  }\n', '    return year_plant(colour * tone, uv, k, is);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_plant(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
+  ['    return year_sprigged(colour * tone, uv, k, is);\n  }\n', '    return year_sprigged(colour * tone, uv, k, is);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_sprigged(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
+  ['made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, trip, world', 'made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, trip, world'],
+  ['made/strewn, painted, shrubs\n', 'made/strewn, painted, shrubs, herbs\n'],
+  ['smoothstep(0.6, 0.68, vn3_plant(at * 55.0 + 3.1)) * min(1.0, tr.u_blooms[v_h].w * 2.0)', 'herbDots_(at) * min(1.0, tr.u_blooms[v_h].w * 2.0)'],
+  ['smoothstep(0.6, 0.68, vn3_sprigged(at * 55.0 + 3.1)) * min(1.0, pn.u_bloom.w * 2.0)', 'herbDots_(at) * min(1.0, pn.u_bloom.w * 2.0)'],
+  ['  if (mat == 33) {\n    let q: vec3f = at * 4.0;', '  if (mat == 33) {\n    let q: vec3f = at * 9.0;'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

@@ -1,6 +1,6 @@
 // Where trees and things stand, and what each is: ours since 2026-12-22 (the plant maker's slice 2, docs/plant-maker-plan/04), taken whole
 // from tools/today/modules.mjs's made text (today's treePlaces.glsl), to grow each world's own kinds. Today's lines kept as they were.
-//! uses: bamboo, bound, bushPlaces, fromHigh, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, stonePlaces, sums, world
+//! uses: bamboo, bound, bushPlaces, fromHigh, herbPlaces, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, stonePlaces, sums, world
 
 // Its way out of the planet where a thing may be (its relief's point q's): its fresh craters' blocks there (relief.ts craterBlocks).
 var<private> thingUp_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -107,13 +107,20 @@ fn gumsBy(wets: f32) -> f32 {
   return 1.0 - smoothstep(2.2, 3.2, wets);
 }
 
-// A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same); a world's own bushes in today's bushes' (bushPlaces.wgsl).
-fn ofCover(kind_in: i32, cover: i32, k_in: f32) -> i32 {
+// A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same); a world's own bushes in today's bushes'
+// (bushPlaces.wgsl), its small plants in theirs (herbPlaces.wgsl).
+fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
+  return herbOf_(ofCoverOwn_(kind, cover, k), cover);
+}
+fn ofCoverOwn_(kind_in: i32, cover: i32, k_in: f32) -> i32 {
   if (world_.bushMany_ <= 0.0 || (kind_in != 0 && kind_in != 13 && kind_in != 18 && kind_in != 34)) {
     return ofCoverToday(kind_in, cover, k_in);
   }
   // (What takes a big cell's bush's place and is none, in its own share of them: a jungle's big leaves, driftwood, bracken, a desert's cacti.)
   let big: bool = kind_in == 0;
+  if (big && herbBig_(cover, k_in)) {
+    return 33;
+  }
   var kind: i32 = kind_in;
   if (kind_in == 13 || (big && k_in < NOT_BUSHES_)) {
     kind = ofCoverToday(kind_in, cover, select(k_in, k_in / NOT_BUSHES_, big));
@@ -182,7 +189,14 @@ fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f3
   if (kind_in >= CACTUS_AT_ && cactusRow(kind_in, 1).z < 0.5) {
     return cactusKept(kind_in, q, summer, rock, cover);
   }
-  let kind: i32 = select(kind_in, 24, kind_in >= CACTUS_AT_);
+  if (isHerb_(kind_in)) {
+    return herbKept_(kind_in, keptToday_(herbPart_, q, wooded, trees, grows, steep, big, cover, summer, rock, wets, near, clump), q, wooded, grows, cover, rock, wets);
+  }
+  return keptToday_(select(kind_in, 24, kind_in >= CACTUS_AT_), q, wooded, trees, grows, steep, big, cover, summer, rock, wets, near, clump);
+}
+
+// (As today's were kept.)
+fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
   if (isBare() > 0.5 && (kind == 0 || kind == 9 || kind == 10 || kind == 14 || kind == 15 || kind == 16 || kind == 17 || kind == 18 || kind == 19 || kind == 20 || kind == 21 || kind == 22 || kind == 23 || kind == 24 || kind == 25 || kind == 26 || kind == 27 || kind == 28 || kind == 29 || kind == 30 || kind == 31 || kind == 32 || kind == 33 || kind == 34 || kind == 35 || kind == 36 || kind == 37 || kind == 38 || kind == 39 || kind == 40 || kind == 41 || kind == 42)) {
     return 0.0;
   }
