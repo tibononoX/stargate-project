@@ -84,6 +84,8 @@ pub struct Scene {
     pub(crate) suns: Option<crate::suns::Suns>,
     /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
     pub(crate) land_whole: bool,
+    /// How far round the eye the near ground may be painted, m (`world::pieces::Land::clear`).
+    pub(crate) land_clear: f64,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
@@ -174,6 +176,7 @@ impl Scene {
             trip: Default::default(),
             covered: false,
             land_whole: true,
+            land_clear: f64::INFINITY,
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: [false; 2],
             hidden: crate::layers::Layers::ALL,

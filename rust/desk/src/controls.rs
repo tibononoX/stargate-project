@@ -102,6 +102,10 @@ impl Controls {
         // first moves, then stays where it is turned. The owner, 2026-12-22: "seating on seats that can't fly the jumper ... should let you free
         // look at all time and by default (not having to hold Lalt for it)". Its key is the pilot's and the co-pilot's alone, as today's.)
         let aside = seen.seated && !pilots;
+        // (Up from a seat, one's head is ahead again for the next: turned in one it is not flown from, it stayed so at the controls, ticket 96.)
+        if !seen.seated {
+            self.look = LOOK_AHEAD;
+        }
         self.look = self.look.step(seen.seated && !aside && held_of(&b[binds::LOOK], &now), dt, false);
         if aside && mouse != [0.0; 2] {
             self.look.back = false;
@@ -242,8 +246,11 @@ mod tests {
             assert_eq!(a.head, head, "it stays where it is turned");
         }
         assert!(a.fly == [0.0; 6], "not flying it");
-        // (In the pilot's seat, powered: the mouse its stick, one's head ahead.)
+        // (Up from it, then in the pilot's seat: ahead from the first beat, not as it was turned there.)
         let pilot = Seen { pilots: true, ..aside };
+        c.read(&held, [0.0; 2], Seen { walks: true, ..Seen::default() }, &at, (&hands, 1.0), 0.1);
+        assert_eq!(c.read(&held, [0.0; 2], pilot, &at, (&hands, 1.0), 0.1).head, [0.0; 2], "ahead at the controls after another seat");
+        // (In the pilot's seat, powered: the mouse its stick, one's head ahead.)
         let mut c = Controls::default();
         let a = c.read(&held, [100.0, -40.0], pilot, &at, (&hands, 1.0), 0.1);
         assert_eq!(a.head, [0.0; 2], "the pilot's head ahead without its key");

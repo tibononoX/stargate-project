@@ -27,7 +27,7 @@ fn its_parts_are_looked_at_as_today() {
         return;
     };
     let (solid, (parked, turned)) = (ship(), frames());
-    let parts = used_by(&solid);
+    let parts: Vec<_> = used_by(&solid).collect();
     let (fl, h, b) = (floor(), hinge()[1], bulkhead_at());
     let mut eyes: Vec<V3> = places().iter().map(|p| [p.up[0], p.up[1] + 1.6, p.up[2]]).collect();
     eyes.extend([[0.0, fl + 1.6, h - 1.5], [0.0, fl + 1.6, b - 1.2], [0.0, fl + 1.6, b + 0.8], [0.5, fl + 1.6, h - 3.0]]);
