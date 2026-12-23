@@ -118,7 +118,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("export const AT_ONCE = {AT_ONCE};")));
     assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
     assert!(script.contains(&format!("export const PASSED_MS = {} * 60_000;", PASSED_MS / 60_000)));
-    assert!(script.contains(&format!("const FIRST = '{MERGES}';")));
+    assert!(script.contains(&format!("const FIRST = ['{MERGES}'")));
     assert!(script.contains(&format!("const OWNER = '{}';", turns::OWNER)));
     let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
     assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
