@@ -25,7 +25,7 @@ use serde_json::json;
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
 fn session(id: &str, title: &str, last: i64, record: Followed) -> Session {
-    Session { id: id.into(), title: title.into(), short: slug(title), called: String::new(), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
+    Session { id: id.into(), told_as: format!("kept-{id}"), title: title.into(), short: slug(title), called: String::new(), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
 }
 fn record(list: Vec<Step>, ask: Option<Ask>, stopped: bool) -> Followed {
     let mut f = Followed::default();
@@ -52,6 +52,7 @@ fn hand(plan: &str, phase: &str, who: &str) -> Hand {
 }
 
 struct All {
+    tokens: overview::read::tokens::Tokens,
     turns: Turns,
     sessions: Vec<Session>,
     trunk: Trunk,
@@ -105,6 +106,7 @@ impl All {
         All {
             turns: Turns { running: vec![running], ..Turns::default() },
             sessions,
+            tokens: overview::read::tokens::Tokens::default(),
             trunk: Trunk {
                 commits: vec![commit],
                 branches,
@@ -133,6 +135,8 @@ impl All {
             runs: &self.runs,
             span,
             over: Some(Span::Today),
+            tokens: &self.tokens,
+            spent: Some(Span::Today),
             bugs: &self.bugs,
             later: &[],
             budgets: &[],
@@ -760,4 +764,27 @@ fn what_is_opened_is_the_newest_finished_one_by_its_own_runner_and_known_when_op
     // (Being built, as the launcher names it.)
     assert!(What::Game.begins("Dev runner: rust-conversion, a session"));
     assert!(!What::Game.begins("Dev runner: rust-land"));
+}
+
+/// The tokens of a time by session and by model, those who wrote the most first; one deleted is told by the title it had, or among those gone.
+#[test]
+fn tokens_are_told_by_the_hour_the_session_and_the_model() {
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::tokens::count;
+    let mut all = All::made();
+    let mut add = |hours: i64, who: &str, model: &str, helper: bool, written: i64| {
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: who.into(), model: model.into(), helper };
+        all.tokens.by.insert(of, Spent { new: 10, again: 1000, written, answers: 2 });
+    };
+    add(0, "a", "claude-opus-5-6", false, 300);
+    add(1, "a", "claude-haiku-5-5-20261001", true, 100);
+    add(1, "b", "claude-opus-5-6", false, 900);
+    add(24 * 30, "a", "claude-opus-5-6", false, 7);
+    all.tokens.names.insert("a".into(), "Sea waves".into());
+    let u = all.view(NOW).tokens;
+    let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers)).collect::<Vec<_>>();
+    assert_eq!(said(&u.sessions), ["Sessions deleted since 900 0", "Sea waves 400 100"]);
+    assert_eq!(said(&u.models), ["Opus 5.6 1200 0", "Haiku 5.5 100 100"]);
+    assert_eq!((u.all.again, u.all.answers, u.helpers, u.stretches.len()), (3000, 6, 100, 2));
+    assert_eq!([count(850), count(12_400), count(999_960), count(3_440_000), count(1_204_000_000)], ["850", "12.4 k", "1.0 M", "3.4 M", "1.20 billion"]);
 }
