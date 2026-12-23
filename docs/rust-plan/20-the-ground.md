@@ -1,6 +1,6 @@
 # 20. The ground: every kind, in every climate, ready for the weather, at a low cost
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner's choices not yet put to them.** A part was added the same day, on what stands on the ground and what crosses it (part 8). The owner, 2026-12-23:
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner took every choice as recommended, the same day.** A part was added the same day, on what stands on the ground and what crosses it (part 8). The owner, 2026-12-23:
 "Have a high intensity research to make a plan to overall our ground textures, different types needed, how we can improve their visuals, parallax, mip-maps,
 every trick used etc, how to make the ground looks varied and natural for all biomes, what makes it believable, little details, animations etc. Lay in the
 ground work for the future weather as well, rain on the ground, puddles, eventually floods ect. How would the ground type react to different climates too, dry,
@@ -49,6 +49,8 @@ costs and trying to keep it low".
   ground's part of the weather's own phase 8.
 
 ## The owner's choices
+
+**Settled on 2026-12-23: each as recommended** (the owner, asked "Go with all the recommended choices for the ground?": "Yes, all of them"). They were told in short that the game had not been opened for this plan and that its costs are guesses.
 
 Eleven, in [part 7](20-the-ground/07-risks-measures-choices.md) with a picture in words for each. The ones that shape the work:
 

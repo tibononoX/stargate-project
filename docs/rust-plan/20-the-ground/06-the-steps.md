@@ -62,11 +62,12 @@ Some 14 to 21 hours. G14 leans on nothing else of this plan.
 In this order, by [part 4](04-the-design.md), section 9: G10; rain's rings; gloss on damp ground past the nearest rings; standing water past them. Of what stands on it: what the wind heaps at a foot, then the puffs at a step, then the dirt on the walker and the ship. What costs
 no time in a frame (G3, G4, G5, G7) is kept whatever G1 finds.
 
-## Where it comes: a proposal
+## Where it comes
 
-The order is the owner's. This is what the steps lean on:
+**Agreed by the owner on 2026-12-23**, as proposed here: G1 and G2 in "Speed"; G3, G4, G5, G7, G14, G15 and G17 in "The land", whose mountains (steps 1 to 4) were done that evening; G6 in "Ready to play", after the new light;
+G8, G9 and G16 with the weather. The owner's walk, in "The land" too, is where the faults read in [part 1](01-what-there-is.md) meet their eye first. What the steps lean on:
 
-| Step | Leans on | Proposed place in "Finishing the game" |
+| Step | Leans on | Its place in "Finishing the game" |
 |---|---|---|
 | G1, G2 | The land's passes, which the speed work is in now: one writer at a time in those files | **In "Speed"**, as its next piece on the land |
 | G3, G4, G5, G7 | The land's layout, which the mountains' work moves today: G5 reads its hollows and rises, so it follows it and does nothing twice | **In "The land"**, once the mountains' layout is merged; or in "Ready to play" |
