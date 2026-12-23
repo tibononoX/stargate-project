@@ -57,7 +57,7 @@ fn the_ground_lights_the_shade_by_its_own_colours() {
         let (mut worlds, mut over, at, v, time) = at_the_gate_of(seed, &pool, 12.0);
         let mut m = Moment::default();
         let id = worlds.ask_at(Which::gate(seed), Stand::Drawn, Need::Ahead, &pool).unwrap();
-        over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
+        over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
         let here = over.under.here(at.up);
         let k = world::numbers::covers::COVERS.iter().position(|c| *c == here.cover).unwrap();
         let (around, colors, tones) = (three!(m.frame.u_around), &over.light.sky.colors, m.frame.u_tones);
@@ -76,7 +76,7 @@ fn beat(worlds: &mut Worlds, over: &mut Over, (at, v, time): (&At, &View, f64), 
     // (Asked again, the world already there: its own.)
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &Pool::for_this_computer()).unwrap();
     over.suns.on = over.light.casts();
-    over.at(at, v, &worlds.get(id).unwrap().squares, &When { time, since: 0.05, forced: Some(WeatherKind::Clear) }, m);
+    over.at(at, v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, m);
 }
 
 /// A lamp lights the land as told (the Ascended Editor's, A4): from its way, a unit long, its colour times its strength as strong as the eye is
@@ -212,7 +212,7 @@ fn shadows_switched_off_are_gone() {
     assert!(m.frame.u_shaded == 1.0);
     over.suns.on = false;
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
-    over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
+    over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
     assert!(m.frame.u_shaded == 0.0, "gone");
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
     assert!(m.frame.u_shaded == 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");

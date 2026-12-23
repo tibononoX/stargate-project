@@ -8,7 +8,7 @@ The game rebuilt as its Rust is saved, and opened again where one was. Shaders (
 
 Each session's worktree, played this way from one window: [every build tried](every-build-tried.md) (`tools/launcher.ps1`, Stargate Galaxy Launcher (dev)).
 
-Kept in `resume.txt` (out of git), every 2 s and as the game closes: its world, its clock, the eye, on foot or flying, the camera on foot, the jumper where it is and whether one sits in it, the screen open, the developer's panel. Not kept: the gate's state (dialled, open), the jumper's speed, one being in space (not tried). `-Fresh`: each start as the options say, not where the last one was; `-Slow`: the debug build.
+Kept in `resume.txt` (out of git), every 2 s and as the game closes: its world, its clock if it was put off the real moment (the developer's panel, `--hour`, `--pace`, `--now`), the eye, on foot or flying, the camera on foot, the jumper where it is and whether one sits in it, the screen open, the developer's panel. Not kept: the gate's state (dialled, open), the jumper's speed, one being in space (not tried). `-Fresh`: each start as the options say, not where the last one was; `-Slow`: the debug build.
 
 To open the game in given conditions, without the loop: `--world`, `--hour`, `--now`, `--pace`, `--clear`, `--from`, `--at` (a latitude and longitude, as the developer's panel tells them), `--gate`, `--walk`, `--camera=eyes`, `--open=options:sound`, `--from-report` (all in `--help`).
 
