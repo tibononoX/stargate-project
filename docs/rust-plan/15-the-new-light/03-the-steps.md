@@ -70,7 +70,7 @@ World 3000 unless said; its hours as the gate's page uses them.
 | What glows is too dim by day or too bright at night | Its amounts are the owner's own of 2026-12-20, in one place; the horizon lit as water; views 5, 6 and 15 |
 | The made shaders are written again by the translator over a change | Every change to a made text goes in by `lean.mjs` or the module leaves `made/`; never by hand in it |
 | Another session adds a program meanwhile that tones by itself | The rule in the shaders' page from p7-02a on: a new program ends in the one function; the text test |
-| The budget: 1 ms left at the gate, and the weather wants it | The curve taken out of every program gives some back; the bloom from a quarter; the rays only at a low sun and only if agreed. If the sum is still over, [phase 6](../14-finishing-the-game.md)'s session is told before p7-04, not after |
+| The budget: 1 ms left at the gate, and the weather wants it | The curve taken out of every program gives some back; the bloom from a quarter; the rays only at a low sun and only if agreed. If the sum is still over, the session of [the phase "Speed"](../14-finishing-the-game.md) is told before p7-04, not after |
 | The bloom softens the whole picture | No threshold but a small share; shown with and without; one number |
 
 **The way back**: the tag of p7-01; the switch, off by default until the yes and kept as `--old-light` after it; each lettered step its own commits,
