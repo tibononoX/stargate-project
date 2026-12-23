@@ -48,7 +48,7 @@ The browser's nodes (today's) cost a node an idea and run on the browser's clock
 
 ## Cost
 
-A full scene (24 points, 8 of the 16 beds, the echoes): some 3.6 to 3.9 s of a core for a minute of sound (6 %) measured with the machine at 79 % from other work: to be measured again on a quiet machine, its test failing till then. No memory asked in `block`.
+A full scene (24 points, 8 of the 16 beds, the echoes): under 3 s of a core for a minute of sound (5 %), measured alone (2026-12-23); 3.6 to 3.9 s with the machine at 79 % from other work: its test is run alone, or fails. No memory asked in `block`.
 
 ## State
 
