@@ -55,7 +55,7 @@ Humus, gravel and crust come in patches 6.5, 8 and 9.5 m wide with crumbled edge
 
 ## How it is kept
 
-- **Near**: six rings round the walker, 2,048 points a side, from 3.9 mm a point (4 m each way) to 12.5 cm (128 m), painted from above, four tiles a frame.
+- **Near**: six rings round the walker, 2,048 points a side, from 3.9 mm a point (4 m each way) to 12.5 cm (128 m), painted from above, two to four tiles a frame, those too fine to be seen from so high left out.
   Three pictures a ring: its colour; its bumps' tilt, height and depth; how wet it is and how much of a wood stands over it. Some 320 MB with their tiles. Where
   a ring is read, nothing of the covers or the materials is worked out ([a world on the card](../../../rust/docs/systems/a-world-on-the-card.md)).
 - **From 130 m**: worked out in each pixel, each frame.

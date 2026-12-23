@@ -2,7 +2,8 @@
 
 // The near ground as it is kept (draw/src/rings.rs): painted from straight above into rings round whoever walks, each twice as wide and half as fine as the
 // one inside it; each of its sixteen tiles at its own place of the chart, wrapped round, so that walking paints only what comes in. The part of each ring
-// that is painted, on the chart, m (its least x and z, its most); the width of one of its points, m (x), 0 where none is.
+// that is painted, on the chart, m (its least x and z, its most); the width of one of its points, m (x), 0 where none is, less than 0 where the ring is not
+// painted for being too fine to be seen from so high.
 struct Rings { held: array<vec4f, 6>, points: array<vec4f, 6> }
 @group(3) @binding(42) var<uniform> rings: Rings;
 // Its colour (the root of half of it), and how its bumps tilt it up, asked for on steep ground alone; how they tilt it along (x and z), how high they stand
@@ -21,15 +22,16 @@ fn ringChance(p: vec2f) -> f32 {
   return f32((h ^ (h >> 16u)) & 0xffffu) / 65536.0;
 }
 // Which ring a place of the chart is read from, a pixel there `narrow` m across its narrow way: the finest painted one that holds it and whose points are
-// no finer than half of that (the sampler reads along the pixel's long way). -1: none: it is worked out there as it was before.
+// no finer than half of that (the sampler reads along the pixel's long way). -1: none: it is worked out there as it was before; so too where the ring to read
+// is one left unpainted, never a coarser one in its place.
 fn ringFor(p: vec2f, narrow: f32) -> i32 {
   for (var k = 0; k < 6; k++) {
     let r = rings.held[k];
-    let t = rings.points[k].x;
+    let t = abs(rings.points[k].x);
     // (A few points in from its edge: what reads it reaches as far along the pixel's long way. Then the next, coarser one takes over point by point across
     // a hundred more, by chance, its bumps lower than the finer one's: where they met along a line, it was seen on snow, thin and straight, ticket 98.)
     let in_ = select(24.0 + 104.0 * ringChance(p / max(4.0 * t, 1e-6)), 24.0, k == 5) * t;
-    if (t > 0.0 && all(p > r.xy + in_) && all(p < r.zw - in_) && (2.0 * t >= narrow || k == 5)) { return k; }
+    if (t > 0.0 && all(p > r.xy + in_) && all(p < r.zw - in_) && (2.0 * t >= narrow || k == 5)) { return select(-1, k, rings.points[k].x > 0.0); }
   }
   return -1;
 }

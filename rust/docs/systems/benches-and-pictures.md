@@ -56,6 +56,9 @@ loading each. `node tools/today/tries.mjs <folder> <versions.mjs>` lays the vers
 `--shot=out/x` each one's picture is written, those built in first and last. Not for a new binding or table (told so), nor for what is painted once and kept (the ground's rings, the pages baked for
 afar): that stays as it was painted. Run it once for the pictures first: its shaders are then compiled, and the timing after takes a minute.
 
+**Flying, not standing** (`desk --level=8,60,60`, 2026-12-23; `tour::level`): what a beat takes the card, first standing still, then level over the land from `--at`'s place northward, for so many seconds, so high over
+its ground (m), at so many m/s; and how many tiles of the near ground were painted meanwhile. A still view (`--time`) has none of what comes in as one moves: it told 9 ms where flying took 20.
+
 **`whole.mjs`** is the one to use: each view made wholly by us, from its seed, its place and its hour, and compared; `told.mjs` then says which of the numbers told differ from today's. Only the woods' colours are borrowed from the view (phase 4).
 
 ## What is modular

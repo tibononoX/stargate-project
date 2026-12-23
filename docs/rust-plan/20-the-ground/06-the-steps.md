@@ -59,7 +59,7 @@ Some 14 to 21 hours. G14 leans on nothing else of this plan.
 |---|---|---|
 | **G10. A finer size near** | A fourth size, grains under a boot ([land 16](../../land-up-close-plan/16-the-ground-in-relief.md), its phase 6) | It only costs; first dropped. After G2, if time is left |
 | **G11. Prints and tracks** | A boot's and a ship's marks, by each kind's card, as dents in the ground's relief ([part 8](08-what-stands-and-what-crosses.md) says what they take and what must be saved) | The owner placed it after the game is finished ([better land, 12](../08-better-land.md)) |
-| **G12. The ground kept to 1 km** | Two or three rings more | Speed alone, some 40 MB a ring; only if G1 shows the band past 130 m is where the time goes: 1.3 ms of 8.1 from 200 m over wooded slopes, 0.4 on foot |
+| **G12. The ground kept to 1 km** | Two or three rings more | Speed alone, some 40 MB a ring; only if G1 shows the band past 130 m is where the time goes: 1.3 ms of 8.1 from 200 m over wooded slopes, 0.4 on foot. **Put off**, 2026-12-23: the band as a whole takes 5 ms of 8 there, but trees stand on nine tenths of it, and a paint seen from above cannot keep them (their crowns hide the floor by the slant); it would serve deserts and savannas alone (48 and 24 % of the picture from 200 and 300 m up) |
 | **G13. What a flood leaves** | Silt, one amount more | With floods, the water's work |
 
 ## What is dropped if it does not pay

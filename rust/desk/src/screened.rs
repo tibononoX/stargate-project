@@ -317,5 +317,5 @@ impl Screened {
 
 /// A run that plays, not one that tries or times something: it reads the player's settings and writes them.
 pub fn plays(t: &crate::told::Told) -> bool {
-    t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
+    t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.level.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
 }
