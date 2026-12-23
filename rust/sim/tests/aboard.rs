@@ -204,12 +204,17 @@ fn he_walks_aboard_as_today() {
 /// open so is told it (the owner, 2026-12-22: "jumper light is overly bright").
 #[test]
 fn its_lamps_are_dimmed_by_the_dark_outside() {
-    use sim::aboard::lamps::{LAMPS_DIM, lamps_dimmed, outside_lux};
+    use sim::aboard::lamps::{LAMPS_DIM, lamps_dimmed, outside_lux, space_lit};
     // (A sun straight overhead giving 1 on a face turned to it and a sky of 0.1, for an eye where a cd/m² is a hundredth: 1.1 / 0.01 x pi lux.)
     let lux = outside_lux([1.0; 3], [0.1; 3], 1.0, 0.01);
     assert!((lux - 110.0 * core::f64::consts::PI).abs() < 1e-9, "{lux}");
     assert!((outside_lux([1.0; 3], [0.1; 3], -0.5, 0.01) - 10.0 * core::f64::consts::PI).abs() < 1e-9, "the sun down: the sky's alone");
     assert_eq!(outside_lux([1.0; 3], [0.1; 3], 1.0, 0.0), f64::INFINITY, "an eye not open yet: none known");
+    // (Out of the air, the sun under the land's horizon but in sight: its light whole, so its cabin by day; behind the planet, night. Ticket 97.)
+    let pi = core::f64::consts::PI;
+    let (seen, hid) = (space_lit([1.0; 3], [1.0, 1.0], 100.0, [0.2; 3], [6e6, 6e6]), space_lit([1.0; 3], [1.0, 0.0], 100.0, [0.2; 3], [6e6, 6e6]));
+    assert!((seen.direct[1] - 100.0 / pi).abs() < 1e-9 && (seen.ground[1] - 0.05).abs() < 1e-12, "{seen:?}");
+    assert!(outside_lux(seen.direct, [0.0; 3], 1.0, 0.01) > LAMPS_DIM.full && outside_lux(hid.direct, [0.0; 3], 1.0, 0.01) == 0.0);
     let full = ([1.0, 1.0], Some([1.0, 1.0]));
     assert_eq!(lamps_dimmed(full.0, full.1, None, 50_000.0, 0.0), ([1.0, 1.0], [1.0, 1.0]), "by day, full");
     assert_eq!(lamps_dimmed(full.0, full.1, None, f64::INFINITY, 0.0), ([1.0, 1.0], [1.0, 1.0]), "the light outside not known: full");

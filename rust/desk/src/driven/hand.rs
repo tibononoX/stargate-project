@@ -6,6 +6,7 @@ use std::task::Poll;
 use ui::told::{Found, figure, into_view};
 use winit::keyboard::KeyCode;
 
+use super::goals::{Goal, Going};
 use super::orders::{Button, For, Order, Place, To, typed};
 use super::{Drives, Input};
 
@@ -19,6 +20,8 @@ const SCROLLED: f64 = 2.5;
 /// key holds does, and what it was on goes from under it.
 const STAYS: u32 = 3;
 const AIMS: u32 = 30;
+/// The view is clicked for the mouse to turn it: seen so many frames after at the least.
+const CAUGHT: u32 = 6;
 /// Settled once nothing has been waited for so long, s, over so many frames.
 const STILL: (f64, u32) = (0.5, 20);
 
@@ -39,7 +42,7 @@ impl Held {
             p.hears(Input::Button(b, false));
         }
     }
-    fn hears(&mut self, p: &mut impl Drives, i: Input) {
+    pub(super) fn hears(&mut self, p: &mut impl Drives, i: Input) {
         match &i {
             Input::Key { code, down, .. } => {
                 self.keys.retain(|k| k != code);
@@ -79,12 +82,17 @@ enum Act {
     Slide(Place, f64),
     /// The mouse moved, as the device counts, over so long.
     Move([f64; 2], f64),
+    /// The view clicked, if the mouse does not turn it and nothing else has it; `needs`: wrong where something has.
+    Catch(bool),
     Turn([f64; 2], f64),
     Face(String, f64),
     Bar(Place, To),
     Till(For, f64),
     Frames(f64),
+    /// The screen's lines too, or where one is alone.
     Tell(bool),
+    /// Gone about by a goal (`goals.rs`).
+    Goal,
     /// The program's own to do.
     Own,
 }
@@ -95,6 +103,7 @@ pub struct Hand {
     left: VecDeque<Act>,
     now: Now,
     said: Vec<String>,
+    going: Option<Going>,
 }
 /// How far the act in hand has come: how many frames of it, since when; what it last saw, whether it asked for it to be brought into view; where it
 /// began, how much of it is done, which try it is; since when (frames, s) it only looks; where the view looked, the longest frame, when the last was.
@@ -129,9 +138,9 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
             which.iter().rev().map(|k| Act::Key(*k, false)).chain([rest(0.0)]).collect()
         }
         Order::Type(text) => vec![Act::Now(Input::Text(text.clone())), rest(0.0)],
-        Order::Turn(by, s) => vec![Act::Turn(*by, *s)],
-        Order::Face(name, s) => vec![Act::Face(name.clone(), *s)],
-        Order::Mouse(by, s) => vec![Act::Move(*by, *s), rest(0.0)],
+        Order::Turn(by, s) => vec![Act::Catch(true), Act::Turn(*by, *s)],
+        Order::Face(name, s) => vec![Act::Catch(true), Act::Face(name.clone(), *s)],
+        Order::Mouse(by, s) => vec![Act::Catch(false), Act::Move(*by, *s), rest(0.0)],
         Order::Point(at) => vec![Act::Aim(at.clone()), rest(0.0)],
         Order::Click(b, times, at) => {
             let aim = at.iter().flat_map(|at| [Act::Aim(at.clone()), rest(0.0)]);
@@ -150,16 +159,20 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Wait(For::Seconds(s), _) => vec![Act::Rest(1, *s)],
         Order::Wait(what, most) => vec![Act::Till(what.clone(), *most)],
         Order::Frames(s) => vec![Act::Frames(*s)],
-        Order::Screen => vec![Act::Tell(true)],
-        Order::Here => vec![Act::Tell(false)],
-        Order::Shot(..) | Order::World(_) | Order::Go(..) | Order::Hour(_) | Order::State(_) => vec![Act::Own],
+        Order::Screen(..) => vec![Act::Tell(true)],
+        Order::Here(_) => vec![Act::Tell(false)],
+        // (The view first, for those that look at what they use.)
+        Order::Goal(Goal::Power(_) | Goal::Leave) => vec![Act::Goal],
+        Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
+        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Hour(_) | Order::State(_) => vec![Act::Own],
         Order::Close => Vec::new(),
     }
 }
 
 impl Hand {
     pub fn new(order: Order, held: &Held) -> Hand {
-        Hand { left: plan(&order, held).into(), order, now: Now::default(), said: Vec::new() }
+        let going = if let Order::Goal(g) = &order { Some(Going::new(g.clone())) } else { None };
+        Hand { left: plan(&order, held).into(), order, now: Now::default(), said: Vec::new(), going }
     }
 
     /// A frame of it, `now` the program's clock, s: gives what it tells once it is done, or what went wrong.
@@ -203,6 +216,7 @@ impl Hand {
             Act::Aim(place) => return self.aims(place, p, held, gone),
             Act::Slide(to, s) => return self.slides(to, *s, p, held, now),
             Act::Move(by, s) => return self.moves(*by, *s, p, held, gone),
+            Act::Catch(needs) => return self.catches(*needs, p, held, gone),
             Act::Face(name, s) => match p.toward(name) {
                 Ok(by) => self.left.insert(1, Act::Turn(by, *s)),
                 Err(e) => return Poll::Ready(Err(e)),
@@ -219,15 +233,13 @@ impl Hand {
                 }
                 self.said.push(format!("{:.1} frames a second, the longest {:.1} ms", f64::from(self.now.frames) / gone, self.now.longest * 1000.0));
             }
-            Act::Tell(whole) => {
-                self.said.push(p.here());
-                if let Some(what) = p.waits() {
-                    self.said.push(format!("still waited for: {what}"));
-                }
-                if *whole {
-                    self.said.push(p.screen().told().trim_end().to_string());
-                }
-            }
+            Act::Tell(screen) => self.tells(*screen, p),
+            Act::Goal => match self.going.as_mut().map(|g| g.beat(p, held, now)) {
+                Some(Poll::Pending) => return Poll::Pending,
+                Some(Poll::Ready(Err(e))) => return Poll::Ready(Err(e)),
+                Some(Poll::Ready(Ok(said))) => self.said.extend((!said.is_empty()).then_some(said)),
+                None => {}
+            },
             Act::Own => match p.does(&self.order, self.now.frames == 0) {
                 Poll::Ready(Ok(said)) => self.said.extend((!said.is_empty()).then_some(said)),
                 Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
@@ -235,6 +247,52 @@ impl Hand {
             },
         }
         Poll::Ready(Ok(()))
+    }
+
+    /// Where one is and what the screen shows, or only its lines that have some words.
+    fn tells(&mut self, screen: bool, p: &mut impl Drives) {
+        let (all, only) = match &self.order {
+            Order::Screen(all, only) => (*all, only.clone()),
+            Order::Here(all) => (*all, None),
+            _ => (false, None),
+        };
+        if let Some(words) = only {
+            let has = |l: &&str| l.to_lowercase().contains(&words.to_lowercase());
+            let of: Vec<String> = p.screen().told(true).lines().filter(has).map(str::to_string).collect();
+            return self.said.push(if of.is_empty() { format!("no \"{words}\" on the screen") } else { of.join("\n") });
+        }
+        self.said.push(p.here(all));
+        if let Some(what) = p.waits() {
+            self.said.push(format!("still waited for: {what}"));
+        }
+        if screen {
+            self.said.push(p.screen().told(all).trim_end().to_string());
+        }
+    }
+
+    /// A click in the view, as one does to have the mouse turn it, unless it does.
+    fn catches(&mut self, needs: bool, p: &mut impl Drives, held: &mut Held, gone: f64) -> Poll<Result<(), String>> {
+        if self.now.frames >= CAUGHT && gone >= LOOKED {
+            return Poll::Ready(if needs { Err("the view was clicked, and the mouse does not turn it".into()) } else { Ok(()) });
+        }
+        // (Pressed, seen some frames after; never let go of what a hand holds.)
+        match (p.catches(), self.now.frames) {
+            (Ok(None), n) if n == 0 || held.buttons.is_empty() => Poll::Ready(Ok(())),
+            (Err(e), 0) => Poll::Ready(if needs { Err(e) } else { Ok(()) }),
+            (Ok(Some(at)), 0) => {
+                held.hears(p, Input::Pointer(at));
+                Poll::Pending
+            }
+            (_, 2) => {
+                held.hears(p, Input::Button(Button::Left, true));
+                Poll::Pending
+            }
+            (_, 4) => {
+                held.hears(p, Input::Button(Button::Left, false));
+                Poll::Pending
+            }
+            _ => Poll::Pending,
+        }
     }
 
     /// Where a place is, px (left, top, width, height): looked for a while, brought into view if it is out of it, taken once it is where it was the
@@ -435,6 +493,17 @@ impl Hand {
         let (there, lacks) = match what {
             For::Seconds(_) => (true, String::new()),
             For::Words(w) => (p.screen().says(w), format!("no \"{w}\" on the screen")),
+            For::Is(name, how) => {
+                let is = p.states().into_iter().find(|s| s.0.eq_ignore_ascii_case(name)).map(|s| s.1);
+                // ("open" is so of "open, to world 3100", not of "opening".)
+                let so = is.as_ref().is_some_and(|is| is.strip_prefix(how.as_str()).is_some_and(|more| more.is_empty() || more.starts_with(',')));
+                let names = || p.states().iter().map(|s| format!("\"{}\"", s.0)).collect::<Vec<_>>().join(", ");
+                let lacks = is.as_ref().map_or_else(|| format!("no \"{name}\" here: {}", names()), |is| format!("{name} is {is}, not {how}"));
+                if is.is_none() {
+                    return Poll::Ready(Err(lacks));
+                }
+                (so, lacks)
+            }
             For::NoWords(w) => (!p.screen().says(w), format!("\"{w}\" is still on the screen")),
             For::Settled => {
                 let waits = p.waits();

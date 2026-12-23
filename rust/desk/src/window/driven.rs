@@ -12,7 +12,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowAttributes;
 
 use super::{App, Running};
-use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, behind, by_gate, over, windows_own};
+use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, round, to_walk, windows_own};
 use crate::flown::Flown;
 use crate::told::Told;
 
@@ -148,21 +148,44 @@ impl Drives for Playing<'_> {
             return Err("sat in the jumper the mouse is its stick, or turns one's head: mouse 300 -20 moves it".into());
         }
         if !r.caught.on {
-            return Err("the mouse does not turn the view now: click in the view first, no menu open".into());
+            return Err("the mouse does not turn the view now".into());
         }
         Ok(over::facing(f, self.size()[0]))
     }
     fn toward(&self, name: &str) -> Result<[f64; 2], String> {
         by_gate::toward(self.flown()?.1, name)
     }
+    fn world(&mut self) -> Result<&mut Flown, String> {
+        self.app.running.as_mut().and_then(|r| r.flown.as_mut()).ok_or("no world is flown over".into())
+    }
+    fn catches(&self) -> Result<Option<[f64; 2]>, String> {
+        let (r, f) = self.flown()?;
+        if r.screened.loads() {
+            return Err("a world is being loaded".into());
+        }
+        if let Some(s) = r.screened.ui.shown.filter(|_| r.screened.ui.holds()) {
+            return Err(format!("{s:?} is open and has the mouse: key Esc shuts it"));
+        }
+        if f.gated.as_ref().is_some_and(|g| g.hand.frees_mouse()) {
+            return Err("the DHD or its address book has the mouse: let go of F, key Esc shuts the book".into());
+        }
+        let [w, h] = self.size().map(f64::from);
+        Ok((!r.caught.on).then_some([w / 2.0, h / 2.0]))
+    }
+    fn states(&self) -> Vec<State> {
+        let Ok((r, f)) = self.flown() else { return Vec::new() };
+        let open = r.screened.ui.shown.map_or("play".into(), |s| format!("{s:?} open"));
+        round::states(f).into_iter().chain([("the screen".into(), open)]).collect()
+    }
     fn waits(&self) -> Option<String> {
         self.flown().ok().and_then(|(_, f)| over::waits(f))
     }
-    fn here(&mut self) -> String {
+    fn here(&mut self, all: bool) -> String {
+        let walks = self.world().ok().and_then(to_walk).map_or(String::new(), |w| format!("\n{w}"));
         match self.flown() {
             Ok((r, f)) => {
                 let shown = r.screened.ui.shown.map_or(String::new(), |s| format!("\n{s:?} open"));
-                self.seen.over.told(f, r.caught.on) + &shown
+                self.seen.over.told(f, r.caught.on, all) + &walks + &shown
             }
             Err(e) => e,
         }

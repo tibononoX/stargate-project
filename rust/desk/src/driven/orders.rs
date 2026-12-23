@@ -4,12 +4,22 @@ use std::path::PathBuf;
 use winit::keyboard::KeyCode;
 use world::worlds::Which;
 
+use super::goals::Goal;
+
 pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its number after it if there are several, or its row's before it (\"Seed ›\"); # a remark
+ by goal, in the game: each does all it takes and is done when its effect is there, or says why not
+  sit \"the pilot's seat\"   the ramp lowered, the door opened if they are shut, gone aboard, sat down: from wherever one stands
+  use \"the ramp\"    walked to if it is not in reach, looked at, F pressed, waited for; \"the door\", a seat, \"the DHD\" (its dome)
+  walk \"the ramp\"   to where F acts on it, round what stands in the way; \"the DHD\", \"the gate\" (3 m before it)
+  power on, power off   the jumper's, from its pilot's seat
+  leave             up from the seat
+  wait \"the ramp\" down [10]   till it is so, by the names and the words here and the orders' answers use
+ by hand
   key W             pressed and let go of; key W+Shift 3: held 3 s, together
   hold W, release W  held till let go of (release: all of them)
   type \"3000\"       typed
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught
-  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\"
+  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
   point 812,300     the pointer put there, px of the window; point \"Grass\": on what is so named
   click [right|double] [812,300 | \"Grass\" 2]   pressed there, or where the pointer is
@@ -18,8 +28,10 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   pick \"Page\" \"Cacti\"   one of a dropdown's: opened, then clicked
   set \"Height\" 2.5  a bar moved till its figure is that one (a length in m); set \"Height\" 40%: so far along it
   wait 2            seconds; wait settled [120]: till all is in round the eye; wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
-  screen            the screen as text: where one is, its controls, its words; here: where one is alone
+  here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
+  screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
+  sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
   frames [5]        how many frames a second, and the longest, over so many seconds
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
@@ -52,11 +64,15 @@ pub enum For {
     Settled,
     Words(String),
     NoWords(String),
+    /// A state by its name: how it is.
+    Is(String, String),
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Order {
     /// Pressed and let go of, or held for so many seconds.
     Key(Vec<KeyCode>, Option<f64>),
+    /// What is to be so, however it takes.
+    Goal(Goal),
     Hold(Vec<KeyCode>),
     /// (None named: all of them.)
     Release(Vec<KeyCode>),
@@ -75,10 +91,14 @@ pub enum Order {
     Set(Place, To),
     /// What for, how long at the most, s.
     Wait(For, f64),
-    Screen,
-    Here,
+    /// All of it, or what is of use; its lines with these words alone.
+    Screen(bool, Option<String>),
+    /// All of it, or what is of use.
+    Here(bool),
     /// Written where, the view alone or the whole window.
     Shot(PathBuf, bool),
+    /// The pictures since the last, in one.
+    Sheet(PathBuf),
     /// Counted over so many seconds.
     Frames(f64),
     World(Which),
@@ -187,6 +207,14 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
     let place = |w: &mut Words| w.place().ok_or("where? (812,300, or \"a name\")".to_string());
     let order = match &*first {
         "key" => Order::Key(w.keys()?, w.number()),
+        "walk" => Order::Goal(Goal::Walk(w.text("to what")?)),
+        "use" => Order::Goal(Goal::Use(w.text("what")?)),
+        "sit" => Order::Goal(Goal::Sit(w.text("in which seat")?)),
+        "power" => match (w.word("on"), w.word("off")) {
+            (false, false) => return Err("on, or off?".into()),
+            (on, _) => Order::Goal(Goal::Power(on)),
+        },
+        "leave" => Order::Goal(Goal::Leave),
         "hold" => Order::Hold(w.keys()?),
         "release" => Order::Release(if w.all.peek().is_some() { w.keys()? } else { Vec::new() }),
         "type" => Order::Type(w.text("what")?),
@@ -213,12 +241,19 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             None if w.word("settled") => Order::Wait(For::Settled, w.number().unwrap_or(SETTLES)),
             None => {
                 let no = w.word("no");
-                let words = w.quoted().ok_or("for what? (seconds, settled, \"words\", no \"words\")")?;
-                Order::Wait(if no { For::NoWords(words) } else { For::Words(words) }, w.number().unwrap_or(COMES))
+                let words = w.quoted().ok_or("for what? (seconds, settled, \"words\", no \"words\", \"the ramp\" down)")?;
+                let how = w.all.next_if(|x| !no && x.0.parse::<f64>().is_err()).map(|x| x.0);
+                let what = match how {
+                    Some(how) => For::Is(words, how),
+                    None if no => For::NoWords(words),
+                    None => For::Words(words),
+                };
+                Order::Wait(what, w.number().unwrap_or(COMES))
             }
         },
-        "screen" => Order::Screen,
-        "here" => Order::Here,
+        "screen" => Order::Screen(w.word("all"), w.quoted()),
+        "here" => Order::Here(w.word("all")),
+        "sheet" => Order::Sheet(w.text("into which file")?.into()),
         "shot" => Order::Shot(w.text("into which file")?.into(), w.word("view")),
         "world" => {
             let named = w.text("which world")?;
@@ -383,8 +418,20 @@ mod tests {
             ("wait settled", Order::Wait(For::Settled, SETTLES)),
             ("wait \"Saved\" 4   # till it is", Order::Wait(For::Words("Saved".into()), 4.0)),
             ("wait no \"Saved\"", Order::Wait(For::NoWords("Saved".into()), COMES)),
-            ("screen", Order::Screen),
-            ("here", Order::Here),
+            ("wait \"the ramp\" down", Order::Wait(For::Is("the ramp".into(), "down".into()), COMES)),
+            ("wait \"the ramp\" \"going down\" 3", Order::Wait(For::Is("the ramp".into(), "going down".into()), 3.0)),
+            ("walk \"the DHD\"", Order::Goal(Goal::Walk("the DHD".into()))),
+            ("use \"the ramp\"", Order::Goal(Goal::Use("the ramp".into()))),
+            ("sit \"the pilot's seat\"", Order::Goal(Goal::Sit("the pilot's seat".into()))),
+            ("power on", Order::Goal(Goal::Power(true))),
+            ("power off", Order::Goal(Goal::Power(false))),
+            ("leave", Order::Goal(Goal::Leave)),
+            ("screen", Order::Screen(false, None)),
+            ("screen all", Order::Screen(true, None)),
+            ("screen \"Page\"", Order::Screen(false, Some("Page".into()))),
+            ("here", Order::Here(false)),
+            ("here all", Order::Here(true)),
+            ("sheet all.png", Order::Sheet("all.png".into())),
             ("shot out/a.png view", Order::Shot("out/a.png".into(), true)),
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
             ("world 3000", Order::World(Which::gate(3000))),
@@ -408,6 +455,8 @@ mod tests {
             ("point", "where?"),
             ("point 3", "where?"),
             ("wait", "for what"),
+            ("power", "on, or off"),
+            ("sit", "in which seat"),
             ("turn 40", "how far up"),
             ("go north", "a latitude"),
             ("world Abydos", "no world"),
@@ -432,7 +481,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "world", "go", "hour",
+            "sit", "use", "walk", "power", "leave", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "hour",
             "state", "close",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

@@ -9,10 +9,25 @@ use world::moment::At;
 use crate::boarding::{Boarding, Sitting, parked_of};
 use crate::walking::EYES;
 
+/// Farther from its middle than so, m, nothing of it is within reach: its half-length, its ramp down, one's reach.
+const NEAR: f64 = 12.0;
+/// One's eyes on the chart and the way they look, as the use key is read.
+pub(crate) fn looks(at: &At, chart: &world::moment::Chart, r: f64) -> ([f64; 3], [f64; 3]) {
+    let [x, z] = chart.flat(at.up, r);
+    ([x, at.y, z], [-at.yaw.sin() * at.pitch.cos(), -at.pitch.sin(), -at.yaw.cos() * at.pitch.cos()])
+}
+
 impl crate::flown::Flown {
     /// Seated where it is flown from (sat in at once, `sit`: the pilot's seat).
     pub fn pilots(&self) -> bool {
         self.seated && self.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| flies_from(s.place))
+    }
+    /// What the use key would do to what one on foot looks at in the jumper, for the key hints: none away from it, or as one sits down.
+    pub fn use_says(&self) -> Option<&'static str> {
+        let (ship, boarding) = (self.ship.as_ref()?, self.boarding.as_ref()?);
+        let (eye, way) = looks(&self.at, &self.over.under.chart, self.over.radius());
+        let near = self.walks && !self.seated && boarding.sitting.is_none() && ship.off([eye[0], eye[2]]) < NEAR;
+        near.then(|| boarding.says(&ship.flying.ship, eye, way)).flatten()
     }
     /// Out of it as it is first parked, what one walks on in it kept.
     pub(crate) fn unboard(&mut self) {
@@ -73,9 +88,7 @@ impl crate::flown::Flown {
         if a.does & USE == 0 || !self.walks {
             return true;
         }
-        let eye = { let [x, z] = chart.flat(self.at.up, r); [x, self.at.y, z] };
-        let (yaw, pitch) = (self.at.yaw, self.at.pitch);
-        let way = [-yaw.sin() * pitch.cos(), -pitch.sin(), -yaw.cos() * pitch.cos()];
+        let (eye, way) = looks(&self.at, &chart, r);
         // (Any of its places, as today's.)
         if let Some(k) = boarding.used(&b, eye, way, eye) {
             let seat = seat_of(&places()[k], &parked_of(&b), STANDS, 1.0, [0.0; 2]);

@@ -1,6 +1,6 @@
 # 15. The new light: everything lit the same way, the colours set once at the end
 
-Part of [RUST_PLAN](../RUST_PLAN.md); phase 7 of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
+Part of [RUST_PLAN](../RUST_PLAN.md); a phase of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
 Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **Nothing is built.** Where each step stands is in the overview
 alone; this page and [part 03](15-the-new-light/03-the-steps.md) say what a step is and when it is done.
 
@@ -62,7 +62,7 @@ the yes at p7-04 (8), where 2 and 4 are shown both ways. The steps begin in thei
 
 | | The choice | Settled |
 |---|---|---|
-| 1 | **The curve**: the game's own, or a published one (ACES, AgX, PBR Neutral, Gran Turismo's) | The game's own. Another can be shown beside it at p7-04 for an afternoon's work, if wanted |
+| 1 | **The curve**: the game's own, or a published one (ACES, AgX, PBR Neutral, Gran Turismo's) | The game's own, kept again once the owner had seen it beside five others on the game's pictures ("let's just keep our tonemapping then", 2026-12-23). Talked of the same day and not in this plan: a LUT after it, local exposure ([section 15.2](../render-tricks/07-light-in-true-amounts.md)) |
 | 2 | **The sun's glare and the aurora**: their true amount, which is weaker than today's picture by a half to two thirds, or today's strength kept by a number | The true amount, both shown at p7-04; one number brings today's back |
 | 3 | **The event horizon by day**: its glow alone (300 cd/m²: a dim screen in sunlight), or its glow and the sun and sky it reflects as water does | Glow and reflection: a lit pool at noon, glowing at night |
 | 4 | **A bloom at all**: the eye's glare round every lamp, chevron, lava and glint, or none as now | Yes, small, one share for all; shown with and without |

@@ -7,9 +7,9 @@ use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked};
-use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
-use sim::aboard::used::{ShipPart, looked_at};
-use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
+use sim::aboard::lamps::{LAMPS_ALL, LAMPS_DARK, Lamps, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
+use sim::aboard::used::{ShipPart, does_to, looked_at, looked_within};
+use sim::aboard::{PARKED_LOOK, blocks_near, blocks_near_in, down, floor_at, floors_near, floors_near_in};
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, STANDS, Way, matrix_of, way_on};
@@ -111,13 +111,23 @@ impl Boarding {
     pub fn beat(&mut self, b: &Body, feet: [f64; 3], seated: bool, dt: f64) {
         self.ramp.0 = way_on(self.ramp.0, self.ramp.1, dt, [SECONDS, EASE]);
         self.door.0 = way_on(self.door.0, self.door.1, dt, forms::jumper::bulkhead::DOORS);
-        self.kept = lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt);
+        // (Its power on, all lit wherever one's feet are, its dashboard with its pilot, as today's: they went out a moment after it took off, one's feet
+        // still where one had stood, ticket 97.)
+        self.kept = if b.on { LampsKept { lamps: Lamps { dash: seated, ..LAMPS_ALL }, away: 0.0 } } else { lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt) };
         self.lamps = lamps_on(self.lamps, self.kept.lamps, dt);
         // (Made anew only as its ramp or its door moves.)
         let at = [down() * self.ramp.0.at, self.door.0.at];
         if at != self.at {
             (self.now, self.at) = (solid_now(&self.solid, at[0], at[1]), at);
         }
+    }
+    /// How far its ramp is down and its door open now, 0 to 1, each with where it goes.
+    pub fn goes(&self) -> [[f64; 2]; 2] {
+        [&self.ramp, &self.door].map(|w| [w.0.at, w.1])
+    }
+    /// What of it one looks at from `eye` along `way`, within `reach` m of one's eyes, and how far from them.
+    pub fn looked(&self, b: &Body, eye: [f64; 3], way: [f64; 3], reach: f64) -> Option<(ShipPart, f64)> {
+        looked_within(&self.solid, &self.now, &parked_of(b), (eye, way, eye), reach)
     }
     /// The ramp up or down.
     pub fn ramp(&mut self) {
@@ -132,6 +142,16 @@ impl Boarding {
     pub fn soon(&self) -> ([f64; 2], [f64; 2]) {
         lamps_look(lamps_soon(self.kept.lamps))
     }
+    /// All one walks on in it and all one bumps into, as its ramp and its door are now: for who looks for a way round it, or into it.
+    pub fn whole(&self, b: &Body) -> (Vec<Solid>, Vec<Solid>) {
+        let (p, all) = (parked_of(b), 2.0 * sim::ship::LONG);
+        let at = [p.at[0], p.at[2]];
+        (floors_near(&self.now.floors, &p, [0.0; 2], at, all), blocks_near(&self.now.boxes, &p, [0.0; 2], at, all))
+    }
+    /// The floor of it under a place of the chart where it stands turned off square (`ShipGround::floor`); none there: -∞.
+    pub fn floor_at(&self, b: &Body, x: f64, z: f64) -> f64 {
+        floor_at(&self.now.floors[..self.now.floors.len() - self.solid.tops.len()], &parked_of(b), x, z)
+    }
     /// What one walks on near `at` (on the chart), its floors only where it stands square on the ground.
     pub fn ground(&mut self, b: &Body, at: [f64; 2]) -> &ShipGround {
         let (g, parked) = (&mut self.ground, parked_of(b));
@@ -144,6 +164,11 @@ impl Boarding {
         blocks_near_in(&mut g.blocks, &self.now.boxes, &parked, ([0.0; 2], at), NEAR);
         g.parked = parked;
         g
+    }
+    /// What the use key would do to what one looks at from `eye` along `way`, as the key hints say it: by where its ramp and its door were last
+    /// sent, as today's (ticket 94). None: nothing there.
+    pub fn says(&self, b: &Body, eye: [f64; 3], way: [f64; 3]) -> Option<&'static str> {
+        looked_at(&self.solid, &self.now, &parked_of(b), eye, way, eye).map(|part| does_to(part, [self.ramp.1, self.door.1]))
     }
     /// What the use key does to what one looks at from `eye` along `way` (`head`: one's head): a place sat in (its number), else the ramp or
     /// the door sent the other way; none: nothing there.

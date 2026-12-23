@@ -62,11 +62,17 @@ fn offUmbel_(p: vec2f) -> bool {
   }
   return true;
 }
-// A spike: its flowers in rows up it, smaller towards its tip.
+// How far a spike's point is from its nearest flower's middle, 1 at that one's edge: they stand in rows up it, each row between the last one's.
+fn spireAt_(uv: vec2f) -> f32 {
+  let w: f32 = max(0.95 * sqrt(max(1.0 - uv.x, 0.0)), 0.05);
+  let g: vec2f = vec2f(uv.x * 13.0, uv.y / w * 1.5 + 0.5 * floor(fract(uv.x * 6.5) * 2.0));
+  return 2.0 * length(fract(g) - 0.5);
+}
+// A spike: its rim as round as its flowers, smaller towards its tip; closed but at its foot, where the oldest stand apart.
 fn offSpire_(uv: vec2f) -> bool {
   let w: f32 = 0.95 * sqrt(max(1.0 - uv.x, 0.0)) * smoothstep(-0.02, 0.1, uv.x);
-  let g: vec2f = vec2f(uv.x * 13.0, uv.y / max(w, 0.05) * 1.5 + 0.5 * floor(fract(uv.x * 6.5) * 2.0));
-  return abs(uv.y) > w || (abs(uv.y) > 0.14 && length(fract(g) - 0.5) > 0.47);
+  let v: f32 = abs(uv.y);
+  return v > w || (v > 0.14 && spireAt_(uv) > mix(1.02, 1.5, smoothstep(0.05, 0.3, uv.x) * smoothstep(1.0, 0.7, v / max(w, 0.05))));
 }
 fn offOwnHead_(uv: vec2f, is: i32) -> bool {
   let form: i32 = i32(tr.u_leafC.x + 0.5);
@@ -139,6 +145,10 @@ fn herbHead_(m: i32, uv: vec2f, c: vec3f, is: i32) -> vec3f {
   let form: i32 = i32(tr.u_leafC.x + 0.5);
   if (form == 4) {
     return select(c * (0.8 + 0.3 * fract(uv.y * 9.0)), tr.u_barkA.xyz * (0.75 + 0.4 * h_trees(floor(uv * vec2f(14.0, 6.0)))), uv.x < 0.42);
+  }
+  if (form == 6) {
+    // (Each flower lighter in its middle, the spike's shade between them.)
+    return c * mix(1.08, 0.5, smoothstep(0.55, 1.3, spireAt_(vec2f(uv.x, uv.y * select(1.0, 1.5, is == 2)))));
   }
   let p: vec2f = headFlat_(uv);
   if (form < 2 && is == 1) {

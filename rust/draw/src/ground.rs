@@ -233,7 +233,7 @@ impl Scene {
         }
         quarters(queue, &self.data, land);
         (self.given.near, self.given.fine, self.given.all) = (land.near as u32, land.fine as u32, land.quarters.len() as u32);
-        self.land_whole = land.waiting() == 0;
+        (self.land_whole, self.land_clear) = (land.waiting() == 0, land.clear);
         true
     }
 }

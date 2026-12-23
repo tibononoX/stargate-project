@@ -1,6 +1,6 @@
 //! What stands in his way (today's `onFoot.ts` `clearOf`, `clearOfOutline`, `upItsTop`, `inside`; `ground.ts` `ceilingAt`): kept out of what is too
 //! high to get up onto and too low to go under, up a rock's top no steeper than he walks.
-use super::{AHEAD, BUMP, DUCK, Ground, RADIUS, Solid};
+use super::{AHEAD, BUMP, DUCK, Ground, RADIUS, Solid, TALL};
 use base::sums::length;
 
 impl Ground<'_> {
@@ -40,6 +40,24 @@ impl Ground<'_> {
             z += ways[0].2 * push;
         }
         (x, z)
+    }
+    /// Whether he fits there upright, `room` m of him all round, his feet at `y`: nothing he bumps into, nothing hanging lower than he is tall.
+    pub fn fits(&self, x: f64, z: f64, y: f64, room: f64) -> bool {
+        self.stops(x, z, y, room).is_none()
+    }
+    /// What of `blocks` he would bump into there, `room` m of him all round: the first of them.
+    pub fn stops(&self, x: f64, z: f64, y: f64, room: f64) -> Option<usize> {
+        self.blocks.iter().position(|s| {
+            if x < s.x0 - room || x > s.x1 + room || z < s.z0 - room || z > s.z1 + room {
+                return false;
+            }
+            if s.poly.is_some() {
+                let e = s.edge(x, z);
+                return s.in_way_at(x, z, y, TALL, BUMP) && (e.within || length([x - e.x, z - e.z]) < room);
+            }
+            let (nx, nz) = (x.max(s.x0).min(s.x1), z.max(s.z0).min(s.z1));
+            s.in_way(nz, y, TALL, BUMP) && length([x - nx, z - nz]) < room
+        })
     }
     /// Whether he would be in something there.
     pub(super) fn inside(&self, x: f64, z: f64, y: f64, tall: f64) -> bool {

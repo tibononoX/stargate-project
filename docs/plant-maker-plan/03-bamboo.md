@@ -97,7 +97,8 @@ Later, and not trees: a **dwarf carpet** (*Sasa*, 0.3 to 3 m, a floor under tree
   out into the cloud forest.
 - **A jungle's cloud forests are on its slopes**: hardly a cell of a world's map (some 100 km wide) is cool enough on the mean, one world of sixty, while
   the card has each place's warmth at its own height. So a cell's mountains are asked at their own coolness (`trees::cooler_up`: 6.5 °C a kilometre, as
-  high over the cell as it stands over its sea, half a kilometre at most), for the bamboo and for what its ridges grow. That also gave their mossy trees
+  high over the cell as it stands over its sea, half a kilometre at most), for the bamboo and for what only a cloud forest grows on its ridges: its
+  lowland's trees keep the climate they had (for a day they did not, and every jungle's crowns were a little otherwise). That also gave their mossy trees
   a species on worlds that had none: 22 of 55 with jungles, whose cool slopes were counted as grown and drew nothing there.
 - The `grove` in warm wet hills stays later work ("Not done here").
 - Never where frost lasts for the tropical forms; never on a world without life; never in deserts, steppe, tundra, salt, mangroves [F159].

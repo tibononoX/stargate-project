@@ -126,8 +126,9 @@ this page. Claude Code runs `scripts/workflowHook.mjs` by itself, from the main 
 - A build, a test run or a run of pictures typed outside a turn is refused, and the answer holds the command to run in its place. For one quick test already built:
   `NO_TURN="<why>"` before the command. A script of your own is not looked into: give it a turn yourself.
 - Each time `rust-conversion` moves on without its branch, it is told so at its next command, once: how many commits, the last one, and the files a merge would stop at (3).
-- As its turn ends, the commits on its branch that no note told `merging` of are told by a note left in its name. It says nothing of whether the piece
-  is finished: say it yourself.
+- As its turn ends, the commits on its branch that no note told `merging` of are told by a note left in its name; not while it has a turn running or waiting, nor while its
+  newest commit's title says it is not finished ("Work in hand", "Begun", "Not built yet", "Not looked at yet"): they are told at its first end after (the owner, 2026-12-23: "Stop
+  those notes"). So write that in the title of what is not finished. The note says nothing of whether the piece is finished: say it yourself.
 - Its status needs nothing but its task list, which the owner's board reads by itself.
 
 It is switched on (the owner, 2026-12-23) in this user's own settings, `~/.claude/settings.json`, under `hooks`, not in the repository: taking those lines out switches it
@@ -163,5 +164,7 @@ don't mend at once, or something mended the owner should look at, is one too:
     ... --who=<you> open --title="<in a line>" --text="<where, when, how>" --file=<picture, video or log>        (--review: for the owner to look at)
     ... --who=<you> review 4 --text="<what was mended, and how to see it>" --file=<picture>        ... fixed 4 --text="<how it was checked>"
 
-The Rust game's bugs of docs/BUGS.md are tickets since that day: open new ones here, not there. `review` what is seen or felt in the game: the owner closes it. `fixed` by
-yourself only what a test or a figure proves. They lie on this computer, never in the repository.
+The Rust game's bugs of docs/BUGS.md are tickets since that day: open new ones here, not there. Tested and looked at by yourself, in the
+game where it is seen or felt there: `fixed`, with how it was checked, no approval asked (the owner, 2026-12-23, a rule for every session: "if you manage to test it and review it yourself, you can fully mark
+it as fixed without my approval"). `review` only what you can't review yourself or didn't manage to, saying which and why: the owner looks at it. Set as soon as the mend is in `rust-conversion`: a
+`say` alone moves nothing, and only `fixed` and `drop` show under Closed. They lie on this computer, never in the repository.

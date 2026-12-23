@@ -73,6 +73,19 @@ in a leaf green, a sky blue and a red sand, at the mean and 2 and 4 stops over:
 bleach them; ACES and AgX would be the largest change of look this work could make, PBR Neutral the nearest in colour but far harder in contrast. A curve
 is one function in one pass: another can be tried in an afternoon and shown beside ours, never taken unasked.
 
+**Others, looked up the same day** (the owner: "What are some realistic tone mappings? Surely there's more than the ones you listed"):
+
+| | What it is | For us | |
+|---|---|---|---|
+| ACES 2 | Its output made anew: less contrast in the middle, brights that roll off more gently, colours that keep their hue as they brighten (ACES 1 turns reds to orange, blues to magenta); flatter out of the box | A better film look than the ACES of the table above; heavier, its cost not found | told; the hue from search results |
+| OpenDRT (Jed Smith) | A film maker's transform, for Resolve and Nuke | GPL 3.0: its code cannot simply be taken into the game | told |
+| Lottes (AMD), Uchimura's of 2017 | A film's curve each, with numbers to set | One more curve of the same family | in search results only |
+| **Local tone mapping** (Durand and Dorsey; Mertens; Wronski 2022; *God of War*, *Ghost of Tsushima*) | Not another curve: **each part of the picture gets its own exposure**, as the eye does, so a dark cabin and the bright land outside are both seen; the curve comes after | The one thing here that no curve can do. Its faults: halos round dark shapes, a flat "HDR photo" look when pushed. Wronski guesses under 1 ms on the consoles before, not measured; ours has about 1 ms left | Wronski told; the rest through him or search results |
+
+Gran Turismo 7's talk is titled "Physically Based Tone Mapping"; its slides are too large for the page reader and are still not read. **"Realistic" has no single
+owner**: a film's curve is true to film, AgX to a camera, ours to how colours keep their hue to the eye. The owner compared six of them on the game's own
+pictures (a throwaway page, not kept), with contrast, colour and warmth set after the curve, as a LUT (a table of colours) does.
+
 ## 15.3 Mixing in light, and what moves when a mix leaves the screen's numbers
 
 A thing laid over another in the screen's numbers (after the curve) and the same laid in light (before it) do not give the same picture. Our sums, greys:
@@ -154,6 +167,8 @@ of its own in the plan, shown to the owner before and after.
 
 ## Sources
 
+- Academy, [About ACES 2](https://docs.acescentral.com/background/about-aces-2/); Smith, [OpenDRT](https://github.com/jedypod/open-display-transform);
+  Wronski, [Exposure fusion: local tone mapping for real-time rendering](https://bartwronski.com/2022/02/28/exposure-fusion-local-tonemapping-for-real-time-rendering/) (2022)
 - Narkowicz, [ACES filmic tone mapping curve](https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/) and
   [Automatic exposure](https://knarkowicz.wordpress.com/2016/01/09/automatic-exposure/) (2016); Hill's fit, [BakingLab](https://github.com/TheRealMJP/BakingLab/blob/master/BakingLab/ACES.hlsl)
 - Taylor, [Tone mapping](https://64.github.io/tonemapping/); Opsenica, [Exposure](https://bruop.github.io/exposure/)

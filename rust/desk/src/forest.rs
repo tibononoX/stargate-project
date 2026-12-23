@@ -105,6 +105,8 @@ fn tiled(room: &mut Tiling, _: &Wanted<'_>) {
 
 /// How many near trees it has room for from the start, a model's level each (a thick wood's; 1 MB in all): their lists ask for no memory in a beat.
 const NEAR: usize = 8192;
+/// How far off the earth a fallen tree tore up is listed, m: smaller than a thing's model is drawn past that.
+const TORN_NEAR: f64 = 150.0;
 impl Forest {
     /// The nearest tile of near trees not there yet asked of the jobs, one at a time, before what is ahead (far tiles, the land): what is near is
     /// seen at once (a tile was seen coming in whole, the owner, 2026-12-21); the one made taken.
@@ -384,15 +386,21 @@ impl Forest {
         let (eye, kept) = ([ex, at.y, ez], self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r)));
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
+        self.things.torn.clear();
         for (tile, trees) in self.woods.tiles() {
             let bends = self.bent.of(tile, chart, p.globe.radius);
             for (k, t) in trees.iter().enumerate() {
                 let Some((which, m)) = self.grown.model(t.tree) else { continue };
                 let ([x, z], lean) = t.on(p, chart);
+                let slope = lean;
                 let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
                 let bend = bends.and_then(|b| b.get(k)).map_or(draw::trees::BEND, |b| crate::bent::tall(*b, m.top * t.size, m.lies));
                 if clears(self.cleared, chart, [x, z]) || outside(kept, [x, z]) {
                     continue;
+                }
+                // (The earth it tore up, near: a thing, listed and culled as they are.)
+                if m.lies && self.things.torn.len() < crate::lain::TORN && (x - eye[0]).hypot(z - eye[2]) < TORN_NEAR {
+                    self.things.torn.extend(crate::lain::torn(&self.grown, t, p, chart, [x, z], slope));
                 }
                 let (c, s) = (t.turn.cos(), t.turn.sin());
                 let middle = [x + (m.centre[0] * c - m.centre[2] * s) * t.size, t.foot + m.centre[1] * t.size, z + (m.centre[0] * s + m.centre[2] * c) * t.size];
@@ -420,18 +428,7 @@ impl Forest {
         // (Those stood from outside, near the gate: listed as the world's, culled by the same sight.)
         listed(&self.shown, &mut lists, (chart, sight), eye, (zoom, self.level));
         lists.sort_unstable_by_key(|l| (l.0, l.1));
-        self.stood.clear();
-        if self.runs.capacity() < RUNS {
-            self.runs.reserve(RUNS);
-        }
-        self.runs.clear();
-        for (which, mid, s) in lists.iter().copied() {
-            match self.runs.last_mut() {
-                Some(r) if r.tree == which && r.mid == mid => r.count += 1,
-                _ => self.runs.push(Run { tree: which, mid, first: self.stood.len() as u32, count: 1 }),
-            }
-            self.stood.push(s);
-        }
+        self.run(&lists);
         self.lists = lists;
         scene.trees.stand(&card.device, &card.queue, &self.stood, &self.runs);
         self.lap(&"the woods: near trees listed");
@@ -461,6 +458,21 @@ impl Forest {
         self.lap(&"the woods: pictures wanted, afar");
         self.shade((card, scene), p, chart, suns);
         self.lap(&"the woods: shade");
+    }
+    /// The near trees listed, sorted, told as the card draws them: each, and the runs of one model.
+    fn run(&mut self, lists: &[(usize, bool, Stood)]) {
+        self.stood.clear();
+        if self.runs.capacity() < RUNS {
+            self.runs.reserve(RUNS);
+        }
+        self.runs.clear();
+        for (which, mid, s) in lists.iter().copied() {
+            match self.runs.last_mut() {
+                Some(r) if r.tree == which && r.mid == mid => r.count += 1,
+                _ => self.runs.push(Run { tree: which, mid, first: self.stood.len() as u32, count: 1 }),
+            }
+            self.stood.push(s);
+        }
     }
     /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`): its trees onto the card as they are grown, then its
     /// tiles far off and its things', as many at once as in a loading screen's beat; what the eye sees of them is not asked yet.

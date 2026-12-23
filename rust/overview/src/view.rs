@@ -9,6 +9,8 @@ pub mod branches;
 pub mod plans;
 pub mod past;
 pub mod runs;
+pub mod tokens;
+pub mod trend;
 pub use branches::{Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
@@ -22,6 +24,7 @@ use crate::read::record::{At, left};
 use crate::read::runs::Run;
 use crate::read::sessions::Session;
 use crate::read::told::{Figure, Told};
+use crate::read::tokens::Tokens;
 use crate::read::turns::{self, AT_ONCE, Done, Turns, plain, usual};
 
 /// A bar's segments: a part of the whole is told by them.
@@ -169,6 +172,9 @@ pub struct View {
     pub runs: Option<runs::Runs>,
     /// The turns looked back on over the time asked for; none, while nobody asks.
     pub past: Option<past::Back>,
+    /// The tokens today, and over the time asked for; none of these, while nobody asks.
+    pub tokens: tokens::Used,
+    pub spent: Option<tokens::Used>,
     /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
@@ -181,8 +187,7 @@ pub struct View {
     pub jobs: Vec<Row>,
     /// The turns done today, in words.
     pub today: String,
-    /// The overview's four: the turns, the issues, what came in, the computer.
-    pub tiles: Vec<Tile>,
+    pub counts: Counts,
 }
 
 /// What was read, all of it.
@@ -199,6 +204,9 @@ pub struct Read<'a> {
     pub span: Option<runs::Span>,
     /// Over what time the turns are looked back on; none, while their page is not shown.
     pub over: Option<runs::Span>,
+    pub tokens: &'a Tokens,
+    /// Over what time they are told; none, while their page is not shown.
+    pub spent: Option<runs::Span>,
     pub bugs: &'a [Bug],
     pub later: &'a [Later],
     pub budgets: &'a [Budget],
@@ -475,31 +483,27 @@ fn today(r: &Read, clock: Clock, now: i64) -> String {
     out
 }
 
-fn tiles(r: &Read, tree: &Tree, clock: Clock, now: i64) -> Vec<Tile> {
-    let (running, next) = (r.turns.running.len(), r.turns.next.len());
-    let line = if next == 0 { "nobody in line".to_string() } else { format!("{next} in line") };
-    let came = r.trunk.commits.iter().filter(|c| c.at >= clock.midnight(now)).count();
+/// The tickets and the bugs that are none yet, counted by where they stand.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub hand: usize,
+    pub open: usize,
+    /// Tickets for the owner to look at; bugs of docs/BUGS.md said mended, for them to see so.
+    pub review: usize,
+    pub confirm: usize,
+    /// Closed today, mended.
+    pub fixed: usize,
+}
+fn counts(r: &Read, clock: Clock, now: i64) -> Counts {
     let bugs = |m: Mend| r.bugs.iter().filter(|b| b.mend == m && ticketed(r, b).is_none()).count();
-    let tickets = |of: &[State]| r.issues.iter().filter(|i| of.contains(&i.state)).count();
-    let review = tickets(&[State::Review]);
-    let to_merge = tree.stems.iter().filter(|s| s.stand <= Stand::Waits).count();
-    let free = |name| r.machine.disks.iter().find(|d| d.name == name);
-    let few = r.machine.disks.iter().any(|d| d.free < 30);
-    let mut computer: Vec<String> = free('F').map(|d| format!("{} GB on F:", d.free)).into_iter().collect();
-    if !r.machine.open.is_empty() {
-        computer.push(format!("{} open", many(r.machine.open.len(), "game")));
+    let tickets = |of: State| r.issues.iter().filter(|i| i.state == of).count();
+    Counts {
+        hand: tickets(State::Hand),
+        open: tickets(State::Open) + bugs(Mend::Open),
+        review: tickets(State::Review),
+        confirm: bugs(Mend::ToConfirm),
+        fixed: r.issues.iter().filter(|i| i.state == State::Fixed && i.last >= clock.midnight(now)).count(),
     }
-    vec![
-        Tile { name: "Turns", figure: if running == 0 { "Free".into() } else { format!("{running} running") }, under: line, marked: false },
-        Tile {
-            name: "Issues",
-            figure: format!("{} open", bugs(Mend::Open) + tickets(&[State::Open, State::Hand])),
-            under: format!("{} to review", bugs(Mend::ToConfirm) + review),
-            marked: review > 0,
-        },
-        Tile { name: "Branches", figure: format!("{to_merge} to merge"), under: format!("{} in the game today", many(came, "commit")), marked: false },
-        Tile { name: "Free on the computer", figure: free('C').map_or_else(String::new, |d| format!("{} GB on C:", d.free)), under: computer.join(", "), marked: few },
-    ]
 }
 
 /// All that is shown, at `now`.
@@ -558,7 +562,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         cards,
         quiet,
         news: r.told.news.iter().map(line).collect(),
-        tiles: tiles(r, &tree, clock, now),
+        counts: counts(r, clock, now),
         tree,
         plans: plans::all(&r.told.plans, &r.trunk.plans, r.told.pinned.as_deref(), &r.trunk.hands, |who| titled(r, who, now)),
         log: r.told.log.iter().map(line).collect(),
@@ -572,6 +576,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             .collect(),
         runs: r.span.map(|s| runs::all(r, s, clock, now)),
         past: r.over.map(|s| past::back(r, s, clock, now)),
+        tokens: tokens::used(r, runs::Span::Today, clock, now),
+        spent: r.spent.map(|s| tokens::used(r, s, clock, now)),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),

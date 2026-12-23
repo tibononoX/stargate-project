@@ -32,7 +32,7 @@ pub const MOST: usize = 4;
 /// The widest a cap ever is, m: a hand.
 pub const HAND: f64 = 0.25;
 /// Triangles a mushroom at most, in full and at its middle level.
-pub const FULL_MOST: usize = 104;
+pub const FULL_MOST: usize = 224;
 pub const MID_MOST: usize = 64;
 
 /// A mushroom's form (plan 05, "The kinds").

@@ -47,6 +47,8 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [16](plant-maker-plan/16-bushes-as-built.md) | **Bushes, as built** (slice 6, made again on 2026-12-23): forty forms after real shrubs, every one grown by the trees' grower, four plants a kind; a world's own eight at most, how many a hectare; what the research changed; what differs from part 09; what is not done | 67 |
 | [17](plant-maker-plan/17-small-plants-as-built.md) | **Small plants, as built**: the thirty-six forms, a world's 22 by nine places and the parts they take, how many stand where; what differs from part 10; found on the way (the leaf tint laid twice, the reed beds, the seed heads) | 49 |
 | [18](plant-maker-plan/18-climbers-as-built.md) | **Vines and lianas, as built** (slice 8): the nine forms, which trees have them and how each tree carries its own share; what differs from part 11 (no overlay, no laden runs, the ball counts them); what is not done | 57 |
+| [19](plant-maker-plan/19-what-is-left.md) | **What is left on the ground** (p3-11 of "Finishing the game"): old stumps, driftwood of a world's own trees, uprooted mounds, six ways termites build; what is real, what is ours | 27 |
+| [20](plant-maker-plan/20-every-plant-up-close.md) | **Every plant looked at up close** (p3-10): what was wrong at one or two paces and what it is now, what is good as it is, what was seen on the way |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 
@@ -87,14 +89,14 @@ family of things; stones change every world's look; bushes bring the run small p
 
 ## What is left
 
-Phase 3 of [Finishing the game](rust-plan/14-finishing-the-game.md), in this order, each its own commit:
+The phase "Plants and stones" of [Finishing the game](rust-plan/14-finishing-the-game.md), in this order, each its own commit:
 
 | Step | What | State |
 |---|---|---|
 | p3-08 | The chollas, as the real ones stand | done, 2026-12-23: part 04, "The chollas made again" |
 | p3-09 | Mountain bamboo in cloud forests | done, 2026-12-23: part 03, "In cloud forests too" |
-| p3-10 | Every plant looked at up close, the worst mended | begun |
-| p3-11 | Stumps, driftwood, termite mounds, uprooted mounds, each world's own | begun |
+| p3-10 | Every plant looked at up close, the worst mended | done, 2026-12-23: part 20 |
+| p3-11 | Stumps, driftwood, termite mounds, uprooted mounds, each world's own | done, 2026-12-23: part 19; seen in the open game on worlds 3000 and 53 |
 | p3-12 | The old plant and stone models out of the Rust game | to do, once p3-11 stands |
 | p3-13 | Everything timed against the game before the plants | to do, last |
 
