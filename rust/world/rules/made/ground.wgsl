@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, grassSeen, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, sums, world
+//! uses: fires, grassSeen, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, littered, sums, world
 
 // Which of its volcanoes lie on its piece (fire.ts), a bit each.
 var<private> v_fires: i32;
@@ -381,7 +381,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
     turf = turfAt(q, p);
     // (Its woods where its cover is woods, standing as the far land's and the trees' (biomeKit.ts stand): none over the tree line, its grass grown back there.)
     let wild: f32 = turf.y;
-    turf.y = woodAt_1(q, p, standC_) * crownsC_;
+    turf.y = woodAt_1(q, p, standC_ + vec3f(0.0, 0.0, gapEnds(p, px))) * crownsC_;
     turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2) * (1.0 - bared_);
     turf.x *= (1.0 - lines.x) * (1.0 - lines.y);
     turf.y *= (1.0 - lines.x) * (1.0 - lines.y);

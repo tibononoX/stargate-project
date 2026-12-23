@@ -366,6 +366,9 @@ const HIGH = [
    '  firsC_ = firShare(warm, field);\n  }\n'],
   ['    finerHere(v_q, px, mesh, n);\n',
    '    tonesToo_ = ring_ < 0 || off > fr.u_nearGround.x;\n    finerHere(v_q, px, mesh, n);\n'],
+  // (A gap in a wood's closed roof ends leaf by leaf on its ground, not at an outline: a small one was a flat green disc on the litter, ticket 105. littered.wgsl.)
+  ['made/plants, made/turf, made/wetGround, sums, world\n', 'made/plants, made/turf, made/wetGround, littered, sums, world\n', 'fn nearGround('],
+  ['    turf.y = woodAt_1(q, p, standC_) * crownsC_;\n', '    turf.y = woodAt_1(q, p, standC_ + vec3f(0.0, 0.0, gapEnds(p, px))) * crownsC_;\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)

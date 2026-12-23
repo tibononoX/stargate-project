@@ -69,3 +69,37 @@ fn warm_shallow_seas_have_banks_reefs_and_flats() {
     assert!(raised >= 60, "{raised} raised");
     assert!(most > 8.0, "at most {most:.1} m");
 }
+
+/// A tidal flat's shore is a slope one walks down, no wall (ticket 104: teeth and black triangles along a bank of world 53, its land falling 1.9 m at once
+/// where the flat ended): four lines over the place of the owner's picture, a step each half metre.
+#[test]
+fn a_tidal_flat_ends_in_a_slope() {
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask_at(Which::gate(53), Stand::Landing([-13.832209, 61.327237]), Need::Ahead, &pool).unwrap();
+    until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
+    let (mut ground, radius) = (Ground::new(96), f64::from(worlds.get(id).unwrap().placed().unwrap().numbers.R_));
+    let (mut steepest, mut wet, mut dry) = (0.0_f64, 0, 0);
+    for line in 0..4 {
+        let way = f64::from(line) * std::f64::consts::FRAC_PI_4;
+        let mut last: Option<f64> = None;
+        for k in -120..=120 {
+            let off = 0.5 * f64::from(k) / radius;
+            let (x, z) = (off * way.cos(), off * way.sin());
+            let l = (1.0 + x * x + z * z).sqrt();
+            let d = [x / l, 1.0 / l, z / l];
+            let eye = Eye { at: worlds.get(id).unwrap().placed().unwrap().globe.to_map(d), high: 0.0, reach: 0.4 };
+            until(&mut worlds, &[(id, eye)], &pool, |w| {
+                let world = w.get(id).unwrap();
+                ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
+            });
+            let here = ground.here(worlds.get(id).unwrap().placed().unwrap(), d);
+            (wet, dry) = (wet + usize::from(here.water > 0.0), dry + usize::from(here.water <= 0.0));
+            steepest = steepest.max(last.map_or(0.0, |was| (here.bed - was).abs()));
+            last = Some(here.bed);
+        }
+    }
+    println!("{wet} places under water, {dry} over it; the most it falls in half a metre {steepest:.2} m");
+    assert!(wet > 50 && dry > 50, "its shore is there: {wet} wet, {dry} dry");
+    assert!(steepest < 0.4, "a wall in its shore: {steepest:.2} m in half a metre");
+}

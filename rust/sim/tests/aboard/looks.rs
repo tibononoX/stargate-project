@@ -81,6 +81,12 @@ fn its_plan_is_todays() {
         }
     }
     let mut held = Held::default();
+    // (Where they part, a line of its plan: across and along, m, theirs, ours.)
+    let parts: Vec<String> = (grid.iter().zip(&ours).enumerate().filter(|(_, (a, b))| a != b))
+        .map(|(k, (a, b))| (k / 7 % (31 * 56), k % 7, a, b))
+        .map(|(cell, what, a, b)| format!("{:.1} {:.1} no. {what}: {a:.2} {b:.2}", -1.5 + (cell / 56) as f64 * 0.1, -7.0 + (cell % 56) as f64 * 0.2))
+        .collect();
+    println!("{}", parts.join("\n"));
     held.all(&grid, &ours);
     let to = Parked { at: [parked.at[0] + 1.3, parked.at[1] + 0.2, parked.at[2] - 0.7], turn: turn_of(std::f64::consts::PI + 0.3) };
     let mut moved = Vec::new();

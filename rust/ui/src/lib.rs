@@ -378,6 +378,7 @@ impl Screens {
             self.shown = before;
             self.show(chosen);
         }
+        look::fade(&ctx, &mut full.shapes);
         let ppp = full.pixels_per_point;
         let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
         shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);
