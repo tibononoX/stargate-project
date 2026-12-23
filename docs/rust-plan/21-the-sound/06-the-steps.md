@@ -68,7 +68,8 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
 [what is heard](../../../rust/docs/systems/what-is-heard.md#how-it-is-built). In short:
 
 - **The land is asked** at 113 places round the ear, by the rule it is drawn by: its cover, its water, its river and what that carries, what the boots meet.
-  12 to 16 µs a frame while one walks, under a thousandth of a core; nothing while one stands still.
+  12 to 16 µs a frame while one walks, a thousandth of a core; nothing while one stands still. Flown low at 250 m/s, 45 to 55 µs a frame, 0.7 ms the
+  longest: a third of a hundredth of a core, over the 0.1 % guessed for this step, on the game's side and not the sound's thread.
 - **Checked against the ground itself**: on a line of 400 m across the nearest river of ten worlds, the river told and the ground's own water agree at each
   place asked.
 - **The 32 covers have their lines** of [part 4](04-the-covers.md), with today's voices only; what no voice of today's can do (a tundra's whining insects, a
@@ -77,6 +78,7 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
   same steps, today's way and by the land), and in an open copy.
 - **For the owner's ear**: by a stream, or in a savanna's insects, one's own steps sound softer than today: the ear is used to what lasts there, as it was
   made to be, and today nothing lasted there. The insects are at the level they had, some 67 dB in a savanna's morning: loud.
+- **How loud, on real land** (two minutes' walk on each of four worlds, Normal, no gate): −31 to −40 LUFS by the land, −28 to −42 by the biome.
 - **Not done**: a tree, a perch, a reach of the brook as a thing of its own (S3, S4, S8); the boots' wet and frozen grounds (S7).
 
 ## The line with the weather's sound
