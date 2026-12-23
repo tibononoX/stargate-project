@@ -26,7 +26,7 @@ use crate::reports::Reports;
 use crate::screened::Screened;
 use crate::told::Told;
 
-#[cfg(feature = "watch")]
+#[cfg(feature = "driven")]
 mod driven;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
@@ -150,7 +150,7 @@ struct Running {
     /// The worlds' grounds kept on the card, for the map and the sky.
     grounds: crate::skyward::Skyward,
     /// `--drive`: its orders.
-    #[cfg(feature = "watch")]
+    #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
 }
 
@@ -205,7 +205,7 @@ impl Running {
             let _ = size;
             winit::platform::web::WindowAttributesExtWebSys::with_canvas(attributes, Some(page.canvas.clone()))
         };
-        #[cfg(feature = "watch")]
+        #[cfg(feature = "driven")]
         let attributes = driven::attributes(attributes, &o.told);
         let window = Arc::new(events.create_window(attributes).map_err(|e| e.to_string())?);
         let screen = Screen::new(&o.told, &window, page.card())?;
@@ -278,7 +278,7 @@ impl Running {
             holding: screened.loads(),
             screened,
             caught: crate::caught::Caught::driven(o.told.drive.is_some()),
-            #[cfg(feature = "watch")]
+            #[cfg(feature = "driven")]
             driven: driven::Driving::new(&o.told)?,
             pads: Default::default(),
             paced: Instant::now(),
@@ -417,7 +417,7 @@ impl Running {
         if let Some(t) = &mut s.times {
             t.sent();
         }
-        #[cfg(feature = "watch")]
+        #[cfg(feature = "driven")]
         if let Some(d) = &mut self.driven {
             d.shown(&s.card, &frame.texture);
         }
@@ -721,7 +721,7 @@ impl ApplicationHandler for App {
                 _ => {}
             }
         }
-        #[cfg(feature = "watch")]
+        #[cfg(feature = "driven")]
         if self.driven(events, &event) {
             return;
         }
@@ -758,9 +758,9 @@ impl ApplicationHandler for App {
         }
         let Some(r) = &mut self.running else { return };
         // (The player's frame limit: the next frame waited for.)
-        #[cfg(feature = "watch")]
+        #[cfg(feature = "driven")]
         let each = r.each();
-        #[cfg(not(feature = "watch"))]
+        #[cfg(not(feature = "driven"))]
         let each = r.screened.frame_time().map(Duration::from_secs_f64);
         if let Some(each) = each {
             let (now, next) = (Instant::now(), r.paced + each);

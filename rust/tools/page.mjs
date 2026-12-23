@@ -1,5 +1,6 @@
 // The game in a page, opened once in a browser of its own and given orders, then closed (rust/docs/systems/the-page.md): what `drive.mjs` is to desk.
-//   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] orders...
+//   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] [--driven] orders...
+//   node tools/page.mjs --to=<out> orders...   more of them to one that is at its order 'more', answered here
 // In a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=pictures --for="..." -- node tools/page.mjs ...
 // Orders, each in quotes, done in turn:
 //   'wait playing 300'  till it draws its first frames, so many s at most; 'wait ready 600' till its loading screen is over; 'wait 5' seconds
@@ -12,11 +13,14 @@
 //   'profile 10 a'      so many s through the browser's profiler: where the page's thread went, by function, in <out>/a.txt
 //   'shaders a.json'    all the shaders and pipelines it asked the browser for, as asked, in <out> (opened with --keep-shaders)
 //   'eval <js>'         asked of the page
+//   'do sit "the pilot's seat"'   an order as a driven copy of desk takes them (docs/recipes/driving-an-open-copy.md): --driven, and a page built with
+//                       it (tools/web.mjs --driven). It then hears neither key nor mouse but by them, and is silent
+//   'more 300'          left open for others, sent by --to, till 'close' or so many s without any
 //   'busy'              how busy the computer's threads were since the last time it was asked, whoever kept them so
 // It holds itself, its browser with it, after all else on the computer, one thread in twenty left free, one at least (the owner, 2026-12-23: "don't take ALL
 // the power, like leave 5% or something"). --threads=8: to so many, the page told that the computer has no more.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +28,21 @@ import { launchBrowser } from '../../scripts/bench/browser.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, or) => (args.find((a) => a.startsWith(`--${name}=`)) ?? `--${name}=${or}`).slice(name.length + 3);
+const to = option('to', '');
+if (to) {
+  // (Written whole under another name first, as `drive.mjs` does.)
+  const name = join(resolve(to), `${Date.now()}-${process.pid}`);
+  writeFileSync(`${name}.new`, JSON.stringify(args.filter((a) => !a.startsWith('--to='))));
+  renameSync(`${name}.new`, `${name}.orders`);
+  const until = Date.now() + 110_000;
+  while (!existsSync(`${name}.answer`)) {
+    if (Date.now() > until) { console.log(`no answer yet: it will be ${name}.answer`); process.exit(3); }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  const answer = readFileSync(`${name}.answer`, 'utf8');
+  console.log(answer);
+  process.exit(/^ *[\d.]+ s  stopped/m.test(answer) ? 1 : 0);
+}
 const [built, out, ...orders] = args.filter((a) => !a.startsWith('--'));
 const [wide, tall] = option('size', '1600x900').split('x').map(Number);
 const port = Number(option('port', '8099'));
@@ -31,7 +50,12 @@ const seen = args.includes('--seen');
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const began = Date.now();
-const say = (text) => console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(7)} s  ${text}`);
+let answer = null;
+const say = (text) => {
+  const line = `${((Date.now() - began) / 1000).toFixed(1).padStart(7)} s  ${text}`;
+  console.log(line);
+  answer?.push(line);
+};
 
 const threads = Number(option('threads', cpus().length - Math.ceil(cpus().length / 20)));
 const holds = `$p = Get-Process -Id ${process.pid}; $p.ProcessorAffinity = [int64]$p.ProcessorAffinity -band ${2 ** threads - 1}; $p.PriorityClass = 'BelowNormal'`;
@@ -48,7 +72,7 @@ setInterval(() => {
 
 const server = spawn(process.execPath, [fileURLToPath(new URL('../site/page/serve.mjs', import.meta.url)), resolve(built), String(port)], { stdio: 'ignore' });
 process.on('exit', () => server.kill());
-const address = `http://localhost:${port}/?play&${option('address', 'world=3000&hour=10&quiet')}`;
+const address = `http://localhost:${port}/?play&${option('address', 'world=3000&hour=10&quiet')}${args.includes('--driven') ? '&drive=page' : ''}`;
 const debug = port + 1;
 const flags = [`--remote-debugging-port=${debug}`, `--window-size=${wide},${tall}`, '--mute-audio', '--force-device-scale-factor=1', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
 const { browser, close } = launchBrowser({ name: 'stargate-page', exe: option('exe', 'edge'), args: [...(seen ? [] : ['--headless=new']), ...flags, 'about:blank'] });
@@ -229,8 +253,51 @@ const does = {
     writeFileSync(join(out, `${name}.txt`), ofTrace());
     return join(out, `${name}.txt`);
   },
+  async do(...words) {
+    const [ORDERS, ANSWER] = ['stargate-galaxy/driven.orders', 'stargate-galaxy/driven.answer'];
+    await evaluated(`localStorage.removeItem('${ANSWER}'); localStorage.setItem('${ORDERS}', ${JSON.stringify(words.join(' '))})`);
+    for (let k = 0; k < 6000; k++) {
+      const said = await evaluated(`localStorage.getItem('${ANSWER}')`);
+      if (said) {
+        if (!said.startsWith('done')) throw new Error(said);
+        return said.split('\n').slice(1).join('\n             ').trim();
+      }
+      await sleep(100);
+    }
+    throw new Error('no answer in ten minutes');
+  },
+  async more(most = 300) {
+    let until = Date.now() + Number(most) * 1000;
+    while (Date.now() < until) {
+      const file = readdirSync(out).filter((f) => f.endsWith('.orders')).sort()[0];
+      if (!file) { await sleep(50); continue; }
+      const name = join(out, file.slice(0, -'.orders'.length));
+      const lot = JSON.parse(readFileSync(`${name}.orders`, 'utf8'));
+      rmSync(`${name}.orders`);
+      answer = [];
+      try {
+        for (const o of lot) if (o !== 'close') await done(o);
+      } catch (e) {
+        say(`stopped: ${e.message}`);
+        await does.shot('wrong.png').then(say, () => {});
+      }
+      writeFileSync(`${name}.answer.new`, answer.join('\n'));
+      renameSync(`${name}.answer.new`, `${name}.answer`);
+      answer = null;
+      if (lot.includes('close')) return 'closed';
+      until = Date.now() + Number(most) * 1000;
+    }
+    return `none for ${most} s`;
+  },
   async eval(...js) { return JSON.stringify(await evaluated(js.join(' '))); },
 };
+
+/** One order. */
+async function done(order) {
+  const [what, ...more] = order.split(' ');
+  if (!does[what]) throw new Error(`no such order: ${what}`);
+  say(`${order}: ${(await does[what](...more)) ?? 'done'}`);
+}
 
 let wrong = 0;
 try {
@@ -240,11 +307,7 @@ try {
   if (args.some((a) => a.startsWith('--threads='))) await ask('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: threads });
   await ask('Page.navigate', { url: address });
   say(address);
-  for (const order of orders) {
-    const [what, ...more] = order.split(' ');
-    if (!does[what]) throw new Error(`no such order: ${what}`);
-    say(`${order}: ${(await does[what](...more)) ?? 'done'}`);
-  }
+  for (const order of orders) await done(order);
 } catch (e) {
   say(`stopped: ${e.message}`);
   await does.shot('wrong.png').then(say, () => {});

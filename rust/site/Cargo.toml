@@ -8,6 +8,10 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# Given orders while open, for who tries it (tools/page.mjs, 'do ...'): in no build the site has.
+driven = ["desk/driven"]
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 base = { path = "../base" }
 desk = { path = "../desk", default-features = false }

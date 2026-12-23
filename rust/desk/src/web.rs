@@ -34,6 +34,12 @@ fn storage() -> Option<web_sys::Storage> {
 pub fn read(name: &str) -> Option<String> {
     storage()?.get_item(&key(name)).ok()?
 }
+/// Read, and there no more.
+pub fn taken(name: &str) -> Option<String> {
+    let text = read(name)?;
+    storage()?.remove_item(&key(name)).ok()?;
+    Some(text)
+}
 pub fn write(name: &str, text: &str) {
     if let Some(s) = storage() {
         let _ = s.set_item(&key(name), text);

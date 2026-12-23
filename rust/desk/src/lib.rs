@@ -33,7 +33,7 @@ pub mod dhded;
 pub mod dhd_hand;
 pub mod dialled;
 pub mod dialling;
-#[cfg(feature = "watch")]
+#[cfg(feature = "driven")]
 pub mod driven;
 pub mod gated;
 pub mod horizoned;

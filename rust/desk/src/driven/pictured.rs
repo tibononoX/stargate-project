@@ -20,6 +20,9 @@ impl Shooting {
             return Some(Poll::Ready(written(&sheet, &folder.join(to)).map(|w| format!("{w}: {names}"))));
         }
         let Order::Shot(to, view) = order else { return None };
+        if cfg!(target_arch = "wasm32") {
+            return Some(Poll::Ready(Err("a page's pictures are taken by who drives it: tools/page.mjs, 'shot a.png'".into())));
+        }
         if first {
             (self.wanted, self.done) = (Some((folder.join(to), *view)), None);
         }
@@ -51,6 +54,11 @@ fn read(card: &Card, picture: &wgpu::Texture, part: Option<[u32; 4]>) -> Result<
     let blue_first = matches!(picture.format().remove_srgb_suffix(), wgpu::TextureFormat::Bgra8Unorm);
     Ok(cut(&all, [picture.width(), picture.height()], part, blue_first))
 }
+#[cfg(target_arch = "wasm32")]
+fn written(_: &Picture, _: &Path) -> Result<String, String> {
+    Err("a page has no files".into())
+}
+#[cfg(not(target_arch = "wasm32"))]
 fn written((w, h, rgb): &Picture, to: &Path) -> Result<String, String> {
     if let Some(folder) = to.parent() {
         std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;

@@ -7,7 +7,9 @@ publish.workspace = true
 [features]
 default = ["watch"]
 # Shaders and numbers changed in the running program: for who works on it, not for who plays.
-watch = ["dep:make", "dep:image"]
+watch = ["dep:make", "dep:image", "driven"]
+# Given orders while open (docs/recipes/driving-an-open-copy.md): in a page too, where its tests ask for it.
+driven = []
 
 [dependencies]
 base = { path = "../base" }

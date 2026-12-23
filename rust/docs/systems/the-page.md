@@ -28,7 +28,7 @@ Door sum: `23595971`
 
 ## In and out
 
-**Opened and measured**: `node tools/page.mjs <built page> <out> --address="world=3000&hour=10" 'wait ready 600' 'shot a.png' 'frames 10'`, in a turn: Edge opened once, given orders, closed (its first lines tell them all). Its sound is off.
+**Opened and measured**: `node tools/page.mjs <built page> <out> --address="world=3000&hour=10" 'wait ready 600' 'shot a.png' 'frames 10'`, in a turn: Edge opened once, given orders, closed (its first lines tell them all). Its sound is off. **By the desktop's own orders** ([driving an open copy](../recipes/driving-an-open-copy.md)): a page built with `tools/web.mjs --driven` (never the site's), opened with `--driven`, takes them as `'do sit "the pilot'\''s seat"'`; left open by `'more'`, it is sent others by `--to=<out>`.
 
 In: the page's address, as desk's command line (`?world=3000&hour=10` is `--world=3000 --hour=10`; no world named: 3000); the clips of `web/src/assets/sounds`, fetched by the page and handed over one by one (`Starting::clip`); the canvas. Out: the game on the canvas, its title line (frames a second, where one is) as the page's title, its settings in the browser's storage (`stargate-galaxy/settings.json`), a fault said over the canvas and in the console. The page's own words in its address: `?play` (started at once, its sound silent till a click), `?faults` (the card's first faults kept in `window.faults`).
 

@@ -53,10 +53,10 @@ fn sources(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let (path, name) = (e.path(), e.file_name().to_string_lossy().into_owned());
         if path.is_dir() {
-            if name != "driven" && name != "tests" {
+            if name != "tests" {
                 sources(&path, out);
             }
-        } else if name.ends_with(".rs") && name != "driven.rs" && name != "tests.rs" && !APART.contains(&&*name) {
+        } else if name.ends_with(".rs") && name != "tests.rs" && !APART.contains(&&*name) {
             out.push(path);
         }
     }

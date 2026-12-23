@@ -1,8 +1,9 @@
 // The game built for a page (rust/docs/systems/the-page.md), here (tools/web.ps1, which serves it too) and on GitHub (.github/workflows/ci.yml) alike.
-//   node tools/web.mjs [--threads] [--compressed] [--out=folder] [--bound]
+//   node tools/web.mjs [--threads] [--compressed] [--driven] [--out=folder] [--bound]
 //   --threads     with its jobs' threads, Workers of the browser: built by a second compiler, for the page alone (the owner, 2026-12-23)
 //   --compressed  each large file beside itself as a browser takes it compressed (.br): the site's server sends those (server/src/app.ts serveGalaxy)
 //   --out         where the page goes; else in the build folder (CARGO_TARGET_DIR, rust/target): web-threads, or web
+//   --driven      it takes orders as a driven copy of desk does (tools/page.mjs, 'do ...'): for who tries it, never for the site
 //   --bound       nothing compiled: the page put together again from what was built last
 // Needs: the compiler's wasm32-unknown-unknown target (and rust-src, for the second); wasm-bindgen of Cargo.lock's version; Node.
 import { spawnSync } from 'node:child_process';
@@ -14,7 +15,7 @@ import { brotliCompressSync, constants } from 'node:zlib';
 const SECOND = 'nightly-2026-12-20';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2);
-const [threads, compressed, bound] = ['--threads', '--compressed', '--bound'].map((a) => args.includes(a));
+const [threads, compressed, bound, driven] = ['--threads', '--compressed', '--bound', '--driven'].map((a) => args.includes(a));
 // (In the build folder one is told, as every session's own is: docs/WORKFLOW.md, 4.)
 const built = resolve(process.env.CARGO_TARGET_DIR ?? join(root, 'target'));
 const target = threads ? join(built, 'threads') : built;
@@ -27,7 +28,7 @@ function run(what, of, env = {}) {
 const from = (...names) => join(root, ...names);
 
 if (!bound) {
-  const build = ['build', '--locked', '--profile', 'live', '--target', 'wasm32-unknown-unknown', '-p', 'site', '--target-dir', target];
+  const build = ['build', '--locked', '--profile', 'live', '--target', 'wasm32-unknown-unknown', '-p', 'site', '--target-dir', target, ...(driven ? ['--features', 'driven'] : [])];
   if (threads) {
     // (One memory for all of them, asked for by name: left out, it builds all the same and has none, so what is made is looked into below.)
     const link = ['--shared-memory', '--import-memory', '--max-memory=4294967296', ...['__wasm_init_tls', '__tls_size', '__tls_align', '__tls_base', '__heap_base'].map((e) => `--export=${e}`)];
