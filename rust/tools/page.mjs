@@ -4,7 +4,7 @@
 // In a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=pictures --for="..." -- node tools/page.mjs ...
 // Orders, each in quotes, done in turn:
 //   'wait playing 300'  till it draws its first frames, so many s at most; 'wait ready 600' till its loading screen is over; 'wait 5' seconds
-//   'reload'            the page opened again in the same browser: a second visit
+//   'reload'            the page opened again in the same browser: a second visit; 'away 10' left for so many s first, all it held let go of
 //   'trace on', 'trace off a'  what the browser's own processes do between the two (its compiling of shaders): in <out>/a.txt, by name
 //   'key KeyW 3'        a key held so many s (a KeyboardEvent's code); 'tap Escape'; 'click 800 450'; 'move 200 0' the mouse, by so many pixels
 //   'shot a.png'        the page's picture, in <out>
@@ -277,6 +277,7 @@ const does = {
     return `the computer's threads, whoever kept them so: ${(all.reduce((a, b) => a + b, 0) / Math.max(all.length, 1)).toFixed(0)} % busy over ${all.length} s, ${Math.max(0, ...all).toFixed(0)} at the most, over 90 for ${over} s; this holds itself to ${threads} of ${cpus().length}`;
   },
   async reload() { [ready, navigated] = [0, Date.now()]; await ask('Page.reload'); },
+  async away(s) { await ask('Page.navigate', { url: 'about:blank' }); await sleep(Number(s) * 1000); [ready, navigated] = [0, Date.now()]; await ask('Page.navigate', { url: address }); },
   async trace(what, name) {
     if (what === 'on') {
       traced.length = 0;
