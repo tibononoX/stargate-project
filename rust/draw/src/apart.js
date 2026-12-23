@@ -4,9 +4,9 @@
 let now = null;
 
 // How many at a time: the browser would take a thread of the computer for each, all of them at once, and nothing else on it would move (the owner,
-// 2026-12-23: "make sure it leave just enough room for the CPU to not be overwhelmed"). A quarter of its threads left free, one for the page, `jobs`
-// for the game's own.
-const most = (threads, jobs) => Math.max(1, threads - Math.max(1, threads >> 2) - 1 - jobs);
+// 2026-12-23: "don't take ALL the power, like leave 5% or something"). A twentieth of its threads left free, one at least, one for the page, `jobs` for
+// the game's own.
+const most = (threads, jobs) => Math.max(1, threads - Math.ceil(threads / 20) - 1 - jobs);
 
 export function heard(device, jobs) {
   if (device.apart) return;

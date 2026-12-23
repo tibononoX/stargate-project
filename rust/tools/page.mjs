@@ -13,8 +13,8 @@
 //   'shaders a.json'    all the shaders and pipelines it asked the browser for, as asked, in <out> (opened with --keep-shaders)
 //   'eval <js>'         asked of the page
 //   'busy'              how busy the computer's threads were since the last time it was asked, whoever kept them so
-// It holds itself, its browser with it, to half of the computer's threads and after all else on it (--threads=12: so many), the page told it has no more:
-// a page that loads would take them all, and whoever is at the computer waits (the owner, 2026-12-23).
+// It holds itself, its browser with it, after all else on the computer, one thread in twenty left free, one at least (the owner, 2026-12-23: "don't take ALL
+// the power, like leave 5% or something"). --threads=8: to so many, the page told that the computer has no more.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -33,7 +33,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const began = Date.now();
 const say = (text) => console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(7)} s  ${text}`);
 
-const threads = Number(option('threads', Math.max(2, cpus().length >> 1)));
+const threads = Number(option('threads', cpus().length - Math.ceil(cpus().length / 20)));
 const holds = `$p = Get-Process -Id ${process.pid}; $p.ProcessorAffinity = [int64]$p.ProcessorAffinity -band ${2 ** threads - 1}; $p.PriorityClass = 'BelowNormal'`;
 if (process.platform === 'win32' && spawnSync('powershell.exe', ['-NoProfile', '-Command', holds], { windowsHide: true }).status !== 0) throw new Error('it could not be held to its threads');
 
@@ -237,7 +237,7 @@ try {
   for (const d of ['Page', 'Runtime', 'Inspector']) await ask(`${d}.enable`);
   await ask('Emulation.setDeviceMetricsOverride', { width: wide, height: tall, deviceScaleFactor: 1, mobile: false });
   await ask('Page.addScriptToEvaluateOnNewDocument', { source: args.includes('--keep-shaders') ? WATCH + KEEP : WATCH });
-  await ask('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: threads });
+  if (args.some((a) => a.startsWith('--threads='))) await ask('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: threads });
   await ask('Page.navigate', { url: address });
   say(address);
   for (const order of orders) {
