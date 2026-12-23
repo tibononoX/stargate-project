@@ -13,6 +13,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --time=200        so many frames timed, no window
   --weigh=near.living   what each of its functions costs its compiler, no window
   --quiet           no sound played
+  --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took
+  --warm            no window: the shaders compiled and the world's slow parts made and kept, so that the next start is short; after a build (with --resume: where one was)
   --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
   --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
@@ -71,6 +73,9 @@ pub struct Told {
     pub free: bool,
     pub lose: bool,
     pub quiet: bool,
+    /// Closed once it is loaded (`--load`); loaded for the next start alone, without a window (`--warm`).
+    pub load: bool,
+    pub warm: bool,
     pub shot: Option<String>,
     pub time: Option<usize>,
     pub live: Option<Which>,
@@ -161,6 +166,8 @@ impl Told {
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
                 "--quiet" => t.quiet = true,
+                "--load" => t.load = true,
+                "--warm" => t.warm = true,
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
@@ -244,7 +251,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.weigh.is_none()
+        !self.warm && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.weigh.is_none()
     }
 }
 
@@ -255,6 +262,7 @@ mod tests {
     #[test]
     fn what_is_not_known_is_refused() {
         let of = |a: &str| Told::of(a.split(' ').map(String::from));
+        assert!(of("--world=3000 --load").is_ok_and(|t| t.window()) && of("--world=3000 --warm").is_ok_and(|t| !t.window()));
         assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));

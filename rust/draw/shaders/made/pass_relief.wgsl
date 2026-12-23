@@ -41,6 +41,7 @@ fn main_() {
       let g: f32 = 0.44 * spacing;
       // (As the pixel sees it and as its mesh has it, its lattices read once for both: relief.ts reliefSlopes.)
       var hs: array<vec2f, 3> = array<vec2f, 3>(vec2f(0.0), vec2f(0.0), vec2f(0.0));
+      gullyUp_ = d_;
       reliefSlopes(v_q, up, px, 3.0 * px, g, g);
       var seen: vec2f = -vec2f(dot(slopeSeen_, ex), dot(slopeSeen_, ez)) / e;
       var held: vec2f = -vec2f(dot(slopeHeld_, ex), dot(slopeHeld_, ez)) / e;

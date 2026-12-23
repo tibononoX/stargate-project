@@ -25,7 +25,7 @@ pub const TABLE: &str = "u_bakedOf";
 const SIZES: u32 = SIDE.ilog2() + 1;
 /// The most pages baked in a beat (the world's `A_BEAT`, in pages of its finest level), each told where it is in a block of its own, as far apart as
 /// blocks bound by where they begin must be.
-const MOST: usize = 8;
+const MOST: usize = world::pieces::afar::BAKES;
 const BLOCK: u64 = 256;
 /// A beat whose bakes take longer on the card, ms, is told.
 const LONG: f64 = 8.0;

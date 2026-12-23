@@ -12,6 +12,7 @@ use world::turf::{NUMBERS, PATCH, Turf};
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
+use crate::loading::Haste;
 use crate::sight::Sight;
 
 /// How far blades are drawn, m: farther, cards of painted tufts. How far each band goes; a tuft's blades.
@@ -67,8 +68,8 @@ impl Turfed {
     }
     /// A beat: `chart`, the grass's own, its patches laid on it, and `by`, how far they are moved onto the chart now (world::moment `Under::grass`);
     /// `eye`, where it is on the chart now (x, its height, z); `high`, how high it is over its ground, m; `sight`: whether the eye sees a ball of the
-    /// chart now; `all`: every patch made now.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, all: bool) {
+    /// chart now; `haste`: how long it may be at its patches.
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, haste: Haste) {
         let eye = [eye[0] - by[0], eye[1], eye[2] - by[1]];
         if !scene.grass.given() {
             scene.grass_given(&card.device, &card.queue, [&blades(true), &blades(false)], &table());
@@ -98,7 +99,7 @@ impl Turfed {
             }
         }
         self.wanted.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        let until = Instant::now() + PATCHES_TIME;
+        let (began, may) = (Instant::now(), haste.may_take(PATCHES_TIME));
         for (off, i, j) in self.wanted.iter().copied() {
             let Some(patch) = self.turf.patch(p, chart, squares, (i, j)) else { continue };
             if self.patches.len() >= KEPT {
@@ -106,7 +107,7 @@ impl Turfed {
             }
             self.patches.insert((i, j), patch);
             show(&mut self.lists, &patch, ([(f64::from(i) + 0.5) * PATCH, (f64::from(j) + 0.5) * PATCH], by), off, sight);
-            if !all && Instant::now() > until {
+            if began.elapsed() > may {
                 break;
             }
         }

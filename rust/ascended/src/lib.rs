@@ -2,6 +2,7 @@
 //! game inside, through `desk` as a library, to see and set what it makes. Never shipped, served nor installed.
 pub mod aim;
 pub mod bounded;
+pub mod coming;
 pub mod dock;
 pub mod editor;
 pub mod families;

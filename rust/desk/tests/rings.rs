@@ -1,0 +1,131 @@
+//! The near ground's rings, each against the next finer (rust-plan/13, N1), one land at every size; and the shade in its crevices
+//! (N4), which leaves it as light on the whole.
+mod common;
+
+use std::path::PathBuf;
+use std::sync::LazyLock;
+
+use base::jobs::Pool;
+use desk::flown::Flown;
+use desk::open;
+use desk::start::From;
+use desk::told::By;
+use world::worlds::Which;
+
+const SIDE: usize = 2048;
+/// How many of the coarser ring's points to a block, each way: what the eye takes for one tone.
+const BLOCK: usize = 16;
+
+/// The rings round an eye at a place of world 3000, painted whole: where it is on the chart, m, each ring's colours, the two nearest's shapes.
+struct Kept {
+    name: &'static str,
+    eye: [f64; 2],
+    colours: Vec<Vec<u8>>,
+    shapes: Vec<Vec<u8>>,
+}
+/// Read once for the tests here: a savanna, a mountain's side, a cold plain among lakes. None with no card.
+static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return Vec::new() };
+    let at = |(name, on): (&'static str, [f64; 2])| {
+        let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+        let from = From { place: [0.0, 0.0, 2.0, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+        let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([160, 90], common::PLAIN), trust).expect("a world");
+        flown.look_from_high(true, &card, &scene);
+        flown.settled(&card, &pool, &mut scene).expect("settled");
+        let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
+        let read = |rings: usize, which: usize| (0..rings as u32).map(|k| scene.kept_ground(&card.device, &card.queue, k, which).expect("a ring")).collect();
+        Kept { name, eye, colours: read(draw::rings::RINGS, 0), shapes: read(2, 1) }
+    };
+    [("savanna", [5.09, 29.93]), ("mountains", [22.72, 40.955]), ("lakes", [53.0, -38.0])].map(at).into()
+});
+
+fn point(ring: usize) -> f64 {
+    8.0 * f64::from(1u32 << ring) / SIDE as f64
+}
+fn byte_at(x: i64, z: i64) -> usize {
+    4 * ((z.rem_euclid(SIDE as i64) as usize) * SIDE + x.rem_euclid(SIDE as i64) as usize)
+}
+/// What a point of a ring keeps, as light (its colour the root of half of it).
+fn light(ring: &[u8], x: i64, z: i64) -> [f64; 3] {
+    let k = byte_at(x, z);
+    std::array::from_fn(|c| 2.0 * (f64::from(ring[k + c]) / 255.0).powi(2))
+}
+
+/// Each ring against the mean of the next finer one's points, over blocks of 16 points of its own, by how far their light is apart, a share of it.
+#[test]
+fn a_ring_is_the_mean_of_the_finer_one() {
+    let mut worst: f64 = 0.0;
+    for kept in KEPT.iter() {
+        let mut told = String::new();
+        for k in 1..kept.colours.len() {
+            let middle = kept.eye.map(|v| (v / point(k) / BLOCK as f64).floor() as i64 * BLOCK as i64);
+            // (Half the finer ring each way: always painted.)
+            let blocks = (SIDE / 8 / BLOCK) as i64;
+            let mut off: Vec<f64> = Vec::new();
+            let (mut all, mut finer) = (0.0, 0.0);
+            for (bx, bz) in (-blocks..blocks).flat_map(|x| (-blocks..blocks).map(move |z| (x, z))) {
+                let (mut own, mut mean) = ([0.0; 3], [0.0; 3]);
+                for (x, z) in (0..BLOCK as i64).flat_map(|x| (0..BLOCK as i64).map(move |z| (x, z))) {
+                    let (x, z) = (middle[0] + bx * BLOCK as i64 + x, middle[1] + bz * BLOCK as i64 + z);
+                    let here = light(&kept.colours[k], x, z);
+                    let four = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|o| light(&kept.colours[k - 1], 2 * x + o.0, 2 * z + o.1));
+                    for c in 0..3 {
+                        own[c] += here[c];
+                        mean[c] += four.iter().map(|f| f[c]).sum::<f64>() / 4.0;
+                    }
+                }
+                off.push((0..3).map(|c| (own[c] - mean[c]).abs()).sum::<f64>() / mean.iter().sum::<f64>().max(1e-3));
+                (all, finer) = (all + own.iter().sum::<f64>(), finer + mean.iter().sum::<f64>());
+            }
+            off.sort_by(f64::total_cmp);
+            let whole = all / finer - 1.0;
+            told += &format!(
+                "  {:.1} cm: {:+.1} % on the whole, {:.1} % at the half, {:.1} % at nine tenths;",
+                100.0 * point(k),
+                100.0 * whole,
+                100.0 * off[off.len() / 2],
+                100.0 * off[off.len() * 9 / 10]
+            );
+            worst = worst.max(whole.abs());
+        }
+        println!("{}:{told}", kept.name);
+    }
+    assert!(worst < 0.03, "{worst}");
+}
+
+/// How much of the sky a point of a ring sees between its bumps, over its mean: `ringOpen` of draw/shaders/rings.wgsl, a pixel there as wide as the
+/// ring's points.
+fn open_of(shape: &[u8], point: f64, x: i64, z: i64) -> f64 {
+    let at = |x: i64, z: i64, c: usize| f64::from(shape[byte_at(x, z) + c]) / 255.0;
+    let depth = 0.25 * at(x, z, 3);
+    let reach = (0.8 * depth).max(2.5 * point);
+    let shut: f64 = [(0.924, 0.383), (-0.383, 0.924), (-0.924, -0.383), (0.383, -0.924)]
+        .iter()
+        .map(|w: &(f64, f64)| {
+            let over = |far: f64| (at(x + (w.0 * far / point).round() as i64, z + (w.1 * far / point).round() as i64, 2) - at(x, z, 2)).max(0.0) / far;
+            let up = depth * over(0.4 * reach).max(over(reach));
+            up * up / (1.0 + up * up)
+        })
+        .sum();
+    (1.0 - 0.25 * shut) / (1.0 - 0.58 * (depth - 0.02).max(0.0))
+}
+
+/// The crevices' shade is over its mean (`ringOpenMean`): on the ground of each place, smooth soil or gravel, the mean of what `ringOpen` gives is 1.
+#[test]
+fn the_shade_in_its_crevices_leaves_the_ground_as_light() {
+    let mut means = Vec::new();
+    for kept in KEPT.iter() {
+        for (ring, shape) in kept.shapes.iter().enumerate() {
+            let all: Vec<f64> =
+                (0..SIDE as i64).step_by(5).flat_map(|z| (0..SIDE as i64).step_by(5).map(move |x| (x, z))).map(|(x, z)| open_of(shape, point(ring), x, z)).collect();
+            let (mean, least) = (all.iter().sum::<f64>() / all.len() as f64, all.iter().copied().fold(1.0, f64::min));
+            println!("{}, {:.1} mm a point: open {mean:.3} on the whole, {least:.3} at the least", kept.name, 1000.0 * point(ring));
+            means.push(mean);
+        }
+    }
+    if means.is_empty() {
+        return;
+    }
+    println!("the mean of them {:.3}", means.iter().sum::<f64>() / means.len() as f64);
+    assert!(means.iter().all(|m| (m - 1.0).abs() < 0.015), "{means:.3?}");
+}

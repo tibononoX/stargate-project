@@ -53,8 +53,8 @@ pub type Answers = [f32; 10];
 
 pub fn one(world: &World_, lattices: &Lattices, p: &Point, px: f32) -> Answers {
     let mut s = world::land::one::State::new(world, lattices);
-    let h = s.reliefHere(p.q, p.land, p.over, p.climate, px, 3.0 * px);
-    let v = s.slopesHere(p.q, p.land, p.over, p.climate, px, 150.0);
+    let h = s.reliefHere(p.q, p.land, p.over, p.climate, px, 3.0 * px, p.up);
+    let v = s.slopesHere(p.q, p.land, p.over, p.climate, px, 150.0, p.up);
     let c = s.cratersHere(p.q, p.up, p.over, px, 7);
     let f = s.freshHere(p.q, p.up, p.over, px);
     let t = s.sumsHere(p.climate.x, p.climate.y);
@@ -65,8 +65,8 @@ pub fn eights(world: &World_, lattices: &Lattices, p: &[Point], px: f32) -> [Ans
     let mut s = world::land::eight::State::new(world, lattices);
     let on = M8::all(true);
     let (q, land, over, climate, up) = (eight(p, |p| p.q), eight(p, |p| p.land), eight(p, |p| p.over), eight(p, |p| p.climate), eight(p, |p| p.up));
-    let h = s.reliefHere(on, q, land, over, climate, px, 3.0 * px);
-    let v = s.slopesHere(on, q, land, over, climate, px, 150.0);
+    let h = s.reliefHere(on, q, land, over, climate, px, 3.0 * px, up);
+    let v = s.slopesHere(on, q, land, over, climate, px, 150.0, up);
     let c = s.cratersHere(on, q, up, over, px, 7);
     let f = s.freshHere(on, q, up, over, px);
     let t = s.sumsHere(on, climate.x, climate.y);

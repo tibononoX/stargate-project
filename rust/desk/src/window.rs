@@ -15,6 +15,8 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
 
 use crate::card::Card;
+use crate::coming::Coming;
+pub use crate::coming::Maker;
 use crate::files::Folder;
 use crate::flown::Flown;
 use crate::fly::Fly;
@@ -44,6 +46,14 @@ pub struct Opened {
     pub folder: PathBuf,
     pub pool: Pool,
     pub reports: Arc<Reports>,
+    /// When the program began.
+    pub began: Instant,
+}
+/// What its world's maker holds it for (`coming::Maker`).
+impl std::borrow::Borrow<Pool> for Opened {
+    fn borrow(&self) -> &Pool {
+        &self.pool
+    }
 }
 
 pub fn open(mut o: Opened) -> Result<(), String> {
@@ -51,18 +61,23 @@ pub fn open(mut o: Opened) -> Result<(), String> {
     if crate::screened::plays(&o.told) && Screened::vulkan(&o.root.join(crate::screened::FILE)) {
         o.told.by.vulkan = true;
     }
-    let mut app = App { o, running: None, failed: None };
+    let mut app = App { o: Arc::new(o), coming: None, running: None, failed: None };
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
     events.run_app(&mut app).map_err(|e| e.to_string())?;
     if let Some(r) = &app.running {
         println!("{}", r.title);
     }
+    // (The jobs in hand are not waited for, as letting the pool go does: a shader left for later may be 20 s from its end, and the window stood there all
+    // that time, answering nothing. They end with the program; what they write is there whole or not at all.)
+    std::mem::forget(app.o.clone());
     app.failed.map_or(Ok(()), Err)
 }
 
 struct App {
-    o: Opened,
+    o: Arc<Opened>,
+    /// Its world while it is made, before all else is there.
+    coming: Option<Coming>,
     running: Option<Running>,
     failed: Option<String>,
 }
@@ -80,6 +95,7 @@ struct Running {
     watch: crate::watch::Watch,
     /// `--resume`: where it is, kept.
     keeper: Option<crate::resume::Keeper>,
+    telemetry: crate::telemetry::Telemetry,
     profiler: Profiler,
     fly: Fly,
     /// What is held, as play is told it.
@@ -102,35 +118,12 @@ struct Running {
     grounds: crate::skyward::Skyward,
 }
 
-/// A frame of the loading screen alone, on black, before there is a world to draw (`Flown::new_told`).
-fn loading_frame(s: &Screen, screened: &mut Screened, l: crate::loading::Loading) {
-    use wgpu::CurrentSurfaceTexture as T;
-    let Some(surface) = &s.surface else { return };
-    let (T::Success(frame) | T::Suboptimal(frame)) = surface.get_current_texture() else { return };
-    let into = frame.texture.create_view(&Default::default());
-    let mut encoder = s.card.device.create_command_encoder(&Default::default());
-    drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-        label: Some("loading"),
-        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-            view: &into,
-            depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
-        })],
-        ..Default::default()
-    }));
-    screened.loading(Some(l));
-    let _ = screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, None, (Vec::new(), &[]));
-    s.card.queue.submit([encoder.finish()]);
-    s.card.queue.present(frame);
-}
-
 /// What is the card's own, made anew when it is lost.
-struct Screen {
-    card: Card,
+pub(crate) struct Screen {
+    pub card: Card,
     /// None once let go: a window takes another card's pictures only when the last one's are gone.
-    surface: Option<wgpu::Surface<'static>>,
-    config: wgpu::SurfaceConfiguration,
+    pub surface: Option<wgpu::Surface<'static>>,
+    pub config: wgpu::SurfaceConfiguration,
     times: Option<Times>,
 }
 
@@ -148,7 +141,7 @@ impl Screen {
         let times = Times::new(&card.device, &card.queue);
         Ok(Screen { card, surface: Some(surface), config, times })
     }
-    fn set(&self) {
+    pub fn set(&self) {
         if let Some(s) = &self.surface {
             s.configure(&self.card.device, &self.config);
         }
@@ -156,25 +149,19 @@ impl Screen {
 }
 
 impl Running {
-    fn new(events: &ActiveEventLoop, o: &Opened) -> Result<Running, String> {
+    /// The window, its card, its screens: a world is then made beside it (`coming.rs`).
+    fn window(events: &ActiveEventLoop, o: &Opened) -> Result<(Arc<Window>, Screen, Screened), String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
         let window = Arc::new(events.create_window(Window::default_attributes().with_title(o.told.who.as_ref().map_or_else(|| "Stargate Galaxy".into(), |w| format!("Stargate Galaxy ({w})"))).with_inner_size(size)).map_err(|e| e.to_string())?);
         let screen = Screen::new(&o.told, &window)?;
-        let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
+        Ok((window, screen, Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"))))
+    }
+    /// All of it in the window: the world made for it and its scene (none: a view, waited for).
+    fn new((window, screen, mut screened): (Arc<Window>, Screen, Screened), made: Option<(Flown, Scene)>, o: &Opened) -> Result<Running, String> {
         let size = [screen.config.width, screen.config.height];
-        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
-        let (flown, mut scene) = if let Some(which) = o.told.world {
-            // (Its loading screen while it is made, a frame at most every 30 ms; then till its land, its trees and its light are in.)
-            let mut last: Option<Instant> = None;
-            let mut told = |step: usize| {
-                if last.is_none_or(|t| t.elapsed() >= Duration::from_millis(30)) {
-                    last = Some(Instant::now());
-                    loading_frame(&screen, &mut screened, crate::loading::Loading { which, step, within: 0.0 });
-                }
-            };
-            let (mut f, s) = Flown::new_told(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust, &mut told)?;
-            screened.loading(None);
-            f.settle_anew();
+        let (flown, mut scene) = if let Some((mut f, s)) = made {
+            f.load.before("its window and its card", o.began);
+            f.settle_anew(&o.pool);
             f.look_from_high(!o.told.old_look, &screen.card, &s);
             f.tint_levels(o.told.levels);
             f.over.suns.every = o.told.suns_timed;
@@ -183,6 +170,7 @@ impl Running {
             }
             (Some(f), s)
         } else {
+            let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
             (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
@@ -207,6 +195,7 @@ impl Running {
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
+        let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
         Ok(Running {
             heard,
             window,
@@ -219,6 +208,7 @@ impl Running {
             #[cfg(feature = "watch")]
             watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
             keeper: o.told.resume.map(|_| crate::resume::Keeper::new(&o.root)),
+            telemetry,
             profiler: Profiler::new(4096),
             told: Instant::now(),
             began: 0,
@@ -226,8 +216,8 @@ impl Running {
             title: String::new(),
             frames: 0,
             longest: (Duration::ZERO, Instant::now()),
+            holding: screened.loads(),
             screened,
-            holding: false,
             caught: Default::default(),
             pads: Default::default(),
             paced: Instant::now(),
@@ -255,6 +245,7 @@ impl Running {
         self.screened.lost();
         self.scene.iter_mut().for_each(|s| o.reports.watch(s));
         o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
+        self.telemetry.said(&format!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
         println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
         Ok(())
     }
@@ -263,6 +254,7 @@ impl Running {
         let began = self.profiler.now();
         if self.began > 0 && began - self.began > LATE {
             println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
+            self.telemetry.late(began - self.began, &self.profiler.since(self.began));
         }
         // (The last frame's times on the processor, for the developer's panel while it is open.)
         if self.began > 0 && self.screened.ui.dev.0 {
@@ -360,6 +352,7 @@ impl Running {
         }
         self.frames += 1;
         let ended = Instant::now();
+        self.telemetry.frame(ended - self.longest.1);
         self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
     }
@@ -450,6 +443,12 @@ impl Running {
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
+        let flown = self.flown.as_ref();
+        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.last[..]), &self.profiler, || crate::telemetry::Place {
+            world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
+            high,
+            foot: flown.is_some_and(|f| f.walks),
+        });
         if self.screened.ui.dev.0 {
             let s = &self.screen;
             self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.last[..]), (frames, self.longest.0));
@@ -537,16 +536,34 @@ impl App {
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
-        if self.running.is_none() {
-            match Running::new(events, &self.o) {
-                Ok(r) => self.running = Some(r),
-                Err(e) => self.failed(events, e),
+        if self.running.is_some() || self.coming.is_some() {
+            return;
+        }
+        let begun = Running::window(events, &self.o).and_then(|w| {
+            match self.o.told.world {
+                Some(which) => self.coming = Some(Coming::new(w, &self.o, which)?),
+                None => self.running = Some(Running::new(w, None, &self.o)?),
             }
+            Ok(())
+        });
+        if let Err(e) = begun {
+            self.failed(events, e);
         }
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        if let Some(c) = &mut self.coming {
+            match event {
+                WindowEvent::CloseRequested => events.exit(),
+                WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => c.sized(size.width, size.height),
+                WindowEvent::RedrawRequested => c.frame(),
+                _ => {}
+            }
+        }
         let Some(r) = &mut self.running else { return };
+        if r.screened.loads() && !crate::coming::windows_own(&event) {
+            return;
+        }
         r.screened.event(&event);
         let mut done = Ok(());
         let pointed = r.screened.ui.has_pointer();
@@ -582,6 +599,9 @@ impl ApplicationHandler for App {
                     Err(e) => done = Err(e),
                 }
                 r.tell(&self.o);
+                if self.o.told.load && r.flown.as_ref().is_none_or(|f| f.loading().is_none()) {
+                    events.exit();
+                }
             }
             _ => {}
         }
@@ -592,6 +612,9 @@ impl ApplicationHandler for App {
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
         let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event) else { return };
+        if r.screened.loads() {
+            return;
+        }
         r.screened.input.moved = [r.screened.input.moved[0] + x, r.screened.input.moved[1] + y];
         if r.screened.ui.holds() || !r.caught.on {
             return;
@@ -614,6 +637,16 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        if self.coming.as_ref().is_some_and(Coming::there) {
+            match self.coming.take().map(|c| c.taken().and_then(|(w, made)| Running::new(w, Some(made), &self.o))) {
+                Some(Ok(r)) => self.running = Some(r),
+                Some(Err(e)) => return self.failed(events, e),
+                None => {}
+            }
+        }
+        if let Some(c) = &mut self.coming {
+            return events.set_control_flow(c.waits().map_or(ControlFlow::Poll, ControlFlow::WaitUntil));
+        }
         let Some(r) = &mut self.running else { return };
         // (The player's frame limit: the next frame waited for.)
         if let Some(each) = r.screened.frame_time().map(Duration::from_secs_f64) {

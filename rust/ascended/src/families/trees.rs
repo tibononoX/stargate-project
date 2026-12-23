@@ -23,16 +23,19 @@ use crate::tab::Host;
 use crate::view::Grown;
 
 /// A world's species read: its trees, their names, the place each grows in.
-type Read = (WorldTrees, Vec<Name>, Vec<TreePlace>);
+pub type Read = (WorldTrees, Vec<Name>, Vec<TreePlace>);
 /// A world's species, their names and their places, on the pool; none where nothing grows.
 fn read(mapped: &world::worlds::Mapped) -> Option<Read> {
-    let trees = mapped.trees()?;
+    Some(named(mapped, mapped.trees()?))
+}
+/// These trees of a world with their names and their places.
+pub fn named(mapped: &world::worlds::Mapped, trees: WorldTrees) -> Read {
     let seed = mapped.facts.seed;
     let roles = world::numbers::trees::roles_of(&mapped.map, world::numbers::own_forms::forms_of(seed));
     let mean = TreePlace { warmth: [15.0; 4], rain: [1.0; 4], drying: 1.0, wind: 3.0, open: 0.3 };
     let places = trees.species.iter().map(|(kind, _)| roles.iter().find(|(k, _)| k == kind).map_or(mean, |(_, r)| r.place)).collect();
     let names = forms::names::trees::names_of(&trees.wholes.iter().collect::<Vec<_>>(), seed);
-    Some((trees, names, places))
+    (trees, names, places)
 }
 
 /// A change is grown once it has rested so long.
@@ -342,7 +345,11 @@ impl Trees {
             tree: n("tree") as u32,
             shows,
             around: kept.and_then(|v| v.get("around")?.as_u64()).map_or(0, |a| (a as usize).min(AROUND.len() - 1)),
-            grown: kept.and_then(|v| serde_json::from_value::<[bool; 3]>(v.get("grown")?.clone()).ok()).map_or(Grown::ALL, |[trees, grass, things]| Grown { trees, grass, things }),
+            grown: kept.and_then(|v| serde_json::from_value::<[bool; 8]>(v.get("grown")?.clone()).ok()).map_or(Grown::ALL, |[trees, grass, things @ ..]| Grown {
+                trees,
+                grass,
+                things,
+            }),
             tried: None,
             changed: None,
             reframe: true,
@@ -356,7 +363,7 @@ impl Trees {
     }
 
     pub fn kept(&self) -> serde_json::Value {
-        serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "biome": self.biome, "place": self.place, "reach": self.reach, "level": self.level, "open": self.open })
+        serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": self.grown.told(), "patch": self.patch, "biome": self.biome, "place": self.place, "reach": self.reach, "level": self.level, "open": self.open })
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
@@ -439,18 +446,18 @@ impl Trees {
         }
         if self.shows.of_the_world() {
             let mut g = self.grown;
-            let mut boxes: [(&str, Option<&mut bool>); 10] = [
-                ("Trees", Some(&mut g.trees)),
-                ("Grass", Some(&mut g.grass)),
-                ("Today's rocks and small plants", Some(&mut g.things)),
-                ("Cacti", None),
-                ("Bamboo", None),
-                ("Mushrooms", None),
-                ("Stones", None),
-                ("Bushes", None),
-                ("Small plants", None),
-                ("Vines and lianas", None),
-            ];
+            let [bushes, plants, mushrooms, cacti, stones, wood] = &mut g.things;
+            let mut boxes = [
+                ("Trees", &mut g.trees),
+                ("Bushes", bushes),
+                ("Grass", &mut g.grass),
+                ("Small plants", plants),
+                ("Mushrooms", mushrooms),
+                ("Low cacti", cacti),
+                ("Stones", stones),
+                ("Dead wood", wood),
+            ]
+            .map(|(name, on)| (name, Some(on)));
             if ticks(ui, "Grown in it", &mut boxes, HELP.part("Grown in it")) {
                 self.grown = g;
             }

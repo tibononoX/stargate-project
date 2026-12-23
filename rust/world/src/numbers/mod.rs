@@ -4,9 +4,10 @@ pub mod bushes;
 pub mod cacti;
 pub mod cacti_rows;
 pub mod covers;
+pub mod family_rows;
 pub mod fungi;
 pub mod grass;
-mod grounds;
+pub mod grounds;
 pub mod herbs;
 pub mod kinds;
 pub mod own_forms;
@@ -67,6 +68,11 @@ pub const MERES: f64 = 1000.0;
 /// How many cells of its lake districts' smallest lattice a face's side has (9b, q: world/rules/meres.wgsl), as its map's tiles count them.
 pub fn meres_of(radius: f64) -> f64 {
     base::sums::round((PI / 2.0) * radius / MERES).max(1.0)
+}
+/// How much water and frost have cut gullies down its slopes (rust-plan/13, N2: world/rules/gullies.wgsl): all of it where it has water; six tenths on a dry
+/// world under some air, which had water once or still has frost (Mars' gullies and valley networks); none without air, whose slopes only craters shape.
+pub fn gullies_of(no_water: f64, least_crater: f64) -> f64 {
+    if least_crater < 1e-3 { 0.0 } else { 1.0 - 0.4 * no_water }
 }
 /// How far past its edge a piece's points go by its bend, of a step.
 const BENT: f64 = 1.0 / 1024.0;
@@ -185,8 +191,9 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         glaciers_: GLACIERS as f32,
         shallows_: SHALLOWS as f32,
         meres_: meres_of(radius) as f32,
+        gullies_: gullies_of(kit.no_water, c.cut) as f32,
         grassMany_: many,
-        pad2: [0; 3],
+        pad2: [0; 2],
         grassKinds_: kinds.map(four),
         grassSlots_: slots.map(four),
         grassShade_: shade.map(four),

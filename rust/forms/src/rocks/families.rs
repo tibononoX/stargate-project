@@ -102,7 +102,9 @@ impl Family {
     }
 }
 
-const RANGES: [Ranges; 9] = [
+/// A table of the nine families' ranges, in `FAMILIES`' order: the code's (`RANGES`), or as the Ascended Editor saved them (`world::saved`).
+pub type Rocks = [Ranges; 9];
+pub const RANGES: Rocks = [
     Ranges { breaks: Breaks::Blocks, wide: [0.66, 0.95], thick: [0.52, 0.82], askew: [0.12, 0.24], bed: [0.0, 0.0], rim: 0.03, chips: [5.0, 9.0], corners: [4.0, 7.0], rough: 0.05, rounds: 0.6, grain: [1.0, 0.1, 1.0, 0.3], beds: [[0.35, 0.6], [0.01, 0.03], [0.4, 0.5]], bands: 0.0, sheen: 0.0, colours: &[([0.61, 0.585, 0.553], false), ([0.69, 0.6, 0.55], false), ([0.655, 0.61, 0.51], false)], lime: false },
     Ranges { breaks: Breaks::Columns, wide: [0.7, 0.95], thick: [0.55, 0.85], askew: [0.1, 0.18], bed: [0.0, 0.0], rim: 0.026, chips: [4.0, 7.0], corners: [3.0, 5.0], rough: 0.035, rounds: 0.5, grain: [0.25, 0.9, 0.9, 0.8], beds: [[0.26, 0.45], [0.02, 0.04], [0.4, 0.55]], bands: 0.0, sheen: 0.0, colours: &[([0.27, 0.26, 0.25], false), ([0.235, 0.235, 0.245], false), ([0.33, 0.31, 0.29], false)], lime: false },
     Ranges { breaks: Breaks::Lumps, wide: [0.62, 0.92], thick: [0.5, 0.82], askew: [0.2, 0.3], bed: [0.0, 0.0], rim: 0.02, chips: [2.0, 4.0], corners: [3.0, 5.0], rough: 0.1, rounds: 0.9, grain: [0.0, 1.6, 0.8, 0.9], beds: [[0.5, 0.9], [0.0, 0.02], [0.0, 0.0]], bands: 0.0, sheen: 0.0, colours: &[([0.35, 0.215, 0.18], true), ([0.215, 0.195, 0.185], false), ([0.52, 0.45, 0.32], false)], lime: false },

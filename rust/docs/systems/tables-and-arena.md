@@ -10,9 +10,9 @@ Two ways to hold things without asking the computer for memory each time: rows t
 - `base/src/table.rs`
 - `base/src/arena.rs`
 
-**Door**: `Table`, `Id`; `Arena` (`list`, `empty`).
+**Door**: `Table`, `Id`; `Arena` (`list`, `empty`; it may pass to another thread, no list of it lent: a world is made on one and played on another).
 
-Door sum: `b5f3462a`
+Door sum: `26ded769`
 
 ## In and out
 

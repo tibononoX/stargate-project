@@ -8,6 +8,7 @@ use forms::age::AGES;
 #[test]
 fn the_view_comes_back_for_what_is_to_stand_there() {
     use ascended::families::cacti_low::Low;
+    use ascended::families::little::Show;
     use ascended::orbit::Aim;
     use ascended::stood::Dressed;
     use desk::told::{By, Told};
@@ -43,8 +44,8 @@ fn the_view_comes_back_for_what_is_to_stand_there() {
     };
     far(&mut v);
     let mut low = Low::default();
-    low.ask(&pool, &r, 0);
-    low.stand((0, 2), true);
+    low.ask_lows(&pool, &r, 0);
+    low.stand((0, Show::Side), true);
     until(&mut v, "its low cacti stand", &mut |v| {
         low.beat(v, [0.0, 60.0]);
         !low.waits()
@@ -54,7 +55,7 @@ fn the_view_comes_back_for_what_is_to_stand_there() {
     // (Tried again: stood again, the eye left as it was turned.)
     v.orbit.as_mut().expect("a viewer's").wheel(3.0);
     let turned = v.orbit.as_ref().map(|o| o.asked);
-    low.stand((1, 0), false);
+    low.stand((1, Show::One), false);
     until(&mut v, "tried again", &mut |v| {
         low.beat(v, [0.0, 60.0]);
         !low.waits()

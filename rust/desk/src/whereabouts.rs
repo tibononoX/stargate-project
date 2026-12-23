@@ -97,11 +97,7 @@ impl Watch {
         let mut work = 0;
         for s in spans.iter().filter(|s| s.lane == base::profile::Lane::Frame) {
             add(s.name, s.took);
-            work += match s.name {
-                "drawn" | "what is heard" | "files and programs" => s.took as i64,
-                "shown" => -(s.took as i64),
-                _ => 0,
-            };
+            work += crate::telemetry::works(s.name) * s.took as i64;
         }
         self.cpu_frames += 1;
         kept(&mut self.frame_ms, whole as f64 / 1e6, FRAMES_KEPT);
@@ -140,8 +136,8 @@ impl Watch {
         if self.cpu_frames > 0 {
             let n = f64::from(self.cpu_frames) * 1e6;
             let of = |name: &str| self.cpu.iter().find(|c| c.0 == name).map_or(0.0, |c| c.1 as f64 / n);
-            let waits = of("the screen's picture") + of("shown");
-            let work = of("drawn") - of("shown") + of("what is heard") + of("files and programs");
+            let waits: f64 = self.cpu.iter().filter(|c| crate::telemetry::waits(c.0)).map(|c| c.1 as f64 / n).sum();
+            let work: f64 = self.cpu.iter().map(|c| crate::telemetry::works(c.0) as f64 * c.1 as f64 / n).sum();
             self.frames.push(Row("CPU's frame", format!("{work:.2} ms, waiting {waits:.2} ms, in all {:.2}", of(""))));
             self.frames.push(Graph(self.work_ms.clone(), 1000.0 / 60.0));
             let mut parts: Vec<_> = self.cpu.iter().filter(|c| !matches!(c.0, "" | "drawn")).map(|c| (c.0, c.1 as f64 / n)).collect();

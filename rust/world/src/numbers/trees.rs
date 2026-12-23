@@ -8,7 +8,7 @@ use super::kinds::{KINDS, Kind, Spot};
 use crate::map::GlobeMap;
 use crate::map::climate::edge_of;
 use crate::map::covers::QuickBiome as Q;
-use ::forms::climbers::{Host, climbers};
+use ::forms::climbers::{Host, climbers_in};
 use ::forms::flora::cacti::LowCactus;
 
 use crate::saved::Saved;
@@ -190,7 +190,7 @@ pub struct WorldTrees {
 pub const LOW_AT: usize = 43;
 
 /// What a kind of tree is to what climbs (`forms::climbers`): none for palms, tree ferns, a savanna's or a dry hill's trees, those of the tide, cacti.
-fn host_of(kind: Kind) -> Option<Host> {
+pub fn host_of(kind: Kind) -> Option<Host> {
     Some(match kind {
         Kind::Giant => Host::Giant,
         Kind::MossyTree | Kind::MossMaple | Kind::GiantFir => Host::Mossy,
@@ -233,7 +233,7 @@ pub fn trees_by_in(
             continue;
         }
         let mut own = picked((kind, want, most), seed, role, &t, saved);
-        own.matter.climbers = host_of(kind).and_then(|host| climbers(seed, (&role.place, &world), host, kind as u32));
+        own.matter.climbers = host_of(kind).and_then(|host| climbers_in(seed, (&role.place, &world), host, kind as u32, &saved.climbers));
         t.species.push((kind, own.told()));
         t.wholes.push(own);
         t.shares.push((kind, role.share));

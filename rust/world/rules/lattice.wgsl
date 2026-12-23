@@ -57,6 +57,9 @@ var<private> round_: f32 = 0.0;
 
 var<private> crestTop_: f32 = 1.0;
 
+// The same, over some width of the crest's sides: what its gullies' way down is told by (gullies.wgsl), which may not turn at once at its top.
+var<private> crestWide_: f32 = 1.0;
+
 fn lost(px: f32, size: f32) -> f32 {
   return smoothstep(0.22, 0.8, px / size);
 }
@@ -114,6 +117,7 @@ fn crestFrom_(r: vec4f, size: f32, px: f32, J: mat3x3f) -> vec4f {
   let e_: f32 = max(round_, min(3.0 * px, 0.1 * size)) * 2.32 * length(transpose(J) * r.yzw);
   let a: f32 = roundedAbs(a0_, e_);
   crestTop_ = select(a0_ / e_, 1.0, a0_ >= e_);
+  crestWide_ = smoothstep(0.0, 0.3, a0_);
   return vec4f(1.0 - a + (0.648 - 1.0 + a) * k, -2.0 * select(1.0, -1.0, 2.0 * v - 1.0 < 0.0) * 1.16 * (1.0 - k) * r.yzw);
 }
 

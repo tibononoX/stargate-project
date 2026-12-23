@@ -39,6 +39,10 @@ pub const TABLE: usize = PIXEL + 1;
 /// How many times a beat's bakes may work out the land (`Leaf::reads`; some 1 to 2.5 ms on the owner's card, 2026-12-22): a page of the three finest levels', two
 /// fifths of a coarser one's, whose rows are baked over beats, so that no beat takes more.
 const A_BEAT: u32 = SIDE * SIDE * 8;
+/// The same in a beat that nobody sees (`Land::hurried`): `BAKES` pages of the finest levels'.
+const A_BEAT_HURRIED: u32 = SIDE * SIDE * 5 * BAKES as u32;
+/// The most pages baked in a beat, whatever their reads: as many as the card has room for (draw's `afar.rs`).
+pub const BAKES: usize = 8;
 /// How many of the map's squares it may ask for at once (`worlds::squares::BAKED` holds them all).
 pub const ASKS: usize = 112;
 /// For which pixels a page of each level is wanted, by how many times as wide as its points they are, log 2: from as wide as its points, where the
@@ -180,6 +184,8 @@ pub struct Afar {
     pub coming_in: bool,
     /// Whether the card can bake a page in the beat it is told to (its program is there): none is baked till then, nor shown.
     pub able: bool,
+    /// More baked in a beat, which nobody sees (`Land::hurried`).
+    pub hurried: bool,
     /// None shown nor baked, whatever is held (the reference drawing, rust-plan/13 step 0: the land as the map's finest level has it, everywhere).
     pub off: bool,
     /// How many of the squares it asked for have their room and are being made; the most pages wanted at once, before those past `PAGES` were let go.
@@ -203,6 +209,7 @@ impl Default for Afar {
             told: false,
             coming_in: false,
             able: false,
+            hurried: false,
             off: false,
             coming: 0,
             most: 0,
@@ -280,7 +287,11 @@ impl Afar {
             self.table[PIXEL] = pixel_bits;
             self.rows.push(PIXEL);
         }
-        let mut budget = if self.able { A_BEAT } else { 0 };
+        let mut budget = match (self.able, self.hurried) {
+            (true, true) => A_BEAT_HURRIED,
+            (true, false) => A_BEAT,
+            _ => 0,
+        };
         // (A page begun in a beat before, its next rows first.)
         if let Some(b) = self.begun
             && budget > 0
@@ -308,7 +319,7 @@ impl Afar {
                 }
             });
             // (A page whole in what is left of the beat; or begun, its rows baked over beats, one such at a time.)
-            if !all || budget == 0 || (leaf.reads() > budget && self.begun.is_some()) {
+            if !all || budget == 0 || self.bakes.len() == BAKES || (leaf.reads() > budget && self.begun.is_some()) {
                 continue;
             }
             let new = page == 0;

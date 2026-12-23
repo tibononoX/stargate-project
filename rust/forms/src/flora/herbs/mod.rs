@@ -401,6 +401,8 @@ impl Herb {
         let high = within(high * within(pow(w.gravity.max(0.01), -0.1), 0.8, 1.25), f.tall[0], f.tall[1]);
         let mut one = |r: [f64; 2]| s.between(r[0], r[1]);
         let (wide, many, leaves) = (one(f.wide), round(one(f.many)) as u32, round(one(f.leaves)) as u32);
+        // (A form that has leaves has one at the least, whatever its ranges are tried at: none, and nothing of it stands.)
+        let leaves = leaves.max(u32::from(form.ranges().leaves[0] >= 1.0));
         let (leaf, slim, stems) = (one(f.leaf), one(f.slim), round(one(f.stems)) as u32);
         let (turn, straw, silver) = (one([-0.12, 0.12]), one(f.straw), one(f.silver));
         // (A spike no longer than what it stands on.)

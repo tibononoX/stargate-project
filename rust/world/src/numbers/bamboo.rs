@@ -6,7 +6,7 @@ use ::forms::species::{Want, Whole};
 
 use crate::saved::Saved;
 
-/// A bamboo by its seed, where its kind's trees stand; its forms' ranges the code's (the Ascended Editor's Saved to come: `saved`).
-pub fn bamboo_whole(seed: u32, (place, world): (&TreePlace, &TreeWorld), want: Want, _saved: &Saved) -> Whole {
-    culms::whole(seed, place, world, want, None)
+/// A bamboo by its seed, where its kind's trees stand; its forms' ranges as the Ascended Editor saved them (`saved`).
+pub fn bamboo_whole(seed: u32, (place, world): (&TreePlace, &TreeWorld), want: Want, saved: &Saved) -> Whole {
+    culms::whole_in(seed, place, world, want, None, &saved.bamboos)
 }

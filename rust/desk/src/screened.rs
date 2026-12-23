@@ -215,11 +215,15 @@ impl Screened {
         self.hinted = Some((seated, hud));
     }
 
-    /// The build's word, a toast top right till another; none, nothing.
+    /// Whether a world is being opened, its loading screen over all: nothing is then taken from the player.
+    pub fn loads(&self) -> bool {
+        self.here.loading.is_some()
+    }
     /// A world being opened before there is one (`Flown::new_told`): its loading screen, told outright.
     pub fn loading(&mut self, l: Option<crate::loading::Loading>) {
         self.here.loading = l.map(crate::loading::shown);
     }
+    /// The build's word, a toast top right till another; none, nothing.
     pub fn building(&mut self, said: Option<ui::Toast>) {
         self.here.toast = said;
     }

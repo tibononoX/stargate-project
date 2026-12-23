@@ -3,7 +3,7 @@
 //! world/rules/world.wgsl), two rows a kind, and which kind takes each part on each cover, which the rules place them by (world/rules/herbPlaces.wgsl);
 //! read back from the block by kind, so that the processor's things are as big as the rules made them (`super::sown`).
 pub use ::forms::flora::herbs::Herb;
-use ::forms::flora::herbs::{Ground, Grounds, HOMES, Home, Law, MOST, Turf, herbs};
+use ::forms::flora::herbs::{Ground, Grounds, HOMES, Home, Law, MOST, Turf, herbs_in};
 use ::forms::place::TreeWorld;
 
 use super::covers::{COVERS, Cover, beside, cell_areas, covers_of};
@@ -90,7 +90,7 @@ pub fn of_map(map: &GlobeMap, world: &Whose) -> Vec<(usize, Herb)> {
 }
 /// The same, its cells' covers and its grass known.
 pub fn herbs_of(map: &GlobeMap, on: &[Option<Q>], world: &Whose, grass: Option<&WorldGrass>) -> Vec<(usize, Herb)> {
-    let all = herbs(world.seed, &grounds_of(map, on, grass), &TreeWorld::of(world.env, world.system, world.body));
+    let all = herbs_in(world.seed, &grounds_of(map, on, grass), &TreeWorld::of(world.env, world.system, world.body), &world.saved.herbs);
     let first = |i: usize| all[..i].iter().all(|o: &Herb| o.part != all[i].part);
     let mut free = KINDS.into_iter().filter(|k| all.iter().all(|o| usize::from(o.part) != *k)).collect::<Vec<_>>().into_iter();
     let numbers: Vec<usize> = (0..all.len()).filter_map(|i| if first(i) { Some(usize::from(all[i].part)) } else { free.next() }).collect();

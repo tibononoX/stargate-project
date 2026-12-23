@@ -36,6 +36,19 @@ pub enum Own {
     Bush(Box<Shrub>),
     Herb(Box<Herb>),
 }
+/// What lies among a world's trees, by the sorts a viewer's boxes name (the Ascended Editor's: `Lying::leave_out`): its bushes, its small plants, its
+/// mushrooms, its low cacti, its stones, and what is left of today's (dead wood, driftwood, termites' mounds).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lies {
+    Bushes,
+    SmallPlants,
+    Mushrooms,
+    Cacti,
+    Stones,
+    Wood,
+}
+/// Which of them are left out, in that order.
+pub type Left = [bool; 6];
 impl From<LowCactus> for Own {
     fn from(k: LowCactus) -> Own {
         Own::Cactus(Box::new(k))
@@ -129,6 +142,14 @@ impl Own {
             Own::Mushroom(k) => k.look(),
             Own::Bush(k) => k.look(phase),
             Own::Herb(k) => k.look(phase),
+        }
+    }
+    fn lies(&self) -> Lies {
+        match self {
+            Own::Cactus(_) => Lies::Cacti,
+            Own::Mushroom(_) => Lies::Mushrooms,
+            Own::Bush(_) => Lies::Bushes,
+            Own::Herb(_) => Lies::SmallPlants,
         }
     }
     /// How many of it stand at `phase` of its year where there are winters; how many all year where there are none (0: every one, always).
@@ -258,7 +279,7 @@ fn of(kind: &Own) -> Made {
 }
 
 /// A world's own kinds on the card: the kinds, their numbers in the trees' list, its flowers' colours, their block, when of its year they were told;
-/// the kinds shown apart (the Ascended Editor's: `SHOWN` on), theirs.
+/// the kinds shown apart (the Ascended Editor's: `SHOWN` on), theirs; which of the world's own are left out.
 pub struct Sown {
     kinds: Vec<(usize, Own)>,
     numbers: Vec<Tree>,
@@ -267,11 +288,12 @@ pub struct Sown {
     blooms: Blooms,
     block: Box<Kinds>,
     told: Option<f64>,
+    left: Left,
 }
 impl Sown {
     /// Its world's flowers' colours given.
     pub fn new(blooms: Blooms) -> Sown {
-        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None }
+        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6] }
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
@@ -280,6 +302,21 @@ impl Sown {
     /// The things' kinds those shown apart are.
     pub fn shown_kinds(&self) -> core::ops::Range<usize> {
         SHOWN..SHOWN + self.shown.len()
+    }
+    /// Which sort the world's own kind is (none: not one of these).
+    pub fn lies(&self, kind: usize) -> Option<Lies> {
+        self.kinds.iter().find(|k| k.0 == kind).map(|k| k.1.lies())
+    }
+    /// Those of the world's own left out, near and far, told the card with the next beat; those shown apart never are.
+    pub fn leave_out(&mut self, left: Left) {
+        self.left = left;
+        self.laid_out();
+    }
+    /// Their block made again, but for the way the wind blows, which is the world's; told with the next beat.
+    fn laid_out(&mut self) {
+        let lee = self.block.lee;
+        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown), self.left) };
+        self.told = None;
     }
     fn get(&self, kind: usize) -> Option<&Own> {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind).map(|k| &k.1)
@@ -296,9 +333,7 @@ impl Sown {
     fn take(&mut self, kinds: Vec<(usize, Own)>, made: &[Made]) {
         self.kinds = measured(kinds, made);
         self.numbers = made.iter().take(self.kinds.len()).map(|m| m.numbers).collect();
-        let lee = self.block.lee;
-        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown)) };
-        self.told = None;
+        self.laid_out();
     }
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any form whatever its world): their models onto the card as kinds
     /// `SHOWN` on, their numbers into their block; those shown before let go.
@@ -312,9 +347,7 @@ impl Sown {
     fn keep_shown(&mut self, kinds: Vec<Own>, made: &[Made]) -> core::ops::Range<usize> {
         self.shown = measured((SHOWN..MANY).zip(kinds).collect(), made);
         self.shown_numbers = made.iter().take(self.shown.len()).map(|m| m.numbers).collect();
-        let lee = self.block.lee;
-        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown)) };
-        self.told = None;
+        self.laid_out();
         self.shown_kinds()
     }
     /// A kind's own numbers as its pictures are painted: as a plant's, in its year's look most in flower.
@@ -437,13 +470,14 @@ fn measured(kinds: Vec<(usize, Own)>, made: &[Made]) -> Vec<(usize, Own)> {
 }
 
 /// Their block, but for their looks: each one's ball, its scale, how it is turned and by how much it strays, how many stand all year
-/// (none told for one shown apart: it is always there).
-fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>) -> Kinds {
+/// (none told for one shown apart: it is always there). A world's own kind left out has no ball, as one its world has not: none of it is drawn.
+fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, left: Left) -> Kinds {
     let mut b = Kinds::zeroed();
     for (kind, k) in kinds.filter(|k| k.0 < MANY) {
         let (turned, spread) = k.turned();
         let (c, t) = (k.ball().centre, k.tint());
-        b.balls[*kind] = [c[0], c[1], c[2], k.ball().radius].map(|v| v as f32);
+        let out = *kind < SHOWN && left[k.lies() as usize];
+        b.balls[*kind] = [c[0], c[1], c[2], if out { 0.0 } else { k.ball().radius }].map(|v| v as f32);
         b.own[*kind] = [k.scale() as f32, f32::from(turned as u8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { 0.0 }];
         b.ways[*kind] = [k.reach() as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), 0.0];
         b.looks[2 * kind] = [t[0] as f32, t[1] as f32, t[2] as f32, 1.0];
@@ -588,6 +622,29 @@ mod tests {
         assert_eq!((s.kinds().collect::<Vec<_>>(), s.shown_kinds()), (vec![AT], SHOWN..SHOWN + 4));
         assert_eq!(s.block.balls[SHOWN + 1][3], kinds[1].ball().radius as f32);
         assert_eq!(s.ball(AT + 1).1, 0.0, "none of a kind neither has");
+    }
+
+    /// A sort left out has no ball on the card, near or far, one shown apart keeps its own; back as they were once no longer left out; the wind the same all along.
+    #[test]
+    fn a_sort_left_out_is_none_of_it_on_the_card() {
+        let own = || of_world(four_low(), four_fungi(), eight_bushes(), four_herbs());
+        let kinds: Vec<Own> = own().into_iter().map(|k| k.1).collect();
+        let models = made(&kinds);
+        let mut s = sown();
+        s.take(own(), &models);
+        let (at, apart) = (s.kinds().collect::<Vec<_>>(), s.keep_shown(kinds[..4].to_vec(), &models[..4]));
+        let whole = s.block.balls;
+        s.block.lee = [0.6, 0.8, 0.0, 0.0];
+        for sort in [Lies::Bushes, Lies::SmallPlants, Lies::Mushrooms, Lies::Cacti] {
+            let left: Left = core::array::from_fn(|k| k == sort as usize);
+            s.leave_out(left);
+            for kind in &at {
+                assert_eq!(s.block.balls[*kind][3] == 0.0, s.lies(*kind) == Some(sort), "{sort:?}, kind {kind}");
+            }
+            assert!(apart.clone().all(|k| s.block.balls[k] == whole[k] && s.lies(k).is_none()), "those shown apart");
+        }
+        s.leave_out([false; 6]);
+        assert!(s.block.balls == whole && s.block.lee == [0.6, 0.8, 0.0, 0.0], "the wind blows as it did");
     }
 
     /// Far off a kind is its colour in its tones now: a cactus always there, a mushroom in its autumn alone.

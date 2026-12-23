@@ -9,9 +9,9 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 
 - `base/src/jobs.rs`
 
-**Door**: `Pool` (`ask`, `each`, `help`), `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
+**Door**: `Pool` (`ask`, `each`, `help`; `all_hands`, `at_work`, `hands`; `worked`, `worked_by`), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
 
-Door sum: `cb269220`
+Door sum: `5e727e78`
 
 ## In and out
 
@@ -20,6 +20,10 @@ Door sum: `cb269220`
 ## How it is built
 
 Four lines, one a need: `ThisFrame`, `UnderTheFeet`, `Ahead`, `Idle`. A thread free takes the first of the first. An `Asked` dropped is not wanted any more: not begun, it is skipped; begun, `Wanted::still` tells it to stop.
+
+As many threads always work as there are whole cores, less two. The rest, up to all that run at once on them less two, sleep but while `all_hands` is asked for: behind a loading screen, whose frames cost nothing (`Flown::new_told`, `settle_anew`, `settled`).
+
+How long its jobs took is told by where in the code each was asked (`worked_by`): what a load's table is made of ([a world's load](a-worlds-load.md)).
 
 ## What is modular
 
@@ -31,6 +35,8 @@ A long job asks `still` between its pieces. A new need: a line of its own, only 
 - The most needed goes first, the unwanted not at all: `the_most_needed_first_and_the_unwanted_not_at_all`.
 - A hand works again and again, and goes on after a fault: `a_hand_works_again_and_again`.
 - A loop is shared out, each of its steps done once: `a_loop_is_shared_out`.
+- The other threads work while all hands are asked for, and no longer: `all_hands_work_only_while_they_are_asked_for`.
+- Its jobs' times are told by where they were asked: `its_jobs_times_are_told_by_where_they_were_asked`.
 
 ## Why so
 

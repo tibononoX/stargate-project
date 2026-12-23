@@ -16,13 +16,14 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "a modernized, up to date 
 - `ascended/src/planet/near.rs`
 - `ascended/src/planet/pages.rs`
 - `ascended/src/planet/tried.rs`
+- `ascended/src/planet/underfoot.rs`
 - `ascended/src/planet/viewed.rs`
 - `ascended/src/tools/planet.rs`
 - `ascended/tests/planet.rs`
 
-**Door**: in the editor, Windows › Tools › Planet Viewer: its tab, and "Planet" over the View. In the crate: `ascended::planet::fiery` (`drawn`, `under`, `ground`, `kind_of`, `KEY` and its colours), `ascended::planet` (`Step`, `Step::ALL`, `Step::name`, `Step::how`, `Step::key`, `Step::seasonal`, `Step::finer`, `Step::staged`, `Step::levelled`, `Key`, `Here`, `coloured`, `way_at`, `scaled`, `covered`, `WIDE`, `HIGH`), `ascended::planet::painted` (`painted`, `told`, `stages`: its map made again stage by stage, `world::map::globe_steps`, `When`, `at_moment`, `here_of`, `plated`, `rivers`, `covers`, `most_flow`), `ascended::planet::near` (`near`, `Asked`, `Made`, `Kept`, `level_for`, `pixel_km`, `key_of`, `read`, `size_of`, `MOST`, `KEPT`), `ascended::planet::levels` (`coloured`, `whole`, `shares`, `high`, `told`, `also`), `ascended::planet::lit` (`coloured`, `whole`, `taken`, `raised`, `Star`, `STAR`, `HEIGHTS`), `ascended::planet::drawn` (`Look`, `mesh`, `drawn_at`, `under`, `turned`, `flat`, `globe`, `degrees`, `NEAR`), `ascended::planet::viewed` (`Viewed`, `Viewed::beat`, `Viewed::ui`, `Viewed::told`, `Viewed::home`, `Viewed::painting`, `Viewed::level`, `Viewed::moment`, `RIVERS_FROM`), `ascended::planet::tried` (`Tried`, `Tried::of`, `Tried::facts`, `Tried::made`, `Tried::bounded`, `REGIMES`, `AGE`, `RADIUS`, `DAY`, `ECCENTRICITY`), `Viewed::try_numbers`, `Viewed::own_map`, `Viewed::making`, `Viewed::own_facts`, `ascended::tools::planet` (`Planet`, `shown_of`, `shown_as`).
+**Door**: in the editor, Windows › Tools › Planet Viewer: its tab, and "Planet" over the View. In the crate: `ascended::planet::fiery` (`drawn`, `under`, `ground`, `kind_of`, `KEY` and its colours), `ascended::planet` (`Step`, `Step::ALL`, `Step::name`, `Step::how`, `Step::key`, `Step::seasonal`, `Step::finer`, `Step::staged`, `Step::levelled`, `Key`, `Here`, `coloured`, `way_at`, `scaled`, `covered`, `WIDE`, `HIGH`), `ascended::planet::painted` (`painted`, `told`, `stages`: its map made again stage by stage, `world::map::globe_steps`, `When`, `at_moment`, `here_of`, `plated`, `rivers`, `covers`, `most_flow`), `ascended::planet::near` (`near`, `Asked`, `Made`, `Kept`, `level_for`, `pixel_km`, `key_of`, `read`, `size_of`, `MOST`, `KEPT`), `ascended::planet::levels` (`coloured`, `whole`, `shares`, `high`, `told`, `also`), `ascended::planet::underfoot` (`Square`: `read`, `light`, `wet`, `painted`, `told`; `Seen`, `SIDE`, `ACROSS`), `ascended::planet::lit` (`coloured`, `whole`, `taken`, `raised`, `Star`, `STAR`, `HEIGHTS`), `ascended::planet::drawn` (`Look`, `mesh`, `drawn_at`, `under`, `turned`, `flat`, `globe`, `degrees`, `NEAR`), `ascended::planet::viewed` (`Viewed`, `Viewed::beat`, `Viewed::ui`, `Viewed::told`, `Viewed::home`, `Viewed::painting`, `Viewed::level`, `Viewed::moment`, `RIVERS_FROM`), `ascended::planet::tried` (`Tried`, `Tried::of`, `Tried::facts`, `Tried::made`, `Tried::bounded`, `REGIMES`, `AGE`, `RADIUS`, `DAY`, `ECCENTRICITY`), `Viewed::try_numbers`, `Viewed::own_map`, `Viewed::making`, `Viewed::own_facts`, `ascended::tools::planet` (`Planet`, `shown_of`, `shown_as`).
 
-Door sum: `a0a6e2d9`
+Door sum: `4155f882`
 
 ## In and out
 
@@ -52,10 +53,16 @@ how much of the ground its woods hide. Read back from the card as the world's vi
 pages come in ("Pages made"): a planet not seen from afar yet has few or none, drawn dark. Not shown: the reference and how far the view is from it, place by
 place (`desk --reference` tells them); the heights' spread, which no page keeps ([the land baked for afar](the-land-baked-for-afar.md)).
 
+**Its ground underfoot** (`underfoot.rs`; rust-plan/13, step 6): a place clicked on the planet, a square of its ground 0.5 to 5 km wide, 240 points a side, each read by the rule one walks on
+(`world::worlds::Ground`), its map's squares made as the game makes them, on the pool; shown in the tab three ways: by a low star (its gullies, ledges and fans), by what made it (soil, loose stones,
+a hard layer's cliff, what fell from it), by how wet its water keeps it. Its figures under it: its relief, its slopes, how much is stony, cliff, wet, water. The world's own map alone. Not shown: the
+ground's paint and its textures, which are the card's (`--shot`), nor the ragged edge of what is wet.
+
 ## What is modular
 
 - **A step**: its line in `Step` and `Step::ALL`, its name, its "?" (`how`), its key, its colour in `painted` and its line in `told`.
 - **A number of the world's**: a line of `tools::planet::numbers`.
+- **A way of seeing its ground underfoot**: `Seen`, its key and its colour in `Square::painted`.
 
 ## What must hold
 
@@ -64,6 +71,7 @@ place (`desk --reference` tells them); the heights' spread, which no page keeps 
 - What is told under the pointer is its cell's own, the step's line first: `what_is_under_the_pointer_is_its_cell_s`.
 - At a moment of its year a cell is warmer in its summer than its winter, its south half a year later, its year's mean the map's: `a_moment_of_its_year_is_its_season_s`.
 - By a low star some of its relief faces it, some is in others' shade, and not the same places with the star on the other side: `its_relief_is_lit_by_its_star`.
+- Its ground underfoot is the ground one walks on, stony where steep and not where gentle, each way of seeing it a picture of its own: `its_ground_underfoot_is_the_ground_one_walks_on`.
 - Its rivers' lines go from land to its next cell down, where 300 m³/s and more flow (100 in the test): `its_rivers_run_downhill_where_much_flows`.
 - Near, it is drawn from its map's finer tiles at the level asked, at most `MOST` of them, as much sea as at its first level: `near_it_is_drawn_from_its_finer_tiles`.
 - Its levels are one land there too: over world 3000's shelf, as much of the view land, shallows and shelves at a level as at the next (within 5 % of it), a third level's cells their parent's height on the mean: `its_levels_are_one_land`.

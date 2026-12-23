@@ -3,7 +3,7 @@
 //! world/rules/world.wgsl), which the rules place them by (world/rules/treePlaces.wgsl `fungusOf`, `fungusKept`, `ringed_`); read back from the block by
 //! kind, so that the processor's things are as big as the rules made them (`super::sown`).
 pub use ::forms::flora::fungi::Mushroom;
-use ::forms::flora::fungi::{Form, Grounds, Home, MOST, mushrooms};
+use ::forms::flora::fungi::{Form, Grounds, Home, MOST, mushrooms_in};
 use ::forms::place::{TreePlace, TreeWorld, within};
 
 use super::covers::{COVERS, Cover, cell_areas, covers_of};
@@ -97,7 +97,7 @@ pub fn of_map(map: &GlobeMap, world: &Whose) -> Vec<Mushroom> {
 }
 /// The same, its cells' covers known: in the order of its rows.
 pub fn fungi_of(map: &GlobeMap, on: &[Option<Q>], world: &Whose) -> Vec<Mushroom> {
-    mushrooms(world.seed, &grounds_of(map, on), &TreeWorld::of(world.env, world.system, world.body))
+    mushrooms_in(world.seed, &grounds_of(map, on), &TreeWorld::of(world.env, world.system, world.body), &world.saved.fungi)
 }
 
 /// Which covers a kind grows on: a bit each by its number, sixteen to a number.

@@ -6,7 +6,7 @@ use base::sums::{cos, sin, smooth, sqrt};
 use core::f64::consts::PI;
 use rules::environment::Rock;
 
-use super::families::{Breaks, Family};
+use super::families::{Breaks, Family, Ranges, Rocks};
 use super::laws::{Law, Lot, lots};
 use super::{V3, whole};
 use crate::species::seed_in;
@@ -178,13 +178,18 @@ const RUST_LICHEN: V3 = [0.66, 0.5, 0.24];
 const LIME_LICHEN: V3 = [0.76, 0.76, 0.71];
 const ORANGE_LICHEN: V3 = [0.8, 0.47, 0.14];
 
+/// The thinnest bed a rock is laid in, of a block's length.
+const THINNEST: f64 = 0.04;
 impl Stone {
     pub fn name(&self) -> String {
         format!("{} {}", self.way.name(), self.family.name())
     }
     /// One of a rock and a way, whatever the world: `its_own`, the world's bedrock, so that it is painted as its land is.
-    pub fn of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, oxygen): (bool, bool)) -> Stone {
-        let g = family.ranges();
+    pub fn of(seed: u32, kind: (Family, Way), place: &Place, its: (bool, bool)) -> Stone {
+        Stone::of_in(seed, kind, place, its, kind.0.ranges())
+    }
+    /// The same, its rock's ranges told (as the Ascended Editor saved them).
+    pub fn of_in(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, oxygen): (bool, bool), g: &Ranges) -> Stone {
         let mut r = Stream::new(seed, SHAPE);
         let mut pick = |[a, b]: [f64; 2]| a + (b - a) * r.share();
         let (frosty, wet) = (place.frosty(), smooth(0.7, 1.6, place.wets) * smooth(0.0, 10.0, place.mean));
@@ -234,6 +239,8 @@ impl Stone {
         };
         let sides = base::sums::round(pick([3.6, 4.6]) + pick([0.0, 3.4])).clamp(3.0, 8.0) as u32;
         let (askew, bed, chips, corners) = (pick(g.askew), pick(g.bed), pick(g.chips) as u32, pick(g.corners) as u32);
+        // (A rock in beds has some, however thin its ranges say: they are laid one on another till it is high enough.)
+        let bed = if matches!(g.breaks, Breaks::Beds | Breaks::Plates) { bed.max(THINNEST) } else { bed };
         // (Its ball's middle: half as high as what of it is over its ground, an ellipsoid's so dipped.)
         let high = match way {
             Way::InPlace => 0.3,
@@ -269,7 +276,7 @@ impl Stone {
             law,
             sized,
             lots: lots(law, sized),
-            paint: paint_of(seed, (family, way), place, (its_own, oxygen)),
+            paint: paint_of(seed, (family, way), place, (its_own, oxygen), g),
         }
     }
     /// How big it is a share of the way from its least to its most: by the logarithm of its size, as its seven bits keep it.
@@ -300,8 +307,7 @@ fn law_of(way: Way, family: Family, seed: u32) -> (Law, [f64; 2]) {
         Way::Lava => (Law::Ground { k: pick(0.04, 0.14) }, [0.3, 3.0]),
     }
 }
-fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, oxygen): (bool, bool)) -> Paint {
-    let g = family.ranges();
+fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, oxygen): (bool, bool), g: &Ranges) -> Paint {
     let mut r = Stream::new(seed, PAINT);
     let mut near = |v: f64, by: f64| v * (1.0 + by * (2.0 * r.share() - 1.0));
     let (all, tone) = (near(1.0, 0.07), [near(1.0, 0.025), near(1.0, 0.015), near(1.0, 0.03)]);
@@ -346,6 +352,10 @@ fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, ox
 /// its hills are made of too; an erratic's of a rock from elsewhere, if its crust makes one. Three rocks at the most, no two kinds alike; sixteen at the
 /// most, those of the least land left out.
 pub fn stones(seed: u32, grounds: &Grounds) -> Vec<Stone> {
+    stones_in(seed, grounds, &super::families::RANGES)
+}
+/// The same, its rocks' ranges told (`table`: the code's, or as the Ascended Editor saved them).
+pub fn stones_in(seed: u32, grounds: &Grounds, table: &Rocks) -> Vec<Stone> {
     let mut r = Stream::new(seed, WORLD);
     let bedrock = Family::of(grounds.rock);
     let can = |f: &Family| *f != bedrock && *f != Family::Pyroclastic && f.needs().is_none_or(|n| grounds.makes.contains(&n));
@@ -355,7 +365,7 @@ pub fn stones(seed: u32, grounds: &Grounds) -> Vec<Stone> {
     let lava = if bedrock == Family::Volcanic { Family::Pyroclastic } else { Family::Volcanic };
     let has_lava = grounds.ways.iter().any(|w| w.0 == Way::Lava);
     let foreign = foreign.filter(|f| !(has_lava && *f == Family::Volcanic));
-    let hardest = |a: Family, b: Family| if a.ranges().rounds <= b.ranges().rounds { a } else { b };
+    let hardest = |a: Family, b: Family| if table[a as usize].rounds <= table[b as usize].rounds { a } else { b };
     let mut out: Vec<(f64, Stone)> = Vec::new();
     for (of, (way, place)) in grounds.ways.iter().enumerate() {
         let families: Vec<Family> = match way {
@@ -367,7 +377,7 @@ pub fn stones(seed: u32, grounds: &Grounds) -> Vec<Stone> {
         };
         for (n, family) in families.into_iter().enumerate() {
             let own = seed_in(seed_in(seed, NTH), (*way as u32) * 64 + of as u32 * 1024 + family as u32);
-            let k = Stone { of, ..Stone::of(own, (family, *way), place, (family == bedrock, grounds.oxygen)) };
+            let k = Stone { of, ..Stone::of_in(own, (family, *way), place, (family == bedrock, grounds.oxygen), &table[family as usize]) };
             // (Two of one way and one rock, no differently worn, are one: the first, wherever either lies.)
             if out.iter().any(|(_, o)| o.way == k.way && o.family == k.family && o.wear.abs_diff(k.wear) < 2) {
                 continue;

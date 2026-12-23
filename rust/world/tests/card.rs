@@ -31,8 +31,8 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
   if (n >= arrayLength(&points)) { return; }
   let p = points[n];
   let climate = vec3f(p.climate[0], p.climate[1], p.climate[2]);
-  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px);
-  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0);
+  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px, p.up);
+  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0, p.up);
   let c = cratersHere(p.q, p.up, p.over, p.px, 7);
   let f = freshHere(p.q, p.up, p.over, p.px);
   let t = sumsHere(climate.x, climate.y);
@@ -105,13 +105,16 @@ fn the_card_answers_as_the_processor() {
             let (mut world, lattices) = given(kind.split(' ').next().unwrap_or(kind));
             if kind.contains("ranges") {
                 world.ranges_ = world::numbers::RANGES as f32;
+                world.gullies_ = 1.0;
             }
             let mut all = points(&world, POINTS);
             all.iter_mut().for_each(|p| p.px = PX);
             let card = asked(&device, &queue, text, &library.tables.bytes, bytemuck::bytes_of(&world), bytemuck::bytes_of(&lattices), &all);
             let (mut most, mut sum, mut over) = ([0f32; 10], [0f64; 10], [0usize; 10]);
             // (The card's own sums are held to ten times less, its angles to a hundred; what the rules make of them, to the same.)
-            let looser = |k: usize| if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
+            // (Its gullies' and its ledges' slopes, some of them cliffs that begin within a metre of height, to five times as far.)
+            let sharp = |k: usize| if kind.contains("ranges") && (1..4).contains(&k) { 5.0 } else { 1.0 };
+            let looser = |k: usize| sharp(k) * if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
             for (p, c) in all.iter().zip(&card) {
                 let o = one(&world, &lattices, p, PX);
                 for k in 0..10 {

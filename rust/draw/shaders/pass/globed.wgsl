@@ -30,6 +30,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let m: vec4f = mapAt(d, &w);
   // (As high as its map has it, its relief over it as a point some kilometres wide sees it, its finer noise averaged away: planet.wgsl.)
   let px: f32 = world_.R_ * 2.0 / FACE_;
+  gullyUp_ = d;
   let high: f32 = m.x + fr.u_land.x + reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px);
   landHigh_ = high;
   // (Its coasts, lakes and lines as today's surface.ts bakes them, from the high look on (fromHigh.wgsl `bakeWide_`): each as wide again as what

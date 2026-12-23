@@ -1,0 +1,313 @@
+//! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
+pub mod branches;
+mod figures;
+mod home;
+pub mod issues;
+pub mod openers;
+mod plans;
+mod sessions;
+pub mod telemetry;
+mod together;
+mod turns;
+
+use std::path::PathBuf;
+
+use egui::{Align2, Key, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use ui::look::{self, UNIT};
+
+use crate::live::{Live, Watch};
+use crate::opens::What;
+use crate::parts;
+use crate::pictures::Pictures;
+use crate::read::issues::{Draft, State};
+use crate::view::View;
+use crate::view::runs::Span;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Page {
+    #[default]
+    Home,
+    Sessions,
+    Turns,
+    Plans,
+    Branches,
+    Issues,
+    Telemetry,
+}
+impl Page {
+    /// How closely the computer is looked at for it.
+    pub fn watch(self) -> Watch {
+        if self == Page::Turns { Watch::Shown } else { Watch::Kept }
+    }
+}
+pub const PAGES: [(Page, &str, Key); 7] = [
+    (Page::Home, "Overview", Key::Num1),
+    (Page::Sessions, "Sessions", Key::Num2),
+    (Page::Turns, "Turns", Key::Num3),
+    (Page::Plans, "Plans", Key::Num4),
+    (Page::Branches, "Branches", Key::Num5),
+    (Page::Issues, "Issues", Key::Num6),
+    (Page::Telemetry, "Telemetry", Key::Num7),
+];
+
+/// What the owner asked of the window by a click.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Asked {
+    Drag,
+    PutAway,
+    Full,
+    Close,
+    /// The Claude app, at its sessions that wait.
+    Claude,
+    Open(What),
+    /// One of those that wait, gone from here for good.
+    Settle(String),
+    /// The one plan the first page shows; none, the one followed now.
+    Pin(Option<String>),
+    /// A file or a picture, in the program Windows opens it with.
+    Show(PathBuf),
+    /// Files to add to a ticket, chosen from the disk.
+    Files,
+    Write(Writing),
+}
+
+/// What the owner writes of a ticket: a new one, no number; a state it is given; the short name of the session told of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Writing {
+    pub n: Option<u32>,
+    pub title: String,
+    pub draft: Draft,
+    pub to: Option<State>,
+    pub tell: String,
+}
+impl Writing {
+    /// What the session is told, once it is ticket `n`.
+    pub fn note(&self, n: u32) -> String {
+        let what = match (self.n, self.to) {
+            (None, None) => "opened by the owner",
+            (None, Some(_)) => "the owner has seen it mended: tick it in docs/BUGS.md",
+            (_, Some(State::Fixed)) => "the owner says it is fixed, and has closed it",
+            (_, Some(State::Dropped)) => "dropped by the owner",
+            (_, Some(_)) => "not fixed, says the owner",
+            (_, None) => "the owner has said more",
+        };
+        let words = if self.n.is_some() && !self.draft.text.trim().is_empty() { format!(": {}", self.draft.text.trim()) } else { String::new() };
+        format!("Ticket {n}, \"{}\", {what}{words}. All of it: node F:/devWeb/stargate-react/scripts/issue.mjs show {n}", self.title.trim())
+    }
+}
+
+/// What is shown of each page.
+#[derive(Clone, Default)]
+pub struct Shown {
+    pub page: Page,
+    /// All that waits, over the page's rest.
+    pub all: bool,
+    /// The plan opened, by its name (none, the first), and its phase.
+    pub plan: Option<String>,
+    pub phase: Option<usize>,
+    /// Which issues, by their menu's line; the one opened, what is being written to it.
+    pub which: usize,
+    pub issue: Option<issues::Picked>,
+    /// The one after it in the list: opened once it is closed.
+    pub next: Option<issues::Picked>,
+    pub reply: Draft,
+    /// A new ticket being written, and whose it is to be, by its menu's line.
+    pub draft: Option<Draft>,
+    pub whose: usize,
+    /// Its first box is to be written in at once.
+    pub focus: bool,
+    /// A ticket is being written on the disk; why it couldn't be.
+    pub busy: bool,
+    pub failed: Option<String>,
+    pub pictures: Pictures,
+    /// Words are being written: the keys are theirs.
+    pub typing: bool,
+    /// The branch, or the commit of the trunk's, opened: its name.
+    pub branch: Option<String>,
+    /// The game's run opened, by its file, or what stands beside them, by its name; none, all of them together.
+    pub run: Option<String>,
+    /// The time they are looked at over.
+    pub span: Span,
+    /// The computer's last two minutes.
+    pub live: Live,
+    pub asked: Vec<Asked>,
+}
+
+impl Shown {
+    /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
+    pub fn add(&mut self, files: impl IntoIterator<Item = PathBuf>) {
+        if self.draft.is_none() && !(self.page == Page::Issues && matches!(self.issue, Some(issues::Picked::Ticket(_)))) {
+            issues::begin(self, Draft::default());
+        }
+        self.page = Page::Issues;
+        self.draft.as_mut().unwrap_or(&mut self.reply).files.extend(files);
+    }
+}
+
+/// What the "?" says of the page shown.
+pub fn help(page: Page) -> &'static str {
+    match page {
+        Page::Home => {
+            "Read from what is on this computer already: the turns, the sessions and their task lists, git, the docs of the branch rust-conversion. It only looks: it stops and \
+deletes nothing.\n\nWaits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. A click opens the Claude app at them. The cross takes one away from here \
+and changes nothing for its session.\n\nThe gate: the plan followed now, or the one you pinned on the page Plans. A chevron a phase, orange once done, amber in hand; where it has not nine phases, \
+its nine chevrons are the share of them done.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the \
+front."
+        }
+        Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps.",
+        Page::Turns => {
+            "Two heavy jobs run at once, a timing alone; the others wait in line. The computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
+        }
+        Page::Plans => {
+            "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
+off.\n\nThe plan followed now is told step by step by the sessions; the others are read from their own pages, as they are on the game's branch. The hours are guesses, said only where someone made one."
+        }
+        Page::Branches => {
+            "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \
+ring, how many commits. A green foot is a branch that came in.\n\nHanded over: its session left a note naming its last commit to the one that merges. A click opens one, another closes it."
+        }
+        Page::Issues => {
+            "The tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told to the session you choose, or to the one that looks after them; so is \
+what you say of it. Either of you can close it, and open it again.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
+        }
+        Page::Telemetry => {
+            "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: that \
+run did not write how long each frame took.\n\nWhat each run of the game writes in its own log every two seconds, read as it is written. Nothing of it leaves this computer.\n\nThe green line is \
+what is aimed at: 60 frames a second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods hold the shade of their trees. A run without a log of its own is told from its \
+report: its frames and the land alone."
+        }
+    }
+}
+
+/// The whole window; `full`, whether it takes the whole screen.
+pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
+    let screen = ui.max_rect();
+    edge(ui.painter(), screen);
+    keys(ui, shown);
+    header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
+    let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
+    match shown.page {
+        Page::Home => home::draw(ui, body, v, shown),
+        Page::Sessions => sessions::draw(ui, body, v),
+        Page::Turns => turns::draw(ui, body, v, shown),
+        Page::Plans => plans::draw(ui, body, v, shown),
+        Page::Branches => branches::draw(ui, body, v, shown),
+        Page::Issues => issues::draw(ui, body, v, shown),
+        Page::Telemetry => telemetry::draw(ui, body, v, shown),
+    }
+    let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
+    let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);
+    let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 7", "the pages", 0.85);
+    if shown.page == Page::Issues {
+        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
+    }
+    shown.typing = ui.ctx().text_edit_focused();
+}
+
+fn edge(p: &Painter, r: Rect) {
+    let r = r.shrink(1.0);
+    let mut edge = look::cut(r, 1.2 * UNIT);
+    edge.push(edge[0]);
+    p.add(egui::epaint::PathShape::line(edge, Stroke::new(2.0, look::FRAME)));
+    for k in [0.3, 0.7] {
+        let x = r.left() + r.width() * k;
+        for y in [r.top() + 3.0, r.bottom() - 3.0] {
+            p.hline(x - UNIT..=x + UNIT, y, Stroke::new(3.0, look::LINE));
+        }
+    }
+}
+
+fn keys(ui: &Ui, shown: &mut Shown) {
+    // (Told of the picture before too: Escape has left the words by now.)
+    if shown.typing || ui.ctx().text_edit_focused() {
+        return;
+    }
+    let menu = egui::Popup::is_any_open(ui.ctx());
+    ui.input(|i| {
+        for (page, _, key) in PAGES {
+            if i.key_pressed(key) {
+                (shown.page, shown.all) = (page, false);
+            }
+        }
+        if i.key_pressed(Key::Escape) && !menu {
+            // (What is opened over a page is shut first.)
+            if shown.all { shown.all = false } else { shown.asked.push(Asked::PutAway) }
+        }
+    });
+}
+
+fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
+    // (The row moves the window, as a title bar would: first, so what lies on it is pointed at before it.)
+    let bar = ui.interact(r, ui.scope_id().with("bar"), Sense::click_and_drag());
+    if bar.double_clicked() {
+        shown.asked.push(Asked::Full);
+    } else if bar.drag_started() && !full {
+        shown.asked.push(Asked::Drag);
+    }
+    let title = ui.painter().text(pos2(r.left(), r.center().y), Align2::LEFT_CENTER, "STARGATE GALAXY // OVERVIEW", look::titled(1.25), look::CYAN);
+    let mut x = title.right() + 3.0 * UNIT;
+    for (page, name, _) in PAGES {
+        let words = parts::laid(ui.painter(), name, look::strong(1.15), look::SECOND, r.width(), 1);
+        let place = Rect::from_min_size(pos2(x, r.top()), vec2(words.size().x + 1.6 * UNIT, r.height()));
+        let seen = ui.interact(place, ui.scope_id().with(name), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        if seen.clicked() {
+            (shown.page, shown.all) = (page, false);
+        }
+        let on = shown.page == page;
+        let colour = if on {
+            look::WHITE
+        } else if seen.hovered() {
+            look::CYAN
+        } else {
+            look::SECOND
+        };
+        ui.painter().text(place.center(), Align2::CENTER_CENTER, name, look::strong(1.15), colour);
+        if on {
+            ui.painter().rect_filled(
+                Rect::from_min_max(pos2(place.left() + 0.5 * UNIT, place.bottom() + 0.2 * UNIT), pos2(place.right() - 0.5 * UNIT, place.bottom() + 0.45 * UNIT)),
+                0.0,
+                look::CYAN,
+            );
+        }
+        x = place.right();
+    }
+    ui.painter().hline(r.left()..=r.right() - 0.8 * UNIT, r.bottom() + 0.45 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.6)));
+    let mut right = r.right();
+    for (what, does) in [("close", Asked::Close), ("full", Asked::Full), ("away", Asked::PutAway)] {
+        let place = Rect::from_min_max(pos2(right - 2.3 * UNIT, r.top()), pos2(right, r.bottom()));
+        right = place.left();
+        if corner(ui, place, what, full) {
+            shown.asked.push(does);
+        }
+    }
+    let mark = Rect::from_center_size(pos2(right - 1.2 * UNIT, r.center().y), vec2(1.3, 1.3) * UNIT);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(mark), |ui| look::help(ui, help(shown.page)));
+    let hour = ui.painter().text(pos2(mark.left() - 1.0 * UNIT, r.center().y), Align2::RIGHT_CENTER, format!("{}  {}", v.day, v.hour), look::strong(1.15), look::LIME);
+    if let Some(what) = openers::draw(ui, pos2(hour.left() - 1.6 * UNIT, r.center().y)) {
+        shown.asked.push(Asked::Open(what));
+    }
+}
+
+/// One of the window's three, lit where pointed at; whether it was clicked.
+fn corner(ui: &mut Ui, r: Rect, what: &str, full: bool) -> bool {
+    let seen = ui.interact(r, ui.scope_id().with(what), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    if seen.hovered() {
+        p.rect_filled(r, 0.0, look::GLASS[1]);
+    }
+    let pen = Stroke::new(1.6, if seen.hovered() { look::CYAN } else { look::SECOND });
+    let g = Rect::from_center_size(r.center(), vec2(0.75, 0.75) * UNIT);
+    match what {
+        "away" => {
+            p.line_segment([g.left_bottom(), g.right_bottom()], pen);
+        }
+        "full" => {
+            p.rect_stroke(if full { g.shrink(0.1 * UNIT) } else { g }, 0.0, pen, StrokeKind::Middle);
+        }
+        _ => {
+            p.line_segment([g.left_top(), g.right_bottom()], pen);
+            p.line_segment([g.right_top(), g.left_bottom()], pen);
+        }
+    }
+    seen.clicked()
+}

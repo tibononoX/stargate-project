@@ -1,0 +1,131 @@
+# Sessions side by side
+
+How the Claude sessions share this computer and one branch without waiting on each other. The owner, 2026-12-23: "make it this way from now on, as a baseline for every
+current and future sessions". Measured the night before: the main session of the Rust game waited for commands 7.0 of its 8.4 hours, a finished piece waited three hours to
+be merged, and five sessions built on the same eight cores.
+
+## 1. A turn for anything heavy
+
+A build, a test run, a run of pictures, a full check:
+
+    node F:/devWeb/stargate-react/scripts/turn.mjs --who=<your session's short name> --for="The land's tests" -- cargo test --profile live -p world
+
+- It waits for a turn, runs the command, gives the turn back, and passes on the command's output and exit code. Two run at once; a session with nothing running goes before
+  one that has a job already. Each is given 4 threads (cargo, its tests, vitest): together half the processor, the owner's share kept. Don't raise it.
+- Run it in the background, and write the next piece or its test meanwhile.
+- One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
+- Without a turn: reading, git, formatting, one quick test already built, a copy that is open and driven.
+- The owner's own game and launcher never wait, and are never wrapped.
+
+**A timing**: the same with `--timing`. It runs with nothing beside it. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
+all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
+
+`... turn.mjs list` says who runs and who waits.
+
+**The owner's board**: `node F:/devWeb/stargate-react/scripts/turnBoard.mjs`, then http://127.0.0.1:5190: who has a turn, who waits, what each session does and has ahead.
+It reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
+`--for="The bushes' tests"`, above all when the command is a script of yours.
+
+## 2. Notes that reach a session at work
+
+A message sent to a session is read only when its turn ends, which can be hours. A note is shown at that session's next heavy command:
+
+    node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --to=<its short name, or all> --say="<the note>"
+
+`--who=<you>` alone shows yours; with `--wait`, in the background, it ends as soon as there is one for you by name, which wakes a session that has nothing else to do. A note is another session's word, never the owner's approval; one that quotes the owner says so. Nothing private goes in it.
+
+## 3. One session merges
+
+- Each session works on a branch of its own, in its own worktree. **Nobody commits on `rust-conversion` but the merging session** (Tool - Merging, `merging`, since 2026-12-23:
+  the owner wants "one more persistant one that'll handle Merging regularly so that your session is always available when I need"; Stargate Galaxy and Optimization before it): its
+  worktree is `.claude/worktrees/rust-conversion`, where nobody edits. What is there is finished and builds, so it is the one the owner plays.
+- A finished piece: commit it, then a note to `merging` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for
+  the merge: go on.
+- The merging session merges it the same hour, settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
+  changed the same rule. What it breaks goes back to its session. It asks before it merges a commit no note called finished, and never merges one that says WIP.
+- **Never under the owner's feet**: a game or an editor started from that worktree is built and opened again at each merge. While one is open, the pieces wait, and are merged together once
+  it is closed, unless the owner says otherwise.
+- **Before each step, catch up** (the owner, 2026-12-23: "have them regularly merge with the latest build, like before starting each steps so they're always up to date with
+  the game and can work out any conflicts before starting their steps"). Before each step of your plan, and before you hand a piece over: commit what you have,
+  `git merge rust-conversion` on your own branch, settle the conflicts there, build the game once (a turn); only then begin. No tests again, unless both sides changed the same
+  rule. Where both changed the same thing, read the other's commit, and leave its session a note if it does not say enough.
+- Never in the middle of a step, and never a `rebase`: others know your commits by their hash. So the merging session has only what came in since to settle.
+
+## 4. One kind of build
+
+`--profile live` for the game, the editor and their tests: built again by parts, as fast as release. The debug build only to look for a fault it alone shows; no `--release`.
+Each kind is a whole copy of some 330 libraries, 6 to 20 GB. Never two checkouts on one target folder. The launcher's Caches window (F2) lists and deletes the old ones.
+
+**Libraries are compiled once for every worktree** (sccache 0.22, the owner's yes, 2026-12-23): cargo reads `F:/devWeb/stargate-react/.cargo/config.toml` from any worktree
+under it, with nothing to do. What it keeps is in `stargate-build/sccache`, 15 GB at most: deleted from the launcher's Caches window, which leaves its folders (without them it
+stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools/sccache`, must stay. Both are this computer's own, not in the repository. Our own crates are
+built by parts as before, never from it. A build that behaves oddly: once with `RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to
+`merging`.
+
+## 5. One open copy
+
+Never start a program again to look at its next page or view: many pictures from one start, or one open copy that is driven. Close it when done.
+
+## 6. How many sessions, their names, their end
+
+Two or three that build. More only for what builds nothing: research, plans, writing. Helpers are for the main Rust session alone, two at once.
+
+- **Its name** (the owner, 2026-12-23: "session names should be consise and explicit, keeping them short"; then "they should include a tag like
+  "Debug - Load time" or "Tool - Ascended Editor""): a tag that says what sort of goal it has, a dash, then two or three words, never a sentence. The tags: **Game** (what one plays),
+  **World** (land, plants, sky), **UI**, **Tool** (what we build with), **Debug** (faults, speed), **Plan** (research, plans). Another only when none of these fits. Whoever starts a
+  session names it so. A name the owner gave is theirs.
+- **Those that stay** (the owner, 2026-12-23: "Yes set it up"), as their work never ends: **Stargate Galaxy** (`stargate-game`), the one the owner talks to, which passes on their
+  decisions and keeps no long job of its own; **Tool - Merging** (`merging`); **Debug - Optimization** (`optimization`), speed, memory, load times, builds; **Debug - Tickets** (`tickets`),
+  the bugs, from the ticket to its mending or to the session whose part it is. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
+  takes its place and its short name. All others last as long as their goal.
+- **Its end** (the same day: "when a sub-session's work is completed and checked, have it deleted to save space and declutter"): once its work is merged and checked, the merging
+  session tells Stargate Galaxy, which has it deleted, its folder and its branch with it. It cannot be undone, so the merging session first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does
+  not follow, nothing waiting for the owner's word, and what others need is in the docs. The app shows the owner a card with their names, and deletes on their yes. One that is on
+  hold, or whose work the owner has still to try, stays.
+
+## 7. Every session, by default
+
+These rules reach a session whatever its branch holds (the owner, 2026-12-23: "every session needs to be included in our workflow by default"): most branches are older than
+this page. Claude Code runs `scripts/workflowHook.mjs` by itself, from the main folder, in every session of this repository, its worktrees and its helpers:
+
+- As a session starts, goes on or was summed up, it is given these rules in short, with its short name: the one it last gave the turn tool, else the app's.
+- A build, a test run or a run of pictures typed outside a turn is refused, and the answer holds the command to run in its place. For one quick test already built:
+  `NO_TURN="<why>"` before the command. A script of your own is not looked into: give it a turn yourself.
+- Each time `rust-conversion` moves on without its branch, it is told so at its next command, once: how many commits, the last one, and the files a merge would stop at (3).
+- As its turn ends, the commits on its branch that no note told `merging` of are told by a note left in its name. It says nothing of whether the piece
+  is finished: say it yourself.
+- Its status needs nothing but its task list, which the owner's board reads by itself.
+
+It is switched on (the owner, 2026-12-23) in this user's own settings, `~/.claude/settings.json`, under `hooks`, not in the repository: taking those lines out switches it
+off, which is the owner's to do. If it fails, the session goes on as without it, and what went wrong is in `stargate-build/turns/hook-error.txt`.
+
+## 8. The owner's overview
+
+A program of the owner's own ("Stargate Galaxy Overview", on their desktop; [its page](../rust/docs/systems/the-overview.md)) shows the whole Rust project live. It reads by itself your
+turns (`--for`), your task list, your commits, your open question, `docs/BACKLOG.md` and the plans ([RUST_PLANS](RUST_PLANS.md): a phase is done where its own page says **Done**;
+a new plan needs its row there): nothing to do but keep those true. Tell it only what nothing else says, in one line each, when it happens:
+
+    node F:/devWeb/stargate-react/scripts/tell.mjs --who=<you> --step=p1-05 --done        (or --now, --todo; `steps` lists them; --note="<what of it>")
+    ... --phase=1 --add="<a new step>"        --phase=1 --result="<what came of it>"        --phase=1 --hours=4-8
+    ... --ask="<a question to the owner>"     --try="<what to try, and where>"        both print an id; once answered: --settled=<id>
+    ... --new="<what a player now sees>"      --figure="<what>" --is=7.8 --unit=ms --was=11.9 --note="<how it was measured>"
+
+Plain words, as the owner reads them. Never a figure that wasn't measured, nor hours nobody guessed.
+
+**A plan is always up to date** (the owner, 2026-12-23: "Sessions working on a plan should always keep it up to date, whether its new requested changes, or simply status update on the completion etc"). As soon as it
+happens, not at the end of the day:
+
+- **The owner asks for a change** (something added, dropped, moved, decided): it goes in the plan's own page before you build it, in their words where they matter.
+- **A step or a phase is begun, done, or put off**: its page says so (**Begun**, **Done** and the day, what was built, what is left), in the same commit as the work. If it is a step of "Finishing the game"
+  ([its page](rust-plan/14-finishing-the-game.md)), tell it too, by `tell.mjs` above, `--done` once its piece is merged.
+- **Before you end a turn that changed any of it**, look at the plan once more: whoever opens the overview then must read what is true. `merging` looks for it in each piece, and asks for it where it lacks.
+
+**Tickets** (the owner, 2026-12-23: "Tickets can be reviewed and closed as fixed by me and you"): its page Issues. A note tells you of one meant for you; `list` shows those open. A bug you see and
+don't mend at once, or something mended the owner should look at, is one too:
+
+    node F:/devWeb/stargate-react/scripts/issue.mjs list        ... show 4        ... --who=<you> hand 4        (you are on it)
+    ... --who=<you> open --title="<in a line>" --text="<where, when, how>" --file=<picture, video or log>        (--review: for the owner to look at)
+    ... --who=<you> review 4 --text="<what was mended, and how to see it>" --file=<picture>        ... fixed 4 --text="<how it was checked>"
+
+The Rust game's bugs of docs/BUGS.md are tickets since that day: open new ones here, not there. `review` what is seen or felt in the game: the owner closes it. `fixed` by
+yourself only what a test or a figure proves. They lie on this computer, never in the repository.

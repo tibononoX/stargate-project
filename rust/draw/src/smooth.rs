@@ -22,6 +22,9 @@ pub struct Block {
     mode: f32,
     wide: [f32; 2],
     was: [f32; 2],
+    /// The way up, by the same three: what is seen from under water goes by it (`throughWater`).
+    up: [f32; 3],
+    pad: f32,
 }
 
 /// So many places within a pixel, one a frame, round and round.
@@ -82,6 +85,10 @@ impl Smooth {
     pub fn step(&mut self, now: Option<Stood>, size: [u32; 2]) -> ([f32; 2], Block) {
         let mut b = Block::zeroed();
         (b.turn[0][0], b.turn[1][1], b.turn[2][2]) = (1.0, 1.0, 1.0);
+        if let Some(s) = &now {
+            let high = dot(s.at, s.at).sqrt().max(1e-9);
+            (b.wide, b.up) = (s.wide, s.axes.map(|a| (dot(a, s.at) / high) as f32));
+        }
         let Some(now) = now.filter(|_| self.edges == Edges::Frames) else {
             self.last = None;
             b.mode = if self.edges == Edges::Simple { 1.0 } else { 0.0 };
@@ -144,6 +151,9 @@ mod tests {
         // Another size, or not smoothed so: no frame before.
         assert_eq!(s.step(Some(now), [100, 100]).1.mode, 3.0);
         s.edges = Edges::Simple;
-        assert_eq!(s.step(Some(now), [100, 100]), ([0.0; 2], Block { mode: 1.0, ..s.step(None, [1, 1]).1 }));
+        let (shift, alone) = s.step(Some(now), [100, 100]);
+        assert_eq!((shift, alone.mode), ([0.0; 2], 1.0));
+        // (The way up told all the same, and how wide the window is: what lies under water is seen by them.)
+        assert!((alone.up[1] - 0.98).abs() < 0.01 && alone.wide == STILL.wide, "{:?}", alone.up);
     }
 }

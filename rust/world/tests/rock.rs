@@ -181,8 +181,8 @@ fn a_small_moon_has_no_hills() {
     let most = |world: &world::given::World_| {
         let mut s = world::land::one::State::new(world, &lattices);
         common::points(world, 2000).iter().map(|p| {
-            let v = s.slopesHere(p.q, p.land, p.over, p.climate, 2.0, 150.0);
-            s.reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0).abs().max(v.x.abs().max(v.y.abs()).max(v.z.abs()))
+            let v = s.slopesHere(p.q, p.land, p.over, p.climate, 2.0, 150.0, p.up);
+            s.reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0, p.up).abs().max(v.x.abs().max(v.y.abs()).max(v.z.abs()))
         }).fold(0.0f32, f32::max)
     };
     let big = most(&world);

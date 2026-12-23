@@ -1,7 +1,7 @@
 // Where a world's own stones lie (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md and 13): of the cells what lies there is drawn in, each by
 // a number of its own, apart from what else its cell would hold, so that nothing else moves; as many as each kind's law has there, by its cover, its
 // slope, its gravel, a crater's throw, frost's rings. Its block's rows: world/src/numbers/stones.rs `laid`; none where its stoneMany_ is 0 (today's game).
-//! uses: made/blocks, made/inputs, made/look, made/relief, sums, world
+//! uses: ledges, made/blocks, made/inputs, made/look, made/relief, soils, sums, world
 
 // The things' numbers they have (forms::things::STONES), in their order: 1 to 8, 11, 12, 50 to 55. Which of them a thing's number is; under 0: none.
 fn stoneNth_(kind: i32) -> i32 {
@@ -86,7 +86,8 @@ fn stoneThere_(pattern: i32, cover: i32, c: vec2i, f: vec2f, steep: f32, gravel:
     return stoneBy_.y;
   }
   if (pattern == 3) {
-    return smoothstep(0.28, 0.6, steep);
+    // (Fallen ones by the ground's own truth, soils.wgsl and ledges.wgsl: where the slope is painted stony, and under its cliffs' feet.)
+    return max(smoothstep(0.28, 0.6, steep), max(stony_, scree_));
   }
   if (pattern == 5) {
     if (cover == 13 || fr.u_what == 1) {
