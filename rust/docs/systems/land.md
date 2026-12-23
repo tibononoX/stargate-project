@@ -46,11 +46,13 @@ After the sky and the smoothing, `show` turns it over: rows are kept from the lo
 | Written by | Value | Read by |
 |---|---|---|
 | `pack`, which begins at 0 | 1: land; 129: of the coarsest pieces | `coarse` (its bit 128), `sort` (its two lowest bits: the first land pixel of each square of four tells its tile) |
-| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture, its ground read from the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)). The last, 8, alone: nothing but open sea in it |
+| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture, its ground read from the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)). The last, 8, alone: nothing but open sea in it, or nothing but what the pages baked for afar hold whole |
 
 
 **Open sea** (`open_sea.wgsl`) is a kind of its own since 2026-12-23: no land shows there, near or far, so none is worked out; its colour is [the sea's](the-sea-seen.md), through the air as
 the land's is. `sort` calls a tile so when each pixel asked is water over 3 m deep, away from shores, lamps, and what a page from afar would hold; anything else in it, and it is drawn as before.
+So is **what [the pages baked for afar](the-land-baked-for-afar.md) hold whole**, since the same day: from orbit each pixel worked out all of its near land, hidden under its page. `sort` asks the page for
+each pixel it asks and for the tile's corner beside it (`pagesHold`), so that no edge of what a page holds crosses a tile unseen; the light and the air go by the land's height there as they did.
 
 ## What is modular
 

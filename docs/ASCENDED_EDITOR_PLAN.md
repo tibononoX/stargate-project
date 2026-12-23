@@ -10,10 +10,11 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | This page | What the owner chose, where we stand, the design and the phases in short, what is still open, what comes with it | |
 | [01](ascended-editor-plan/01-the-tree-viewer.md) | **The Nature Viewer** (the Tree viewer till 2026-12-22): the web's Tree maker as a list only, control by control; what Rust has and `forms` lacks; its own view of the world (W15), a patch of its woods, its trees stood in a glade by the forest, the person by them, the view turned round them, their shadows and year; growing on the pool; before and now; day one, later, never; its tests; its grass's page (§10) | 152 |
 | [02](ascended-editor-plan/02-the-program.md) | **The program**: a crate of its own running the game through `desk`; the doors to add, each with its phase; a planet opened like a cell; flying first, F6 on foot; the view by the game's passes, the game's overlays on it (the address book, the aim, the compass, the seated hints), the controllers; what is heard; its light, the layers, the lamp; a fixed layout, then windows docked, snapped and taken out; its look, the Helpbook, the "?", the hints; the laws | 199 |
-| [03](ascended-editor-plan/03-tabs.md) | **Tabs**: how a tab is made and added, the help's types; the rules each keeps; the families, each with its slice; Saved, a thing at a time; later kinds; the tools: the frame tiles' place and their contract, what else may come | 200 |
+| [03](ascended-editor-plan/03-tabs.md) | **Tabs**: how a tab is made and added, the help's types; the rules each keeps; the families, each with its slice; Saved, a thing at a time; later kinds; the tools: the frame tiles' place and their contract, what else may come | 201 |
 | [04](ascended-editor-plan/04-the-phases.md) | **The phases**: how each is checked and AE is run; A1 the program and its view, A2 the Nature Viewer right after it, A3 worlds and windows, A4 layers and the lamp, A5 to A12 the families, AT the frame tiles, AP a planet edited; each with what done means, its tests, how it is checked, its risks and cost; the work in the same files | 188 |
 | [05](ascended-editor-plan/05-the-planet-viewer.md) | **The Planet Viewer** (the owner, 2026-12-22): a planet step by step as the Rust map makes it, flat or a globe, what is under the pointer; its phases AV1 to AV3 | 56 |
 | [06](ascended-editor-plan/06-the-model-viewer.md) | **The Model Viewer** (the owner, 2026-12-22): the game's gate, DHD, jumper, man, rocks and small plants one at a time, turned round by hand, their states; what the web's page had and what waits | 34 |
+| [07](ascended-editor-plan/07-driven-while-open.md) | **Driven while open** (the owner, 2026-12-23): the editor and the game given orders in one open copy, by files (AD1); a page for Claude's browser (AD2) dropped | 50 |
 
 ## What the owner chose (2026-12-21)
 
@@ -103,6 +104,7 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | A5 to A12 | Grass, cacti, bamboo, mushrooms, stones; bushes, small plants, vines and lianas: each with the plant maker's slice that builds it; Saved with grass | each in AE as the game makes it; a thing Saved is the game's |
 | AT | The frame tiles in Tools, by their session (part 03 §5), any time after A1 | opened, used and shut in AE as alone |
 | AV1 to AV3 | The Planet Viewer (part 05): its view and its steps from the world's own map (AV1, done 2026-12-22); its rivers, marks and finer levels (AV2, done 2026-12-22); its numbers by hand and its stages' own states (AV3, done 2026-12-22) | each step shows the world as the game made it |
+| AD1 | **Done** 2026-12-23. Driven while open (part 07): the editor and the game given orders and asked what they show, by files (AD2, by a page: dropped) | a session walks, dials, flies and turns through the pages in one open copy |
 | AP | A planet edited (W2, later): a plan of its own | |
 
 Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner

@@ -1,0 +1,28 @@
+# Driving an open copy
+
+One copy of the game or of the Ascended Editor, opened once and given orders: its pages turned, its world walked, pictures of each step, with no new start between them. What it is made of: [a copy driven](../systems/a-copy-driven.md). It is how every check in the game is made (the owner, 2026-12-23; [the workflow](../../../docs/WORKFLOW.md), 5).
+
+1. Build it, in a turn (docs/WORKFLOW.md): `cargo build --profile live -p desk` (or `-p ascended`), in your own `CARGO_TARGET_DIR`.
+2. Open it, in a turn, from `rust/`: `node ../scripts/turn.mjs --who=<short name> --for="<what for>" -- node tools/drive.mjs <folder> --open=<its .exe> --world=3000 --who="<your session>"`, any of its options after. The turn is over once its world is in; the copy stays open. The folder is yours, one a copy; what the copy prints is in its `log.txt`. It opens none while another session times something. Its window stands behind the others and hears no hand but yours: the owner goes on working.
+3. Give it orders, each in quotes, done in turn: `node tools/drive.mjs <folder> 'wait settled' screen 'shot a.png'`. The answer tells each one, how long it took, what it says; the first that cannot be done stops the rest, and says why. Many at once, a line each: `node tools/drive.mjs <folder> < orders.txt`.
+4. Close it when done: `node tools/drive.mjs <folder> close`; soon when an answer ends with "waits to time something", at once when with "has begun a timing": two programs open and both sets of figures are wrong. Orders to an open copy take no turn.
+
+The orders, all of them: `--help` of either program ends with them (`desk/src/driven/orders.rs`, `HELP`).
+
+- **Look first**: `screen` tells where one is, what is still waited for, each control by its name, its value and where it is, then the words. Name a control as it is told there: `click "Page"`; the second of two, `click "Seed" 2`; by its row, `click "Seed ›"`. The name as written comes before one that differs by its capitals. One out of sight is scrolled to.
+- **A dropdown**: `pick "Page" "Cacti"`. **A bar**: `set "Height" 2.5` (its figure, a length in m) or `set "Height" 40%`. **A box**: `click`.
+- **Wait for what you need, not for seconds**: `wait settled` (all is in round the eye), `wait "Saved"`.
+- **In the world**: `click` in the view first (the mouse caught, the keys its own); `turn 40 -5` right and up, degrees, exact; `key W 3` three seconds forward; `here` tells how far the gate, its DHD and the jumper are and how much to turn to face them; `face "DHD"` does it ("gate", "jumper" as well).
+- **Dialling**: within 1.3 m of the DHD, `face "DHD"`; a tap of F on its dome opens the address book, a world picked there (`click "Alaris"`) lights the next key to press. Then `hold F` (the mouse freed, the view leaning after it: the pointer is kept on what it was sent to), `click "next"` once a sign, `click "DHD dome"`, `release F`. Any key by its sign: `click "DHD a"`, `click "DHD A"`.
+- **Aboard the jumper**: from behind it, `face "jumper"`, F on its ramp (2 to 3 m off), up it, F with a seat in the middle of the view; seated, its keys are the hints told by `screen` (`key U`, power; `key Space 5`, up).
+- **Pictures**: `shot a.png`, or `shot a.png view` for the view alone, in the folder.
+- **In the editor**: a tab first, from the menu it is in (`click "Families"`, `wait 0.4`, `click "Nature Viewer"`), then what is on it (`pick "Page" "Cacti"`, `pick "Form" "Cholla"`): a control of a tab behind another is not on the screen. A name's beginning is enough where only one thing begins so.
+- **A thing Saved**, or a file under `rust/saved/`, while it is open: `wait settled` waits for the world made again from it.
+
+A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disabled in a driven copy"): nothing turns its sound on.
+
+Not for a timing: a driven copy rests at ten frames a second between orders (`frames 5` counts them while an order runs), and what goes by the clock, a load, takes longer in it than in the game played. What it cannot do yet, a note to `ascended-editor`:
+
+- a controller: neither its sticks nor its buttons are read;
+- the editor's tabs taken out of its window;
+- `--resume`: it starts over the gate of `--world`, or where `--at` says; from there `go`, `face`, the keys.

@@ -38,6 +38,7 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
 - A doc over some 200 lines is cut into an index and parts (how: docs/KNOWLEDGE.md, "Adding to it").
 - A session that opens Stargate 3D Dev to try things in names its copy, so the owner sees whose it is: in desktop/, `npm run drive -- --who="<its session's title>"`
   (`--vulkan` for Vulkan). Close it, your own only, when done.
+- **Whatever is tried or checked in the Rust game is done in an open copy driven by orders** (the owner, 2026-12-23), a piece's main thing too before it is handed over: docs/WORKFLOW.md, 5.
 - **One game at a time when anything is timed** (the owner, 2026-12-15): two copies share the card and the processor, and both sets of figures come out wrong. Before you
   open one, look for others (`Get-CimInstance Win32_Process -Filter "Name='Stargate 3D Dev.exe'"`, each one's `--who`). If yours is to time something, wait until every
   other is closed; if another is timing, wait until it is closed, whatever yours is for. A copy that times says so: `--who="<its session's title>, timing"`; close it at once after.

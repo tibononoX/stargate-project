@@ -21,7 +21,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 - `world/tests/meres.rs`
 - `desk/tests/sea.rs`
 
-**Door**: none of its own: asked through `world/rules/land.wgsl` ([rules once](rules-once.md)), or by name from a shader (`reliefOf`, `reliefSlopes`, `cratersOf2`, `craterFresh`).
+**Door**: none of its own: asked through `world/rules/land.wgsl` ([rules once](rules-once.md)), or by name from a shader (`reliefOf`, `reliefRise`: how much higher one width of a pixel sees it than another, each size read once for both; `reliefSlopes`, `cratersOf2`, `craterFresh`).
 
 Door sum: `4fd0bfc1`
 
@@ -52,6 +52,7 @@ in the rule itself. Not by `world/rules/kit_airless.wgsl`: that moves what is dr
 
 ## What must hold
 
+- What is read once for two widths of a pixel (`reliefRise`) is what the two heights give, read apart: `its_rise_is_its_two_heights_apart` (world/tests/today.rs).
 - A small moon has no hills, where the same airless world 300 km or more round has them: `a_small_moon_has_no_hills` (world/tests/rock.rs).
 - The ranges' slopes, written out by hand for the far light, are as true as the rest (today's leave out the hold's own slope: some 8 % off at the half of the points, 30 % at nine tenths): `the_ranges_slopes_are_as_true_as_the_rest`.
 - Where all is mountains, the land 12 km apart differs by far more with its ranges than without, and stands as high on the whole (within a tenth): `mountains_have_ranges`.

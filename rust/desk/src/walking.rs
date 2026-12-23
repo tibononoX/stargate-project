@@ -82,6 +82,13 @@ impl Walking {
         }
         (self.rig, self.bob) = (None, None);
     }
+    /// Where he stands, how he is seen, the map's height: what is kept of him as his world is made again under him (`remade.rs`).
+    pub(crate) fn stands(&self) -> (Option<Mover>, View, Option<f64>) {
+        (self.walker, self.view, self.map)
+    }
+    pub(crate) fn stands_so(&mut self, stands: (Option<Mover>, View, Option<f64>)) {
+        (self.walker, self.view, self.map) = stands;
+    }
     /// Whether he is seen from behind him, not through his eyes.
     pub fn behind(&self) -> bool {
         self.view != View::Eyes

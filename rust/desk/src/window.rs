@@ -25,6 +25,9 @@ use crate::reports::Reports;
 use crate::screened::Screened;
 use crate::told::Told;
 
+#[cfg(feature = "watch")]
+mod driven;
+
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its power, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode from 7 m up (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
@@ -116,6 +119,9 @@ struct Running {
     paced: Instant,
     /// The worlds' grounds kept on the card, for the map and the sky.
     grounds: crate::skyward::Skyward,
+    /// `--drive`: its orders.
+    #[cfg(feature = "watch")]
+    driven: Option<driven::Driving>,
 }
 
 /// What is the card's own, made anew when it is lost.
@@ -136,6 +142,10 @@ impl Screen {
         let inner = window.inner_size();
         let mut config = surface.get_default_config(&card.adapter, inner.width.max(1), inner.height.max(1)).ok_or("the window is not the card's")?;
         config.format = format;
+        // (Driven: its picture read back when an order asks for it.)
+        if told.drive.is_some() {
+            config.usage |= can.usages & wgpu::TextureUsages::COPY_SRC;
+        }
         config.present_mode = if told.free { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
         surface.configure(&card.device, &config);
         let times = Times::new(&card.device, &card.queue);
@@ -152,9 +162,16 @@ impl Running {
     /// The window, its card, its screens: a world is then made beside it (`coming.rs`).
     fn window(events: &ActiveEventLoop, o: &Opened) -> Result<(Arc<Window>, Screen, Screened), String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
-        let window = Arc::new(events.create_window(Window::default_attributes().with_title(o.told.who.as_ref().map_or_else(|| "Stargate Galaxy".into(), |w| format!("Stargate Galaxy ({w})"))).with_inner_size(size)).map_err(|e| e.to_string())?);
+        let attributes = Window::default_attributes().with_title(o.told.who.as_ref().map_or_else(|| "Stargate Galaxy".into(), |w| format!("Stargate Galaxy ({w})"))).with_inner_size(size);
+        #[cfg(feature = "watch")]
+        let attributes = driven::attributes(attributes, &o.told);
+        let window = Arc::new(events.create_window(attributes).map_err(|e| e.to_string())?);
         let screen = Screen::new(&o.told, &window)?;
-        Ok((window, screen, Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"))))
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
+        if o.told.drive.is_some() {
+            screened.apart();
+        }
+        Ok((window, screen, screened))
     }
     /// All of it in the window: the world made for it and its scene (none: a view, waited for).
     fn new((window, screen, mut screened): (Arc<Window>, Screen, Screened), made: Option<(Flown, Scene)>, o: &Opened) -> Result<Running, String> {
@@ -218,7 +235,9 @@ impl Running {
             longest: (Duration::ZERO, Instant::now()),
             holding: screened.loads(),
             screened,
-            caught: Default::default(),
+            caught: crate::caught::Caught::driven(o.told.drive.is_some()),
+            #[cfg(feature = "watch")]
+            driven: driven::Driving::new(&o.told)?,
             pads: Default::default(),
             paced: Instant::now(),
         })
@@ -273,7 +292,7 @@ impl Running {
             let _open = self.profiler.span(Lane::Frame, &"files and programs");
             #[cfg(feature = "watch")]
             if let (Some(saved), Some(f)) = (self.watch.look(&self.screen.card, &o.pool, scene), &mut self.flown) {
-                f.saved_anew(saved, &o.pool);
+                f.saved_anew(saved);
             }
             #[cfg(not(feature = "watch"))]
             scene.programs.take();
@@ -310,8 +329,10 @@ impl Running {
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         let pads = self.profiler.span(Lane::Frame, &"the pads");
-        self.pads.read(&mut self.screened.input.pad);
-        self.pads.shown(&mut self.screened.input.pads);
+        if o.told.drive.is_none() {
+            self.pads.read(&mut self.screened.input.pad);
+            self.pads.shown(&mut self.screened.input.pads);
+        }
         drop(pads);
         if self.holding {
             self.held.pads.clear();
@@ -345,6 +366,10 @@ impl Running {
         }
         if let Some(t) = &mut s.times {
             t.sent();
+        }
+        #[cfg(feature = "watch")]
+        if let Some(d) = &mut self.driven {
+            d.shown(&s.card, &frame.texture);
         }
         {
             let _shown = self.profiler.span(Lane::Frame, &"shown");
@@ -506,6 +531,11 @@ impl Running {
         }
     }
 
+    /// A key as the window tells it, to the screens and to play: held on (`repeat`) or not, what it types.
+    fn keyed(&mut self, key: KeyCode, (down, repeat): (bool, bool), text: Option<&str>) {
+        self.screened.keyed(Some(key), (down, repeat), text);
+        self.key(key, down);
+    }
     fn key(&mut self, key: KeyCode, down: bool) {
         // (Esc is the menus', and while one is open every key.)
         if down && (key == KeyCode::Escape || self.screened.ui.holds()) {
@@ -516,6 +546,23 @@ impl Running {
         } else if self.fly.held.insert(key) {
             self.pressed(key);
             self.screened.book_key(key, self.flown.as_mut());
+        }
+    }
+
+    /// The mouse moved, as the device counts.
+    fn moved(&mut self, x: f64, y: f64) {
+        if self.screened.loads() {
+            return;
+        }
+        self.screened.input.moved = [self.screened.input.moved[0] + x, self.screened.input.moved[1] + y];
+        if self.screened.ui.holds() || !self.caught.on {
+            return;
+        }
+        match &self.flown {
+            // (Caught: sat in the jumper, the mouse is its stick or one's head; else it turns the eye.)
+            Some(f) if f.seated || self.fly.looking => self.held.mouse = [self.held.mouse[0] + x, self.held.mouse[1] + y],
+            None if self.fly.looking => self.fly.turn(x, y, self.screen.config.width),
+            _ => {}
         }
     }
 
@@ -532,34 +579,9 @@ impl App {
         self.failed = Some(e);
         events.exit();
     }
-}
 
-impl ApplicationHandler for App {
-    fn resumed(&mut self, events: &ActiveEventLoop) {
-        if self.running.is_some() || self.coming.is_some() {
-            return;
-        }
-        let begun = Running::window(events, &self.o).and_then(|w| {
-            match self.o.told.world {
-                Some(which) => self.coming = Some(Coming::new(w, &self.o, which)?),
-                None => self.running = Some(Running::new(w, None, &self.o)?),
-            }
-            Ok(())
-        });
-        if let Err(e) = begun {
-            self.failed(events, e);
-        }
-    }
-
-    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
-        if let Some(c) = &mut self.coming {
-            match event {
-                WindowEvent::CloseRequested => events.exit(),
-                WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => c.sized(size.width, size.height),
-                WindowEvent::RedrawRequested => c.frame(),
-                _ => {}
-            }
-        }
+    /// A window's event heard, or one made by an order.
+    fn given(&mut self, events: &ActiveEventLoop, event: WindowEvent) {
         let Some(r) = &mut self.running else { return };
         if r.screened.loads() && !crate::coming::windows_own(&event) {
             return;
@@ -577,8 +599,10 @@ impl ApplicationHandler for App {
                 r.flown.iter_mut().for_each(Flown::let_go);
             }
             WindowEvent::KeyboardInput { event, .. } => {
-                if let PhysicalKey::Code(key) = event.physical_key {
-                    r.key(key, event.state == ElementState::Pressed);
+                let (down, text) = (event.state == ElementState::Pressed, event.text.as_deref());
+                match event.physical_key {
+                    PhysicalKey::Code(key) => r.keyed(key, (down, event.repeat), text),
+                    PhysicalKey::Unidentified(_) => r.screened.keyed(None, (down, event.repeat), text),
                 }
             }
             WindowEvent::CursorMoved { position, .. } => r.caught.moved(position.x, position.y, [r.screen.config.width, r.screen.config.height]),
@@ -609,21 +633,46 @@ impl ApplicationHandler for App {
             self.failed(events, e);
         }
     }
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, events: &ActiveEventLoop) {
+        if self.running.is_some() || self.coming.is_some() {
+            return;
+        }
+        let begun = Running::window(events, &self.o).and_then(|w| {
+            match self.o.told.world {
+                Some(which) => self.coming = Some(Coming::new(w, &self.o, which)?),
+                None => self.running = Some(Running::new(w, None, &self.o)?),
+            }
+            Ok(())
+        });
+        if let Err(e) = begun {
+            self.failed(events, e);
+        }
+    }
+
+    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        if let Some(c) = &mut self.coming {
+            match event {
+                WindowEvent::CloseRequested => events.exit(),
+                WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => c.sized(size.width, size.height),
+                WindowEvent::RedrawRequested => c.frame(),
+                _ => {}
+            }
+        }
+        #[cfg(feature = "watch")]
+        if self.driven(events, &event) {
+            return;
+        }
+        self.given(events, event);
+    }
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
-        let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event) else { return };
-        if r.screened.loads() {
-            return;
-        }
-        r.screened.input.moved = [r.screened.input.moved[0] + x, r.screened.input.moved[1] + y];
-        if r.screened.ui.holds() || !r.caught.on {
-            return;
-        }
-        match &r.flown {
-            // (Caught: sat in the jumper, the mouse is its stick or one's head; else it turns the eye.)
-            Some(f) if f.seated || r.fly.looking => r.held.mouse = [r.held.mouse[0] + x, r.held.mouse[1] + y],
-            None if r.fly.looking => r.fly.turn(x, y, r.screen.config.width),
-            _ => {}
+        if let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event)
+            && self.o.told.drive.is_none()
+        {
+            r.moved(x, y);
         }
     }
 
@@ -649,7 +698,11 @@ impl ApplicationHandler for App {
         }
         let Some(r) = &mut self.running else { return };
         // (The player's frame limit: the next frame waited for.)
-        if let Some(each) = r.screened.frame_time().map(Duration::from_secs_f64) {
+        #[cfg(feature = "watch")]
+        let each = r.each();
+        #[cfg(not(feature = "watch"))]
+        let each = r.screened.frame_time().map(Duration::from_secs_f64);
+        if let Some(each) = each {
             let (now, next) = (Instant::now(), r.paced + each);
             if now < next {
                 events.set_control_flow(ControlFlow::WaitUntil(next));

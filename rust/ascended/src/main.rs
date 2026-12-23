@@ -18,7 +18,7 @@ fn main() {
 fn run() -> Result<(), String> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        println!("{}", ascended::HELP);
+        println!("{}\n\nOrders (--drive), {}", ascended::HELP, desk::driven::HELP);
         return Ok(());
     }
     let shot = args.iter().find_map(|a| a.strip_prefix("--shot=")).map(PathBuf::from);
@@ -34,7 +34,9 @@ fn run() -> Result<(), String> {
     args.retain(|a| !a.starts_with("--size="));
     let state = args.iter().find_map(|a| a.strip_prefix("--state=")).map(PathBuf::from);
     args.retain(|a| !a.starts_with("--state="));
-    if !args.iter().any(|a| a.starts_with("--world=") || a.starts_with("--resume")) {
+    // (Driven, where the game was last is not read: `Told::of`.)
+    let resumes = args.iter().any(|a| a.starts_with("--resume")) && !args.iter().any(|a| a.starts_with("--drive"));
+    if !args.iter().any(|a| a.starts_with("--world=")) && !resumes {
         args.push("--world=3000".into());
     }
     let root = desk::files::root()?;

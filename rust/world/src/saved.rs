@@ -10,10 +10,13 @@ use ::forms::flora::herbs::{Herbs, RANGES as HERBS};
 use ::forms::flora::ribbed::{Columns, FORMS as COLUMNS};
 use ::forms::flora::shrubs::{RANGES as SHRUBS, Shrubs};
 use ::forms::rocks::families::{RANGES as ROCKS, Rocks};
+use base::bytemuck;
 
 use crate::numbers::cacti_rows::{COLUMN_NAMES, COLUMN_ROWS, LOW_NAMES, LOW_ROWS, column_numbers, column_with, low_numbers, low_with};
 use crate::numbers::family_rows as rows;
 use crate::numbers::grass::{FORM_ROWS, FORMS, Form, Forms, NAMES};
+use crate::numbers::{self, Whose};
+use crate::worlds::Mapped;
 
 /// Each family's things as they are made: the grass's forms, the column cacti's, the low cacti's (A6), the bamboos', the mushrooms', the small
 /// plants', the stones' rocks, what climbs its trees, the bushes'.
@@ -147,5 +150,21 @@ impl Saved {
             "bushes" => rows::bush_numbers(&self.shrubs[k]),
             _ => return None,
         })
+    }
+}
+impl Mapped {
+    /// Whether all of it but its grass would be the same, were `saved` what the Ascended Editor saved: its trees and what climbs them, its cacti,
+    /// its bamboo, its bushes, its small plants, its mushrooms, its stones. (Its grass a running copy makes again by itself: `desk::remade`.)
+    pub fn grows_the_same(&self, saved: &Saved) -> bool {
+        let f = &self.facts;
+        let but = Saved { grass: f.saved.grass, ..saved.clone() };
+        let [now, then] = [&*f.saved, &but].map(|saved| Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved });
+        let (map, trees) = (&self.map, |w: &Whose<'_>| numbers::trees(w, &self.map).map(|t| (t.species, t.wholes, t.low)));
+        trees(&now) == trees(&then)
+            && numbers::bushes::of_map(map, &now) == numbers::bushes::of_map(map, &then)
+            && numbers::herbs::of_map(map, &now) == numbers::herbs::of_map(map, &then)
+            && numbers::fungi::of_map(map, &now) == numbers::fungi::of_map(map, &then)
+            && numbers::stones::of_map(map, &now) == numbers::stones::of_map(map, &then)
+            && bytemuck::bytes_of(&numbers::of(&now, map)) == bytemuck::bytes_of(&numbers::of(&then, map))
     }
 }

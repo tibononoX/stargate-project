@@ -1,0 +1,463 @@
+//! An order done as a hand would, over as many frames as it takes: planned as acts in a row (`plan`), each let go on till it is done. A place named is
+//! looked for on the screen as the last frame showed it, brought into view by its list if it is out of it, and reached only once it holds still.
+use std::collections::VecDeque;
+use std::task::Poll;
+
+use ui::told::{Found, figure, into_view};
+use winit::keyboard::KeyCode;
+
+use super::orders::{Button, For, Order, Place, To, typed};
+use super::{Drives, Input};
+
+/// A key or a button is down so long at the least (s, and frames): a beat reads what is held, so one pressed and let go of between two is not heard.
+const TAPPED: f64 = 0.06;
+const FRAMES: u32 = 2;
+/// A name is looked for so long, s (what a click opens comes a frame or two after it); one out of sight may take so long to come into view.
+const LOOKED: f64 = 1.0;
+const SCROLLED: f64 = 2.5;
+/// The pointer stays so many frames on what it was put on, and is put again so many times at the most: a view may lean after it, as the one the DHD's
+/// key holds does, and what it was on goes from under it.
+const STAYS: u32 = 3;
+const AIMS: u32 = 30;
+/// Settled once nothing has been waited for so long, s, over so many frames.
+const STILL: (f64, u32) = (0.5, 20);
+
+/// What the orders hold down between them, and where the pointer is, px.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Held {
+    pub keys: Vec<KeyCode>,
+    pub buttons: Vec<Button>,
+    pub at: Option<[f64; 2]>,
+}
+impl Held {
+    /// All of it let go of.
+    pub fn let_go(&mut self, p: &mut impl Drives) {
+        for code in self.keys.drain(..).rev() {
+            p.hears(Input::Key { code, down: false, text: None });
+        }
+        for b in self.buttons.drain(..) {
+            p.hears(Input::Button(b, false));
+        }
+    }
+    fn hears(&mut self, p: &mut impl Drives, i: Input) {
+        match &i {
+            Input::Key { code, down, .. } => {
+                self.keys.retain(|k| k != code);
+                if *down {
+                    self.keys.push(*code);
+                }
+            }
+            Input::Button(b, down) => {
+                self.buttons.retain(|x| x != b);
+                if *down {
+                    self.buttons.push(*b);
+                }
+            }
+            Input::Pointer(at) => self.at = Some(*at),
+            _ => {}
+        }
+        p.hears(i);
+    }
+    fn shift(&self) -> bool {
+        self.keys.iter().any(|k| matches!(k, KeyCode::ShiftLeft | KeyCode::ShiftRight))
+    }
+    /// Held with these, a letter types nothing: it is a shortcut.
+    fn commands(&self) -> bool {
+        self.keys.iter().any(|k| matches!(k, KeyCode::ControlLeft | KeyCode::ControlRight | KeyCode::AltLeft | KeyCode::AltRight))
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Act {
+    Key(KeyCode, bool),
+    Now(Input),
+    /// So many frames and so long, both.
+    Rest(u32, f64),
+    /// The pointer put there, the control if it is one not dimmed.
+    Aim(Place),
+    /// The pointer moved on to there over so long.
+    Slide(Place, f64),
+    /// The mouse moved, as the device counts, over so long.
+    Move([f64; 2], f64),
+    Turn([f64; 2], f64),
+    Face(String, f64),
+    Bar(Place, To),
+    Till(For, f64),
+    Frames(f64),
+    Tell(bool),
+    /// The program's own to do.
+    Own,
+}
+
+/// An order in hand.
+pub struct Hand {
+    order: Order,
+    left: VecDeque<Act>,
+    now: Now,
+    said: Vec<String>,
+}
+/// How far the act in hand has come: how many frames of it, since when; what it last saw, whether it asked for it to be brought into view; where it
+/// began, how much of it is done, which try it is; since when (frames, s) it only looks; where the view looked, the longest frame, when the last was.
+#[derive(Default)]
+struct Now {
+    frames: u32,
+    since: Option<f64>,
+    at: Option<[f32; 4]>,
+    asked: bool,
+    from: [f64; 2],
+    done: [f64; 2],
+    tries: u32,
+    quiet: Option<(u32, f64)>,
+    last_way: Option<[f64; 2]>,
+    longest: f64,
+    last: f64,
+}
+
+/// An order as acts in a row.
+fn plan(order: &Order, held: &Held) -> Vec<Act> {
+    let rest = |s: f64| Act::Rest(FRAMES, s);
+    let clicked = |b: Button| [Act::Now(Input::Button(b, true)), rest(0.0), Act::Now(Input::Button(b, false)), rest(0.0)];
+    match order {
+        Order::Key(keys, s) => {
+            let down = keys.iter().map(|k| Act::Key(*k, true));
+            let up = keys.iter().rev().map(|k| Act::Key(*k, false));
+            down.chain([rest(s.unwrap_or(0.0).max(TAPPED))]).chain(up).chain([rest(0.0)]).collect()
+        }
+        Order::Hold(keys) => keys.iter().map(|k| Act::Key(*k, true)).chain([rest(0.0)]).collect(),
+        Order::Release(keys) => {
+            let which = if keys.is_empty() { &held.keys } else { keys };
+            which.iter().rev().map(|k| Act::Key(*k, false)).chain([rest(0.0)]).collect()
+        }
+        Order::Type(text) => vec![Act::Now(Input::Text(text.clone())), rest(0.0)],
+        Order::Turn(by, s) => vec![Act::Turn(*by, *s)],
+        Order::Face(name, s) => vec![Act::Face(name.clone(), *s)],
+        Order::Mouse(by, s) => vec![Act::Move(*by, *s), rest(0.0)],
+        Order::Point(at) => vec![Act::Aim(at.clone()), rest(0.0)],
+        Order::Click(b, times, at) => {
+            let aim = at.iter().flat_map(|at| [Act::Aim(at.clone()), rest(0.0)]);
+            aim.chain((0..*times).flat_map(|_| clicked(*b))).collect()
+        }
+        Order::Pick(of, which) => {
+            let one = |at: &Place| [Act::Aim(at.clone()), rest(0.0)].into_iter().chain(clicked(Button::Left));
+            one(of).chain(one(which)).collect()
+        }
+        Order::Drag(b, from, to, s) => {
+            let (down, up) = (Act::Now(Input::Button(*b, true)), Act::Now(Input::Button(*b, false)));
+            vec![Act::Aim(from.clone()), rest(0.0), down, rest(0.0), Act::Slide(to.clone(), *s), rest(0.0), up, rest(0.0)]
+        }
+        Order::Wheel(lines) => vec![Act::Now(Input::Wheel(*lines)), Act::Rest(3, 0.0)],
+        Order::Set(which, to) => vec![Act::Bar(which.clone(), *to)],
+        Order::Wait(For::Seconds(s), _) => vec![Act::Rest(1, *s)],
+        Order::Wait(what, most) => vec![Act::Till(what.clone(), *most)],
+        Order::Frames(s) => vec![Act::Frames(*s)],
+        Order::Screen => vec![Act::Tell(true)],
+        Order::Here => vec![Act::Tell(false)],
+        Order::Shot(..) | Order::World(_) | Order::Go(..) | Order::Hour(_) | Order::State(_) => vec![Act::Own],
+        Order::Close => Vec::new(),
+    }
+}
+
+impl Hand {
+    pub fn new(order: Order, held: &Held) -> Hand {
+        Hand { left: plan(&order, held).into(), order, now: Now::default(), said: Vec::new() }
+    }
+
+    /// A frame of it, `now` the program's clock, s: gives what it tells once it is done, or what went wrong.
+    pub fn beat(&mut self, p: &mut impl Drives, held: &mut Held, now: f64) -> Poll<Result<String, String>> {
+        while let Some(act) = self.left.front().cloned() {
+            let began = *self.now.since.get_or_insert(now);
+            let went = self.one(&act, p, held, (now, now - began));
+            self.now.frames += 1;
+            self.now.last = now;
+            match went {
+                Poll::Pending => return Poll::Pending,
+                Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
+                Poll::Ready(Ok(())) => {
+                    self.left.pop_front();
+                    self.now = Now::default();
+                }
+            }
+        }
+        Poll::Ready(Ok(self.said.join("\n")))
+    }
+
+    /// A frame of one act, `gone` s after its first.
+    fn one(&mut self, act: &Act, p: &mut impl Drives, held: &mut Held, (now, gone): (f64, f64)) -> Poll<Result<(), String>> {
+        match act {
+            Act::Key(code, down) => {
+                let text = (*down && !held.commands()).then(|| typed(*code, held.shift())).flatten();
+                held.hears(p, Input::Key { code: *code, down: *down, text });
+            }
+            Act::Now(i) => {
+                if let (Input::Button(_, true), None) = (i, held.at) {
+                    let [w, h] = p.size();
+                    held.hears(p, Input::Pointer([f64::from(w) / 2.0, f64::from(h) / 2.0]));
+                }
+                held.hears(p, i.clone());
+            }
+            Act::Rest(frames, s) => {
+                if self.now.frames < *frames || gone < *s {
+                    return Poll::Pending;
+                }
+            }
+            Act::Aim(place) => return self.aims(place, p, held, gone),
+            Act::Slide(to, s) => return self.slides(to, *s, p, held, now),
+            Act::Move(by, s) => return self.moves(*by, *s, p, held, gone),
+            Act::Face(name, s) => match p.toward(name) {
+                Ok(by) => self.left.insert(1, Act::Turn(by, *s)),
+                Err(e) => return Poll::Ready(Err(e)),
+            },
+            Act::Turn(by, s) => return self.turns(*by, *s, p, held, (now, gone)),
+            Act::Bar(which, to) => return self.bar(which, *to, p, held, gone),
+            Act::Till(what, most) => return self.till(what, *most, p, (now, gone)),
+            Act::Frames(s) => {
+                if self.now.frames > 0 {
+                    self.now.longest = self.now.longest.max(now - self.now.last);
+                }
+                if gone < *s || self.now.frames == 0 {
+                    return Poll::Pending;
+                }
+                self.said.push(format!("{:.1} frames a second, the longest {:.1} ms", f64::from(self.now.frames) / gone, self.now.longest * 1000.0));
+            }
+            Act::Tell(whole) => {
+                self.said.push(p.here());
+                if let Some(what) = p.waits() {
+                    self.said.push(format!("still waited for: {what}"));
+                }
+                if *whole {
+                    self.said.push(p.screen().told().trim_end().to_string());
+                }
+            }
+            Act::Own => match p.does(&self.order, self.now.frames == 0) {
+                Poll::Ready(Ok(said)) => self.said.extend((!said.is_empty()).then_some(said)),
+                Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
+                Poll::Pending => return Poll::Pending,
+            },
+        }
+        Poll::Ready(Ok(()))
+    }
+
+    /// Where a place is, px (left, top, width, height): looked for a while, brought into view if it is out of it, taken once it is where it was the
+    /// frame before.
+    fn found(&mut self, place: &Place, p: &mut impl Drives, gone: f64) -> Poll<Result<[f32; 4], String>> {
+        let (name, nth) = match place {
+            Place::At([x, y]) => return Poll::Ready(Ok([*x as f32, *y as f32, 0.0, 0.0])),
+            Place::Named(name, nth) => (name, *nth),
+        };
+        let (at, id, dimmed) = match p.screen().named(name, nth) {
+            Err(e) if gone >= LOOKED => return Poll::Ready(Err(e)),
+            Err(_) => return Poll::Pending,
+            Ok(f) => (f.at(), f.id(), f.dimmed()),
+        };
+        match (at, id) {
+            (Some(_), _) if dimmed => Poll::Ready(Err(format!("\"{name}\" is dimmed: it cannot be used now"))),
+            // (One that never stands still is taken where it is.)
+            (Some(at), _) if gone >= SCROLLED || self.now.at.is_some_and(|was| (0..4).all(|k| (was[k] - at[k]).abs() < 0.3)) => {
+                self.now.at = Some(at);
+                Poll::Ready(Ok(at))
+            }
+            (Some(at), _) => {
+                self.now.at = Some(at);
+                Poll::Pending
+            }
+            (None, Some(id)) if !self.now.asked => {
+                self.now.asked = true;
+                p.hears(Input::Ask(into_view(id)));
+                Poll::Pending
+            }
+            (None, _) if gone >= SCROLLED => Poll::Ready(Err(format!("\"{name}\" is there, but nothing brings it into view: hidden, or under something else"))),
+            (None, _) => Poll::Pending,
+        }
+    }
+
+    /// The pointer put on a place, and again till that stays under it.
+    fn aims(&mut self, place: &Place, p: &mut impl Drives, held: &mut Held, gone: f64) -> Poll<Result<(), String>> {
+        let at = match self.found(place, p, gone) {
+            Poll::Ready(Ok(at)) => middle(at),
+            Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
+            Poll::Pending => return Poll::Pending,
+        };
+        let on = held.at.is_some_and(|h| (h[0] - at[0]).hypot(h[1] - at[1]) <= 1.0);
+        let n = &mut self.now;
+        match n.quiet {
+            Some((put, _)) if on || n.tries >= AIMS => {
+                if n.frames < put + STAYS {
+                    Poll::Pending
+                } else {
+                    Poll::Ready(Ok(()))
+                }
+            }
+            _ => {
+                (n.tries, n.quiet) = (n.tries + 1, Some((n.frames, gone)));
+                held.hears(p, Input::Pointer(at));
+                Poll::Pending
+            }
+        }
+    }
+
+    fn slides(&mut self, to: &Place, s: f64, p: &mut impl Drives, held: &mut Held, now: f64) -> Poll<Result<(), String>> {
+        // (Its end found first; then its clock starts.)
+        if self.now.quiet.is_none() {
+            let gone = now - self.now.since.unwrap_or(now);
+            match self.found(to, p, gone) {
+                Poll::Ready(Ok(at)) => (self.now.from, self.now.done, self.now.quiet) = (held.at.unwrap_or_default(), middle(at), Some((0, now))),
+                Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
+                Poll::Pending => return Poll::Pending,
+            }
+        }
+        let t = self.now.quiet.map_or(1.0, |(_, from)| if s > 0.0 { ((now - from) / s).min(1.0) } else { 1.0 });
+        let at = [0, 1].map(|k| self.now.from[k] + (self.now.done[k] - self.now.from[k]) * t);
+        // (Windows tells both: where the pointer is, and how far the mouse went.)
+        let was = held.at.unwrap_or(at);
+        held.hears(p, Input::Pointer(at));
+        held.hears(p, Input::Mouse([at[0] - was[0], at[1] - was[1]]));
+        if t < 1.0 { Poll::Pending } else { Poll::Ready(Ok(())) }
+    }
+
+    fn moves(&mut self, by: [f64; 2], s: f64, p: &mut impl Drives, held: &mut Held, gone: f64) -> Poll<Result<(), String>> {
+        let t = if s > 0.0 { (gone / s).min(1.0) } else { 1.0 };
+        let step = [0, 1].map(|k| by[k] * t - self.now.done[k]);
+        if step != [0.0; 2] {
+            held.hears(p, Input::Mouse(step));
+            self.now.done = by.map(|b| b * t);
+        }
+        if t < 1.0 { Poll::Pending } else { Poll::Ready(Ok(())) }
+    }
+
+    /// The view turned by the mouse, then put right by what is still lacking once it holds still, as one does looking at where one looks.
+    fn turns(&mut self, by: [f64; 2], s: f64, p: &mut impl Drives, held: &mut Held, (now, gone): (f64, f64)) -> Poll<Result<(), String>> {
+        const TRIES: u32 = 4;
+        let f = match p.facing() {
+            Ok(f) => f,
+            Err(e) => return Poll::Ready(Err(e)),
+        };
+        // (Its button first, if it has one: turned once that is heard.)
+        if let (Some((b, at)), 0) = (f.by, self.now.frames) {
+            held.hears(p, Input::Pointer(at));
+            held.hears(p, Input::Button(b, true));
+        }
+        if self.now.frames < FRAMES && f.by.is_some() {
+            self.now.since = Some(now);
+            return Poll::Pending;
+        }
+        let n = &mut self.now;
+        if n.quiet.is_none() {
+            (n.from, n.quiet) = (f.way, Some((n.frames, gone)));
+        }
+        let same = n.last_way.replace(f.way).is_some_and(|w| (0..2).all(|k| (w[k] - f.way[k]).abs() < 0.01));
+        let t = if s > 0.0 { (gone / s).min(1.0) } else { 1.0 };
+        if n.done != by {
+            held.hears(p, Input::Mouse([0, 1].map(|k| (by[k] * t - n.done[k]) / f.each[k])));
+            (n.done, n.quiet) = (by.map(|b| b * t), Some((n.frames, gone)));
+            return Poll::Pending;
+        }
+        // (What was moved last is seen some frames after, and a view may ease after it.)
+        if n.quiet.is_some_and(|(k, from)| n.frames < k + 4 || !same && gone < from + 1.5) {
+            return Poll::Pending;
+        }
+        let round = |d: f64| (d + 180.0).rem_euclid(360.0) - 180.0;
+        let off = [round(n.from[0] + by[0] - f.way[0]), n.from[1] + by[1] - f.way[1]];
+        if off.iter().any(|o| o.abs() > 0.05) && n.tries < TRIES {
+            (n.tries, n.quiet) = (n.tries + 1, Some((n.frames, gone)));
+            held.hears(p, Input::Mouse([0, 1].map(|k| off[k] / f.each[k])));
+            return Poll::Pending;
+        }
+        if let Some((b, _)) = f.by {
+            held.hears(p, Input::Button(b, false));
+        }
+        self.said.push(format!("facing {:.1}\u{b0}, {:.1}\u{b0} {}", f.way[0].rem_euclid(360.0), f.way[1].abs(), if f.way[1] < 0.0 { "down" } else { "up" }));
+        Poll::Ready(Ok(()))
+    }
+
+    /// A bar pressed and moved: so far along it, or till its figure is the one asked, by halves, its button held.
+    fn bar(&mut self, which: &Place, to: To, p: &mut impl Drives, held: &mut Held, gone: f64) -> Poll<Result<(), String>> {
+        const TRIES: u32 = 14;
+        let n = &mut self.now;
+        if n.quiet.is_none() {
+            let at = match self.found(which, p, gone) {
+                Poll::Ready(Ok(at)) => at,
+                Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
+                Poll::Pending => return Poll::Pending,
+            };
+            if at[2] < 3.0 {
+                return Poll::Ready(Err("that is no bar".into()));
+            }
+            // (`done`: between which shares it is looked for.)
+            (self.now.done, self.now.quiet) = ([0.0, 1.0], Some((self.now.frames, gone)));
+        }
+        let (Some([l, t, w, h]), Some((moved, _))) = (self.now.at, self.now.quiet) else { return Poll::Pending };
+        let put = |share: f64| [f64::from(l) + 0.5 + share * (f64::from(w) - 1.0), f64::from(t + h / 2.0)];
+        let value = match which {
+            Place::Named(name, nth) => p.screen().named(name, *nth).map(|f| if let Found::Control(c) = f { c.value.clone() } else { String::new() }),
+            Place::At(_) => Ok(String::new()),
+        };
+        let share = match to {
+            To::Share(s) => s,
+            To::Figure(_) => (self.now.done[0] + self.now.done[1]) / 2.0,
+        };
+        // (Pressed there, then where it is next; each time seen some frames after.)
+        if self.now.tries == 0 {
+            held.hears(p, Input::Pointer(put(share)));
+            (self.now.tries, self.now.quiet) = (1, Some((self.now.frames, gone)));
+            return Poll::Pending;
+        }
+        if self.now.tries == 1 && held.buttons.is_empty() {
+            if self.now.frames >= moved + FRAMES {
+                held.hears(p, Input::Button(Button::Left, true));
+                self.now.quiet = Some((self.now.frames, gone));
+            }
+            return Poll::Pending;
+        }
+        if self.now.frames < moved + 4 {
+            return Poll::Pending;
+        }
+        let value = match value {
+            Ok(v) => v,
+            Err(e) => return Poll::Ready(Err(e)),
+        };
+        if let To::Figure(want) = to {
+            let Some(is) = figure(&value) else { return Poll::Ready(Err(format!("no figure beside it (\"{value}\"): set it by its share, 40%"))) };
+            let near = (is - want).abs() <= 1e-6 * want.abs().max(1.0);
+            if !near && self.now.tries < TRIES && (self.now.done[1] - self.now.done[0]) * f64::from(w) > 0.5 {
+                self.now.done[usize::from(is > want)] = share;
+                held.hears(p, Input::Pointer(put((self.now.done[0] + self.now.done[1]) / 2.0)));
+                (self.now.tries, self.now.quiet) = (self.now.tries + 1, Some((self.now.frames, gone)));
+                return Poll::Pending;
+            }
+        }
+        held.hears(p, Input::Button(Button::Left, false));
+        self.said.push(value);
+        self.left.insert(1, Act::Rest(FRAMES, 0.0));
+        Poll::Ready(Ok(()))
+    }
+
+    fn till(&mut self, what: &For, most: f64, p: &mut impl Drives, (now, gone): (f64, f64)) -> Poll<Result<(), String>> {
+        let (there, lacks) = match what {
+            For::Seconds(_) => (true, String::new()),
+            For::Words(w) => (p.screen().says(w), format!("no \"{w}\" on the screen")),
+            For::NoWords(w) => (!p.screen().says(w), format!("\"{w}\" is still on the screen")),
+            For::Settled => {
+                let waits = p.waits();
+                match (&waits, self.now.quiet) {
+                    (Some(_), _) => self.now.quiet = None,
+                    (None, None) => self.now.quiet = Some((self.now.frames, now)),
+                    _ => {}
+                }
+                let still = self.now.quiet.is_some_and(|(k, from)| now - from >= STILL.0 && self.now.frames >= k + STILL.1);
+                (still, format!("still waited for: {}", waits.unwrap_or_default()))
+            }
+        };
+        match there {
+            true => {
+                self.said.push(format!("after {gone:.1} s"));
+                Poll::Ready(Ok(()))
+            }
+            false if gone >= most => Poll::Ready(Err(format!("{lacks}, after {gone:.1} s"))),
+            false => Poll::Pending,
+        }
+    }
+}
+
+fn middle([l, t, w, h]: [f32; 4]) -> [f64; 2] {
+    [f64::from(l + w / 2.0), f64::from(t + h / 2.0)]
+}

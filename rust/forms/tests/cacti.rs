@@ -141,27 +141,34 @@ fn joints_hold(k: &LowCactus, what: &str) {
 /// Each way of growing, by its name: its four plants hold at a hundred seeds, a bitter place asks only the hardy; no two of its plants alike.
 #[test]
 fn a_cholla_grows_five_ways() {
-    let w = earth(1.0);
-    for (way, h) in HABITS.iter().enumerate() {
-        let (mut most, mut sizes, mut wide) = ([0usize; 2], [f64::INFINITY, 0.0], [f64::INFINITY, 0.0]);
-        for seed in 1..=100 {
-            let k = LowCactus::cholla_of(way, seed, &places()[0].1, &w, &RANGES[2]);
-            assert_eq!(k.cholla.as_ref().map(|c| c.habit), Some(way));
-            holds(&k, &w, h.name);
-            for (nth, p) in k.plants().iter().enumerate() {
-                (most[0], most[1]) = (most[0].max(triangles(&p.full)), most[1].max(triangles(&p.mid)));
-                assert!((0..nth).all(|o| k.joints(o) != k.joints(nth)), "{} {seed}: two plants alike", h.name);
-            }
-            (sizes[0], sizes[1]) = (k.tall.min(sizes[0]), k.tall.max(sizes[1]));
-            (wide[0], wide[1]) = (wide[0].min(k.wide / k.tall), wide[1].max(k.wide / k.tall));
+    // (Each way on a thread of its own: five hundred kinds grown whole, a minute and a half one after the other.)
+    std::thread::scope(|all| {
+        for way in 0..HABITS.len() {
+            all.spawn(move || a_way_holds(way));
         }
-        println!("{}: {:.2} to {:.2} m, {:.2} to {:.2} as wide; at most {} triangles in full, {} at its middle level", h.name, sizes[0], sizes[1], wide[0], wide[1], most[0], most[1]);
-        // (A place each lives in, by its cold: the kinds drawn there live through it.)
-        for (what, place) in places().into_iter().take(3) {
-            let frost = place.coldest() - forms::flora::cacti::FROST;
-            for k in (1..=60).map(|seed| LowCactus::of(LowForm::Cholla, seed, &place, &w)) {
-                assert!(k.cholla.as_ref().is_some_and(|c| c.habit().cold <= frost), "{what}: {:?} at {frost:.0} °C", k.cholla.map(|c| c.habit().name));
-            }
+    });
+}
+/// A way of growing over a hundred seeds: each its form's, its plants unlike one another; and none where its cold would kill it.
+fn a_way_holds(way: usize) {
+    let (w, h) = (earth(1.0), &HABITS[way]);
+    let (mut most, mut sizes, mut wide) = ([0usize; 2], [f64::INFINITY, 0.0], [f64::INFINITY, 0.0]);
+    for seed in 1..=100 {
+        let k = LowCactus::cholla_of(way, seed, &places()[0].1, &w, &RANGES[2]);
+        assert_eq!(k.cholla.as_ref().map(|c| c.habit), Some(way));
+        holds(&k, &w, h.name);
+        for (nth, p) in k.plants().iter().enumerate() {
+            (most[0], most[1]) = (most[0].max(triangles(&p.full)), most[1].max(triangles(&p.mid)));
+            assert!((0..nth).all(|o| k.joints(o) != k.joints(nth)), "{} {seed}: two plants alike", h.name);
+        }
+        (sizes[0], sizes[1]) = (k.tall.min(sizes[0]), k.tall.max(sizes[1]));
+        (wide[0], wide[1]) = (wide[0].min(k.wide / k.tall), wide[1].max(k.wide / k.tall));
+    }
+    println!("{}: {:.2} to {:.2} m, {:.2} to {:.2} as wide; at most {} triangles in full, {} at its middle level", h.name, sizes[0], sizes[1], wide[0], wide[1], most[0], most[1]);
+    // (A place each lives in, by its cold: the kinds drawn there live through it.)
+    for (what, place) in places().into_iter().take(3) {
+        let frost = place.coldest() - forms::flora::cacti::FROST;
+        for k in (1..=60).map(|seed| LowCactus::of(LowForm::Cholla, seed, &place, &w)) {
+            assert!(k.cholla.as_ref().is_some_and(|c| c.habit().cold <= frost), "{what}: {:?} at {frost:.0} °C", k.cholla.map(|c| c.habit().name));
         }
     }
 }

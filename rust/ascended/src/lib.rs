@@ -33,6 +33,8 @@ pub const HELP: &str = "ascended [told]: the Ascended Editor, the game's world i
   --quiet           no sound
   --vulkan          by Vulkan, not Direct3D 12
   --logs=<folder>   where reports of faults go; logs/ascended/ if none
+  --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md; its window behind the others,
+                    silent, its state file read, never written
   --open=<world>    that world opened in place once the first is shown, as the Worlds tab opens one (3000, 3000,2, ...)
   --shot=<file>     the window's picture written there (four bytes a pixel, its size told), some frames after the world is shown, then it shuts;
                     the state file read, never written

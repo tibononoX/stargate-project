@@ -336,6 +336,7 @@ pub fn button(ui: &mut Ui, text: &str, lesser: bool, on: bool) -> egui::Response
     let galley = ui.painter().layout_no_wrap(text.into(), font.clone(), TEXT);
     let size = vec2(galley.size().x + 1.6 * UNIT, 1.8 * UNIT);
     let (r, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), text));
     let lit = response.hovered() || response.has_focus();
     let p = ui.painter();
     if lesser && !on {

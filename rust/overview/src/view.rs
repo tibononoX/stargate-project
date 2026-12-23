@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 pub mod branches;
 pub mod plans;
+pub mod past;
 pub mod runs;
 pub use branches::{Knot, Stand, Stem, Tree};
 
@@ -160,6 +161,8 @@ pub struct View {
     pub logs: Vec<Row>,
     /// The game's runs of the time asked for, and all of them together; none, while nobody asks.
     pub runs: Option<runs::Runs>,
+    /// The turns looked back on over the time asked for; none, while nobody asks.
+    pub past: Option<past::Back>,
     /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
@@ -188,6 +191,8 @@ pub struct Read<'a> {
     pub runs: &'a [Arc<Run>],
     /// Which of them are shown, by when they were; none, while their page is not.
     pub span: Option<runs::Span>,
+    /// Over what time the turns are looked back on; none, while their page is not shown.
+    pub over: Option<runs::Span>,
     pub bugs: &'a [Bug],
     pub later: &'a [Later],
     pub budgets: &'a [Budget],
@@ -228,6 +233,10 @@ fn called(r: &Read, name: &str) -> String {
     let found = named(r, name).map_or_else(|| first_large(&bare(name).replace('-', " ")), |s| s.title.clone());
     r.names.0.borrow_mut().insert(name.into(), found.clone());
     found
+}
+/// Whose a turn is: never a session's that calls itself otherwise there, though its folder or its title has that name (one before it had them).
+fn turned(r: &Read, who: &str) -> String {
+    if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
 }
 /// A branch's name, or its folder's, without what the app adds at its ends.
 fn bare(name: &str) -> &str {
@@ -380,7 +389,7 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
 
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
-    Slot { who: called(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing }
+    Slot { who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -439,9 +448,9 @@ fn meanwhile(l: &turns::Load) -> String {
 }
 /// The turns done today: how many, how many failed, how long they waited in all, how long of it with the processor little used.
 fn today(r: &Read, clock: Clock, now: i64) -> String {
-    let done: Vec<&Done> = r.turns.done.iter().filter(|d| d.ended >= clock.midnight(now)).collect();
+    let done: Vec<&turns::Past> = r.turns.past.iter().filter(|d| d.ended >= clock.midnight(now)).collect();
     let failed = done.iter().filter(|d| !d.good).count();
-    let waited: i64 = done.iter().map(|d| d.ticket.started.unwrap_or(d.ended) - d.ticket.asked).sum();
+    let waited: i64 = done.iter().map(|d| d.started - d.asked).sum();
     let mut out = format!("{} today", done.len());
     if failed > 0 {
         out.push_str(&format!(", {failed} failed"));
@@ -494,7 +503,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE));
     let next = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
         when: (k + 1).to_string(),
-        who: called(r, &t.who),
+        who: turned(r, &t.who),
         text: plain(t),
         timing: t.timing,
         since: Some(t.asked),
@@ -505,7 +514,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     });
     let done = r.turns.done.iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
-        who: called(r, &d.ticket.who),
+        who: turned(r, &d.ticket.who),
         text: plain(&d.ticket),
         timing: d.ticket.timing,
         end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
@@ -546,6 +555,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             .map(|l| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() })
             .collect(),
         runs: r.span.map(|s| runs::all(r, s, clock, now)),
+        past: r.over.map(|s| past::back(r, s, clock, now)),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),

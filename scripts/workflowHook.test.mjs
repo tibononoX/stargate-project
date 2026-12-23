@@ -161,9 +161,12 @@ test('a build is refused with the command to run, in the session\'s own name', (
 });
 
 test('the rules are given as a session starts', () => {
-  expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('--who=moss');
-  expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('A plan you work on is always up to date');
-  expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('"Who works on them", docs/RUST_PLANS.md');
+  // (Asked once: each asking starts the hook's program, and four of them beside a build took over the test's 5 s.)
+  const rules = run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext;
+  expect(rules).toContain('--who=moss');
+  expect(rules).toContain('A plan you work on is always up to date');
+  expect(rules).toContain('an open copy of your build that you drive by orders');
+  expect(rules).toContain('"Who works on them", docs/RUST_PLANS.md');
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }, os.tmpdir())).toBe('');
 });
 

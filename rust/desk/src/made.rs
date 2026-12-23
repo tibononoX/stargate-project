@@ -69,11 +69,19 @@ impl Made {
     pub fn ahead(&mut self, which: Which, pool: &Pool) -> Option<Id<World>> {
         self.worlds.ask(which, Need::Ahead, pool)
     }
-    /// Whether one of them has its map yet.
     /// What the Ascended Editor saved, read again: laid over the code's for every world made from now.
     pub(crate) fn saved_anew(&mut self, saved: Saved) {
         self.worlds.saved = saved;
     }
+    /// Its own made again beside it, with what was saved since (`remade.rs`): none where there is no room for one more.
+    pub(crate) fn again(&mut self, pool: &Pool) -> Option<Id<World>> {
+        self.worlds.again(self.id, Need::UnderTheFeet, pool)
+    }
+    /// Whether its worlds are held to today's game: nothing saved is laid over them.
+    pub(crate) fn as_today(&self) -> bool {
+        self.worlds.today_s()
+    }
+    /// Whether one of them has its map yet.
     pub(crate) fn mapped(&self, id: Id<World>) -> bool {
         self.worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))
     }
