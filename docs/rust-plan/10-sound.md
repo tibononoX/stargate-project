@@ -83,3 +83,5 @@ The sound holds no other phase back, and no picture is compared with it: **so th
 
 1. **With the weather**: rain, thunder, storms, snow, in the place kept for them.
 2. **Families made again**, one finished before the next, recordings and made sounds together: the gate (weight under its clips, the ground shaken), the jumper (by throttle, strain and air), steps (heel, sole, what lies on the ground), water (by how fast and over what), animals (calls answered, hushed as one comes near).
+
+**Item 2 was taken up on 2026-12-23** by [21, the sound held against today's games](21-the-sound.md), researched and planned, nothing built: its water, steps and animals are that plan's steps S4, S7, S5, S6 and S8, after an audio tuner in the Ascended Editor. That plan also found what this groundwork is not told: the sound hears one biome and one ground a world, and reads nothing of the map's 32 covers, rivers, lakes and placed trees ([its part 1](21-the-sound/01-what-we-lack.md)). The gate and the jumper made again stay here.
