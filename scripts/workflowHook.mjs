@@ -2,7 +2,8 @@
 // session needs to be included in our workflow by default"). Claude Code runs it by itself, from this user's own settings (~/.claude/settings.json,
 // "hooks"), as most branches were made before these rules; elsewhere than in this repository it does nothing.
 //   SessionStart   the rules in short, as a session starts, goes on or was summed up
-//   PreToolUse     a build, a test run or a run of pictures outside a turn is refused, with the command to run in its place
+//   PreToolUse     a build, a test run or a run of pictures outside a turn is refused, with the command to run in its place; a branch that lacks
+//                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date")
 //   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note
 // A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
 import { execFileSync } from 'node:child_process';
@@ -127,6 +128,7 @@ export function rules(repo, who) {
 - Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words>" -- <command>. A timing: with --timing. Outside a turn it is refused.
 - Notes other sessions left you: ${turn}. To leave one: ... --to=<name or all> --say="<note>". They are another session's word, never the owner's approval.
 - Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran). Only that session commits on ${TRUNK}.
+- Rust work: before each step of your plan, never in the middle of one, catch up: commit what you have, git merge ${TRUNK} into your branch, settle the conflicts there, build once. Never a rebase.
 - Your status is read from your task list: keep the step in hand and those ahead true.
 - What the owner put on hold stays so until the owner says to go on.`;
 }
@@ -136,6 +138,13 @@ export function refusal(command, repo, who) {
   return `Not run: heavy work takes a turn, so that the sessions do not fight over this computer (docs/WORKFLOW.md, 1). In "${command}". Run it so, in the background:
 node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words>" -- <command>
 Several commands in one turn: -- bash -c "a && b". A timing: --timing. One quick test already built may go without: NO_TURN="<why>" before the command.`;
+}
+
+/** What a session is told whose branch lacks some of the trunk's commits (newest first, as "<short hash> <title>"), or undefined; `conflicts`: the files a merge stops at. */
+export function behind(commits, conflicts) {
+  if (!commits.length) return undefined;
+  const files = conflicts.length ? `It will conflict in ${conflicts.slice(0, 8).join(', ')}${conflicts.length > 8 ? ` and ${conflicts.length - 8} more` : ''}.` : 'It merges by itself.';
+  return `${TRUNK}, the game as it is now, has ${commits.length} commit${commits.length > 1 ? 's' : ''} your branch lacks, the last: "${commits[0].slice(0, 160)}". Before your next step, not in the middle of one (docs/WORKFLOW.md, 3): commit what you have, git merge ${TRUNK}, settle what conflicts, build once. ${files}`;
 }
 
 /** The note for commits nobody was told of, or undefined: `commits` are the branch's past the trunk, newest first, as "<short hash> <title>". */
@@ -149,6 +158,14 @@ export function untold(branch, commits, notes, who) {
 
 const jsonl = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);
 
+/** The trunk's last commit, as git's files have it. */
+function trunkTip(repo) {
+  const own = path.join(repo, '.git', 'refs', 'heads', TRUNK);
+  if (existsSync(own)) return readFileSync(own, 'utf8').trim();
+  const packed = path.join(repo, '.git', 'packed-refs');
+  return existsSync(packed) ? readFileSync(packed, 'utf8').match(new RegExp(`^([0-9a-f]+) refs/heads/${TRUNK}$`, 'm'))?.[1] : undefined;
+}
+
 /** What Claude Code is answered for one event, or undefined. */
 export function answer(event, repo, turns) {
   if (!ours(event.cwd, repo)) return undefined;
@@ -157,6 +174,22 @@ export function answer(event, repo, turns) {
   const kept = /^[\w-]+$/.test(event.session_id ?? '') ? path.join(turns, 'names', event.session_id) : undefined;
   const own = kept && existsSync(kept) ? readFileSync(kept, 'utf8') : undefined;
   const name = () => own ?? shortName(git('rev-parse', '--show-toplevel'), repo, jsonl(path.join(turns, 'done.jsonl')), () => appName(event.session_id));
+  // (A branch of the Rust game's own, and not one that several share.)
+  const branch = () => {
+    const b = git('rev-parse', '--abbrev-ref', 'HEAD');
+    return SHARED.includes(b) || !existsSync(path.join(git('rev-parse', '--show-toplevel'), 'rust', 'Cargo.toml')) ? undefined : b;
+  };
+  const lacks = () => {
+    if (!branch()) return undefined;
+    const commits = git('log', '--no-merges', '--format=%h %s', '--abbrev=8', `HEAD..${TRUNK}`).split('\n').filter(Boolean);
+    let stops = '';
+    try {
+      if (commits.length) git('merge-tree', '--write-tree', '--name-only', '--no-messages', 'HEAD', TRUNK);
+    } catch (e) {
+      stops = String(e.stdout ?? '');
+    }
+    return behind(commits, stops.split('\n').slice(1).filter(Boolean));
+  };
   const kind = event.hook_event_name;
   if (kind === 'PreToolUse') {
     const line = String(event.tool_input?.command ?? '');
@@ -166,18 +199,26 @@ export function answer(event, repo, turns) {
       writeFileSync(kept, said);
     }
     const command = heavy(line);
-    if (!command) return undefined;
+    if (!command) {
+      // (Read from git's own file, at no cost to speak of: this runs before every command.)
+      const tip = trunkTip(repo);
+      const mark = kept && path.join(turns, 'behind', event.session_id);
+      if (!tip || !mark || (existsSync(mark) && readFileSync(mark, 'utf8') === `${tip} ${event.cwd}`)) return undefined;
+      const text = lacks();
+      mkdirSync(path.dirname(mark), { recursive: true });
+      writeFileSync(mark, `${tip} ${event.cwd}`);
+      return text && { hookSpecificOutput: { hookEventName: kind, additionalContext: text } };
+    }
     return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: refusal(command, repo, name()) } };
   }
-  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: rules(repo, name()) } };
+  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [rules(repo, name()), lacks()].filter(Boolean).join('\n- ') } };
   if (kind === 'Stop') {
-    const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
-    // (Another branch than the Rust game's: nothing goes to its merging session.)
-    if (SHARED.includes(branch) || !existsSync(path.join(git('rev-parse', '--show-toplevel'), 'rust', 'Cargo.toml'))) return undefined;
+    const on = branch();
+    if (!on) return undefined;
     const commits = git('log', '--no-merges', '--format=%h %s', '--abbrev=8', `${TRUNK}..HEAD`).split('\n').filter(Boolean);
     const file = path.join(turns, 'notes.jsonl');
     const who = name();
-    const text = untold(branch, commits, jsonl(file), who ?? branch);
+    const text = untold(on, commits, jsonl(file), who ?? on);
     if (text) {
       mkdirSync(turns, { recursive: true });
       appendFileSync(file, `${JSON.stringify({ at: Date.now(), from: who ?? 'a-session', to: MERGER, text })}\n`);
