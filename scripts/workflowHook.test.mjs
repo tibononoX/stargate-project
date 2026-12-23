@@ -92,8 +92,8 @@ test('commits are told once, and not when the session told them itself', () => {
   const commits = ['abcdef12 Moss on the north side', '1234567a Moss'];
   const text = untold('claude/moss', commits, [], 'moss');
   expect(text).toContain('claude/moss is at abcdef1, 2 commits past rust-conversion');
-  expect(untold('claude/moss', commits, [{ to: 'optimization', text }], 'moss')).toBeUndefined();
-  expect(untold('claude/moss', commits, [{ to: 'optimization', text: 'Moss is done: abcdef12' }], 'moss')).toBeUndefined();
+  expect(untold('claude/moss', commits, [{ to: 'stargate-game', text }], 'moss')).toBeUndefined();
+  expect(untold('claude/moss', commits, [{ to: 'stargate-game', text: 'Moss is done: abcdef12' }], 'moss')).toBeUndefined();
   expect(untold('claude/moss', commits, [{ to: 'all', text: 'abcdef12' }], 'moss')).toBeTruthy();
   expect(untold('rust-conversion', commits, [], 'x')).toBeUndefined();
   expect(untold('claude/moss', [], [], 'moss')).toBeUndefined();
@@ -173,7 +173,7 @@ test('commits left untold are told as the turn ends, once', () => {
   expect(run({ hook_event_name: 'Stop' })).toBe('');
   expect(run({ hook_event_name: 'Stop' })).toBe('');
   expect(notes()).toHaveLength(1);
-  expect(notes()[0]).toMatchObject({ from: 'moss', to: 'optimization' });
+  expect(notes()[0]).toMatchObject({ from: 'moss', to: 'stargate-game' });
   run({ hook_event_name: 'Stop' }, repo);
   expect(notes()).toHaveLength(1);
 });
