@@ -112,6 +112,14 @@ a new plan needs its row there): nothing to do but keep those true. Tell it only
 
 Plain words, as the owner reads them. Never a figure that wasn't measured, nor hours nobody guessed.
 
+**A plan is always up to date** (the owner, 2026-12-23: "Sessions working on a plan should always keep it up to date, whether its new requested changes, or simply status update on the completion etc"). As soon as it
+happens, not at the end of the day:
+
+- **The owner asks for a change** (something added, dropped, moved, decided): it goes in the plan's own page before you build it, in their words where they matter.
+- **A step or a phase is begun, done, or put off**: its page says so (**Begun**, **Done** and the day, what was built, what is left), in the same commit as the work. If it is a step of "Finishing the game"
+  ([its page](rust-plan/14-finishing-the-game.md)), tell it too, by `tell.mjs` above, `--done` once its piece is merged.
+- **Before you end a turn that changed any of it**, look at the plan once more: whoever opens the overview then must read what is true. `merging` looks for it in each piece, and asks for it where it lacks.
+
 **Tickets** (the owner, 2026-12-23: "Tickets can be reviewed and closed as fixed by me and you"): its page Issues. A note tells you of one meant for you; `list` shows those open. A bug you see and
 don't mend at once, or something mended the owner should look at, is one too:
 
