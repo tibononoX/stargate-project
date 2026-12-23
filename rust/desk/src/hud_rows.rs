@@ -51,13 +51,15 @@ fn orbit(rows: &mut Vec<Row>, path: Option<&Path>) {
         rows.push(r);
     };
     pair("AP", ap, CYAN);
-    pair("PE", pe, if pe < 0.0 { AMBER } else { CYAN });
+    // (Its lowest under the ground is a warning only where it comes there: not as it leaves for good, its lowest behind it.)
+    let under = pe < 0.0 && path.meets.is_some();
+    pair("PE", pe, if under { AMBER } else { CYAN });
     if ap.is_infinite() {
         let mut r = Row::of(Kind::Said, PALE);
         let _ = write!(r.name, "it leaves for good");
         rows.push(r);
     }
-    if pe < 0.0 {
+    if under {
         let mut r = Row::of(Kind::Said, AMBER);
         let _ = write!(r.name, "under the ground");
         rows.push(r);
@@ -151,4 +153,24 @@ fn length(a: [f64; 3]) -> f64 {
 }
 fn scale(a: [f64; 3], k: f64) -> [f64; 3] {
     [a[0] * k, a[1] * k, a[2] * k]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hud_orbit::Point;
+
+    /// The orbit's rows warn that its lowest is under the ground where its path meets the ground, not as it leaves for good.
+    #[test]
+    fn it_warns_of_the_ground_only_where_it_comes_to_it() {
+        let warned = |path: &Path| {
+            let mut rows = Vec::new();
+            orbit(&mut rows, Some(path));
+            (rows.iter().any(|r| r.name.as_str() == "under the ground"), rows.iter().any(|r| r.colour == AMBER))
+        };
+        let falls = Path { apses: [111_700.0, -4.0e6], meets: Some(Point { after: 105.0, ..Point::default() }), ..Path::default() };
+        let leaves = Path { apses: [f64::INFINITY, -4.0e6], ..Path::default() };
+        let stays = Path { apses: [500_000.0, 200_000.0], ..Path::default() };
+        assert_eq!([warned(&falls), warned(&leaves), warned(&stays)], [(true, true), (false, false), (false, false)]);
+    }
 }

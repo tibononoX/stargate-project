@@ -34,8 +34,10 @@ pub struct Block {
 /// A mark, four times four numbers (`hud.wgsl`). A line: its ends (px from the window's top left), then its half width, its dark edge's width, its glow's,
 /// and whether its ends are soft (1) or meet the next line's (0); a letter: its box (corner and size, px), then its corner in the letters' picture; a
 /// triangle: two corners, then the third; the hologram's picture: its top left and top right, then its bottom left and how far into the picture its far
-/// corner is (0 to 1 across and down). Then its colour, premultiplied; then its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture), how
-/// dark its edge is, and a line's way square to it at each end (radians: its corners' mitre, where it meets the next).
+/// corner is (0 to 1 across and down); a pane's piece: its top left and top right, then its bottom left and the whole pane's left and right. Then its
+/// colour, premultiplied; then its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture, 4 a pane, 5 a pane darker over land), how dark its
+/// edge is, and a line's way square to it at each end (radians: its corners' mitre, where it meets the next); a pane's soft edge (px), how far under the
+/// pane's top it begins and how far under that the pane ends (px).
 pub type Mark = [[f32; 4]; 4];
 
 #[derive(Default)]

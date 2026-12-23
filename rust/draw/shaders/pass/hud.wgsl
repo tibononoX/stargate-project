@@ -51,11 +51,12 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
   } else if (m3.x < 3.5) {
     return holoAt_(in.local) * c.a * hud.bright;
   } else {
-    // (A pane under a display, or a piece of one: its colour, fading smoothly to nothing over its soft width inside its sides and inside the whole
+    // (A pane under a display, or a piece of one: its colour, darker over land, fading smoothly to nothing over its soft width inside its sides and inside the whole
     // pane's top and bottom.)
-    let across = min(in.local.x, m1.z - in.local.x);
+    let m0 = hudMarks[4u * in.mark];
+    let across = min(in.local.x, length(m0.zw - m0.xy) - in.local.x);
     let fade = smoothstep(0.0, m3.y, across) * smoothstep(0.0, m3.y, m3.z + in.local.y) * smoothstep(0.0, m3.y, m3.w - in.local.y);
-    return c * fade * hud.bright;
+    return c * fade * hud.bright * in.darker;
   }
   // (Its light: its core its own colour, laid over what is behind; the light round it its colour too, added to what is behind, dimming it little.)
   let lit = cover * c.a;

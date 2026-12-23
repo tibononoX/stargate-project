@@ -25,7 +25,8 @@ const SPINE: f64 = 64.0;
 const WORDS: f64 = 34.0;
 const ARROWS: f64 = 200.0;
 const LOOKED_AT: f64 = 0.15;
-/// How much its pane darkens what is behind it.
+/// How much its pane darkens what is behind it, over sky (the owner, 2026-12-22: "more faint, more subtle"); over land, so many times that
+/// (`OVER_LAND_`, hud_corners.wgsl).
 const PANE: f32 = 0.22;
 /// How far inside its edges it fades (points).
 const SOFT: f64 = 28.0;
@@ -135,6 +136,8 @@ pub struct Displays {
     lit: Option<usize>,
     pointer: Option<[f64; 2]>,
     pub kept: Option<Kept>,
+    /// The box the display out took last (left, top, right, bottom; px), from the window's side to its rows' far end: no dock under it.
+    pub took: Option<[f64; 4]>,
     pub rows: Vec<Row>,
     line: Vec<[f64; 2]>,
     began: Instant,
@@ -154,6 +157,7 @@ impl Default for Displays {
             lit: None,
             pointer: None,
             kept: None,
+            took: None,
             rows: Vec::with_capacity(16),
             line: Vec::with_capacity(64),
             began: Instant::now(),
@@ -232,6 +236,7 @@ impl Displays {
     pub fn lay(&mut self, p: &mut Painter, (l, sign, clear): (&Laid<'_>, f64, Option<[f64; 4]>), place_on: &dyn Fn(To) -> Option<[f64; 2]>) {
         let (u, now) = (p.unit, self.now());
         let r = l.rail;
+        self.took = None;
         let s0 = r.at_up(TOP);
         let Some(k0) = (0..r.corner).min_by(|a, b| (r.along[*a] - s0).abs().total_cmp(&(r.along[*b] - s0).abs())) else { return };
         let (Some(c0), Some(n0)) = (l.on[k0], inward(l.on, k0, sign)) else { return };
@@ -276,13 +281,15 @@ impl Displays {
             }
         }
         self.line.sort_unstable_by(|a, b| a[1].total_cmp(&b[1]));
+        let inmost = self.line.iter().map(|s| s[0] * dir).fold(spine0[0] * dir, f64::max) * dir;
+        let far = inmost + dir * (WORDS + ARROWS + 10.0) * u;
+        self.took = Some([if dir > 0.0 { 0.0 } else { far }, y0 - 20.0 * u, if dir > 0.0 { far } else { l.lens.size[0] }, y1 + 20.0 * u]);
         let spine_a = if t < STEPS[1] { 0.7 } else { 1.0 } * a;
         p.path(&self.line, &Pen::of(BLUE, spine_a, 1.8).glowing(3.0), false);
         if t < STEPS[1] {
             return;
         }
         let spine_x = |y: f64| spine_at(&self.line, y, spine0[0]);
-        let inmost = self.line.iter().map(|s| s[0] * dir).fold(spine0[0] * dir, f64::max) * dir;
         let tx = inmost + dir * WORDS * u;
         let mut xr = inmost + dir * (WORDS + ARROWS) * u;
         // (Short of the figures, where they are beside it.)
@@ -312,8 +319,8 @@ impl Displays {
                 dashed(p, [xr + dir * 6.0 * u, y], w, &Pen::of(if kept { GOLD } else { CYAN }, 0.6 * a, 1.3));
             }
         }
-        // (Its window: a faint pane under its rows.)
-        pane(p, from, &self.line, (y0 + 12.0 * u, y + 20.0 * u, xr, dir), (spine0[0], a));
+        // (Its window: a faint pane under its rows, its soft edges past their words: the last row's second line is under its line.)
+        pane(p, from, &self.line, (y0 + 2.0 * u, y + 40.0 * u, xr, dir), (spine0[0], a));
         self.lit = lit;
         // (Looked at: its middle near the view's.)
         let middle = [0.5 * (spine0[0] + xr), 0.5 * (y0 + y1)];
@@ -449,10 +456,17 @@ fn pane(p: &mut Painter, from: usize, line: &[[f64; 2]], (top, bottom, xr, dir):
     let near = |y: f64| spine_at(line, y, or) + dir * 8.0 * u;
     let wide = (xr - near(top)) * dir + 30.0 * u;
     let pieces = ((bottom - top) / (16.0 * u)).ceil().max(1.0) as usize;
+    let down = |k: usize| top + (bottom - top) * k as f64 / pieces as f64;
+    // (The whole pane's sides, the same for each piece: what is behind it all says how dark it is.)
+    let (mut left, mut right) = (f64::INFINITY, f64::NEG_INFINITY);
+    for k in 0..=pieces {
+        let x = near(down(k));
+        (left, right) = (left.min(x.min(x + dir * wide)), right.max(x.max(x + dir * wide)));
+    }
     for k in 0..pieces {
-        let (a_y, b_y) = (top + (bottom - top) * k as f64 / pieces as f64, top + (bottom - top) * (k + 1) as f64 / pieces as f64);
+        let (a_y, b_y) = (down(k), down(k + 1));
         let (a_x, b_x) = (near(a_y), near(b_y));
-        p.pane_piece(from, [[a_x, a_y], [a_x + dir * wide, a_y], [b_x, b_y]], SOFT, PANE * a, (a_y - top, bottom - a_y));
+        p.pane_piece(from, [[a_x, a_y], [a_x + dir * wide, a_y], [b_x, b_y]], SOFT, PANE * a, (a_y - top, bottom - a_y, Some([left, right])));
     }
 }
 

@@ -197,19 +197,21 @@ impl Painter {
     }
     /// A see-through dark pane laid under the marks laid since the mark `from`: its top left, its top right and its bottom left (px; the fourth across
     /// from its first), fading to nothing over so far inside its every edge (points); so dark at its middle. A piece of a taller pane (its pieces one
-    /// under the other, so that it bends): how far below that pane's top its own top is and how far below it that pane's bottom is (px).
-    pub fn pane_piece(&mut self, from: usize, [a, b, c]: [[f64; 2]; 3], soft: f64, alpha: f32, (above, below): (f64, f64)) {
+    /// under the other, so that it bends): how far below that pane's top its own top is and how far below it that pane's bottom is (px). One given the
+    /// whole pane's sides (left, right; px) is darker as more of what is behind that pane is land, not sky (`hud_corners.wgsl`).
+    pub fn pane_piece(&mut self, from: usize, [a, b, c]: [[f64; 2]; 3], soft: f64, alpha: f32, (above, below, sides): (f64, f64, Option<[f64; 2]>)) {
         if self.marks.len() >= MOST {
             return;
         }
         let f = |v: f64| v as f32;
-        let (wide, high) = ((b[0] - a[0]).hypot(b[1] - a[1]), (c[0] - a[0]).hypot(c[1] - a[1]));
-        let m = [[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(wide), f(high)], Self::colour(PANE, alpha), [4.0, f(soft * self.unit), f(above), f(below)]];
+        let [left, right] = sides.unwrap_or_default();
+        let kind = if sides.is_some() { 5.0 } else { 4.0 };
+        let m = [[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(left), f(right)], Self::colour(PANE, alpha), [kind, f(soft * self.unit), f(above), f(below)]];
         self.marks.insert(from.min(self.marks.len()), m);
     }
     /// A pane of one piece.
     pub fn pane_under(&mut self, from: usize, [a, b, c]: [[f64; 2]; 3], soft: f64, alpha: f32) {
-        self.pane_piece(from, [a, b, c], soft, alpha, (0.0, (c[0] - a[0]).hypot(c[1] - a[1])));
+        self.pane_piece(from, [a, b, c], soft, alpha, (0.0, (c[0] - a[0]).hypot(c[1] - a[1]), None));
     }
     /// How high a capital of that size stands over its line, px.
     pub fn cap(&self, size: usize) -> f64 {

@@ -56,11 +56,17 @@ impl ByMode {
     ) {
         let under = &over.under;
         self.holo.picture.laid = false;
-        if self.line.capacity() < POINTS {
-            self.line.reserve(POINTS);
+        if self.line.capacity() < POINTS + 2 {
+            self.line.reserve(POINTS + 2);
         }
-        let glass = &Glass { lens: laid.lens, rim: laid.rim, outline, taken: Default::default() };
-        keep_clear(glass, edged.tabs, painter.unit);
+        let glass = &Glass::new(laid.lens, laid.rim, outline, painter.unit);
+        if let Some(tabs) = edged.tabs {
+            glass.keep_tabs(tabs);
+        }
+        // (The display out, where it was laid last frame: it is laid after the docks.)
+        if let Some(b) = self.displays.took {
+            glass.keep(b);
+        }
         // (Where it goes, out of sight: in flight and in space, not while it hovers.)
         if flight.mode != Mode::Hover {
             crate::hud_space::going(painter, glass, flight.going);
@@ -98,7 +104,7 @@ impl ByMode {
         self.displays(painter, (laid, edged), (&here, flight.mode), now.as_ref());
         if flight.mode == Mode::Space {
             if let Some(path) = self.path.as_ref() {
-                crate::hud_space::space(painter, glass, &from, path, &mut self.line);
+                crate::hud_space::space(painter, glass, (&from, flight.going), path, &mut self.line);
             }
             return;
         }
@@ -155,7 +161,7 @@ impl ByMode {
                 To::At(at) => from.seen(at)?,
                 To::Body(id) => from.way(here.bodies.iter().find(|b| b.id == Some(id))?.at),
             };
-            lens.on_window(lens.turned(e)).filter(|w| glass.through(*w))
+            lens.on_window(lens.turned(e)).filter(|w| glass.seen(*w))
         };
         d.lay(painter, (laid, edged.sign, edged.figures), &place_on);
         if let Some(k) = d.kept
@@ -184,15 +190,4 @@ impl ByMode {
     pub fn pictured(&self) -> Option<&crate::hud_pictured::Pictured> {
         self.holo.picture.laid.then_some(&self.holo.picture)
     }
-}
-
-/// The sill's tabs taken on the glass (their box, px): no dock on them.
-fn keep_clear(glass: &Glass<'_>, tabs: Option<[f64; 4]>, unit: f64) {
-    let Some([x0, y0, x1, y1]) = tabs else { return };
-    let mut taken = glass.taken.borrow_mut();
-    let (y, n) = (0.5 * (y0 + y1), (((x1 - x0) / (100.0 * unit)).ceil() as usize).clamp(1, crate::hud_dock::TAKEN / 2));
-    for k in 0..=n {
-        taken.0[k] = [x0 + (x1 - x0) * k as f64 / n as f64, y];
-    }
-    taken.1 = n + 1;
 }

@@ -1,4 +1,27 @@
-//! uses: hud
+//! uses: bound, hud
+
+// A display's pane over land is so many times as dark as over sky: sunlit leaves are bright and busy, the sky even.
+const OVER_LAND_: f32 = 2.3;
+// How much of what is behind a box of the window (left, top, right, bottom; px) is land, 0 to 1: asked at 96 places of it, those the cabin hides (nearer
+// than 3 m) left out. One answer for the whole pane, so that no leaf's edge is drawn on it.
+fn landBehind_(b: vec4f) -> f32 {
+  let size = vec2f(textureDimensions(u_onceDepth));
+  var land = 0.0;
+  var all = 0.0;
+  for (var k = 0u; k < 96u; k++) {
+    let p = mix(b.xy, b.zw, (vec2f(f32(k % 12u), f32(k / 12u)) + 0.5) / vec2f(12.0, 8.0)) / hud.window;
+    if (any(p < vec2f(0.0)) || any(p >= vec2f(1.0))) {
+      continue;
+    }
+    // (The pictures' first row is their lowest; their depth: 0.05 m over how far, 0 in the sky: `placed` in piece.wgsl.)
+    let near = textureLoad(u_onceDepth, vec2i(vec2f(p.x, 1.0 - p.y) * (size - 1.0)), 0);
+    if (near < 0.05 / 3.0) {
+      all += 1.0;
+      land += select(0.0, 1.0, near > 0.0);
+    }
+  }
+  return land / max(all, 1.0);
+}
 
 // A mark's four corners on the window (a triangle's third twice; the hologram's picture's three, the fourth across from its first), then put back
 // where their way from the eye meets the pane's plane: their depth that of the glass there, their place on the glass's reckoning (the even-odd test of
@@ -11,6 +34,7 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   let s = vec2f(f32(v & 1u), f32(v >> 1u));
   var px: vec2f;
   var local: vec2f;
+  var darker = 1.0;
   if (m3.x < 0.5) {
     // (A line's corners where it meets the next on their mitre, so that the two meet edge to edge; its soft ends a little past it.)
     let d = m0.zw - m0.xy;
@@ -31,20 +55,23 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
   } else {
-    // (Its top left, its top right, its bottom left; how far into the picture its far corner is: a pane's, how wide and high it is, px.)
+    // (Its top left, its top right, its bottom left; how far into the picture its far corner is; a pane's, how wide and high it is, px.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
-    local = s * m1.zw;
+    local = s * select(m1.zw, vec2f(length(m0.zw - m0.xy), length(m1.xy - m0.xy)), m3.x > 3.5);
+    if (m3.x > 4.5) {
+      darker = mix(1.0, OVER_LAND_, landBehind_(vec4f(m1.z, m0.y - m3.z, m1.w, m0.y + m3.w)));
+    }
   }
   let way = vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0);
   let n = cross(hud.across.xyz, hud.up.xyz);
   let meets = dot(n, way);
   let far = dot(n, hud.origin.xyz) / meets;
   if (abs(meets) < 1e-6 || far <= 0.0) {
-    return HudSeen(vec4f(0.0, 0.0, -1.0, 1.0), local, vec2f(0.0), i);
+    return HudSeen(vec4f(0.0, 0.0, -1.0, 1.0), local, vec2f(0.0), i, darker);
   }
   let off = way * far - hud.origin.xyz;
   let plate = vec2f(dot(off, hud.across.xyz), dot(off, hud.up.xyz));
   // (The pictures' first row is their lowest: `placed` in piece.wgsl.)
   let ndc = vec2f(px.x / hud.window.x * 2.0 - 1.0, px.y / hud.window.y * 2.0 - 1.0);
-  return HudSeen(vec4f(ndc * far, 0.05, far), local, plate, i);
+  return HudSeen(vec4f(ndc * far, 0.05, far), local, plate, i, darker);
 }

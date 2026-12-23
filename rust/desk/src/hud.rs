@@ -310,13 +310,19 @@ fn length(a: [f64; 3]) -> f64 {
 /// For tests: the pilot's seat's lens and the glass's rim, looking ahead (pitched down a little), and the glass's outline on the window.
 #[cfg(test)]
 pub(crate) fn seated() -> (Lens, Pane, Vec<[f32; 2]>) {
+    let (lens, rim) = seated_at(1.0);
+    (lens, rim, Hud::default().outline)
+}
+/// The same from the seat on that side (1 the pilot's, -1 the co-pilot's), the outline left out.
+#[cfg(test)]
+pub(crate) fn seated_at(side: f64) -> (Lens, Pane) {
     let hud = Hud::default();
     let turn = matrix_of([1.0, 0.0, 0.0, 0.0]);
-    let eye = [0.56, 1.499, 1.589];
+    let eye = [0.56 * side, 1.499, 1.589];
     let at = world::moment::At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch: 0.15, roll: 0.0 };
     let lens = Lens { eye, axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0] };
     let rim = Pane { origin: lens.turned(sub(out_of(&turn, hud.rim[0]), eye)), across: lens.turned(out_of(&turn, hud.rim[1])), up: lens.turned(out_of(&turn, hud.rim[2])) };
-    (lens, rim, hud.outline)
+    (lens, rim)
 }
 
 #[cfg(test)]

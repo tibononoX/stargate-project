@@ -12,6 +12,8 @@ const SAID: usize = 2;
 const SMALL: usize = 3;
 /// How much the tabs' panes darken what is behind them.
 const TAB_PANE: f32 = 0.3;
+/// Where height is said in its tab, from the tab's start (points): past speed at its widest.
+const HEIGHT: f64 = 104.0;
 
 /// The rail's way along the glass's edge, from up its pillar down to its corner, then along its sill: its points on the glass's reckoning (across, up;
 /// m), how far along it each is (m), which is the corner; which way across the glass the seat it is for faces (1 its port side, -1 its starboard).
@@ -68,6 +70,15 @@ impl Rail {
     }
 }
 
+impl Rail {
+    /// The place so far along it (m).
+    fn at(&self, s: f64) -> [f64; 2] {
+        let k = self.along.partition_point(|a| *a < s).clamp(1, self.points.len() - 1);
+        let (a, b) = (self.along[k - 1], self.along[k]);
+        lerp(self.points[k - 1], self.points[k], ((s - a) / (b - a).max(1e-9)).clamp(0.0, 1.0))
+    }
+}
+
 /// The jumper's mode, as its tab says it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -121,11 +132,22 @@ pub fn edge(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
 fn project(l: &mut Laid<'_>) -> Option<[f64; 2]> {
     l.on.clear();
     for q in &l.rail.points {
-        let e = l.rim.at(*q);
-        l.on.push(if e[2] > 0.05 { l.lens.on_window(e).filter(|w| w[0].abs() < 1e5 && w[1].abs() < 1e5) } else { None });
+        l.on.push(placed(l.lens, l.rim, *q));
     }
     // (The glass's middle, to know which side of the rail is in it.)
     l.lens.on_window(l.rim.at([0.0, 2.7]))
+}
+/// Where a place of the glass's reckoning falls on the window, px; none behind the eye or beside it.
+fn placed(lens: &Lens, rim: &Pane, q: [f64; 2]) -> Option<[f64; 2]> {
+    let e = rim.at(q);
+    if e[2] > 0.05 { lens.on_window(e).filter(|w| w[0].abs() < 1e5 && w[1].abs() < 1e5) } else { None }
+}
+/// The same, so far into the glass (px) off a line through it that goes `way` there (its reckoning).
+fn off(l: &Laid<'_>, q: [f64; 2], way: [f64; 2], (sign, into): (f64, f64)) -> Option<[f64; 2]> {
+    let (a, b) = (placed(l.lens, l.rim, q)?, placed(l.lens, l.rim, [q[0] + 0.01 * way[0], q[1] + 0.01 * way[1]])?);
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let k = into * sign / dx.hypot(dy).max(1e-9);
+    Some([a[0] + k * dy, a[1] - k * dx])
 }
 /// The way into the glass at a point of the rail, px: square to it, mitred where it turns; none, where it is not on the window.
 pub(crate) fn inward(on: &[Option<[f64; 2]>], k: usize, sign: f64) -> Option<[f64; 2]> {
@@ -174,9 +196,45 @@ fn bump(notches: &[Notch], s: f64) -> f64 {
     })
 }
 
-/// One of the rail's lines, so far into the glass (points; the notches added), from and to where along it (m), each piece as faded as `fade` says
-/// there; broken where it leaves the window.
-fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, notches): (f64, f64, &[Notch]), (from, to): (f64, f64), pen: &Pen, fade: &dyn Fn(f64) -> f32) {
+/// A tab of the sill, raised over it for words: from where to where along the rail (m); how far up the glass its foot is (m, its reckoning), the
+/// highest the sill comes under it: the tab is level though the sill steps down or up under its words (the owner, 2026-12-23, of the line that went
+/// through them: "Fix all nine"); where its two ends come down to the rail's line.
+struct Tab {
+    span: [f64; 2],
+    level: f64,
+    foot: [f64; 2],
+}
+/// How high a tab stands over its foot; how high its words' line does (points).
+const TAB_HIGH: f64 = 22.0;
+const TAB_LINE: f64 = 9.0;
+impl Tab {
+    fn of(r: &Rail, span: [f64; 2]) -> Tab {
+        let ends = r.at(span[0])[1].max(r.at(span[1])[1]);
+        let level = r.points.iter().zip(&r.along).filter(|(_, s)| (span[0]..=span[1]).contains(*s)).fold(ends, |v, (q, _)| v.max(q[1]));
+        // (As steep whether it comes down to the sill at its foot or to a step under it.)
+        let foot = |s: f64, out: f64| s + out * (0.016 + 0.2 * (level - r.at(s)[1]));
+        Tab { span, level, foot: [foot(span[0], -1.0), foot(span[1], 1.0)] }
+    }
+    /// A place of its foot, by how far along the rail (m), so far into the glass on the window (px).
+    fn over(&self, l: &Laid<'_>, s: f64, (sign, into): (f64, f64)) -> Option<[f64; 2]> {
+        off(l, [l.rail.at(s)[0], self.level], [-l.rail.side, 0.0], (sign, into))
+    }
+    /// The rail's line round it, so far into the glass (points): up from the rail, over it, down to the rail.
+    fn corners(&self, l: &Laid<'_>, (sign, into, u): (f64, f64, f64)) -> [Option<[f64; 2]>; 4] {
+        let r = l.rail;
+        let rail = |s: f64| {
+            let (a, b) = (r.at(s - 0.004), r.at(s + 0.004));
+            let long = dist(a, b).max(1e-9);
+            off(l, r.at(s), [(b[0] - a[0]) / long, (b[1] - a[1]) / long], (sign, into * u))
+        };
+        let top = (sign, (into + TAB_HIGH) * u);
+        [rail(self.foot[0]), self.over(l, self.span[0], top), self.over(l, self.span[1], top), rail(self.foot[1])]
+    }
+}
+
+/// One of the rail's lines, so far into the glass (points; the notches added, over the tabs), from and to where along it (m), each piece as faded as
+/// `fade` says there; broken where it leaves the window.
+fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, notches, tabs): (f64, f64, &[Notch], &[Tab]), (from, to): (f64, f64), pen: &Pen, fade: &dyn Fn(f64) -> f32) {
     let u = p.unit;
     l.line.clear();
     l.fades.clear();
@@ -187,9 +245,27 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, notches): (f64, f64
         line.clear();
         fades.clear();
     };
+    let mut over = None;
     for k in 0..l.rail.points.len() {
         let s = l.rail.along[k];
         if s < from || s > to {
+            continue;
+        }
+        // (A tab: its corners once, in place of the rail's points under it.)
+        let tab = tabs.iter().position(|t| (t.foot[0]..=t.foot[1]).contains(&s));
+        if let Some(i) = tab {
+            if over != tab {
+                for c in tabs[i].corners(l, (sign, into, u)) {
+                    match c {
+                        Some(c) => {
+                            l.line.push(c);
+                            l.fades.push(fade(s));
+                        }
+                        None => flush(p, l.line, l.fades),
+                    }
+                }
+            }
+            over = tab;
             continue;
         }
         match (l.on[k], inward(l.on, k, sign)) {
@@ -206,7 +282,7 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, notches): (f64, f64
 
 /// The rail: its outer line, lit, notched where the nose is, up the pillar, at the tabs and past the sill's middle; its inner line, thin, broken round
 /// the tabs and the nose's notch; its root, a node at the corner and a short third line up the pillar; the mode in the first tab, the throttle at its
-/// end; speed and height in the second, past the nose. Which side of it the glass is on; the box speed and height take; that both tabs take.
+/// end (the tab long enough for both at 100 %); speed and height in the second, past the nose, as far as where the sill rises again. Which side of it the glass is on; the box speed and height take; that both tabs take.
 fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> (f64, Option<[f64; 4]>, Option<[f64; 4]>) {
     let Some(middle) = project(l) else { return (1.0, None, None) };
     let r = l.rail;
@@ -217,36 +293,33 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> (f64, Option<[f64; 4]>
         _ => 1.0,
     };
     let x = |v: f64| r.side * v;
-    let tab = [r.at_across(x(0.93)), r.at_across(x(0.66))];
     let axis = r.at_across(l.across);
-    let shown = [axis + 0.05, (axis + 0.55).min(end - 0.1)];
+    let tabs = [Tab::of(r, [r.at_across(x(0.93)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.57).min(end - 0.1)])];
     let notches = [
         Notch { at: axis, wide: 0.026, high: 7.0, slope: 0.008 },
         Notch { at: r.at_up(2.8), wide: 0.03, high: 5.0, slope: 0.008 },
         Notch { at: r.at_up(2.3), wide: 0.022, high: 5.0, slope: 0.008 },
-        Notch { at: 0.5 * (tab[0] + tab[1]), wide: tab[1] - tab[0], high: 22.0, slope: 0.012 },
-        Notch { at: 0.5 * (shown[0] + shown[1]), wide: shown[1] - shown[0], high: 22.0, slope: 0.012 },
     ];
     // (The outer line fades in up the pillar, from nothing at its top to whole a metre above the corner.)
     let top = r.at_up(3.3);
     let fade_in = move |s: f64| (((s - top) / (corner - 0.3 - top).max(0.1)).clamp(0.0, 1.0)) as f32;
     let outer = Pen::of(BLUE, 0.8, 1.8).glowing(2.4);
-    rail_line(p, l, (sign, 5.0, &notches), (top, end), &outer, &fade_in);
+    rail_line(p, l, (sign, 5.0, &notches, &tabs), (top, end), &outer, &fade_in);
     let inner = Pen::of(LIGHT, 0.6, 1.0);
     let inner_in = move |s: f64| 0.6 * (((s - r.at_up(3.0)) / 0.5).clamp(0.0, 1.0)) as f32 + 0.4;
-    rail_line(p, l, (sign, 12.0, &[]), (r.at_up(3.0), corner + 0.002), &inner, &inner_in);
+    rail_line(p, l, (sign, 12.0, &[], &[]), (r.at_up(3.0), corner + 0.002), &inner, &inner_in);
     let whole = |_: f64| 1.0;
-    for (a, b) in [(corner + 0.002, tab[0] - 0.012), (tab[1] + 0.012, axis - 0.04), (axis + 0.04, shown[0] - 0.012), (shown[1] + 0.012, end)] {
-        rail_line(p, l, (sign, 12.0, &[]), (a, b), &inner, &whole);
+    for (a, b) in [(corner + 0.002, tabs[0].foot[0]), (tabs[0].foot[1], axis - 0.04), (axis + 0.04, tabs[1].foot[0]), (tabs[1].foot[1], end)] {
+        rail_line(p, l, (sign, 12.0, &[], &[]), (a, b), &inner, &whole);
     }
-    rail_line(p, l, (sign, 19.0, &[]), (corner - 0.09, corner - 0.005), &Pen::of(LIGHT, 0.45, 1.0), &whole);
+    rail_line(p, l, (sign, 19.0, &[], &[]), (corner - 0.09, corner - 0.005), &Pen::of(LIGHT, 0.45, 1.0), &whole);
     if let (Some(c), Some(n)) = (l.on[r.corner], inward(l.on, r.corner, sign)) {
         let d = 5.0 * p.unit;
         p.diamond([c[0] + n[0] * d, c[1] + n[1] * d], 6.0, &Pen::of(LIGHT, 1.0, 1.0).glowing(3.0));
     }
     let from = p.marks.len();
-    let mode = tab_words(p, l, (tab, sign), f);
-    let figures = figures(p, l, (shown, sign), f);
+    let mode = tab_words(p, l, (&tabs[0], sign), f);
+    let figures = figures(p, l, (&tabs[1], sign), f);
     // (A faint pane under each tab's words, as a display has, so that they hold over a bright sky.)
     for [x0, y0, x1, y1] in [mode, figures].into_iter().flatten() {
         p.pane_under(from, [[x0, y0], [x1, y0], [x0, y1 + 4.0 * p.unit]], 12.0, TAB_PANE);
@@ -258,31 +331,27 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> (f64, Option<[f64; 4]>
     (sign, figures, tabs)
 }
 
-/// A tab's line, left to right on the window: 9 points into the glass from the sill at either end of it (along the rail, m).
-fn tab_line(p: &Painter, l: &Laid<'_>, ([a, b], sign): ([f64; 2], f64)) -> Option<([f64; 2], [f64; 2])> {
-    let r = l.rail;
-    let near = |s: f64| (0..r.points.len()).min_by(|i, j| (r.along[*i] - s).abs().total_cmp(&(r.along[*j] - s).abs())).and_then(|k| l.on[k].zip(inward(l.on, k, sign)));
-    let (Some((from, n)), Some((to, _))) = (near(a), near(b)) else { return None };
-    let u = p.unit;
-    let line = |at: [f64; 2]| [at[0] + n[0] * 9.0 * u, at[1] + n[1] * 9.0 * u];
-    let (start, end) = (line(from), line(to));
+/// A tab's line, left to right on the window: so far into the glass from its foot at either end of it.
+fn tab_line(p: &Painter, l: &Laid<'_>, (tab, sign): (&Tab, f64)) -> Option<([f64; 2], [f64; 2])> {
+    let line = (sign, TAB_LINE * p.unit);
+    let (start, end) = (tab.over(l, tab.span[0], line)?, tab.over(l, tab.span[1], line)?);
     Some(if start[0] <= end[0] { (start, end) } else { (end, start) })
 }
 
 /// The mode in the tab, level, and the throttle at its end; the box the tab takes.
-fn tab_words(p: &mut Painter, l: &Laid<'_>, (span, sign): ([f64; 2], f64), f: &Flight) -> Option<[f64; 4]> {
-    let (start, end) = tab_line(p, l, (span, sign))?;
+fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Option<[f64; 4]> {
+    let (start, end) = tab_line(p, l, tab)?;
     let u = p.unit;
     let mode = match f.mode {
         Mode::Hover => "HOVER",
         Mode::Flight => "FLIGHT",
         Mode::Space => "SPACE",
     };
-    p.word([start[0] + 16.0 * u, start[1]], mode, &Ink { size: SAID, colour: LIGHT, alpha: 1.0, spacing: 2.6 }, Align::Start);
+    p.word([start[0] + 14.0 * u, start[1]], mode, &Ink { size: SAID, colour: LIGHT, alpha: 1.0, spacing: 2.6 }, Align::Start);
     let mut w = Words::default();
     let _ = core::fmt::Write::write_fmt(&mut w, format_args!("{:.0}", (f.throttle * 100.0).clamp(-100.0, 100.0)));
     let small = Ink { size: SMALL, colour: PALE, alpha: 1.0, spacing: 0.0 };
-    let mut x = end[0] - 14.0 * u;
+    let mut x = end[0] - 12.0 * u;
     x -= p.word([x, end[1]], "%", &small, Align::End) + 4.0 * u;
     x -= p.word([x, end[1]], w.as_str(), &Ink { size: UNIT, colour: GOLD, ..small }, Align::End) + 5.0 * u;
     p.word([x, end[1]], "THR", &small, Align::End);
@@ -303,10 +372,9 @@ fn going(p: &mut Painter, lens: &Lens, f: &Flight) {
 }
 
 /// Speed and height in their tab of the sill (the owner, 2026-12-22: "move the speed and altitudes readings at the bottom of the hud, alongside the
-/// lines"), level on a line 9 points into the glass from it: speed from its start, height from its middle, the figure under it after it. The box they
-/// take.
-fn figures(p: &mut Painter, l: &Laid<'_>, (span, sign): ([f64; 2], f64), f: &Flight) -> Option<[f64; 4]> {
-    let (start, end) = tab_line(p, l, (span, sign))?;
+/// lines"), level on the tab's line: speed from its start, height past the widest speed said, the figure under it after it. The box they take.
+fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Option<[f64; 4]> {
+    let (start, end) = tab_line(p, l, tab)?;
     let u = p.unit;
     let (line, gap) = (start[1], p.wide(" ", &Ink { size: UNIT, colour: PALE, alpha: 1.0, spacing: 0.0 }));
     let (figure, unit) = (Ink { size: FIGURE, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: UNIT, colour: PALE, alpha: 1.0, spacing: 0.0 });
@@ -315,7 +383,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, (span, sign): ([f64; 2], f64), f: &Fli
     let mut x = start[0] + 16.0 * u;
     x += p.word([x, line], words.as_str(), &figure, Align::Start) + gap;
     p.word([x, line], said, &unit, Align::Start);
-    let mut x = 0.5 * (start[0] + end[0]);
+    let mut x = start[0] + HEIGHT * u;
     if let Some(what) = f.height.0 {
         x += p.word([x, line], what, &Ink { colour: CYAN, ..unit }, Align::Start) + gap;
     }
@@ -338,4 +406,77 @@ fn dist(a: [f64; 2], b: [f64; 2]) -> f64 {
 }
 fn lerp(a: [f64; 2], b: [f64; 2], t: f64) -> [f64; 2] {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A letter's core on the window (its room for the light round it left out): left, top, right, bottom.
+    fn letter(m: &draw::hud::Mark) -> [f64; 4] {
+        let [x, y, w, h] = m[0].map(f64::from);
+        [x + 3.0, y + 3.0, x + w - 3.0, y + h - 3.0]
+    }
+    /// Whether a line crosses a box, read at each half pixel of it.
+    fn crosses(m: &draw::hud::Mark, [x0, y0, x1, y1]: [f64; 4]) -> bool {
+        let [ax, ay, bx, by] = m[0].map(f64::from);
+        let n = (2.0 * (bx - ax).hypot(by - ay)).ceil().max(1.0);
+        (0..=n as usize).any(|k| {
+            let t = k as f64 / n;
+            let (x, y) = (ax + t * (bx - ax), ay + t * (by - ay));
+            x > x0 && x < x1 && y > y0 && y < y1
+        })
+    }
+
+    /// From either pilot's seat, at the widest each figure is said: no line of the rail goes through a word of the sill's tabs, though the sill steps
+    /// under them; no two words touch, the mode and the throttle at 100 % the least far apart; the last word ends inside its tab.
+    #[test]
+    fn the_tabs_hold_their_words() {
+        let glass = forms::jumper::windshield::glass();
+        let mut p = Painter { letters: Some(ui::letters::made(&crate::hud::SIZES.map(|s| s as f32))), ..Painter::default() };
+        let said = [
+            (Mode::Hover, 0.0, 0.0, (Some("R"), 3.6), Some(("alt", 576.0))),
+            (Mode::Hover, 1.0, 88.8, (Some("R"), 9_888.0), Some(("alt", 9_888.0))),
+            (Mode::Flight, 1.0, 888.8, (None, 9_888.0), Some(("R", 9_888.0))),
+            (Mode::Flight, -1.0, 999.9, (None, 88_800.0), Some(("R", 88_800.0))),
+            (Mode::Space, 1.0, 3_870.0, (None, 888_800.0), Some(("AP", 888_800.0))),
+            (Mode::Space, 1.0, 888_000.0, (None, 8.888e7), Some(("AP", 8.888e7))),
+            (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some(("AP", f64::INFINITY))),
+        ];
+        for side in [1.0, -1.0] {
+            let (lens, rim) = crate::hud::seated_at(side);
+            let rail = Rail::of(&glass, side);
+            for (mode, throttle, speed, height, under) in said {
+                let what = format!("seat {side}, {mode:?}, {speed} m/s, {height:?}");
+                let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under };
+                p.begin(1.0);
+                let (mut on, mut line, mut fades) = (Vec::new(), Vec::new(), Vec::new());
+                let edged = edge(&mut p, &mut Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut on, line: &mut line, fades: &mut fades }, &flight);
+                let letters: Vec<[f64; 4]> = p.marks.iter().filter(|m| m[3][0] == 1.0).map(letter).collect();
+                let lines: Vec<_> = p.marks.iter().filter(|m| m[3][0] == 0.0 && m[1][0] > 0.0).collect();
+                assert!(letters.len() > 20 && lines.len() > 40, "{what}: {} letters, {} lines", letters.len(), lines.len());
+                for b in &letters {
+                    assert!(!lines.iter().any(|m| crosses(m, *b)), "{what}: a line through the letter at {b:?}");
+                }
+                for (i, a) in letters.iter().enumerate() {
+                    for b in &letters[..i] {
+                        let apart = a[0] >= b[2] - 1.0 || b[0] >= a[2] - 1.0;
+                        assert!(apart, "{what}: two letters on each other, {a:?} and {b:?}");
+                    }
+                }
+                // (The mode's letters are laid first, the throttle's after them.)
+                let mode_of = match mode {
+                    Mode::Flight => 6,
+                    _ => 5,
+                };
+                let ends = letters[..mode_of].iter().fold(0.0f64, |v, b| v.max(b[2]));
+                let begins = letters[mode_of..].iter().map(|b| b[0]).fold(f64::INFINITY, f64::min);
+                assert!(begins - ends > 9.0, "{what}: {:.1} points from its mode to its throttle", begins - ends);
+                let last = letters.iter().fold(0.0f64, |v, b| v.max(b[2]));
+                let tab = edged.figures.expect("its figures' box");
+                println!("{what}: {:.1} from mode to throttle, its last word {:.1} from its tab's end", begins - ends, tab[2] - last);
+                assert!(tab[2] - last > 1.0, "{what}: its last word ends at {last:.1}, its tab at {:.1}", tab[2]);
+            }
+        }
+    }
 }

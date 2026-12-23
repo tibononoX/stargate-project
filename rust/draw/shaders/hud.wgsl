@@ -29,6 +29,8 @@ struct HudSeen {
   // On the glass's own reckoning, m: spread as the glass is seen.
   @location(1) plate: vec2f,
   @location(2) @interpolate(flat) mark: u32,
+  // How many times as dark a pane is as over sky alone.
+  @location(3) @interpolate(flat) darker: f32,
 }
 
 // Whether a place of the glass's reckoning is inside its outline (the even-odd rule, as today's nav mark).
