@@ -371,7 +371,7 @@ impl Screens {
         let ctx = self.ctx.clone();
         let before = self.shown;
         let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
-        self.tells(&ctx, &full, here.compass.is_some());
+        self.shown_told(&ctx, &full, here.compass.is_some());
         // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
         if self.shown != before {
             let chosen = self.shown;
@@ -394,7 +394,7 @@ impl Screens {
     }
 
     /// What the frame shows, told to whoever drives the game (`told.rs`); the compass's sliding figures apart, where one is drawn.
-    fn tells(&mut self, ctx: &egui::Context, full: &egui::FullOutput, compass: bool) {
+    fn shown_told(&mut self, ctx: &egui::Context, full: &egui::FullOutput, compass: bool) {
         for t in &mut self.told {
             t.read(ctx, full);
             if self.drawn.is_none() && compass {
