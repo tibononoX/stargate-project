@@ -75,11 +75,11 @@ impl Going {
         let dt = if self.last.is_nan() { 1.0 / 60.0 } else { (now - self.last).clamp(1e-3, 0.1) };
         self.last = now;
         let mut went = self.stepped(p, held, (now, dt));
-        if let Poll::Ready(Ok(said)) = &mut went {
-            if let Some(high) = self.jumps.iter().copied().reduce(f64::max) {
-                let tries = if self.jumps.len() > 1 { format!(", in {} jumps", self.jumps.len()) } else { String::new() };
-                *said += &format!("{}he had to jump up {high:.2} m, too high to step up{tries}", if said.is_empty() { "" } else { "; " });
-            }
+        if let Poll::Ready(Ok(said)) = &mut went
+            && let Some(high) = self.jumps.iter().copied().reduce(f64::max)
+        {
+            let tries = if self.jumps.len() > 1 { format!(", in {} jumps", self.jumps.len()) } else { String::new() };
+            *said += &format!("{}he had to jump up {high:.2} m, too high to step up{tries}", if said.is_empty() { "" } else { "; " });
         }
         if matches!(went, Poll::Ready(Err(_))) {
             held.let_go(p);
