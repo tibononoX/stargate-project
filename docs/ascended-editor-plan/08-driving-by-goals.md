@@ -2,7 +2,8 @@
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 07](07-driven-while-open.md), whose orders all stay. Researched and written 2026-12-23
 by Doc - Research and plans; for Tool - Ascended Editor, which keeps the tool. DG1 and DG2 are to be built now (the owner, 2026-12-23,
-asked whether that session should build the first two steps: "Build them"); DG3 and DG4 wait for their OK. **DG1 and DG2 done 2026-12-23.** Kept true from here on by
+asked whether that session should build the first two steps: "Build them"); then DG3 (the owner, 2026-12-23, asked
+whether to build dialling and going through the gate by one order: "Build it"); DG4 waits for their OK. **DG1, DG2 and DG3 done 2026-12-23.** Kept true from here on by
 Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-23)
@@ -146,6 +147,26 @@ in 6 s, with why: no jump gets up it (ticket 99, the game's own). The DHD's book
 `dial`, `through`, `be`: what the DHD's three commands and seven clicks do in one; seated at once by what `--resume` keeps already (`resume.rs`: the jumper, its power, the seat).
 **Done means**: a world dialled and gone through with one command; seated and powered with one, the HUD up. A quarter to three quarters of an hour.
 
+**Built 2026-12-23**, in `desk/src/driven/`: `dial.rs` (which world a name means, what is to be pressed next by how the gate is, pure), `be.rs`, the rest in `goals.rs`. What the code showed better than
+the design above:
+
+- **No address book, no freed mouse**: through his own eyes the use key presses the symbol he looks at, so `dial` looks at each symbol of the address and presses it, then the dome, as one who knows the
+  address does. The next symbol is looked for while the gate takes the last. He stands before the dial for it: from behind, the dome hides some ten of
+  the 39 symbols; and on a slope, from ground lower than the DHD's, a symbol may hide
+  another, or the dome: he goes to where he sees what he is to press, by the game's own rule; a test looks at each from every place, five heights.
+- **What is to be pressed is asked of the gate each time**: symbols of another address on it are let go of by the dome, a gate open to elsewhere is shut first, a world whose gate is gone or that
+  cannot be dialled from there is refused with why, before a step is taken.
+- **A world by its name, its beginning, its address or its number**; the answer names it: `the gate: open, ... to Chulak (world 1700000203), ready to go through`.
+- `through` waits till the wormhole is calm, walks round to the front of the gate and straight into it, and is done once one stands before the other gate, all of that world in.
+- `be` takes any seat, and `"the gate"`: on foot before it, from wherever one is (after a `go` far off nothing brought one back). Its answer says `put there at once, as no player gets there`.
+- One who came through cannot dial out from there: the game lets him shut no wormhole that comes in, for up to 38 minutes (ticket 114, the game's own). `dial` says so; `world` opens one anew.
+
+**Tried in the open game**: from before world 3000's gate, `dial "Chulak"`, `through`, `here`, `shot`: one command, 34.3 s, of which the ride in the wormhole, Chulak being made meanwhile, some 20 s, and the gate's own locking and opening 5;
+nothing thought between. The same took 89 s, 7 commands and 6 pictures. One dial, 11 s; open to elsewhere, the gate shut and dialled again, 11.6 s. A gone gate, a gate at rest, one that a wormhole comes in by: each refused at
+once, with why. `be "the pilot's seat"`: 1.5 s, its HUD lit in the picture taken at once; from some thousands of km off too, and aboard as the jumper hangs in the air.
+On the slope that the mountains' second step had put that gate on (ticket 115, mended since): the DHD found and dialled from there in 9 s, from flight or with the camera behind him; the DHD is aimed
+at by its dome since, whatever the ground's lean. With the address book open `dial` is refused, and says that Esc shuts it. `use "the DHD"` before an open gate presses its dome, as F would: the gate shuts.
+
 ### DG4. Fly
 
 `fly up`, `fly to`, `land`, by the jumper's own stick and throttle, its own guards on. **Done means**: from the gate to a place 20 km off and down again, with one command, nothing struck.
@@ -155,8 +176,8 @@ With each: the recipe ([driving an open copy](../../rust/docs/recipes/driving-an
 
 ## What is the owner's to choose
 
-1. **Whether it is built, and when.** DG1 and DG2 now: "Build them" (the owner, 2026-12-23). Still theirs: DG3, recommended next; DG4, when a session needs it.
-2. **`be`, going straight to the seat** (DG3). Recommended: yes, with the rule above, or each check of the HUD walks to the jumper again.
+1. **Whether it is built, and when.** DG1 and DG2: "Build them"; DG3: "Build it" (the owner, 2026-12-23). Still theirs: DG4, when a session needs it.
+2. **`be`, going straight to the seat** (DG3). Built with DG3, with the rule above: or each check of the HUD walks to the jumper again.
 
 ## Found on the way, not part of this
 
