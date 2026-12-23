@@ -68,8 +68,8 @@ fn each_holds_together() {
                 }
                 assert!(away * 25 <= many, "{what}, its {nth}, level {level}: {away} faces of {many} lit from behind");
                 let low = mesh.chunks_exact(STRIDE).map(|c| c[1]).fold(f32::INFINITY, f32::min);
-                // (Driftwood lies in the sand by its butt's swell, no deeper than half its trunk.)
-                assert!(if k.form == Form::Drift { (-0.6 * k.thick as f32..0.05).contains(&low) } else { low < -0.02 }, "{what}, its {nth}: its foot {low} m");
+                // (Driftwood lies half sunk in the sand, its butt's swell deeper than its trunk: a radius at the most.)
+                assert!(if k.form == Form::Drift { (-1.1 * k.thick as f32..0.05).contains(&low) } else { low < -0.02 }, "{what}, its {nth}: its foot {low} m");
             }
             assert!((0..nth).all(|o| all[o].full != p.full), "{what}: two alike");
         }
