@@ -87,6 +87,9 @@ export function heavy(line) {
   return undefined;
 }
 
+/** The short name a shell line gives the turn tool, or undefined. */
+export const named = (line) => line.match(/turn\.mjs["']?(?:\s+(?!--\s)\S+)*?\s+--who=([a-z0-9-]+)(?=\s|$)/)?.[1];
+
 const slashes = (p) => p.replaceAll('\\', '/').replace(/\/$/, '');
 
 /** Whether a folder is this repository's, or one of its worktrees'. */
@@ -150,10 +153,19 @@ const jsonl = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n
 export function answer(event, repo, turns) {
   if (!ours(event.cwd, repo)) return undefined;
   const git = (...a) => execFileSync('git', ['-C', event.cwd, '--no-optional-locks', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  const name = () => shortName(git('rev-parse', '--show-toplevel'), repo, jsonl(path.join(turns, 'done.jsonl')), () => appName(event.session_id));
+  // (The name a session calls itself is kept by its id: several share the main folder, and the app's own may be another.)
+  const kept = /^[\w-]+$/.test(event.session_id ?? '') ? path.join(turns, 'names', event.session_id) : undefined;
+  const own = kept && existsSync(kept) ? readFileSync(kept, 'utf8') : undefined;
+  const name = () => own ?? shortName(git('rev-parse', '--show-toplevel'), repo, jsonl(path.join(turns, 'done.jsonl')), () => appName(event.session_id));
   const kind = event.hook_event_name;
   if (kind === 'PreToolUse') {
-    const command = heavy(String(event.tool_input?.command ?? ''));
+    const line = String(event.tool_input?.command ?? '');
+    const said = named(line);
+    if (kept && said && said !== own) {
+      mkdirSync(path.dirname(kept), { recursive: true });
+      writeFileSync(kept, said);
+    }
+    const command = heavy(line);
     if (!command) return undefined;
     return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: refusal(command, repo, name()) } };
   }

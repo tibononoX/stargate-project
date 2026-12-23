@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { commands, heavy, ours, shortName, untold } from './workflowHook.mjs';
+import { commands, heavy, named, ours, shortName, untold } from './workflowHook.mjs';
 
 const TURN = 'node F:/devWeb/stargate-react/scripts/turn.mjs --who=x';
 
@@ -78,6 +78,14 @@ test('a session is called as it last called itself in that folder, else by its w
   expect(shortName('F:/r/w/rust-moss-9ee905', 'F:/r', done, app)).toBe('plants');
 });
 
+test('the name a session gives the turn tool is read', () => {
+  expect(named('cd a && node F:/r/scripts/turn.mjs --who=load-time --timing -- cargo test')).toBe('load-time');
+  expect(named('node F:/r/scripts/turn.mjs --timing --for=x --who=plants')).toBe('plants');
+  expect(named('node F:/r/scripts/turn.mjs list')).toBeUndefined();
+  expect(named('node a.mjs --who=x')).toBeUndefined();
+  expect(named('node F:/r/scripts/turn.mjs --who=<your short name> -- x')).toBeUndefined();
+});
+
 test('commits are told once, and not when the session told them itself', () => {
   const commits = ['abcdef12 Moss on the north side', '1234567a Moss'];
   const text = untold('claude/moss', commits, [], 'moss');
@@ -144,6 +152,13 @@ test('a build is refused with the command to run, in the session\'s own name', (
 test('the rules are given as a session starts', () => {
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('--who=moss');
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }, os.tmpdir())).toBe('');
+});
+
+test('a session keeps the name it gave itself, in the main folder too', () => {
+  const start = () => run({ hook_event_name: 'SessionStart', session_id: 'mine' }, repo).additionalContext;
+  expect(start()).toContain('--who=<your short name>');
+  expect(run({ hook_event_name: 'PreToolUse', session_id: 'mine', tool_input: { command: 'node F:/r/scripts/turn.mjs --who=lava' } }, repo)).toBe('');
+  expect(start()).toContain('--who=lava');
 });
 
 test('commits left untold are told as the turn ends, once', () => {
