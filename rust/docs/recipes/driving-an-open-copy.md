@@ -16,5 +16,13 @@ The orders, all of them: `--help` of either program ends with them (`desk/src/dr
 - **Dialling**: within 1.3 m of the DHD, `face "DHD"`; a tap of F on its dome opens the address book, a world picked there (`click "Alaris"`) lights the next key to press. Then `hold F` (the mouse freed, the view leaning after it: the pointer is kept on what it was sent to), `click "next"` once a sign, `click "DHD dome"`, `release F`. Any key by its sign: `click "DHD a"`, `click "DHD A"`.
 - **Aboard the jumper**: from behind it, `face "jumper"`, F on its ramp (2 to 3 m off), up it, F with a seat in the middle of the view; seated, its keys are the hints told by `screen` (`key U`, power; `key Space 5`, up).
 - **Pictures**: `shot a.png`, or `shot a.png view` for the view alone, in the folder.
+- **In the editor**: a tab first, from the menu it is in (`click "Families"`, `wait 0.4`, `click "Nature Viewer"`), then what is on it (`pick "Page" "Cacti"`, `pick "Form" "Cholla"`): a control of a tab behind another is not on the screen. A name's beginning is enough where only one thing begins so.
+- **A thing Saved**, or a file under `rust/saved/`, while it is open: `wait settled` waits for the world made again from it.
 
-Not for a timing: a driven copy rests at ten frames a second between orders (`frames 5` counts them while an order runs). Not heard: its sound, off. Not reached: the editor's tabs taken out of its window.
+A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disabled in a driven copy"): nothing turns its sound on.
+
+Not for a timing: a driven copy rests at ten frames a second between orders (`frames 5` counts them while an order runs), and what goes by the clock, a load, takes longer in it than in the game played. What it cannot do yet, a note to `ascended-editor`:
+
+- a controller: neither its sticks nor its buttons are read;
+- the editor's tabs taken out of its window;
+- `--resume`: it starts over the gate of `--world`, or where `--at` says; from there `go`, `face`, the keys.

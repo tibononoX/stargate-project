@@ -114,7 +114,7 @@ failed); its seed ‹ ›, "Another", locks; undo by egui's own `Undoer` (in its
 |---|---|---|---|---|---|
 | **Trees** | none: A2 (part 01) | a world's species by role (28 `ASKS`), any seed's | 7 ages; twelve trees; twelve species; a patch later | **none from the viewer** (W12); which of the Rust trees' rules may be saved later, and by what, the owner names | the free draw, the reasons, names, `said_of`, places, the season's word |
 | **Grass** | 1 | a world's own kinds, made anew from its seed as its places call for, 16 at most (the owner's rework, 2026-12-22: not today's nine rows) | a patch, blades near and cards far; its kinds side by side; its cards' sheet | a kind (its ranges); an Earth row (`GRASSES`); the bar ends at the owner's cap, 0.9 m where one walks | `card_pictures` takes its grasses as a value (it reads `GRASSES` today) |
-| **Cacti** | 2 | five column forms in slot 12; barrels, globes, chollas, pads as things | the columns' ages; flowers and fruit through the year | a column form; a low kind | its ribbed maker, new in the slice |
+| **Cacti** | 2 | five column forms in slot 12; barrels, globes, chollas, pads as things | the columns' ages; a cholla's four plants and five ways of growing; flowers and fruit through the year | a column form; a low kind | its ribbed maker, new in the slice |
 | **Bamboo** | 3 | five forms in slot 18: thicket, giant, thorned, grove, mountain | a clump, twelve clumps, a grove; 7 ages; a flowering world | a form | its maker, new in the slice |
 | **Mushrooms** | 4 | agaric, bolete, funnel, parasol, ink cap, puffball; wood tufts and brackets on stumps ~ | a group, a ring; from the egg to upturned; autumn alone | a kind; the cap's bar ends at 25 cm (O9) | two thing kinds, new |
 | **Stones** | 5 | a world's own rocks and stones, big rocks among them, 16 kinds at most, made from its seed (the rework: not today's ten by ground) | twelve of a kind; how it sits; what grows on it | a kind; a bedrock's style | `pieces_of` takes its style as a value (it calls `style_of` inside) |
@@ -138,7 +138,8 @@ are the owner's, never a seed's: shown and measured, saved only at the owner's w
   to its row's step. Never a try (one member drawn by its seed); never a tree's (W12, W16).
 - **How the game reads it**: built in (`desk/build.rs` lists the files there are, `rerun-if-changed`: none needed empty); laid over the code's numbers key by key as a
   world is made (the same key and kind, finite, else the code's); given to the makers as values (law 1). In a `watch` build read again as it changes (`Watch` looks at
-  `rust/saved/` too) and what it feeds made again; the two places that put the code's tables back, `Watch::take` and a lost card, lay the saved over again.
+  `rust/saved/` too) and what it feeds made again: the grass in its place; for any other thing that world grows, the world made again aside and gone over to
+  where one stands (`desk/src/remade.rs`, 2026-12-23); the two places that put the code's tables back, `Watch::take` and a lost card, lay the saved over again.
 - **Each maker takes its numbers as a value first**: grass's `card_pictures(first, end)` and the rocks' `pieces_of` read their constants today. **Never into a made
   file**: `forms/src/flora/kinds.rs` (by `tools/today/answers/plants.ts`) and `draw/shaders/made/grassy.wgsl` (by `tools/today/modules.mjs`) are written over: their
   numbers go first to a table of their own, in the family's slice. Grass after slice 1 reads its rows from the world's block (O6): a grass Saved, no program made again ~.

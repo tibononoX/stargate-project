@@ -3,17 +3,29 @@
 use base::jobs::Pool;
 use desk::flown::Flown;
 use egui::Ui;
-use forms::flora::cacti::{LOW_FORMS, LowCactus};
+use forms::flora::cacti::{HABITS, LOW_FORMS, LowCactus, LowForm};
+use forms::flora::shrubs::GROWN;
 use ui::look;
 
 use crate::families::cacti::Read;
 use crate::families::little::{Little, Show, Stand};
 use crate::families::rows::fact;
 
-/// What is shown of a low form: one, twelve of it at the sizes it stands at, the four forms side by side.
-pub const SHOWN: [&str; 3] = ["One cactus", "Twelve of its form", "Its four forms"];
-/// The same as it is stood.
-pub const SHOWS: [Show; 3] = [Show::One, Show::Twelve, Show::Side];
+/// What is shown of a low form: one, twelve of it at the sizes it stands at, the four forms side by side; a cholla's alone, its four plants, its five
+/// ways of growing.
+pub const SHOWN: [(&str, Show); 5] = [
+    ("One cactus", Show::One),
+    ("Twelve of its form", Show::Twelve),
+    ("The four forms", Show::Side),
+    ("Its four plants, young to old", Show::Forms),
+    ("The five ways of growing", Show::Side),
+];
+/// Which of them stands the five ways.
+pub const WAYS: usize = 4;
+/// How many of them a form has.
+pub fn shown_of(form: usize) -> usize {
+    if LOW_FORMS[form].1 == LowForm::Cholla { SHOWN.len() } else { 3 }
+}
 
 impl Little for LowCactus {
     fn alone(&self) -> f64 {
@@ -25,31 +37,51 @@ impl Little for LowCactus {
     fn across(&self, size: f64) -> f64 {
         self.wide * size / self.tall.max(0.01)
     }
+    fn forms(&self) -> usize {
+        self.stands()
+    }
+    fn itself(&self) -> Option<usize> {
+        self.cholla.map(|_| GROWN)
+    }
     fn show(kinds: Vec<LowCactus>, flown: &mut Flown) {
         flown.sow_shown(kinds);
     }
 }
 
-/// The four low forms on a world, in `LOW_FORMS`' order: its own where it has that form (`tree` 0), else made there from its seed and `tree`.
-pub fn lows_of(r: &Read, tree: u32) -> Vec<LowCactus> {
-    let seed = r.seed.wrapping_add(tree.wrapping_mul(7919));
+/// The four low forms on a world, in `LOW_FORMS`' order: its own where it has that form (`tree` 0), else made there from its seed and `tree`; the
+/// cholla growing in the way asked (`HABITS`), if one is.
+pub fn lows_of(r: &Read, tree: u32, way: Option<usize>) -> Vec<LowCactus> {
     LOW_FORMS
         .iter()
-        .map(|(_, form)| match r.low.iter().find(|k| k.form == *form).filter(|_| tree == 0) {
-            Some(own) => own.clone(),
-            None => LowCactus::of_in(*form, seed, &r.place, &r.world, &r.lows[*form as usize]),
+        .map(|(_, form)| {
+            let way = way.filter(|_| *form == LowForm::Cholla);
+            let own = r.low.iter().find(|k| k.form == *form && way.is_none_or(|w| k.cholla.is_some_and(|c| c.habit == w)));
+            match (own.filter(|_| tree == 0), way) {
+                (Some(own), _) => own.clone(),
+                (None, Some(way)) => LowCactus::cholla_of(way, seed_of(r, tree), &r.place, &r.world, &r.lows[*form as usize]),
+                (None, None) => LowCactus::of_in(*form, seed_of(r, tree), &r.place, &r.world, &r.lows[*form as usize]),
+            }
         })
         .collect()
 }
+/// A cholla in each of its ways of growing, from one seed; the world's own in its own way (`tree` 0).
+pub fn ways_of(r: &Read, tree: u32) -> Vec<LowCactus> {
+    (0..HABITS.len()).map(|way| lows_of(r, tree, Some(way)).swap_remove(LowForm::Cholla as usize)).collect()
+}
+fn seed_of(r: &Read, tree: u32) -> u32 {
+    r.seed.wrapping_add(tree.wrapping_mul(7919))
+}
 
+/// What is made: from which seed; the cholla in which way of growing, its seed's own if none; its five ways in place of the four forms.
+pub type Asks = (u32, Option<usize>, bool);
 /// The four forms asked and stood.
 pub type Low = Stand<LowCactus>;
 
 impl Low {
-    /// The four forms of a world made on the pool, stood once made.
-    pub fn ask_lows(&mut self, pool: &Pool, r: &Read, tree: u32) {
+    /// The four forms of a world made on the pool, or the cholla's five ways, stood once made.
+    pub fn ask_lows(&mut self, pool: &Pool, r: &Read, (tree, way, ways): Asks) {
         let r = r.clone();
-        self.ask(pool, move || lows_of(&r, tree));
+        self.ask(pool, move || if ways { ways_of(&r, tree) } else { lows_of(&r, tree, way) });
     }
     /// The chosen form's facts.
     pub fn facts(&self, ui: &mut Ui, chosen: usize, own: bool) {
@@ -59,6 +91,9 @@ impl Low {
             return;
         };
         fact(ui, "Of", if own { "this world's own" } else { "made on this world" }, look::TEXT);
+        if let Some(c) = &k.cholla {
+            fact(ui, "Grows as", &format!("a {} cholla, {} plants of it", c.habit().name, k.stands()), look::TEXT);
+        }
         fact(ui, "Height", &format!("{:.2} m alone; {:.2} to {:.2} m as it stands", k.tall, k.sized[0], k.sized[0] + k.sized[1]), look::TEXT);
         fact(ui, "Across", &format!("{:.2} m", k.wide), look::TEXT);
         let parts = if k.parts == 1 { "1".to_string() } else { format!("{}", k.parts) };

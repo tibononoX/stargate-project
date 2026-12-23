@@ -74,7 +74,7 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "The form's numbers",
-            does: "The ranges every plant of the form is drawn in, on every world, not this one's alone. Moved, this world's are made again at once by the game's own maker, in the view; amber, tried and not saved. Saved writes the form, alone, to rust/saved/, the game's at its next build; Back to saved, Back to its own: as last saved, or as the code has it.",
+            does: "The ranges every plant of the form is drawn in, on every world, not this one's alone. Moved, this world's are made again at once by the game's own maker, in the view; amber, tried and not saved. Saved writes the form, alone, to rust/saved/: the World view and an open copy of the game make their world again with it where it grows, the game has it from its next build; Back to saved, Back to its own: as last saved, or as the code has it.",
         },
         Part {
             name: "Cacti: the form",
@@ -82,7 +82,11 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "Cacti: shown",
-            does: "A column: one, its seven ages or twelve of its form, in rows 60 m south of the gate, the world's own trees and things cleared 30 m round them. A low one: one at its own height, twelve at the heights it stands at in the world, or the four forms side by side. In the world's light.",
+            does: "A column: one, its seven ages or twelve of its form, in rows 60 m south of the gate, the world's own trees and things cleared 30 m round them. A low one: one at its own height, twelve at the heights it stands at in the world, or the four forms side by side; a cholla's four plants too, young to old, and its five ways of growing side by side. In the world's light.",
+        },
+        Part {
+            name: "Cacti: grows as",
+            does: "A cholla's way of growing: teddy-bear, jumping, cane, staghorn or pencil. As its seed has it: one of those that live through the coldest nights where it stands. One chosen is grown on this world whatever its cold.",
         },
         Part {
             name: "Cacti: seed",
