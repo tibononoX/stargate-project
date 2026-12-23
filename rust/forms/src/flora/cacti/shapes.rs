@@ -8,7 +8,7 @@ pub(super) fn turn(v: V3, k: V3, a: f64) -> V3 {
     add(add(mul(v, cos(a)), mul(cross(k, v), sin(a))), mul(k, dot(k, v) * (1.0 - cos(a))))
 }
 /// A way across `way`, the same for a tube along it.
-pub(super) fn side_of(way: V3) -> V3 {
+pub(in crate::flora) fn side_of(way: V3) -> V3 {
     unit(cross(way, if way[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] }))
 }
 /// A triangle of its skin, unless it has no area.

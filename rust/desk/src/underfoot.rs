@@ -2,7 +2,6 @@
 //! over their ground wherever it is (today's `glThings.ts` `near`; the trees' trunks: `forest.rs`).
 use std::sync::Arc;
 
-use forms::things;
 use sim::foot::Solid;
 use sim::met::{RockHere, laid, post_around, round_post};
 use world::moment::Chart;
@@ -65,8 +64,8 @@ fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], rea
     let (big, quarry) = lying.big(p, chart);
     for (t, ([x, z], lean)) in big {
         let stone = quarry.stones.met(t.kind, t.chance);
-        // (A world's own kind: a barrel stops one as a stump does, by its foot's width.)
-        let foot = if things::name(t.kind) == "stump" { Some(0.4) } else { quarry.sown.foot(t.kind) };
+        // (A world's own kind: a barrel, a stump, a termites' mound stop one, by their foot's width.)
+        let foot = quarry.sown.foot(t.kind);
         if stone.is_none() && foot.is_none() {
             continue;
         }

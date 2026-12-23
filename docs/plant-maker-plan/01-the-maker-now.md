@@ -165,7 +165,7 @@ together. As read at 66fba77c, the same at eb507bd3 (every `Stream::new(` outsid
 | A species' seed (`forms/`: grown, meshed) | 7, 12 to 29, 31 (`makeGrown`'s variation), 41 to 46, 51 to 53 |
 | No salt of a world: fixed seeds, the same on every world | 5151 and 5152 (a patch's tufts and blades, `turfed.rs`), 5153 and 5154 (the grass's pictures, `grass.rs`), 5161 (the groups' trees, `groups.rs`), 77 (`things.rs`); 1, 7 and 17 elsewhere (the weather, a score, the gate) |
 
-**The plant maker's block: salts 6000 to 6159**, none drawn today (nor up to 6199): the grass 6000 to 6019, the cacti 6020 to 6039, bamboo 6040
+**The plant maker's block: salts 6000 to 6164**, none drawn today (nor up to 6199): the grass 6000 to 6019, the cacti 6020 to 6039, bamboo 6040
 to 6059, mushrooms 6060 to 6079, stones 6080 to 6099, bushes 6100 to 6119, small plants 6120 to 6139, vines and lianas 6140 to 6159 ~, with a
 world's seed or, for kinds 12 and 18 and the climbers on a tree, a species'. A salt is a rule's, never a kind's: kind k takes its own seed by
 `seed_in` (`forms/src/species.rs` l.209), as each tree kind's candidates do (`trees.rs` l.221): a kind more needs no salt more. A test (slice 1)

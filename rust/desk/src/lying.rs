@@ -94,6 +94,8 @@ pub struct Lying {
     sow: Option<Vec<crate::sown::Own>>,
     strew_shown: Option<Vec<crate::stones::Stone>>,
     shown_things: Vec<ShownThing>,
+    /// The earth torn up at the feet of the trees that lie near, told anew each beat by whoever lists them (`crate::lain::torn`).
+    pub torn: Vec<Lain>,
     /// Its beat's parts, timed (`Forest::parts`).
     pub parts: Vec<(&'static &'static str, std::time::Instant, std::time::Duration)>,
 }
@@ -120,7 +122,7 @@ fn told_by((model, adds): (usize, f32), l: Lain) -> (usize, Lain) {
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), parts: Vec::new() }
+        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
@@ -209,15 +211,18 @@ impl Lying {
         self.shown_things.clear();
         self.shown_things.extend_from_slice(shown);
     }
-    /// Those shown where asked, as the world's own are listed: each a lain thing, with its chance (a stone's form, a bush's plant by it).
+    /// Those shown where asked and the earth fallen trees tore up, as the world's own are listed: each a lain thing, with its chance (a stone's form, a
+    /// bush's plant by it; a raw mound is its kind's first).
     fn shown_lain(&self) -> impl Iterator<Item = (usize, f64, [f64; 3], Lain)> + '_ {
+        let torn = self.torn.iter().filter(|_| !self.left[Lies::Wood as usize]);
+        let torn = torn.map(|l| (l.own[0] as usize, 0.0, [l.place[0], l.place[1], l.place[2]].map(f64::from), *l));
         self.shown_things.iter().enumerate().map(|(i, s)| {
             let nth = s.model.unwrap_or_else(|| self.shown_things[..i].iter().filter(|o| o.kind == s.kind).count());
             let forms = self.quarry.stones.forms(s.kind).max(self.quarry.sown.stands(s.kind)).max(1);
             // (As if in a meadow, never cold: no snow on them.)
             let lain = Lain { place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32], how: [s.turn as f32, 1.0, 0.0, 0.0], own: [s.kind as f32, 5.0, 20.0, 5.0] };
             (s.kind, ((nth % forms) as f64 + 0.5) / forms as f64, [s.at[0], s.foot, s.at[1]], lain)
-        })
+        }).chain(torn)
     }
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,

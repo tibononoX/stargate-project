@@ -23,6 +23,7 @@ use crate::year::Habit;
 mod chollas;
 mod shapes;
 pub use chollas::{CHOLLA_MOST, Cholla, HABITS};
+pub(super) use shapes::side_of;
 pub use shapes::tubercles_on;
 use shapes::*;
 
