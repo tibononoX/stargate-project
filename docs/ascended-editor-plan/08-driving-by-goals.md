@@ -160,7 +160,9 @@ the design above:
 - `be` takes any seat, and `"the gate"`: on foot before it, from wherever one is (after a `go` far off nothing brought one back). Its answer says `put there at once, as no player gets there`.
 - One who came through cannot dial out from there: the game lets him shut no wormhole that comes in, for up to 38 minutes (ticket 114, the game's own). `dial` says so; `world` opens one anew.
 
-TRIAL
+**Tried in the open game**: from before world 3000's gate, `dial "Chulak"`, `through`, `here`, `shot`: one command, 34.3 s, of which the ride in the wormhole, Chulak being made meanwhile, some 20 s, and the gate's own locking and opening 5;
+nothing thought between. The same took 89 s, 7 commands and 6 pictures. One dial, 11 s; open to elsewhere, the gate shut and dialled again, 11.6 s. A gone gate, a gate at rest, one that a wormhole comes in by: each refused at
+once, with why. `be "the pilot's seat"`: SEAT; from some thousands of km off too, and aboard as the jumper hangs in the air. SECOND
 
 ### DG4. Fly
 

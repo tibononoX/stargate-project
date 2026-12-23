@@ -12,7 +12,7 @@ use crate::walking::EYES;
 
 /// The land by the gate, the jumper, its HUD waited for so many frames at the most.
 const COMES: u32 = 3600;
-const UP: u32 = 240;
+const UP: u32 = 900;
 /// How it is told.
 const PUT: &str = "put there at once, as no player gets there";
 
@@ -50,9 +50,10 @@ pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>
         }
         return Poll::Pending;
     }
-    // (Its HUD comes up with its power.)
-    if flies_from(k) && f.chased.is_none() && f.hud_keys().is_none() && frames < UP {
-        return Poll::Pending;
+    // (Its HUD comes up with its power, and is lit as that is.)
+    let lit = f.ship.as_ref().is_some_and(|p| p.flying.ship.drive >= 1.0) && (f.chased.is_some() || f.hud_keys().is_some());
+    if flies_from(k) && !lit {
+        return if frames > UP { Poll::Ready(Err("seated, and its power never came up".into())) } else { Poll::Pending };
     }
     Poll::Ready(Ok(PUT.into()))
 }

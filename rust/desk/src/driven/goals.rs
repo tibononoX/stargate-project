@@ -69,6 +69,8 @@ pub struct Going {
     /// What is waited for, since when; how often a key was pressed; what the ramp or the door is to be; walked there; the frame before's time.
     since: Option<(&'static str, f64)>,
     pressed: u32,
+    /// The use key pressed on what it was to act on.
+    used: bool,
     want: Option<f64>,
     walked: bool,
     walks: u32,
@@ -88,7 +90,7 @@ enum Then {
 
 impl Going {
     pub fn new(goal: Goal) -> Going {
-        Going { goal, step: Step::Think, since: None, pressed: 0, want: None, walked: false, walks: 0, to: None, rode: false, jumps: Vec::new(), last: f64::NAN }
+        Going { goal, step: Step::Think, since: None, pressed: 0, used: false, want: None, walked: false, walks: 0, to: None, rode: false, jumps: Vec::new(), last: f64::NAN }
     }
     pub fn beat(&mut self, p: &mut impl Drives, held: &mut Held, now: f64) -> Poll<Result<String, String>> {
         let dt = if self.last.is_nan() { 1.0 / 60.0 } else { (now - self.last).clamp(1e-3, 0.1) };
@@ -158,7 +160,7 @@ impl Going {
                             let book = super::round::use_key(p.world()?).is_some_and(|(_, does, _)| does == "open the address book");
                             self.want = book.then_some(1.0);
                         }
-                        self.pressed += 1;
+                        (self.pressed, self.used) = (self.pressed + 1, true);
                         held.hears(p, Input::Key { code: key, down: true, text: None });
                         self.step = Step::Press(key, now + 0.08);
                     }
@@ -215,8 +217,8 @@ impl Going {
                     Thing::Part(ShipPart::Place(k)) => self.sits(f, k, now),
                     Thing::Gate => Err("the gate is not used: dial \"Chulak\" opens it, through goes into it".into()),
                     // (Its effect: the book open, if that is what it was pressed for; a symbol, the dome: pressed.)
-                    Thing::Dhd if self.pressed > 0 && self.want.is_some() && super::round::book(f) == Some(false) => Ok(Then::Wait("waiting for the address book", AT_ONCE)),
-                    Thing::Dhd if self.pressed > 0 => Ok(Then::Done(String::new())),
+                    Thing::Dhd if self.used && self.want.is_some() && super::round::book(f) == Some(false) => Ok(Then::Wait("waiting for the address book", AT_ONCE)),
+                    Thing::Dhd if self.used => Ok(Then::Done(String::new())),
                     Thing::Dhd | Thing::Dial(_) => match self.on_foot(f, now)? {
                         Some(then) => Ok(then),
                         None => self.toward(f, thing, now),

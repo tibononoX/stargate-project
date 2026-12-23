@@ -67,6 +67,8 @@ struct Played<'a> {
 impl Drives for Played<'_> {
     fn hears(&mut self, i: Input) {
         match i {
+            // (The window's own: on foot, or flying again.)
+            Input::Key { code: winit::keyboard::KeyCode::F6, down: true, .. } => self.f.walk(),
             Input::Key { code, down, .. } => {
                 let key = sim::binds::Key::of(&format!("{code:?}"));
                 self.held.keys.retain(|k| *k != key);
@@ -165,10 +167,10 @@ fn the_jumper_is_boarded_from_its_nose_by_one_order() {
     let (said, took) = p.done(&mut d, "power off\nleave\nuse \"the ramp\"\nwalk \"the DHD\"");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("stopped at 4 of 4") && said.contains("the ramp: up") && said.contains("no way to its DHD") && said.contains("the jumper between"), "{said}");
-    // (Out of it again, to the DHD, its dome pressed: its book open.)
-    let (said, took) = p.done(&mut d, "use \"the ramp\"\nwalk \"the DHD\"\nuse \"the DHD\"\nuse \"the gate\"");
+    // (Out of it again, to the DHD, its dome pressed, from flying freely by it: its book open.)
+    let (said, took) = p.done(&mut d, "use \"the ramp\"\nwalk \"the DHD\"\nkey F6\nuse \"the DHD\"\nuse \"the gate\"");
     println!("{took:.1} s\n{said}");
-    assert!(said.starts_with("stopped at 4 of 4") && said.contains("the address book: open") && said.contains("the gate is not used"), "{said}");
+    assert!(said.starts_with("stopped at 5 of 5") && said.contains("the address book: open") && said.contains("the gate is not used"), "{said}");
     // (A world dialled by one order, symbol after symbol; put in the seat at once meanwhile, and before the gate: then into it.)
     // (Its clock held, the gate takes nothing: told so.)
     let (said, _) = p.done(&mut d, "dial \"Chulak\"");
@@ -177,7 +179,7 @@ fn the_jumper_is_boarded_from_its_nose_by_one_order() {
     let (said, took) = p.done(&mut d, "dial \"Chulak\"\ndial \"Chulak\"\nbe \"the pilot's seat\"");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("done 3 of 3") && said.contains("to Chulak (world 1700000203), ready to go through") && said.contains("it leads there already"), "{said}");
-    assert!(p.f.pilots() && p.f.ship.as_ref().unwrap().flying.ship.on && p.f.hud_keys().is_some(), "seated, powered, its HUD up: {said}\n{}", p.here(false));
+    assert!(p.f.pilots() && p.f.ship.as_ref().unwrap().flying.ship.drive == 1.0 && p.f.hud_keys().is_some(), "seated, powered, its HUD up: {said}\n{}", p.here(false));
     let (said, took) = p.done(&mut d, "be \"the gate\"");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("done 1 of 1") && p.f.walks && !p.f.seated, "{said}\n{}", p.here(false));
