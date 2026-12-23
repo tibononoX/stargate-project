@@ -83,7 +83,7 @@ pub struct Flown {
     pub(crate) trust: Trust,
     pub(crate) wide: f32,
     pub(crate) when: When,
-    pub(crate) pace: sim::clock::Pace,
+    pub(crate) pace: crate::clocked::Pace,
     pub(crate) still: bool,
     /// What one walks on in the jumper, made ahead.
     pub(crate) solid: crate::boarding::Readied,
@@ -419,9 +419,8 @@ impl Flown {
             scene.stars(&card.device, &card.queue, &g)?;
             self.over.light.galaxy = Some(g);
         }
-        let size = scene.size();
+        let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
         let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
-        let (place, r) = (self.over.place().clone(), self.over.radius());
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)

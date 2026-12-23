@@ -3,7 +3,8 @@
 //! horizon and its sounds, the gusts in the grass, a real second a second whatever the worlds' clock does.
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use sim::clock::{Pace, day_ms};
+pub use sim::clock::Pace;
+use sim::clock::day_ms;
 use world::moment::When;
 
 use crate::flown::Flown;
