@@ -53,6 +53,10 @@ impl Flown {
         if let Some(kept) = &mut self.paced.kept {
             kept.push(*a);
         }
+        // (In the wormhole, to the end of its flash, nothing is taken from the player: one stands as one is put, and steps out by oneself (the owner,
+        // 2026-12-23: "the player is basically locked out"). The jumper left flying keeps its throttle.)
+        let still = Asked { walks: self.walks, yaw: self.at.yaw, pitch: self.at.pitch, throttle: a.throttle, ..Asked::default() };
+        let a = if self.trip.covers() { &still } else { a };
         if a.walks != self.walks {
             self.timed(&"play: on foot or flying again", Self::walk);
         }
@@ -87,10 +91,7 @@ impl Flown {
                 return;
             }
         }
-        // (Over the world there, under the tunnel: one's back to its gate till one is out of it, or one stepped straight back in.)
-        if !self.trip.there() {
-            (self.at.yaw, self.at.pitch) = (a.yaw, a.pitch);
-        }
+        (self.at.yaw, self.at.pitch) = (a.yaw, a.pitch);
         if self.walks {
             if !moves {
                 return;
@@ -178,7 +179,7 @@ impl Flown {
             return;
         }
         let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
-        let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else if self.trip.there() { &Asked { foot: [0.0; 2], pace: 0, jump: false, crouch: false, ..*a } } else { a };
+        let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));

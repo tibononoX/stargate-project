@@ -18,13 +18,14 @@ use crate::tunnelled::{Shows, Tunnelled};
 /// The one made ahead, among those `Making` holds.
 const ID: u32 = 0;
 
-/// Gone in: how far aside; the planet there, in the machine's book; the tunnel seen meanwhile (none: no way was found between the two).
+/// Gone in: how far aside; the planet there, in the machine's book; the tunnel seen meanwhile.
 struct Going {
     aside: f64,
     planet: u32,
-    tunnel: Option<Tunnelled>,
-    /// When one stepped in; the world there, once it is gone over to, unseen.
+    tunnel: Tunnelled,
+    /// When one stepped in; when what a long ride waits for was last told; the world there, once it is gone over to, unseen.
     began: Instant,
+    said: Instant,
     there: Option<There>,
 }
 /// Over the world there, under the tunnel: since when; how many beats in a row nothing it shows was waited for; how long till all of it was in; what was
@@ -35,9 +36,11 @@ struct There {
     all: Option<Duration>,
     load: crate::loading::Load,
 }
-/// All that the world there shows is in once nothing has been waited for in so many beats; or, whatever still waits, after so long.
-const QUIET: u32 = 12;
-const LONGEST: Duration = Duration::from_secs(60);
+/// All that the world there shows is in once nothing has been waited for in so many beats, as a loading screen's (`opening.rs`); never before,
+/// however long it takes (the owner, 2026-12-23: "only allow the animation to end with the end of tunnel flash when the game is sure the destination
+/// world has fully loaded"): what a long ride waits for is told every so often.
+const QUIET: u32 = 30;
+const SAYS: Duration = Duration::from_secs(10);
 impl Going {
     /// How long the ride took, and what for: the log's line.
     fn told(&self) -> String {
@@ -68,6 +71,15 @@ impl Trip {
     /// Whether one is between two gates: nothing of one's own moves then.
     pub fn going(&self) -> bool {
         self.going.is_some()
+    }
+    /// Whether the wormhole is all one sees, from the step into it to the end of its flash: nothing is shown over it nor taken from the player then, but
+    /// Esc's menu and its pages (`ui::Here::tunnel`).
+    pub fn covers(&self) -> bool {
+        self.going.is_some() || self.fades.is_some()
+    }
+    /// The card lost: the world there made ready on it, to be made ready again on the next.
+    pub(crate) fn lost(&mut self) {
+        self.ahead.let_go(ID);
     }
     /// Whether one is over the world there already, unseen, the tunnel still all one sees.
     pub fn there(&self) -> bool {
@@ -150,10 +162,9 @@ impl Flown {
             let came = self.gated.as_mut().and_then(|g| g.dialled.as_mut()).map(|d| d.machine.act(&GateEvent::EnterWormhole { planet_id: d.here, behind: false, vortex: false }, now));
             if came == Some(Outcome::Travel { from: l.from, to: l.planet }) {
                 let mut tunnel = Tunnelled::between(here, seed);
-                if let Some(t) = &mut tunnel {
-                    t.begin(card, scene)?;
-                }
-                self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel, began: Instant::now(), there: None });
+                tunnel.begin(card, scene)?;
+                let now = Instant::now();
+                self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel, began: now, said: now, there: None });
                 println!("into the gate, for the world of seed {seed}");
             }
         }
@@ -171,30 +182,36 @@ impl Flown {
         {
             self.arrives(card, pool, scene, ahead)?;
         }
-        let (waits, holds) = (self.waited(), self.trip.holds);
+        // (What a loading screen waits for, and the grounds of the moons and planets in that world's sky.)
+        let (waits, sky, holds) = (self.waited(), self.others.grounds_owed, self.trip.holds);
+        let waits = || waits.iter().filter(|w| w.0).map(|w| w.1).chain(sky.then_some("the grounds of its sky's worlds"));
         let Some(going) = &mut self.trip.going else { return Ok(()) };
         if let Some(there) = &mut going.there {
-            waits.iter().filter(|w| w.0).for_each(|w| there.load.waits(w.1));
-            there.quiet = if holds || waits.iter().any(|w| w.0) { 0 } else { there.quiet + 1 };
-            if there.all.is_none() && (there.quiet >= QUIET || (there.since.elapsed() > LONGEST && !holds)) {
+            waits().for_each(|w| there.load.waits(w));
+            there.quiet = if holds || waits().next().is_some() { 0 } else { there.quiet + 1 };
+            if there.all.is_none() && there.quiet >= QUIET {
                 there.all = Some(there.since.elapsed());
             }
         }
         let all = going.there.as_ref().is_some_and(|t| t.all.is_some());
-        if let Some(t) = &mut going.tunnel {
-            if all {
-                t.ready();
-            }
-            if t.beat(card, scene, self.when.since)? == Shows::Tunnel {
-                return Ok(());
-            }
+        if !all && going.said.elapsed() > SAYS {
+            going.said = Instant::now();
+            let what = if going.there.is_some() { waits().collect::<Vec<_>>().join("; ") } else { "that world, being made".into() };
+            println!("still in the wormhole after {:.0} s: {what}", going.began.elapsed().as_secs_f64());
         }
-        // (With no tunnel to hide it, as soon as it is there.)
+        if all {
+            going.tunnel.ready();
+        }
+        if going.tunnel.beat(card, scene, self.when.since)? == Shows::Tunnel {
+            // (Said each time: a card lost meanwhile has another scene.)
+            scene.trip_covers(true);
+            return Ok(());
+        }
         let Some(going) = self.trip.going.take_if(|g| g.there.is_some()) else { return Ok(()) };
         println!("{}", going.told());
         scene.trip_covers(false);
-        scene.trip_white((&card.device, &card.queue), going.tunnel.as_ref().map(|_| 1.0))?;
-        self.trip = Trip { comes: Some(0.0), gone: self.trip.gone + 1, fades: going.tunnel, ..Default::default() };
+        scene.trip_white((&card.device, &card.queue), Some(1.0))?;
+        self.trip = Trip { comes: Some(0.0), gone: self.trip.gone + 1, fades: Some(going.tunnel), ..Default::default() };
         Ok(())
     }
     /// Over to the world there, under the tunnel: one before its gate, half in its event horizon, as far to one's right as one went in, one's back to it.

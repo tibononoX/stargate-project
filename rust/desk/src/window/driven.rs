@@ -56,7 +56,7 @@ impl Running {
     /// How long a frame takes at the least: the player's limit; driven, longer while no order is in hand and no world comes.
     pub(super) fn each(&self) -> Option<Duration> {
         let limit = self.screened.frame_time().map(Duration::from_secs_f64);
-        let rests = self.driven.as_ref().filter(|_| !self.screened.loads()).and_then(|d| d.driver.rests());
+        let rests = self.driven.as_ref().filter(|_| !self.screened.loads() && !self.screened.tunnel()).and_then(|d| d.driver.rests());
         rests.or(limit)
     }
 }
@@ -162,6 +162,9 @@ impl Drives for Playing<'_> {
         }
         if let Some(s) = r.screened.ui.shown.filter(|_| r.screened.ui.holds()) {
             return Err(format!("{s:?} is open and has the mouse: key Esc shuts it"));
+        }
+        if r.screened.tunnel() {
+            return Err("one is in the wormhole, and it takes nothing but Esc's menu: wait settled".into());
         }
         if f.gated.as_ref().is_some_and(|g| g.hand.frees_mouse()) {
             return Err("the DHD or its address book has the mouse: let go of F, key Esc shuts the book".into());

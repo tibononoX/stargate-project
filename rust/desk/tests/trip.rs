@@ -41,13 +41,15 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
+    // (All the way the player asks to run on, to jump and to turn: none of it is heard from the step in to the end of the flash.)
     let walking = Asked { walks: true, foot: [0.0, -1.0], ..Asked::default() };
+    let wild = Asked { yaw: 1.0, pitch: 0.5, pace: 2, jump: true, ..walking };
     let (began, mut going) = (std::time::Instant::now(), 0);
     // (The world there held back till one has ridden 20 s: the ride goes on as long, and ends only once all that world shows is in, 9c v.)
     f.trip.holds = true;
     let (mut arrived, mut frames) = (None, Vec::new());
     while f.trip.gone == 0 && began.elapsed().as_secs() < 180 {
-        f.step(&walking);
+        f.step(if f.trip.covers() { &wild } else { &walking });
         let from = std::time::Instant::now();
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         if f.trip.going() {
@@ -87,8 +89,10 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     assert!(arrived > 0.99, "all white as one arrives: {arrived:.3}");
     // (One's back to it: the view as the arrival left it.)
     let still = Asked { walks: true, yaw: f.at.yaw, ..Asked::default() };
+    let mut flash = 0;
     for k in 1..=150 {
-        f.step(&still);
+        flash += u32::from(f.trip.covers());
+        f.step(if f.trip.covers() { &wild } else { &still });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         if std::env::var("TRIP_SHOTS").is_ok() && [30, 45, 60].contains(&k) {
             seen(&card, &mut scene, &format!("there-{k}"));
@@ -96,6 +100,7 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     }
     let left = white(&seen(&card, &mut scene, "there-150"));
     println!("white: {arrived:.3} of the view as one arrives, {left:.3} of it 2.5 s later");
+    assert!((30..110).contains(&flash), "locked out to the end of the flash, and no longer: {flash} frames of it");
     assert!(left < 0.5, "the white is gone from over the world there: {left:.3} of the view still is");
     let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
     assert!((x + 0.4).abs() < 0.05 && (STEPS_OUT.stops..STEPS_OUT.stops + 0.4).contains(&z), "out of it by oneself, right in front: {x:.2}, {z:.2}");

@@ -36,6 +36,8 @@ pub struct Others {
     /// The sky's balls whose ground the card keeps, by their places on the system's map: the coarse one, the finer (`Skyward::tell`); so many
     /// pixels a radian of the view.
     pub(crate) balls: Vec<(u32, bool, bool)>,
+    /// Whether the ground of a body in the view of its sky is still being made (`Skyward`).
+    pub(crate) grounds_owed: bool,
     pub(crate) per_radian: f64,
     /// Those whose land is drawn beside one's own this beat, or would be in view, each the eye over it (`beside.rs`); which of those made, at
     /// what size, the scene was last told to lay in, each in its place, and which of its sky's planets each is.
