@@ -101,6 +101,10 @@ pub fn nearly(ms: i64) -> String {
     let ms = near(ms);
     if ms % MINUTE == 0 { span(ms) } else { counted(ms) }
 }
+/// How long is left till then, by a guess: "~2 min left".
+pub fn left(ms: i64) -> String {
+    if ms < MINUTE / 2 { "any moment now".into() } else { format!("~{} left", span(ms + MINUTE / 2)) }
+}
 /// How long since, all of them passing to the next second together.
 pub fn since(at: i64, now: i64) -> String {
     counted((now.div_euclid(1000) - at.div_euclid(1000)) * 1000)
@@ -132,6 +136,7 @@ mod tests {
         assert_eq!([took(12_400), took(90_000)], ["12 s", "2 min"]);
         assert_eq!([counted(-5), counted(59_999), counted(365_000), counted(3_725_000)], ["0 s", "59 s", "6 min 05 s", "1 h 02 min 05 s"]);
         assert_eq!([nearly(3_000), nearly(97_000), nearly(118_000), nearly(12 * MINUTE + 29_000)], ["10 s", "1 min 40 s", "2 min", "12 min"]);
+        assert_eq!([left(-9), left(30_000), left(100_000), left(64 * MINUTE)], ["any moment now", "~1 min left", "~2 min left", "~1 h 04 left"]);
         assert_eq!([since(1_900, 3_000), since(1_100, 3_000), since(1_100, 3_999)], ["2 s", "2 s", "2 s"]);
     }
 }

@@ -177,7 +177,7 @@ sorted again, those at work first, each time it is opened.",
         Page::Turns => {
             "Two heavy jobs run at once, a timing alone. Your own game goes first, once what runs is done, then keeps both turns until you close it; a merge of this overview comes next. A session's open copy holds its turn until it is closed.\n\n\
 A timing lets others start for 15 minutes at most, or until a second one waits; it also waits for the sessions' open copies.\n\n\
-Estimated: how long such a job of that session took before, which the bar fills up to; in line, how long it should have waited when it starts. Often off by a third.\n\n\
+Estimated: how long such a job of that session took before, which the bar fills up to; in line, how long is left before it starts. Often off by a third.\n\n\
 Finished: put the mouse on one to read what the computer did meanwhile. To spare: how long somebody waited while the processor was under 60 %.\n\n\
 Statistics, further down: a timing counts for both turns; the processor is known since 23 December 2026.\n\n\
 The computer is read every second while this page is seen."

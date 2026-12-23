@@ -6,7 +6,7 @@ use egui::text::{LayoutJob, TextWrapping};
 use egui::{Align2, Color32, Context, FontId, Galley, Id, Painter, Pos2, Rect, Response, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use crate::clock::{now, since};
+use crate::clock::{left as left_till, now, since};
 use crate::paint::{FADES, Fade};
 use crate::read::record::At;
 use crate::view::{Row, SEGMENTS, Tile};
@@ -232,8 +232,8 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
             p.text(right, Align2::RIGHT_TOP, &row.end, look::read(0.95), if row.good { look::SECOND } else { look::AMBER });
         }
     }
-    if !row.under.is_empty() {
-        p.text(right + vec2(0.0, who.as_ref().map_or(1.4 * UNIT, |g| g.size().y)), Align2::RIGHT_TOP, &row.under, look::read(0.95), look::SECOND);
+    if let Some(at) = row.starts {
+        p.text(right + vec2(0.0, who.as_ref().map_or(1.4 * UNIT, |g| g.size().y)), Align2::RIGHT_TOP, left_till(at - now()), look::read(0.95), look::SECOND);
     }
     let x = left + shape.when * UNIT;
     let mut y = top;

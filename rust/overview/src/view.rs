@@ -123,8 +123,8 @@ pub struct Row {
     pub end: String,
     /// In the place of `end`: how long since then, counted as it is drawn.
     pub since: Option<i64>,
-    /// Under it.
-    pub under: String,
+    /// Under it, for one in line: when it should start, how long is left counted as it is drawn.
+    pub starts: Option<i64>,
     /// A timing: it takes both turns, and stands out.
     pub timing: bool,
     /// The owner's own game: the same.
@@ -518,7 +518,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         timing: t.timing,
         play: t.play,
         since: Some(t.asked),
-        under: start.map_or(String::new(), |s| format!("{} estimated", took((s - t.asked).max(0)))),
+        starts: start,
         good: true,
         whole: about(t),
         ..Row::default()
