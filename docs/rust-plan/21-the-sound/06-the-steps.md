@@ -80,7 +80,8 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
   same steps, today's way and by the land), and in an open copy.
 - **For the owner's ear**: by a stream, or in a savanna's insects, one's own steps sound softer than today: the ear is used to what lasts there, as it was
   made to be, and today nothing lasted there. The insects are at the level they had, some 67 dB in a savanna's morning: loud.
-- **How loud, on real land** (one to two minutes' walk on each of four worlds, Normal, no gate): −31 to −40 LUFS by the land, −28 to −42 by the biome.
+- **How loud, on real land** (one to two minutes' walk on each of four worlds, Normal, no gate): −33 to −40 LUFS by the land, −28 to −42 by the biome
+  (two of the four heard before the cold was told).
 - **Not done**: a tree, a perch, a reach of the brook as a thing of its own (S3, S4, S8); the boots' wet and frozen ground (S7; ice and snow are
   told, with today's steps on them).
 
