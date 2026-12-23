@@ -19,9 +19,13 @@ impl Kept {
     }
     /// All of them in one, and none kept from then on; their names in their order.
     pub fn sheet(&mut self) -> Option<(Picture, String)> {
+        self.sheet_of(WIDE, None)
+    }
+    /// So wide, so many across (none: as many as their number asks).
+    pub fn sheet_of(&mut self, wide: u32, across: Option<u32>) -> Option<(Picture, String)> {
         let all = std::mem::take(&mut self.0);
         let names = all.iter().map(|a| a.0.as_str()).collect::<Vec<_>>().join(", ");
-        (!all.is_empty()).then(|| (laid(&all), names))
+        (!all.is_empty()).then(|| (laid(&all, wide, across), names))
     }
 }
 
@@ -52,17 +56,17 @@ fn smaller((w, h, rgb): &Picture, most: u32) -> Picture {
 }
 
 /// In rows, as many across as keeps each large enough to be read.
-fn laid(all: &[(String, Picture)]) -> Picture {
-    let across = match all.len() {
+fn laid(all: &[(String, Picture)], wide: u32, across: Option<u32>) -> Picture {
+    let across = across.unwrap_or(match all.len() {
         1 => 1,
         2..=4 => 2,
         5..=9 => 3,
         _ => 4,
-    };
-    let cell = (WIDE - APART * (across + 1)) / across;
+    });
+    let cell = (wide - APART * (across + 1)) / across;
     let small: Vec<Picture> = all.iter().map(|a| smaller(&a.1, cell)).collect();
     let rows: Vec<u32> = small.chunks(across as usize).map(|r| r.iter().map(|p| p.1).max().unwrap_or(0) + NAME.0 + APART).collect();
-    let mut out = (WIDE, rows.iter().sum::<u32>() + APART, Vec::new());
+    let mut out = (wide, rows.iter().sum::<u32>() + APART, Vec::new());
     out.2.resize(out.0 as usize * out.1 as usize * 3, 24u8);
     let letters = ui::letters::made(&[NAME.1]);
     let mut top = 0;

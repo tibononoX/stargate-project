@@ -1,4 +1,5 @@
 pub mod afar;
+pub mod alone;
 pub mod aurora;
 pub mod bound;
 pub mod data;

@@ -45,11 +45,7 @@ impl Joined {
 impl Library {
     /// Every `.wgsl` of some folders, by its path in its folder without its ending.
     pub fn read(folders: &[&Path]) -> Result<Library, String> {
-        let mut files = Vec::new();
-        for f in folders {
-            listed(f, f, &mut files).map_err(|e| format!("{}: {e}", f.display()))?;
-        }
-        Library::of(files)
+        Library::of(files(folders)?)
     }
 
     pub fn of(files: impl IntoIterator<Item = (String, String)>) -> Result<Library, String> {
@@ -140,6 +136,15 @@ impl Library {
         }
         Ok(out)
     }
+}
+
+/// Their names and their texts, not taken in yet: for whoever changes some first (the Ascended Editor's Texture Viewer).
+pub fn files(folders: &[&Path]) -> Result<Vec<(String, String)>, String> {
+    let mut files = Vec::new();
+    for f in folders {
+        listed(f, f, &mut files).map_err(|e| format!("{}: {e}", f.display()))?;
+    }
+    Ok(files)
 }
 
 fn listed(root: &Path, dir: &Path, into: &mut Vec<(String, String)>) -> std::io::Result<()> {
