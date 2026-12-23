@@ -1,12 +1,15 @@
-//! A world driven by orders (`desk::driven`), with no window: what stands round one told in words, by the gate of world 3000 and its jumper.
+//! A world driven by orders (`desk::driven`), with no window: what stands round one told in words, what is asked by its goal done, by the gate of world
+//! 3000 and its jumper.
 #![cfg(feature = "watch")]
 #![allow(clippy::unwrap_used)]
 mod common;
 
 use std::path::PathBuf;
+use std::task::Poll;
 
 use base::jobs::Pool;
 use desk::driven::round::{states, use_key};
+use desk::driven::{Driver, Drives, Facing, Input, Order, State, over};
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
@@ -51,4 +54,113 @@ fn what_the_use_key_would_do_is_told_as_it_is() {
     }
     assert!(states(&f).contains(&("the ramp".into(), "down".into())), "{:?}", states(&f));
     assert!(desk::driven::round::told(&f, true).contains("behind it"), "{}", desk::driven::round::told(&f, true));
+}
+
+/// The game with no window, given orders: what the hand does reaches the beats through the player's binds, as the window's events do.
+struct Played<'a> {
+    f: Flown,
+    of: (&'a desk::card::Card, &'a Pool, draw::scene::Scene),
+    held: desk::controls::Held,
+    screen: ui::told::Screen,
+}
+impl Drives for Played<'_> {
+    fn hears(&mut self, i: Input) {
+        match i {
+            Input::Key { code, down, .. } => {
+                let key = sim::binds::Key::of(&format!("{code:?}"));
+                self.held.keys.retain(|k| *k != key);
+                if down {
+                    self.held.keys.push(key);
+                }
+            }
+            Input::Mouse(by) => self.held.mouse = [0, 1].map(|k| self.held.mouse[k] + by[k]),
+            _ => {}
+        }
+    }
+    fn screen(&self) -> &ui::told::Screen {
+        &self.screen
+    }
+    fn size(&self) -> [u32; 2] {
+        [320, 180]
+    }
+    fn facing(&self) -> Result<Facing, String> {
+        if self.f.seated { Err("sat in the jumper".into()) } else { Ok(over::facing(&self.f, 320)) }
+    }
+    fn catches(&self) -> Result<Option<[f64; 2]>, String> {
+        Ok(None)
+    }
+    fn states(&self) -> Vec<State> {
+        states(&self.f)
+    }
+    fn world(&mut self) -> Result<&mut Flown, String> {
+        Ok(&mut self.f)
+    }
+    fn waits(&self) -> Option<String> {
+        None
+    }
+    fn here(&mut self, _: bool) -> String {
+        desk::driven::round::told(&self.f, true)
+    }
+    fn does(&mut self, _: &Order, _: bool) -> Poll<Result<String, String>> {
+        Poll::Ready(Err("no window".into()))
+    }
+}
+impl Played<'_> {
+    /// So many orders done to their end, a sixtieth of a second a frame, the world drawn now and then: what was answered, after how long.
+    fn done(&mut self, d: &mut Driver, text: &str) -> (String, f64) {
+        let answer = d.folder().join("a.answer");
+        let _ = std::fs::remove_file(&answer);
+        std::fs::write(d.folder().join("a.orders"), text).expect("written");
+        const EACH: f64 = 1.0 / 60.0;
+        let mut since = 0.0;
+        for k in 0..60 * 120 {
+            let now = f64::from(k) * EACH;
+            d.beat(self, now);
+            if let Ok(said) = std::fs::read_to_string(&answer) {
+                return (said, now);
+            }
+            self.f.held(&mut self.held, &desk::flown::Hands::default(), 1.0, EACH);
+            // (Each one while a key is held: a tap at the DHD is read as the world is drawn.)
+            since += EACH;
+            if k % 8 == 0 || !self.held.keys.is_empty() && !self.f.walking.goes().is_some_and(|v| v > 0.1) {
+                self.f.frame(self.of.0, self.of.1, &mut self.of.2, since).expect("a frame");
+                since = 0.0;
+            }
+        }
+        panic!("no answer to {text}: {}", self.here(false));
+    }
+}
+
+/// From before the jumper's nose, its ramp up: one order has him sat in its pilot's seat, one its power on; up, its ramp raised from inside; shut in
+/// so, what is outside has no way to it, said at once.
+#[test]
+fn the_jumper_is_boarded_from_its_nose_by_one_order() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, -10.0, 1.7, 0.0, 0.0], ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    if !f.walks {
+        f.walk();
+    }
+    let held = desk::controls::Held { looking: true, wide: (320, f64::from(f.wide())), ..Default::default() };
+    let folder = std::env::temp_dir().join(format!("stargate-goals-{}", std::process::id()));
+    let mut d = Driver::new(&folder, Some("a test")).expect("driven");
+    let mut p = Played { f, of: (&card, &pool, scene), held, screen: Default::default() };
+    // (The jumper is parked in the first beats.)
+    p.done(&mut d, "wait 0.5");
+    let (said, took) = p.done(&mut d, "sit \"the pilot's seat\"\npower on");
+    println!("{took:.1} s\n{said}");
+    assert!(said.starts_with("done 2 of 2") && p.f.pilots() && p.f.ship.as_ref().unwrap().flying.ship.on, "{said}\n{}", p.here(false));
+    assert!(said.contains("you: sat in the pilot's seat") && said.contains("the ramp: down") && said.contains("the power: on"), "{said}");
+    // (Up again, back to raise the ramp from within it; then the DHD, which is outside.)
+    let (said, took) = p.done(&mut d, "power off\nleave\nuse \"the ramp\"\nwalk \"the DHD\"");
+    println!("{took:.1} s\n{said}");
+    assert!(said.starts_with("stopped at 4 of 4") && said.contains("the ramp: up") && said.contains("no way to its DHD") && said.contains("the jumper between"), "{said}");
+    // (Out of it again, to the DHD, its dome pressed: its book open.)
+    let (said, took) = p.done(&mut d, "use \"the ramp\"\nwalk \"the DHD\"\nuse \"the DHD\"\nuse \"the gate\"");
+    println!("{took:.1} s\n{said}");
+    assert!(said.starts_with("stopped at 4 of 4") && said.contains("the address book: open") && said.contains("walked through"), "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
 }

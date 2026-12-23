@@ -155,7 +155,7 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   At the bank all 4 ms came with the last of step 6's commits (`bbb77adb`), which also made the river water where it had been drawn as ice: its waves are 1.3 of them, some 0.7 is what the dry
   ground costs more everywhere, and **some 2 are not explained yet**. It was 10.8 at first: a river's covers are now worked out only as deep as wet ground reaches. The open sea alone is over the
   budget of 10 ms, before these steps too. Both for the speed pass.
-- **The speed pass on them** ([14](../14-finishing-the-game.md), phase 6; 2026-12-23), the land's colour, ms a frame, 2560 by 1440, RTX 4060 Ti, nothing else open, before and after from one start of the game:
+- **The speed pass on them** ([14](../14-finishing-the-game.md), its phase "Speed"; 2026-12-23), the land's colour, ms a frame, 2560 by 1440, RTX 4060 Ti, nothing else open, before and after from one start of the game:
 
   | | before | after | what was saved |
   |---|---|---|---|

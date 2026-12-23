@@ -9,7 +9,7 @@ use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked, out_of_ship};
 use sim::aboard::lamps::{LAMPS_ALL, LAMPS_DARK, Lamps, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, does_to, looked_at, looked_within};
-use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
+use sim::aboard::{PARKED_LOOK, blocks_near, blocks_near_in, down, floor_at, floors_near, floors_near_in};
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, STANDS, Way, matrix_of, way_on};
@@ -169,6 +169,16 @@ impl Boarding {
     /// Its lamps as they are about to be, those asked for lit: those overhead ([cockpit, aft]), its panels ([sides, dash]) (today's `soon`).
     pub fn soon(&self) -> ([f64; 2], [f64; 2]) {
         lamps_look(lamps_soon(self.kept.lamps))
+    }
+    /// All one walks on in it and all one bumps into, as its ramp and its door are now: for who looks for a way round it, or into it.
+    pub fn whole(&self, b: &Body) -> (Vec<Solid>, Vec<Solid>) {
+        let (p, all) = (parked_of(b), 2.0 * sim::ship::LONG);
+        let at = [p.at[0], p.at[2]];
+        (floors_near(&self.now.floors, &p, [0.0; 2], at, all), blocks_near(&self.now.boxes, &p, [0.0; 2], at, all))
+    }
+    /// The floor of it under a place of the chart where it stands turned off square (`ShipGround::floor`); none there: -∞.
+    pub fn floor_at(&self, b: &Body, x: f64, z: f64) -> f64 {
+        floor_at(&self.now.floors[..self.now.floors.len() - self.solid.tops.len()], &parked_of(b), x, z)
     }
     /// What one walks on near `at` (on the chart), its floors only where it stands square on the ground.
     pub fn ground(&mut self, b: &Body, at: [f64; 2]) -> &ShipGround {

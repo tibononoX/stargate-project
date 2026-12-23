@@ -6,6 +6,7 @@ use std::task::Poll;
 use ui::told::{Found, figure, into_view};
 use winit::keyboard::KeyCode;
 
+use super::goals::{Goal, Going};
 use super::orders::{Button, For, Order, Place, To, typed};
 use super::{Drives, Input};
 
@@ -41,7 +42,7 @@ impl Held {
             p.hears(Input::Button(b, false));
         }
     }
-    fn hears(&mut self, p: &mut impl Drives, i: Input) {
+    pub(super) fn hears(&mut self, p: &mut impl Drives, i: Input) {
         match &i {
             Input::Key { code, down, .. } => {
                 self.keys.retain(|k| k != code);
@@ -90,6 +91,8 @@ enum Act {
     Frames(f64),
     /// The screen's lines too, or where one is alone.
     Tell(bool),
+    /// Gone about by a goal (`goals.rs`).
+    Goal,
     /// The program's own to do.
     Own,
 }
@@ -100,6 +103,7 @@ pub struct Hand {
     left: VecDeque<Act>,
     now: Now,
     said: Vec<String>,
+    going: Option<Going>,
 }
 /// How far the act in hand has come: how many frames of it, since when; what it last saw, whether it asked for it to be brought into view; where it
 /// began, how much of it is done, which try it is; since when (frames, s) it only looks; where the view looked, the longest frame, when the last was.
@@ -157,6 +161,9 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Frames(s) => vec![Act::Frames(*s)],
         Order::Screen(..) => vec![Act::Tell(true)],
         Order::Here(_) => vec![Act::Tell(false)],
+        // (The view first, for those that look at what they use.)
+        Order::Goal(Goal::Power(_) | Goal::Leave) => vec![Act::Goal],
+        Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
         Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Hour(_) | Order::State(_) => vec![Act::Own],
         Order::Close => Vec::new(),
     }
@@ -164,7 +171,8 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
 
 impl Hand {
     pub fn new(order: Order, held: &Held) -> Hand {
-        Hand { left: plan(&order, held).into(), order, now: Now::default(), said: Vec::new() }
+        let going = if let Order::Goal(g) = &order { Some(Going::new(g.clone())) } else { None };
+        Hand { left: plan(&order, held).into(), order, now: Now::default(), said: Vec::new(), going }
     }
 
     /// A frame of it, `now` the program's clock, s: gives what it tells once it is done, or what went wrong.
@@ -226,6 +234,12 @@ impl Hand {
                 self.said.push(format!("{:.1} frames a second, the longest {:.1} ms", f64::from(self.now.frames) / gone, self.now.longest * 1000.0));
             }
             Act::Tell(screen) => self.tells(*screen, p),
+            Act::Goal => match self.going.as_mut().map(|g| g.beat(p, held, now)) {
+                Some(Poll::Pending) => return Poll::Pending,
+                Some(Poll::Ready(Err(e))) => return Poll::Ready(Err(e)),
+                Some(Poll::Ready(Ok(said))) => self.said.extend((!said.is_empty()).then_some(said)),
+                None => {}
+            },
             Act::Own => match p.does(&self.order, self.now.frames == 0) {
                 Poll::Ready(Ok(said)) => self.said.extend((!said.is_empty()).then_some(said)),
                 Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
@@ -479,6 +493,17 @@ impl Hand {
         let (there, lacks) = match what {
             For::Seconds(_) => (true, String::new()),
             For::Words(w) => (p.screen().says(w), format!("no \"{w}\" on the screen")),
+            For::Is(name, how) => {
+                let is = p.states().into_iter().find(|s| s.0.eq_ignore_ascii_case(name)).map(|s| s.1);
+                // ("open" is so of "open, to world 3100", not of "opening".)
+                let so = is.as_ref().is_some_and(|is| is.strip_prefix(how.as_str()).is_some_and(|more| more.is_empty() || more.starts_with(',')));
+                let names = || p.states().iter().map(|s| format!("\"{}\"", s.0)).collect::<Vec<_>>().join(", ");
+                let lacks = is.as_ref().map_or_else(|| format!("no \"{name}\" here: {}", names()), |is| format!("{name} is {is}, not {how}"));
+                if is.is_none() {
+                    return Poll::Ready(Err(lacks));
+                }
+                (so, lacks)
+            }
             For::NoWords(w) => (!p.screen().says(w), format!("\"{w}\" is still on the screen")),
             For::Settled => {
                 let waits = p.waits();
