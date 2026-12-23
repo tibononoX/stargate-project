@@ -369,6 +369,8 @@ const HIGH = [
   // (A gap in a wood's closed roof ends leaf by leaf on its ground, not at an outline: a small one was a flat green disc on the litter, ticket 105. littered.wgsl.)
   ['made/plants, made/turf, made/wetGround, sums, world\n', 'made/plants, made/turf, made/wetGround, littered, sums, world\n', 'fn nearGround('],
   ['    turf.y = woodAt_1(q, p, standC_) * crownsC_;\n', '    turf.y = woodAt_1(q, p, standC_ + vec3f(0.0, 0.0, gapEnds(p, px))) * crownsC_;\n'],
+  // (Snow covers the fallen leaves: the owner, 2026-12-23, "let the snow cover the leaves", ticket 98. They showed through it at 6 %.)
+  ['(1.0 - 0.06 * b.x * step(0.6, b.y));\n', '(1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));\n', 'let snow: vec3f = fr.u_snow'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)
