@@ -1,9 +1,12 @@
 // The page round the game (docs/systems/the-page.md): Chromium alone, the game's code and its sound's clips fetched, then Play.
+// (Its address says ?seed= as well as ?world=: the Star system viewer's links do, made for the 3D game that was there before.)
 // The page's own words in its address, not the game's: ?faults (see below), ?play (started at once, its sound silent till a click).
 const OWN = ['faults', 'play'];
 // Where the names of the worlds' packs are kept, the last played first; how many bytes of packs are read before the game starts: some two places.
 const PLAYED = 'stargate-galaxy/worlds';
 const READ = 160e6;
+// A file of the page's own folder, wherever the page itself is.
+const file = (name) => new URL(name, import.meta.url);
 // Each of its other threads' stack, bytes: as large as a computer's that makes a world.
 const STACK = 8 << 20;
 const $ = (id) => document.getElementById(id);
@@ -38,7 +41,7 @@ if (new URLSearchParams(location.search).has('faults') && navigator.gpu) {
 async function hands(site, many) {
   const told = { module_or_path: site.default.__wbindgen_wasm_module, memory: window.game.memory, thread_stack_size: STACK };
   await Promise.all(Array.from({ length: many }, () => new Promise((up, fails) => {
-    const w = new Worker('hand.js', { type: 'module' });
+    const w = new Worker(file('hand.js'), { type: 'module' });
     w.onmessage = up;
     w.onerror = (e) => { state(`One of its threads stopped: ${e.message}`); fails(new Error(e.message)); };
     w.postMessage(told);
@@ -48,7 +51,7 @@ async function hands(site, many) {
 // What was made of the worlds at the visits before, read while the page loads; then what is made at this one, written (kept.js).
 const played = () => { try { return JSON.parse(localStorage.getItem(PLAYED)) ?? []; } catch { return []; } };
 function keeper() {
-  const files = new Worker('kept.js', { type: 'module' });
+  const files = new Worker(file('kept.js'), { type: 'module' });
   const had = new Promise((there) => {
     files.onmessage = ({ data }) => {
       if (data.wrong) console.info(`not kept: ${data.wrong}`);
@@ -75,8 +78,8 @@ async function load() {
   const files = keeper();
   const [site, clips] = await Promise.all([
     // (Its memory left where whoever measures it finds it.)
-    import('./site.js').then(async (m) => { window.game = { memory: (await m.default({ module_or_path: 'site_bg.wasm' })).memory }; return m; }),
-    fetch('sounds/list.json').then((r) => r.json()).then((names) => Promise.all(names.map(async (n) => [n, new Uint8Array(await (await fetch(`sounds/${n}.mp3`)).arrayBuffer())]))),
+    import('./site.js').then(async (m) => { window.game = { memory: (await m.default({ module_or_path: file('site_bg.wasm') })).memory }; return m; }),
+    fetch(file('sounds/list.json')).then((r) => r.json()).then((names) => Promise.all(names.map(async (n) => [n, new Uint8Array(await (await fetch(file(`sounds/${n}.mp3`))).arrayBuffer())]))),
   ]);
   const loaded = performance.now() - from;
   const bytes = performance.getEntriesByType('resource').reduce((sum, r) => sum + (r.transferSize || r.encodedBodySize || 0), 0);
@@ -95,7 +98,7 @@ async function load() {
       window.game.had = (window.game.had ?? 0) + bytes.byteLength;
       files.whole(name, starting.had(name, new Uint8Array(bytes)));
     }
-    const args = [...new URLSearchParams(location.search)].filter(([k]) => !OWN.includes(k)).map(([k, v]) => (v ? `--${k}=${v}` : `--${k}`));
+    const args = [...new URLSearchParams(location.search)].filter(([k]) => !OWN.includes(k)).map(([k, v]) => [k === 'seed' ? 'world' : k, v]).map(([k, v]) => (v ? `--${k}=${v}` : `--${k}`));
     const begun = performance.now();
     try {
       window.game.hands = starting.hands(navigator.hardwareConcurrency || 4);
