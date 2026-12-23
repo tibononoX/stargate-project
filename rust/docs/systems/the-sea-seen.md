@@ -21,7 +21,7 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
 ## How it is built
 
 - Each wave is one thing at three sizes (after Bruneton, Neyret and Holzschuch, 2010, without their moved mesh): wider than a pixel it leans the surface; narrower, its slopes go into how rough the pixel is; from orbit all of them have. The light is the same at every height: only which half has it changes.
-- Seventeen sizes of waves half an octave apart from 90 m down, two a size, crossing; the longest as long as its wind can raise. They come in groups: where a size runs high, and how far its crests fall behind, are two soft fields (`groupsAt`). Without them the waves wove a regular cloth over the sea.
+- Seventeen sizes of waves half an octave apart from 90 m down, two a size, crossing; the longest as long as its wind can raise. They come in groups: where a size runs high, and how far its crests fall behind, are two soft fields (`groupsAt`; no whole number divided in it: a card does that so slowly that it was over a third of what the waves cost). Without them the waves wove a regular cloth over the sea.
 - The wind by its belts, 4, 6 and 10 m/s (`windOver`), a lake's 0.45 of it. How far its slopes spread by it as Cox and Munk measured in 1954: 0.003 + 0.00512 a m/s.
 - What is given back: the sky the surface leans to by a rough sea's own share (Fresnel's), the star's light spread over the slopes not told one by one.
 
@@ -54,7 +54,7 @@ A dead calm mirror with one hard spot stood under 20 km, black where no star was
 
 ## Cost
 
-The land's colour, ms a frame, 2560 by 1440, RTX 4060 Ti, 2026-12-23: over open sea from 1 km up 6.1, where it was 24.5 just before its own small program (both timed one after the other, the editor open beside; its land and its planet were worked out under it at each pixel); most of what is left is its waves. Standing at a river's bank they are 2.5 of 9.7, their numbers read from a table. The eye under water costs nothing over it (the bank 9.8 with it or without); from 3 m under the sea over its shelf 11.8, 68 frames a second.
+The land's colour, ms a frame, 2560 by 1440, RTX 4060 Ti, 2026-12-23: over open sea from 1 km up 5.7, where it was 24.4 before its own small program (its land and its planet were worked out under it at each pixel); most of what is left is its waves. Standing at a river's bank 8.6, its waves some 1.3 of them (2.1 before their groups went without dividing whole numbers). The eye under water costs nothing over it (the bank 9.8 with it or without); from 3 m under the sea over its shelf 11.8, 68 frames a second.
 
 ## State
 

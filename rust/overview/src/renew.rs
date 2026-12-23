@@ -7,6 +7,7 @@ use crate::pages::issues::Picked;
 use crate::pages::{PAGES, Page, Shown};
 use crate::read::issues::Draft;
 use crate::read::mark;
+use crate::view::past::OVER;
 use crate::view::runs::SPANS;
 
 /// How often its own file is looked at: its date and its size alone.
@@ -68,6 +69,8 @@ pub fn args(s: &Shown, at: Stands) -> Vec<String> {
     more("branch", s.branch.clone());
     more("opened", s.run.clone());
     more("span", SPANS.iter().position(|(of, _)| *of == s.span).map(|k| k.to_string()));
+    more("over", (s.over > 0).then(|| s.over.to_string()));
+    more("down", (s.at >= 1.0).then(|| format!("{:.1}", s.at)));
     more("ticket", if let Some(Picked::Ticket(n)) = &s.issue { Some(n.to_string()) } else { None });
     if s.all {
         out.push("--all".into());
@@ -91,6 +94,8 @@ pub fn shown(args: &[String]) -> Shown {
         branch: told("branch"),
         run: told("opened"),
         span: told("span").and_then(|k| SPANS.get(k.parse::<usize>().ok()?)).map(|s| s.0).unwrap_or_default(),
+        over: told("over").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
+        down: told("down").and_then(|d| d.parse().ok()),
         ..Shown::default()
     }
 }

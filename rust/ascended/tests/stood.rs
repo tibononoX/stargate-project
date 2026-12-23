@@ -44,7 +44,7 @@ fn the_view_comes_back_for_what_is_to_stand_there() {
     };
     far(&mut v);
     let mut low = Low::default();
-    low.ask_lows(&pool, &r, 0);
+    low.ask_lows(&pool, &r, (0, None, false));
     low.stand((0, Show::Side), true);
     until(&mut v, "its low cacti stand", &mut |v| {
         low.beat(v, [0.0, 60.0]);
