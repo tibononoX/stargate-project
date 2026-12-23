@@ -17,8 +17,8 @@ A build, a test run, a run of pictures, a full check:
   Whatever runs the game is `pictures`: say it when its words don't. While one runs, tests and builds go before the next one, for 5 minutes at most; with nothing else waiting it starts.
 - **The owner's overview goes first** (the owner, the same day: "it needs to be up to date fast"): `merging` merges its pieces before any other, and gives `--first` to each turn that
   takes, which goes before all that wait, timings too.
-- **So does a feature the owner puts before the rest**, until it is merged: its session gives `--first` to its turns, and `merging` to that merge's. Now: the worlds' clock at real
-  time, `3d-design` (the owner, 2026-12-23: "Can you move it as a priority feature? So that realtime is implemented soon?"). Who may is `FIRST` in `scripts/turn.mjs`; for nothing else.
+- **So does a feature the owner puts before the rest**, until it is merged: its session gives `--first` to its turns, and `merging` to that merge's. Now: none. (The
+  first was the worlds' clock at real time, merged the same day; the owner, 2026-12-23: "Can you move it as a priority feature?") Who may is `FIRST` in `scripts/turn.mjs`; for nothing else.
 - **What the computer did meanwhile** is written with each turn that ends (`load` in `done.jsonl`, `scripts/turnLoad.mjs`): the processor's mean and height, the same with no other
   turn beside, the memory left, the graphics card, and how long somebody waited while the processor was under 60 %. A third turn waits for those figures and the owner's yes.
 - Run it in the background, and write the next piece or its test meanwhile.
@@ -31,8 +31,10 @@ A build, a test run, a run of pictures, a full check:
   open copy, another one or a timing is not run and says so: close yours first. While a timing is about to start, none is opened.
 - **The owner's own game goes before everything** (the owner, 2026-12-23: "it should wait for current turn to end and then open the game for me, keeping both slots frozen until I close it").
   Started from the launcher or the overview, it asks for its turn by itself (`--play`, never yours to use): nothing starts any more, what runs ends, the game opens, and nothing of the sessions'
-  runs until it is closed. Enter, in its window, opens it at once. An open copy of yours keeps the owner waiting: a note and each answer to your orders tell you, close it then and there.
-  Never stop a turn to make room, nor go round one with `NO_TURN` while the owner plays. The launcher itself and the owner's Ascended Editor open at once.
+  runs until its window is closed, whatever fails meanwhile, a build too (after ten minutes with no game open nor built, the turns go on). Enter, in its window, opens it at once. An open copy of yours keeps the owner waiting: a note and each answer to your orders tell you, close it then and there.
+  Never stop a turn to make room, nor go round one with `NO_TURN` while the owner plays or has paused the turns. The launcher itself and the owner's Ascended Editor open at once.
+- **The owner may pause the turns** (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"), by a button of their overview: what runs ends, everything else waits in line, a merge and
+  a timing too, until they press Start. Your waiting command says so and keeps its place: leave it there, write on meanwhile. The pause is theirs alone (`paused.json`, beside the turns): never write it nor take it away.
 
 **A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
 tests go on meanwhile. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare

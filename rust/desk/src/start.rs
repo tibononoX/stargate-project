@@ -4,7 +4,22 @@ use std::path::PathBuf;
 use rules::environment::{Day, time_at};
 use rules::weather::WeatherKind;
 use sim::clock::{Pace, real_moment};
+use world::kept::Keeper;
 use world::worlds::Stand;
+
+/// Who keeps what takes a world's rules long, where that is no folder: a page's (`packed.rs`).
+#[derive(Clone)]
+pub struct By(pub Keeper);
+impl PartialEq for By {
+    fn eq(&self, o: &By) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &o.0)
+    }
+}
+impl std::fmt::Debug for By {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("By")
+    }
+}
 
 /// From where one starts, and when.
 #[derive(Clone, Debug, PartialEq)]
@@ -34,13 +49,19 @@ pub struct From {
     pub today_s_land: bool,
     /// The folder what takes its worlds' rules long is kept in from one start to the next (`stood.rs`); none: made anew each time.
     pub cache: Option<PathBuf>,
+    /// Who keeps it in the folder's place.
+    pub by: Option<By>,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None, by: None }
     }
 }
 impl From {
+    /// Who keeps what takes its worlds' rules long; none: made anew each time.
+    pub fn keeper(&self) -> Option<Keeper> {
+        self.by.as_ref().map(|b| b.0.clone()).or_else(|| crate::stood::keeper(self.cache.as_deref()?))
+    }
     /// The moment its world shows first, on one whose day is so: the real one but for what is told, an hour told being today's there.
     pub fn time(&self, day: &Day) -> f64 {
         let now = self.now.or(self.kept).unwrap_or_else(|| real_moment(crate::clocked::now_ms()));

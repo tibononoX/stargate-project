@@ -1,7 +1,10 @@
 #[cfg(target_feature = "avx2")]
 #[path = "avx2.rs"]
 mod lanes;
-#[cfg(not(target_feature = "avx2"))]
+#[cfg(target_feature = "simd128")]
+#[path = "simd128.rs"]
+mod lanes;
+#[cfg(not(any(target_feature = "avx2", target_feature = "simd128")))]
 #[path = "plain.rs"]
 mod lanes;
 mod vectors;

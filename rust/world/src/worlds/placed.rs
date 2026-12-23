@@ -37,7 +37,7 @@ impl Placed {
         let places = m.places(crew);
         let (gate, mut first) = m.stand(&places, at);
         drop(places);
-        let globe = Globe::new(&m.map, to_map(&gate.place), 0.0);
+        let globe = Globe::new(&m.map, to_map(&gate.place), 0.0, m.carved());
         let lattice = Lattice::new(globe.radius);
         let mut around = Vec::new();
         lattice.reads(tile_at(lattice, globe.to_map(UP)).0, &mut around);

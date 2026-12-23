@@ -169,6 +169,22 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
   At the same instant no pixel over 1 of 255 from the game before, in fourteen views. The bank's 2 ms not explained were its covers, worked out again near its water where a ring holds the ground: 1.7 of them
   are left, as its season and its wet ground are asked there. From 100 km up is the one of these still over the budget of 10 ms: its slopes, finer than its mesh.
+- **What costs most, on foot, low and high** (the same day, p6-03), as above, each in the game of that noon and in the same with these pieces:
+
+  | World 3000 | colour before | after | the whole frame, frames a second |
+  |---|---|---|---|
+  | a jungle from 300 m up | 13.7 | 4.7 | 47 to 84 |
+  | a wet forest, on foot | 14.3 | 6.0 | 44 to 70 |
+  | a wood, on foot | 8.3 | 3.1 | 55 to 74 |
+  | a heath, on foot | 9.8 | 6.9 | 55 to 67 |
+  | wooded slopes from 200 m up | 16.5 | 10.5 | 47 to 60 |
+  | mountains from 60 km up | 11.4 | 7.4 | 57 to 83 |
+  | a steep slope of snow, on foot | 18.2 | 15.4 | 44 to 51 |
+
+  What was saved: ground under trees, bushes, grass, stones, the gate and the jumper, worked out and then hidden (they are drawn first now: [the frame's list](../../../rust/docs/systems/frame-list.md));
+  the noises of each place read several times over; the land's fine height, worked out again in each pixel where its page holds it ([the land on the card](../../../rust/docs/systems/the-land-on-the-card.md));
+  grass and crowns under bare rock and snow that hide them whole. The picture: within 2 of 255 in the near views, from 60 km up 0.16 % of the pixels by more than 1. **The steep snow is the one still well over
+  the budget**, the wooded slopes just over it. Left as it is, since mending it changes the look: from some 40 km up over half the land seen has no page of its own, so coarser relief than it should (a ticket).
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from

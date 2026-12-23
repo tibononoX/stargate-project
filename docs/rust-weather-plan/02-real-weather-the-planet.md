@@ -21,7 +21,7 @@ day's swing, cold coasts and their fog, where tropical cyclones may form, locked
    Earth: a cyclone's size [W53]. The storms that grow fastest from the contrast of warm and cold air are some 4,000 km long on the Earth, and that length goes as
    `1/Ω` [W1, W2]. So: **wavelength `λ = 4,000 km × Ω_E/Ω`** (× `N H` against the Earth's where the air differs), a cyclone a quarter to three quarters of
    it across (1,000 to 3,000 km on the Earth) [M]. The Earth has 5 or 6 lows round a latitude, some 4,700 to 5,700 km apart at 45° [W175]: the rings of part 04
-   take `λ` as some 5,000 km × `Ω_E/Ω` (the 4,000 km of fastest growth would give 7 [D]).
+   take `λ` as the 4,000 km × `Ω_E/Ω` of fastest growth since 2026-12-23 (6 at the map's 52°, 7 at 45° [D]); they took 5,000 km, which gave too few lows ([part 18](18-the-check-of-2026-12-23.md), 1.2).
 2. **How often weather changes.** At a place the period is `P = λ / c`, c the steering wind: 4,000 km at 40 to 50 km/h is 3.3 to 4.2 days on the Earth [D, W1, W8].
    Since λ goes as `1/Ω` and c stays, **P is some 3 to 4 of the world's own days** on any world that has fronts.
 3. **Storminess by the spin**: weather systems carry the heat poleward on worlds turning faster than some 0.2 of the Earth [W2]; slower, the mean overturning does and

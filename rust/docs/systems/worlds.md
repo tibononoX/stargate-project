@@ -12,7 +12,7 @@ Several worlds at once, each from what it is alone (a gate's seed, or another bo
 
 **Door**: `Worlds::keeper` (who keeps what takes its worlds' rules long, `Placed::kept`: [a world's load](a-worlds-load.md)); `Worlds::saved`, `Worlds::with_saved`, `Facts::saved` (what the Ascended Editor saved: [a world's numbers](a-worlds-numbers.md)); `Worlds` (`ask`, `ask_at`, `again`: one made again beside itself, from what was saved since; `today_s`; `beat`, `get`, `let_go`; `pin`: squares held whatever the eye, a still view's, for the reference drawing: its finest level then not wanted round the eye, its coarser still, which its pieces are made from), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts` (`orbits`, `with_today_s_orbits`, `bodies_of`), `Mapped` (its `trees`: its species by kind; its `grass`: its kinds of grass, `numbers::grass`; its `mushrooms`, `numbers::fungi`; its `stones`, `numbers::stones`), `Placed` (`warmth`: its year's at a place and so high; its `ground_frame`: its ground laid on its ball in the star map, today's groundFrame.ts), `Eye`, `Squares` (`get`, `best`, `pin_room`: how many may be pinned, its room less its gate's and what its pieces wait for), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`, `covers` (a place's covers as the grass on it reads them: `Covered`).
 
-Door sum: `53e829c1`
+Door sum: `dd344820`
 
 ## In and out
 
@@ -37,6 +37,7 @@ More kept of a world by place: a `Cache` beside `squares`, filled by hands in th
 - Trees and stones are today's, from the seed alone: `what_stands_by_a_seed_alone_is_today_s`.
 - Any seed's world is whole, its gate on its ground, its squares meeting: `any_seed_s_world_is_whole`.
 - Worlds come and go, no more than there is room for, the one gone taking all its own with it: `worlds_come_and_go`.
+- Squares are asked for where the pool has no threads too (a page), eight at a time: `squares_are_asked_for_with_no_threads_too`. Until 2026-12-23 none was there, and a page's land stayed as coarse as it began.
 - A beat asks for no memory, but as a stage ends, though squares are made and let go: `a_beat_of_worlds_asks_for_no_memory`.
 
 ## Why so

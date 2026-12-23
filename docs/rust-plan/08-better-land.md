@@ -119,7 +119,7 @@ Before 8, for the gullies follow its valleys. It moves every world: free while t
 
 ### 10. New kinds of ground
 
-After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sand, ash, needles under conifers. One family finished at a time, each with its rule of where it may be, its textures, its footsteps' sound, its look from afar (one ground at every distance).
+After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sand, ash, needles under conifers. One family finished at a time, each with its rule of where it may be, its textures, its footsteps' sound, its look from afar (one ground at every distance). **Answered on 2026-12-23 by [the ground's plan](20-the-ground/05-biome-by-biome.md)**: two new kinds (ice, clinker); the others of this list are second faces, tints or states of the kinds there are.
 
 ### 11. More of everything
 
@@ -127,7 +127,7 @@ Numbers turned up, not code: more grass a square metre and farther, small stones
 
 ### 12. Things that last
 
-- A grid of small squares round each player and each landing: how pressed, how wet, how burnt, how deep in snow. Read by the ground's colour and slope, and by the footsteps' sound.
+- A grid of small squares round each player and each landing: how pressed, how wet, how burnt, how deep in snow. (What a print takes of each kind of ground and its state, and why it cannot be worked out from the place: [the ground's plan, part 8](20-the-ground/08-what-stands-and-what-crosses.md), 2026-12-23.) Read by the ground's colour and slope, and by the footsteps' sound.
 - Kept by place (`rust/docs/recipes/something-kept-by-place.md`), the oldest let go; what is large (a crash, a landing) saved with the world.
 - It belongs to the game, not to the drawing: the fixed beat writes it, so that players may share it later.
 

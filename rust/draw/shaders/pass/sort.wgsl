@@ -57,7 +57,11 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     let wide = bitcast<f32>(a.w);
     let way = normalize(fr.u_up + q / world_.R_);
     let far = distance(way, fr.u_origin[1]) * world_.R_ > 205000.0;
-    if (far || 0.7 * wide > 250.0 || high < fr.u_land.x + 0.51 + wide) { mine |= PLANET; }
+    // (And wherever a page baked for afar holds any of it, by the pages' own measure of a pixel: they begin to come in, little by little, at the view's rim
+    // from 100 km up before the land's measure passes 250 m, and tiles without them beside tiles with them cut the land into squares, ticket 87.)
+    var page: Page_;
+    let held = bakedGround(way, &page);
+    if (far || held > 0.0 || 0.7 * wide > 250.0 || high < fr.u_land.x + 0.51 + wide) { mine |= PLANET; }
     // (As near as its ground's textures reach, and a pixel's width more: from its land, so high over the ball it is told on. Without that, land far under
     // or over the gate's was never near, and black round the eye, where the far land's colours leave the near ground's to it.)
     // (No more than as far again: a pixel at the horizon is kilometres wide, and tiles of it drawn as near, whose program sums the far air in few steps, stood
@@ -71,7 +75,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     let plain = fr.u_globe.w >= 1.5 && fr.u_globe.w < 8.0 && fr.u_albedo == 0.0 && fr.u_tintLevels <= 0.0;
     let sea = waterKept() && !drowned() && !lamps && deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4;
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
-    if (!(plain && (sea || ((mine & PLANET) != 0u && pagesHold(way) && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), local < vec2u(2u)))))))) { mine |= OTHER; }
+    if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), local < vec2u(2u)))))))) { mine |= OTHER; }
     var burn = 0u;
     for (var n = 0; n < fr.u_fireCount; n++) {
       let A = fr.u_fires[21 * n];

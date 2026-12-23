@@ -194,9 +194,9 @@ pub struct GlobeLand {
 pub fn globe_land(env: &Environment, seed: u32, body: &PlanetBody, age: f64, water: Option<f64>) -> GlobeLand {
     let (gravity, regime) = (body.gravity, body.regime);
     let young = young_ranges(seed, regime);
+    // (A world of plates has young ranges and worn ones, each belt its own age: `world::map::belts`.)
     let high = match regime {
-        Regime::Plates if young => 0.8,
-        Regime::Plates => 0.35,
+        Regime::Plates => 0.8,
         Regime::Dead => 0.3,
         _ => 0.45,
     };

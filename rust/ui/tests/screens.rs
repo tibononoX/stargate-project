@@ -259,6 +259,51 @@ fn a_world_being_opened_has_its_loading_screen() {
     assert!(!asked.holds, "gone, play's keys its own");
 }
 
+/// The address book with every world there is stays on the screen and its list is scrolled by the wheel (ticket 107: its 183 addresses ran off the
+/// bottom); it fades to nothing where there is more past its end; a short one does not.
+#[test]
+fn a_long_address_book_stays_on_the_screen_and_fades_where_it_goes_on() {
+    use ui::book::{Book, Entry};
+    let entry = |id: u32| Entry { id, name: format!("World {id:03}"), address: "ABCDEF".into(), poo: 'z', ..Entry::default() };
+    let here = |many: u32| Here { book: Some(Book { here: entry(0), others: (1..=many).map(entry).collect(), lit: None }), ..Here::default() };
+    let mut s = Screens::new(Settings::default(), false);
+    s.tells();
+    let mut t = 0.0;
+    // (Some frames on: the book's lowest corner that is not cut away, px, the hint at the bottom right apart; the names seen; the faintest letter at the list's end, of 255.)
+    let mut seen = |here: &Here, wheel: f32| {
+        let mut out = (0.0_f32, Vec::new(), 255);
+        for k in 0..40 {
+            t += 0.03;
+            let mut i = Input { size: [1920, 1080], time: t, pointer: Some([300.0, 700.0]), wheel: if k == 5 { wheel } else { 0.0 }, ..Input::default() };
+            let (shapes, _) = s.frame(&mut i, here);
+            out = (0.0, Vec::new(), 255);
+            for r in &shapes.runs {
+                for at in &shapes.indices[r.first as usize..(r.first + r.count) as usize] {
+                    let [x, y] = [shapes.corners[*at as usize][0], shapes.corners[*at as usize][1]];
+                    if x < 960.0 {
+                        out.0 = out.0.max(y.min((r.cut[1] + r.cut[3]) as f32));
+                    }
+                }
+                if (r.cut[1] + r.cut[3]) > 900 && r.cut[3] < 20 {
+                    let most = shapes.indices[r.first as usize..(r.first + r.count) as usize].iter().map(|at| shapes.colours[*at as usize] >> 24).max();
+                    out.2 = out.2.min(most.unwrap_or(255));
+                }
+            }
+        }
+        let told = s.told.as_ref().expect("told");
+        out.1 = told.controls.iter().filter(|c| c.at.is_some() && c.name.starts_with("World")).map(|c| c.name.clone()).collect();
+        out
+    };
+    let (low, first, faint) = seen(&here(183), 0.0);
+    assert!((900.0..1000.0).contains(&low), "it ends at {low} px");
+    assert!(faint < 40, "its end fades: {faint} of 255");
+    let (low, later, _) = seen(&here(183), -30.0);
+    assert!((900.0..1000.0).contains(&low), "scrolled, it ends at {low} px");
+    assert_ne!(first, later, "the wheel scrolls it");
+    let (short, _, faint) = seen(&here(3), 0.0);
+    assert!(short < 700.0 && faint == 255, "a short one is as tall as its rows, whole: {short} px, {faint}");
+}
+
 /// In the wormhole between two gates (the owner, 2026-12-23): nothing of play's is drawn over it, the developer's panel and the build's word with the
 /// rest, the map shut at once, no key heard, but Esc's menu and its pages, which work as in play; none of it is play's meanwhile.
 #[test]

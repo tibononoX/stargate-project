@@ -20,7 +20,7 @@ const LATE: f64 = 0.05;
 /// A turn is sharp when its cosine is under this (30 degrees).
 const SHARP: f64 = 0.866;
 /// Off the ground this long without a jump, s (a step down over an edge is less), he fell off the way: a new one from where he comes down; so many falls for one way.
-const FELL: f64 = 0.4;
+const FELL: f64 = 0.55;
 const FALLS: usize = 3;
 /// Forward only while he looks this near his way, degrees: with something close by, and in the open. Faster over what is longer than this, m.
 const AHEAD: [f64; 2] = [5.0, 25.0];
@@ -28,8 +28,8 @@ const LONG: f64 = 5.0;
 /// Held up when he has not come so much nearer, m, in so long, s.
 const GAINS: f64 = 1.0;
 const GIVEN: f64 = 2.0;
-/// A jump: its key held so long at the least and at the most, s; so many of them for one way.
-const JUMPS: [f64; 2] = [0.25, 1.5];
+/// A jump: its key held so long (let go of sooner, he rises less), given up after so long, s; so many of them for one way.
+const JUMPS: [f64; 2] = [0.5, 1.5];
 const MOST: usize = 4;
 /// He looks a little down as he goes, degrees.
 const LOOKS: f64 = -8.0;
@@ -173,4 +173,34 @@ fn press(p: &mut impl Drives, held: &mut Held, key: KeyCode, down: bool) {
 }
 fn lets(p: &mut impl Drives, held: &mut Held, key: KeyCode) {
     press(p, held, key, false);
+}
+
+#[cfg(test)]
+mod tests {
+    use sim::foot::{Ground, Input, Mover, Pace, Solid, moved};
+
+    use super::super::way::HIGH;
+    use super::JUMPS;
+
+    /// Whether he gets up on what is so high, from so far before its edge, standing: forward held, the jump's key as long as the walk holds it.
+    fn gets_up(high: f64, off: f64) -> bool {
+        let edge = [Solid::boxed([-2.0, 2.0], [0.0, 8.0], high)];
+        let ground = Ground { earth: &|_, _| 0.0, solids: &edge, blocks: &edge };
+        const EACH: f64 = 1.0 / 60.0;
+        let mut m = Mover::standing([0.0, 0.0, -off], 0.0);
+        for k in 0..90 {
+            let jump = f64::from(k) * EACH < JUMPS[0];
+            m = moved(&m, &Input { x: 0.0, z: 1.0, pace: Pace::Run, jump, crouch: false }, &ground, EACH, 1.0);
+        }
+        m.grounded && (m.y - high).abs() < 0.01
+    }
+
+    /// What a way has him jump onto, the game's jump gets him onto, from wherever the way has him jump; what is told as too high is.
+    #[test]
+    fn he_jumps_as_high_as_a_way_says_and_no_higher() {
+        for off in [0.3, 0.4, 0.5, 0.65, 0.8, 1.0] {
+            assert!(gets_up(HIGH, off), "{HIGH} m up, from {off} m");
+            assert!(!gets_up(HIGH + 0.15, off), "{} m up, from {off} m", HIGH + 0.15);
+        }
+    }
 }

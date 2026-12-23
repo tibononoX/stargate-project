@@ -44,7 +44,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - No text stays over the gate. The planet's name and time are small in the window's bottom right corner (features/Dhd.tsx `whereabouts`); what the player must know (a gate
   dialling in, a wormhole open, an abort, the connection lost, a planet to make) comes in a slim strip, then stays in that corner (lib/gateAlert.ts, features/GateAlert.tsx).
 - **No grass painted on bare ground** (the owner, 2026-12-15; Play in 3D): none on a world where nothing grows, an airless one, a Mars, one of rain without plants
-  (landParts.ts `PLANTS_ON`); on a living one, none on its dunes, its beaches, its cold and polar deserts (foot.ts `UNGROWN`): their own earth, gravel and crust.
+  (landParts.ts `PLANTS_ON`); on a living one, none on its dunes, its beaches, its cold and polar deserts (foot.ts `UNGROWN`): their own earth, gravel and crust. (Moss under 2 cm is the ground's own skin and may be painted: the owner, 2026-12-23, [the ground's choices](rust-plan/20-the-ground/07-risks-measures-choices.md), 3.)
   Dunes and beaches are sand in ripples, as a desert (`SANDY`). What stands there for real, a tuft, a shrub, stays.
 - **An airless planet is bare** (the owner, the same day): no green in its colours either, its dust and its rock plain grey to its rock's own hue, no mist in its
   valleys: its far ground as clear as its near (cover.ts `unrusted`, glsl.ts `airAt`).

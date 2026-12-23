@@ -2,8 +2,13 @@
 //! `--drive=<folder>`, orders written there as files, done one after the other as a hand would do them and answered beside. What a hand does reaches the
 //! program by the door Windows' own events go through (`Drives::hears`), so what a hand could not reach an order does not either. The program so driven
 //! stays out of its owner's way: behind the other windows, taking neither the focus nor the mouse, deaf to all but its orders, a few frames a second
-//! while it has none. For who works on the game: built with `watch`, in no player's build.
+//! while it has none. For who works on the game: built with `driven`, in no player's build; in a page too, its orders by the
+//! browser's storage (`in_a_page.rs`).
 pub mod by_gate;
+#[cfg(not(target_arch = "wasm32"))]
+mod files;
+#[cfg(target_arch = "wasm32")]
+#[path = "in_a_page.rs"]
 mod files;
 mod goals;
 mod hand;

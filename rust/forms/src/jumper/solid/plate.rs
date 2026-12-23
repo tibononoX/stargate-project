@@ -22,6 +22,13 @@ fn turned_to(s: &ShipSolid, [y, z]: [f64; 2], turn: f64) -> [f64; 2] {
     let (up, along) = (y - h[0], z - h[1]);
     [h[0] + up * c + along * n, h[1] - up * n + along * c]
 }
+impl ShipSolid {
+    /// Its ramp down at rest turned so far (radians), not as it was made: on ground lower or higher than level at its end.
+    pub fn rests(&mut self, turn: f64) {
+        let ([top0, z0], [top1, z1]) = (turned_to(self, [self.deck.top0, self.deck.z0], turn), turned_to(self, [self.deck.top1, self.deck.z1], turn));
+        (self.deck, self.down) = (Floor { z0, z1, top0, top1, ..self.deck }, turn);
+    }
+}
 /// Its plate on its way, so far turned down: in slices, each from the lowest to the highest of it there; its walked side, each slice's part of
 /// it a slope along it, while it is no steeper than `WALKED`; else a sill at its hinge, across its doorway, from its floor up.
 pub fn plate_of(s: &ShipSolid, turn: f64) -> (Vec<Solid>, Vec<Floor>) {

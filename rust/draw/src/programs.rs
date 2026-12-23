@@ -2,13 +2,14 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use base::jobs::{Asked, Need, Pool, State};
+use base::jobs::{Need, Pool, State};
 use web_time::Instant;
 
 use crate::bound::{Bind, Program, made};
 use crate::dxil::{self, Dxil, Stage};
 use crate::groups;
 use crate::list::{Deep, FRAME, Into, Pass, Res};
+use crate::making::Making;
 use crate::pictures;
 
 #[derive(Clone)]
@@ -32,7 +33,7 @@ pub struct Slot {
     pub tile: Option<u32>,
     texts: Texts,
     ready: Option<Made>,
-    asked: Option<Asked<Result<(Made, u64), String>>>,
+    asked: Option<Making>,
     /// Still to be asked for, another drawing for it meanwhile (`stand_in`).
     later: Option<Order>,
     /// How long it took to make, ns.
@@ -89,7 +90,7 @@ fn stand_in(base: &str, tile: Option<u32>) -> Option<u32> {
     tile.filter(|k| base == "colour" && *k < 8 && k % 4 != 3).map(|k| k | 3)
 }
 
-struct Order {
+pub(crate) struct Order {
     device: wgpu::Device,
     name: &'static str,
     base: &'static str,
@@ -177,10 +178,7 @@ impl Programs {
             let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
             s.about = trust.dxil.as_ref().and_then(|d| d.took(s.program.name)).unwrap_or(s.texts.long() as f64 * A_BYTE).max(1e-3);
             s.begun = begun.clone();
-            s.asked = Some(pool.ask(Need::UnderTheFeet, move |_| {
-                begun.get_or_init(Instant::now);
-                order.made()
-            }));
+            s.asked = Some(Making::of(order, pool, Need::UnderTheFeet, begun));
         }
         asked
     }
@@ -192,7 +190,7 @@ impl Programs {
                 break;
             }
             if let Some(order) = s.later.take() {
-                s.asked = Some(pool.ask(Need::Idle, move |_| order.made()));
+                s.asked = Some(Making::of(order, pool, Need::Idle, Arc::default()));
                 busy += 1;
             }
         }
@@ -234,7 +232,11 @@ impl Programs {
     }
     /// Whether some asked for are still being made: those left for later apart.
     pub fn waiting(&self) -> bool {
-        self.slots.iter().any(|s| s.asked.is_some())
+        self.making() > 0
+    }
+    /// How many are asked for and not there yet.
+    pub fn making(&self) -> usize {
+        self.slots.iter().filter(|s| s.asked.is_some()).count()
     }
 
     /// What a program's kind is drawn with: its own, or the one that draws for it.
@@ -261,7 +263,11 @@ fn now_there<F: Future>(f: F) -> Option<F::Output> {
 const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(greater_equal)"];
 
 impl Order {
-    fn made(&self) -> Result<(Made, u64), String> {
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn device(&self) -> &wgpu::Device {
+        &self.device
+    }
+    pub(crate) fn made(&self) -> Result<(Made, u64), String> {
         let from = Instant::now();
         let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::Internal].map(|f| self.device.push_error_scope(f));
         let made = if let Some(run) = &self.texts.run { self.runs(run) } else { self.draws() };
@@ -298,6 +304,9 @@ impl Order {
             let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
             return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
         }
+        // (A page's compiler refuses a derivative where pixels of a quad may part, which the others take as drawn: told to take it too.)
+        #[cfg(target_arch = "wasm32")]
+        let text: Cow<'_, str> = format!("diagnostic(off, derivative_uniformity);\n{text}").into();
         let d = wgpu::ShaderModuleDescriptor { label: Some(self.name), source: wgpu::ShaderSource::Wgsl(text) };
         Ok((if self.trust.unchecked { trusted(&self.device, d) } else { self.device.create_shader_module(d) }, constants))
     }
@@ -475,29 +484,40 @@ fn primitive(base: &str, strip: bool) -> wgpu::PrimitiveState {
     wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), cull_mode: (base == "shipGlass").then_some(wgpu::Face::Front), ..Default::default() }
 }
 
+/// Whether a program draws before the land's colour, which is then left out where it drew.
+fn before_the_land(base: &str) -> bool {
+    FRAME.iter().take_while(|p| p.name != "colour").any(|p| p.programs.contains(&base))
+}
+
 /// How each program meets the depth and the marks already there.
 fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     use wgpu::{CompareFunction as C, StencilOperation as S};
     let face = |compare, pass_op| wgpu::StencilFaceState { compare, fail_op: S::Keep, depth_fail_op: S::Keep, pass_op };
     let marks = |compare, pass_op, read_mask, write_mask| wgpu::StencilState { front: face(compare, pass_op), back: face(compare, pass_op), read_mask, write_mask };
+    // (What lies over the land is told at no depth: it is drawn where something is nearer.)
+    let writes = matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen");
     let stencil = match base {
         "pack" => marks(C::Always, S::Replace, 0xff, 0xff),
         // (A tile's own pixels, 1 in their two lowest bits, given their kind above them.)
         "mark" => marks(C::Equal, S::Replace, 3, 0xff),
         "coarse" => marks(C::Equal, S::Keep, 0x80, 0),
         "colour" => marks(C::Equal, S::Keep, 0xff, 0),
+        // (Its own mark, so that its lines go no farther than it and the land beside it: over the trees behind, not.)
+        "gate" => marks(C::Always, S::Replace, 0, 0xff),
+        "gateLines" => marks(C::NotEqual, S::Keep, 3, 0),
+        // (Where it is the nearest, no land to work out under it.)
+        _ if writes && before_the_land(base) => marks(C::Always, S::Zero, 0, 0xff),
         _ => wgpu::StencilState::default(),
     };
     wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
-        // (What lies over the land is told at no depth: it is drawn where something is nearer.)
-        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen")),
+        depth_write_enabled: Some(writes),
         depth_compare: Some(if base == "over" {
             C::Less
         } else if matches!(base, "trees" | "sown") {
             // (Lit where its own depth, drawn first, is the nearest.)
             C::Equal
-        } else if matches!(d, Deep::New | Deep::On) || base == "hud" {
+        } else if matches!(d, Deep::New | Deep::On) || matches!(base, "hud" | "gateLines") {
             C::GreaterEqual
         } else {
             C::Always
@@ -527,6 +547,23 @@ mod tests {
             assert!(own.iter().filter(|m| !by.contains(m)).all(|(_, m)| m.starts_with("no_")), "kind {k} has what the one that draws for it has not");
         }
         assert_eq!((stand_in("mark", Some(0)), stand_in("colour", Some(7)), stand_in("colour", None)), (None, None, None));
+    }
+
+    /// Whatever is drawn before the land takes the place of what is there, and clears the land's mark: laid over it, it would be laid over nothing.
+    #[test]
+    fn the_land_is_left_out_under_what_stands_on_it() {
+        let colour = FRAME.iter().take_while(|p| p.name != "colour").count();
+        let standing: Vec<_> = FRAME[..colour].iter().filter(|p| p.writes().any(|r| r == Res::Colour) || p.name == "early").collect();
+        assert_eq!(standing.iter().map(|p| p.name).collect::<Vec<_>>(), ["things", "early", "trees", "afar", "dots"]);
+        for (base, p) in standing.iter().flat_map(|p| p.programs.iter().map(move |b| (*b, *p))).filter(|(b, _)| *b != "sunseen") {
+            let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
+            assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
+            let of = deep(base, r, d);
+            let clears = of.stencil.front.pass_op == (if base == "gate" { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
+            // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
+            assert_eq!(clears, !matches!(base, "trees" | "sown"), "{base}");
+        }
+        assert_eq!(deep("sunseen", Res::Depth, Deep::On).stencil, wgpu::StencilState::default(), "the sun's points stand before nothing");
     }
 
     #[test]

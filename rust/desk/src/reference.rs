@@ -147,7 +147,7 @@ pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mu
         PARTS[0] * PARTS[1]
     );
     for high in heights {
-        let began = std::time::Instant::now();
+        let began = web_time::Instant::now();
         f.at = At::on_chart(&Chart::default(), o.flat, o.ground + high * 1000.0, 0.0, core::f64::consts::FRAC_PI_2, f.over.radius());
         f.over.follow(&mut f.at);
         shaded(card, pool, f, scene, (8, 400))?;

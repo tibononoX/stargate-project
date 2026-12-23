@@ -2,10 +2,10 @@
 
 // A cell of a finer level of the planet's map: its land, its water, the rivers beside it. One rule, so that a tile is the same whoever makes it.
 
-const NOISE_COUNT: i32 = 10;
-// The noises of a place's land: its plates' edges' three, its crust, its continents' insides, its ocean floors, its old ranges, its rifts' basins; with one
+const NOISE_COUNT: i32 = 9;
+// The noises of a place's land: its plates' edges' three, its crust, its continents' insides, its ocean floors, how its belts stray; with one
 // crust, its swells and its rough land. Each: from a radius over so much, so many sizes, its salt, which of `finer` it goes on by.
-const NOISES: array<vec4f, 10> = array<vec4f, 10>(vec4f(2.2, 3.0, 41.0, 0.0), vec4f(2.2, 3.0, 42.0, 0.0), vec4f(2.2, 3.0, 43.0, 0.0), vec4f(2.4, 5.0, 51.0, 1.0), vec4f(4.0, 3.0, 52.0, 2.0), vec4f(6.0, 2.0, 53.0, 3.0), vec4f(5.5, 2.0, 54.0, 4.0), vec4f(12.0, 2.0, 55.0, 7.0), vec4f(1.6, 5.0, 0.0, 5.0), vec4f(5.0, 3.0, 31.0, 6.0));
+const NOISES: array<vec4f, 9> = array<vec4f, 9>(vec4f(2.2, 3.0, 41.0, 0.0), vec4f(2.2, 3.0, 42.0, 0.0), vec4f(2.2, 3.0, 43.0, 0.0), vec4f(2.4, 5.0, 51.0, 1.0), vec4f(4.0, 3.0, 52.0, 2.0), vec4f(6.0, 2.0, 53.0, 3.0), vec4f(12.0, 2.0, 55.0, 4.0), vec4f(1.6, 5.0, 0.0, 5.0), vec4f(5.0, 3.0, 31.0, 6.0));
 
 // The means of what shows only where cells are small enough: its loess's gullies (of `net`, 0.82 to 0.95, over the noise), its scablands' channels (0.55 to
 // 0.75), its inselbergs (m, where all of them stand), a stepped slope's treads (of a step, under the slope they are cut from).
@@ -39,10 +39,10 @@ fn latitudeOf(d: vec3f) -> f32 {
 fn madeAt(d: vec3f, stands: f32) {
   var who: vec4i = vec4i(0, 0, 0, -1);
   var off: vec4f = vec4f(BIG);
-  var N: array<f32, 10>;
+  var N: array<f32, 9>;
   for (var q: i32 = 0; q < NOISE_COUNT; q++) { N[q] = 0.5; }
-  for (var q: i32 = select(8, 0, tile_.plates > 0); q < select(NOISE_COUNT, 8, tile_.plates > 0); q++) {
-    N[q] = fbm(d, NOISES[q].x, i32(NOISES[q].y), select(tile_.own + i32(NOISES[q].z), tile_.saltN, q == 8), tile_.finer[i32(NOISES[q].w)].x);
+  for (var q: i32 = select(7, 0, tile_.plates > 0); q < select(NOISE_COUNT, 7, tile_.plates > 0); q++) {
+    N[q] = fbm(d, NOISES[q].x, i32(NOISES[q].y), select(tile_.own + i32(NOISES[q].z), tile_.saltN, q == 7), tile_.finer[i32(NOISES[q].w)].x);
   }
   if (tile_.plates > 0) { roundOf(d, N, &who, &off); }
   let F: vec4f = plane(SHELVES_, d);

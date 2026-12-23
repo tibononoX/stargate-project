@@ -73,7 +73,7 @@ impl Flown {
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
-            let from = std::time::Instant::now();
+            let from = web_time::Instant::now();
             ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
             if self.seated {
@@ -116,7 +116,7 @@ impl Flown {
     }
     /// A part of a beat, timed for the developer's panel.
     fn timed<T>(&mut self, name: &'static &'static str, part: impl FnOnce(&mut Self) -> T) -> T {
-        let from = std::time::Instant::now();
+        let from = web_time::Instant::now();
         let done = part(self);
         self.parts.push((name, from, from.elapsed()));
         done

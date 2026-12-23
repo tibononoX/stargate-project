@@ -18,7 +18,7 @@ pub mod ship;
 pub mod small;
 pub mod under;
 
-use std::time::Instant;
+use web_time::Instant;
 
 use sim::ship::Body;
 

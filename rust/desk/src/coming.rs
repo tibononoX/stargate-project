@@ -5,8 +5,8 @@
 use std::borrow::Borrow;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::Pool;
 use draw::scene::Scene;
@@ -22,8 +22,35 @@ use crate::screened::Screened;
 use crate::told::Told;
 use crate::window::{Opened, Screen};
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Its maker's stack, bytes: as large as the first thread's (`build.rs`), which made it before.
 const STACK: usize = 8 << 20;
+/// What makes it: a thread of its own.
+#[cfg(not(target_arch = "wasm32"))]
+type Hand = std::thread::JoinHandle<Result<(Flown, Scene), String>>;
+#[cfg(not(target_arch = "wasm32"))]
+fn begun(made: impl FnOnce() -> Result<(Flown, Scene), String> + Send + 'static) -> Result<Hand, String> {
+    std::thread::Builder::new().name("the world's making".into()).stack_size(STACK).spawn(made).map_err(|e| e.to_string())
+}
+/// A page has no thread for it yet: made all at once by the page's own, held meanwhile, once its loading screen was seen.
+#[cfg(target_arch = "wasm32")]
+struct Hand {
+    from: Instant,
+    made: Box<dyn FnOnce() -> Result<(Flown, Scene), String>>,
+}
+#[cfg(target_arch = "wasm32")]
+impl Hand {
+    fn is_finished(&self) -> bool {
+        self.from.elapsed() > EACH * 10
+    }
+    fn join(self) -> std::thread::Result<Result<(Flown, Scene), String>> {
+        Ok((self.made)())
+    }
+}
+#[cfg(target_arch = "wasm32")]
+fn begun(made: impl FnOnce() -> Result<(Flown, Scene), String> + 'static) -> Result<Hand, String> {
+    Ok(Hand { from: Instant::now(), made: Box::new(made) })
+}
 /// A frame each so long where the player sets no limit.
 const EACH: Duration = Duration::from_millis(16);
 
@@ -33,7 +60,7 @@ pub struct Maker {
     which: Which,
     /// The step it is at, how far into it (`loading::STEPS`).
     at: Arc<Mutex<(usize, f64)>>,
-    thread: JoinHandle<Result<(Flown, Scene), String>>,
+    thread: Hand,
 }
 impl Maker {
     /// A world begun for a picture so large, of that format; `pool` by whoever holds it, for as long as the world is made.
@@ -51,8 +78,7 @@ impl Maker {
             let trust = open::trust(&card, by, &cache);
             Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within))
         };
-        let thread = std::thread::Builder::new().name("the world's making".into()).stack_size(STACK).spawn(made).map_err(|e| e.to_string())?;
-        Ok(Maker { which, at, thread })
+        Ok(Maker { which, at, thread: begun(made)? })
     }
     pub fn which(&self) -> Which {
         self.which

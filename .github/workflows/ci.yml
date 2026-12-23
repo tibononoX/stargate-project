@@ -34,14 +34,52 @@ jobs:
       - if: github.event_name != 'push' || github.ref != 'refs/heads/rebuild'
         run: npm run check && npm run build
 
+  # Stargate Galaxy's page, the 3D game (rust/, docs/rust-plan/17-in-the-browser.md), put in the image below: built again only when something it is made
+  # from changed, else the last one.
+  galaxy:
+    name: The 3D game, for a page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: last
+        uses: actions/cache@v4
+        with:
+          path: galaxy
+          key: galaxy-${{ hashFiles('rust/**', '!rust/docs/**', 'web/src/assets/characters/**', 'web/src/assets/sounds/**') }}
+      - if: steps.last.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin/wasm-bindgen
+            rust/target/threads
+          key: galaxy-parts-${{ hashFiles('rust/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: galaxy-parts-${{ hashFiles('rust/Cargo.lock') }}-
+      # (The second compiler, for this page alone: the owner, 2026-12-23. The same as rust/tools/web.mjs names, which says so if another is there.)
+      - if: steps.last.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install nightly-2026-12-20 --profile minimal --component rust-src --target wasm32-unknown-unknown
+          wasm-bindgen --version || cargo +nightly-2026-12-20 install wasm-bindgen-cli --version 0.2.130 --locked
+          node rust/tools/web.mjs --threads --compressed --out=galaxy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: galaxy
+          path: galaxy
+          retention-days: 3
+
   docker:
     name: Docker image builds and starts
+    needs: galaxy
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: galaxy
+          path: galaxy
       # (The layers that didn't change are the last image's own: the server has them already.)
       - run: >-
           docker build -t stargate

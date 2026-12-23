@@ -253,6 +253,12 @@ fn work(m: &mut Making, _: &base::jobs::Wanted<'_>) {
         p.mapped.tile(*key, &mut m.lists, &mut m.tile);
     }
 }
+/// How many at a time where the pool has no threads (a page): who waits for them makes them (`Pool::lend`), several in a beat.
+const ALONE: usize = 8;
+/// So many at a time, by how many threads there are.
+fn at_a_time(threads: usize) -> usize {
+    if threads == 0 { ALONE } else { threads }
+}
 /// Those who make squares, for all the worlds.
 pub struct Makers {
     hands: Vec<Hand<Making>>,
@@ -263,12 +269,13 @@ pub struct Makers {
 }
 impl Makers {
     pub fn new(many: usize) -> Makers {
+        let many = at_a_time(many);
         let hand = |_| Hand::new(Making { of: None, lists: Lists::default(), tile: TileNumbers::default() }, work);
         Makers { hands: (0..many).map(hand).collect(), busy: vec![None; many], spare: Vec::with_capacity(many) }
     }
     /// Whether another may be asked: as many at a time as the pool has threads at work (`Pool::all_hands`), no more than there are of them.
     pub(super) fn free(&self, pool: &Pool) -> bool {
-        self.busy.iter().flatten().count() < pool.at_work().min(self.busy.len())
+        self.busy.iter().flatten().count() < at_a_time(pool.at_work()).min(self.busy.len())
     }
     /// What is done, handed to its world; `keep` gives back what it has no use for. A square that failed is handed as none.
     pub(super) fn take(&mut self, mut keep: impl FnMut(Id<World>, TileKey, Option<TileNumbers>) -> Option<TileNumbers>) {
@@ -300,5 +307,18 @@ impl Makers {
                 m.tile = room;
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn squares_are_asked_for_with_no_threads_too() {
+        for threads in [0, 2] {
+            let (pool, makers) = (Pool::new(threads), Makers::new(threads));
+            assert!(makers.free(&pool), "{threads}");
+        }
     }
 }

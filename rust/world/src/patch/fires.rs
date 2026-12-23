@@ -3,7 +3,6 @@ use base::num::V4;
 use base::sums::{round, sin_cos};
 
 use crate::map::fire::{Drawn, FLOWS, LiveFire, NO_LAVA, POOL_STEP as STEP, POOLS, REACH, TURNS, across_at};
-use crate::map::own::OWN_AT;
 use crate::map::ways::{V3, dot, long};
 
 /// How many volcanoes a place may have by it; the rows of four one takes: its own, its flows' two each, its pools' a half each.
@@ -26,11 +25,12 @@ pub struct Fire {
     drawn: Drawn,
 }
 impl Fire {
-    pub fn on(v: &LiveFire, radius: f64, turned: impl Fn(V3) -> V3) -> Fire {
+    /// `gate`: where in its relief's pattern its gate stands, m.
+    pub fn on(v: &LiveFire, radius: f64, gate: V3, turned: impl Fn(V3) -> V3) -> Fire {
         let ((east, north), at) = (across_at(v.at), turned(v.at));
         let (wide, crater) = (v.wide * radius, v.crater * radius);
         Fire {
-            c: [radius * at[0] + OWN_AT[0], radius * (at[1] - 1.0) + OWN_AT[1], radius * at[2] + OWN_AT[2]],
+            c: [radius * at[0] + gate[0], radius * (at[1] - 1.0) + gate[1], radius * at[2] + gate[2]],
             east: turned(east),
             north: turned(north),
             wide,

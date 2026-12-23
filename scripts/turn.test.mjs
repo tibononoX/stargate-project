@@ -63,8 +63,8 @@ test('a merge of the overview goes before all that wait, timings too, and beside
   expect(['b', 'c', 'd', 'z'].filter((id) => mayStart(all.slice(1), id, 10))).toEqual(['z']);
   expect(mayStart([t('a', 'load', 1, { timing: true, started: 1 }), first], 'z', 10)).toBe(false);
   expect(told(['--who=merging', '--first', '--', 'x']).first).toBe(true);
-  // (What the owner puts before the rest: the worlds' clock at real time, until it is merged.)
-  expect(told(['--who=3d-design', '--first', '--', 'x']).first).toBe(true);
+  // (Who had it for what the owner put before the rest has it no more once that is merged.)
+  expect(() => told(['--who=3d-design', '--first', '--', 'x'])).toThrow();
   expect(() => told(['--who=plants', '--first', '--', 'x'])).toThrow();
   expect(() => told(['--who=merging', '--first', '--timing', '--', 'x'])).toThrow();
 });
@@ -275,11 +275,10 @@ test('paused, what runs ends and nothing starts but their own game, until they s
   const at = mkdtempSync(path.join(os.tmpdir(), 'pause-'));
   const asks = (...args) => execFileSync(process.execPath, [new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, ''), ...args], { env: { ...process.env, STARGATE_TURNS: at }, encoding: 'utf8' });
   try {
-    asks('--who=owner', '--pause');
+    expect([paused(at), asks('list')]).toEqual([false, 'nothing runs, nobody waits\n']);
+    writeFileSync(path.join(at, 'paused.json'), '{"at":1}');
     expect(paused(at)).toBe(true);
     expect(asks('list')).toContain('paused the turns');
-    asks('--who=owner', '--start');
-    expect(paused(at)).toBe(false);
   } finally {
     rmSync(at, { recursive: true, force: true });
   }
@@ -287,7 +286,6 @@ test('paused, what runs ends and nothing starts but their own game, until they s
   const go = (tickets) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, 10, true));
   expect(go(all)).toEqual([]);
   expect(go([...all, t('g', 'owner', 9, { timing: true, play: true })])).toEqual(['g']);
-  expect(() => told(['--who=plants', '--pause'])).toThrow('--pause');
 });
 
 test("the owner's game keeps its place while its window is open, though what asked for it is gone and has said nothing for an hour", () => {
@@ -302,6 +300,30 @@ test("the owner's game keeps its place while its window is open, though what ask
     expect(readdirSync(at)).toEqual(['open.ticket']);
   } finally {
     rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('a turn is waited for though nobody can read what it says any more', { timeout: 40_000 }, async () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'mute-'));
+  const script = new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, '');
+  const runs = ['1', '2'].map((id) => path.join(at, `${id}.ticket`));
+  const shut = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
+  try {
+    runs.forEach((f, k) => writeFileSync(f, JSON.stringify({ id: `${k + 1}`, who: `sea${k}`, kind: 'build', pid: process.pid, purpose: 'A build', asked: 1, started: Date.now() })));
+    const game = spawn(process.execPath, [script, '--who=owner', '--play', '--for=The game', `--until=${shut.pid}`], { env: { ...process.env, STARGATE_TURNS: at }, stdio: ['ignore', 'pipe', 'ignore'] });
+    game.stdout.destroy();
+    const over = new Promise((r) => game.on('exit', r));
+    const still = () => Promise.race([over.then((code) => `over, ${code}`), new Promise((r) => setTimeout(() => r('waits'), 3000))]); // Not an animation: a test's own wait.
+    expect(await still()).toBe('waits');
+    // (It speaks again as one of the two ends: the word it fell at.)
+    rmSync(runs[0]);
+    expect(await still()).toBe('waits');
+    rmSync(runs[1]);
+    expect(await over).toBe(0);
+  } finally {
+    shut.kill();
+    await new Promise((r) => setTimeout(r, 3500)); // Not an animation: its keeper lets go of the folder.
+    rmSync(at, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 });
 

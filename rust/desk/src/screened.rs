@@ -1,7 +1,7 @@
 //! The screens over the game (`ui`): the window's events made into what they are told, where one is made into what they show, what they draw laid
 //! over the frame, and the player's settings, read at the start and written when changed, put to work in the world, the scene and the window.
 use std::path::PathBuf;
-use std::time::Instant;
+use web_time::Instant;
 
 use draw::scene::Scene;
 use ui::settings::{Api, Edges, Settings};
@@ -56,7 +56,7 @@ pub struct Screened {
 impl Screened {
     /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults and writes nothing).
     pub fn new(file: Option<PathBuf>, dev: bool) -> Screened {
-        let settings = file.as_ref().and_then(|f| std::fs::read_to_string(f).ok()).map_or_else(Settings::default, |w| Settings::read(&w));
+        let settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
         Screened::made(settings, file, dev)
     }
     fn made(settings: Settings, file: Option<PathBuf>, dev: bool) -> Screened {
@@ -81,7 +81,7 @@ impl Screened {
     }
     /// The settings a run starts with, before its window: whether it is to speak to the card by Vulkan.
     pub fn vulkan(file: &std::path::Path) -> bool {
-        std::fs::read_to_string(file).is_ok_and(|w| Settings::read(&w).graphics.api == Api::Vulkan)
+        crate::files::text(file).is_some_and(|w| Settings::read(&w).graphics.api == Api::Vulkan)
     }
 
     /// A window's event, as far as the screens are told it (its keys: `keyed`).
@@ -283,7 +283,7 @@ impl Screened {
 
     fn write(&self) {
         if let Some(f) = &self.file {
-            let _ = std::fs::write(f, self.ui.settings.written());
+            crate::files::keep(f, &self.ui.settings.written());
         }
     }
 }
