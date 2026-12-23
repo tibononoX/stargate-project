@@ -40,6 +40,13 @@ try {
     New-File "$builds\plain\CACHEDIR.TAG"; New-File "$builds\plain\release\.fingerprint\f" 10; New-File "$builds\plain\release\x.exe" 10
     New-File "$builds\mixed\target\release\deps\c.rlib" 10; New-File "$builds\mixed\pic.png" 10; New-File "$builds\mixed\desk-g1.exe" 10
     New-File "$builds\checkout\.git\HEAD" 10; New-File "$builds\checkout\rust\Cargo.toml" 10
+    # What the driver keeps, in a LocalAppData of the test's own, and beside it what is not its cache.
+    $local = Join-Path $root 'local'
+    $dx = "$local\NVIDIA\DXCache"; $gl = "$local\NVIDIA\GLCache"
+    New-File "$dx\0000a939668f4bb8.nvph" 5000; New-File "$dx\e1efa939668f4bb8.nvph" 10; New-File "$dx\0000b7000668f4bb.nvph" 700; New-File "$dx\e1efb7000668f4bb.nvph" 7
+    New-File "$dx\notes.txt" 3
+    New-File "$gl\cc75\27a0\c001c2919bd6acac.bin" 80; New-File "$gl\cc75\27a0\c001c2919bd6acac.toc" 8
+    New-File "$local\NVIDIA\OptixCache\a.db" 5; New-File "$local\OtherGame\DXCache\0000a939668f4bb8.nvph" 5
     New-File "$builds\nested\src\deep\.git\HEAD" 10
     $null = git init -q $wt
     $trees = @($wt)
@@ -52,7 +59,7 @@ try {
     Test-That 'one left half deleted is its kind, left' { $p = Get-CachePlace "$target.deleting-20261223010203" $trees $builds; $p.Kind -eq 'builds' -and $p.Left }
     Test-That 'a folder of the build root is builds apart' { $p = Get-CachePlace "$builds\plain" $trees $builds; $p.Kind -eq 'builds' -and $p.Apart }
     Test-That 'a trailing \ is the same place' { (Get-CachePlace "$target\" $trees $builds).Path -eq $target }
-    Test-That 'every one is found' { @(Get-CachePlaces $trees $builds).Count -eq 6 }
+    Test-That 'every one is found' { @(Get-CachePlaces $trees $builds $local).Count -eq 8 }
 
     Write-Host "The shapes refused"
     foreach ($bad in @(
@@ -74,6 +81,20 @@ try {
     $null = New-Item -ItemType Directory -Force (Join-Path $linked 'rust')
     $null = cmd /c mklink /J (Join-Path $linked 'rust\target') "$precious" 2>&1
     Test-That 'refused: a target that is a junction' { $null -eq (Get-CachePlace (Join-Path $linked 'rust\target') @($linked) $builds) }
+
+    Write-Host "The graphics driver's, the one place outside"
+    Test-That 'its Direct3D and OpenGL caches are the driver''s' { (Get-CachePlace $dx $trees $builds $local).Kind -eq 'driver' -and (Get-CachePlace $gl $trees $builds $local).Kind -eq 'driver' }
+    Test-That 'by itself it is under this user''s LocalAppData' { (Get-LocalData) -eq $env:LOCALAPPDATA -and $null -eq (Get-CachePlace $dx $trees $builds) }
+    foreach ($bad in @(
+            @('NVIDIA''s folder', "$local\NVIDIA"), @('another folder of NVIDIA''s', "$local\NVIDIA\OptixCache"), @('a folder inside its cache', "$gl\cc75"),
+            @('the same name elsewhere in LocalAppData', "$local\OtherGame\DXCache"), @('LocalAppData itself', $local), @('a name of ours beside it', "$dx.deleting-1"),
+            @('its path with ..', "$local\OtherGame\..\NVIDIA\DXCache"))) {
+        Test-That "refused: $($bad[0])" { $null -eq (Get-CachePlace $bad[1] $trees $builds $local) }
+    }
+    $far = Join-Path $root 'local2'
+    $null = New-Item -ItemType Directory -Force $far
+    $null = cmd /c mklink /J "$far\NVIDIA" "$local\NVIDIA" 2>&1
+    Test-That 'refused: reached by a junction' { $null -eq (Get-CachePlace "$far\NVIDIA\DXCache" $trees $builds $far) }
 
     Write-Host "What they hold"
     Test-That 'a plain target holds nothing else' { @((Get-CacheOther (Get-CachePlace $target $trees $builds)).Other).Count -eq 0 }
@@ -117,6 +138,12 @@ try {
     New-File "$cache\dxil\4f0c54854229de4b.17184-ThreadId5.part" 0
     Test-That 'a shader half written is the shaders'' own' { (Get-CacheOther (Get-CachePlace $cache $trees $builds)).Other.Count -eq 0 }
 
+    $theirs = Get-CachePlace $dx $trees $builds $local
+    Test-That 'the driver''s while a game times: not to be picked' { (Get-CacheUse $theirs (& $told 'desk-1.exe' 'F:\x\desk-1.exe' 'desk-1.exe "--who=load times, timing" --world=3000')) -eq 'in use: load times is timing' }
+    Test-That 'and so with no-break spaces' { (Get-CacheUse $theirs (& $told 'before.exe' 'F:\x\before.exe' "before.exe --who=load$([char]0xA0)times,$([char]0xA0)timing")) -eq 'in use: load times is timing' }
+    Test-That 'the driver''s while a game only plays: it can be' { (Get-CacheUse $theirs (& $told 'desk-1.exe' 'F:\x\desk-1.exe' 'desk-1.exe "--who=timing screens"')) -eq '' }
+    Test-That 'a shell that tells of a timing copy is not one' { (Get-CacheUse $theirs (& $told 'bash.exe' 'C:\bash.exe' 'bash -c "x --who=a, timing"')) -eq '' }
+
     Write-Host "Deleting"
     Test-Throws 'other files: not deleted unless said' 'holds other files' { Remove-Cache "$builds\mixed" $trees $builds -Running $ours }
     Test-That 'other files: deleted when said' { (Remove-Cache "$builds\mixed" $trees $builds -Running $ours -Other) -eq 30 -and -not (Test-Path "$builds\mixed") }
@@ -139,24 +166,48 @@ try {
     Test-That 'a program of two names weighed once' { [Builds.Disk]::Measure($target).Bytes -eq 2097152 }
     Test-That 'and freed once' { (Remove-Cache $target $trees $builds -Running $ours) -eq 2097152 }
 
+    Write-Host "Emptying the driver's"
+    Test-Throws 'never with the others' 'only by itself' { Remove-Cache $dx $trees $builds -Running $ours -local $local }
+    Test-Throws 'nor when other files are allowed' 'only by itself' { Remove-Cache $dx $trees $builds -Running $ours -local $local -Other }
+    Test-Throws 'nor one of ours by the driver''s way' 'only by itself' { Remove-Cache "$builds\plain" $trees $builds -Running $ours -local $local -Driver }
+    Test-Throws 'not while something times' 'is timing' { Remove-Cache $dx $trees $builds -local $local -Driver -Running { [pscustomobject]@{ ProcessId = 1; Name = 'desk.exe'; ExecutablePath = 'x'; CommandLine = 'desk --who=a, timing' } } }
+    $null = cmd /c mklink /J "$dx\link" "$precious" 2>&1
+    $rights = (Get-Acl $dx).Sddl; $made = (Get-Item $dx).CreationTimeUtc
+    # (As the driver holds one: read and written, shared with all. Even so it is not had alone.)
+    $h = [IO.File]::Open("$dx\e1efa939668f4bb8.nvph", 'Open', 'ReadWrite', 'ReadWrite, Delete')
+    try { $e = Remove-Cache $dx $trees $builds -Running $ours -local $local -Driver } finally { $h.Dispose() }
+    Test-That 'what no program holds freed, a set held in part left whole' { $e.Freed -eq 707 -and $e.Left -eq 5010 -and $e.Files -eq 2 -and (Test-Path "$dx\0000a939668f4bb8.nvph") -and (Test-Path "$dx\e1efa939668f4bb8.nvph") -and -not (Test-Path "$dx\0000b7000668f4bb.nvph") }
+    Test-That 'a file not its own left, a junction not followed' { $e.Others -eq 2 -and (Test-Path "$dx\notes.txt") -and (Test-Path "$precious\keep.txt") }
+    Test-That 'its folder kept, the same one, with its rights' { (Get-Acl $dx).Sddl -eq $rights -and (Get-Item $dx).CreationTimeUtc -eq $made }
+    Test-That 'let go, the rest goes' { (Remove-Cache $dx $trees $builds -Running $ours -local $local -Driver).Freed -eq 5010 -and @(Get-ChildItem $dx -Filter *.nvph).Count -eq 0 }
+    [IO.Directory]::Delete("$dx\link", $false)
+    New-File "$dx\0000a939668f4bb8.nvph" 5000
+
     Write-Host "Apart from the window"
     New-File "$target\debug\deps\a.rlib" 3000; New-File "$builds\second\release\deps\a.rlib" 400; New-File "$builds\second\note.txt" 4
     $shared = [hashtable]::Synchronized(@{ Rows = $null; Measured = $false; Stop = $false; Error = '' })
     $watch = [powershell]::Create()
-    $null = $watch.AddScript('param($Shared, $Rules, $Repo, $Root) $ErrorActionPreference = "Stop"; . $Rules; try { Watch-Caches $Shared $Repo $Root } catch { $Shared.Error = $_.Exception.Message }').AddArgument($shared).AddArgument((Join-Path $PSScriptRoot 'caches.ps1')).AddArgument($wt).AddArgument($builds)
+    $null = $watch.AddScript('param($Shared, $Rules, $Repo, $Root, $Local) $ErrorActionPreference = "Stop"; . $Rules; try { Watch-Caches $Shared $Repo $Root $Local } catch { $Shared.Error = $_.Exception.Message }').AddArgument($shared).AddArgument((Join-Path $PSScriptRoot 'caches.ps1')).AddArgument($wt).AddArgument($builds).AddArgument($local)
     $going = $watch.BeginInvoke()
     $until = (Get-Date).AddSeconds(30)
     while (-not $shared.Measured -and -not $shared.Error -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 100 }
     $shared.Stop = $true
-    Test-That "the list found and measured $($shared.Error)" { $shared.Measured -and @($shared.Rows).Count -eq 5 }
+    Test-That "the list found and measured $($shared.Error)" { $shared.Measured -and @($shared.Rows).Count -eq 7 }
     Test-That 'its sizes right' { (@($shared.Rows | Where-Object { $_.Path -eq $target })[0].Bytes -eq 3000) -and (@($shared.Rows | Where-Object { $_.Name -eq 'second' })[0].Bytes -eq 404) }
     Test-That 'the other files of one told' { @($shared.Rows | Where-Object { $_.Name -eq 'second' })[0].Other -contains 'note.txt' }
     Test-That 'it ends when told to' { $going.AsyncWaitHandle.WaitOne(5000) }
     $watch.Dispose()
     $doing = [hashtable]::Synchronized(@{ States = [hashtable]::Synchronized(@{}); Freed = [long]0; Count = 0; Refused = 0; Done = $false; Error = '' })
-    Clear-Caches $doing @{ $target = $false; "$builds\second" = $false; "$builds\checkout" = $true } $wt $builds
+    Clear-Caches $doing @{ $target = ''; "$builds\second" = ''; "$builds\checkout" = 'other' } $wt $builds $local
     Test-That 'one deleted, two refused, each said' { $doing.Done -and $doing.Count -eq 1 -and $doing.Refused -eq 2 -and $doing.Freed -eq 3000 -and $doing.States[$target] -like 'freed*' -and $doing.States["$builds\second"] -like '*holds other files' -and $doing.States["$builds\checkout"] -like '*git checkout' }
     Test-That 'those refused still there' { (Test-Path "$builds\second\note.txt") -and (Test-Path "$builds\checkout\.git\HEAD") -and -not (Test-Path $target) }
+
+    $doing = [hashtable]::Synchronized(@{ States = [hashtable]::Synchronized(@{}); Freed = [long]0; Count = 0; Refused = 0; Done = $false; Error = '' })
+    $h = [IO.File]::Open("$gl\cc75\27a0\c001c2919bd6acac.toc", 'Open', 'Read', 'ReadWrite, Delete')
+    $timed = [bool](Get-CacheUse $theirs @(Get-CimInstance Win32_Process))
+    try { Clear-Caches $doing @{ $dx = 'driver'; $gl = 'driver' } $wt $builds $local } finally { $h.Dispose() }
+    # (This one looks at the programs really running: refused, as it should be, if a session times something just now.)
+    Test-That "the driver's freed, what is in use told$(if ($timed) { ' (refused: a session is timing)' })" { if ($timed) { $doing.Refused -eq 2 } else { $doing.States[$dx] -eq 'freed 5 KB, 1 not its own left' -and $doing.States[$gl] -eq 'freed 0 KB, 1 KB in use' -and $doing.Freed -eq 5000 } }
 
     # A worktree where git keeps a file in rust\target: never deleted.
     $kept = Join-Path $root 'kept'

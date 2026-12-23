@@ -2,6 +2,9 @@
 # the compiled shaders of each worktree (rust/cache: made again at the game's next start, which is then slower) and the builds (rust/target, and
 # the build folders beside the repository, stargate-build\<name>: made again by the next build, in full, some minutes).
 #
+# And one place outside the project's folders, the only one: what the graphics driver keeps of every program's shaders, ours and the other games'
+# (NVIDIA's, under this user's LocalAppData): never deleted with the others, and emptied file by file, those a program holds left.
+#
 # Only those folders, by full path and by a fixed list of shapes; no link or junction followed; nothing git tracks; never one in use. What is not
 # plainly cargo's or the shaders' is told apart ("holds other files"), and a git checkout is never offered.
 # Loaded by tools/launcher.ps1 and tools/caches.tests.ps1 (from rust/: powershell -NoProfile -File tools\caches.tests.ps1).
@@ -18,6 +21,10 @@ namespace Builds {
         public long Bytes;
         public long Files;
         public DateTime Newest;
+    }
+    public class Emptied {
+        public long Freed, Left;
+        public int Files, Others;
     }
     public static class Disk {
         /// <summary>Set, a measure under way ends where it is.</summary>
@@ -66,6 +73,48 @@ namespace Builds {
                     } catch (IOException) { }
                 }
             } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool SetFileInformationByHandle(SafeFileHandle h, int what, ref byte info, uint size);
+
+        /// <summary>The driver's cache emptied file by file, its folders kept. The driver keeps its files in sets (an index and what it leads to): a set
+        /// goes whole, or stays whole if a program holds any of it. Each file is had alone first, and deleted by that same hold, so none can take it
+        /// in between. A file whose name is not the driver's is left, and a link never followed.</summary>
+        public static Emptied Empty(string dir) {
+            var done = new Emptied();
+            EmptyIn(new DirectoryInfo(dir), done);
+            return done;
+        }
+        static void EmptyIn(DirectoryInfo d, Emptied done) {
+            var sets = new Dictionary<string, List<FileInfo>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in d.GetFileSystemInfos()) {
+                if (Linked(e)) { done.Others++; continue; }
+                var f = e as FileInfo;
+                if (f == null) { EmptyIn((DirectoryInfo)e, done); continue; }
+                var m = System.Text.RegularExpressions.Regex.Match(f.Name, @"^([0-9a-f]{4}([0-9a-f]{12})\.nvph|([0-9a-f]{16})\.(bin|toc))$");
+                if (!m.Success) { done.Others++; continue; }
+                string set = m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value;
+                if (!sets.ContainsKey(set)) sets[set] = new List<FileInfo>();
+                sets[set].Add(f);
+            }
+            foreach (var set in sets.Values) {
+                var held = new List<SafeFileHandle>();
+                try {
+                    bool all = true;
+                    // (To delete, shared with none; a link put there meanwhile is opened itself.)
+                    foreach (var f in set) {
+                        var h = CreateFile(f.FullName, 0x00010000, 0, IntPtr.Zero, 3, 0x00200000, IntPtr.Zero);
+                        held.Add(h);
+                        if (h.IsInvalid) { all = false; break; }
+                    }
+                    for (int i = 0; i < set.Count; i++) {
+                        byte yes = 1;
+                        if (all && SetFileInformationByHandle(held[i], 4, ref yes, 1)) { done.Freed += set[i].Length; done.Files++; }
+                        else done.Left += set[i].Length;
+                    }
+                } finally { foreach (var h in held) h.Dispose(); }
+            }
         }
 
         /// <summary>Whether a git checkout stands anywhere in it.</summary>
@@ -126,12 +175,22 @@ function Test-Linked([string]$path) {
 
 # A cache's place, if the path is one of the shapes allowed, else $null: <worktree>\rust\cache (compiled shaders), <worktree>\rust\target (builds),
 # either left half deleted (<name>.deleting-<n>), or <build root>\<name> (builds apart). A full path as given, no "..", no link on the way from the
-# worktree or the build root to it.
-function Get-CachePlace([string]$path, [string[]]$worktrees, [string]$buildRoot) {
+# worktree or the build root to it. And the driver's two, <this user's LocalAppData>\NVIDIA\DXCache and GLCache ($local: the tests' own).
+$DriverCaches = @{ DXCache = 'NVIDIA, Direct3D'; GLCache = 'NVIDIA, OpenGL and Vulkan' }
+function Get-LocalData { return [Environment]::GetFolderPath('LocalApplicationData') }
+function Get-CachePlace([string]$path, [string[]]$worktrees, [string]$buildRoot, [string]$local = (Get-LocalData)) {
     if (-not $path -or -not [IO.Path]::IsPathRooted($path)) { return $null }
     $path = $path.TrimEnd('\')
     if ($path -match '(^|\\)\.\.?(\\|$)' -or $path.Contains('/')) { return $null }
     if ([IO.Path]::GetFullPath($path) -ne $path) { return $null }
+    if ($local) {
+        $maker = Join-Path $local.TrimEnd('\') 'NVIDIA'
+        foreach ($name in $DriverCaches.Keys) {
+            if ($path -ne (Join-Path $maker $name)) { continue }
+            if ((Test-Linked $local) -or (Test-Linked $maker) -or (Test-Linked $path)) { return $null }
+            return [pscustomobject]@{ Path = $path; Kind = 'driver'; Worktree = ''; Name = $DriverCaches[$name]; Apart = $true; Left = $false }
+        }
+    }
     foreach ($w in $worktrees) {
         $w = $w.TrimEnd('\')
         $rust = Join-Path $w 'rust'
@@ -154,21 +213,27 @@ function Get-CachePlace([string]$path, [string[]]$worktrees, [string]$buildRoot)
 }
 
 # Every cache there is: the shapes of each worktree, and each folder of the build root.
-function Get-CachePlaces([string[]]$worktrees, [string]$buildRoot) {
+function Get-CachePlaces([string[]]$worktrees, [string]$buildRoot, [string]$local = (Get-LocalData)) {
     $all = New-Object System.Collections.Generic.List[object]
     foreach ($w in $worktrees) {
         $rust = Join-Path $w 'rust'
         if (-not (Test-Path -LiteralPath $rust)) { continue }
         foreach ($d in @(Get-ChildItem -LiteralPath $rust -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(cache|target)(\.deleting-\d+)?$' })) {
-            $p = Get-CachePlace $d.FullName $worktrees $buildRoot
+            $p = Get-CachePlace $d.FullName $worktrees $buildRoot $local
             if ($p) { $all.Add($p) }
         }
     }
     if ($buildRoot -and (Test-Path -LiteralPath $buildRoot)) {
         foreach ($d in @(Get-ChildItem -LiteralPath $buildRoot -Directory -Force -ErrorAction SilentlyContinue)) {
-            $p = Get-CachePlace $d.FullName $worktrees $buildRoot
+            $p = Get-CachePlace $d.FullName $worktrees $buildRoot $local
             if ($p) { $all.Add($p) }
         }
+    }
+    foreach ($name in $(if ($local) { $DriverCaches.Keys | Sort-Object } else { @() })) {
+        $dir = Join-Path $local "NVIDIA\$name"
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        $p = Get-CachePlace $dir $worktrees $buildRoot $local
+        if ($p) { $all.Add($p) }
     }
     return $all
 }
@@ -181,6 +246,8 @@ function Test-Profile([IO.DirectoryInfo]$d) {
     return $false
 }
 function Get-CacheOther($place) {
+    # (The driver's: what is not its own is left there as it is emptied.)
+    if ($place.Kind -eq 'driver') { return [pscustomobject]@{ Git = $false; Other = @() } }
     $other = New-Object System.Collections.Generic.List[string]
     $top = @(Get-ChildItem -LiteralPath $place.Path -Force -ErrorAction Stop)
     if (@($top | Where-Object { $_.Name -eq '.git' }).Count) { return [pscustomobject]@{ Git = $true; Other = @('.git') } }
@@ -225,6 +292,15 @@ function Get-CacheOther($place) {
 # command lines name their folders), a lock cargo holds in it, a dev runner of its worktree (it rebuilds on save) or its build under way.
 # $procs: Win32_Process as Get-CimInstance gives them (ProcessId, Name, ExecutablePath, CommandLine).
 function Get-CacheUse($place, $procs) {
+    # (The driver's is in use while any program draws: its files say so one by one. But never while a session times something, as every start after
+    # it is slower. A shell that only tells of such a copy is not one.)
+    if ($place.Kind -eq 'driver') {
+        foreach ($p in $procs) {
+            if ($p.Name -match '^(powershell|pwsh|cmd|bash|sh|node|claude|git|conhost|WindowsTerminal)(\.exe)?$') { continue }
+            if ([string]$p.CommandLine -match '--who="?([^"]*?),\s*timing\b') { return "in use: $($Matches[1] -replace '\s', ' ') is timing" }
+        }
+        return ''
+    }
     $inside = $place.Path + '\'
     $where = if ($place.Kind -eq 'shaders') { (Join-Path $place.Worktree 'rust') + '\' } else { $inside }
     foreach ($p in $procs) {
@@ -270,9 +346,12 @@ function Test-CacheTracked($place) {
 
 # Deleted, after every rule is looked at again: its place, git, what runs, and a rename that fails if anything holds a file of it. What it freed.
 # ($running: what lists the programs running; the tests give their own. A listing that fails throws: nothing is deleted unseen.)
-function Remove-Cache([string]$path, [string[]]$worktrees, [string]$buildRoot, [switch]$Other, [scriptblock]$Running = { Get-CimInstance Win32_Process -ErrorAction Stop }) {
-    $place = Get-CachePlace $path $worktrees $buildRoot
+# The driver's goes only when it is asked by name (-Driver), and gives what was freed, what a program holds and so was left (Builds.Emptied).
+function Remove-Cache([string]$path, [string[]]$worktrees, [string]$buildRoot, [switch]$Other, [switch]$Driver, [string]$local = (Get-LocalData),
+    [scriptblock]$Running = { Get-CimInstance Win32_Process -ErrorAction Stop }) {
+    $place = Get-CachePlace $path $worktrees $buildRoot $local
     if (-not $place) { throw "not a cache's place: $path" }
+    if (($place.Kind -eq 'driver') -ne [bool]$Driver) { throw "the graphics driver's goes only by itself: $path" }
     if (Test-CacheTracked $place) { throw "git keeps files in it: $path" }
     $held = Get-CacheOther $place
     if ($held.Git) { throw "a git checkout: $path" }
@@ -282,6 +361,7 @@ function Remove-Cache([string]$path, [string[]]$worktrees, [string]$buildRoot, [
     if (-not $procs.Count) { throw "the programs running could not be listed: $path" }
     $use = Get-CacheUse $place $procs
     if ($use) { throw "$use`: $path" }
+    if ($place.Kind -eq 'driver') { return [Builds.Disk]::Empty($path) }
     $away = $path
     if (-not $place.Left) {
         $away = $path + $CacheDeleting + [DateTime]::UtcNow.ToString('yyyyMMddHHmmss')
@@ -309,10 +389,10 @@ function Get-CacheTrees([string]$repo) {
 
 # The caches looked at apart from the window that shows them: all listed first, then measured one by one on one core, then what uses them again every
 # ten seconds, until $Shared.Stop. $Shared.Rows is the list; a row's Bytes is -1 until it is measured.
-function Watch-Caches($Shared, [string]$repo, [string]$buildRoot) {
+function Watch-Caches($Shared, [string]$repo, [string]$buildRoot, [string]$local = (Get-LocalData)) {
     [Threading.Thread]::CurrentThread.Priority = 'Lowest'
     $trees = Get-CacheTrees $repo
-    $rows = @(Get-CachePlaces $trees $buildRoot | ForEach-Object {
+    $rows = @(Get-CachePlaces $trees $buildRoot $local | ForEach-Object {
             [pscustomobject]@{ Path = $_.Path; Kind = $_.Kind; Name = $_.Name; Worktree = $_.Worktree; Apart = $_.Apart; Left = $_.Left; Place = $_
                 Git = $false; Other = @(); Use = 'looking...'; Bytes = [long]-1; Newest = [DateTime]::MinValue }
         })
@@ -346,15 +426,21 @@ function Watch-Caches($Shared, [string]$repo, [string]$buildRoot) {
 }
 
 # Those asked deleted, one after the other, apart from the window: $Shared.States says each one's (its path -> waiting, deleting, freed..., or why not).
-# $asked: path -> whether it may hold other files.
-function Clear-Caches($Shared, $asked, [string]$repo, [string]$buildRoot) {
+# $asked: path -> '', 'other' (it may hold other files) or 'driver' (the graphics driver's, asked by itself).
+function Clear-Caches($Shared, $asked, [string]$repo, [string]$buildRoot, [string]$local = (Get-LocalData)) {
     [Threading.Thread]::CurrentThread.Priority = 'BelowNormal'
     foreach ($path in @($asked.Keys)) {
         $Shared.States[$path] = 'deleting...'
         try {
-            $freed = Remove-Cache $path (Get-CacheTrees $repo) $buildRoot -Other:([bool]$asked[$path])
+            $gone = Remove-Cache $path (Get-CacheTrees $repo) $buildRoot -local $local -Other:($asked[$path] -eq 'other') -Driver:($asked[$path] -eq 'driver')
+            $said = ''
+            if ($gone -is [Builds.Emptied]) {
+                $freed = $gone.Freed
+                if ($gone.Left) { $said += ", $(Get-CacheSize $gone.Left) in use" }
+                if ($gone.Others) { $said += ", $($gone.Others) not its own left" }
+            } else { $freed = $gone }
             $Shared.Freed += $freed; $Shared.Count++
-            $Shared.States[$path] = 'freed ' + (Get-CacheSize $freed)
+            $Shared.States[$path] = 'freed ' + (Get-CacheSize $freed) + $said
         } catch { $Shared.Refused++; $Shared.States[$path] = 'not deleted: ' + ($_.Exception.Message -replace [regex]::Escape(": $path"), '') }
     }
     $Shared.Done = $true

@@ -233,6 +233,8 @@ $Rules = Join-Path $PSScriptRoot 'caches.ps1'
 . $Rules
 # The folder of builds beside the repository, one folder a session (CARGO_TARGET_DIR).
 $BuildRoot = Join-Path (Split-Path -Parent $Repo) 'stargate-build'
+# Where the graphics driver keeps every program's shaders.
+$LocalData = Get-LocalData
 
 # ---- What is open: the game's copies, the dev runners, Stargate 3D Dev ----
 
@@ -1381,7 +1383,8 @@ function Start-Apart([string]$call, $with) {
 
 $script:freeing = $null   # what is being deleted: it goes on with the list closed, and is told again as it is opened
 $script:cached = $null    # the list open: what its thread found, its window's parts
-$CacheKinds = @('Builds and shaders', 'Builds', 'Compiled shaders')
+$CacheKinds = @('Everything', 'Builds', 'Compiled shaders', 'Graphics driver')
+$CacheKindOf = @('', 'builds', 'shaders', 'driver')
 $CacheAges = @(0, 1, 3, 7)
 
 # A row as it stands: what is said of it, and whether it may be deleted alone, and with all.
@@ -1394,7 +1397,8 @@ function Get-CacheState($r) {
     elseif ($r.Use) { $said = $r.Use; $tint = $C.Amber }
     elseif ($r.Git) { $said = 'a git checkout: not a cache' }
     elseif ($r.Bytes -ge 0) {
-        $alone = $true; $all = -not $r.Other.Count
+        # (The driver's is every game's: by itself only, never with all.)
+        $alone = $true; $all = -not $r.Other.Count -and $r.Kind -ne 'driver'
         if ($r.Other.Count) {
             $n = $r.Other.Count
             $said = "holds other files`n" + (@($r.Other | Select-Object -First 3) -join ', ') + $(if ($n -gt 3) { ", $($n - 3) more" } else { '' })
@@ -1404,19 +1408,20 @@ function Get-CacheState($r) {
     return [pscustomobject]@{ Said = $said; Alone = $alone; All = $all; Tint = $tint }
 }
 function Get-CacheName($r) {
+    if ($r.Kind -eq 'driver') { return "$($r.Name)`nshared with your other games" }
     if ($r.Apart) { return "$(Split-Path -Leaf $BuildRoot)\$($r.Name)" }
     $of = $script:rows | Where-Object { $_.Dir -and $_.Dir -eq $r.Worktree } | Select-Object -First 1
     if ($of) { return $of.Name + $(if ($of.Session) { "`n" + $of.Session } else { '' }) }
     return $r.Name
 }
-function Get-CacheLoss([string]$kind) { if ($kind -eq 'shaders') { 'next start slower' } else { 'next build in full' } }
+function Get-CacheLoss([string]$kind) { switch ($kind) { 'shaders' { 'next start slower' } 'driver' { 'every game''s next start slower' } default { 'next build in full' } } }
 
 # The rows the two dropdowns let through, the longest unused first once all are measured.
 function Get-CacheShown {
     $u = $script:cached
     $kind = $u.Kind.Tag.At; $days = $CacheAges[$u.Age.Tag.At]
     $rows = @(@(if ($u.Shared.Rows) { $u.Shared.Rows }) | Where-Object {
-            ($kind -eq 0 -or ($kind -eq 1) -eq ($_.Kind -eq 'builds')) -and
+            ($kind -eq 0 -or $_.Kind -eq $CacheKindOf[$kind]) -and
             ($days -eq 0 -or ($_.Bytes -ge 0 -and $_.Newest -lt [DateTime]::UtcNow.AddDays(-$days))) })
     if ($u.Shared.Measured) { $rows = @($rows | Sort-Object Newest) }
     return $rows
@@ -1433,7 +1438,7 @@ function Update-Caches([switch]$Again) {
         $u.Key = $key
         $l.Rows.Clear()
         foreach ($r in $rows) {
-            $n = $l.Rows.Add($(if ($r.Kind -eq 'shaders') { 'Compiled shaders' } else { 'Builds' }), (Get-CacheName $r), '', '', (Get-CacheLoss $r.Kind), '', '')
+            $n = $l.Rows.Add($CacheKinds[$CacheKindOf.IndexOf($r.Kind)], (Get-CacheName $r), '', '', (Get-CacheLoss $r.Kind), '', '')
             $l.Rows[$n].Tag = $r
         }
         $l.ClearSelection()
@@ -1481,10 +1486,10 @@ function Invoke-Clear($rows, [string]$text, [int]$more = 0) {
     $states = [hashtable]::Synchronized(@{})
     # (Those freed before stay said so while the list is open.)
     if ($script:freeing) { foreach ($path in @($script:freeing.States.Keys)) { if ($script:freeing.States[$path] -like 'freed*') { $states[$path] = $script:freeing.States[$path] } } }
-    foreach ($r in $rows) { $asked[$r.Path] = [bool]$r.Other.Count; $states[$r.Path] = 'waiting' }
+    foreach ($r in $rows) { $asked[$r.Path] = $(if ($r.Kind -eq 'driver') { 'driver' } elseif ($r.Other.Count) { 'other' } else { '' }); $states[$r.Path] = 'waiting' }
     $shared = [hashtable]::Synchronized(@{ States = $states; Freed = [long]0; Count = 0; Refused = 0; Done = $false; Error = '' })
     $script:freeing = $shared
-    $script:freeingJob = Start-Apart 'Clear-Caches $Shared $Asked $Repo $BuildRoot; ' @{ Shared = $shared; Asked = $asked; Repo = $Repo; BuildRoot = $BuildRoot }
+    $script:freeingJob = Start-Apart 'Clear-Caches $Shared $Asked $Repo $BuildRoot $LocalData' @{ Shared = $shared; Asked = $asked; Repo = $Repo; BuildRoot = $BuildRoot; LocalData = $LocalData }
     Update-Caches
 }
 
@@ -1493,7 +1498,7 @@ function Show-Caches {
     $d.Text = $Title
     Set-Framed $d
     $d.Font = $form.Font
-    $d.ClientSize = New-Object Drawing.Size(1180, 680)
+    $d.ClientSize = New-Object Drawing.Size(1240, 680)
     $d.MinimumSize = New-Object Drawing.Size(1000, 360)
     $d.StartPosition = 'CenterParent'
     $d.ShowInTaskbar = $false
@@ -1508,8 +1513,9 @@ function Show-Caches {
     $help = New-Object Windows.Forms.Label
     $help.Text = '?'; $help.Font = New-Font $read 10 'Bold'; $help.ForeColor = $C.Cyan; $help.AutoSize = $true; $help.Cursor = 'Hand'; $help.Location = New-Object Drawing.Point(104, 5)
     $help.Add_Click({
-            $null = Show-Ask ("Compiled shaders: made again at the game's next start there, which is then slower.`nBuilds: made again by the next build there, in full, some minutes.`n`n" +
-                "One in use cannot be deleted: a game, a tool or cargo runs from it, or its dev runner is open.`nOne that holds other files (pictures, copies of the game) is left out of Delete all.") '' $script:cached.Window 'WHAT IS LOST' 60
+            $null = Show-Ask ("Compiled shaders: made again at the game's next start there, which is then slower.`nBuilds: made again by the next build there, in full, some minutes.`n" +
+                "Graphics driver: its own copy of every game's shaders, not ours alone. Deleted only by its own button; made again as each game starts.`n`n" +
+                "One in use cannot be deleted: a game, a tool or cargo runs from it, or its dev runner is open.`nOne that holds other files (pictures, copies of the game) is left out of Delete all.") '' $script:cached.Window 'WHAT IS LOST' 100
         })
     foreach ($handle in $head, $h1, $words) { $handle.Add_MouseDown({ param($s, $e) if ($e.Button -eq 'Left') { $this.FindForm().Drag() } }) }
     $kindPick = New-Pick $CacheKinds 0 190 { Update-Caches }
@@ -1520,7 +1526,7 @@ function Show-Caches {
     $list = New-Object Windows.Forms.DataGridView
     $list.Dock = 'Fill'
     Set-GridLook $list
-    foreach ($col in @(@('Kind', 'KIND', 140), @('Whose', 'WHOSE', 300), @('Used', 'LAST USED', 110), @('Size', 'SIZE', 110), @('Loss', 'WHAT IS LOST', 150), @('State', '', 220), @('Delete', '', 100))) {
+    foreach ($col in @(@('Kind', 'KIND', 140), @('Whose', 'WHOSE', 300), @('Used', 'LAST USED', 110), @('Size', 'SIZE', 110), @('Loss', 'WHAT IS LOST', 200), @('State', '', 220), @('Delete', '', 100))) {
         $column = New-Object Windows.Forms.DataGridViewTextBoxColumn
         $column.Name = $col[0]; $column.HeaderText = $col[1]; $column.Width = $col[2]; $column.SortMode = 'NotSortable'
         $null = $list.Columns.Add($column)
@@ -1546,8 +1552,11 @@ function Show-Caches {
             $name = (Get-CacheName $r) -split "`n" | Select-Object -First 1
             $what = if ($r.Kind -eq 'shaders') { 'the compiled shaders' } else { 'the builds' }
             $text = "Delete $what of $name, $(Get-CacheSize $r.Bytes)?  $(if ($r.Kind -eq 'shaders') { 'Its next start is slower.' } else { 'Its next build is in full.' })"
+            if ($r.Kind -eq 'driver') {
+                $text = "Delete what the graphics driver keeps ($name), $(Get-CacheSize $r.Bytes)?`n`nIt is shared with your other games: the next start of this game, and of each of them, is slower while the driver compiles again. What a running program holds stays."
+            }
             if ($r.Other.Count) { $text += "`n`nWith them, for good, what is no cache: " + (@($r.Other | Select-Object -First 12) -join ', ') + $(if ($r.Other.Count -gt 12) { " and $($r.Other.Count - 12) more" } else { '' }) + '.' }
-            Invoke-Clear @($r) $text $(if ($r.Other.Count) { 60 } else { 0 })
+            Invoke-Clear @($r) $text $(if ($r.Other.Count) { 60 } elseif ($r.Kind -eq 'driver') { 40 } else { 0 })
         })
 
     $foot = New-Object Windows.Forms.Panel
@@ -1579,7 +1588,7 @@ function Show-Caches {
     [Builds.Disk]::Stop = $false
     $shared = [hashtable]::Synchronized(@{ Rows = $null; Measured = $false; Stop = $false; Error = '' })
     $script:cached = @{ Shared = $shared; Window = $d; List = $list; Kind = $kindPick; Age = $agePick; Words = $words; Done = $freed; All = $allButton; Key = ''; Sum = 0; Count = 0 }
-    $job = Start-Apart 'Watch-Caches $Shared $Repo $BuildRoot' @{ Shared = $shared; Repo = $Repo; BuildRoot = $BuildRoot }
+    $job = Start-Apart 'Watch-Caches $Shared $Repo $BuildRoot $LocalData' @{ Shared = $shared; Repo = $Repo; BuildRoot = $BuildRoot; LocalData = $LocalData }
     $beat = New-Object Windows.Forms.Timer
     $beat.Interval = 400
     $beat.Add_Tick({ Update-Caches })

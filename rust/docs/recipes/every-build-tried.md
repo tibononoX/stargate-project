@@ -69,6 +69,9 @@ window's place.
 
 - **Compiled shaders**: `rust/cache` of each worktree. Made again at the game's next start there, which is then slower.
 - **Builds**: `rust/target` of each worktree, and each folder of `stargate-build` beside the repository (the sessions' `CARGO_TARGET_DIR`). Made again by the next build, in full, some minutes.
+- **Graphics driver**: NVIDIA's own copy of every program's compiled shaders, ours and the other games' (the owner, 2026-12-23, asked whether to offer it with that said: "Yes, add it"):
+  DXCache (Direct3D, 37.5 GB that day) and GLCache (OpenGL and Vulkan, 0.8 GB), in `%LOCALAPPDATA%\NVIDIA`. Made again as each game starts, each slower once. Our own cache emptied, a
+  start still finds the driver's: it is not a cold one. (Another, for programs of low rights such as browsers, is in `AppData\LocalLow\NVIDIA`: 4.3 GB, not offered.)
 
 The rules are in `tools/caches.ps1`, and all looked at again right before a deletion:
 
@@ -79,6 +82,9 @@ The rules are in `tools/caches.ps1`, and all looked at again right before a dele
   it is deleted alone.
 - A folder is renamed (`target.deleting-<time>`) before it is emptied: Windows refuses while a file in it is open, and a build started meanwhile makes its own. One left so by a launcher
   closed midway is listed, to be deleted.
+- **The driver's**: the one place outside the project's folders, those two by their full name under this user's LocalAppData. Never in Delete all, only by its own button; never while a copy
+  whose `--who` ends in ", timing" runs. It is emptied file by file, each had alone first, so what a running program holds is left and told ("freed 36.7 GB, 0.8 GB in use"); the driver's
+  files go by sets (an index and what it leads to), whole or not at all. Its folder stays, with its rights; no right of administrator, no setting or service of the driver touched.
 
 Looking and measuring go on a thread of their own, at the lowest priority: 39 folders listed in 2 s, their 257 GB measured in some 25 s (2026-12-23, beside three sessions' builds).
 A change to the rules is tried by `powershell -NoProfile -File tools\caches.tests.ps1`, on folders it makes itself in a throwaway place.
