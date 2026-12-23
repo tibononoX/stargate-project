@@ -167,7 +167,7 @@ off.\n\nThe plan followed now is told step by step by the sessions; the others a
 ring, how many commits. A green foot is a branch that came in.\n\nHanded over: its session left a note naming its last commit to the one that merges. A click opens one, another closes it."
         }
         Page::Issues => {
-            "The tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told to the session you choose, or to the one that hands out the work; so is \
+            "The tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told to the session you choose, or to the one that looks after them; so is \
 what you say of it. Either of you can close it, and open it again.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
         }
         Page::Telemetry => {

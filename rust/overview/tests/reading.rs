@@ -8,7 +8,7 @@ use overview::read::plans::{INDEX, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::{self, told};
-use overview::read::turns::{AT_ONCE, Done, GATHER_MS, Ticket, plain, queue, usual};
+use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, Ticket, plain, queue, usual};
 use overview::read::written::names;
 use serde_json::{Value, json};
 
@@ -67,6 +67,19 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     let script = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turn.mjs")).expect("scripts/turn.mjs");
     assert!(script.contains(&format!("export const AT_ONCE = {AT_ONCE};")));
     assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
+    let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
+    assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
+}
+
+/// A piece told to a session that merged before is handed over all the same; what the one that merges says itself is not.
+#[test]
+fn a_piece_is_handed_over_to_the_session_that_merges_or_did_before() {
+    let f = Folder::new("handed");
+    let note = |from: &str, to: &str| json!({"at": 1, "from": from, "to": to, "text": "done"}).to_string();
+    let all = [("land", "merging"), ("sea", "stargate-game"), ("sky", "optimization"), ("moss", "plants"), ("dust", "all"), ("merging", "stargate-game")];
+    f.write("notes.jsonl", &all.map(|(from, to)| note(from, to)).join("\n"));
+    let told = turns::Reading::default().read(&f.0, 2).notes;
+    assert_eq!(told.iter().map(|n| n.from.as_str()).collect::<Vec<_>>(), ["land", "sea", "sky"]);
 }
 
 #[test]

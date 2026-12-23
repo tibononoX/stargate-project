@@ -8,9 +8,8 @@ use ui::look::{self, UNIT};
 use super::{Asked, Shown, Writing};
 use crate::parts::{columns, dropdown, heading, laid, none, say, scrolled, square, tip, under};
 use crate::read::docs::{Bug, Mend};
-use crate::read::issues::{Draft, Issue, Kind, OWNER, State};
+use crate::read::issues::{Draft, Issue, Kind, OWNER, State, TICKETS};
 use crate::read::record::At;
-use crate::read::turns::MERGES;
 use crate::view::{Ticket, View};
 
 /// Which of the list is opened: by what it is, since the list moves.
@@ -245,14 +244,14 @@ fn ticket(ui: &mut Ui, r: Rect, v: &View, t: &Ticket, shown: &mut Shown) {
 }
 
 /// Whom what the owner does with a ticket is told: the session that has it in hand, else that opened it; for one that is nobody's, the session
-/// that hands the work out, and nobody once it is closed.
+/// that looks after the tickets, and nobody once it is closed.
 pub fn whom(i: &Issue, to: Option<State>) -> String {
     if !i.hand.is_empty() {
         return i.hand.clone();
     }
     match (i.by == OWNER || !i.bug.is_empty(), to.is_some_and(State::closed)) {
         (true, true) => String::new(),
-        (true, false) => MERGES.into(),
+        (true, false) => TICKETS.into(),
         _ => i.by.clone(),
     }
 }
@@ -367,7 +366,7 @@ fn writing(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let ready = !d.title.trim().is_empty() && !shown.busy;
         at_right(ui, last, |ui| {
             if look::button(ui, if shown.busy { "Writing" } else { "Open the ticket" }, !ready, false).clicked() && ready {
-                let tell = shown.whose.checked_sub(1).and_then(|k| v.people.get(k)).map_or(MERGES.into(), |p| p.short.clone());
+                let tell = shown.whose.checked_sub(1).and_then(|k| v.people.get(k)).map_or(TICKETS.into(), |p| p.short.clone());
                 shown.asked.push(Asked::Write(Writing { n: None, title: d.title.clone(), draft: d.clone(), to: None, tell }));
             }
             left = look::button(ui, "Leave it", true, false).clicked();
