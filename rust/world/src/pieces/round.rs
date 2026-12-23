@@ -22,6 +22,8 @@ pub const ROOM: usize = 1024;
 pub const BESIDE_ROOM: usize = 256;
 /// How long a new piece takes to come from its parent's shape to its own, s.
 const FADE: f64 = 0.6;
+/// How many pieces and pages an eye on the ground has, about (world 3000's: 593 and 514).
+const USUAL: usize = 1000;
 /// The most the land rises or falls from a piece's middle on the sphere, m: for how near it may come.
 const REACHES: f64 = 12_000.0;
 /// The finest piece whose slopes hold no more than its big forms, m: coarser ones are drawn by the far part of the land's program.
@@ -152,6 +154,12 @@ pub struct Land {
     /// What is to be made before it is drawn: pieces, then pages.
     pub making: Vec<Making>,
     pub paging: Vec<Paging>,
+    /// Whether a beat may take as long as it needs, nothing of it being seen (a loading screen's): more made in each.
+    pub hurried: bool,
+    /// No room left for the pieces its shadow lacks: they are not asked for.
+    crowded: bool,
+    /// Its last beat's time, s: when its pieces were made is told by the same clock, and by no other.
+    now: f64,
     /// The map's squares the pieces that wait are made from.
     pub wanted: Vec<TileKey>,
     /// The land baked for afar: which pages, baked from which squares, this beat (afar.rs).
@@ -221,7 +229,10 @@ impl Land {
             near: 0,
             fine: 0,
             pages_of: Vec::with_capacity(4 * ROOM),
-            paging: Vec::with_capacity(16),
+            paging: Vec::with_capacity(PAGING_HURRIED),
+            hurried: false,
+            crowded: false,
+            now: 0.0,
             broad: 0,
             making: Vec::with_capacity(64),
             wanted: Vec::with_capacity(256),
@@ -233,11 +244,23 @@ impl Land {
     /// of that for want of room.
     pub fn told(&self) -> String {
         let held = self.held.told();
-        format!("its land: {} pieces drawn ({} quarters), {} held of {}, {} in its shadow; {:.2} times finer from so high, {:.2} of it", self.drawn.len(), self.quarters.len(), held.ready, held.room, self.boxed.len(), self.finer, self.share)
+        format!("its land: {} pieces drawn ({} quarters), {} held of {}, {} in its shadow, {} it lacks there; {:.2} times finer from so high, {:.2} of it", self.drawn.len(), self.quarters.len(), held.ready, held.room, self.boxed.len(), self.shading.len(), self.finer, self.share)
     }
     /// How many pieces wait to be made.
     pub fn waiting(&self) -> usize {
         self.missing.len() + usize::from(self.pages.worth_waiting().is_some())
+    }
+    /// How many of its pieces and pages are made, and how many wait of as many as an eye on the ground has at the least (`USUAL`): each piece made asks for
+    /// finer ones, so those that wait now are not all there is to come.
+    pub fn come(&self) -> (usize, usize) {
+        let (pieces, pages) = (self.held.told().ready, self.pages.told());
+        let made = pieces + pages.ready;
+        (made, (self.missing.len() + pages.waiting).max(USUAL.saturating_sub(made)))
+    }
+    /// Whether its shadow, drawn again, may have more than it has: not once all in sight is made and there is no room for what it lacks (world 114's lacked
+    /// 38 pieces for ever, and a load waited two minutes for them).
+    pub fn shade_comes(&self) -> bool {
+        !(self.crowded && !self.shading.is_empty())
     }
     /// How many of the pieces its own shadow is drawn from wait to be made.
     pub(super) fn broad_waiting(&self) -> usize {
@@ -246,8 +269,8 @@ impl Land {
     /// Its quarters in a box told from the eye, as `Seen::sides` are, whatever the eye sees of them: those that are made; those it lacks out of the eye's sight, as
     /// fine as they would be near the ground, asked for (`shading`), or a mountain behind one's back would throw a coarse one's shade.
     /// Each as far come from its parent's shape as in sight; true, if some are still to come.
-    pub(super) fn in_box(&mut self, p: &Placed, eye: &Seen, see: &[f64; 16], now: f64, out: &mut Vec<Quarter>) -> bool {
-        let (g, sea) = (&p.globe, p.globe.land[0]);
+    pub(super) fn in_box(&mut self, p: &Placed, eye: &Seen, see: &[f64; 16], out: &mut Vec<Quarter>) -> bool {
+        let (g, sea, now) = (&p.globe, p.globe.land[0], self.now);
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         let row = |r: usize| [0, 1, 2, 3].map(|c| see[4 * c + r]);
         let sides = [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| {
@@ -256,13 +279,13 @@ impl Land {
         });
         let bounds = &self.bounds;
         let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
-        let (held, shading) = (&mut self.held, &mut self.shading);
+        let (held, shading, making, hurried) = (&mut self.held, &mut self.shading, &self.making, self.hurried);
         shading.clear();
         let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share));
         let mut coming = false;
         let mut there = |n: Node, near: f64| {
             // (One made this very beat is on the card from the next: its parent stands in, as in sight.)
-            let made = if let Found::Own(piece) = held.get(n) { Some(piece.since < now) } else { None };
+            let made = if let Found::Own(piece) = held.get(n) { Some(piece.since < now && !(hurried && making.iter().any(|m| m.node == n))) } else { None };
             if let Some(there) = made {
                 held.want(n, SHADES);
                 coming |= !there;
@@ -323,6 +346,7 @@ impl Land {
     pub fn beat(&mut self, p: &Placed, squares: &Squares, eye: &Seen, now: f64, budget: usize) {
         let (g, sea) = (&p.globe, p.globe.land[0]);
         let radius = g.radius + sea;
+        self.now = now;
         if self.pages_held && self.held.room() == ROOM {
             self.finest = (self.finest * FINER_BY).min(self.detail.high);
         }
@@ -348,11 +372,13 @@ impl Land {
                 self.held.want(d.node, SHADES);
             }
         }
-        if self.missing.is_empty() && used + self.boxed.len() + self.shading.len() < ROOM {
+        self.crowded = self.missing.is_empty() && used + self.boxed.len() + self.shading.len() >= ROOM;
+        if self.missing.is_empty() && !self.crowded {
             self.missing.extend(self.shading.iter().filter(|(n, _)| !matches!(self.held.get(*n), Found::Own(_))));
         }
         self.place(p, at, now);
         self.page(p, at);
+        self.afar.hurried = self.hurried;
         self.afar.beat(p, squares, (&sides, eye.pixel), g.to_map(at), now);
         let full = self.ask(p, squares, now, budget);
         let waiting = self.missing.len() - self.making.len();
@@ -381,7 +407,8 @@ impl Land {
             let Some(node) = self.held.to_make() else { break };
             let Some(slot) = self.held.slot(node) else { break };
             self.making.push(Making { node, slot: slot as u32 });
-            self.held.made(node, Piece::new(&p.globe, node, now));
+            // (Nobody sees it come: its own shape at once.)
+            self.held.made(node, Piece::new(&p.globe, node, if self.hurried { now - FADE } else { now }));
             self.broad += u32::from(usize::from(node.depth) <= FINEST);
         }
         self.making.len() < ready.min(budget)
@@ -443,7 +470,7 @@ impl Land {
         }
         self.pages.settle();
         self.paging.clear();
-        while self.paging.len() < PAGING {
+        while self.paging.len() < if self.hurried { PAGING_HURRIED } else { PAGING } {
             let Some(part) = self.pages.to_make() else { break };
             let (Some(n), Some(layer)) = (part.parent(), self.pages.slot(part)) else { break };
             let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else {
@@ -506,8 +533,9 @@ impl Burning {
     }
 }
 
-/// How many pages may be made in a beat.
+/// How many pages may be made in a beat; in one that nobody sees (`Land::hurried`): some 500 are made as one lands, and were waited for longer than all else.
 const PAGING: usize = 4;
+pub const PAGING_HURRIED: usize = 64;
 
 /// A quarter as it is drawn (`Quarter`): from where the eye is; how far it has come, which fires lie on it, its slots.
 fn quarter_of(p: &Placed, piece: &Piece, n: Node, quarter: u32, [eye, [fade, fires, slots]]: [V3; 2]) -> Quarter {

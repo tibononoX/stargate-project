@@ -182,7 +182,8 @@ fn trim(h: &There, kept: Option<([f64; 2], f64)>, device: &wgpu::Device, scene: 
 }
 
 /// What a beat is told: the world; where the eye is over it (`up`) and on the chart (`eye`); how far trees are drawn, and how far by their pictures, m;
-/// which kind each kind's trees are drawn as; `all`: all of them waited for, more asked at once.
+/// which kind each kind's trees are drawn as; `all`: all of them waited for, more asked at once; `grown`: whether its trees are all grown: none is
+/// asked before, for how high each reaches goes into its tiles (their bend, what they hide).
 pub struct Asks<'a> {
     pub place: &'a Arc<Placed>,
     pub up: [f64; 3],
@@ -195,6 +196,7 @@ pub struct Asks<'a> {
     pub tops: &'a Arc<[f64]>,
     pub heights: &'a Arc<[f64]>,
     pub all: bool,
+    pub grown: bool,
     /// As the far trees are told it (`made::Afar::u_zoom`): how far off they are, for their thinning.
     pub zoom: f64,
 }
@@ -299,11 +301,15 @@ impl There {
 }
 
 impl Afield {
+    /// Its tiles let go at its next beat, to be made again.
+    pub fn away(&mut self) {
+        self.world = None;
+    }
     /// A beat: the tiles within reach of the eye's place asked for, the nearest first; those made since, onto the card; those the eye sees (`sight`: in
     /// the view, not behind hills nor thick woods) shown. Those within `pictured` m of the eye are drawn by their trees' pictures too: `nearest`, how near the nearest tile
     /// that has each of the pool is.
     pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, sight: &Sight, nearest: &mut Vec<f64>) {
-        let Asks { place: p, up, chart, eye, reach, pictured, own, tops, heights, all, zoom } = *asks;
+        let Asks { place: p, up, chart, eye, reach, pictured, zoom, .. } = *asks;
         if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
             self.world = Some(p.clone());
             // (Another world: what is being made is let go, and the hands' woods with it.)
@@ -342,29 +348,7 @@ impl Afield {
             }
         }
         Woods::round(p, up, reach, &mut self.round);
-        let most = if all { self.hands.len() } else { AT_ONCE };
-        let mut busy = self.hands.iter().filter(|h| h.1.is_some()).count();
-        for t in self.round.iter().copied() {
-            if busy >= most {
-                break;
-            }
-            if self.there.iter().any(|h| h.tile == t) || self.hands.iter().any(|h| h.1 == Some(t)) {
-                continue;
-            }
-            let Some((hand, at)) = self.hands.iter_mut().find(|h| h.1.is_none()) else { break };
-            if hand.ask(pool, Need::Ahead, |r| {
-                // (Another world's woods are not this one's.)
-                if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
-                    r.woods = None;
-                }
-                r.of = Some((p.clone(), *chart, own.clone(), t));
-                r.tops = tops.clone();
-                r.heights = heights.clone();
-            }) {
-                *at = Some(t);
-                busy += 1;
-            }
-        }
+        self.ask(pool, asks);
         self.let_go(scene, kept(reach));
         self.shown.clear();
         self.afar.clear();
@@ -400,6 +384,39 @@ impl Afield {
         }
         scene.trees.tiles_show(&self.shown);
         scene.trees.afar_stand(&card.device, &card.queue, &self.afar);
+    }
+    /// The tiles it lacks asked for, the nearest first: none before its trees are all grown.
+    fn ask(&mut self, pool: &Pool, asks: &Asks<'_>) {
+        let Asks { place: p, chart, own, tops, heights, all, grown, .. } = *asks;
+        let most = if !grown {
+            0
+        } else if all {
+            self.hands.len()
+        } else {
+            AT_ONCE
+        };
+        let mut busy = self.hands.iter().filter(|h| h.1.is_some()).count();
+        for t in self.round.iter().copied() {
+            if busy >= most {
+                break;
+            }
+            if self.there.iter().any(|h| h.tile == t) || self.hands.iter().any(|h| h.1 == Some(t)) {
+                continue;
+            }
+            let Some((hand, at)) = self.hands.iter_mut().find(|h| h.1.is_none()) else { break };
+            if hand.ask(pool, Need::Ahead, |r| {
+                // (Another world's woods are not this one's.)
+                if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
+                    r.woods = None;
+                }
+                r.of = Some((p.clone(), *chart, own.clone(), t));
+                r.tops = tops.clone();
+                r.heights = heights.clone();
+            }) {
+                *at = Some(t);
+                busy += 1;
+            }
+        }
     }
     /// Tiles out of reach let go, till so many are kept (none: all, those in reach too), each with its copy trimmed to a patch.
     fn let_go(&mut self, scene: &mut Scene, most: usize) {
@@ -461,6 +478,11 @@ impl Afield {
         self.there.len()
     }
     /// Whether some of the tiles within reach are still to come.
+    /// How many of the tiles within reach are there, how many are not.
+    pub fn come(&self) -> (usize, usize) {
+        let there = self.there.len().min(self.round.len());
+        (there, self.round.len() - there)
+    }
     pub fn waits(&self) -> bool {
         self.hands.iter().any(|h| h.1.is_some()) || self.round.iter().any(|t| !self.there.iter().any(|h| h.tile == *t))
     }

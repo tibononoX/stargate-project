@@ -44,6 +44,8 @@ pub struct Opened {
     pub folder: PathBuf,
     pub pool: Pool,
     pub reports: Arc<Reports>,
+    /// When the program began.
+    pub began: Instant,
 }
 
 pub fn open(mut o: Opened) -> Result<(), String> {
@@ -174,7 +176,8 @@ impl Running {
             };
             let (mut f, s) = Flown::new_told(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust, &mut told)?;
             screened.loading(None);
-            f.settle_anew();
+            f.load.before("its window and its card", o.began);
+            f.settle_anew(&o.pool);
             f.look_from_high(!o.told.old_look, &screen.card, &s);
             f.tint_levels(o.told.levels);
             f.over.suns.every = o.told.suns_timed;
@@ -582,6 +585,9 @@ impl ApplicationHandler for App {
                     Err(e) => done = Err(e),
                 }
                 r.tell(&self.o);
+                if self.o.told.load && r.flown.as_ref().is_none_or(|f| f.loading().is_none()) {
+                    events.exit();
+                }
             }
             _ => {}
         }

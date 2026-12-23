@@ -15,7 +15,7 @@ use crate::ahead::{Making, WorldId};
 use crate::card::Card;
 use crate::flown::Flown;
 use crate::gated::Gated;
-use crate::loading::{Loading, ROUND, STEPS};
+use crate::loading::{Forward, Haste, Loading, ROUND};
 
 /// The one made ahead, among those its `Making` holds.
 const ID: u32 = 0;
@@ -26,12 +26,12 @@ pub const START: [f64; 5] = [0.0, 12.0, 60.0, 0.0, 5.0];
 const QUIET: u32 = 30;
 const LONGEST: Duration = Duration::from_secs(120);
 
-/// Gone over to a world: when, how many beats nothing waited, the most of its land's pieces that waited at once.
+/// Gone over to a world: when, how many beats nothing waited, how far its loading screen says it has come.
 struct Settling {
     which: Which,
     since: Instant,
     quiet: u32,
-    most: usize,
+    shown: Forward,
 }
 
 #[derive(Default)]
@@ -79,38 +79,73 @@ impl Flown {
             return Some(Loading { which, step, within: 0.0 });
         }
         let s = self.opening.settling.as_ref()?;
-        let (step, within) = self.round_waits().map_or((STEPS.len() - 1, 1.0), |(k, left)| (k, if k == ROUND && s.most > 0 { 1.0 - left as f64 / s.most as f64 } else { 0.0 }));
-        Some(Loading { which: s.which, step, within })
+        Some(Loading { which: s.which, step: s.shown.step, within: s.shown.within })
     }
     /// Its world just made (opened anew rather than in place: `Flown::new`): what round the eye waits for told as a world opened in place's.
-    pub fn settle_anew(&mut self) {
-        self.opening.settling = Some(Settling { which: self.which(), since: Instant::now(), quiet: 0, most: 0 });
+    pub fn settle_anew(&mut self, pool: &Pool) {
+        pool.all_hands(true);
+        self.opening.settling = Some(Settling { which: self.which(), since: Instant::now(), quiet: 0, shown: Forward::default() });
     }
-    /// What round the eye still waits, the first of its steps (`ROUND` on) and how many of its land's pieces wait; none: nothing.
-    fn round_waits(&self) -> Option<(usize, usize)> {
-        let land = self.over.land.waiting();
-        let back = &self.over.back;
-        if land > 0 || self.over.land.afar.waits() {
-            Some((ROUND, land))
-        } else if !self.bare && (self.forest.waits() || self.forest.waits_afield()) {
-            Some((ROUND + 1, 0))
-        } else if self.made.waits() || back.light.is_none() || back.read.is_none() || back.ground.is_none() {
-            Some((ROUND + 2, 0))
-        } else {
-            None
+    /// How much of a step round the eye is made and how much of it waits: its land's pieces and pages, its trees and their tiles; its light, by what waits.
+    fn come(&self, step: usize) -> (usize, usize) {
+        match step {
+            ROUND => self.over.land.come(),
+            _ if step == ROUND + 1 => self.forest.come(),
+            _ => (0, 1),
         }
     }
+    /// All that a world is waited for round the eye before it is ready, whoever waits (the loading screen, a picture, a trip): whether it is
+    /// waited for now, what it is, which of the loading screen's steps (`STEPS`) it is of. The one rule of it.
+    pub fn waited(&self) -> [(bool, &'static str, usize); 12] {
+        let back = &self.over.back;
+        [
+            (!self.drawn, "its frame, not drawn", ROUND),
+            (self.over.land.waiting() > 0, "its land's pieces", ROUND),
+            (self.over.land.afar.waits(), "its land baked for afar", ROUND),
+            (self.over.shade.owes && self.over.land.shade_comes(), "its land's shadow", ROUND),
+            (!self.bare && self.forest.waits(), "its trees, growing", ROUND + 1),
+            (!self.bare && self.forest.waits_near(), "its near trees' and things' tiles", ROUND + 1),
+            (!self.bare && self.forest.waits_afield(), "its far trees' tiles", ROUND + 1),
+            (!self.bare && self.forest.waits_grass(), "its grass", ROUND + 1),
+            (self.made.waits(), "its stars", ROUND + 2),
+            (back.light.is_none(), "its light, read back", ROUND + 2),
+            (back.read.is_none(), "what is seen, read back", ROUND + 2),
+            (back.ground.is_none(), "its ground, read back", ROUND + 2),
+        ]
+    }
     /// A beat of what round the eye is waited for: settled once nothing waited for `QUIET` beats, or after `LONGEST`.
-    fn settling(&mut self) {
-        let Some(waits) = self.opening.settling.as_ref().map(|_| self.round_waits()) else { return };
+    fn settling(&mut self, pool: &Pool) {
+        if !self.settles() {
+            return;
+        }
+        let waits = self.waited();
+        for (_, name, _) in waits.into_iter().filter(|w| w.0) {
+            self.load.waits(name);
+        }
+        let first = waits.into_iter().filter(|w| w.0).map(|w| w.2).min();
+        let come = [ROUND, ROUND + 1, ROUND + 2].map(|k| self.come(k));
         let Some(s) = &mut self.opening.settling else { return };
-        s.most = s.most.max(waits.map_or(0, |w| w.1));
-        s.quiet = if waits.is_some() { 0 } else { s.quiet + 1 };
+        s.shown.beat(first, |k| come[k - ROUND]);
+        s.quiet = if first.is_some() { 0 } else { s.quiet + 1 };
         if s.quiet >= QUIET || s.since.elapsed() > LONGEST {
             let still = if s.quiet >= QUIET { "" } else { ", some of it still waiting" };
             println!("{:?}: all of it in round the eye in {:.1} s{still}", s.which, s.since.elapsed().as_secs_f64());
+            println!("{}", self.load.told());
             self.opening.settling = None;
+            pool.all_hands(false);
         }
+    }
+    /// How its beats make what they lack: as much as is ready while a loading screen hides them.
+    pub(crate) fn haste(&self) -> Haste {
+        match (self.whole, self.settles()) {
+            (true, _) => Haste::Whole,
+            (_, true) => Haste::Hidden,
+            _ => Haste::Played,
+        }
+    }
+    /// Whether what is round the eye is still waited for.
+    pub(crate) fn settles(&self) -> bool {
+        self.opening.settling.is_some()
     }
     /// The world it is over now.
     pub fn which(&self) -> Which {
@@ -123,7 +158,7 @@ impl Flown {
 
     /// A beat of it: the world asked for got ready, then gone over to; the eye at its start, flying.
     pub(crate) fn opened(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
-        self.settling();
+        self.settling(pool);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
         if !self.opening.ahead.has(ID) {
@@ -158,7 +193,7 @@ impl Flown {
         }
         self.walking.anew();
         self.opening.opened += 1;
-        self.settle_anew();
+        self.settle_anew(pool);
         Ok(())
     }
     /// A world let go of, unless the sky holds it beside one's own (the same entry).
