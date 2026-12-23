@@ -1,0 +1,40 @@
+# Stargate Galaxy in Rust (docs/RUST_PLAN.md). rust/docs/MAP.md first: what each crate is, and which may use which.
+[workspace]
+resolver = "3"
+members = ["base", "today", "rules", "make", "forms", "world", "packet", "sim", "draw", "ui", "sound", "desk", "site", "tools", "frames", "ascended", "overview"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# (Its things may go to another thread in a page too, where there is but one: programs are asked of the pool everywhere.)
+wgpu = { version = "31", features = ["fragile-send-sync-non-atomic-wasm"] }
+web-time = "1"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+[workspace.lints.clippy]
+unwrap_used = "deny"
+chunks_exact_to_as_chunks = "allow"
+type_complexity = "allow"
+neg_cmp_op_on_partial_ord = "allow" # (What is no number is to fail too.)
+manual_clamp = "allow"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+# (Growing a tree is long sums: at the slow setting its test takes minutes.)
+[profile.dev.package.forms]
+opt-level = 3
+[profile.dev.build-override]
+opt-level = 2
+# (tools/dev.ps1: as fast as release, built again by parts.)
+[profile.live]
+inherits = "release"
+incremental = true

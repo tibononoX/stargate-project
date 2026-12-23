@@ -1,0 +1,64 @@
+# Rocks made
+
+## Job
+
+A world's own rocks and stones: which kinds its grounds call for, each a rock come one way (in place, fallen, by a river, the sea, ice, wind, frost, a crater or a volcano, or lain in its soil), what each looks like, how many of each size there are; each kind's two to four forms, whole, at a middle level and in as few faces as their outline takes.
+**Not its job**: which bedrock a world has ([what a seed is](a-seeds-world.md): `rules::environment::rock_of`); which grounds it has and where stones lie ([a world's numbers](a-worlds-numbers.md), [where things stand](where-things-stand.md)); drawing them and their paint ([things drawn](things-drawn.md)); what whoever walks meets of them ([play](play.md)).
+
+## Owns
+
+- `forms/src/rocks/mod.rs`
+- `forms/src/rocks/families.rs`
+- `forms/src/rocks/laws.rs`
+- `forms/src/rocks/kinds.rs`
+- `forms/src/rocks/ways.rs`
+- `forms/src/rocks/solid.rs`
+- `forms/src/rocks/shape.rs`
+- `forms/src/rocks/skin.rs`
+- `forms/src/rocks/breaks.rs`
+- `forms/src/rocks/whole.rs`
+- `forms/src/rocks/grain.rs`
+- `forms/tests/rocks.rs`
+
+**Door**: `rocks::kinds`: `stones` (a world's: from its seed and its `Grounds`: its bedrock, what its crust makes, its ways with each one's `Place`; `stones_in`: from a table of ranges told), `Stone` (`of`: one of any rock and any way, askable by name; `of_in`, its rock's ranges told, as the Ascended Editor saved them; `name`, `size_at`), `WAYS`, `Way`, `Turned`, `Paint`, `whose`, `ROOM`, `MOST` (16 kinds), `FORMS_MOST`, `ALL_FORMS` (40); `rocks::families`: `FAMILIES`, `Family`, `Ranges`, `Breaks`, `RANGES` and its type `Rocks`; `rocks::laws`: `Law`, `lots`, `Lot`, `KNOTS`, `FLOOR` (0.3 m), `BIG` (0.6 m), `CAPS`; `rocks::whole`: `form_of` (a kind's form: `Form`, its `full`, `middle` and `rough` `Mesh`, its `shape` for whoever walks), `CORNER`, `ACROSS`, `FULL_MOST`, `MIDDLE_MOST`; `rocks::shape`: `Shape`, `shape_of`, `SIDE`; `rocks::grain`: `grain_blocks` (the two blocks every rock is painted with), `smaller`, `SIDE`.
+
+Door sum: `816ae44d`
+
+## In and out
+
+In: a world's seed and its grounds. Out: its kinds (`Stone`: numbers alone), and for each form its meshes: nine 32-bit numbers a corner (its place, its way out; how far up its rock's beds it is, how light it is there, how much of an edge it is), three corners a triangle (16 bits). Its foot at y 0, a metre long; what of it is over its ground lies in its kind's ball (`Stone::ball`).
+
+## How it is built
+
+1. **Its kinds** (`kinds.rs`, `stones`; docs/plant-maker-plan/06-stones.md): a world's rocks (its bedrock; one more its crust makes, brought by its ice and its rivers; scoria where it has volcanoes) by the ways it has, one a way or two, 16 at the most. Each kind's numbers from its rock's ranges (`families.rs`: nine rocks, granite to quartzite, each how it breaks, how fast it wears, what it is painted with), bounded by its way (a shore's flat, a river's blades and discs) and worn by its place's climate: split above the trees, round where it is warm and wet.
+2. **How many of each size** (`laws.rs`): stony ground by Golombek's law (the share of ground under stones over D is k e^(-qD)), what fell or was thrown by a power of its size, a river's and a shore's round a middle size. Nothing under 0.3 m (the ground's own: LOOK_RULES, "no pebbles as things"); from 0.6 m on, the big things' cells. `lots` gives each lattice how many a hectare, and four knots of their sizes.
+3. **How it lies** (`ways.rs`): a stone turned, dipped and settled into its ground; every third of the fallen, a volcano's and a crater's a heap of three to five; the bedrock itself as it stands (granite in tiers, basalt in columns, sandstone in ledges, limestone in blocks with gaps, slate on its edge, quartzite in spires).
+4. **How it breaks** (`breaks.rs`): blocks cut by three pairs of flat sides nearly square, corners and edges off (`block`); beds (`bedded`), columns of three to eight sides (`column`), splinters (`splinter`); lumps, some 26 sides round it (`lump`), for what rolled, bubbled or has no crack to follow; facets where wind or ice ground it.
+5. **Its faces** (`solid.rs`): what is inside all of a piece's sides, cut out of a great cube side by side; corners closer than a splinter joined.
+6. **Its skin** (`skin.rs`): each face flat but for a narrow rim along its edges, where it turns softly into the next; no triangle's edge too long (`split`). Worn (`weather`): each corner drawn to the middle of those round it, then made uneven by a soft noise, as many rounds as its wear.
+7. **The whole** (`whole.rs`): fitted to its ball; the light left at each corner (forty ways over half a sphere: what its ground and its other pieces hide), finer where it goes quickly; what is deeper than its ground left out. Its middle level is the same skin folded edge by edge to a quarter of its triangles (`folded`, the trees' `mesh::fold`); its rough copy, sixteen flat sides that just hold it, for the sun's far map.
+8. **Their grain** (`grain.rs`, today's `rocks/grain.ts`): two blocks of 64 numbers a side, four bytes a place, the same for every rock of every world: a soft noise and how it climbs along each axis; round spots strewn in space, a fleck's own number, two more soft noises. Each goes on past its sides. The card reads them in place of some forty sums a pixel, their smaller ones farther off (`smaller`).
+
+## What is modular
+
+A rock: one more of `Family` with its row of `Ranges`. A way: one more of `Way`, an arm in `Stone::of`, `law_of` and `ways.rs`, then where it lies (`world/src/numbers/stones.rs`).
+
+## What must hold
+
+- Every rock come every way is whole, in its ball, within 3,300 triangles, 800 at its middle level and 240 rough, its middle level as high as itself within 5 cm: `every_stone_is_whole_and_in_its_ball`.
+- A river's and a shore's are rounder than what fell or frost split, whatever the rock: `a_stone_is_as_worn_as_the_way_it_came`.
+- A world's kinds are its grounds', 16 at the most, 40 forms, the same seed the same: `a_world_s_kinds_are_as_its_grounds_call_for`; made in time: `a_world_s_stones_are_made_in_time`.
+- A law's stones as many as the plan's table has them: `a_law_lies_as_the_plan_has_it`.
+- The grain's two blocks are today's to the byte: `the_rocks_grain_is_today_s`.
+
+## Why so
+
+Today's game has ten forms in its bedrock alone, whatever its ground. The owner, 2026-12-22: "don't limit to the few types we have already", "It's a full rework": so they are no longer today's, and the test that held them to it is gone.
+
+## Cost
+
+A world's 40 forms with their levels: 126 to 214 ms of one thread by its rock (beside other tests; sandstone and slate, many beds, the longest), on a job's thread as the world is opened; the grain 35 ms, once.
+
+## State
+
+2026-12-22, the plant maker's slice 5. Seen in the engine: some thirty of the 99 pairs of rock and way close, and three grounds of two worlds. Not timed on the card.

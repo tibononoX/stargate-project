@@ -1,0 +1,50 @@
+# The land's shadow
+
+## Job
+
+Hills shading the land: when their shadow is drawn again, of which pieces, how it is seen from the light and looked up from the eye.
+**Not its job**: the shadows of what stands on the land (phase 4); how a pixel reads it (`made/light`, today's `landOpen`).
+
+## Owns
+
+- `world/src/pieces/shade.rs`
+- `draw/src/shade.rs`
+- `draw/shaders/pass/shade_corners.wgsl`
+
+**Door**: `pieces::shade::Shade` (`beat`, `quarters`, `see`, `draws`, `owes`: whether what is there is yet to be drawn again, for a picture that waits for it; owed, never drawn, while its land's `lacks`), `By`, `SIDE`; `draw::shade::Shade` (`new`, `draw`).
+
+Door sum: `0777c23b`
+
+## In and out
+
+In: the light's way and brightness, the eye, the ground under it; when each piece was made, by the land's own clock (`Land::beat`'s: told by the moment's, seconds behind it as a world opens, its shadow came as many seconds late, till 2026-12-23). Out: the numbers `u_landSee` and `u_landShaded`; and, some beats, a list of quarters for the card to draw again as its light sees them.
+
+## How it is built
+
+- One picture, 2048 points a side, round the ground under the eye: 40 km each way near the ground, 1.4 times the eye's height from 29 km up, 2,600 km at the most (rust-plan/13, step 4: it stopped at 40 km and was gone by 200 km up, so a range seen from orbit at a low sun threw no shade). Its box is held to its own points, so its edges stay where they are as one goes, and told in the planet's own frame: on the chart, which is flat, what is 400 km off moves by a kilometre when it is laid anew.
+- Drawn again once the eye has gone a fiftieth of its height (of 2 km at the least, `GONE`), any way, once it should reach otherwise (`OTHER`), as pieces come and while they turn from their parents' shape into their own, when its light begins or ceases to shine, or as the sun has turned enough to move a mountain's shadow by a point: 0.03 s after the last at the soonest. While pieces are waited for: a quarter of a second (`WAITS`). From 1,000 km up it fades, and is gone at 2,500 km, where the forms a pixel hides shade the land (`hiddenShade`).
+- Its pieces: those there already, none finer than some 30 m between points, whether the eye sees them or not. What it lacks out of the eye's sight is made too, as fine as near the ground, once all in sight is and while there is room (`round.rs`, `shading`): the mountains behind one threw the shade of whatever coarse shape the way there had left.
+- Read three quarters of its point off the ground (`landOpen`), 30 m where it reaches 40 km. The sea alone, level all over, reads it held to its own plane (`seaOpen`, `open_sea.wgsl` and the near kinds): under a low sun it lay in its own shade here and there, in triangles seen on its ice (ticket 91).
+
+## What is modular
+
+Its reach and its side: the constants of `shade.rs`, and `bound.wgsl`'s reader takes them from the picture.
+
+## What must hold
+
+- The frozen sea from 300 m under a low sun is as light all over, within 1 of 255: `the_frozen_sea_shows_no_floor_through_its_ice` (desk/tests/sea.rs).
+- With no land in sight it is not waited for: `a_sky_alone_keeps_nobody_waiting` (world/tests/pieces.rs); a loading screen stayed its longest, two minutes, for an eye turned away from its planet.
+- What is under the eye is in its middle, what is towards the sun nearer: `a_place_under_the_eye_is_in_its_middle`; a place is at one place of it from any eye: `a_place_keeps_its_point_from_any_eye`.
+- A low sun's view (`late`) is today's: `whole_worlds_are_drawn_as_today`.
+
+## Why so
+
+Drawn seldom, not each frame: the sun goes slowly, and its 2,000 quarters cost some 0.3 ms.
+
+## Cost
+
+Not told apart yet: in the frames where it is drawn.
+
+## State
+
+Works: `late` 0.017 of 255 from today's.

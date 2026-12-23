@@ -42,18 +42,19 @@ export const CSP = {
 };
 
 /**
- * Play in 3D's page opens the world at the end of a wormhole in a frame of itself, hidden by the wormhole while that world loads (web
- * tuner/camera/voyage.ts): its address alone may be in a frame, and only in a page of this site.
+ * Stargate Galaxy, the 3D game (rust/, docs/rust-plan/17-in-the-browser.md), took Play in 3D's address: a page of its own, all it loads in the tools'
+ * code. WebAssembly runs only where the page says it may; the memory its threads share is given only to a page nothing from elsewhere is loaded in.
  */
-const WORLDS_PATH = '/tools/camera';
-const WORLDS_CSP = { ...CSP, frameAncestors: ["'self'"] };
+const GALAXY_PATH = '/tools/camera';
+const GALAXY_CODE = `${TOOL_CODE}galaxy`;
+const GALAXY_CSP = { ...CSP, scriptSrc: ["'self'", "'wasm-unsafe-eval'"] };
 
 export function createApp(config: Config, deps: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1); // only CapRover's nginx in front
   app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: CSP } }));
-  app.use(WORLDS_PATH, helmet.contentSecurityPolicy({ useDefaults: false, directives: WORLDS_CSP }));
+  app.use([GALAXY_PATH, GALAXY_CODE], helmet.contentSecurityPolicy({ useDefaults: false, directives: GALAXY_CSP }), helmet.crossOriginEmbedderPolicy());
   app.use(express.json({ limit: '16kb' }));
 
   app.use(
@@ -78,6 +79,7 @@ export function createApp(config: Config, deps: AppDeps) {
 
   serveAssetLinks(app, config.android);
   guardTools(app, config, deps);
+  serveGalaxy(app, config.webDir);
   serveWeb(app, config.webDir);
 
   app.use(errorHandler);
@@ -129,6 +131,25 @@ function fileAsked(address: string): string {
   } catch {
     return ''; // (express.static refuses it too.)
   }
+}
+
+// Stargate Galaxy's page, and its large files as they were compressed when it was built (rust/tools/web.mjs): the game is 69 MB, 4.4 so.
+// Not there (a site built without it, or one who came from another site, whose cookie the browser held back): the web app says so, or asks again.
+function serveGalaxy(app: express.Express, webDir: string) {
+  const folder = path.join(webDir, GALAXY_CODE);
+  app.get(GALAXY_PATH, (req, res, next) => {
+    if (!fs.existsSync(path.join(folder, 'index.html')) || (req.get('Sec-Fetch-Site') === 'cross-site' && !readCookie(req, SESSION_COOKIE))) return next();
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile('index.html', { root: folder });
+  });
+  app.get(`${GALAXY_CODE}/:file`, (req, res, next) => {
+    const file = `${path.basename(req.params.file)}.br`;
+    res.vary('Accept-Encoding');
+    if (!req.acceptsEncodings('br') || !fs.existsSync(path.join(folder, file))) return next();
+    res.type(path.extname(req.params.file));
+    res.setHeader('Content-Encoding', 'br');
+    res.sendFile(file, { root: folder });
+  });
 }
 
 // Vite's hashed files (assets/) are kept a year; the page itself is checked every time, so a new

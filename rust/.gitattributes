@@ -1,0 +1,9 @@
+* text eol=lf
+*.f64 binary
+*.f32 binary
+*.i16 binary
+*.i32 binary
+*.u32 binary
+*.u8 binary
+*.bin binary
+*.ttf binary

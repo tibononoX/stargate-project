@@ -1,0 +1,83 @@
+pack_corners in a_grid:vec2 a_middle:vec4 a_along:vec4 a_across:vec4 a_from:vec4
+pack in v_at:vec3 v_out:vec3 v_way:vec3 v_q:vec3 v_depth:float v_slots:ivec4:flat v_abk:vec3 v_along:vec3:flat v_climate:vec2 v_shape:vec3 v_k:vec3 v_lie:vec3 v_north:vec3
+classify in 
+relief in 
+colour in 
+near in v_at:vec3 v_out:vec3 v_color:vec3 v_rel:vec3 v_depth:float v_slots:ivec4:flat v_abk:vec3 v_along:vec3:flat v_q:vec3 v_way:vec3 v_fires:int:flat v_climate:vec2 v_shape:vec3 v_k:vec3 v_north:vec3
+far_corners in a_grid:vec2 a_middle:vec4 a_along:vec4 a_across:vec4 a_from:vec4
+far in v_at:vec3 v_out:vec3 v_color:vec3 v_rel:vec3 v_depth:float v_slots:ivec4:flat v_abk:vec3 v_along:vec3:flat v_q:vec3 v_way:vec3 v_fires:int:flat v_climate:vec2 v_shape:vec3 v_k:vec3 v_north:vec3
+copy_corners in a_grid:vec2 a_middle:vec4 a_along:vec4 a_across:vec4 a_from:vec4
+copy in 
+sky_corners in a_at:vec2
+sky in v_at:vec2
+air in 
+grown in 
+roof in 
+under in 
+lies in 
+maker in 
+many in 
+skylight in 
+skyview in 
+aurora in v_at:vec2
+paint in 
+trees_corners in p_at:vec4 p_normal:vec4 p_colour:vec4 p_uv:vec2 a_place:vec4 a_how:vec4 a_how2:vec4
+trees in v_local:vec3 v_normal:vec3 v_colour:vec3 v_mat:int:flat v_uv:vec2 v_how:vec4:flat v_at:vec3 v_k_trees:float:flat v_h:int:flat v_air_trees:vec4 v_shine_trees:vec4
+bake_corners in p_at:vec4 p_normal:vec4 p_colour:vec4 p_uv:vec2
+bake in v_k_bake:float:flat v_normal:vec3 v_colour:vec3 v_at:vec3 v_mat:int:flat v_uv:vec2
+afar_corners in a_corner:vec2 a_place:vec4 a_how:vec4 a_ground:vec4 a_which:float
+afar in v_p:vec3 v_centre:vec3 v_low:float v_how:vec4:flat v_radius:float:flat v_toward:vec3:flat v_gone:float:flat v_look_afar:vec4:flat v_year:int:flat v_squash:vec3:flat v_own:vec4:flat v_air_afar:vec4 v_shine_afar:vec4
+dots_corners in a_place:vec4 a_how:vec4 a_ground:vec4 a_which:float a_copy:float
+dots in v_its:uvec4:flat v_on:vec2 v_light:uvec4:flat v_tone:float:flat v_rods:float:flat v_group:uvec2:flat
+shady_corners in p_at:vec4 p_normal:vec4 p_colour:vec4 p_uv:vec2 a_place:vec4 a_how:vec4 a_how2:vec4
+shady in v_mat:int:flat v_uv:vec2 v_k_shady:float:flat v_h:int:flat
+shadow_corners in a_corner:vec2 a_place:vec4 a_how:vec4 a_ground:vec4 a_which:float
+shadow in v_p:vec3 v_centre:vec3 v_low:float v_how:vec4:flat v_radius:float:flat v_toward:vec3:flat v_gone:float:flat v_look_shadow:vec4:flat v_year:int:flat v_squash:vec3:flat
+things_corners in a_at:vec3 a_out:vec3 a_color:vec3 a_place:vec4 a_how:vec4 a_own:vec4
+things in v_at:vec3 v_out:vec3 v_color:vec3 v_snow:float:flat v_shown:vec2:flat v_ground:vec4:flat v_over:vec2 v_spot:vec3 v_rocky:vec3 v_grows:vec4:flat v_moss:vec4:flat v_to:mat3:flat v_thin_things:float v_air_things:vec4 v_shine_things:vec4 v_blue:vec3 v_orange:vec3
+plant_corners in a_at:vec3 a_normal:vec3 a_colour:vec3 a_mat:vec3 a_place:vec4 a_how:vec4 a_own:vec4
+plant in v_local:vec3 v_normal:vec3 v_colour:vec3 v_mat:int:flat v_uv:vec2 v_how:vec4:flat v_at:vec3 v_k_plant:float:flat v_h:int:flat v_leaf:vec3:flat v_air_plant:vec4 v_shine_plant:vec4
+painter_corners in a_at:vec3 a_out:vec3 a_color:vec3
+painter in v_out:vec3 v_color:vec3 v_spot:vec3
+sprigged_corners in a_at:vec3 a_normal:vec3 a_colour:vec3 a_mat:vec3
+sprigged in v_local:vec3 v_normal:vec3 v_colour:vec3 v_mat:int:flat v_uv:vec2 v_k_sprigged:float:flat v_high:float
+specks_corners in a_place:vec4 a_how:vec4 a_own:vec4 a_more:vec4
+specks in v_centre:vec3:flat v_on:vec2 v_ball:vec4:flat v_to:mat3:flat v_right:vec3:flat v_up:vec3:flat v_cell:vec4:flat v_lies:vec2:flat v_tintA:vec3:flat v_tintB:vec3:flat v_much:vec2:flat v_snow:float:flat v_shown:vec2:flat v_air_specks:vec4 v_shine_specks:vec4 v_blue:vec3 v_orange:vec3
+rockshade_corners in a_at:vec3 a_out:vec3 a_color:vec3 a_place:vec4 a_how:vec4 a_own:vec4
+plantshade_corners in a_at:vec3 a_normal:vec3 a_colour:vec3 a_mat:vec3 a_place:vec4 a_how:vec4 a_own:vec4
+plantshade in v_mat:int:flat v_uv:vec2 v_k_plantshade:float:flat v_h:int:flat
+tufts_corners in a_tuft:vec4 a_patch:vec4 a_toGrid:vec4 a_g0:vec4 a_g1:vec4 a_g2:vec4 a_g3:vec4 a_g4:vec4 a_g5:vec4 a_g6:vec4 a_g7:vec4 a_g8:vec4 a_g9:vec4 a_far0:vec4 a_far1:vec4
+blades_corners in a_root:vec3 a_blade:vec4 a_tuftRoot:vec4 a_form:vec4 a_tone:vec4 a_lie:vec4
+blades in v_at:vec3 v_out:vec3 v_color:vec3 v_thin_blades:float v_fade:float v_ground_blades:vec3 v_air_blades:vec4 v_shine_blades:vec4 v_blue:vec3 v_orange:vec3
+cards_corners in a_corner:vec2 a_tuftRoot:vec4 a_form:vec4 a_tone:vec4 a_lie:vec4
+cards in v_at:vec3 v_out:vec3 v_color:vec3 v_card:vec3 v_grain:float v_seen:vec2 v_fade:float v_ground_cards:vec3 v_air_cards:vec4 v_shine_cards:vec4 v_blue:vec3 v_orange:vec3
+gate_corners in a_at:vec3 a_out:vec3 a_what:vec3
+gate in v_at:vec3 v_own_gate:vec2 v_grain_gate:vec2 v_color:vec3:flat v_out:vec3 v_part:ivec2:flat v_air_gate:vec4 v_shine_gate:vec4 v_world:vec3
+gateLines_corners in a_ends:vec4 a_how:vec4 a_far:float
+gateLines in v_how_gateLines:vec2:flat v_off:float v_half:float v_air_gateLines:vec4 v_shine_gateLines:vec4 v_world:vec3
+dhd_corners in a_at:vec3 a_out:vec3 a_part:vec2
+dhd in v_at:vec3 v_out:vec3 v_part_dhd:int:flat v_key:int:flat v_air_dhd:vec4 v_shine_dhd:vec4 v_world:vec3
+horizon in v_p_horizon:vec2
+horizonPhase in v_p_horizonPhase:vec2
+sheet_corners in a_st:vec2
+sheet in v_unit:vec2 v_lit:float v_st:vec2 v_air_sheet:vec4 v_shine_sheet:vec4
+foam in v_p_foam:vec2
+smear in v_at:vec2
+puffs_corners in a_st:vec2 a_ball:vec4 a_way:vec4
+puffs in v_at:vec3 v_dome:vec3 v_out:vec3 v_foam:vec3 v_tuft:vec4 v_spike:float v_side:float v_streaks:vec3 v_clumps:vec3 v_in_puffs:vec2 v_air_puffs:vec4 v_shine_puffs:vec4
+tripTube_corners in a_at:vec2
+tripTube in v_rel:vec3 v_out:vec3 v_round:vec2 v_far:float v_end:float
+tripStreak_corners in 
+tripStreak in v_at:vec2 v_light_tripStreak:float
+tripSlit_corners in 
+tripSlit in v_at:vec2 v_long:float v_light_tripSlit:vec3:flat
+tripStar_corners in 
+tripStar in v_at:vec2 v_light_tripStar:vec3 v_kind_tripStar:float
+tripLight in v_uv:vec2
+tripShown in v_uv:vec2
+tripPicture in v_uv:vec2
+person_corners in a_at:vec3 a_out:vec3 a_color:vec3 a_paint:vec4 a_look:vec2 a_joints:uvec4 a_shares:vec4
+person in v_at:vec3 v_out:vec3 v_color:vec3 v_paint_person:vec4 v_look_person:vec2 v_air_person:vec4 v_shine_person:vec4
+personShade_corners in a_at:vec3 a_out:vec3 a_color:vec3 a_paint:vec4 a_look:vec2 a_joints:uvec4 a_shares:vec4
+ship_corners in a_at:vec3 a_normal:vec3 a_colour:vec3 a_local:vec4 a_how:vec3
+ship in v_normal:vec3 v_colour:vec3 v_at:vec3 v_hull:vec3 v_world:vec3 v_local_ship:vec4 v_how_ship:vec3:flat v_chart:vec3 v_air_ship:vec4 v_shine_ship:vec4

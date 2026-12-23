@@ -5,7 +5,7 @@ A part of [LAYOUT.md](../LAYOUT.md), its index. Moved out of CLAUDE.md (the owne
 ```
 package.json          workspaces; dev (scripts/dev.mjs: server + Vite), build, check (shared built, each workspace's `typecheck`, then
                       one vitest run), test
-vitest.config.ts      the three workspaces' tests and the scripts' side by side in one run (`projects`), each file still in its own process
+vitest.config.ts      the three workspaces' tests side by side in one run (`projects`), each file still in its own process
                       (`isolate`); `npm run check -w <workspace>` runs one alone. Tests stay fast: a loop of thousands of steps
                       checks each with plain code and expects the worst (an expect a step was most of some tests' time); an
                       expensive fixture (a planet's map, a rendered sound) is made once a file
@@ -13,10 +13,16 @@ tsconfig.base.json    strict, noUncheckedIndexedAccess
 scripts/made/         the made sounds' fitter (lib/ambience/madeSound.ts): fit.mts fits one to a recording kept outside the
                       repository, cell by cell; check.mts how far and its floor; loop.mjs, stretch.mjs, cut.mjs shape it; write.mjs
                       writes web/src/lib/ambience/craftMade.ts; model.mjs, fft.mjs measure.
+scripts/earth/        the real Earth and Mars for the climate map's check (docs/terrain/4.10): fetch.mjs brings their files into a folder outside
+                      the repository, each checked by its SHA-256; coarse.mjs makes from them rust/world/tests/given/earth and given/mars;
+                      read.mjs reads netCDF, GeoTIFF and netCDF-4 with Node alone.
+scripts/mountains/    where the worlds' mountains stand, measured beside the Earth's (docs/terrain/2.15, 2.16): measure.mjs, the one command, prints the tables and
+                      draws each planet lit; measures.mjs the measures; grids.mjs reads what rust/world/examples/heights.rs wrote; its test beside it
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
 scripts/issue.mjs     the owner's tickets, for the sessions: lists, opens, answers, gives to review and closes them, with pictures, videos and logs; its test beside it
-scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a step of the plan passed, a question, a thing to try; its test beside it
-scripts/turnBoard.mjs the page that shows them live on this computer (turnBoard.html, http://127.0.0.1:5190), with each session's task list; its test beside it
+scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a question, a thing to try, what is new, a figure; its test beside it
+scripts/turnLoad.mjs  what each turn took of the computer, written with it once it ends; tested in turn.test.mjs
+scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told (docs/WORKFLOW.md, 7); its test beside it
 scripts/bench/        the benches and shots run in a browser of their own; browser.mjs starts every such browser (`launchBrowser`, or
                       `throwawayProfile` alone), the repo's scripts and one-off ones alike: a throwaway profile in the temp folder, taken
@@ -26,6 +32,11 @@ scripts/bench/        the benches and shots run in a browser of their own; brows
                       frameProfile.mjs: where a frame of Play in 3D goes on the graphics card, program by program (a script laid into
                       the page times each span between two useProgram with the card's timer; Graphics as they are, or a list of settings,
                       each in turn at the same view; docs/FRAME_RATE_PLAN.md phase 0)
+rust/                 Play in 3D in Rust (docs/RUST_PLAN.md; a Cargo workspace; phase 1, its ground floor, done): its own docs say which file does what, docs/MAP.md
+                      first. base/ positions, streams, sums, jobs, caches; make/ what runs as the others are built; world/ the rules of land; packet/; draw/ the
+                      renderer and its shaders; desk/ the program; tools/ the docs' check (`cargo run -p tools -- docs --check`) and, in today/, the scripts that
+                      read today's game. target/, worlds/, out/, answers/ and cache/ are git-ignored.
+.github/workflows/    ci.yml the site's checks and its image; rust.yml rust/ alone, when it changes
 logs/play3d/          Play in 3D's logs, a file a page opened with its debug panel on, written by the dev server (web/playLog.ts): its
                       errors and its flight each second; kept a week, out of the repository (.gitignore).
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),

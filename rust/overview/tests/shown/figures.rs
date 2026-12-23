@@ -1,0 +1,215 @@
+//! What is told of the game's runs, of what became faster, and of the tokens the sessions use.
+use overview::read::runs::{End, Late};
+use overview::view::runs::named;
+
+use super::*;
+
+#[test]
+fn a_run_goes_on_until_it_says_nothing_more() {
+    let run = |ago: i64, end: End| {
+        Arc::new(Run { world: "7".into(), tree: "a".into(), at: NOW - HOUR, last: NOW - ago, end, points: vec![Point { foot: true, ..Point::default() }], ..Run::default() })
+    };
+    let mut all = All::made();
+    all.runs = vec![run(1000, End::Well), run(60_000, End::None), run(1000, End::None), Arc::new(Run::default())];
+    let v = all.view(NOW);
+    let runs = v.runs.as_ref().expect("its page asks for them");
+    assert_eq!(
+        runs.each.iter().map(|r| (r.going, r.end)).collect::<Vec<_>>(),
+        [(true, ""), (false, ""), (false, "Stopped from outside")],
+        "one that goes on first, one that told of no frame left out"
+    );
+    let one = &runs.each[0];
+    assert_eq!((one.place.as_str(), one.who.as_str()), ("World 7, on foot", v.cards.iter().find(|c| c.title == one.who).map_or("", |c| c.title.as_str())));
+}
+
+/// The runs of a time, all their frames together: a long run weighs as many frames as it drew, a world and a session have their own.
+#[test]
+fn the_runs_of_a_time_are_told_together() {
+    let run = |ago: i64, world: &str, tree: &str, frames: f32, time: f32, times: serde_json::Value| {
+        let points = vec![Point { frames, rate: frames / time, card: 1000.0 / frames, ..Point::default() }];
+        let causes = vec![("woods".to_string(), 2)];
+        Arc::new(Run { world: world.into(), tree: tree.into(), at: NOW - ago, last: NOW - ago, points, frames, time, causes, times: Times::of(Some(&times)), ..Run::default() })
+    };
+    let mut all = All::made();
+    all.runs = vec![
+        run(HOUR / 2, "7", "a", 5400.0, 90.0, json!([[16.7, 5399], [250.0, 1]])),
+        run(30 * HOUR, "7", "b", 600.0, 60.0, json!([[100.0, 600]])),
+        run(40 * 24 * HOUR, "8", "b", 10.0, 10.0, json!(null)),
+    ];
+    let over = |span: Span| {
+        let read = view(&all.read(Some(span)), Clock::default(), NOW).runs.expect("asked for");
+        (read.each.len(), read.timed, read.all.rates().map(|r| r.map(f32::round)), read.all.lates())
+    };
+    assert_eq!(over(Span::Hour), (1, 1, [Some(60.0), Some(48.0), Some(18.0)], 2));
+    assert_eq!(over(Span::Week), (2, 2, [Some(40.0), Some(10.0), Some(8.0)], 4), "6000 frames in 150 s; nearly all of the slowest sixty took 100 ms");
+    assert_eq!(over(Span::All).0, 3);
+    let week = view(&all.read(Some(Span::All)), Clock::default(), NOW).runs.expect("asked for");
+    let named: Vec<(&str, usize)> = week.worlds.iter().map(|g| (g.name.as_str(), g.runs)).collect();
+    assert_eq!((named, week.people.len(), week.timed), (vec![("World 7", 2), ("World 8", 1)], 2, 2), "the most played first");
+    assert!((week.all.mean(|p| p.card) - 0.499).abs() < 0.01, "each weighs its frames: {}", week.all.mean(|p| p.card));
+    assert!(view(&all.read(None), Clock::default(), NOW).runs.is_none(), "not made while nobody looks");
+}
+
+/// The owner's own steps: "green at or above 60, red below 30".
+#[test]
+fn a_rate_has_its_colour() {
+    use overview::pages::telemetry::hue;
+    assert_eq!([60.0, 59.6, 144.0].map(hue), [ui::look::GREEN; 3], "as it is read");
+    assert_eq!([59.0, 45.0].map(hue), [ui::look::LIME; 2]);
+    assert_eq!([44.0, 30.0].map(hue), [ui::look::AMBER; 2]);
+    assert_eq!(hue(29.0), hue(4.0));
+    assert!(![ui::look::GREEN, ui::look::LIME, ui::look::AMBER].contains(&hue(29.0)));
+}
+
+/// A pass added to the game's frame needs its words here.
+#[test]
+fn every_pass_of_a_frame_has_plain_words() {
+    let list = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../draw/src/list.rs")).expect("the game's passes").replace("\r\n", "\n");
+    let frame = list.split_once("FRAME: &[Pass]").and_then(|l| l.1.split_once("\n];")).expect("its frame").0;
+    let names: Vec<&str> =
+        frame.lines().filter(|l| !l.trim().starts_with("//")).filter_map(|l| l.split_once("drawn(\"").or_else(|| l.split_once("name: \""))?.1.split('"').next()).collect();
+    assert!(names.len() >= 19, "{names:?}");
+    let without: Vec<&&str> = names.iter().filter(|n| named(n) == **n).collect();
+    assert!(without.is_empty(), "no words for {without:?}: view/runs.rs, PASSES");
+}
+
+#[test]
+fn a_late_frame_is_told_by_the_part_that_made_it() {
+    let late = |took: f32, of: &[(&str, f32)]| Late { t: 0.0, took, of: of.iter().map(|(n, ms)| (n.to_string(), *ms)).collect() };
+    let (deep, wide) = (
+        late(150.0, &[("drawn", 140.0), ("the woods", 130.0), ("the meadow", 120.0), ("the pads", 1.0)]),
+        late(130.0, &[("drawn", 67.0), ("the screen's picture", 60.0), ("the woods", 50.0)]),
+    );
+    assert_eq!((deep.cause(), wide.cause()), ("the meadow", "the screen's picture"));
+}
+
+/// The tokens of a time by session and by model, those who wrote the most first; one deleted is told by the title it had, or among those gone.
+#[test]
+fn tokens_are_told_by_the_hour_the_session_and_the_model() {
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::tokens::count;
+    let mut all = All::made();
+    let mut add = |hours: i64, who: &str, model: &str, helper: bool, written: i64| {
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: who.into(), model: model.into(), helper };
+        all.tokens.by.insert(of, Spent { new: 10, again: 1000, written, answers: 2 });
+    };
+    add(0, "a", "claude-opus-5-6", false, 300);
+    add(1, "a", "claude-haiku-5-5-20261001", true, 100);
+    add(1, "b", "claude-opus-5-6", false, 900);
+    add(24 * 30, "a", "claude-opus-5-6", false, 7);
+    all.tokens.names.insert("a".into(), "Sea waves".into());
+    let u = all.view(NOW).tokens;
+    let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers)).collect::<Vec<_>>();
+    assert_eq!(said(&u.sessions), ["Sessions deleted, or long idle 900 0", "Sea waves 400 100"]);
+    assert_eq!(said(&u.models), ["Opus 5.6 1200 0", "Haiku 5.5 100 100"]);
+    assert_eq!((u.all.again, u.all.answers, u.helpers, u.stretches.len()), (3000, 6, 100, 2));
+    assert_eq!([count(850), count(12_400), count(999_960), count(3_440_000), count(1_204_000_000)], ["850", "12.4 k", "1.0 M", "3.4 M", "1.20 billion"]);
+}
+
+/// A trend is told like for like: the same world, size and way of going; a place run once, a short run and one that goes on count for nothing.
+#[test]
+fn a_trend_is_each_place_s_later_runs_against_its_earlier_ones() {
+    use overview::view::trend::{changes, trend};
+    let run = |ago: i64, world: &str, wide: i64, rate: f32, woods: f32| {
+        let (time, frames) = (100.0, 100.0 * rate);
+        let points = vec![Point { frames, rate, card: woods, ..Point::default() }];
+        let times = Times::of(Some(&json!([[1000.0 / f64::from(rate), frames as u64]])));
+        let (at, last) = (NOW - ago * HOUR, NOW - ago * HOUR + MINUTE);
+        Arc::new(Run { world: world.into(), size: [wide, 720], at, last, end: End::Well, points, frames, time, times, card: vec![("woods".into(), woods)], ..Run::default() })
+    };
+    let mut all = All::made();
+    let short = Arc::new(Run { time: 5.0, ..(*run(1, "7", 1280, 5.0, 90.0)).clone() });
+    // (World 9, run once, and World 7 larger, once: slow both, and compared with nothing.)
+    all.runs = vec![run(1, "9", 1280, 10.0, 50.0), run(2, "7", 1920, 10.0, 50.0), run(3, "7", 1280, 50.0, 4.0), run(8, "7", 1280, 40.0, 6.0), short];
+    let v = all.view(NOW);
+    let t = &v.runs.as_ref().expect("asked for").trend;
+    assert_eq!((t.runs, t.places.len(), t.places[0].name.as_str(), t.places[0].earlier), (2, 1, "World 7, 1280 x 720", 1));
+    let by = changes(t.before, t.after).map(|c| c.map(|c| (100.0 * c).round()));
+    assert_eq!(by, [Some(25.0); 3], "40 to 50 a second");
+    let woods = &t.parts[0][0];
+    assert!((woods.before - 6.0).abs() < 0.01 && (woods.after - 4.0).abs() < 0.01, "{woods:?}");
+    assert_eq!(trend(&[]).places.len(), 0);
+}
+
+/// A picture clicked opens in the page's place, with the others of its ticket; the arrows go round them, Escape goes back; nothing else is opened so.
+#[test]
+fn a_picture_opens_in_the_page_s_place() {
+    use overview::pages::large::Large;
+    let files: Vec<std::path::PathBuf> = ["a.txt", "a.png", "a.mp4", "b.jpg"].map(Into::into).to_vec();
+    assert_eq!((Large::of(&files, 0), Large::of(&files, 2), Large::of(&files, 9)), (None, None, None));
+    let of = Large::of(&files, 3).expect("a picture");
+    assert_eq!((of.all.len(), of.at), (2, 1));
+    let (ctx, mut painter, size) = (egui::Context::default(), Painter::default(), [1280, 720]);
+    ui::look::set(&ctx);
+    let (v, mut shown) = (All::made().view(NOW), Shown { page: Page::Issues, large: Some(of), ..Shown::default() });
+    let mut press = |key: egui::Key, shown: &mut Shown| {
+        let key = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+        for events in [vec![key(true)], vec![key(false)]] {
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+            let out = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, true));
+            painter.take(&out.textures_delta);
+        }
+        shown.large.as_ref().map(|l| l.at)
+    };
+    assert_eq!([egui::Key::ArrowRight, egui::Key::ArrowLeft, egui::Key::Escape].map(|k| press(k, &mut shown)), [Some(0), Some(1), None]);
+    assert!(shown.asked.is_empty(), "the window stays");
+    assert_eq!(shown.pictures.wanted.len(), 2, "each read as it is first shown: {:?}", shown.pictures.wanted);
+    // Clicked where it stands on its ticket's page, wherever that is.
+    let mut all = All::made();
+    all.issues = vec![Issue { n: 4, title: "Holes".into(), files, ..Issue::default() }];
+    let v = all.view(NOW);
+    let mut opened = (0..40).filter_map(|k| {
+        let (mut shown, at) = (Shown { page: Page::Issues, ..Shown::default() }, Pos2::new(900.0, 80.0 + 12.0 * k as f32));
+        let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+            painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
+        }
+        shown.large.map(|l| (l.all.len(), shown.asked.len()))
+    });
+    assert_eq!(opened.next(), Some((2, 0)), "here, and in no other program");
+    // The turns' button, clicked where it stands: it asks for the pause, then for its end.
+    for paused in [false, true] {
+        let v = View { paused, ..all.view(NOW) };
+        let mut asked = (0..60).flat_map(|k| (0..4).map(move |j| Pos2::new(400.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
+            let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+            let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
+                let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+                painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
+            }
+            shown.asked.iter().find_map(|a| if let pages::Asked::Pause(on) = a { Some(*on) } else { None })
+        });
+        assert_eq!(asked.next(), Some(!paused));
+    }
+}
+
+/// A run is the owner's own play, or a session's try, told apart by what opened it and the turn it ran in (the owner, 2026-12-23: "flag it as such").
+#[test]
+fn what_the_owner_played_is_told_apart_from_the_sessions_tests() {
+    use overview::view::Job;
+    use overview::view::runs::by;
+    let run = |ago: i64, tree: &str, who: &str| {
+        let points = vec![Point { frames: 60.0, rate: 60.0, ..Point::default() }];
+        Arc::new(Run { tree: tree.into(), who: who.into(), at: NOW - ago * MINUTE, last: NOW - ago * MINUTE, points, frames: 60.0, time: 1.0, ..Run::default() })
+    };
+    let mut all = All::made();
+    let turn = |tree: &str, kind: &str, timing: bool, from: i64, to: i64| Past { tree: tree.into(), kind: kind.into(), timing, ..turn("x", from, from, to) };
+    all.turns.past = Arc::new(vec![turn("a", "pictures", false, 100, 90), turn("a", "", true, 80, 70), turn("rust-conversion", "open", false, 60, 50)]);
+    all.runs = vec![
+        run(10, "rust-conversion", "rust-conversion"),
+        run(20, "rust-conversion", ""),
+        run(55, "rust-conversion", ""),
+        run(56, "rust-conversion", "Tool - Merging"),
+        run(75, "a", "Sea waves"),
+        run(95, "a", "Sea waves"),
+        run(120, "a", ""),
+    ];
+    let v = all.view(NOW);
+    let runs = v.runs.as_ref().expect("asked for");
+    assert_eq!(runs.each.iter().map(|r| r.job).collect::<Vec<_>>(), [Job::Yours, Job::Yours, Job::Copy, Job::Copy, Job::Timing, Job::Pictures, Job::Copy]);
+    assert!(runs.each.iter().all(|r| (r.who == "You") == (r.job == Job::Yours)));
+    let mut kinds: Vec<(&str, usize, Option<Job>)> = runs.kinds.iter().map(|g| (g.name.as_str(), g.runs, g.job)).collect();
+    kinds.sort_by_key(|k| std::cmp::Reverse(k.1));
+    assert_eq!(kinds[..2], [(by(Job::Copy), 3, Some(Job::Copy)), (by(Job::Yours), 2, Some(Job::Yours))]);
+}

@@ -1,0 +1,72 @@
+# The window and the devices
+
+## Job
+
+The program itself: what it is told, its window, its keys, its card, its files, a lost card met; its sound device, lost and found again.
+**Not its job**: what is drawn (`draw`); benches ([benches and pictures](benches-and-pictures.md)).
+
+## Owns
+
+- `desk/build.rs`
+- `desk/src/lib.rs`
+- `desk/src/main.rs`
+- `desk/src/told.rs`
+- `desk/src/open.rs`
+- `desk/src/window.rs`
+- `desk/src/coming.rs`
+- `desk/src/fly.rs`
+- `desk/src/card.rs`
+- `desk/src/files.rs`
+- `desk/src/screened.rs`
+- `desk/src/whereabouts.rs`
+- `desk/src/memory.rs`
+- `desk/src/pads.rs`
+- `desk/src/heard.rs`
+- `desk/src/caught.rs`
+- `desk/src/shaped.rs`
+- `desk/src/resume.rs`
+- `desk/src/web.rs`
+- `desk/tests/common/mod.rs`
+- `desk/tests/common/told.rs`
+- `desk/tests/card.rs`
+- `desk/tests/memory.rs`
+
+**Door**: `Resume::clock` (the worlds' clock kept only where it was put off the real moment: [play](play.md)); `Told.drive` (`--drive`), `Screened::tunnel` (whether one is in the wormhole between two gates, to the end of its flash: play takes nothing from the player then, Esc's menu alone: [the trip through](the-trip-through.md)), `Screened::keyed` (a key as the window tells it, or an order) and `Screened::apart` (the player's settings read, never written): [a copy driven](a-copy-driven.md); `shaped::Shaped` (`cut`: a window with no frame of Windows' own without its four corners, cut as its frame is: the Ascended Editor's); `Told` (`levels`: `--levels`; `views`: `--views`, `tries`: `--tries`, [benches and pictures](benches-and-pictures.md)), `By`, `HELP`; `open::waited_told` (its programs waited for, a loading frame drawn meanwhile: the game's start, `Flown::new_told`), `whole` (those left for later too), `Told::load` (`--load`: the load told part by part, then closed: [a world's load](a-worlds-load.md)); `desk::saved` (`build.rs` lists `rust/saved/`'s files and builds them in: [a world's numbers](a-worlds-numbers.md)); `Card` (`new`, `for_window`, `for_canvas`, `lost`, `lose`; its `name`, its `driver`; its `instance`, of which more windows' surfaces are made: the Ascended Editor's windows out); `open::opened`, `open::waited`, `open::trust`; `window::open` (`window::Page`: what a page had ready, nothing on a computer); `files::text`, `files::keep`; `web` (`Page`, `read`, `write`, `said`, `logged`, `Waits`, `titled`, `holds_mouse`: whether the browser holds it, for its own Esc is heard so): what a page gives the window in the place of a computer's ([the page](the-page.md)); `window::Clock`, `timed`, `took`, `times_sent`: the card's clock of the scene drawn beside, made the first time it is (its time in the title and F8's print, "the world beside"); `Told.who`, whose copy it is, in the window's title (`--who`); `Told.suns_timed` (`--suns-timed`: the sun's maps drawn every beat, their card times in F8's print, to time them); `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`; `booked`, `book_key`: the address book's asks and key, at the jumper's controls with its HUD up its displays' (`Flown::hud_call`); `building`: the build's toast), `whereabouts::here_of` (the map told the world's seed, the body whose pull holds one, the scene's moment), `whereabouts::fits` (the map's level that fits), `whereabouts::compass_of` (where one looks on foot and the gate's way, for the compass), `whereabouts::ground_frame` (the gate's world's ground laid on its ball in the star map, `Placed::ground_frame`); `Screened::draw` told the worlds' grounds on the card's cubes, the world's own (`Scene::globe`) and the others' (`afar::Afar`, [the screens](screens.md)); `Pads`; `heard::Heard` (`open`, `of`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count); `caught::Caught` (`keep`, `moved`; `wanted`, `on`, `at`): the mouse caught by the view on a click, freed by a menu, the window left, the DHD used by hand, the use key held at the jumper's controls with a display of its HUD out (`Flown::hud_cursor`, `hud_pointer`) or the address book (its key: the player's fourth own key, H), caught again as a menu shuts if it was before (the owner, 2026-12-21); `Screened::aim`, the dot in the view's middle while it is caught on foot: the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)); `resume::Resume` (`of`, `written`, `read`, `told`, `put`), `resume::started`, `resume::asked`, `resume::Keeper`, `resume::named`, `told::which` (a world as `--world` names it): where a run is, kept for the next (`--resume`, [a change seen live](../recipes/a-change-seen-live.md)); `hud`, `hud_edge`, `hud_flight`, `hud_holo`, `hud_modes`, `hud_painter`, `hud_pictured`, `hud_relief`, `hud_solids`, `hud_stands`, `hud_track`: [the jumper's HUD](the-jumpers-hud.md); `hud_dock`, `hud_orbit`, `hud_space`: [in space](the-jumpers-hud-space.md); `hud_places`: [places](the-jumpers-hud-places.md); `hud_display`, `hud_rows`, `hud_land`: [displays](the-jumpers-hud-displays.md).
+
+**For the Ascended Editor** (2026-12-22, [its page](the-ascended-editor.md)): the window's world beaten through the world's frame door, `desk::played::beat`, the editor's too; `window::Maker` (a world made on a thread of its own: `new`, its `loading` told meanwhile, `there`, `taken`), the game's and the editor's; `Screened::reading` (the game's screens for another program's view, the player's settings read, never written) and `Screened::applied` (the settings in the world and its scene, not the window; `apply` the window's full screen with it).
+
+Door sum: `53e406ab`
+
+## In and out
+
+`cargo run --release -p desk -- --help` tells what it may be told. Without `--shot`, `--time`, `--tour` or `--weigh` it opens its window, plays with the settings of `settings.json` and Esc opens its menu: the keys are said as it starts.
+
+## How it is built
+
+Its main thread, where the window and all it draws run, has 8 MB of stack (`desk/build.rs`, for Windows' compiler): Windows gives a first thread 1 MB, which a release build overflowed as its window opened (2026-12-21). A world is made beside it (`coming.rs`), on a thread of its own with as much stack, so that the window answers all the while: moved, sized, closed, its loading screen drawn at the player's frame rate (the owner, 2026-12-23: "During loading even tho the windows actually works fine, the window hangs visually"). Closed, it waits for no job in hand: a shader left for later may be 20 s from its end. Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, the world's beat ([flown over](a-world-flown-over.md)) or a view's `look`, `draw`, sent. `Screen` holds what is the card's own, and is made anew with it.
+
+## What is modular
+
+An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`; what the screens ask, `Running::answered`; the binds read each beat, `controls.rs` ([a world flown over](a-world-flown-over.md)); a key the player sets: a slot of the [screens](screens.md). Another device: a file of its own here, as the pads (`pads.rs`) and the sound (`heard.rs`, [what is heard](what-is-heard.md); `--quiet` plays none).
+
+## What must hold
+
+- What is told and not known is refused: `what_is_not_known_is_refused`.
+- Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
+- A card lost on purpose is met: `a_lost_card_is_met`.
+- While a world loads, nothing is taken from the player (keys, mouse, pads, Esc's menu): `a_world_being_loaded_takes_nothing_from_the_player`.
+
+## Why so
+
+winit (Apache) for the window; gilrs (MIT or Apache) for the game controllers, by Windows.Gaming.Input, which sees every one (XInput, gilrs' first, saw Xbox pads alone: no HOTAS): a standard pad (Windows' own, an Xbox controller) laid out as the browsers' standard pad, any other (sticks, throttles, HOTAS, pedals) as Windows numbers its axes, hats (`pads::HAT` on) and buttons, however many (`Pads::read`, `read_raw`), bound by its name; each named as Windows' game controllers' list keeps it, the name the device gives itself (`kept_name`: DirectInput's name of it, read by windows-sys, MIT or Apache, the registry's one call, its `unsafe` let alone there), else Windows' own, else its numbers; each one's name, axes and buttons held shown on the Controls page (`Pads::shown`); pollster (MIT or Apache) to wait for what wgpu answers at once outside a page. Direct3D 12 unless told, Vulkan by `--vulkan`: both are checked each time. DirectX's new compiler is taken from the Windows SDK:
+the old one takes a minute where it takes six seconds.
+
+## Cost
+
+The window's own part of a frame: 0.6 ms of the processor's, the most of it wgpu's. While a world loads (no test holds it): asked every 0.1 s through a load of 25 s, 2026-12-23, the window answered within 0.4 s; closed at 3, 6 and 12 s, it was gone in 0.1.
+
+**On the machine**: Rust 1.98.1, the Windows SDK (its DirectX compiler; without it the old one, slow, and no code is kept), Node 22 for the scripts.
+
+## State
+
+Works on Windows 10. A card lost while the window is open: met by both (`--lose`). Not tried: another system, two cards, a card lost by its driver and not on purpose.

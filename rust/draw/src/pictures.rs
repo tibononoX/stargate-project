@@ -1,0 +1,186 @@
+use std::collections::HashMap;
+
+use crate::list::{FRAME, Pass, Res, life};
+
+pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32FloatStencil8;
+pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+/// Kinds of tiles, as the sorting numbers them: 1, far colours or sea in it; 2, a volcano's reach; 4, near land, with its ground's textures.
+pub const KINDS: u32 = 9;
+
+/// What a thing made in a frame is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Made {
+    pub format: wgpu::TextureFormat,
+    pub layers: u32,
+    pub samples: u32,
+    pub each: u32,
+    pub usage: wgpu::TextureUsages,
+    /// Its size, the window's halved so many times.
+    pub halved: u32,
+}
+
+pub fn made(r: Res) -> Option<Made> {
+    use wgpu::{TextureFormat as F, TextureUsages as U};
+    let one = |format, each| Made { format, layers: 1, samples: 1, each, usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING, halved: 0 };
+    Some(match r {
+        Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
+        Res::Normal => one(F::Rg32Uint, 8),
+        Res::OneOverW => one(F::R32Uint, 4),
+        Res::Depth => one(DEEP, 8),
+        Res::Colour => one(COLOUR, 4),
+        Res::Smoothed => one(F::Rgba16Float, 8),
+        // (Handed from one scene to the next at a switch: `Scene::take_over`.)
+        Res::History => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST, ..one(F::Rgba16Float, 8) },
+        Res::Shafts => Made { halved: 2, ..one(F::R8Unorm, 1) },
+        Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
+        _ => return None,
+    })
+}
+
+const PICTURES: [Res; 9] = [Res::Packed, Res::OneOverW, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History, Res::Shafts];
+/// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
+/// sun's rays.
+pub const NOT_BESIDE: [Res; 3] = [Res::Smoothed, Res::History, Res::Shafts];
+
+/// Which memory each thing lies in: two that are never in use at once, and alike, share one.
+pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
+    let mut out: Vec<(Res, usize)> = Vec::new();
+    let mut taken: Vec<Vec<Res>> = Vec::new();
+    for r in PICTURES {
+        let Some((from, to)) = life(list, r) else { continue };
+        // (What is kept from frame to frame shares its memory with nothing.)
+        let apart = |o: &Res| r != Res::History && *o != Res::History && life(list, *o).is_none_or(|(a, b)| b < from || to < a);
+        let free = taken.iter().position(|all| all.iter().all(|o| made(*o) == made(r) && apart(o)));
+        let k = free.unwrap_or(taken.len());
+        if k == taken.len() {
+            taken.push(Vec::new());
+        }
+        taken[k].push(r);
+        out.push((r, k));
+    }
+    out
+}
+
+/// The frame's own pictures and lists, for a window so large.
+pub struct Pictures {
+    pub size: [u32; 2],
+    views: HashMap<Res, wgpu::TextureView>,
+    pub layers: [wgpu::TextureView; 4],
+    pub deep: wgpu::TextureView,
+    pub marks: wgpu::TextureView,
+    pub view: wgpu::Texture,
+    pub lists: HashMap<Res, wgpu::Buffer>,
+    /// How each kind's squares are drawn, before they are counted.
+    pub fresh: wgpu::Buffer,
+    pub bytes: u64,
+}
+
+impl Pictures {
+    /// `lean`: none of `NOT_BESIDE`.
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], lean: bool) -> Option<Pictures> {
+        let [width, height] = size;
+        let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
+        let mut bytes = 0;
+        let mut placed = places(FRAME);
+        if lean {
+            placed.retain(|(r, _)| !NOT_BESIDE.contains(r));
+        }
+        for (r, k) in &placed {
+            if all.iter().any(|(j, _)| j == k) {
+                continue;
+            }
+            let m = made(*r)?;
+            let [width, height] = [width, height].map(|s| s.div_ceil(1 << m.halved));
+            bytes += u64::from(width) * u64::from(height) * u64::from(m.layers * m.samples * m.each);
+            all.push((*k, device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(&format!("{r:?}")),
+                size: wgpu::Extent3d { width, height, depth_or_array_layers: m.layers },
+                mip_level_count: 1,
+                sample_count: m.samples,
+                dimension: wgpu::TextureDimension::D2,
+                format: m.format,
+                usage: m.usage,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            })));
+        }
+        let of = |r: Res| placed.iter().find(|(o, _)| *o == r).and_then(|(_, k)| all.iter().find(|(j, _)| j == k)).map(|(_, t)| t);
+        let layer = |g: &wgpu::Texture, k: u32| {
+            g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() })
+        };
+        let part = |t: &wgpu::Texture, aspect| t.create_view(&wgpu::TextureViewDescriptor { aspect, ..Default::default() });
+        let (packed, depth) = (of(Res::Packed)?, of(Res::Depth)?);
+        let tiles = u64::from(width.div_ceil(8)) * u64::from(height.div_ceil(8));
+        let list = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
+        use wgpu::BufferUsages as U;
+        let fresh = list("the squares, none yet", 16 * u64::from(KINDS), U::COPY_SRC | U::COPY_DST);
+        queue.write_buffer(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; KINDS as usize]));
+        Some(Pictures {
+            size,
+            layers: core::array::from_fn(|k| layer(packed, k as u32)),
+            deep: part(depth, wgpu::TextureAspect::DepthOnly),
+            marks: part(depth, wgpu::TextureAspect::StencilOnly),
+            views: PICTURES.into_iter().filter_map(|r| Some((r, of(r)?.create_view(&Default::default())))).collect(),
+            view: of(Res::View)?.clone(),
+            lists: HashMap::from([
+                (Res::Tiles, list("the tiles", 8 * tiles * u64::from(KINDS), U::STORAGE)),
+                (Res::Burning, list("each tile's volcanoes", 4 * tiles, U::STORAGE)),
+                (Res::Drawn, list("how the squares are drawn", 16 * u64::from(KINDS), U::STORAGE | U::INDIRECT | U::COPY_DST)),
+            ]),
+            fresh,
+            bytes: bytes + 36 * tiles,
+        })
+    }
+
+    pub fn view(&self, r: Res) -> Option<&wgpu::TextureView> {
+        self.views.get(&r)
+    }
+}
+
+/// A picture of four bytes a pixel read back, waited for: for tools and tests, never a frame.
+pub fn read(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture) -> Result<Vec<u8>, String> {
+    read_layer(device, queue, picture, 0)
+}
+/// The same of one layer of several.
+pub fn read_layer(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, layer: u32) -> Result<Vec<u8>, String> {
+    read_layer_at(device, queue, picture, layer, 0)
+}
+/// The same of one of its smaller sizes.
+pub fn read_layer_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, layer: u32, size: u32) -> Result<Vec<u8>, String> {
+    read_layers_at(device, queue, picture, (layer, 1), size)
+}
+/// The same of several of its layers, one after the other: from the first, how many.
+pub fn read_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Result<Vec<u8>, String> {
+    let (w, h) = ((picture.width() >> size).max(1), (picture.height() >> size).max(1));
+    let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+    let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
+    let bytes = u64::from(row) * u64::from(h) * u64::from(many);
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("picture"), size: bytes, usage, mapped_at_creation: false });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo { mip_level: size, origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, ..picture.as_image_copy() },
+        wgpu::TexelCopyBufferInfo { buffer: &buffer, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) } },
+        wgpu::Extent3d { width: w, height: h, depth_or_array_layers: many },
+    );
+    queue.submit([encoder.finish()]);
+    buffer.slice(..).map_async(wgpu::MapMode::Read, |_| {});
+    device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+    let data = buffer.slice(..).get_mapped_range().map_err(|e| e.to_string())?;
+    Ok(data.chunks_exact(row as usize).flat_map(|r| &r[..w as usize * 4]).copied().collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_never_in_use_at_once_shares_its_memory() {
+        let placed = places(FRAME);
+        for (a, i) in &placed {
+            for (b, j) in placed.iter().filter(|(b, _)| b != a) {
+                let (x, y) = (life(FRAME, *a).expect("used"), life(FRAME, *b).expect("used"));
+                assert!(i != j || x.1 < y.0 || y.1 < x.0, "{a:?} and {b:?} are in one place at once");
+            }
+        }
+    }
+}

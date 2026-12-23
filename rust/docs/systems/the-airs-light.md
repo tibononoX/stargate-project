@@ -1,0 +1,56 @@
+# The air's light
+
+## Job
+
+What a world's air does to its star's light: what each part of it scatters and takes by height, how much is left anywhere, what the whole sky sends down to the land; its glow at night, its fog, its aurora; how bright its day is; how another planet's air looks from far off.
+**Not its job**: where the bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); who shines on a world at an hour, and the cards' numbers ([a sky at an hour](a-sky-at-an-hour.md)).
+
+## Owns
+
+- `rules/src/light/mod.rs`
+- `rules/src/light/atmosphere.rs`
+- `rules/src/light/air.rs`
+- `rules/src/light/sky_light.rs`
+- `rules/src/light/planet_air.rs`
+- `rules/src/light/aurora.rs`
+- `rules/tests/skies.rs`
+- `rules/tests/air_from_above.rs`
+
+**Door**: `optics`, `star_color`, `night_glow`, `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `spread_of`, `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `SUN_CD`.
+
+Door sum: `d21f22b5`
+
+## In and out
+
+In: an environment, and its body's scale height and radius, m. Out: numbers by colour (red, green, blue), light as a share of the star's or of the Sun's at Earth; heights and thicknesses in the planet's radius. Any thread; nothing is kept: who asks for a table each beat keeps it.
+
+## How it is built
+
+- `optics` says how much an air scatters and takes straight up. `air_layers` lays that over its height: its gas by its scale height, its dust low, its haze higher, its ozone and its glow each a layer.
+- `sun_path` walks 80 steps to the star and adds up what is in the way. `air_mass_table` is that for every height of the star and of the place, as a card reads it.
+- `sky_light_at` is the processor's own coarse table of the sky's light; a card makes a finer one, which `SkyLight` reads the same way.
+- An aurora is its oval by its field and its stars' wind, its brightness by its strength; its light on the land is summed over the sky above.
+
+## What is modular
+
+A gas that scatters or takes light: its place in `SCATTER` and its `ABSORB_` row. A line of the aurora: a `Line`, and its share in `aurora_light`.
+
+## What must hold
+
+- For 60 seeds and more, every number is today's to its last places, the sky's light over eight worlds to one part in 10^10: `light_through_an_air_is_today_s`.
+
+- The Earth's air looked straight down through from over it, its star overhead, sends up 0.026, 0.051 and 0.110 of what a white ground would (red, green, blue), of which 0.015, 0.032 and 0.070 by one scattering, and lets 0.87, 0.83 and 0.74 through: what the Earth's does (some 0.02, 0.05, 0.12 measured from orbit over dark water): `the_earth_s_air_from_above_is_the_earth_s`. A seed's own is told beside it, and never sends up more than falls on it: `a_seed_s_air_from_above_is_told`.
+
+## Why so
+
+An airless world has layers of a made-up height that hold nothing: divided by nothing, its whole view was black.
+
+## Cost
+
+2026-12-17, one core: a way to the star 8 µs; the table a card reads (256 by 64) 126 ms, so it can be made row by row (`air_mass_row`); the many times scattered light 230 ms; `sky_light_at` 4 ms; a planet's `spread_of` 0.3 ms; an aurora's light on the land 0.2 ms; the rest under 2 µs.
+
+## State
+
+Works. Measured from above on 2026-12-20 (plan, part 11, A1): the air's strength is no fault. World 3000's own air has haze (0.06: straight up it scatters 0.11, 0.18, 0.29, beside its gas's 0.04, 0.10, 0.24), as the Earth's on a hazy day: from over it at noon its air sends up 0.038, 0.072, 0.137 where a wood's ground gives 0.062, 0.050, 0.032. The light scattered many times counts a ground that sends back a quarter of its light everywhere (`many_value`): over dark woods and seas that is some 15 % too much in the veil. Both are for phase 5b (haze by place; the ground's own share).
+
+From high up (plan, part 11), behind `Sky::from_high` till the owner has seen it: the eye metered by the planet itself, not with the black round it (`eye.rs` `wanted`).

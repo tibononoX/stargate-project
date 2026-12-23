@@ -1,0 +1,184 @@
+//! A world's own stones (docs/plant-maker-plan/13, "How many", "The making"): their kinds as their grounds call for them and no more than there is room
+//! for; their models closed in their ball, within their triangles, as worn and as flat as the way they came makes them; made within their time. The
+//! rocks' grain, against today's.
+#![allow(clippy::unwrap_used)]
+use std::time::Instant;
+
+use forms::rocks::families::{Breaks, FAMILIES, Family};
+use forms::rocks::kinds::{ALL_FORMS, FORMS_MOST, Grounds, MOST, Place, Stone, WAYS, Way, stones, whose};
+use forms::rocks::laws::{CAPS, FLOOR};
+use forms::rocks::whole::{CORNER, FULL_MOST, Form, MIDDLE_MOST, Mesh, form_of};
+use rules::environment::Rock;
+use serde_json::json;
+use today::lines;
+
+const WOODS: Place = Place { mean: 9.0, half: 9.0, wets: 1.6, share: 0.2 };
+const DESERT: Place = Place { mean: 24.0, half: 8.0, wets: 0.15, share: 0.2 };
+const COLD: Place = Place { mean: -6.0, half: 14.0, wets: 0.8, share: 0.1 };
+const ROCKS: [Rock; 6] = [Rock::Granite, Rock::Basalt, Rock::Sandstone, Rock::Limestone, Rock::Slate, Rock::Quartz];
+
+fn grounds(rock: Rock) -> Grounds {
+    let at = |w| match w {
+        Way::Wind | Way::OldCrater => DESERT,
+        Way::Frost | Way::Ice => COLD,
+        _ => WOODS,
+    };
+    Grounds { rock, makes: ROCKS.to_vec(), oxygen: true, ways: WAYS.iter().map(|w| (w.1, at(w.1))).chain([(Way::Field, DESERT), (Way::InPlace, COLD), (Way::Fallen, DESERT)]).collect() }
+}
+/// How round a stone is seen from above and from its two sides, 0 to 1: the area of its outline's hull by its length round, a disc's 1.
+fn roundness(m: &Mesh) -> f64 {
+    let views = [[0, 2], [0, 1], [1, 2]].map(|[a, b]| {
+        let mut at: Vec<[f64; 2]> = m.corners.chunks_exact(CORNER).map(|c| [f64::from(c[a]), f64::from(c[b])]).collect();
+        at.sort_by(|p, q| p[0].total_cmp(&q[0]).then(p[1].total_cmp(&q[1])));
+        let chain = |list: &mut dyn Iterator<Item = &[f64; 2]>| {
+            let mut out: Vec<[f64; 2]> = Vec::new();
+            for p in list {
+                while out.len() > 1 && (out[out.len() - 1][0] - out[out.len() - 2][0]) * (p[1] - out[out.len() - 2][1]) <= (out[out.len() - 1][1] - out[out.len() - 2][1]) * (p[0] - out[out.len() - 2][0]) {
+                    out.pop();
+                }
+                out.push(*p);
+            }
+            out.pop();
+            out
+        };
+        let mut hull = chain(&mut at.iter());
+        hull.extend(chain(&mut at.iter().rev()));
+        // (The sharpest turn left: a worn one's sides turn little by little.)
+        let n = hull.len();
+        let way = |i: usize| (hull[(i + 1) % n][1] - hull[i % n][1]).atan2(hull[(i + 1) % n][0] - hull[i % n][0]);
+        let turn = (0..n).map(|i| (way(i + 1) - way(i)).rem_euclid(std::f64::consts::TAU)).fold(0.0, f64::max);
+        1.0 - turn / std::f64::consts::PI
+    });
+    views.iter().sum::<f64>() / 3.0
+}
+fn sound(m: &Mesh, k: &Stone, (most, over): (usize, f64)) {
+    let (n, name) = (m.corners.len() / CORNER, k.name());
+    assert!(m.triangles.len() / 3 <= most && !m.triangles.is_empty(), "{name}: {} triangles", m.triangles.len() / 3);
+    assert!(m.triangles.iter().all(|t| usize::from(*t) < n) && m.corners.iter().all(|v| v.is_finite()), "{name}");
+    let ball = k.ball;
+    for c in m.corners.chunks_exact(CORNER) {
+        let d = [f64::from(c[0]), f64::from(c[1]) - ball.centre[1], f64::from(c[2])];
+        let far = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        assert!(c[1] < 0.0 || far <= ball.radius + over, "{name}: a corner {far} m from its ball's middle");
+        assert!((c[3] * c[3] + c[4] * c[4] + c[5] * c[5] - 1.0).abs() < 0.01, "{name}: a way out not one long");
+    }
+}
+fn forms(k: &Stone) -> Vec<Form> {
+    (0..k.forms).map(|n| form_of(k, n)).collect()
+}
+
+/// Every rock come every way: whole, middle and in few faces, all in its ball; its middle level near its whole one's outline.
+#[test]
+fn every_stone_is_whole_and_in_its_ball() {
+    for (_, family) in FAMILIES {
+        for (_, way) in WAYS {
+            let k = Stone::of(4100 + family as u32 * 16 + way as u32, (family, way), &WOODS, (false, true));
+            assert!((1..=FORMS_MOST).contains(&k.forms));
+            for f in forms(&k) {
+                sound(&f.full, &k, (FULL_MOST, 2e-3));
+                sound(&f.middle, &k, (MIDDLE_MOST, 2e-3));
+                // (Its few faces stand a little out of it: seen by the sun alone.)
+                sound(&f.rough, &k, (240, 0.05));
+                let high = |m: &Mesh| m.corners.chunks_exact(CORNER).map(|c| c[1]).fold(0f32, f32::max);
+                assert!((high(&f.full) - high(&f.middle)).abs() < 0.05, "{}: {} m high, its middle level {}", k.name(), high(&f.full), high(&f.middle));
+                assert!(high(&f.full) > 0.04, "{}: {} m high", k.name(), high(&f.full));
+            }
+        }
+    }
+}
+
+/// A river's and a shore's are round, what fell or frost split has its edges, whatever the rock; what the ice left is between.
+#[test]
+fn a_stone_is_as_worn_as_the_way_it_came() {
+    let mean = |family: Family, way: Way| {
+        let all: Vec<f64> = (0..3)
+            .flat_map(|n| {
+                let k = Stone::of(900 + n, (family, way), &COLD, (false, true));
+                // (One stone's: a heap has no outline of its own.)
+                (0..2).map(move |f| roundness(&form_of(&k, f).full))
+            })
+            .collect();
+        all.iter().sum::<f64>() / all.len() as f64
+    };
+    for (name, family) in FAMILIES {
+        let [river, shore, fallen, frost, ice] = [Way::River, Way::Shore, Way::Fallen, Way::Frost, Way::Ice].map(|w| mean(family, w));
+        println!("{name}: river {river:.2}, shore {shore:.2}, ice {ice:.2}, fallen {fallen:.2}, frost {frost:.2}");
+        // (Scoria and conglomerate have no crack to follow: round however they came apart.)
+        let more = if family.ranges().breaks == Breaks::Lumps { -0.02 } else { 0.03 };
+        assert!(river > fallen.max(frost) + more && shore > fallen.max(frost) + more, "{name}: river {river}, shore {shore}, fallen {fallen}, frost {frost}");
+    }
+}
+
+/// A world's kinds: no more than there is room for, no two alike, every way of its grounds with its own; its bedrock's on most; as many of each as its law
+/// and the caps have it; the same for the same seed, others for another.
+#[test]
+fn a_world_s_kinds_are_as_its_grounds_call_for() {
+    for rock in ROCKS {
+        for seed in 0..40 {
+            let its = grounds(rock);
+            let all = stones(seed, &its);
+            assert_eq!(all, stones(seed, &its));
+            assert_ne!(all, stones(seed + 1000, &its));
+            assert!(all.len() <= MOST && all.iter().map(|k| k.forms).sum::<usize>() <= ALL_FORMS && all.iter().all(|k| k.forms > 0));
+            let mut rocks: Vec<u32> = all.iter().map(|k| k.family as u32).collect();
+            rocks.sort_unstable();
+            rocks.dedup();
+            assert!(rocks.len() <= 3, "{rock:?} {seed}: {} rocks", rocks.len());
+            for (i, a) in all.iter().enumerate() {
+                assert!(all[..i].iter().all(|b| a.way != b.way || a.family != b.family || a.wear != b.wear), "{} twice", a.name());
+                for (lot, cap) in a.lots.iter().zip(CAPS) {
+                    if let Some(l) = lot {
+                        assert!(l.many <= cap * 1.001 && l.from >= FLOOR - 1e-9 && l.to <= a.sized[1] + 1e-9, "{}: {l:?}", a.name());
+                    }
+                }
+                assert!(a.lots.iter().any(Option::is_some), "{}: none lie", a.name());
+            }
+            for of in 0..its.ways.len() {
+                let own = whose(&all, &its, of);
+                assert!(all.len() == MOST || !own.is_empty(), "{rock:?} {seed}: none {}", its.ways[of].0.name());
+            }
+        }
+    }
+    // (No oxygen, no rust, nor a red rock.)
+    let bare = Grounds { oxygen: false, ..grounds(Rock::Sandstone) };
+    assert!((0..20).flat_map(|s| stones(s, &bare)).all(|k| k.paint.grain[3] == 0.0));
+}
+
+/// A whole world's stones are made in the time a world has for them (150 ms at the most, on one core: docs/plant-maker-plan/13).
+#[test]
+fn a_world_s_stones_are_made_in_time() {
+    let mut worst = 0f64;
+    for (seed, rock) in ROCKS.into_iter().enumerate() {
+        let began = Instant::now();
+        let all = stones(seed as u32, &grounds(rock));
+        let (mut full, mut middle) = (0, 0);
+        for k in &all {
+            for f in forms(k) {
+                full += f.full.triangles.len() / 3;
+                middle += f.middle.triangles.len() / 3;
+            }
+        }
+        let took = 1000.0 * began.elapsed().as_secs_f64();
+        println!("{rock:?}: {} kinds, {} forms, {full} triangles, {middle} at the middle level, {took:.0} ms", all.len(), all.iter().map(|k| k.forms).sum::<usize>());
+        worst = worst.max(took);
+    }
+    // (Told, and held loosely: another session may be building beside.)
+    assert!(cfg!(debug_assertions) || worst < 1200.0, "{worst:.0} ms");
+}
+
+fn bytes(all: impl Iterator<Item = u8>) -> u32 {
+    all.fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
+}
+/// The rocks' grain: its two blocks, to the byte.
+#[test]
+fn the_rocks_grain_is_today_s() {
+    let Some(all) = lines("grain.jsonl") else {
+        println!("today's answers are not at hand: nothing held");
+        return;
+    };
+    let began = std::time::Instant::now();
+    let [relief, marks] = forms::rocks::grain::grain_blocks();
+    println!("the grain in {:.0} ms", 1000.0 * began.elapsed().as_secs_f64());
+    assert_eq!(json!({ "relief": bytes(relief.iter().copied()), "marks": bytes(marks.iter().copied()), "n": relief.len() }), all[0]);
+    assert_eq!(forms::rocks::grain::smaller(&relief, 64).len(), 4 * 32 * 32 * 32);
+}

@@ -1,0 +1,49 @@
+//! One view with several versions of its shaders, from one start of the game: what a change costs and what it changes, without a build and a world's loading
+//! for each. A version is a folder of `--tries`' one, with `draw/shaders` and `world/rules` whole in it (`tools/today/tries.mjs` lays them out); they are gone
+//! through in the order of their names, the shaders built in first and last, so that a card grown warm or slowed is told from a change.
+//! What was painted before (the rings, the pages baked for afar, the trees' pictures) stays as it was painted.
+use std::path::Path;
+
+use base::jobs::Pool;
+use draw::bound::made;
+use draw::programs::Texts;
+use draw::scene::Scene;
+use make::programs::Programs;
+
+use crate::card::Card;
+use crate::{bench, open};
+
+pub fn gone_through(card: &Card, pool: &Pool, scene: &mut Scene, folder: &Path, (frames, shot): (Option<usize>, Option<&str>)) -> Result<(), String> {
+    let wrong = |e: std::io::Error| format!("{}: {e}", folder.display());
+    let mut all: Vec<_> = std::fs::read_dir(folder).map_err(wrong)?.filter_map(|e| Some(e.ok()?.path())).filter(|p| p.is_dir()).collect();
+    all.sort();
+    let one = |scene: &mut Scene, name: &str| -> Result<(), String> {
+        if let Some(n) = frames {
+            println!("{name}: {}", bench::timed(card, scene, n)?.told());
+        }
+        if let Some(to) = shot {
+            let to = format!("{to}-{name}.rgba");
+            std::fs::write(&to, bench::picture(card, scene)?).map_err(|e| format!("{to}: {e}"))?;
+        }
+        Ok(())
+    };
+    let built = |name: &str| {
+        let of = made::PROGRAMS.iter().find(|p| p.name == name)?;
+        Some(Texts { corners: of.corners.map(Into::into), pixels: of.pixels.map(Into::into), run: of.run.map(Into::into) })
+    };
+    one(scene, "built")?;
+    for path in &all {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let p = Programs::read(&path.join("draw/shaders"), &path.join("world/rules")).map_err(|e| format!("{name}: {e}"))?;
+        if make::bound::sum(&make::bound::shared(&p)?) != made::SUM || p.library.tables.bytes != made::TABLES {
+            return Err(format!("{name}: what its shaders bind is another, or its tables: that one is to be built"));
+        }
+        let n = scene.programs.ask(&card.device, pool, &scene.trust, Some(&|name: &str| crate::watch::texts(&p, name)));
+        open::waited(scene, pool).map_err(|e| format!("{name}: {e}"))?;
+        println!("{name}: {n} programs of its own");
+        one(scene, &name)?;
+    }
+    scene.programs.ask(&card.device, pool, &scene.trust, Some(&built));
+    open::waited(scene, pool)?;
+    one(scene, "built-again")
+}

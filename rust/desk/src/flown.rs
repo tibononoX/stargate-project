@@ -1,0 +1,624 @@
+//! A world made from its seed, flown over freely from its ground to space, or walked on: all of it, its land, its sky and its light, by our own rules.
+use std::time::Duration;
+use web_time::Instant;
+
+use base::jobs::Pool;
+use draw::given::Given;
+use draw::ground::{MOST, MOST_HURRIED, SQUARES};
+use draw::programs::Trust;
+use draw::scene::Scene;
+use world::moment::{At, Back, Chart, Moment, Over, Room, View, When};
+use world::pieces::{Detail, Land};
+use world::worlds::{Eye, Which};
+
+use crate::card::Card;
+use crate::fly::WIDE;
+use crate::made::{LONG, Made};
+use crate::open;
+use crate::start::From;
+
+/// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
+pub(crate) const REACH: f64 = 4.2353;
+/// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (as life
+/// goes, every half an hour on the shortest year, 20 days; its tiles four a frame, the land worked out at each pixel meanwhile).
+const SEASON_STEP: f64 = 1e-3;
+
+/// Whether the near ground kept is to be painted again: painted when its year stood at `was`, it stands at `now` (its share, 0 to 1).
+fn season_turned(was: Option<f64>, now: f64) -> bool {
+    was.is_some_and(|w| {
+        let d = (now - w).rem_euclid(1.0);
+        d.min(1.0 - d) > SEASON_STEP
+    })
+}
+/// Whether the near ground kept lies on another chart than this one, `kept` the last it was told of: a jump lays it anew, and what is kept by its place on
+/// it would be shown at the new place, the last one's (cobbles, sand and grass in squares round the eye, 2026-12-23).
+fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
+    kept.replace(chart).is_some_and(|c| c != chart)
+}
+/// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
+/// seasons), needs to be done"). Whether it turned: what else is made again with it.
+fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
+    let turned = season_turned(*kept, season);
+    if turned {
+        scene.ground_anew();
+        *kept = Some(season);
+    }
+    kept.get_or_insert(season);
+    turned
+}
+/// What hands ask in a beat: to the right, up, ahead, each from -1 to 1; by how much faster.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Hands {
+    pub go: [f64; 3],
+    pub fast: f64,
+}
+
+pub struct Flown {
+    pub(crate) made: Made,
+    pub over: Over,
+    pub at: At,
+    /// Where a run begins by the gate, as `start::From` tells it (`place`; never where a resumed run or a report put the eye): Respawn puts one
+    /// back there.
+    pub(crate) start: ([f64; 5], Option<[f64; 6]>),
+    pub walks: bool,
+    /// Who walks, while on foot.
+    pub walking: crate::walking::Walking,
+    /// From world to world through the gate.
+    pub trip: crate::tripping::Trip,
+    /// Its beats, and what was asked in each while that is kept.
+    pub(crate) paced: crate::beats::Paced,
+    /// The puddle jumper by its gate, once its ground is there; whether one sits in its pilot's seat; the hands on its controls.
+    pub ship: Option<crate::piloting::Piloting>,
+    /// Its drawing; the view from outside it while one sits in it (none: from one's eyes).
+    pub(crate) shipped: Option<crate::shipped::Shipped>,
+    pub(crate) chased: Option<crate::chased::Chased>,
+    /// Where one walks through the grass and went these last seconds: pushed aside there.
+    pub(crate) trail: world::moment::trodden::Trail,
+    /// What of it one walks on, its ramp, its door, its lamps; one being set down into it.
+    pub boarding: Option<crate::boarding::Boarding>,
+    pub seated: bool,
+    pub(crate) controls: crate::controls::Controls,
+    /// The worlds of its system beside its own, made ahead as the jumper nears them; what a scene of another is opened with.
+    pub others: crate::switching::Others,
+    pub(crate) screen: wgpu::TextureFormat,
+    pub(crate) trust: Trust,
+    pub(crate) wide: f32,
+    pub(crate) when: When,
+    pub(crate) pace: crate::clocked::Pace,
+    pub(crate) still: bool,
+    /// What one walks on in the jumper, made ahead.
+    pub(crate) solid: crate::boarding::Readied,
+    /// The last beat's parts, what each took: told to the developer's panel.
+    pub parts: Vec<(&'static &'static str, Instant, Duration)>,
+    pub moment: Moment,
+    pub(crate) began: Instant,
+    last: Instant,
+    /// Its trees, grown as it is flown over.
+    pub(crate) forest: crate::forest::Forest,
+    /// What the eye sees this beat: asked by all that is drawn into the view (`sight.rs`).
+    pub(crate) sight: crate::sight::Sight,
+    /// Its gate, once it is first seen on its own world.
+    pub gated: Option<crate::gated::Gated>,
+    /// The first world of the book dialled so long ago, ms (`--dialled`).
+    pub(crate) dialled: Option<f64>,
+    /// The use key was pressed on foot since the last frame, by nothing nearer taken: the DHD's, if one is at it.
+    pub(crate) uses: bool,
+    /// Every tree near made at once: while all of it is waited for.
+    pub(crate) whole: bool,
+    /// Its land alone, no tree on it: for what is told of the land.
+    pub bare: bool,
+    /// The shadows of what stands on its land, the sun's maps drawn and read; the Ascended Editor's switch (on in the game).
+    pub shadows: bool,
+    /// Its woods' colours from afar were given (a view's): its own trees' are not told over them.
+    pub crowns_told: bool,
+    /// How much the views move with what one does, the player's comfort: 1 as the game has it, 0 still.
+    pub motion: f64,
+    /// How fine the land is drawn, as the player's graphics set it.
+    detail: Detail,
+    /// Where its year stood when the near ground kept was last painted whole again.
+    kept_season: Option<f64>,
+    kept_on: Option<Chart>,
+    /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
+    pub(crate) finer: f64,
+    /// Drawn as the reference (rust-plan/13, step 0; `reference.rs`): every level of its map read wherever it is held, its squares pinned, no page
+    /// baked for afar shown.
+    pub(crate) reference: bool,
+    /// His flashlight and the jumper's headlight (`torch.rs`).
+    pub torch: crate::torch::Torch,
+    /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
+    pub before_air: bool,
+    /// The jumper's HUD, from the seat it is flown from.
+    pub(crate) hud: crate::hud::Hud,
+    /// A world being opened in place (the Ascended Editor's: `opening.rs`).
+    pub(crate) opening: crate::opening::Opening,
+    /// Itself, being made again from what was saved (`remade.rs`).
+    pub remade: crate::remade::Remade,
+    /// Put somewhere by `--at`: so high over its own ground, once that is read there (the eye's `y` is over the gate's ground, which a place
+    /// thousands of km off may be kilometres over or under); none once it stands there.
+    pub(crate) landing: Option<f64>,
+    /// Its load, told part by part till all of it is in round the eye (`loading.rs`).
+    pub load: crate::loading::Load,
+    /// Whether its last beat had all it is drawn with.
+    pub(crate) drawn: bool,
+    /// What stands by the gate shown as a viewer asks (the Ascended Editor's Model Viewer: `posed.rs`); none: as play has it.
+    pub posed: Option<crate::posed::Posed>,
+    /// How near its ground a flying eye may come, m: one standing's height (`walking::EYES`), but where a viewer looks at what is small.
+    pub lowest: f64,
+}
+
+/// The scene a world is drawn in, its programs asked for, not waited for (`open::waited_told`).
+fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
+    let kind = if over.light.sky.airless() { "airless" } else { "living" };
+    let mut scene = Scene::new(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust)?;
+    scene.over(&card.device, &card.queue, over)?;
+    Ok(scene)
+}
+
+/// The eye where a run begins: told outright, or on its gate's chart (east and south, m; how high over its ground; round and down, degrees).
+fn started((place, at): ([f64; 5], Option<[f64; 6]>), radius: f64) -> At {
+    let [x, z, high, yaw, pitch] = place;
+    match at {
+        Some([x, y, z, high, yaw, pitch]) => At { up: [x, y, z], y: high, yaw, pitch, roll: 0.0 },
+        None => At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), radius),
+    }
+}
+
+impl Flown {
+    /// Back where the run began (the pause menu's Respawn), by the gate of the world one is on: on foot there, through one's own eyes (as a
+    /// run begins, the owner, 2026-12-21); out of the jumper's seat, which stays where it is.
+    pub fn respawn(&mut self) {
+        self.at = started(self.start, self.over.radius());
+        (self.seated, self.chased, self.walks) = (false, None, true);
+        self.unboard();
+        self.walking.anew();
+    }
+    /// A world waited for, and the scene it is drawn in.
+    pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
+        let (flown, mut scene) = Flown::new_told(card, pool, which, from, window, trust, &mut |_, _| {})?;
+        open::whole(&mut scene, pool)?;
+        Ok((flown, scene))
+    }
+    /// The same, the step it is at told as it goes, again and again (`loading::STEPS`, its first four: its maps, its gate, its sky and its land,
+    /// its shaders): a loading screen drawn meanwhile (the game's start).
+    pub fn new_told(
+        card: &Card,
+        pool: &Pool,
+        which: Which,
+        from: &From,
+        window: ([u32; 2], wgpu::TextureFormat),
+        trust: Trust,
+        told: &mut dyn FnMut(usize, f64),
+    ) -> Result<(Flown, Scene), String> {
+        let began = Instant::now();
+        // (Nothing is played meanwhile: the whole computer is at it, till it is made and `settle_anew`'s or `settled`'s wait is over.)
+        pool.all_hands(true);
+        let mut load = crate::loading::Load::new(pool);
+        let mut told = |step: usize, within: f64| {
+            load.at(step);
+            told(step, within);
+        };
+        let (made, place) = Made::new(which, (from.gate, from.today_s_land, from.keeper()), SQUARES, (pool, &mut |step| told(step, 0.0)))?;
+        told(2, 0.0);
+        let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
+        println!("its world in {:.2} s", began.elapsed().as_secs_f64());
+        told(3, 0.0);
+        let mut scene = scene_of(card, pool, &over, window, trust.clone())?;
+        // (Its trees grown and its rocks made by whichever threads its shaders leave: the shaders were asked for first.)
+        let forest = crate::forest::Forest::new(&place, pool);
+        let start = (from.place, None);
+        let (mut at, mut landing) = (started((from.place, from.at), over.radius()), None);
+        if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
+            (at, landing) = (At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 }, Some(y));
+            // (Its chart laid under the eye there, as a flight there lays it: else a shot keeps it at the gate, and draws only the far look.)
+            over.follow(&mut at);
+        }
+        let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
+        let (when, pace) = crate::clocked::starts(from, &place.gate.env.day);
+        let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
+        // (Not with today's look, which is told after: `look_from_high`.)
+        open::waited_told(&mut scene, pool, &mut |scene| {
+            told(3, scene.programs.come());
+            if !from.today_s_land {
+                flown.meanwhile(card, pool, scene);
+            }
+        })?;
+        load.aside();
+        flown.load = load;
+        pool.all_hands(false);
+        Ok((flown, scene))
+    }
+
+    /// On another card, the last one lost: its land to be made again, its light read again.
+    pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
+        self.over.land = Land::new(self.over.place(), self.detail);
+        self.over.back = Back::default();
+        self.trip.lost();
+        let mut scene = scene_of(card, pool, &self.over, window, trust)?;
+        open::waited_told(&mut scene, pool, &mut |_| {})?;
+        if let Some(g) = &self.over.light.galaxy {
+            scene.stars(&card.device, &card.queue, g)?;
+        }
+        // (What a running copy read again of the Ascended Editor's Saved, laid over again: the new card's block has the world's as it was built.)
+        self.forest.regrow(self.over.place(), pool, None);
+        self.remade_anew();
+        Ok(scene)
+    }
+    /// The look from high up as the plan's part 11 has it, or today's (`--old-look`): its air's tables told again for it.
+    pub fn look_from_high(&mut self, on: bool, card: &Card, scene: &Scene) {
+        // (What stands and the ground one is on, worked out here, by the same: world::patch::Globe::from_high.)
+        if self.over.place().globe.from_high.swap(on, std::sync::atomic::Ordering::Relaxed) != on {
+            self.forest.away();
+        }
+        if self.over.light.look_from_high(on) {
+            scene.through_anew(&card.queue, &self.over);
+        }
+    }
+    /// The far land coloured by its levels, or not (F4, `--levels`): the sky's and the globe's alike.
+    pub fn tint_levels(&mut self, on: bool) {
+        self.over.place().globe.tinted.store(on, std::sync::atomic::Ordering::Relaxed);
+        self.over.light.sky.tinted = on;
+    }
+    pub fn levels_tinted(&self) -> bool {
+        self.over.light.sky.tinted
+    }
+    /// Its view so wide, from its left edge to its right, degrees.
+    pub fn widen(&mut self, degrees: f32) {
+        self.wide = (degrees / 2.0).to_radians().tan();
+    }
+    /// Its land drawn so fine from now on: made again round one.
+    pub fn detailed(&mut self, d: Detail) {
+        if d != self.detail {
+            self.detail = d;
+            self.over.land = Land::new(self.over.place(), d);
+        }
+    }
+    /// How fine its land is drawn.
+    pub fn detail(&self) -> Detail {
+        self.detail
+    }
+    /// Trees stood from outside (the Ascended Editor's), and a clearing among the world's own, on the gate's chart: drawn from the next beat.
+    pub fn show(&mut self, shown: &[crate::forest::Shown], cleared: Option<([f64; 2], f64)>) {
+        self.forest.show(shown, cleared);
+    }
+    /// The world's own trees, and its things, each kept to a patch round a place of the planet (its unit way from the middle, its reach, m),
+    /// or not (the Ascended Editor's Nature Viewer): none past it drawn, nor their shadows; a reach of 0, none of them at all.
+    pub fn keep_within(&mut self, kept: (Option<([f64; 3], f64)>, Option<([f64; 3], f64)>)) {
+        self.forest.keep_within(kept);
+    }
+    /// Which sorts of the world's own things are left out, by `sown::Lies` (the Ascended Editor's Nature Viewer).
+    pub fn leave_out(&mut self, left: crate::sown::Left) {
+        self.forest.leave_out(left);
+    }
+    /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
+    pub fn grass_shown(&mut self, on: bool) {
+        self.forest.grass_shown(on);
+    }
+    /// Its weather held clear, or as its world has it (the Ascended Editor's Light and layers): from the next beat.
+    pub fn hold_clear(&mut self, clear: bool) {
+        self.when.hold_clear(clear);
+    }
+    /// Whether its weather is held clear.
+    pub fn held_clear(&self) -> bool {
+        self.when.held_clear()
+    }
+    /// All its near trees drawn in full (false) or at their middle level (true); none, each by its size on the screen (the Ascended Editor's Level).
+    pub fn trees_at(&mut self, level: Option<bool>) {
+        self.forest.drawn_at(level);
+    }
+    /// Low cacti of any form shown apart, past its world's own (the Ascended Editor's Nature Viewer): made and put on the card with the next beat,
+    /// as the things' kinds `shown_kinds` gives; drawn by the world's own kinds' programs, as the game draws them.
+    pub fn sow_shown<K: Into<crate::sown::Own>>(&mut self, kinds: Vec<K>) {
+        self.forest.things_mut().sow_shown(kinds);
+    }
+    /// Stones of any rock and any way they came shown apart in their place (`Lying::strew_shown`): drawn by the world's own stones' programs.
+    pub fn strew_shown(&mut self, kinds: Vec<crate::stones::Stone>) {
+        self.forest.things_mut().strew_shown(kinds);
+    }
+    /// The things' kinds those shown apart are, once on the card (`desk::sown::SHOWN` on).
+    pub fn shown_kinds(&self) -> core::ops::Range<usize> {
+        self.forest.things().shown_kinds()
+    }
+    /// Things shown where they are asked, of any kind on the card (today's, the world's own, those shown apart), listed and culled with the world's
+    /// own each beat (`Flown::show` the trees').
+    pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
+        self.forest.show_things(shown);
+    }
+    /// Its own world's squares, once they are there: what its land is drawn from (the Ascended Editor reads its height by them).
+    pub fn squares(&self) -> Option<&world::worlds::Squares> {
+        self.made.squares()
+    }
+    /// Its forest: its trees standing near and their models (the Ascended Editor measures a patch's woods by them), read only.
+    pub fn forest(&self) -> &crate::forest::Forest {
+        &self.forest
+    }
+    /// The tangent of half its view's width.
+    pub fn wide(&self) -> f32 {
+        self.wide
+    }
+    /// The window lost the keys: all let go.
+    pub fn let_go(&mut self) {
+        self.controls.let_go();
+    }
+    /// Its world's time, ms.
+    pub fn now(&self) -> f64 {
+        self.when.time
+    }
+    /// Whether the eye stands where it was put: an eye put by `--at` waits till its ground is read there, then stands so high over it.
+    pub fn landed(&mut self) -> bool {
+        let (Some(high), Some(squares)) = (self.landing, self.made.squares()) else { return self.landing.is_none() };
+        if let Some(ground) = self.over.under.floor(self.at.up, squares) {
+            (self.at.y, self.landing) = (ground + high, None);
+        }
+        self.landing.is_none()
+    }
+    /// How high over the ground, m.
+    pub fn high(&self) -> f64 {
+        self.at.y - self.over.under.high
+    }
+    /// On foot, the eye the frame is drawn from: the camera after him; the DHD used by hand, over its dial or turned a little after the mouse.
+    pub fn eye_on_foot(&self) -> Option<At> {
+        let mut at = self.walking.drawn.filter(|_| self.walks && !self.seated)?;
+        if let Some(h) = self.gated.as_ref().map(|g| &g.hand) {
+            let (chart, r) = (self.over.under.chart, self.over.radius());
+            let [yaw, pitch] = h.turned();
+            (at.yaw, at.pitch) = (at.yaw + yaw, at.pitch + pitch);
+            at = h.over(|p| chart.way(p, r)).unwrap_or(at);
+        }
+        Some(at)
+    }
+    /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
+    pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        // (Its parts told and let go by whoever shows them; kept no longer where none does.)
+        if self.parts.len() > 512 {
+            self.parts.clear();
+        }
+        self.landed();
+        let part = (&"the worlds beside, the trip", Instant::now());
+        self.others(card, pool, scene)?;
+        self.trip(card, pool, scene)?;
+        self.opened(card, pool, scene)?;
+        self.made_again(card, pool, scene)?;
+        self.parts.push((part.0, part.1, part.1.elapsed()));
+        // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
+        let body = self.at;
+        if let Some(eye) = self.eye_on_foot() {
+            self.at = eye;
+        } else if !self.walks && !self.seated {
+            // (Flying free, the star map's ground: the view up over the camera, as today's.)
+            let (chart, r, last) = (self.over.under.chart, self.over.radius(), self.over.under.high);
+            let (under, squares) = (&mut self.over.under, self.made.squares());
+            let land = |x: f64, z: f64| squares.and_then(|q| under.floor(chart.way([x, z], r), q)).unwrap_or(last);
+            if let Some(at) = self.walking.aloft(&body, (&chart, r), land, s) {
+                self.at = at;
+            }
+        }
+        // (His flashlight or the jumper's headlight, from the eye the frame is drawn from: `torch.rs`.)
+        self.torch_beat(scene, &card.queue, s);
+        self.over.land.lacks = scene.lacks_land();
+        let there = self.seen_beat(card, pool, scene, encoder, s);
+        // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
+        let size = scene.size();
+        let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let part = (&"the worlds beside", Instant::now());
+        self.beside_beat(card, scene, encoder, &view)?;
+        self.parts.push((part.0, part.1, part.1.elapsed()));
+        self.at = body;
+        // (A page's programs come one by one behind the loading screen: a frame that lacks one is not drawn, whatever else of it is there. Its world
+        // came sooner than they did, and it was black till the last: 2026-12-23.)
+        self.drawn = matches!(there, Ok(true)) && !scene.lacks(true);
+        // (Its programs another draws for, now that nothing waits for them: two at a time, or they had taken every one of the jobs' threads.)
+        if !self.settles() {
+            scene.programs.more(pool, 2);
+        }
+        if self.settles() {
+            self.load.beat(&self.parts, pool);
+        }
+        there
+    }
+    /// The frame's beat, as seen from where `at` is now.
+    fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        if let Some(g) = self.made.stars() {
+            scene.stars(&card.device, &card.queue, &g)?;
+            self.over.light.galaxy = Some(g);
+        }
+        let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
+        let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let on = self.eye_over(&place);
+        let part = (&"the world's making", Instant::now());
+        // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
+        self.beside_at();
+        let ahead = &self.others.ahead;
+        let its = self.others.beside.iter().filter_map(|b| Some((b.world, b.on, &ahead.get(b.id)?.over.land.wanted[..])));
+        self.made.beat(on, (&self.over.land.wanted, &self.over.land.afar.asks), its, pool);
+        self.parts.push((part.0, part.1, part.1.elapsed()));
+        let squares = self.made.squares().ok_or("no world")?;
+        let part = (&"the land chosen", Instant::now());
+        let seen = self.over.seen(&self.at, &view);
+        (self.over.land.afar.able, self.over.land.afar.off, self.over.land.hurried) = (scene.afar_able(), self.reference, self.settles());
+        self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), if self.settles() { MOST_HURRIED } else { MOST });
+        self.parts.push((part.0, part.1, part.1.elapsed()));
+        let part = (&"the land told the card", Instant::now());
+        scene.afar_before(encoder);
+        if !scene.land(&card.queue, encoder, &place, squares, &self.over.land) {
+            return Ok(false);
+        }
+        self.parts.push((part.0, part.1, part.1.elapsed()));
+        self.clocks_on(s);
+        let squares = self.made.squares().ok_or("no world")?;
+        // (The sun's maps of its trees: drawn again as they come.)
+        (self.over.suns.on, self.over.suns.stood) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood());
+        let part = (&"the moment, its light and air", Instant::now());
+        // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
+        self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
+        self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
+        moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
+        // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
+        scene.ground_rings(&card.device, self.high())?;
+        if chart_laid(&mut self.kept_on, self.over.under.chart) {
+            scene.ground_anew();
+        }
+        let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
+        // (The land baked for afar: this beat's pages, its table.)
+        scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
+        if season(&mut self.kept_season, self.over.light.hour.season, scene) {
+            self.over.land.afar.anew();
+        }
+        self.parts.push((part.0, part.1, part.1.elapsed()));
+        // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
+        let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
+        let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
+        // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
+        self.trail.step((self.walks && !self.seated && !self.trip.going()).then(|| self.walking.feet()).flatten(), s);
+        scene.grass_trodden(&card.queue, &self.trail.told());
+        if !self.bare {
+            // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
+            let part = (&"what the eye sees", Instant::now());
+            self.sight.look(&self.at, &self.over.under.chart, &seen, self.over.land.apart(), r);
+            self.forest.occlude(&mut self.sight, &self.over.under.chart, r);
+            self.sight.rise();
+            self.parts.push((part.0, part.1, part.1.elapsed()));
+            // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
+            let mut gated = self.gated.take();
+            let part = (&"the gate", Instant::now());
+            self.gate_beat(&mut gated, card, scene, &seen, focal);
+            self.parts.push((part.0, part.1, part.1.elapsed()));
+            self.gated = gated;
+            // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
+            let mut shipped = self.shipped.take();
+            let part = (&"the jumper", Instant::now());
+            let drawn = match (&mut shipped, &self.ship) {
+                (Some(s), _) => self.jumper_beat(s, (card, pool), scene, &seen, focal),
+                (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), (card, pool), scene, &seen, focal),
+                (None, None) => Ok(()),
+            };
+            self.parts.push((part.0, part.1, part.1.elapsed()));
+            self.shipped = shipped;
+            drawn?;
+            let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
+            let (here, behind) = ((self.walks || sits || posed) && !self.trip.going(), posed || self.walking.behind() || self.chased.is_some());
+            // (Seen from behind, and where the eye sees him: his body's ball, 1.3 m round his middle.)
+            let seen_him = behind && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
+            if let Some(p) = &mut self.walking.person {
+                p.beat(card, scene, here, seen_him)?;
+            }
+            self.uses = false;
+            let part = (&"the woods", Instant::now());
+            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+            self.parts.push((part.0, part.1, part.1.elapsed()));
+            self.parts.append(&mut self.forest.parts);
+            // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
+            if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
+                self.over.light.crowns = Some(c);
+            }
+        }
+        let part = (&"the HUD", Instant::now());
+        self.hud_beat(card, scene)?;
+        self.parts.push((part.0, part.1, part.1.elapsed()));
+        Ok(there)
+    }
+    /// A frame of it without a window, `s` seconds on: its beat, sent to the card and waited for.
+    pub fn frame(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, s: f64) -> Result<bool, String> {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        let there = self.beat(card, pool, scene, &mut encoder, s)?;
+        card.queue.submit([encoder.finish()]);
+        self.sent(scene);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+        Ok(there)
+    }
+    /// What of it needs none of its programs, made while they are compiled: its squares round the eye, its trees, its tiles near and far.
+    fn meanwhile(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) {
+        let place = self.over.place().clone();
+        self.made.beat(self.eye_over(&place), (&[], &[]), std::iter::empty(), pool);
+        self.forest.meanwhile((card, scene, pool), &place, (&self.at, &self.over.under.chart), (self.high(), self.over.under.reach.trees));
+    }
+    /// The eye as its world's squares are asked round it.
+    fn eye_over(&self, place: &world::worlds::Placed) -> Eye {
+        Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / self.over.radius())), high: self.high().max(0.0) / self.finer, reach: REACH }
+    }
+    /// The seconds since it was last asked.
+    pub fn since(&mut self) -> f64 {
+        let s = self.last.elapsed().as_secs_f64();
+        self.last = Instant::now();
+        s.min(0.25)
+    }
+
+    /// All it wants waited for: its land whole, its light read back, the eye settled.
+    pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
+        let from = Instant::now();
+        pool.all_hands(true);
+        // (Its trees first, grown on the pool's threads.)
+        while !self.bare && self.forest.waits() && from.elapsed() < LONG {
+            self.forest.taken(card, scene);
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        // (The land its own while after the trees: grown slowly, with the processor busy, they had taken all of it, and the land failed at once.)
+        let from = Instant::now();
+        let mut still = 0;
+        self.whole = true;
+        while still < 40 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            self.began -= Duration::from_secs(1);
+            self.beat(card, pool, scene, &mut encoder, 1.0)?;
+            card.queue.submit([encoder.finish()]);
+            self.sent(scene);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+            // (Its far trees' tiles come from the jobs' threads: given a moment, so that few beats go by meanwhile.)
+            if !self.bare && self.forest.waits_afield() {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let waiting = self.waited();
+            still = if waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
+            if from.elapsed() > LONG {
+                pool.all_hands(false);
+                let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
+                return Err(format!("not settled in {} s: {} still wait ({} pieces; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.forest.waits_for(), self.over.land.told()));
+            }
+        }
+        self.whole = false;
+        pool.all_hands(false);
+        self.solid.wait();
+        println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
+        Ok(())
+    }
+}
+
+/// What the moment is told past its sky and land: the land's colour before its air, if asked (`--before-air`); the moons and planets whose lands
+/// are drawn beside, laid in since the beat before (`others`): their balls left out of the sky (`bodies`, which each of the sky's planets is), their
+/// lands drawn by their own scenes.
+/// `reference`: drawn as the reference (`reference.rs`), every level of its map read wherever it is held.
+fn moment_told(moment: &mut Moment, o: &crate::switching::Others, bodies: impl Iterator<Item = Option<usize>>, (before_air, reference): (bool, bool)) {
+    if before_air {
+        moment.frame.u_albedo = -1.0;
+    }
+    crate::reference::every_level(moment, reference);
+    let apart = |id: usize| o.beside.iter().any(|b| b.shown && b.id as usize == id) && o.laid.iter().flatten().any(|l| l.0 as usize == id);
+    moment.apart(bodies.enumerate().filter(|(_, b)| b.is_some_and(apart)).map(|(k, _)| k));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Painted again once its year has turned by a thousandth, either way, across the year's end too; not before.
+    #[test]
+    fn the_ground_kept_is_painted_again_as_the_season_turns() {
+        assert!(!season_turned(None, 0.3));
+        assert!(!season_turned(Some(0.3), 0.3005));
+        assert!(season_turned(Some(0.3), 0.3015));
+        assert!(season_turned(Some(0.3), 0.2985));
+        assert!(!season_turned(Some(0.9998), 0.0003));
+        assert!(season_turned(Some(0.9995), 0.0010));
+    }
+    /// Begun again on another chart, once; not on the same one, nor the first time.
+    #[test]
+    fn the_ground_kept_is_painted_again_on_another_chart() {
+        let (gate, radius) = (Chart::default(), 6.0e6);
+        let mut there = gate;
+        assert!(there.follow(&mut At { up: [0.6, 0.8, 0.0], y: 2.0, yaw: 0.0, pitch: 0.0, roll: 0.0 }, radius));
+        let mut kept = None;
+        assert!(!chart_laid(&mut kept, gate) && !chart_laid(&mut kept, gate));
+        assert!(chart_laid(&mut kept, there) && !chart_laid(&mut kept, there));
+    }
+}

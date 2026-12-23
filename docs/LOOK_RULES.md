@@ -44,7 +44,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - No text stays over the gate. The planet's name and time are small in the window's bottom right corner (features/Dhd.tsx `whereabouts`); what the player must know (a gate
   dialling in, a wormhole open, an abort, the connection lost, a planet to make) comes in a slim strip, then stays in that corner (lib/gateAlert.ts, features/GateAlert.tsx).
 - **No grass painted on bare ground** (the owner, 2026-12-15; Play in 3D): none on a world where nothing grows, an airless one, a Mars, one of rain without plants
-  (landParts.ts `PLANTS_ON`); on a living one, none on its dunes, its beaches, its cold and polar deserts (foot.ts `UNGROWN`): their own earth, gravel and crust.
+  (landParts.ts `PLANTS_ON`); on a living one, none on its dunes, its beaches, its cold and polar deserts (foot.ts `UNGROWN`): their own earth, gravel and crust. (Moss under 2 cm is the ground's own skin and may be painted: the owner, 2026-12-23, [the ground's choices](rust-plan/20-the-ground/07-risks-measures-choices.md), 3.)
   Dunes and beaches are sand in ripples, as a desert (`SANDY`). What stands there for real, a tuft, a shrub, stays.
 - **An airless planet is bare** (the owner, the same day): no green in its colours either, its dust and its rock plain grey to its rock's own hue, no mist in its
   valleys: its far ground as clear as its near (cover.ts `unrusted`, glsl.ts `airAt`).
@@ -177,13 +177,17 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 
 - What grows makes a biome look as it does, for the most part: each biome has its own trees and plants.
 - Trees stand at their real height, and no two the same: young, grown and old, each a little more or less tall.
-- Where one walks, grass comes to the thigh at most, lower round the gate; over one's head only in reeds, which one goes round.
+- Grass as tall as such grass grows on the Earth, by its world's rain, warmth and gravity: a lawn's to elephant grass's plumes 4 m up, lower round
+  the gate; one walks through it, pushing it aside, and it stands again behind (the owner, 2026-12-22: "make grass as tall as it could get in real
+  life, and depending on the conditions of the planet"; [plant-maker-plan/15](plant-maker-plan/15-tall-grass.md)). It was the thigh at most.
 - Two worlds of one biome need not have the same plants: cacti on some, hummock grass on others, never both.
 - A spruce as photographs of many show it (the owner: "look at many spruces"; [flora/06](flora/06-woods-the-trees.md)): its boughs level half way,
   rising near the top, sagging low down, every bough's end turned up; under each a tidy comb of twigs hanging down; never a mess of sprigs.
 - Each grass type and each tree the same at every distance (the owner, 2026-12-14; terrain rule 9, decision 12): its own far cards or octahedral
   impostor, gathered into chunks farther off; its leaves' colour, its heads, straw, flowers, fruit and autumn colours through every level.
 - What grows colours its ground past where it is drawn, grass as trees (the owner, 2026-12-16): the same from the boots to space. What is still drawn is not painted as well.
+- Every plant's colours are its own under its star, as trees' are (the owner, 2026-12-22: "all vegetation should behave realistically according to their star
+  lights etc, like trees do"); the ground where grass grows takes its colour from its grass, never the grass from its ground ([plant-maker-plan/14](plant-maker-plan/14-colours.md)).
 - Leaves smaller than one a card, bigger than life (nine to a twig: an oak's some 25 cm), the crowns as full as ever; cheap to draw.
 
 ## The sky in 3D

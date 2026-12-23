@@ -1,0 +1,48 @@
+# Memory on the card
+
+## Job
+
+The numbers and pictures of what is drawn put on the card, bound by the names the shaders give them; and all of it made again from what the processor keeps.
+**Not its job**: the frame's own pictures ([the frame list](frame-list.md)); who writes a view out ([benches and pictures](benches-and-pictures.md)).
+
+## Owns
+
+- `draw/src/given.rs`
+- `draw/src/data.rs`
+- `draw/src/groups.rs`
+- `draw/src/scene.rs`
+
+**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, [a world on the card](a-world-on-the-card.md); `again` (its layers hidden kept), `hide`, `hidden` (its layers hidden: [the frame's list](frame-list.md)), `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things`, its `sown_far` (a world's own kinds far off) and its `stone_far` (its stones): [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar).
+
+Door sum: `00a39064`
+
+## In and out
+
+`Given::read` takes files by name (from a disk, or fetched by a page). `Scene::new` puts them on a card; `look` moves the eye: the pieces, what hangs on its place, the sky's ways. On the frame's thread, but `Given::read`. `Given::empty`: nothing yet, for a world told moment by moment ([a world on the card](a-world-on-the-card.md)).
+
+## How it is built
+
+- Four groups: the world's and the frame's numbers with the samplers; the land's lists and maps; the air's pictures; what is a program's own. The first three are bound once a pass, for all programs alike.
+- What is bound is found by its name in the shader: `bound::made` says the name, the place, the kind.
+- `Scene` keeps the `Given`: a card lost, `again` makes the rest on another.
+
+## What is modular
+
+Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its data under the same name. One that changes each frame: [its recipe](../recipes/a-list-each-frame.md). A whole group more: no, the web has four.
+
+## What must hold
+
+- A card lost is met with the same picture: `a_lost_card_is_met`.
+- A block of another length than its shader's is refused: `a_block_of_another_length_is_refused`.
+
+## Why so
+
+Names in place of numbers: today a texture's place is a number kept by hand in each shader's caller.
+
+## Cost
+
+2026-12-17: 279 MB for a view at 1 km up, 160 over a moon; a world's own pages besides ([the land on the card](the-land-on-the-card.md)). `look` writes the pieces whole, some 130 KB. Again after a loss: 0.3 to 0.4 s by Vulkan, and by Direct3D 12 with its code kept.
+
+## State
+
+Works. A view of today's holds a few hundred metres round its eye alone; a world, all of itself.

@@ -1,0 +1,89 @@
+# A copy driven
+
+## Job
+
+The game and the Ascended Editor used while open by who works on them without a hand (a Claude session): orders given, done one after the other as a hand would, answered with what the screen shows as text, and pictures (the owner, 2026-12-23: "why can't sessions use the mouse like they use to do on the browser in claude app?", "I want the game to be testable by you the same way as well"). How to: [driving an open copy](../recipes/driving-an-open-copy.md); its plan, [part 07](../../../docs/ascended-editor-plan/07-driven-while-open.md).
+**Not its job**: a world opened in given conditions by options ([the window](window-and-devices.md)); pictures with no window ([benches and pictures](benches-and-pictures.md)); in no player's build (the feature `watch`).
+
+## Owns
+
+- `desk/src/driven/mod.rs`
+- `desk/src/driven/orders.rs`
+- `desk/src/driven/hand.rs`
+- `desk/src/driven/files.rs`
+- `desk/src/driven/in_a_page.rs` (in its place in a page: its orders by the browser's storage, [the page](the-page.md))
+- `desk/src/driven/over.rs`
+- `desk/src/driven/pictured.rs`
+- `desk/src/driven/sheet.rs`
+- `desk/src/driven/round.rs`
+- `desk/src/driven/goals.rs`
+- `desk/src/driven/things.rs`
+- `desk/src/driven/walk.rs`
+- `desk/src/driven/way.rs`
+- `desk/src/driven/meets.rs`
+- `desk/src/driven/dial.rs`
+- `desk/src/driven/be.rs`
+- `desk/tests/driven.rs`
+- `desk/src/driven/tests.rs`
+- `desk/src/window/driven.rs`
+- `ascended/src/host/driven.rs`
+- `desk/src/driven/by_gate.rs`
+- `ui/src/told.rs`
+- `tools/drive.mjs`
+- `tools/drive.test.mjs`
+
+**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order`, `HELP`, `Over`, `Shooting`, `behind`, `windows_own`), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
+
+Door sum: `0368d7d3`
+
+## In and out
+
+In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, written whole under another name first, then renamed). Out: `<name>.answer`, each order with how it went, how long it took and what it tells; the pictures asked for; `ready`, whose copy it is, held open so that no other is driven from there.
+
+## How it is built
+
+**A door for a hand** (`Drives`): what an order does reaches the window by the function its own events go through (`App::given`, `Program::given`; the keys and the mouse's moves, which the window library lets no one else make, by the function they come to), so nothing is reached that a hand could not reach. Each program says what its screen shows, how its view turns, what it waits for.
+
+**An order is acts in a row** (`hand.rs`), as many frames as they take. A key is down two frames at the least, or a beat would not see it. A name is looked for a while, scrolled to if it is out of sight, taken once it stands still; what leans away from the pointer, as the DHD does under a held F, is pointed at again till the pointer stays on it. A turn is asked in degrees and put right by where the view then looks. A bar is pressed and moved by halves till its figure is the one asked: the game's and the editor's bars are their own, and take no value but from a pointer.
+
+**The screen as text** (`ui/src/told.rs`): egui tells a screen reader each control's name, kind, value and place (AccessKit, in egui already); dropdowns, bars and fields take the words of their row, left of them; a bar, the figure at its right. The words are read off the shapes drawn. The DHD's keys are found as a press is, by what is under each place of the view, seen from the eye the frame is drawn from (`Flown::eye_on_foot`; `by_gate.rs`).
+
+**Answered in words** (`round.rs`; the owner, 2026-12-23, plan [part 08](../../../docs/ascended-editor-plan/08-driving-by-goals.md)): what an order may change is told as names and states (what one does, what the use key would do, the jumper's ramp, door and power, the gate, the screen open), compared before and after each order, and only what changed is said. What the use key would do is asked of the rules that act on it (`sim::aboard::used::looked_within`, `sim::dhd_use::part_on`), never guessed. An order gone wrong is answered with why, where one is and `wrong.png`. The compass's sliding figures are told only by `screen all` (`Words::aside`), the developer's lines by `here all`. The view is clicked before the mouse is to turn it, unless a menu, the DHD or a loading screen has it: then that is said.
+
+**By goal** (`goals.rs`): `walk`, `use`, `sit`, `power`, `leave`, `dial`, `through`. Each frame it is asked anew, of the world as it is, what is lacking (in a seat: up first; the ramp up: that first), and that one step is done with the keys and the mouse, through `Drives::hears` as the rest; nothing in the world is set. A thing is what `here` calls it (`things.rs`); where one stands to use it is found, not written: the nearest place of the way from which `looked_within` has F act on it, and not in the way of what closes. The way (`way.rs`, pure): squares of 25 cm, 40 m wide, laid along the jumper, whose door is hardly wider than one; shut where `Ground::fits` says he does not (`sim/src/foot/walls.rs`, the walk's own rule); the shortest over them, its corners cut straight. What he meets (`meets.rs`): what `walking.rs` gathers, 30 m round and all of the jumper. Held up 2 s, a new way once, then what is before him is said. A dial (`dial.rs`, pure): what to press next is told by how the gate's machine is, each symbol looked at and pressed through his own eyes; no address book. Put in a seat or before the gate at once, with no walk: `be` alone (`be.rs`), and its answer says so; its seat is the one a resumed run takes (`resume.rs`, `sat_in`).
+
+**Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
+
+## What is modular
+
+- **A thing to walk to and use**: its name, its place, from where F acts on it (`things.rs`).
+- **An order**: its line in `HELP`, its case in `orders::read`, its acts in `hand::plan`; one no hand does, in `Over::does`, or in a program's own `does`.
+- **Another program driven**: its `Drives`.
+- **A widget of ours that egui cannot name**: `widget_info` where it is drawn, as the bars have.
+
+## What must hold
+
+- Every order read as written, each with its line of help: `every_order_is_read_as_it_is_written`, `each_order_has_its_line_of_help`; one not understood refused with why, and none done: `what_is_not_understood_is_refused_with_why`.
+- Keys held as long as asked and let go of, a tap seen by a beat: `keys_are_held_as_long_as_asked_and_let_go_of`.
+- A control by its name; a wrong order stops the rest and says so: `a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest`; what leans away from the pointer pressed where it comes to rest: `what_leans_away_from_the_pointer_is_pressed_where_it_comes_to_rest`.
+- A turn exact: `the_view_turned_ends_where_it_was_asked`; a thing of the world faced: `a_thing_of_the_world_is_faced_by_its_name`; a bar set by its figure: `a_bar_is_moved_till_its_figure_is_the_one_asked`.
+- Silent, the game and the editor (the owner's word), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
+- What an order changed told, one gone wrong with where one is and a picture: `an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture`, `only_what_an_order_changed_is_told_after_it`; each seat by a name of its own: `each_seat_has_a_name_of_its_own`; what the use key would do, near the ramp, too far, turned away: `what_the_use_key_would_do_is_told_as_it_is` (desk/tests/driven.rs).
+- The view clicked by itself, never a menu: `the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it`; the compass's figures aside: `what_slides_by_is_told_only_where_all_is_asked`; the pictures in one sheet: `the_pictures_since_the_last_sheet_lie_side_by_side_each_with_its_name`.
+- By goal: a way straight over open ground, round a wall and through a door, none, to the squares' edge, up a ramp and not under its floor: `over_open_ground_it_goes_straight`, `round_a_wall_and_through_a_door_one_wide`, `shut_in_it_says_how_near_one_comes`, `a_place_far_off_is_gone_toward_to_the_squares_edge`, `a_floor_is_come_onto_by_its_ramp_never_from_under_it`; a thing by its name: `a_thing_is_found_by_its_name_or_its_beginning_and_several_are_told`; the jumper boarded from its nose, powered, left, shut in it, out to the DHD: `the_jumper_is_boarded_from_its_nose_by_one_order`; the DHD used from flight, a world dialled, he put in the seat and before the gate, then into it: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each` (both desk/tests/driven.rs); what is pressed next, from a gate at rest, with another's symbols on it, open to elsewhere: `what_is_told_next_opens_the_gate_there`; a world by its name: `a_world_is_found_by_its_name_its_address_or_its_number`; every symbol pressed from before the dial, on a slope too: `every_symbol_is_pressed_from_level_ground_and_from_a_slope`; where one may be put: `a_place_to_be_put_is_a_seat_or_the_gate`.
+- One program alone driven from a folder: `a_folder_drives_one_program_alone`.
+- A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
+
+And `tools/drive.test.mjs`: orders given whole, answered, told apart when none answers; another session's timing known, begun or waiting for the open copies.
+
+## Why so
+
+By files and not by a page a browser opens: one was built and taken out the same day (the owner, 2026-12-23: "If you can run them by order like this you might not need to make it a browser for claude then, as it already works as is"); it did nothing the orders do not. Whether a copy runs is asked of the `ready` file it holds, not of its process's number: Windows gives a shut one's number again. Each picture asked for was a start of the program, a world loaded for each page. A click by the screen's place, as by a tool that drives the desktop, would take the owner's mouse and the front of their screen. AccessKit's own way to set a value reaches egui's sliders alone, and ours are not.
+
+## Cost
+
+Nothing where no copy is driven: none of it is made. Driven, egui tells every control each frame and each picture is read back from the card: such a copy is not for timings.
+
+## State
+
+Works, for the game and the editor: all of `HELP`; tried for real on the editor's six Nature pages and in the game through a dial by the DHD, a trip, the jumper boarded and taken up (the plan's part 07). A timing of another session waits for the copies opened by `tools/drive.mjs` to be closed (docs/WORKFLOW.md, the turns). Not yet: a pad's sticks and buttons.

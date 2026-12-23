@@ -1,0 +1,107 @@
+//! The person one plays (`forms::person`, `sim::person`): today's figure read from the game's own files, his body walked after the rules' mover
+//! each beat (and the rules' mover driven by his legs, as today's), and each frame his bones' places told to the scene, which draws him where
+//! the view sees him (not through his own eyes) and casts his shadow.
+use draw::bound::made;
+use draw::scene::Scene;
+use forms::person::model::{Model, Triangles, read_model};
+use sim::foot::{Ground, Mover};
+use sim::person::body::{Walker, Who, driven, walked, walker_again, walker_at};
+use sim::person::motion::{Motion, motion_of};
+
+use crate::card::Card;
+
+/// Today's man: his model and his recorded motion (`web/src/assets/characters`, packed); Play in 3D's seed for him.
+const MODEL: &[u8] = include_bytes!("../../../web/src/assets/characters/man.pack");
+const MOTION: &[u8] = include_bytes!("../../../web/src/assets/characters/motion-man.pack");
+const SEED: u32 = 1;
+
+pub struct Personed {
+    model: Model,
+    motion: Option<Motion>,
+    walker: Option<Walker>,
+    /// His body before he stood elsewhere: the next one is made in it.
+    was: Option<Walker>,
+    told: Box<made::Person>,
+}
+impl Personed {
+    /// How many triangles his model is.
+    pub fn triangles(&self) -> usize {
+        match &self.model.triangles {
+            Triangles::Short(t) => t.len() / 3,
+            Triangles::Wide(t) => t.len() / 3,
+        }
+    }
+    pub fn new() -> Result<Personed, String> {
+        let model = read_model(MODEL)?;
+        let motion = forms::person::pack::unpacked(MOTION).and_then(|m| motion_of(&m));
+        Ok(Personed { model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()) })
+    }
+    /// The same man, standing nowhere yet.
+    pub fn anew(mut self) -> Personed {
+        (self.walker, self.was) = (None, None);
+        self
+    }
+    /// The rules' mover with what his legs do (today's `driven`).
+    pub fn drive(&self, m: &Mover) -> Mover {
+        self.walker.as_ref().map_or(*m, |w| driven(m, w, &self.model))
+    }
+    /// His body `dt` s on, after the mover the rules moved.
+    pub fn walk(&mut self, m: &Mover, ground: &Ground, dt: f64) {
+        let who = Who { model: &self.model, motion: self.motion.as_ref(), jogs: sim::person::recorded::JOGS };
+        let w = match self.walker.take() {
+            Some(w) => walked(w, m, ground, dt, &who),
+            None => match self.was.take() {
+                Some(was) => walker_again(was, m, ground, &self.model, sim::person::holds::MAN, SEED),
+                None => walker_at(m, ground, &self.model, sim::person::holds::MAN, SEED),
+            },
+        };
+        self.walker = Some(w);
+    }
+    /// A point of his head where it is now (in the average man standing straight: `sim::bob::EYES`).
+    pub fn head(&self, p: [f64; 3]) -> Option<[f64; 3]> {
+        self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::HEAD, p))
+    }
+    /// A point of his upper chest where it is now (in the average man standing straight: his flashlight's, `sim::torch::ON_BODY`).
+    pub fn chest(&self, p: [f64; 3]) -> Option<[f64; 3]> {
+        self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::UPPER_CHEST, p))
+    }
+    /// How high the ground is that each of his feet was put on, his left first.
+    pub fn footing(&self) -> Option<[f64; 2]> {
+        self.walker.as_ref().map(|w| w.feet.map(|f| f.on.y))
+    }
+    /// How he stands now, for sitting down from it.
+    pub fn standing(&self, at: forms::person::pose::Spot) -> Option<sim::seated::Stood> {
+        self.walker.as_ref().map(|w| sim::seated::Stood::of(w, at))
+    }
+    /// Him set down so far (0 to 1) into a seat from how he stood: his body there.
+    pub fn sat(&mut self, from: &sim::seated::Stood, seat: &sim::seated::Seat, t: f64) {
+        if let Some(w) = self.walker.take() {
+            self.walker = Some(sim::seated::seated(w, &self.model, from, seat, t));
+        }
+    }
+    /// Stood elsewhere: his body made anew there (in what it was, so that it asks for no memory).
+    pub fn stood(&mut self) {
+        if let Some(w) = self.walker.take() {
+            self.was = Some(w);
+        }
+    }
+    /// This frame: his bones' places told to the scene (none: he is not here); `seen`: whether the view sees him.
+    pub fn beat(&mut self, card: &Card, scene: &mut Scene, here: bool, seen: bool) -> Result<(), String> {
+        let Some(w) = self.walker.as_ref().filter(|_| here) else {
+            scene.person_told(&card.queue, None, false);
+            return Ok(());
+        };
+        if !scene.person_has() {
+            let triangles: Vec<u16> = match &self.model.triangles {
+                Triangles::Short(t) => t.clone(),
+                Triangles::Wide(t) => t.iter().map(|i| *i as u16).collect(),
+            };
+            scene.person_put(&card.device, &self.model.corners, &triangles)?;
+        }
+        draw::person::put(&mut self.told, "u_bones", &w.skin);
+        draw::person::put(&mut self.told, "u_from", &[0.0, 0.0]);
+        draw::person::put(&mut self.told, "u_there", &[1.0]);
+        scene.person_told(&card.queue, Some(&self.told), seen);
+        Ok(())
+    }
+}

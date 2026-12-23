@@ -1,0 +1,79 @@
+// Where a world's own bushes stand (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md), the things' kinds 0, 18, 22, 24, 34, 35, 56, 57: two
+// rows each of its block's bushKinds_ (world/src/numbers/bushes.rs `laid`), none where its bushMany_ is 0 (today's game: its six kinds). At most a tall
+// one (on the big cells) and a low one (on the small) a cover.
+//! uses: made/blocks, made/cover, made/inputs, made/look, world
+
+// A row's kind, and a kind's row.
+fn bushKind_(i: i32) -> i32 {
+  return select(select(select(select(select(select(select(0, 18, i == 1), 22, i == 2), 24, i == 3), 34, i == 4), 35, i == 5), 56, i == 6), 57, i == 7);
+}
+fn bushNth_(kind: i32) -> i32 {
+  return select(select(select(select(select(select(select(0, 1, kind == 18), 2, kind == 22), 3, kind == 24), 4, kind == 34), 5, kind == 35), 6, kind == 56), 7, kind == 57);
+}
+fn isBush_(kind: i32) -> bool {
+  return world_.bushMany_ > 0.0 && (kind == bushKind_(bushNth_(kind)));
+}
+fn bushSized_(kind: i32) -> vec2f {
+  return world_.bushKinds_[2 * bushNth_(kind)].xy;
+}
+fn bushRoom_(kind: i32) -> f32 {
+  return world_.bushKinds_[2 * bushNth_(kind) + 1].z;
+}
+// Whether the i-th of them grows on a cover, a tall one or a low one.
+fn bushOn_(i: i32, cover: i32, tall: bool) -> bool {
+  let r: vec4f = world_.bushKinds_[2 * i];
+  let bits: u32 = u32(select(r.z, r.w, cover > 15));
+  return f32(i) < world_.bushMany_ && ((bits >> u32(cover & 15)) & 1u) == 1u && (world_.bushKinds_[2 * i + 1].z > 0.0) == tall;
+}
+// The tall one or the low one of a cover; under 0, none.
+fn bushAt_(cover: i32, tall: bool) -> i32 {
+  var out: i32 = -1;
+  for (var i: i32 = 0; i < 8; i++) {
+    if (out < 0 && bushOn_(i, cover, tall)) {
+      out = bushKind_(i);
+    }
+  }
+  return out;
+}
+
+// What grows low on wet ground (`wetKind`), its bogs' heather the world's own low bush there; its moss where it has none.
+fn bushWet_(kind: i32, cover: i32) -> i32 {
+  if (kind != 34 || world_.bushMany_ <= 0.0) {
+    return kind;
+  }
+  let own: i32 = bushAt_(cover, false);
+  return select(own, 20, own < 0);
+}
+
+// Its big cells that may have one, of all of them: today's bush's were 0.03, some 10 a hectare at the most, too few for a scrub. What takes a bush's
+// place on a cover and is none keeps to the first three tenths of these, as many as they were.
+const BUSHY_: f32 = 0.1;
+const NOT_BUSHES_: f32 = 0.3;
+fn bushy_() -> f32 {
+  return select(0.03, BUSHY_, world_.bushMany_ > 0.0);
+}
+// How thick a cover's tall ones stand, and its low ones, by its number, 1 all its cells for them on good soil, over it where the soil is poor too
+// (docs/biomes-plan/08: a hedge or two in a meadow, a maquis near closed; a heath's and a taiga's floor closed).
+const BUSHES_TALL_: array<f32, 32> = array<f32, 32>(0.0, 0.0, 0.35, 0.4, 0.8, 0.08, 0.2, 0.9, 0.9, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.2, 0.7, 1.0, 0.5, 0.9, 0.4, 0.8, 0.15, 0.0, 0.0, 1.0, 0.0, 0.5);
+const BUSHES_LOW_: array<f32, 32> = array<f32, 32>(0.0, 0.0, 0.8, 1.4, 0.2, 0.0, 0.0, 0.0, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 0.4, 0.2, 0.5, 1.8, 0.25, 0.0, 0.0, 0.6, 0.0, 0.0, 0.0, 0.0, 0.3);
+
+// How many of their cells keep one: on its covers' soil, in patches, as many under trees as its kind bears their shade; a savanna's in its trees' clumps and
+// round its termite mounds, a desert's by its rain. None on bare rock, none on a world without life.
+fn bushKept_(kind: i32, q: vec3f, wooded: f32, grows: f32, cover: i32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
+  let i: i32 = bushNth_(kind);
+  let r: vec4f = world_.bushKinds_[2 * i + 1];
+  let tall: bool = r.z > 0.0;
+  if (isBare() > 0.5 || !bushOn_(i, cover, tall)) {
+    return 0.0;
+  }
+  let dry: bool = cover == 7 || cover == 9 || cover == 18;
+  var kept: f32 = r.x * select(BUSHES_LOW_[cover], BUSHES_TALL_[cover], tall) * mix(1.0, r.y, wooded) * (1.0 - rock);
+  kept *= select(grows, 1.0, dry) * mix(0.4, 1.6, smoothstep(0.3, 0.7, lookAt_(13, LOOK13_, q, 43)));
+  if (cover == 7) {
+    kept *= clump * (1.0 - 0.6 * smoothstep(0.9, 1.6, wets)) * select(1.0, 4.0, near < 2.0 && (world_.forms_ & 64) != 0);
+  }
+  if (cover == 9) {
+    kept *= 0.3 + 0.7 * smoothstep(0.02, 0.3, wets);
+  }
+  return min(1.0, kept);
+}

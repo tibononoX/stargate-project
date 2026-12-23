@@ -14,7 +14,7 @@ The rules' draws come from **new streams of their own**, so nothing anyone has c
 | 2003 | Each plate's pole of motion |
 | 2004 | `c_max`, which plates carry continents, where on them |
 | 2005 | The supercontinent phase |
-| 2006 | Each mountain belt's age |
+| 2006 | Whether a world's belts are mostly young or mostly worn (each belt's own numbers are places' hashes: Rust, `map/belts.rs`) |
 | 2007 | Hot spots, giant shields |
 | 2008 | Flood basalts |
 | 2010 | The system's bombardment factor |
@@ -32,6 +32,7 @@ The rules' draws come from **new streams of their own**, so nothing anyone has c
 | 2110 to 2123, 2130 to 2141 | How a braided river parts into threads, and how the rivers near one bend (riverBends.ts `THREADING`, `BENDS`), two numbers a size |
 | 2022, 2023 | How high its continents' insides stand over its sea: the plateaus' and lowlands' noise, two sizes of it (2.13) |
 | 2024 | Where reefs grow on its coasts (2.14) |
+| 2025 | Its older plates, whose edges that met are its old belts (Rust, `map/belts.rs`) |
 | 2025 to 2029, 2040, 2042 to 2049, 2059 to 2089 | Kept for the rest |
 
 **As the code draws them** (2026-12-10; the table above is the rule, this is what is there): 2001, 2004, 2007, 2012, 2013, 2014, 2020, 2030 and 2041

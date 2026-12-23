@@ -1,0 +1,304 @@
+use draw::smooth::Edges;
+use world::worlds::{Stand, Which};
+
+use crate::start::From;
+
+pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worlds/: 1km if none] [told]
+  --vulkan          by Vulkan, not Direct3D 12
+  --fxc             by Direct3D's old compiler
+  --by-text         Direct3D's code not kept between starts: made by wgpu from the texts
+  --unchecked       the shaders without the checks a page must have
+  --full, --free    full screen; as many frames as the card can
+  --shot=<file>     the view drawn once, its colours written there, no window
+  --time=200        so many frames timed, no window
+  --tries=out/tries   the view again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
+                    each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again
+  --weigh=near.living   what each of its functions costs its compiler, no window
+  --quiet           no sound played
+  --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took
+  --warm            no window: the shaders compiled and the world's slow parts made and kept, so that the next start is short; after a build (with --resume: where one was)
+  --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
+  --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
+  --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
+  --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
+  --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
+  --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
+  --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
+  --walk            on foot from the start (F6): the window's own, through his eyes, unless --fly or --from is told
+  --fly             flying freely from the start (F6), not on foot
+  --camera=eyes     on foot, seen so: near, middle, far (behind him), eyes
+  --open=options:sound   a screen open from the start: paused, options:<game, graphics, sound, controls, interface>, map:<planet, system, galaxy>
+  --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
+  --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
+                    window behind the others, silent, --size its size; the player's settings read, never written
+  --logs=<folder>   where reports of faults are written; without it logs/
+  --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
+  --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
+  --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
+  --at=25.871,41.296  over there instead, its latitude and longitude as the developer's panel tells them (--from's height and turns kept)
+  --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the rules' clock's time, held still; time going so many times as fast as life (60: an
+                    Earth's day in 24 minutes); none of them: the real moment, a day on Earth lasting a day
+  --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
+  --pops=30         the flight that tells pops: straight down from 3,000 km to standing in so many seconds, and back up, each frame against the one before (30,2000: level at 2000 m instead, ahead for 30 s); with --shot=out/pop, the pictures before and after the worst, or of the frames --pops-see=1068,1102 names
+  --pops-finer=24   the second measure: down the same flight, at so many heights, the view drawn as it is and again with its land twice as fine (its
+                    pieces, and its map's levels from twice as high), part by part: what the land lacks there, where the first measure sees nothing come
+                    at once; with --shot=out/finer, the pictures of each height where it lacks much
+                    (both flown over the place --at names, its heights over its ground there, in the place of by the gate)
+  --scales=150,400,1000   the ground's detail by its size, 1 to 32 km, an octave apart, on the land's colour before the air: straight down
+                    at so many heights (km), over the place --at names or by the gate, a line a height (9b, l: the owner's even rule); with
+                    --shot=out/scales, each height's picture
+  --reference=250,400,1100   the land as drawn against its reference: straight down at so many heights (km), over the place --at names or by
+                    the gate, the same view drawn again 4 x 4 as fine from its map's finest level everywhere, no page baked; ΔE part by part, a line a
+                    height (rust-plan/13, step 0); with --shot=out/ref, each height's two pictures; with --again too, its references read from
+                    there, as they were written before, not drawn again (minutes each)
+  --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
+                    place: over the gate), written to --shot's name, -<the view's> and .rgba
+  --before-air      its land drawn without its air, its colour as it is lit (with --shot)
+  --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
+  --bare            its land alone, no tree on it
+  --torch           his flashlight on from the start (with --shot and --walk: its beam on what is before him, at night by --hour)
+  --old-look        as today's game had it, to compare: from high up, the eye metered with the black round the planet, the land's air not read from the air's picture alone; its land without its mountains' ranges
+  --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
+  --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
+  --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
+  --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
+  --lights=12.5,14  the northern lights held there: their time and their flow, s
+  --clear           without clouds, fog or rain, at any hour
+  --levels          the far land coloured by its map's levels and baked pages (as F4)
+  --wide=1.0264     the tangent of half the window's width
+  --salt=7          the shaders' texts changed, so that nothing kept is used
+  --size=1280x720   the picture's size
+  --eye=30,10,0,200,500   turned right and down, degrees, then carried right, up and ahead, m";
+
+/// What the program is told as it is started.
+#[derive(Clone, Default)]
+pub struct Told {
+    pub help: bool,
+    pub view: String,
+    pub by: By,
+    pub full: bool,
+    pub free: bool,
+    pub lose: bool,
+    pub quiet: bool,
+    /// Closed once it is loaded (`--load`); loaded for the next start alone, without a window (`--warm`).
+    pub load: bool,
+    pub warm: bool,
+    pub shot: Option<String>,
+    pub time: Option<usize>,
+    /// The folder of the shaders' versions to go through (`tries.rs`).
+    pub tries: Option<String>,
+    pub live: Option<Which>,
+    /// How edges are smoothed; none: over several frames.
+    pub edges: Option<Edges>,
+    /// Where the rings of the near ground, as they are kept, are written.
+    pub rings: Option<String>,
+    pub world: Option<Which>,
+    /// As it was named.
+    pub world_named: Option<String>,
+    /// Where its reports of faults go; none: `logs/`.
+    pub logs: Option<String>,
+    /// Given orders by files written there, while open (`driven`).
+    pub drive: Option<std::path::PathBuf>,
+    /// Whose copy it is, in its window's title (`--who`): a session that opens one to try things names it, so the owner sees whose it is.
+    pub who: Option<String>,
+    /// A fault made on purpose, once its world is drawn: `main`, `pool`, `card`.
+    pub fault: Option<String>,
+    pub crowns: Option<String>,
+    pub bare: bool,
+    /// His flashlight on from the start (`torch.rs`).
+    pub torch: bool,
+    pub sunmap: Option<f64>,
+    pub suns_timed: bool,
+    /// What is asked kept beat by beat in this file as the window closes; or such a file played before a picture is taken.
+    pub keep: Option<std::path::PathBuf>,
+    pub play: Option<std::path::PathBuf>,
+    pub lights: Option<[f64; 2]>,
+    pub tour: Option<f64>,
+    pub pops: Option<(f64, Option<f64>)>,
+    pub pops_see: Vec<usize>,
+    pub pops_finer: Option<usize>,
+    /// The heights (km) the ground's detail is measured from, by its size (`scales.rs`).
+    pub scales: Option<Vec<f64>>,
+    /// `--views`: the list of the views to take one after another (`views.rs`).
+    pub views: Option<String>,
+    /// `--reference`: straight down at so many heights (km), each view as drawn against its reference (`reference.rs`).
+    pub reference: Option<Vec<f64>>,
+    /// `--again`: its references read from where `--shot` wrote them before.
+    pub again: bool,
+    pub before_air: bool,
+    /// The look from high up as today's game had it, not part 11's (the game's own since 2026-12-21).
+    pub old_look: bool,
+    /// `--levels`: the far land coloured by its levels from the start (F4).
+    pub levels: bool,
+    pub from: From,
+    pub weigh: Option<String>,
+    pub size: Option<[u32; 2]>,
+    pub eye: Option<Vec<f32>>,
+    /// Where it is kept in `resume.txt`: none, not; true, it starts from there.
+    pub resume: Option<bool>,
+    pub walk: bool,
+    /// Flying freely from the start (`--fly`, or a place told by `--from` or `--from-report`): else the window starts on foot.
+    pub fly: bool,
+    /// The view on foot, of `sim::rig::View::ALL`.
+    pub camera: Option<usize>,
+    pub open: Option<ui::Shown>,
+    /// What it started from, put to work once its world is open.
+    pub resumed: Option<crate::resume::Resume>,
+}
+/// How the card is spoken to.
+#[derive(Clone, Copy, Default)]
+pub struct By {
+    pub vulkan: bool,
+    pub fxc: bool,
+    pub text: bool,
+    pub unchecked: bool,
+    pub salt: Option<u32>,
+}
+
+/// A world, as it is named: its seed, then its body if it is not its gate's.
+pub fn which(named: &str) -> Option<Which> {
+    match named.split_once(',') {
+        None => Some(Which::gate(named.parse().ok()?)),
+        Some((seed, body)) => Which::named(seed.parse().ok()?, body),
+    }
+}
+
+impl Told {
+    pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
+        let mut t = Told { view: "1km".into(), ..Told::default() };
+        for a in args {
+            let (name, value) = a.split_once('=').unwrap_or((&a, ""));
+            let wrong = || format!("{a}?\n{HELP}");
+            match name {
+                "--help" => t.help = true,
+                "--vulkan" => t.by.vulkan = true,
+                "--fxc" => t.by.fxc = true,
+                "--by-text" => t.by.text = true,
+                "--unchecked" => t.by.unchecked = true,
+                "--full" => t.full = true,
+                "--free" => t.free = true,
+                "--lose" => t.lose = true,
+                "--quiet" => t.quiet = true,
+                "--load" => t.load = true,
+                "--warm" => t.warm = true,
+                "--shot" => t.shot = Some(value.into()),
+                "--weigh" => t.weigh = Some(value.into()),
+                "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
+                "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
+                "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
+                "--walk" => t.walk = true,
+                "--fly" => t.fly = true,
+                "--camera" => t.camera = Some(crate::resume::VIEWS.iter().position(|v| *v == value).ok_or_else(wrong)?),
+                "--open" => t.open = Some(crate::resume::shown_of(value).ok_or_else(wrong)?),
+                "--resume" => t.resume = Some(value != "new"),
+                "--logs" => t.logs = Some(value.into()),
+                "--who" => t.who = Some(value.into()),
+                "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),
+                "--rings" => t.rings = Some(value.into()),
+                "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
+                "--fault" => t.fault = Some(value.into()),
+                "--from-report" => {
+                    let was = crate::reports::read(value)?;
+                    (t.world, t.world_named) = (Some(which(&was.world).ok_or_else(wrong)?), Some(was.world));
+                    (t.from.at, t.from.now) = (Some(was.eye), Some(was.now));
+                    t.fly = true;
+                    if let Some([x, y, z, facing]) = was.gate {
+                        t.from.gate = Stand::At([x, y, z], facing);
+                    }
+                }
+                "--gate" => {
+                    let v: Vec<f64> = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?;
+                    let [x, y, z, facing] = v[..] else { return Err(wrong()) };
+                    t.from.gate = Stand::At([x, y, z], facing);
+                }
+                "--crowns" => t.crowns = Some(value.into()),
+                "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
+                "--pops-finer" => t.pops_finer = Some(value.parse().map_err(|_| wrong())?),
+                "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
+                "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
+                "--views" => t.views = Some(value.into()),
+                "--again" => t.again = true,
+                "--before-air" => t.before_air = true,
+                "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
+                "--pops" => {
+                    let (s, high) = value.split_once(',').map_or((value, None), |(s, h)| (s, Some(h)));
+                    t.pops = Some((s.parse().map_err(|_| wrong())?, high.map(str::parse).transpose().map_err(|_| wrong())?));
+                }
+                "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
+                "--suns-timed" => t.suns_timed = true,
+                "--keep" => t.keep = Some(value.into()),
+                "--play" => t.play = Some(value.into()),
+                "--lights" => {
+                    let (a, b) = value.split_once(',').ok_or_else(wrong)?;
+                    t.lights = Some([a.parse().map_err(|_| wrong())?, b.parse().map_err(|_| wrong())?]);
+                }
+                "--clear" => t.from.clear = true,
+                "--levels" => t.levels = true,
+                "--bare" => t.bare = true,
+                "--torch" => t.torch = true,
+                "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
+                "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
+                "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
+                "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
+                "--pace" => t.from.pace = Some(value.parse().map_err(|_| wrong())?),
+                "--wide" => t.from.wide = Some(value.parse().map_err(|_| wrong())?),
+                "--from" => {
+                    let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
+                    (t.from.place, t.fly) = (all.try_into().map_err(|_| wrong())?, true);
+                }
+                "--at" => {
+                    let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
+                    (t.from.on, t.fly) = (Some(all.try_into().map_err(|_| wrong())?), true);
+                }
+                "--tries" => t.tries = Some(value.into()),
+                "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
+                "--size" => {
+                    let (w, h) = value.split_once('x').ok_or_else(wrong)?;
+                    t.size = Some([w.parse().map_err(|_| wrong())?, h.parse().map_err(|_| wrong())?]);
+                }
+                "--eye" => t.eye = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
+                view if !view.starts_with("--") => t.view = view.into(),
+                _ => return Err(wrong()),
+            }
+        }
+        // (Driven: silent, and where it is is no one's to resume.)
+        Ok(if t.drive.is_some() { Told { quiet: true, resume: None, ..t } } else { t })
+    }
+
+    pub fn window(&self) -> bool {
+        !self.warm && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.views.is_none() && self.weigh.is_none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_not_known_is_refused() {
+        let of = |a: &str| Told::of(a.split(' ').map(String::from));
+        assert!(of("--world=3000 --load").is_ok_and(|t| t.window()) && of("--world=3000 --warm").is_ok_and(|t| !t.window()));
+        assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
+        assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
+        assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));
+        assert!(of("--drive").is_err());
+    }
+    /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
+    #[test]
+    fn a_driven_copy_is_silent_and_resumes_nothing() {
+        let of = |a: &str| Told::of(a.split(' ').map(String::from)).expect("its options");
+        assert!(["--drive=out", "--drive=out --resume", "--resume --world=3000 --drive=out"].iter().all(|a| of(a).window() && of(a).quiet && of(a).resume.is_none()));
+        assert!(!of("--world=3000").quiet, "the game played is heard");
+    }
+    /// The flights that tell pops over a place told by `--at` (shot.rs flies them over it): its latitude and longitude kept, no window.
+    #[test]
+    fn the_pops_are_flown_over_a_place() {
+        let of = |a: &str| Told::of(a.split(' ').map(String::from));
+        assert!(of("--world=3000 --at=-45.952,-43.094 --pops=30").is_ok_and(|t| t.pops == Some((30.0, None)) && t.from.on == Some([-45.952, -43.094]) && !t.window()));
+        assert!(of("--world=3000 --pops-finer=31 --at=-75,10").is_ok_and(|t| t.pops_finer == Some(31) && t.from.on == Some([-75.0, 10.0]) && !t.window()));
+        assert!(of("--pops=30 --at=-75").is_err());
+        assert!(of("--world=3000 --scales=150,400 --at=-75,10").is_ok_and(|t| t.scales == Some(vec![150.0, 400.0]) && !t.window()));
+        assert!(of("--world=3000 --views=out/list.txt --shot=out/v").is_ok_and(|t| t.views.is_some() && !t.window()));
+        assert!(of("--world=3000 --reference=250,1100 --at=0.71,41.05").is_ok_and(|t| t.reference == Some(vec![250.0, 1100.0]) && !t.window()));
+    }
+}

@@ -1,0 +1,445 @@
+use std::collections::HashMap;
+
+use base::arena::Arena;
+use base::bytemuck;
+use base::jobs::Pool;
+use base::num::{Pad, V3, V4};
+use packet::{Eye, Packet, Stood};
+
+use crate::bound::{What, made};
+use crate::data::Data;
+use crate::eye;
+pub use crate::frame::Marks;
+pub(crate) use crate::frame::{Aside, Standing};
+use crate::given::{Given, Piece};
+use crate::ground::Ground;
+use crate::groups::{Groups, Source};
+use crate::list::{FRAME, Res, needed};
+use crate::pages::Pages;
+use crate::pictures::Pictures;
+use crate::programs::{Programs, Trust};
+use crate::whole::Whole;
+
+/// What a frame's own lists take, bytes: the pieces moved, and a little.
+const ARENA: usize = 1 << 20;
+
+/// A view drawn: what it was given, what of it is on the card, what it is drawn with.
+pub struct Scene {
+    pub(crate) given: Given,
+    pub(crate) data: Data,
+    pub(crate) pictures: Pictures,
+    pub(crate) groups: Groups,
+    pub(crate) draws: wgpu::Buffer,
+    pub programs: Programs,
+    pub trust: Trust,
+    /// The eye as it was last drawn from, on a window so large; whether it has climbed since the air's picture was drawn.
+    eye: Option<(Eye, [u32; 2])>,
+    pub(crate) climbed: bool,
+    /// Whether northern lights lie over the land, the eye over them.
+    pub(crate) northern: bool,
+    /// The passes that run: with a screen to show it on, without, and drawn only to be laid into another's (`beside_only`).
+    pub(crate) runs: [Vec<bool>; 3],
+    /// Whether it is drawn only to be laid into another's.
+    pub(crate) beside_only: bool,
+    arena: Arena,
+    /// The land made here, in the place of the view's own.
+    pub(crate) ground: Option<Ground>,
+    /// A world drawn whole by its own numbers (`over`).
+    pub(crate) whole: Option<Whole>,
+    /// Told which pass is being drawn.
+    pub marks: Marks,
+    /// How each frame is seen a hair aside from the last, its edges smoothed.
+    pub(crate) aside: Aside,
+    /// A world's trees on the card, and those standing in view.
+    pub trees: crate::trees::Trees,
+    /// What lies among the trees: the kinds' models, those lying this frame; their pictures, once made; those far off, by the tile.
+    pub things: crate::strewn::Things,
+    pub(crate) specks: Option<crate::specks::Specks>,
+    /// Those of a world's own kinds far off, by the tile (`sown.rs`).
+    pub sown_far: crate::specks::Tiles,
+    /// Its own stones far off, by the tile (`stones.rs`).
+    pub stone_far: crate::specks::Tiles,
+    /// The grass near: its tufts, their blades.
+    pub grass: crate::grass::Grass,
+    /// The grass far off: its cards.
+    pub meadow: crate::meadow::Meadow,
+    /// The gate: its model's pieces and what it is told.
+    pub gate: crate::gate::Gate,
+    /// The puddle jumper.
+    pub ship: crate::ship::Ship,
+    /// The person one plays.
+    pub person: crate::person::Person,
+    /// The jumper's HUD.
+    pub(crate) hud: crate::hud::Hud,
+    /// Its hologram in hover, the picture the HUD lays on the glass.
+    pub(crate) holo: crate::holo::Holo,
+    pub dhd: crate::dhd::Dhd,
+    pub horizon: crate::horizon::Horizon,
+    pub kawoosh: crate::kawoosh::Kawoosh,
+    pub(crate) trip: crate::trip::Trip,
+    /// Whether the tunnel covers the frame: only the view's picture is put on the screen then.
+    pub(crate) covered: bool,
+    /// The sun's maps of the trees, once they are drawn.
+    pub(crate) suns: Option<crate::suns::Suns>,
+    /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
+    pub(crate) land_whole: bool,
+    /// How far round the eye the near ground may be painted, m (`world::pieces::Land::clear`).
+    pub(crate) land_clear: f64,
+    /// Their pictures from all sides, once the first is made.
+    pub(crate) pictured: Option<crate::pictured::Pictured>,
+    /// How much of the sun's disc all that stands leaves seen.
+    pub(crate) sun_seen: crate::sunseen::SunSeen,
+    /// Whether the sun's light through what stands is drawn this frame; whether anything of the sun in the eye is laid.
+    pub(crate) sun_laid: [bool; 2],
+    /// The layers hidden (`layers.rs`): none in the game.
+    pub(crate) hidden: crate::layers::Layers,
+}
+
+/// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
+struct Moved<'a> {
+    see: [f32; 16],
+    pieces: Option<&'a [Piece]>,
+}
+
+impl Scene {
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
+        Scene::made(device, queue, pool, given, (screen, trust), false)
+    }
+    /// One drawn only to be laid into another's (`beside`) till it is taken over (`take_over`): its colour and its depth, its land and its air
+    /// round it; none of its smoothing over frames, what it keeps of them, its sun's rays; an airless world's sky none either (phase 9a a, the
+    /// owner, 2026-12-22: "make it cheap"). Nor what of its land cannot reach a pixel from so far: no pages of its finer relief, no grass's lists,
+    /// till it is made whole (`whole_land`, the owner, 2026-12-22: "Cut it, with the check").
+    pub fn new_beside(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
+        Scene::made(device, queue, pool, given, (screen, trust), true)
+    }
+    fn made(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside_only: bool) -> Result<Scene, String> {
+        let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
+        programs.ask(device, pool, &trust, None);
+        let mut data = Data::new(device, queue, &given)?;
+        if !beside_only {
+            data.grass(device);
+        }
+        // (None but where a world's land is made: `live`.)
+        Pages::new(device, &mut data, 1, false);
+        let pictures = Pictures::new(device, queue, given.size, beside_only).ok_or("no pictures")?;
+        let draws = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("draws"),
+            size: size_of::<made::Draw>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, numbers: &[], but: &[] })?;
+        let mut beside = needed(FRAME, &[Res::Colour, Res::Depth]);
+        // (An airless world's sky is not laid in: the one it is laid into draws its own there.)
+        if given.kind == "airless" {
+            beside.iter_mut().zip(FRAME).filter(|(_, p)| p.name == "sky").for_each(|(r, _)| *r = false);
+        }
+        let runs = [needed(FRAME, &[Res::Screen]), needed(FRAME, &[Res::View]), beside];
+        let first = eye::of(&given.see);
+        let mut s = Scene {
+            given,
+            data,
+            pictures,
+            groups,
+            draws,
+            programs,
+            trust,
+            eye: None,
+            climbed: false,
+            northern: false,
+            runs,
+            beside_only,
+            arena: Arena::new(ARENA),
+            ground: None,
+            whole: None,
+            marks: Marks::default(),
+            aside: Aside::default(),
+            trees: Default::default(),
+            pictured: None,
+            suns: None,
+            things: Default::default(),
+            specks: None,
+            sown_far: Default::default(),
+            stone_far: Default::default(),
+            grass: Default::default(),
+            meadow: Default::default(),
+            gate: Default::default(),
+            person: Default::default(),
+            hud: Default::default(),
+            holo: Default::default(),
+            ship: Default::default(),
+            dhd: Default::default(),
+            horizon: Default::default(),
+            kawoosh: Default::default(),
+            trip: Default::default(),
+            covered: false,
+            land_whole: true,
+            land_clear: f64::INFINITY,
+            sun_seen: crate::sunseen::SunSeen::new(device),
+            sun_laid: [false; 2],
+            hidden: crate::layers::Layers::ALL,
+        };
+        queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
+        s.eye = Some((first, s.given.size));
+        Ok(s)
+    }
+
+    /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
+    pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
+        let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden);
+        let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
+        (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
+        s.resize(device, queue, size)?;
+        if let Some((eye, _)) = eye {
+            s.look(queue, &Packet { eye });
+        }
+        Ok(s)
+    }
+
+    pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
+        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
+        // (The sky's own numbers' group with them, as on a new size: else its pass reads the land's from then on.)
+        self.sky_group(device)
+    }
+
+    /// Other worlds' lands laid in beside this one's, before its sky, up to `BESIDE` (the owner, 2026-12-22: "we'll very rarely have more than 3
+    /// planets in the same sky"): each its colour and its depth as that world's own scene drew them this frame from the same eye (`as_drawn`);
+    /// none, no more. Each place bound: those past the last hold the first again, which the nearest of them all, taken pixel by pixel, does not
+    /// change (`pass/others.wgsl`). Told only as they change: its program's group is made again.
+    pub fn beside(&mut self, device: &wgpu::Device, others: &[[wgpu::TextureView; 2]]) -> Result<(), String> {
+        for (k, [colour, deep]) in OTHERS.iter().enumerate() {
+            match others.get(k).or(others.first()) {
+                Some([c, d]) => {
+                    self.data.pictures.insert((*colour).into(), c.clone());
+                    self.data.pictures.insert((*deep).into(), d.clone());
+                }
+                None => {
+                    self.data.pictures.remove(*colour);
+                    self.data.pictures.remove(*deep);
+                }
+            }
+        }
+        self.regroup(device)
+    }
+    /// Which of its sky's planets each of those laid in is (`Light::hour.planets`), for the ring of its air (`pass/others.wgsl`): none, below
+    /// nought.
+    pub fn beside_airs(&self, queue: &wgpu::Queue, which: [i32; BESIDE]) {
+        if let Some(b) = self.data.buffers.get(BESIDES) {
+            let mut all = [-1.0f32; 4];
+            for (a, w) in all.iter_mut().zip(which) {
+                *a = w as f32;
+            }
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&all));
+        }
+    }
+    /// One drawn beside taken over as the one drawn (`from`, the one it takes the place of, at its size): its land made whole (`whole_land`), its
+    /// pictures too, and what that one kept of its frames handed to it, so that its first frame is smoothed as that one's next would have been,
+    /// from what was seen.
+    pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
+        if self.beside_only {
+            self.beside_only = false;
+            self.made_whole(device, queue);
+            self.pictures = Pictures::new(device, queue, from.pictures.size, false).ok_or("no pictures")?;
+            self.regroup(device)?;
+        }
+        if let (Some(kept), Some(into)) = (from.pictures.view(Res::History), self.pictures.view(Res::History))
+            && from.pictures.size == self.pictures.size
+        {
+            let mut encoder = device.create_command_encoder(&Default::default());
+            encoder.copy_texture_to_texture(kept.texture().as_image_copy(), into.texture().as_image_copy(), kept.texture().size());
+            queue.submit([encoder.finish()]);
+        }
+        Ok(())
+    }
+    /// What it drew last, its colour before its edges are smoothed and its depth: for another scene to lay in beside its own (`beside`).
+    pub fn as_drawn(&self) -> Option<[wgpu::TextureView; 2]> {
+        Some([self.pictures.view(Res::Colour)?.clone(), self.pictures.deep.clone()])
+    }
+    /// Its next frame seen as far aside as another's next (`Smooth::as_with`): what it draws is laid into that one's.
+    pub fn aside_as(&mut self, other: &Scene) {
+        self.aside.smooth.as_with(&other.aside.smooth);
+    }
+
+    /// Another view's numbers in the place of this one's.
+    pub fn give(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, given: Given) -> Result<(), String> {
+        if given.kind != self.given.kind || given.has_near() != self.given.has_near() {
+            return Err("another kind of world, or of view: it must be opened anew".into());
+        }
+        let mut data = Data::new(device, queue, &given)?;
+        if self.data.has_grass() {
+            data.grass(device);
+        }
+        (self.given, self.data) = (given, data);
+        // (The trees' pictures are another world's: made again as its own come.)
+        self.pictured = None;
+        self.specks = None;
+        self.suns = None;
+        self.regroup(device)?;
+        if let Some((eye, _)) = self.eye.take() {
+            self.look(queue, &Packet { eye });
+        }
+        Ok(())
+    }
+
+    /// The shaders' tables given anew: no program is made again for them.
+    pub fn tables(&self, queue: &wgpu::Queue, bytes: &[u8]) {
+        if let Some(b) = self.data.buffers.get("tables").filter(|_| bytes.len() == made::TABLES.len()) {
+            queue.write_buffer(b, 0, bytes);
+        }
+    }
+
+    pub fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2]) -> Result<(), String> {
+        if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
+            self.pictures = Pictures::new(device, queue, size, self.beside_only).ok_or("no pictures")?;
+            if let Some(w) = &mut self.whole {
+                w.sized(device, &mut self.data, size);
+            }
+            self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
+            self.sky_group(device)?;
+        }
+        Ok(())
+    }
+
+    /// The numbers the view was given with; how its nearest part was seen.
+    /// Its layers hidden from the next frame (`layers.rs`; the Ascended Editor's Light and layers), and which are.
+    pub fn hide(&mut self, hidden: crate::layers::Layers) {
+        self.hidden = hidden;
+    }
+    pub fn hidden(&self) -> crate::layers::Layers {
+        self.hidden
+    }
+    pub fn numbers(&self) -> &made::Frame {
+        &self.given.frame
+    }
+    pub fn sees(&self) -> &[f32; 16] {
+        &self.given.see
+    }
+    /// The eye the view was given with.
+    pub fn first_eye(&self) -> Eye {
+        eye::of(&self.given.see)
+    }
+    /// How high it was over its sea's level, m.
+    pub fn height(&self) -> f32 {
+        self.given.frame.u_globe.y * self.given.world.R_
+    }
+    pub fn size(&self) -> [u32; 2] {
+        self.pictures.size
+    }
+    /// What the view's data and the frame's pictures take on the card, bytes.
+    pub fn bytes(&self) -> [u64; 2] {
+        [self.data.bytes, self.pictures.bytes]
+    }
+    /// What a program of no frame's list is bound to (`alone.rs`): this view's numbers and pictures, some others in the place of those by their names.
+    pub fn lent(
+        &self,
+        device: &wgpu::Device,
+        (label, layout, binds): (&str, &wgpu::BindGroupLayout, &[crate::bound::Bind]),
+        numbers: &[(&str, &wgpu::Buffer)],
+        but: &[(&str, &wgpu::TextureView)],
+    ) -> Result<wgpu::BindGroup, String> {
+        Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers, but }.group(device, label, layout, binds)
+    }
+    /// The view as it was last drawn, its first row the lowest.
+    pub fn picture(&self) -> &wgpu::Texture {
+        &self.pictures.view
+    }
+    /// The depth of the last frame drawn (its depth alone: so near over how far ahead, piece.wgsl `placed`), and how the window's places are
+    /// seen by it (`packet::eye::way`, as the sky's passes read it, before it is seen a hair aside): for a viewer laying something over the
+    /// view by where each place of it is (the Ascended Editor's Nature Viewer, its view bounded to a patch).
+    pub fn seen_deep(&self) -> Option<(&wgpu::TextureView, [f32; 12])> {
+        Some((&self.pictures.deep, self.aside.standing?.way))
+    }
+
+    /// Seen from there on: the pieces, what they are lit and coloured by as the eye's place changes it, the sky's ways.
+    pub fn look(&mut self, queue: &wgpu::Queue, p: &Packet) {
+        let size = self.pictures.size;
+        if self.eye == Some((p.eye, size)) {
+            return;
+        }
+        let was = self.eye.map(|(e, _)| e.at);
+        self.eye = Some((p.eye, size));
+        self.arena.empty();
+        let climbed = was != Some(p.eye.at);
+        let mut frame = *self.given.frame;
+        let tall = size[1] as f32 / size[0] as f32;
+        let moved = moved(&self.arena, &self.given, &p.eye, tall, climbed, &mut frame);
+        let stood = Stood { at: p.eye.at.map(f64::from), axes: eye::axes(&p.eye).map(|a| a.map(f64::from)), wide: [p.eye.wide, p.eye.wide * tall] };
+        self.aside.standing = Some(Standing { see: moved.see, way: bytemuck::cast(frame.u_way), sky: None, stood: Some(stood), clock: frame.u_wind.w });
+        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&moved.see));
+        if let Some(b) = self.data.buffers.get("fr") {
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));
+        }
+        if let Some(pieces) = moved.pieces {
+            queue.write_buffer(&self.data.pieces, 0, bytemuck::cast_slice(pieces));
+        }
+        self.climbed |= climbed;
+    }
+}
+
+fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, frame: &mut made::Frame) -> Moved<'a> {
+    let see = eye::see(eye, tall);
+    frame.u_way = bytemuck::cast::<[f32; 12], [Pad; 3]>(eye::way(eye, tall));
+    if eye.at == [0.0; 3] {
+        return Moved { see, pieces: climbed.then(|| &*arena.list(g.pieces.len(), |k| g.pieces[k])) };
+    }
+    // (The pieces moved the other way, and back where their places on the planet are read from.)
+    let f = &g.frame.u_eyeFrame;
+    let by =
+        |a: V3<f32>, b: V3<f32>, c: V3<f32>| [a.x, a.y, a.z].into_iter().zip([b.x, b.y, b.z]).zip([c.x, c.y, c.z]).map(|((a, b), c)| a * eye.at[0] + b * eye.at[1] + c * eye.at[2]);
+    let mut way = [0.0; 3];
+    for (w, v) in way.iter_mut().zip(by(f[0].v, f[1].v, f[2].v)) {
+        *w = v;
+    }
+    let radius = g.world.R_;
+    frame.u_lift = V3 { x: frame.u_lift.x + way[0], y: frame.u_lift.y + way[1], z: frame.u_lift.z + way[2] };
+    frame.u_globe.y += eye.at[1] / radius;
+    let [near, far] = eye::air_reach(frame.u_globe.y * radius, radius);
+    frame.u_farAir = V4 { x: near, y: far, ..frame.u_farAir };
+    let one = |k: usize| {
+        let mut p = g.pieces[k];
+        (0..3).for_each(|i| p[12 + i] -= way[i]);
+        p
+    };
+    Moved { see, pieces: climbed.then(|| &*arena.list(g.pieces.len(), one)) }
+}
+
+/// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
+const WAITED: [&str; 34] = [
+    "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
+    "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
+    // (The jumper's HUD's block, its lists and letters made as it is first put: `Scene::hud_put`.)
+    "hud",
+    // (Its hologram's block and picture, made as the HUD is first put: `Scene::holo_sized`.)
+    "holo",
+    "u_holo",
+];
+/// The most other worlds' lands laid in beside this one's at once: as many as are drawn beside (`sim::near::SCENES_MOST`).
+pub const BESIDE: usize = 3;
+/// Other worlds' lands as their scenes drew them, each its colour and its depth, as `pass/others.wgsl` names them; which of the sky's planets each is.
+const OTHERS: [[&str; 2]; BESIDE] = [["u_other", "u_otherDeep"], ["u_other1", "u_otherDeep1"], ["u_other2", "u_otherDeep2"]];
+pub(crate) const BESIDES: &str = "besides";
+
+pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) -> Result<Groups, String> {
+    let shared = |g: usize| from.group(device, "shared", &p.shared[g], made::SHARED[g]);
+    let mut own = HashMap::new();
+    for s in &p.slots {
+        if !own.contains_key(s.base) {
+            let binds = &p.binds[s.base];
+            // (A program whose own block has no room yet waits for it, drawing nothing: the gate's and its DHD's, till their pieces are given; one
+            // that reads what a scene drawn beside has not, never runs there.)
+            if binds.iter().any(|b| WAITED.contains(&b.name) && !from.data.buffers.contains_key(b.name) && !from.data.pictures.contains_key(b.name)) {
+                continue;
+            }
+            let lacks = |r: Res| crate::pictures::NOT_BESIDE.contains(&r) && from.pictures.is_some_and(|p| p.view(r).is_none());
+            if binds.iter().any(|b| crate::list::made_by_a_pass(b.name).is_some_and(lacks)) {
+                continue;
+            }
+            // (Nor one that reads the grass's lists, where it has none: `Scene::new_beside`.)
+            if binds.iter().any(|b| crate::data::grass_lists().any(|(n, ..)| n == b.name) && !from.data.buffers.contains_key(b.name)) {
+                continue;
+            }
+            own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, binds.iter().any(|b| b.what == What::Draw)));
+        }
+    }
+    Ok(Groups { shared: [shared(0)?, shared(1)?, shared(2)?], sky: None, own })
+}

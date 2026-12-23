@@ -1,0 +1,304 @@
+//! The branches: the one all work goes to with what each merge brought it, those that hold work not merged yet, those merged whole; and the docs as
+//! they are there.
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use super::told::Plan;
+use super::{mark, plans};
+
+/// The branch the others start from and are merged into.
+pub const TRUNK: &str = "rust-conversion";
+/// Not of the Rust game: the web's branches, and the web version's (put off).
+const LEFT_OUT: [&str; 5] = ["main", "dev", "rebuild", "rust-web", "rust-pages"];
+/// A branch nobody has worked on for this long says nothing of the plans any more.
+const LEFT: i64 = 7 * crate::clock::DAY;
+/// How far back the trunk is read, commits; and how many of a branch's own.
+const COMMITS: &str = "-120";
+const OWN: &str = "-40";
+/// No window of the console's for each (CREATE_NO_WINDOW), and after everything else that runs (IDLE_PRIORITY_CLASS).
+const QUIETLY: u32 = 0x0800_0000 | 0x40;
+/// A commit's line: its own short name, its date, its parents, its first words.
+const LINE: &str = "--format=%h%x1f%ct%x1f%p%x1f%s";
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Commit {
+    pub id: String,
+    pub at: i64,
+    /// Those it follows: more than one, a merge.
+    pub parents: Vec<String>,
+    /// The branch it brought in, if it is a merge.
+    pub merged: Option<String>,
+    pub text: String,
+    /// The commits it brought with it, the newest first; merges left out.
+    pub brought: Vec<Commit>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Branch {
+    pub name: String,
+    pub at: i64,
+    pub id: String,
+    pub text: String,
+    /// The folder it is checked out in; none, empty.
+    pub tree: PathBuf,
+    /// Its commits not merged, the newest first; merges left out.
+    pub own: Vec<Commit>,
+    /// How many of the trunk's it hasn't.
+    pub behind: usize,
+    /// The trunk's commit, by its place in the list, where the two last met; none, further back.
+    pub met: Option<usize>,
+    /// It is being merged at this moment.
+    pub merging: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Trunk {
+    /// Its folder.
+    pub tree: PathBuf,
+    pub commits: Vec<Commit>,
+    /// Those that hold work not merged, then those merged whole (none of their `own`), each the newest first.
+    pub branches: Vec<Branch>,
+    /// The docs read there, by their path.
+    pub bugs: String,
+    pub budgets: String,
+    pub later: Vec<String>,
+    /// The Rust game's plans, by their own pages.
+    pub plans: Vec<Plan>,
+    pub categories: Vec<plans::Category>,
+    /// Whose each is.
+    pub hands: Vec<plans::Hand>,
+}
+
+pub fn git(repo: &Path, args: &[&str]) -> Option<String> {
+    asked(repo, args, "")
+}
+/// git's answer, `words` told it.
+fn asked(repo: &Path, args: &[&str], words: &str) -> Option<String> {
+    let mut c = Command::new("git");
+    c.arg("-C").arg(repo).arg("--no-optional-locks").args(args);
+    c.stdin(if words.is_empty() { Stdio::null() } else { Stdio::piped() }).stdout(Stdio::piped()).stderr(Stdio::null());
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, QUIETLY);
+    let mut child = c.spawn().ok()?;
+    if let Some(mut to) = child.stdin.take() {
+        to.write_all(words.as_bytes()).ok()?;
+    }
+    let out = child.wait_with_output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// Files as a branch has them, all in one question; one it hasn't, empty.
+fn files(repo: &Path, branch: &str, all: &[String]) -> Vec<String> {
+    let asks: String = all.iter().map(|f| format!("{branch}:{f}\n")).collect();
+    let told = asked(repo, &["cat-file", "--batch"], &asks).unwrap_or_default();
+    held(&told, all.len())
+}
+/// `git cat-file --batch`: for each asked a line that ends with its length, itself, a line's end; or a line that says it is missing.
+pub fn held(told: &str, asked: usize) -> Vec<String> {
+    let mut rest = told;
+    let mut one = || {
+        let (head, after) = rest.split_once('\n').unwrap_or((rest, ""));
+        let long = head.rsplit(' ').next().and_then(|n| n.parse::<usize>().ok()).filter(|n| after.is_char_boundary(*n));
+        let (text, next) = long.map_or(("", after), |n| after.split_at(n));
+        rest = if long.is_some() { next.strip_prefix('\n').unwrap_or(next) } else { next };
+        text.to_string()
+    };
+    (0..asked).map(|_| one()).collect()
+}
+
+/// The plans as a commit has them, and the pages they are read from.
+fn stand(repo: &Path, at: &str) -> plans::Stand {
+    let index = files(repo, at, &[plans::INDEX.to_string()]).pop().unwrap_or_default();
+    let read = |f: &[String]| files(repo, at, f);
+    plans::Stand { categories: plans::categories(&index), plans: plans::plans(&index, read), hands: plans::hands(&index, read) }
+}
+/// What a branch's commits changed in the plans, since where it left the trunk: as they stood there, as it has them. None, where it changed no page of docs.
+fn changed(repo: &Path, base: &str, own: &str) -> Option<(plans::Stand, plans::Stand)> {
+    let told = git(repo, &["diff", "--name-only", base, own, "--", "docs"])?;
+    let pages = told.lines().any(|f| f.ends_with(".md"));
+    pages.then(|| (stand(repo, base), stand(repo, own))).filter(|(was, is)| was != is)
+}
+
+/// The branch a merge's first words name, ours or git's own ("Merge branch 'claude/sea' into …"); empty, where they name none.
+fn merge_of(text: &str) -> &str {
+    let Some(what) = text.strip_prefix("Merge ") else { return "" };
+    let what = what.strip_prefix("remote-tracking ").unwrap_or(what);
+    if let Some(quoted) = what.strip_prefix("branch '") {
+        return quoted.split('\'').next().unwrap_or("");
+    }
+    what.split([' ', ':', ',']).next().filter(|w| w.contains(['/', '-'])).unwrap_or("")
+}
+/// `git log` with `LINE`, a line a commit.
+pub fn commits(told: &str) -> Vec<Commit> {
+    let one = |l: &str| {
+        let p: Vec<&str> = l.splitn(4, '\u{1f}').collect();
+        let [id, at, parents, text] = p[..] else { return None };
+        let merged = parents.contains(' ').then(|| merge_of(text).to_string());
+        Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), brought: Vec::new() })
+    };
+    told.lines().filter_map(one).collect()
+}
+/// `git for-each-ref --format=%(refname:short)%1f%(committerdate:unix)%1f%(objectname:short)%1f%(contents:subject)`, those of the Rust game.
+pub fn branches(told: &str) -> Vec<Branch> {
+    let one = |l: &str| {
+        let p: Vec<&str> = l.splitn(4, '\u{1f}').collect();
+        let [name, at, id, text] = p[..] else { return None };
+        let bare = name.strip_prefix("claude/").unwrap_or(name);
+        if bare == TRUNK || LEFT_OUT.iter().any(|o| bare == *o || (o.starts_with("rust") && bare.starts_with(o))) {
+            return None;
+        }
+        Some(Branch { name: name.into(), at: at.parse::<i64>().ok()? * 1000, id: id.into(), text: text.into(), ..Branch::default() })
+    };
+    told.lines().filter_map(one).collect()
+}
+
+/// Gives each of the trunk's merges what it brought, from `all`, every commit since the trunk's oldest here. Which of the trunk's each commit came
+/// in with, by its place.
+pub fn brought(trunk: &mut [Commit], all: &[Commit]) -> BTreeMap<String, usize> {
+    let known: BTreeMap<&str, &Commit> = all.iter().map(|c| (c.id.as_str(), c)).collect();
+    let mut with: BTreeMap<String, usize> = trunk.iter().enumerate().map(|(k, c)| (c.id.clone(), k)).collect();
+    // (From the oldest: what a merge reaches that none before it had is what it brought.)
+    for (k, t) in trunk.iter_mut().enumerate().rev() {
+        let mut next: Vec<String> = t.parents.iter().skip(1).cloned().collect();
+        while let Some(id) = next.pop() {
+            let Some(c) = known.get(id.as_str()).filter(|_| !with.contains_key(&id)) else { continue };
+            next.extend(c.parents.iter().cloned());
+            if c.parents.len() < 2 {
+                t.brought.push((*c).clone());
+            }
+            with.insert(id, k);
+        }
+        t.brought.sort_by_key(|c| -c.at);
+    }
+    with
+}
+
+/// `git worktree list --porcelain`: the folder of each branch checked out.
+pub fn trees(told: &str) -> BTreeMap<String, PathBuf> {
+    let one = |part: &str| {
+        let of = |k: &str| part.lines().find_map(|l| l.strip_prefix(k));
+        Some((of("branch refs/heads/")?.to_string(), PathBuf::from(of("worktree ")?)))
+    };
+    told.replace("\r\n", "\n").split("\n\n").filter_map(one).collect()
+}
+/// A folder and all those in it: each is written as a branch of its own moves.
+fn folders(dir: PathBuf) -> Vec<PathBuf> {
+    let (mut all, mut k) = (vec![dir], 0);
+    while k < all.len() {
+        let inside = std::fs::read_dir(&all[k]).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir()));
+        let inside: Vec<PathBuf> = inside.map(|e| e.path()).collect();
+        all.extend(inside);
+        k += 1;
+    }
+    all
+}
+/// Where git writes what is being merged in a folder.
+fn merging(tree: &Path) -> Option<PathBuf> {
+    let told = std::fs::read_to_string(tree.join(".git")).ok()?;
+    Some(Path::new(told.strip_prefix("gitdir:")?.trim()).join("MERGE_HEAD"))
+}
+
+/// What each branch changed in the plans: as they stood at its base and as it has them, by both commits.
+type Early = BTreeMap<(String, String), Option<(plans::Stand, plans::Stand)>>;
+
+/// What a branch holds beside the trunk, by both commits: its own commits, how many of the trunk's it hasn't, where the two last met.
+type Beside = BTreeMap<(String, String), (Vec<Commit>, usize, String)>;
+
+/// What was read of git, read again only once a branch has moved.
+#[derive(Default)]
+pub struct Reading {
+    marks: Vec<Option<(i64, u64)>>,
+    merging: Option<PathBuf>,
+    trunk: Trunk,
+    /// (Those read already are not read again.)
+    early: Early,
+    beside: Beside,
+}
+impl Reading {
+    /// The same as before if no branch has moved and no merge begun: the folders of the branches are written as one is.
+    pub fn read(&mut self, repo: &Path) -> &Trunk {
+        let own = repo.join(".git");
+        let heads = own.join("refs/heads");
+        let mut looked = vec![heads.join(TRUNK), own.join("packed-refs"), own.join("worktrees")];
+        looked.extend(folders(heads));
+        let marks = |merging: &Option<PathBuf>| looked.iter().chain(merging).map(|p| mark(p)).collect::<Vec<_>>();
+        let mut now = marks(&self.merging);
+        if now != self.marks {
+            self.trunk = Reading::whole(repo, &mut self.early, &mut self.beside);
+            // (As they were before it was read: a branch that moves meanwhile is read again at the next look.)
+            let merging = merging(&self.trunk.tree);
+            if merging != self.merging {
+                now.truncate(looked.len());
+                now.extend(merging.iter().map(|p| mark(p)));
+                self.merging = merging;
+            }
+            self.marks = now;
+        }
+        &self.trunk
+    }
+    pub fn trunk(&self) -> &Trunk {
+        &self.trunk
+    }
+
+    fn whole(repo: &Path, early: &mut Early, beside: &mut Beside) -> Trunk {
+        let log = |args: &[&str]| commits(&git(repo, &[&["log", LINE], args, &["--"]].concat()).unwrap_or_default());
+        let mut trunk = log(&["--first-parent", COMMITS, TRUNK]);
+        let all = trunk.last().map_or(Vec::new(), |c| log(&[&format!("{}..{TRUNK}", c.id)]));
+        let with = brought(&mut trunk, &all);
+        let trees = trees(&git(repo, &["worktree", "list", "--porcelain"]).unwrap_or_default());
+        let tree = trees.get(TRUNK).cloned().unwrap_or_default();
+        let merged = merging(&tree).and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default();
+
+        let refs = "--format=%(refname:short)%1f%(committerdate:unix)%1f%(objectname:short)%1f%(contents:subject)";
+        let listed = |which: &str| branches(&git(repo, &["for-each-ref", &format!("--{which}={TRUNK}"), "--sort=-committerdate", refs, "refs/heads"]).unwrap_or_default());
+        let ended = listed("merged");
+        let nothing_left: BTreeSet<String> = ended.iter().map(|b| b.name.clone()).collect();
+        let mut both = [listed("no-merged"), ended].concat();
+        // (Of the Rust game: those that hold it.)
+        let asks: String = both.iter().map(|b| format!("{}:rust/desk/Cargo.toml\n", b.name)).collect();
+        let held = asked(repo, &["cat-file", "--batch-check"], &asks).unwrap_or_default();
+        let mut held = held.lines().map(|l| !l.ends_with(" missing"));
+        both.retain(|_| held.next().unwrap_or(false));
+        let (mut before, mut known) = (std::mem::take(early), std::mem::take(beside));
+        let first = trunk.first().map_or(String::new(), |c| c.id.clone());
+        let mut ahead: Vec<(String, String)> = Vec::new();
+        for b in &mut both {
+            b.tree = trees.get(&b.name).cloned().unwrap_or_default();
+            b.met = with.get(&b.id).copied();
+            if b.met.is_some() || nothing_left.contains(&b.name) {
+                continue;
+            }
+            // (Asked of the two commits, not of the names: one that moves meanwhile would be kept under another's.)
+            let ids = (first.clone(), b.id.clone());
+            let ask = || {
+                let own = log(&["--no-merges", OWN, &format!("{first}..{}", b.id)]);
+                let behind = git(repo, &["rev-list", "--count", "--no-merges", &format!("{}..{first}", b.id)]).and_then(|n| n.trim().parse().ok()).unwrap_or(0);
+                (own, behind, git(repo, &["merge-base", &first, &b.id]).unwrap_or_default())
+            };
+            let found = known.remove(&ids).unwrap_or_else(ask);
+            let base = found.2.clone();
+            (b.own, b.behind) = (found.0.clone(), found.1);
+            beside.insert(ids, found);
+            b.met = with.iter().find(|(id, _)| base.starts_with(id.as_str())).map(|(_, k)| *k);
+            if !b.own.is_empty() && !base.is_empty() && crate::clock::now() - b.at < LEFT {
+                let key = (base.trim().to_string(), b.id.clone());
+                let says = before.remove(&key).unwrap_or_else(|| changed(repo, &key.0, &key.1));
+                early.insert(key.clone(), says);
+                ahead.push(key);
+            }
+            b.merging = merged.lines().any(|m| m.starts_with(&b.id) || b.own.iter().any(|c| m.starts_with(&c.id)));
+        }
+        let parts = git(repo, &["ls-tree", "--name-only", TRUNK, "docs/backlog/"]).unwrap_or_default();
+        let asks: Vec<String> = ["docs/BUGS.md", "docs/rust-plan/05-fast-and-sound.md", plans::INDEX].into_iter().chain(parts.lines()).map(String::from).collect();
+        let mut pages = files(repo, TRUNK, &asks).into_iter();
+        let mut next = || pages.next().unwrap_or_default();
+        let (bugs, budgets, index) = (next(), next(), next());
+        let read = |f: &[String]| files(repo, TRUNK, f);
+        let mut stand = plans::Stand { categories: plans::categories(&index), plans: plans::plans(&index, read), hands: plans::hands(&index, read) };
+        for (was, is) in ahead.iter().filter_map(|key| early.get(key)?.as_ref()) {
+            stand.early(was, is);
+        }
+        let plans::Stand { categories, plans, hands } = stand;
+        Trunk { tree, commits: trunk, branches: both, bugs, budgets, plans, categories, hands, later: pages.collect() }
+    }
+}

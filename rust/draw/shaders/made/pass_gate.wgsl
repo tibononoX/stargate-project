@@ -1,0 +1,103 @@
+// Made from the game's shaders by tools/today/modules.mjs.
+//! uses: made/blocks, made/flora, made/globe, made/inputs, made/lamps
+
+var<private> v_at: vec3f;
+
+fn main_() {
+  let part: i32 = v_part.x;
+  if (part == 9 && length(v_at.xy) < gt.u_hole) {
+    discard;
+  }
+  let inside: bool = part == 3 && v_part.y == 1;
+  if (inside && v_at.z < gt.u_back) {
+    discard;
+  }
+  var glow: vec3f = vec3f(0.0);
+  var halo: vec3f = vec3f(0.0);
+  var c: vec3f = v_color;
+  if (part == 5 || part == 6) {
+    // As in the owner's pictures: the big lamp shines each side of its fold, yellow in the middle, red-orange round it, the glass below that
+    // dusky; the side ones shine between the slats, along the ridge and on the slope towards the wedge, most at their foot.
+    if (part == 5) {
+      let q: vec2f = (v_own_gate - vec2f(0.0, 0.998)) / vec2f(0.042, 0.0265);
+      let off: f32 = length(q);
+      var fire: vec3f = mix(vec3f(0.78, 0.13, 0.03), vec3f(1.0, 0.4, 0.06), 1.0 - smoothstep(0.55, 1.1, off));
+      fire = mix(fire, vec3f(1.0, 0.83, 0.24), 1.0 - smoothstep(0.3, 0.7, off));
+      fire = mix(fire, vec3f(1.0, 0.97, 0.66), 1.0 - smoothstep(0.1, 0.42, off));
+      let dusk: vec3f = mix(vec3f(0.33, 0.12, 0.13), vec3f(0.62, 0.15, 0.07), smoothstep(0.955, 0.98100, v_own_gate.y));
+      let up: f32 = smoothstep(0.97700, 0.98500, v_own_gate.y);
+      glow = mix(dusk, fire, up) * gt.u_lit;
+      halo = mix(0.12 * dusk, vec3f(1.0, 0.36, 0.07) * (1.0 - 0.5 * smoothstep(0.3, 1.0, off)), up) * gt.u_lit;
+    } else {
+      let y: f32 = v_own_gate.y;
+      let inner: f32 = 0.01370 + (y - 0.89750) * 0.33472;
+      let outer: f32 = 0.02000 + (y - 0.87260) * 0.60461;
+      let across: f32 = (abs(v_own_gate.x) - inner) / (outer - inner);
+      let heat: f32 = (1.0 - smoothstep(0.3, 0.85, across)) * (1.0 - 0.75 * smoothstep(0.952, 0.99, y));
+      var fire: vec3f = mix(vec3f(0.34, 0.1, 0.07), vec3f(1.0, 0.42, 0.1), smoothstep(0.08, 0.5, heat));
+      fire = mix(fire, vec3f(1.0, 0.88, 0.5), smoothstep(0.5, 0.95, heat));
+      glow = fire * gt.u_lit;
+      halo = vec3f(1.0, 0.4, 0.1) * heat * gt.u_lit;
+    }
+    // (Unlit, dull glass, a little paler where the lamp behind it is.)
+    if (part == 5) {
+      c = mix(c, c * 1.15 + 0.02, 1.0 - smoothstep(0.1, 1.0, length((v_own_gate - vec2f(0.0, 0.985)) / vec2f(0.034, 0.034))));
+    }
+    c *= 1.0 - gt.u_lit;
+    glow *= gt.u_glass.x;
+    halo *= gt.u_glass.y;
+  } else if (gt.u_lights > 0.5) {
+    discard;
+  }
+  if (gt.u_lights > 0.5) {
+    o = vec4f(halo * (1.0 - 0.5 * gt.u_veil.w), 1.0);
+    return;
+  }
+  if (part == 1) {
+    let a: f32 = f32(v_part.y) * 0.16111;
+    let q: vec2f = vec2f(v_own_gate.x * cos(a) - v_own_gate.y * sin(a), v_own_gate.x * sin(a) + v_own_gate.y * cos(a) - 0.8678);
+    let seed: f32 = f32(v_part.y) * 3.7 + 2.0;
+    c = patina(c * (1.0 + gt.u_patina.z * (hash_gate(seed) - 0.5)), q, seed, 0.06 * gt.u_patina.y, gt.u_patina.x);
+  } else if (part == 2) {
+    c = patina(c, v_own_gate - vec2f(0.22 * f32(v_part.y), 0.93), gt.u_sector * 5.1 + f32(v_part.y) * 1.9 + 4.0, 0.13 * gt.u_patina.y, gt.u_patina.x);
+  } else if (part == 7) {
+    // (Its metal: patches a little lighter and darker, cut straight.)
+    let worn: vec3f = patina(patina(c, v_own_gate - vec2f(-0.45, 0.72), gt.u_sector * 7.3 + 3.0, 0.16, 0.26), v_own_gate - vec2f(-0.7, 0.45), gt.u_sector * 3.1 + 9.0, 0.12, 0.26);
+    c *= dot(worn, vec3f(1.0)) / dot(c, vec3f(1.0));
+    let q: vec2f = v_own_gate * 34.0 + gt.u_sector * 7.7;
+    let w: f32 = length(fwidth(q));
+    let spot: f32 = (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
+    c *= 1.0 + vec3f(0.15, 0.16, 0.2) * spot;
+  }
+  if (gt.u_mottle.x > 0.0 && part < 4) {
+    let q: vec2f = v_grain_gate * gt.u_mottle.y + gt.u_sector * 7.7;
+    let w: f32 = length(fwidth(q));
+    c *= 1.0 + gt.u_mottle.x * (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
+  }
+  let n: vec3f = select(normalize(v_out), vec3f(0.0, 0.0, 1.0), part == 9);
+  var t1_: f32;
+  if (part < 7) {
+    t1_ = 1.0 - gt.u_carved.y * (1.0 - open__gate(v_at, gt.u_from));
+  } else {
+    t1_ = 1.0;
+  }
+  let sky: f32 = t1_;
+  let hollow_: f32 = gateHollow(v_at, n);
+  c = footed_gate(aged(c, v_world, normalize(mat3x3f(gt.u_place[0].xyz, gt.u_place[1].xyz, gt.u_place[2].xyz) * vec3f(n.xy, n.z * gt.u_side)).y, 0.45, hollow_), v_world, 0.0, 0.45, hollow_);
+  let out_: vec3f = vec3f(n.xy, n.z * gt.u_side);
+  // (What it reflects, lit, through the eye's curve: docs/real-sky-plan/05 phase 2.)
+  // (The place's lamps with it, on what it reflects, before the eye's curve: lamps.ts, the gate's own light on its stone_gate as on all else; none of it on its
+  // chevrons' glass, which glows.)
+  var t2_: vec3f;
+  if (part < 5) {
+    t2_ = gateLight_2(v_world, out_);
+  } else {
+    t2_ = vec3f(0.0);
+  }
+  let lit: vec3f = stone_gate(v_world, fr.u_eyeAt, reflects(c), out_, openAt_gate(v_world, out_) * v_shine_gate.w, sky) + reflects(c) * lampsOn_1_gate(v_world - fr.u_eyeAt, out_, 0.0, t2_);
+  o = vec4f(min(asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz) + glow * (1.0 - 0.5 * v_air_gate.w), vec3f(1.0)), 1.0);
+}
+
+var<private> o: vec4f;
+
+var<private> mapped_: f32 = 0.0;

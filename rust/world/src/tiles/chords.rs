@@ -1,0 +1,216 @@
+use core::f64::consts::PI;
+
+use base::sums;
+
+use crate::map::crew::Crew;
+use crate::map::valleys::{MEANDER, Valleys, width_of};
+use crate::map::ways::{Grid, V3, angle, cross, dot, long, noise3, unit};
+use crate::map::{GlobeMap, MapPlan};
+
+/// A piece of a river's curve, from `a` to `b`: its bed at each end, its valley's side and half its floor, how far off it its valley reaches (m), half its
+/// width (m), its pattern, its meanders' phase at its lower end and their wavelength (m; 0 none), its valley's steps (m); which river it is of, which it runs
+/// into in its last stretch (0 none) and by which side (1 its left, looking downstream); whether it begins or ends there, and how much of its width it has at
+/// once from a stream that feeds it (0 none).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Chord {
+    pub a: V3,
+    pub b: V3,
+    pub bed_a: f64,
+    pub bed_b: f64,
+    pub side: f64,
+    pub floor: f64,
+    pub reach: f64,
+    pub wide: f64,
+    pub phase: f64,
+    pub wave: f64,
+    pub step: f64,
+    pub fed: f64,
+    pub pattern: u8,
+    pub stem: u16,
+    pub into: u16,
+    pub left: bool,
+    pub head: bool,
+    pub last: bool,
+}
+/// How far a valley reaches off its river at most, of its level's cell; how far its rivers wander from its cells' middles.
+pub const REACH: f64 = 0.6;
+pub const WANDER: f64 = 0.3;
+/// The narrowest river near one, half its width, m: a brook of three paces.
+pub const NARROWEST: f64 = 1.5;
+
+pub fn mid(a: V3, b: V3) -> V3 {
+    unit([a[0] + b[0], a[1] + b[1], a[2] + b[2]])
+}
+pub fn sub(a: V3, b: V3) -> V3 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+/// A way off `p` along the ground, so far by two numbers of its own.
+pub fn off_by(p: V3, a: f64, b: f64) -> V3 {
+    let e1 = unit(cross(if p[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }, p));
+    let e2 = cross(p, e1);
+    unit(core::array::from_fn(|k| p[k] + a * e1[k] + b * e2[k]))
+}
+/// A cell's hash for where its river wanders, -0.5 to 0.5.
+pub fn wandering(id: u32, k: u32) -> f64 {
+    let h = (id.wrapping_add(1).wrapping_mul(0x9e37_79b1) ^ 2052u32.wrapping_add(k.wrapping_mul(0x632b_e5ab))).wrapping_mul(0x85eb_ca6b);
+    f64::from(h) / 4_294_967_296.0 - 0.5
+}
+/// Where the way from a to b crosses that from p to q, on the ground: how far along each, 0 to 1.
+pub fn crossing(a: V3, b: V3, p: V3, q: V3) -> Option<(f64, f64)> {
+    let (r, w, s) = (sub(b, a), sub(q, p), sub(p, a));
+    let over = dot(a, cross(r, w));
+    if over.abs() < 1e-24 {
+        return None;
+    }
+    let (t, u) = (dot(a, cross(s, w)) / over, dot(a, cross(s, r)) / over);
+    (t > 0.0 && t < 1.0 && (0.0..=1.0).contains(&u)).then_some((t, u))
+}
+/// Whether a place is on a river's left, by where it bends: from `from` to `at`, on to `to`.
+pub fn left_of_bend(from: V3, at: V3, to: V3, place: V3) -> bool {
+    let (u, v, q) = (sub(at, from), sub(to, at), sub(place, at));
+    let (by_u, by_v) = (dot(at, cross(u, q)) > 0.0, dot(at, cross(v, q)) > 0.0);
+    match () {
+        // (One part alone: by that. Bending left, left of both; else left of either.)
+        () if dot(v, v) < 1e-18 => by_u,
+        () if dot(u, u) < 1e-18 => by_v,
+        () if dot(at, cross(u, v)) > 0.0 => by_u && by_v,
+        () => by_u || by_v,
+    }
+}
+
+/// What its rivers are cut from: a map, its plan, its cells, where its rivers wander through each.
+#[derive(Clone, Copy)]
+pub struct Cutter<'a> {
+    pub plan: &'a MapPlan,
+    pub map: &'a GlobeMap,
+    pub grid: &'a Grid,
+    pub wander: &'a [V3],
+    pub radius_m: f64,
+    pub cell_rad: f64,
+    /// The side of the tile's own cells, m: what its ways aside hang on.
+    pub cell_m: f64,
+}
+/// Where a cell's river leaves it: its middle, the way out, the next cell's middle, its bed there.
+pub struct Leaving {
+    pub from: V3,
+    pub at: V3,
+    pub next: V3,
+    pub bed: f64,
+}
+/// Where each cell's river wanders through it.
+pub fn wanders(grid: &Grid, crew: Crew<'_>) -> Vec<V3> {
+    let by = 2.0 * WANDER * (PI / 2.0 / grid.size as f64);
+    crew.fill(grid.len(), |c| off_by(grid.ways[c], by * wandering(c as u32, 1), by * wandering(c as u32, 2)))
+}
+impl Cutter<'_> {
+    fn valleys(&self) -> &Valleys {
+        &self.plan.valleys
+    }
+    /// A way read a little aside, so that no river runs straight: each finer bend only where this level's cells are small enough to show it.
+    pub fn warp(&self, d: V3) -> V3 {
+        let radius_km = self.plan.ground.radius_km;
+        let at = |k: f64, n: i32| {
+            let m = f64::from(n);
+            noise3(d[0] * k + m, d[1] * k - m, d[2] * k + 2.0 * m, 2053 + n) - 0.5
+        };
+        let way = |i: i32| {
+            let some = if self.cell_m < 10_000.0 { 4.0 * at(radius_km / 8.0, i + 3) } else { 0.0 };
+            let small = if self.cell_m < 3000.0 { 1.2 * at(radius_km / 2.5, i + 6) } else { 0.0 };
+            (12.0 * at(radius_km / 30.0, i) + some + small) / radius_km
+        };
+        unit([d[0] + way(0), d[1] + way(1), d[2] + way(2)])
+    }
+    /// Its bed where a river meets a cell's water: the next river's, halfway to it, or a lake's level.
+    fn bed_into(&self, c: usize, d: usize) -> f64 {
+        let (v, bed) = (self.valleys(), f64::from(self.valleys().bed[c]));
+        if v.runs(d) { (bed + f64::from(v.bed[d])) / 2.0 } else { self.plan.water.lake_of(d).map_or(bed, |l| l.level) }
+    }
+    pub fn leaving(&self, c: usize) -> Option<Leaving> {
+        let (v, w) = (self.valleys(), &self.plan.water);
+        let d = w.next(c);
+        let next = d.or(usize::try_from(w.into[c]).ok()).filter(|_| v.runs(c))?;
+        let (from, next) = (self.wander[c], self.wander[next]);
+        Some(Leaving { from, at: mid(from, next), next, bed: d.map_or(f64::from(v.mouth[c]), |d| self.bed_into(c, d)) })
+    }
+
+    /// The chords of the rivers that run through a cell: each from one coming in (or its source) round its wandering middle to where it leaves.
+    pub fn chords(&self, c: usize, out: &mut Vec<Chord>) {
+        let (v, w) = (self.valleys(), &self.plan.water);
+        let Some(Leaving { from: here, at: end, next: there, bed: end_bed }) = self.leaving(c) else { return };
+        let (d, bed, flow) = (w.next(c), f64::from(v.bed[c]), |c: usize| f64::from(w.flow[c]));
+        let wide = width_of(flow(c)) / 2.0;
+        let all = Chord {
+            side: f64::from(v.side[c]),
+            floor: f64::from(v.floor[c]),
+            reach: REACH * self.cell_rad * self.radius_m,
+            wide,
+            pattern: self.plan.shapes.pattern[c],
+            step: f64::from(self.plan.marks.step[c]),
+            wave: MEANDER * 2.0 * wide,
+            stem: v.stem[c],
+            left: true,
+            ..Chord::default()
+        };
+        // (Its meanders' phase where it leaves the cell, halfway to the next's; each piece's at its lower end, back up from there.)
+        let phase = (v.phase[c] + d.map_or(0.0, |d| v.phase[d])) / 2.0;
+        // (Where it runs into a lake, it ends; into its sea, past its mouth, below.)
+        let ends = d.is_some_and(|d| !v.runs(d));
+        // (Which side of the one that goes on another comes in by: by where each comes from.)
+        let from = v.main_of(c, &w.flow).map_or(here, |m| mid(self.wander[m], here));
+        let ups = v.into_cell(c);
+        for u in ups.iter().map(|u| *u as usize) {
+            let start = mid(self.wander[u], here);
+            let bent = Bent { start, here, end, beds: [(f64::from(v.bed[u]) + bed) / 2.0, bed, end_bed] };
+            let own = v.stem[u] == v.stem[c];
+            let left = dot(cross(end, sub(end, here)), sub(start, from)) >= 0.0;
+            let k = Chord { stem: v.stem[u], into: if own { 0 } else { v.stem[c] }, left, phase, ..all };
+            bent.cut(k, (width_of(flow(u)) / 2.0 < NARROWEST, !own || ends), self.radius_m, out);
+        }
+        if ups.is_empty() {
+            out.push(Chord { a: here, b: end, bed_a: bed, bed_b: end_bed, phase, head: true, last: ends, ..all });
+        }
+        // Its mouth: on under its sea, cut to its low sea of then.
+        if d.is_none() {
+            out.push(Chord { a: end, b: there, bed_a: end_bed, bed_b: f64::from(v.mouth[c]), last: true, ..all });
+        }
+    }
+}
+/// A river's way through a cell, a curve round its middle, its beds along it.
+struct Bent {
+    start: V3,
+    here: V3,
+    end: V3,
+    beds: [f64; 3],
+}
+impl Bent {
+    /// Cut in four; `k`: what all four are, their phase where they end.
+    fn cut(&self, k: Chord, (head, last): (bool, bool), radius_m: f64, out: &mut Vec<Chord>) {
+        let (mut p, mut bed, from) = (self.start, self.beds[0], out.len());
+        for n in 1..=4 {
+            let t = f64::from(n) / 4.0;
+            let (a, b, e) = ((1.0 - t) * (1.0 - t), 2.0 * t * (1.0 - t), t * t);
+            let q = unit(core::array::from_fn(|i| a * self.start[i] + b * self.here[i] + e * self.end[i]));
+            let to = a * self.beds[0] + b * self.beds[1] + e * self.beds[2];
+            out.push(Chord { a: p, b: q, bed_a: bed, bed_b: to, head: n == 1 && head, last: n == 4 && last, ..k });
+            (p, bed) = (q, to);
+        }
+        let mut phase = k.phase;
+        for piece in out[from..].iter_mut().rev() {
+            piece.phase = phase;
+            phase += (2.0 * PI * (angle(piece.a, piece.b) * radius_m)) / k.wave;
+        }
+    }
+}
+/// How long a chord is, as a share of the planet's radius.
+pub fn length(k: &Chord) -> f64 {
+    long(sub(k.b, k.a))
+}
+/// What its first level has there: its ground, m, and how mountainous.
+pub fn coarse(map: &GlobeMap, d: V3) -> (f64, f64) {
+    let m = crate::map::ways::map_at(&map.cells, map.size, d);
+    (f64::from(m[0]), f64::from(m[3]))
+}
+/// How steep a river's bed is for what it drains, m², in land so mountainous.
+pub fn steady(mountains: f64, young: bool, area: f64) -> f64 {
+    crate::map::valleys::ks_of(mountains, young) * sums::pow(area, -crate::map::valleys::THETA)
+}

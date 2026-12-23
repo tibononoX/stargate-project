@@ -1,0 +1,171 @@
+//! The gate's machine, held: the worlds one can dial from here, today's address book (the canon worlds of the series and Earth, `rules::canon`, with
+//! the world one is on), their gates' states stepped by the rules (`rules::gate`) as the clock goes and as keys are pressed. No server yet: the book
+//! is this program's own, as a new database of today's has it.
+use std::collections::BTreeMap;
+
+use rules::address::{DialMode, PlanetInfo, seeded_address};
+use rules::canon::{CANON, canon_of};
+use rules::gate::{GateEvent, GateState, GateWorld, Outcome, StepContext, gate_of, next_wake_at, resting_gate, step};
+use rules::glyphs::{GlyphId, glyph_by_letter};
+use rules::timings::TIMINGS;
+
+/// The planet one is on, among the book's: the first.
+pub const HERE: u32 = 1;
+
+/// A world of the book: its name, its seed, its gate's address and point of origin; whether its gate is gone and why; what the game says of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct World {
+    pub name: String,
+    pub seed: u32,
+    pub address: String,
+    pub poo: GlyphId,
+    pub gone: Option<&'static str>,
+    pub about: Option<&'static str>,
+}
+impl World {
+    /// The world of a seed: the canon one, or one of its own (today's `worldOf`: "World <seed>", its seed's address and its own point of origin).
+    pub fn of(seed: u32) -> World {
+        match canon_of(seed) {
+            Some(c) => World::from(c),
+            None => {
+                let (address, poo) = seeded_address(seed, |_| false).unwrap_or_default();
+                World { name: format!("World {seed}"), seed, address, poo, gone: None, about: None }
+            }
+        }
+    }
+}
+impl From<&rules::canon::Canon> for World {
+    fn from(c: &rules::canon::Canon) -> World {
+        World { name: c.name.into(), seed: c.seed, address: c.address.into(), poo: c.poo, gone: c.gone, about: c.about }
+    }
+}
+
+pub struct Dialling {
+    world: GateWorld,
+    /// Those whose gate is there: a gone one's is not, so dialling it fails.
+    planets: BTreeMap<u32, PlanetInfo>,
+    /// The book's worlds, by their planet's number less one.
+    worlds: Vec<World>,
+    /// What was last heard of: what its rules cued, to be played and shown (till sound and the screens are there, said).
+    pub outcome: Option<Outcome>,
+    /// What its rules cued last, to be heard (`heard.rs`): the latest `CUES`, some still to come.
+    pub cues: Vec<rules::gate::Cue>,
+}
+/// So many cues kept.
+const CUES: usize = 64;
+impl Dialling {
+    /// The book of the world of `here`: it first, then the canon worlds, Earth first (today's `canonGates`). Every gate dials with its DHD and none
+    /// has an iris, in 3D (docs/webgl-features/03-dialling.md).
+    pub fn new(here: u32) -> Dialling {
+        let worlds: Vec<World> = std::iter::once(World::of(here)).chain(CANON.iter().filter(|c| c.seed != here).map(World::from)).collect();
+        let planets = (1..)
+            .zip(&worlds)
+            .filter(|(id, w)| *id == HERE || w.gone.is_none())
+            .map(|(id, w)| (id, PlanetInfo { id, address: w.address.clone(), poo: w.poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false }))
+            .collect();
+        Dialling { world: GateWorld::default(), planets, worlds, outcome: None, cues: Vec::with_capacity(CUES * 2) }
+    }
+    /// How many worlds the book has.
+    pub fn count(&self) -> u32 {
+        self.worlds.len() as u32
+    }
+    /// A world of the book, by its planet's number.
+    pub fn world(&self, planet: u32) -> Option<&World> {
+        self.worlds.get(planet.checked_sub(1)? as usize)
+    }
+    /// A planet's seed, and the planet of a seed.
+    pub fn seed_of(&self, planet: u32) -> Option<u32> {
+        self.world(planet).map(|w| w.seed)
+    }
+    pub fn planet(&self, id: u32) -> Option<&PlanetInfo> {
+        self.planets.get(&id)
+    }
+    /// The gate here, as it is now: at rest where nothing was done to it.
+    pub fn gate(&self, planet: u32) -> Option<GateState> {
+        gate_of(&self.world, planet, &self.planets).or_else(|| self.planets.get(&planet).map(resting_gate))
+    }
+    /// Something done, at `now` (ms): what came of it.
+    pub fn act(&mut self, event: &GateEvent, now: f64) -> Outcome {
+        let ctx = StepContext { now, planets: &self.planets, timings: &TIMINGS, find_hidden: None };
+        let result = step(&self.world, event, &ctx);
+        self.world = result.world;
+        self.cues.extend(result.cues);
+        if self.cues.len() > CUES {
+            self.cues.drain(..self.cues.len() - CUES);
+        }
+        self.outcome = Some(result.outcome);
+        result.outcome
+    }
+    /// The clock gone on to `now`: every moment its gates were to wake at by then, in order.
+    pub fn tick(&mut self, now: f64) {
+        // (No more than a dial has moments: a rule that asked to be woken at once, for ever, would hold the frame.)
+        for _ in 0..64 {
+            let Some(at) = next_wake_at(&self.world).filter(|at| *at <= now) else { return };
+            self.act(&GateEvent::Tick, at);
+        }
+    }
+    /// A key pressed on the DHD of `planet`.
+    pub fn press(&mut self, planet: u32, glyph: GlyphId, now: f64) -> Outcome {
+        self.act(&GateEvent::PressGlyph { planet_id: planet, glyph }, now)
+    }
+    /// Its red dome pressed.
+    pub fn activate(&mut self, planet: u32, now: f64) -> Outcome {
+        self.act(&GateEvent::PressActivate { planet_id: planet, can_close_inbound: false }, now)
+    }
+    /// The whole of a planet's address dialled from `from`, a key each `every` ms from `now`, its point of origin, then the dome: the clock
+    /// taken on between them. Answers when the dome was pressed.
+    pub fn dial(&mut self, from: u32, to: u32, now: f64, every: f64) -> Option<f64> {
+        let (address, poo) = (self.planets.get(&to)?.address.clone(), self.planets.get(&from)?.poo);
+        let keys: Vec<GlyphId> = address.chars().filter_map(|l| glyph_by_letter(l).map(|g| g.id)).chain([poo]).collect();
+        let mut at = now;
+        for glyph in keys {
+            self.tick(at);
+            self.press(from, glyph, at);
+            at += every;
+        }
+        self.tick(at);
+        self.activate(from, at);
+        Some(at)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rules::gate::GatePhase;
+
+    #[test]
+    fn a_world_of_the_book_dialled_opens() {
+        let mut d = Dialling::new(3000);
+        assert_eq!(d.seed_of(HERE), Some(3000));
+        assert!(d.seed_of(2).is_some());
+        assert_eq!(d.gate(HERE).map(|g| g.phase), Some(GatePhase::Idle));
+        let pressed = d.dial(HERE, 2, 1000.0, 1500.0).expect("both are in the book");
+        let mut seen = Vec::new();
+        for k in 0..400 {
+            d.tick(pressed + f64::from(k) * 100.0);
+            let phase = d.gate(HERE).expect("here").phase;
+            if seen.last() != Some(&phase) {
+                seen.push(phase);
+            }
+        }
+        assert!(seen.contains(&GatePhase::Opening) && seen.contains(&GatePhase::Open), "{seen:?}");
+        // (The other end is dialled to: its gate is another's.)
+        assert_eq!(d.gate(2).and_then(|g| g.peer), Some(HERE));
+    }
+
+    #[test]
+    fn the_book_is_today_s_canon_worlds_with_the_one_one_is_on() {
+        let d = Dialling::new(3000);
+        assert_eq!(d.world(HERE).map(|w| (w.name.as_str(), w.poo)), Some(("World 3000", rules::glyphs::OWN_ORIGIN)));
+        assert_eq!(d.count() as usize, CANON.len() + 1);
+        assert_eq!(d.world(2).map(|w| w.name.as_str()), Some("Earth"));
+        // (On a canon world, it is that one, not twice.)
+        let abydos = CANON.iter().find(|c| c.name == "Abydos").expect("Abydos");
+        let there = Dialling::new(abydos.seed);
+        assert_eq!((there.world(HERE).map(|w| w.address.as_str()), there.count() as usize), (Some("aGOfLd"), CANON.len()));
+        // (A gone gate is not there to answer.)
+        let gone = (1..=d.count()).find(|id| d.world(*id).is_some_and(|w| w.gone.is_some())).expect("a gone one");
+        assert!(d.planet(gone).is_none() && d.planet(2).is_some());
+    }
+}

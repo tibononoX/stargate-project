@@ -1,0 +1,317 @@
+//! The Ground level, as today's (MapScreen.tsx, mapLevels.ts, Compass.tsx, PoiIcon.tsx): the land round one seen from above by the game's own view,
+//! the camera over the player as high as the wheel asks (150 m to 6 km, eased), dragged to look elsewhere and brought back over one; the places
+//! worth going to marked on it (the gate only for now), kept at the view's edge the way they lie; the "Round you" panel (where one is, how high over
+//! the sea, the view from how high up; the places, each put on the compass or taken off it); the legend and the way back over one at the bottom
+//! right. And the compass at the top of the view on foot, with the place picked on it.
+use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
+
+use super::{Map, along, latitude_longitude, metres};
+use crate::look::{self, SECOND, TEXT, UNIT};
+
+/// The ground's view, how high over the player (m), from so near to so far; a notch of the wheel takes it so much nearer or farther; how fast it
+/// eases there (mapLevels.ts `GROUND_HIGH`, `NOTCH`, `easedHigh`).
+pub const GROUND_HIGH: [f64; 2] = [150.0, 6000.0];
+const NOTCH: f64 = 1.25;
+/// The camera's own setting, "The map": as high as it starts (sim::rig `RIG.map_far`).
+pub const FIRST_HIGH: f64 = 900.0;
+/// Today's orange, its marks' (the player's dot, the chevrons, the compass's middle).
+const ORANGE: Color32 = Color32::from_rgb(238, 127, 79);
+
+/// What the ground keeps while the game runs: how high its view is and is going, the places marked or not, the legend open, the gate on the compass.
+#[derive(Clone, Debug)]
+pub struct Ground {
+    pub high: f64,
+    pub to: f64,
+    pub marks: bool,
+    pub legend: bool,
+    pub picked: bool,
+}
+impl Default for Ground {
+    fn default() -> Ground {
+        Ground { high: FIRST_HIGH, to: FIRST_HIGH, marks: true, legend: false, picked: false }
+    }
+}
+
+/// What the game tells the ground's view: where the gate is on the window (px; none, behind the eye), whether the view was moved off the player,
+/// how high one is over the sea (none: no sea).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Seen {
+    pub gate: Option<[f32; 2]>,
+    pub panned: bool,
+    pub sea: Option<f64>,
+}
+/// What the ground asks of the game: its view so high over the player, dragged so many px, back over the player.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Asks {
+    pub high: f64,
+    pub drag: [f32; 2],
+    pub home: bool,
+}
+/// Where one looks on foot (degrees from the north), and the gate's way and how far (degrees, m): the compass.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Compass {
+    pub heading: f64,
+    pub gate: Option<(f64, f64)>,
+}
+
+/// So far in words: m up to a km, km with a decimal under 10 (mapLevels.ts `farWords`).
+pub fn far_words(m: f64) -> String {
+    if m < 1000.0 {
+        format!("{} m", m.round())
+    } else if m < 10_000.0 {
+        format!("{:.1} km", m / 1000.0)
+    } else {
+        format!("{} km", super::system::grouped((m / 1000.0).round()))
+    }
+}
+
+/// A place's icon, or the player's (PoiIcon.tsx), `size` points across: the gate's ring and its nine chevrons; the player an orange dot.
+pub fn icon(p: &egui::Painter, at: Pos2, size: f32, you: bool, alpha: f32) {
+    let k = size / 16.0;
+    let c = |c: Color32| look::faded(c, alpha);
+    if you {
+        p.circle(at, 5.5 * k, c(ORANGE), Stroke::new(2.0 * k, c(Color32::WHITE)));
+        return;
+    }
+    p.circle(at, 6.6 * k, c(Color32::from_rgba_unmultiplied(20, 30, 50, 191)), Stroke::new(1.6 * k, c(Color32::WHITE)));
+    p.circle_filled(at, 3.6 * k, c(Color32::from_rgb(110, 170, 240)));
+    for i in 0..9 {
+        let a = i as f32 / 9.0 * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
+        p.circle_filled(at + vec2(a.cos(), a.sin()) * 6.6 * k, 1.05 * k, c(ORANGE));
+    }
+}
+
+/// Kept on the screen, so far in from its edges: a place off it shown at its edge, the way it lies (mapLevels.ts `keptOn`).
+pub fn kept_on(at: Pos2, r: Rect, margin: f32) -> (Pos2, bool) {
+    let x = at.x.clamp(r.left() + margin, r.right() - margin);
+    let y = at.y.clamp(r.top() + margin, r.bottom() - margin);
+    (pos2(x, y), x != at.x || y != at.y)
+}
+
+/// The ground's level: the wheel, the drag, the gate's mark, the panel, the corner. `scale`: the window's px a point.
+pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground, (dt, still, scale): (f64, bool, f32)) -> Asks {
+    let mut asks = Asks::default();
+    // (The view under it: dragged, it moves, the land held under the mouse; the wheel brings it nearer or takes it farther.)
+    let response = ui.interact(screen, egui::Id::NULL.with("ground map"), Sense::drag());
+    let wheel = super::wheel(ui);
+    if wheel != 0.0 && response.hovered() {
+        g.to = (g.to * NOTCH.powf(-f64::from(wheel.signum()))).clamp(GROUND_HIGH[0], GROUND_HIGH[1]);
+    }
+    g.high = if still { g.to } else { g.to + (g.high - g.to) * (-dt * 6.0).exp() };
+    if response.dragged_by(egui::PointerButton::Primary) {
+        let by = response.drag_delta() * scale;
+        asks.drag = [by.x, by.y];
+    }
+    asks.high = g.high;
+    let seen = m.seen.unwrap_or_default();
+    let distance = m.chart.as_ref().and_then(|c| Some(along(c.here?, c.gate?, c.radius * 1000.0)));
+    // (The gate's mark on the land, kept at the view's edge the way it lies; clicked, on the compass or off it.)
+    if let (true, Some([x, y])) = (g.marks && m.chart.is_some(), seen.gate) {
+        let (at, off) = kept_on(pos2(x / scale, y / scale), screen, 28.0);
+        let mark = Rect::from_center_size(at, vec2(22.0, 22.0));
+        let r = ui.interact(mark, egui::Id::NULL.with("ground gate"), Sense::click()).on_hover_text(if g.picked { "The Stargate: off the compass" } else { "The Stargate: on the compass" });
+        let p = ui.painter();
+        p.circle_filled(at, 12.0, look::faded(Color32::BLACK, 0.25));
+        icon(p, at, 22.0, false, if off { 0.6 } else { 1.0 });
+        if g.picked {
+            p.circle_stroke(at, 12.0, Stroke::new(2.0, ORANGE));
+        }
+        if r.clicked() {
+            g.picked = !g.picked;
+        }
+    }
+    panel(ui, inner, m, g, (seen, distance));
+    asks.home = corner(ui, inner, g, seen.panned);
+    asks
+}
+
+/// "Round you": where one is, how high over the sea, the view from how high up; the places marked or not; each, on the compass or off it.
+fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance): (Seen, Option<f64>)) {
+    let room = Rect::from_min_size(pos2(r.right() - 20.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, 14.0 * UNIT));
+    let behind = ui.painter().add(Shape::Noop);
+    let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(UNIT)), |ui| {
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new("ROUND YOU").font(look::titled(1.0)).color(look::HEADING));
+            look::help(
+                ui,
+                "The land round you from above, turned as you look. Drag it to look elsewhere (the button at the bottom right brings it back over you); the wheel brings it nearer or takes it farther. The places worth going to are marked: pick one to see it on the compass at the top of the view. The planet, its star system and the galaxy are the next levels out.",
+            );
+        });
+        let Some(c) = &m.chart else {
+            ui.label(egui::RichText::new("In space: no ground under you.").font(look::read(0.9)).color(SECOND));
+            return;
+        };
+        let row = |ui: &mut Ui, a: &str, b: String| {
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(a).font(look::read(0.85)).color(SECOND));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(egui::RichText::new(b).font(look::read(0.85)).color(TEXT)));
+            });
+        };
+        row(ui, "You", c.here.map_or("-".into(), latitude_longitude));
+        if let Some(sea) = seen.sea {
+            row(ui, "Over the sea", far_words(sea.max(0.0)));
+        }
+        row(ui, "The view from", format!("{} up", far_words(g.high)));
+        ui.add_space(0.4 * UNIT);
+        if look::button(ui, "Mark the places", true, g.marks).clicked() {
+            g.marks = !g.marks;
+        }
+        ui.add_space(0.4 * UNIT);
+        match distance {
+            Some(d) => {
+                let (line, response) = ui.allocate_exact_size(vec2(ui.available_width(), 1.5 * UNIT), Sense::click());
+                let response = response.on_hover_text(if g.picked { "Off the compass" } else { "On the compass" });
+                let p = ui.painter();
+                if g.picked || response.hovered() {
+                    p.rect_filled(line, 0.0, if g.picked { look::CHOSEN } else { look::DEEP });
+                }
+                icon(p, pos2(line.left() + 0.6 * UNIT, line.center().y), 14.0, false, 1.0);
+                p.text(pos2(line.left() + 1.4 * UNIT, line.center().y), Align2::LEFT_CENTER, "The Stargate", look::read(0.9), TEXT);
+                p.text(pos2(line.right(), line.center().y), Align2::RIGHT_CENTER, metres(d), look::read(0.85), SECOND);
+                if response.clicked() {
+                    g.picked = !g.picked;
+                }
+            }
+            None => {
+                ui.label(egui::RichText::new("None on this world.").font(look::read(0.85)).color(SECOND));
+            }
+        }
+    });
+    let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
+    ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
+}
+
+/// The bottom right corner, over the hints: the legend, and over it the way back over one once the view was moved. True: asked back.
+fn corner(ui: &mut Ui, r: Rect, g: &mut Ground, panned: bool) -> bool {
+    let size = 2.2 * UNIT;
+    let mut at = Rect::from_min_size(pos2(r.right() - size, r.bottom() - 2.0 * UNIT - size), vec2(size, size));
+    let button = |ui: &mut Ui, at: Rect, id: &str, tip: &str| {
+        let response = ui.interact(at, egui::Id::NULL.with(id), Sense::click()).on_hover_text(tip);
+        ui.painter().rect_filled(at, 0.0, if response.hovered() { look::CHOSEN } else { look::faded(look::DEEP, 0.85) });
+        response
+    };
+    // (The legend: what each mark is, a list opened over it.)
+    if button(ui, at, "ground legend", "What the marks are").clicked() {
+        g.legend = !g.legend;
+    }
+    icon(ui.painter(), at.center(), 18.0, false, 1.0);
+    if g.legend {
+        let list = Rect::from_min_size(pos2(at.right() - 11.0 * UNIT, at.top() - 3.6 * UNIT), vec2(11.0 * UNIT, 3.4 * UNIT));
+        let p = ui.painter();
+        p.extend(look::framed(list, 1.0, look::glassed(ui)));
+        for (k, (you, name)) in [(false, "The Stargate"), (true, "You")].into_iter().enumerate() {
+            let y = list.top() + (0.95 + 1.5 * k as f32) * UNIT;
+            icon(p, pos2(list.left() + UNIT, y), 14.0, you, 1.0);
+            p.text(pos2(list.left() + 1.9 * UNIT, y), Align2::LEFT_CENTER, name, look::read(0.85), TEXT);
+        }
+        at = at.translate(vec2(-11.5 * UNIT, 0.0));
+    } else {
+        at = at.translate(vec2(0.0, -size - 0.4 * UNIT));
+    }
+    // (Back over one: a ring, its middle orange, four ticks round it.)
+    if !panned {
+        return false;
+    }
+    let clicked = button(ui, at, "ground home", "Back over you").clicked();
+    let (p, c, k) = (ui.painter(), at.center(), size / 20.0 * 0.8);
+    p.circle_stroke(c, 5.5 * k, Stroke::new(1.6 * k, TEXT));
+    p.circle_filled(c, 2.0 * k, ORANGE);
+    for d in [vec2(0.0, 1.0), vec2(0.0, -1.0), vec2(1.0, 0.0), vec2(-1.0, 0.0)] {
+        p.line_segment([c + d * 5.0 * k, c + d * 9.0 * k], Stroke::new(1.6 * k, TEXT));
+    }
+    clicked
+}
+
+/// The compass's band: so many points across, so many degrees (Compass.tsx `WIDE`, mapLevels.ts `BAND`).
+const WIDE: f32 = 360.0;
+const BAND: f64 = 120.0;
+
+/// Where the compass's figures are, over the view.
+pub fn compass_at(screen: Rect) -> Rect {
+    Rect::from_min_size(pos2(screen.center().x - WIDE / 2.0 - 12.0, screen.top()), vec2(WIDE + 24.0, 50.0))
+}
+
+/// A bearing from where one looks, -180 to 180 degrees, right positive (mapLevels.ts `offHeading`).
+pub fn off_heading(bearing: f64, heading: f64) -> f64 {
+    ((bearing - heading) % 360.0 + 540.0) % 360.0 - 180.0
+}
+
+/// The compass at the top of the view on foot (Compass.tsx): the cardinal points and the degrees sliding as one turns, where one looks in the
+/// middle; the gate on it once picked, how far under it, at its edge when it is behind.
+pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass, picked: bool) {
+    let per = WIDE / BAND as f32;
+    let left = screen.center().x - WIDE / 2.0;
+    let top = screen.top() + 8.0;
+    let bottom = top + 20.0;
+    let shown = |a: f32| look::faded(Color32::WHITE, 0.7 * a);
+    let font = |px: f32| FontId::new(px, egui::FontFamily::Proportional);
+    // (A faint dark under it, fainter than the menus', for its marks to read over a bright sky or fog: the owner, 2026-12-21.)
+    look::shade(p, Rect::from_center_size(pos2(screen.center().x, top + 16.0), egui::vec2(WIDE * 1.6, 100.0)), 0.24);
+    // (Its marks: every 5°, a figure every 15°, the four points and the four between them named; faded at its two ends.)
+    for i in 0..72 {
+        let deg = f64::from(i * 5);
+        let off = off_heading(deg, c.heading);
+        if off.abs() > BAND / 2.0 {
+            continue;
+        }
+        let x = screen.center().x + off as f32 * per;
+        let edge = ((x - left) / (0.15 * WIDE)).min((left + WIDE - x) / (0.15 * WIDE)).clamp(0.0, 1.0);
+        let name = match i * 5 {
+            0 => Some("N"),
+            45 => Some("NE"),
+            90 => Some("E"),
+            135 => Some("SE"),
+            180 => Some("S"),
+            225 => Some("SW"),
+            270 => Some("W"),
+            315 => Some("NW"),
+            _ => None,
+        };
+        let big = i % 9 == 0;
+        let label = name.map(str::to_string).or_else(|| (i % 3 == 0).then(|| (i * 5).to_string()));
+        let high = if big { 7.0 } else if label.is_some() { 5.0 } else { 3.0 };
+        p.line_segment([pos2(x, bottom - high), pos2(x, bottom)], Stroke::new(1.0, shown(edge * if big { 0.85 } else { 0.55 })));
+        if let Some(l) = label {
+            let colour = if big { Color32::WHITE } else { Color32::from_rgb(220, 216, 210) };
+            p.text(pos2(x, bottom - if big { 8.0 } else { 6.0 }), Align2::CENTER_BOTTOM, l, font(if big { 11.0 } else { 9.0 }), look::faded(colour, 0.7 * edge));
+        }
+    }
+    p.line_segment([pos2(left, bottom), pos2(left + WIDE, bottom)], Stroke::new(1.0, shown(0.3)));
+    // (Where one looks: the middle.)
+    let mid = screen.center().x;
+    p.add(Shape::convex_polygon(vec![pos2(mid - 4.0, top + 19.0), pos2(mid + 4.0, top + 19.0), pos2(mid, top + 23.0)], look::faded(ORANGE, 0.7), Stroke::NONE));
+    p.text(pos2(mid, top + 25.0), Align2::CENTER_TOP, format!("{}°", c.heading.round().rem_euclid(360.0)), font(10.0), shown(1.0));
+    if let (true, Some((bearing, distance))) = (picked, c.gate) {
+        let off = off_heading(bearing, c.heading);
+        let x = mid + off.clamp(-BAND / 2.0, BAND / 2.0) as f32 * per;
+        let edge = off.abs() > BAND / 2.0;
+        icon(p, pos2(x, top + 9.5), 11.0, false, 0.7 * if edge { 0.6 } else { 1.0 });
+        p.text(pos2(x, top + 28.0), Align2::CENTER_TOP, far_words(distance), font(10.0), look::faded(Color32::from_rgb(200, 220, 255), 0.7));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn far_words_as_today_s() {
+        assert_eq!(far_words(850.4), "850 m");
+        assert_eq!(far_words(4240.0), "4.2 km");
+        assert_eq!(far_words(12_400.0), "12 km");
+    }
+
+    #[test]
+    fn a_bearing_off_where_one_looks() {
+        assert_eq!(off_heading(10.0, 350.0), 20.0);
+        assert_eq!(off_heading(350.0, 10.0), -20.0);
+        assert_eq!(off_heading(180.0, 0.0), -180.0);
+    }
+
+    #[test]
+    fn a_place_off_the_view_is_kept_at_its_edge() {
+        let r = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
+        assert_eq!(kept_on(pos2(400.0, 300.0), r, 28.0), (pos2(400.0, 300.0), false));
+        assert_eq!(kept_on(pos2(-50.0, 300.0), r, 28.0), (pos2(28.0, 300.0), true));
+    }
+}

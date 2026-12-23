@@ -1,0 +1,134 @@
+//! A world being made from its seed, and its stars, which come after it.
+use std::sync::Arc;
+use std::time::Duration;
+use web_time::Instant;
+
+use base::jobs::{Asked, Need, Pool, State};
+use base::table::Id;
+use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
+use world::kept::Keeper;
+use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
+
+/// What the Ascended Editor saved, as each world made is given it (`desk::saved`), and the grass's forms its grass is made from.
+pub type Saved = std::sync::Arc<world::saved::Saved>;
+pub type Forms = world::numbers::grass::Forms;
+/// The most other worlds held beside its own, made ahead as a ship nears them: as many as the ship's choice holds (`sim::near`). With two, a
+/// third world near was never made: its choice kept asking, the table full.
+pub const OTHERS: usize = sim::near::HELD_MOST;
+/// The most of them with a scene of their own, drawn beside one's own at once (`ahead.rs`).
+pub const SCENES: usize = sim::near::SCENES_MOST;
+/// A world not there in so long never will be.
+pub const LONG: Duration = Duration::from_secs(60);
+
+pub struct Made {
+    worlds: Worlds,
+    id: Id<World>,
+    stars: Option<Asked<Option<GalaxySky>>>,
+}
+impl Made {
+    /// Waited for, with room for so many squares; its land today's game's, without its mountains' ranges, where `today_s` says.
+    /// `keeper`: who keeps what takes long; none: all is made.
+    /// `told`: the step it is at, again and again while it waits (`loading::STEPS`: its maps, then its gate).
+    pub fn new(which: Which, (gate, today_s, keeper): (Stand, bool, Option<Keeper>), squares: usize, (pool, told): (&Pool, &mut dyn FnMut(usize))) -> Result<(Made, Arc<Placed>), String> {
+        let from = Instant::now();
+        let mut worlds = Worlds::new(1 + OTHERS, squares, pool.hands()).as_today(today_s);
+        // (What the Ascended Editor saved, over the code's numbers: none on land held to today's.)
+        worlds.saved = crate::saved::built();
+        worlds.keeper = keeper;
+        let id = worlds.ask_at(which, gate, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
+        let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
+        while !worlds.get(id).is_some_and(World::ready) {
+            told(usize::from(worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))));
+            worlds.beat(&[], pool);
+            pool.rest(1);
+            if from.elapsed() > LONG {
+                return Err("its world is not made".into());
+            }
+        }
+        let place = worlds.get(id).and_then(World::placed).ok_or("no world")?.clone();
+        Ok((Made { worlds, id, stars }, place))
+    }
+    /// Its squares round an eye, and those its pieces wait for; other worlds' held beside it the same, their lands drawn from the same eye
+    /// (`beside.rs`), up to `SCENES`. All in one: a world whose eye is not told this beat keeps none of its squares round one.
+    /// `afar`: the squares its land baked for afar asks for (`Afar::asks`).
+    pub fn beat<'a>(
+        &mut self,
+        on: Eye,
+        (waited, afar): (&[world::tiles::TileKey], &[world::tiles::TileKey]),
+        beside: impl Iterator<Item = (Id<World>, Eye, &'a [world::tiles::TileKey])>,
+        pool: &Pool,
+    ) {
+        self.worlds.also(self.id, waited);
+        self.worlds.afar(self.id, afar);
+        let (mut eyes, mut n) = ([(self.id, on); 1 + SCENES], 1);
+        for (id, there, its) in beside.take(SCENES) {
+            self.worlds.also(id, its);
+            (eyes[n], n) = ((id, there), n + 1);
+        }
+        self.worlds.beat(&eyes[..n], pool);
+    }
+    /// Another world of its system made ahead, unseen: none where there is no room for one more, or no such world to stand on.
+    pub fn ahead(&mut self, which: Which, pool: &Pool) -> Option<Id<World>> {
+        self.worlds.ask(which, Need::Ahead, pool)
+    }
+    /// What the Ascended Editor saved, read again: laid over the code's for every world made from now.
+    pub(crate) fn saved_anew(&mut self, saved: Saved) {
+        self.worlds.saved = saved;
+    }
+    /// Its own made again beside it, with what was saved since (`remade.rs`): none where there is no room for one more.
+    pub(crate) fn again(&mut self, pool: &Pool) -> Option<Id<World>> {
+        self.worlds.again(self.id, Need::UnderTheFeet, pool)
+    }
+    /// Whether its worlds are held to today's game: nothing saved is laid over them.
+    pub(crate) fn as_today(&self) -> bool {
+        self.worlds.today_s()
+    }
+    /// Whether one of them has its map yet.
+    pub(crate) fn mapped(&self, id: Id<World>) -> bool {
+        self.worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))
+    }
+    /// One of them, once it is placed.
+    pub fn placed(&self, id: Id<World>) -> Option<Arc<Placed>> {
+        self.worlds.get(id).filter(|w| w.ready()).and_then(World::placed).cloned()
+    }
+    pub fn let_go(&mut self, id: Id<World>) {
+        if id != self.id {
+            self.worlds.let_go(id);
+        }
+    }
+    /// One made ahead its own from now on; the one it was, which stays held.
+    pub fn enter(&mut self, id: Id<World>) -> Id<World> {
+        std::mem::replace(&mut self.id, id)
+    }
+    /// Its squares held whatever the eye, till told again (empty: none): a still view's, for the reference drawing (`reference.rs`).
+    pub fn pin(&mut self, keys: &[world::tiles::TileKey]) {
+        self.worlds.pin(self.id, keys);
+    }
+    /// How many of its squares may be pinned at once.
+    pub fn pin_room(&self) -> usize {
+        self.worlds.get(self.id).and_then(|w| Some(w.squares.pin_room(w.placed()?))).unwrap_or(0)
+    }
+    pub fn squares(&self) -> Option<&Squares> {
+        self.worlds.get(self.id).map(|w| &w.squares)
+    }
+    /// Another's held beside it.
+    pub fn squares_of(&self, id: Id<World>) -> Option<&Squares> {
+        self.worlds.get(id).map(|w| &w.squares)
+    }
+    /// Its stars, once.
+    pub fn stars(&mut self) -> Option<Arc<GalaxySky>> {
+        let state = self.stars.as_mut()?.take();
+        if matches!(state, State::Waiting) {
+            return None;
+        }
+        self.stars = None;
+        if let State::Done(Some(g)) = state { Some(Arc::new(g)) } else { None }
+    }
+    /// The stars of another seed's system asked for (a world of another system gone over to): taken as the old ones are, once there.
+    pub fn stars_of(&mut self, seed: u32, pool: &Pool) {
+        self.stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), seed)));
+    }
+    pub fn waits(&self) -> bool {
+        self.stars.is_some()
+    }
+}

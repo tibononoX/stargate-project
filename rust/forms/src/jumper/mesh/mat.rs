@@ -1,0 +1,46 @@
+//! Materials, as the ship's program paints them (today's `ships/mesh.ts` `MAT`), and their colours.
+use super::super::V3;
+
+pub const HULL: f64 = 0.0;
+pub const GAP: f64 = 1.0;
+pub const BEZEL: f64 = 2.0;
+pub const GLASS: f64 = 3.0;
+pub const CABIN: f64 = 4.0;
+pub const LAMP: f64 = 5.0;
+pub const SEAT: f64 = 6.0;
+pub const ENGINE: f64 = 7.0;
+pub const BELLY: f64 = 8.0;
+pub const BEACON: f64 = 9.0;
+pub const FLOOR: f64 = 10.0;
+pub const DECK: f64 = 11.0;
+pub const RUBBER: f64 = 12.0;
+pub const LEAF: f64 = 13.0;
+pub const RIM: f64 = 14.0;
+pub const ROUGH: f64 = 15.0;
+pub const TILE: f64 = 16.0;
+pub const GRILLE: f64 = 17.0;
+pub const HEAD: f64 = 18.0;
+/// The top of one of its dimmers: its pointer drawn turned as it is set.
+pub const DIAL: f64 = 19.0;
+/// A material's colour (today's `COLOURS`: those that have one).
+pub fn colour(of: f64) -> V3 {
+    const ALL: [(f64, V3); 16] = [
+        (HULL, [0.325, 0.312, 0.266]),
+        (GAP, [0.1, 0.11, 0.09]),
+        (BEZEL, [0.315, 0.295, 0.245]),
+        (TILE, [0.47, 0.41, 0.3]),
+        (GLASS, [0.1, 0.11, 0.08]),
+        (CABIN, [0.32, 0.3, 0.276]),
+        (LAMP, [1.0, 0.93, 0.62]),
+        (SEAT, [0.4, 0.4, 0.39]),
+        (ENGINE, [0.86, 0.94, 1.0]),
+        (HEAD, [1.0, 0.97, 0.88]),
+        (BELLY, [0.14, 0.15, 0.15]),
+        (BEACON, [1.0, 0.16, 0.1]),
+        (FLOOR, [0.2, 0.2, 0.19]),
+        (DECK, [0.325, 0.312, 0.266]),
+        (RUBBER, [0.16, 0.155, 0.155]),
+        (LEAF, [0.325, 0.312, 0.266]),
+    ];
+    ALL.iter().find(|(m, _)| *m == of).map_or([0.0; 3], |(_, c)| *c)
+}

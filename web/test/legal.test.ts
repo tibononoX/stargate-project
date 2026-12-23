@@ -56,6 +56,15 @@ describe('the legal page', () => {
     for (const text of ['Your character', 'if you turn it on (Settings &gt; Experimental): which one you picked', 'where it is in front of the gate and what it does are passed on', 'with your name, to the players on the same planet who', 'in its memory, until you turn it off, travel or leave', 'kept in that memory for {BOOTS_STAY / 60_000} minutes', 'Going through a gate', 'you clicked it or stepped into it']) expect(page).toContain(text);
   });
 
+  it('says what the 3D game keeps in the browser, and names its libraries and their licences (rust/site/page, rust/tools/web.mjs)', () => {
+    const game = (file: string) => readFileSync(new URL(`../../rust/${file}`, import.meta.url), 'utf8');
+    for (const text of ['What Stargate Galaxy keeps', 'its settings', 'the last worlds', 'up to 400 MB', 'wgpu', 'winit', 'egui', 'cpal', 'Michroma', 'Chakra Petch', '/assets/tools/galaxy/licences.txt']) expect(page).toContain(text);
+    expect(game('site/page/kept.js')).toContain('const MOST = 400e6;');
+    expect(game('tools/web.mjs')).toContain("'licences.txt'");
+    // (Its other keys would be new here.)
+    expect([...game('site/page/page.js').matchAll(/'(stargate-galaxy\/[^']+)'/g)].map((m) => m[1])).toEqual(['stargate-galaxy/worlds']);
+  });
+
   it('says what the performance log keeps, and that it is never sent (lib/sessionLog.ts)', () => {
     for (const text of ['A performance log', 'off unless you turn it on', 'never sent', 'No name, email or chat', 'Settings &gt; Display', 'graphics card', 'last five sessions']) expect(page).toContain(text);
   });

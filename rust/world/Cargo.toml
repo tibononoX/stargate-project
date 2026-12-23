@@ -1,0 +1,26 @@
+[package]
+name = "world"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+base = { path = "../base" }
+forms = { path = "../forms" }
+packet = { path = "../packet" }
+rules = { path = "../rules" }
+serde.workspace = true
+
+[build-dependencies]
+make = { path = "../make" }
+
+[dev-dependencies]
+packet = { path = "../packet" }
+today = { path = "../today" }
+make = { path = "../make" }
+pollster = "0.4"
+serde_json.workspace = true
+wgpu.workspace = true
+
+[lints]
+workspace = true

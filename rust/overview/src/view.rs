@@ -1,0 +1,694 @@
+//! What the overview shows, in words, from what was read: no more is drawn than is here, and it is drawn again only once this has changed. So what
+//! moves by itself (a time that runs) is said by the minute.
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub mod branches;
+pub mod plans;
+pub mod past;
+pub mod runs;
+pub mod tokens;
+pub mod trend;
+pub use branches::{Knot, Stand, Stem, Tree};
+
+use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
+use crate::read::docs::{Budget, Bug, Later, Mend};
+use crate::read::git::Trunk;
+use crate::read::issues::{Issue, OWNER, State};
+use crate::read::logs::Log;
+use crate::read::machine::Machine;
+use crate::read::place::key;
+use crate::read::record::{At, left};
+use crate::read::runs::Run;
+use crate::read::sessions::Session;
+use crate::read::told::{Figure, Told};
+use crate::read::tokens::Tokens;
+use crate::read::turns::{self, AT_ONCE, Done, Turns, plain, usual};
+
+/// A bar's segments: a part of the whole is told by them.
+pub const SEGMENTS: usize = 40;
+/// A session with nothing new for this long gives no sign.
+const FRESH: i64 = 5 * MINUTE;
+/// A session stopped with steps left is told the owner for so long, and is among those at work a while.
+const TOLD_FOR: i64 = 4 * DAY;
+/// As many tickets to review as are told one by one.
+const APART: usize = 2;
+const AMONG: i64 = 2 * HOUR;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Kind {
+    /// A question its session's work stops for.
+    Blocked,
+    Question,
+    /// A ticket for them to review.
+    Review,
+    Try,
+    /// Stopped, or on hold, with steps left.
+    Stopped,
+}
+/// Something that waits for the owner.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Wait {
+    pub id: String,
+    pub kind: Kind,
+    pub who: String,
+    pub text: String,
+    pub more: String,
+    pub answers: Vec<String>,
+    pub since: String,
+    pub ticket: Option<u32>,
+}
+/// A ticket in words: whose it is, when.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ticket {
+    pub issue: Issue,
+    pub by: String,
+    pub hand: String,
+    pub opened: String,
+    pub since: String,
+    /// Why it is the owner's to check, where it is; and the name that being looked at is kept under, until it is.
+    pub why: String,
+    pub new: Option<String>,
+    pub said: Vec<Row>,
+}
+/// A session a ticket can be given to: its title, the short name its notes are read by.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Person {
+    pub title: String,
+    pub short: String,
+}
+/// What kind of job a turn is, by the turns' own word: an icon each (`pages/jobs.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Job {
+    /// The owner's own game.
+    Yours,
+    Timing,
+    /// A copy of the game or of the editor, for a session to drive.
+    Copy,
+    Pictures,
+    Tests,
+    Build,
+    Other,
+}
+fn job(t: &turns::Ticket) -> Job {
+    match t.kind.as_str() {
+        _ if t.play => Job::Yours,
+        _ if t.timing => Job::Timing,
+        turns::OPENS => Job::Copy,
+        "pictures" => Job::Pictures,
+        "tests" => Job::Tests,
+        "build" => Job::Build,
+        _ => Job::Other,
+    }
+}
+/// A turn at the computer, running.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Slot {
+    pub job: Job,
+    pub who: String,
+    pub doing: String,
+    /// What it is for, whole, and what such a job does.
+    pub about: String,
+    /// Since when: how long is counted as it is drawn.
+    pub since: i64,
+    /// How long such a one usually takes, ms.
+    pub usual: Option<i64>,
+    pub timing: bool,
+    /// It only holds its turn for the copy it left open.
+    pub kept: bool,
+    /// The owner's own game.
+    pub play: bool,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Doing {
+    Turn,
+    Line,
+    Work,
+    Quiet,
+}
+/// A session at work.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Card {
+    pub id: String,
+    pub title: String,
+    pub doing: Doing,
+    pub tag: String,
+    pub done: usize,
+    pub of: usize,
+    pub now: Vec<String>,
+    pub ahead: Vec<String>,
+    /// What its turn does, or waits for.
+    pub turn: String,
+    pub report: String,
+}
+/// A line of a list: when, whose, what, a last word, and all of it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Row {
+    /// Its day, where the list is cut by days: the hour is then all of `when`.
+    pub day: String,
+    pub when: String,
+    /// A turn's.
+    pub job: Option<Job>,
+    pub who: String,
+    pub text: String,
+    pub end: String,
+    /// In the place of `end`: how long since then, counted as it is drawn.
+    pub since: Option<i64>,
+    /// Under it, for one in line: when it should start, how long is left counted as it is drawn.
+    pub starts: Option<i64>,
+    /// A timing: it takes both turns, and stands out.
+    pub timing: bool,
+    /// The owner's own game: the same.
+    pub play: bool,
+    pub good: bool,
+    pub whole: String,
+}
+/// A name, its figure, and a line more under it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Tile {
+    pub name: &'static str,
+    pub figure: String,
+    pub under: String,
+    /// It is one to look at.
+    pub marked: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct View {
+    pub clock: Clock,
+    pub day: String,
+    pub hour: String,
+    pub waits: Vec<Wait>,
+    pub slots: Vec<Slot>,
+    pub free: usize,
+    /// The owner has them paused; what a free one is told to be.
+    pub paused: bool,
+    pub idle: &'static str,
+    pub next: Vec<Row>,
+    /// What a timing that waits means for the others.
+    pub gather: Option<String>,
+    pub done: Vec<Row>,
+    pub cards: Vec<Card>,
+    pub quiet: Vec<Row>,
+    pub news: Vec<Row>,
+    pub tree: Tree,
+    pub plans: Vec<plans::Planned>,
+    pub log: Vec<Row>,
+    pub told: Told,
+    pub tickets: Vec<Ticket>,
+    pub people: Vec<Person>,
+    /// The games' logs: when, whose, what it says of itself, where it lies.
+    pub logs: Vec<Row>,
+    /// The game's runs of the time asked for, and all of them together; none, while nobody asks.
+    pub runs: Option<runs::Runs>,
+    /// The turns looked back on over the time asked for; none, while nobody asks.
+    pub past: Option<past::Back>,
+    /// The tokens today, and over the time asked for; none of these, while nobody asks.
+    pub tokens: tokens::Used,
+    pub spent: Option<tokens::Used>,
+    /// Those of docs/BUGS.md that are no ticket yet.
+    pub bugs: Vec<Bug>,
+    pub later: Vec<Later>,
+    pub budgets: Vec<Budget>,
+    pub figures: Vec<Figure>,
+    pub machine: Machine,
+    /// The games and tools open, and whose build each is.
+    pub open: Vec<Row>,
+    /// What jobs at the computer take, by what they are: how many, the middle one's time.
+    pub jobs: Vec<Row>,
+    /// The turns done today, in words.
+    pub today: String,
+    pub counts: Counts,
+}
+
+/// What was read, all of it.
+pub struct Read<'a> {
+    pub turns: &'a Turns,
+    pub sessions: &'a [Session],
+    pub trunk: &'a Trunk,
+    /// The files being written in the branches' folders, those looked at.
+    pub written: &'a BTreeMap<PathBuf, Vec<String>>,
+    pub issues: &'a [Issue],
+    pub logs: &'a [Log],
+    pub runs: &'a [Arc<Run>],
+    /// Which of them are shown, by when they were; none, while their page is not.
+    pub span: Option<runs::Span>,
+    /// Over what time the turns are looked back on; none, while their page is not shown.
+    pub over: Option<runs::Span>,
+    pub tokens: &'a Tokens,
+    /// Over what time they are told; none, while their page is not shown.
+    pub spent: Option<runs::Span>,
+    pub bugs: &'a [Bug],
+    pub later: &'a [Later],
+    pub budgets: &'a [Budget],
+    pub told: &'a Told,
+    pub machine: &'a Machine,
+    /// Whom a short name stands for, once found.
+    pub names: Names,
+}
+#[derive(Default)]
+pub struct Names(RefCell<BTreeMap<String, String>>);
+
+/// The session known by a short name: the one that calls itself so in the turns, else its title's, else that of the folder its turns are asked from, else the only one whose title begins so.
+fn named<'a>(r: &Read<'a>, name: &str) -> Option<&'a Session> {
+    let bare = name.strip_prefix("claude/").unwrap_or(name);
+    // (Said by nobody: every session with no name of its own yet would be it.)
+    if bare.is_empty() {
+        return None;
+    }
+    let (tail, head) = (format!("/{bare}"), format!("{bare}-"));
+    let itself = r.sessions.iter().find(|s| s.called == bare);
+    let own = || r.sessions.iter().find(|s| s.short == bare || s.trees.iter().any(|t| t.ends_with(&tail)));
+    let turns = || {
+        let before = r.turns.done.iter().rev().map(|d| &d.ticket);
+        r.turns.running.iter().chain(&r.turns.next).chain(before).filter(|t| t.who == bare && !t.root.is_empty()).find_map(|t| rooted(r, &t.root))
+    }
+    // (A folder has had more than one session, and one session asks from another's: the name of its own tells.)
+    .filter(|s| s.called.is_empty());
+    let begins = || {
+        let mut all = r.sessions.iter().filter(|s| s.short.starts_with(&head));
+        all.next().filter(|_| all.next().is_none())
+    };
+    itself.or_else(own).or_else(turns).or_else(begins)
+}
+fn rooted<'a>(r: &Read<'a>, root: &str) -> Option<&'a Session> {
+    r.sessions.iter().find(|s| s.trees.contains(&key(root)))
+}
+/// Its title, or the short name in words.
+fn called(r: &Read, name: &str) -> String {
+    if let Some(found) = r.names.0.borrow().get(name) {
+        return found.clone();
+    }
+    let found = named(r, name).map_or_else(|| first_large(&bare(name).replace('-', " ")), |s| s.title.clone());
+    r.names.0.borrow_mut().insert(name.into(), found.clone());
+    found
+}
+/// Whose a turn is: never a session's that calls itself otherwise there, though its folder or its title has that name (one before it had them).
+fn turned(r: &Read, who: &str) -> String {
+    if who == turns::OWNER {
+        return "You".into();
+    }
+    if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
+}
+/// A branch's name, or its folder's, without what the app adds at its ends.
+fn bare(name: &str) -> &str {
+    let name = name.strip_prefix("claude/").unwrap_or(name);
+    name.rsplit_once('-').filter(|(_, end)| end.len() == 6 && end.bytes().all(|b| b.is_ascii_hexdigit())).map_or(name, |n| n.0)
+}
+fn first_large(t: &str) -> String {
+    let mut c = t.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
+}
+
+/// What waits for the owner, the ones that stop a session's work first, then the newest.
+pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
+    let mut out: Vec<(Kind, i64, Wait)> = Vec::new();
+    for s in r.sessions {
+        let rec = &s.record;
+        let since = |at: i64| ago(now - at);
+        if let Some(ask) = &rec.ask {
+            let kind = if ask.blocked { Kind::Blocked } else { Kind::Question };
+            let more = if rec.recap.is_empty() { s.report.clone() } else { rec.recap.clone() };
+            out.push((
+                kind,
+                ask.at,
+                Wait {
+                    id: format!("{}@{}", s.id, ask.at),
+                    kind,
+                    who: s.title.clone(),
+                    text: ask.text.clone(),
+                    more,
+                    answers: ask.answers.clone(),
+                    since: since(ask.at),
+                    ticket: None,
+                },
+            ));
+        } else if rec.stopped && left(&rec.list) && now - s.last < TOLD_FOR && !busy(r, s) {
+            let steps = rec.list.iter().filter(|p| p.at != At::Done).count();
+            let first = rec.list.iter().find(|p| p.at != At::Done).map_or("", |p| p.text.as_str());
+            let text = format!("{}, {steps} step{} left. Next: {first}", if held(s) { "On hold" } else { "Stopped" }, if steps == 1 { "" } else { "s" });
+            let wait = Wait {
+                id: format!("{}@{}", s.id, rec.listed),
+                kind: Kind::Stopped,
+                who: s.title.clone(),
+                text,
+                more: s.report.clone(),
+                answers: Vec::new(),
+                since: since(s.last),
+                ticket: None,
+            };
+            out.push((Kind::Stopped, s.last, wait));
+        }
+    }
+    for w in &r.told.waits {
+        let kind = if w.to_try { Kind::Try } else { Kind::Question };
+        out.push((
+            kind,
+            w.at,
+            Wait { id: w.id.clone(), kind, who: called(r, &w.who), text: w.text.clone(), more: String::new(), answers: Vec::new(), since: ago(now - w.at), ticket: None },
+        ));
+    }
+    let name = |i: &Issue| format!("ticket{}@{}", i.n, given(i));
+    let mut review: Vec<&Issue> = r.issues.iter().filter(|i| i.state == State::Review && i.moved != OWNER && !r.told.away.contains(&name(i))).collect();
+    review.sort_by_key(|i| -given(i));
+    // (The last ones each on its own, the others one line: the page Issues has them.)
+    let many = review.split_off(if review.len() > APART + 1 { APART } else { review.len() });
+    for i in review {
+        let wait = Wait {
+            id: name(i),
+            kind: Kind::Review,
+            who: called(r, &i.moved),
+            text: i.title.clone(),
+            more: i.given().map_or(String::new(), |s| s.text.clone()),
+            answers: Vec::new(),
+            since: ago(now - given(i)),
+            ticket: Some(i.n),
+        };
+        out.push((Kind::Review, given(i), wait));
+    }
+    if let Some(first) = many.first() {
+        let text = format!("{} more tickets to review", many.len());
+        let more = many.iter().take(8).map(|i| i.title.as_str()).collect::<Vec<_>>().join("\n");
+        let (id, last) = (many.iter().map(|i| name(i)).collect::<Vec<_>>().join("\n"), given(first));
+        let wait = Wait { id, kind: Kind::Review, who: "Issues".into(), text, more, answers: Vec::new(), since: ago(now - last), ticket: Some(first.n) };
+        out.push((Kind::Review, last, wait));
+    }
+    out.retain(|(_, _, w)| !r.told.away.contains(&w.id));
+    out.sort_by_key(|(kind, at, _)| (*kind, -at));
+    out.into_iter().map(|w| w.2).collect()
+}
+
+/// When a ticket was given to the owner to look at: what is said of it since doesn't bring it back.
+fn given(i: &Issue) -> i64 {
+    i.given().map_or(i.last, |s| s.at)
+}
+/// Whether a session last said that its work is on hold.
+fn held(s: &Session) -> bool {
+    s.report.to_lowercase().contains("on hold")
+}
+/// Whether one of these turns is a session's.
+fn has(r: &Read, list: &[turns::Ticket], s: &Session) -> bool {
+    list.iter().any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id))
+}
+/// Whether a session has a turn or waits for one.
+fn busy(r: &Read, s: &Session) -> bool {
+    has(r, &r.turns.running, s) || has(r, &r.turns.next, s)
+}
+/// What a session does now, and in words.
+fn doing(r: &Read, s: &Session, now: i64) -> (Doing, String) {
+    let idle = now - s.last;
+    if has(r, &r.turns.running, s) {
+        (Doing::Turn, "Has a turn".into())
+    } else if has(r, &r.turns.next, s) {
+        (Doing::Line, "Waits for a turn".into())
+    } else if !s.record.stopped && idle < FRESH {
+        (Doing::Work, "At work".into())
+    } else if s.record.stopped {
+        (Doing::Quiet, format!("Stopped {}", ago(idle)))
+    } else {
+        (Doing::Quiet, format!("No sign for {}", span(idle)))
+    }
+}
+/// The same of the session the docs name by its title.
+fn titled(r: &Read, title: &str, now: i64) -> (Doing, String) {
+    let Some(s) = r.sessions.iter().find(|s| s.title == title) else { return (Doing::Quiet, "No such session now".into()) };
+    let (doing, tag) = doing(r, s, now);
+    (doing, if doing == Doing::Quiet && held(s) { "On hold".into() } else { tag })
+}
+
+fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
+    let (mut cards, mut quiet) = (Vec::new(), Vec::new());
+    for s in r.sessions {
+        let (rec, idle) = (&s.record, now - s.last);
+        let (doing, tag) = doing(r, s, now);
+        if doing == Doing::Quiet && !(left(&rec.list) && idle < AMONG) {
+            quiet.push(Row { who: s.title.clone(), end: ago(idle), whole: s.report.clone(), good: true, ..Row::default() });
+            continue;
+        }
+        let of = |at: At| rec.list.iter().filter(|p| p.at == at).map(|p| p.text.clone()).collect::<Vec<_>>();
+        let turn = r.turns.running.iter().chain(&r.turns.next).find(|t| named(r, &t.who).is_some_and(|o| o.id == s.id)).map_or(String::new(), plain);
+        cards.push(Card {
+            id: s.id.clone(),
+            turn,
+            title: s.title.clone(),
+            doing,
+            tag,
+            done: of(At::Done).len(),
+            of: rec.list.len(),
+            now: of(At::Now),
+            ahead: of(At::Ahead),
+            report: s.report.clone(),
+        });
+    }
+    cards.sort_by_key(|c| c.doing);
+    (cards, quiet)
+}
+
+fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
+    let usual = usual(&r.turns.done, t);
+    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing, kept: t.kept && !t.play, play: t.play }
+}
+
+/// A commit's words without what git's own say, and its first ones.
+fn words(text: &str) -> String {
+    let t = match text.strip_prefix("Merge ") {
+        Some(rest) => rest.split_once(": ").map_or(rest, |x| x.1),
+        None => text,
+    };
+    let t = t.strip_prefix("The Rust game: ").unwrap_or(t);
+    crate::read::docs::short(&first_large(t))
+}
+
+/// By what the command is: what each was for differs every time, and a script's name says nothing.
+fn jobs(done: &[Done]) -> Vec<Row> {
+    let mut by: BTreeMap<String, Vec<i64>> = BTreeMap::new();
+    for d in done.iter().filter(|d| d.good) {
+        let what = plain(&turns::Ticket { purpose: String::new(), ..d.ticket.clone() });
+        let what = if what.starts_with("A script of its own") { "The sessions' own scripts".into() } else { what };
+        by.entry(what).or_default().push(d.ended - d.ticket.started.unwrap_or(d.ended));
+    }
+    let mut all: Vec<(i64, Row)> = by
+        .into_iter()
+        .map(|(what, mut t)| {
+            t.sort_unstable();
+            let mid = t[t.len() / 2];
+            (mid * t.len() as i64, Row { text: what, end: took(mid), when: format!("{} ×", t.len()), good: true, ..Row::default() })
+        })
+        .collect();
+    all.sort_by_key(|(sum, _)| -sum);
+    all.into_iter().map(|x| x.1).collect()
+}
+
+fn many(n: usize, one: &str) -> String {
+    format!("{n} {one}{}", if n == 1 { "" } else { "s" })
+}
+/// What a job is for, as its session said it, and what one of its kind does: never its command, which is a script's name and says nothing.
+fn about(t: &turns::Ticket) -> String {
+    let does = match job(t) {
+        Job::Yours => "Your own game: it goes before all, then nothing of the sessions' runs until you close it.",
+        Job::Timing => "A timing: it takes both turns, or its figures would be wrong.",
+        Job::Pictures => "It runs the game to take pictures.",
+        Job::Tests => "It runs tests or checks.",
+        Job::Build => "It builds a program.",
+        Job::Copy => "It opens a copy of the game or of the editor, for the session to drive.",
+        Job::Other => return plain(t),
+    };
+    format!("{}\n\n{does}", plain(t))
+}
+fn waited(t: &turns::Ticket) -> String {
+    let long = t.started.unwrap_or(t.asked) - t.asked;
+    if long < 1000 { String::new() } else { format!("\n\nIt waited {} in line.", counted(long)) }
+}
+/// What the computer did while a turn ran, in words.
+fn meanwhile(l: &turns::Load) -> String {
+    let card = l.card.map_or(String::new(), |c| format!(", its graphics card at {c} %"));
+    format!("\n\nThe whole computer meanwhile: its processor at {} %, {} at its height{card}, {} GB of memory free at least.", l.cpu, l.high, l.free)
+}
+/// The turns done today: how many, how many failed, how long they waited in all, how long of it with the processor little used.
+fn today(r: &Read, clock: Clock, now: i64) -> String {
+    let done: Vec<&turns::Past> = r.turns.past.iter().filter(|d| d.ended >= clock.midnight(now)).collect();
+    let failed = done.iter().filter(|d| !d.good).count();
+    let waited: i64 = done.iter().map(|d| d.started - d.asked).sum();
+    let mut out = format!("{} today", done.len());
+    if failed > 0 {
+        out.push_str(&format!(", {failed} failed"));
+    }
+    if waited >= MINUTE {
+        out.push_str(&format!(", {} waited", span(waited)));
+    }
+    let room = 1000 * done.iter().filter_map(|d| d.load.as_ref()).map(|l| l.room).sum::<i64>();
+    if room >= MINUTE {
+        out.push_str(&format!(", {} to spare", span(room)));
+    }
+    out
+}
+
+/// The tickets and the bugs that are none yet, counted by where they stand.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub hand: usize,
+    pub open: usize,
+    /// Tickets for the owner to look at; bugs of docs/BUGS.md said mended, for them to see so.
+    pub review: usize,
+    pub confirm: usize,
+    /// Closed today, mended.
+    pub fixed: usize,
+    /// Of those to look at, the ones not opened here yet.
+    pub new: usize,
+}
+fn counts(r: &Read, clock: Clock, now: i64) -> Counts {
+    let bugs = |m: Mend| r.bugs.iter().filter(|b| b.mend == m && ticketed(r, b).is_none()).count();
+    let tickets = |of: State| r.issues.iter().filter(|i| i.state == of).count();
+    Counts {
+        hand: tickets(State::Hand),
+        open: tickets(State::Open) + bugs(Mend::Open),
+        review: tickets(State::Review),
+        confirm: bugs(Mend::ToConfirm),
+        fixed: r.issues.iter().filter(|i| i.state == State::Fixed && i.last >= clock.midnight(now)).count(),
+        new: r.issues.iter().filter(|i| unseen(r, i).is_some()).count(),
+    }
+}
+
+/// All that is shown, at `now`.
+pub fn view(r: &Read, clock: Clock, now: i64) -> View {
+    let (cards, quiet) = cards(r, now);
+    let tree = branches::tree(r, clock, now);
+    let when = |at: i64| clock.when(at, now);
+    let alone = r.turns.running.iter().any(|t| t.timing);
+    let line = |l: &crate::read::told::Line| Row { when: when(l.at), who: called(r, &l.who), text: l.text.clone(), whole: l.text.clone(), good: true, ..Row::default() };
+    // (By the minute: the view stays as it is while nothing happens.)
+    let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE));
+    let next = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
+        when: (k + 1).to_string(),
+        job: Some(job(t)),
+        who: turned(r, &t.who),
+        text: plain(t),
+        timing: t.timing,
+        play: t.play,
+        since: Some(t.asked),
+        starts: start.filter(|_| r.turns.paused.is_none()),
+        good: true,
+        whole: about(t),
+        ..Row::default()
+    });
+    let done = r.turns.done.iter().rev().take(40).map(|d| Row {
+        when: when(d.ended),
+        job: Some(job(&d.ticket)),
+        who: turned(r, &d.ticket.who),
+        text: plain(&d.ticket),
+        timing: d.ticket.timing,
+        play: d.ticket.play,
+        end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
+        good: d.good,
+        whole: format!("{}{}{}", about(&d.ticket), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
+        ..Row::default()
+    });
+    let opening = |t: &turns::Ticket| t.kind == turns::OPENS && !t.play;
+    let held_copy = r.turns.running.iter().any(opening) && r.turns.next.iter().any(opening);
+    // (Those that wait for no copy stand before those that do.)
+    let held: Vec<String> = r.turns.next.iter().find(|t| t.timing).map_or(Vec::new(), |t| t.copies.iter().map(|who| called(r, who)).collect());
+    View {
+        clock,
+        day: clock.day(now),
+        hour: clock.hour(now),
+        waits: waits(r, now),
+        slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
+        free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
+        next: next.collect(),
+        paused: r.turns.paused.is_some(),
+        idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else { "Free: the next heavy job starts at once" },
+        gather: match r.turns.gather {
+            _ if r.turns.next.first().is_some_and(|t| t.play) => Some("Your game opens once what runs is done; nothing else starts before it. To open it at once: Enter, in the window it is started from.".into()),
+            _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),
+            _ if !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
+            Some(t) => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
+            None if !alone && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
+            None if !alone && held_copy => Some("A session's copy of the game waits for the one open to be closed: one at a time. Others go on.".into()),
+            None => None,
+        },
+        done: done.collect(),
+        cards,
+        quiet,
+        news: r.told.news.iter().map(line).collect(),
+        counts: counts(r, clock, now),
+        tree,
+        plans: plans::all(&plans::Of { told: &r.told.plans, read: &r.trunk.plans, categories: &r.trunk.categories, hands: &r.trunk.hands }, r.told.pinned.as_deref(), |who| titled(r, who, now)),
+        log: r.told.log.iter().map(line).collect(),
+        told: r.told.clone(),
+        tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),
+        people: people(r),
+        logs: r
+            .logs
+            .iter()
+            .map(|l| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() })
+            .collect(),
+        runs: r.span.map(|s| runs::all(r, s, clock, now)),
+        past: r.over.map(|s| past::back(r, s, clock, now)),
+        tokens: tokens::used(r, runs::Span::Today, clock, now),
+        spent: r.spent.map(|s| tokens::used(r, s, clock, now)),
+        bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
+        later: r.later.to_vec(),
+        budgets: r.budgets.to_vec(),
+        figures: r.told.figures.clone(),
+        machine: r.machine.clone(),
+        open: r.machine.open.iter().map(|o| Row { who: o.name.clone(), text: built_by(r, &o.path), whole: o.path.clone(), good: true, ..Row::default() }).collect(),
+        jobs: jobs(&r.turns.done),
+        today: today(r, clock, now),
+    }
+}
+
+/// The ticket made from a bug of docs/BUGS.md, if there is one.
+fn ticketed<'a>(r: &Read<'a>, b: &Bug) -> Option<&'a Issue> {
+    r.issues.iter().find(|i| i.bug == b.short)
+}
+/// The name a ticket given to the owner is kept under once they have opened it; none, for any other and for one they have.
+fn unseen(r: &Read, i: &Issue) -> Option<String> {
+    // (Those made to review from docs/BUGS.md came all at once, fifty of them: always lit, the notice would tell nothing.)
+    let brought = !i.bug.is_empty() && given(i) == i.at;
+    let own = i.state == State::Review && i.moved != OWNER && !brought;
+    own.then(|| format!("seen{}@{}", i.n, given(i))).filter(|name| !r.told.away.contains(name))
+}
+fn ticket(r: &Read, i: &Issue, clock: Clock, now: i64) -> Ticket {
+    let person = |who: &str| if who == OWNER { "You".to_string() } else { called(r, who) };
+    let does = |to: State| match to {
+        State::Open => "opened it again",
+        State::Hand => "has it in hand",
+        State::Review => "to review",
+        State::Fixed => "fixed",
+        State::Dropped => "dropped it",
+    };
+    let said = i.said.iter().map(|s| Row {
+        when: clock.when(s.at, now),
+        who: person(&s.who),
+        text: s.text.clone(),
+        end: s.to.map_or(String::new(), |t| does(t).into()),
+        good: true,
+        ..Row::default()
+    });
+    // (Those made from docs/BUGS.md were opened by nobody: that page is said.)
+    let by = if i.bug.is_empty() || i.by == OWNER { person(&i.by) } else { "docs/BUGS.md".into() };
+    let why = i.given().map_or(String::new(), |s| s.text.clone());
+    Ticket { why, new: unseen(r, i), by, hand: person(&i.hand), opened: clock.when(i.at, now), since: ago(now - i.last), said: said.collect(), issue: i.clone() }
+}
+/// The sessions, the last at work first, each by the short name it is known by in the turns, else its title's.
+fn people(r: &Read) -> Vec<Person> {
+    const MOST: usize = 12;
+    let mut short: BTreeMap<&str, &str> = BTreeMap::new();
+    for name in &r.turns.names {
+        if let Some(s) = named(r, name) {
+            short.entry(&s.id).or_insert(name);
+        }
+    }
+    let read_by = |s: &Session| short.get(s.id.as_str()).filter(|_| s.called.is_empty()).map_or_else(|| s.name().to_string(), |n| (*n).to_string());
+    r.sessions.iter().take(MOST).map(|s| Person { title: s.title.clone(), short: read_by(s) }).collect()
+}
+
+/// Whose build an open program is: the session of the worktree it was built in, else the folder of builds it lies in.
+fn built_by(r: &Read, path: &str) -> String {
+    match path.split("/worktrees/").nth(1).and_then(|p| p.split('/').next()) {
+        Some(tree) => called(r, tree),
+        None => path.split("/stargate-build/").nth(1).unwrap_or(path).split('/').next().unwrap_or("").to_string(),
+    }
+}

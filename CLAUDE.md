@@ -17,7 +17,7 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
   Express 5, socket.io, SQLite; `web/` React 19 + Vite 8: the game, its WebGL scene, its sound, the hub's tools; `mobile/` the Android app; `desktop/` Play in 3D in
   Electron windows; `scripts/`; `docs/`. The old app's notes are docs/LEGACY.md.
 - **What waits**, planned or put off: docs/BACKLOG.md. An item leaves it when its work starts.
-- **Bugs**, each with its box: docs/BUGS.md. One seen goes in that day; the commit that mends it ticks it.
+- **Bugs**, each with its box: docs/BUGS.md. One seen goes in that day; the commit that mends it ticks it. The Rust game's are tickets, since 2026-12-23: docs/WORKFLOW.md, 8.
 
 ## How to work
 

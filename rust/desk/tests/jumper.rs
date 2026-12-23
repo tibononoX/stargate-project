@@ -1,0 +1,556 @@
+//! The puddle jumper in the program: parked by the gate of a world made from its seed, sat in, powered, lifted, flown; what is asked of it kept
+//! and played again; up through the air into space.
+#![allow(clippy::unwrap_used)]
+mod common;
+
+use std::path::PathBuf;
+
+use base::jobs::Pool;
+use desk::flown::Flown;
+use desk::open;
+use desk::start::From;
+use desk::told::By;
+use sim::beat::{Asked, MODE, POWER};
+use world::worlds::Which;
+
+fn begun(card: &desk::card::Card, pool: &Pool) -> Flown {
+    let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
+    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(card, pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(card, pool, &mut scene).expect("settled");
+    f
+}
+
+/// Sat in, powered, lifted, put in flight mode and flown up and round: it climbs, banks, and the eye
+/// goes with it from its seat; left, one stands up in it. All of it kept and played again ends at the same place to the bit.
+#[test]
+fn the_jumper_is_sat_in_flown_and_left() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let mut f = begun(&card, &pool);
+    let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
+    let ([x, _], _) = desk::piloting::SPOT;
+    f.step(&on_foot);
+    let ship = f.ship.as_ref().expect("it is parked by the gate").flying.ship;
+    assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 1e-9 && ship.at[1].abs() < 30.0, "{ship:?}");
+    // (Sat in its pilot's seat at once: walking aboard to it is `person.rs`'s.)
+    f.sit();
+    f.keep();
+    let sat = Asked { walks: true, ..Asked::default() };
+    f.step(&Asked { does: POWER, ..sat });
+    // (The view from its seat as high as his eyes are when his body is set down there, 1.33 m over its floor: it was 0.83, the owner's
+    // play-through, 2026-12-21: "Sitting on pilot seat puts your view way too low".)
+    let b = f.ship.as_ref().unwrap().flying.ship;
+    let over = f.at.y - (sim::views::foot_of(&b)[1] + sim::ship::STANDS + forms::jumper::cabin::floor());
+    println!("the eye from its pilot's seat {over:.3} m over its floor");
+    assert!((over - 1.331).abs() < 0.01, "the eye from its pilot's seat {over:.2} m over its floor");
+    for k in 0..900 {
+        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
+    }
+    let b = f.ship.as_ref().unwrap().flying.ship;
+    assert!(b.on && b.flies && !b.touching && b.at[1] - ship.at[1] > 7.0, "powered, lifted, in flight mode: {b:?}");
+    for k in 0..3600 {
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, if k < 1800 { 0.3 } else { 0.0 }, if k < 600 { 0.6 } else { 0.0 }, if (1200..1500).contains(&k) { 0.5 } else { 0.0 }], throttle: 0.5, head: [0.2, -0.1], ..sat });
+    }
+    let (b, eye) = (f.ship.as_ref().unwrap().flying.ship, f.at);
+    println!("after half a minute: {:.0} m up, {:.0} m/s, the eye rolled {:.2}", b.at[1], (b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt(), eye.roll);
+    assert!(b.at[1] > 500.0 && (eye.y - b.at[1]).abs() < 3.0 && eye.roll.abs() > 0.01, "it climbed, the eye with it, banked: {b:?} {eye:?}");
+    f.step(&Asked { does: sim::beat::LEAVE, ..sat });
+    assert!(!f.seated && f.walks && f.at.roll == 0.0);
+    let (kept, first) = (f.kept(), (f.ship.as_ref().unwrap().flying.ship, f.at));
+    let mut again = begun(&card, &pool);
+    again.step(&on_foot);
+    again.sit();
+    again.play(&kept);
+    let b = again.ship.as_ref().unwrap().flying.ship;
+    assert_eq!((b.at.map(f64::to_bits), b.q.map(f64::to_bits), again.at.up.map(f64::to_bits)), (first.0.at.map(f64::to_bits), first.0.q.map(f64::to_bits), first.1.up.map(f64::to_bits)), "played again, it ends elsewhere");
+}
+
+/// Nose held straight up at full throttle, never on the ground again: through the air, kept from the planet's middle where space begins, in space
+/// mode by itself, out past thirty radii among the stars; its sky's bodies told as play meets them.
+#[test]
+fn it_flies_up_into_space() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let mut f = begun(&card, &pool);
+    let sat = Asked { walks: true, ..Asked::default() };
+    f.step(&sat);
+    f.sit();
+    f.step(&Asked { does: POWER, ..sat });
+    for k in 0..900 {
+        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
+    }
+    // (Steered up, not its stick pulled for so long: 700 beats of it turned the nose over onto its back and down into the land, so that it flew up
+    // or not by how it bounced there, 2026-12-22.)
+    let up = f.at.up;
+    let (mut stages, mut most) = ([None; 3], 0f64);
+    for k in 0..30_000 {
+        let [yaw, pitch, roll] = steered(&f, up, false);
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, roll], throttle: 1.0, ..sat });
+        let s = f.ship.as_ref().unwrap();
+        let fl = &s.flying;
+        assert!(!fl.ship.touching, "beat {k}: on the ground again: {:?}", fl.ship);
+        most = most.max(fl.drive);
+        for (stage, there) in stages.iter_mut().zip([fl.aloft.is_some(), fl.space.is_some(), fl.far.is_some()]) {
+            *stage = stage.or(there.then_some(k));
+        }
+        assert!(f.at.y.is_finite() && f.at.up.iter().all(|c| c.is_finite()), "beat {k}: {:?}", f.at);
+        if fl.far.is_some() {
+            break;
+        }
+    }
+    let s = f.ship.as_ref().unwrap();
+    let said: Vec<String> = s.bodies().iter().map(|b| format!("{:?} {:.3e} m off, {:.0} km across", b.key, (b.at[0] * b.at[0] + b.at[1] * b.at[1] + b.at[2] * b.at[2]).sqrt(), b.radius / 500.0)).collect();
+    println!("kept from its middle at beat {:?}, space mode at {:?}, among the stars at {:?}; its drive {:.2e} m/s at the most; {:.3e} m up\n{}", stages[0], stages[1], stages[2], most, f.at.y, said.join("\n"));
+    assert!(stages.iter().all(Option::is_some) && most > 1e5, "{stages:?}");
+    assert!(f.at.y > 29.0 * f.over.radius(), "the eye went with it");
+}
+
+/// Its pilot's view and its hull from outside, up at night from the gate (ticket 97: the cabin was black in space, its lit panels too, and its hull). In
+/// its planet's shadow its panels show; out in the sun its cabin and its panels do, and its hull from the side the sun is on.
+#[test]
+fn its_cabin_and_its_hull_show_in_space() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(23.0), now: Some(0.0), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let sat = Asked { walks: true, ..Asked::default() };
+    f.step(&sat);
+    f.sit();
+    f.step(&Asked { does: POWER, ..sat });
+    // (How many pixels of a hundred are lit, over 24 of 255; how bright its lit panel is in the view's lower right corner, of 255; and written to look at,
+    // where asked.)
+    let mut shown = |f: &mut Flown, name: &str| {
+        f.settled(&card, &pool, &mut scene).expect("settled");
+        // (As many as its edges are smoothed over, and some.)
+        for _ in 0..16 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            assert!(scene.draw(&card.queue, &mut encoder, None, None), "a program is missing");
+            card.queue.submit([encoder.finish()]);
+        }
+        let picture = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
+        if let Some(to) = std::env::var_os("STARGATE_LOOK") {
+            std::fs::write(PathBuf::from(to).join(format!("{name}.rgba")), &picture).expect("written");
+        }
+        let lit = picture.chunks(4).filter(|p| p[..3].iter().any(|&c| c > 24)).count();
+        let share = 100.0 * lit as f64 / (picture.len() / 4) as f64;
+        let panel = (0..40 * 180).map(|k| 4 * ((k / 180) * 640 + 460 + k % 180)).map(|p| f64::from(*picture[p..p + 3].iter().max().unwrap())).sum::<f64>() / 7200.0;
+        println!("{name}: {share:.2} % lit, its panel {panel:.2}, {:.0} km up, sun {:.2}", f.at.y / 1000.0, f.ship.as_ref().unwrap().flying.sun);
+        (share, panel)
+    };
+    for k in 0..900 {
+        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
+    }
+    let (_, by_night) = shown(&mut f, "night");
+    let up = f.at.up;
+    let climb = |f: &mut Flown, till: &dyn Fn(&Flown) -> bool| {
+        for _ in 0..30_000 {
+            if till(f) {
+                return;
+            }
+            let [yaw, pitch, roll] = steered(f, up, false);
+            f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, roll], throttle: 1.0, ..sat });
+        }
+        panic!("not there: {:.0} m up", f.at.y);
+    };
+    climb(&mut f, &|f| f.at.y > 130_000.0);
+    assert!(f.ship.as_ref().unwrap().flying.sun < 0.01, "in its shadow");
+    let (_, dark) = shown(&mut f, "shadow");
+    climb(&mut f, &|f| f.ship.as_ref().unwrap().flying.sun > 0.99 && f.at.y > 130_000.0);
+    let (bright, sunlit) = shown(&mut f, "sun");
+    // (From outside, a quarter turn further round it each time.)
+    f.step(&Asked { does: sim::beat::VIEW, throttle: 1.0, ..sat });
+    let hull: Vec<f64> = (0..4).map(|k| {
+        let head = [f64::from(k) * std::f64::consts::FRAC_PI_2 + 1e-3, 0.0];
+        for _ in 0..30 {
+            f.step(&Asked { head, throttle: 1.0, ..sat });
+        }
+        shown(&mut f, &format!("outside{k}")).0
+    }).collect();
+    assert!(by_night > 40.0 && dark > 40.0, "its panel in the shadow: {dark:.2} of 255, {by_night:.2} in a flight by night");
+    assert!(bright > 10.0 && sunlit > 40.0, "its cabin in the sun: {bright:.2} % lit, its panel {sunlit:.2} of 255");
+    assert!(hull.iter().copied().fold(0.0, f64::max) > 1.0, "its hull: {hull:.2?} % lit");
+}
+
+/// A hand that steers its nose at a way (the land's frame), wings level if asked: what it asks of the jumper's turns.
+fn steered(f: &Flown, to: [f64; 3], level: bool) -> [f64; 3] {
+    let fl = &f.ship.as_ref().unwrap().flying;
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let (q, d, up) = match fl.aloft {
+        Some(a) => (a.q, to, a.p),
+        None => {
+            let frame = f.over.under.chart.frame(f.over.under.chart.way([fl.ship.at[0], fl.ship.at[2]], f.over.radius()));
+            (fl.ship.q, [dot(frame[0], to), dot(frame[1], to), dot(frame[2], to)], [0.0, 1.0, 0.0])
+        }
+    };
+    let (r, long) = (sim::ship::matrix_of(q), dot(up, up).sqrt());
+    let (d, up) = (sim::ship::into(&r, d), sim::ship::into(&r, up.map(|c| c / long)));
+    [(-2.0 * d[0].atan2(d[2])).clamp(-1.0, 1.0), (2.0 * d[1].atan2(d[0].hypot(d[2]))).clamp(-1.0, 1.0), if level { (-2.0 * up[0]).clamp(-1.0, 1.0) } else { 0.0 }]
+}
+
+/// A flight from a gate's world to one of its moons, as far as it was flown: whether it landed; what its pictures told.
+struct Flight {
+    f: Flown,
+    landed: bool,
+    seen: Watch,
+}
+
+/// What a flight's pictures tell: its land drawn beside one's own in so many beats, how much each such frame differed from the one before (of
+/// 255, a pixel's colour on the mean), and the first frame after the switch from the last before it; how many pixels of that last frame were lit.
+/// After the switch: the frames in view and those with the world left drawn beside, till its ball stood for it; then that frame against the one
+/// before, and the frames' steps after the switch.
+#[derive(Default)]
+struct Watch {
+    beside: usize,
+    last: Option<Vec<u8>>,
+    steps: Vec<f64>,
+    switch: Option<f64>,
+    shown: usize,
+    after: (usize, usize),
+    to_ball: Option<f64>,
+    later: Vec<f64>,
+    /// Over the pixels lit in either: the frame the ball stood for it in against the one before, and the frame before that against its own;
+    /// the mean and the most, of 255.
+    lit_off: [(f64, u8); 2],
+    lit_was: (f64, u8),
+    /// Each beat's time, ms (the beat, the grounds, the draw, sent; the card not waited for); the world beside made whole: how long that took,
+    /// and the beat it was in, ms.
+    beats: Vec<f64>,
+    whole: Option<(f64, f64)>,
+}
+
+/// Two pictures apart over the pixels lit in either (a colour over 16 of 255 on the mean): the mean, and the most.
+fn lit_off(was: &[u8], now: &[u8]) -> (f64, u8) {
+    let lit = |p: &[u8]| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16;
+    let (mut sum, mut many, mut most) = (0.0, 0usize, 0u8);
+    for (a, b) in was.chunks(4).zip(now.chunks(4)).filter(|(a, b)| lit(a) || lit(b)) {
+        let off = (0..3).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
+        (sum, many, most) = (sum + f64::from(off), many + 1, most.max(off));
+    }
+    (sum / many.max(1) as f64, most)
+}
+impl Watch {
+    /// A frame drawn (`gone`: the switches before its beat; `down`: the flight comes down on the moon, nothing watched after the switch).
+    fn drawn(&mut self, f: &Flown, card: &desk::card::Card, scene: &draw::scene::Scene, gone: u32, down: bool) {
+        let (switched, after) = (gone == 0 && f.others.gone == 1, gone == 1 && !down);
+        // (After the switch, while the world left is drawn beside, the frames it is in view; once it is not, its ball stands for it.)
+        let ball = after && self.to_ball.is_none() && !f.drawn_beside() && !f.beside_unseen() && self.after.1 > 0;
+        if after && self.to_ball.is_none() && !ball {
+            self.after = (self.after.0 + usize::from(!f.beside_unseen()), self.after.1 + usize::from(f.drawn_beside()));
+        }
+        if !(f.drawn_beside() || switched || after) {
+            return;
+        }
+        let now = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
+        let off = self.last.as_ref().map(|was: &Vec<u8>| was.iter().zip(&now).map(|(a, b)| f64::from(a.abs_diff(*b))).sum::<f64>() / now.len() as f64);
+        match (switched, off) {
+            (true, Some(d)) => self.switch = Some(d),
+            (false, Some(d)) if gone == 0 && f.drawn_beside() => self.steps.push(d),
+            (false, Some(d)) if ball => {
+                self.to_ball = Some(d);
+                self.lit_off = [self.last.as_ref().map_or((0.0, 0), |was| lit_off(was, &now)), self.lit_was];
+
+            }
+            (false, Some(d)) if after => {
+                self.later.push(d);
+                self.lit_was = self.last.as_ref().map_or((0.0, 0), |was| lit_off(was, &now));
+            }
+            _ => {}
+        }
+        self.beside += usize::from(f.drawn_beside() && gone == 0);
+        if switched {
+            // (How much of the last picture before is lit ground: the moon's, there only as its own scene drew it.)
+            self.shown = self.last.as_ref().map_or(0, |was| was.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 64).count());
+        }
+        self.last = (!switched).then_some(now);
+    }
+}
+
+fn length(v: [f64; 3]) -> f64 {
+    (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
+}
+
+/// From the gate's world up into space, to its biggest moon or its smallest (`smallest`); its frame takes the jumper, which comes down and lands
+/// on it (`down`; else so many beats after the switch it ends).
+fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, down: bool) -> Flight {
+    let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
+    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(card, pool, Which::gate(seed), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    // (To a small moon, the land alone, no tree and no jumper drawn: its pictures compare the land and the sky.)
+    f.bare = smallest;
+    f.settled(card, pool, &mut scene).expect("settled");
+    let sat = seated(&mut f);
+    let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
+    let (mut seen, mut sky, mut after, mut lit) = (Watch::default(), desk::skyward::Skyward::default(), 0, false);
+    for k in 0..90_000usize {
+        let s = f.ship.as_ref().unwrap();
+        let (b, fl, r) = (s.flying.ship, &s.flying, f.over.radius());
+        let at = fl.aloft.map_or_else(|| f.over.under.chart.way([b.at[0], b.at[2]], r).map(|c| c * (r + b.at[1])), |a| a.p);
+        let high = (at[0] * at[0] + at[1] * at[1] + at[2] * at[2]).sqrt() - r;
+        let up = at.map(|c| c / (r + high));
+        let ahead = [up[1] * 0.9 - up[2] * 0.1, up[2] * 0.3 - up[0] * 0.9, up[0] * 0.1 - up[1] * 0.3];
+        let over = s.high;
+        let kept = if fl.far.is_some() { "among the stars" } else if fl.aloft.is_some() { "from its middle" } else { "on the chart" };
+        let mut a = sat;
+        if f.others.gone == 0 {
+            // (Up, into flight mode, then at the moon.)
+            let moons = s.bodies().iter().filter(|o| matches!(o.key, sim::space::Which::Moon(_)));
+            let moon = if smallest { moons.min_by(|x, y| x.radius.total_cmp(&y.radius)) } else { moons.max_by(|x, y| x.radius.total_cmp(&y.radius)) }.copied();
+            match moon.filter(|_| b.flies) {
+                Some(m) => {
+                    // (Straight up till clear of its world, then at the moon. A small one from its sunlit side, first at a place twelve of its
+                    // radii sunward of it, then at it; neared slowly, its world made ahead meanwhile: a full throttle is at it before.)
+                    let sun = s.bodies().iter().find(|o| o.key == sim::space::Which::Sun).map_or(m.at, |o| o.at);
+                    let sunward = [sun[0] - m.at[0], sun[1] - m.at[1], sun[2] - m.at[2]];
+                    let aim = if smallest && !lit { [0, 1, 2].map(|i| m.at[i] + 12.0 * m.radius * sunward[i] / length(sunward)) } else { m.at };
+                    let at_it = [aim[0] - at[0], aim[1] - at[1], aim[2] - at[2]];
+                    lit |= smallest && length(at_it) < 2.0 * m.radius;
+                    let to = if high < 1.5 * r { up } else { at_it };
+                    let off = length([m.at[0] - at[0], m.at[1] - at[1], m.at[2] - at[2]]).min(length(at_it));
+                    let [yaw, pitch, roll] = steered(&f, to, false);
+                    (a.fly, a.throttle) = ([0.0, 0.0, 0.0, yaw, pitch, roll], if smallest && off < 30.0 * m.radius { 0.02 } else { 1.0 });
+                }
+                None => (a.fly[2], a.does) = (1.0, if high > 12.0 && !b.flies { MODE } else { 0 }),
+            }
+        } else if !down {
+            // (After it, round to the planet left, which is drawn beside whenever it is in view, from the first frame.)
+            after += 1;
+            if after > 4800 || (after > 960 && seen.to_ball.is_some()) {
+                break;
+            }
+            // (Then away from it: out of the view, its ball stands for it.)
+            a.fly = round_to_the_planet_left(&f, at, after > 960).map_or(a.fly, |[yaw, pitch, roll]| [0.0, 0.0, 0.0, yaw, pitch, roll]);
+        } else if b.flies && s.high.is_none_or(|h| h > 150.0) {
+            // (Down at its middle; from three kilometres, along its ground and sinking, wings level.)
+            let far = s.high.is_none_or(|h| h > 3000.0);
+            let to = if far { up.map(|c| -c) } else { [0, 1, 2].map(|i| ahead[i] - 0.4 * up[i]) };
+            let [yaw, pitch, roll] = steered(&f, to, !far);
+            (a.fly, a.throttle) = ([0.0, 0.0, 0.0, yaw, pitch, roll], if far { 1.0 } else { 0.0 });
+        } else {
+            let [yaw, pitch, roll] = steered(&f, ahead, true);
+            (a.fly, a.does) = ([0.0, 0.0, -1.0, yaw, pitch, roll], if b.flies { MODE } else { 0 });
+            if b.touching && b.on {
+                landed = true;
+                break;
+            }
+        }
+        f.step(&a);
+        if k % 8 == 0 {
+            // (A beat as the window has it: the sky told the grounds kept, the world's beat, then the grounds the sky asks for made.)
+            let (gone, timed) = (f.others.gone, std::time::Instant::now());
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            sky.tell(&mut f);
+            let there = f.beat(card, pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+            sky.beat((&card.device, &card.queue, &mut encoder), pool, &mut scene, &f, 320).expect("the grounds");
+            if there {
+                scene.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            f.sent(&mut scene);
+            card.device.poll(wgpu::PollType::Poll).expect("drawn");
+            let took = timed.elapsed().as_secs_f64() * 1000.0;
+            seen.beats.push(took);
+            if let Some(p) = f.parts.iter().find(|p| *p.0 == desk::ahead::WHOLE) {
+                seen.whole = Some((p.2.as_secs_f64() * 1000.0, took));
+            }
+            seen.drawn(&f, card, &scene, gone, down);
+        }
+        if k % 6000 == 0 {
+            said.push(format!("{:4.0} s: {:.3e} m up ({:.0?} over the ground), on {:?}, {}", k as f64 / 120.0, high, over, f.over.place().mapped.facts.which.body, kept));
+        }
+    }
+    println!("{}\nin {:.0} s of the clock", said.join("\n"), began.elapsed().as_secs_f64());
+    let tail = &seen.steps[seen.steps.len().saturating_sub(8)..];
+    let w = &seen;
+    println!("its land drawn beside in {} beats, the last frames off the one before by {tail:.2?} of 255; the switch's {:.2?}; {} pixels lit", w.beside, w.switch, w.shown);
+    let mut sorted = w.beats.clone();
+    sorted.sort_by(f64::total_cmp);
+    let (median, slowest) = (sorted.get(sorted.len() / 2).copied().unwrap_or(0.0), sorted.last().copied().unwrap_or(0.0));
+    println!("the world beside made whole in {:.1?} ms, the beat it was in {:.1?} ms; the beats' median {median:.1} ms, the slowest {slowest:.1}", w.whole.map(|w| w.0), w.whole.map(|w| w.1));
+    println!("after it, the world left drawn beside in {} frames of the {} it was in view, then its ball by {:.2?} (the frames after the switch {:.2?}); over the lit pixels, that frame {:.2?}, the one before {:.2?}", w.after.1, w.after.0, w.to_ball, w.later, w.lit_off[0], w.lit_off[1]);
+    Flight { f, landed, seen }
+}
+
+/// Sat in the jumper's seat, its power on: what is asked of the controls then.
+fn seated(f: &mut Flown) -> Asked {
+    let sat = Asked { walks: true, ..Asked::default() };
+    f.step(&sat);
+    f.sit();
+    f.step(&Asked { does: POWER, ..sat });
+    sat
+}
+
+/// The way round to the planet left, after the switch, or away from it: one's own is the moon now (`Home`), the planet left the nearest of the
+/// others.
+fn round_to_the_planet_left(f: &Flown, at: [f64; 3], away: bool) -> Option<[f64; 3]> {
+    let off = |o: &sim::space::Body| length([0, 1, 2].map(|i| o.at[i] - at[i]));
+    let planets = f.ship.as_ref()?.bodies().iter().filter(|o| matches!(o.key, sim::space::Which::Planet(_)));
+    let p = planets.min_by(|x, y| off(x).total_cmp(&off(y)))?;
+    Some(steered(f, [0, 1, 2].map(|i| if away { at[i] - p.at[i] } else { p.at[i] - at[i] }), false))
+}
+
+/// The phase's measure, in the program: from the gate's world up into space, to its biggest moon, whose own world is made ahead as it is
+/// neared; its frame takes the jumper, which comes down and lands on it.
+#[test]
+fn it_flies_to_a_moon_and_lands_on_it() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let Flight { f, landed, .. } = to_a_moon(&card, &pool, 3000, false, true);
+    let b = f.ship.as_ref().unwrap().flying.ship;
+    assert_eq!(f.others.gone, 1, "its moon's frame took it once");
+    assert!(matches!(f.over.place().mapped.facts.which.body, world::other_world::Body::Moon(_)), "on its moon");
+    assert!(landed && b.touching, "landed: {b:?}");
+    // (Its scene, drawn beside first without the pages of its relief, had them before any was wanted.)
+    assert_eq!(f.pages_missed(), 0, "pages wanted before its scene held them");
+}
+
+/// Phase 9a, step 4: a small moon's land (seed 107's smallest, 180 km) drawn beside the planet's by its own scene, made ahead, from the same
+/// eye, its ball left out of the sky; its frame takes the jumper and that scene is the one drawn: the frame after the switch differs from the
+/// one before no more than the frames before it did from one another (the seamless-travel rule: no pop). Then the planet left, with its air,
+/// is drawn beside the moon's whenever it is in view, the eye turned round to it after the switch (out of view it is not drawn); the eye turned
+/// away again, its ball stands for it, its relief under half a pixel and its ground baked (the owner, 2026-12-22).
+#[test]
+fn a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let Flight { f, seen: Watch { beside, steps, switch, shown, after, to_ball, .. }, .. } = to_a_moon(&card, &pool, 107, true, false);
+    assert_eq!(f.others.gone, 1, "its moon's frame took it once");
+    // (The planet left, with its air, drawn beside the moon's by the scene that drew it till then: from the first frame after.)
+    assert!(after.0 > 4 && after.1 == after.0, "the world left drawn beside in {} frames of {}", after.1, after.0);
+    assert!(to_ball.is_some(), "its ball stood for it once out of the view");
+    assert!(beside > 8, "its land was drawn beside: {beside} beats");
+    // (Some 40 pixels across at the switch, 1,250 lit: without its land laid in, a few stars.)
+    assert!(shown > 400, "the moon seen before the switch: {shown} pixels lit");
+    let switch = switch.expect("drawn beside till the switch");
+    let most = steps.iter().rev().take(8).copied().fold(0.0, f64::max);
+    assert!(switch <= 1.5 * most + 0.5, "the switch {switch:.2} against the last frames' {most:.2}");
+    // (Its scene and the planet's left, each drawn beside without the pages of its relief, held them before any was wanted.)
+    assert_eq!(f.pages_missed(), 0, "pages wanted before its scene held them");
+}
+
+
+/// The eye put at a place (m, from its world's middle, in its land's frame) looking along a way.
+fn look_from(f: &mut Flown, p: [f64; 3], ahead: [f64; 3]) {
+    let far = length(p);
+    let up = p.map(|c| c / far);
+    let frame = f.over.under.chart.frame(up);
+    let local = |v: [f64; 3]| [0, 1, 2].map(|k| (0..3).map(|i| v[i] * frame[k][i]).sum::<f64>());
+    let a = ahead.map(|c| c / length(ahead));
+    let right = [a[1] * up[2] - a[2] * up[1], a[2] * up[0] - a[0] * up[2], a[0] * up[1] - a[1] * up[0]];
+    let [yaw, pitch, roll] = sim::views::eye_turn(local(a), local(right.map(|c| c / length(right))));
+    (f.at.up, f.at.y, f.at.yaw, f.at.pitch, f.at.roll) = (up, far - f.over.radius(), yaw, pitch, roll);
+}
+
+/// Phase 9a a: several worlds drawn beside at once (the owner, 2026-12-22: "we'll very rarely have more than 3 planets in the same sky"). Seed
+/// 107's middle moon (479 km) and its smallest (180 km) lined up with their planet (the system's clock at 7.55 h, 27.18e6 ms), the eye free, no
+/// jumper sat in: first 1,500 km within the middle moon, looking at it outward, its relief seen; then as far within the small one, looking the
+/// same way, the middle moon behind it, 35,000 km off, its relief no longer seen but drawn beside still, as it never left the view. Both lands
+/// laid in at once, each by its own scene, the small moon's in front where they meet (the nearest pixel by pixel).
+#[test]
+fn two_worlds_are_drawn_beside_at_once() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { now: Some(27.15e6), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(107), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.bare = true;
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.step(&Asked { walks: true, ..Asked::default() });
+    let (middle, small) = (13, 12);
+    let (mut sky, mut two, mut first) = (desk::skyward::Skyward::default(), 0, None);
+    for k in 0..24_000usize {
+        f.step(&Asked::default());
+        let s = f.ship.as_ref().unwrap();
+        let find = |id: u32| s.bodies().iter().find(|o| o.id == Some(id)).copied().unwrap();
+        let laid: Vec<u32> = f.laid_beside().collect();
+        // (Within the middle moon till its land is laid in, and some; then within the small one.)
+        first = first.or((laid.contains(&middle)).then_some(k));
+        let m = find(if first.is_some_and(|j| k > j + 240) { small } else { middle });
+        let out = m.at.map(|c| c / length(m.at));
+        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), out);
+        if k % 8 == 0 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            sky.tell(&mut f);
+            let there = f.beat(&card, &pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+            sky.beat((&card.device, &card.queue, &mut encoder), &pool, &mut scene, &f, 320).expect("the grounds");
+            if there {
+                scene.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            f.sent(&mut scene);
+            card.device.poll(wgpu::PollType::Poll).expect("drawn");
+            let laid: Vec<u32> = f.laid_beside().collect();
+            two += usize::from(laid.contains(&middle) && laid.contains(&small));
+            if two > 60 {
+                break;
+            }
+        }
+    }
+    println!("the middle moon laid in at step {first:?}; both at once in {two} beats");
+    assert!(two > 8, "both laid in at once: {two} beats");
+}
+
+/// What a scene beside takes, a world's (its place on the system's map) seen from so far over its ground, the eye within it looking outward,
+/// in a window so large: on the card, ms, pass by pass, its frames 120 to 240 after it is first laid in, by its own clock; and the card's memory
+/// it was given, bytes, when it was opened and since (the allocator's own count, the beats another scene was opened left out).
+fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (target, over): (u32, f64)) -> (Vec<(&'static str, f64)>, [i64; 2]) {
+    let from = From { now: Some(27.15e6), ..From::default() };
+    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(card, pool, Which::gate(107), &from, (size, common::PLAIN), trust).expect("a world");
+    f.bare = true;
+    f.settled(card, pool, &mut scene).expect("settled");
+    f.step(&Asked { walks: true, ..Asked::default() });
+    let bytes = || card.device.generate_allocator_report().map_or(0, |r| r.total_allocated_bytes as i64);
+    let (mut sky, mut laid, mut passes, mut memory) = (desk::skyward::Skyward::default(), 0, Vec::<(&'static str, f64)>::new(), [0i64; 2]);
+    for k in 0..40_000usize {
+        f.step(&Asked::default());
+        let s = f.ship.as_ref().unwrap();
+        let m = s.bodies().iter().find(|o| o.id == Some(target)).copied().unwrap();
+        let out = m.at.map(|c| c / length(m.at));
+        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + over)), out);
+        if k % 8 != 0 {
+            continue;
+        }
+        let (held, was) = (f.scenes_beside().collect::<Vec<_>>(), bytes());
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        sky.tell(&mut f);
+        let there = f.beat(card, pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+        sky.beat((&card.device, &card.queue, &mut encoder), pool, &mut scene, &f, size[0]).expect("the grounds");
+        if there {
+            scene.draw(&card.queue, &mut encoder, None, None);
+        }
+        card.queue.submit([encoder.finish()]);
+        f.sent(&mut scene);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        let (now, opened) = (f.scenes_beside().collect::<Vec<_>>(), bytes() - was);
+        // (Its own opening, and what came since while it alone was held as it was.)
+        if !held.contains(&target) && now.contains(&target) {
+            memory[0] += opened;
+        } else if now.contains(&target) && now == held && laid <= 240 {
+            memory[1] += opened;
+        }
+        laid += usize::from(f.laid_beside().any(|l| l == target));
+        if (120..240).contains(&laid) && let Some(p) = f.beside_passes(target) {
+            for (name, ms) in p {
+                match passes.iter_mut().find(|q| q.0 == *name) {
+                    Some(q) => q.1 += ms / 120.0,
+                    None => passes.push((name, ms / 120.0)),
+                }
+            }
+        }
+        if laid >= 240 {
+            break;
+        }
+    }
+    println!("{size:?}, the world {target} from {:.0} km: laid in {laid} beats; on the card {:.3} ms ({}); its memory {:.1} MB opened, {:.1} MB since", over / 1e3, passes.iter().map(|p| p.1).sum::<f64>(), passes.iter().map(|(n, ms)| format!("{n} {ms:.3}")).collect::<Vec<_>>().join(", "), memory[0] as f64 / 1e6, memory[1] as f64 / 1e6);
+    (passes, memory)
+}
+
+/// What a scene beside takes, seed 107's small moon from 1,500 km and its middle moon from 3,000 km, at 1600 x 900 and 2560 x 1440 (phase 9a a,
+/// the owner, 2026-12-22: "make it cheap"): told, not held to a figure; only that its clock and the allocator were read.
+#[test]
+fn what_a_scene_beside_takes() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    for size in [[1600, 900], [2560, 1440]] {
+        for world in [(12, 1.5e6), (13, 3.0e6)] {
+            let (passes, memory) = beside_cost(&card, &pool, size, world);
+            assert!(!passes.is_empty() && memory[0] > 0, "{size:?}: its clock and the allocator read");
+        }
+    }
+}

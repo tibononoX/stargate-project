@@ -1,0 +1,87 @@
+# 21, part 6: the steps
+
+Part of [the sound, held against today's games](../21-the-sound.md). Nothing of this plan has been started. Each step is a whole, heard by itself; the hours
+and the costs are guesses until the first step has measured the mixer alone. Where the plan comes among the game's other work is the owner's.
+
+## The order: the tuner first, and nothing new in the game before it is heard
+
+1. **The audio tuner**, in the Ascended Editor ([its page](../../ascended-editor-plan/10-the-audio-tuner.md)): today's sound first, any cover, hour and
+   weather, a layer alone, measured.
+2. **Propositions, a family at a time**: today's beside two or three others, same place, same hour, same level.
+3. **The owner chooses**, a family at a time: one of them, a mix, or again.
+4. **Only then the game**: a sound goes in once it was heard and chosen.
+
+**Agreed by the owner on 2026-12-23**, with the rest of [their choices](07-risks-ear-choices.md#the-owners-choices), as for the ground's textures
+([the ground, part 9](../20-the-ground/09-making-the-textures.md)). S1 changes nothing one can hear and does not wait.
+S2 makes no new sound, it puts today's where the land has them: it is heard in the tuner's walk first, which costs it nothing.
+
+## How a step is judged
+
+- **By the owner's ear**, in the tuner, today's beside the new: it is the only judge of "good".
+- **By what a session can check without ears**: the level in LUFS and its peak; the spectrum against a reference's; that nothing repeats (a stretch
+  compared with itself later); no click, no gap; left against right for a thing to one side; that each fault of
+  [part 3's list](03-how-a-place-sounds.md#8-what-gives-a-made-place-away) cannot happen (a test each: no day voice at night, none without life, none from
+  where its maker cannot be).
+- **By its cost**: the sound's thread timed alone on the machine, a full scene of the cover at its loudest hour. A step that passes 5 % of a core with the
+  weather's share is cut back before it is handed over.
+- **In the game**, at the end: one open copy driven by orders, walked across an edge of two covers ([WORKFLOW](../../WORKFLOW.md), 5).
+
+## The steps
+
+The tuner's two phases are AS1 and AS2, 14 to 21 hours, on [its page](../../ascended-editor-plan/10-the-audio-tuner.md#its-phases).
+
+| Step | What it brings | What the owner hears | Done when | Cost (a guess) | Hours |
+|---|---|---|---|---|---|
+| S1 | **The measure.** The mixer's cost timed alone, a point's and a bed's apart; the game's loudness measured as others measure it (LUFS over a half hour of play, the true peak), in its three ranges | Nothing new | The figures are in the systems page; the cost test passes or its aim is set anew by the owner | None | 3 to 4 |
+| S2 | **The sound reads the land.** A patch's cover, its water with its flow, the ground under the boots, each from the map at that place; the 32 covers given today's voices by [their lines](04-the-covers.md), the eleven lists of life redealt, nothing new made | Walking from a wood onto a meadow and down to a river, each is heard where it is; rock sounds as rock. The same sounds as today, in the right places | The tuner's walk across three edges; a test: a river on the left is heard on the left, a dry world has no water sound | Under 0.1 % of a core | 6 to 9 |
+| S3 | **The wind's voice, cover by cover**: needles, broad leaves, bare twigs, reeds, stiff grass, sand, rock edges, gullies; near trees as points | A pine wood sighs and a marsh rattles; one tree can be walked up to | Chosen in the tuner, each voice beside today's hiss | 4 to 6 points | 5 to 8 |
+| S4 | **Water**: brooks and rivers along their line, lapping at still shores, the wash on sand and on shingle | A stream followed by ear with the eyes shut | Chosen in the tuner; a test: the sound moves along the bank as one walks it | 2 to 4 points | 3 to 5 |
+| S5 | **The day's voices**: song birds three ways (made, made fuller, real notes in a made order), calls of one or two notes, far beasts; each world's dealt from its seed | A dawn in the woods, three ways, side by side | The owner chose a way, family by family; two worlds' woods do not share a voice | None over today's | 8 to 12 |
+| S6 | **The night's voices**: crickets and their like as single callers by the warmth, frogs at the water's edge, the night's birds | A warm night by a pond: where each caller is can be pointed at | Chosen in the tuner; a test: no cricket under 5 °C, no frog on dry ground | 5 to 9 points on a warm wet night | 4 to 6 |
+| S7 | **Steps by the ground**: each kind by small real pieces put together by rule, three kinds first (grass, gravel, rock); then the rest, then wet and frozen as the ground's plan gives its states | One's own walk, today's beside the new, on each ground | Chosen kind by kind; never the same step twice running | None | 7 to 10 |
+| S8 | **Voices in their places**: perches kept, a singer to its stretch of land, neighbours answering, the hush as one comes near and after a loud sound | A bird that is in that tree, falls silent as one walks under it, and is answered from across the clearing | A test: a perch is always a tree that stands there; the kawoosh silences the wood, which comes back within minutes | A draw a voice | 6 to 9 |
+| S9 | **What hides**: woods that dull, the gate, the DHD, the jumper and boulders as plain shapes, the fine land near | Behind the gate the far side is dulled; a voice deep in a wood is soft | A test each; heard in the game round the gate | Under 0.1 % of a core | 3 to 5 |
+| S10 | **Rare events and silence**: by cover (ice, stone, sand, a branch, a rockfall, a far call), minutes apart; one's own small sounds in a still place | In a dead still desert, after a minute, one stone ticks | The owner's ear on three covers; a test: never two within the least gap, none on a beat | One voice | 4 to 6 |
+| S11 | **The mix**: the level set to what the owner chooses, a true limiter in place of the soft guard, what must be heard kept above the rest | A half hour of play at one setting of the volume, the kawoosh loud but never painful, the DHD's voice never lost | The half hour measures at the chosen figure, give or take 2; no peak over -1 dB | Under 0.1 % of a core | 3 to 5 |
+
+**In all 52 to 79 hours in the game, and 14 to 21 for the tuner: 66 to 100**, guesses, with the owner's listening besides. Gathering recordings is counted
+in S5 and S7 and is the least sure: it asks the owner's yes for what is fetched, and their ear for what stays.
+
+**What may be dropped** without harm to the rest: S10's body sounds; S9's fine land; real notes in S5 if a fuller made bird wins; S7's wet and frozen until
+the ground has its states. **What may not**: S1, S2, and the tuner.
+
+## The line with the weather's sound
+
+The weather's plan keeps its part 10 whole ([rust-weather-plan/10](../../rust-weather-plan/10-sound.md)). As for the ground: **the weather hands amounts,
+this plan says what a place sounds like with them.**
+
+| The weather's ([its part 10](../../rust-weather-plan/10-sound.md)) | This plan's |
+|---|---|
+| How hard the wind blows at each patch and when it gusts | What the wind plays on in each cover (S3): the weather drives these voices, it does not make them |
+| Rain, hail, sleet, snow falling: the field of strikes, the beds by cover, under cover | Nothing of it. The tuner plays the weather's sounds as it plays the rest, once they exist |
+| Thunder, from its bolt | Nothing of it |
+| The medium: damp, the bending by wind and warmth | Nothing of it |
+| "Life listens": that birds hush in rain, frogs call after it, the warmth sets the insects' pace | Which voices each cover has to hush or to rouse ([part 4](04-the-covers.md)), and the hush itself (S8), which the weather then calls as a kawoosh does |
+| How wet, frozen or snowed on the ground is | How each kind of ground sounds in each state (S7), by the ground's card |
+
+The weather's own steps and hours are in its plan and are not counted here.
+
+## What it changes in the groundwork's "Later"
+
+[10-sound](../10-sound.md) ends on "Later, each with the owner's OK": 1, with the weather; 2, families made again one at a time. **Its second item is this
+plan**: water is S4, steps S7, animals S5, S6 and S8. The gate and the jumper made again stay there, untouched by this plan, and the wormhole's own sound
+stays "for later" (the owner's word).
+
+## In the browser version
+
+All of it runs but two things ([17](../17-in-the-browser.md)): **the recordings add to what the page fetches** (the budget of 10 MB, fetched after the
+game has begun, the made sounds standing in until they arrive), and **points cost the picture** while the mixer is on the page's own thread, so the browser
+keeps to 24. The tuner is the editor's and is not a page.
+
+## Where it comes
+
+**A phase of its own in [Finishing the game](../14-finishing-the-game.md), "The sound"**, side by side with the others: the tuner right after the Texture Viewer, then S1 and S2, then a family at a time (told to the owner so, 2026-12-23).
+
+The tuner needs nothing of the game but its sound as it is, and can be built beside the Texture Viewer. S1 and S2 need no listening and can go beside any
+phase. The propositions (S3 to S7) ask hours of the owner's ear and are best taken one family a sitting. S7's wet and frozen and S3's gusts wait for the
+ground's states and the weather.

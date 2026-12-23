@@ -1,0 +1,137 @@
+# What is drawn with, whole: no program is asked for that is not here. A module in the place of another by `a=b`, told once for all or by kind.
+# A world's kind, and a tile's, each make a program of its own of those told `world` or `tile`.
+every sums=sums_card
+world living
+world airless kit=kit_airless made/airNear=no_air made/airFar=no_air made/plants=no_plants
+tile 0 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet
+tile 1 fires=no_fire made/fire=no_fire made/firePaint=no_fire
+tile 2 planet=no_planet
+tile 3
+# The same four with the near land in them: its ground's textures and their depth.
+tile 4 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=made/near_kept
+tile 5 fires=no_fire made/fire=no_fire made/firePaint=no_fire made/pass_colour=made/near_kept
+tile 6 planet=no_planet made/pass_colour=made/near_kept
+tile 7 made/pass_colour=made/near_kept
+# Open sea and nothing else, near or far: none of the land's.
+tile 8 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=open_sea
+# program: its vertices, its pixels, by which kinds
+draw air pass/window pass/air
+draw pack pass/pack_corners pass/pack
+draw coarse pass/window pass/coarse world
+# The tables of an air and the sky's picture: draw/src/tables.rs.
+draw many pass/window pass/many
+draw skylight pass/window pass/skylight
+draw skyview pass/window pass/skyview
+# Northern lights: draw/src/aurora.rs.
+draw aurora pass/sky_corners pass/aurora
+draw over pass/sky_corners pass/over
+# The land's own shadow: draw/src/shade.rs.
+draw shade pass/shade_corners -
+# The ground's textures: draw/src/paint.rs.
+draw paint pass/window pass/paint
+draw halve pass/window pass/halve
+# The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs.
+draw globed pass/window pass/globed world
+# The land baked for afar, a page at a time: draw/src/afar.rs.
+draw baked pass/window pass/baked world
+# The near ground painted from above, kept in rings: draw/src/rings.rs.
+draw ringed pass/window pass/ring world
+draw pages pass/pages_corners pass/pages world
+draw mark pass/mark - tile
+draw colour pass/window pass/colour world tile
+# The trees by their corners, near and in the middle distance: draw/src/trees.rs.
+draw trees_early pass/trees_corners pass/trees_early world
+draw trees pass/trees_corners pass/trees world
+# The trees drawn by their pictures: draw/src/pictured.rs.
+draw afar pass/afar_corners pass/afar
+draw dots pass/dots_corners pass/dots
+# How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
+draw sunseen pass/sunseen_corners pass/sunseen
+# The sun's light through what stands before it, then laid over the view: draw/src/shafts.rs.
+draw rays pass/window pass/rays
+draw shafts pass/window pass/shafts
+# The things of a world's own kinds (the plant maker's, its low cacti first): by their models, as a plant's, their depth first; past them by their
+# pictures; in the sun's maps. Each kind's numbers its world's (`sownKinds`): draw/src/sown.rs.
+draw sown_early pass/sown_corners pass/sown_early world
+draw sown pass/sown_corners pass/plant world
+draw sownFar pass/sownFar_corners pass/specks world
+draw sownShade pass/sownShade_corners pass/plantshade
+# A world's own stones (the plant maker's slice 5): by their models; past them by their pictures; in the sun's maps; those pictures made. Each kind's
+# numbers its world's (`stoneKinds`): draw/src/stones.rs.
+draw stones pass/stones_corners pass/stones
+draw stoneFar pass/stoneFar_corners pass/specks world
+draw stoneShade pass/stoneShade_corners pass/rockshade
+draw stonePainter pass/painter_corners pass/stonePainter
+# The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
+draw gate pass/gate_corners pass/gate world
+draw gateLines pass/gateLines_corners pass/gateLines world
+draw gateshade pass/gateshade_corners pass/rockshade
+# Its DHD, and its shadow: draw/src/dhd.rs.
+draw dhd pass/dhd_corners pass/dhd world
+draw dhdshade pass/dhdshade_corners pass/rockshade
+# The jumper: solid, glass, glows; its own sun picture; its shadow: draw/src/ship.rs.
+draw ship pass/ship_corners pass/ship world
+draw shipGlass pass/ship_corners pass/ship world
+draw shipGlow pass/ship_corners pass/ship world
+draw shipSun pass/shipSun_corners pass/rockshade
+draw shipShade pass/shipShade_corners pass/rockshade
+# The person one plays, and his shadow: draw/src/person.rs.
+draw person pass/person_corners pass/person world
+draw personshade pass/personShade_corners pass/rockshade
+# The grass near: its tufts' numbers worked out, then their blades: draw/src/grass.rs.
+run tufts pass/tufts.work world
+draw blades pass/blades_corners pass/blades world
+# The grass far off: its cards' numbers worked out once, then the cards: draw/src/meadow.rs.
+run tufts_far pass/tufts.far world
+draw cards pass/cards_corners pass/cards world
+draw sprigged pass/sprigged_corners pass/sprigged
+# The trees in the sun's maps, near (by their corners) and far (by their pictures turned to the sun): draw/src/suns.rs.
+draw shady pass/shady_corners pass/shady
+draw shadow pass/shadow_corners pass/shadow
+# A tree's pictures from all sides, made fine and brought to their size: draw/src/pictured.rs.
+draw bake pass/bake_corners pass/bake
+draw bake_twigs pass/bake_twigs_corners pass/bake
+draw grouper pass/grouper_corners pass/grouper
+draw mean4 pass/window pass/mean4
+draw mean2 pass/window pass/mean2
+# Another world's land beside this one's, drawn by its own scene from the same eye: desk/src/beside.rs.
+draw others pass/sky_corners pass/others
+draw sky pass/sky_corners pass/sky
+draw smooth pass/window pass/smooth
+draw keep pass/window pass/keep
+# The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.
+draw hud pass/hud_corners pass/hud
+# Its hologram in hover, into a picture of its own the HUD lays on the glass: its flat faces, then the trees by their pictures: draw/src/holo.rs.
+draw holoflat pass/holo_flat_corners pass/holo_flat
+draw holocards pass/holo_cards_corners pass/holo_cards
+draw show pass/window pass/show
+run sort pass/sort.tiles_
+run heights pass/make.heights world
+run fine pass/make.fine world
+run slopes pass/make.slopes world
+# The event horizon: its map of moments and its picture, each a whole square (draw/src/horizon.rs); its sheet in the gate, its depth first where
+# it is calm water.
+draw horizonPhase pass/square_corners pass/horizonPhase
+draw horizon pass/square_corners pass/horizon
+draw foam pass/square_corners pass/foam
+draw smear pass/triangle_corners pass/smear
+draw sheetdeep pass/sheet_corners pass/sheet world
+draw sheet pass/sheet_corners pass/sheet world
+# The kawoosh, into its own picture (draw/src/kawoosh.rs): its depth and how much it covers, then its colour there; its picture laid over the view.
+draw puffs0 pass/puffs_corners pass/puffs world
+draw puffs1 pass/puffs_corners pass/puffs world
+draw lay pass/unit_corners pass/lay
+# The tunnel of a trip through the gate (draw/src/trip.rs): its wall, the streaks of the view left, the stars closing to a slit, its picture
+# lit and shown, and the last view of the world left breaking up.
+draw tripTube pass/tripTube_corners pass/tripTube
+draw tripStreak pass/tripStreak_corners pass/tripStreak
+draw tripSlit pass/tripSlit_corners pass/tripSlit
+draw tripStar pass/tripStar_corners pass/tripStar
+draw tripLight pass/tripWhole_corners pass/tripLight
+draw tripShown pass/tripWhole_corners pass/tripShown
+draw tripPicture pass/tripWhole_corners pass/tripPicture
+draw tripSlitOver pass/tripSlit_corners pass/tripSlit
+draw tripStreakOver pass/tripStreak_corners pass/tripStreak
+draw tripHalf pass/tripWhole_corners pass/tripHalf
+draw tripHalfSeen pass/tripWhole_corners pass/tripHalf
+draw tripWhite pass/tripWhite_corners pass/tripWhite

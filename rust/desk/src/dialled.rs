@@ -1,0 +1,209 @@
+//! The gate here as its machine has it, each frame: the machine's clock taken on, what the gate shows of its state (its ring's turn, its
+//! chevrons, its wormhole) and what its DHD shows, handed to what draws them.
+use forms::dhd::layout::DhdKey;
+use forms::dhd::look::{Look, look_into};
+use rules::address::DialMode;
+use rules::gate::GatePhase;
+use rules::timings::TIMINGS;
+use sim::gating::{Gating, Moves};
+
+use crate::dialling::{Dialling, HERE};
+use crate::gated::Doing;
+
+/// A dialling over: the gate open, or at rest again (today's `dialEnded`).
+fn dial_ended(before: GatePhase, after: GatePhase) -> bool {
+    let open = |p: GatePhase| matches!(p, GatePhase::Opening | GatePhase::Open);
+    before != after && (after == GatePhase::Idle || (open(after) && !open(before)))
+}
+
+/// A key every so long, ms, where a whole address is dialled at once (`--dialled`).
+pub const EVERY: f64 = 1500.0;
+
+/// Where a wormhole leads.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Leads {
+    pub from: u32,
+    pub planet: u32,
+    pub seed: u32,
+    pub ready: bool,
+}
+pub struct Dialled {
+    pub machine: Dialling,
+    /// Which planet of its book one is on.
+    pub here: u32,
+    gating: Gating,
+    /// A whole address to dial at the first frame: so long ago, ms, its first key was pressed.
+    ago: Option<f64>,
+    /// What the gate showed at the last frame: its wormhole among it.
+    pub moves: Option<Moves>,
+    /// The address picked in the book, lit on the DHD key after key: its planet.
+    lit: Option<u32>,
+    /// The gate's phase at the last frame.
+    phase: Option<GatePhase>,
+    /// What is lit (`sequence`), refilled each frame.
+    seq: String,
+}
+impl Dialled {
+    /// The machine of the world of this seed, with the book's other worlds. `ago`: the first of them dialled so long ago, ms.
+    pub fn new(seed: u32, ago: Option<f64>) -> Dialled {
+        Dialled { machine: Dialling::new(seed), here: HERE, gating: Gating::default(), ago, moves: None, lit: None, phase: None, seq: String::new() }
+    }
+    /// A frame at `now`, the clock's ms: what the gate does, and what its DHD of these keys shows (`look`, refilled).
+    pub fn beat(&mut self, keys: &[DhdKey], now: f64, look: &mut Look) -> Doing {
+        if let Some(ago) = self.ago.take() {
+            self.machine.dial(self.here, HERE + 1, now - ago, EVERY);
+        }
+        self.machine.tick(now);
+        let gate = self.machine.gate(self.here);
+        // (A dialling over, the gate open or back at rest, failed or shut: the address picked for it is no longer lit.)
+        let phase = gate.as_ref().map_or(GatePhase::Idle, |g| g.phase);
+        if self.phase.is_some_and(|was| dial_ended(was, phase)) {
+            self.lit = None;
+        }
+        self.phase = Some(phase);
+        let moves = self.gating.step(gate.as_ref(), DialMode::Dhd, &TIMINGS, now, now);
+        let pose = self.gating.pose(now);
+        let doing = Doing { ring: pose.ring, lock_top: pose.lock_top, lock_bottom: pose.lock_bottom, lit: moves.lit as i32, lock_lit: moves.lock_lit };
+        self.moves = Some(moves);
+        let mut seq = std::mem::take(&mut self.seq);
+        self.sequence_into(&mut seq);
+        look_into(keys, gate.as_ref(), &seq, look);
+        self.seq = seq;
+        doing
+    }
+    /// Where its open wormhole leads, going out: the planet there in its book, its world's seed, whether it takes one yet.
+    pub fn leads(&self) -> Option<Leads> {
+        let gate = self.machine.gate(self.here)?;
+        let planet = gate.peer.filter(|_| gate.direction == Some(rules::gate::Direction::Outbound))?;
+        let wormhole = self.moves.and_then(|m| m.wormhole)?;
+        Some(Leads { from: self.here, planet, seed: self.machine.seed_of(planet)?, ready: wormhole.ready })
+    }
+    /// The same machine, for one who went through to that planet of its book: its gate there, as it is.
+    pub fn there(self, planet: u32) -> Dialled {
+        Dialled { machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None, lit: None, phase: None, seq: String::new() }
+    }
+    /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`). `open`: how
+    /// open the eye is; `glow`: its surface's own light.
+    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, now: f64, open: f64) -> [f32; sim::gate_light::NUMBERS] {
+        let wormhole = self.moves.and_then(|m| m.wormhole);
+        let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow };
+        sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).flat()
+    }
+    /// The planet whose address is lit on the DHD.
+    pub fn lit_planet(&self) -> Option<u32> {
+        self.lit
+    }
+    /// An address picked in the book: lit, or, lit already, cleared (today's `selectAddress`).
+    pub fn pick(&mut self, planet: u32) {
+        self.lit = (self.lit != Some(planet)).then_some(planet);
+    }
+    /// What is lit: its address and the point of origin here, as letters ("": none).
+    fn sequence(&self) -> String {
+        let mut seq = String::new();
+        self.sequence_into(&mut seq);
+        seq
+    }
+    /// `sequence` written into `seq`.
+    fn sequence_into(&self, seq: &mut String) {
+        seq.clear();
+        let poo = self.machine.planet(self.here).and_then(|p| rules::glyphs::glyph_by_id(p.poo)).map(|g| g.letter);
+        if let Some(p) = self.lit.and_then(|l| self.machine.planet(l)) {
+            seq.extend(p.address.chars().chain(poo));
+        }
+    }
+    /// A part of its DHD pressed by hand.
+    pub fn press_part(&mut self, part: sim::dhd_use::Spot, keys: &[DhdKey], now: f64) {
+        if let Some(event) = sim::dhd_use::pressed(part, keys, self.here) {
+            self.pressed(&event, now);
+        }
+    }
+    /// A key or the dome pressed: a symbol off the address lit clears it (today's `afterPress`).
+    fn pressed(&mut self, event: &rules::gate::GateEvent, now: f64) {
+        if let rules::gate::GateEvent::PressGlyph { glyph, .. } = event {
+            let before = self.machine.gate(self.here).filter(|g| g.direction == Some(rules::gate::Direction::Outbound)).map_or(0, |g| g.dialed.len());
+            let letter = rules::glyphs::glyph_by_id(*glyph).map(|g| g.letter);
+            if self.sequence().chars().nth(before) != letter {
+                self.lit = None;
+            }
+        }
+        self.machine.act(event, now);
+    }
+    /// The use key pressed by one on foot whose eye is there, looking that way (the DHD's land's frame; `high`: its ground): the key or the
+    /// dome in the middle of his view pressed, if he is within its reach (today's `atDhd`, his feet told from his eye).
+    pub fn press(&mut self, keys: &[DhdKey], high: f64, eye: [f64; 3], ahead: [f64; 3], now: f64) {
+        let place = forms::dhd::told::place_at(high);
+        if !forms::dhd::place::at_dhd(&place, [eye[0], eye[1] - sim::foot::TALL - high, eye[2]]) {
+            return;
+        }
+        if let Some(event) = sim::dhd_use::part_on(eye, ahead, &place, keys).and_then(|part| sim::dhd_use::pressed(part, keys, self.here)) {
+            self.pressed(&event, now);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_gate_dialled_long_ago_shows_its_chevrons_and_its_wormhole() {
+        let mut d = Dialled::new(3000, Some(30_000.0));
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
+        let mut look = forms::dhd::look::look_of(&keys, None, "");
+        let mut doing = d.beat(&keys, 1.0e9, &mut look);
+        for k in 1..200 {
+            doing = d.beat(&keys, 1.0e9 + f64::from(k) * 16.0, &mut look);
+        }
+        assert!(doing.lit >= 6, "its chevrons are lit: {doing:?}");
+        assert!(d.moves.is_some_and(|m| m.wormhole.is_some()), "its wormhole is open");
+        assert_eq!(look.dome, forms::dhd::look::DomeLight::Lit, "its dome is lit");
+    }
+
+    #[test]
+    fn a_key_looked_down_at_from_beside_it_is_pressed_and_none_from_afar() {
+        let mut d = Dialled::new(3000, None);
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
+        let [x, z, _] = forms::dhd::told::SPOT;
+        let dialled = |d: &Dialled| d.machine.gate(HERE).map_or(0, |g| g.dialed.len());
+        d.press(&keys, 0.0, [x + 30.0, 1.7, z], [0.0, -1.0, 0.0], 1000.0);
+        assert_eq!(dialled(&d), 0, "out of reach");
+        let pressed = (1..12).any(|k| {
+            d.press(&keys, 0.0, [x + f64::from(k) * 0.04, 1.7, z], [0.0, -1.0, 0.0], 1000.0);
+            dialled(&d) == 1
+        });
+        assert!(pressed, "a key under the eye");
+    }
+
+    #[test]
+    fn an_address_picked_in_the_book_lights_its_first_symbol_and_picked_again_clears() {
+        let mut d = Dialled::new(3000, None);
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
+        let mut look = forms::dhd::look::look_of(&keys, None, "");
+        let next = |look: &Look| look.keys.iter().zip(&keys).filter(|(b, _)| **b == forms::dhd::look::DhdButton::Next).map(|(_, k)| k.glyph.letter).collect::<Vec<_>>();
+        let book = crate::booked::book_of(&d);
+        assert!(!book.others.is_empty() && book.lit.is_none());
+        let planet = crate::booked::picked(&d, book.others[0].id).expect("one to pick");
+        d.pick(planet);
+        d.beat(&keys, 1000.0, &mut look);
+        let first = d.machine.planet(planet).and_then(|p| p.address.chars().next());
+        assert_eq!(next(&look), first.into_iter().collect::<Vec<_>>(), "its first symbol is the next to press");
+        assert_eq!(crate::booked::book_of(&d).lit, Some(book.others[0].id), "the book shows it lit");
+        d.pick(planet);
+        d.beat(&keys, 1016.0, &mut look);
+        assert!(next(&look).is_empty(), "cleared");
+        // (Picked, then the dial failing and the gate back at rest: cleared by itself; a symbol off it pressed: cleared.)
+        d.pick(planet);
+        let wrong = keys.iter().position(|k| Some(k.glyph.letter) != first).expect("another key");
+        d.press_part(sim::dhd_use::Spot::Key(wrong), &keys, 2000.0);
+        assert_eq!(d.lit_planet(), None, "a symbol off its address");
+        d.pick(planet);
+        d.press_part(sim::dhd_use::Spot::Dome, &keys, 3000.0);
+        let mut t = 3000.0;
+        while t < 60_000.0 && d.machine.gate(HERE).is_some_and(|g| g.phase != GatePhase::Idle) {
+            d.beat(&keys, t, &mut look);
+            t += 100.0;
+        }
+        d.beat(&keys, t, &mut look);
+        assert_eq!(d.lit_planet(), None, "the dial over, the gate at rest");
+    }
+}

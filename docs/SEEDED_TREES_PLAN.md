@@ -3,7 +3,7 @@
 The owner's request, 2026-12-16: "look into how we could make a tool that generates procedural trees, in a realistic and coherent way, to get infinite
 variations of trees through our seed system". It takes up the trees of an older wish ([backlog](backlog/03-the-3d-game.md), "Procedural flora and
 fauna": "like No Man's Sky", "keep it realistic but with stuff to discover too"). **Phases 1 to 3 are built, in a tool of their own (the Tree maker, `/tools/trees`);
-nothing in the game has changed.** A trial was run first, outside the repository (below). Widened the same day, at the owner's word: what matters is that it be **realistic**, a world's air, gravity and light telling
+nothing in the game had changed then; the game has them since ("Where it stands").** A trial was run first, outside the repository (below). Widened the same day, at the owner's word: what matters is that it be **realistic**, a world's air, gravity and light telling
 in its trees; each with its levels of detail and a name; colours by their planet as in the 2D game; some glowing; and the rest of the vegetation after the trees.
 
 | Part | What it holds |
@@ -18,8 +18,20 @@ in its trees; each with its levels of detail and a name; colours by their planet
 | [07](seeded-trees-plan/07-how-they-stand.md) | **How they stand**: today's rule and what was measured of it (every land's trees as evenly apart as an orchard's), the way proposed; the new rule, as built |
 | [08](seeded-trees-plan/08-every-kind-of-tree.md) | **Every kind of tree**: how conifers, palms, tree ferns, forked trees, swollen trunks, props and plank roots are grown, where each grows; crowns up close |
 | [09](seeded-trees-plan/09-into-the-game.md) | **Into the game**: a species for each place a world's forest has, their ages, how they are kept, drawn and stood there; how far phase 4 is |
+| [10](seeded-trees-plan/10-light-wind-and-weight.md) | **Light, wind and weight, the Rust game only**: fallen trees laid end to end, young trees on dead ones, crowns toward the light, wind-bent trees and palms leaning seaward, sagging boughs |
 
-## Where we stand
+## Where it stands (2026-12-23)
+
+| Phase | In the Rust game |
+|---|---|
+| 1 to 4 | In the game: each world its own species, their seven ages, their year, how they stand; no hand-made tree is left. They lean, sag and fall too ([part 10](seeded-trees-plan/10-light-wind-and-weight.md)) and move in the wind |
+| 5, those that glow at night | Not built, and in no phase: [the backlog](backlog/03-the-3d-game.md) |
+| 6, no two neighbours alike | Not built: with "more of everything", in "Ready to play" ([Finishing the game](rust-plan/14-finishing-the-game.md)) |
+| 7, all that grows | [The plant maker](PLANT_MAKER_PLAN.md)'s, done |
+
+What follows was written of the web game, before.
+
+## Where we stood (2026-12-16, the web game)
 
 - **31 kinds of tree in three shapes each, 93 in all, the same on every world** (`trees/kinds.ts`, `camera/treePlaces.ts` POOL). A world's seed only
   says which kinds it has, their bark's and autumn's shade and how tall they stand (`camera/forms.ts`). A traveller has seen them all in a few trips.

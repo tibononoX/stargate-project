@@ -1,0 +1,88 @@
+use std::collections::VecDeque;
+use web_time::Instant;
+
+use draw::scene::Scene;
+use draw::smooth::Edges;
+use draw::times::Times;
+
+use crate::card::Card;
+
+/// Each pass's time over some frames, and the frames' own.
+pub struct Timed {
+    pub passes: Vec<(&'static str, Vec<f64>)>,
+    pub frames: f64,
+}
+
+fn median(v: &[f64]) -> f64 {
+    let mut v = v.to_vec();
+    v.sort_by(f64::total_cmp);
+    if v.is_empty() { f64::NAN } else { v[v.len() / 2] }
+}
+
+impl Timed {
+    pub fn told(&self) -> String {
+        let of = |sky: bool| -> Vec<f64> {
+            let all: Vec<_> = self.passes.iter().filter(|(n, _)| (*n == "sky") == sky).collect();
+            (0..all.iter().map(|(_, t)| t.len()).min().unwrap_or(0)).map(|k| all.iter().map(|(_, t)| t[k]).sum()).collect()
+        };
+        let each: String = self.passes.iter().map(|(name, t)| format!("\n  {name:<9} {:.2} ms", median(t))).collect();
+        format!("land {:.2} ms, sky {:.2} ms, {:.0} frames a second with nothing to wait for{each}", median(&of(false)), median(&of(true)), self.frames)
+    }
+}
+
+/// So many frames one after another, with nothing to wait for, after some to warm up.
+pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> {
+    const WARM: usize = 60;
+    let mut times = Times::new(&card.device, &card.queue).ok_or("this card tells no time")?;
+    let mut passes: Vec<(&'static str, Vec<f64>)> = Vec::new();
+    let mut started = Instant::now();
+    let mut away = VecDeque::new();
+    let all = || card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string());
+    for k in 0..n + WARM {
+        if k == WARM {
+            all()?;
+            started = Instant::now();
+        }
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        scene.draw(&card.queue, &mut encoder, None, Some(&mut times));
+        let sent = card.queue.submit([encoder.finish()]);
+        let before = times.read;
+        times.sent();
+        if times.read > before && k > WARM {
+            for (i, (name, ms)) in times.last.iter().enumerate() {
+                if passes.len() <= i {
+                    passes.push((name, Vec::new()));
+                }
+                passes[i].1.push(*ms);
+            }
+        }
+        // (Two frames on their way at most, as a window has: the card never waits for us, nor we for long.)
+        away.push_back(sent);
+        if away.len() > 2 {
+            card.device.poll(wgpu::PollType::Wait { submission_index: away.pop_front().flatten(), timeout: None }).map_err(|e| e.to_string())?;
+        }
+    }
+    all()?;
+    Ok(Timed { passes, frames: n as f64 / started.elapsed().as_secs_f64() })
+}
+
+/// The view as it was last drawn, read back: a frame of a flight, as the eye had it.
+pub fn seen(card: &Card, scene: &Scene) -> Result<Vec<u8>, String> {
+    draw::pictures::read(&card.device, &card.queue, scene.picture())
+}
+
+/// How many frames a still picture is drawn over, its edges smoothed over several.
+pub const SETTLES: usize = 48;
+
+/// The view drawn and read back: four bytes a pixel, its lowest row first, as the game's own are written out.
+pub fn picture(card: &Card, scene: &mut Scene) -> Result<Vec<u8>, String> {
+    // (As many frames as its edges are smoothed over, and some: each is seen a hair aside from the last.)
+    for _ in 0..if scene.smoothing().edges == Edges::Frames { SETTLES } else { 1 } {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        if !scene.draw(&card.queue, &mut encoder, None, None) {
+            return Err("a program is missing".into());
+        }
+        card.queue.submit([encoder.finish()]);
+    }
+    draw::pictures::read(&card.device, &card.queue, scene.picture())
+}

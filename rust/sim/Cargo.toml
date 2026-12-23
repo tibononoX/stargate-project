@@ -1,0 +1,18 @@
+[package]
+name = "sim"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+base = { path = "../base" }
+rules = { path = "../rules" }
+forms = { path = "../forms" }
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+today = { path = "../today" }
+serde_json.workspace = true

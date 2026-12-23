@@ -1,0 +1,240 @@
+//! A moment over a world, seen from a place: every number the shaders are given of it, the land's, the sky's, the light's.
+pub mod gate_foot;
+mod light;
+mod meadow;
+mod place;
+pub mod suns;
+mod things;
+pub mod trodden;
+mod under;
+
+use std::sync::Arc;
+
+use base::bytemuck::{self, Zeroable};
+use base::num::{Pad, V4};
+use base::sums::smooth;
+use packet::{Stood, eye};
+
+use crate::given::{Frame, Lattices};
+use crate::pieces::shade::{By, Shade};
+use crate::pieces::{Land, Seen};
+use crate::sky::eye::Read;
+use crate::sky::given::{AIR_TEXELS, planet_airs};
+use crate::sky::light::SkyLight;
+use crate::sky::{Eye, ORBIT_FROM, PLANETS};
+use crate::worlds::{Placed, Squares};
+
+pub use light::{CARRIED, LAMP_LOWEST, LAMP_SKY, Lamp, Light, When};
+/// A room the eye is in, as its `Light` is told it.
+pub use crate::sky::eye::Room;
+pub use place::{At, Chart, LOOKS, moved_by};
+pub use under::{Reach, Under};
+
+/// The planet's own drawing shows from so high over the ground, m, and wholly.
+const ALOFT: [f64; 2] = [500.0, 4500.0];
+
+/// How one looks: on foot or flying; the tangent of half the window's width, and how many times as high as wide it is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    pub walks: bool,
+    pub wide: f32,
+    pub tall: f32,
+    /// How many pixels wide.
+    pub across: u32,
+}
+/// What the card has read back, as it comes: the sky's light on the land, once a world; the sky's picture's mean light, every few beats.
+#[derive(Clone, Debug, Default)]
+pub struct Back {
+    pub light: Option<SkyLight>,
+    pub read: Option<Read>,
+    /// The ground's textures' means, once they are painted.
+    pub ground: Option<[V4<f32>; LAYERS]>,
+    /// How much of the sun's disc all that stands leaves seen, 0 to 1, once read (draw/src/sunseen.rs).
+    pub sun_seen: Option<f64>,
+}
+/// Eleven materials of the ground, two ways each.
+pub const LAYERS: usize = 22;
+/// All a frame is given. `sky`: the sky's own pass's, which on foot is not the land's.
+pub struct Moment {
+    pub frame: Box<Frame>,
+    pub sky: Box<Frame>,
+    pub lattices: Lattices,
+    /// How the window sees the pieces (packet::eye `see`).
+    pub see: [f32; 16],
+    /// The way to the middle of what is seen of the sun, in the land's frame, and its radius (radians): 0 where it is not looked for, far under the horizon.
+    pub sun: [f32; 4],
+    /// The sun's light through what stands before it: its colour as strong as it is laid, none while it is under the planet's edge (`Sky::shafts`).
+    pub shafts: [f32; 3],
+    /// Where the eye stands, in the gate's land's frame: what the frame before is carried by.
+    pub stood: Stood,
+    /// How far the eye has adapted, 1 as by day; by how much the sky's picture's light is told then.
+    pub adapt: f64,
+    pub opened: f64,
+    /// The other planets' airs, a row each.
+    pub airs: [[V4<f32>; AIR_TEXELS]; PLANETS],
+}
+/// The woods' crowns as their trees' own pictures have them (`desk/src/crowns.rs`, read once the pool's are made); or a view of today's, where the
+/// land alone is held to it.
+pub struct Crowns(pub Box<Frame>);
+impl Crowns {
+    fn give(&self, f: &mut Frame) {
+        let of = &self.0;
+        (f.u_crowns, f.u_crownWays, f.u_coverCrowns, f.u_coverBlooms, f.u_coverFirs) = (of.u_crowns, of.u_crownWays, of.u_coverCrowns, of.u_coverBlooms, of.u_coverFirs);
+    }
+}
+
+/// A world as one is over it: what goes from a moment to the next.
+pub struct Over {
+    pub under: Under,
+    pub light: Light,
+    pub land: Land,
+    pub shade: Shade,
+    pub back: Back,
+    /// Seconds told so far.
+    clock: f64,
+    /// The sun's maps of what stands on its land: where and when they are drawn.
+    pub suns: suns::Suns,
+}
+impl Over {
+    /// None: its system cannot say where it is. Some tenth of a second's work: aside.
+    pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
+        Some(Over { light: Light::new(&place)?, under: Under::new(place), land, shade: Shade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
+    }
+    pub fn place(&self) -> &Arc<Placed> {
+        &self.under.place
+    }
+    pub fn radius(&self) -> f64 {
+        self.under.radius()
+    }
+    /// The eye carried to the chart that is its own there (`Chart::follow`); the sun's maps of what stands moved onto it, not
+    /// drawn again (the woods' shadows were gone for two beats each time, 2026-12-21).
+    pub fn follow(&mut self, at: &mut At) {
+        let r = self.radius();
+        let was = self.under.chart.flat(at.up, r);
+        if self.under.chart.follow(at, r) {
+            let now = self.under.chart.flat(at.up, r);
+            let by = [now[0] - was[0], now[1] - was[1]];
+            self.suns.moved(by);
+        }
+    }
+    /// Where the eye is, for its sky.
+    fn eye(&self, at: &At, walks: bool) -> Eye {
+        let high = (at.y - self.under.high).max(0.0);
+        Eye { up: at.up, frame: self.under.chart.frame(at.up), y: at.y, high, aloft: (!walks).then(|| smooth(ALOFT[0], ALOFT[1], high)) }
+    }
+    /// What its pieces are chosen by.
+    pub fn seen(&self, at: &At, v: &View) -> Seen {
+        let (see, _) = sees(at, v.wide, v.tall);
+        let row = |r: usize| [0, 1, 2].map(|c| f64::from(see[4 * c + r]));
+        let sides = [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| {
+            let (w, a) = (row(3), row(axis));
+            [w[0] + sign * a[0], w[1] + sign * a[1], w[2] + sign * a[2], 0.0]
+        });
+        let pixel = 2.0 * f64::from(v.wide) / f64::from(v.across.max(1));
+        Seen { up: at.up, high: at.y, ground: self.under.high, axes: self.under.chart.frame(at.up), sides, pixel }
+    }
+
+    /// Its sky, its light and its land at a time; its pieces have been chosen (`land.beat`).
+    pub fn at(&mut self, at: &At, v: &View, squares: &Squares, when: &When, out: &mut Moment) {
+        self.under.read(at.up, squares);
+        self.clock += when.since;
+        let (eye, f) = (self.eye(at, v.walks), &mut *out.frame);
+        let look = (!v.walks && at.y > ORBIT_FROM).then(|| at.in_sky());
+        let here = (&self.under.here(at.up), self.under.high - self.place().globe.land[0]);
+        let (light, seen) = self.light.give(&eye, look, here, &self.back, when, f);
+        self.under.wet(here.0, at.y);
+        self.under.time = when.played / 1000.0;
+        self.under.give(at, v, eye.aloft, squares, self.clock, f);
+        if let Some(means) = &self.back.ground {
+            (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);
+        }
+        let (see, way) = sees(at, v.wide, v.tall);
+        let sun = &self.light.hour.sun;
+        let [x, y, z] = sun.glare;
+        out.shafts = self.light.sky.shafts(&self.light.hour, &eye).map(|c| c as f32);
+        out.sun = if y < -2.0 * sun.radius - 0.02 { [0.0; 4] } else { [x as f32, y as f32, -z as f32, sun.radius as f32] };
+        // (Its glare and its rays are laid over what the water has let through: none from under it.)
+        if self.under.deep > 0.0 {
+            (out.shafts, out.sun, f.u_glare.w, f.u_sunsGlare) = ([0.0; 3], [0.0; 4], 0.0, bytemuck::Zeroable::zeroed());
+        }
+        (out.see, f.u_way) = (see, bytemuck::cast::<[f32; 12], [Pad; 3]>(way));
+        let of_eye = self.seen(at, v);
+        // (Its right, up and back as the land lies under it, told in the frame that stays.)
+        let own = eye::axes(&packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide: v.wide });
+        let axes = own.map(|a| core::array::from_fn(|i| (0..3).map(|k| f64::from(a[k]) * of_eye.axes[k][i]).sum()));
+        out.stood = Stood { at: at.up.map(|c| c * (self.radius() + at.y)), axes, wide: [v.wide, v.wide * v.tall] };
+        self.land.give(&self.under.place, &of_eye, f, &mut out.lattices);
+        if let Some(l) = light {
+            let [x, z] = self.under.chart.flat(at.up, self.radius());
+            let pixel = eye.high * f64::from(2.0 * v.wide / v.across as f32);
+            let bright = l.direct.into_iter().fold(0.0, f64::max);
+            let by = By { sun: l.from, bright, pixel, now: self.clock };
+            let (see, shows) = self.shade.beat(&mut self.land, &self.under.place, &of_eye, &by);
+            // (The hills' shadow left out, or a lamp's without shadows: none read.)
+            let hills = !self.light.no_hills && self.light.casts();
+            (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), if hills { shows } else { 0.0 });
+            self.suns.beat(l.from, bright, [x, at.y, z], at.yaw, v.walks);
+            self.suns.give(f);
+        }
+        *out.sky = *out.frame;
+        self.light.give_own(&eye, &seen, &mut out.sky);
+        [out.adapt, out.opened] = self.light.open();
+        out.airs = planet_airs(&self.light.hour.planets);
+    }
+}
+impl Moment {
+    /// Bodies of its sky left out of it, their lands drawn in their stead beside this world's by their own scenes (desk/src/beside.rs): `ks`,
+    /// their places among the sky's planets (`Light::hour.planets`). From out in space every moon is drawn as the planets are (`Sky::planets`): its
+    /// radius there is told below nought, which the sky passes over, and by which the land beside is laid in with its air round it
+    /// (`pass/others.wgsl`). Its way, its air's row, its ground and its light stay where they are.
+    pub fn apart(&mut self, ks: impl IntoIterator<Item = usize>) {
+        for k in ks.into_iter().filter(|&k| k < PLANETS) {
+            for f in [&mut *self.frame, &mut *self.sky] {
+                f.u_planets[k].w = -f.u_planets[k].w.abs();
+            }
+        }
+    }
+}
+impl Default for Moment {
+    fn default() -> Moment {
+        Moment {
+            frame: Box::new(Frame::zeroed()),
+            sky: Box::new(Frame::zeroed()),
+            lattices: Lattices::zeroed(),
+            see: [0.0; 16],
+            sun: [0.0; 4],
+            shafts: [0.0; 3],
+            stood: Stood { at: [0.0; 3], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], wide: [1.0; 2] },
+            adapt: 1.0,
+            opened: 1.0,
+            airs: planet_airs(&[]),
+        }
+    }
+}
+/// An eye's ways, as the packet has them.
+fn sees(at: &At, wide: f32, tall: f32) -> ([f32; 16], [f32; 12]) {
+    let e = packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide };
+    (eye::see(&e, tall), eye::way(&e, tall))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The body whose land is drawn beside is told apart in its sky, in both frames, its way kept; the others stay as they were.
+    #[test]
+    fn a_body_drawn_beside_is_left_out_of_the_sky() {
+        let mut m = Moment::default();
+        for f in [&mut *m.frame, &mut *m.sky] {
+            for (k, at) in [[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]].into_iter().enumerate() {
+                f.u_planets[k] = V4::new(at[0], at[1], at[2], 0.01);
+            }
+        }
+        let was = m.frame.u_planets;
+        m.apart([1]);
+        for f in [&*m.frame, &*m.sky] {
+            assert_eq!([f.u_planets[1].x, f.u_planets[1].y, f.u_planets[1].z, f.u_planets[1].w], [1.0, 0.0, 0.0, -0.01], "its radius below nought, its way kept");
+            assert_eq!((f.u_planets[0], f.u_planets[2]), (was[0], was[2]), "the others as they were");
+        }
+    }
+}

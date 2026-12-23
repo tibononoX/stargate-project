@@ -1,0 +1,396 @@
+//! The turns at the computer (scripts/turn.mjs, docs/WORKFLOW.md): who has one, who waits and in what order, what was done.
+use std::io::{Read, Seek, SeekFrom};
+use std::path::Path;
+use std::sync::Arc;
+
+use serde_json::Value;
+
+use super::{lines, mark, text, texts, whole, yes};
+
+/// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
+pub const AT_ONCE: usize = 2;
+/// The session that merges every branch (scripts/workflowHook.mjs), by its short name; those that did before it, whose notes still stand.
+pub const MERGES: &str = "merging";
+/// Who the owner is there, when they play: no session.
+pub const OWNER: &str = "owner";
+const MERGED: [&str; 2] = ["stargate-game", "optimization"];
+pub const GATHER_MS: i64 = 15 * 60_000;
+/// How long a run of pictures lets others go before it while another one runs.
+pub const PASSED_MS: i64 = 5 * 60_000;
+/// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
+const DEAD_MS: i64 = 100_000;
+/// A copy opened to be driven.
+pub const OPENS: &str = "open";
+fn plays(t: &Ticket) -> bool {
+    t.kind == "pictures" || t.kind == OPENS
+}
+/// How many of the last turns are kept whole, and how long all of them are, by their figures.
+const KEPT: usize = 400;
+const PAST: i64 = 31 * crate::clock::DAY;
+/// How many of the last notes to the session that merges.
+const NOTES: usize = 200;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Ticket {
+    pub id: String,
+    pub who: String,
+    pub timing: bool,
+    /// Before all the others: a merge of this very app.
+    pub first: bool,
+    /// "pictures", "tests", "build", "open" (a copy to be driven), or nothing told.
+    pub kind: String,
+    /// Whose open copies a timing waits for.
+    pub copies: Vec<String>,
+    pub what: String,
+    pub purpose: String,
+    pub root: String,
+    pub asked: i64,
+    pub started: Option<i64>,
+    /// What it ran is over, but left a copy of the game or of the editor open: it holds the turn until that is closed.
+    pub kept: bool,
+    /// The owner's own game: a timing to the others, before all of them, until it is closed.
+    pub play: bool,
+}
+impl Ticket {
+    pub fn tree(&self) -> &str {
+        self.root.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or("")
+    }
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Done {
+    pub ticket: Ticket,
+    pub ended: i64,
+    pub good: bool,
+    /// None for those before it was kept.
+    pub load: Option<Load>,
+}
+/// What the whole computer did while a turn ran (scripts/turnLoad.mjs): its processor, percent, and at its height; the least memory free, GB; its
+/// graphics card, percent; how long somebody waited with the processor little used, s.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Load {
+    pub cpu: i64,
+    pub high: i64,
+    pub free: i64,
+    pub card: Option<i64>,
+    pub room: i64,
+}
+fn load(v: &Value) -> Option<Load> {
+    let of = |key: &str| whole(v, key);
+    Some(Load { cpu: of("cpu")?, high: of("high")?, free: of("free")?, card: of("card"), room: of("room").unwrap_or(0) })
+}
+/// A turn done, by its figures alone: a month of them is kept.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Past {
+    pub who: String,
+    /// The folder of the checkout it was asked from.
+    pub tree: String,
+    pub kind: String,
+    pub timing: bool,
+    pub play: bool,
+    pub asked: i64,
+    pub started: i64,
+    pub ended: i64,
+    pub good: bool,
+    pub load: Option<Load>,
+}
+impl Done {
+    pub fn past(&self) -> Past {
+        let t = &self.ticket;
+        let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
+        let started = t.started.unwrap_or(self.ended);
+        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone() }
+    }
+}
+/// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.
+pub const SEVERAL: &str = "several";
+/// The kinds of work a text names, by the words scripts/turn.mjs goes by (`kindOf`), in its order.
+fn kinds(text: &str) -> [bool; 3] {
+    let text = text.to_lowercase();
+    let word = |these: &[&str]| text.split(|c: char| !c.is_alphanumeric()).any(|w| these.contains(&w));
+    [
+        text.contains("pictur") || word(&["views"]) || text.contains("--shot") || text.contains("--pops"),
+        word(&["test", "tests", "tested", "testing", "clippy", "lint", "linted", "check", "checks", "checked", "checking"]) || text.contains("vitest"),
+        word(&["build", "built", "building"]),
+    ]
+}
+/// Its kind, for one from before it was kept.
+fn guessed(t: &Ticket) -> &'static str {
+    let of = |text: &str| kinds(text).iter().zip(["pictures", "tests", "build"]).find(|k| *k.0).map(|k| k.1);
+    of(&t.purpose).or_else(|| of(&t.what)).unwrap_or("")
+}
+/// Whether it names more than one kind of work: a copy driven and pictures are one, the game run. By what it is for; its command, where that names none.
+fn several(t: &Ticket) -> bool {
+    let named = kinds(&t.purpose);
+    let [pictures, tests, build] = if named.contains(&true) { named } else { kinds(&t.what) };
+    let purpose = t.purpose.to_lowercase();
+    let driven = t.kind == OPENS || ["driven copy", "copy opened", "opened once"].iter().any(|w| purpose.contains(w));
+    [pictures || driven, tests, build].iter().filter(|k| **k).count() > 1
+}
+/// A note left to the session that merges: what is finished is handed over by one.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Note {
+    pub at: i64,
+    pub from: String,
+    pub text: String,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Turns {
+    pub running: Vec<Ticket>,
+    pub next: Vec<Ticket>,
+    /// Since when the owner has them paused: what runs ends, nothing new starts but their own game.
+    pub paused: Option<i64>,
+    /// Until when at most the timings wait for others to join them.
+    pub gather: Option<i64>,
+    /// The last of them, from the oldest.
+    pub done: Vec<Done>,
+    /// All those of a month, from the oldest.
+    pub past: Arc<Vec<Past>>,
+    /// The short names met in the turns and the notes: the sessions that work by them.
+    pub names: Vec<String>,
+    /// From the oldest.
+    pub notes: Vec<Note>,
+}
+
+fn ticket(v: &Value) -> Ticket {
+    Ticket {
+        id: text(v, "id"),
+        who: text(v, "who"),
+        timing: yes(v, "timing"),
+        first: yes(v, "first"),
+        kind: text(v, "kind"),
+        copies: texts(v, "copies"),
+        what: text(v, "what"),
+        purpose: text(v, "purpose"),
+        root: text(v, "root"),
+        asked: whole(v, "asked").unwrap_or(0),
+        started: whole(v, "started"),
+        kept: v.get("kept").is_some(),
+        play: yes(v, "play"),
+    }
+}
+
+/// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
+pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
+    let timings: Vec<i64> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).map(|t| t.asked).collect();
+    let Some(first) = timings.iter().min() else { return false };
+    timings.len() >= 2 || tickets.iter().all(|t| t.started.is_none()) || now - first >= GATHER_MS
+}
+
+/// Those that wait in the order they are to start, as `line` of scripts/turn.mjs has it: each is chosen beside those before it.
+pub fn queue(tickets: &[Ticket], now: i64) -> Vec<Ticket> {
+    let waits = |timing: bool| tickets.iter().filter(|t| t.started.is_none() && t.timing == timing).cloned().collect::<Vec<Ticket>>();
+    let (mut timings, mut left) = (waits(true), waits(false));
+    timings.sort_by_key(|t| (!t.copies.is_empty(), t.asked, t.id.clone()));
+    let played: Vec<Ticket> = timings.extract_if(.., |t| t.play).collect();
+    // (One copy is open at a time: the others wait, whatever is free.)
+    let copy = tickets.iter().any(|t| t.started.is_some() && t.kind == OPENS && !t.play);
+    let mut held: Vec<Ticket> = if copy || door_closed(tickets, now, true) { left.extract_if(.., |t| t.kind == OPENS).collect() } else { Vec::new() };
+    let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
+    let running = beside.len();
+    while !left.is_empty() {
+        let played = beside.iter().any(plays);
+        let late = |t: &Ticket| played && plays(t) && now - t.asked < PASSED_MS;
+        left.sort_by_key(|t| (!t.first, late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
+        let next = left.remove(0);
+        if next.kind == OPENS {
+            held.extend(left.extract_if(.., |t| t.kind == OPENS));
+        }
+        beside.push(next);
+    }
+    held.sort_by_key(|t| (t.asked, t.id.clone()));
+    let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
+    if door_closed(tickets, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() }
+}
+
+/// How long such a turn took before, the middle one of that session's last three: of the same command or for the same thing, else of the same kind; none
+/// known, none. One that opens a copy goes by those that kept theirs, as all do now. (Tried on the 178 turns before 2026-12-23, 11 h: half of the first are off by less than a third, half of the others by less than twice.)
+pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
+    if t.play {
+        return None;
+    }
+    let middle = |like: &dyn Fn(&Ticket) -> bool| {
+        let copy = t.kept || t.kind == OPENS;
+        let same = done.iter().rev().filter(|d| d.good && d.ticket.kept == copy && d.ticket.who == t.who && d.ticket.timing == t.timing && like(&d.ticket));
+        let mut took: Vec<i64> = same.take(3).map(|d| d.ended - d.ticket.started.unwrap_or(d.ended)).collect();
+        took.sort_unstable();
+        took.get(took.len() / 2).copied()
+    };
+    middle(&|d| d.what == t.what || plain(d) == plain(t)).or_else(|| middle(&|d| t.timing || (!t.kind.is_empty() && d.kind == t.kind)))
+}
+
+/// When each of those that wait should start, by how long those before it usually take; none where that is not known. `now`, and those that run past
+/// their usual time, are taken as about to end.
+pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64) -> Vec<Option<i64>> {
+    let mut slots: Vec<Option<i64>> = running.iter().map(|t| usual(done, t).map(|u| (t.started.unwrap_or(now) + u).max(now))).collect();
+    if let Some(alone) = running.iter().position(|t| t.timing) {
+        slots = vec![slots[alone]; AT_ONCE];
+    }
+    slots.resize(slots.len().max(AT_ONCE), Some(now));
+    // When the copy that is open should be closed: another is opened after it only.
+    let mut copy = running.iter().filter(|t| t.kind == OPENS && !t.play).map(|t| usual(done, t).map(|u| (t.started.unwrap_or(now) + u).max(now))).next().unwrap_or(Some(now));
+    let one = |t: &Ticket| {
+        // (Until its copies are closed: nobody knows, and the others go on.)
+        if !t.copies.is_empty() {
+            return None;
+        }
+        let long = usual(done, t);
+        if t.timing {
+            let start = slots.iter().copied().collect::<Option<Vec<i64>>>().and_then(|all| all.into_iter().max());
+            slots.fill(start.zip(long).map(|(s, l)| s + l));
+            return start;
+        }
+        let k = (0..slots.len()).filter(|k| slots[*k].is_some()).min_by_key(|k| slots[*k])?;
+        let opens = t.kind == OPENS;
+        let start = if opens { Some(slots[k]?.max(copy?)) } else { slots[k] };
+        slots[k] = start.zip(long).map(|(s, l)| s + l);
+        if opens {
+            copy = slots[k];
+        }
+        start
+    };
+    next.iter().map(one).collect()
+}
+
+const PARTS: [(&str, &str); 11] = [
+    ("desk", "the game"),
+    ("ascended", "the editor"),
+    ("draw", "the drawing"),
+    ("world", "the land"),
+    ("forms", "the plants"),
+    ("tools", "the docs tool"),
+    ("sim", "the play"),
+    ("rules", "the rules"),
+    ("sound", "the sound"),
+    ("ui", "the screens"),
+    ("overview", "the overview"),
+];
+
+/// A command in plain words: what the session said it is for, else what can be read off it, else the command.
+pub fn plain(t: &Ticket) -> String {
+    if !t.purpose.is_empty() {
+        return t.purpose.clone();
+    }
+    let what = t.what.as_str();
+    let words: Vec<&str> = what.split([' ', '=']).filter(|w| !w.is_empty()).collect();
+    let mut of: Vec<&str> = Vec::new();
+    for k in words.windows(2).filter(|k| k[0] == "-p" || k[0] == "--package") {
+        let name = PARTS.iter().find(|p| p.0 == k[1]).map_or(k[1], |p| p.1);
+        if !of.contains(&name) && of.len() < 3 {
+            of.push(name);
+        }
+    }
+    let of = of.join(", ");
+    let cargo = words.iter().position(|w| w.contains("cargo"));
+    let does = |names: &[&str]| cargo.is_some_and(|c| words[c + 1..].iter().any(|w| names.contains(w)));
+    if what.contains("npm run check") || what.contains("npm.cmd run check") {
+        "The full check".into()
+    } else if does(&["test", "nextest"]) {
+        if of.is_empty() { "Tests".into() } else { format!("Tests of {of}") }
+    } else if does(&["build", "run", "check", "clippy"]) {
+        if of.is_empty() { "Building".into() } else { format!("Building {of}") }
+    } else if what.contains("vitest") {
+        "Tests of the web code".into()
+    } else if words.iter().any(|w| ["--shot", "--rings", "--reference"].contains(w)) {
+        "Pictures".into()
+    } else if words.iter().any(|w| ["--time", "--tour", "--pops"].contains(w)) {
+        "A flight, measured".into()
+    } else if let Some(script) = script(&words) {
+        format!("A script of its own, {script}")
+    } else {
+        what.into()
+    }
+}
+/// The script a shell or node is given: its file's name.
+fn script<'a>(words: &[&'a str]) -> Option<&'a str> {
+    let first = words.first()?;
+    if !(["bash", "sh", "node"].contains(first) || first.starts_with("powershell")) {
+        return None;
+    }
+    let file = words[1..].iter().find(|w| !w.starts_with('-'))?.rsplit(['/', '\\']).next()?;
+    [".sh", ".mjs", ".js", ".ps1"].iter().any(|e| file.ends_with(e)).then_some(file)
+}
+
+/// The lines added to a file since `at`, one cut short left for later; whether it is another file than it was, read whole.
+fn fresh(file: &Path, at: &mut u64) -> (bool, Vec<Value>) {
+    let mut bytes = Vec::new();
+    let long = std::fs::metadata(file).map_or(0, |m| m.len());
+    let anew = long < *at;
+    if anew {
+        *at = 0;
+    }
+    if let Ok(mut f) = std::fs::File::open(file) {
+        let _ = f.seek(SeekFrom::Start(*at)).and_then(|_| f.read_to_end(&mut bytes));
+    }
+    bytes.truncate(bytes.iter().rposition(|b| *b == b'\n').map_or(0, |k| k + 1));
+    *at += bytes.len() as u64;
+    (anew, String::from_utf8_lossy(&bytes).lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
+}
+
+/// The owner's pause, as scripts/turn.mjs reads it: there, nothing new starts.
+pub const PAUSED: &str = "paused.json";
+/// The turns paused, or started again.
+pub fn pause(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
+    let file = dir.join(PAUSED);
+    match on {
+        true => std::fs::create_dir_all(dir).and_then(|()| std::fs::write(file, serde_json::json!({ "at": now }).to_string())),
+        false => std::fs::remove_file(file),
+    }
+}
+
+/// What was read of the turns, kept from one look to the next.
+#[derive(Default)]
+pub struct Reading {
+    marks: [Option<(i64, u64)>; 2],
+    /// How far the turns done were read.
+    at: u64,
+    done: Vec<Done>,
+    past: Arc<Vec<Past>>,
+    names: Vec<String>,
+    notes: Vec<Note>,
+}
+impl Reading {
+    pub fn read(&mut self, dir: &Path, now: i64) -> Turns {
+        let mut tickets = Vec::new();
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let file = e.path();
+            if file.extension().is_none_or(|x| x != "ticket") {
+                continue;
+            }
+            // (One being written at that moment is read at the next look. The owner's game has its place while its window is open, whatever writes it.)
+            let one = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).map(|v| ticket(&v));
+            tickets.extend(one.filter(|t| t.play || mark(&file).is_some_and(|m| now - m.0 <= DEAD_MS)));
+        }
+        let files = [dir.join("done.jsonl"), dir.join("notes.jsonl")];
+        let marks = [mark(&files[0]), mark(&files[1])];
+        if marks != self.marks {
+            self.marks = marks;
+            let (anew, added) = fresh(&files[0], &mut self.at);
+            if anew {
+                (self.done, self.past) = Default::default();
+            }
+            if !added.is_empty() {
+                let done = |v: &Value| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load) };
+                let added: Vec<Done> = added.iter().map(done).collect();
+                let past = Arc::make_mut(&mut self.past);
+                past.extend(added.iter().map(Done::past));
+                past.retain(|t| now - t.ended < PAST);
+                self.done.extend(added);
+                self.done.drain(..self.done.len().saturating_sub(KEPT));
+            }
+            let notes = lines(&files[1]);
+            let told = notes.iter().filter(|n| (text(n, "to") == MERGES || MERGED.contains(&text(n, "to").as_str())) && text(n, "from") != MERGES);
+            self.notes = told.map(|n| Note { at: whole(n, "at").unwrap_or(0), from: text(n, "from"), text: text(n, "text") }).collect();
+            self.notes.drain(..self.notes.len().saturating_sub(NOTES));
+            self.names = self.done.iter().map(|d| d.ticket.who.clone()).chain(notes.iter().flat_map(|n| [text(n, "from"), text(n, "to")])).filter(|n| n != OWNER).collect();
+            self.names.sort();
+            self.names.dedup();
+        }
+        let next = queue(&tickets, now);
+        let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
+        let timings = next.iter().filter(|t| t.timing && !t.play).map(|t| t.asked).min();
+        let gather = timings.filter(|_| !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
+        let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
+        running.sort_by_key(|t| t.started);
+        Turns { running, next, paused, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
+    }
+}

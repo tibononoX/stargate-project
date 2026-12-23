@@ -1,0 +1,321 @@
+//! The screens over the game (`ui`): the window's events made into what they are told, where one is made into what they show, what they draw laid
+//! over the frame, and the player's settings, read at the start and written when changed, put to work in the world, the scene and the window.
+use std::path::PathBuf;
+use web_time::Instant;
+
+use draw::scene::Scene;
+use ui::settings::{Api, Edges, Settings};
+use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::keyboard::KeyCode;
+use world::moment::Reach;
+use world::pieces::nodes::Detail;
+
+use crate::card::Card;
+use crate::flown::Flown;
+
+/// The settings' file, beside the program's own files (out of git).
+pub const FILE: &str = "settings.json";
+/// What the screens ask of the program.
+pub type Asked = ui::Asked;
+
+/// The key of the window a button of the developer's panel stands for.
+pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
+    use winit::keyboard::KeyCode;
+    match d {
+        ui::Do::Walk => KeyCode::F6,
+        ui::Do::Later => KeyCode::PageUp,
+        ui::Do::Sooner => KeyCode::PageDown,
+        ui::Do::Edges => KeyCode::F7,
+        ui::Do::Waits => KeyCode::F10,
+        ui::Do::Times => KeyCode::F8,
+        ui::Do::Lose => KeyCode::F9,
+        ui::Do::Levels => KeyCode::F4,
+    }
+}
+
+/// What the key hints are made for: seated; at the controls; what the HUD's display key brings next, and whether one is out; on foot, what the
+/// use key would do to what one looks at.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Hinted {
+    seated: bool,
+    pilots: bool,
+    hud: Option<(&'static str, bool)>,
+    uses: Option<&'static str>,
+}
+
+pub struct Screened {
+    pub ui: ui::Screens,
+    painter: Option<draw::screens::Screens>,
+    /// The star map's own drawing, under the screens.
+    mapper: Option<draw::map::Mapper>,
+    pub input: ui::Input,
+    file: Option<PathBuf>,
+    began: Instant,
+    here: ui::Here,
+    /// What the hints were last made for.
+    hinted: Option<Hinted>,
+    /// The world last named for the map, and the body its system's map calls it.
+    galaxy: Option<(world::other_world::Which, Option<String>)>,
+    /// What the developer's panel is told of the frames and of how fast one goes.
+    pub watch: crate::whereabouts::Watch,
+    /// The mouse turns the view (the window's catch): the dot in its middle.
+    pub aim: bool,
+}
+
+impl Screened {
+    /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults and writes nothing).
+    pub fn new(file: Option<PathBuf>, dev: bool) -> Screened {
+        let settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
+        Screened::made(settings, file, dev)
+    }
+    fn made(settings: Settings, file: Option<PathBuf>, dev: bool) -> Screened {
+        Screened {
+            ui: ui::Screens::new(settings, dev),
+            painter: None,
+            mapper: None,
+            input: ui::Input::default(),
+            file,
+            began: Instant::now(),
+            here: ui::Here::default(),
+            hinted: None,
+            galaxy: None,
+            watch: Default::default(),
+            aim: false,
+        }
+    }
+    /// The game's screens for another program's view (the Ascended Editor): the player's settings read from `file`, never written.
+    pub fn reading(file: &std::path::Path) -> Screened {
+        let settings = std::fs::read_to_string(file).map_or_else(|_| Settings::default(), |w| Settings::read(&w));
+        Screened::made(settings, None, false)
+    }
+    /// The settings a run starts with, before its window: whether it is to speak to the card by Vulkan.
+    pub fn vulkan(file: &std::path::Path) -> bool {
+        crate::files::text(file).is_some_and(|w| Settings::read(&w).graphics.api == Api::Vulkan)
+    }
+
+    /// A window's event, as far as the screens are told it (its keys: `keyed`).
+    pub fn event(&mut self, e: &WindowEvent) {
+        let i = &mut self.input;
+        match e {
+            WindowEvent::CursorMoved { position, .. } => i.pointer = Some([position.x as f32, position.y as f32]),
+            WindowEvent::CursorLeft { .. } => i.pointer = None,
+            WindowEvent::MouseInput { state, button, .. } => i.clicks.push((usize::from(*button == MouseButton::Right), *state == ElementState::Pressed)),
+            WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => i.wheel += y,
+            WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => i.wheel += p.y as f32 / 40.0,
+            _ => {}
+        }
+    }
+    /// A key, as the window tells it: by its place on the keyboard, if it has one; held on (`repeat`); what it types.
+    pub fn keyed(&mut self, key: Option<KeyCode>, (down, repeat): (bool, bool), text: Option<&str>) {
+        if let Some(k) = key.filter(|_| !repeat).and_then(crate::controls::named) {
+            self.input.keys.push((k, down));
+        }
+        if let (true, Some(t)) = (down, text) {
+            self.input.text.extend(t.chars().filter(|c| !c.is_control()));
+        }
+    }
+    /// Driven by orders: the player's settings as they were read, never written, in a window; what the screens show told as text.
+    pub fn apart(&mut self) {
+        self.file = None;
+        self.ui.settings.graphics.full_screen = false;
+        self.ui.tells();
+    }
+
+    /// The address book asked: an address picked lights it on the DHD, and shuts it; Esc shuts it.
+    pub fn booked(flown: Option<&mut Flown>, asks: Option<ui::book::Asks>) {
+        let (Some(g), Some(asks)) = (flown.and_then(|f| f.gated.as_mut()), asks) else { return };
+        if let (ui::book::Asks::Pick(i), Some(d)) = (asks, &mut g.dialled)
+            && let Some(planet) = crate::booked::picked(d, i)
+        {
+            d.pick(planet);
+        }
+        g.hand.shut_book();
+    }
+    /// A key pressed in play: the address book's, the player's, opens or shuts it; at the jumper's controls with its HUD up, it calls the HUD's
+    /// displays instead (the second round's H).
+    pub fn book_key(&self, key: KeyCode, flown: Option<&mut Flown>) {
+        if crate::controls::named(key) == Some(self.ui.settings.controls.controls().own[3])
+            && let Some(f) = flown
+            && !f.hud_call()
+            && let Some(g) = f.gated.as_mut()
+        {
+            g.hand.book_key();
+        }
+    }
+
+    /// The card was lost: what was on it is made again on the next.
+    pub fn lost(&mut self) {
+        (self.painter, self.mapper) = (None, None);
+        self.ui.again();
+    }
+
+    /// The screens drawn over `into`, a window `size` px, as `flown` is now; `grounds`, the worlds' grounds on the card's cubes (the star map's: what it
+    /// is told of them, and the cubes by the number it names them by). Gives what they ask.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw(
+        &mut self,
+        card: &Card,
+        encoder: &mut wgpu::CommandEncoder,
+        into: &wgpu::TextureView,
+        size: [u32; 2],
+        format: wgpu::TextureFormat,
+        flown: Option<&Flown>,
+        (kept, cubes): (Vec<ui::Kept>, &[(i32, &wgpu::TextureView)]),
+    ) -> ui::Asked {
+        self.input.size = size;
+        self.input.time = self.began.elapsed().as_secs_f64();
+        let full = self.ui.shown.is_some() || self.ui.dev.0;
+        if let Some(f) = flown {
+            let now = Hinted { seated: f.seated, pilots: f.pilots(), hud: f.hud_keys(), uses: f.use_says() };
+            if self.hinted != Some(now) {
+                self.hints(now);
+            }
+            self.here.fits = Some(crate::whereabouts::fits(f));
+            if full {
+                self.here.pace = self.ui.dev.0.then(|| f.pace());
+                crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0.then_some(&mut self.watch), size));
+            }
+        }
+        if let Some(m) = self.here.map.as_mut() {
+            m.grounds = kept;
+        }
+        let gated = flown.and_then(|f| f.gated.as_ref());
+        // (The galaxy's systems are the address book's.)
+        if let Some(m) = self.here.map.as_mut().filter(|_| full) {
+            m.book = gated.and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
+        }
+        self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
+        self.here.aim = self.aim && flown.is_some_and(|f| f.walks && !f.seated);
+        // (A world being opened: its loading screen, nothing else of play's; none told where there is no world yet, `loading`.)
+        if let Some(f) = flown {
+            self.here.loading = f.loading().map(crate::loading::shown);
+        }
+        self.here.tunnel = flown.is_some_and(|f| f.trip.covers());
+        let loading = self.here.loading.is_some();
+        self.here.aim &= !loading;
+        // (The compass at the top of the view on foot, no screen open.)
+        self.here.compass = flown.filter(|_| self.ui.shown.is_none() && !loading).and_then(crate::whereabouts::compass_of);
+        let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
+        if let Some(map) = &shapes.map {
+            let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
+            mapper.draw(&card.device, &card.queue, encoder, into, size, map, cubes);
+        }
+        if !shapes.none() {
+            let painter = self.painter.get_or_insert_with(|| draw::screens::Screens::new(&card.device, format));
+            painter.draw(&card.device, &card.queue, encoder, into, size, shapes);
+        }
+        if asked.changed {
+            self.write();
+        }
+        asked
+    }
+
+    /// The key hints: on foot, the use key where it does something to what one looks at; seated, leaving; at the controls alone, where they do
+    /// something, the power and the view (ticket 95); there with the HUD up, the display key, and while one is out the use key held for the cursor.
+    fn hints(&mut self, now: Hinted) {
+        let Hinted { seated, pilots, hud, uses } = now;
+        let c = self.ui.settings.controls.controls();
+        let key = |p: &[sim::binds::Press]| p.first().map(|p| ui::controls::bound_name(&ui::controls::Bound::Press(p.clone())));
+        let b = &c.binds.buttons;
+        let own = |k: usize| Some(ui::controls::key_name(&c.own[k]));
+        self.here.hints = if seated {
+            let (call, cursor) = (hud.map(|h| (own(3), h.0)), hud.filter(|h| h.1).map(|_| (own(0), "Hold for the cursor")));
+            let flies = [(key(&b[sim::binds::POWER]), "Power"), (own(1), "Change the view")];
+            [(key(&b[sim::binds::LEAVE]), "Hold to leave the seat")]
+                .into_iter()
+                .chain(flies.into_iter().filter(|_| pilots))
+                .chain(call)
+                .chain(cursor)
+                .filter_map(|(k, d)| Some((k?, d)))
+                .collect()
+        } else {
+            uses.and_then(|does| Some((own(0)?, does))).into_iter().collect()
+        };
+        self.hinted = Some(now);
+    }
+
+    /// Whether a world is being opened, its loading screen over all: nothing is then taken from the player.
+    pub fn loads(&self) -> bool {
+        self.here.loading.is_some()
+    }
+    /// Whether one is in the wormhole between two gates, to the end of its flash: play takes nothing from the player then, the screens Esc's menu alone.
+    pub fn tunnel(&self) -> bool {
+        self.here.tunnel
+    }
+    /// A world being opened before there is one (`Flown::new_told`): its loading screen, told outright.
+    pub fn loading(&mut self, l: Option<crate::loading::Loading>) {
+        self.here.loading = l.map(crate::loading::shown);
+    }
+    /// The build's word, a toast top right till another; none, nothing.
+    pub fn building(&mut self, said: Option<ui::Toast>) {
+        self.here.toast = said;
+    }
+
+    /// The settings put to work: in the world flown, its scene, the window.
+    /// The Sound page's settings, heard from the next beat.
+    pub fn heard(&self, h: &mut crate::heard::Heard) {
+        h.set(&self.ui.settings.sound);
+    }
+    pub fn apply(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
+        self.applied(flown, scene);
+        let full = window.fullscreen().is_some();
+        if full != self.ui.settings.graphics.full_screen {
+            window.set_fullscreen(self.ui.settings.graphics.full_screen.then_some(winit::window::Fullscreen::Borderless(None)));
+        }
+    }
+    /// The settings put to work in the world and its scene alone, not the window (the Ascended Editor's, whose window is its own).
+    pub fn applied(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>) {
+        let s = &self.ui.settings;
+        let g = &s.graphics;
+        if let Some(f) = flown {
+            f.widen(s.game.wide);
+            f.motion = f64::from(s.game.motion);
+            let c = s.controls.controls();
+            (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
+            f.detailed(g.land.of([
+                Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
+                Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
+                Detail::default(),
+                Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
+            ]));
+            let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
+            f.over.under.reach = Reach {
+                near: [near * 130.0 / 235.0, near],
+                grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
+                trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
+                parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
+            };
+        }
+        if let Some(scene) = scene {
+            scene.smoothing().edges = match g.edges {
+                Edges::Off => draw::smooth::Edges::Off,
+                Edges::Simple => draw::smooth::Edges::Simple,
+                Edges::Frames => draw::smooth::Edges::Frames,
+            };
+        }
+    }
+
+    /// The hour where one is set to `hour`.
+    pub fn hour(&self, f: &mut Flown, hour: f64) {
+        if let Some(now) = self.here.hour {
+            f.later((hour - now + 12.0).rem_euclid(24.0) - 12.0);
+        }
+    }
+
+    /// How long a frame is to take at the least, s; none, no limit.
+    pub fn frame_time(&self) -> Option<f64> {
+        let l = self.ui.settings.graphics.limit;
+        (l > 0).then(|| 1.0 / f64::from(l))
+    }
+
+    fn write(&self) {
+        if let Some(f) = &self.file {
+            crate::files::keep(f, &self.ui.settings.written());
+        }
+    }
+}
+
+/// A run that plays, not one that tries or times something: it reads the player's settings and writes them.
+pub fn plays(t: &crate::told::Told) -> bool {
+    t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
+}

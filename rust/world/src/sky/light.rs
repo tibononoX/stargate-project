@@ -1,0 +1,135 @@
+//! The light on the land where an eye is: what comes one way, and what the whole sky sends down. As light off a white ground, as open as the eye is.
+use base::sums::{cos, length, smooth};
+use rules::light::air::{mist_at_eye, mist_veil, sun_on_land};
+use rules::light::atmosphere::DUST_ALBEDO;
+pub use rules::light::sky_light::SkyLight;
+use rules::light::{V3, each, lum, reflects};
+use std::f64::consts::PI;
+
+use super::hour::{Hour, LightOf};
+use super::seasons::Now;
+use super::{Colors, Eye, Sky};
+use crate::map::covers::QuickBiome as Q;
+use crate::numbers::covers::{COVERS, Cover};
+
+/// `from`: the way of the strongest light, as the land lies (right, up, back); `direct`: its light; `ambient`: the sky's and all the others'.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LandLight {
+    pub from: V3,
+    pub direct: V3,
+    pub ambient: V3,
+}
+impl LandLight {
+    /// What the sunlit ground round about, which reflects so much, sends up.
+    pub fn off_the_ground(&self, around: V3) -> V3 {
+        each(|i| around[i] * (self.direct[i] * self.from[1].max(0.0) + self.ambient[i]))
+    }
+    /// What fog and blown dust give back of it.
+    pub fn off_the_mist(&self) -> [V3; 2] {
+        let level = each(|i| self.direct[i] * self.from[1].max(0.0) + self.ambient[i]);
+        [level, each(|i| level[i] * DUST_ALBEDO[i])]
+    }
+}
+fn times(a: V3, b: V3) -> V3 {
+    each(|i| a[i] * b[i])
+}
+fn plus(a: V3, b: V3, k: f64) -> V3 {
+    each(|i| a[i] + b[i] * k)
+}
+
+impl Sky {
+    /// Where the sky has a body that gives light: right, up, ahead.
+    pub(super) fn seen_at(&self, h: &Hour, k: usize) -> V3 {
+        let b = &h.lights[k];
+        let there = match b.of {
+            LightOf::Moon(i) => h.moons.get(i).map(|m| m.at),
+            LightOf::Giant => h.giant.map(|g| g.at),
+            LightOf::Sun(i) => h.suns.get(i).map(|s| s.at),
+            LightOf::Aurora | LightOf::Planet(_) => None,
+        };
+        there.unwrap_or([b.at[0], b.at[1], -b.at[2]])
+    }
+    /// `over_sea`: how high the ground under the eye is over the sea, m; `open`: how open the eye is (`exposure` times how far it has adapted).
+    pub fn land_light(&self, h: &Hour, eye: &Eye, table: &SkyLight, over_sea: f64, open: f64) -> LandLight {
+        let high = over_sea.max(0.0) / self.radius;
+        let through = |sine: f64| sun_on_land(self.air_now(), high, sine, self.dry);
+        // (Two lights nearer than 3° cast one shadow.)
+        let (k, together) = (open / PI, cos((3.0 * PI) / 180.0));
+        let sun = h.sun.at;
+        let sunlight = self.star.map(|c| c * ((1.0 - h.eclipsed) * k));
+        let mut ambient = times(sunlight, table.on(high, sun[1]));
+        let (mut direct, mut from) = (times(sunlight, through(sun[1])), sun);
+        for (i, body) in h.lights.iter().enumerate() {
+            let at = self.seen_at(h, i);
+            if at[1] <= -0.1 {
+                continue;
+            }
+            let light = times(self.star.map(|c| c * k), body.light);
+            let its = times(light, through(at[1]));
+            ambient = plus(ambient, times(light, table.on(high, at[1])), 1.0);
+            if lum(direct) > 0.0 && at[0] * from[0] + at[1] * from[1] + at[2] * from[2] > together {
+                direct = plus(direct, its, 1.0);
+            } else if lum(its) > lum(direct) {
+                ambient = plus(ambient, direct, from[1].max(0.0));
+                (direct, from) = (its, at);
+            } else {
+                ambient = plus(ambient, its, at[1].max(0.0));
+            }
+        }
+        ambient = plus(ambient, self.night, k);
+        let from = if from[1] > 0.0 { [from[0], from[1], -from[2]] } else { [0.0, 1.0, 0.0] };
+        let n = length(from);
+        let from = from.map(|c| c / n);
+        let (direct, ambient) = mist_veil(mist_at_eye(h.mist, eye.y), from[1], direct, ambient);
+        LandLight { from, direct, ambient }
+    }
+}
+
+/// How the bare ground of a cover is drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lays {
+    Litter,
+    Grass,
+    Rock,
+    Snow,
+    Soil,
+}
+/// Today's `foot.ts` `landsGround`.
+pub fn lays(c: Cover) -> Lays {
+    match c {
+        Cover::Map(Q::Ice) => Lays::Snow,
+        Cover::Map(Q::BareRock) => Lays::Rock,
+        _ if c.wooded() >= 0.5 => Lays::Litter,
+        Cover::Map(Q::Meadows | Q::Steppe | Q::Savanna | Q::Tundra | Q::Mediterranean | Q::HeathAndMoor) | Cover::Bog | Cover::SaltMarsh => Lays::Grass,
+        _ => Lays::Soil,
+    }
+}
+/// How much of the north's season a place has, 0 to 1, by its latitude's sine: as its covers do (`world/rules/ground.wgsl` `groundCovers`).
+pub fn north_of(sine: f32) -> f64 {
+    smooth(-0.05, 0.05, f64::from(sine))
+}
+/// What the land round a place reflects, by colour. `shares`: each cover's there; `north`: how much of the north's season it has; `wooded`: how whole its woods are.
+pub fn land_around(shares: &[f64; 32], north: f64, wooded: f64, tones: &Now, colors: &Colors) -> V3 {
+    let tone = |cover: usize, t: usize, c: usize| north * f64::from(tones[cover * 3 + t][c]) + (1.0 - north) * f64::from(tones[(COVERS.len() + cover) * 3 + t][c]);
+    let (mut ground, mut canopy, mut woods) = ([0.0; 3], [0.0; 3], 0.0);
+    for (i, s) in shares.iter().enumerate().filter(|(_, s)| **s > 0.0) {
+        let w = s * COVERS[i].wooded();
+        woods += w;
+        for c in 0..3 {
+            let (soil, grass) = (tone(i, 2, c), tone(i, 0, c));
+            ground[c] += s * match lays(COVERS[i]) {
+                Lays::Litter => 0.6 * colors.floor[c] + 0.4 * soil,
+                Lays::Grass => 0.2 * soil + 0.8 * grass,
+                Lays::Rock => colors.rock[c],
+                Lays::Snow => 0.93,
+                Lays::Soil => soil,
+            };
+            canopy[c] += w * tone(i, 1, c);
+        }
+    }
+    let wooded = wooded.max(0.0).min(1.0);
+    each(|c| {
+        let g = ground[c];
+        reflects((g + (if woods > 0.0 { canopy[c] / woods } else { g } - g) * wooded).max(0.0).min(1.0))
+    })
+}

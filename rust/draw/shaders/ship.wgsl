@@ -1,0 +1,35 @@
+// The puddle jumper (forms::jumper, draw/src/ship.rs): what one draw of it is told, the windshield's signs, its own picture of the sun's depth.
+@group(3) @binding(101) var<uniform> shp: Ship;
+@group(3) @binding(102) var u_glyphs: texture_2d<f32>;
+@group(3) @binding(104) var u_sunDeep: texture_depth_2d;
+fn look_u_glyphs(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_glyphs, held, p, lod); }
+// (Its sun picture is drawn as today's depth is kept, from 0 to 1, its rows from the top as the card's are: read where today's reads it.)
+fn shade_u_sunDeep(q: vec3f) -> f32 { return textureSampleCompareLevel(u_sunDeep, shaded, vec2f(q.x, 1.0 - q.y), q.z); }
+struct ShipCorner {
+  @location(0) a_at: vec3f,
+  @location(1) a_normal: vec3f,
+  @location(2) a_colour: vec3f,
+  @location(3) a_local: vec4f,
+  @location(4) a_how: vec3f,
+}
+struct ShipSeen {
+  @invariant @builtin(position) at: vec4f,
+  @location(0) v_normal: vec3f,
+  @location(1) v_colour: vec3f,
+  @location(2) v_at: vec3f,
+  @location(3) v_hull: vec3f,
+  @location(4) v_world: vec3f,
+  @location(5) v_local: vec4f,
+  @location(6) @interpolate(flat) v_how: vec3f,
+  @location(7) v_chart: vec3f,
+  @location(8) v_air: vec4f,
+  @location(9) v_shine: vec4f,
+}
+fn shipCorner(c: ShipCorner) {
+  a_at = c.a_at;
+  a_normal = c.a_normal;
+  a_colour = c.a_colour;
+  a_local = c.a_local;
+  a_how = c.a_how;
+  main_();
+}

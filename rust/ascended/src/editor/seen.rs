@@ -1,0 +1,212 @@
+//! The View tab: the world's picture as the game draws it, the game's overlays over it, its key hints in its bottom right corner; under it,
+//! the day bar (`editor::day`).
+use egui::{Align2, Color32, Rect, Sense, pos2, vec2};
+use ui::help::{Key, Page, Part, Verb};
+use ui::look;
+
+use crate::tab::{Bare, Group, Host, Tab};
+
+pub struct Seen {
+    /// The world's seed in its top right corner.
+    seed: crate::editor::seed::Seed,
+}
+
+/// The keys hinted in the view's corner: flying, on foot, in a viewer's view.
+pub const HINTED: [&[Key]; 6] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND];
+
+const FLYING: &[Key] = &[
+    Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Fly; Space up, Ctrl down, Shift faster" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Speed" },
+    Key { key: "F6", verb: Verb::Press, does: "On foot" },
+];
+/// A viewer's view, its eye turned round a spot.
+pub const ROUND: &[Key] = &[
+    Key { key: "Left mouse", verb: Verb::Hold, does: "Turn round" },
+    Key { key: "Right mouse", verb: Verb::Hold, does: "Move over the ground" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Move over the ground" },
+];
+/// The Model Viewer's, round a model alone.
+const MODEL: &[Key] = &[
+    Key { key: "Left mouse", verb: Verb::Hold, does: "Turn round" },
+    Key { key: "Right mouse", verb: Verb::Hold, does: "Slide" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Slide" },
+];
+/// The Planet Viewer's planet's.
+const PLANET: &[Key] = &[Key { key: "Left mouse", verb: Verb::Hold, does: "Turn it round" }, Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" }];
+/// The Texture Viewer's piece of ground's.
+const GROUND: &[Key] = &[
+    Key { key: "Left mouse", verb: Verb::Hold, does: "Turn round" },
+    Key { key: "Right mouse", verb: Verb::Hold, does: "Slide" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
+];
+const ON_FOOT: &[Key] = &[
+    Key { key: "Click", verb: Verb::Press, does: "Catch the mouse" },
+    Key { key: "Esc", verb: Verb::Press, does: "Free it" },
+    Key { key: "F", verb: Verb::Press, does: "Use what is looked at" },
+    Key { key: "F6", verb: Verb::Press, does: "Fly again" },
+];
+
+impl Tab for Seen {
+    const NAME: &'static str = "View";
+    const GROUP: Group = Group::Editor;
+    const HELP: Page = Page {
+        about: "The world as the game draws, lights and hears it, its overlays on it. Flying first; F6 puts the character down.",
+        parts: &[
+            Part {
+                name: "Its views",
+                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground. The one shown alone runs.",
+            },
+            Part {
+                name: "Its seed",
+                does: "In its top right corner: the world it runs, as --world takes it. Typed over, Enter opens that world in place; Roll new, a world drawn at random, not while one opens. Over the view meanwhile, its steps and a bar, till its land, its trees and its light are in: the view takes no key and no mouse till then, the rest of the editor does. Every tab follows it.",
+            },
+            Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
+            Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
+            Part {
+                name: "The day bar",
+                does: "Under the view: one day of the world's own clock, 0 to 24 h. Dragged or clicked, the world's clock goes there at once; ‹ › a day sooner or later, the hour kept.",
+            },
+        ],
+        keys: &[
+            Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
+            Key { key: "W A S D", verb: Verb::Press, does: "Fly; Space up, Ctrl down, Shift faster" },
+            Key { key: "Wheel", verb: Verb::Turn, does: "Speed" },
+            Key { key: "F6", verb: Verb::Press, does: "On foot, or flying again" },
+            Key { key: "Click", verb: Verb::Press, does: "On foot: catch the mouse" },
+            Key { key: "Esc", verb: Verb::Press, does: "Free the mouse; the address book's search cleared, then shut" },
+            Key { key: "F", verb: Verb::Press, does: "On foot: use what is looked at (the DHD, the jumper's door, its seat)" },
+            Key { key: "PageUp", verb: Verb::Press, does: "An hour later; PageDown sooner" },
+            Key {
+                key: "Left mouse",
+                verb: Verb::Hold,
+                does: "The Nature Viewer's view and the Model Viewer's: held, the mouse turns round what is shown; the right held, moves over the ground (slides a model alone) as W A S D; the wheel nearer",
+            },
+        ],
+    };
+
+    fn opened(_: &mut Host<'_>, _: Option<&serde_json::Value>) -> Seen {
+        Seen { seed: crate::editor::seed::Seed::default() }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+        let whole = ui.max_rect();
+        let ppp = ui.ctx().pixels_per_point();
+        ui.allocate_rect(whole, Sense::hover());
+        let (r, strip) = parted(whole);
+        let px = |v: f32| (v * ppp).round().max(0.0) as u32;
+        for v in host.views.each() {
+            (v.rect, v.corner) = (None, None);
+        }
+        host.views.follow();
+        let lit = host.views.lit;
+        for v in host.views.each() {
+            v.lit.unwrap_or(lit).told(v);
+        }
+        // (The Planet Viewer's planet, in place of a world's view: the whole of it, no day bar.)
+        if host.views.shown == crate::views::Shown::Planet {
+            let crate::views::Views { planet, world, .. } = &mut *host.views;
+            if let Some(planet) = planet {
+                planet.beat(ui.ctx(), host.pool, world);
+                planet.ui(ui, whole);
+                hints(&ui.painter_at(whole), whole, PLANET);
+                let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+                return;
+            }
+        }
+        let making = host.views.making();
+        let loading = host.views.loading();
+        if textures(ui, host.views, whole, loading) {
+            // (Over what may be snow: on a dark plate, as the seed's.)
+            let p = ui.painter_at(whole);
+            let plate = p.add(egui::Shape::Noop);
+            let under = hints(&p, whole, GROUND).expand(0.6 * look::UNIT);
+            p.set(plate, egui::Shape::rect_filled(under, 3.0, Color32::from_black_alpha(150)));
+            let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+            return;
+        }
+        let view = host.views.shown();
+        view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
+        let p = ui.painter_at(r);
+        p.rect_filled(r, 0.0, look::GROUND);
+        match view.lent.filter(|_| !making) {
+            // (Its first row the lowest: drawn upside down.)
+            Some(_) => {
+                let flipped = Rect::from_min_max(pos2(0.0, 1.0), pos2(1.0, 0.0));
+                p.image(egui::TextureId::User(view.ids[0]), r, flipped, Color32::WHITE);
+                p.image(egui::TextureId::User(view.ids[1]), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            }
+            None => {
+                p.text(r.center(), Align2::CENTER_CENTER, "MAKING THE WORLD…", look::titled(0.9), look::SECOND);
+            }
+        }
+        if let Some(l) = loading {
+            ui::loading::drawn(ui.painter(), &desk::loading::shown(l), r, (ui.input(|i| i.time), false));
+        }
+        let keys = if view.orbits() {
+            if view.orbit.as_ref().is_some_and(|o| o.alone.is_some()) { MODEL } else { ROUND }
+        } else if view.flown.walks || view.flown.seated {
+            ON_FOOT
+        } else {
+            FLYING
+        };
+        // (Seated, the game's own hints are drawn by its overlays; none over a world being opened.)
+        if !view.flown.seated && loading.is_none() {
+            hints(&p, r, keys);
+        }
+        let c = crate::editor::seed::corner(r);
+        view.corner = Some([px(c.left()), px(c.top()), px(c.width()), px(c.height())]);
+        crate::editor::day::ui(ui, strip, Some(view), loading.is_some());
+        let _ = self.seed.ui(ui, (host.views, host.pool), r);
+    }
+
+    fn bare(_: &Bare<'_>) -> Option<Seen> {
+        Some(Seen { seed: crate::editor::seed::Seed::default() })
+    }
+    /// The first world's loading screen, where the world will be.
+    fn ui_bare(&mut self, ui: &mut egui::Ui, bare: &Bare<'_>) {
+        let (r, strip) = parted(ui.max_rect());
+        ui::loading::drawn(ui.painter(), &desk::loading::shown(bare.loading), r, (ui.input(|i| i.time), false));
+        crate::editor::day::ui(ui, strip, None, true);
+    }
+}
+
+/// The Texture Viewer's piece of ground, in place of a world's view: the whole of it, no day bar (its light is its own). True: it is shown.
+fn textures(ui: &mut egui::Ui, views: &mut crate::views::Views, whole: Rect, loading: Option<desk::loading::Loading>) -> bool {
+    let shown = views.shown == crate::views::Shown::Textures;
+    let crate::views::Views { textures, world, .. } = views;
+    let Some(t) = textures else { return false };
+    t.rect = None;
+    if !shown {
+        return false;
+    }
+    t.ui(ui, whole);
+    // (Its world's ground not painted yet: that world drawn under it till it is, or it would wait for ever.)
+    if t.waits_for_its_world() {
+        world.rect = t.rect;
+    }
+    if let Some(l) = loading {
+        ui::loading::drawn(ui.painter(), &desk::loading::shown(l), whole, (ui.input(|i| i.time), false));
+    }
+    true
+}
+
+/// The View's rectangle: the world's picture over the day bar.
+fn parted(whole: Rect) -> (Rect, Rect) {
+    let y = whole.bottom() - crate::editor::day::HIGH * look::UNIT;
+    (Rect::from_min_max(whole.min, pos2(whole.right(), y)), Rect::from_min_max(pos2(whole.left(), y), whole.max))
+}
+
+/// Keys hinted in a rectangle's bottom right corner, flat, one above the other: where they are.
+pub fn hints(p: &egui::Painter, r: Rect, keys: &[Key]) -> Rect {
+    let mut at = pos2(r.right() - 1.2 * look::UNIT, r.bottom() - 1.4 * look::UNIT);
+    let mut there = Rect::from_min_max(at, at);
+    for k in keys.iter().rev() {
+        let left = look::hinted(p, at, k.verb.word(), k.key, k.does, 0.85);
+        there = there.union(Rect::from_min_max(pos2(left, at.y - 0.6 * look::UNIT), pos2(at.x, at.y + 0.6 * look::UNIT)));
+        at -= vec2(0.0, 1.7 * look::UNIT);
+    }
+    there
+}

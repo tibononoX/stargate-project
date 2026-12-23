@@ -1,0 +1,144 @@
+mod common;
+
+use base::bytemuck;
+use common::{Answers, POINTS, Point, given, one, points};
+use make::join::Library;
+use wgpu::util::DeviceExt;
+
+const PX: f32 = 2.0;
+/// What the card and the processor may be apart, for each answer: m, then rise over run, m, a share, and the sums' own. The card may join a product and a
+/// sum in one step, and its roots and divisions are a hair looser.
+const APART: [(&str, f32, f32); 10] = [
+    ("the land's height, m", 1e-2, 3e-4),
+    ("its slope, x", 1e-3, 1e-6),
+    ("its slope, y", 1e-3, 1e-6),
+    ("its slope, z", 1e-3, 1e-6),
+    ("its craters, m", 2e-2, 1e-4),
+    ("how fresh they are", 1e-2, 2e-6),
+    ("exp", 1e-5, 2e-6),
+    ("log", 1e-6, 2e-7),
+    ("sin", 1e-6, 4e-7),
+    ("atan2", 1e-6, 2e-7),
+];
+
+const ENTRY: &str = "
+struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3> }
+@group(1) @binding(0) var<storage, read> points: array<Point>;
+@group(1) @binding(1) var<storage, read_write> answers: array<array<f32, 10>>;
+@compute @workgroup_size(64)
+fn asked(@builtin(global_invocation_id) id: vec3u) {
+  let n = id.x + id.y * 4096u;
+  if (n >= arrayLength(&points)) { return; }
+  let p = points[n];
+  let climate = vec3f(p.climate[0], p.climate[1], p.climate[2]);
+  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px, p.up);
+  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0, p.up);
+  let c = cratersHere(p.q, p.up, p.over, p.px, 7);
+  let f = freshHere(p.q, p.up, p.over, p.px);
+  let t = sumsHere(climate.x, climate.y);
+  answers[n] = array<f32, 10>(h, v.x, v.y, v.z, c, f, t.x, t.y, t.z, t.w);
+}
+";
+
+fn device(backends: wgpu::Backends) -> Option<(wgpu::Device, wgpu::Queue)> {
+    let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
+    wanted.backends = backends;
+    let adapter = pollster::block_on(
+        wgpu::Instance::new(wanted).request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }),
+    )
+    .ok()?;
+    println!("{} by {:?}", adapter.get_info().name, adapter.get_info().backend);
+    pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
+}
+
+fn asked(device: &wgpu::Device, queue: &wgpu::Queue, text: &str, tables: &[u8], world: &[u8], lattices: &[u8], points: &[Point]) -> Vec<Answers> {
+    let buffer = |data: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: data, usage });
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("the rules"), source: wgpu::ShaderSource::Wgsl(text.into()) });
+    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: None,
+        layout: None,
+        module: &module,
+        entry_point: Some("asked"),
+        compilation_options: Default::default(),
+        cache: None,
+    });
+    let uniform = wgpu::BufferUsages::UNIFORM;
+    let given = [(1, buffer(world, uniform)), (5, buffer(lattices, uniform)), (10, buffer(tables, uniform))];
+    let size = (points.len() * size_of::<Answers>()) as u64;
+    let out = device.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
+    let back = device.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let list = [(0, buffer(bytemuck::cast_slice(points), wgpu::BufferUsages::STORAGE)), (1, out.clone())];
+    let group = |n: u32, given: &[(u32, wgpu::Buffer)]| {
+        let entries: Vec<_> = given.iter().map(|(b, g)| wgpu::BindGroupEntry { binding: *b, resource: g.as_entire_binding() }).collect();
+        device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &pipeline.get_bind_group_layout(n), entries: &entries })
+    };
+    let groups = [group(0, &given), group(1, &list)];
+    let mut encoder = device.create_command_encoder(&Default::default());
+    {
+        let mut pass = encoder.begin_compute_pass(&Default::default());
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(0, &groups[0], &[]);
+        pass.set_bind_group(1, &groups[1], &[]);
+        pass.dispatch_workgroups(64, (points.len() as u32).div_ceil(4096), 1);
+    }
+    encoder.copy_buffer_to_buffer(&out, 0, &back, 0, size);
+    queue.submit([encoder.finish()]);
+    back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
+    device.poll(wgpu::PollType::wait_indefinitely()).expect("the card answers");
+    let data = back.slice(..).get_mapped_range().expect("read");
+    data.chunks_exact(size_of::<Answers>()).map(bytemuck::pod_read_unaligned).collect()
+}
+
+#[test]
+fn the_card_answers_as_the_processor() {
+    let library = Library::read(&[std::path::Path::new("rules")]).expect("the rules");
+    let text =
+        |swaps: &[(String, String)]| library.joined_with("land", &["reliefHere", "slopesHere", "cratersHere", "freshHere", "sumsHere"], true, swaps).expect("joined").text + ENTRY;
+    // (By the sums written out in the rules, and by the card's own, which it draws with: shaders/programs.txt.)
+    let sums = [("our sums", text(&[])), ("its own", text(&[("sums".into(), "sums_card".into())]))];
+    let mut cards = 0;
+    for backend in [wgpu::Backends::VULKAN, wgpu::Backends::DX12] {
+        let Some((device, queue)) = device(backend) else { continue };
+        cards += 1;
+        // (A living world with its mountains' ranges too, 9b, i: today's blocks have none.)
+        for (kind, (by, text)) in ["living", "living with its ranges", "airless"].iter().flat_map(|k| sums.iter().map(move |s| (*k, s))) {
+            let (mut world, lattices) = given(kind.split(' ').next().unwrap_or(kind));
+            if kind.contains("ranges") {
+                world.ranges_ = world::numbers::RANGES as f32;
+                world.gullies_ = 1.0;
+                world.spurs_ = world::numbers::SPURS as f32;
+            }
+            let mut all = points(&world, POINTS);
+            all.iter_mut().for_each(|p| p.px = PX);
+            let card = asked(&device, &queue, text, &library.tables.bytes, bytemuck::bytes_of(&world), bytemuck::bytes_of(&lattices), &all);
+            let (mut most, mut sum, mut over) = ([0f32; 10], [0f64; 10], [0usize; 10]);
+            // (The card's own sums are held to ten times less, its angles to a hundred; what the rules make of them, to the same.)
+            // (Its gullies' and its ledges' slopes, some of them cliffs that begin within a metre of height, to five times as far.)
+            let sharp = |k: usize| if kind.contains("ranges") && (1..4).contains(&k) { 5.0 } else { 1.0 };
+            // (Their land with its spurs some three times as steep: its height and its slopes twice as far, the same millimetre aside being more of them.)
+            let steep = |k: usize| if kind.contains("ranges") && k < 4 { 2.0 } else { 1.0 };
+            let looser = |k: usize| sharp(k) * steep(k) * if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
+            for (p, c) in all.iter().zip(&card) {
+                let o = one(&world, &lattices, p, PX);
+                for k in 0..10 {
+                    let d = (o[k] - c[k]).abs() / if k == 6 { o[k].max(1.0) } else { 1.0 };
+                    most[k] = most[k].max(d);
+                    // (Those too far apart are counted, not averaged: where one layer of rock meets the next the slope changes at once, by up to three
+                    // fifths of itself, its height running on (ledges.wgsl), and a point within a millimetre of there may lie on either.)
+                    let near = d <= APART[k].1 * looser(k);
+                    sum[k] += if near { f64::from(d) } else { 0.0 };
+                    over[k] += usize::from(!near);
+                }
+            }
+            for k in 0..10 {
+                let mean = (sum[k] / POINTS as f64) as f32;
+                println!("  {kind}, {by}, {}: {mean:.2e} on average, {:.2e} at most; {} over {:.0e}", APART[k].0, most[k], over[k], APART[k].1);
+                assert!(mean <= APART[k].2 * looser(k), "{kind}: {}: {mean} on average", APART[k].0);
+                assert!(over[k] * 10_000 <= POINTS, "{kind}: {}: {} points too far apart", APART[k].0, over[k]);
+            }
+        }
+    }
+    if cards == 0 {
+        println!("no card here: nothing compared");
+    }
+}

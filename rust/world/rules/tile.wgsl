@@ -1,0 +1,312 @@
+//! uses: cube, noise, sums, tileNumbers, tilePlates, tileRivers, tileShapes
+
+// A cell of a finer level of the planet's map: its land, its water, the rivers beside it. One rule, so that a tile is the same whoever makes it.
+
+const NOISE_COUNT: i32 = 9;
+// The noises of a place's land: its plates' edges' three, its crust, its continents' insides, its ocean floors, how its belts stray; with one
+// crust, its swells and its rough land. Each: from a radius over so much, so many sizes, its salt, which of `finer` it goes on by.
+const NOISES: array<vec4f, 9> = array<vec4f, 9>(vec4f(2.2, 3.0, 41.0, 0.0), vec4f(2.2, 3.0, 42.0, 0.0), vec4f(2.2, 3.0, 43.0, 0.0), vec4f(2.4, 5.0, 51.0, 1.0), vec4f(4.0, 3.0, 52.0, 2.0), vec4f(6.0, 2.0, 53.0, 3.0), vec4f(12.0, 2.0, 55.0, 4.0), vec4f(1.6, 5.0, 0.0, 5.0), vec4f(5.0, 3.0, 31.0, 6.0));
+
+// The means of what shows only where cells are small enough: its loess's gullies (of `net`, 0.82 to 0.95, over the noise), its scablands' channels (0.55 to
+// 0.75), its inselbergs (m, where all of them stand), a stepped slope's treads (of a step, under the slope they are cut from).
+const GULLIES: f32 = 0.226;
+const CHANNELS: f32 = 0.624;
+const DOMES: f32 = 2.1;
+const TREADS: f32 = -0.375;
+
+// What a cell answers: height, warmth, rain, mountains; its water's surface, its river, its salt, its gravel; three rivers beside it.
+var<private> land_: vec4f;
+var<private> water_: vec4f;
+var<private> beside_: array<vec4f, 3>;
+
+// The ground at a place, as `groundAt` leaves it.
+var<private> g_h: f32;
+var<private> g_mount: f32;
+var<private> g_lat: f32;
+var<private> g_river: f32;
+var<private> g_gravel: f32;
+var<private> g_sea: bool;
+var<private> g_lake: vec3f;
+var<private> g_still: f32;
+var<private> g_rise: f32;
+var<private> g_rough: f32;
+
+fn latitudeOf(d: vec3f) -> f32 {
+  return 57.29577951308232 * asin_(clamp(select(d.y, dot(d, tile_.sunward.xyz), tile_.sunward.w > 0.5), -1.0, 1.0));
+}
+
+// As its plates and its volcanoes made it, worn down towards its sea, then by its glaciers.
+fn madeAt(d: vec3f, stands: f32) {
+  var who: vec4i = vec4i(0, 0, 0, -1);
+  var off: vec4f = vec4f(BIG);
+  var N: array<f32, 9>;
+  for (var q: i32 = 0; q < NOISE_COUNT; q++) { N[q] = 0.5; }
+  for (var q: i32 = select(7, 0, tile_.plates > 0); q < select(NOISE_COUNT, 7, tile_.plates > 0); q++) {
+    N[q] = fbm(d, NOISES[q].x, i32(NOISES[q].y), select(tile_.own + i32(NOISES[q].z), tile_.saltN, q == 7), tile_.finer[i32(NOISES[q].w)].x);
+  }
+  if (tile_.plates > 0) { roundOf(d, N, &who, &off); }
+  let F: vec4f = plane(SHELVES_, d);
+  var raw: f32 = 0.0;
+  var mount: f32 = 0.0;
+  landAt(d, N, who, off, F.w, &raw, &mount);
+  g_mount = mount;
+  var rise_: f32 = 0.0;
+  var rough: f32 = 0.0;
+  for (var n: i32 = 0; n < tile_.volcanoes.y; n++) { volcano(tile_.volcanoes.x + n * 3, d, &rise_, &rough, &raw); }
+  g_rise = rise_;
+  g_rough = rough;
+  g_lat = latitudeOf(d);
+  // (A small moon's has no sea, nor insides that settle: its shape alone.)
+  g_h = select(standsAt(raw - tile_.level, g_rise, stands, F.xyz), raw - tile_.level, tile_.rock.w > 0.0) - g_rise;
+  if (g_h > 300.0 && tile_.ice.y > 0.5) {
+    let summer: f32 = summers[clamp(i32(floor((g_lat + 90.0) * 10.0 + 0.5)), 0, 1800)] - tile_.ice.x;
+    let cap: f32 = max(0.0, (summer / tile_.lapse) * 1000.0) + 300.0;
+    let cut: f32 = select(0.0, 0.75 * (g_h - cap), g_h > cap);
+    g_h -= cut;
+    g_mount *= 1.0 - 0.6 * smooth_(0.0, 1500.0, cut);
+  }
+}
+
+// What the steps of a slope that are not shown take from it, as a mean: `shown` how much of them is, each so high, so much ground over their foot.
+fn unshown(shown: f32, high: f32, over: f32) -> f32 {
+  return select(0.0, (1.0 - shown) * max(TREADS * high, -over), tile_.meant > 0);
+}
+
+// Its rivers' valleys cut into it, their sides in steps where their treads are as wide as its cells. The way to them wanders, so that none runs straight.
+fn carvedAt(d: vec3f) {
+  var aside: vec3f = vec3f(0.0);
+  for (var i: i32 = 0; i < select(select(3, 6, tile_.cellM < 10000.0), 9, tile_.cellM < 3000.0); i++) {
+    let k: f32 = select(select(tile_.radiusKm / 2.5, tile_.radiusKm / 8.0, i < 6), tile_.radiusKm / 30.0, i < 3);
+    aside[i % 3] += select(select(1.2, 4.0, i < 6), 12.0, i < 3) * (noise3(vec3f(d.x * k + f32(i), d.y * k - f32(i), d.z * k + 2.0 * f32(i)), 2053 + i) - 0.5);
+  }
+  let wd: vec3f = unit(d + aside / tile_.radiusKm);
+  nearWay_ = wd;
+  var side: i32 = tile_.size;
+  for (var l: i32 = 0; l <= tile_.streams; l++) {
+    valleys(listOf(l, cellIn(wd, side)), wd, tile_.cellM, g_h);
+    side *= 4;
+  }
+  if (v_low >= g_h) { return; }
+  let cut: f32 = g_h - v_low;
+  g_h = v_low;
+  let s: f32 = abs(v_stepHigh);
+  if (s > 0.0 && g_h > v_bed) {
+    let rel: f32 = g_h - v_bed;
+    let low: f32 = select(1.0, 1.0 - smooth_(3.0 * s, 4.0 * s, rel), v_stepHigh > 0.0);
+    let shown: f32 = smooth_(0.5 * tile_.cellM, 1.5 * tile_.cellM, s / v_slope);
+    let k: f32 = shown * smooth_(0.0, s, cut) * low;
+    g_h += k * (v_bed + stepped(rel, s) - g_h) + smooth_(0.0, s, cut) * low * unshown(shown, s, rel);
+  }
+}
+
+// Under a lake's water never higher than its floor; its surface falling away under its land at its end; the sea held back from a hollow lower than it.
+fn filledAt(d: vec3f, settled: f32) {
+  g_lake = lakeAt(d);
+  g_still = -30000.0;
+  if (g_lake.x > 0.0) {
+    g_h += g_lake.x * min(0.0, settled - g_h);
+    g_lake.y -= 600.0 * (1.0 - smooth_(0.0, 0.1, g_lake.x));
+    g_h = max(g_h, g_lake.y + 2.0 - 1000.0 * smooth_(0.15, 0.3, g_lake.x));
+    g_still = g_lake.y;
+  }
+  let seas: f32 = g_lake.z * (1.0 - smooth_(0.0, 0.1, g_lake.x));
+  if (seas > 0.0) {
+    let top: f32 = -600.0 * (1.0 - smooth_(0.0, 0.1, seas));
+    if (seas < 0.3) { g_h = max(g_h, top + 6.0 - 20000.0 * smooth_(0.15, 0.3, seas)); }
+    g_still = max(g_still, top);
+  }
+}
+
+// Low coasts never flat at the sea's level: a metre or two up and down, each size only where the cells show it.
+fn wobbled(d: vec3f) -> f32 {
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    let size: vec2f = select(select(select(vec2f(0.45, 4.0), vec2f(1.3, 3.0), i == 2), vec2f(4.0, 2.0), i == 1), vec2f(12.0, 1.0), i == 0);
+    if (tile_.cellM >= size.x * 400.0) { continue; }
+    let n: i32 = i32(size.y);
+    let p: vec3f = TURN[(n + 7) % 24] * d;
+    let k: f32 = tile_.radiusKm / size.x;
+    sum += noise3(vec3f(p.x * k + size.y, p.y * k - size.y, p.z * k), 2070 + n) - 0.5;
+  }
+  return sum;
+}
+
+// Benches, scablands, its volcanoes over all, inselbergs, low coasts.
+fn markedAt(d: vec3f, E: vec4f) {
+  let radiusM: f32 = tile_.radiusKm * 1000.0;
+  let D: vec4f = plane(BENCHES_, d);
+  if (D.x > 0.0) {
+    let own: vec4f = cell(BENCHES_, cellIn(d, tile_.size));
+    if (own.w > 0.0 && g_h > own.y && g_h < own.z) {
+      let much: f32 = smooth_(0.5, 1.0, D.x) * (1.0 - smooth_(0.2, 0.5, g_mount));
+      let shown: f32 = 1.0 - smooth_(2000.0, 6000.0, tile_.cellM);
+      g_h += much * shown * (own.y + stepped(g_h - own.y, own.w) - g_h) + much * unshown(shown, own.w, g_h - own.y);
+    }
+  }
+  if (E.z > 0.0 && g_h > 0.0) {
+    if (tile_.cellM < 2400.0) {
+      g_h -= E.z * 60.0 * net(noise3(d * (radiusM / 6000.0), 2083), 0.55, 0.75);
+    } else if (tile_.meant > 0) {
+      g_h -= E.z * 60.0 * CHANNELS;
+    }
+    g_gravel = max(g_gravel, 0.7 * E.z);
+  }
+  g_h += g_rise;
+  if (E.y > 0.0 && g_h > 5.0 && !g_sea) { g_h += E.y * select(domesAt(d, tile_.cellM, radiusM), DOMES, tile_.meant > 0 && tile_.cellM >= 1500.0); }
+  let low: f32 = 1.0 - smooth_(1.5, 6.0, abs(g_h));
+  if (low > 0.0) { g_h += low * 4.0 * wobbled(d); }
+  g_mount = max(g_mount, g_rough);
+}
+
+// The ground at a place, before its lake district's lakes.
+fn groundAt(d: vec3f) {
+  let radiusM: f32 = tile_.radiusKm * 1000.0;
+  for (var j: i32 = 0; j < 3; j++) {
+    nearOff_[j] = BIG;
+    nearest_[j] = vec2i(0);
+  }
+  let E: vec4f = plane(MANTLE_, d);
+  madeAt(d, E.w);
+  // Its hollows filled by its rivers' rock; its loess, cut by gullies; its ridges over its mean as far as its valleys go under it.
+  // (A small moon's ground is its shape alone, as made: no rivers, no loess, no marks.)
+  let rock: bool = tile_.rock.w > 0.0;
+  let B: vec4f = plane(WATERS_, d);
+  if (!rock) {
+    if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
+    if (E.x > 0.0 && g_h > 0.0) {
+      g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
+      var gullied: f32 = select(0.0, 0.5 * GULLIES, tile_.meant > 0);
+      if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (radiusM / 4000.0), 2081), 0.82, 0.95); }
+      g_h += E.x * (1.0 - gullied);
+    }
+    g_h += select(0.0, min((300.0 + 2700.0 * min(1.0, g_mount)) / 2.0, min(12.0, 3.0 * g_h) + g_h), g_h > 0.0);
+  }
+  g_river = 0.0;
+  g_gravel = 0.0;
+  g_sea = false;
+  v_low = BIG;
+  v_bed = 0.0;
+  v_off = BIG;
+  v_floor_ = 0.0;
+  v_wide = 0.0;
+  v_phase = 0.0;
+  v_side = 1.0;
+  v_pattern = 0;
+  v_stepHigh = 0.0;
+  v_slope = 1.0;
+  if (rock) {
+    g_lake = vec3f(0.0);
+    g_still = -30000.0;
+    return;
+  }
+  // Its fans, its rivers through them, its lakes, then its mouths: one loop, so that a compiler pastes `shaped` in once.
+  for (var turn: i32 = 0; turn < 2; turn++) {
+    let laid: vec2i = select(tile_.mouths, tile_.fans, turn == 0);
+    var h: f32 = g_h;
+    var river: f32 = g_river;
+    var gravel: f32 = g_gravel;
+    var sea: bool = g_sea;
+    for (var n: i32 = 0; n < laid.y; n++) { shaped(laid.x + n * 6, d, radiusM, tile_.cellM, &h, &river, &gravel, &sea); }
+    g_h = h;
+    g_river = river;
+    g_gravel = gravel;
+    g_sea = sea;
+    if (turn == 0) {
+      carvedAt(d);
+      filledAt(d, B.y);
+    }
+  }
+  markedAt(d, E);
+}
+
+fn rainUp(over: f32, lat: f32) -> f32 {
+  if (over <= 0.0) { return 1.0; }
+  let top: f32 = 1250.0 + 1250.0 * smooth_(tile_.tropics - 5.0, tile_.tropics + 5.0, abs(lat));
+  return select(max(0.6, 1.6 - (0.5 * (over - top)) / top), 1.0 + (0.6 * over) / top, over < top);
+}
+
+fn climb(high: f32, upwind: f32) -> f32 { return select(0.0, clamp((high - upwind) / 1500.0, 0.0, 2.0), high > 0.0); }
+
+// Its warmth, the first level's, cooler or warmer as it stands; its rain, but for its own height on a slope the wind climbs and on a range.
+fn landOf(d: vec3f, m: vec4f, belts: f32) -> vec4f {
+  let warmth: f32 = m.y + (tile_.lapse * (max(0.0, m.x) - max(0.0, g_h))) / 1000.0;
+  let a: f32 = abs(g_lat);
+  let from_: f32 = select(-tile_.spin, tile_.spin, a < tile_.tropics || tile_.lastJet < 0.0 || a > tile_.lastJet + 10.0);
+  let windward: vec3f = select(unit(cross(vec3f(0.0, 1.0, 0.0), d)) * from_, unit(d * dot(d, tile_.sunward.xyz) - tile_.sunward.xyz), tile_.sunward.w > 0.5);
+  let upwind: f32 = max(0.0, plane(CELLS_, unit(d + windward * tile_.step)).x);
+  let rain: f32 = (m.z + belts * 0.3 * (climb(g_h, upwind) - climb(m.x, upwind))) * (rainUp(g_h, g_lat) / rainUp(m.x, g_lat));
+  return vec4f(floor(g_h * 10.0 + 0.5) / 10.0, floor(warmth * 10.0 + 0.5) / 10.0, floor(max(0.0, rain) * 1000.0 + 0.5) / 1000.0, floor(g_mount * 1000.0 + 0.5) / 1000.0);
+}
+
+// Its water's surface, the river that covers so much of it by its pattern, its salt, its gravel.
+fn waterOf(surface: f32, ponded: bool, salted: f32, over: f32) -> vec4f {
+  let box: f32 = tile_.cellM;
+  var stream: f32 = 0.0;
+  if (v_pattern == 2) {
+    let bend: f32 = sin_(v_phase + 0.9 * sin_(v_phase / 3.7)) * (0.75 + 0.25 * sin_(v_phase / 5.3));
+    stream = channel(v_side * v_off - 5.0 * v_wide * bend, v_wide, box);
+  } else if (v_pattern == 3) {
+    let bed: f32 = channel(v_off, 2.5 * v_wide, box);
+    stream = 0.4 * bed;
+    g_gravel = max(g_gravel, 0.6 * bed);
+  } else if (v_pattern == 4) {
+    stream = 0.5 * channel(v_off, 2.0 * v_wide, box);
+  } else {
+    stream = channel(v_off, v_wide, box);
+  }
+  if (ponded && p_off < 0.0) { stream = 0.0; }
+  let salt: f32 = select(salted, salted * (0.9 * (1.0 - smooth_(2.0, 20.0, over)) + 0.1 * (1.0 - smooth_(10.0, 150.0, over))), salted > 0.0);
+  return vec4f(surface, floor(max(stream, g_river) * 1000.0 + 0.5) / 1000.0, floor(salt * 1000.0 + 0.5) / 1000.0, floor(g_gravel * 1000.0 + 0.5) / 1000.0);
+}
+
+// The rivers beside it, for the land near one; how far its land's relief is let be. (The first keeps that in its spare room, a 63rd at a time; the
+// second its lake district's share of lake, the third its kind, for the land near one to draw its smallest lakes by: meres.wgsl, 9b q.)
+fn besideOf(ponded: bool, share: f32, district: i32) {
+  var calm: f32 = 1.0;
+  if (ponded) { calm = smooth_(0.0, p_holds - 1.5 * tile_.cellM, p_off); }
+  if (g_lake.x > 0.0) { calm = 0.0; }
+  for (var k: i32 = 0; k < 3; k++) {
+    let kept: f32 = select(select(calm, clamp(share / MERE_SHARE_KEPT, 0.0, 1.0), k == 1), f32(district) / 63.0, k == 2);
+    beside_[k] = vec4f(5.0 * tile_.cellM, 0.0, 6144000.0 + floor(kept * 63.0 + 0.5), 0.0);
+    if (nearest_[k].y != 0) { beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept); }
+  }
+}
+// The most of a district's share kept there (the ice's is 0.12 at most: map/shapes.rs GLACIAL_SHARE).
+const MERE_SHARE_KEPT: f32 = 0.126;
+
+// The way to a cell of the tile, the first at -1 along and down it: past its face's edge, the next face's there.
+fn cellWay(a: i32, b: i32) -> vec3f {
+  let g: vec2f = vec2f(tile_.tile.zw * 64 - 1 + vec2i(a, b));
+  return unit(faceVec(tile_.tile.y, 2.0 * ((g.x + 0.5) / tile_.G) - 1.0, 2.0 * ((g.y + 0.5) / tile_.G) - 1.0));
+}
+
+// The land of a cell whose height and mountains are told (tiles/levels.rs: held to its parent's): its warmth and its rain by them.
+fn landHeld(a: i32, b: i32, h: f32, mount: f32) {
+  let own: vec3f = cellWay(a, b);
+  g_h = h;
+  g_mount = mount;
+  g_lat = latitudeOf(own);
+  land_ = landOf(own, plane(CELLS_, own), plane(SALTS_, own).y);
+  land_.x = h;
+}
+
+// A cell of the tile, one more all round it.
+fn tileCell(a: i32, b: i32) {
+  let own: vec3f = cellWay(a, b);
+  let C: vec4f = plane(SALTS_, own);
+  var district: i32 = 0;
+  if (C.z > 0.0) { district = i32(cell(SALTS_, cellIn(own, tile_.size)).w + 0.5); }
+  districtLake(own, C.z, district, tile_.cellM, tile_.radiusKm * 1000.0);
+  // A lake district's lake by it stands at its ground's level at its own middle: worked out first, the same way.
+  var level: f32 = -BIG;
+  for (var turn: i32 = select(1, 0, p_here); turn < 2; turn++) {
+    groundAt(select(own, p_at, turn == 0));
+    if (turn == 0 && g_h > 2.0 && !g_sea && g_lake.x <= 0.0) { level = floor(g_h + 0.5); }
+  }
+  let ponded: bool = level > -1.0e20 && g_h > 2.0 && !g_sea && g_lake.x <= 0.0;
+  if (ponded) { g_h = lakeGround(level, g_h); }
+  let m: vec4f = plane(CELLS_, own);
+  land_ = landOf(own, m, C.y);
+  water_ = waterOf(select(floor(select(g_still, level, ponded) + 0.5), 0.0, g_sea), ponded, C.x, g_h - m.x);
+  if (tile_.beside > 0) { besideOf(ponded, C.z, district); }
+}

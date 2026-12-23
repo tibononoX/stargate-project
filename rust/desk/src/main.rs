@@ -1,0 +1,116 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+use web_time::Instant;
+
+use base::jobs::Pool;
+use desk::card::Card;
+use desk::files::{Folder, root};
+use desk::reports::Reports;
+use desk::told::{By, HELP, Told};
+use desk::{bench, fly, live, open, shot, weigh, window};
+use draw::given::Given;
+use draw::scene::Scene;
+use packet::{Eye, Packet};
+
+/// The colours as the game's own are written out.
+const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+
+fn main() {
+    let began = Instant::now();
+    let told = Told::of(std::env::args().skip(1)).and_then(|t| Ok((root()?, t)));
+    let (root, t) = match told {
+        Ok(told) if told.1.help => {
+            println!("{HELP}");
+            #[cfg(feature = "watch")]
+            println!("\nOrders (--drive), {}", desk::driven::HELP);
+            return;
+        }
+        Ok(told) => told,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+    };
+    let reports = Reports::start(&t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from), &t);
+    match run(t, root, &reports, began) {
+        Ok(()) => reports.ended(),
+        Err(e) => {
+            reports.failed(&e);
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+    }
+}
+
+fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Result<(), String> {
+    desk::resume::started(&mut t, &root);
+    if t.warm && t.world.is_some() {
+        return shot::warmed(&t, &root, reports);
+    }
+    if t.world.is_some() && !t.window() {
+        return shot::whole(&t, &root, PLAIN, reports);
+    }
+    let folder = root.join("worlds").join(&t.view).join("card");
+    if t.world.is_none() && !folder.join("view.txt").exists() {
+        return Err(format!("no view {}: rust/docs/recipes/a-view-of-today.md", t.view));
+    }
+    let pool = Pool::for_this_computer();
+    if t.window() {
+        return window::open(window::Opened { told: t, root, folder, pool, reports: reports.clone(), began }, window::Page);
+    }
+    let card = Card::new(t.by)?;
+    println!("{}", card.name);
+    reports.card(&card);
+    let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &root.join("cache")))?;
+    scene.smoothing().edges = t.edges.unwrap_or_default();
+    reports.watch(&mut scene);
+    if let Some(size) = t.size {
+        scene.resize(&card.device, &card.queue, size)?;
+    }
+    if let Some(which) = t.live {
+        live::made(&card, &pool, &mut scene, which, t.from.gate)?;
+    }
+    if let Some(by) = &t.eye {
+        let eye = turned(scene.first_eye(), by);
+        scene.look(&card.queue, &Packet { eye });
+    }
+    let [data, pictures] = scene.bytes();
+    println!("on the card: the view's data {:.0} MB, the frame's pictures {:.0} MB", data as f64 / 1e6, pictures as f64 / 1e6);
+    if let Some(name) = &t.weigh {
+        return weigh::weighed(&card, &pool, &mut scene, name);
+    }
+    if let Some(n) = t.time {
+        println!("{}", bench::timed(&card, &mut scene, n)?.told());
+    }
+    if let Some(to) = &t.shot {
+        let picture = bench::picture(&card, &mut scene)?;
+        std::fs::write(to, &picture).map_err(|e| format!("{to}: {e}"))?;
+        println!("{to}: {} x {}", scene.size()[0], scene.size()[1]);
+        if t.lose {
+            return lost(t.by, &card, &pool, scene, &picture);
+        }
+    }
+    Ok(())
+}
+
+fn turned(mut eye: Eye, by: &[f32]) -> Eye {
+    let by = |k: usize| by.get(k).copied().unwrap_or(0.0);
+    eye.wide = eye.wide.min(fly::WIDE.to_radians().tan());
+    eye.yaw -= by(0).to_radians();
+    eye.pitch += by(1).to_radians();
+    draw::eye::go(&mut eye, by(2), by(3), by(4));
+    eye
+}
+
+fn lost(by: By, card: &Card, pool: &Pool, scene: Scene, before: &[u8]) -> Result<(), String> {
+    card.lose();
+    println!("lost: {}", card.lost());
+    let from = Instant::now();
+    let card = Card::new(by)?;
+    let mut scene = scene.again(&card.device, &card.queue, pool, PLAIN)?;
+    open::waited(&mut scene, pool)?;
+    let after = bench::picture(&card, &mut scene)?;
+    let other = before.iter().zip(&after).filter(|(a, b)| a != b).count();
+    println!("all made again in {:.2} s; {other} of its {} numbers are others", from.elapsed().as_secs_f64(), after.len());
+    if other > 0 { Err("not the same picture".into()) } else { Ok(()) }
+}

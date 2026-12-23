@@ -1,0 +1,154 @@
+//! What the Model Viewer shows (docs/ascended-editor-plan/06-the-model-viewer.md; the owner, 2026-12-22: "Port the 3D viewer model into the new AE"):
+//! the game's own models, each with the views to see it from, how near and how far one can go. The views are the web's (`tuner/models/ModelViewer.tsx`),
+//! told in the model's own frame, its front to +z; those of the jumper that show a part ask it out.
+pub mod facts;
+pub mod shown;
+
+use draw::layers::Layer;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Model {
+    Gate,
+    Dhd,
+    Jumper,
+    Man,
+    Thing,
+}
+/// What of the jumper a view asks for: flying, its pods out, its ramp down, its weapon bays out; none, left as it is.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Asks {
+    pub flying: Option<bool>,
+    pub pods: Option<bool>,
+    pub ramp: Option<bool>,
+    pub weapons: Option<bool>,
+}
+/// A view: its name, how far round it (0: its front) and how high, degrees, how far off, m, the place looked at in its own frame, m.
+#[derive(Clone, Copy, Debug)]
+pub struct Seen {
+    pub name: &'static str,
+    pub round: f64,
+    pub lift: f64,
+    pub far: f64,
+    pub at: [f64; 3],
+    pub asks: Asks,
+}
+const AS_IT_IS: Asks = Asks { flying: None, pods: None, ramp: None, weapons: None };
+// (What a view shows of it out, the rest that would hide it in.)
+const RAMP: Asks = Asks { flying: Some(false), pods: Some(false), ramp: Some(true), weapons: Some(false) };
+const PODS: Asks = Asks { flying: Some(true), pods: Some(true), ramp: Some(false), weapons: Some(false) };
+const PODS_IN: Asks = Asks { pods: Some(false), ramp: Some(false), weapons: Some(false), ..AS_IT_IS };
+const FLYING: Asks = Asks { flying: Some(true), ramp: Some(false), ..AS_IT_IS };
+const WEAPONS: Asks = Asks { pods: Some(false), ramp: Some(false), weapons: Some(true), ..AS_IT_IS };
+const fn seen(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3], asks: Asks) -> Seen {
+    Seen { name, round, lift, far, at, asks }
+}
+const fn view(name: &'static str, eye: [f64; 3], at: [f64; 3]) -> Seen {
+    seen(name, eye, at, AS_IT_IS)
+}
+
+/// The gate's, from its middle.
+const GATE: &[Seen] = &[
+    view("Aslant", [32.0, 8.0, 11.0], [0.0; 3]),
+    view("In front", [0.0, 0.0, 10.5], [0.0; 3]),
+    view("Its side", [90.0, 0.0, 10.5], [0.0; 3]),
+    view("Behind", [180.0, 0.0, 10.5], [0.0; 3]),
+    view("The top chevron", [0.0, -14.0, 2.0], [0.0, 3.1, 0.2]),
+    view("A shoulder", [24.0, 12.0, 1.5], [0.5, 3.22, 0.2]),
+    view("The inner side", [-90.0, 6.0, 1.5], [2.57, 0.0, 0.0]),
+    view("The ring", [-8.0, 4.0, 1.7], [0.0, 2.75, 0.1]),
+];
+/// The DHD's, from its head's middle.
+const DHD: &[Seen] = &[
+    view("Aslant", [28.0, 24.0, 2.6], [0.0, -0.28, 0.0]),
+    view("In front", [0.0, 10.0, 2.5], [0.0, -0.28, 0.0]),
+    view("Behind", [180.0, 14.0, 2.6], [0.0, -0.28, 0.0]),
+    view("Its keys", [0.0, 58.0, 1.1], [0.0; 3]),
+];
+/// The man's, from his feet.
+const MAN: &[Seen] =
+    &[view("Aslant", [24.0, 4.0, 3.4], [0.0, 0.95, 0.0]), view("Behind", [180.0, 4.0, 3.4], [0.0, 0.95, 0.0]), view("His face", [14.0, 0.0, 0.8], [0.0, 1.68, 0.0])];
+/// The jumper's, from its floor's middle, its nose to +z, its port side to +x.
+const JUMPER: &[Seen] = &[
+    view("Aslant", [38.0, 16.0, 15.0], [0.0, 1.4, 0.0]),
+    view("In front", [0.0, 10.0, 11.0], [0.0, 1.5, 2.0]),
+    view("Its side", [90.0, 3.0, 14.0], [0.0, 1.5, 0.0]),
+    view("Behind", [180.0, 8.0, 10.0], [0.0, 1.5, -2.5]),
+    view("Behind, aslant", [148.0, 14.0, 14.0], [0.0, 1.4, 0.0]),
+    seen("Its ramp", [152.0, 9.0, 8.0], [0.0, 0.9, -3.6], RAMP),
+    seen("Up its ramp", [180.0, 2.0, 4.2], [0.0, 1.3, -1.8], RAMP),
+    view("Its cockpit", [14.0, 30.0, 2.6], [-0.1, 0.85, 1.0]),
+    view("Inside, to its window", [179.0, -1.5, 3.0], [0.03, 1.5, 2.85]),
+    view("Inside, the wall that leans", [-29.0, 16.0, 2.5], [0.55, 1.0, -0.2]),
+    view("Inside, its aft cabin", [-140.0, 10.0, 2.3], [0.75, 0.95, 0.0]),
+    view("From above", [0.0, 72.0, 15.0], [0.0, 1.5, 0.5]),
+    view("The windshield", [20.0, 38.0, 5.5], [0.0, 1.9, 2.6]),
+    seen("A pod, in", [100.0, 6.0, 7.0], [1.8, 1.2, -1.5], PODS_IN),
+    seen("A pod, out", [122.0, 17.0, 8.5], [2.1, 0.6, -1.5], PODS),
+    seen("How a pod is held", [58.0, 38.0, 6.5], [2.4, 0.4, -1.3], PODS),
+    seen("Its engines, from behind", [168.0, 7.0, 10.5], [0.0, 0.9, -2.2], PODS),
+    seen("A weapon bay, out", [26.0, 14.0, 2.8], [1.95, 1.05, 1.1], WEAPONS),
+    seen("Its drones, from behind", [160.0, 24.0, 2.4], [2.2, 0.9, 0.9], WEAPONS),
+    seen("From under", [150.0, -9.0, 16.0], [0.0, 1.5, 0.0], FLYING),
+    seen("Its belly", [-40.0, -28.0, 4.6], [0.0, -0.1, 1.6], FLYING),
+];
+/// A thing's, from its ball's middle, in its ball's radii (`shown::Shown::aim`).
+const THING: &[Seen] = &[
+    view("Aslant", [30.0, 14.0, 3.4], [0.0; 3]),
+    view("In front", [0.0, 6.0, 3.4], [0.0; 3]),
+    view("Close up", [30.0, 24.0, 1.7], [0.0; 3]),
+    view("From above", [0.0, 70.0, 3.6], [0.0; 3]),
+];
+
+impl Model {
+    pub const ALL: [Model; 5] = [Model::Gate, Model::Dhd, Model::Jumper, Model::Man, Model::Thing];
+    pub fn name(self) -> &'static str {
+        match self {
+            Model::Gate => "The gate",
+            Model::Dhd => "The DHD",
+            Model::Jumper => "The puddle jumper",
+            Model::Man => "The man",
+            Model::Thing => "A rock or a small plant",
+        }
+    }
+    pub fn views(self) -> &'static [Seen] {
+        match self {
+            Model::Gate => GATE,
+            Model::Dhd => DHD,
+            Model::Jumper => JUMPER,
+            Model::Man => MAN,
+            Model::Thing => THING,
+        }
+    }
+    /// How near and how far one can go, m.
+    pub fn reach(self) -> [f64; 2] {
+        match self {
+            Model::Gate => [0.4, 40.0],
+            Model::Dhd | Model::Man => [0.4, 12.0],
+            Model::Jumper => [0.4, 60.0],
+            Model::Thing => [0.1, 30.0],
+        }
+    }
+    /// The frame's layers it is drawn by.
+    pub fn layers(self) -> &'static [Layer] {
+        match self {
+            Model::Gate => &[Layer::Gate],
+            Model::Dhd => &[Layer::Dhd],
+            Model::Jumper => &[Layer::Jumper],
+            Model::Man => &[Layer::Person],
+            Model::Thing => &[Layer::Rocks, Layer::Plants],
+        }
+    }
+}
+
+/// The kinds of things a world has, each its number and its name in plain words, as the land's rules call that number ("Rock 2", "Grey shrub"); none till
+/// they are made.
+pub fn kinds(view: &crate::view::View) -> Vec<(usize, String)> {
+    (0..forms::things::MANY).filter(|k| facts::Thing::of(view, *k).is_some()).map(|k| (k, plain(forms::things::name(k)))).collect()
+}
+pub fn plain(name: &str) -> String {
+    let mut out = crate::families::rows::words(name);
+    if let Some(k) = out.find(|c: char| c.is_ascii_digit()) {
+        out.insert(k, ' ');
+    }
+    out[..1].to_uppercase() + &out[1..]
+}

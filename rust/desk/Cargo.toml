@@ -1,0 +1,55 @@
+[package]
+name = "desk"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[features]
+default = ["watch"]
+# Shaders and numbers changed in the running program: for who works on it, not for who plays.
+watch = ["dep:make", "dep:image", "driven"]
+# Given orders while open (docs/recipes/driving-an-open-copy.md): in a page too, where its tests ask for it.
+driven = []
+
+[dependencies]
+base = { path = "../base" }
+draw = { path = "../draw" }
+forms = { path = "../forms" }
+# (The pictures an order asks for, driven while open: already in the build for the overview.)
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+make = { path = "../make", optional = true }
+packet = { path = "../packet" }
+rules = { path = "../rules" }
+sim = { path = "../sim" }
+wgpu.workspace = true
+ui = { path = "../ui" }
+gilrs = { version = "0.11", default-features = false, features = ["wgi"] }
+winit = "0.30"
+world = { path = "../world" }
+pollster = "0.4"
+cpal = "0.18"
+rtrb = "0.4"
+sound = { path = "../sound" }
+web-time.workspace = true
+# (What the Ascended Editor saved, read: taken from its tests' dependencies, docs/ascended-editor-plan/03-tabs.md §4.)
+serde_json.workspace = true
+
+# The page (rust/site, docs/systems/the-page.md): its card asked for without waiting, its settings in the browser, its sound by Web Audio.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+cpal = { version = "0.18", features = ["wasm-bindgen"] }
+wasm-bindgen = "0.2.130"
+web-sys = { version = "0.3.107", features = ["Window", "Storage", "Document", "HtmlCanvasElement", "HtmlElement", "Element", "CssStyleDeclaration", "console"] }
+
+[target.'cfg(windows)'.dependencies]
+# (The game controllers' own names, as Windows keeps them: MIT or Apache 2.0, already in the build through winit.)
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Registry", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading"] }
+# (The graphics card's memory as DXGI tells it, for the developer's panel: the same as wgpu's own, already in the build through it.)
+windows = { version = "0.62", features = ["Win32_Graphics_Dxgi"] }
+
+# (The land's rules by eights, tried in a page's engine: tools/eights.mjs. On a computer it is empty.)
+[[example]]
+name = "eights"
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true

@@ -1,0 +1,206 @@
+//! A kind's stones as the way they came shaped them (docs/plant-maker-plan/06, "How it came where it lies"): one stone, a heap of a few, or the bedrock
+//! standing in place; their pieces cut as its rock breaks (`breaks.rs`), laid as they came to rest, so much of them under their ground.
+use core::f64::consts::PI;
+
+use base::stream::Stream;
+use base::sums::{cos, sin};
+
+use super::breaks::{Cut, Piece, Solid, bedded, between, block, column, laid, lump, moved, moved_piece, sign, splinter, turned, turned_piece, whole};
+use super::families::{Breaks, Family};
+use super::kinds::{Stone, Way};
+use super::solid::Side;
+use super::{V3, unit};
+
+const UP: V3 = [0.0, 1.0, 0.0];
+const ALONG: V3 = [0.0, 0.0, 1.0];
+const ROUND: f64 = 2.0 * PI;
+
+/// A form's pieces, and how it lies: how much of its height is under its ground, how far it is dipped (radians, its upper end towards its x).
+pub struct Laid {
+    pub pieces: Vec<Piece>,
+    pub buried: f64,
+    pub dip: f64,
+}
+
+/// A kind's form, the `nth`: its longest some metre long, its ground at y 0.
+pub fn laid_out(k: &Stone, nth: usize, r: &mut Stream) -> Laid {
+    let buried = between(r, k.buried[0], k.buried[1]);
+    match k.way {
+        Way::InPlace => Laid { pieces: outcrop(k, r), buried, dip: 0.0 },
+        // (Every third a heap: a few come to rest together, one model.)
+        Way::Fallen | Way::Lava | Way::Crater if nth % 3 == 2 => Laid { pieces: heap(k, r), buried: 0.0, dip: 0.0 },
+        _ => {
+            let dip = if k.dip[1] > 0.0 { between(r, k.dip[0], k.dip[1]) } else { 0.0 };
+            Laid { pieces: one(k, r, dip, buried), buried, dip }
+        }
+    }
+}
+
+/// A stone's halves for its kind's axes, each form's its own by some tenth: its length, its height, its width.
+fn halves(k: &Stone, r: &mut Stream) -> V3 {
+    let own = |r: &mut Stream| between(r, 0.9, 1.1);
+    let (w, t) = ((k.wide * own(r)).min(1.0), (k.thick * own(r)).min(0.95));
+    [0.5, 0.5 * t, 0.5 * w]
+}
+/// One stone's solid pieces before it is laid, its middle at the middle.
+fn stone(k: &Stone, r: &mut Stream, size: V3) -> Vec<Piece> {
+    let cut: Cut = (k.askew, k.corners, k.chips);
+    let wear = k.wear;
+    match k.way {
+        // (Rolled: nothing left of how it broke.)
+        Way::River | Way::Shore => vec![whole(lump(r, size, 30, [0.93, 1.0]), k, wear, 1.0)],
+        // (Rounded, then ground flat by the ice on two or three sides; polished by the wind on one to three, which meet in keels.)
+        Way::Ice | Way::Wind => {
+            let (mut sides, up) = if k.way == Way::Ice { lump(r, size, 26, [0.88, 1.0]) } else { lump(r, size, 22, [0.84, 1.0]) };
+            let many = k.facets.max(1);
+            let from = r.share() * ROUND;
+            for i in 0..many {
+                let a = from + (f64::from(i) + 0.3 * (r.share() - 0.5)) * ROUND / f64::from(many);
+                let steep = between(r, 0.5, 1.1);
+                let n = unit([cos(a), steep, sin(a)]);
+                let reach = base::sums::length([n[0] * size[0], n[1] * size[1], n[2] * size[2]]);
+                sides.push(Side { n, d: reach * between(r, 0.56, 0.74) });
+            }
+            vec![whole((sides, up), k, wear, 1.0)]
+        }
+        _ => match k.family.ranges().breaks {
+            // (Lumps bubbling or knobbly; what splinters; a column's length; beds one on another where weather has not made them one.)
+            Breaks::Lumps => vec![whole(lump(r, size, 24, [0.78, 1.0]), k, wear.max(2), 1.0)],
+            Breaks::Splinters if wear < 5 => vec![whole(splinter(r, size), k, wear, 1.0)],
+            Breaks::Columns if wear < 3 && r.share() < 0.55 => {
+                let radius = 0.5 * (size[1] + size[2]);
+                let stood = column(r, radius, size[0] * 0.96, [0.0; 3], k.sides);
+                vec![whole(turned(stood, ALONG, PI / 2.0), k, wear, 1.0)]
+            }
+            Breaks::Beds | Breaks::Plates if wear < 3 && size[1] > 0.7 * k.bed => bedded(r, size, k, wear, k.bed),
+            _ => vec![whole(block(r, size, cut, if wear > 0 { 1.4 } else { 1.0 }), k, wear, 1.0)],
+        },
+    }
+}
+/// One stone laid: turned about, leaning a little, dipped, its lowest so far under its ground.
+fn one(k: &Stone, r: &mut Stream, dip: f64, buried: f64) -> Vec<Piece> {
+    let size = halves(k, r);
+    let mut pieces = stone(k, r, size);
+    let (way, by) = (unit([r.share() - 0.5, 0.0, r.share() - 0.5]), 0.12 * (r.share() - 0.5));
+    pieces = pieces.into_iter().map(|p| turned_piece(turned_piece(p, way, by), ALONG, dip)).collect();
+    // (How high its middle stands so dipped: an ellipsoid's.)
+    let high = base::sums::length([size[0] * sin(dip), size[1] * cos(dip)]);
+    let up = high * (1.0 - 2.0 * buried);
+    pieces.into_iter().map(|p| moved_piece(p, [0.0, up, 0.0])).collect()
+}
+/// A few come to rest together: the biggest, then others against it, each on the ground.
+fn heap(k: &Stone, r: &mut Stream) -> Vec<Piece> {
+    let many = 3 + (r.share() * 3.0).floor() as usize;
+    let from = r.share() * ROUND;
+    let mut out = Vec::new();
+    for i in 0..many {
+        let part = if i == 0 { 0.62 } else { between(r, 0.26, 0.44) };
+        let size = halves(k, r).map(|v| v * part);
+        let a = from + i as f64 * ROUND / (many - 1).max(1) as f64 + 0.5 * (r.share() - 0.5);
+        let out_by = if i == 0 { 0.0 } else { 0.31 + 0.36 * part };
+        let at = [cos(a) * out_by, size[1] * between(r, 0.58, 0.8), sin(a) * out_by];
+        let (lean, about) = (if i == 0 { 0.24 } else { 0.5 }, r.share() * ROUND);
+        let (way, by) = (unit([r.share() - 0.5, 0.0, r.share() - 0.5]), lean * (r.share() - 0.5));
+        for p in stone(k, r, size) {
+            let rim = (p.rim * (0.5 + part)).min(p.rim);
+            let tone = p.tone * if i == 0 { 1.0 } else { 0.97 };
+            let p = moved_piece(turned_piece(turned_piece(p, UP, about), way, by), at);
+            out.push(Piece { rim, tone, ..p });
+        }
+    }
+    out
+}
+
+/// The bedrock where it shows: granite and gneiss in heaped blocks still in their places (a tor, one to three tiers), basalt in columns of as many sides
+/// as its own, sandstone in ledges, limestone in blocks with gaps between, slate on its edge, quartzite in spires, scoria and conglomerate in knolls.
+fn outcrop(k: &Stone, r: &mut Stream) -> Vec<Piece> {
+    let turn = r.share() * ROUND;
+    let stood = |p: Piece| turned_piece(p, UP, turn);
+    let cut: Cut = (k.askew * 0.4, k.corners, k.chips);
+    match k.family {
+        Family::Plutonic | Family::Gneiss => {
+            let (lean, tiers) = (between(r, 0.02, 0.09), 1 + (r.share() * 2.6).floor() as usize);
+            let mut out = Vec::new();
+            let mut foot = -0.22;
+            for tier in 0..tiers {
+                let high = between(r, 0.15, 0.24) * if tier == 0 { 1.5 } else { 1.0 };
+                let (reach, split) = (0.72 - 0.17 * tier as f64, between(r, -0.14, 0.14));
+                // (Two or three abreast below, one or two on top; the gaps between them opened by weather.)
+                let abreast = if tier + 1 == tiers && tiers > 1 && r.share() < 0.6 { 1 } else { 2 };
+                for i in 0..abreast {
+                    let (x, a) = if abreast == 1 { (split, reach * 0.52) } else if i == 0 { (split - reach * 0.51, reach * 0.48 + split * 0.4) } else { (split + reach * 0.49, reach * 0.48 - split * 0.4) };
+                    let deep = between(r, 0.32, 0.42) * (1.0 - 0.12 * tier as f64);
+                    let own = block(r, [a.max(0.14), high, deep], cut, 0.8);
+                    let tone = between(r, 0.96, 1.05);
+                    let at = [x, foot + high, between(r, -0.05, 0.05)];
+                    out.push(stood(whole(turned(moved(own, at), ALONG, lean), k, k.wear.max(2), tone)));
+                }
+                foot += 1.94 * high;
+            }
+            out
+        }
+        Family::Volcanic => {
+            let (a, lean, tall) = (r.share() * ROUND, between(r, 0.03, 0.28), between(r, 0.45, 0.9));
+            [[0.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [0.5, 0.87], [-0.5, 0.87], [0.5, -0.87], [-0.5, -0.87], [1.5, 0.87]]
+                .into_iter()
+                .take(6 + (r.share() * 3.0).floor() as usize)
+                .map(|[x, z]| {
+                    let long = tall * between(r, 0.35, 1.0);
+                    let one = column(r, 0.172, long, [x * 0.35, -0.05, z * 0.35], k.sides);
+                    let tone = between(r, 0.94, 1.05);
+                    stood(whole(turned(one, [cos(a), 0.0, sin(a)], lean), k, k.wear.min(1), tone))
+                })
+                .collect()
+        }
+        Family::Foliated => {
+            let (lean, many) = (between(r, 0.2, 0.55), 7 + (r.share() * 3.0).floor() as i32);
+            (0..many)
+                .map(|i| {
+                    let from = f64::from(i) - 0.5 * f64::from(many - 1);
+                    let x = from * 0.115 + (r.share() - 0.5) * 0.02;
+                    let size = [0.055 + 0.015 * r.share(), between(r, 0.3, 0.7) * (1.0 - 0.05 * from.abs()), between(r, 0.26, 0.44)];
+                    let (sides, _) = block(r, size, (0.05, k.corners, 2), 1.5);
+                    let plate: Solid = (sides, [1.0, 0.0, 0.0]);
+                    let aside = (r.share() - 0.5) * 0.1;
+                    let tone = between(r, 0.9, 1.08);
+                    stood(whole(moved(turned(plate, ALONG, lean), [x, 0.02, aside]), k, 0, tone))
+                })
+                .collect()
+        }
+        Family::Quartzite => [[0.0, 0.0, 0.62, 0.22], [0.26, 0.12, 0.42, 0.18], [-0.26, 0.08, 0.48, 0.2], [0.06, -0.26, 0.34, 0.2], [-0.2, -0.22, 0.24, 0.16]]
+            .into_iter()
+            .take(3 + (r.share() * 3.0).floor() as usize)
+            .map(|[x, z, tall, radius]| {
+                let high = tall * between(r, 0.7, 1.1);
+                let spire = splinter(r, [radius, high, radius]);
+                let by = between(r, 0.1, 0.45);
+                let tone = between(r, 0.94, 1.06);
+                stood(whole(moved(turned(spire, unit([z + 0.01, 0.0, -x]), by), [x, 0.02, z]), k, 0, tone))
+            })
+            .collect(),
+        Family::Carbonate => [[-0.36, -0.2, 0.3, 0.2], [0.3, -0.26, 0.32, 0.24], [-0.3, 0.3, 0.34, 0.22], [0.36, 0.26, 0.26, 0.2]]
+            .into_iter()
+            .map(|[x, z, a, b]| {
+                let size = [a * between(r, 0.85, 1.05), between(r, 0.14, 0.34), b];
+                let own = block(r, size, cut, 0.9);
+                let about = (r.share() - 0.5) * 0.25;
+                let tone = between(r, 0.95, 1.05);
+                stood(whole(moved(turned(own, UP, about), [x, 0.03, z]), k, k.wear.max(2), tone))
+            })
+            .collect(),
+        Family::Clastic => {
+            // Ledges, each bed set back from the one under it or jutting over it.
+            let lean = between(r, 0.03, 0.2);
+            let size = [0.62, between(r, 0.26, 0.42), 0.46];
+            bedded(r, size, k, k.wear.min(2), k.bed).into_iter().map(|p| stood(moved_piece(turned_piece(p, ALONG, lean), [0.0, 0.18, 0.0]))).collect()
+        }
+        Family::Pyroclastic | Family::Conglomerate => (0..3)
+            .map(|i| {
+                let part = 1.0 - 0.28 * f64::from(i);
+                let own = lump(r, [0.42 * part, 0.34 * part, 0.36 * part], 24, [0.78, 1.0]);
+                let at = [0.42 * f64::from(i - 1) * if i == 0 { 0.4 } else { 1.0 }, 0.12 * part, 0.16 * sign(r)];
+                stood(whole(laid(r, own, 0.3, at), k, k.wear.max(2), 1.0))
+            })
+            .collect(),
+    }
+}

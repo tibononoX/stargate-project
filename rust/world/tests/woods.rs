@@ -1,0 +1,75 @@
+//! The trees standing near an eye, from a world's seed alone.
+#![allow(clippy::unwrap_used)]
+use std::sync::Arc;
+
+use base::jobs::Pool;
+use world::map::crew::Crew;
+use world::patch::trees::{TILE, tile_at};
+use world::tiles::{Lists, TileNumbers};
+use world::woods::Woods;
+use world::worlds::{Facts, Ground, Mapped, Placed, Stand, Which};
+
+#[test]
+fn the_trees_near_a_gate_stand_on_its_ground() {
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let mut woods = Woods::new(p.mapped.map.size);
+    let up = [0.0, 1.0, 0.0];
+    assert!(woods.hold(&p, up, 150.0, 9));
+    let all: Vec<_> = woods.standing().copied().collect();
+    let chart = world::moment::Chart::default();
+    // (Those within 150 m of the gate, on the chart.)
+    let near: Vec<_> = all.iter().filter(|t| t.on(&p, &chart).0.iter().fold(0.0, |s, v| s + v * v) < 150.0 * 150.0).collect();
+    println!("{} trees in the tiles round the gate, {} within 150 m", all.len(), near.len());
+    assert!(near.len() > 50, "a wood stands round the gate of world 3000");
+    let (mut ground, mut lists, mut keys) = (Ground::new(p.mapped.map.size), Lists::default(), Vec::new());
+    let (mut worst, mut kinds) = (0f64, std::collections::BTreeSet::new());
+    for t in &near {
+        let way = t.way(&p);
+        let (tile, _) = tile_at(p.lattice, p.globe.to_map(way));
+        p.lattice.reads(tile, &mut keys);
+        let squares: Vec<_> = keys
+            .iter()
+            .map(|key| {
+                let mut n = TileNumbers::default();
+                p.mapped.tile(*key, &mut lists, &mut n);
+                (*key, n)
+            })
+            .collect();
+        assert!(ground.hold(&p, way, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)));
+        worst = worst.max((ground.bed(&p, way) - t.foot).abs());
+        kinds.insert(t.tree / world::woods::AGES);
+        assert!((0.2..=1.3).contains(&t.size) && t.tree < 31 * 7, "{t:?}");
+    }
+    println!("their feet {worst:.3} m from their ground at most; kinds {kinds:?}; a tile is {TILE} cells");
+    assert!(worst < 0.6, "{worst}");
+}
+
+/// Every species of world 3000 is grown and meshed at each of its ages.
+#[test]
+fn a_world_s_species_are_all_made() {
+    let pool = Pool::for_this_computer();
+    let m = Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)));
+    let t = m.trees().unwrap();
+    for ((kind, _), w) in t.species.iter().zip(&t.wholes) {
+        for age in forms::age::AGES {
+            let made = std::panic::catch_unwind(|| forms::mesh::tree::made(w, 0, age).packed());
+            assert!(made.is_ok(), "{kind:?} at {age:?}");
+        }
+    }
+}
+
+/// How thick a trunk is at its foot, for whoever walks into it (today's `footOfTree`): its world's own species' of its kind where it has one, else the
+/// kind's by hand; at its age, the young slender, the ancient nearly three times as thick.
+#[test]
+fn a_trunk_is_as_thick_as_its_kind_and_age() {
+    use world::numbers::kinds::{KINDS, Kind, TRUNK};
+    use world::woods::{AGES, trunk_of};
+    let oak = Kind::Oak as usize * AGES;
+    assert!((trunk_of(&[], oak + 2) - TRUNK[Kind::Oak as usize]).abs() < 1e-12, "a grown oak by hand");
+    assert!((trunk_of(&[], oak) - 0.31 * TRUNK[Kind::Oak as usize]).abs() < 1e-12 && (trunk_of(&[], oak + 4) - 2.8 * TRUNK[Kind::Oak as usize]).abs() < 1e-12, "young, ancient");
+    let mut feet = [0f32; KINDS];
+    feet[Kind::Oak as usize] = 0.75;
+    assert!((trunk_of(&feet, oak + 3) - 1.6 * 0.75).abs() < 1e-6, "its world's own oak, old");
+    assert!((trunk_of(&feet, Kind::Birch as usize * AGES + 2) - TRUNK[Kind::Birch as usize]).abs() < 1e-12, "none of its own: by hand");
+}

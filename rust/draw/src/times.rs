@@ -1,0 +1,118 @@
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+// (The frame's passes, and the jumper's hologram's: `holo.rs`.)
+const PASSES: u32 = crate::list::FRAME.len() as u32 + 1;
+/// How many frames' answers are on their way at once.
+const AWAY: usize = 4;
+
+struct Reading {
+    buffer: wgpu::Buffer,
+    names: Vec<&'static str>,
+    there: Arc<AtomicBool>,
+    busy: bool,
+}
+
+pub struct Times {
+    set: wgpu::QuerySet,
+    resolved: wgpu::Buffer,
+    away: Vec<Reading>,
+    period: f64,
+    now: Vec<&'static str>,
+    into: Option<usize>,
+    /// The last whole frame read: each pass and its time, ms, in their order.
+    pub last: Vec<(&'static str, f64)>,
+    /// How many frames were read.
+    pub read: usize,
+}
+
+impl Times {
+    /// None where the card tells no time.
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Option<Times> {
+        if !device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
+            return None;
+        }
+        let bytes = u64::from(PASSES) * 16;
+        Some(Times {
+            set: device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("times"), ty: wgpu::QueryType::Timestamp, count: PASSES * 2 }),
+            resolved: device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("times"),
+                size: bytes,
+                usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC,
+                mapped_at_creation: false,
+            }),
+            away: (0..AWAY)
+                .map(|_| Reading {
+                    buffer: device.create_buffer(&wgpu::BufferDescriptor {
+                        label: Some("times read"),
+                        size: bytes,
+                        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+                        mapped_at_creation: false,
+                    }),
+                    names: Vec::with_capacity(PASSES as usize),
+                    there: Arc::default(),
+                    busy: false,
+                })
+                .collect(),
+            period: f64::from(queue.get_timestamp_period()),
+            now: Vec::with_capacity(PASSES as usize),
+            into: None,
+            last: Vec::with_capacity(PASSES as usize),
+            read: 0,
+        })
+    }
+
+    /// A pass's two marks.
+    fn next(&mut self, name: &'static str) -> u32 {
+        let k = (self.now.len() as u32).min(PASSES - 1);
+        self.now.push(name);
+        k * 2
+    }
+    pub fn drawing(&mut self, name: &'static str) -> wgpu::RenderPassTimestampWrites<'_> {
+        let k = self.next(name);
+        wgpu::RenderPassTimestampWrites { query_set: &self.set, beginning_of_pass_write_index: Some(k), end_of_pass_write_index: Some(k + 1) }
+    }
+    pub fn computing(&mut self, name: &'static str) -> wgpu::ComputePassTimestampWrites<'_> {
+        let k = self.next(name);
+        wgpu::ComputePassTimestampWrites { query_set: &self.set, beginning_of_pass_write_index: Some(k), end_of_pass_write_index: Some(k + 1) }
+    }
+
+    /// The frame's passes all told: their marks copied, before it is sent.
+    pub fn end(&mut self, encoder: &mut wgpu::CommandEncoder) {
+        let n = self.now.len() as u32;
+        self.into = self.away.iter().position(|r| !r.busy);
+        if let Some(k) = self.into
+            && n > 0
+        {
+            encoder.resolve_query_set(&self.set, 0..n * 2, &self.resolved, 0);
+            encoder.copy_buffer_to_buffer(&self.resolved, 0, &self.away[k].buffer, 0, u64::from(n) * 16);
+            std::mem::swap(&mut self.away[k].names, &mut self.now);
+        } else {
+            self.into = None;
+        }
+        self.now.clear();
+    }
+
+    /// Once it is sent: its answer asked for, and those that came since read.
+    pub fn sent(&mut self) {
+        if let Some(k) = self.into.take() {
+            let r = &mut self.away[k];
+            r.busy = true;
+            let there = r.there.clone();
+            r.buffer.slice(..).map_async(wgpu::MapMode::Read, move |ok| there.store(ok.is_ok(), Ordering::Release));
+        }
+        for r in &mut self.away {
+            if !r.busy || !r.there.swap(false, Ordering::AcqRel) {
+                continue;
+            }
+            if let Ok(data) = r.buffer.slice(..).get_mapped_range() {
+                let mark = |k: usize| data.get(8 * k..8 * k + 8).and_then(|b| b.try_into().ok()).map_or(0, u64::from_le_bytes);
+                self.last.clear();
+                self.last.extend(r.names.iter().enumerate().map(|(i, name)| (*name, mark(2 * i + 1).saturating_sub(mark(2 * i)) as f64 * self.period / 1e6)));
+                self.read += 1;
+            }
+            r.buffer.unmap();
+            r.busy = false;
+        }
+    }
+}

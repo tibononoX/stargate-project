@@ -1,0 +1,137 @@
+// What climbs a world's trees and hangs from them (the plant maker's slice 8, docs/plant-maker-plan/11-vines-and-lianas.md; `forms::climbers`): ropes and
+// stems (mat 64), cards of leaves green all year (65) or gone with their host's (66), cards of strands, a beard's or a moss's (67), shelves of fungus
+// (68). Every tree of a species and an age is one model: each rope and each string of leaves carries a number of its own, `k`, and a tree standing shows
+// those over its own draw, so that no two are laden alike. Put in the made text by tools/today/lean.mjs.
+
+// A tree's own draw, 0 to 1, by its turn and its size: the same as long as it stands.
+fn climbDraw_(turn: f32, size: f32) -> f32 {
+  return fract(sin(turn * 78.233 + size * 37.719) * 43758.5453);
+}
+// Whether a corner is of a climber its tree has not.
+fn climbNot_(mat: i32, k: f32, turn: f32, size: f32) -> bool {
+  return mat >= 64 && climbDraw_(turn, size) > k;
+}
+
+fn climbHash_(p: vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+// How wide a leaf is at `t` along it, a share of its length: a heart's, an oval's.
+fn climbWide_(shape: i32, t: f32) -> f32 {
+  if (t <= 0.0 || t >= 1.0) {
+    return 0.0;
+  }
+  if (shape == 1) {
+    return 0.46 * sqrt(min(1.0, 5.0 * t)) * pow(1.0 - t, 0.75);
+  }
+  return 0.27 * sin(3.14159 * pow(t, 0.8));
+}
+// Whether a point of a leaf's own ground (x along it, y across, shares of its length) is in it. An ivy's: three lobes, the middle one the longest.
+fn climbIn_(shape: i32, p: vec2f) -> bool {
+  if (shape == 0) {
+    let y: f32 = abs(p.y);
+    let q: vec2f = vec2f(p.x * 0.68 + y * 0.73, y * 0.68 - p.x * 0.73);
+    return y < 0.3 * sin(3.14159 * clamp(p.x, 0.0, 1.0)) || (q.x > 0.0 && abs(q.y) < 0.2 * sin(3.14159 * clamp(q.x / 0.72, 0.0, 1.0)));
+  }
+  return abs(p.y) < climbWide_(shape, p.x);
+}
+// Which leaf of its card a point is in, 0 to 8, 20 its stem, under 0 none; `q` its place in it. The card: 1 long, 0.35 to each side; its leaf's shape told
+// by twos along it (forms::climbers `Leaf`): nine to a card, or one, a big leaf's sail or a rosette's strap.
+fn climbLeaf_(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
+  let shape: i32 = i32(floor(0.5 * uv.x + 0.02));
+  let x: f32 = uv.x - 2.0 * f32(shape);
+  *q = vec2f(x, abs(uv.y));
+  if (shape == 4) {
+    let wide: f32 = smoothstep(0.0, 0.35, x) * 0.55 + 0.45;
+    return select(-1, 0, abs(uv.y) < wide * sqrt(max(0.0, 1.0 - pow(x, 3.0))));
+  }
+  let p: vec2f = vec2f(x, uv.y * 0.35);
+  if (shape == 3) {
+    // (A big leaf, its sides cut toward its rib as it is older: each card by its own place.)
+    let half_: f32 = 0.35 * sqrt(min(1.0, 6.0 * x)) * pow(max(0.0, 1.0 - x), 0.6);
+    let slit: f32 = abs(fract(6.0 * x - 2.4 * abs(p.y)) - 0.5);
+    return select(-1, 0, abs(p.y) < half_ && !(slit < 0.07 && abs(p.y) > 0.45 * half_ && x > 0.2 && x < 0.86));
+  }
+  for (var i: i32 = 8; i >= 0; i--) {
+    let own: f32 = climbHash_(vec2f(f32(i), 4.7));
+    let side: f32 = select(-1.0, 1.0, i % 2 == 0);
+    let foot: vec2f = vec2f(0.02 + 0.085 * f32(i), 0.0);
+    let a: f32 = side * (0.95 - 0.055 * f32(i) + 0.4 * (own - 0.5));
+    let long_: f32 = 0.33 * (0.8 + 0.35 * own);
+    let d: vec2f = p - foot;
+    let l: vec2f = vec2f(d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a)) / long_;
+    // (Each on its stalk, a fifth of its length.)
+    let in_: vec2f = vec2f((l.x - 0.18) / 0.82, l.y);
+    if (climbIn_(shape, in_)) {
+      *q = vec2f(in_.x, abs(in_.y));
+      return i;
+    }
+  }
+  return select(-1, 20, abs(p.y) < 0.006 && x < 0.8);
+}
+// Whether a point of a card of strands is off them all: nine across it, each its own length, drawn thinner to its end and wavering.
+fn climbStrands_(uv: vec2f) -> f32 {
+  // (Its top rounded: no square corner hangs in the air beside its bough.)
+  if (abs(uv.y) > sqrt(clamp(uv.x / 0.16, 0.0, 1.0))) {
+    return -1.0;
+  }
+  let y: f32 = uv.y * 4.5 + 0.16 * sin(5.0 * uv.x + 9.0 * uv.y) + 0.1 * sin(17.0 * uv.x + 4.0 * uv.y);
+  let i: f32 = floor(y);
+  let own: f32 = climbHash_(vec2f(i, 9.1));
+  let long_: f32 = (0.3 + 0.7 * own) * (1.0 - 0.55 * uv.y * uv.y);
+  let thick: f32 = mix(1.15, 0.2, clamp(uv.x / long_, 0.0, 1.0)) * (0.7 + 0.3 * climbHash_(vec2f(i, floor(uv.x * 9.0))));
+  return select(-1.0, own, uv.x < long_ && abs(fract(y) - 0.5) < 0.5 * thick);
+}
+
+// Whether a point of a climber is cut out. `on`: how much of its host's leaves are on it now.
+fn climbCut_(mat: i32, uv: vec2f, k: f32, on: f32) -> bool {
+  if (mat == 65 || mat == 66) {
+    var q: vec2f;
+    let i: i32 = climbLeaf_(uv, &q);
+    return i < 0 || (mat == 66 && i != 20 && fract(k * 517.3 + 0.618034 * f32(i)) > on);
+  }
+  return mat == 67 && climbStrands_(uv) < 0.0;
+}
+// The same in its host's pictures, one for all its trees: each leaf and each strand as often as its trees have it, the ropes and the shelves where half of
+// them do.
+fn climbCutFar_(mat: i32, uv: vec2f, k: f32, on: f32) -> bool {
+  if (mat == 64 || mat == 68) {
+    return k < 0.5;
+  }
+  if (climbCut_(mat, uv, k, on)) {
+    return true;
+  }
+  if (mat == 67) {
+    return fract(climbStrands_(uv) * 7.31 + k * 91.7) > k;
+  }
+  var q: vec2f;
+  return fract(k * 977.1 + 0.618034 * f32(climbLeaf_(uv, &q))) > k;
+}
+
+// Its colour, `year`: what its host's leaves' colours are times now.
+fn climbPaint_(mat: i32, uv: vec2f, colour: vec3f, k: f32, year: vec3f, foliage: ptr<function, f32>) -> vec3f {
+  if (mat == 64) {
+    // (A rope: fibres along it, winding; paler where it is worn.)
+    let fibre: f32 = climbHash_(vec2f(floor(9.0 * uv.x + 2.5 * uv.y), floor(uv.y * 1.3 + 5.0 * uv.x)));
+    return colour * (0.82 + 0.3 * fibre);
+  }
+  if (mat == 68) {
+    // (A shelf: its zones from its heart to its pale rim, over; its pores' pale, under.)
+    if (uv.y > 0.5) {
+      return mix(colour, vec3f(0.72, 0.66, 0.54), 0.6);
+    }
+    let zone: f32 = 0.5 + 0.5 * sin(uv.x * uv.x * 15.0 + 9.0 * k);
+    return mix(colour * mix(0.62, 1.12, zone), vec3f(0.78, 0.72, 0.6), smoothstep(0.88, 0.97, uv.x));
+  }
+  *foliage = 1.0;
+  if (mat == 67) {
+    return colour * (0.78 + 0.34 * climbHash_(vec2f(floor(uv.y * 4.5), 2.2))) * (0.86 + 0.22 * uv.x);
+  }
+  var q: vec2f;
+  let i: i32 = climbLeaf_(uv, &q);
+  if (i == 20) {
+    return colour * 0.5;
+  }
+  // (Each leaf a little lighter or darker, paler along its midrib.)
+  let c: vec3f = colour * (0.8 + 0.3 * climbHash_(vec2f(f32(i), 3.0 + 40.0 * k)) + 0.1 * q.x + 0.16 * smoothstep(0.035, 0.0, q.y));
+  return select(c, c * year, mat == 66);
+}

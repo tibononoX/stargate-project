@@ -11,7 +11,9 @@ What the 3D game's plans left unfinished, gathered on 2026-12-11. Play in 3D's l
 One travels to the canon world dialled since 2026-12-12. Left out of it:
 - **Firefox (Floorp)**: a trip takes over a minute there, each world's page compiling its shader programs again (Firefox keeps none between pages; Edge
   takes 12 s). The programs are the same for every world now, so the next world could be drawn on the same canvas, its programs kept;
-- **players' gates, and travelling together**: the server's gates in place of the page's.
+- **players' gates, and travelling together**: the server's gates in place of the page's;
+- **the wormhole's look and its sound** (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later"):
+  in the Rust game the tunnel has no sound of its own yet (the web's is `lib/wormhole/sound.ts` and `tunnelSound.ts`).
 Waits on: the owner.
 
 ### Play in 3D heard from where things are (docs/sound-plan/06-the-spatial-sound-engine.md, "Next")
@@ -44,7 +46,7 @@ they are only heard, lib/ambience life.ts). Kept plausible (the owner's rule: th
 blueprint for rules, never a copy), on what is there: the flora's makers and three ages (docs/FLORA.md), a world's own forms (the biomes plan's B12),
 the alien families (its phase 10). To find out: how No Man's Sky, Spore and others do it and where it fails (worlds alike, creatures that could not
 live); what our makers can vary and what it costs; what discovering gives the player (kinds seen and named, a record). Waits on: the owner's OK,
-after the biomes plan's phases 2 and 3. Its plants looked into 2026-12-16: [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md) (trees, then all that grows), waiting on the owner's choices.
+after the biomes plan's phases 2 and 3. Its trees and plants are in the Rust game since 2026-12-23 ([SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md), [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md)); left: the animals, and what discovering gives the player.
 
 ### Scanning what lives (the owner, 2026-12-16: "for a later scanning/exploration feature")
 Aim at a tree or a plant in Play in 3D and scan it: its species' name, scientific and plain, its height, its age, and why it is as it is on this world ("low and corky: this air burns
@@ -110,10 +112,10 @@ planet that has none, a teal disc of light over its night side, its terminator a
 What the land of every world is to become and the 3D world doesn't do yet:
 - **the atlas**: a page on the hub showing many worlds' facts and maps at once, to judge the model on hundreds of seeds (step 3);
 - **the names**: section 6's looks and biomes in the shared lists (step 4): planned, docs/BIOMES_PLAN.md phase 0;
-- **the land**: craters' leftovers (2.9: docs/CRATER_PLAN.md, each phase's "Not done"), flood basalts, small vents, maars, tuyas, geysers, mud volcanoes, ash (2.12), the supercontinent phase (2.6), the rock
+- **the land**: craters' leftovers (2.9: docs/CRATER_PLAN.md, each phase's "Not done"), flood basalts, small vents, maars, tuyas, mud volcanoes (2.12; ash and geysers drawn since 2026-12-16), the supercontinent phase (2.6), the rock
   of each province (2.10, also the land up close's phase 8), regolith and weathering (2.11), dunes (3.4), karst (3.5), caves by their province (3.6),
   frost polygons (3.3), fold belts and stretched crust (3.8);
-- **the climate**: a locked world's rings (4.5), the day's swing (4.7 pass 3), the ice line's jump to a frozen world, the clouds for the 3D sky;
+- **the climate**: the day's swing (4.7 pass 3), the ice line's jump to a frozen world, the clouds for the 3D sky;
 - **biomes and colours**: 5.3's alien niches; section 7's colours by rock, weathering and oxygen (step 10): planned, docs/BIOMES_PLAN.md phases 1 and 10;
 - **the game's own worlds made the same way** (section 0, step 7): `seededPlanet` still draws the biome first, `yearOf` still raises a seasonal
   biome's tilt to 12°, `weather.ts` takes its averages from the biome, not the gate's cell; the rare gates, the hand-set and canon worlds placed on a
@@ -161,3 +163,21 @@ middle, changing as one walks round it; its pull a thousandth of a g and less, s
 it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); the jumper's frame one's own inside it (jumperFly.ts tiltOf); no air, one's steps heard through
 one's boots alone (lib/ambience/engine.ts). What is there: the rock's ground from its middle any way (rock.ts `rockRadius`), its pull, the jumper landed
 on it and carried with its turning (phases 2 and 3). Waits on: the owner.
+
+### Woods that keep their height past the last tree (the owner, 2026-12-21: "Put this one in the backlog instead")
+
+In the Rust game (docs/rust-plan/11-planets-from-space.md, C4's rest): past the last tree drawn, the land raised by the crowns' height, with their colour and shade, so a wooded ridge's outline holds as one goes away from it. Done when five ridges move under a pixel from Low to Ultra. With it, phase 9b's e, the five ridges' measure, and d's tree line on far ridges (the owner, 2026-12-22: to the backlog with this; today's drop to be written here when measured). Waits on: the owner.
+
+### Water one is truly in (the owner, 2026-12-23: "have the player walk through the water for now")
+
+The Rust game lets one walk through any water, onto its bed, and shows the bed from under it (rust-plan/13, what was built). "For now": left are swimming and its movements, drag and breath;
+sounds and steps under water; the surface seen from below with its waves; light playing on the bed; what grows and lives there; the legs seen through the surface from over it; a floor below 250 m.
+
+### What the Rust game's plans left in no phase (found on 2026-12-23, every plan held against the code)
+
+- **Trees that glow at night** ([seeded trees](../SEEDED_TREES_PLAN.md), phase 5; [how](../seeded-trees-plan/03-colours-glow-and-names.md)): flowers, fruit, lures, rotting wood, on few worlds, near and far. After the new light, which gives what glows a true amount.
+- **Erosion over a whole planet** ([better land](../rust-plan/08-better-land.md), 9): soil carried down into valleys, fans and deltas, slopes that slide, ice that widens valleys. The valleys inside mountains are [where mountains stand](../rust-plan/18-where-mountains-stand.md)'s, steps 5 to 7: looked at again after them.
+- **Things that last** (the same, 12): tracks, landing marks, burnt or trodden ground, kept by place. Only the grass one walks through stays pushed aside, for a while.
+- **Caves and overhangs** (the same, 13): a plan of its own, research first. The game asks the ground by place and height already, which is the door for them.
+
+Waits on: the owner.

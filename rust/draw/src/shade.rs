@@ -1,0 +1,73 @@
+//! The land's own shadow on the card: its pieces' depths as their light sees them, drawn again when told (world::pieces::shade).
+use base::bytemuck;
+use world::pieces::ROOM;
+use world::pieces::shade::{SIDE, Shade as Told};
+
+use crate::bound::made;
+use crate::data::Data;
+use crate::groups::Source;
+use crate::programs::{Made, Programs};
+
+pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+pub const BIAS: wgpu::DepthBiasState = wgpu::DepthBiasState { constant: 3, slope_scale: 0.3, clamp: 0.0 };
+const NAME: &str = "u_landMap";
+
+pub struct Shade {
+    into: wgpu::TextureView,
+    quarters: wgpu::Buffer,
+    see: wgpu::Buffer,
+    /// Groups 2 and 3: with nothing in its own picture's place; how the light sees.
+    groups: [wgpu::BindGroup; 2],
+}
+impl Shade {
+    /// Its picture put in `data`, whose others are to be there already.
+    pub fn new(device: &wgpu::Device, programs: &Programs, data: &mut Data) -> Result<Shade, String> {
+        use wgpu::{BufferUsages as U, TextureUsages as T};
+        let picture = |side: usize| {
+            let side = side as u32;
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(NAME),
+                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: FORMAT,
+                usage: T::TEXTURE_BINDING | T::RENDER_ATTACHMENT,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            })
+        };
+        let (into, none) = (picture(SIDE).create_view(&Default::default()), picture(1).create_view(&Default::default()));
+        data.pictures.insert(NAME.into(), into.clone());
+        let buffer = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | U::COPY_DST, mapped_at_creation: false });
+        let quarters = buffer("shade's pieces", 4 * ROOM as u64 * 64, U::VERTEX);
+        let see = buffer("how the light sees", size_of::<made::Draw>() as u64, U::UNIFORM);
+        let own = made::PROGRAMS.iter().find(|p| p.name == "shade").ok_or("no shade")?.own;
+        let from = Source { data, pictures: None, draws: Some(&see), own: None, numbers: &[], but: &[(NAME, &none)] };
+        let groups = [from.group(device, "shade", &programs.shared[2], made::SHARED[2])?, from.group(device, "shade", &programs.own["shade"], own)?];
+        Ok(Shade { into, quarters, see, groups })
+    }
+    /// Drawn again. False: its program is not there yet.
+    pub fn draw(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], data: &Data, told: &Told) -> bool {
+        let Some(Made::Draws(program)) = programs.get("shade", None) else { return false };
+        let many = told.quarters.len().min(4 * ROOM);
+        queue.write_buffer(&self.quarters, 0, bytemuck::cast_slice(&told.quarters[..many]));
+        queue.write_buffer(&self.see, 0, bytemuck::bytes_of(&told.see));
+        let depth = wgpu::RenderPassDepthStencilAttachment {
+            view: &self.into,
+            depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }),
+            stencil_ops: None,
+        };
+        let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("shade"), depth_stencil_attachment: Some(depth), ..Default::default() });
+        p.set_pipeline(program);
+        p.set_bind_group(0, &shared[0], &[]);
+        p.set_bind_group(1, &shared[1], &[]);
+        p.set_bind_group(2, &self.groups[0], &[]);
+        p.set_bind_group(3, &self.groups[1], &[0]);
+        p.set_vertex_buffer(0, data.grid.slice(..));
+        p.set_vertex_buffer(1, self.quarters.slice(..));
+        p.set_index_buffer(data.index.slice(..), wgpu::IndexFormat::Uint16);
+        p.draw_indexed(0..(data.index.size() / 2) as u32, 0, 0..many as u32);
+        true
+    }
+}

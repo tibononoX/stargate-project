@@ -533,3 +533,59 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - [S249] What surfaces reflect of the sunlight (their albedo): T. Oke, Boundary Layer Climates, 2nd ed. (1987), table 1.1: grass 0.16 to 0.26, leafy
   broadleaf woods 0.15 to 0.20, conifers 0.05 to 0.15, dark wet to light dry soils 0.05 to 0.40, deserts 0.20 to 0.45, dry sand 0.35 to 0.45, fresh snow 0.80
   to 0.95. From its table as widely quoted, not reread here.
+- [S250] The northern land's snow, the year's mean extent: 23.7 million km² in 2025, 1.2 under the mean of 1991-2020 (so 24.9), Rutgers University
+  Global Snow Lab, https://climate.rutgers.edu/snowcover/ (its monthly areas from NOAA's snow cover climate record). Read through a search's summary.
+- [S251] The Earth's Köppen-Geiger classes and the climate they are made from, 1901-2099: H. Beck, T. McVicar, N. Vergopolan, A. Berg, N. Lutsko,
+  A. Dufour, Z. Zeng, X. Jiang, A. van Dijk and D. Miralles, "High-resolution (1 km) Köppen-Geiger maps for 1901–2099 based on constrained CMIP6
+  projections", Scientific Data 10, 724 (2023), https://doi.org/10.1038/s41597-023-02549-6; data https://figshare.com/articles/dataset/21789074,
+  CC BY 4.0 by the words of its page (https://www.gloh2o.org/koppen/, "for both commercial and non-commercial purposes"), though that page's
+  link goes to CC BY-NC 4.0 and figshare's record names no licence (version 2, 2026-01-14); unsettled, 2026-12-22 (the owner does not know).
+  Either allows the credited copies of a non-commercial project; were the game ever sold, ask Beck or take them out. The Earth check (4.10) keeps coarse copies of its 1991-2020 map (half a degree) and of its monthly warmth and rain (a degree, as four
+  seasons), in rust/world/tests/given/earth.
+- [S252] The Earth's heights and its sea's depths: ETOPO1, its ice surface, a minute of arc (C. Amante and B. Eakins, NOAA National Geophysical Data
+  Center, 2009, https://doi.org/10.7289/V5C8276M), read every quarter degree from NOAA's ERDDAP (`etopo180`); free to use and give on. The Earth check
+  keeps a copy every half degree.
+- [S253] The Earth's mean warmth at the ground: 13.9 °C over the 20th century (NOAA NCEI, https://www.ncei.noaa.gov/access/monitoring/global/),
+  some 0.6 °C more over 1991-2020: some 14.5 °C. Derived, not read as one figure.
+- [S254] The Sun's light at the Earth's mean distance: 1360.8 W/m², from SORCE's TIM (G. Kopp and J. Lean, "A new, lower value of total solar
+  irradiance: Evidence and climate significance", Geophysical Research Letters 38, 2011, https://doi.org/10.1029/2010GL045777).
+- [S255] How much of the Sun's light the Earth sends back: 0.29 (CERES, 2000-2010; G. Stephens et al., "The albedo of Earth", Reviews of Geophysics
+  53, 2015, https://doi.org/10.1002/2014RG000449).
+- [S256] The planets' facts: their mean warmth at the ground (the Earth 15 °C, Mars -63, Venus 464), their air, when they are nearest the Sun
+  (the Earth on 3 January; Mars at Ls 251°, in its southern summer); NASA's planetary fact sheets (D. Williams, NSSDCA,
+  https://nssdc.gsfc.nasa.gov/planetary/factsheet/); Titan's -179 °C at 1.5 bar from Huygens (M. Fulchignoni et al., Nature 438, 2005,
+  https://doi.org/10.1038/nature04314).
+- [S257] Mars's heights: MOLA's gridded heights over the areoid, 4 pixels a degree (D. Smith et al., Mars Global Surveyor Laser Altimeter Mission
+  Experiment Gridded Data Record, NASA Planetary Data System, MGS-M-MOLA-5-MEGDR-L3-V1.0, 2003,
+  https://pds-geosciences.wustl.edu/missions/mgs/megdr.html); public domain. The Earth check (4.10) keeps a copy every degree, in
+  rust/world/tests/given/mars.
+- [S258] P. Tzathas, B. Gailleton, P. Steer and G. Cordonnier, "Physically-based analytical erosion for fast terrain generation", Computer Graphics
+  Forum 43 (2024), https://doi.org/10.1111/cgf.15033; the authors' copy, http://www-sop.inria.fr/reves/Basilic/2024/TGSC24/Analytical_Terrains_EG.pdf.
+  Read in part (its first three sections, results, limits). The stream power law's exact answer it builds on: L. Royden and J. T. Perron, JGR 118
+  (2013); P. Steer, "Analytical models for 2D landscape evolution", Earth Surface Dynamics 9 (2021) (both as it cites them, not opened).
+- [S259] Y. Cortial, A. Peytavie, E. Galin and E. Guérin, "Procedural tectonic planets", Computer Graphics Forum 38 (2019),
+  https://doi.org/10.1111/cgf.13614; its authors' copy, https://perso.liris.cnrs.fr/eric.galin/Articles/2019-planets.pdf. The abstract only: the
+  paper could not be opened on 2026-12-23 (too large for the reader; its other hosts turn automated readers away).
+- [S260] Red Blob Games (A. Patel): "Procedural map generation on a sphere" (2018, noted 2022), https://www.redblobgames.com/x/1843-planet-generation/;
+  "Elevation control", https://www.redblobgames.com/x/1728-elevation-control/; "River growing", https://www.redblobgames.com/x/1723-procedural-river-growing/.
+  Each read whole by a helper, its account read here.
+- [S261] Games' own notes: Universe Sandbox, "Surface Grids & Lasers, DevLog 10" (2019), https://universesandbox.com/blog/?p=3878 (whole);
+  Frozen Fractal (T. ten Cate), "Around the world", parts 1 to 3 (2023) and 23 (2025), https://frozenfractal.com/blog/ (a helper's account).
+- [S262] Minecraft Wiki, "World generation", https://minecraft.wiki/w/World_generation (its overworld's biomes word for word, its terrain as a summary).
+- [S263] J.-D. Génevaux, E. Galin, E. Guérin, A. Peytavie and B. Beneš, "Terrain generation using procedural models based on hydrology", ACM
+  Transactions on Graphics 32 (2013), https://www.cs.purdue.edu/homes/bbenes/papers/Genevaux13ToG.pdf. Read in part (overview, rules, results, limits).
+- [S264] A. Goslin, "Terrain Diffusion: a diffusion-based successor to Perlin noise in infinite, real-time terrain generation" (2025),
+  https://arxiv.org/abs/2512.08309. Its first third word for word, the rest as a summary.
+- [S265] A. Kirmse and J. de Ferranti, the prominence of every peak of the Earth: https://www.andrewkirmse.com/prominence (2017; heights every 90 m)
+  and https://www.andrewkirmse.com/prominence-update-2023 (heights every 30 m). Both read whole, their tables missing from what was read.
+- [S266] How much of the land is mountains, by three definitions: C. Körner, J. Paulsen and E. Spehn, Alpine Botany 121 (2011),
+  https://doi.org/10.1007/s00035-011-0094-4; V. Kapos and others, UNEP-WCMC (2000); D. Karagulle and others, Transactions in GIS 21 (2017); set
+  side by side in C. Körner and others, "A global inventory of mountains for bio-geographical applications", Alpine Botany 127 (2017),
+  https://doi.org/10.1007/s00035-016-0182-6. A search's summary only: the papers ask for a sign-in.
+- [S267] Wikipedia, "Orogeny", https://en.wikipedia.org/wiki/Orogeny (its first two fifths word for word: kinds of belt, their fronts, old belts,
+  the cycle of oceans, mountains inside plates).
+- [S268] Wikipedia, "Fold and thrust belt", https://en.wikipedia.org/wiki/Fold_and_thrust_belt (whole), and "Foreland basin",
+  https://en.wikipedia.org/wiki/Foreland_basin (its first half); the four strips of a foreland are P. DeCelles and K. Giles, "Foreland basin
+  systems", Basin Research 8 (1996), not opened.
+- [S269] Wikipedia, "Tian Shan", https://en.wikipedia.org/wiki/Tian_Shan (its first third word for word).
+- [S270] Wikipedia, "Basin and Range Province", https://en.wikipedia.org/wiki/Basin_and_Range_Province (its whole text, not its notes).

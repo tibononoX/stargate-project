@@ -1,0 +1,103 @@
+# 14. Finishing the game: every plan left, in nine categories
+
+Part of [RUST_PLAN](../RUST_PLAN.md). The plan the owner's overview shows first, its nine categories the nine chevrons of the overview's gate.
+
+**It is a sum, never told by hand** (the owner, 2026-12-23: "Rethink "finishing the game" plan to be a total of all the plans left, if new plan is made it should react accordingly, and is should have 9 main categories (for
+the gate's chevrons matching)"). The nine categories are the nine headings of [RUST_PLANS](../RUST_PLANS.md), each plan a row under its own; a category holds the phases of its plans, as each plan's own page lists them and says
+how they stand. So:
+
+- **A new plan** joins by its row there, under one of the nine. There is never a tenth: what fits nowhere goes where a player would look for it.
+- **A phase done, begun, added or dropped** is said in its plan's own page, and the category, its chevron, the hours and the whole follow.
+- **A chevron locks** when every plan of its category is done.
+- **Nothing counts twice**: a phase another plan has taken says **Moved** (and where), one given up says **Dropped** (and why); neither counts.
+
+Here: the work left that has no plan of its own, in the tables the index links; in what order all of it goes, and why; what the owner decided of it.
+
+## Where it comes from
+
+The evening of 2026-12-22 the owner asked "What's left of our plans?", then gave the order: "let it finish the space to ground plan, then once done make it continue and finish phase 9 of
+rust conversion"; "bugfixes and optimization pass"; "have it do phase 10 as well after optimization"; "And yes I'd add the rework of the suns"; the plants going on beside. Then "display the
+remaining "phases" [...] minimum of 7 phase for the gate and maximum of 9". Put in better order twice on 2026-12-23 ("reorganize this plan and name it better"; "That part is being taken care of already, can you reorgranize the
+"Finishing the game" plan with the new workflow we have currently?"), it had grown to eleven phases told by hand; that evening it became what it is now, the weather in it with the rest. The step "the owner's walk over world 3000's
+ground" was taken out the same day (the owner: "get rid of "You walk over world 3000's ground" step"): nothing waits for a walk any more.
+
+It ends when the owner plays it in place of the web game, on their computer and in the browser.
+
+## What has no plan of its own
+
+Hours are guesses. A row that grows into a plan gets its page and its row in the index, and says **Moved** here.
+
+### The clock at real time
+
+| Step | What it brings | How it stands |
+|---|---|---|
+| C1 | **The worlds' clock at real time**: a day on Earth lasts 24 hours, every world's its own real length, the same moment for all; a player neither holds nor speeds it ([04](04-the-living-parts.md), its first section) | **Done**, 2026-12-23, by Game - 3D design |
+
+### More of everything
+
+| Step | What it brings | Done when | Hours |
+|---|---|---|---|
+| M1 | **More grass** ([08](08-better-land.md), 11) | Denser than today at the same time a frame | 1 to 2 |
+| M2 | **More small stones, saplings and dead wood** | The same | 1 to 2 |
+| M3 | **Before and after, for the owner's yes** | The owner has looked | 1 |
+
+### Through the gate
+
+| Step | What it brings | How it stands |
+|---|---|---|
+| W1 | **A ride as long as the loading**: the wormhole stretches till the arrival is ready ([06](06-the-phases.md), 9c, v) | **Done**, 2026-12-23 |
+| W2 | **Woods and plants there as one steps out** ([06](06-the-phases.md), 9c, w) | **Done**, 2026-12-23 |
+| W3 | **The wormhole's look made better** | Later (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later") |
+| W4 | **The wormhole's own sound**: the tunnel has none yet ([the backlog](../backlog/03-the-3d-game.md)) | Later, with its look |
+
+### Speed
+
+Quicker everywhere, the look unchanged. Where the time goes: [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs. The ground's own two steps on speed, G1 and G2, are in [its plan](20-the-ground/06-the-steps.md).
+
+| Step | What it brings | How it stands | Hours |
+|---|---|---|---|
+| V1 | **A much shorter first load** | **Done**, 2026-12-23: a world loads in a few seconds, its window answering all the while (5f18b324) | |
+| V2 | **The open sea and the river banks**, the slowest views | **Done**, 2026-12-23 (e66d0d08): the open sea from 1 km up 24.4 to 5.7 ms, a coast from 400 km up 22.2 to 4.5, a river's bank 9.8 to 8.6 | |
+| V3 | **What costs most, measured in every kind of view** | **Begun**, 2026-12-23: steep snow and round rocks done, a moor among rocks 59 to 85 frames a second; steep scree's faster look is the owner's to choose | 1 to 2 |
+| V4 | **Near worlds lighter on the graphics card** | | 1 to 4 |
+| V5 | **The rest made quicker**, the slowest first | | 3 to 6 |
+
+### The finishing touches
+
+| Step | What it brings | Done when | Hours |
+|---|---|---|---|
+| F1 | **What the first plan's phases left over** ([06](06-the-phases.md), "Left for later, by phase", and 9b's f); on hold, by the owner | Each done, or in the backlog on the owner's word | 1 to 3 |
+| F2 | **The older mended bugs looked at**, and closed (the owner, 2026-12-23, asked whether to do it then: "Not now") | None left on the page Issues | 1 to 2 |
+| F3 | **Quality levels**, set from measurements, weaker cards too | Each kind of card holds its frames | 1 to 3 |
+| F4 | **A lost graphics card** met in the whole game | It goes on after one, wherever it comes | 1 to 2 |
+| F5 | **The installer** | The owner installs it and plays | 1 |
+
+## In what order, and why
+
+The categories are by what a player sees, not an order. A session takes the next step of its own plans; between plans, this holds:
+
+1. **The light and the suns stay behind a switch** until the owner's yes, today's look kept meanwhile; the suns come after the light, whose floats they need, but their first step can start early.
+2. **Nothing of the weather one can see before the new light and the suns** (the owner, 2026-12-23); its calculations change nothing in the game and could start earlier. Each of its phases begins on its own OK, and none has one
+   ([its order](../rust-weather-plan/12-phases.md#the-order)).
+3. **The ground's look waits for its textures**, chosen by the owner from pictures ("before going further in the ground work", 2026-12-23): the Texture Viewer first, then the propositions. Its gloss (G6) comes after the new light, or it
+   would be built twice; what answers the rain (G8, G9, G16) with the weather, some of whose hours are the same work.
+4. **The inside of a mountain range** (18, steps 5 to 7) waits for the owner's word.
+5. **The audio tuner comes before any new sound** (the owner, of the sound plan's choices, 2026-12-23: "Yes, all of them"), itself after the Texture Viewer; the sound's first two steps need no listening.
+6. **Flying better comes after the HUD** ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one", the owner, 2026-12-23).
+7. **Quality levels, DLSS and the installer come late**: the light, the suns and the added plants and stones change what a frame costs, so levels set before them would be set again. More of everything goes beside them. DLSS waits for
+   NVIDIA's terms, the owner's to accept ("It'll wait").
+8. **The browser goes on beside all of it** ("The browser version should replace completely the Play in 3D from the current rebuild branch", the owner, 2026-12-23). Taking Play in 3D's place no longer waits for the rest
+   ([17](17-in-the-browser.md)); what it installs and each push are asked of the owner first.
+
+## Beside them, all along
+
+Work with no end is no phase: it has a session that stays, and a page of the overview of its own.
+
+- **Bugs**: Debug - Tickets, from the page Issues. Each session closes the tickets it mended ([WORKFLOW](../WORKFLOW.md), 8). A failing test is a ticket too.
+- **Merging**: Tool - Merging. **What to look into or plan next**: Doc - Research and plans. A plan it writes gets its row in the index once the owner agrees to it, never before.
+- **What waits with no plan**: [the backlog](../BACKLOG.md). It is not counted: nothing there has been agreed as work.
+
+## Changing it
+
+A plan's row and its category: [RUST_PLANS](../RUST_PLANS.md). A step: its plan's own page, or the tables above. Another page names a category by its name, never by its number. Until the evening of 2026-12-23 its phases and steps were told
+to the overview by hand (`p6-03` and the like, in older commits and pages); what was told then is kept beside the overview's files (`plan-2026-12-23-evening.json`, and those before it).

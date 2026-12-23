@@ -1,0 +1,45 @@
+mod common;
+
+use base::jobs::Pool;
+use common::{PLAIN, card, scene};
+use desk::{bench, open};
+use draw::programs::Trust;
+use packet::Packet;
+
+/// The card lost on purpose, another asked for, all made again on it: the same picture, from where the eye had gone.
+#[test]
+fn a_lost_card_is_met() {
+    let pool = Pool::for_this_computer();
+    for a in [true, false].into_iter().filter_map(card) {
+        let mut s = scene(&a, &pool);
+        let mut eye = s.first_eye();
+        draw::eye::go(&mut eye, 20.0, 5.0, 30.0);
+        s.look(&a.queue, &Packet { eye });
+        let before = bench::picture(&a, &mut s).expect("a picture");
+        assert!(before.iter().any(|v| *v > 0), "nothing is drawn");
+        a.lose();
+        assert!(a.lost());
+        let b = card(a.name.contains("Vulkan")).expect("the card again");
+        let mut s = s.again(&b.device, &b.queue, &pool, PLAIN).expect("all made again");
+        // (Its ground drawn by the two kinds that stand in for the others, theirs not asked for yet: the same picture to a bit, `Programs::more`.)
+        open::waited(&mut s, &pool).expect("its programs");
+        assert!(bench::picture(&b, &mut s).expect("a picture") == before, "another picture by {}", b.name);
+    }
+}
+
+/// Direct3D's code kept in a folder, made for the registers we take wgpu to have: the same picture as by wgpu's own way, but for a step of a colour in under a byte of a thousand.
+#[test]
+fn kept_code_draws_the_same() {
+    let pool = Pool::for_this_computer();
+    let Some(card) = card(false) else { return };
+    let mut kept = scene(&card, &pool);
+    if kept.trust.dxil.is_none() {
+        return println!("no compiler here to keep code of");
+    }
+    let mut by_text = open::opened(&card, &pool, common::view(), PLAIN, Trust::default()).expect("a scene");
+    let (a, b) = (bench::picture(&card, &mut kept).expect("a picture"), bench::picture(&card, &mut by_text).expect("a picture"));
+    // (The two compilers round a sum here and there the other way: a step of a colour in a few bytes of a thousand, never more.)
+    let apart: Vec<u8> = a.iter().zip(&b).filter(|(a, b)| a != b).map(|(a, b)| a.abs_diff(*b)).collect();
+    println!("{} bytes of {} are a step apart", apart.len(), a.len());
+    assert!(a.len() == b.len() && apart.iter().all(|d| *d == 1) && apart.len() * 1000 < a.len(), "{} bytes apart, the farthest by {:?}", apart.len(), apart.iter().max());
+}

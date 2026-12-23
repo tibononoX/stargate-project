@@ -1,0 +1,522 @@
+//! An order, as it is written: a line, its first word what it does (`HELP`). Read whole before any is done: a line that is not understood, and none is.
+use std::path::PathBuf;
+
+use winit::keyboard::KeyCode;
+use world::worlds::Which;
+
+use super::goals::Goal;
+
+pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its number after it if there are several, or its row's before it (\"Seed ›\"); # a remark
+ by goal, in the game: each does all it takes and is done when its effect is there, or says why not
+  sit \"the pilot's seat\"   the ramp lowered, the door opened if they are shut, gone aboard, sat down: from wherever one stands
+  use \"the ramp\"    walked to if it is not in reach, looked at, F pressed, waited for; \"the door\", a seat, \"the DHD\" (its dome)
+  walk \"the ramp\"   to where F acts on it, round what stands in the way; \"the DHD\", \"the gate\" (3 m before it)
+  power on, power off   the jumper's, from its pilot's seat
+  leave             up from the seat
+  dial \"Chulak\"     the DHD walked to, each symbol of that world's address looked at and pressed, then its dome: done once its wormhole
+                    is open and calm; a world by its name, its address or its number; open to elsewhere, the gate is shut first
+  through           into the open gate, on foot, and out of the one there: done once one stands before it, all of that world in
+  wait \"the ramp\" down [10]   till it is so, by the names and the words here and the orders' answers use
+ by hand
+  key W             pressed and let go of; key W+Shift 3: held 3 s, together
+  hold W, release W  held till let go of (release: all of them)
+  type \"3000\"       typed
+  turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught
+  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat
+  mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
+  point 812,300     the pointer put there, px of the window; point \"Grass\": on what is so named
+  click [right|double] [812,300 | \"Grass\" 2]   pressed there, or where the pointer is
+  drag [right] 100,200 300,400 [0.5]   its button held from one to the other (places or names), the mouse moved as much
+  wheel -3          turned, lines
+  pick \"Page\" \"Cacti\"   one of a dropdown's: opened, then clicked
+  set \"Height\" 2.5  a bar moved till its figure is that one (a length in m); set \"Height\" 40%: so far along it
+  wait 2            seconds; wait settled [120]: till all is in round the eye; wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
+  here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
+  screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
+  shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
+  sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
+  frames [5]        how many frames a second, and the longest, over so many seconds
+  world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
+  go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
+  be \"the pilot's seat\"   put there at once, not walked: seated, the power on, its HUD up; any seat; \"the gate\": on foot before it, from
+                    wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
+  hour 14.5         the hour where one is
+  state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
+  ground \"Sand\" [\"Low sun\" \"10 m\" \"A slope\" B]   the editor's Texture Viewer, that kind, all else as those words of its tab's say (a light, a
+                    distance, a shape, what is shown, a kind it meets, propositions by their letters, today's): done once it is drawn
+  grounds \"Sand\" sand.png [today's B]   that kind by each light, at each distance and shape, today's beside its propositions (or those named), in one
+  close             the program closed";
+
+/// A place of the window: px, or what is so named (which of several, from 1).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Place {
+    At([f64; 2]),
+    Named(String, Option<usize>),
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Button {
+    Left,
+    Right,
+    Middle,
+}
+/// What a bar is moved to: till its figure is that one, or so far along it (0 to 1).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum To {
+    Figure(f64),
+    Share(f64),
+}
+/// What is waited for.
+#[derive(Clone, Debug, PartialEq)]
+pub enum For {
+    Seconds(f64),
+    Settled,
+    Words(String),
+    NoWords(String),
+    /// A state by its name: how it is.
+    Is(String, String),
+}
+#[derive(Clone, Debug, PartialEq)]
+pub enum Order {
+    /// Pressed and let go of, or held for so many seconds.
+    Key(Vec<KeyCode>, Option<f64>),
+    /// What is to be so, however it takes.
+    Goal(Goal),
+    Hold(Vec<KeyCode>),
+    /// (None named: all of them.)
+    Release(Vec<KeyCode>),
+    Type(String),
+    /// Right and up, degrees; over so many seconds.
+    Turn([f64; 2], f64),
+    /// What stands in the world, by its name.
+    Face(String, f64),
+    Mouse([f64; 2], f64),
+    Point(Place),
+    Click(Button, u32, Option<Place>),
+    Drag(Button, Place, Place, f64),
+    Wheel(f32),
+    /// The dropdown, which of its words.
+    Pick(Place, Place),
+    Set(Place, To),
+    /// What for, how long at the most, s.
+    Wait(For, f64),
+    /// All of it, or what is of use; its lines with these words alone.
+    Screen(bool, Option<String>),
+    /// All of it, or what is of use.
+    Here(bool),
+    /// Written where, the view alone or the whole window.
+    Shot(PathBuf, bool),
+    /// The pictures since the last, in one.
+    Sheet(PathBuf),
+    /// Counted over so many seconds.
+    Frames(f64),
+    World(Which),
+    /// Latitude, longitude, degrees; how high, m.
+    Go([f64; 2], f64),
+    /// Put at once in a seat, or before the gate.
+    Be(String),
+    Hour(f64),
+    State(PathBuf),
+    /// The Ascended Editor's Texture Viewer shown, as its dropdowns' words say; its pictures of a kind, in one.
+    Ground(Vec<String>),
+    Grounds(Vec<String>, PathBuf),
+    Close,
+}
+
+/// How long what is waited for may take where nothing is said, s.
+const SETTLES: f64 = 120.0;
+const COMES: f64 = 10.0;
+
+/// A line's words, what is in quotes one (told apart: `true`).
+fn cut(line: &str) -> Result<Vec<(String, bool)>, String> {
+    let (mut out, mut rest) = (Vec::new(), line.trim());
+    while !rest.is_empty() && !rest.starts_with('#') {
+        let (word, quoted, after) = match rest.strip_prefix('"') {
+            Some(r) => {
+                let end = r.find('"').ok_or("a quote is not closed")?;
+                (&r[..end], true, &r[end + 1..])
+            }
+            None => {
+                let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+                (&rest[..end], false, &rest[end..])
+            }
+        };
+        out.push((word.to_string(), quoted));
+        rest = after.trim_start();
+    }
+    Ok(out)
+}
+
+/// The words after the first, taken one by one.
+struct Words {
+    all: std::iter::Peekable<std::vec::IntoIter<(String, bool)>>,
+}
+impl Words {
+    fn rest(&mut self) -> Vec<String> {
+        self.all.by_ref().map(|w| w.0).collect()
+    }
+    fn number(&mut self) -> Option<f64> {
+        let v = self.all.peek().filter(|w| !w.1).and_then(|w| w.0.parse::<f64>().ok()).filter(|v| v.is_finite())?;
+        self.all.next();
+        Some(v)
+    }
+    /// "2.5", or "40%".
+    fn to(&mut self) -> Option<To> {
+        let share = self.all.peek().filter(|w| !w.1).and_then(|w| w.0.strip_suffix('%')?.parse::<f64>().ok());
+        match share {
+            Some(v) => {
+                self.all.next();
+                (0.0..=100.0).contains(&v).then_some(To::Share(v / 100.0))
+            }
+            None => self.number().map(To::Figure),
+        }
+    }
+    fn needed(&mut self, what: &str) -> Result<f64, String> {
+        self.number().ok_or(format!("{what}?"))
+    }
+    fn word(&mut self, is: &str) -> bool {
+        self.all.next_if(|w| !w.1 && w.0 == is).is_some()
+    }
+    fn button(&mut self) -> Button {
+        if self.word("right") {
+            Button::Right
+        } else if self.word("middle") {
+            Button::Middle
+        } else {
+            Button::Left
+        }
+    }
+    fn text(&mut self, what: &str) -> Result<String, String> {
+        self.all.next().map(|w| w.0).ok_or(format!("{what}?"))
+    }
+    fn quoted(&mut self) -> Option<String> {
+        self.all.next_if(|w| w.1).map(|w| w.0)
+    }
+    /// "812,300", or a name and its number.
+    fn place(&mut self) -> Option<Place> {
+        if let Some(name) = self.quoted() {
+            let nth = self.all.peek().filter(|w| !w.1).and_then(|w| w.0.parse::<usize>().ok());
+            if nth.is_some() {
+                self.all.next();
+            }
+            return Some(Place::Named(name, nth));
+        }
+        let at = self.all.peek().filter(|w| !w.1).and_then(|w| pair(&w.0))?;
+        self.all.next();
+        Some(Place::At(at))
+    }
+    fn keys(&mut self) -> Result<Vec<KeyCode>, String> {
+        let named = self.text("which key")?;
+        // (`+` alone is a key too.)
+        named.split('+').map(|k| key(k).ok_or(format!("no key named \"{k}\""))).collect()
+    }
+}
+fn pair(text: &str) -> Option<[f64; 2]> {
+    let (a, b) = text.split_once(',')?;
+    Some([a.parse().ok()?, b.parse().ok()?])
+}
+
+/// A line read; none: nothing on it.
+pub fn read(line: &str) -> Result<Option<Order>, String> {
+    let mut words = cut(line)?.into_iter();
+    let Some((first, _)) = words.next() else { return Ok(None) };
+    let mut w = Words { all: words.collect::<Vec<_>>().into_iter().peekable() };
+    let place = |w: &mut Words| w.place().ok_or("where? (812,300, or \"a name\")".to_string());
+    let order = match &*first {
+        "key" => Order::Key(w.keys()?, w.number()),
+        "walk" => Order::Goal(Goal::Walk(w.text("to what")?)),
+        "use" => Order::Goal(Goal::Use(w.text("what")?)),
+        "sit" => Order::Goal(Goal::Sit(w.text("in which seat")?)),
+        "power" => match (w.word("on"), w.word("off")) {
+            (false, false) => return Err("on, or off?".into()),
+            (on, _) => Order::Goal(Goal::Power(on)),
+        },
+        "leave" => Order::Goal(Goal::Leave),
+        "dial" => Order::Goal(Goal::Dial(w.text("which world")?)),
+        "through" => Order::Goal(Goal::Through),
+        "be" => Order::Be(w.text("where")?),
+        "hold" => Order::Hold(w.keys()?),
+        "release" => Order::Release(if w.all.peek().is_some() { w.keys()? } else { Vec::new() }),
+        "type" => Order::Type(w.text("what")?),
+        "turn" => Order::Turn([w.needed("how far right")?, w.needed("how far up")?], w.number().unwrap_or(0.5)),
+        "face" => Order::Face(w.text("what")?, w.number().unwrap_or(0.5)),
+        "mouse" => Order::Mouse([w.needed("how far right")?, w.needed("how far down")?], w.number().unwrap_or(0.2)),
+        "point" => Order::Point(place(&mut w)?),
+        "click" => {
+            let button = w.button();
+            let times = if w.word("double") { 2 } else { 1 };
+            Order::Click(button, times, w.place())
+        }
+        "drag" => Order::Drag(w.button(), place(&mut w)?, place(&mut w)?, w.number().unwrap_or(0.4)),
+        "wheel" => Order::Wheel(w.needed("how many lines")? as f32),
+        "pick" => Order::Pick(place(&mut w)?, place(&mut w)?),
+        "set" => match (place(&mut w)?, w.all.peek().is_none()) {
+            // (A whole number last is its figure, not which of several.)
+            (Place::Named(name, Some(n)), true) => Order::Set(Place::Named(name, None), To::Figure(n as f64)),
+            (bar, _) => Order::Set(bar, w.to().ok_or("to what? (2.5, or 40%)")?),
+        },
+        "frames" => Order::Frames(w.number().unwrap_or(5.0)),
+        "wait" => match w.number() {
+            Some(s) => Order::Wait(For::Seconds(s), s),
+            None if w.word("settled") => Order::Wait(For::Settled, w.number().unwrap_or(SETTLES)),
+            None => {
+                let no = w.word("no");
+                let words = w.quoted().ok_or("for what? (seconds, settled, \"words\", no \"words\", \"the ramp\" down)")?;
+                let how = w.all.next_if(|x| !no && x.0.parse::<f64>().is_err()).map(|x| x.0);
+                let what = match how {
+                    Some(how) => For::Is(words, how),
+                    None if no => For::NoWords(words),
+                    None => For::Words(words),
+                };
+                Order::Wait(what, w.number().unwrap_or(COMES))
+            }
+        },
+        "screen" => Order::Screen(w.word("all"), w.quoted()),
+        "here" => Order::Here(w.word("all")),
+        "sheet" => Order::Sheet(w.text("into which file")?.into()),
+        "shot" => Order::Shot(w.text("into which file")?.into(), w.word("view")),
+        "world" => {
+            let named = w.text("which world")?;
+            Order::World(crate::told::which(&named).ok_or(format!("no world named {named}"))?)
+        }
+        "go" => {
+            let named = w.text("where")?;
+            Order::Go(pair(&named).ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
+        }
+        "hour" => Order::Hour(w.needed("which hour")?),
+        "state" => Order::State(w.text("which file")?.into()),
+        "ground" => Order::Ground(w.rest()),
+        "grounds" => {
+            let (kind, to) = (w.text("which kind")?, w.text("into which file")?);
+            Order::Grounds([vec![kind], w.rest()].concat(), to.into())
+        }
+        "close" => Order::Close,
+        _ => return Err(format!("no order \"{first}\"")),
+    };
+    match w.all.next() {
+        None => Ok(Some(order)),
+        Some((more, _)) => Err(format!("\"{more}\" is one word too many")),
+    }
+}
+
+/// A key by the name one gives it: a letter or a figure by its place on an English keyboard, as the game's binds have them; or as the window library
+/// names it ("KeyW", "ArrowUp").
+pub fn key(name: &str) -> Option<KeyCode> {
+    use KeyCode as K;
+    const KEYS: &[(&str, KeyCode)] = &[
+        ("a", K::KeyA),
+        ("b", K::KeyB),
+        ("c", K::KeyC),
+        ("d", K::KeyD),
+        ("e", K::KeyE),
+        ("f", K::KeyF),
+        ("g", K::KeyG),
+        ("h", K::KeyH),
+        ("i", K::KeyI),
+        ("j", K::KeyJ),
+        ("k", K::KeyK),
+        ("l", K::KeyL),
+        ("m", K::KeyM),
+        ("n", K::KeyN),
+        ("o", K::KeyO),
+        ("p", K::KeyP),
+        ("q", K::KeyQ),
+        ("r", K::KeyR),
+        ("s", K::KeyS),
+        ("t", K::KeyT),
+        ("u", K::KeyU),
+        ("v", K::KeyV),
+        ("w", K::KeyW),
+        ("x", K::KeyX),
+        ("y", K::KeyY),
+        ("z", K::KeyZ),
+        ("0", K::Digit0),
+        ("1", K::Digit1),
+        ("2", K::Digit2),
+        ("3", K::Digit3),
+        ("4", K::Digit4),
+        ("5", K::Digit5),
+        ("6", K::Digit6),
+        ("7", K::Digit7),
+        ("8", K::Digit8),
+        ("9", K::Digit9),
+        ("f1", K::F1),
+        ("f2", K::F2),
+        ("f3", K::F3),
+        ("f4", K::F4),
+        ("f5", K::F5),
+        ("f6", K::F6),
+        ("f7", K::F7),
+        ("f8", K::F8),
+        ("f9", K::F9),
+        ("f10", K::F10),
+        ("f11", K::F11),
+        ("f12", K::F12),
+        ("shift", K::ShiftLeft),
+        ("shiftleft", K::ShiftLeft),
+        ("shiftright", K::ShiftRight),
+        ("ctrl", K::ControlLeft),
+        ("controlleft", K::ControlLeft),
+        ("controlright", K::ControlRight),
+        ("alt", K::AltLeft),
+        ("altleft", K::AltLeft),
+        ("altright", K::AltRight),
+        ("space", K::Space),
+        ("enter", K::Enter),
+        ("tab", K::Tab),
+        ("esc", K::Escape),
+        ("escape", K::Escape),
+        ("backspace", K::Backspace),
+        ("delete", K::Delete),
+        ("insert", K::Insert),
+        ("home", K::Home),
+        ("end", K::End),
+        ("pageup", K::PageUp),
+        ("pagedown", K::PageDown),
+        ("up", K::ArrowUp),
+        ("down", K::ArrowDown),
+        ("left", K::ArrowLeft),
+        ("right", K::ArrowRight),
+        ("arrowup", K::ArrowUp),
+        ("arrowdown", K::ArrowDown),
+        ("arrowleft", K::ArrowLeft),
+        ("arrowright", K::ArrowRight),
+        ("minus", K::Minus),
+        ("equal", K::Equal),
+        ("comma", K::Comma),
+        ("period", K::Period),
+        ("slash", K::Slash),
+        ("backquote", K::Backquote),
+        ("bracketleft", K::BracketLeft),
+        ("bracketright", K::BracketRight),
+    ];
+    let low = name.to_ascii_lowercase();
+    let short = low.strip_prefix("key").filter(|s| s.len() == 1).or(low.strip_prefix("digit").filter(|s| s.len() == 1)).unwrap_or(&low);
+    KEYS.iter().find(|k| k.0 == short).map(|k| k.1)
+}
+
+/// What a key types, held with Shift or not: a letter, a figure, a space.
+pub fn typed(code: KeyCode, shift: bool) -> Option<String> {
+    if code == KeyCode::Space {
+        return Some(" ".into());
+    }
+    let name = format!("{code:?}");
+    let c = name.strip_prefix("Key").or(name.strip_prefix("Digit").filter(|_| !shift)).filter(|c| c.len() == 1)?;
+    Some(if shift { c.to_string() } else { c.to_lowercase() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn one(line: &str) -> Order {
+        read(line).unwrap_or_else(|e| panic!("{line}: {e}")).unwrap_or_else(|| panic!("{line}: nothing"))
+    }
+
+    #[test]
+    fn every_order_is_read_as_it_is_written() {
+        let named = |n: &str, k| Place::Named(n.into(), k);
+        for (line, order) in [
+            ("key W", Order::Key(vec![KeyCode::KeyW], None)),
+            ("key W+Shift 3", Order::Key(vec![KeyCode::KeyW, KeyCode::ShiftLeft], Some(3.0))),
+            ("hold KeyD+Space", Order::Hold(vec![KeyCode::KeyD, KeyCode::Space])),
+            ("release", Order::Release(vec![])),
+            ("release f6", Order::Release(vec![KeyCode::F6])),
+            ("type \"Abydos 3\"", Order::Type("Abydos 3".into())),
+            ("turn 40 -5", Order::Turn([40.0, -5.0], 0.5)),
+            ("face \"DHD\"", Order::Face("DHD".into(), 0.5)),
+            ("mouse 300 -20 1", Order::Mouse([300.0, -20.0], 1.0)),
+            ("point 812,300", Order::Point(Place::At([812.0, 300.0]))),
+            ("click", Order::Click(Button::Left, 1, None)),
+            ("click right \"Its grass\"", Order::Click(Button::Right, 1, Some(named("Its grass", None)))),
+            ("click double \"Go\" 2", Order::Click(Button::Left, 2, Some(named("Go", Some(2))))),
+            ("drag \"Height\" 300,400 0.5", Order::Drag(Button::Left, named("Height", None), Place::At([300.0, 400.0]), 0.5)),
+            ("drag right 1,2 3,4", Order::Drag(Button::Right, Place::At([1.0, 2.0]), Place::At([3.0, 4.0]), 0.4)),
+            ("wheel -3", Order::Wheel(-3.0)),
+            ("pick \"Page\" \"Small plants\"", Order::Pick(named("Page", None), named("Small plants", None))),
+            ("set \"Height\" 2.5", Order::Set(named("Height", None), To::Figure(2.5))),
+            ("set \"Height\" 6", Order::Set(named("Height", None), To::Figure(6.0))),
+            ("set \"Height\" 2 6", Order::Set(named("Height", Some(2)), To::Figure(6.0))),
+            ("set \"Height\" 2 40%", Order::Set(named("Height", Some(2)), To::Share(0.4))),
+            ("frames 3", Order::Frames(3.0)),
+            ("wait 2", Order::Wait(For::Seconds(2.0), 2.0)),
+            ("wait settled", Order::Wait(For::Settled, SETTLES)),
+            ("wait \"Saved\" 4   # till it is", Order::Wait(For::Words("Saved".into()), 4.0)),
+            ("wait no \"Saved\"", Order::Wait(For::NoWords("Saved".into()), COMES)),
+            ("wait \"the ramp\" down", Order::Wait(For::Is("the ramp".into(), "down".into()), COMES)),
+            ("wait \"the ramp\" \"going down\" 3", Order::Wait(For::Is("the ramp".into(), "going down".into()), 3.0)),
+            ("walk \"the DHD\"", Order::Goal(Goal::Walk("the DHD".into()))),
+            ("use \"the ramp\"", Order::Goal(Goal::Use("the ramp".into()))),
+            ("sit \"the pilot's seat\"", Order::Goal(Goal::Sit("the pilot's seat".into()))),
+            ("power on", Order::Goal(Goal::Power(true))),
+            ("power off", Order::Goal(Goal::Power(false))),
+            ("leave", Order::Goal(Goal::Leave)),
+            ("dial \"Chulak\"", Order::Goal(Goal::Dial("Chulak".into()))),
+            ("dial 3001", Order::Goal(Goal::Dial("3001".into()))),
+            ("through", Order::Goal(Goal::Through)),
+            ("be \"the pilot's seat\"", Order::Be("the pilot's seat".into())),
+            ("screen", Order::Screen(false, None)),
+            ("screen all", Order::Screen(true, None)),
+            ("screen \"Page\"", Order::Screen(false, Some("Page".into()))),
+            ("here", Order::Here(false)),
+            ("here all", Order::Here(true)),
+            ("sheet all.png", Order::Sheet("all.png".into())),
+            ("shot out/a.png view", Order::Shot("out/a.png".into(), true)),
+            ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
+            ("world 3000", Order::World(Which::gate(3000))),
+            ("go 25.871,41.296", Order::Go([25.871, 41.296], 60.0)),
+            ("hour 14.5", Order::Hour(14.5)),
+            ("state page.json", Order::State("page.json".into())),
+            ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
+            ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
+            ("close", Order::Close),
+        ] {
+            assert_eq!(one(line), order, "{line}");
+        }
+        assert!(read("").is_ok_and(|o| o.is_none()) && read("  # a remark").is_ok_and(|o| o.is_none()));
+    }
+
+    #[test]
+    fn what_is_not_understood_is_refused_with_why() {
+        for (line, why) in [
+            ("jump", "no order"),
+            ("key", "which key"),
+            ("key Hyper", "no key named"),
+            ("click \"Go", "not closed"),
+            ("point", "where?"),
+            ("point 3", "where?"),
+            ("wait", "for what"),
+            ("power", "on, or off"),
+            ("sit", "in which seat"),
+            ("dial", "which world"),
+            ("be", "where"),
+            ("turn 40", "how far up"),
+            ("go north", "a latitude"),
+            ("world Abydos", "no world"),
+            ("close now", "too many"),
+            ("wheel NaN", "how many"),
+            ("set \"Height\" 140%", "to what"),
+            ("pick \"Page\"", "where?"),
+        ] {
+            let e = read(line).expect_err(line);
+            assert!(e.contains(why), "{line}: {e}");
+        }
+    }
+
+    #[test]
+    fn a_key_types_its_letter() {
+        assert_eq!(typed(KeyCode::KeyA, false).as_deref(), Some("a"));
+        assert_eq!(typed(KeyCode::KeyA, true).as_deref(), Some("A"));
+        assert_eq!(typed(KeyCode::Digit3, false).as_deref(), Some("3"));
+        assert_eq!((typed(KeyCode::Digit3, true), typed(KeyCode::F6, false), typed(KeyCode::Enter, false)), (None, None, None));
+    }
+
+    #[test]
+    fn each_order_has_its_line_of_help() {
+        for word in [
+            "sit", "use", "walk", "power", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "hour",
+            "state", "close",
+        ] {
+            assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");
+        }
+    }
+}

@@ -32,7 +32,7 @@ A control room's screen, made to be read from across the room. Black glass lit b
 | Lime | `#cbe83a` | live, times, the small square before a heading |
 | Amber | `#ffb02e` | in progress, looked at |
 | Orange | `#ff6a2a` | a chevron locked |
-| Red | the alert alone (below) | the player is needed |
+| Red | the alert alone (below); in the overview, a frame rate under 30 (`#ff4d3d`, the owner, 2026-12-23) | the player is needed |
 
 ## Letters
 
@@ -49,9 +49,14 @@ A control room's screen, made to be read from across the room. Black glass lit b
 | Panel | no box: a heading, then rows parted by faint lines. Columns part by space, a side bar by one bright line |
 | Tile | a filled teal rectangle, thin border: a name, its figure under it; its own fill can be its progress; amber border when it is the one in hand, green when done |
 | Row with a state | a small square: empty, half, amber (breathing), green; then the words; then the state said, to the right |
+| List longer than its place | fades to nothing over its last 2 units where there is more past them, at its top as at its bottom, little by little as it is scrolled; never cut through a row (the owner, 2026-12-23: "Make lists fade transparent when reaching their viewport limit instead of cutting them abruptly"). In a page: `mask-image`. In the overview: `parts::scrolled` does it |
 | Bar | cut in segments like a level meter; two, one over the other, to compare |
 | Button | cyan, dark letters, two corners cut; a lesser one is faint text that lights when pointed at |
+| Shortcut, one that opens a program or a tool | an icon alone, in the drawings' thin lines: no words, and no square nor frame round it; pointed at, it lights and its name is said under it (the owner, 2026-12-23: "Have icons rather than plain words", "don't put those icons in squares") |
 | Status strip | a row of tiles along the bottom: times, counts |
+| Control hint | in the view's bottom right corner: "Press", the key in dark letters on a filled cyan rectangle, what it does. Flat: no shadow nor outline, on the key or the words (the owner, 2026-12-17: every control hint is made so) |
+| Where one is | top right of the screen while a menu is open: the world's name large (Michroma, 2.5), under it the hour there (1.6), then the coordinates (1.25). Off a planet, "In space" in the place of both (the owner, 2026-12-17) |
+| Toast | a short word for the player that needs nothing of them: top right of the screen (under where one is while a menu is open), a small frame switched on as a screen is (a line across, opened up and down, then its words), a square before one line of words: amber, breathing while something is in hand, steady once it is done or stopped. One at a time; it stays till its sender takes it away. Never for what needs the player: that is the red alert. In the Rust game: `ui::Toast` (the owner, 2026-12-21; first for the dev build's "Rebuilding…") |
 
 **The gate** is drawn from our own gate's measures (`web/src/lib/gate3d/layout.ts`: `BAND`, `ARM`, `WEDGE`, `SHOULDER`) and its 39 signs (`signs.ts` `signOf`, at `mesh.ts` `SIGN`), never by eye: the owner, "Respect the gate's
 proportions". Its chevrons lock in the order 1 to 3 down the right, 4 to 6 up the left, 7 and 8 at the bottom, 9, the last, at the top. Its ring stands still: the owner, "Don't make the ring spin".
@@ -59,6 +64,8 @@ proportions". Its chevrons lock in the order 1 to 3 down the right, 4 to 6 up th
 ## What moves
 
 Little, slowly, and for a reason: what is in hand breathes (2.2 s); a chevron comes down, locks and goes back up lit as a step is passed (2.2 s). Nothing turns or scrolls for show. All of it stops where the player asks for less motion.
+
+**A screen opens and shuts as one that is switched on** (the owner, 2026-12-17: "Can we have it animate when opening or closing"): a bright line drawn across, opened up and down (0.3 s), then its words, one block after another (0.2 s); shut the other way, quicker (0.17 s). A page changed: its rows slide in (0.16 s). What is pressed counts at once: nothing waits for it to end, and it can be turned back midway. At once, with no motion, where the player asks for less.
 
 ## Red alert
 

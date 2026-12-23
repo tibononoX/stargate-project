@@ -1,0 +1,584 @@
+//! A world's trees in its view: its pool grown (`pool.rs`); each beat, those standing near enough to be drawn by their corners, each at the level its size on
+//! the screen asks for.
+use std::sync::Arc;
+use std::time::Duration;
+use web_time::Instant;
+
+use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
+use draw::scene::Scene;
+use draw::trees::{RUNS, Run, Stood};
+use world::moment::suns::{Draws, FAR_POINTS, NEAR_POINTS};
+use world::moment::{At, Chart};
+use world::woods::Woods;
+use world::worlds::{Placed, Squares};
+
+use crate::card::Card;
+use crate::loading::Haste;
+use crate::pool::Grown;
+use crate::sight::Sight;
+
+/// A tree's level goes by its size on the screen: these are a grown tree's own, some 10 m from its middle to its ends, seen so many pixels to a metre a
+/// metre away: in full to so far, m, then its middle level, each fading into the next over so much.
+const SEEN_AT: f64 = 900.0;
+const LEVEL_AT: [f64; 2] = [18.0, 60.0];
+const FADE_OVER: [f64; 2] = [6.0, 12.0];
+/// How big a tree is seen at its own size: of so many m, no less and no more than these.
+const SEEN_BIG: [f64; 3] = [10.0, 0.4, 1.1];
+/// A tree's own size at the most: its model's times this.
+const BIGGEST: f64 = 0.75 + 0.45;
+/// A tree so far outside the sun's near map may still cast into it, m.
+const ROUND: f64 = 8.0;
+/// Past its middle level a tree is drawn by its pictures, till it is a dot: from so far, over so much (today's `DOTS`).
+const PICTURED: [f64; 2] = [400.0, 80.0];
+
+/// A tree stood from outside the world's woods (the Ascended Editor's Nature Viewer): its slot on the card (`Scene::tree`), where it stands on the
+/// gate's chart and its foot's height, m; its size, its turn; its model's ball in its own frame, whether it lies, and whether it has the south's
+/// seasons (its look the second of the two it is told: `pool::dress`; as a world's tree's `south`).
+#[derive(Clone, Copy, Debug)]
+pub struct Shown {
+    pub slot: usize,
+    pub at: [f64; 2],
+    pub foot: f64,
+    pub size: f64,
+    pub turn: f64,
+    pub centre: [f64; 3],
+    pub radius: f64,
+    pub lies: bool,
+    pub south: bool,
+}
+
+pub struct Forest {
+    /// Trees stood from outside, listed with the world's own, culled by the same sight, in the sun's near map; while near the gate (its chart's).
+    shown: Vec<Shown>,
+    /// A clearing among the world's own trees, on the gate's chart: its middle and its reach, m.
+    cleared: Option<([f64; 2], f64)>,
+    /// A patch the world's own trees and things are kept to, round a place of the planet (its unit way from the middle), on whatever chart the
+    /// eye is on: its reach, m; none of them past it, nor their shadows; none at all with none (the Ascended Editor's Nature Viewer).
+    kept: Option<([f64; 3], f64)>,
+    /// A level all its near trees are drawn at (the Ascended Editor's Level): in full (false) or their middle level (true); none, by their size on
+    /// the screen.
+    level: Option<bool>,
+    /// A number that changes as those stood from outside do: what stands in the sun's maps is drawn again then.
+    shown_told: u64,
+    /// Its last beat's parts, what each took.
+    pub parts: Vec<(&'static &'static str, Instant, Duration)>,
+    from: Instant,
+    grown: Grown,
+    woods: Woods,
+    stood: Vec<Stood>,
+    runs: Vec<Run>,
+    /// Those listed this beat, before they are sorted by tree and level: kept from beat to beat, so that none asks for memory.
+    lists: Vec<(usize, bool, Stood)>,
+    /// How near the nearest of each of the pool stands among them, m; and those, the nearest first.
+    nearest: Vec<f64>,
+    wanted: Vec<usize>,
+    /// Those farther still, by the tile: seen as dots.
+    afield: crate::afield::Afield,
+    /// Those in the sun's near map, when it is drawn again, by runs; the tiles in its far one.
+    shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
+    /// How many tiles of near trees have been made: a number that changes as they come.
+    made: u64,
+    /// The hand that makes the near tiles' trees, and the tile it is at: a beat makes none itself.
+    tiler: (Hand<Tiling>, Option<world::patch::trees::Tile>),
+    /// What lies among them: its rocks, its stones.
+    things: crate::lying::Lying,
+    /// Its trees that lie, laid from end to end; how each near tile's trees grew bent.
+    lain: crate::lain::Lain,
+    bent: crate::bent::Bent,
+    /// How high each of the pool reaches (`pool.rs` `tops`), as it was when so many were grown.
+    tops: (usize, Arc<[f64]>, Arc<[f64]>),
+}
+
+/// Where a near tile's trees are made, by a hand of the jobs': the world and the tile asked, the woods it makes them with, its own, and the trees.
+#[derive(Default)]
+struct Tiling {
+    of: Option<(Arc<Placed>, world::patch::trees::Tile, Chart)>,
+    woods: Option<Woods>,
+    trees: Vec<world::woods::Standing>,
+    /// Their bends, on that chart, and the tile's middle on it (`bent.rs`).
+    bends: (Vec<[f32; 4]>, [f64; 2]),
+}
+fn tiled(room: &mut Tiling, _: &Wanted<'_>) {
+    let Some((p, t, chart)) = &room.of else { return };
+    room.trees = room.woods.get_or_insert_with(|| Woods::new(p.mapped.map.size)).tile(p, *t);
+    room.bends = crate::bent::of_tile(p, chart, *t, &room.trees);
+}
+
+/// How many near trees it has room for from the start, a model's level each (a thick wood's; 1 MB in all): their lists ask for no memory in a beat.
+const NEAR: usize = 8192;
+/// How far off the earth a fallen tree tore up is listed, m: smaller than a thing's model is drawn past that.
+const TORN_NEAR: f64 = 150.0;
+impl Forest {
+    /// The nearest tile of near trees not there yet asked of the jobs, one at a time, before what is ahead (far tiles, the land): what is near is
+    /// seen at once (a tile was seen coming in whole, the owner, 2026-12-21); the one made taken.
+    fn tile(&mut self, pool: &Pool, (p, chart): (&Arc<Placed>, &Chart), up: [f64; 3], reach: f64) {
+        let (hand, at) = &mut self.tiler;
+        if at.is_some() {
+            let taken = hand.take(|r| {
+                let (t, c) = r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p)).map(|o| (o.1, o.2))?;
+                Some((t, c, std::mem::take(&mut r.trees), std::mem::take(&mut r.bends)))
+            });
+            match taken {
+                Hold::Working => return,
+                Hold::Done(Some((t, c, trees, (bends, middle)))) => {
+                    self.woods.put(t, trees);
+                    self.bent.put(t, c, middle, bends);
+                }
+                Hold::Done(None) | Hold::Free | Hold::Failed => {}
+            }
+            *at = None;
+        }
+        if let Some(t) = self.woods.wants(p, up, reach)
+            && hand.ask(pool, Need::UnderTheFeet, |r| {
+                // (Another world's woods are not this one's.)
+                if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
+                    r.woods = None;
+                }
+                r.of = Some((p.clone(), t, *chart));
+            })
+        {
+            *at = Some(t);
+        }
+    }
+    /// (The near tiles' time ends as it starts.) Its near trees that lie laid along the land, and each one's bend there: those of tiles made here, not by the jobs (all at once, while a picture
+    /// waits), worked out now; those of tiles let go, forgotten.
+    fn laid(&mut self, p: &Placed, chart: &Chart) {
+        self.lap(&"the woods: near tiles");
+        self.lain.lay(&mut self.woods, &self.grown, p, chart);
+        for (t, trees) in self.woods.tiles() {
+            if !self.bent.has(t) {
+                let (bends, middle) = crate::bent::of_tile(p, chart, t, trees);
+                self.bent.put(t, *chart, middle, bends);
+            }
+        }
+        self.bent.keep(|t| self.woods.kept().any(|k| k == t));
+    }
+    pub fn new(p: &Placed, pool: &Pool) -> Forest {
+        Forest { shown: Vec::new(), cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::new(), lists: Vec::with_capacity(NEAR), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }
+    }
+    /// Whether some of its trees are still being grown; those grown since, onto the card.
+    pub fn waits(&self) -> bool {
+        self.grown.waits() || self.things.waits()
+    }
+    /// What `waits` waits for, told: its trees', its rocks'.
+    pub fn waits_for(&self) -> String {
+        format!("{}, its rocks made {}", self.grown.waits_for(), !self.things.waits())
+    }
+    /// A number that changes as its trees come (their models, their tiles near and far): what stands in the sun's maps is drawn again then.
+    pub fn stood(&self) -> u64 {
+        self.grown.there() as u64 * 1_000_000 + self.made * 4096 + self.afield.there() as u64 + (self.shown_told << 40)
+    }
+    /// Trees stood from outside, and a clearing round a spot among the world's own (on the gate's chart): drawn from the next beat.
+    pub fn show(&mut self, shown: &[Shown], cleared: Option<([f64; 2], f64)>) {
+        self.shown.clear();
+        self.shown.extend_from_slice(shown);
+        self.cleared = cleared;
+        self.afield.cleared = cleared;
+        self.shown_told += 1;
+    }
+    /// The world's own trees, and its things, each kept to a patch round a place of the planet (its unit way from the middle, its reach, m),
+    /// or not: from the next beat.
+    pub fn keep_within(&mut self, (trees, things): (Option<([f64; 3], f64)>, Option<([f64; 3], f64)>)) {
+        if (self.kept, self.things.kept) != (trees, things) {
+            (self.kept, self.afield.kept, self.things.kept) = (trees, trees, things);
+            self.shown_told += 1;
+        }
+    }
+    /// Which sorts of its things are left out (`Lying::leave_out`): the sun's maps drawn again without them.
+    pub fn leave_out(&mut self, left: crate::sown::Left) {
+        self.shown_told += u64::from(self.things.leave_out(left));
+    }
+    /// Its grass drawn, near and far, or none of it.
+    pub fn grass_shown(&mut self, on: bool) {
+        self.things.grass_shown(on);
+    }
+    /// Its grass made again from these forms; none, from those last given, if any (on another card).
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
+        self.things.regrow(p, pool, forms);
+    }
+    /// All its near trees drawn at one level, in full (false) or their middle (true); or, with none, each by its size on the screen: from the next beat.
+    pub fn drawn_at(&mut self, level: Option<bool>) {
+        self.level = level;
+    }
+
+    /// The sun's maps to be drawn again this beat (`world::moment::suns`): the near one with the trees standing in it, each at its middle level;
+    /// the far one with the tiles of trees in it.
+    fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 2]) {
+        let (card, points) = ((&card.device, &card.queue), [NEAR_POINTS, FAR_POINTS]);
+        let (lists, stood, runs, tiles) = &mut self.shaded;
+        let mut from = Instant::now();
+        let mut lap = |parts: &mut Vec<_>, name: &'static &'static str| {
+            parts.push((name, from, from.elapsed()));
+            from = Instant::now();
+        };
+        let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
+        if let Some(d) = &draws[0] {
+            lists.clear();
+            for (tile, trees) in self.woods.tiles().filter(|_| d.shines) {
+                let bends = self.bent.of(tile, chart, p.globe.radius);
+                for (k, t) in trees.iter().enumerate() {
+                    let Some((which, m)) = self.grown.model(t.tree) else { continue };
+                    let ([x, z], lean) = t.on(p, chart);
+                    let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
+                    let bend = bends.and_then(|b| b.get(k)).map_or(draw::trees::BEND, |b| crate::bent::tall(*b, m.top * t.size, m.lies));
+                    if (x - d.at[0]).abs().max((z - d.at[2]).abs()) > d.reach + ROUND || clears(self.cleared, chart, [x, z]) || outside(kept, [x, z]) {
+                        continue;
+                    }
+                    let place = [x as f32, t.foot as f32, z as f32, t.size as f32];
+                    let how2 = [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32];
+                    lists.push((which, Stood { place, how: [t.turn as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32, bend }));
+                    if let Some((young, at, big)) = crate::lain::nursed(&self.grown, t, [x, z], lean) {
+                        lists.push((young, nursling(t, (young, at, big), 0.0, 1.0)));
+                    }
+                }
+            }
+            for s in self.shown.iter().filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
+                let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
+                lists.push((
+                    s.slot,
+                    Stood {
+                        place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
+                        how: [s.turn as f32, 1.0, 0.0, 1.0],
+                        how2,
+                        which: s.slot as u32,
+                        bend: draw::trees::BEND,
+                    },
+                ));
+            }
+            lists.sort_unstable_by_key(|l| l.0);
+            stood.clear();
+            // (Made as large as they may be once, then kept: a beat asks for no memory.)
+            if runs.capacity() < RUNS {
+                runs.reserve(RUNS);
+            }
+            runs.clear();
+            for (which, s) in lists.iter().copied() {
+                match runs.last_mut() {
+                    Some(r) if r.tree == which => r.count += 1,
+                    _ => runs.push(Run { tree: which, mid: true, first: stood.len() as u32, count: 1 }),
+                }
+                stood.push(s);
+            }
+            lap(&mut self.parts, &"the shade: near trees listed");
+            let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach + ROUND), false) } else { (&[][..], &[][..]) };
+            lap(&mut self.parts, &"the shade: near things listed");
+            scene.trees_shade_near(card, points, &d.see, (stood, runs), lying);
+            lap(&mut self.parts, &"the shade: near told the card");
+            if d.shines {
+                scene.casts(card, &d.see);
+            }
+            lap(&mut self.parts, &"the shade: casts");
+        }
+        if let Some(d) = &draws[1] {
+            self.afield.within(d.at, if d.shines { d.reach } else { -1e9 }, tiles);
+            let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach), true) } else { (&[][..], &[][..]) };
+            lap(&mut self.parts, &"the shade: far listed");
+            scene.trees_shade_far(card, points, &d.see, tiles, lying);
+            lap(&mut self.parts, &"the shade: far told the card");
+        }
+    }
+    /// What the ground and the thick woods of its far tiles hide, told to the eye's sight before anything is listed (`sight.rs`).
+    pub fn occlude(&mut self, sight: &mut Sight, chart: &Chart, radius: f64) {
+        self.afield.occlude(sight, chart, radius);
+    }
+    /// What the land is told of the woods' crowns, when it has changed: once.
+    pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
+        self.grown.canopy().told()
+    }
+    /// Things shown where they are asked (`Lying::show_things`): the sun's maps drawn again with them.
+    pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
+        self.things.show_things(shown);
+        self.shown_told += 1;
+    }
+    /// What lies among its trees: for whoever walks.
+    /// Its things, to be told what is shown apart (`Lying::sow_shown`, `Lying::strew_shown`).
+    pub fn things_mut(&mut self) -> &mut crate::lying::Lying {
+        &mut self.things
+    }
+    pub fn things(&self) -> &crate::lying::Lying {
+        &self.things
+    }
+    /// The trees standing near, by their tile (its woods' near tiles); which of its pool a tree is drawn as and its model once grown, and how thick its
+    /// trunk is at its foot (its radius, m at its size 1): for the jumper's HUD.
+    pub fn tiles(&self) -> impl Iterator<Item = (world::patch::trees::Tile, &[world::woods::Standing])> {
+        self.woods.tiles()
+    }
+    pub fn model(&self, tree: usize) -> Option<(usize, &crate::pool::Model, f64)> {
+        self.grown.model(tree).map(|(which, m)| (which, m, world::woods::trunk_of(self.grown.feet(), tree)))
+    }
+    /// The trunks of its trees standing within `reach` m of a place of the chart, for whoever walks (today's `glTrial.ts` `near`, its woods'
+    /// part): each told `put` as a round post, where it stands, as thick as it is at its foot, and its foot's height; as its model is drawn,
+    /// once it is grown; till then as today's has it (`trunk_of`). Today's numbers have an ancient tree's or a relic's half as thick as its model
+    /// grows it, which one walked into (the owner, 2026-12-22: "some bigger trees have collision issues").
+    pub fn trunks(&self, p: &Placed, chart: &Chart, at: [f64; 2], reach: f64, mut put: impl FnMut(f64, f64, f64, f64)) {
+        for t in self.woods.standing() {
+            let ([x, z], _) = t.on(p, chart);
+            let off = (x - at[0]).hypot(z - at[1]);
+            // (A bamboo's: each of its feet a post, where its culms come up, turned and sized as it stands.)
+            if let Some((_, m)) = self.grown.model(t.tree).filter(|(_, m)| !m.feet.is_empty()) {
+                let (s, c) = t.turn.sin_cos();
+                for [fx, fz, r] in m.feet.iter().filter(|_| off <= reach + m.radius * t.size) {
+                    let (fx, fz) = (x + (fx * c - fz * s) * t.size, z + (fx * s + fz * c) * t.size);
+                    if (fx - at[0]).hypot(fz - at[1]) <= reach {
+                        put(fx, fz, r * t.size, t.foot);
+                    }
+                }
+            } else if off <= reach {
+                put(x, z, self.trunk(t.tree) * t.size, t.foot);
+            }
+        }
+    }
+    /// How thick a tree of the pool is at its foot, m in its model's size: its drawn model's trunk, else today's number.
+    pub fn trunk(&self, tree: usize) -> f64 {
+        self.grown.model(tree).map_or_else(|| world::woods::trunk_of(self.grown.feet(), tree), |(_, m)| m.foot)
+    }
+    /// Whether some of its far tiles are still to come.
+    /// Its tiles far off let go, to be made again: by other rules (`Flown::look_from_high`).
+    pub fn away(&mut self) {
+        self.afield.away();
+        self.things.away();
+    }
+    /// Whether tiles near are still to come, trees' or things'.
+    pub fn waits_near(&self) -> bool {
+        self.tiler.1.is_some() || self.things.waits_near()
+    }
+    pub fn waits_afield(&self) -> bool {
+        self.afield.waits() || self.things.waits_far()
+    }
+    pub fn waits_grass(&self) -> bool {
+        self.things.waits_grass()
+    }
+    /// How many of its trees and its tiles far off are made, and how many wait: a tree grown is as long as some fifteen tiles.
+    pub fn come(&self) -> (usize, usize) {
+        let ((grown, grows), (there, waits)) = (self.grown.come(), self.afield.come());
+        (15 * grown + there, 15 * grows + waits)
+    }
+    pub fn layer(&self, which: usize) -> Option<u32> {
+        self.grown.layer(which)
+    }
+    pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
+        self.things.taken(card, scene);
+        self.grown.taken((&card.device, &card.queue), scene, true);
+    }
+
+    /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `trees`, how far trees are drawn, m (today's
+    /// `detail.trees`, by the Graphics setting: `Reach::trees`, Low 3 km, Medium 5, High 6.5, Ultra 8; it was 6.5 at every quality till 2026-12-22); `phase`, its north's year from its spring's
+    /// equinox, the south's `later` more; `haste`: a little more of it made a beat, as much as is ready, or every tile near now; `grass`: the grass's own chart and its step onto the
+    /// chart now (world::moment `Under::grass`).
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, high, trees): (f64, f64, f64), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 2], bool)) {
+        self.parts.clear();
+        self.from = Instant::now();
+        let (all, zoom) = (haste != Haste::Played, SEEN_AT / focal.max(1.0));
+        self.grown.taken((&card.device, &card.queue), scene, all);
+        self.grown.looks(&card.queue, scene, phase, later);
+        let most = (LEVEL_AT[1] + FADE_OVER[1] / 2.0) * BIGGEST * SEEN_BIG[2] / zoom;
+        // (By their pictures as far as these are drawn, or as trees are: the nearer of the two.)
+        let reach = trees.min((PICTURED[0] + PICTURED[1]) * BIGGEST * SEEN_BIG[2] / zoom);
+        self.lap(&"the woods: grown taken, their looks");
+        let held = self.woods.held();
+        if haste == Haste::Whole {
+            self.woods.hold(p, at.up, most + 2.0, 9);
+        } else {
+            self.tile(pool, (p, chart), at.up, most + 2.0);
+        }
+        self.made += (self.woods.held() != held) as u64;
+        self.laid(p, chart);
+        let [ex, ez] = chart.flat(at.up, p.globe.radius);
+        let (eye, kept) = ([ex, at.y, ez], self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r)));
+        let mut lists = std::mem::take(&mut self.lists);
+        lists.clear();
+        self.things.torn.clear();
+        for (tile, trees) in self.woods.tiles() {
+            let bends = self.bent.of(tile, chart, p.globe.radius);
+            for (k, t) in trees.iter().enumerate() {
+                let Some((which, m)) = self.grown.model(t.tree) else { continue };
+                let ([x, z], lean) = t.on(p, chart);
+                let slope = lean;
+                let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
+                let bend = bends.and_then(|b| b.get(k)).map_or(draw::trees::BEND, |b| crate::bent::tall(*b, m.top * t.size, m.lies));
+                if clears(self.cleared, chart, [x, z]) || outside(kept, [x, z]) {
+                    continue;
+                }
+                // (The earth it tore up, near: a thing, listed and culled as they are.)
+                if m.lies && self.things.torn.len() < crate::lain::TORN && (x - eye[0]).hypot(z - eye[2]) < TORN_NEAR {
+                    self.things.torn.extend(crate::lain::torn(&self.grown, t, p, chart, [x, z], slope));
+                }
+                let (c, s) = (t.turn.cos(), t.turn.sin());
+                let middle = [x + (m.centre[0] * c - m.centre[2] * s) * t.size, t.foot + m.centre[1] * t.size, z + (m.centre[0] * s + m.centre[2] * c) * t.size];
+                let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
+                // (Out of the view, or behind hills and thick woods: left out.)
+                if off > most || !sight.shows(middle, m.radius * t.size) {
+                    continue;
+                }
+                let far = forced(self.level, off * zoom / (t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2])));
+                let stood = |from: f64, to: f64| Stood {
+                    place: [x as f32, t.foot as f32, z as f32, t.size as f32],
+                    how: [t.turn as f32, t.light as f32, from as f32, to as f32],
+                    how2: [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32],
+                    which: which as u32,
+                    bend,
+                };
+                levelled(&mut lists, which, far, stood);
+                // (Its young one, if it bears one, as far as a tree of a common size is a model: past that, under a pixel or two of its picture.)
+                if let Some((young, at, big)) = crate::lain::nursed(&self.grown, t, [x, z], lean) {
+                    let far = forced(self.level, (0..3).map(|k| (at[k] - eye[k]) * (at[k] - eye[k])).sum::<f64>().sqrt() * zoom);
+                    levelled(&mut lists, young, far, |from, to| nursling(t, (young, at, big), from, to));
+                }
+            }
+        }
+        // (Those stood from outside, near the gate: listed as the world's, culled by the same sight.)
+        listed(&self.shown, &mut lists, (chart, sight), eye, (zoom, self.level));
+        lists.sort_unstable_by_key(|l| (l.0, l.1));
+        self.run(&lists);
+        self.lists = lists;
+        scene.trees.stand(&card.device, &card.queue, &self.stood, &self.runs);
+        self.lap(&"the woods: near trees listed");
+        // (What lies among them, near enough for its model.)
+        let window = scene.size().map(|v| v as f32);
+        self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (haste, phase, later, painted));
+        self.lap(&"the woods: what lies among them");
+        self.parts.append(&mut self.things.parts);
+        // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
+        if self.tops.0 != self.grown.there() {
+            self.tops = (self.grown.there(), self.grown.tops(), self.grown.heights());
+        }
+        let size = scene.size();
+        self.grown.dots(&card.queue, scene, [size[0] as f32, size[1] as f32]);
+        self.lap(&"the woods: tops, dots");
+        let (own, (_, tops, heights)) = (self.grown.own(), &self.tops);
+        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
+        self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
+        self.lap(&"the woods: afield");
+        // (Their larger pictures for those standing nearest: one more a beat; drawn by them from the beat after.)
+        self.wanted.clear();
+        self.wanted.extend((0..self.nearest.len()).filter(|w| self.nearest[*w].is_finite()));
+        let nearest = &self.nearest;
+        self.wanted.sort_unstable_by(|a, b| nearest[*a].total_cmp(&nearest[*b]));
+        self.grown.want((&card.device, &card.queue), scene, &self.wanted, all);
+        self.grown.afar(&card.queue, scene, zoom, trees, (phase, later));
+        self.lap(&"the woods: pictures wanted, afar");
+        self.shade((card, scene), p, chart, suns);
+        self.lap(&"the woods: shade");
+    }
+    /// The near trees listed, sorted, told as the card draws them: each, and the runs of one model.
+    fn run(&mut self, lists: &[(usize, bool, Stood)]) {
+        self.stood.clear();
+        if self.runs.capacity() < RUNS {
+            self.runs.reserve(RUNS);
+        }
+        self.runs.clear();
+        for (which, mid, s) in lists.iter().copied() {
+            match self.runs.last_mut() {
+                Some(r) if r.tree == which && r.mid == mid => r.count += 1,
+                _ => self.runs.push(Run { tree: which, mid, first: self.stood.len() as u32, count: 1 }),
+            }
+            self.stood.push(s);
+        }
+    }
+    /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`): its trees onto the card as they are grown, then its
+    /// tiles far off and its things', as many at once as in a loading screen's beat; what the eye sees of them is not asked yet.
+    pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), (high, trees): (f64, f64)) {
+        self.grown.taken((&card.device, &card.queue), scene, true);
+        let (own, tops, heights) = (self.grown.own(), self.grown.tops(), self.grown.heights());
+        let asks = crate::afield::Asks {
+            place: p,
+            up: at.up,
+            chart,
+            eye: [0.0; 3],
+            reach: trees,
+            pictured: 0.0,
+            own: &own,
+            tops: &tops,
+            heights: &heights,
+            all: true,
+            grown: !self.grown.grows(),
+            zoom: 1.0,
+        };
+        self.afield.beat((card, scene), pool, &asks, &Sight::default(), &mut self.nearest);
+        self.things.meanwhile((card, scene, pool), p, (at, chart), high);
+    }
+    /// The part of its beat that ends now, timed from where the last ended.
+    fn lap(&mut self, name: &'static &'static str) {
+        self.parts.push((name, self.from, self.from.elapsed()));
+        self.from = Instant::now();
+    }
+}
+
+/// Those stood from outside (the Ascended Editor's), near the gate: listed as the world's, culled by the same sight; past their middle level they
+/// stay at it, having no pictures.
+fn listed(shown: &[Shown], lists: &mut Vec<(usize, bool, Stood)>, (chart, sight): (&Chart, &Sight), eye: [f64; 3], (zoom, level): (f64, Option<bool>)) {
+    for s in shown.iter().filter(|_| chart.at_gate) {
+        let (c, sn) = (s.turn.cos(), s.turn.sin());
+        let middle = [s.at[0] + (s.centre[0] * c - s.centre[2] * sn) * s.size, s.foot + s.centre[1] * s.size, s.at[1] + (s.centre[0] * sn + s.centre[2] * c) * s.size];
+        let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
+        if !sight.shows(middle, s.radius * s.size) {
+            continue;
+        }
+        // (They have no pictures: past their middle level they stay at it.)
+        let far = forced(level, (off * zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]))).min(LEVEL_AT[1] - FADE_OVER[1]));
+        let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
+        let stood = |from: f64, to: f64| Stood {
+            place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
+            how: [s.turn as f32, 1.0, from as f32, to as f32],
+            how2,
+            which: s.slot as u32,
+            bend: draw::trees::BEND,
+        };
+        levelled(lists, s.slot, far, stood);
+    }
+}
+/// How far a tree is taken to be, in its own sizes: as it is, or where a level told is all of it (`Forest::drawn_at`).
+pub(crate) fn forced(level: Option<bool>, far: f64) -> f64 {
+    match level {
+        None => far,
+        Some(false) => 0.0,
+        Some(true) => (LEVEL_AT[0] + FADE_OVER[0] / 2.0 + LEVEL_AT[1] - FADE_OVER[1] / 2.0) / 2.0,
+    }
+}
+/// A standing tree listed at one level, or two through a fade (the one going and the one coming take the other's pixels): `far`, how far it is
+/// in its own sizes.
+fn levelled(lists: &mut Vec<(usize, bool, Stood)>, which: usize, far: f64, stood: impl Fn(f64, f64) -> Stood) {
+    let fades = |k: usize| ((far - (LEVEL_AT[k] - FADE_OVER[k] / 2.0)) / FADE_OVER[k]).clamp(0.0, 1.0);
+    let (full, mid) = (fades(0), fades(1));
+    if full < 1.0 {
+        lists.push((which, false, stood(full, 1.0)));
+    }
+    if full > 0.0 && mid < 1.0 {
+        lists.push((which, true, stood(if full < 1.0 { 0.0 } else { mid }, if full < 1.0 { full } else { 1.0 })));
+    }
+}
+/// Whether a world's tree there is left out, past the patch they are kept to (its middle on the chart now, its reach, m).
+pub(crate) fn outside(kept: Option<([f64; 2], f64)>, [x, z]: [f64; 2]) -> bool {
+    kept.is_some_and(|(c, r)| (x - c[0]).hypot(z - c[1]) > r)
+}
+/// The young tree a dead one `t` bears (`lain::nursed`: which, where, how big), its share of the dither (from, to): upright, its slope none.
+fn nursling(t: &world::woods::Standing, (young, at, big): (usize, [f64; 3], f64), from: f64, to: f64) -> Stood {
+    let how2 = [0.0, if t.south { 1.0 } else { 0.0 }, 0.0, 0.0];
+    let (place, how) = ([at[0] as f32, at[1] as f32, at[2] as f32, big as f32], [t.turn as f32, t.light as f32, from as f32, to as f32]);
+    Stood { place, how, how2, which: young as u32, bend: draw::trees::BEND }
+}
+/// Whether a world's tree there is left out, in a clearing: only on the gate's chart, whose the clearing's place is.
+fn clears(cleared: Option<([f64; 2], f64)>, chart: &Chart, [x, z]: [f64; 2]) -> bool {
+    cleared.is_some_and(|(c, r)| chart.at_gate && (x - c[0]).hypot(z - c[1]) < r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A level told is all of a tree however far it is: in full, or its middle level; none told, by how far it is (in full near, its middle
+    /// level farther, by its pictures past that).
+    #[test]
+    fn a_level_told_is_all_of_a_tree() {
+        let at = |level: Option<bool>, far: f64| {
+            let mut lists = Vec::new();
+            levelled(&mut lists, 0, forced(level, far), |from, to| Stood { place: [0.0; 4], how: [0.0, 0.0, from as f32, to as f32], how2: [0.0; 4], which: 0, bend: draw::trees::BEND });
+            lists.iter().map(|l| l.1).collect::<Vec<bool>>()
+        };
+        for far in [0.0, 19.0, 40.0, 58.0, 300.0] {
+            assert_eq!(at(Some(false), far), [false], "in full, {far} sizes off");
+            assert_eq!(at(Some(true), far), [true], "its middle level, {far} sizes off");
+        }
+        assert_eq!((at(None, 0.0), at(None, 40.0), at(None, 300.0)), (vec![false], vec![true], vec![]));
+    }
+}

@@ -1,0 +1,88 @@
+# Land
+
+## Job
+
+The land on the screen, each pixel coloured once: its pieces packed with their relief, its colours by what a place needs. One sample a pixel: [smooth edges](smooth-edges.md) come after.
+**Not its job**: its heights ([relief](relief.md)), which pieces ([theirs](the-lands-pieces.md)), where they come from ([the land on the card](the-land-on-the-card.md)), the air before it ([sky and air](sky-and-air.md)).
+
+## Owns
+
+- `draw/shaders/piece.wgsl`
+- `draw/shaders/packed.wgsl`
+- `draw/shaders/packs.wgsl`
+- `draw/shaders/tiles.wgsl`
+- `draw/shaders/no_fire.wgsl`
+- `draw/shaders/planet.wgsl`
+- `draw/shaders/no_planet.wgsl`
+- `draw/shaders/no_plants.wgsl`
+- `draw/shaders/open_sea.wgsl`
+- `draw/shaders/pass/pack.wgsl`
+- `draw/shaders/pass/pack_corners.wgsl`
+- `draw/shaders/pass/coarse.wgsl`
+- `draw/shaders/pass/sort.wgsl`
+- `draw/shaders/pass/mark.wgsl`
+- `draw/shaders/pass/colour.wgsl`
+- `draw/shaders/pass/window.wgsl`
+- `draw/shaders/pass/show.wgsl`
+
+Its ground, covers, waters and fires are modules of `draw/shaders/made/`: today's game's, turned into WGSL ([today's shaders](todays-shaders.md)) till phase 10 may make them its own.
+
+**Door**: the passes pack to colour of [the list](../made/frame.md).
+
+Door sum: `4fd0bfc1`
+
+## In and out
+
+In: the land's pieces and their pages, its maps, the frame's numbers. Out: the land in `Colour`, the sky's place left empty.
+
+## How it is built
+
+1. `pack`: the pieces drawn once, into what their colour needs, their finer slopes read from their pages; `coarse` works out the coarsest pieces', marked 129.
+2. `sort`: tiles of eight pixels, each told whether any of it is far (wherever a page baked for afar holds any of it, so that they come in by pixels and not by tiles: ticket 87) or sea, which volcanoes reach it, and whether any of it is near (within `u_nearTo`: there the ground has its textures and their depth). 3. `mark`: each kind of tile into the marks. 4. `colour`: a program a kind, once all that stands on the land is drawn (the gate, the jumper, stones, grass, trees), so none is worked out under them.
+After the sky and the smoothing, `show` turns it over: rows are kept from the lowest, as today's game has them.
+
+**The marks**, a byte a pixel beside its depth:
+
+| Written by | Value | Read by |
+|---|---|---|
+| `pack`, which begins at 0 | 1: land; 129: of the coarsest pieces | `coarse` (its bit 128), `sort` (its two lowest bits: the first land pixel of each square of four tells its tile) |
+| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture, its ground read from the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)). The last, 8, alone: nothing but open sea in it, or nothing but what the pages baked for afar hold whole |
+| what stands on the land, where it is the nearest | 0; the gate 2 | `colour`: no land there; the gate's lines, which keep to it and to the land beside it |
+
+
+**Open sea** (`open_sea.wgsl`) is a kind of its own since 2026-12-23: no land shows there, near or far, so none is worked out; its colour is [the sea's](the-sea-seen.md), through the air as
+the land's is. `sort` calls a tile so when each pixel asked is water over 3 m deep, away from shores, lamps, and what a page from afar would hold; anything else in it, and it is drawn as before.
+So is **what [the pages baked for afar](the-land-baked-for-afar.md) hold whole**, since the same day: from orbit each pixel worked out all of its near land, hidden under its page. `sort` asks the page for
+each pixel it asks and for the tile's corner beside it (`pagesHold`), so that no edge of what a page holds crosses a tile unseen; the light and the air go by the land's height there as they did.
+
+**What hides its ground whole** (2026-12-23): where bare rock or snow covers it all (`ground.wgsl` `bareAll_`: its lines of rock and of snow told first, its cover rock or ice, its season's snow
+with no crowns over it), its meadow and its crowns' colours are not asked for; under snow, nor its rock's bands (`hid_`). Its covers' tones are still: near, rock is part scree, tinted by the soil.
+
+## What is modular
+
+A kind of tile: a bit in `sort.wgsl`, its rows in `programs.txt`, `KINDS`. A ground's number: [a number](../recipes/a-number.md).
+
+**The depth**: so near as 5 cm, over how far it is, in 32 bits; 0 where nothing is (`piece.wgsl` `placed`). One range, from the cockpit to other planets.
+
+## What must hold
+
+- The land, the sky and the light of ten views, from a seed, a place and an hour alone, are today's: `whole_worlds_are_drawn_as_today` (on a machine that has them).
+
+The picture is held to today's by eye and by figure, with `compare.mjs` ([benches and pictures](benches-and-pictures.md)): its views are too large to keep here.
+
+## Why so
+
+- **The near land is coloured from the packed picture too**, since 2026-12-20 (plan, part 08, 3): by its own triangles it took 9.3 ms standing, of which 7.3 were neither its textures nor their depth. Now, 2560 x 1440, Direct3D 12: standing 9.1 ms where it was 11.0, 300 m up 7.95 where it was 12.2; 1 km up as before. The same pictures: 0.01 to 0.05 of 255 from those before on three worlds, 0.33 % of pixels over 3 at most (the rivers drawn over the near ground come from the packed picture now, a hair coarser).
+- **No square is drawn apart for its edges any more**, since 2026-12-20: with one sample a pixel nothing needs it but what a shader asks of a pixel's neighbours (how soft a border between covers is, how fine a texture is read), which across an edge is softer than it should be, for a pixel. `classify`, `edges` and the two programs that drew the land by its own triangles are gone. 1 km up 5.1 ms where it was 7.3; standing 8.7 (9.1), 300 m 7.6 (8.0), 37 km 8.35 (8.6). The pictures: 0.0001 to 0.02 of 255 from those before; 0.05 % of pixels over 12 at most, along near skylines; smoothed over several frames, not to be told by eye at four times their size.
+
+- By tiles in place of one program for all: a third quicker than today's land from 1 to 2.5 km up.
+- The nearest the greatest in depth: a 32-bit number is finest near 0, so far land has as much of it as near. Today draws its land twice, in two ranges.
+- Marks in the stencil, not a compute pass: the same speed, and no subgroup needed.
+
+## Cost
+
+[The frame list](frame-list.md).
+
+## State
+
+Works: fifteen views, their land made here, within 0.02 of 255 of today's on average by Direct3D 12 (a cold world 0.04, a moon 0.12), 0.06 by Vulkan (0.16). No trees, no things, nor their shadows (phase 4).

@@ -1,0 +1,388 @@
+// Made from the game's shaders by tools/today/modules.mjs.
+//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, relief, shallows, sums, world
+
+fn climateKept(k: vec2u) -> vec2f {
+  return vec2f(f32(k.x & 1048575u) / 2048.0 + -200.0, f32(k.y & 1048575u) / 65536.0);
+}
+
+fn shapeKept(k: vec2u) -> vec3f {
+  let lie: f32 = (f32(k.y >> 20u) - 2048.0) / 2047.0;
+  return vec3f(max(lie, 0.0), max(-lie, 0.0), f32(k.x >> 20u) / 64.0);
+}
+
+fn poleOf() -> vec3f {
+  return select(vec3f(fr.u_toMap[0][1], fr.u_toMap[1][1], fr.u_toMap[2][1]), transpose(fr.u_toMap) * world_.sunward_, world_.locked_ > 0.5);
+}
+
+fn northBy(lat: f32) -> f32 {
+  return select(lat, -sqrt(max(0.0, 1.0 - lat * lat)) * smoothstep(-0.1, 0.05, lat), world_.locked_ > 0.5);
+}
+
+// Its way, and how far that is from its middle's (terrain.ts wayOf).
+fn offOf(ab: vec2f, d: ptr<function, vec3f>) -> vec3f {
+  let m: vec3f = a_middle.xyz;
+  let x: vec3f = (ab.x - 16.0) * a_along.xyz + (ab.y - 16.0) * a_across.xyz;
+  let L: f32 = length(m);
+  let Lq: f32 = length(m + x);
+  let off: vec3f = x / Lq - m * (2.0 * dot(m, x) + dot(x, x)) / ((L + Lq) * L * Lq);
+  *d = m / L + off;
+  return off;
+}
+
+fn heightOf(at: vec2i, k: f32) -> f32 {
+  let v: vec2u = fetch_u_atlas(at, 0).xy;
+  return mix(bitcast<f32>(v.x), bitcast<f32>(v.y), k);
+}
+
+fn slopesRaw(v: vec2u) -> vec4f {
+  return vec4f(f32(v.x & 65535u), f32(v.x >> 16u), f32(v.y & 65535u), f32(v.y >> 16u));
+}
+
+fn slopesFrom(raw: vec4f) -> vec4f {
+  return raw * 0.00003051850947599719 - 1.000030518509476;
+}
+
+fn cratersKept() -> bool {
+  return isDry() > 0.5 && world_.craterRule_.x > 0.0;
+}
+
+fn cratersFrom(v: u32) -> vec2f {
+  return vec2f((f32(v >> 8u) - 8388608.0) / 256.0, f32(v & 255u) / 255.0);
+}
+
+fn waterKept() -> bool {
+  return isDry() < 0.5;
+}
+
+// Whether the eye is under water (`u_seaWaves.w`: how deep, m, 0 over it): the land is then drawn by its bed, no water over it (pass/smooth.wgsl has it seen
+// through the water), as deep as DEEPEST_ at the most (`Under::DEEPEST`, the same: a point keeps its water's depth no deeper than 256 m).
+const DEEPEST_: f32 = 250.0;
+fn drowned() -> bool {
+  return fr.u_seaWaves.w > 0.0;
+}
+
+fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
+  let root: f32 = sign(deep) * sqrt(abs(deep));
+  let d: u32 = u32(clamp((root - -8.0) / 24.0, 0.0, 1.0) * 8191.0 + 0.5);
+  return ((((d << 19u) | (u32(clamp(river, 0.0, 1.0) * 127.0 + 0.5) << 12u)) | (u32(clamp(salt, -1.0, 1.0) * 63.0 + 63.5) << 5u)) | select(0u, 16u, gravel < -0.5)) | u32(clamp(select(gravel, -1.0 - gravel, gravel < -0.5), 0.0, 1.0) * 15.0 + 0.5);
+}
+
+fn waterFrom(v: u32) -> vec4f {
+  let root: f32 = f32(v >> 19u) * 0.002930045171529728 + -8.0;
+  return vec4f(root * abs(root), f32((v >> 12u) & 127u) / 127.0, (f32((v >> 5u) & 127u) - 63.0) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
+}
+
+// Its gravel, and whether its sea does not reach there, from the last of the four (mixed between its places).
+fn gravelOf(w: f32) -> f32 {
+  return max(0.0, select(w, -1.0 - w, w < -0.5));
+}
+
+// The place being read: its face's axis and its finest level's cells from the whole one there; its way, only to read the first map by.
+var<private> axis_: i32;
+
+var<private> local_: vec2f;
+
+var<private> way_: vec3f;
+
+// Where mapThere read last: its tile's layer (-1: none, the first map), its cell there, how far between its cells.
+var<private> read_: i32 = -1;
+
+var<private> readAt_: vec2i;
+
+var<private> readIn_: vec2f;
+
+// How wide its cells are, m.
+var<private> readCell_: f32;
+
+// Whether any river is near where its water was read last (waterThere).
+var<private> met_: bool;
+
+// The map read last (landAt): its climate is kept for the vertex (pass 0); and where it lies (shapeFrom).
+var<private> lastMap: vec4f;
+
+var<private> lastShape: vec3f;
+
+// Its water there: how deep (m; under 0, how high the ground stands over it), what a river covers that the piece can't hold, its salt, its gravel (nearWater.ts).
+var<private> lastWater: vec4f;
+
+// Its gravel but for its rivers' beds, and those rivers (riverPixels.ts): what each pixel draws them by.
+var<private> mapGravel_: f32;
+
+var<private> lastRivers: vec3u;
+
+// Whether its sea reaches there: not in a hollow lower than it (globeMap.ts SEA_OVER).
+var<private> seaHere_: bool;
+
+// The map's place at a point round the middle (a, b: a patch's grid steps), between the nine (terrain.ts exactAt): its finest level's cells from the whole one.
+fn localAt(ab: vec2f) -> vec2f {
+  let t: vec2f = (ab - 16.0) / 16.0;
+  let wa: vec3f = vec3f(0.5 * t.x * (t.x - 1.0), 1.0 - t.x * t.x, 0.5 * t.x * (t.x + 1.0));
+  let wb: vec3f = vec3f(0.5 * t.y * (t.y - 1.0), 1.0 - t.y * t.y, 0.5 * t.y * (t.y + 1.0));
+  var r: vec2f = vec2f(0.0);
+  for (var j: i32 = 0; j < 3; j++) {
+    for (var i: i32 = 0; i < 3; i++) {
+      r += wa[i] * wb[j] * fr.u_local[j * 3 + i].xy;
+    }
+  }
+  return r;
+}
+
+// A vector's parts along the face's s, its t and out of it (terrain.ts onFace), the face way_ is on.
+fn onFace(v: vec3f) -> vec3f {
+  let s: f32 = select(1.0, -1.0, way_[axis_] < 0.0);
+  return select(select(vec3f(s * v.x, -v.y, s * v.z), vec3f(v.x, s * v.z, s * v.y), axis_ == 1), vec3f(-s * v.z, -v.y, s * v.x), axis_ == 0);
+}
+
+// The map's place at a step x from the middle on the sphere (m, the gate's land's frame), in small numbers alone (terrain.ts steppedTo).
+fn placeBy(x: vec3f) {
+  let step_: vec3f = fr.u_toMap * (x / world_.R_);
+  var v: vec3f = vec3f(0.0);
+  for (var j: i32 = 0; j < 3 + fr.u_zero; j++) {
+    v[j] = same3In(fr.u_warpCell[j], fr.u_warpIn[j] + step_ * world_.warpK_, 72 + j);
+  }
+  var by: vec3f = step_ + 0.03 * (v - fr.u_warpAt);
+  way_ = fr.u_aside + by;
+  let a: vec3f = abs(way_);
+  axis_ = select(select(2, 1, a.y >= a.z), 0, a.x >= a.y && a.x >= a.z);
+  let was: vec3f = onFace(fr.u_aside);
+  by = onFace(by);
+  local_ = fr.u_inBase[axis_].xy + 12288.0 * (by.xy * was.z - was.xy * by.z) / (was.z * (was.z + by.z));
+}
+
+// The map's numbers there at a level (lod.ts whole, the same): the finest that has its tile there (never a coarser, once the patch is made: glTerrain.ts),
+// whole, between its cells, read exactly (as the processor does, not by the card's filtering); its height from u_high.
+fn mapThere(level: i32) -> vec4f {
+  let from_: vec4f = vec4f(fr.u_high, 0.0, 0.0, 0.0);
+  read_ = -1;
+  if (level <= 0) {
+    return look_u_map(way_, 0.0) - from_;
+  }
+  let base: vec3i = fr.u_base[axis_];
+  // (The finest level that has its tile there: found first, read once after. Read inside the loop and returned from it, the card's compiler
+  // gave a wrong cell at lines of single points, some hundreds of metres off: the owner's spikes, 2026-12-10.)
+  var found: i32 = 0;
+  var tile: vec2i = vec2i(0);
+  var ix: vec2i = vec2i(0);
+  var fx: vec2f = vec2f(0.0);
+  var slot: u32 = 0u;
+  for (var l: i32 = level; l >= 1; l--) {
+    // (A level's whole cells apart, as integers: its places small numbers.)
+    let k: i32 = 2 * (4 - l);
+    let whole: vec2i = base.yz >> vec2u(u32(k));
+    let at: vec2f = (vec2f(base.yz - (whole << vec2u(u32(k)))) + 0.5 + local_) / exp2_(f32(k)) - 0.5;
+    let low: vec2f = floor(at);
+    ix = whole + vec2i(low);
+    fx = at - low;
+    let tiles: i32 = (96 << u32((2 * l))) / 64;
+    tile = clamp(ix / 64, vec2i(0), vec2i(tiles - 1));
+    slot = fetch_u_where(vec3i(tile, (l - 1) * 6 + base.x), 0).x;
+    if (slot != 0u) {
+      found = l;
+      break;
+    }
+  }
+  if (found == 0) {
+    return look_u_map(way_, 0.0) - from_;
+  }
+  let at: vec2i = ix - tile * 64 + 1;
+  let i: vec2i = min(vec2i(64), at);
+  let w: vec2f = vec2f(at - i) + fx;
+  let z: i32 = i32(slot) - 1;
+  read_ = z;
+  readAt_ = i;
+  readIn_ = w;
+  readCell_ = 1.5707963267948966 * world_.R_ / f32(96 << u32((2 * found)));
+  let c: vec4f = mix(fetch_u_tiles(vec3i(i, z), 0) - from_, fetch_u_tiles(vec3i(i + vec2i(1, 0), z), 0) - from_, w.x);
+  let e: vec4f = mix(fetch_u_tiles(vec3i(i + vec2i(0, 1), z), 0) - from_, fetch_u_tiles(vec3i(i + vec2i(1, 1), z), 0) - from_, w.x);
+  return mix(c, e, w.y);
+}
+
+// From the middle to a point x from it on the cube (the gate's land's frame), on the planet's sphere, m: in small numbers, exactly
+// (TERRAIN_VS offOf). Where its own relief is read, from its middle's point (relief.ts: u_cell and u_in its cells).
+fn stepTo(x: vec3f) -> vec3f {
+  let L: f32 = length(fr.u_middle);
+  let Lq: f32 = length(fr.u_middle + x);
+  return world_.R_ * (x / Lq - fr.u_middle * (2.0 * dot(fr.u_middle, x) + dot(x, x)) / ((L + Lq) * L * Lq));
+}
+
+fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f32 {
+  let own: vec3f = stepTo(x);
+  // (How far from the gate, on the planet.)
+  let gate: f32 = world_.R_ * angleOf(length(d.xz), d.y);
+  // Its map there, then at the six places round it, by which it lies in a valley or on a ridge: each read in one loop, compiled once.
+  let ring: mat3x3f = ringFrame(d);
+  var m: vec4f = vec4f(0.0);
+  var sum: f32 = 0.0;
+  var low: f32 = 1e9;
+  var water: Water_ = noWater();
+  var bends_: bool = false;
+  // (Its own place on the map, read aside as the map is: its climate's, for its frost.)
+  var mapWay: vec3f = vec3f(0.0);
+  for (var i: i32 = 0; i < 8 + fr.u_zero; i++) {
+    // (Last, its rivers read a little aside, their bends, where one is near: riverBends.ts; globe.ts waterBent, the same.)
+    if (i == 7 && !bends_) {
+      break;
+    }
+    let here_: bool = i == 0 || i == 7;
+    let k: i32 = clamp(i - 1, 0, 5);
+    var t1_: vec3f;
+    if (here_) {
+      t1_ = own;
+    } else {
+      t1_ = own + ringStep(ring, k);
+    }
+    let at: vec3f = t1_;
+    if (fr.u_exact.x == 1) {
+      axis_ = fr.u_exact.y;
+      var t2_: vec2f;
+      if (here_) {
+        t2_ = vec2f(0.0);
+      } else {
+        t2_ = ringAt(k, ab);
+      }
+      local_ = localAt(ab) + t2_;
+      way_ = fr.u_aside + fr.u_toMap * (at / world_.R_);
+    } else {
+      placeBy(at);
+    }
+    if (i == 7) {
+      local_ += bendsAt(own);
+    }
+    let r: vec4f = mapThere(level);
+    if (here_) {
+      let read: Water_ = waterThere(i == 7);
+      if (i == 0) {
+        m = r;
+        mapWay = way_;
+        water = read;
+        bends_ = met_;
+      } else if (read_ >= 0) {
+        water.r = read.r;
+        water.threads = read.threads;
+        water.mate = read.mate;
+        water.whose = read.whose;
+      }
+    } else {
+      sum += r.x - m.x;
+      low = min(low, r.x - m.x);
+    }
+  }
+  lastShape = shapeFrom(sum / 6.0, low);
+  glacierDeep_ = sum / 6.0;
+  shallowsLow_ = low;
+  mereAt(d, own, water, px, level, gate);
+  lastMap = m + vec4f(fr.u_high, 0.0, 0.0, 0.0);
+  let up: vec2f = vec2f(m.w * fr.u_land.y, ruggedHere(own, lastMap));
+  // (Each noise kept whole down to some two of the piece's spacings, gone by about a half: GEOMETRY. Faded as a pixel is, from four and a half and
+  // its hills from fourteen, the far land lost much of its height and grew back as one came near: the owner's "pumping", 2026-12-10.)
+  let g: f32 = 0.44 * px;
+  // (Its lava over it, its springs' ground smooth, none round the gate: fire.ts, land.ts landOf.)
+  let off_: f32 = smoothstep(20.0, 50.0, gate);
+  fireAt(own, px);
+  let even_: f32 = 1.0 - (1.0 - levelled()) * off_;
+  let held_: f32 = g + 160.0 * (1.0 - even_);
+  // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2, relief.ts floored.)
+  // (Both less near its sea: relief.ts shored.)
+  // (Its hills by its climate, its map's there: relief.ts FORMED.)
+  let year: vec4f = look_u_climate(mapWay, 0.0);
+  formBy(lastMap.y, lastMap.z, year.y);
+  gullyUp_ = d;
+  let relief: f32 = footed(reliefOf(own, up, held_, held_), mean_);
+  // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
+  let banks: vec4f = banksAt(water, m.x, fr.u_high, select(0.0, up.x, world_.spurs_ > 0.0));
+  let over: f32 = overWater(banks.x + fr.u_high, water.a.x, water.calm);
+  let hills: vec2f = mereHills(hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks));
+  var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);
+  h = mereGround(h);
+  let mereBy_: f32 = mereShore(h);
+  // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
+  let fine: f32 = fineOf(own, g);
+  h += (fireThick_ + pooled(px)) * off_;
+  h += bumped(over) * mereBy_ * banks.w * even_ * (fr.u_fine + (fine - fr.u_fine) * smoothstep(20.0, 50.0, gate));
+  // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
+  // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
+  let wets: f32 = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
+  h += (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
+  // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
+  h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
+  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);
+  h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
+  // (Its rivers' beds cut into it, its water: nearWater.ts.)
+  let lies: vec2f = threadsOf(own, water);
+  let wet: vec4f = mereWet(waterOn(mereWater(water), h, lies, px, fr.u_high));
+  // (A river's, told from a lake's by the least of its share: RIVER_TOLD.)
+  lastWater = vec4f(wet.z, 0.023622047244094488 * wet.w, water.a.z, max(water.a.w, bedGravel(water)));
+  mapGravel_ = water.a.w;
+  lastRivers = riversKept(water, lies, px);
+  seaHere_ = water.a.x > -0.5;
+  h = glacierOn(wet.x);
+  // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
+  // under the gate lie there; some 1 degree across from wherever such a piece is drawn, a few tens of metres high. None at the finest: the land
+  // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)
+  if (gatePx > 0.0) {
+    h = mix(-level_(), h, smoothstep(1.5 * gatePx, 3.0 * gatePx, gate));
+  }
+  // (Its sea's surface, but for a point of a coarse piece whose ground is under it: so much under it as that ground is, no more than DIPS of its spacing,
+  // a tenth of a pixel from where such a piece is drawn. Level, its shore was drawn from one of its points to the next, in steps.)
+  // (Its lake's and its river's surface the same: whichever is there, nearWater.ts. None in a dry hollow lower than the sea.)
+  return max(h, wet.y - 0.01 * max(0.0, px - 20.0));
+}
+
+// (Pass 1's rivers, a point's two: riverPixels.ts. Pass 2 lays them beside its slopes.)
+var<private> rivers_: vec4u;
+
+fn stepOf(ab: vec2f) -> vec3f {
+  return (ab.x - 16.0) * fr.u_along + (ab.y - 16.0) * fr.u_across;
+}
+
+// The sine and cosine of the angle between the ways to two of the patch's points, from their steps (terrain.ts sineBetween).
+fn between(x: vec3f, y: vec3f) -> vec2f {
+  let s: f32 = length(cross(fr.u_middle, y - x) + cross(x, y)) / (length(fr.u_middle + x) * length(fr.u_middle + y));
+  return vec2f(s, sqrt(max(0.0, 1.0 - s * s)));
+}
+
+// Where the straight line between two of the parent's points crosses this one's way (terrain.ts chordHeight).
+fn chordHeight(x: vec3f, x1: vec3f, h1: f32, x2: vec3f, h2: f32) -> f32 {
+  let a: vec2f = between(x1, x);
+  let b: vec2f = between(x, x2);
+  let sine: f32 = a.x * b.y + a.y * b.x;
+  let a1: f32 = a.x / sine;
+  let a2: f32 = b.x / sine;
+  let rest: f32 = -(a.x * (b.x * b.x / (1.0 + b.y)) + b.x * (a.x * a.x / (1.0 + a.y))) / sine;
+  let u1: f32 = h1 / world_.R_;
+  let u2: f32 = h2 / world_.R_;
+  return (world_.R_ * rest + a2 * h1 / (1.0 + u1) + a1 * h2 / (1.0 + u2)) / (a2 / (1.0 + u1) + a1 / (1.0 + u2));
+}
+
+// A point of its heights at twice its resolution, from its middle on the sphere as high as level_() (m; t: its slope point, -1 to SLOPES): as finely as can
+// be (big false) or its big forms alone (true: as a mesh BIG_FORMS m apart holds them, pass 1's second height).
+fn finePoint(t: vec2i, big: bool) -> vec3f {
+  let x: vec3f = stepOf(vec2f(t) * 0.5);
+  let h: vec2u = fetch_u_fineHeights(t + 1, 0).xy;
+  return stepTo(x) * (1.0 + level_() / world_.R_) + bitcast<f32>(select(h.x, h.y, big)) * normalize(fr.u_middle + x);
+}
+
+// Its slopes there along the slope frame's axes (terrain.ts slopeFrame), packed in 16 bits each (SLOPE_PACK_GLSL).
+fn slopeKept(s: vec2f) -> u32 {
+  let u: vec2u = vec2u(clamp(s, vec2f(-1.0), vec2f(1.0)) * 32767.0 + 32768.5);
+  return u.x | (u.y << 16u);
+}
+
+fn cratersPacked(high: f32, fresh: f32) -> u32 {
+  return (u32(clamp(high, -32000.0, 32000.0) * 256.0 + 8388608.5) << 8u) | u32(clamp(fresh, 0.0, 1.0) * 255.0 + 0.5);
+}
+
+fn slopeAt(t: vec2i, big: bool) -> u32 {
+  var n: vec3f = cross(finePoint(t + vec2i(0, 1), big) - finePoint(t - vec2i(0, 1), big), finePoint(t + vec2i(1, 0), big) - finePoint(t - vec2i(1, 0), big));
+  let d: vec3f = normalize(fr.u_middle + stepOf(vec2f(t) * 0.5));
+  n = normalize(n) * sign(dot(n, d));
+  let e1: vec3f = normalize(fr.u_along - d * dot(d, fr.u_along));
+  return slopeKept(vec2f(dot(n, e1), dot(n, cross(d, e1))));
+}
+
+// What a point keeps besides its heights (terrain.ts KEPT): its warmth at the sea's level and its rain; a valley's floor, a ridge, a hollow's depth.
+fn keptOf(warmth: f32, rain: f32, shape: vec3f) -> vec2u {
+  let v: vec4f = vec4f((warmth - -200.0) * 2048.0, rain * 65536.0, shape.z * 64.0, (shape.x - shape.y) * 2047.0 + 2048.0);
+  let i: vec4u = vec4u(clamp(v + 0.5, vec4f(0.0), vec4f(1048575.0, 1048575.0, 4095.0, 4095.0)));
+  return vec2u(i.x | (i.z << 20u), i.y | (i.w << 20u));
+}

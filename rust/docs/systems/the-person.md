@@ -1,0 +1,87 @@
+# The person
+
+## Job
+
+The person one plays, as Play in 3D has him (or her: `?who=woman`): the model read from the game's own packed files, its skeleton, the recorded motion of real people walking and running put under him by motion matching, his body in motion over the ground (feet that stay where they came down, hips, trunk, arms, hands, pack and hair, landings, breath, tiredness), what he does that is heard (cues), and the draw list his programs are given. Today's `lib/character/` as `CameraTrial.tsx` and `glTrial.ts` use it.
+
+**Not its job**: the rules of walking (`sim::foot`, [play](play.md)); the cameras (`sim::rig`); his sounds.
+
+## Owns
+
+- `forms/src/person.rs`
+- `forms/src/person/glb.rs`
+- `forms/src/person/inflate.rs`
+- `forms/src/person/math.rs`
+- `forms/src/person/model.rs`
+- `forms/src/person/model/corners.rs`
+- `forms/src/person/model/skeleton_of.rs`
+- `forms/src/person/pack.rs`
+- `forms/src/person/pose.rs`
+- `forms/src/person/pose/arms.rs`
+- `forms/src/person/skeleton.rs`
+- `forms/src/person/skin.rs`
+- `forms/tests/person_model.rs`
+- `sim/src/person.rs`
+- `sim/src/person/body.rs`
+- `sim/src/person/body/finish.rs`
+- `sim/src/person/body/holds.rs`
+- `sim/src/person/body/played.rs`
+- `sim/src/person/body/steps.rs`
+- `sim/src/person/body/steps/air.rs`
+- `sim/src/person/body/steps/ground.rs`
+- `sim/src/person/feet.rs`
+- `sim/src/person/feet/swing.rs`
+- `sim/src/person/footing.rs`
+- `sim/src/person/gestures.rs`
+- `sim/src/person/holds.rs`
+- `sim/src/person/motion.rs`
+- `sim/src/person/motion/read.rs`
+- `sim/src/person/recorded.rs`
+- `sim/src/person/recorded/body.rs`
+- `sim/src/person/recorded/eases.rs`
+- `sim/src/person/springs.rs`
+- `sim/src/person/style.rs`
+- `sim/src/person/told.rs`
+- `sim/tests/person_moves.rs`
+- `draw/src/person.rs`
+- `draw/shaders/person.wgsl`
+- `draw/shaders/pass/person_corners.wgsl`
+- `draw/shaders/pass/person.wgsl`
+- `draw/shaders/pass/personShade_corners.wgsl`
+- `desk/src/personed.rs`
+- `desk/tests/person.rs`
+
+**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast`; `desk::personed`: `Personed` (`new`, `drive`, `walk`, `head`, `footing`, `stood`, `sat`, `beat`, `triangles`).
+
+Door sum: `60216909`
+
+## In and out
+
+In: a figure's two files (its model, its recorded motion: bytes; the program has the man's built in, `desk/src/personed.rs` `MODEL`, `MOTION`, by `include_bytes!` from `web/src/assets/characters/`; the tests read them there through `FIGURES`), the rules' mover each frame, the ground, the time gone by. Out: each joint's place for the card (12 numbers a joint), his bones' places (for the lamp on his chest, his eyes), cues, and what his programs are told.
+
+## How it is built
+
+A frame as today's: the mover the rules move is first `driven` by the body (a push, a carry), then the body is `walked` after it: the recording whose legs are most like his now and whose way ahead is most like what is asked goes on from there, a little faster or slower; a foot on the ground stays; from one way of moving to another what differs is eased out. The skin is made from the pose, from a far origin if he is drawn from one. His draws today: his own shadow's picture, the depths that hide the kawoosh and the gate's lights, and the view (not through his own eyes). Here his program (translated, block `prs`) is drawn among the things, so what is nearer hides him and he hides the kawoosh behind him as the rest does; his shadow goes into the sun's near map as the gate's; his own shadow picture and the gate lights' depth are not used. The program walks him with the rules (`desk::walking`): the rules' mover first driven by his legs, then moved, then his body walked after it.
+
+## What is modular
+
+Another figure: its two files and its line in `FIGURES`, a manner in `holds`. **Playing the woman** (no option yet): in `desk/src/personed.rs`, `MODEL` from `woman.pack`, `MOTION` from `motion.pack` (hers is not `motion-woman`), and `holds::WOMAN` (or `manner_of("woman")`) in place of `MAN`. **The cameras on foot** are `sim::rig` ([play](play.md)): the first view is `View::Eyes` in `Walking::default` (`desk/src/walking.rs`; `View::Far` there starts it far back); V goes through `View::ALL` (near, middle, far, eyes: `desk/src/controls.rs`, `beats.rs`); set on foot anew (`Flown::walk`), the view is the first again.
+
+## What must hold
+
+- Both models, their buffers and 240 seeded poses are today's: `the_models_are_todays`, `the_buffers_are_todays`, `the_poses_are_todays`.
+- Seen from behind once the view key is pressed twice, the camera at the middle distance: `he_is_seen_from_behind`.
+- The recorded motion, the style, the draw list and three minutes of his body in motion are today's: `how_he_goes_is_todays`, `the_recordings_are_todays`, `he_is_drawn_as_today`, `he_moves_as_today`.
+- Standing by a wall (or a rock), his hand is pushed out of it towards him, as far as his own thigh lets it (today's `clearOfWalls`; on open ground, walking or running as recorded, nothing is asked of it, as today's): `his_hands_are_kept_clear_of_what_he_stands_by`.
+
+## Why so
+
+The model and motion are read from today's own files, not made again: they are the owner's figures.
+
+## Cost
+
+Some 14,000 corners and 84,000 triangles' corners a figure; 41 joints; a motion match several times a second over some 7,500 recorded moments.
+
+## State
+
+Written on 2026-12-20 (phase 6, step g), ported by a helper, its tests run here. To the bit: both models (993,780 bytes of corners, 164,700 indices), both recordings (1.9 million numbers), the draw list (30,680 numbers), the cues; his pose a last place off here and there (the sine), the worst 2.1e-11 of itself; of 7 million skin numbers 36 more than a step off, all near nought, the worst 1.9e-9. **Proved open loop**: each frame the body is given today's mover, not ours. Drawn and played since (the man, today's default): seen from behind him walking on world 3000; through his eyes the view moves with his head (today's `bob.ts`, at today's default, 0.75). Not yet: compared with today's picture of him; the woman (`?who=woman`); steps of built floors (aboard the jumper he will differ, though his feet are on its floors); the cold's and the wind's gestures; climbing (Play in 3D never asks it). Today's game sprints him at the rig's 6 m/s where `foot::MOVES` has 6.2: to settle when he is played. Since 2026-12-21 his hands are kept clear of the rocks and walls he stands by (today's `clearOfWalls`, `sim::person::body::finish::clear_of_walls`, given to `posed` as today's `finish` gives it); held by a test of its own, not against today's numbers (today's answers walk him with nothing to bump into). Since 2026-12-21 too a beat of him asks for no memory, walking, standing, sitting down or made anew where he stands up: `walked` and `seated` take the last body and refill its lists (his skin, his springs, his cues), the room they work in kept with him (`springs::Room`: each joint's turn and place), and `Personed` makes him anew in the body he had (`walker_again`); `Personed::chest`: a point of his upper chest, his flashlight's; `a_beat_at_the_jumper_asks_for_no_memory` (`desk/tests/memory.rs`) holds it. His model and motion are read once a run (some 0.6 s): standing anew (a respawn, on foot or flying again, put by a gate, another world) keeps them, only how and where he stood forgotten (`Walking::anew`, `Personed::anew`); each of those was a frame of 0.6 s (the owner, 2026-12-21). His body reads the ground's height alone; the jumper's floors, square to the chart, are among the rules' solids, not in that height, so since 2026-12-21 `desk::walking` gives his body what is underfoot with them, up to a step over his feet as today's feet reach for it: before, his feet were put on the land some 0.65 m under its cabin's floor, out of their reach (the owner's play-through, 2026-12-21: "floor in slippery, player clipping through"); `he_walks_aboard_and_sits_down` holds it (`Personed::footing`).

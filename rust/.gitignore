@@ -1,0 +1,10 @@
+target
+/worlds
+/out
+/cache
+/answers
+/logs
+/settings.json
+/resume.txt
+/ascended.json
+/ascended.json.new

@@ -1,0 +1,84 @@
+# Benches and pictures
+
+## Job
+
+Today's game and ours at the same views: written out, drawn, compared pixel by pixel, timed.
+**Not its job**: today's rules' answers ([today's answers](todays-answers.md)).
+
+## Owns
+
+- `desk/src/bench.rs`
+- `desk/src/tries.rs`
+- `desk/src/views.rs`
+- `tools/today/game.mjs`
+- `tools/today/inPage.js`
+- `tools/today/writeOut.mjs`
+- `tools/today/shots.mjs`
+- `tools/today/cards.mjs`
+- `tools/today/whole.mjs`
+- `tools/today/told.mjs`
+- `tools/today/compare.mjs`
+- `tools/today/compare.test.mjs`
+- `tools/today/png.mjs`
+- `tools/today/timeGame.mjs`
+- `tools/today/compileGame.mjs`
+- `tools/today/tries.mjs`
+- `tools/today/tries.test.mjs`
+- `world/examples/spots.rs`
+
+**Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
+
+Door sum: `736c4efe`
+
+## In and out
+
+A view is a folder of `rust/worlds/`: what the game gave its card (`frame.json`, its textures), the picture it made, and `card/`, the same laid out for ours. Out of git: some 300 MB each. Twenty: the trial's five, `1km`, `1500m`, `2500m`, `37km`, `moon`; `night`, `space`, `cold`, `dry`, `late` (a low sun), `auroras`, `suns`; three seen wide, `fly-1km`, `fly-5km`, `fly-37km`; and low down, where today draws its land another way and only their pictures are of use, `ground`, `dusk`, `aurora`, `giant`.
+
+## How it is built
+
+`shots.mjs` takes a view's picture again with more than the land in it: `trees.rgba` (the land, the sky and the forest's programs alone: what the Rust's trees are held to) and `all.rgba` (all the game draws), and writes the forest's programs' texts as the game compiles them (`worlds/places/forest-*`). `writeOut.mjs` opens today's game at a view and takes down each call it makes to its card; `cards.mjs` lays them out by the shaders' own block; `desk --shot` draws; `compare.mjs` tells how far apart, and writes the two side by side. `timed`:
+so many frames, two on their way at once, the middle time of each pass.
+
+**The flights that tell pops** (`desk --pops`, `--pops-finer`: `desk/src/pops.rs`, [a world flown over](a-world-flown-over.md)) go straight down by the gate, or, with `--at=<latitude>,<longitude>`, over that place, as `--shot` stands there: their heights are then over its ground, as it was read standing over it before the flight (a line says how high that is over the gate's). So `--world=3000 --at=-45.952,-43.094 --hour=14 --now=1765000000000 --clear --size=640x360 --pops-finer=31` is the second measure over the owner's ponds. A `--shot` with `--at` lays the chart under the eye there, as a flight there lays it (`Flown::new`): before, it stayed at the gate, and a shot drew only the far look, never the near land's disc round the eye. Among trees it counts what is no pop: under 32 m by the gate the eye goes down through a crown, and each leaf that sweeps past it counts (ticket 27: 87 frames of 389 by day, 11 with no trees, next to none by night). Fly the same eight times slower (`--pops=240`): what sweeps by changes less by as much, a true pop no less (4 frames of 1,327, one part each).
+
+**Many pictures from one start** (`desk --views=<list> --shot=<start of their names>`: `desk/src/views.rs`): a world opened once, then each view of the list drawn whole and written, `<start>-<name>.rgba`. A line a view: its name, a latitude and longitude (or `gate`), its hour, then how high, m, how far left and how far down it looks, degrees, as `--from` has them: `shelf-400 1.16,41.20 13 400000,0,90`; `stone` for how far left: 2.5 m from the sunk stone there whose soil shows best, looking at it; `#` begins a remark. Nineteen views took some 90 s on the owner's card (2026-12-23), where each alone opens its world again.
+
+**The ground's detail by its size** (`desk --scales=150,400,1000`: `desk/src/scales.rs`; 9b, l, the owner's even rule, 2026-12-22: each size from 1 to 32 km within 1.5 times its neighbours, no size standing out, judged on the land's colour before the air): straight down at so many heights (km) over the place `--at` names (or by the gate), the land drawn without its air (`--before-air`, the frame's `u_albedo` told -1: `pass_colour` and the near land's passes give its colour as it is lit, through the eye's curve), in the middle half of the picture: how much its lightness ((2 R + 5 G + B) / 8) varies at 1, 2, 4, 8, 16 and 32 km, each the difference of two blurs an octave apart (three boxes each way, their widths not whole pixels), its water left out by its colour and read round, never across; a band finer than 6 pixels is not read. A line a height, and the most uneven neighbours. With `--shot=out/scales`, each height's picture. A view whose middle is mostly sea reads the star's glint as land: over land only.
+
+**The reference drawing** (`desk --reference=250,400,1100`: `desk/src/reference.rs`; rust-plan/13, step 0, the owner, 2026-12-22: "start the plan"): straight down at so many heights (km) over the place `--at` names (or by the gate), the view as the game draws it against the same view drawn 4 x 4 as fine (`TIMES`), its mesh too, and averaged back in linear light, lit as the window's own pixels are (`bandsOver`), both once its land's shadow owes nothing more, every pixel of it from its map's finest level as if one stood there (each level read wherever it is held, as the bake reads its own: `every_level`), no page baked shown (`Afar::off`). Its finest squares are far more than the room's 128: the window is drawn a part at a time, halved till each part's squares (found under its pixels every 8, between 4 km under its ground and 9 over) fit in what may be pinned (`Made::pin`), the rest of each picture left. Compared in 144 parts by CIELAB's ΔE (1976): of each part's mean colour (as seen from afar) and the mean of its points' (as seen up close); the aim, under 3 (`AIM`). With `--shot=out/ref`, each height's two pictures, `-drawn.rgba` and `-reference.rgba`, the window's size; with `--again` too, the references read from there as they were written before, not drawn again (minutes each): only against one taken at the same `--now` and `--hour`, the light not being the same otherwise. With `--bare` a view from high up settles in seconds (its trees too small to see). With `--levels` the reference is all red (the finest level): its check. What is finer than a pixel of the reference is as the land's rules give it at that size: the game's own land four times as fine, not a truth finer than that.
+
+**A place of each kind, to look at and to time** (`world/examples/spots.rs`, 2026-12-23): a change of the land's rules moves every place kept by its latitude and longitude. In a turn,
+`cargo run --profile live -p world --example spots -- 5 3000 12 4 250` (threads, world, places, km a side, step) looks a world's most mountainous places over, no window, in half a minute: of each cover and
+each band of slopes, the most even ground, with the `--at` and the `--hour` (late morning there) that `desk` takes.
+
+**One view with several versions of its shaders** (`desk --tries=<folder>`, 2026-12-23): what a change costs, or a part taken out, from one start of the game in place of a build and a world's
+loading each. `node tools/today/tries.mjs <folder> <versions.mjs>` lays the versions out (each a list of changes over the shaders as they are, or a commit); with `--time=100` each is timed, with
+`--shot=out/x` each one's picture is written, those built in first and last. Not for a new binding or table (told so), nor for what is painted once and kept (the ground's rings, the pages baked for
+afar): that stays as it was painted. Run it once for the pictures first: its shaders are then compiled, and the timing after takes a minute.
+
+**`whole.mjs`** is the one to use: each view made wholly by us, from its seed, its place and its hour, and compared; `told.mjs` then says which of the numbers told differ from today's. Only the woods' colours are borrowed from the view (phase 4).
+
+## What is modular
+
+A view: [its recipe](../recipes/a-view-of-today.md). The 30 views of phase 9 begin with these.
+
+## What must hold
+
+- How far apart two pictures are is told right: `how far two pictures are apart`.
+- A version of the shaders has its changes, each told once and once only: `a version has its changes, its line ends as they were, and none that is not there once`.
+- A PNG is written whole: `a picture begins and ends as a PNG does`.
+- A picture shows the hour asked, its world's clock held while all of it is waited for: `a_picture_shows_the_hour_asked_however_long_it_waited`.
+
+## Why so
+
+The calls taken down, not the game's code asked: the same for any of its passes, and nothing in the game is changed for it.
+
+**How much is too much?** `compare.mjs` only tells. The figures of [land](land.md), "State", are to be had again. The plan's bounds: 0.2 of 255 on average, 3 for 99.9 % of the pixels. `ground` and `giant` are over them by what stands there and throws its shadow (the gate, trees: phases 4 and 6).
+
+## Cost
+
+A view written out: some 20 s. Compared: 1 s. One copy of either game at a time when anything is timed.
+
+## State
+
+Works. All views written 2026-12-17 from the game this branch holds, as are the rules' answers.

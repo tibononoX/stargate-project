@@ -1,0 +1,65 @@
+//! How thick a world's own things stand, counted where the game's lists stand them.
+use std::sync::Arc;
+
+use base::jobs::Pool;
+use world::map::crew::Crew;
+use world::patch::trees::What;
+use world::strewn::Strewn;
+use world::woods::Woods;
+use world::worlds::{Facts, Mapped, Placed, Stand, Which};
+
+/// How many of a world's big low cacti stand a hectare of its deserts, counted as the game lists them (world 66: a barrel, a cholla, pads, globes):
+/// some tens, as its columns, where the plan asks some 10 cacti a hectare and 44 to 156 in a stand (biomes-plan/08, flora/08). Measured on
+/// 2026-12-22 over 24 deserts each, 150 m round: world 66's 40 (6 to 69) with 25 columns, world 6's 37 (0 to 71) with 24.
+#[test]
+fn a_desert_s_big_low_cacti_stand_some_tens_a_hectare() {
+    let pool = Pool::for_this_computer();
+    let facts = Facts::new(Which::gate(66)).expect("known");
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let (r, reach) = (p.globe.radius, 150.0);
+    let hectares = std::f64::consts::PI * reach * reach / 1e4;
+    let mut stood = Vec::new();
+    for [latitude, longitude] in [[-48.39553, -8.22035], [-0.62333, -48.28757], [-50.67755, 4.68224], [-40.90956, 82.42005]] {
+        let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(66, latitude, longitude)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let mut chart = world::moment::Chart::default();
+        chart.follow(&mut at, r);
+        let mut strewn = Strewn::new(p.mapped.map.size, What::Big);
+        assert!(strewn.hold(&p, at.up, reach, 99));
+        let middle = chart.flat(at.up, r);
+        let near = |[x, z]: [f64; 2]| (x - middle[0]).hypot(z - middle[1]) < reach;
+        let low = strewn.lying().filter(|t| t.kind >= world::numbers::trees::LOW_AT && near(t.on(&p, &chart).0)).count();
+        stood.push(low as f64 / hectares);
+    }
+    let mean = stood.iter().sum::<f64>() / stood.len() as f64;
+    println!("a hectare of world 66's deserts: {stood:.0?} big low cacti, {mean:.0} on the mean");
+    assert!((10.0..100.0).contains(&mean) && stood.iter().all(|s| *s > 3.0), "{stood:?}");
+}
+
+/// A monsoon forest's bamboo stands in tracts, none between them (world/rules/bamboo.wgsl), counted as the game lists its trees over 800 m a side
+/// of world 2's, by squares of 50 m: some 30 clumps a hectare where it stands (40 asked, biomes-plan/08; a giant's clump is 20 m wide), over a
+/// third of the forest or so. Measured on 2026-12-22 at five places of worlds 2, 6 and 66: 24 to 34 a hectare, over 25 to 41 %.
+#[test]
+fn a_monsoon_s_bamboo_stands_in_tracts() {
+    let pool = Pool::for_this_computer();
+    let facts = Facts::new(Which::gate(2)).expect("known");
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(2, -18.8205, -134.6169)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+    let mut chart = world::moment::Chart::default();
+    chart.follow(&mut at, p.globe.radius);
+    let middle = chart.flat(at.up, p.globe.radius);
+    let mut woods = Woods::new(p.mapped.map.size);
+    assert!(woods.hold(&p, at.up, 420.0, 99));
+    // (Four times as many a hectare as in a square of 50 m.)
+    let mut squares = [0f64; 256];
+    for t in woods.standing().filter(|t| t.tree / forms::age::AGES.len() == world::numbers::kinds::Kind::Bamboo as usize) {
+        let [x, z] = t.on(&p, &chart).0;
+        let (i, j) = (((x - middle[0] + 400.0) / 50.0).floor(), ((z - middle[1] + 400.0) / 50.0).floor());
+        if (0.0..16.0).contains(&i) && (0.0..16.0).contains(&j) {
+            squares[16 * j as usize + i as usize] += 4.0;
+        }
+    }
+    let (tracts, bare) = (squares.iter().filter(|c| **c >= 12.0).count(), squares.iter().filter(|c| **c == 0.0).count());
+    let thick = squares.iter().filter(|c| **c >= 12.0).sum::<f64>() / tracts.max(1) as f64;
+    println!("bamboo in {tracts} of 256 squares, {thick:.0} clumps a hectare there; none in {bare}");
+    assert!((40..180).contains(&tracts) && bare > 60 && (18.0..50.0).contains(&thick));
+}

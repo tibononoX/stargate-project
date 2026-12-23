@@ -1,0 +1,68 @@
+# 16. Bushes, as built
+
+Part of [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md). Slice 6 of [part 12](12-the-later-slices.md), built in the night of 2026-12-22 as nineteen forms laid
+from their numbers, then **made again whole on 2026-12-23**: "Redo all bushes with the generator yes, have them accurate too and more varied" (the owner,
+relayed). What a shrub is: [part 09](09-bushes.md). The real ones they are grown after, measured: flora [23](../flora/23-shrubs-dry.md) and
+[25](../flora/25-shrubs-cool.md). Where it lives in the code: rust/docs/systems/plants-made.md, a-worlds-numbers.md, where-things-stand.md,
+things-drawn.md.
+
+## What there is now
+
+- **Every bush is grown by the trees' grower**, the mats too: the same room, buds, shared vigour and shade (`grow::crown`), in a build of its own
+  (`grow::shrub`): its stems sprout at its foot over the years, near equals, each going its own way before its side shoots fill the shrub's outline;
+  some die, lose their tops and stay, grey and bare. Then dressed (`dress.rs`): wood, twigs, leaves as the form bears them, flowers, fruit, thorns.
+- **Forty forms**, one table (`table/`, `RANGES`), each after real shrubs:
+
+| Lands | Forms |
+|---|---|
+| Mild | stool (hazel), hedge (hawthorn, blackthorn), canes (bramble), briar (dog rose), elder, holly, rosebay (rhododendron), hebe |
+| Cold and wet | thicket (grey willow, green alder), osier (dogwood), dwarf pine, juniper, dwarf birch, bilberry, heather, mat (dwarf willow), krummholz |
+| Savanna | thorn bush, umbrella thorn, raisin bush |
+| Desert | grey shrub (sagebrush, saltbush), creosote, wands (ocotillo), saxaul, tamarisk, thorn cushion |
+| Dry summers, heaths | mound (maquis), mallee, manzanita, sugarbush, broom, rock rose, rosemary, lavender, gorse, tree heath |
+| Jungle floors | understorey, melastome, tufted canes (cordyline), hibiscus |
+
+- **Four plants a kind**, each grown apart: a young one, a grown one, one marked by its place (shorn and leaning to the lee, bitten level by what grazes with
+  the leader that got away, or another grown), an old one, its middle opened and more of its stems dead. Each bush lying is one of them by its own chance.
+  One blown by the wind is turned to the lee of the wind where it stands.
+- **A world's own**: eight kinds at most, no two of a form, by eight sorts of places: at most a tall kind and a low one a place; its genes by its seed and
+  its place's year, its leaf and its bark as a tree's are drawn there.
+- **Placed** as before (`bushPlaces.wgsl`): the things' kinds 0, 18, 22, 24, 34, 35, 56 and 57. Counted as the game lists them, on the mean of three
+  places a cover:
+
+| World 3000 | A hectare | | World 66 | A hectare |
+|---|---|---|---|---|
+| woods, briar | 25 | | savanna, umbrella thorn | 47 |
+| meadows, briar | 8 | | jungle, melastome | 26 |
+| savanna, thorn bush | 37 | | desert, saxaul | 11 |
+| jungle, melastome | 18 | | desert, thorn cushion | 18 |
+| cold desert, creosote | 84 | | dry summers, mallee | 30 |
+| tundra, dwarf birch | 62 | | dry summers, thorn cushion | 64 |
+
+- **Drawn** as before: their depth first, then lit once a pixel, with the trees' passes; past their models by their pictures, painted from the grown one.
+- **Cost**: made on one thread, 76 ms a kind on average for its four plants at both levels (24 to 119 ms, the umbrella thorn 287), so some 0.6 s of one
+  thread for a world of eight kinds, on a job's thread; 850 to 3,940 triangles whole, 300 to 980 at the middle level. On the card: 3 to 4 ms on a heath full of them ([part 22](22-what-it-costs.md)).
+
+## What the research changed
+
+- **Few stems, a third of them dead in an old one** (chamise: 9 living, 30 % of its wood dead), not dozens: the old plant of each kind.
+- **The lean of the outer stems makes the outline**: a V for the wands (24° from upright, ocotillo's measured mean), a cone to a half dome for the
+  creosote, a fan for the umbrella thorn.
+- **Leaves only on the newest wood**: how many of a shoot's last joints bear any is each form's own (`leafy`), which bares the inside.
+- **A shoot that flowers at its end stops there**, and those under it go on: the manzanita's and the sugarbush's crooked limbs, the tufted canes' forks.
+- **Browsing sets the outline and the thorns**: the hedge and the thorn bush bitten level, a leader above.
+
+## What differs from part 09
+
+- Its O15 stands again (tall ones grown), and goes further: the low ones too, by no maker of the flora's.
+- Krummholz and the other forms of the tree line grow in cold lands' covers: no cover is the tree line's band.
+- **Past their pictures** (3 km the tall, 250 m the low) the ground does not take their colour yet: a heath seen from the air is its ground's.
+- **Not there**: a snow's depth on their stems; one bush among its suckers as one clone; rings (an old hazel's, a creosote's).
+- Today's six stayed in `kinds.rs` and its tests, as the mushroom did, drawn on no world; gone with the last of today's, 2026-12-23 (part 01, "Gone since").
+
+## Found on the way
+
+- A stem that reached its outline's side under the height its shoots begin at, or went over it leaning out where the crown is still narrow, found no room
+  and stayed a stump, one old umbrella thorn in five: it now climbs on until it is in its crown's room.
+- Chance killed every stem but one of some old ones: most of a bush's stems live, however unlucky.
+- A cover without a low kind fell back on kind 0, the tall one: `bushAt_` answers none, and `keptAt` keeps none.

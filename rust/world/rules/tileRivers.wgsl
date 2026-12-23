@@ -1,0 +1,194 @@
+//! uses: cube, sums, tileNumbers, tilePlates
+
+// Rivers' valleys, from their pieces' lists; the rivers beside a place.
+
+const PI: f32 = 3.14159265;
+
+// The lowest its valleys let the ground be; the nearest river's bed, how far off, its floor, its width, its pattern, its phase, its side, its steps, its slope.
+var<private> v_low: f32;
+var<private> v_bed: f32;
+var<private> v_off: f32;
+var<private> v_floor_: f32;
+var<private> v_wide: f32;
+var<private> v_phase: f32;
+var<private> v_side: f32;
+var<private> v_pattern: i32;
+var<private> v_stepHigh: f32;
+var<private> v_slope: f32;
+
+// The rivers beside a place (valleys.ts besideAt): the nearest piece of each, the nearest rivers alone, in one go through the lists: how far off each's banks are, where its piece is
+// in the lists, its river's number.
+var<private> nearOff_: array<f32, 3>;
+
+var<private> nearest_: array<vec2i, 3>;
+
+// (The way they were looked for from, wandered aside.)
+var<private> nearWay_: vec3f;
+
+fn besides(at: i32, p0: vec4f, p1: vec4f, p2: vec4f, d: vec3f, box: f32) {
+  if (p2.w < 1.5) {
+    return;
+  }
+  let R: f32 = tile_.radiusKm * 1000.0;
+  let ab: vec3f = p1.xyz - p0.xyz;
+  let len2: f32 = dot(ab, ab);
+  let reach: f32 = 5.0 * box + p2.w * 6.0;
+  let md: vec3f = d - (p0.xyz + p1.xyz) / 2.0;
+  let far: f32 = reach / R + sqrt(len2) / 2.0;
+  if (dot(md, md) > far * far) {
+    return;
+  }
+  let ad: vec3f = d - p0.xyz;
+  let along: f32 = select(0.0, dot(ad, ab) / len2, len2 > 0.0);
+  let off: f32 = length(ad - clamp(along, 0.0, 1.0) * ab) * R;
+  let banks: f32 = off - p2.w;
+  if (off > reach || banks >= nearOff_[2]) {
+    return;
+  }
+  let bits: i32 = i32(listed(at + 3).x);
+  let stem: i32 = (bits >> 7u) & 2047;
+  var was: i32 = 2;
+  for (var j: i32 = 0; j < 3; j++) {
+    if (nearest_[j].y == stem) {
+      if (banks >= nearOff_[j]) {
+        return;
+      }
+      was = j;
+      break;
+    }
+  }
+  var to: i32 = was;
+  for (var j: i32 = 2; j > 0; j--) {
+    if (j > was) {
+      continue;
+    }
+    if (banks >= nearOff_[j - 1]) {
+      break;
+    }
+    nearOff_[j] = nearOff_[j - 1];
+    nearest_[j] = nearest_[j - 1];
+    to = j - 1;
+  }
+  nearOff_[to] = banks;
+  nearest_[to] = vec2i(at, stem);
+}
+
+// One of them as a tile keeps it (globeMap.ts NEAR), from its piece: how far off it is as it wanders, its width and how much of a river it is yet (its source: HEAD), its bed, its numbers.
+fn riverKept(at: i32, d: vec3f, box: f32, calm: f32) -> vec4f {
+  let R: f32 = tile_.radiusKm * 1000.0;
+  let p0: vec4f = listed(at);
+  let p1: vec4f = listed(at + 1);
+  let p2: vec4f = listed(at + 2);
+  let p3: vec4f = listed(at + 3);
+  // (Whole, to 2^24: half more would round it up.)
+  let bits: i32 = i32(p3.x);
+  let pattern: i32 = bits & 15;
+  let ab: vec3f = p1.xyz - p0.xyz;
+  let len2: f32 = dot(ab, ab);
+  let length_: f32 = sqrt(len2) * R;
+  let ad: vec3f = d - p0.xyz;
+  let along: f32 = select(0.0, dot(ad, ab) / len2, len2 > 0.0);
+  let t: f32 = clamp(along, 0.0, 1.0);
+  let ov: vec3f = ad - t * ab;
+  let left: vec3f = cross(p0.xyz, ab);
+  // (Before its source and past its mouth by its line gone on straight.)
+  let past: bool = (along > 1.0 && (bits & 32) != 0) || (along < 0.0 && (bits & 16) != 0 && (bits >> 19u) == 0);
+  var s: f32 = select(length(ov) * R * select(1.0, -1.0, dot(ov, left) < 0.0), dot(ad, left) / length(left) * R, past);
+  if (pattern == 2 && (bits & 64) != 0) {
+    let wave: f32 = 20.0 * p2.w;
+    let p: f32 = p3.y + (2.0 * PI * (1.0 - t) * length_) / wave;
+    s -= 2.5 * 2.0 * p2.w * smooth_(2.5, 5.0, wave / box) * sin_(p + 0.9 * sin_(p / 3.7)) * (0.75 + 0.25 * sin_(p / 5.3));
+  }
+  let fed: f32 = f32(bits >> 19u) / 31.0;
+  var t1_: f32;
+  if ((bits & 16) != 0) {
+    t1_ = smooth_(0.0, min(3500.0, 0.8 * length_), t * length_);
+  } else {
+    t1_ = 1.0;
+  }
+  let grown: f32 = t1_;
+  // (From its source as nothing; or, fed there, all of a river, as wide as the stream that feeds it brings.)
+  var full: f32 = select(grown, 1.0, fed > 0.0);
+  let wide: f32 = select(p2.w, p2.w * (fed + (1.0 - fed) * grown), fed > 0.0);
+  if (along > 1.0 && (bits & 32) != 0) {
+    full *= 1.0 - smooth_(1.0, 2.5, (along - 1.0) * length_ / box);
+  }
+  let threads: f32 = select(select(1.0, 0.0, pattern == 4 && p2.w >= 60.0), 2.0, pattern == 3 && p2.w >= 12.0);
+  return vec4f(floor(s * 10.0 + 0.5) / 10.0, floor(wide * 10.0 + 0.5) * 128.0 + floor(full * 127.0 + 0.5), floor((p0.w + (p1.w - p0.w) * t - -12000.0) * 8.0 + 0.5) * 64.0 + floor(calm * 63.0 + 0.5), f32((bits >> 7u) & 2047) + 2048.0 * f32(i32(p3.z + 0.5) & 1023) + select(0.0, 2097152.0, (bits & 262144) != 0) + 4194304.0 * threads);
+}
+
+fn rise(x: f32, floor_: f32, side: f32, up: f32) -> f32 {
+  let y: f32 = abs(x);
+  let top: f32 = floor_ + up / side;
+  let g: f32 = select(select((up * up) / (2.0 * side) + up * (y - top), (side * (y - floor_) * (y - floor_)) / 2.0, y <= top), 0.0, y <= floor_);
+  return select(g, -g, x < 0.0);
+}
+
+fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
+  let half_: f32 = box / 2.0;
+  let R: f32 = tile_.radiusKm * 1000.0;
+  for (var n: i32 = 0; n < list.y; n++) {
+    let at: i32 = list.x + n * 4;
+    let p0: vec4f = listed(at);
+    let p1: vec4f = listed(at + 1);
+    let p2: vec4f = listed(at + 2);
+    if (tile_.beside > 0) {
+      besides(at, p0, p1, p2, d, box);
+    }
+    let ab: vec3f = p1.xyz - p0.xyz;
+    let len2: f32 = dot(ab, ab);
+    let halfLen: f32 = sqrt(len2) / 2.0;
+    let reach: f32 = (min(p2.z, max((h - min(p0.w, p1.w)) / p2.x + p2.y, p2.y + box)) + half_) / R + halfLen;
+    let md: vec3f = d - (p0.xyz + p1.xyz) / 2.0;
+    if (dot(md, md) > reach * reach) {
+      continue;
+    }
+    let ad: vec3f = d - p0.xyz;
+    let t: f32 = select(0.0, clamp(dot(ad, ab) / len2, 0.0, 1.0), len2 > 0.0);
+    let ov: vec3f = ad - t * ab;
+    let off: f32 = length(ov) * R;
+    let bed: f32 = p0.w + (p1.w - p0.w) * t;
+    let up: f32 = h - bed;
+    if (up <= 0.0) {
+      continue;
+    }
+    let side: f32 = max(p2.x, up / max(1.0, p2.z - p2.y));
+    let low: f32 = bed + (rise(off + half_, p2.y, side, up) - rise(off - half_, p2.y, side, up)) / box;
+    if (low < v_low) {
+      v_low = low;
+    }
+    if (off < v_off) {
+      let p3: vec4f = listed(at + 3);
+      v_off = off;
+      v_bed = bed;
+      v_floor_ = p2.y;
+      v_wide = p2.w;
+      v_pattern = i32(p3.x) & 15;
+      v_phase = select(0.0, p3.y + (2.0 * PI * (1.0 - t) * 2.0 * halfLen * R) / (20.0 * p2.w), (i32(p3.x) & 64) != 0);
+      v_side = select(1.0, -1.0, dot(ov, cross(p0.xyz, ab)) < 0.0);
+      v_stepHigh = p3.w;
+      v_slope = side;
+    }
+  }
+}
+
+// The list of a river level's cell (tileLists.ts): where it begins, how many pieces.
+fn listOf(level: i32, cell: vec3i) -> vec2i {
+  for (var r: i32 = 0; r < 3; r++) {
+    let q: vec4i = tile_.rects[level * 3 + r];
+    let e: vec2i = tile_.rectsAt[level * 3 + r].xy;
+    if (q.w == 0) {
+      break;
+    }
+    if (q.x != cell.z) {
+      continue;
+    }
+    let xy: vec2i = cell.xy - q.yz;
+    if (xy.x < 0 || xy.y < 0 || xy.x >= q.w || xy.y >= e.x) {
+      continue;
+    }
+    let t: vec4f = listed(e.y + xy.y * q.w + xy.x);
+    return vec2i(i32(t.x + 0.5), i32(t.y + 0.5));
+  }
+  return vec2i(0);
+}

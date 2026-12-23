@@ -1,0 +1,214 @@
+//! The computer as it runs: how busy its processor and its graphics card are, what of their memory is taken, its disks, and what takes the most.
+//! A thread of its own takes a sample a second while the page that shows it is looked at, one every other second with another page on the screen,
+//! so that its last two minutes are there when it is opened, and none at all with the window unseen.
+use std::collections::HashMap;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::time::Duration;
+
+use nvml_wrapper::Nvml;
+use nvml_wrapper::enum_wrappers::device::TemperatureSensor;
+use sysinfo::{DiskUsage, ProcessRefreshKind, ProcessesToUpdate, System};
+
+use crate::clock::now;
+use crate::read::machine;
+
+/// How long a sample is kept: what the page shows, ms.
+pub const SHOWN: i64 = 120_000;
+/// How many of those that take the most are told.
+const MOST: usize = 9;
+const GB: f32 = (1u64 << 30) as f32;
+
+/// How closely it is looked at: its last minutes kept for when they are shown, or shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Watch {
+    Kept,
+    /// Its dials alone, without the programs: they cost the most to look at.
+    Dials,
+    Shown,
+}
+/// One sample: each a part of the whole, from 0 to 1.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Point {
+    pub at: i64,
+    pub processor: f32,
+    pub memory: f32,
+    pub card: f32,
+    pub card_memory: f32,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Card {
+    pub name: String,
+    /// GB, taken and in all; its heat, its watts.
+    pub memory: [f32; 2],
+    pub heat: u32,
+    pub watts: u32,
+}
+/// A program, all its processes together: its part of the processor, its memory in GB.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Taker {
+    pub name: String,
+    pub many: usize,
+    pub processor: f32,
+    pub memory: f32,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Live {
+    pub points: Vec<Point>,
+    pub memory: [f32; 2],
+    pub card: Option<Card>,
+    /// MB a second, read and written.
+    pub disks: [f32; 2],
+    pub takers: Vec<Taker>,
+}
+
+/// A program's name in plain words, by its file's.
+fn plain(file: &str) -> String {
+    const KNOWN: [(&str, &str); 14] = [
+        ("rustc", "The Rust compiler"),
+        ("cargo", "The Rust compiler"),
+        ("rust-lld", "The Rust compiler"),
+        ("link", "The Rust compiler"),
+        ("sccache", "The Rust compiler"),
+        ("desk", "The game"),
+        ("ascended", "The Ascended Editor"),
+        ("stargate galaxy overview", "This overview"),
+        ("overview", "This overview"),
+        ("claude", "Claude"),
+        ("node", "Node"),
+        ("dwm", "Windows' screen"),
+        ("msedge", "Edge"),
+        ("ffmpeg", "ffmpeg"),
+    ];
+    let low = file.to_lowercase();
+    let bare = low.strip_suffix(".exe").unwrap_or(&low);
+    let same = |n: &str| bare == n || bare.strip_prefix(n).is_some_and(|rest| rest.starts_with('-') && n != "rust-lld");
+    KNOWN.iter().find(|(n, _)| same(n)).map_or_else(|| file.strip_suffix(".exe").unwrap_or(file).to_string(), |(_, words)| (*words).to_string())
+}
+
+/// The programs that take the most, from every process: its file's name, how much of one core it takes (100 a whole one), its memory in bytes.
+pub fn takers<'a>(all: impl Iterator<Item = (&'a str, f32, u64)>, cores: usize) -> Vec<Taker> {
+    let mut by: HashMap<String, Taker> = HashMap::new();
+    for (file, processor, memory) in all {
+        let name = plain(file);
+        let t = by.entry(name.clone()).or_insert_with(|| Taker { name, ..Taker::default() });
+        t.many += 1;
+        t.processor += processor / 100.0 / cores.max(1) as f32;
+        t.memory += memory as f32 / GB;
+    }
+    let mut out: Vec<Taker> = by.into_values().collect();
+    // (By the processor as it is said, by the part in a hundred, then by memory.)
+    let busy = |t: &Taker| (t.processor * 100.0).round() as i32;
+    out.sort_by(|a, b| busy(b).cmp(&busy(a)).then(b.memory.total_cmp(&a.memory)).then_with(|| a.name.cmp(&b.name)));
+    out.truncate(MOST);
+    out
+}
+
+struct Looked {
+    /// None till the programs are asked for, or where Windows won't tell.
+    system: Option<System>,
+    /// None with no NVIDIA card, or its driver away: nothing is told of the card then.
+    card: Option<Nvml>,
+    /// What the processor had done at the last look: its time idle, and in all.
+    done: [u64; 2],
+    /// When the programs were last looked at.
+    then: i64,
+}
+impl Looked {
+    fn new() -> Looked {
+        Looked { system: None, card: Nvml::init().ok(), done: machine::processor().unwrap_or_default(), then: 0 }
+    }
+
+    /// The part of the processor taken since the last look.
+    fn processor(&mut self) -> f32 {
+        let Some(done) = machine::processor() else { return 0.0 };
+        let [idle, all] = [done[0] - self.done[0], done[1] - self.done[1]];
+        self.done = done;
+        if all == 0 { 0.0 } else { 1.0 - idle as f32 / all as f32 }
+    }
+
+    fn sample(&mut self, live: &mut Live, programs: bool) {
+        let at = now();
+        let memory = machine::memory().map(|b| b as f32 / GB);
+        let mut p = Point { at, processor: self.processor(), memory: memory[0] / memory[1].max(1.0), ..Point::default() };
+        live.memory = memory;
+        let card = self.card.as_ref().and_then(|c| c.device_by_index(0).ok());
+        live.card = card.and_then(|d| {
+            let (load, memory) = (d.utilization_rates().ok()?.gpu, d.memory_info().ok()?);
+            (p.card, p.card_memory) = (load as f32 / 100.0, memory.used as f32 / memory.total.max(1) as f32);
+            Some(Card {
+                name: d.name().unwrap_or_default(),
+                memory: [memory.used as f32 / GB, memory.total as f32 / GB],
+                heat: d.temperature(TemperatureSensor::Gpu).unwrap_or(0),
+                watts: d.power_usage().unwrap_or(0) / 1000,
+            })
+        });
+        live.points.retain(|p| at - p.at <= SHOWN + 2000);
+        live.points.push(p);
+        if programs {
+            self.programs(live, at);
+        } else {
+            (self.system, self.then) = (None, 0);
+        }
+    }
+
+    fn programs(&mut self, live: &mut Live, at: i64) {
+        if self.system.is_none() {
+            self.system = System::new().ok();
+        }
+        let Some(system) = &mut self.system else { return };
+        let what = ProcessRefreshKind::nothing().with_cpu().with_memory().with_disk_usage();
+        system.refresh_processes_specifics(ProcessesToUpdate::All, true, what);
+        // (Its first look has nothing to count from.)
+        let first = self.then == 0;
+        let seconds = (at - self.then) as f32 / 1000.0;
+        self.then = at;
+        if first {
+            return;
+        }
+        let all: Vec<_> =
+            system.processes().iter().filter(|(id, _)| id.as_u32() != 0).map(|(_, p)| (p.name().to_string_lossy(), p.cpu_usage(), p.memory(), p.disk_usage())).collect();
+        let cores = std::thread::available_parallelism().map_or(1, usize::from);
+        live.takers = takers(all.iter().map(|(name, processor, memory, _)| (&**name, *processor, *memory)), cores);
+        let sum = |of: fn(&DiskUsage) -> u64| all.iter().map(|p| of(&p.3)).sum::<u64>() as f32 / 1e6 / seconds.max(0.1);
+        live.disks = [sum(|d| d.read_bytes), sum(|d| d.written_bytes)];
+    }
+}
+
+/// Samples until nobody asks any more; each sent only while it is shown. With the window unseen, none is taken.
+pub fn run(asked: &Receiver<Watch>, mut send: impl FnMut(Live)) {
+    let (mut watch, mut seen) = (Watch::Kept, true);
+    let mut looked: Option<Looked> = None;
+    let mut live = Live::default();
+    loop {
+        let wait = match watch {
+            _ if !seen => 4000,
+            Watch::Kept => 2000,
+            Watch::Dials | Watch::Shown => 1000,
+        };
+        match asked.recv_timeout(Duration::from_millis(wait)) {
+            Ok(w) => watch = w,
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+        seen = machine::seen();
+        if !seen {
+            // (What is held of the card's driver and of every program is let go.)
+            looked = None;
+            continue;
+        }
+        looked.get_or_insert_with(Looked::new).sample(&mut live, watch == Watch::Shown);
+        if watch != Watch::Kept {
+            send(live.clone());
+        }
+    }
+}
+
+/// So many samples, a second apart: for a picture.
+pub fn a_while(samples: usize) -> Live {
+    let (mut looked, mut live) = (Looked::new(), Live::default());
+    for _ in 0..samples {
+        std::thread::sleep(Duration::from_secs(1));
+        looked.sample(&mut live, true);
+    }
+    live
+}

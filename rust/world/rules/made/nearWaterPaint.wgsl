@@ -1,0 +1,119 @@
+// Made from the game's shaders by tools/today/modules.mjs.
+//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround, meresPaint
+
+// Of its ground, how much is bare for its water's sake, its salt's crust, its gravel, its shore's wet edge, its water and its ice (nearWaterPaint.ts).
+var<private> bared_: f32 = 0.0;
+
+var<private> saltK_: f32 = 0.0;
+
+var<private> gravelK_: f32 = 0.0;
+
+var<private> dampK_: f32 = 0.0;
+
+var<private> waterK_: f32 = 0.0;
+
+var<private> riverK_: f32 = 0.0;
+
+var<private> filmK_: f32 = 0.0;
+
+var<private> iceK_: f32 = 0.0;
+
+// Its wet ground's mud, bare at its water's edge, and a bog's pools (wetGround.ts).
+var<private> mudK_: f32 = 0.0;
+
+var<private> poolK_: f32 = 0.0;
+
+// 1 where its sea does not reach (terrain.ts sealess).
+var<private> sealess_: f32 = 0.0;
+
+// How much of it a river's water hides, worked out by each pixel (riverPixels.ts).
+var<private> shareK_: f32 = 0.0;
+
+// Its ground by its water: before its colours are mixed (soilC_, woodedC_: coversHere's), its salt's, its gravel's and its shore's where they lie. (dD: how much its
+// depth changes across a pixel; px: the pixel, m; ny: how far up its big forms face.)
+fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
+  let w: vec4f = pieceWater_;
+  let stones: f32 = gravelOf(w.w);
+  let wet_: f32 = wetGround();
+  // (A bog's pools of brown water, their share alone where a pixel is too wide to see them; none under its snow.)
+  let bog_: f32 = cw26_ * (1.0 - snowNow_);
+  if (bog_ > 0.01) {
+    poolK_ = bog_ * mix(poolOf(lookAt_(13, LOOK13_, q, 43), lookAt_(11, LOOK11_, q, 41), wetTan_), 0.15 * (1.0 - smoothstep(0.05, 0.08, wetTan_)), smoothstep(6.0, 30.0, px));
+    filmK_ = 0.8 * poolK_;
+  }
+  if (w.x <= -59.0 && w.y <= 0.0 && w.z == 0.0 && stones <= 0.0) {
+    return;
+  }
+  // (Over 2.3 m above its water, no river in its pixel, no salt and no gravel: nothing below but its loess.)
+  if (w.x < -2.3 - 0.5 * dD && w.y <= 0.023622047244094488 && w.z <= 0.1 && stones < 0.02 && !drowned()) {
+    soilC_ = mix(soilC_, vec3f(0.720, 0.640, 0.440), 0.5 * clamp(-w.z, 0.0, 1.0));
+    grassC_ = mix(grassC_, vec3f(0.720, 0.640, 0.440), 0.4 * clamp(-w.z, 0.0, 1.0));
+    return;
+  }
+  let n: f32 = mix(0.6 * lookAt_(11, LOOK11_, q, 41) + 0.4 * lookAt_(13, LOOK13_, q, 43), 0.5, smoothstep(8.0, 60.0, px)) - 0.5;
+  saltK_ = smoothstep(0.18, 0.48, w.z * (1.0 + 1.2 * n)) * smoothstep(0.91, 0.97, ny);
+  // (Its wet season's film of still water: nearWater.ts FILM.)
+  if (saltK_ > 0.0) {
+    let turn: f32 = mix(-fr.u_season, fr.u_season, north_);
+    filmK_ = max(filmK_, smoothstep(0.35, 0.6, w.z) * smoothstep(0.6, 0.8, 0.5 + 0.5 * turn * clamp((own_.z - 0.14) / 0.14, -1.0, 1.0) + 0.3 * n));
+  }
+  // (What grows out of wet ground's water stands in black mud, where a bare bank has its gravel: wetGround.ts.)
+  gravelK_ = (1.0 - wet_) * 0.9 * smoothstep(0.2, 0.5, stones + 0.3 * n * step(0.04, stones));
+  // (Its shore's as wide as a pixel sees it.)
+  let soft: f32 = 0.5 * dD;
+  var shore: f32 = (1.0 - wet_) * smoothstep(-1.3 - soft, -0.15 + soft, w.x + 1.6 * n);
+  dampK_ = smoothstep(-0.3 - soft, -0.02 + soft, w.x + 0.15 * n);
+  mudK_ = wet_ * smoothstep(-0.4 - soft, -0.04 + soft, w.x + 0.5 * n);
+  riverK_ = smoothstep(0.3, 0.7, w.y / 0.023622047244094488);
+  shareK_ = clamp((w.y - 0.023622047244094488) / 0.9763779527559056, 0.0, 1.0);
+  // (The bed a river lies on, some of it seen through: bare and wet under as much of a pixel as its water takes, however little.)
+  shore = max(shore, min(1.0, 1.7 * shareK_));
+  dampK_ = max(dampK_, min(1.0, mix(1.7, 2.9, gravelK_) * shareK_));
+  waterK_ = max(smoothstep(-soft - 1e-4, soft + 1e-4, w.x), shareK_);
+  // (Still and dark under its trees and its reeds, the sky on it: as a salt flat's film has it.)
+  filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * (1.0 - smoothstep(0.7, 1.9, w.x)) * (1.0 - smoothstep(0.3, 0.7, snowNow_)));
+  bared_ = max(max(saltK_, gravelK_), max(shore, waterK_));
+  // (The eye under it: its bed alone, not darkened as what is wet in the air is; the water between is pass/smooth.wgsl's.)
+  if (drowned()) {
+    dampK_ *= step(w.x, 0.0);
+    waterK_ = 0.0;
+    filmK_ = 0.0;
+  }
+  let gravel: vec3f = mix(vec3f(0.600, 0.570, 0.500), soilC_, 0.35);
+  soilC_ = mix(soilC_, gravel, max(gravelK_, 0.7 * shore));
+  soilC_ = mix(soilC_, vec3f(0.880, 0.860, 0.800), saltK_);
+  // (Its loess, a pale silt, most where little grows on it.)
+  soilC_ = mix(soilC_, vec3f(0.720, 0.640, 0.440), 0.5 * clamp(-w.z, 0.0, 1.0));
+  grassC_ = mix(grassC_, vec3f(0.720, 0.640, 0.440), 0.4 * clamp(-w.z, 0.0, 1.0));
+  woodedC_ *= 1.0 - bared_;
+  crownsC_ *= 1.0 - bared_;
+}
+
+// Its water over its ground c: its bed seen through its shallows, then its own colour by how deep it is; its ice in its cold (frozen all year where its summer
+// stays cold; its season's now over its year's). As the planet has it from afar.
+fn waterOver(c_in: vec3f, q: vec3f, high: f32, px: f32) -> vec3f {
+  var c = c_in;
+  let w: vec4f = pieceWater_;
+  let deep: f32 = max(0.0, w.x);
+  let salt: f32 = clamp(w.z, 0.0, 1.0);
+  c *= mix(vec3f(1.0), vec3f(0.62, 0.62, 0.66), dampK_ * (1.0 - 0.5 * saltK_)) * (1.0 - 0.18 * filmK_);
+  c = mix(c, vec3f(0.085, 0.060, 0.040), 0.92 * poolK_);
+  if (waterK_ <= 0.0) {
+    return c;
+  }
+  // (A river's, narrow and its bed dark under it, a lake's as the sea's: by how deep each is.)
+  let still: vec3f = mix(seaAt(-deep), vec3f(0.200, 0.460, 0.480), 0.7 * salt);
+  var own: vec3f = mix(still, vec3f(0.060, 0.160, 0.240), riverK_);
+  // (Black in a swamp, brown in a bog, over the peat and the leaves that stain it: docs/biomes-plan/04.)
+  // (Not a river's where most of its pixel is its bank: near one its water runs clear between its reeds.)
+  own = mix(own, vec3f(0.100, 0.100, 0.070), (1.0 - riverK_ * step(w.x, 0.0)) * (1.0 - smoothstep(0.7, 1.9, deep)) * clamp(0.9 * (cw25_ + cw26_) + 0.5 * cw24_, 0.0, 1.0));
+  own = mix(c, own, max(1.0 - exp(-1.6 * deep), shareK_ / max(waterK_, 1e-3)));
+  let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
+  let ice: f32 = iceNear(max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3)), own_.x - fr.u_land.z * high, seasonC_ - 1.5 * fieldC_, deep, high + w.x - fr.u_land.x, q, px);
+  iceK_ = waterK_ * ice;
+  if (ice > 0.0) {
+    let blown: f32 = mix(0.5 * lookAt_(13, LOOK13_, q, 43) + 0.5 * lookAt_(11, LOOK11_, q, 41), 0.5, smoothstep(8.0, 60.0, px));
+    own = mix(own, mix(vec3f(0.660, 0.770, 0.820), fr.u_snow * 0.97, clamp(0.3 + 0.9 * blown, 0.0, 1.0)), ice);
+  }
+  return mix(c, own, waterK_);
+}

@@ -1,0 +1,64 @@
+# The gate's place
+
+## Job
+
+Where a gate can stand on its planet, where its seed draws it, and what it is there: its ground's slope, its biome, whether people could live there.
+**Not its job**: changing the land for it: nothing is. The gate's address and machine ([what a seed is](a-seeds-world.md)).
+
+## Owns
+
+- `world/src/map/place.rs`
+- `world/src/map/own.rs`
+- `world/src/map/rolling.rs`
+- `world/src/map/covers.rs`
+- `world/rules/gateLand.wgsl`
+- `world/rules/mapCover.wgsl`
+- `world/tests/place.rs`
+- `world/examples/flat_spot.rs`: finds where in the relief's pattern every gate stands; run again when a rule of the relief changes
+
+**Door**: `place`: `Places` (`new`, `draw`, `place_at`, `spot`), `Placed`, `dangers_of`, `placed_environment`, the trait `Finest`; `covers`: `MapCovers` (`cover_at`, `biome_at`), `There`, `QuickBiome`; `own`: `Carved` (`of`, `at`), `Own` (`new`, `standing`, `drawn`, `bare`, `fine`, `lattice`); `rolling`: `mid_of`, `mid_shift`, `grows`.
+
+Door sum: `40bec24e`
+
+## In and out
+
+In: a map, its environment, its gravity, what its sky does to people. `draw` is handed two answers it does not give itself: whether a way is off a live volcano's lava, ash and springs (`cold`: `lava::off_fires`), and its finest level's ground (`Finest`: [the tiles](tiles-of-the-map.md)' `Underfoot`; none: the map alone judges). Out: `Placed`.
+
+## How it is built
+
+- Each cell's middle is judged as the land is drawn there: dry, over its lakes, its own ground under 1°, its region under 10°. The relief round a gate is the same round every gate, only more or less of it (`CARVED_AT`): its slopes are worked out once for each step of how mountainous and how cut (`Rings`).
+- **The land is asked, never written again**: `Own` sets the relief's lattices where every gate stands and asks the land's own rules there, eight places at a time (`rules/gateLand.wgsl`: its relief formed by its climate and footed, how cut it is, its finest bumps, what its shores and rolling land add). A map's cover is asked the same way (`rules/mapCover.wgsl`: `coverWeights`, its borders unbroken, the cover that has most).
+- **It is told what the land's rules are told** (`Carved`): its planet's size, how high its ranges stand, how deep its spurs' valleys, how gullied its slopes. On land held to
+  today's none of these, and today's spot (`OWN_AT`).
+- One of those cells is drawn, four times likelier where people could live, twice by water; then a place in it; then, with its tiles, places round one till one is flat enough.
+- No such cell: the gentlest dry one; none dry: the highest.
+- Its biome is its sea, its sea's ice, or the cover that has most of the place by the land's own covers, without the field that breaks their borders nor what water or fire lays.
+
+## What is modular
+
+What makes a place likelier: `Places::new`. A biome: `QuickBiome`, its line in `Year`, its game's biome in `game_biome`.
+
+## What must hold
+
+- On today's land, where the map is still today's at the way today's gate stands (three and more of the eight kept worlds), its region slopes as today's says, within
+  0.001°: `a_gate_s_ground_is_judged_as_today_s`.
+- A place is drawn as today's, from the map alone and with tiles made up, 168 times of 192: `a_place_is_drawn_as_today_s`.
+- A gate's place from its seed alone, tiles, fires and all, on 48 seeds: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`); none of the 40 that today's are kept of stands where today's does since the climate's fixes of 2026-12-22 and the mountains of 2026-12-23: `a_gate_s_place_is_drawn_by_its_seed_alone`.
+- A gate's own ground, as it is drawn and not only as it is judged, slopes by no more than 1.5° within 20 m, the parked jumper's place in it, on twelve worlds:
+  `a_gate_stands_on_level_ground_as_it_is_drawn` (ticket 115: from 2026-12-21 to 23 the rule was told no size and no ranges, every world was a small moon to it
+  without a hill, and world 3000's gate stood on 11°).
+- A place is the biome it is today, 6,000 of them, on worlds with all, without plants, without water: `a_place_is_the_biome_it_is_today`.
+
+## Why so
+
+- **One rule, since 2026-12-20** (the owner, 2026-12-17: "if this can be avoided and unified, do it"). Until then `own.rs` wrote the relief a second time in 64 bits, `covers.rs` the covers' chain, a file of `numbers` their shares, and `rolling.rs` the shores, the feet and the cut, each to give today's very answer. By the rule itself, in 32 bits, a cell that stands on a hair of a limit may be judged otherwise: 3 cells of 442,368 on the eight kept worlds, 126 covers of 228,096. A cell tipped moves the sum the draw is taken in: 9 gates of 40 stand elsewhere than today's (seed 161's among the eight). Both are as good: it is what the card itself draws there.
+- **A gate may be said to stand somewhere** (`worlds::Stand::At`): what is compared with today's game at its gate (pictures, the land's numbers) states where today's stood, so that the comparison is of the same place.
+- `mid_of` stays in 64 bits beside the card's `same3`: `mid_shift` looks for where the rolling land slopes least under the gate by differences over 200 m, which 32 bits cannot tell at its noise's size. What it finds is a number of the world's (`midAt_`), which the rule then reads.
+
+## Cost
+
+2026-12-20: 21 to 38 ms a world at 96 cells, with the pool, for where it could stand; some 41 with the one or two tiles its draw asks.
+
+## State
+
+Works. The land near passes no mountains to its covers (`coverWeights`' `belts`: 0 in `ground.wgsl` and on the card), the map's covers and the gate's biome do, as today's: one to choose when today's game need no longer be matched (phase 9's list).

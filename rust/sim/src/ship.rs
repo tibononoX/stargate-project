@@ -1,0 +1,466 @@
+//! The puddle jumper as a body (today's `camera/jumperFly.ts` `flown`): where it is and how it is turned, its speed and its turning, its power; each
+//! beat it meets the world where it is, its pull and the land under it. Its mass and how it turns (a box of its size); its belly's six points on
+//! the ground, pressed into it as springs with their friction; its drive, while it is powered and not resting, a flight computer: what is asked is a
+//! speed along each of its ways and a turning about each of its axes, reached as fast as its drive can, the pull met. Powered off anywhere, it
+//! falls as it was going. At rest and unpowered it sleeps. Pure.
+use base::sums::{cos, length, power, sin};
+
+pub type V3 = [f64; 3];
+/// A turn as a quaternion (w, x, y, z).
+pub type Q = [f64; 4];
+
+/// Its numbers: its mass, kg; pods in, how fast it goes each way, m/s, and turns, degrees a second; its speeds grown with its height over the land
+/// (`high`: from so high, once more every so many metres, so many times at the most); pods out (`open`: its least speed ahead, how soon it
+/// reaches a speed, its ease); grown with its altitude (`well`: once more at so many metres, to such a power); how soon it undoes a drift, reaches
+/// a speed, eases its push, reaches a turning, s; how long its power takes to come up; the most its drive pushes, g.
+#[derive(Clone, Copy, Debug)]
+pub struct Flight {
+    pub mass: f64,
+    pub closed: Limits,
+    pub high: [f64; 3],
+    pub open: Limits,
+    pub least: f64,
+    pub open_reach: f64,
+    pub open_ease: f64,
+    pub well: [f64; 2],
+    pub grip: f64,
+    pub reach: f64,
+    pub ease: f64,
+    pub turn_reach: f64,
+    pub power_up: f64,
+    pub bear: f64,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    pub up: f64,
+    pub down: f64,
+    pub forward: f64,
+    pub back: f64,
+    pub side: f64,
+    pub yaw: f64,
+    pub pitch: f64,
+    pub roll: f64,
+}
+pub const FLIGHT: Flight = Flight {
+    mass: 10000.0,
+    closed: Limits { up: 3.0, down: 2.0, forward: 12.0, back: 4.0, side: 3.0, yaw: 30.0, pitch: 20.0, roll: 40.0 },
+    high: [7.0, 20.0, 6.0],
+    open: Limits { up: 15.0, down: 15.0, forward: 1000.0, back: 0.0, side: 15.0, yaw: 60.0, pitch: 45.0, roll: 90.0 },
+    least: 30.0,
+    open_reach: 10.0,
+    open_ease: 2.0,
+    well: [20_000.0, 2.0],
+    grip: 0.35,
+    reach: 1.5,
+    ease: 0.4,
+    turn_reach: 0.8,
+    power_up: 1.5,
+    bear: 12.0,
+};
+/// How big it is, its pods in: long, wide; how far its belly hangs under its floor, m (today's `ships/shape.ts` `JUMPER`).
+pub const LONG: f64 = 9.11;
+pub const WIDE: f64 = 3.61;
+pub const HANG: f64 = 0.37;
+/// How high its own frame's middle is over the ground parked: its belly just off it.
+pub const STANDS: f64 = HANG + 0.03;
+/// Its belly's points that meet the ground, in its own frame.
+pub const FEET: [V3; 6] = [[-1.0, -HANG, -3.2], [1.0, -HANG, -3.2], [-1.0, -HANG, 0.0], [1.0, -HANG, 0.0], [-1.0, -HANG, 3.3], [1.0, -HANG, 3.3]];
+/// Its size as a box, for how it turns: across, up, along, m.
+const BOX: V3 = [WIDE, 2.9, LONG];
+const SINKS: f64 = 0.01;
+pub const GEAR_LEAST: f64 = 1.62;
+const FRICTION: f64 = 0.8;
+const STEP: f64 = 1.0 / 240.0;
+const FIRM: f64 = 0.25;
+const G0: f64 = 9.80665;
+pub const GUARD: f64 = 0.4;
+const LOOKS_AHEAD: [f64; 5] = [0.25, 0.5, 1.0, 2.0, 3.0];
+/// Its pods on their way out or in: how long it takes, s, and how much of that to get under way and to come to rest.
+const PODS: [f64; 2] = [2.4, 0.5];
+
+/// On its way: how much of it is done (0 in, 1 out), how fast it goes.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Way {
+    pub at: f64,
+    pub speed: f64,
+}
+/// The same so long after, going to a place: gently away, gently to rest (today's `ships/ramp.ts` `rampOn`).
+pub fn way_on(Way { at, speed }: Way, to: f64, after: f64, [seconds, ease]: [f64; 2]) -> Way {
+    let sign = |v: f64| if v > 0.0 { 1.0 } else if v < 0.0 { -1.0 } else { v };
+    let top = 1.0 / (seconds - ease);
+    let (left, pull) = (to - at, top / ease);
+    let ahead = (left.abs() - (speed * sign(left)).max(0.0) * after).max(0.0);
+    let most = sign(left) * top.min((2.0 * pull * ahead).sqrt());
+    let next = speed + (most - speed).min(pull * after).max(-pull * after);
+    let on = at + ((speed + next) / 2.0) * after;
+    if (to - on) * left <= 0.0 || (to - on).abs() < 1e-9 {
+        return Way { at: to, speed: 0.0 };
+    }
+    if on <= 0.0 || on >= 1.0 { Way { at: on.min(1.0).max(0.0), speed: 0.0 } } else { Way { at: on, speed: next } }
+}
+
+/// It: its own frame's middle on the chart; its speed there, m/s; how it is turned (its own frame to the chart's); its turning about its own axes
+/// (across to its left, up, along to its nose), radians a second; powered, and how far its power has come up; asleep (nothing moving it, nothing
+/// asked); some of its belly on the ground; its push ahead now; in flight mode, and how far its pods are out; what it felt over the last beat, all
+/// that pushed it but the pull, and of that its drive's alone, m/s².
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Body {
+    pub at: V3,
+    pub v: V3,
+    pub q: Q,
+    pub w: V3,
+    pub on: bool,
+    pub drive: f64,
+    pub asleep: bool,
+    pub touching: bool,
+    pub ahead: f64,
+    pub flies: bool,
+    pub pods: Way,
+    /// (None till it has been flown a beat.)
+    pub felt: Option<V3>,
+    pub drove: V3,
+}
+/// What is asked of it, each from -1 to 1: ahead, aside, up; turned round, nose up or down, rolled.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Ask {
+    pub throttle: f64,
+    pub strafe: f64,
+    pub lift: f64,
+    pub yaw: f64,
+    pub pitch: f64,
+    pub roll: f64,
+}
+/// Another body about it, out of the air: the way out from its middle where the ship is, how high the ship is over it, m, how fast the body
+/// itself goes that way.
+#[derive(Clone, Copy, Debug)]
+pub struct Near {
+    pub way: V3,
+    pub height: f64,
+    pub goes: f64,
+}
+/// Where it is in the world: its pull, m/s²; the land's height on the chart, and what its radio altimeter meets there (the land's unless given);
+/// the fastest it goes there; its sea's height; the fastest its air lets it go so high; what pulls it as it falls freely (straight down unless
+/// given); the top of its air; other bodies about it; what else carries it; how fast it may close on its world's ground while that carries it;
+/// what its flight computer holds its speed against.
+pub struct World<'a> {
+    pub gravity: f64,
+    pub ground: &'a dyn Fn(f64, f64) -> f64,
+    pub radio: Option<&'a dyn Fn(f64, f64) -> f64>,
+    pub fastest: Option<f64>,
+    pub sea: Option<f64>,
+    pub air: Option<&'a dyn Fn(f64) -> f64>,
+    pub field: Option<&'a dyn Fn(V3, V3) -> V3>,
+    pub top: Option<f64>,
+    pub bodies: &'a [Near],
+    pub drift: Option<V3>,
+    pub closes: Option<f64>,
+    pub still: Option<V3>,
+}
+impl<'a> World<'a> {
+    /// A world of nothing but its pull and its land.
+    pub fn plain(gravity: f64, ground: &'a dyn Fn(f64, f64) -> f64) -> World<'a> {
+        World { gravity, ground, radio: None, fastest: None, sea: None, air: None, field: None, top: None, bodies: &[], drift: None, closes: None, still: None }
+    }
+}
+
+pub(crate) fn add(a: V3, b: V3, k: f64) -> V3 {
+    [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
+}
+pub(crate) fn cross(a: V3, b: V3) -> V3 {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+pub(crate) fn dot(a: V3, b: V3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+/// Its turn as a matrix, column by column (its x, y, z on the chart).
+pub fn matrix_of([w, x, y, z]: Q) -> [f64; 9] {
+    [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + w * z), 2.0 * (x * z - w * y), 2.0 * (x * y - w * z), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z + w * x), 2.0 * (x * z + w * y), 2.0 * (y * z - w * x), 1.0 - 2.0 * (x * x + y * y)]
+}
+pub fn out_of(r: &[f64; 9], p: V3) -> V3 {
+    [r[0] * p[0] + r[3] * p[1] + r[6] * p[2], r[1] * p[0] + r[4] * p[1] + r[7] * p[2], r[2] * p[0] + r[5] * p[1] + r[8] * p[2]]
+}
+pub fn into(r: &[f64; 9], p: V3) -> V3 {
+    [r[0] * p[0] + r[1] * p[1] + r[2] * p[2], r[3] * p[0] + r[4] * p[1] + r[5] * p[2], r[6] * p[0] + r[7] * p[1] + r[8] * p[2]]
+}
+/// Turned round the chart's up, so far, radians.
+pub fn round_up(yaw: f64) -> Q {
+    [cos(yaw / 2.0), 0.0, sin(yaw / 2.0), 0.0]
+}
+pub fn times(a: Q, b: Q) -> Q {
+    [
+        a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+        a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+        a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+        a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+    ]
+}
+pub(crate) fn unit(q: Q) -> Q {
+    let n = match length(q) {
+        0.0 => 1.0,
+        n => n,
+    };
+    q.map(|c| c / n)
+}
+
+impl Body {
+    /// Asleep where it is parked: level, its floor so high over the ground there (`at`: its foot), turned so far round.
+    pub fn parked(at: V3, yaw: f64) -> Body {
+        Body { at: [at[0], at[1] + STANDS, at[2]], v: [0.0; 3], q: round_up(yaw), w: [0.0; 3], on: false, drive: 0.0, asleep: true, touching: true, ahead: 0.0, flies: false, pods: Way::default(), felt: None, drove: [0.0; 3] }
+    }
+    /// Its power on or off: on, it comes up and takes hold where it is; off, at once, anywhere.
+    pub fn powered(&self, on: bool) -> Body {
+        Body { on, drive: if on { self.drive } else { 0.0 }, flies: on && self.flies, ..*self }
+    }
+    /// Its flight mode, its pods out, or hover, pods in: flight only powered, off the ground, 7 m over the land under it or more.
+    pub fn flight_mode(&self, flies: bool, ground: &dyn Fn(f64, f64) -> f64, f: &Flight) -> Body {
+        if !flies {
+            return Body { flies: false, ..*self };
+        }
+        if self.on && !self.touching && self.height_over(ground) >= f.high[0] { Body { flies: true, asleep: false, ..*self } } else { *self }
+    }
+    /// How high its belly is over the ground under it, m (0 resting).
+    pub fn height_over(&self, ground: &dyn Fn(f64, f64) -> f64) -> f64 {
+        let r = matrix_of(self.q);
+        FEET.iter().map(|foot| add(self.at, out_of(&r, *foot), 1.0)).map(|p| p[1] - ground(p[0], p[2])).fold(f64::INFINITY, f64::min)
+    }
+}
+/// How hard it brakes for what it closes on, m/s²; the most it closes on what is so far under it, braking so.
+pub fn guard_of(f: &Flight) -> f64 {
+    GUARD * f.bear * G0
+}
+pub fn closing_at(height: f64, brake: f64) -> f64 {
+    (2.0 * brake.max(0.0) * height.max(0.0)).sqrt()
+}
+/// How many times its speeds near the ground it goes so high over the land; and, pods out, so high over the sea.
+pub fn speeds_at(height: f64, f: &Flight) -> f64 {
+    f.high[2].max(1.0).min(1.0 + (height - f.high[0]).max(0.0) / f.high[1].max(0.1))
+}
+pub fn well_at(altitude: f64, f: &Flight) -> f64 {
+    1.0 + power((altitude - f.high[0]).max(0.0) / f.well[0].max(0.1), f.well[1].max(0.5))
+}
+/// Its ways' and turns' limits now (m/s, radians a second), its least speed ahead, how soon it reaches a speed, its ease.
+struct Now {
+    l: Limits,
+    least: f64,
+    reach: f64,
+    ease: f64,
+}
+/// Its ways' and turns' limits so high over the land and over the sea, its pods so far out, with nothing else limiting it; and its least speed
+/// ahead there.
+pub fn limits_of(f: &Flight, height: f64, altitude: f64, open: f64) -> (Limits, f64) {
+    let now = limits_at(f, height, altitude, open, f64::INFINITY, f64::INFINITY);
+    (now.l, now.least)
+}
+fn limits_at(f: &Flight, height: f64, altitude: f64, open: f64, fastest: f64, air: f64) -> Now {
+    let (c, o) = (&f.closed, &f.open);
+    let rad = core::f64::consts::PI / 180.0;
+    let (k, kw, most) = (speeds_at(height, f), well_at(altitude, f), fastest.min(air));
+    let mix = |a: f64, b: f64| most.min(a + (b - a) * open);
+    Now {
+        l: Limits {
+            up: mix(c.up * k, o.up * kw),
+            down: mix(c.down * k, o.down * kw),
+            forward: mix(c.forward * k, o.forward * kw),
+            back: c.back * k * (1.0 - open),
+            side: mix(c.side * k, o.side * kw),
+            yaw: (c.yaw + (o.yaw - c.yaw) * open) * rad,
+            pitch: (c.pitch + (o.pitch - c.pitch) * open) * rad,
+            roll: (c.roll + (o.roll - c.roll) * open) * rad,
+        },
+        least: most.min(f.least * kw) * open,
+        reach: f.reach + (f.open_reach - f.reach) * open,
+        ease: f.ease + (f.open_ease - f.ease) * open,
+    }
+}
+
+/// What a beat's steps share: its numbers, the world, what is asked; its limits there, how fast it must rise to clear the land, its power, its
+/// height, where it began; its mass, its legs' spring and damping.
+struct Beat<'a> {
+    f: &'a Flight,
+    world: &'a World<'a>,
+    ask: &'a Ask,
+    lim: Now,
+    rise: f64,
+    drive: f64,
+    high: f64,
+    from: V3,
+    flies: bool,
+    m: f64,
+    k: f64,
+    c: f64,
+}
+/// It as a step leaves it.
+#[derive(Clone, Copy)]
+struct Moving {
+    at: V3,
+    v: V3,
+    q: Q,
+    w: V3,
+}
+impl Beat<'_> {
+    /// The ground under each of its belly's points: pressed into it, a spring and its damping; along it, friction, no more than so much of its
+    /// weight. Its push added to what pushes it already, its twist, and whether any of it touches.
+    fn pressed(&self, r: &[f64; 9], b: &Moving, mut force: V3) -> (V3, V3, bool) {
+        let (mut torque, mut touching) = ([0.0; 3], false);
+        for foot in FEET {
+            let arm = out_of(r, foot);
+            let p = add(b.at, arm, 1.0);
+            let sunk = (self.world.ground)(p[0], p[2]) - p[1];
+            touching |= sunk > -0.03;
+            if sunk <= 0.0 {
+                continue;
+            }
+            let pv = add(b.v, out_of(r, cross(b.w, foot)), 1.0);
+            let up = (self.k * sunk.min(0.5) - self.c * pv[1]).max(0.0);
+            let side = [-pv[0] * self.c, 0.0, -pv[2] * self.c];
+            let (most, s) = (FRICTION * up, length([side[0], side[2]]));
+            let kept = if s > most && s > 0.0 { [(side[0] * most) / s, 0.0, (side[2] * most) / s] } else { side };
+            let push = [kept[0], up, kept[2]];
+            force = add(force, push, 1.0);
+            torque = add(torque, cross(arm, push), 1.0);
+        }
+        (force, torque, touching)
+    }
+    /// What is asked, as speeds along its own ways: never closing on the ground, nor on another body, faster than it could stop from in time.
+    fn wanted(&self, r: &[f64; 9], b: &Moving, i: f64, h: f64) -> V3 {
+        let (ask, lim, f) = (self.ask, &self.lim, self.f);
+        let ahead = if self.flies {
+            lim.least + ask.throttle.max(0.0).min(1.0) * (lim.l.forward - lim.least).max(0.0)
+        } else if ask.throttle >= 0.0 {
+            ask.throttle * lim.l.forward
+        } else {
+            ask.throttle * lim.l.back
+        };
+        let mut want = [-ask.strafe * lim.l.side, if ask.lift >= 0.0 { ask.lift * lim.l.up } else { ask.lift * lim.l.down }, ahead];
+        if self.rise > f64::NEG_INFINITY {
+            let out = out_of(r, want);
+            if out[1] < self.rise {
+                want = into(r, [out[0], self.rise, out[2]]);
+            }
+        }
+        let (brake, moved) = (guard_of(f), add(b.at, self.from, -1.0));
+        let ground = Near { way: [0.0, 1.0, 0.0], height: self.high - if self.flies { f.high[0] } else { 0.0 }, goes: 0.0 };
+        let others = self.world.bodies.iter().map(|o| (Near { height: o.height - f.high[0], ..*o }, None));
+        for (near, closes) in core::iter::once((ground, self.world.closes)).chain(others) {
+            let out = out_of(r, want);
+            let carried = self.world.drift.map_or(0.0, |d| dot(d, near.way));
+            let stops = closing_at(near.height + dot(moved, near.way) - near.goes * i * h + (dot(b.v, near.way) + carried - near.goes).min(0.0) * FIRM, brake);
+            let most = closes.map_or_else(|| (-stops - carried.min(0.0)).min(0.0), |c| -stops.min(c));
+            let toward = dot(out, near.way) - near.goes;
+            if toward < most {
+                want = into(r, add(out, near.way, most - toward));
+            }
+        }
+        want
+    }
+    /// Its drive: what is asked reached as fast as it can, the pull met. Its push, m/s², its turning's change, and its push ahead from now on.
+    fn driven(&self, r: &[f64; 9], b: &Moving, fall: V3, (i, h): (f64, f64), ahead: f64) -> (V3, V3, f64) {
+        let (ask, lim, f) = (self.ask, &self.lim, self.f);
+        let held = self.world.still.map_or(b.v, |s| add(b.v, s, -1.0));
+        let own = into(r, held);
+        let want = self.wanted(r, b, i, h);
+        let drifts = |j: usize| want[j].abs() < own[j].abs() || want[j] * own[j] < 0.0;
+        let grip = |j: usize| if drifts(j) { lim.reach.min(f.grip) } else { lim.reach };
+        let mut most = [
+            lim.l.side.max(own[0].abs()) / grip(0),
+            (if ask.lift >= 0.0 { lim.l.up } else { lim.l.down }).max(own[1].abs()) / grip(1),
+            (if ask.throttle >= 0.0 || self.flies { lim.l.forward } else { lim.l.back }).max(own[2].abs()) / lim.reach,
+        ];
+        let clears = self.rise > f64::NEG_INFINITY;
+        if clears {
+            let upward = into(r, [0.0, 1.0, 0.0]);
+            (0..3).filter(|&j| upward[j].abs() > 0.2).for_each(|j| most[j] = f64::INFINITY);
+        }
+        let mut a = [0, 1, 2].map(|j| ((want[j] - own[j]) / FIRM).min(most[j]).max(-most[j]));
+        if a[2] * ahead >= 0.0 && a[2].abs() > ahead.abs() && lim.ease > 0.0 {
+            let sign = if a[2] > 0.0 { 1.0 } else if a[2] < 0.0 { -1.0 } else { a[2] };
+            a[2] = ahead + sign * (a[2].abs() - ahead.abs()).min((most[2] / lim.ease) * h);
+        }
+        let carry = cross(out_of(r, b.w), held);
+        let mut asked = out_of(r, a);
+        let strong = length(asked);
+        if !clears && strong > f.bear * G0 {
+            asked = add([0.0; 3], asked, (f.bear * G0) / strong);
+        }
+        let push = add(add(asked, carry, 1.0), fall, -1.0);
+        let turn = [-ask.pitch * lim.l.pitch, -ask.yaw * lim.l.yaw, ask.roll * lim.l.roll];
+        let fast = [lim.l.pitch / f.turn_reach, lim.l.yaw / f.turn_reach, lim.l.roll / f.turn_reach];
+        (push, [0, 1, 2].map(|j| self.drive * ((turn[j] - b.w[j]) / FIRM).min(fast[j]).max(-fast[j])), a[2])
+    }
+}
+
+/// It, `dt` s on, asked so much of each way and turn, where it is in the world (today's `flown`).
+pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
+    const INF: f64 = f64::INFINITY;
+    let drive = if b.on { (b.drive + dt / f.power_up.max(0.05)).min(1.0) } else { 0.0 };
+    if b.asleep && !(b.on && ask.lift > 0.02) {
+        return Body { drive, ..*b };
+    }
+    let pods = if drive > 0.0 { way_on(b.pods, if b.flies { 1.0 } else { 0.0 }, dt, PODS) } else { b.pods };
+    let radio = world.radio.unwrap_or(world.ground);
+    let high = b.height_over(radio).max(0.0);
+    let altitude = world.sea.map_or(high, |sea| (b.at[1] - STANDS - sea).max(0.0));
+    let lim = limits_at(f, high, altitude.min(world.top.unwrap_or(INF)), pods.at.max(0.0).min(1.0), world.fastest.unwrap_or(INF), world.air.map_or(INF, |a| a(altitude)));
+    let mut rise = -INF;
+    if b.flies {
+        rise = if high < f.high[0] { (f.high[0] - high) / 0.6 } else { -INF };
+        for s in LOOKS_AHEAD {
+            rise = rise.max((f.high[0] + STANDS + radio(b.at[0] + b.v[0] * s, b.at[2] + b.v[2] * s) - b.at[1]) / s);
+        }
+        if rise <= 0.0 && high >= f.high[0] {
+            rise = -INF;
+        }
+    }
+    let (m, g, feet) = (f.mass.max(100.0), world.gravity, FEET.len() as f64);
+    let k = (m * g.max(GEAR_LEAST)) / feet / SINKS;
+    let beat = Beat { f, world, ask, lim, rise, drive, high, from: b.at, flies: b.flies, m, k, c: 2.0 * 0.7 * (k * (m / feet)).sqrt() };
+    let sq = |x: f64| power(x, 2.0);
+    let inertia = [(m / 12.0) * (sq(BOX[1]) + sq(BOX[2])), (m / 12.0) * (sq(BOX[0]) + sq(BOX[2])), (m / 12.0) * (sq(BOX[0]) + sq(BOX[1]))];
+    let mut now = Moving { at: b.at, v: b.v, q: b.q, w: b.w };
+    let (mut touching, mut ahead, mut felt, mut drove) = (false, b.ahead, [0.0; 3], [0.0; 3]);
+    let n = (dt / STEP).ceil().max(1.0).min(40.0);
+    let h = dt / n;
+    for i in 0..n as u32 {
+        let r = matrix_of(now.q);
+        let fall = world.field.map_or([0.0, -g, 0.0], |field| field(now.at, now.v));
+        let (mut force, torque, touches) = beat.pressed(&r, &now, [fall[0] * m, fall[1] * m, fall[2] * m]);
+        touching = touches;
+        let mut spin = [0.0; 3];
+        if drive > 0.0 && !(touching && ask.lift <= 0.02) {
+            let (push, turned, on) = beat.driven(&r, &now, fall, (f64::from(i), h), ahead);
+            (spin, ahead) = (turned, on);
+            force = add(force, push, beat.m * drive);
+            drove = add(drove, push, (drive * h) / dt);
+        } else {
+            ahead = 0.0;
+        }
+        let t = into(&r, torque);
+        let gyro = cross(now.w, [inertia[0] * now.w[0], inertia[1] * now.w[1], inertia[2] * now.w[2]]);
+        now.w = [0, 1, 2].map(|j| now.w[j] + ((t[j] - gyro[j]) / inertia[j] + spin[j]) * h);
+        felt = add(felt, add(force, fall, -m), h / dt / m);
+        now.v = add(now.v, force, h / m);
+        now.at = add(now.at, now.v, h);
+        let turning = times(now.q, [0.0, now.w[0], now.w[1], now.w[2]]);
+        now.q = unit([0, 1, 2, 3].map(|j| now.q[j] + turning[j] * (h / 2.0)));
+    }
+    let still = touching && length(now.v) < 0.05 && length(now.w) < 0.02 && !(drive > 0.0 && ask.lift > 0.02);
+    let rest = |v: V3| if still { [0.0; 3] } else { v };
+    Body { at: now.at, v: rest(now.v), q: now.q, w: rest(now.w), on: b.on, drive, asleep: still && (!b.on || b.asleep), touching, felt: Some(felt), drove, flies: b.flies, pods, ahead: if drive > 0.0 && !still { ahead } else { 0.0 } }
+}
+
+/// Newton's on the chart (today's `chartField`): its planet's pull towards its middle, as the square of how far it is (`gravity` at its `radius`);
+/// what the chart's curving takes from a way that goes straight, the chart being the planet's sphere laid out; and the planet turning under it
+/// (`spin`, its turning on the chart there, radians a second).
+pub fn chart_field(gravity: f64, radius: f64, spin: V3) -> impl Fn(V3, V3) -> V3 {
+    move |at, v| {
+        let r = radius + at[1];
+        let k = r / radius;
+        let turned = spun(spin, [v[0] * k, v[1], v[2] * k], [0.0, r, 0.0]);
+        [(-2.0 * v[1] * v[0]) / r + turned[0] / k, (k * k * (v[0] * v[0] + v[2] * v[2])) / r - gravity / (k * k) + turned[1], (-2.0 * v[1] * v[2]) / r + turned[2] / k]
+    }
+}
+/// A turning frame's own pull on what moves in it (`v` its speed in it, `p` where it is from its axis's point): Coriolis's and the centrifugal's.
+pub fn spun(spin: V3, v: V3, p: V3) -> V3 {
+    let (c, cc) = (cross(spin, v), cross(spin, cross(spin, p)));
+    [-2.0 * c[0] - cc[0], -2.0 * c[1] - cc[1], -2.0 * c[2] - cc[2]]
+}

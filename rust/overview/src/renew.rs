@@ -1,0 +1,111 @@
+//! The overview renewed while it is open (the owner, 2026-12-23): once a new version stands in the place of its own file, a new one is opened just where
+//! this one is, at the same page; this one closes once that one is seen. Never while something is being written.
+use std::path::PathBuf;
+use std::time::Duration;
+
+use crate::pages::issues::Picked;
+use crate::pages::{PAGES, Page, Shown};
+use crate::read::issues::Draft;
+use crate::read::mark;
+use crate::view::past::OVER;
+use crate::view::runs::SPANS;
+
+/// How often its own file is looked at: its date and its size alone.
+const EVERY: Duration = Duration::from_secs(2);
+/// What the new one says to the one that opened it, once it is seen.
+pub const SEEN: &str = "seen";
+
+pub type Mark = (i64, u64);
+/// The program's own file: as it was when it was opened, as it was at the last look.
+pub struct Own {
+    file: PathBuf,
+    first: Option<Mark>,
+    last: Option<Mark>,
+}
+impl Own {
+    pub fn of(file: PathBuf) -> Own {
+        let first = mark(&file);
+        Own { file, first, last: first }
+    }
+    /// The new version there, once it is the same at two looks: it is whole.
+    pub fn renewed(&mut self) -> Option<Mark> {
+        let now = mark(&self.file);
+        let still = std::mem::replace(&mut self.last, now) == now;
+        now.filter(|_| still && now != self.first)
+    }
+}
+/// Says each time it looks that there is a new one: whether it may be opened then is the window's to tell.
+pub fn watch(file: PathBuf, mut say: impl FnMut(Mark)) {
+    let mut own = Own::of(file);
+    loop {
+        std::thread::sleep(EVERY);
+        if let Some(m) = own.renewed() {
+            say(m);
+        }
+    }
+}
+
+/// Nothing is being written that a new one would lose, and no picture is being looked at.
+pub fn rests(s: &Shown) -> bool {
+    s.draft.is_none() && s.reply == Draft::default() && !s.busy && !s.typing && s.large.is_none()
+}
+
+/// Where a window stands, pixels; over the whole screen; whether it has the keys.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stands {
+    pub at: [i32; 2],
+    pub size: [u32; 2],
+    pub full: bool,
+    pub keys: bool,
+}
+
+/// What is shown and where, as the program is told it.
+pub fn args(s: &Shown, at: Stands) -> Vec<String> {
+    let page = PAGES.iter().find(|p| p.0 == s.page).map_or("overview", |p| p.1).to_lowercase();
+    let mut out = vec![format!("--page={page}"), format!("--menu={}", s.which), format!("--renews={},{},{},{},{},{}", at.at[0], at.at[1], at.size[0], at.size[1], u8::from(at.full), u8::from(at.keys))];
+    let mut more = |name: &str, what: Option<String>| out.extend(what.map(|w| format!("--{name}={w}")));
+    more("plan", s.plan.clone());
+    more("phase", s.phase.map(|p| p.to_string()));
+    more("branch", s.branch.clone());
+    more("opened", s.run.clone());
+    more("span", SPANS.iter().position(|(of, _)| *of == s.span).map(|k| k.to_string()));
+    more("over", (s.over > 0).then(|| s.over.to_string()));
+    more("used", (s.used > 0).then(|| s.used.to_string()));
+    more("place", s.place.clone());
+    more("down", (s.at >= 1.0).then(|| format!("{:.1}", s.at)));
+    more("ticket", if let Some(Picked::Ticket(n)) = &s.issue { Some(n.to_string()) } else { None });
+    if s.all {
+        out.push("--all".into());
+    }
+    out
+}
+fn told(args: &[String], k: &str) -> Option<String> {
+    args.iter().find_map(|a| a.strip_prefix(&format!("--{k}=")).map(String::from))
+}
+/// What to show, from what the program was told.
+pub fn shown(args: &[String]) -> Shown {
+    let told = |k: &str| told(args, k);
+    let page = told("page").and_then(|p| PAGES.iter().find(|q| q.1.to_lowercase() == p)).map_or(Page::Home, |p| p.0);
+    Shown {
+        page,
+        all: args.iter().any(|a| a == "--all"),
+        plan: told("plan").map(|p| p.replace('_', " ")),
+        phase: told("phase").and_then(|p| p.parse().ok()),
+        which: told("menu").and_then(|m| m.parse().ok()).unwrap_or(0),
+        issue: told("ticket").and_then(|n| n.parse().ok()).map(Picked::Ticket),
+        branch: told("branch"),
+        run: told("opened"),
+        span: told("span").and_then(|k| SPANS.get(k.parse::<usize>().ok()?)).map(|s| s.0).unwrap_or_default(),
+        over: told("over").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
+        used: told("used").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
+        place: told("place"),
+        down: told("down").and_then(|d| d.parse().ok()),
+        ..Shown::default()
+    }
+}
+/// Where the one it takes the place of stands, if it was opened by one.
+pub fn stands(args: &[String]) -> Option<Stands> {
+    let all: Vec<i32> = told(args, "renews")?.split(',').map(str::parse).collect::<Result<_, _>>().ok()?;
+    let [x, y, w, h, full, keys] = all[..] else { return None };
+    Some(Stands { at: [x, y], size: [u32::try_from(w).ok()?, u32::try_from(h).ok()?], full: full == 1, keys: keys == 1 })
+}

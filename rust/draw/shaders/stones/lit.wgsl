@@ -1,0 +1,57 @@
+//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/light, made/strewn, relief, stones/kinds, stones/paint
+
+// A world's own stone lit, a pixel: as today's rocks are (made/pass_things), in the trees' light as their wood; painted by its kind (stones/paint); then
+// its polish and its sheen, where its star shines off it.
+var<private> v_at: vec3f;
+
+fn main_() {
+  if (!shownBy(v_shown)) {
+    discard;
+  }
+  let kind: i32 = i32(v_thin_things + 0.5);
+  var n: vec3f = normalize(v_out);
+  let spotPx_: f32 = length(fwidth(v_spot)) * 0.7;
+  let cut_: f32 = rockCut(v_rocky.x, v_spot);
+  let left_: f32 = v_rocky.y;
+  var bent_: vec3f = n * v_to;
+  var c: vec3f = stonePaint_(kind, v_spot, &bent_, v_rocky.x, v_color, v_moss.xyz, v_grows.xy, v_rocky.z, left_, v_grows.w, spotPx_, n.y, dot(n, fr.u_shady), v_spot.y / v_moss.w, cut_);
+  n = normalize(v_to * bent_);
+  let ragged_: f32 = 0.5 * (rockRelief(v_spot, 6.0).x - 0.5);
+  // (Its foot, its ground's colour over it.)
+  let footDx_: vec3f = dpdx(v_at);
+  let footDy_: vec3f = dpdy(v_at);
+  let footPx_: f32 = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
+  let foot_: f32 = footShare(v_over.x, v_over.y, n.y, (noise_things(v_at.xz * 9.0) + 0.5 * noise_things(v_at.xz * 23.0)) / 1.5 - 0.5);
+  if (foot_ > 0.001) {
+    var grain_: f32 = 1.0;
+    if (fr.u_groundOn > 0.5) {
+      grain_ = groundOf(vec2i(i32(v_ground.w + 0.5), 0), vec2f(1.0, 0.0), 0.0, vec3f(v_at.x, 0.0, v_at.z), footDx_, footDy_, vec3f(1.0, 0.0, 0.0), footPx_).x;
+    }
+    c = mix(c, v_ground.xyz * grain_, foot_);
+  }
+  // (The season's snow on it, as on the ground round it.)
+  let snowed_: f32 = v_snow * smoothstep(0.2, 0.65, n.y + ragged_);
+  c = mix(c, fr.u_snow, snowed_);
+  let way: vec3f = normalize(v_at - fr.u_eyeAt);
+  let facing: f32 = dot(n, fr.u_sunTo);
+  let open_: f32 = openAt(v_at, n) * v_shine_things.w;
+  let own_: vec3f = c;
+  if (fr.u_albedo > 0.5) {
+    o = vec4f(min(own_, vec3f(1.0)), 1.0);
+    return;
+  }
+  c = litBy_things(reflects(c), facing, n.y, 0.0, left_, max(dot(way, fr.u_sunTo), 0.0), open_);
+  let how_: vec4f = stoneTold_(kind, 4);
+  if (how_.z + how_.w > 0.01) {
+    let back_: f32 = max(0.0, dot(reflect(way, normalize(mix(normalize(v_out), n, 0.5))), fr.u_sunTo));
+    let shine_: f32 = 0.05 * how_.z * smoothstep(0.55, 1.0, back_) + 0.09 * how_.w * smoothstep(0.9, 0.985, back_);
+    c += fr.u_direct * open_ * shine_ * smoothstep(0.0, 0.1, facing) * (1.0 - foot_) * (1.0 - snowed_);
+  }
+  c += reflects(min(own_, vec3f(1.0))) * lampsOn_1_things(v_at - fr.u_eyeAt, n, 0.0, gateLight_1(v_at, v_blue, v_orange));
+  c = asSeen(c * v_shine_things.xyz + v_air_things.xyz);
+  o = vec4f(dithered(c), 1.0);
+}
+
+var<private> o: vec4f;
+
+var<private> mapped_: f32 = 0.0;
