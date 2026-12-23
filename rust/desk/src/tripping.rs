@@ -1,6 +1,8 @@
 //! From world to world through the gate: the world its open wormhole leads to is made ahead, unseen, as a ship's is (`switching.rs`); one on
 //! foot who steps into its event horizon (`sim::passing`) is, once that world is ready, before the gate there, as far aside as one went in,
 //! stepping out of it by oneself. The gates' machine goes with one: the gate there is the same wormhole's other end.
+use std::time::{Duration, Instant};
+
 use base::jobs::Pool;
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
@@ -21,6 +23,29 @@ struct Going {
     aside: f64,
     planet: u32,
     tunnel: Option<Tunnelled>,
+    /// When one stepped in; the world there, once it is gone over to, unseen.
+    began: Instant,
+    there: Option<There>,
+}
+/// Over the world there, under the tunnel: since when; how many beats in a row nothing it shows was waited for; how long till all of it was in; what was
+/// waited for, how long.
+struct There {
+    since: Instant,
+    quiet: u32,
+    all: Option<Duration>,
+    load: crate::loading::Load,
+}
+/// All that the world there shows is in once nothing has been waited for in so many beats; or, whatever still waits, after so long.
+const QUIET: u32 = 12;
+const LONGEST: Duration = Duration::from_secs(60);
+impl Going {
+    /// How long the ride took, and what for: the log's line.
+    fn told(&self) -> String {
+        let (whole, there) = (self.began.elapsed().as_secs_f64(), self.there.as_ref());
+        let made = there.map_or(0.0, |t| (t.since - self.began).as_secs_f64());
+        let all = there.and_then(|t| t.all).map_or(0.0, |a| a.as_secs_f64());
+        format!("out of the gate after {whole:.1} s: its world made {made:.1} s after one stepped in, all it shows in {all:.1} s later")
+    }
 }
 #[derive(Default)]
 pub struct Trip {
@@ -34,6 +59,8 @@ pub struct Trip {
     comes: Option<f64>,
     /// The white of a trip's end, going from over the world there.
     fades: Option<Tunnelled>,
+    /// The world there held back by whoever tries the ride (a test): never all in till let go of.
+    pub holds: bool,
     /// How many trips were made.
     pub gone: u32,
 }
@@ -78,6 +105,10 @@ impl Flown {
     pub(crate) fn trip(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         // (Whatever the gate here leads to: the one come out of leads nowhere.)
         self.whitens(card, scene)?;
+        // (Over the world there already, under the tunnel: nothing to dial, to step into or to make.)
+        if self.trip.going.as_ref().is_some_and(|g| g.there.is_some()) {
+            return self.rides(card, pool, scene);
+        }
         let here = self.over.place().mapped.facts.which.seed;
         let leads = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.leads()).filter(|l| l.seed != here);
         let t = &mut self.trip;
@@ -109,39 +140,65 @@ impl Flown {
                 if let Some(t) = &mut tunnel {
                     t.begin(card, scene)?;
                 }
-                self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel });
+                self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel, began: Instant::now(), there: None });
                 println!("into the gate, for the world of seed {seed}");
             }
         }
         self.ends(at, before)?;
-        // There: only once it is ready, and the tunnel all white.
-        let ready = self.trip.ahead.has(ID);
-        let Some(going) = self.trip.going.as_mut() else { return Ok(()) };
+        self.rides(card, pool, scene)
+    }
+    /// A beat of the ride: the world there gone over to as soon as it is made, unseen, the tunnel drawn on over it; all that it shows then made round one, a
+    /// little of it a beat, as in play; only once nothing of it is waited for does the tunnel's end come, and out of its white, that world (9c, v: the owner,
+    /// "it should be able to stretch seamlessly as long as the loading isn't ready").
+    fn rides(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
+        let Some(going) = &self.trip.going else { return Ok(()) };
+        if going.there.is_none()
+            && let Some(ahead) = self.trip.ahead.take(ID)
+        {
+            self.arrives(card, pool, scene, ahead)?;
+        }
+        let (waits, holds) = (self.waited(), self.trip.holds);
+        let Some(going) = &mut self.trip.going else { return Ok(()) };
+        if let Some(there) = &mut going.there {
+            waits.iter().filter(|w| w.0).for_each(|w| there.load.waits(w.1));
+            there.quiet = if holds || waits.iter().any(|w| w.0) { 0 } else { there.quiet + 1 };
+            if there.all.is_none() && (there.quiet >= QUIET || (there.since.elapsed() > LONGEST && !holds)) {
+                there.all = Some(there.since.elapsed());
+            }
+        }
+        let all = going.there.as_ref().is_some_and(|t| t.all.is_some());
         if let Some(t) = &mut going.tunnel {
-            if ready {
+            if all {
                 t.ready();
             }
             if t.beat(card, scene, self.when.since)? == Shows::Tunnel {
                 return Ok(());
             }
         }
-        if !ready {
-            return Ok(());
-        }
-        let (aside, planet, tunnel) = (going.aside, going.planet, going.tunnel.take());
-        let Some(ahead) = self.trip.ahead.take(ID) else { return Ok(()) };
+        // (With no tunnel to hide it, as soon as it is there.)
+        let Some(going) = self.trip.going.take_if(|g| g.there.is_some()) else { return Ok(()) };
+        println!("{}", going.told());
+        scene.trip_covers(false);
+        scene.trip_white((&card.device, &card.queue), going.tunnel.as_ref().map(|_| 1.0))?;
+        self.trip = Trip { comes: Some(0.0), gone: self.trip.gone + 1, fades: going.tunnel, ..Default::default() };
+        Ok(())
+    }
+    /// Over to the world there, under the tunnel: one before its gate, half in its event horizon, as far to one's right as one went in, one's back to it.
+    fn arrives(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: crate::ahead::Ahead) -> Result<(), String> {
+        let Some((aside, planet)) = self.trip.going.as_ref().map(|g| (g.aside, g.planet)) else { return Ok(()) };
         let old = self.gated.take();
         self.over_to(card, pool, scene, ahead, None)?;
-        let mut gated = Gated::of_seed(seed);
+        let mut gated = Gated::of_seed(self.over.place().mapped.facts.which.seed);
         if let (Some(g), Some(d)) = (gated.as_mut(), old.and_then(|o| o.dialled)) {
             g.dialled = Some(d.there(planet));
         }
         self.gated = gated;
-        // (Half in its event horizon, as far to one's right as one went in, one's back to it.)
         self.put_by_gate([-aside, STEPS_OUT.from], core::f64::consts::PI);
         self.walks = true;
-        scene.trip_white((&card.device, &card.queue), tunnel.as_ref().map(|_| 1.0))?;
-        self.trip = Trip { comes: Some(0.0), gone: self.trip.gone + 1, fades: tunnel, ..Default::default() };
+        (self.trip.aimed, self.trip.before) = (None, None);
+        if let Some(g) = &mut self.trip.going {
+            g.there = Some(There { since: Instant::now(), quiet: 0, all: None, load: Default::default() });
+        }
         Ok(())
     }
 }

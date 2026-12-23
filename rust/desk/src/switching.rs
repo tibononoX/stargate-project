@@ -163,7 +163,9 @@ impl Flown {
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
         // (The look from high up as it was told, today's kept with --old-look.)
-        let was_drawn = std::mem::replace(scene, next);
+        let mut was_drawn = std::mem::replace(scene, next);
+        // (A ride's tunnel goes on over the new one from this very frame.)
+        scene.trip_from(&mut was_drawn);
         self.look_from_high(old.light.sky.from_high, card, scene);
         self.tint_levels(old.light.sky.tinted);
         let galaxy = old.light.galaxy.clone();
