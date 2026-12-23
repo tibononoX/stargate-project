@@ -1,0 +1,170 @@
+//! What the pages are made of (docs/UI_STYLE.md): lines of text that end where their place does, a square that tells a state, a bar in segments,
+//! a tile, a list's row.
+use std::sync::Arc;
+
+use egui::text::{LayoutJob, TextWrapping};
+use egui::{Align2, Color32, FontId, Galley, Painter, Rect, Response, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use ui::look::{self, UNIT};
+
+use crate::read::record::At;
+use crate::view::{Row, SEGMENTS};
+
+/// A place's inside: a rectangle in units from its corner.
+pub fn within(r: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
+    Rect::from_min_size(r.min + vec2(x, y) * UNIT, vec2(w, h) * UNIT)
+}
+/// A place cut in two at `at` units from its top, `gap` between.
+pub fn under(r: Rect, at: f32) -> (Rect, Rect) {
+    let y = (r.top() + at * UNIT).min(r.bottom());
+    (Rect::from_min_max(r.min, pos2(r.right(), y)), Rect::from_min_max(pos2(r.left(), y), r.max))
+}
+/// Columns side by side, by their shares.
+pub fn columns<const N: usize>(r: Rect, shares: [f32; N], gap: f32) -> [Rect; N] {
+    let all: f32 = shares.iter().sum();
+    let room = r.width() - gap * UNIT * (N - 1) as f32;
+    let mut x = r.left();
+    shares.map(|s| {
+        let c = Rect::from_min_size(pos2(x, r.top()), vec2(room * s / all, r.height()));
+        x = c.right() + gap * UNIT;
+        c
+    })
+}
+
+/// Text laid in a width, so many rows at most, its end told by three dots.
+pub fn laid(p: &Painter, text: &str, font: FontId, colour: Color32, width: f32, rows: usize) -> Arc<Galley> {
+    let mut job = LayoutJob::simple(text.to_string(), font, colour, width);
+    job.wrap = TextWrapping { max_width: width, max_rows: rows, break_anywhere: false, overflow_character: Some('\u{2026}') };
+    p.layout_job(job)
+}
+/// The same, drawn from `at`; gives how high it is.
+pub fn say(p: &Painter, at: egui::Pos2, laid: Arc<Galley>) -> f32 {
+    let high = laid.size().y;
+    p.galley(at, laid, look::TEXT);
+    high
+}
+pub fn heading(ui: &mut Ui, r: Rect, text: &str) -> Rect {
+    let (top, rest) = under(r, 1.9);
+    ui.scope_builder(UiBuilder::new().max_rect(top), |ui| look::heading(ui, text));
+    rest
+}
+/// The rest of a place under a heading, scrolled when it holds more.
+pub fn scrolled(ui: &mut Ui, r: Rect, name: &str, inside: impl FnOnce(&mut Ui)) {
+    ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
+        ui.set_clip_rect(r.expand(1.0));
+        ScrollArea::vertical().id_salt(name).auto_shrink([false, false]).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            inside(ui);
+        });
+    });
+}
+
+pub fn tone(at: At) -> Color32 {
+    match at {
+        At::Done => look::GREEN,
+        At::Now => look::AMBER,
+        At::Ahead => look::SECOND,
+    }
+}
+/// The small square that tells a state: full once done or in hand, empty ahead.
+pub fn square(p: &Painter, middle: egui::Pos2, at: At) {
+    let r = Rect::from_center_size(middle, vec2(0.55, 0.55) * UNIT);
+    match at {
+        At::Ahead => p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(look::LINE, 0.7)), StrokeKind::Inside),
+        _ => p.rect_filled(r, 0.0, tone(at)),
+    };
+}
+/// A step: its square, its words; gives how high it is.
+pub fn step(ui: &mut Ui, width: f32, text: &str, at: At, rows: usize, size: f32) -> Response {
+    let colour = if at == At::Now {
+        look::WHITE
+    } else if at == At::Done {
+        look::TEXT
+    } else {
+        look::SECOND
+    };
+    let font = if at == At::Now { look::strong(size) } else { look::read(size) };
+    let words = laid(ui.painter(), text, font, colour, width - 1.1 * UNIT, rows);
+    let (r, seen) = ui.allocate_exact_size(vec2(width, words.size().y + 0.3 * UNIT), Sense::hover());
+    let cut = words.elided;
+    square(ui.painter(), pos2(r.left() + 0.35 * UNIT, r.top() + 0.68 * size * UNIT), at);
+    say(ui.painter(), pos2(r.left() + 1.1 * UNIT, r.top()), words);
+    if cut { seen.on_hover_ui(|ui| tip(ui, text)) } else { seen }
+}
+/// The words that show over a thing pointed at.
+pub fn tip(ui: &mut Ui, text: &str) {
+    ui.set_max_width(34.0 * UNIT);
+    ui.label(egui::RichText::new(text).font(look::read(0.95)).color(look::TEXT));
+}
+
+/// A bar cut in segments, `lit` of them.
+pub fn bar(p: &Painter, r: Rect, lit: usize, colour: Color32) {
+    let each = r.width() / SEGMENTS as f32;
+    for k in 0..SEGMENTS {
+        let one = Rect::from_min_size(pos2(r.left() + k as f32 * each, r.top()), vec2(each * 0.72, r.height()));
+        p.rect_filled(one, 0.0, if k < lit { colour } else { look::DEEP });
+    }
+}
+pub fn lit(part: f32) -> usize {
+    (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize
+}
+
+/// A row one clicks: lit where pointed at, marked once chosen; where its words begin.
+pub fn clicked(ui: &mut Ui, high: f32, on: bool) -> (Rect, Response) {
+    let (r, seen) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, high * UNIT), Sense::click());
+    let seen = seen.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    if on || seen.hovered() {
+        p.rect_filled(r, 0.0, look::faded(look::LINE, if on { 0.2 } else { 0.08 }));
+    }
+    if on {
+        p.rect_filled(Rect::from_min_size(r.min, vec2(0.25 * UNIT, r.height())), 0.0, look::CYAN);
+    }
+    p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+    (Rect::from_min_max(r.min + vec2(0.9, 0.55) * UNIT, r.max - vec2(0.6, 0.55) * UNIT), seen)
+}
+/// How a list's rows are laid: the width of when and of the end, units; how many rows of words; whether whose it is is said.
+#[derive(Clone, Copy)]
+pub struct Shape {
+    pub when: f32,
+    pub end: f32,
+    pub rows: usize,
+}
+/// A row: when, whose over what, the last word at its right; a faint line under it. All of it shows as it is pointed at.
+pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
+    let width = ui.available_width() - 0.6 * UNIT;
+    let words = width - (shape.when + shape.end + 0.6) * UNIT;
+    let p = ui.painter();
+    let who = (!row.who.is_empty()).then(|| laid(p, &row.who, look::strong(0.95), look::CYAN, words, 1));
+    let text = (!row.text.is_empty()).then(|| laid(p, &row.text, look::read(0.95), look::TEXT, words, shape.rows));
+    let high = |g: &Option<Arc<Galley>>| g.as_ref().map_or(0.0, |g| g.size().y);
+    let (r, seen) = ui.allocate_exact_size(vec2(width, high(&who) + high(&text) + 0.7 * UNIT), Sense::click());
+    let p = ui.painter();
+    if chosen || seen.hovered() {
+        p.rect_filled(r, 0.0, look::faded(look::LINE, if chosen { 0.2 } else { 0.08 }));
+    }
+    let top = r.top() + 0.3 * UNIT;
+    p.text(pos2(r.left(), top), Align2::LEFT_TOP, &row.when, look::read(0.95), look::LIME);
+    p.text(pos2(r.right() - 0.2 * UNIT, top), Align2::RIGHT_TOP, &row.end, look::read(0.95), if row.good { look::SECOND } else { look::AMBER });
+    let x = r.left() + shape.when * UNIT;
+    let mut y = top;
+    for g in [who, text].into_iter().flatten() {
+        y += say(p, pos2(x, y), g);
+    }
+    p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+    if row.whole.is_empty() || row.whole == row.text { seen } else { seen.on_hover_ui(|ui| tip(ui, &row.whole)) }
+}
+/// What stands where a list is empty.
+pub fn none(ui: &mut Ui, text: &str) {
+    ui.label(egui::RichText::new(text).font(look::read(1.0)).color(look::SECOND));
+}
+
+/// One of a few, picked from a menu that drops down.
+pub fn dropdown(ui: &mut Ui, r: Rect, name: &str, names: &[String], picked: &mut usize) {
+    ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
+        egui::ComboBox::from_id_salt(name).width(r.width() - 0.5 * UNIT).selected_text(names.get(*picked).map_or("", String::as_str)).show_ui(ui, |ui| {
+            for (k, n) in names.iter().enumerate() {
+                ui.selectable_value(picked, k, n);
+            }
+        });
+    });
+}

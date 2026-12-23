@@ -63,7 +63,11 @@ function Stop-Game($game) {
 $n = 0
 function Start-Game($first) {
     $script:n++
-    $exe = Join-Path $runs ("$Program-{0}.exe" -f ($script:n % 2))
+    # (Two folders in turn, one name: the graphics driver keeps the shaders it compiled by the program's name, and compiled them all again, some 20 s,
+    # each time the name was not the last one's: till 2026-12-23 desk-0.exe and desk-1.exe in turn.)
+    $run = Join-Path $runs ([string]($script:n % 2))
+    New-Item -ItemType Directory -Force $run | Out-Null
+    $exe = Join-Path $run "$Program.exe"
     Copy-Item $built $exe -Force
     $kept = if ($Fresh -or $Program -ne 'desk') { @() } elseif ($first) { @('--resume=new') } else { @('--resume') }
     # (Quoted where it holds a space: Start-Process joins them as they are, and --who="a b" reached the game as --who=a.)

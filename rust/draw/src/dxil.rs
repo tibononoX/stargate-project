@@ -5,6 +5,9 @@ pub trait Dxil: Send + Sync {
     fn kept(&self, key: u64) -> Option<Vec<u8>>;
     /// `stage`: `ps_6_0`.
     fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Vec<u8>, String>;
+    /// How long a program of this name took its compilers the last time they had it to do, s: for a loading screen to say how long is left.
+    fn took(&self, name: &str) -> Option<f64>;
+    fn told_took(&self, name: &str, s: f64);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

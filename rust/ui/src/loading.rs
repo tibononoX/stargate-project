@@ -14,18 +14,20 @@ const SEGMENTS: usize = 32;
 const PULSE: f64 = 1.8;
 const BAND: f64 = 0.12;
 
-/// What is said: the world's name; its steps, the one it is at (those before it done) and how far into it, 0 to 1 (0: not counted).
+/// What is said: the world's name; its steps, how much of the bar each is (as many, 1 in all), the one it is at (those before it done) and how far into it, 0 to 1 (0: not counted).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opening {
     pub name: String,
     pub steps: &'static [&'static str],
+    pub shares: &'static [f64],
     pub step: usize,
     pub within: f64,
 }
 impl Opening {
     /// How far of the whole, 0 to 1.
     pub fn done(&self) -> f64 {
-        ((self.step as f64 + self.within.clamp(0.0, 1.0)) / self.steps.len().max(1) as f64).min(1.0)
+        let (before, of) = (self.shares.iter().take(self.step).sum::<f64>(), self.shares.get(self.step).copied().unwrap_or(0.0));
+        (before + of * self.within.clamp(0.0, 1.0)).min(1.0)
     }
 }
 

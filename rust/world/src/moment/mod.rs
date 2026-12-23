@@ -142,6 +142,7 @@ impl Over {
         let look = (!v.walks && at.y > ORBIT_FROM).then(|| at.in_sky());
         let here = (&self.under.here(at.up), self.under.high - self.place().globe.land[0]);
         let (light, seen) = self.light.give(&eye, look, here, &self.back, when, f);
+        self.under.wet(here.0, at.y);
         self.under.time = when.time / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
         if let Some(means) = &self.back.ground {
@@ -152,6 +153,10 @@ impl Over {
         let [x, y, z] = sun.glare;
         out.shafts = self.light.sky.shafts(&self.light.hour, &eye).map(|c| c as f32);
         out.sun = if y < -2.0 * sun.radius - 0.02 { [0.0; 4] } else { [x as f32, y as f32, -z as f32, sun.radius as f32] };
+        // (Its glare and its rays are laid over what the water has let through: none from under it.)
+        if self.under.deep > 0.0 {
+            (out.shafts, out.sun, f.u_glare.w, f.u_sunsGlare) = ([0.0; 3], [0.0; 4], 0.0, bytemuck::Zeroable::zeroed());
+        }
         (out.see, f.u_way) = (see, bytemuck::cast::<[f32; 12], [Pad; 3]>(way));
         let of_eye = self.seen(at, v);
         // (Its right, up and back as the land lies under it, told in the frame that stays.)

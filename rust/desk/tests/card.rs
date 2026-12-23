@@ -21,6 +21,7 @@ fn a_lost_card_is_met() {
         assert!(a.lost());
         let b = card(a.name.contains("Vulkan")).expect("the card again");
         let mut s = s.again(&b.device, &b.queue, &pool, PLAIN).expect("all made again");
+        // (Its ground drawn by the two kinds that stand in for the others, theirs not asked for yet: the same picture to a bit, `Programs::more`.)
         open::waited(&mut s).expect("its programs");
         assert!(bench::picture(&b, &mut s).expect("a picture") == before, "another picture by {}", b.name);
     }

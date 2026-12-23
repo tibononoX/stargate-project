@@ -1,0 +1,249 @@
+//! The branches as they are shown: the trunk with what came into it, each branch with where it stands on its way there, those merged whole.
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use super::{FRESH, Read, Row, called, first_large, many, named, plain, rooted, words};
+use crate::clock::{Clock, DAY, ago};
+use crate::read::git::{Branch, Commit, TRUNK};
+use crate::read::place::key;
+use crate::read::record::At;
+use crate::read::sessions::Session;
+use crate::read::turns::{Note, Ticket};
+
+/// One nobody has touched for this long is left; its files are looked at no more.
+const FORGOTTEN: i64 = DAY;
+
+/// Where a branch stands, the nearest to the trunk first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Stand {
+    Merging,
+    /// All of it handed over to the session that merges.
+    Waits,
+    Committed,
+    /// Nothing committed that the trunk hasn't.
+    #[default]
+    Written,
+    /// Work not merged that nobody touches.
+    Left,
+}
+/// A branch with work of its own, or a session on it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Stem {
+    pub name: String,
+    /// Its session's title, or its own name in words.
+    pub title: String,
+    pub stand: Stand,
+    pub tag: String,
+    /// What is on it: its last commit's words, or the step its session is at.
+    pub last: String,
+    pub under: String,
+    /// Its turn at the computer, or its place in line.
+    pub turn: String,
+    /// The trunk's commit it last met, by its place there.
+    pub met: Option<usize>,
+    pub commits: Vec<Row>,
+    /// Its files being written, those known.
+    pub files: Vec<String>,
+    /// More of it, a name and its words each.
+    pub facts: Vec<(&'static str, String)>,
+    /// What was said as it was handed over.
+    pub note: String,
+}
+/// A commit of the trunk's; what it brought, if it is a merge.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Knot {
+    pub id: String,
+    pub row: Row,
+    pub merge: bool,
+    pub brought: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Tree {
+    /// The trunk itself: who works on it, what is being written there.
+    pub trunk: Stem,
+    pub stems: Vec<Stem>,
+    pub knots: Vec<Knot>,
+    /// Those merged whole, and since when; and how many more before them.
+    pub merged: Vec<Row>,
+    pub older: usize,
+    /// How many stand how.
+    pub counts: Vec<(usize, &'static str)>,
+}
+
+/// Whose work a folder holds: the session that has it open, else that known by its branch's name.
+fn session<'a>(r: &Read<'a>, b: &Branch) -> Option<&'a Session> {
+    rooted(r, &b.tree.to_string_lossy()).or_else(|| named(r, &b.name))
+}
+fn title(r: &Read, b: &Branch) -> String {
+    let bare = |n: &str| first_large(&n.rsplit('/').next().unwrap_or(n).replace('-', " "));
+    session(r, b).map_or_else(|| bare(&b.name), |s| s.title.clone())
+}
+
+/// Whether a note names a commit, by as much of its short name as is written.
+fn names(note: &Note, id: &str) -> bool {
+    let mut words = note.text.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| w.len() >= 7);
+    words.any(|w| w.starts_with(id) || id.starts_with(w))
+}
+/// How many of a branch's commits the session that merges was told of, from its oldest; and the note that told it of the newest.
+fn handed<'a>(notes: &'a [Note], b: &Branch) -> (usize, Option<&'a Note>) {
+    let of = |id: &str| notes.iter().rev().find(|n| names(n, id));
+    if let Some(n) = of(&b.id) {
+        return (b.own.len(), Some(n));
+    }
+    b.own.iter().enumerate().find_map(|(k, c)| of(&c.id).map(|n| (b.own.len() - k, Some(n)))).unwrap_or((0, None))
+}
+
+/// The turn at the computer asked from a folder: whether it has begun, what is said of it.
+fn turn(r: &Read, b: &Branch, s: Option<&Session>) -> Option<(bool, String)> {
+    let root = key(&b.tree.to_string_lossy());
+    let its = |t: &&Ticket| if t.root.is_empty() { s.is_some_and(|s| named(r, &t.who).is_some_and(|o| o.id == s.id)) } else { key(&t.root) == root };
+    let runs = r.turns.running.iter().find(its).map(|t| (true, format!("Has a turn: {}", plain(t))));
+    runs.or_else(|| {
+        let k = r.turns.next.iter().position(|t| its(&t))?;
+        Some((false, format!("Waits for a turn, {} in line: {}", ["1st", "2nd", "3rd"].get(k).map_or_else(|| format!("{}th", k + 1), |n| (*n).into()), plain(&r.turns.next[k]))))
+    })
+}
+
+fn line(c: &Commit, clock: Clock, now: i64) -> Row {
+    Row { when: clock.when(c.at, now), text: words(&c.text), whole: c.text.clone(), good: true, ..Row::default() }
+}
+
+fn stem(r: &Read, b: &Branch, clock: Clock, now: i64) -> Option<Stem> {
+    let s = session(r, b);
+    let turn = turn(r, b, s);
+    let files = r.written.get(&b.tree).cloned().unwrap_or_default();
+    let idle = s.map_or(now - b.at, |s| (now - s.last).min(now - b.at));
+    let works = turn.is_some() || s.is_some_and(|s| !s.record.stopped && now - s.last < FRESH);
+    if b.own.is_empty() && !works && (files.is_empty() || idle > FORGOTTEN) {
+        return None;
+    }
+    let (told, note) = handed(&r.turns.notes, b);
+    let all = b.own.len();
+    let (stand, tag) = if b.merging {
+        (Stand::Merging, "Being merged".to_string())
+    } else if all == 0 {
+        (Stand::Written, if files.is_empty() { "At work, nothing new yet" } else { "Not committed yet" }.into())
+    } else if told == all {
+        (Stand::Waits, "Waits to be merged".into())
+    } else if idle > FORGOTTEN {
+        (Stand::Left, format!("Left {}", ago(idle)))
+    } else if told > 0 {
+        (Stand::Committed, format!("Committed, {told} of {all} handed over"))
+    } else {
+        (Stand::Committed, "Committed, not handed over".into())
+    };
+    let step = s.and_then(|s| s.record.list.iter().find(|p| p.at == At::Now)).filter(|_| works).map(|p| p.text.clone()).unwrap_or_default();
+    let last = b.own.first().map_or_else(|| step.clone(), |c| words(&c.text));
+    let mut under = Vec::new();
+    if all > 0 {
+        under.push(format!("{}, {}", many(all, "commit"), ago(now - b.at)));
+    }
+    if b.behind > 0 && all > 0 {
+        under.push(format!("{} behind the game", b.behind));
+    }
+    if !files.is_empty() {
+        under.push(format!("{} being written", many(files.len(), "file")));
+    }
+    let mut facts = vec![("Its branch", b.name.clone())];
+    if !step.is_empty() {
+        facts.push(("Its session is at", step));
+    }
+    if let Some((_, t)) = &turn {
+        facts.push(("The computer", t.clone()));
+    }
+    if let Some(n) = note {
+        facts.push(("Handed over", clock.when(n.at, now)));
+    }
+    let met = b.met.and_then(|k| r.trunk.commits.get(k));
+    let there = met.map_or_else(|| "Longer ago than is shown here".to_string(), |c| format!("{}, at \"{}\"", clock.when(c.at, now), words(&c.text)));
+    facts.push(("Last met the game's branch", there));
+    if b.behind > 0 {
+        facts.push(("The game has since", many(b.behind, "commit")));
+    }
+    let commits = b.own.iter().enumerate().map(|(k, c)| Row { end: if all - k <= told { "Handed over".into() } else { String::new() }, ..line(c, clock, now) });
+    Some(Stem {
+        name: b.name.clone(),
+        title: title(r, b),
+        stand,
+        tag,
+        last,
+        under: under.join(", "),
+        turn: turn.map(|t| t.1).unwrap_or_default(),
+        met: b.met,
+        commits: commits.collect(),
+        files,
+        facts,
+        note: note.map(|n| n.text.clone()).unwrap_or_default(),
+    })
+}
+
+/// The trunk's own line: who works on it.
+fn trunk(r: &Read, now: i64) -> Stem {
+    let own = Branch { name: TRUNK.into(), tree: r.trunk.tree.clone(), at: r.trunk.commits.first().map_or(0, |c| c.at), ..Branch::default() };
+    let s = session(r, &own);
+    let turn = turn(r, &own, s).map(|t| t.1).unwrap_or_default();
+    let files = r.written.get(&own.tree).cloned().unwrap_or_default();
+    let merging = r.trunk.branches.iter().find(|b| b.merging).map(|b| format!("Merging {}", title(r, b)));
+    let mut under = vec![format!("{TRUNK}, last commit {}", ago(now - own.at))];
+    if !files.is_empty() {
+        under.push(format!("{} being written", many(files.len(), "file")));
+    }
+    let mut facts = vec![("Its branch", own.name.clone())];
+    facts.extend(s.map(|s| ("Who merges into it", s.title.clone())));
+    facts.extend((!turn.is_empty()).then(|| ("The computer", turn.clone())));
+    Stem { name: own.name, title: "The game".into(), stand: Stand::Merging, tag: merging.unwrap_or_default(), under: under.join(", "), turn, files, facts, ..Stem::default() }
+}
+
+pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
+    const MERGED: usize = 14;
+    let mut stems: Vec<(i64, Stem)> = r.trunk.branches.iter().filter_map(|b| stem(r, b, clock, now).map(|s| (b.at, s))).collect();
+    stems.sort_by_key(|(at, s)| (s.stand, -at));
+    let stems: Vec<Stem> = stems.into_iter().map(|s| s.1).collect();
+    let whose: BTreeMap<&str, &Branch> = r.trunk.branches.iter().map(|b| (b.name.as_str(), b)).collect();
+    let knots = r.trunk.commits.iter().map(|c| Knot {
+        id: c.id.clone(),
+        merge: c.merged.is_some(),
+        row: Row {
+            day: clock.day(c.at),
+            when: clock.hour(c.at),
+            who: c.merged.as_deref().map(|b| whose.get(b).map_or_else(|| called(r, b), |b| title(r, b))).unwrap_or_default(),
+            text: words(&c.text),
+            end: if c.brought.is_empty() { String::new() } else { many(c.brought.len(), "commit") },
+            good: true,
+            whole: c.text.clone(),
+        },
+        brought: c.brought.iter().map(|c| line(c, clock, now)).collect(),
+    });
+    // (Those of helpers, named by nobody, say nothing once merged.)
+    let whole: Vec<&Branch> = r.trunk.branches.iter().filter(|b| b.own.is_empty() && !b.name.starts_with("worktree-agent-") && stems.iter().all(|s| s.name != b.name)).collect();
+    let mut merged: Vec<(i64, Row)> = whole
+        .iter()
+        .filter_map(|b| {
+            let c = r.trunk.commits.get(b.met?)?;
+            Some((c.at, Row { who: title(r, b), end: ago(now - c.at), whole: format!("{}: {}", b.name, words(&b.text)), good: true, ..Row::default() }))
+        })
+        .collect();
+    merged.sort_by_key(|m| -m.0);
+    merged.truncate(MERGED);
+    let of = |s: Stand| stems.iter().filter(|x| x.stand == s).count();
+    let today = r.trunk.commits.iter().filter(|c| c.at >= clock.midnight(now)).count();
+    let counts = vec![
+        (of(Stand::Merging), "being merged"),
+        (of(Stand::Waits), "waiting to be merged"),
+        (of(Stand::Committed), "committed, not handed over"),
+        (of(Stand::Written), "at work, not committed yet"),
+        (of(Stand::Left), "left with work not merged"),
+        (today, "commits in the game today"),
+    ];
+    Tree { trunk: trunk(r, now), older: whole.len() - merged.len(), merged: merged.into_iter().map(|m| m.1).collect(), knots: knots.collect(), stems, counts }
+}
+
+/// The folders whose files being written are looked at: the trunk's, and those of the branches moved, or worked on, today.
+pub fn looked(trunk: &crate::read::git::Trunk, sessions: &[Session], now: i64) -> Vec<PathBuf> {
+    let live = |b: &&Branch| {
+        let root = key(&b.tree.to_string_lossy());
+        !root.is_empty() && (now - b.at < FORGOTTEN || sessions.iter().any(|s| now - s.last < FORGOTTEN && s.trees.contains(&root)))
+    };
+    let own = Some(trunk.tree.clone()).filter(|t| !t.as_os_str().is_empty());
+    own.into_iter().chain(trunk.branches.iter().filter(live).map(|b| b.tree.clone())).collect()
+}

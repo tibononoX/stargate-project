@@ -1,4 +1,5 @@
 //! From where a world is come to, and when.
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rules::environment::{Day, time_at};
@@ -6,7 +7,7 @@ use rules::weather::WeatherKind;
 use world::worlds::Stand;
 
 /// From where one starts, and when.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct From {
     /// On the gate's chart: x and z, m; how high over the gate's ground; round and down, degrees.
     pub place: [f64; 5],
@@ -31,10 +32,12 @@ pub struct From {
     pub dialled: Option<f64>,
     /// Its land as today's game had it, without its mountains' ranges (`--old-look`, and the views of today compared with).
     pub today_s_land: bool,
+    /// The folder what takes its worlds' rules long is kept in from one start to the next (`stood.rs`); none: made anew each time.
+    pub cache: Option<PathBuf>,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, ahead: 0.0, pace: 1.0, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, ahead: 0.0, pace: 1.0, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None }
     }
 }
 impl From {

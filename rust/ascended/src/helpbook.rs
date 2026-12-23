@@ -3,7 +3,7 @@
 use ui::help::Page;
 use ui::look;
 
-use crate::tab::{Group, Host, Tab};
+use crate::tab::{Bare, Group, Host, Tab};
 
 pub struct Helpbook;
 
@@ -21,13 +21,25 @@ impl Tab for Helpbook {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+        Helpbook::of(ui, host.front);
+    }
+    fn bare(_: &Bare<'_>) -> Option<Helpbook> {
+        Some(Helpbook)
+    }
+    fn ui_bare(&mut self, ui: &mut egui::Ui, bare: &Bare<'_>) {
+        Helpbook::of(ui, bare.front);
+    }
+}
+
+impl Helpbook {
+    /// What is pointed at, then the page of the tab in front.
+    fn of(ui: &mut egui::Ui, front: crate::tabs::Which) {
         egui::ScrollArea::vertical().id_salt("helpbook").show(ui, |ui| {
             if let Some((name, does)) = look::told(ui) {
                 look::heading(ui, "Pointed at");
                 entry(ui, &name, &does);
                 ui.add_space(0.5 * look::UNIT);
             }
-            let front = host.front;
             look::heading(ui, front.name());
             page(ui, &front.help());
             for (family, rows) in front.rows() {

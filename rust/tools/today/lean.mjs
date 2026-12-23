@@ -189,7 +189,7 @@ const HIGH = [
   ['    kind_ = t3_;\n    if (kind_ < 0) {\n      return;',
    '    kind_ = t3_;\n    if (kind_ < 0 && !stoneStill_(water0.w)) {\n      return;'],
   ['  let wet_: bool = top >= 24 && top <= 29;\n',
-   '  let wet_: bool = top >= 24 && top <= 29;\n  if (fr.u_what > 0) {\n    kind_ = stoneHere_(kind_, top, c, (vec2f(in_) + 0.5) / 256.0, vec2f(upBig_, abs(dot(normalize(cross(own3[1] - own3[0], own3[2] - own3[0])), d))), water0.w, seaOver_);\n    if (kind_ < 0) {\n      return;\n    }\n  }\n'],
+   '  let wet_: bool = top >= 24 && top <= 29;\n  if (fr.u_what > 0) {\n    stonyBy(upBig_, steepOver(upBig_, y), shape0.y, 0.0);\n    kind_ = stoneHere_(kind_, top, c, (vec2f(in_) + 0.5) / 256.0, vec2f(upBig_, abs(dot(normalize(cross(own3[1] - own3[0], own3[2] - own3[0])), d))), water0.w, seaOver_);\n    if (kind_ < 0) {\n      return;\n    }\n  }\n'],
   ['wet_ && fr.u_what == 2 && kind_ != 11;',
    'wet_ && fr.u_what == 2 && kind_ != 11 && !isStone_(kind_);'],
   ['fr.u_what > 1 && salt0 > 0.14 && kind_ != 11)',
@@ -199,7 +199,7 @@ const HIGH = [
   ['    o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0',
    '    // (A small stone wholly in its cell, on its ground there: stonePlaces.wgsl stoneHeld_.)\n    let held_: vec2i = stoneHeld_(kind_, in_, size_);\n    let to_: vec3f = stepIn(vec2f(held_) / 256.0 * fr.u_side);\n    y -= dot(n3, to_) / max(up.x, 0.2);\n    let there_: vec2u = vec2u(vec2i(at) + held_);\n    o = vec4u(there_.x | (there_.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0'],
   ['made/wetGround, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first',
-   'made/wetGround, stonePlaces, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first'],
+   'made/wetGround, soils, stonePlaces, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first'],
   // (A bog's heather its world's own low bush there, the plant maker's slice 6: bushPlaces.wgsl.)
   ['      t8_ = low_;\n', '      t8_ = bushWet_(low_, top);\n'],
   // (And its small plants its own, none where it has none, a salt flat's rim's too, slice 7: herbPlaces.wgsl.)
@@ -220,6 +220,73 @@ const HIGH = [
   ['fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n',
    'fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 59) {\n    return culmPaint(uv, at, colour, tr.u_bark, tr.u_barkA, tr.u_barkB, tr.u_barkC, n);\n  }\n  if (mat == 56 && tr.u_barkC.w < 0.0) {\n    return culmTwig(at, tr.u_bark);\n  }\n'],
   ['//! uses: afar, bound, dhd, horizon, made/air, made/airNear, made/blocks,', '//! uses: afar, bound, culms, dhd, horizon, made/air, made/airNear, made/blocks,'],
+  // (rust-plan/13, step 5: a group's light is its trees', not its leader's, and its pictures change each at its own angle; a thinned wood's trees shaded by
+  // their place among those left.)
+  ['  let view_: i32 = i32(clamp(toward.y, 0.0, 1.0) * 3.0 + 0.5);\n',
+   '  // (The next height\'s picture taken by each at its own angle, a little apart, not by all along one ring under the eye.)\n  let view_: i32 = i32(clamp(clamp(toward.y, 0.0, 1.0) * 3.0 + 0.6 * (fract(own.y * 23.3) - 0.5), 0.0, 3.0) + 0.5);\n'],
+  ['    right = normalize(cross(vec3f(0.0, 1.0, 0.0), select(d, vec3f(0.0, 0.0, 1.0), length(d.xz) < 1e-3)));\n',
+   '    // (From straight above too, by the eye\'s way over the ground, as its picture lies on the screen.)\n    right = vec3f(h_.y, 0.0, -h_.x);\n'],
+  ['  let line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, own.z)) / r;\n',
+   '  // (How deep its neighbours\' shade begins is by its own chance: by its place among those left where they thin out, or those left, the lowest chances, stand\n  // all in the shade. A group\'s many trees: the share of them the sun reaches.)\n  var line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, min(own.z * standsFor(far_), 1.0))) / r;\n  if (group_ >= 0) {\n    // (Over every chance: shadeUnder\'s own law, at three heights of a crown 9 m deep, its trees\' mean.)\n    let up_: f32 = max(steepOn(a_ground.xyz, fr.u_sunTo), 1e-3);\n    let deep_: vec3f = vec3f(0.9, 0.55, 0.2) * 9.0 / up_ - 4.0;\n    let its_: vec3f = exp(-max(deep_, vec3f(0.0)) / max(7.7 / max(a_how.w, 0.02) - 4.0, 0.1));\n    line = 2.5 * (its_.x + its_.y + its_.z) / 3.0 - 1.5;\n  }\n'],
+  ['  v_tone = 1.0 / bright_;\n',
+   '  v_tone = 1.0 / bright_;\n  // (A group\'s picture has the brightest of its trees\' tops in front, more so the higher the eye: its light held to its trees\' own when each is drawn alone.)\n  if (group_ >= 0) {\n    v_tone *= select(0.96, 0.87, view_ == 3);\n  }\n'],
+  ['  let lit: f32 = smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (f32(v_light.w & 255u) / 255.0 * 2.5 - 1.5));\n',
+   '  let line_: f32 = f32(v_light.w & 255u) / 255.0;\n  let lit: f32 = select(smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (line_ * 2.5 - 1.5)), line_, grouped);\n'],
+  // (What is drawn from afar lit by the light over its woods, whose floor's shade it has itself: under a jungle, all floor, a page's crowns had it twice.)
+  ['    c = farColours(c, n, px, home, way, open_, planet);', '    c = farColours(c, n, px, home, way, openOver_, planet);'],
+  ['litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);', 'litGround(d_, v_q, h, n, px, home, m_, w_, -way, openOver_), planet);'],
+  // (Its bare ground's materials' own colours on the whole, where the ground at one's feet is drawn no more: fromHigh.wgsl bareTint.)
+  ['  let open: vec3f = among(among(meadow_, soilC_, soil_), fr.u_floor, floor_);\n',
+   '  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);\n  let open: vec3f = among(among(meadow_, bare_, soil_), fr.u_floor, floor_);\n'],
+  ['  let soil: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);\n',
+   '  let soil0_: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);\n  let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);\n'],
+  // (Its sea and its lakes under their waves: world/rules/sea.wgsl; where the eye stands in their square, and their time.)
+  ['  u_levelSeen: vec4f,\n', '  u_levelSeen: vec4f,\n  u_seaWaves: vec4f,\n'],
+  ['made/turf, made/wetGround, relief, world, fromHigh, seaDepth\n', 'made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth\n'],
+  ['  // The star in the sea: its light off the water as off a mirror a little rough (Blinn',
+   '  if (fr.u_globe.w >= 1.5) {\n    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), ambient, direct * open_), g.w > 0.0);\n  }\n  // The star in the sea: its light off the water as off a mirror a little rough (Blinn'],
+  ['  if (waterK_ + filmK_ > 0.0 && from_.y > 0.0) {\n    let half_: vec3f = normalize(look_ + from_);\n',
+   '  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);\n  if (open0_ > 0.0) {\n    c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, landAmbient_, landDirect_ * open_);\n  }\n  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {\n    let half_: vec3f = normalize(look_ + from_);\n'],
+  // (Under its sea the near land's pieces stand at its surface, the map's height is its floor's: its warmth by its own height there, as the far land's, or the
+  // squares round one lay frozen over a deep sea, 26 degrees colder than its surface at 4 km deep.)
+  ['    landHigh_ = v_at.y;\n', '    landHigh_ = farHigh(v_at.y, h, world_.spacing_ / exp2(v_depth));\n'],
+  // (Its gullies told the way up there: world/rules/gullies.wgsl.)
+  ['  formBy(lastMap.y, lastMap.z, year.y);\n', '  formBy(lastMap.y, lastMap.z, year.y);\n  gullyUp_ = d;\n'],
+  ['      reliefSlopes(v_q, up, px, 3.0 * px, g, g);\n', '      gullyUp_ = d_;\n      reliefSlopes(v_q, up, px, 3.0 * px, g, g);\n'],
+  ['    var h: f32 = reliefAt(v_q, vec2f(m_.w', '    gullyUp_ = d_;\n    var h: f32 = reliefAt(v_q, vec2f(m_.w'],
+  ['made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends,', 'made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends,'],
+  // (Its covers' borders ragged down to a stride, and stones where soil cannot hold: world/rules/soils.wgsl.)
+  ['uses: kit, made/blocks, made/fire, made/inputs, made/look, made/wetGround, sums, world\n', 'uses: kit, made/blocks, made/fire, made/inputs, made/look, made/wetGround, soils, sums, world\n'],
+  ['0.15 * fine - 0.5), -1.0, 1.0);', '0.15 * fine - 0.5) + raggedAt(q, px), -1.0, 1.0);'],
+  ['  farCoverWide(field);\n', '  farCoverWide(field);\n  stonyBy(n.y, steepOver(n.y, high), v_shape.y, fwidth(n.y));\n'],
+  ['  soil_ = mix(soilOf(tops_, px), 1.0, max(bared_, mudK_));', '  soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));'],
+  ['    gGrav = mix(gGrav, 1.0, bared_ * (1.0 - saltK_));\n    gHum *= 1.0 - bared_;\n', '    gGrav = mix(gGrav, 1.0, max(bared_ * (1.0 - saltK_), stony_));\n    gHum *= 1.0 - max(bared_, stony_);\n'],
+  ['    gCrust *= 1.0 - bared_ * (1.0 - saltK_);\n', '    gCrust *= 1.0 - max(bared_ * (1.0 - saltK_), stony_);\n'],
+  ['  let soil: vec3f = soil0_ * bareTint(', '  stonyBy(n.y, steepOver(n.y, landHigh_), 0.0, farSteepW_);\n  let soil: vec3f = soil0_ * bareTint('],
+  ['cw25_ + cw27_ + cw30_;\n  floor_ = floorShare(stood_ * wooded, bareSoil);', 'cw25_ + cw27_ + cw30_;\n  bareSoil = mix(bareSoil, 1.0, 0.8 * stony_);\n  floor_ = floorShare(stood_ * wooded, bareSoil);'],
+  ['  let bareSoil: f32 = cw3_', '  var bareSoil: f32 = cw3_'],
+  // (And its patches of humus, gravel and crust: one crumbling of their edges for the three.)
+  ['    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91))', '    let gCrumb: f32 = crumbled(v_at.xz, px);\n    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb)'],
+  ['smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92))', 'smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb)'],
+  ['smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93))', 'smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb)'],
+  // (And its ground wet and silted by its water, higher than its shore's edge.)
+  ['    gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));\n', '    gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));\n    let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);\n    gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));\n'],
+  ['clamp(gRainy * gSoaks * (0.20 + (1.0 - 0.20) * gLow)', 'clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow)'],
+  // (Its covers where it has water, though a ring holds its ground: its season's warmth and its wet ground's share are what its water is drawn by; without
+  // them each lake and river within some 100 m of the eye lay under ice, the season's warmth nought, 2026-12-23.)
+  // (All its covers over all its water were 3.5 ms a frame at a river's bank, 2560 by 1440: only as deep as they reach. What reads its season takes its field's
+  // ragged edge off again: none is given.)
+  ['  if (ring_ < 0) {\n    finerHere(', '  // (Where a ring holds its ground, its water still asks for its season\'s warmth, which says whether it and its meres are frozen; and for its covers, where\n  // wet ground\'s reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it.)\n  let dDeep_: f32 = fwidth(pieceWater_.x);\n  var asks_: bool = ring_ < 0;\n  if (!asks_ && waterKept()) {\n    north_ = smoothstep(-0.05, 0.05, v_north.z);\n    fieldC_ = 0.0;\n    let warm_: f32 = shiftedBy(own_.x - fr.u_land.z * v_at.y, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(mesh)).x - own_.w;\n    seasonC_ = warm_ + own_.w * mix(-fr.u_season, fr.u_season, north_);\n    let reach_: f32 = select(0.37 + 0.6 * dDeep_, 1.95, pieceWater_.y < 0.0118 || warm_ < 15.5);\n    asks_ = pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0236);\n  }\n  if (asks_) {\n    finerHere('],
+  ['How fast its depth changes taken where every pixel takes it.)\n  let dDeep_: f32 = fwidth(pieceWater_.x);\n', 'How fast its depth changes taken above, where every pixel takes it.)\n', 'var asks_'],
+  // (Its crevices see less of the sky (N4, rings.wgsl); its wet ground gives the sky and the star back over its colour, not as more light on it (N6,
+  // sea.wgsl); at the water's edge it is darker still.)
+  ['  let dryLit_: f32 = lit;\n', '  let dryLit_: f32 = lit;\n  var wetGround_: f32 = 0.0;\n  var wetN_: vec3f = n;\n', 'gWet'],
+  ['    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, n), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n', '    if (fr.u_globe.w >= 1.5) {\n      wetGround_ = gWet * (1.0 - gShadow);\n      wetN_ = normalize(n - vec3f(4.0 * (kShape.x - 0.5), 0.0, 4.0 * (kShape.y - 0.5)));\n      sky *= ringOpen(ring_, gAt, kDepth, px);\n    } else {\n      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, n), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n    }\n'],
+  ['    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n', '    if (fr.u_globe.w >= 1.5) {\n      wetGround_ = gWet * (1.0 - gShadow);\n      wetN_ = normalize(gN - gT.yzw);\n    } else {\n      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n    }\n'],
+  ['    c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet);\n', '    c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);\n'],
+  ['  // (The star in its water, as in the sea: globeGlsl.ts litGround.)\n', '  if (wetGround_ > 0.0) {\n    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_, wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);\n  }\n  // (The star in its water, as in the sea: globeGlsl.ts litGround.)\n', 'var wetGround_'],
+  // (Its rock's two tones too: each edge of a 190 m noise was a cut line, round patches on every bare height.)
+  ['q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5, 0.03)', 'q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5))'],
   ['//! uses: afar, bound, culms, dhd, horizon, made/air,', '//! uses: afar, bound, culms, dhd, fungi, horizon, made/air,'],
   // (A world's own bushes' sprays and bark, the plant maker's slice 6: shrubs.wgsl. The plants' pixels knew neither.)
   ['fn leafy_plant(m: i32) -> bool {\n  return m == 12 ', 'fn leafy_plant(m: i32) -> bool {\n  return m == 55 || m == 12 '],
@@ -257,9 +324,17 @@ const HIGH = [
   // (A mossy mound's moss is a leaf's: in its world's own colour, as its plants are.)
   ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant('],
   ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged('],
+  // The eye under water: the land by its bed (the owner, 2026-12-23: "no collision with it, so that underwater land can be seen too").
+  ['fn waterKept() -> bool {\n  return isDry() < 0.5;\n}\n', 'fn waterKept() -> bool {\n  return isDry() < 0.5;\n}\n\n// Whether the eye is under water (`u_seaWaves.w`: how deep, m, 0 over it): the land is then drawn by its bed, no water over it (pass/smooth.wgsl has it seen\n// through the water), as deep as DEEPEST_ at the most (`Under::DEEPEST`, the same: a point keeps its water\'s depth no deeper than 256 m).\nconst DEEPEST_: f32 = 250.0;\nfn drowned() -> bool {\n  return fr.u_seaWaves.w > 0.0;\n}\n', 'fn waterKept()'],
+  ['  let rel: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01) * d;\n', '  if (drowned() && waterKept()) {\n    h -= bedUnder(slot, v_slots, v_abk);\n  }\n  let rel: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01 || drowned()) * d;\n'],
+  ['// A point\'s two rivers, the first at its place, the second beside it (riverPixels.ts secondAt)', '// How deep the water is over a place of a piece (its points twice as fine as its mesh\'s), m, none under 0.\nfn deepOn(slot: i32, t: vec2f) -> f32 {\n  let kept: vec4f = pieceWater_;\n  _ = slopesAt(slot, t);\n  let deep: f32 = clamp(pieceWater_.x, 0.0, DEEPEST_);\n  pieceWater_ = kept;\n  return deep;\n}\n\n// The same on a piece as it is drawn, as far as it has turned into its parent its parent\'s (slots, abk: v_slots, v_abk).\nfn bedUnder(slot: i32, slots: vec4i, abk: vec3f) -> f32 {\n  let own: f32 = deepOn(slot, 2.0 * abk.xy);\n  if (slots.y < 0 || abk.z <= 0.0) {\n    return own;\n  }\n  return mix(own, deepOn(slots.y, vec2f(slots.zw) * 32.0 + abk.xy), abk.z);\n}\n\n// A point\'s two rivers, the first at its place, the second beside it (riverPixels.ts secondAt)'],
+  ['    let d: vec3f = normalize(v_way);\n    let e1: vec3f = normalize(v_along - d * dot(d, v_along));\n    let e2: vec3f = cross(d, e1);\n    let back_: mat3x3f = transpose(fr.u_origin);\n    n = normalize(back_ * carried(s.x * e1', '    let d: vec3f = normalize(v_way);\n    let e1: vec3f = normalize(v_along - d * dot(d, v_along));\n    let e2: vec3f = cross(d, e1);\n    // (The eye under water: the bed\'s own slopes, its water\'s level surface less how its depth changes. A piece\'s second way goes against e2.)\n    if (drowned() && pieceWater_.x > 0.0) {\n      let t: vec2f = 2.0 * v_abk.xy;\n      let lo: vec2f = max(t - 1.0, vec2f(0.0));\n      let hi: vec2f = min(t + 1.0, vec2f(64.0));\n      let apart: vec2f = (hi - lo) * 0.5 * world_.spacing_ / exp2(v_depth + v_abk.z);\n      let falls: vec2f = vec2f(deepOn(v_slots.x, vec2f(hi.x, t.y)) - deepOn(v_slots.x, vec2f(lo.x, t.y)), deepOn(v_slots.x, vec2f(t.x, lo.y)) - deepOn(v_slots.x, vec2f(t.x, hi.y))) / apart;\n      let bed: vec3f = normalize(vec3f(s.xy / sqrt(max(1e-4, 1.0 - dot(s.xy, s.xy))) + falls, 1.0));\n      s = vec4f(bed.xy, bed.xy);\n    }\n    let back_: mat3x3f = transpose(fr.u_origin);\n    n = normalize(back_ * carried(s.x * e1'],
+  ['  bared_ = max(max(saltK_, gravelK_), max(shore, waterK_));\n  let gravel:', '  bared_ = max(max(saltK_, gravelK_), max(shore, waterK_));\n  // (The eye under it: its bed alone, not darkened as what is wet in the air is; the water between is pass/smooth.wgsl\'s.)\n  if (drowned()) {\n    dampK_ *= step(w.x, 0.0);\n    waterK_ = 0.0;\n    filmK_ = 0.0;\n  }\n  let gravel:'],
+  ['(1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_), px, normalize(v_way));', '(1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));'],
+  ['moundsNear(v_at.xz).x <= 0) {\n    ring_ = ringFor(v_at.xz, kNarrow);', 'moundsNear(v_at.xz).x <= 0 && !(drowned() && pieceWater_.x > 0.0)) {\n    ring_ = ringFor(v_at.xz, kNarrow);'],
 ];
 export const leant = (text) =>
-  HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
+  HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)
     // (The ball a way down ends on lies 100 m under the gate's ground: an eye lower than that met it nowhere, its ways went on through the planet, and
     // the air under its horizon was read ten times too bright (2.0 for 0.2, world 66 at -48.40, -8.22). As far under the eye there; over the gate, as it was.)
     .replaceAll(', world_.globeUnder_)', ', world_.globeUnder_ + min(fr.u_globe.y, 0.0))')

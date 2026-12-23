@@ -1,6 +1,7 @@
 //! `ascended [told]`: the Ascended Editor's window (docs/ASCENDED_EDITOR_PLAN.md). Its options are the game's own where they are the same
 //! (`desk::told`), read by the game's own reader.
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use ascended::host::{Opened, Program};
 use base::jobs::Pool;
@@ -46,8 +47,13 @@ fn run() -> Result<(), String> {
     events.set_control_flow(ControlFlow::Poll);
     let proxy = events.create_proxy();
     let state = state.unwrap_or_else(|| ascended::state::file(&root));
-    let mut program = Program::new(Opened { told, root, state, pool: Pool::for_this_computer(), reports: reports.clone(), shot, open, size, proxy });
-    events.run_app(&mut program).map_err(|e| e.to_string())?;
+    let pool = Arc::new(Pool::for_this_computer());
+    let mut program = Program::new(Opened { told, root, state, pool: pool.clone(), reports: reports.clone(), shot, open, size, proxy });
+    let ran = events.run_app(&mut program).map_err(|e| e.to_string());
+    // (The jobs in hand are not waited for, as letting the pool go does: a shader may be 20 s from its end, and the window stood there all that time,
+    // answering nothing. They end with the program; what they write is there whole or not at all. The editor's state is written as it shuts.)
+    std::mem::forget(pool);
+    ran?;
     match program.failed {
         Some(e) => {
             reports.failed(&e);

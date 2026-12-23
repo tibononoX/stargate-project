@@ -72,7 +72,8 @@ fn main_() {
   let flat_: f32 = sqrt(max(0.0, 1.0 - high * high));
   let up: f32 = xy.y * flat_ + z * high;
   // (The sun on it over its neighbours' shade: how high in its ball this is.)
-  let lit: f32 = smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (f32(v_light.w & 255u) / 255.0 * 2.5 - 1.5));
+  let line_: f32 = f32(v_light.w & 255u) / 255.0;
+  let lit: f32 = select(smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (line_ * 2.5 - 1.5)), line_, grouped);
   let always: f32 = f32((v_light.w >> 8u) & 255u) / 127.5;
   // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader): docs/real-sky-plan/05 phase 2; the air's own light
   // with it before the screen's encoding, as the land's: phase 6.)

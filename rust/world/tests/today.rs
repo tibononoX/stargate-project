@@ -43,7 +43,7 @@ fn the_relief_is_today_s() {
         let (mut sum, mut most) = ([0.0; 2], [(0.0, 0); 2]);
         for (k, (p, a)) in points.iter().zip(&answers).enumerate() {
             let q = V3::new(p[0], p[1], p[2]);
-            let h = s.reliefHere(q, V2::new(p[6], p[7]), p[8], V3::new(p[9], p[10], p[11]), p[12], 3.0 * p[12]);
+            let h = s.reliefHere(q, V2::new(p[6], p[7]), p[8], V3::new(p[9], p[10], p[11]), p[12], 3.0 * p[12], V3::new(p[3], p[4], p[5]));
             let c = s.cratersHere(q, V3::new(p[3], p[4], p[5]), p[8], p[12], 7);
             for (i, v) in [h, c].into_iter().enumerate() {
                 let d = (f64::from(v) - a[i]).abs();
@@ -76,21 +76,23 @@ fn ranged() -> (World_, Lattices) {
 }
 
 /// How far the slopes the far light is lit by (`reliefSlopes`, written out by hand) are from the heights' own, a metre each way, as a pixel of 150 m
-/// loses them, where its country is mountains: the share off at the half and at nine tenths of its points.
-fn slopes_off(world: &World_, lattices: &Lattices) -> (f32, f32) {
+/// loses them, where its country is mountains: the share off at the half and at nine tenths of its points, and on the whole.
+fn slopes_off(world: &World_, lattices: &Lattices) -> (f32, f32, f32) {
     let mut s = State::new(world, lattices);
-    let mut off: Vec<f32> = Vec::new();
+    let (mut off, mut all): (Vec<f32>, [f32; 2]) = (Vec::new(), [0.0; 2]);
     for p in common::points(world, 3000).iter().filter(|p| p.land.x > 0.2) {
         let mut h = |dx: f32, dz: f32| {
             let q = V3::new(p.q.x + dx, p.q.y, p.q.z + dz);
-            s.reliefHere(q, p.land, p.over, p.climate, 0.0, 0.0) - s.reliefHere(q, p.land, p.over, p.climate, 150.0, 150.0)
+            s.reliefHere(q, p.land, p.over, p.climate, 0.0, 0.0, p.up) - s.reliefHere(q, p.land, p.over, p.climate, 150.0, 150.0, p.up)
         };
         let (gx, gz) = ((h(1.0, 0.0) - h(-1.0, 0.0)) / 2.0, (h(0.0, 1.0) - h(0.0, -1.0)) / 2.0);
-        let g = s.slopesHere(p.q, p.land, p.over, p.climate, 0.0, 150.0);
-        off.push(((gx - g.x).abs() + (gz - g.z).abs()) / (g.x.abs() + g.z.abs() + 1e-3));
+        let g = s.slopesHere(p.q, p.land, p.over, p.climate, 0.0, 150.0, p.up);
+        let (apart, steep) = ((gx - g.x).abs() + (gz - g.z).abs(), g.x.abs() + g.z.abs());
+        off.push(apart / (steep + 1e-3));
+        all = [all[0] + apart, all[1] + steep];
     }
     off.sort_by(f32::total_cmp);
-    (off[off.len() / 2], off[off.len() * 9 / 10])
+    (off[off.len() / 2], off[off.len() * 9 / 10], all[0] / all[1])
 }
 
 /// The ranges' slopes, and the roughness they give the finer crests, written out by hand for the far light, are as true as the rest: today's leave
@@ -100,9 +102,72 @@ fn the_ranges_slopes_are_as_true_as_the_rest() {
     let (world, lattices) = ranged();
     let mut none = world;
     none.ranges_ = 0.0;
-    let ((half, most), (was_half, was_most)) = (slopes_off(&world, &lattices), slopes_off(&none, &lattices));
+    let ((half, most, _), (was_half, was_most, _)) = (slopes_off(&world, &lattices), slopes_off(&none, &lattices));
     println!("off at the half {half:.3}, at nine tenths {most:.3}; without its ranges {was_half:.3}, {was_most:.3}");
     assert!(half < 1.1 * was_half + 0.01 && most < 1.1 * was_most + 0.01);
+}
+
+/// Its gullies' slopes, written out by hand too, are further off than the rest: their way down is taken as straight over a gully's width. Seen against
+/// the land drawn by its heights alone (desk --reference=heights) at 0.5 to 100 km up, mountains are as near as without their gullies.
+#[test]
+fn the_gullies_slopes_are_near_their_heights() {
+    let (mut world, lattices) = ranged();
+    world.gullies_ = 1.0;
+    let ((half, most, whole), (.., was)) = (slopes_off(&world, &lattices), slopes_off(&ranged().0, &lattices));
+    println!("with its gullies, off at the half {half:.3}, at nine tenths {most:.3}, on the whole {whole:.3}; without {was:.3}");
+    assert!(half < 0.32 && whole < 0.52, "{half} {whole}");
+}
+
+/// Its gullies run down its slopes: along the way down, the land they cut rises and falls far less than across it; and they leave it as high on the whole.
+#[test]
+fn gullies_run_down_the_slopes() {
+    let (mut world, lattices) = ranged();
+    world.gullies_ = 1.0;
+    let mut none = world;
+    none.gullies_ = 0.0;
+    let [mut with, mut without, mut wide] = [&world, &none, &none].map(|w| State::new(w, &lattices));
+    let (mut down, mut across, mut sum, mut n) = (0f64, 0f64, 0f64, 0f64);
+    for p in common::points(&world, 4000).iter().filter(|p| p.land.x > 0.2) {
+        let land = V2::new(p.land.x, 0.0);
+        let mut cut = |dx: f32, dz: f32| {
+            let q = V3::new(p.q.x + dx, p.q.y, p.q.z + dz);
+            with.reliefHere(q, land, 3000.0, p.climate, 60.0, 180.0, p.up) - without.reliefHere(q, land, 3000.0, p.climate, 60.0, 180.0, p.up)
+        };
+        let here = cut(0.0, 0.0);
+        let mut broad = |dx: f32, dz: f32| wide.reliefHere(V3::new(p.q.x + dx, p.q.y, p.q.z + dz), land, 3000.0, p.climate, 900.0, 900.0, p.up);
+        let (gx, gz) = (broad(50.0, 0.0) - broad(-50.0, 0.0), broad(0.0, 50.0) - broad(0.0, -50.0));
+        let l = (gx * gx + gz * gz).sqrt();
+        if l < 30.0 {
+            continue;
+        }
+        let (gx, gz) = (100.0 * gx / l, 100.0 * gz / l);
+        down += f64::from((cut(gx, gz) - here).abs());
+        across += f64::from((cut(-gz, gx) - here).abs());
+        (sum, n) = (sum + f64::from(here), n + 1.0);
+    }
+    println!("over 100 m, down its slope {:.1} m, across it {:.1}; on the whole {:.1} m higher, {n} points", down / n, across / n, sum / n);
+    assert!(n > 200.0 && across > 1.5 * down && (sum / n).abs() < 6.0);
+}
+
+/// Its hard layers stand as cliffs on steep slopes alone, a few of them; the land is as high on the whole with them, and none where it lies back.
+#[test]
+fn hard_layers_stand_as_cliffs_on_steep_slopes() {
+    let (mut world, lattices) = ranged();
+    world.gullies_ = 1.0;
+    let mut s = State::new(&world, &lattices);
+    let (mut sum, mut steepest, mut cliffs, mut n) = (0f64, 0f32, 0, 0);
+    for k in 0..40_000 {
+        let (h, along) = (-600.0 + 0.06 * k as f32, V2::new((k as f32 * 0.000_37).fract(), (k as f32 * 0.001_3).fract()));
+        let flat = s.ledgesOf(h, 0.05, along, 0.0);
+        assert_eq!((flat.x, flat.y, s.cliff_, s.scree_), (0.0, 0.0, 0.0, 0.0));
+        let add = s.ledgesOf(h, 0.6, along, 0.0);
+        assert!(add.x.abs() < 12.0 && add.y > -0.9, "{h}: {add:?}");
+        (sum, steepest, cliffs, n) = (sum + f64::from(add.x), steepest.max(add.y), cliffs + i32::from(s.cliff_ > 0.3), n + 1);
+        let far = s.ledgesOf(h, 0.6, along, 80.0);
+        assert_eq!((far.x, far.y), (0.0, 0.0));
+    }
+    println!("{:.2} m higher on the whole, {:.1} times as steep at the most, cliffs over {:.3} of a steep slope", sum / f64::from(n), 1.0 + steepest, f64::from(cliffs) / f64::from(n));
+    assert!((sum / f64::from(n)).abs() < 0.3 && steepest > 0.8 && (400..12_000).contains(&cliffs));
 }
 
 /// Where all is mountains, its land some 12 km apart differs by far more with its ranges than without, and stands as high on the whole.
@@ -115,7 +180,7 @@ fn mountains_have_ranges() {
         let mut s = State::new(w, &lattices);
         let (mut apart, mut high, mut n) = (0.0, 0.0, 0.0);
         for p in common::points(w, 2000) {
-            let h = |s: &mut State, dx: f32| f64::from(s.reliefHere(V3::new(p.q.x + dx, p.q.y, p.q.z), V2::new(1.0, p.land.y), 3000.0, p.climate, 0.0, 0.0));
+            let h = |s: &mut State, dx: f32| f64::from(s.reliefHere(V3::new(p.q.x + dx, p.q.y, p.q.z), V2::new(1.0, p.land.y), 3000.0, p.climate, 0.0, 0.0, p.up));
             let a = h(&mut s, 0.0);
             (apart, high, n) = (apart + (a - h(&mut s, 12_000.0)).abs(), high + a, n + 1.0);
         }
@@ -124,4 +189,23 @@ fn mountains_have_ranges() {
     let ((with, high), (without, low)) = (measure(&world), measure(&none));
     println!("12 km apart: {with:.0} m with its ranges, {without:.0} without; on the whole {high:.0} m, {low:.0}");
     assert!(with > 1.3 * without && (high - low).abs() < 0.1 * low, "{with:.0} {without:.0} {high:.0} {low:.0}");
+}
+
+/// The land has no steps: a few millimetres to a side, it stands within a hand of where it stood, cliffs too, at 60,000 places. Where a gully forked it had thin
+/// tears of up to 1.7 m (2026-12-23), four in 100,000 places met so.
+#[test]
+fn the_land_has_no_steps() {
+    let (mut world, lattices) = common::given("living");
+    world.ranges_ = world::numbers::RANGES as f32;
+    world.gullies_ = 1.0;
+    for p in common::points(&world, 60_000) {
+        let high = |x: f32, y: f32| {
+            let q = V3::new(p.q.x + x, p.q.y + y, p.q.z);
+            world::land::one::State::new(&world, &lattices).reliefHere(q, p.land, p.over, p.climate, 2.0, 6.0, p.up)
+        };
+        let (here, by) = (high(0.0, 0.0), 0.007);
+        for (x, y) in [(by, 0.0), (-by, 0.0), (0.0, by), (0.0, -by)] {
+            assert!((high(x, y) - here).abs() < 0.2, "a step of {} m at {:?}", high(x, y) - here, p.q);
+        }
+    }
 }

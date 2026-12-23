@@ -15,6 +15,7 @@ use world::turf::{Turf, ring};
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
+use crate::loading::Haste;
 use crate::sight::Sight;
 
 /// How far grass is drawn at all, m; where the next ones come (shares of where a ring begins) and from where a ring goes (of where it ends).
@@ -146,8 +147,8 @@ impl Meadowed {
     /// A beat: `chart`, the grass's own, its cells laid on it, and `by`, how far they are moved onto the chart now (world::moment `Under::grass`; on
     /// the card by the frame's `u_unrolled`: shaders/pass/tufts.wgsl, cards_corners.wgsl); `eye`, where it is on the chart now; `high`, how high over its
     /// ground, m; `sight`: whether the eye sees a ball of the chart now; `from`: the year's moment and whether the ground's textures are read (the
-    /// cards' numbers are worked out again as these change); `all`: every cell made now.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, (from, all): ((f64, bool), bool)) {
+    /// cards' numbers are worked out again as these change); `haste`: how long it may be at its cells.
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, (from, haste): ((f64, bool), Haste)) {
         let eye = [eye[0] - by[0], eye[1], eye[2] - by[1]];
         self.painted(card, scene);
         if self.chart != Some(*chart) {
@@ -192,12 +193,12 @@ impl Meadowed {
             told[1][r] = [(EACH * r.min(KINDS.len() - 1)) as f32, DEEP[r.min(DEEP.len() - 1)], CUT, 0.0];
         }
         // (Made a few a beat, the rings taking turns, each one's nearest first.)
-        let until = Instant::now() + MAKING;
+        let (began, may) = (Instant::now(), haste.may_take(MAKING));
         let most = self.wanted.iter().map(Vec::len).max().unwrap_or(0);
         'making: for k in 0..most {
             for r in 0..shown {
                 let Some(at) = self.wanted[r].get(k).copied() else { continue };
-                if !all && Instant::now() > until {
+                if began.elapsed() > may {
                     break 'making;
                 }
                 let Some(round) = self.turf.cell(p, chart, squares, r, at, &mut self.cards) else { continue };

@@ -1,8 +1,9 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use base::jobs::{Asked, Need, Pool, State};
+use web_time::Instant;
 
 use crate::bound::{Bind, Program, made};
 use crate::dxil::{self, Dxil, Stage};
@@ -32,8 +33,26 @@ pub struct Slot {
     texts: Texts,
     ready: Option<Made>,
     asked: Option<Asked<Result<(Made, u64), String>>>,
+    /// Still to be asked for, another drawing for it meanwhile (`stand_in`).
+    later: Option<Order>,
     /// How long it took to make, ns.
     pub took: u64,
+    /// How long that takes, about, s: as it did the last time its compilers had it to do, else by its text's length; when a thread began it.
+    about: f64,
+    begun: Arc<OnceLock<Instant>>,
+}
+impl Texts {
+    /// Its longest text, bytes: how long its compilers take goes by it, where nothing better is known (`A_BYTE`).
+    fn long(&self) -> usize {
+        [&self.corners, &self.pixels, &self.run].into_iter().flatten().map(|t| t.len()).max().unwrap_or(0)
+    }
+}
+/// How long a program's compilers take for each byte of its longest text, s, about, all of them made at once: of the 34 longest (2026-12-23, their
+/// lengths and times 0.89 alike), 0.02 to 0.2 ms; the longest, 208 kB, in 22 s.
+const A_BYTE: f64 = 1e-4;
+/// How much of one is made after so many times what it takes about: in step with it till near its end, then ever slower, never whole.
+fn made_of(times: f64) -> f64 {
+    if times < 0.8 { times.max(0.0) } else { 1.0 - 0.2 * (-(times - 0.8) / 0.2).exp() }
 }
 
 /// The programs a view needs: asked for on the pool, each drawn with once it is there.
@@ -48,6 +67,8 @@ pub struct Programs {
     /// What each binds of its own: all that any of its kinds does, so that one group serves them all.
     pub binds: HashMap<&'static str, Arc<[Bind]>>,
     screen: wgpu::TextureFormat,
+    /// When those now being made were asked for, and how many threads there were for them.
+    since: Option<(Instant, usize)>,
 }
 
 /// How the texts are given to the compiler.
@@ -59,6 +80,13 @@ pub struct Trust {
     pub dxil: Option<Arc<dyn Dxil>>,
     /// Each changed in what it answers, by less than can be seen: no compiler has kept it. What a first start takes.
     pub salt: Option<u32>,
+}
+
+/// The kind of tile whose program draws another kind's until that one's own is made: the same ground, told besides of what none of it has (no volcano,
+/// nothing far or sea), so the same picture, for more of the card's work. Six of the eight largest programs there are, two thirds of all their
+/// compilers' time, are so waited for by no first view (the owner, 2026-12-23: "it became SUPER long").
+fn stand_in(base: &str, tile: Option<u32>) -> Option<u32> {
+    tile.filter(|k| base == "colour" && k % 4 != 3).map(|k| k | 3)
 }
 
 struct Order {
@@ -92,7 +120,10 @@ impl Programs {
                 texts: Texts { corners: program.corners.map(Arc::from), pixels: program.pixels.map(Arc::from), run: program.run.map(Arc::from) },
                 ready: None,
                 asked: None,
+                later: None,
                 took: 0,
+                about: 0.0,
+                begun: Arc::default(),
             })
             .collect();
         let shared = core::array::from_fn(|g| groups::layout(device, "shared", made::SHARED[g]));
@@ -103,16 +134,17 @@ impl Programs {
             all.sort_by_key(|b| b.at);
         }
         let own = binds.iter().map(|(base, all)| (*base, groups::layout(device, base, all))).collect();
-        Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen }
+        Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen, since: None }
     }
 
-    /// Asked for again wherever its text is not the one it was made from. Answers how many.
+    /// Asked for again wherever its text is not the one it was made from, the longest first, which take the longest; those another draws for
+    /// meanwhile left for later (`more`). Answers how many were asked.
     pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
         let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
-        let mut asked = 0;
-        for s in &mut self.slots {
+        let mut orders = Vec::new();
+        for (k, s) in self.slots.iter_mut().enumerate() {
             let new = texts.and_then(|f| f(s.program.name)).filter(|t| *t != s.texts);
-            if new.is_none() && (s.ready.is_some() || s.asked.is_some()) {
+            if new.is_none() && (s.ready.is_some() || s.asked.is_some() || s.later.is_some()) {
                 continue;
             }
             s.texts = new.unwrap_or_else(|| s.texts.clone());
@@ -130,10 +162,41 @@ impl Programs {
                 screen,
                 trust: trust.clone(),
             };
-            s.asked = Some(pool.ask(Need::UnderTheFeet, move |_| order.made()));
-            asked += 1;
+            if s.ready.is_none() && stand_in(s.base, s.tile).is_some() {
+                (s.asked, s.later) = (None, Some(order));
+            } else {
+                orders.push((k, order));
+            }
+        }
+        orders.sort_by_key(|(_, o)| std::cmp::Reverse(o.texts.long()));
+        let asked = orders.len();
+        if !self.waiting() {
+            self.since = Some((Instant::now(), pool.at_work()));
+        }
+        for (k, order) in orders {
+            let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
+            s.about = trust.dxil.as_ref().and_then(|d| d.took(s.program.name)).unwrap_or(s.texts.long() as f64 * A_BYTE).max(1e-3);
+            s.begun = begun.clone();
+            s.asked = Some(pool.ask(Need::UnderTheFeet, move |_| {
+                begun.get_or_init(Instant::now);
+                order.made()
+            }));
         }
         asked
+    }
+    /// Those left for later asked for, no more than `most` being made at a time. False: none is left, nor being made.
+    pub fn more(&mut self, pool: &Pool, most: usize) -> bool {
+        let mut busy = self.slots.iter().filter(|s| s.asked.is_some()).count();
+        for s in self.slots.iter_mut().filter(|s| s.asked.is_none()) {
+            if busy >= most {
+                break;
+            }
+            if let Some(order) = s.later.take() {
+                s.asked = Some(pool.ask(Need::Idle, move |_| order.made()));
+                busy += 1;
+            }
+        }
+        busy > 0
     }
 
     /// Those that came taken in. Answers their names, and what was wrong: those are drawn with as they were.
@@ -155,16 +218,33 @@ impl Programs {
         }
         (done, wrong)
     }
+    /// How far those asked for have come, 0 to 1, for a loading screen: how long it has been, of that and what is left by what each took the last time
+    /// (the owner, 2026-12-23: "Building the shaders should contribute to the progression"). Those left for
+    /// later apart. It only grows.
+    pub fn come(&self) -> f64 {
+        let Some((since, hands)) = self.since.filter(|_| self.waiting()) else { return 1.0 };
+        let left = self.slots.iter().filter(|s| s.asked.is_some()).map(|s| {
+            let begun = s.begun.get().map_or(0.0, |b| b.elapsed().as_secs_f64());
+            s.about * (1.0 - made_of(begun / s.about))
+        });
+        // (The longest of them holds all the others up; or, while there are many, how many are made at a time does.)
+        let (longest, all) = left.fold((0.0, 0.0), |(m, all), l| (f64::max(m, l), all + l));
+        let been = since.elapsed().as_secs_f64();
+        been / (been + f64::max(longest, all / hands.max(1) as f64)).max(1e-9)
+    }
+    /// Whether some asked for are still being made: those left for later apart.
     pub fn waiting(&self) -> bool {
         self.slots.iter().any(|s| s.asked.is_some())
     }
 
+    /// What a program's kind is drawn with: its own, or the one that draws for it.
     pub fn get(&self, base: &str, tile: Option<u32>) -> Option<&Made> {
-        self.slots.iter().find(|s| s.base == base && s.tile == tile)?.ready.as_ref()
+        let of = |tile| self.slots.iter().find(|s| s.base == base && s.tile == tile)?.ready.as_ref();
+        of(tile).or_else(|| of(Some(stand_in(base, tile)?)))
     }
     /// Whether all that a pass draws with is there.
     pub fn ready(&self, pass: &Pass) -> bool {
-        self.slots.iter().filter(|s| pass.programs.contains(&s.base)).all(|s| s.ready.is_some())
+        self.slots.iter().filter(|s| pass.programs.contains(&s.base)).all(|s| self.get(s.base, s.tile).is_some())
     }
 }
 
@@ -182,7 +262,7 @@ const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(gr
 
 impl Order {
     fn made(&self) -> Result<(Made, u64), String> {
-        let from = web_time::Instant::now();
+        let from = Instant::now();
         let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::Internal].map(|f| self.device.push_error_scope(f));
         let made = if let Some(run) = &self.texts.run { self.runs(run) } else { self.draws() };
         // (Each scope closed, the last opened first, whatever came of it: left to close by themselves they do in the other order, which wgpu refuses.)
@@ -194,7 +274,13 @@ impl Order {
         }
         match (made, said) {
             (Err(e), _) | (Ok(_), Some(e)) => Err(e),
-            (Ok(made), None) => Ok((made, from.elapsed().as_nanos() as u64)),
+            (Ok(made), None) => {
+                // (Kept by us and by the card's driver, it is there in some ms: that says nothing of its compilers.)
+                if let Some(d) = self.trust.dxil.as_ref().filter(|_| from.elapsed().as_millis() >= 100) {
+                    d.told_took(self.name, from.elapsed().as_secs_f64());
+                }
+                Ok((made, from.elapsed().as_nanos() as u64))
+            }
         }
     }
 
@@ -338,7 +424,10 @@ impl Order {
 fn salted(text: &str, salt: u32) -> String {
     let by = f64::from(salt % 1_000_000 + 7) * 1e-12;
     let other = if text.contains("-> @location(0) vec4f") { format!("  return o + {by:.12};\n}}") } else { format!("  return o + u32(at.x < -{by:.12});\n}}") };
-    text.replace("  return o;\n}", &other)
+    // (Where its pixels are given alone: in a program that gives them by a structure, another function that ends so has no `at`.)
+    let from = text.rfind("fn pixels(").unwrap_or(text.len());
+    let to = text[from..].find("\n}").map_or(text.len(), |n| from + n + 2);
+    format!("{}{}{}", &text[..from], text[from..to].replace("  return o;\n}", &other), &text[to..])
 }
 
 #[allow(unsafe_code)]
@@ -414,12 +503,39 @@ mod tests {
     use super::*;
     use crate::bound::What;
 
+    /// The kind that draws for another has all that one has, and what that one's stand-ins (`no_fire`, `no_planet`) leave out: programs.txt's kinds.
+    #[test]
+    fn a_kind_that_stands_in_has_all_of_the_other_s() {
+        let kinds: Vec<Vec<(&str, &str)>> = include_str!("../shaders/programs.txt")
+            .lines()
+            .filter_map(|l| l.strip_prefix("tile ")?.split_once(' ').map(|k| k.1).or(Some("")))
+            .map(|l| l.split_whitespace().filter_map(|w| w.split_once('=')).collect())
+            .collect();
+        assert_eq!(kinds.len() as u32, crate::pictures::KINDS);
+        for (k, own) in kinds.iter().enumerate() {
+            let Some(by) = stand_in("colour", Some(k as u32)).map(|b| &kinds[b as usize]) else { continue };
+            assert!(by.iter().all(|m| own.contains(m)), "kind {k} is drawn by one of another ground");
+            assert!(own.iter().filter(|m| !by.contains(m)).all(|(_, m)| m.starts_with("no_")), "kind {k} has what the one that draws for it has not");
+        }
+        assert_eq!((stand_in("mark", Some(0)), stand_in("colour", Some(7)), stand_in("colour", None)), (None, None, None));
+    }
+
+    #[test]
+    fn one_being_made_is_told_ever_nearer_its_end() {
+        let told: Vec<f64> = (0..400).map(|k| made_of(f64::from(k) * 0.01)).collect();
+        assert!(told.windows(2).all(|t| t[0] < t[1] && t[1] - t[0] < 0.011), "no step back, no leap");
+        assert!(told[0] == 0.0 && told[50] == 0.5 && told[399] > 0.99 && told[399] < 1.0);
+    }
+
     #[test]
     fn a_salted_shader_is_another() {
         for p in made::PROGRAMS.iter().filter(|p| ["colour", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
             let text = p.pixels.unwrap_or("");
             assert!(salted(text, 1) != text && salted(text, 1) != salted(text, 2), "{}", p.name);
         }
+        // (`fireShares`, in a program whose pixels are a structure: --salt made no program at all, till 2026-12-23.)
+        let whole = "fn shares() -> vec3f {\n  return o;\n}\nfn pixels(b: Seen) -> Out {\n  return Out(b);\n}";
+        assert_eq!(salted(whole, 1), whole);
     }
 
     /// No program asks for another thing's numbers: a name in one shader that is another's function's brings in all that one reads, and what draws with it

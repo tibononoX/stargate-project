@@ -1,4 +1,4 @@
-//! uses: bound, craters, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pieces, relief, world
+//! uses: bound, craters, gullies, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pieces, relief, world
 
 struct Finer {
   // What the finer relief adds to the land's slopes, along the chart's x and z.
@@ -28,6 +28,7 @@ fn finer_(depth: f32, px: f32) -> Finer {
   let ez: vec3f = carried(fr.u_origin[2], fr.u_origin[1], d_) * e;
   let g: f32 = 0.44 * spacing;
   var hs: array<vec2f, 3> = array<vec2f, 3>(vec2f(0.0), vec2f(0.0), vec2f(0.0));
+  gullyUp_ = d_;
   reliefSlopes(v_q, up, px, 3.0 * px, g, g);
   var seen: vec2f = -vec2f(dot(slopeSeen_, ex), dot(slopeSeen_, ez)) / e;
   var held_: vec2f = -vec2f(dot(slopeHeld_, ex), dot(slopeHeld_, ez)) / e;

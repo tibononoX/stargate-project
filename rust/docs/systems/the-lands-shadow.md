@@ -17,7 +17,7 @@ Door sum: `0777c23b`
 
 ## In and out
 
-In: the light's way and brightness, the eye, the ground under it. Out: the numbers `u_landSee` and `u_landShaded`; and, some beats, a list of quarters for the card to draw again as its light sees them.
+In: the light's way and brightness, the eye, the ground under it; when each piece was made, by the land's own clock (`Land::beat`'s: told by the moment's, seconds behind it as a world opens, its shadow came as many seconds late, till 2026-12-23). Out: the numbers `u_landSee` and `u_landShaded`; and, some beats, a list of quarters for the card to draw again as its light sees them.
 
 ## How it is built
 

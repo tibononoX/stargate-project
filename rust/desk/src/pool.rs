@@ -164,6 +164,14 @@ impl Grown {
     pub fn layer(&self, which: usize) -> Option<u32> {
         self.layers.get(which).copied().flatten()
     }
+    /// Whether some of them are still to be grown.
+    pub fn grows(&self) -> bool {
+        !self.asked.is_empty()
+    }
+    /// How much of them is there (their models, their pictures), how many are growing.
+    pub fn come(&self) -> (usize, usize) {
+        (self.there(), self.asked.len())
+    }
     pub fn waits(&self) -> bool {
         !self.asked.is_empty() || !self.unpictured.is_empty() || (!self.grouped && self.layers.iter().any(Option::is_some))
     }
@@ -172,8 +180,8 @@ impl Grown {
         let growing: Vec<usize> = self.asked.iter().map(|a| a.0).collect();
         format!("growing {growing:?}, no picture yet {:?}, grouped {}", self.unpictured, self.grouped)
     }
-    /// Those grown since it was last asked, onto the card.
-    pub fn taken(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene) {
+    /// Those grown since it was last asked, onto the card; one of them pictured, or all of them.
+    pub fn taken(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, all: bool) {
         let mut k = 0;
         while k < self.asked.len() {
             let (which, state) = (self.asked[k].0, self.asked[k].1.take());
@@ -193,7 +201,12 @@ impl Grown {
                 }
             }
         }
-        // (Its pictures from all sides: one tree's a call, once what makes them is there.)
+        // (Its pictures from all sides: one tree's a call in play, once what makes them is there.)
+        while self.pictured(card, scene) && all {}
+        self.group(card, scene);
+    }
+    /// One tree's pictures made, if one has none and they can be.
+    fn pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene) -> bool {
         if let Some(which) = self.unpictured.last().copied()
             && let Some(Some(m)) = self.models.get(which)
         {
@@ -207,9 +220,10 @@ impl Grown {
                     self.afar.u_pool[which] = V4::new(layer as f32, -1.0, m.top as f32, if m.lies { 1.0 } else { 0.0 });
                     self.afar.u_squashes[which] = Pad { v: three(m.squash), pad: 0.0 };
                 }
+                return true;
             }
         }
-        self.group(card, scene);
+        false
     }
     /// Each tree's look at this moment of its year, the north's and the south's `later` more: told again as the season goes on.
     pub fn looks(&mut self, queue: &wgpu::Queue, scene: &Scene, phase: f64, later: f64) {

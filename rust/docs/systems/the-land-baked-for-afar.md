@@ -16,9 +16,9 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 Its reader is the far land's: `farPages.wgsl` `bakedGround`, `farShare` (how much of the near land's pixel is drawn over: its sea, its page as far as one holds it), `farGround` (`litGround`
 asks for it in the place of `groundAt`), all laid by `tools/today/lean.mjs`.
 
-**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
+**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `hurried`: more baked in a beat, nobody seeing it, `BAKES` pages at most; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
 
-Door sum: `fd3bcea8`
+Door sum: `03a5b1d2`
 
 ## In and out
 
@@ -34,7 +34,8 @@ table the shaders read the pages by (each place's page, how far each page has co
 - A page is one of the land's own pieces (`Leaf::node`: as many along a face as its depth's pieces) and is given what a piece is (`pieces::round::give`), the map read
   as its own level has it over the whole planet: so each place is worked out by the pieces' own rule (`landAt`), its coasts, its lakes, its salt, its banks and
   its rivers as wide as they are, and coloured as the far land is (`groundAt`). Its rock or soil goes by the land's slope over one square of its piece's mesh
-  (four of its points), as the near land's does; its covers by its climate moved by valley, ridge and sunny side, as theirs do (`shiftedBy`). Under its sea
+  (four of its points, at every level those of a finest page: measured over each level's own, bare rock came and went as the level changed), as the near land's does; the small
+  craters no level of the map draws are in it (`craterUnder_`, `craterFresh_`: without them an airless world's dark floors were pale); its covers by its climate moved by valley, ridge and sunny side, as theirs do (`shiftedBy`). Under its sea
   the depths are the far rules' (`reliefAt`, `overAt`), which the near land's own pixels show.
 - A page is wanted where some of it is seen at from 1 to 2 times its points' size (the finest's from 0.5, the coarsest's past 0.7), the pixel as the reader
   has it, within the eye's sides and its horizon, the coarsest first, then the nearest; 512 pages held, the one wanted
@@ -46,7 +47,7 @@ table the shaders read the pages by (each place's page, how far each page has co
   What it reflects is averaged (`reflects`), and undone when it is read.
 - A point keeps three colours of four bytes (`Page_`, farPages.wgsl; rust-plan/13, step 2): what lies there, its ground, its snow, its water, what of it is
   seen (`u_baked`; how much is water); what stands there, its woods' crowns, in their own trees' colours as the near land has them (`farCrowns`: worked out by
-  the bake alone), and how much they hide (`u_bakedMore`); its woods' numbers: how thick, how much of them firs, how much of the floor is the woods'
+  the bake alone), and how much they hide (`u_bakedMore`), lit by the star's light over the wood, not under it (`openOver_`: the floor's shade was put on them twice); its woods' numbers: how thick, how much of them firs, how much of the floor is the woods'
   (`u_bakedWoods`). Read, the ground is lit as ground and the crowns as crowns (`pageLit`, crowns.wgsl `crownLight`), so its woods look the same from any height
   and at any hour; before, a page lit its woods by the pixel's own near land, and drew them browner than they are.
 - Its heights' spread is not kept, though the plan has it: a page is baked again from the rules at each small turn of the season, so its snow line, its woods' line,

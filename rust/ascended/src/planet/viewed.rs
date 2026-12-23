@@ -16,6 +16,7 @@ use super::drawn::{Look, NEAR, drawn_at, mesh, turned, under};
 use super::near::{self, Made};
 use super::painted::rivers;
 use super::tried::Tried;
+use super::underfoot::{ACROSS, SIDE, Seen, Square};
 use super::{HIGH, Step, WIDE, When, painted};
 
 /// A picture's own: its step, and its moment of the year (a 96th of it) for warmth and rain, or where its star stands (degrees) for its relief lit.
@@ -67,6 +68,45 @@ pub struct Viewed {
     rests: Option<(Look, Rect, Instant)>,
     /// The way on the map under the pointer.
     pub pointed: Option<V3>,
+    /// Its ground underfoot, a square round the place last clicked.
+    pub under: Under,
+}
+
+/// A square of its ground (`underfoot`): the place clicked, how wide (of `ACROSS`), what of it is seen; the one read, the one being read, its picture.
+#[derive(Default)]
+pub struct Under {
+    pub at: Option<V3>,
+    pub across: usize,
+    pub seen: usize,
+    pub square: Option<Arc<Square>>,
+    reading: Option<(V3, usize, Asked<Square>)>,
+    picture: Option<((usize, super::lit::Star), TextureHandle)>,
+}
+impl Under {
+    pub fn reading(&self) -> bool {
+        self.reading.is_some()
+    }
+    /// Read on the pool once a place is clicked or its width changed, one at a time; its picture painted when what is seen of it changes.
+    pub fn beat(&mut self, ctx: &egui::Context, pool: &Pool, placed: &Arc<world::worlds::Placed>, star: super::lit::Star) -> Option<egui::TextureId> {
+        if let Some((.., asked)) = &mut self.reading
+            && let State::Done(s) = asked.take()
+        {
+            (self.square, self.reading, self.picture) = (Some(Arc::new(s)), None, None);
+        }
+        let at = self.at?;
+        let km = ACROSS[self.across.min(ACROSS.len() - 1)];
+        if self.reading.is_none() && self.square.as_ref().is_none_or(|s| s.at != at || s.km != km) {
+            let p = placed.clone();
+            self.reading = Some((at, self.across, pool.ask(Need::UnderTheFeet, move |_| Square::read(&p, at, km))));
+        }
+        let square = self.square.as_ref()?;
+        let of = (self.seen, star);
+        if self.picture.as_ref().is_none_or(|(o, _)| *o != of) {
+            let image = egui::ColorImage::from_rgba_unmultiplied([SIDE, SIDE], &square.painted(Seen::ALL[self.seen.min(Seen::ALL.len() - 1)], star));
+            self.picture = Some((of, ctx.load_texture("planet underfoot", image, TextureOptions::LINEAR)));
+        }
+        self.picture.as_ref().map(|(_, t)| t.id())
+    }
 }
 
 impl Default for Viewed {
@@ -101,6 +141,7 @@ impl Default for Viewed {
             rect: None,
             rests: None,
             pointed: None,
+            under: Under { across: 2, ..Under::default() },
         }
     }
 }
@@ -158,6 +199,7 @@ impl Viewed {
     /// All it made of its map let go of: another map is shown.
     fn fresh(&mut self) {
         (self.covers, self.lines, self.pointed) = (None, None, None);
+        self.under = Under { across: self.under.across, seen: self.under.seen, ..Under::default() };
         (self.pictures, self.painting, self.covering, self.lining, self.near, self.nearing) = (HashMap::new(), None, None, None, None, None);
         (self.stages, self.staging) = (None, None);
         self.tiles.clear();
@@ -312,6 +354,10 @@ impl Viewed {
             self.look.near = (self.look.near * f64::from(wheel * 0.002).exp()).clamp(NEAR[0], NEAR[1]);
         }
         self.pointed = response.hover_pos().and_then(|at| under(seed, self.look, r, at));
+        // (A place clicked: its ground underfoot, on the world's own map alone.)
+        if response.clicked() && self.tried.is_none() {
+            self.under.at = self.pointed.or(self.under.at);
+        }
         match self.pictures.get(&self.of_now()).or_else(|| self.pictures.values().next()) {
             Some(t) => drop(p.add(egui::Shape::mesh(mesh(t.id(), seed, self.look, r)))),
             None => drop(p.text(r.center(), Align2::CENTER_CENTER, "PAINTING THE PLANET…", look::titled(0.9), look::SECOND)),
@@ -347,6 +393,9 @@ impl Viewed {
         if let Some(at) = drawn_at(seed, self.look, r, self.gate).filter(|_| self.tried.is_none()) {
             p.circle_stroke(at, 7.0, Stroke::new(2.0, look::AMBER));
             p.text(at + egui::vec2(10.0, -10.0), Align2::LEFT_BOTTOM, "GATE", look::strong(0.75), look::AMBER);
+        }
+        if let Some(at) = self.under.at.and_then(|d| drawn_at(seed, self.look, r, d)) {
+            p.rect_stroke(Rect::from_center_size(at, egui::vec2(9.0, 9.0)), 0.0, Stroke::new(1.5, look::CYAN), egui::StrokeKind::Middle);
         }
         if let Some(at) = self.pointed.and_then(|d| drawn_at(seed, self.look, r, d)) {
             p.circle_stroke(at, 4.0, Stroke::new(1.5, look::CYAN));

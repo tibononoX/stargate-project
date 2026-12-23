@@ -52,4 +52,5 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 106 |
 | 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 148 |
 | 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 74 |
+| 15 | [15-found-not-used.md](terrain/15-found-not-used.md) | Findings no rule uses yet, with their sources; the figures of ours less sure than they look | 34 |
 | S1 to S248 | [sources.md](terrain/sources.md) | Every source cited | 532 |

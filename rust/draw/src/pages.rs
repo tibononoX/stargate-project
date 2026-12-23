@@ -1,5 +1,6 @@
 //! The finer relief of the land kept once worked out: a page a quarter of a piece, each with its half sizes, drawn as that quarter comes to be seen.
 use base::bytemuck;
+use world::pieces::round::PAGING_HURRIED;
 use world::pieces::{PAGES, Paging};
 
 use crate::data::Data;
@@ -67,7 +68,7 @@ impl Pages {
         };
         let each = |k: u32| core::array::from_fn(|t| one(&kinds[t], (k / SIZES).min(own[t] - 1), k % SIZES));
         let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
-        let quarters = device.create_buffer(&wgpu::BufferDescriptor { label: Some("pages made"), size: 64 * 64, usage, mapped_at_creation: false });
+        let quarters = device.create_buffer(&wgpu::BufferDescriptor { label: Some("pages made"), size: 64 * PAGING_HURRIED as u64, usage, mapped_at_creation: false });
         (Pages { into: (0..SIZES * layers as u32).map(each).collect(), quarters }, views)
     }
     /// Its pictures put where the shaders read them, by their names.

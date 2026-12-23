@@ -1,0 +1,181 @@
+//! The turns at the computer, who has one, who waits, what just finished; and beside them the computer itself, live.
+use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use ui::look::{self, UNIT};
+
+use super::Shown;
+use crate::live::{Live, Point, SHOWN};
+use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::view::{SEGMENTS, Slot, View};
+
+pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
+    let [left, right] = columns(r, [46.0, 60.0], 4.4);
+    ui.painter().vline(right.left() - 2.2 * UNIT, r.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
+    turns(ui, left, v);
+    computer(ui, right, v, &shown.live);
+}
+
+/// The rest of a place, `by` units lower.
+fn lower(r: Rect, by: f32) -> Rect {
+    Rect::from_min_max(pos2(r.left(), (r.top() + by * UNIT).min(r.bottom())), r.max)
+}
+
+fn turns(ui: &mut Ui, r: Rect, v: &View) {
+    let mut rest = lower(heading(ui, r, "Turns at the computer"), 0.5);
+    for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
+        let (one, below) = under(rest, if s.is_some() { 5.2 } else { 2.8 });
+        slot(ui, one, s);
+        rest = lower(below, 0.8);
+    }
+    let high = 2.4 + if v.next.is_empty() { 1.8 } else { 4.0 * v.next.len().min(4) as f32 + if v.gather.is_some() { 1.8 } else { 0.0 } };
+    let (next, below) = under(lower(rest, 0.8), high);
+    let place = lower(heading(ui, next, "Next in line"), 0.3);
+    scrolled(ui, place, "next", |ui| {
+        if v.next.is_empty() {
+            none(ui, "Nobody waits.");
+        }
+        for n in &v.next {
+            row(ui, n, Shape { when: 1.8, end: 5.4, rows: 1 }, false);
+        }
+        if let Some(at) = &v.gather {
+            none(ui, &format!("The timing waits for others to join it, until {at}."));
+        }
+    });
+    let place = lower(heading(ui, lower(below, 1.0), &format!("Finished: {}", v.today)), 0.3);
+    scrolled(ui, place, "done", |ui| {
+        if v.done.is_empty() {
+            none(ui, "Nothing yet.");
+        }
+        for d in &v.done {
+            row(ui, d, Shape { when: 3.8, end: 6.4, rows: 1 }, false);
+        }
+    });
+}
+
+fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {
+    let p = ui.painter();
+    let (fill, edge) = if s.is_some() { (look::DEEP, Stroke::new(2.0, look::AMBER)) } else { (Color32::TRANSPARENT, Stroke::new(1.0, look::faded(look::LINE, 0.4))) };
+    p.rect_filled(r, 0.0, look::faded(fill, 0.8));
+    p.rect_stroke(r, 0.0, edge, StrokeKind::Inside);
+    let inside = r.shrink2(vec2(1.1, 0.75) * UNIT);
+    let Some(s) = s else {
+        p.text(inside.left_center(), Align2::LEFT_CENTER, "Free: the next heavy job starts at once", look::read(1.0), look::SECOND);
+        return;
+    };
+    let time = p.text(inside.right_top(), Align2::RIGHT_TOP, &s.time, look::strong(1.15), look::WHITE);
+    let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, time.left() - inside.left() - UNIT, 1);
+    say(p, inside.min, doing);
+    let second = inside.top() + 1.6 * UNIT;
+    let usual = s.usual.as_ref().map_or(String::new(), |(usual, _)| format!("usually {usual}"));
+    let said = p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, usual, look::read(0.95), look::SECOND);
+    let whose = if s.timing { format!("{}, a timing, alone", s.who) } else { s.who.clone() };
+    let who = laid(p, &whose, look::read(1.0), look::CYAN, said.left() - inside.left() - UNIT, 1);
+    say(p, pos2(inside.left(), second), who);
+    if let Some((_, gone)) = &s.usual {
+        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), (*gone).min(SEGMENTS), look::AMBER);
+    }
+    ui.interact(r, ui.scope_id().with(("slot", &s.command)), Sense::hover()).on_hover_ui(|ui| tip(ui, &s.command));
+}
+
+/// One of the computer's four: its name, its figure, a word more, and its last two minutes.
+struct Dial<'a> {
+    name: &'a str,
+    figure: String,
+    more: String,
+    of: fn(&Point) -> f32,
+}
+
+fn computer(ui: &mut Ui, r: Rect, v: &View, live: &Live) {
+    let place = lower(heading(ui, r, "The computer, live"), 0.5);
+    let last = live.points.last().copied().unwrap_or_default();
+    let percent = |part: f32| format!("{:.0} %", 100.0 * part);
+    let of = |[used, whole]: [f32; 2]| format!("{used:.1} of {whole:.0} GB");
+    let card = live.card.clone().unwrap_or_default();
+    let dials = [
+        Dial { name: "Processor", figure: percent(last.processor), more: String::new(), of: |p| p.processor },
+        Dial { name: "Memory", figure: percent(last.memory), more: of(live.memory), of: |p| p.memory },
+        Dial { name: "Graphics card", figure: percent(last.card), more: format!("{} °C, {} W", card.heat, card.watts), of: |p| p.card },
+        Dial { name: "Its memory", figure: percent(last.card_memory), more: of(card.memory), of: |p| p.card_memory },
+    ];
+    let shown = if live.card.is_some() || live.points.is_empty() { 4 } else { 2 };
+    let high = 11.2;
+    for (k, d) in dials.iter().enumerate().take(shown) {
+        let half = columns(lower(place, (k / 2) as f32 * (high + 1.1)), [1.0, 1.0], 1.3)[k % 2];
+        dial(ui.painter(), under(half, high).0, d, &live.points);
+    }
+    let below = lower(place, (shown / 2) as f32 * (high + 1.1) + 0.8);
+    let [takes, holds] = columns(below, [36.0, 22.0], 2.6);
+    let place = lower(heading(ui, takes, "What takes the most"), 0.3);
+    scrolled(ui, place, "takers", |ui| {
+        if live.takers.is_empty() {
+            none(ui, "Looking.");
+        }
+        for t in &live.takers {
+            taker(ui, t);
+        }
+    });
+    holding(ui, holds, v, live);
+}
+
+fn dial(p: &Painter, r: Rect, d: &Dial, points: &[Point]) {
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.4));
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(look::LINE, 0.45)), StrokeKind::Inside);
+    let inside = r.shrink2(vec2(1.1, 0.8) * UNIT);
+    p.text(inside.min, Align2::LEFT_TOP, d.name, look::read(1.0), look::SECOND);
+    p.text(inside.right_top(), Align2::RIGHT_TOP, &d.more, look::read(1.0), look::TEXT);
+    let last = points.last().map_or(0.0, d.of);
+    p.text(inside.min + vec2(0.0, 1.3 * UNIT), Align2::LEFT_TOP, &d.figure, look::strong(1.9), if last > 0.9 { look::AMBER } else { look::WHITE });
+    let g = Rect::from_min_max(pos2(inside.left(), inside.top() + 4.1 * UNIT), inside.max);
+    for k in 0..=2 {
+        p.hline(g.x_range(), g.top() + g.height() * k as f32 / 2.0, Stroke::new(1.0, look::faded(look::LINE, 0.18)));
+    }
+    let Some(now) = points.last().map(|p| p.at) else { return };
+    let x = |at: i64| g.right() - (now - at) as f32 / SHOWN as f32 * g.width();
+    for two in points.windows(2) {
+        let (from, to, part) = (x(two[0].at).max(g.left()), x(two[1].at), (d.of)(&two[1]).clamp(0.0, 1.0));
+        // (A gap is left where it was not looked at.)
+        if to <= from || two[1].at - two[0].at > 6000 {
+            continue;
+        }
+        let colour = if part > 0.9 { look::AMBER } else { look::CYAN };
+        let top = g.bottom() - part * g.height();
+        p.rect_filled(Rect::from_min_max(pos2(from, top), pos2(to, g.bottom())), 0.0, look::faded(colour, 0.22));
+        p.rect_filled(Rect::from_min_max(pos2(from, top - 1.0), pos2(to, top + 1.0)), 0.0, colour);
+    }
+}
+
+fn taker(ui: &mut Ui, t: &crate::live::Taker) {
+    let wide = ui.available_width() - 0.6 * UNIT;
+    let (r, _) = ui.allocate_exact_size(vec2(wide, 1.95 * UNIT), Sense::hover());
+    let (p, y) = (ui.painter(), r.center().y);
+    let name = if t.many > 1 { format!("{} ({})", t.name, t.many) } else { t.name.clone() };
+    let words = laid(p, &name, look::read(1.02), look::TEXT, 13.6 * UNIT, 1);
+    say(p, pos2(r.left(), y - words.size().y / 2.0), words);
+    p.text(pos2(r.right(), y), Align2::RIGHT_CENTER, format!("{:.1} GB", t.memory), look::read(1.0), look::SECOND);
+    p.text(pos2(r.right() - 5.2 * UNIT, y), Align2::RIGHT_CENTER, format!("{:.0} %", 100.0 * t.processor), look::strong(1.02), look::WHITE);
+    bar(p, Rect::from_min_max(pos2(r.left() + 14.4 * UNIT, y - 0.2 * UNIT), pos2(r.right() - 9.0 * UNIT, y + 0.2 * UNIT)), lit(t.processor), look::CYAN);
+    p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.2)));
+}
+
+fn holding(ui: &mut Ui, r: Rect, v: &View, live: &Live) {
+    let place = lower(heading(ui, r, "Disks"), 0.3);
+    let p = ui.painter();
+    let mut y = place.top();
+    for d in &v.machine.disks {
+        p.text(pos2(place.left(), y), Align2::LEFT_TOP, format!("{}:", d.name), look::read(1.02), look::TEXT);
+        let few = d.free < 30;
+        p.text(pos2(place.right(), y), Align2::RIGHT_TOP, format!("{} GB free of {}", d.free, d.whole), look::read(1.02), if few { look::AMBER } else { look::WHITE });
+        let full = 1.0 - d.free as f32 / d.whole.max(1) as f32;
+        bar(p, Rect::from_min_size(pos2(place.left(), y + 1.6 * UNIT), vec2(place.width(), 0.45 * UNIT)), lit(full), if few { look::AMBER } else { look::CYAN });
+        y += 3.0 * UNIT;
+    }
+    p.text(pos2(place.left(), y), Align2::LEFT_TOP, format!("Read {:.0}, written {:.0} MB a second", live.disks[0], live.disks[1]), look::read(0.98), look::SECOND);
+    let place = lower(heading(ui, Rect::from_min_max(pos2(place.left(), y + 2.8 * UNIT), place.max), "Games and tools open"), 0.2);
+    scrolled(ui, place, "open", |ui| {
+        if v.open.is_empty() {
+            none(ui, "None.");
+        }
+        for o in &v.open {
+            row(ui, o, Shape { when: 0.0, end: 0.0, rows: 1 }, false);
+        }
+    });
+}

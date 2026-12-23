@@ -38,3 +38,23 @@ fn ringShape(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
 fn ringMore(k: i32, p: vec2f) -> vec2f { return textureSampleLevel(u_ringMore, turned, ringUv(k, p), k, 0.0).xy; }
 // Its bumps' height alone, at a place: what its depth is stepped through.
 fn ringHigh(k: i32, p: vec2f) -> f32 { return textureSampleLevel(u_ringShape, turned, ringUv(k, p), k, 0.0).z; }
+// How much of the sky the ground at a place sees between its own bumps (rust-plan/13, N4: "in the crevices the rings' heights' own shade from the sky"), 0 to 1:
+// four ways from it, the highest of two places along each shuts out as much of the sky as it stands over it. depth: how deep its bumps go, m; px: a pixel
+// there, m, its shade gone before its bumps are too small to see. Over its mean, more shade the deeper the bumps (measured: 0.996 at 2 cm, 0.93 at 14), so
+// that the ground is as light on the whole as where none is told.
+fn ringOpenMean(depth: f32) -> f32 { return 1.0 - 0.58 * max(depth - 0.02, 0.0); }
+fn ringOpen(k: i32, p: vec2f, depth: f32, px: f32) -> f32 {
+  let reach = max(0.8 * depth, 2.5 * rings.points[k].x);
+  let keep = smoothstep(0.004, 0.02, depth) * (1.0 - smoothstep(0.15, 0.6, px / reach));
+  if (keep <= 0.0) { return 1.0; }
+  let here = ringHigh(k, p);
+  var shut = 0.0;
+  for (var j = 0; j < 4; j++) {
+    let way = select(vec2f(0.924, 0.383), vec2f(-0.383, 0.924), (j & 1) == 1) * select(1.0, -1.0, j >= 2);
+    let near = max(ringHigh(k, p + 0.4 * reach * way) - here, 0.0) / (0.4 * reach);
+    let far = max(ringHigh(k, p + reach * way) - here, 0.0) / reach;
+    let up = depth * max(near, far);
+    shut += up * up / (1.0 + up * up);
+  }
+  return mix(1.0, (1.0 - 0.25 * shut) / ringOpenMean(depth), keep);
+}

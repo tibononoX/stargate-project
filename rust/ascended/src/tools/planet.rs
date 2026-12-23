@@ -9,6 +9,7 @@ use ui::look;
 use crate::families::rows::{buttons, fact, number, pick, stepped, ticks, words};
 use crate::planet::lit::{HEIGHTS, STAR};
 use crate::planet::tried::{AGE, DAY, ECCENTRICITY, RADIUS, REGIMES, Tried};
+use crate::planet::underfoot::{ACROSS, Seen};
 use crate::planet::viewed::Viewed;
 use crate::planet::{Key, Step};
 use crate::tab::{Group, Host, Tab};
@@ -83,12 +84,17 @@ impl Tab for Planet {
                 does: "The place under the pointer, its latitude and longitude as --at reads them, its cell, and what each step left there: the step's own first.",
             },
             Part {
+                name: "Its ground underfoot",
+                does: "The ground one walks on round the place clicked on the planet, a square 0.5 to 5 km wide, read point by point by the game's own rule: its gullies, ledges and fans by a low star (set as for its relief); what made it: soil, loose stones where it is too steep for soil, a hard layer's cliff and what fell from it; or how wet its water keeps it. Of the world's own map, not of one made by hand.",
+            },
+            Part {
                 name: "Its numbers",
                 does: "The world's numbers its map is made from: its share of sea, its highest ranges, its inner heat, its gravity, its tropics, its winds' belts.",
             },
         ],
         keys: &[
             HelpKey { key: "Left mouse", verb: Verb::Hold, does: "In its view: turns the globe, or scrolls the flat map round" },
+            HelpKey { key: "Left mouse", verb: Verb::Press, does: "In its view: reads the ground underfoot there" },
             HelpKey { key: "Wheel", verb: Verb::Turn, does: "In its view: nearer, farther" },
         ],
     };
@@ -174,6 +180,9 @@ impl Tab for Planet {
             Some(lines) => lines.iter().for_each(|(a, b)| fact(ui, a, b, look::TEXT)),
             None => drop(ui.label(RichText::new("nothing: the pointer is off the planet").font(look::read(0.85)).color(look::SECOND))),
         }
+        if planet.tried.is_none() {
+            underfoot(ui, planet, host.pool, world.flown.over.place());
+        }
         if look::section(ui, "Its numbers", &mut self.open[1]) {
             numbers(ui, &mapped);
         }
@@ -242,6 +251,38 @@ impl Planet {
     }
 }
 
+/// The ground underfoot round the place clicked: its picture, what of it is seen, how wide it is, its figures.
+fn underfoot(ui: &mut egui::Ui, planet: &mut Viewed, pool: &base::jobs::Pool, placed: &std::sync::Arc<world::worlds::Placed>) {
+    look::heading(ui, "Its ground underfoot");
+    if planet.under.at.is_none() {
+        ui.label(RichText::new("click a place on the planet").font(look::read(0.85)).color(look::SECOND));
+        return;
+    }
+    let help = Planet::HELP.part("Its ground underfoot");
+    let seen: Vec<String> = Seen::ALL.iter().map(|s| s.name().to_string()).collect();
+    if let Some(k) = pick(ui, ("planet ground seen", "Seen"), &seen, planet.under.seen, help) {
+        planet.under.seen = k;
+    }
+    let wide: Vec<String> = ACROSS.iter().map(|km| format!("{km} km")).collect();
+    if let Some(k) = pick(ui, ("planet ground wide", "How wide"), &wide, planet.under.across, help) {
+        planet.under.across = k;
+    }
+    if planet.step != Step::Lit {
+        starred(ui, planet);
+    }
+    if let Some(t) = planet.under.beat(ui.ctx(), pool, placed, planet.star) {
+        let side = ui.available_width().min(26.0 * look::UNIT);
+        let (r, _) = ui.allocate_exact_size(vec2(side, side), Sense::hover());
+        ui.painter().image(t, r, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+    }
+    if planet.under.reading() {
+        ui.label(RichText::new("reading its ground…").font(look::read(0.85)).color(look::AMBER));
+    }
+    if let Some(square) = &planet.under.square {
+        square.told().iter().for_each(|(a, b)| fact(ui, a, b, look::TEXT));
+        keyed(ui, Key::Kinds(Seen::ALL[planet.under.seen].key()));
+    }
+}
 /// Which of its map's levels is drawn nearer.
 fn levelled(ui: &mut egui::Ui, planet: &mut Viewed, radius_km: f64) {
     let km = |l: u32| world::tiles::cell_km(l, radius_km);

@@ -12,6 +12,8 @@ struct Smoothing {
   // The tangents of half the window's width and height, now and then.
   wide: vec2f,
   was: vec2f,
+  // The way up, as the eye has its right, up and back.
+  up: vec3f,
 }
 @group(3) @binding(40) var<uniform> smoothing: Smoothing;
 // The picture before, smoothed: kept from frame to frame.
@@ -50,8 +52,41 @@ fn before_(uv: vec2f) -> vec3f {
   return max(sum / all, vec3f(0.0));
 }
 
+// The screen's numbers back to light, and light to them (made/globe.wgsl `asSeen`, near enough: what is no brighter than a day).
+fn lightOf(c: vec3f) -> vec3f { return -log(1.0 - min(c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878), vec3f(0.98))); }
+fn seenOf(x: vec3f) -> vec3f { return pow(1.0 - exp(-max(x, vec3f(0.0))), vec3f(1.0 / 2.2)); }
+
+// What is seen with the eye under water (`u_seaWaves.w`: how deep, m), its land drawn by its bed: each colour lost on its way, the red first, as in clear
+// sea water (sea.wgsl's own numbers, and a little for what floats in it), the light gone down to what is seen first; and the water's own, lit by the day, all along.
+const LOST_ = vec3f(0.34, 0.09, 0.08);
+const WATER_ = vec3f(0.010, 0.062, 0.080);
+fn throughWater(c: vec3f, d: f32, g: vec2f) -> vec3f {
+  let deep = fr.u_seaWaves.w;
+  let ray = vec3f(g * smoothing.wide, -1.0);
+  let long_ = length(ray);
+  let rises = dot(ray, smoothing.up) / long_;
+  let off = select(NEAREST_ * long_ / max(d, 1e-30), 1e6, d <= 0.0);
+  let top = select(1e6, deep / max(rises, 1e-6), rises > 0.0);
+  let way = min(off, top);
+  let day = WATER_ * (fr.u_ambient + fr.u_direct * max(fr.u_sunTo.y, 0.0));
+  var x = lightOf(c) * exp(-LOST_ * max(0.0, deep - rises * way));
+  // (Flatter than 41 degrees its surface lets nothing in: it gives back the water under it. Straight up, the sky.)
+  if (top < off) { x = mix(day, x, smoothstep(0.60, 0.72, rises)); }
+  let by = LOST_ * max(1.0 - rises, 1e-3);
+  return seenOf(x * exp(-LOST_ * way) + day * exp(-LOST_ * deep) * LOST_ * (1.0 - exp(-by * way)) / by);
+}
+
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> Smoothed {
+  var out = smoothed(at);
+  if (fr.u_seaWaves.w > 0.0) {
+    let size = vec2f(textureDimensions(u_onceColor));
+    // (Not in what is kept for the next frame.)
+    out.view = vec4f(throughWater(out.view.rgb, deep(vec2i(at.xy), vec2i(size) - 1), 2.0 * at.xy / size - 1.0), 1.0);
+  }
+  return out;
+}
+fn smoothed(at: vec4f) -> Smoothed {
   let p = vec2i(at.xy);
   let size = vec2i(textureDimensions(u_onceColor));
   let last = size - 1;

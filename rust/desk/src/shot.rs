@@ -11,6 +11,28 @@ use crate::reports::Reports;
 use crate::told::Told;
 use crate::{bench, open, tour};
 
+/// `--warm`: the world opened as the game opens it, without a window, for what that leaves behind: its shaders compiled, by us and by the card's driver
+/// (which keeps them by the program's file name), what takes its rules long kept (`stood.rs`). By the pool's own threads alone, and not all hands: one may
+/// be at the computer.
+pub fn warmed(t: &Told, root: &Path, reports: &Reports) -> Result<(), String> {
+    let from = std::time::Instant::now();
+    let (pool, card) = (Pool::for_this_computer(), Card::new(t.by)?);
+    reports.card(&card);
+    let which = t.world.ok_or("no world")?;
+    let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
+    let window = (t.size.unwrap_or([1600, 900]), wgpu::TextureFormat::Bgra8Unorm);
+    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &start, window, open::trust(&card, t.by, &root.join("cache")))?;
+    flown.look_from_high(!t.old_look, &card, &scene);
+    flown.settle_anew(&pool);
+    pool.all_hands(false);
+    while flown.loading().is_some() {
+        flown.frame(&card, &pool, &mut scene, 1.0 / 60.0)?;
+    }
+    open::whole(&mut scene, &pool)?;
+    println!("warm in {:.1} s: the next start finds its shaders and its world's slow parts made", from.elapsed().as_secs_f64());
+    Ok(())
+}
+
 /// As it is told; its colours as `format` has them.
 pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports) -> Result<(), String> {
     let (pool, card) = (Pool::for_this_computer(), Card::new(t.by)?);
@@ -18,7 +40,8 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     reports.card(&card);
     let which = t.world.ok_or("no world")?;
     let window = (t.size.unwrap_or([2560, 1440]), format);
-    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &t.from, window, open::trust(&card, t.by, &root.join("cache")))?;
+    let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &start, window, open::trust(&card, t.by, &root.join("cache")))?;
     if let Some(view) = &t.crowns {
         let data = std::fs::read(root.join("worlds").join(view).join("card/frame.bin")).map_err(|e| format!("{view}: {e}"))?;
         let f = bytemuck::try_pod_read_unaligned(&data).map_err(|_| format!("{view}: laid out for other shaders: node tools/today/cards.mjs"))?;
@@ -85,7 +108,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     }
     if let Some(to) = &t.rings {
         for ring in 0..draw::rings::RINGS as u32 {
-            std::fs::write(format!("{to}-{ring}.rgba"), scene.kept_ground(&card.device, &card.queue, ring)?).map_err(|e| format!("{to}: {e}"))?;
+            std::fs::write(format!("{to}-{ring}.rgba"), scene.kept_ground(&card.device, &card.queue, ring, 0)?).map_err(|e| format!("{to}: {e}"))?;
         }
     }
     if let Some(to) = &t.shot {

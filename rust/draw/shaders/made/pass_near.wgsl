@@ -37,6 +37,16 @@ fn main_() {
     let d: vec3f = normalize(v_way);
     let e1: vec3f = normalize(v_along - d * dot(d, v_along));
     let e2: vec3f = cross(d, e1);
+    // (The eye under water: the bed's own slopes, its water's level surface less how its depth changes. A piece's second way goes against e2.)
+    if (drowned() && pieceWater_.x > 0.0) {
+      let t: vec2f = 2.0 * v_abk.xy;
+      let lo: vec2f = max(t - 1.0, vec2f(0.0));
+      let hi: vec2f = min(t + 1.0, vec2f(64.0));
+      let apart: vec2f = (hi - lo) * 0.5 * world_.spacing_ / exp2(v_depth + v_abk.z);
+      let falls: vec2f = vec2f(deepOn(v_slots.x, vec2f(hi.x, t.y)) - deepOn(v_slots.x, vec2f(lo.x, t.y)), deepOn(v_slots.x, vec2f(t.x, lo.y)) - deepOn(v_slots.x, vec2f(t.x, hi.y))) / apart;
+      let bed: vec3f = normalize(vec3f(s.xy / sqrt(max(1e-4, 1.0 - dot(s.xy, s.xy))) + falls, 1.0));
+      s = vec4f(bed.xy, bed.xy);
+    }
     let back_: mat3x3f = transpose(fr.u_origin);
     n = normalize(back_ * carried(s.x * e1 + s.y * e2 + sqrt(max(0.0, 1.0 - dot(s.xy, s.xy))) * d, d, fr.u_origin[1]));
     mesh = normalize(back_ * carried(s.z * e1 + s.w * e2 + sqrt(max(0.0, 1.0 - dot(s.zw, s.zw))) * d, d, fr.u_origin[1]));
@@ -137,6 +147,8 @@ fn main_() {
     c = farMosaic(c, nearWay_, px, max(wood, woods_g));
   }
   let dryLit_: f32 = lit;
+  var wetGround_: f32 = 0.0;
+  var wetN_: vec3f = n;
   let gdx: vec3f = dpdx(v_at);
   let gdy: vec3f = dpdy(v_at);
   if (fr.u_groundOn > 0.5 && px < 2.58) {
@@ -169,24 +181,27 @@ fn main_() {
     var gCrust: f32 = clamp(cw9_ + cw14_ + 0.4 * cw18_ + 0.4 * cw17_ + 0.3 * cw7_, 0.0, 1.0);
     // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, faded into their mean as a
     // patch gets small on the screen, PATCHES.)
-    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91)), 1.0 - smoothstep(0.271, 0.542, px));
-    gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92)), 1.0 - smoothstep(0.333, 0.667, px));
-    gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93)), 1.0 - smoothstep(0.396, 0.792, px));
+    let gCrumb: f32 = crumbled(v_at.xz, px);
+    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb), 1.0 - smoothstep(0.271, 0.542, px));
+    gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb), 1.0 - smoothstep(0.333, 0.667, px));
+    gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb), 1.0 - smoothstep(0.396, 0.792, px));
     let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);
     gHum /= gKinds;
     gGrav /= gKinds;
     gCrust /= gKinds;
     // (Its salt's crust, its shores' and its rivers' gravel: nearWaterPaint.ts.)
     gCrust = mix(gCrust, 1.0, saltK_);
-    gGrav = mix(gGrav, 1.0, bared_ * (1.0 - saltK_));
-    gHum *= 1.0 - bared_;
+    gGrav = mix(gGrav, 1.0, max(bared_ * (1.0 - saltK_), stony_));
+    gHum *= 1.0 - max(bared_, stony_);
     gGrav *= 1.0 - saltK_;
-    gCrust *= 1.0 - bared_ * (1.0 - saltK_);
+    gCrust *= 1.0 - max(bared_ * (1.0 - saltK_), stony_);
     let gEarth: f32 = max(0.0, 1.0 - gHum - gGrav - gCrust);
     // (How wet its climate is, by its rain, m a year: the wet look and its mud by it, WET.)
     let gRainy: f32 = smoothstep(1.10, 3.00, own_.y) * (1.0 - gSnow);
     var gMud: f32 = 0.35 * gRainy * (1.0 - gSteep) * (gEarth + gHum);
     gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));
+    let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);
+    gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
     var gA: i32 = 0;
     var gB: i32 = 0;
@@ -363,13 +378,18 @@ fn main_() {
     // the sun on the wettest.)
     let gSoaks: f32 = select(select(select(0.7, 0.4, gA == 3 || gA == 4 || gA == 6 || gA == 8), 0.0, gA == 5), 1.0, gA == 10 || gA == 7 || gA == 1);
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
-    let gWet: f32 = clamp(gRainy * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gA != 10)), 0.0, 1.0) * gKeep;
-    c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet);
+    let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gA != 10)), 0.0, 1.0) * gKeep;
+    c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
-    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
+    if (fr.u_globe.w >= 1.5) {
+      wetGround_ = gWet * (1.0 - gShadow);
+      wetN_ = normalize(gN - gT.yzw);
+    } else {
+      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
+    }
   }
   // (Its water over it, level: nearWaterPaint.ts.)
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
@@ -433,29 +453,37 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_), px, normalize(v_way));
+  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
     if (!mapRead) {
       d_ = normalize(v_way);
       m_ = mapAt(d_, &w_);
     }
+    gullyUp_ = d_;
     var h: f32 = reliefAt(v_q, vec2f(m_.w * fr.u_land.y, ruggedAt(d_, m_)), px);
     // (Its coasts finer than the mesh.)
     h += overAt(d_, v_at.xz, m_, px);
-    landHigh_ = v_at.y;
+    landHigh_ = farHigh(v_at.y, h, world_.spacing_ / exp2(v_depth));
     // (Its light the same as the near land's (starLitAt): only which land's colours and relief are drawn changes, no disc.)
-    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);
+    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, openOver_), planet);
   }
   if (fr.u_albedo > 0.5) {
     o = vec4f(c, 1.0);
     return;
+  }
+  if (wetGround_ > 0.0) {
+    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_, wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
   }
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
   if (filmK_ > 0.0) {
     c = mix(c, landAmbient_, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
-  if (waterK_ + filmK_ > 0.0 && from_.y > 0.0) {
+  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
+  if (open0_ > 0.0) {
+    c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, landAmbient_, landDirect_ * open_);
+  }
+  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);
     let shine: f32 = max(half_.y, 1e-4);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look_, half_), 0.0, 1.0), 5.0);
@@ -522,7 +550,8 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
-  let open: vec3f = among(among(meadow_, soilC_, soil_), fr.u_floor, floor_);
+  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
+  let open: vec3f = among(among(meadow_, bare_, soil_), fr.u_floor, floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = among(open, crownsHere(firsC_, groves, small) * lumps, woods);

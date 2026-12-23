@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, relief, shallows, sums, world
+//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, relief, shallows, sums, world
 
 fn climateKept(k: vec2u) -> vec2f {
   return vec2f(f32(k.x & 1048575u) / 2048.0 + -200.0, f32(k.y & 1048575u) / 65536.0);
@@ -52,6 +52,13 @@ fn cratersFrom(v: u32) -> vec2f {
 
 fn waterKept() -> bool {
   return isDry() < 0.5;
+}
+
+// Whether the eye is under water (`u_seaWaves.w`: how deep, m, 0 over it): the land is then drawn by its bed, no water over it (pass/smooth.wgsl has it seen
+// through the water), as deep as DEEPEST_ at the most (`Under::DEEPEST`, the same: a point keeps its water's depth no deeper than 256 m).
+const DEEPEST_: f32 = 250.0;
+fn drowned() -> bool {
+  return fr.u_seaWaves.w > 0.0;
 }
 
 fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
@@ -279,6 +286,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its hills by its climate, its map's there: relief.ts FORMED.)
   let year: vec4f = look_u_climate(mapWay, 0.0);
   formBy(lastMap.y, lastMap.z, year.y);
+  gullyUp_ = d;
   let relief: f32 = footed(reliefOf(own, up, held_, held_), mean_);
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
   let banks: vec4f = banksAt(water, m.x, fr.u_high);
