@@ -11,6 +11,7 @@
 //   'frames 10'         so many s counted: frames a second, the longest, those over 25 and 50 ms, the page's own title
 //   'told'              its title, what it holds in memory, what was downloaded, when it began to play
 //   'profile 10 a'      so many s through the browser's profiler: where the page's thread went, by function, in <out>/a.txt
+//   'hands 10 b'        the same of the threads that do its work, all of them together, in <out>/b.txt
 //   'shaders a.json'    all the shaders and pipelines it asked the browser for, as asked, in <out> (opened with --keep-shaders)
 //   'eval <js>'         asked of the page
 //   'do sit "the pilot's seat"'   an order as a driven copy of desk takes them (docs/recipes/driving-an-open-copy.md): --driven, and a page built with
@@ -92,6 +93,7 @@ await new Promise((r) => { socket.onopen = r; });
 let last = 0;
 let [ready, navigated] = [0, Date.now()];
 const traced = [];
+const hands = [];
 let tracing = () => {};
 const waits = new Map();
 socket.onmessage = (m) => {
@@ -110,14 +112,16 @@ socket.onmessage = (m) => {
     tracing();
   } else if (d.method === 'Runtime.exceptionThrown') {
     say(`thrown: ${(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text).slice(0, 1800)}`);
+  } else if (d.method === 'Target.attachedToTarget') {
+    if (/hand\.js/.test(d.params.targetInfo.url)) hands.push(d.params.sessionId);
   } else if (d.method === 'Inspector.targetCrashed') {
     say('the page crashed');
   }
 };
-const ask = (method, params = {}) => new Promise((r, no) => {
+const ask = (method, params = {}, sessionId) => new Promise((r, no) => {
   const id = ++last;
   waits.set(id, (d) => (d.error ? no(new Error(`${method}: ${d.error.message}`)) : r(d.result)));
-  socket.send(JSON.stringify({ id, method, params }));
+  socket.send(JSON.stringify({ id, method, params, sessionId }));
 });
 const evaluated = async (js) => (await ask('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true })).result.value;
 
@@ -155,21 +159,23 @@ function frames(all) {
   const at = (q) => ms[Math.min(ms.length - 1, Math.floor(ms.length * q))] ?? 0;
   return `${((1000 * ms.length) / sum).toFixed(1)} frames a second; half under ${at(0.5).toFixed(1)} ms, 99 in a hundred under ${at(0.99).toFixed(0)}, the longest ${at(1).toFixed(0)}; over 25 ms: ${ms.filter((m) => m > 25).length} of ${ms.length}, over 50: ${ms.filter((m) => m > 50).length}`;
 }
-/** The profiler's samples summed by function, its own time, those above 0.3 %. */
-function summed({ profile }) {
-  const [of, own, whole] = [new Map(profile.nodes.map((n) => [n.id, n])), new Map(), new Map()];
-  const up = new Map();
-  for (const n of profile.nodes) for (const c of n.children ?? []) up.set(c, n.id);
+/** The profiler's samples, one thread's or several's, summed by function, its own time, those above 0.3 %. */
+function summed(...profiles) {
+  const [own, whole] = [new Map(), new Map()];
   const name = (n) => (n.callFrame.functionName || '(no name)').replace(/::h[0-9a-f]{16}$/, '');
   let all = 0;
-  profile.samples.forEach((id, k) => {
-    const took = profile.timeDeltas[k] / 1000;
-    all += took;
-    own.set(name(of.get(id)), (own.get(name(of.get(id))) ?? 0) + took);
-    const met = new Set();
-    for (let at = id; at; at = up.get(at)) met.add(name(of.get(at)));
-    for (const n of met) whole.set(n, (whole.get(n) ?? 0) + took);
-  });
+  for (const { profile } of profiles) {
+    const [of, up] = [new Map(profile.nodes.map((n) => [n.id, n])), new Map()];
+    for (const n of profile.nodes) for (const c of n.children ?? []) up.set(c, n.id);
+    profile.samples.forEach((id, k) => {
+      const took = profile.timeDeltas[k] / 1000;
+      all += took;
+      own.set(name(of.get(id)), (own.get(name(of.get(id))) ?? 0) + took);
+      const met = new Set();
+      for (let at = id; at; at = up.get(at)) met.add(name(of.get(at)));
+      for (const n of met) whole.set(n, (whole.get(n) ?? 0) + took);
+    });
+  }
   const list = (m, most) => [...m].sort((a, b) => b[1] - a[1]).slice(0, most).map(([n, ms]) => `${ms.toFixed(0).padStart(8)} ms ${((100 * ms) / all).toFixed(1).padStart(5)} %  ${n}`).join('\n');
   return `${all.toFixed(0)} ms\n\nIts own time:\n${list(own, 70)}\n\nWith all it calls:\n${list(whole, 160)}\n`;
 }
@@ -232,6 +238,21 @@ const does = {
     await ask('Profiler.start');
     await sleep(Number(s) * 1000);
     writeFileSync(join(out, `${name}.txt`), summed(await ask('Profiler.stop')));
+    return join(out, `${name}.txt`);
+  },
+  async hands(s, name) {
+    hands.length = 0;
+    const attach = (autoAttach) => ask('Target.setAutoAttach', { autoAttach, waitForDebuggerOnStart: false, flatten: true });
+    await attach(true);
+    await sleep(500);
+    const all = (method, params) => Promise.all(hands.map((h) => ask(method, params, h)));
+    await all('Profiler.enable');
+    await all('Profiler.setSamplingInterval', { interval: 1000 });
+    await all('Profiler.start');
+    await sleep(Number(s) * 1000);
+    const met = await all('Profiler.stop');
+    await attach(false);
+    writeFileSync(join(out, `${name}.txt`), `${met.length} threads\n${summed(...met)}`);
     return join(out, `${name}.txt`);
   },
   async shaders(file) { writeFileSync(join(out, file), await evaluated('JSON.stringify(window.asked)')); return evaluated('Object.entries(window.asked).map(([k, v]) => `${v.length} ${k}`).join(", ")'); },
