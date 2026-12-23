@@ -178,7 +178,7 @@ the actual world"). Today: Play in 3D already runs live at real time (`tuner/cam
 runs on `sim::clock::DayClock` (docs/rust-plan/04-the-living-parts.md, put right the same day). Both star maps already run a
 preview clock of their own, up to a hundred years a second each way, the world's moment untouched (`tuner/camera/maps/mapSpeeds.ts`, `rust/ui/src/map/clock.rs`).
 How the pictures and the tests fix a moment (Play in 3D's `?hour=`, `?day=`, `?now=`, the Rust game's own) is settled when the work starts. The 2D game keeps
-its own clock. Asked while answering the Rust weather plan's questions (docs/rust-weather-plan/13-questions.md, 12). Waits on: the Rust game on `DayClock`, which the weather's first phase does if nothing before ([phases](../rust-weather-plan/12-phases.md), 1).
+its own clock. Asked while answering the Rust weather plan's questions (docs/rust-weather-plan/13-questions.md, 12). Waits on nothing for the Rust game: a step of "Ready to play" since 2026-12-23 ([Finishing the game](../rust-plan/14-finishing-the-game.md)).
 
 ### Water one is truly in (the owner, 2026-12-23: "have the player walk through the water for now")
 
