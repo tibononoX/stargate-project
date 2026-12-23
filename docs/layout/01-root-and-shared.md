@@ -16,6 +16,7 @@ scripts/made/         the made sounds' fitter (lib/ambience/madeSound.ts): fit.m
 scripts/earth/        the real Earth and Mars for the climate map's check (docs/terrain/4.10): fetch.mjs brings their files into a folder outside
                       the repository, each checked by its SHA-256; coarse.mjs makes from them rust/world/tests/given/earth and given/mars;
                       read.mjs reads netCDF, GeoTIFF and netCDF-4 with Node alone.
+scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
 scripts/bench/        the benches and shots run in a browser of their own; browser.mjs starts every such browser (`launchBrowser`, or
                       `throwawayProfile` alone), the repo's scripts and one-off ones alike: a throwaway profile in the temp folder, taken
                       away with the browser however the script ends; first it sweeps the `stargate-*` and `gateshot-*` profiles (and any `name-XXXXXX` holding a
