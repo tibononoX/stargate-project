@@ -2,8 +2,8 @@
 //! relief under it (`hud_relief.rs`, `hud_holo.rs`) and what stands there (`hud_stands.rs`); what they keep from frame to frame.
 use sim::ship::Body;
 use sim::views::ways_in;
-use world::moment::At;
-use world::worlds::Ground;
+use world::moment::{At, Chart};
+use world::worlds::{Ground, Placed, Squares};
 
 use crate::hud_display::{Displays, To};
 use crate::hud_dock::Glass;
@@ -13,11 +13,19 @@ use crate::hud_holo::Shown;
 use crate::hud_orbit::Path;
 use crate::hud_painter::Painter;
 use crate::hud_relief::{KEPT, RADII, Relief};
-use crate::hud_space::Land;
 use crate::hud_stands::{Near, Room, around};
 
 /// How high the gate's middle stands over its ground, m: where it is marked.
 const GATE_HIGH: f64 = 3.3;
+
+/// The land under the jumper, this frame: the world's place and its chart, its squares, its radius (m), its sea's top (m over the gate's ground).
+pub struct Land<'a> {
+    pub place: &'a Placed,
+    pub chart: &'a Chart,
+    pub squares: Option<&'a Squares>,
+    pub radius: f64,
+    pub sea: Option<f64>,
+}
 
 /// What the modes keep from frame to frame: the relief under it and its reader of the land (made the first time it reads it, some 6 MB).
 #[derive(Default)]

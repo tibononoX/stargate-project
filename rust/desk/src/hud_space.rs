@@ -1,22 +1,12 @@
-//! Where a place of the land or the sky is seen from the jumper's seat, for its HUD (rust/docs/systems/the-jumpers-hud-space.md): the land it is read on,
+//! Where a place of the land or the sky is seen from the jumper's seat, for its HUD (rust/docs/systems/the-jumpers-hud-space.md):
 //! what is behind the planet, where it goes docked on the glass's edge, how a time is said. (Its path ahead as a line on the glass, and its track on the
 //! land, were here and in `hud_track.rs` till the owner had them taken off, 2026-12-23.)
 use core::fmt::Write;
 
 use world::moment::{At, Chart};
-use world::worlds::{Placed, Squares};
 
 use crate::hud_dock::{Glass, Marked, dock};
 use crate::hud_painter::{GOLD, Painter, Words};
-
-/// The land under the jumper, this frame: the world's place and its chart, its squares, its radius (m), its sea's top (m over the gate's ground).
-pub struct Land<'a> {
-    pub place: &'a Placed,
-    pub chart: &'a Chart,
-    pub squares: Option<&'a Squares>,
-    pub radius: f64,
-    pub sea: Option<f64>,
-}
 
 /// Where the eye sees a place from: its place on the chart, the planet's radius (m), its sea's top (m over the gate's ground).
 pub struct From<'a> {

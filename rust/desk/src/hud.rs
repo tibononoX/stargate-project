@@ -11,9 +11,8 @@ use sim::views::ways_in;
 
 use crate::card::Card;
 use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
-use crate::hud_modes::ByMode;
+use crate::hud_modes::{ByMode, Land};
 use crate::hud_painter::Painter;
-use crate::hud_space::Land;
 
 /// The second round's pictures' pixels a radian (1,584 px wide at 91.5°): a point of theirs, so much of a radian here.
 pub const POINTS: f64 = 771.0;
@@ -156,13 +155,7 @@ impl crate::flown::Flown {
         let mut laid = Laid { lens: &lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
         let edged = edge(&mut h.painter, &mut laid, &flight);
         let under = &self.over.under;
-        let land = Land {
-            place: &under.place,
-            chart: &under.chart,
-            squares: self.made.squares(),
-            radius: self.over.radius(),
-            sea: under.sea(),
-        };
+        let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea() };
         h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, &self.over));
         // (The hologram's own picture, drawn first in the frame: its pass's.)
         if let Some(pic) = h.modes.pictured() {

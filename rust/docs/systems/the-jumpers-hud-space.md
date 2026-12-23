@@ -13,10 +13,10 @@ as a small picture of the world, called ([plan 16](../../../docs/rust-plan/16-fl
 
 - `desk/src/hud_orbit.rs`, `desk/src/hud_space.rs`, `desk/src/hud_dock.rs`
 
-**Door**: `desk::hud_orbit`: `Path` (`points`; `fastest`: how fast at the lowest it comes), `Point`, `path`, `POINTS`. `desk::hud_space`: `Land`, `From`, `beyond`, `going`, `time`. `desk::hud_dock`: `Glass`
+**Door**: `desk::hud_orbit`: `Path` (`points`; `fastest`: how fast at the lowest it comes), `Point`, `path`, `POINTS`. `desk::hud_space`: `From`, `beyond`, `going`, `time`. `desk::hud_dock`: `Glass`
 (`through`, `docked`, `taken`: the docks laid this frame, kept 130 points apart, and what they keep off; `take`), `dock`, `TAKEN`.
 
-Door sum: `664dc6c2`
+Door sum: `024e0b73`
 
 ## In and out
 

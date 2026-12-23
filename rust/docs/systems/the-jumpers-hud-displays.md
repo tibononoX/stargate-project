@@ -17,7 +17,7 @@ the places and the path they tell of ([places](the-jumpers-hud-places.md), [in s
 `called`), `calls`, `Row` (`of`; `bars`), `Kind` (`Bars`), `BARS`, `To`, `Kept`, `SOON`; `desk::hud_rows`: `rows`, `Told`; `desk::hud_land`: `Facts` (`of`),
 `Now`, `rows`, `cover_name` (THE LAND's own rows).
 
-Door sum: `9867ac7f`
+Door sum: `81225c4b`
 
 ## In and out
 
