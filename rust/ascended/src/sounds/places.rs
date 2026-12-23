@@ -1,0 +1,252 @@
+//! Where the audio tuner's ear stands: on one of the game's 32 covers, flat ground all round, with a shore, a brook or a pond if they are asked; told the
+//! game's sound as a world is (`desk::round`), by the same rules. What a cover is heard as is the game's own answer: the biome of a gate there.
+use base::glam::Vec3;
+use desk::round::{air_of, cover, met, spot_over};
+use rules::environment::{BIOMES, Biome, Season};
+use rules::system::Life;
+use sound::beds::{BARE, Land, Patch, Water};
+use sound::life::Moment;
+use sound::place::{Around, Met, Stuff};
+use sound::score::{Listener, World};
+use sound::wind::Spot;
+use world::map::covers::{QuickBiome as Q, game_biome};
+use world::numbers::covers::{COVERS, Cover, beside};
+
+use super::look::Look;
+
+/// m from the ground to the ear.
+pub const EAR: f64 = 1.7;
+/// How far east its sea begins, m; how far north its brook runs, east to west; its pond's middle, east and north, and how wide it is from there.
+pub const SHORE: f32 = 60.0;
+pub const BROOK: f32 = 25.0;
+pub const POND: ([f32; 2], f32) = ([-21.0, -21.0], 12.0);
+/// The gate and the jumper, east and north, where the world has none: before the ear as it opens.
+pub const GATE: [f64; 2] = [0.0, 25.0];
+pub const JUMPER: [f64; 2] = [-14.0, 8.0];
+/// Where it is, degrees north: the sun's way over it.
+const LATITUDE: f64 = 45.0;
+
+/// The hours that have a name: the sun as high as this, degrees, going up or down (none: the day's middle, or the night's).
+pub const TIMES: [(&str, Option<(f64, bool)>); 4] = [("Dawn", Some((2.0, true))), ("Noon", None), ("Dusk", Some((-1.0, false))), ("Midnight", None)];
+/// m/s over open ground, 10 m up.
+pub const WINDS: [(&str, f32); 5] = [("Still", 0.0), ("Light air", 3.0), ("The game's breeze", sound::wind::BREEZE), ("A wind", 11.0), ("A gale", 19.0)];
+/// How habitable its world is (the Earth's 1); none: nothing lives there that calls.
+pub const LIVES: [(&str, Option<f32>); 4] = [("None", None), ("Poor", Some(0.2)), ("Middling", Some(0.5)), ("Rich", Some(0.8))];
+/// Its air's pressure, the Earth's 1.
+pub const AIRS: [(&str, f64); 4] = [("None", 0.0), ("Thin, as on Mars", 0.016), ("As ours", 1.0), ("Thick", 5.0)];
+/// None: as the game has it today, no season told to its life.
+pub const SEASONS: [(&str, Option<Season>); 7] = [
+    ("None, as the game", None),
+    ("Spring", Some(Season::Spring)),
+    ("Summer", Some(Season::Summer)),
+    ("Autumn", Some(Season::Autumn)),
+    ("Winter", Some(Season::Winter)),
+    ("The dry season", Some(Season::Dry)),
+    ("The wet season", Some(Season::Wet)),
+];
+
+pub fn names() -> Vec<String> {
+    COVERS.iter().map(|c| desk::hud_land::cover_name(*c).to_string()).collect()
+}
+/// The biomes a place can be heard as: all that lie open to a sky.
+pub fn biomes() -> impl Iterator<Item = Biome> {
+    BIOMES.into_iter().filter(|b| !matches!(b, Biome::Undersea | Biome::Cavern | Biome::Icecave))
+}
+/// The biome a gate on a cover would have: what the game hears there. One on no map: that of the first cover it lies beside.
+pub fn biome_of(c: Cover) -> Biome {
+    let of = |q: Q| game_biome(q, false, false);
+    match c {
+        Cover::Map(q) => of(q),
+        Cover::SaltMarsh => Biome::Beach,
+        Cover::FreshLava | Cover::OldLava => of(Q::LavaPlain),
+        other => beside(other).first().map_or(Biome::Plains, |q| of(*q)),
+    }
+}
+/// Whether it lies by the sea.
+pub fn coast(c: Cover) -> bool {
+    matches!(c, Cover::Map(Q::Beach) | Cover::Mangrove | Cover::SaltMarsh)
+}
+/// Its warmth to begin with, °C: a mild day's there.
+pub fn warmth(c: Cover) -> f32 {
+    match c {
+        Cover::Map(q) => match q {
+            Q::Ice | Q::SeaIce => -15.0,
+            Q::PolarDesert => -10.0,
+            Q::FrostBrokenStone => -2.0,
+            Q::Tundra | Q::HighGround => 4.0,
+            Q::BareRock | Q::ColdDesert => 6.0,
+            Q::TussockMoor => 8.0,
+            Q::Taiga | Q::LavaPlain | Q::Sea => 10.0,
+            Q::HeathAndMoor | Q::TemperateRainforest => 12.0,
+            Q::Woods | Q::Meadows | Q::Steppe => 16.0,
+            Q::EvergreenForest => 18.0,
+            Q::Beach | Q::Mediterranean => 22.0,
+            Q::Savanna | Q::Badlands => 26.0,
+            Q::Jungle | Q::DriedSeaBed => 27.0,
+            Q::Desert | Q::SandSea => 31.0,
+        },
+        Cover::Bog => 10.0,
+        Cover::Marsh | Cover::SaltMarsh | Cover::OldLava => 16.0,
+        Cover::SwampForest => 22.0,
+        Cover::Mangrove | Cover::GreenRibbon => 26.0,
+        Cover::FreshLava => 30.0,
+    }
+}
+
+fn tilt(season: Option<Season>) -> f64 {
+    match season {
+        Some(Season::Summer) => 23.4,
+        Some(Season::Winter) => -23.4,
+        _ => 0.0,
+    }
+}
+/// The sun over its horizon at an hour, degrees; whether it goes up.
+pub fn sun(hour: f64, season: Option<Season>) -> (f64, bool) {
+    let (lat, dec, h) = (LATITUDE.to_radians(), tilt(season).to_radians(), ((hour - 12.0) * 15.0).to_radians());
+    ((lat.sin() * dec.sin() + lat.cos() * dec.cos() * h.cos()).clamp(-1.0, 1.0).asin().to_degrees(), hour < 12.0)
+}
+/// The hour of one of `TIMES`.
+pub fn hour_of(time: usize, season: Option<Season>) -> f64 {
+    let Some((high, up)) = TIMES[time].1 else { return if time == 1 { 12.0 } else { 0.0 } };
+    let (lat, dec) = (LATITUDE.to_radians(), tilt(season).to_radians());
+    let h = ((high.to_radians().sin() - lat.sin() * dec.sin()) / (lat.cos() * dec.cos())).clamp(-1.0, 1.0).acos().to_degrees() / 15.0;
+    if up { 12.0 - h } else { 12.0 + h }
+}
+
+/// A piece of flat land, by how much of it are trees and grass, with the water asked for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Small {
+    pub trees: f32,
+    pub grass: f32,
+    pub shore: bool,
+    pub brook: bool,
+    pub pond: bool,
+}
+impl Small {
+    /// What lies so far east and north, a water taken `more` m wider than it is.
+    fn within(&self, east: f32, north: f32, more: f32) -> Patch {
+        let ([x, y], wide) = POND;
+        if self.shore && east > SHORE {
+            Patch { water: Water::Sea, ..BARE }
+        } else if self.brook && (north - BROOK).abs() <= more {
+            Patch { water: Water::River(0.4), ..BARE }
+        } else if self.pond && (east - x).hypot(north - y) <= wide + more {
+            Patch { water: Water::Lake, ..BARE }
+        } else {
+            Patch { trees: self.trees, grass: self.grass, ..BARE }
+        }
+    }
+}
+impl Small {
+    /// As it is drawn: its waters as wide as they are (its brook, narrower than what is drawn of the land, a line of its own).
+    pub fn drawn(&self, east: f32, north: f32) -> Patch {
+        Small { brook: false, ..*self }.within(east, north, 0.0)
+    }
+}
+impl Land for Small {
+    /// (The sound asks the land in sixteen directions at seven distances only (`sound::beds`): a water narrower than between two of them is met by the
+    /// nearest, or it would not be heard at all.)
+    fn at(&self, east: f32, north: f32) -> Patch {
+        let far = east.hypot(north);
+        if self.brook && self.pond && (north - BROOK).abs() > 0.4 * far {
+            return Small { brook: false, ..*self }.within(east, north, 0.2 * far);
+        }
+        self.within(east, north, if self.brook { 0.4 } else { 0.2 } * far)
+    }
+}
+impl Around for Small {
+    fn ray(&self, from: Vec3, dir: Vec3, far: f32) -> Option<Met> {
+        let m = met((from, dir, far), EAR, None, |_, _| 0.0)?;
+        let p = from + dir * m.far;
+        let water = self.within(p.x, p.z, 1.5).water != Water::Dry;
+        Some(if water { Met { stuff: Stuff::Water, ..m } } else { m })
+    }
+}
+
+/// All a place tells the game's sound.
+pub struct Set {
+    pub land: Small,
+    pub listener: Listener,
+    pub spot: Spot,
+    pub world: World,
+    pub sun: (f64, bool),
+}
+/// Which way the ear looks, degrees from north by east, along the ground (the chart's east, up, south).
+pub fn ahead(turned: f64) -> [f64; 3] {
+    let a = turned.to_radians();
+    [a.sin(), 0.0, -a.cos()]
+}
+/// A place's own, by its biome and what is asked of it: the pressure of its air, its warmth, how habitable (none: nothing calls), its voices' seed.
+pub fn set(biome: Biome, (shore, brook, pond): (bool, bool, bool), (pressure, celsius): (f64, f32), (lives, seed): (Option<f32>, u32), (turned, breeze): (f64, f32)) -> Set {
+    let (trees, grass) = cover(biome);
+    let up = [0.0, 1.0, 0.0];
+    let lives = lives.map_or((Life::None, 0.0), |h| (Life::Complex, h));
+    Set {
+        land: Small { trees, grass, shore, brook, pond },
+        listener: Listener { at: [0.0, EAR, 0.0], ahead: ahead(turned), top: up, up, air: air_of(false, pressure, celsius, false) },
+        spot: Spot { breeze, ..spot_over(biome, EAR as f32, seed) },
+        world: World { biome, variant: None, lives: lives.0, habitability: lives.1, seed },
+        sun: (0.0, false),
+    }
+}
+/// The place asked for, its voices the world's (`own`) but where others are.
+pub fn of(l: &Look, own: u32) -> Set {
+    let cover = COVERS[l.cover.unwrap_or(0)];
+    let world = (LIVES[l.life].1, l.seed.unwrap_or(own));
+    let s = set(l.biome.unwrap_or_else(|| biome_of(cover)), (l.shore, l.brook, l.pond), (AIRS[l.air].1, l.celsius), world, (l.turned, l.wind));
+    Set { sun: sun(l.hour, SEASONS[l.season].1), ..s }
+}
+impl Set {
+    pub fn moment(&self, season: Option<Season>, wind: f32) -> Moment {
+        Moment { sun: self.sun.0 as f32, rising: Some(self.sun.1), season, celsius: self.listener.air.celsius, wind }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_cover_is_heard_as_a_biome_the_game_gives() {
+        for c in COVERS {
+            let b = biome_of(c);
+            assert!(biomes().any(|o| o == b), "{c:?}: {b:?}");
+        }
+        assert_eq!(biome_of(Cover::Map(Q::Woods)), Biome::Forest);
+        assert_eq!(biome_of(Cover::Mangrove), Biome::Jungle);
+        assert_eq!(biome_of(Cover::FreshLava), Biome::Rocky);
+    }
+
+    #[test]
+    fn its_named_hours_have_the_sun_they_say() {
+        for s in SEASONS.map(|s| s.1) {
+            for (k, (name, of)) in TIMES.iter().enumerate() {
+                let hour = hour_of(k, s);
+                let (high, up) = sun(hour, s);
+                match of {
+                    Some((want, rising)) => assert!((high - want).abs() < 0.01 && up == *rising, "{name} {s:?}: {high}"),
+                    None => assert!((high > 15.0) == (*name == "Noon") && (high < -15.0) == (*name == "Midnight"), "{name} {s:?}: {high}"),
+                }
+            }
+        }
+    }
+
+    /// Each water asked for is met by the few ways the sound asks the land, on its own side and about as far as it is drawn.
+    #[test]
+    fn a_water_is_heard_where_it_lies() {
+        use sound::beds::{Spread, heard, ring, river, shore};
+        let dry = Small { trees: 0.0, grass: 0.8, shore: false, brook: false, pond: false };
+        let of = |s: Small, f: fn(&Patch) -> f32| heard(&ring(&s), Spread::Line(f));
+        let sea = of(Small { shore: true, ..dry }, shore);
+        assert!(sea.sides[0].0.x > 0.95 && (40.0..90.0).contains(&sea.far), "{sea:?}");
+        let brook = of(Small { brook: true, ..dry }, river);
+        // (Its bed runs from side to side: two of its four sides share it.)
+        let lean = brook.sides.iter().map(|s| s.0 * s.1).sum::<Vec3>();
+        assert!(lean.z > 0.6 && lean.x.abs() < 0.1 && (15.0..45.0).contains(&brook.far), "{brook:?}");
+        let pond = of(Small { pond: true, ..dry }, sound::beds::lake);
+        assert!(pond.sides[0].0.x < -0.5 && pond.sides[0].0.z < -0.5 && (15.0..45.0).contains(&pond.far), "{pond:?}");
+        let both = Small { brook: true, pond: true, ..dry };
+        assert_eq!((of(both, river), of(both, sound::beds::lake)), (brook, pond));
+        assert_eq!(of(dry, shore), sound::beds::NONE);
+    }
+}

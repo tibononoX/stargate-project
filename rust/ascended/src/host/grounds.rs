@@ -1,5 +1,5 @@
 //! The Texture Viewer by orders: a kind shown as its tab's words say (`ground`), and the pictures of a kind by each light, at each distance and shape, on
-//! one sheet (`grounds`): how its owner is sent propositions to look at.
+//! one sheet (`grounds`): how its owner is sent propositions to look at. The Audio Tuner by orders: a place heard as its tab's words say (`sound`).
 use std::path::{Path, PathBuf};
 use std::task::Poll;
 
@@ -51,6 +51,24 @@ impl Grounds {
             }
         }
         there(t, &mut self.frames)
+    }
+    /// The Audio Tuner's place, heard a while: then what is, in words, each sound where it is. With no words, as it is now.
+    pub fn heard(&mut self, views: &mut Views, words: &[String], first: bool) -> Poll<Result<String, String>> {
+        let s = views.want_sounds();
+        if first {
+            self.frames = 0;
+            if words.is_empty() {
+                s.again();
+            } else if let Err(e) = s.ask(words) {
+                return Poll::Ready(Err(e));
+            }
+        }
+        self.frames += 1;
+        match s.settled() {
+            true => Poll::Ready(Ok(s.said())),
+            false if self.frames < MOST => Poll::Pending,
+            false => Poll::Ready(Err("it was never heard: is its view before the others, is its world in?".into())),
+        }
     }
     /// `to`: the sheet's file; its pictures by themselves in a folder of its name beside it.
     pub fn sheet(&mut self, views: &mut Views, (card, root): (&Card, &Path), (words, to): (&[String], PathBuf), first: bool) -> Poll<Result<String, String>> {
