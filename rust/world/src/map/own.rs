@@ -16,7 +16,7 @@ use crate::numbers::{CUT, RANGES, SPURS, gullies_of};
 
 /// Where in its relief's pattern every gate stands, m: where its parts are gentlest at once within 20 m, the jumper's place in it. In the game's own land, with
 /// its ranges, its spurs and its gullies (found by `examples/flat_spot.rs`); in today's, without them (found by today's web/scripts/ownSearch.ts).
-const CARVED_AT: V3 = [38_855.20, 24_830.52, 38_075.80];
+const CARVED_AT: V3 = [21_177.88, -23_939.99, 28_976.81];
 const OWN_AT: V3 = [38_962.22, -9259.59, -13_103.65];
 /// What the game's own land has over today's: how high its ranges stand, how deep its spurs' valleys are, m, how gullied its slopes are; none of it: today's.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

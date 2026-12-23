@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use base::sums;
 
 use super::chords::*;
-use crate::map::valleys::{relief_of, ridge_over, river_number, side_of, sides_for, width_of};
+use crate::map::valleys::{bed_under, relief_of, ridge_over, river_number, side_of, sides_for, summit_over, wall_of, width_of};
 use crate::map::ways::{V3, cross, dot, face_way, long, unit, way_face};
 
 /// How many levels of streams under its first level's rivers: some 30 km apart, then some 8.
@@ -16,6 +16,8 @@ const SUB: u32 = 4;
 const N: usize = 16;
 /// A stream comes to its full width so far from its source, m (no further than most of its first piece).
 pub const HEAD: f64 = 3500.0;
+/// A river over its parent's edge takes a stream that is nearer to it by so much, and no further off than so much, of its own level's cells.
+const OVER: [f64; 2] = [0.15, 1.5];
 /// How much a stream keeps to the steepest way; how far a hash moves it towards another.
 const ASIDE: f64 = 0.6;
 const YEAR: f64 = 365.25 * 86_400.0;
@@ -265,8 +267,8 @@ impl Twigs {
         let rivers = self.told.len();
         let mut g = Group { first: None, down: [-1; N], fed: 0..0 };
         if rivers > from {
-            let mut c = self.children(cut, parent, from..rivers);
             self.round(cut, parent);
+            let mut c = self.children(cut, parent, from..rivers, rivers..self.told.len());
             c.meet(&self.told[rivers..]);
             g = self.lay(cut, parent, &c, from..rivers);
         }
@@ -274,8 +276,9 @@ impl Twigs {
         self.groups.insert(key, g.clone());
         g
     }
-    /// Where each child's stream would join its parent's rivers, and which way its water goes.
-    fn children(&self, cut: &Cutter<'_>, parent: Spot, rivers: Range<usize>) -> Children {
+    /// Where each child's stream would join its parent's rivers, and which way its water goes. In a world's own land one near its parent's edge joins a river
+    /// over it that is nearer (of the `greater` round it): its divides lie half way between its rivers, never along the edges of cells.
+    fn children(&self, cut: &Cutter<'_>, parent: Spot, rivers: Range<usize>, greater: Range<usize>) -> Children {
         let size = cut.map.size;
         let cell_m = ((PI / 2.0) * cut.radius_m) / f64::from(Spot::side(size, parent.level + 1));
         let none = (Chord::default(), None);
@@ -296,13 +299,14 @@ impl Twigs {
             let p = Spot { level: parent.level + 1, face: parent.face, i: parent.i * SUB + k as u32 % SUB, j: parent.j * SUB + k as u32 / SUB };
             let w = spot_way(size, p);
             let (mut best, mut at) = (f64::INFINITY, w);
-            for r in &self.told[rivers.clone()] {
+            let round = if cut.ours { greater.clone() } else { 0..0 };
+            for (r, own) in self.told[rivers.clone()].iter().map(|r| (r, true)).chain(self.told[round].iter().map(|r| (r, false))) {
                 let (ab, off) = (sub(r.0.b, r.0.a), sub(w, r.0.a));
                 let len2 = dot(ab, ab);
                 let t = if len2 > 0.0 { (dot(off, ab) / len2).max(0.0).min(1.0) } else { 0.0 };
                 let q: V3 = core::array::from_fn(|i| r.0.a[i] + t * ab[i]);
                 let off = long(sub(w, q));
-                if off < best {
+                if off < best - if own { 0.0 } else { OVER[0] * cell_m / cut.radius_m } && (own || off * cut.radius_m < OVER[1] * cell_m) {
                     (best, at, c.join_bed[k], c.joined[k]) = (off, unit(q), r.0.bed_a + (r.0.bed_b - r.0.bed_a) * t, *r);
                 }
             }
@@ -354,9 +358,18 @@ impl Twigs {
                 (None, Some(_)) => other.bed_a + (other.bed_b - other.bed_a) * c.along[k],
                 _ => c.join_bed[k],
             };
-            let rise = steady(c.mount[k], young, area[k]) * (long(sub(to, way)) * cut.radius_m);
+            let (steep, down) = (steady(c.mount[k], young, area[k]), long(sub(to, way)) * cut.radius_m);
+            let ours = cut.ours.then(|| c.ground[k] + summit_over(c.mount[k], c.ground[k], way, cut.radius_m / 1000.0));
             let ridge = c.ground[k] + ridge_over(c.mount[k], c.ground[k]);
-            bed[k] = base.max(ridge.min((base + rise).max(ridge - relief_of(c.mount[k]) / f64::from(1 << level))));
+            bed[k] = match ours {
+                Some(summit) => bed_under(summit, c.mount[k], level as usize, (base, down, steep)),
+                None => base.max(ridge.min((base + steep * down).max(ridge - relief_of(c.mount[k]) / f64::from(1 << level)))),
+            };
+            let side = match ours {
+                Some(_) if level < self.most => side_of(c.mount[k], false),
+                Some(summit) => wall_of(summit, c.mount[k], bed[k].min(base), cell_m),
+                None => sides_for(side_of(c.mount[k], false), ridge, bed[k].min(base), cell_m),
+            };
             let goes_on = d.filter(|d| main[*d] == Some(k));
             let before = d.and_then(|d| main[d]).map_or(other.a, |m| c.ways[m]);
             let spot = Spot { level, face: parent.face, i: parent.i * SUB + k as u32 % SUB, j: parent.j * SUB + k as u32 / SUB };
@@ -365,8 +378,8 @@ impl Twigs {
                 b: to,
                 bed_a: bed[k],
                 bed_b: base,
-                side: sides_for(side_of(c.mount[k], false), ridge, bed[k].min(base), cell_m),
-                reach: REACH * cell_m,
+                side,
+                reach: if cut.ours { NEXT } else { REACH } * cell_m,
                 wide: width_of((runoff * area[k]) / YEAR) / 2.0,
                 pattern,
                 step,

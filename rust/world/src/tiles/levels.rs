@@ -13,8 +13,8 @@ use base::bytemuck;
 use base::held::held;
 use base::num::{F8, M8, Wide};
 
-use super::lists::lay;
-use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, cell_km, finest, level_size, put};
+use super::lists::{Asked, lay};
+use super::{CELLS, LEVELS, Lists, Planes, SIDE, TILE, TileKey, TileNumbers, cell_km, finest, level_size, put};
 use crate::given::Tile_;
 use crate::kept::{Kept, kept};
 use crate::map::plates::finer_for;
@@ -57,6 +57,10 @@ const SHARES: [[f32; 3]; 4] =
     [[9.0 / 32.0, 26.0 / 32.0, -3.0 / 32.0], [-1.0 / 32.0, 38.0 / 32.0, -5.0 / 32.0], [-5.0 / 32.0, 38.0 / 32.0, -1.0 / 32.0], [-3.0 / 32.0, 26.0 / 32.0, 9.0 / 32.0]];
 /// So much of what a cell is off those beside it may it be moved.
 const TAKES: f32 = 0.25;
+/// So far may a parent be off its cells' mean there, m: this much from a third of mountains on, nothing under a hundredth.
+pub fn near(mount: f32) -> f32 {
+    350.0 * (3.0 * mount - 0.03).clamp(0.0, 1.0)
+}
 /// Where less than so much of a parent's cells is free to take what is left (the rest a lake or beds), they take their share and no more.
 const FREE: f32 = 0.2;
 
@@ -117,15 +121,14 @@ fn last(of: Of<'_>) -> u32 {
 }
 /// A tile's settings and lists, what its cells are too wide to show standing in them as its mean.
 fn meant(of: Of<'_>, key: TileKey, lists: &mut Lists, round: u32) -> Tile_ {
-    let mut t = lay(of.plan, of.map, of.planes, key, lists, (round, key.level < last(of)));
+    let mut t = lay(of.plan, of.map, of.planes, key, lists, Asked { round, next: key.level < last(of), ours: true });
     t.meant = 1;
     t
 }
 /// Makes a tile, held to its parents', which are made first where they are not kept.
 pub fn make(of: Of<'_>, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
     let mut room = core::mem::take(&mut lists.room);
-    out.land.resize(4 * CELLS, 0.0);
-    out.water.resize(4 * CELLS * (1 + RIVERS_KEPT), 0.0);
+    out.room();
     let t = if key.level >= last(of) {
         heights(of, key, lists, &mut room, Some(out))
     } else {
@@ -139,7 +142,7 @@ pub fn make(of: Of<'_>, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) 
         ruled(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), (1, [0, 0, SIDE, SIDE]), |s, at, lanes| water(out, s, at, lanes));
         t
     };
-    land(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), &room, &mut out.land);
+    land(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), &room, out);
     lists.room = room;
 }
 impl Slot {
@@ -187,7 +190,7 @@ fn heights(of: Of<'_>, key: TileKey, lists: &mut Lists, room: &mut Room, out: Op
         (room.last[k], room.mount[k]) = (room.own[c], (room.high[c] * 1000.0 + 0.5).floor() / 1000.0);
     }
     if key.level > ROOT {
-        hold(room);
+        hold(room, key.level == last(of));
     }
     t
 }
@@ -258,7 +261,7 @@ fn own(of: Of<'_>, key: TileKey, lists: &mut Lists, room: &mut Room, span: Span,
     }
     t
 }
-/// The water of those of eight cells that are the tile's own or its border's, and the rivers beside them.
+/// The water of those of eight cells that are the tile's own or its border's, and the rivers beside them; how high they stand over their stream's bed.
 fn water(out: &mut TileNumbers, s: &State<'_>, at: [i32; 2], lanes: usize) {
     if at[1] < 0 || at[1] >= SIDE as i32 {
         return;
@@ -269,6 +272,12 @@ fn water(out: &mut TileNumbers, s: &State<'_>, at: [i32; 2], lanes: usize) {
             let c = 4 * (n * CELLS + at[1] as usize * SIDE + a as usize);
             (0..4).for_each(|p| out.water[c + p] = parts[p][k]);
         }
+    }
+    let (over, under) = (s.g_over.array(), s.g_under.array());
+    for (k, a) in (0..lanes).map(|k| (k, at[0] + k as i32)).filter(|(_, a)| (0..SIDE as i32).contains(a)) {
+        let c = 4 * (at[1] as usize * SIDE + a as usize);
+        // (How far over it, m, till its slope is laid with it: `land`.)
+        (out.lies[c], out.lies[c + 3]) = (under[k], over[k]);
     }
 }
 /// How far inside its face of the cube a cell is, 1 from a parent's side in: at its very edge it takes nothing, and the two faces' lands meet there as their
@@ -342,11 +351,17 @@ fn mean(t: &Tile_, by: &mut [State<'_>], at: [f32; 2], wide: f32) -> (f32, f32) 
 }
 /// Its cells held to their parents': what is left of each parent, less its cells' mean. First to its steep cells, as much as they can take (`TAKES`): it is
 /// there that a middle is not a mean. The rest laid over them all smoothly, with what the parents beside have left.
-fn hold(room: &mut Room) {
+/// `finest`: its folds are rounded (`rounded`).
+fn hold(room: &mut Room, finest: bool) {
     let mut left = [0.0f32; ABOVE * ABOVE];
     for (p, left) in left.iter_mut().enumerate() {
         let sum: f32 = (0..4).map(|b| room.own[first(p) + b * WIDE..][..4].iter().sum::<f32>()).sum();
         *left = 16.0 * room.above[p] - sum;
+        // (In mountains, whose valleys its parents do not know, a parent is no more than near their mean: a valley's floor falls some metres a km, and
+        // moved by a hundred to fit it held hollows all along it. Seen from where the coarser is drawn, that is no third of a pixel.)
+        let mount = (0..4).map(|b| room.high[first(p) + b * WIDE..][..4].iter().sum::<f32>()).sum::<f32>() / 16.0;
+        let let_be = 16.0 * near(mount) * ease(100.0, 1000.0, room.above[p]);
+        *left -= left.clamp(-let_be, let_be);
     }
     room.takes.clear();
     room.takes.resize(WIDE * WIDE, 0.0);
@@ -371,10 +386,20 @@ fn hold(room: &mut Room) {
         for (c, laid) in cells.into_iter().zip(laid) {
             let (x, y) = ((c % WIDE).wrapping_sub(ROUND - KEPT), (c / WIDE).wrapping_sub(ROUND - KEPT));
             if x < KEPT_SIDE && y < KEPT_SIDE {
-                room.last[y * KEPT_SIDE + x] = room.own[c] + room.takes[c] + laid + more * room.free[c];
+                room.last[y * KEPT_SIDE + x] = room.own[c] + if finest { rounded(room, c) } else { 0.0 } + room.takes[c] + laid + more * room.free[c];
             }
         }
     }
+}
+/// By how much a cell of the finest level is moved for its mountains' folds to be round over a cell: a ridge between two streams is where their two sides
+/// meet, a sharp line, and one that runs slantwise over the cells stood in teeth of a cell's width. A river's bed is let be.
+fn rounded(room: &Room, c: usize) -> f32 {
+    let much = room.free[c] * (3.0 * room.high[c]).clamp(0.0, 1.0);
+    if much <= 0.0 {
+        return 0.0;
+    }
+    let row = |c: usize| room.own[c - 1] + 2.0 * room.own[c] + room.own[c + 1];
+    much * ((row(c - WIDE) + 2.0 * row(c) + row(c + WIDE)) / 16.0 - room.own[c])
 }
 /// The first cell of a parent's sixteen.
 fn first(p: usize) -> usize {
@@ -389,14 +414,21 @@ fn can(room: &Room, c: usize) -> f32 {
     let steep = beside.into_iter().filter(|b| b.0).fold(0.0f32, |most, (_, n)| most.max((room.own[n] - own).abs()));
     room.free[c] * (TAKES * steep).min(0.5 * own.abs())
 }
-/// A tile's land at the heights it ends with, its warmth and its rain by them.
-fn land(s: &mut State<'_>, room: &Room, out: &mut [f32]) {
+/// A tile's land at the heights it ends with, its warmth and its rain by them; how it slopes there.
+fn land(s: &mut State<'_>, room: &Room, out: &mut TileNumbers) {
     for (a, b) in (0..SIDE).flat_map(|b| (0..SIDE).step_by(8).map(move |a| (a, b))) {
         let lanes = (SIDE - a).min(8);
         let along = |k: usize| a + k.min(lanes - 1);
         let at = |k: usize| (b + KEPT - 1) * KEPT_SIDE + along(k) + KEPT - 1;
         let (h, mount) = (f32::lanes(|k| height(room.last[at(k)])), f32::lanes(|k| room.mount[at(k)]));
         s.landHeld(M8::of(core::array::from_fn(|k| k < lanes)), i32::lanes(|k| along(k) as i32), b as i32, h, mount);
-        put(out, b * SIDE + a, lanes, s.land_);
+        put(&mut out.land, b * SIDE + a, lanes, s.land_);
+        // (Over the three rows and the three columns round it, the middle one twice: no fold of a cell's own.)
+        let by = |way: usize, side: usize| f32::lanes(|k| [at(k) - side, at(k), at(k), at(k) + side].map(|c| room.last[c + way] - room.last[c - way]).iter().sum::<f32>() / 8.0);
+        let under = f32::lanes(|k| out.lies[4 * (b * SIDE + along(k))]);
+        s.uphillAt(M8::of(core::array::from_fn(|k| k < lanes)), i32::lanes(|k| along(k) as i32), b as i32, by(1, KEPT_SIDE), by(KEPT_SIDE, 1), under);
+        for (p, part) in [s.uphill.x, s.uphill.y, s.uphill.z].map(F8::array).into_iter().enumerate() {
+            (0..lanes).for_each(|k| out.lies[4 * (b * SIDE + a + k) + p] = part[k]);
+        }
     }
 }

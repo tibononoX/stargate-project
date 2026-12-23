@@ -1,5 +1,5 @@
 //! The map's squares meet along their edges, at every level: what one holds of its neighbour, its border, is the neighbour's own (rust-plan/13). Over world
-//! 3000's shelf at 0.71 N, 41.05 W, where the owner flew down (2026-12-22): the finest's eight squares by eight, some 230 km a side, four by four of each
+//! 3000's shelf at 0.31 N, 41.01 E, where the owner flew down (2026-12-22): the finest's eight squares by eight, some 230 km a side, four by four of each
 //! coarser one.
 #![allow(clippy::unwrap_used)]
 #[path = "common/frame.rs"]
@@ -15,7 +15,7 @@ use world::worlds::Which;
 fn the_squares_meet_along_their_edges() {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
     let m = &p.mapped;
-    let (face, s0, t0) = way_face(aside(world::other_world::way_on_planet(3000, 0.71, 41.05), m.plan.ground.radius_km));
+    let (face, s0, t0) = way_face(aside(world::other_world::way_on_planet(3000, 0.31318, 41.00841), m.plan.ground.radius_km));
     for level in 1..=LEVELS {
         let across = level_size(level) / TILE;
         let n = if level == LEVELS { 8u32 } else { 4 };

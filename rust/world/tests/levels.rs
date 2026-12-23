@@ -13,7 +13,7 @@ use base::jobs::Pool;
 use world::kept::{Keeps, Kept};
 use world::map::crew::Crew;
 use world::map::ways::{face_way, way_face};
-use world::tiles::levels::told;
+use world::tiles::levels::{near, told};
 use world::tiles::{LEVELS, Lists, Planes, SIDE, TILE, TileKey, TileNumbers, level_size, make};
 use world::worlds::{Mapped, Which};
 
@@ -26,7 +26,8 @@ fn tile(m: &Mapped, key: TileKey, held: bool, lists: &mut Lists, out: &mut TileN
     make(&m.plan, &m.map, &m.planes, key, lists, out, held);
 }
 
-/// (All but those by a river, whose bed keeps its height at the finest level, and a few by a lake, which keeps its own at every one.)
+/// (All but those by a river, whose bed keeps its height at the finest level, and a few by a lake, which keeps its own at every one; in mountains, whose
+/// valleys a parent does not know, near it: no further than `near` has it.)
 #[test]
 fn a_level_averaged_is_its_parent() {
     let pool = Pool::for_this_computer();
@@ -40,23 +41,29 @@ fn a_level_averaged_is_its_parent() {
 fn averaged(seed: u32, m: &Mapped) {
     let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
     for level in 2..=LEVELS {
-        let (mut cells, mut off, mut most) = (0, 0, 0.0f32);
+        let (mut cells, mut lakes, mut off, mut most) = (0, 0, 0, 0.0f32);
         for key in some(level, 24) {
             tile(m, key, true, &mut lists, &mut a);
             tile(m, TileKey { level: level - 1, i: key.i / 4, j: key.j / 4, ..key }, true, &mut lists, &mut b);
             for q in 0..256usize {
                 let (x, y) = (q % 16, q / 16);
                 let mean = (0..16).map(|r| told(a.land[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1)])).sum::<f32>() / 16.0;
+                let mount = (0..16).map(|r| a.land[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1) + 3]).sum::<f32>() / 16.0;
                 let up = told(b.land[4 * (((key.j % 4) as usize * 16 + y + 1) * SIDE + (key.i % 4) as usize * 16 + x + 1)]);
                 cells += 1;
-                if (mean - up).abs() > 0.02 {
+                // (Its mountains are told in thousandths.)
+                let far = (mean - up).abs() - near(mount + 1e-3) > 0.02;
+                // (By a lake: in a valley its parent knows nothing of.)
+                if far && (0..16).any(|r| a.water[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1)] > 0.0) {
+                    lakes += 1;
+                } else if far {
                     off += 1;
                     most = most.max((mean - up).abs());
                 }
             }
         }
-        println!("world {seed}, level {level}: {off} of {cells} parents not their cells' mean, by {most:.1} m at most");
-        assert!(off * if level < LEVELS { 200 } else { 25 } < cells, "world {seed}, level {level}: {off} of {cells}, by {most} m at most");
+        println!("world {seed}, level {level}: {off} of {cells} parents not their cells' mean, by {most:.1} m at most; {lakes} more by lakes");
+        assert!(off * if level < LEVELS { 200 } else { 25 } < cells && lakes * 15 < cells, "world {seed}, level {level}: {off} of {cells}, by {most} m at most");
     }
 }
 
@@ -65,7 +72,7 @@ fn averaged(seed: u32, m: &Mapped) {
 fn a_tile_kept_is_the_tile_made() {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
     let m = &p.mapped;
-    let bits = |v: &TileNumbers| v.land.iter().chain(&v.water).map(|v| v.to_bits()).collect::<Vec<_>>();
+    let bits = |v: &TileNumbers| v.kinds().flatten().map(|v| v.to_bits()).collect::<Vec<_>>();
     let mut lists = Lists::default();
     for key in (1..LEVELS).flat_map(|level| some(level, 4)) {
         let (mut a, mut b, mut c) = (TileNumbers::default(), TileNumbers::default(), TileNumbers::default());
@@ -107,7 +114,7 @@ fn a_square_kept_is_the_square_made() {
             .iter()
             .map(|key| {
                 make(&m.plan, &m.map, &planes, *key, &mut lists, &mut t, true);
-                t.land.iter().chain(&t.water).map(|v| v.to_bits()).collect()
+                t.kinds().flatten().map(|v| v.to_bits()).collect()
             })
             .collect();
         (bits, from.elapsed().as_secs_f64())
@@ -118,7 +125,8 @@ fn a_square_kept_is_the_square_made() {
     assert!(none.0 == read.0, "the same, read back");
 }
 
-/// The land goes on across the cube's edges as its own rule has it, whose cells past them are not quite the next face's.
+/// The land goes on across the cube's edges as its own rule has it, whose cells past them are not quite the next face's; or by no more than a quarter of what a
+/// cell is off the next: in mountains a cell that bends is the mean of the finer ones in it, and those are not quite the next face's either.
 #[test]
 fn a_level_goes_on_across_the_cube_s_edges() {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
@@ -160,7 +168,43 @@ fn a_level_goes_on_across_the_cube_s_edges() {
             "level {level}: a border across the cube's edge off its neighbour's own by {:.2} m (rms) by the rule alone, {:.2} held; a cell off the next {:.2}",
             off[0][0], off[1][0], off[1][1]
         );
-        assert!(off[1][0] < 1.5 * off[0][0] + 0.1, "level {level}: {off:?}");
+        assert!(off[1][0] < (1.5 * off[0][0] + 0.1).max(0.25 * off[1][1]), "level {level}: {off:?}");
+    }
+}
+
+/// A square tells how its land lies: the way up its slope, on its map's frame and along its ground, is what its own heights rise by from cell to cell; how high
+/// it stands over its stream's bed is 0 to 1, some of it on one and more of it on none; and in km, out of the ground: what stands 300 m and more over its bed is high on its side.
+#[test]
+fn a_square_tells_how_its_land_lies() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let m = &p.mapped;
+    let (mut lists, mut t) = (Lists::default(), TileNumbers::default());
+    for level in 2..=LEVELS {
+        let g = f64::from(level_size(level));
+        let (mut off, mut rises, mut far, mut over) = (0f64, 0f64, [0usize; 2], [0usize; 3]);
+        for key in some(level, 24) {
+            tile(m, key, true, &mut lists, &mut t);
+            for (x, y) in (0..TILE * TILE).map(|k| (k % TILE, k / TILE)) {
+                let c = (y + 1) as usize * SIDE + x as usize + 1;
+                let way = |dx: f64, dy: f64| face_way(key.face as usize, (f64::from(key.i * TILE + x) + 0.5 + dx) / g, (f64::from(key.j * TILE + y) + 0.5 + dy) / g);
+                let by = |a: [f64; 3], b: [f64; 3]| (0..3).map(|i| f64::from(t.lies[4 * c + i]) * (a[i] - b[i])).sum::<f64>() * m.plan.ground.radius_km * 1000.0;
+                let high = |c: usize| f64::from(told(t.land[4 * c]));
+                for (told, is) in [(by(way(1.0, 0.0), way(-1.0, 0.0)), high(c + 1) - high(c - 1)), (by(way(0.0, 1.0), way(0.0, -1.0)), high(c + SIDE) - high(c - SIDE))] {
+                    (off, rises) = (off + (told - is).powi(2), rises + is * is);
+                }
+                let (high, km) = (t.lies[4 * c + 3], (0..3).map(|i| f64::from(t.lies[4 * c + i]) * way(0.0, 0.0)[i]).sum::<f64>());
+                assert!((0.0..=1.0).contains(&high) && (-0.001..12.0).contains(&km), "{key:?} {c}: {high}, {km} km");
+                over[if high < 0.25 { 0 } else { 1 + usize::from(high > 0.99) }] += 1;
+                far[usize::from(high > 0.5)] += usize::from(km > 0.3);
+            }
+        }
+        let off = (off / rises).sqrt();
+        println!(
+            "level {level}: its slopes {:.0} % off its heights'; near its streams' beds, up from them, high over them {over:?}; 300 m over them low and high on their sides {far:?}",
+            100.0 * off
+        );
+        assert!(off < 0.45 && (level < 3 || far[1] > 200 && far[1] > 9 * far[0]), "level {level}: {off}, {far:?}");
+        assert!(level < 3 || over.iter().all(|n| *n > 200), "level {level}: {over:?}");
     }
 }
 

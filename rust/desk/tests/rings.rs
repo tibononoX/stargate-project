@@ -36,7 +36,7 @@ static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| {
         let read = |rings: usize, which: usize| (0..rings as u32).map(|k| scene.kept_ground(&card.device, &card.queue, k, which).expect("a ring")).collect();
         Kept { name, eye, colours: read(draw::rings::RINGS, 0), shapes: read(2, 1) }
     };
-    [("savanna", [5.09, 29.93]), ("mountains", [22.72, 40.955]), ("lakes", [53.0, -38.0])].map(at).into()
+    [("savanna", [5.09, 29.93]), ("mountains", [22.9442, 40.3801]), ("lakes", [52.75602, -37.74626])].map(at).into()
 });
 
 fn point(ring: usize) -> f64 {

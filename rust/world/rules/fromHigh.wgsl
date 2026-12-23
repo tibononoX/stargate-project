@@ -1,4 +1,4 @@
-//! uses: bound, farPages, lattice, made/blocks, made/cover, made/look, north, relief, soils, world
+//! uses: bound, farPages, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -654,6 +654,7 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   let was: f32 = byShore_;
   byShore_ = hilled(finerLie_.z);
   gullyUp_ = normalize(v_way);
+  lieAt(gullyUp_, finerLie_.z);
   // (What the pixel sees over what the mesh holds, as pass_relief tells its slopes: its points 0.44 of their spacing apart in its slopes' reads.)
   finerRise_ = fade * reliefRise(q, finerLie_.xy, px, 0.44 * spacing);
   byShore_ = was;

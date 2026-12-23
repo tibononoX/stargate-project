@@ -56,8 +56,9 @@ const BLOCK: f64 = 256.0;
 /// m: the widest of its rolling land; of how cut it is.
 const ROLLING: f64 = 80_000.0;
 pub const CUT: f64 = 350_000.0;
-/// How high its mountains' ranges stand over the valleys between them where its map says all mountains, m (9b, i: world/rules/relief.wgsl
-/// `rangesRead_`): about the relief of the Alps' or the Rockies' ridges over their valleys some 10 to 30 km apart, 1 to 2 km.
+/// How high its mountains' ridges stand over the valleys between them where its map says all mountains, m: about the relief of the Alps' or the Rockies' over
+/// theirs some 10 to 30 km apart, 1 to 2 km. What its covers go by; over 0, its ridges are its squares' own, left between their streams, and its relief only
+/// roughens them (rust-plan/18, A5: world/rules/relief.wgsl `roughened_`).
 pub const RANGES: f64 = 1500.0;
 /// How deep its mountains' side valleys are cut there, m (world/rules/gullies.wgsl `spursOf`: from ridge to floor 0.8 of it): the Alps' or the Rockies',
 /// some 2 km apart, lie 500 to 1,000 m under the spurs between them.

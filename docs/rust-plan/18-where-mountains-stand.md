@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md). **Option A was agreed by the owner on 2026-12-23 ("Option A is good"), the planet's layout
 first (steps 1 to 4), then a range's inside (5 and 6). It is Game - Rust conversion's. Steps 1 to 4 are done and in the game
-since that day. The owner, the same day, of the rest: "Yes finish mountain plan then start the ground right after": step 5 is begun, 6 and 7 follow. What
+since that day. The owner, the same day, of the rest: "Yes finish mountain plan then start the ground right after": step 5 is done, 6 and 7 follow. What
 each step changed, measured: [part 03](18-where-mountains-stand/03-what-was-built.md).** The owner,
 2026-12-23: "start a high intensity research about how to improve our mountain generation patterns, because I think those look too repetitive
 and clearly noisy (altho i could be wrong)"; then: "It's about the way mountains are distributed on the planets actually, so the planet
@@ -44,7 +44,7 @@ One at a time, each measured by the same script before and after, and shown from
 | 2 | **Belts with an inside, each its own** | No two ranges alike on one world: young and old on the same planet, knots and passes along them, a plain at their foot, a plateau or a basin behind | 12 to 20 h |
 | 3 | **Old belts as edges that were** | Low worn ranges that cross a continent in a long arc, in place of loops; high ranges far inland with basins between | 8 to 14 h |
 | 4 | **Low land** | Wide plains along the quiet coasts and inside the continents, the mountains standing over them | 5 to 9 h |
-| 5 | **Ridges from the streams** (**begun, 2026-12-23**) | Valleys one can follow down to a river, ridges that branch and meet at passes, no pits, no crest that curls into a ring | 14 to 24 h |
+| 5 | **Ridges from the streams** (**done, 2026-12-24**) | Valleys one can follow down to a river, ridges that branch and meet at passes, no pits, no crest that curls into a ring | 14 to 24 h |
 | 6 | **A grain** | Ridges that run with their range and bend with it, long valleys along it, rivers through gaps across it | 10 to 18 h |
 | 7 | **Shown, for the owner's yes** | The same views before and after, seventeen worlds' figures beside the Earth's, the costs measured | 4 to 6 h |
 

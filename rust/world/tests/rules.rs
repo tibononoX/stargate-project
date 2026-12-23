@@ -53,7 +53,7 @@ fn how_long_a_point_takes() {
             t.elapsed().as_nanos() as f64 / all.len() as f64
         };
         let mut told = format!("{kind}{}, ns a point, one at a time and eight:", if ranged { " with its ranges" } else { "" });
-        let a = time(&|| all.iter().map(|p| world::land::one::State::new(&world, &lattices).reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0, p.up)).sum());
+        let a = time(&|| all.iter().map(|p| world::land::one::State::new(&world, &lattices).reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0, p.up, p.lies)).sum());
         let b = time(&|| all.chunks_exact(8).map(|p| relief(&world, &lattices, p)).sum());
         let c = time(&|| all.iter().map(|p| world::land::one::State::new(&world, &lattices).cratersHere(p.q, p.up, p.over, 2.0, 7)).sum());
         let d = time(&|| all.chunks_exact(8).map(|p| craters(&world, &lattices, p)).sum());
@@ -65,7 +65,20 @@ fn how_long_a_point_takes() {
 fn relief(world: &world::given::World_, lattices: &world::given::Lattices, p: &[common::Point]) -> f32 {
     use common::eight;
     let mut s = world::land::eight::State::new(world, lattices);
-    s.reliefHere(base::num::M8::all(true), eight(p, |p| p.q), eight(p, |p| p.land), eight(p, |p| p.over), eight(p, |p| p.climate), 2.0, 6.0, eight(p, |p| p.up)).array().iter().sum()
+    s.reliefHere(
+        base::num::M8::all(true),
+        eight(p, |p| p.q),
+        eight(p, |p| p.land),
+        eight(p, |p| p.over),
+        eight(p, |p| p.climate),
+        2.0,
+        6.0,
+        eight(p, |p| p.up),
+        eight(p, |p| p.lies),
+    )
+    .array()
+    .iter()
+    .sum()
 }
 fn craters(world: &world::given::World_, lattices: &world::given::Lattices, p: &[common::Point]) -> f32 {
     use common::eight;

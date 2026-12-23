@@ -194,7 +194,7 @@ fn its_levels_are_one_land() {
     let pool = base::jobs::Pool::for_this_computer();
     let m = mapped(3000, &pool);
     let r = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(480.0, 300.0));
-    let look = Look { globe: true, middle: [0.71, 41.05], near: 40.0 };
+    let look = Look { globe: true, middle: [0.31318, 41.00841], near: 40.0 };
     let mut tiles = Kept::new();
     let crew = world::map::crew::Crew(None);
     let from = std::time::Instant::now();
@@ -219,7 +219,7 @@ fn its_levels_are_one_land() {
         off += usize::from(parent > 0.0 && (mean - parent).abs() > 1.0);
     }
     assert!(off < 8, "{off} of its third level's land cells' means are off their parents");
-    let lines = told(&m, &tiles, world::other_world::way_on_planet(3000, 0.71, 41.05));
+    let lines = told(&m, &tiles, world::other_world::way_on_planet(3000, 0.31318, 41.00841));
     assert!(lines.len() >= 4 && lines[0].0 == "Its map" && lines[1].0 == "Its level 1", "{lines:?}");
 }
 
@@ -325,7 +325,7 @@ fn its_ground_underfoot_is_the_ground_one_walks_on() {
     use ascended::planet::underfoot::{SIDE, Seen, Square};
     let pool = base::jobs::Pool::for_this_computer();
     let crew = world::map::crew::Crew(Some(&pool));
-    let placed = world::worlds::Placed::new(std::sync::Arc::new(mapped(3000, &pool)), world::worlds::Stand::Landing([22.72, 40.955]), crew);
+    let placed = world::worlds::Placed::new(std::sync::Arc::new(mapped(3000, &pool)), world::worlds::Stand::Landing([22.9442, 40.3801]), crew);
     let from = std::time::Instant::now();
     let square = Square::read(&placed, placed.globe.to_map([0.0, 1.0, 0.0]), 5.0);
     println!("read in {:.2} s: {:?}", from.elapsed().as_secs_f64(), square.told());

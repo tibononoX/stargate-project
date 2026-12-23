@@ -19,7 +19,7 @@ fn a_desert_s_big_low_cacti_stand_some_tens_a_hectare() {
     let (r, reach) = (p.globe.radius, 150.0);
     let hectares = std::f64::consts::PI * reach * reach / 1e4;
     let mut stood = Vec::new();
-    for [latitude, longitude] in [[-48.39553, -8.22035], [-0.62333, -48.28757], [-50.67755, 4.68224], [-40.90956, 82.42005]] {
+    for [latitude, longitude] in [[-48.22121, -8.30903], [-0.60409, -48.21298], [-51.09458, 4.97716], [-41.1107, 82.21862]] {
         let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(66, latitude, longitude)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let mut chart = world::moment::Chart::default();
         chart.follow(&mut at, r);
@@ -43,7 +43,7 @@ fn a_monsoon_s_bamboo_stands_in_tracts() {
     let pool = Pool::for_this_computer();
     let facts = Facts::new(Which::gate(2)).expect("known");
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
-    let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(2, -18.8205, -134.6169)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+    let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(2, -18.64206, -134.30561)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
     let mut chart = world::moment::Chart::default();
     chart.follow(&mut at, p.globe.radius);
     let middle = chart.flat(at.up, p.globe.radius);

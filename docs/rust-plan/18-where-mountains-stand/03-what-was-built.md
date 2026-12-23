@@ -101,7 +101,7 @@ as flat as the others (49, 79 and 57 % of their land has less than 300 m of reli
 
 ## With the four steps
 
-**In the merged game since 2026-12-23** (4d8cc378), tried there; A5 to A7 wait for the owner's word.
+**In the merged game since 2026-12-23** (4d8cc378), tried there.
 
 - **A world's making**: 142 ms before the four steps, 155 after (seventeen worlds, eight threads, four rounds turn about): 13 ms more, nearly all of them A2's.
 - **Its land's squares**: the whole first level of world 3000's, each with its second level worked out for it, 88.4 s before and 98.5 after (eight threads, three rounds turn about):
@@ -109,4 +109,37 @@ as flat as the others (49, 79 and 57 % of their land has less than 300 m of reli
 - **The gates** (ticket 115): the rule that places them had not been told of ranges, spurs and gullies, so world 3000's stood on 11 degrees and its jumper's ramp hung in the air. On twelve
   worlds the ground as drawn is 0.9 degrees at most within 20 m now ([the gate's place](../../../rust/docs/systems/the-gates-place.md)).
 - **The narrow trenches** (ticket 111): a river's banks climb back to the mountains' height over up to 2.3 km, not 800 m. Trenches over 600 m deep on world 3000's highest 80 km: 3.0 to
-  0.1 km². Valleys shaped by their own streams are A5's.
+  0.1 km². (That wide a climb is gone again with A5, whose valleys are their streams' own.)
+
+## Ridges from the streams
+
+**A5, done on 2026-12-24.** The owner agreed that it changes the layer of ranges chosen on 21 December ("Yes, change it").
+
+**What it is.** In mountains the land of the map's squares stands over the nearest stream's bed by how far it is, up to the slope its rock holds, up to the summit its map tells of
+(`map/valleys.rs`): a ridge is where the sides of two streams meet. The relief laid on it draws no ridge of its own any more: its lattices of 25.6, 9, 5.2, 3.7 and 2.1 km are not read there,
+the finer ones roughen the slopes, the more of it the higher the place stands over its stream's bed (`overBeds.wgsl`). A square tells it two things more: the way up its slope and how high it
+stands over that bed, in metres and as a share of its side. In the code: [the map's tiles](../../../rust/docs/systems/tiles-of-the-map.md), [relief](../../../rust/docs/systems/relief.md).
+
+| Windows of 600 km, 2 km a cell | World 3000 before | after | World 114 before | after | Six real ranges |
+|---|---|---|---|---|---|
+| Land in hollows with no way out | 23.9 % | 11.0 % | 26.0 % | 13.1 % | 4 to 16 % |
+| so deep | 193 m | 73 m | 330 m | 126 m | 25 to 82 m |
+| The same, each cell the mean of nine points, as the Earth's cells are means | | 9.3 %, 57 m | | 8.7 %, 93 m | |
+| Slopes one way, in 25 km | 0.25 | 0.33 | 0.18 | 0.27 | 0.31 to 0.59 |
+| Peaks 100 m over their saddle, a 1,000 km² | 3.7 | 1.7 | 9.3 | 3.3 | 0.6 to 2.6 |
+
+On 200 m cells, 84 km of world 3000 and of world 114: 5 % and 1 % of the land in hollows (19 to 36 % in [2.16](../../terrain/2.16-our-mountains-measured.md); 3 aimed at).
+
+**What the tries taught.**
+- **The map was read too far aside.** So that no cell's edge runs straight, a place's map is read a little off it, by a noise of 260 km: up to 114 km off. Whole valleys were squashed to a
+  third of their width and drawn out side by side, as the teeth of a comb. It is 38 km now (`WARP`), and every world's coasts and ranges are bent less.
+- **A square held to its parent's mean** moved a valley's floor by a hundred metres where it falls some metres a km: hollows all along it. In mountains a parent is only near it (350 m).
+- **Streams that joined only their own cell's rivers** left divides along the cells' rows: one near its cell's edge may join a nearer river over it.
+- **A third size of stream**, 1.6 km apart, stood in teeth on cells of 407 m: the side valleys that size are the relief's own (`spursOf`), down the squares' slopes.
+- **Side valleys as deep on a small stream's sides as on a great valley's** stood as knobs in a row along a gorge's rim, and set two worlds' gates on 2 to 6 degrees. They are cut into the side now,
+  none standing over it, by seven tenths of what it climbs there; and a gate's place is judged by the slope its squares tell too, not by its own 20 m alone.
+- **Small crests on level heights** stood as curled lines and as rows of cones: they are on slopes alone.
+
+**Its cost.** Before and after turn about, alone on the machine (2026-12-23): a world is made in 146 to 153 ms as before (1 to 2 % more); a square of 400 m cells takes 4 % longer on world 3000 and 10 % on world 114, one of 1.6 km cells 20 % and 30 %, where a fifth at most was aimed at.
+
+**What moved**: the land of every world with mountains, its gates' places, its rivers, climate and woods; by the map read less far aside, every world's coasts.

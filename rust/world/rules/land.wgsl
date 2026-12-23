@@ -1,21 +1,32 @@
-//! uses: craters, gullies, north, relief, sums
+//! uses: craters, gullies, north, overBeds, relief, sums
 
 // What is asked of the rules from outside: each with all it needs told in its arguments.
-fn reliefHere(q: vec3f, land: vec2f, over: f32, climate: vec3f, px: f32, px2: f32, up: vec3f) -> f32 {
+// (How its squares have its land lie, overBeds.wgsl: the way up its slope, how high it stands over its stream's bed. Today's own land has none.)
+fn lying_(lies: vec4f, over: f32) {
+  uphill_ = lies.xyz;
+  overBed_ = lies.w;
+  bedUnder_ = 2000.0 * lies.w;
+  mapHigh_ = select(0.0, over, world_.ranges_ > 0.0);
+}
+
+fn reliefHere(q: vec3f, land: vec2f, over: f32, climate: vec3f, px: f32, px2: f32, up: vec3f, lies: vec4f) -> f32 {
+  lying_(lies, over);
   gullyUp_ = up;
   byShore_ = hilled(over);
   formBy(climate.x, climate.y, climate.z);
   return byShore_ * reliefOf(q, land, px, px2);
 }
 
-fn riseHere(q: vec3f, land: vec2f, over: f32, climate: vec3f, px: f32, px2: f32, up: vec3f) -> f32 {
+fn riseHere(q: vec3f, land: vec2f, over: f32, climate: vec3f, px: f32, px2: f32, up: vec3f, lies: vec4f) -> f32 {
+  lying_(lies, over);
   gullyUp_ = up;
   byShore_ = hilled(over);
   formBy(climate.x, climate.y, climate.z);
   return reliefRise(q, land, px, px2);
 }
 
-fn slopesHere(q: vec3f, land: vec2f, over: f32, climate: vec3f, px: f32, held: f32, up: vec3f) -> vec3f {
+fn slopesHere(q: vec3f, land: vec2f, over: f32, climate: vec3f, px: f32, held: f32, up: vec3f, lies: vec4f) -> vec3f {
+  lying_(lies, over);
   gullyUp_ = up;
   byShore_ = hilled(over);
   formBy(climate.x, climate.y, climate.z);

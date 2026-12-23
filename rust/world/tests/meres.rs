@@ -47,7 +47,7 @@ fn grounds(at: [f64; 2], side: i32, step: f64, pool: &Pool) -> Vec<(Here, Here)>
     all
 }
 
-/// In world 3000's lake district at 53 N, 38 W (the ice's, its share of lake 0.12: its smallest lakes 150 to 300 m from their middle to their shore, which
+/// In world 3000's lake district at 52.8 N, 37.7 W (the ice's, its share of lake 0.12: its smallest lakes 150 to 300 m from their middle to their shore, which
 /// no level of its map draws), points 50 m apart over 3 km: some lie in water where the same world without them has none, as much of them as its share
 /// gives on the mean, and each lake's water is flat: its points that touch one another have its surface within a few centimetres.
 #[test]
@@ -56,7 +56,7 @@ fn a_lake_district_s_smallest_lakes_are_flat_water_near() {
     // (Their lattice the map's tiles' own.)
     assert_eq!(world::numbers::MERES, world::tiles::lists::DISTRICT_SCALES[2]);
     let pool = Pool::for_this_computer();
-    let all = grounds([53.0, -38.0], SIDE, 50.0, &pool);
+    let all = grounds([52.75602, -37.74626], SIDE, 50.0, &pool);
     let wet: Vec<bool> = all.iter().map(|(a, b)| a.water > 0.05 && b.water <= 0.0).collect();
     let count = wet.iter().filter(|w| **w).count();
     // (Each lake: its points that touch, one after another.)

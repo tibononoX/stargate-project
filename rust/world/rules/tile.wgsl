@@ -67,9 +67,29 @@ fn madeAt(d: vec3f, stands: f32) {
   }
 }
 
+// How high it stands over its stream's bed, 0 to 1; the mean of that where its streams are not known.
+var<private> g_over: f32 = 1.0;
+const OVERS: f32 = 0.75;
+// The same, m: no more than its mountains' own sides climb on the mean where its streams, or its own, are not known.
+var<private> g_under: f32 = 0.0;
+fn underBy(foot: f32, known: bool) -> f32 {
+  return max(0.0, select(min(g_h, 120.0 + 1080.0 * min(1.0, g_mount)), g_h - foot, known));
+}
+
 // What the steps of a slope that are not shown take from it, as a mean: `shown` how much of them is, each so high, so much ground over their foot.
 fn unshown(shown: f32, high: f32, over: f32) -> f32 {
   return select(0.0, (1.0 - shown) * max(TREADS * high, -over), tile_.meant > 0);
+}
+
+// How far its summits stand over its mean, so high (m) and so mountainous: today's ridges; a world's own land's by its streams (map/valleys.rs
+// `summit_over`, the same).
+fn summitOver(d: vec3f, h: f32, mount: f32) -> f32 {
+  if (h <= 0.0) { return 0.0; }
+  let relief: f32 = 300.0 + 2700.0 * min(1.0, mount);
+  let bank: f32 = min(12.0, 3.0 * h) + h;
+  if (tile_.meant <= 0) { return min(relief / 2.0, bank); }
+  let by: f32 = 1.0 + 0.35 * (2.0 * noise3(d * (tile_.radiusKm / 26.0), 2091) - 1.0) + 0.15 * (2.0 * noise3(d * (tile_.radiusKm / 9.0), 2092) - 1.0);
+  return min(0.65 * relief * by, bank);
 }
 
 // Its rivers' valleys cut into it, their sides in steps where their treads are as wide as its cells. The way to them wanders, so that none runs straight.
@@ -86,8 +106,12 @@ fn carvedAt(d: vec3f) {
     valleys(listOf(l, cellIn(wd, side)), wd, tile_.cellM, g_h);
     side *= 4;
   }
+  g_under = underBy(v_foot, v_low < 1.0e20 && tile_.streams >= 2);
   if (v_low >= g_h) { return; }
   let cut: f32 = g_h - v_low;
+  // (On its stream's bed nothing, from half way up to its summits all; as a mean where its cells are too wide for its finest streams.)
+  g_over = smooth_(0.0, 0.5, (v_low - v_foot) / max(1.0, g_h - v_foot)) * select(1.0, OVERS, tile_.streams < 2);
+  g_under = max(0.0, g_under + v_low - g_h);
   g_h = v_low;
   let s: f32 = abs(v_stepHigh);
   if (s > 0.0 && g_h > v_bed) {
@@ -179,12 +203,15 @@ fn groundAt(d: vec3f) {
       if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (radiusM / 4000.0), 2081), 0.82, 0.95); }
       g_h += E.x * (1.0 - gullied);
     }
-    g_h += select(0.0, min((300.0 + 2700.0 * min(1.0, g_mount)) / 2.0, min(12.0, 3.0 * g_h) + g_h), g_h > 0.0);
+    g_h += summitOver(d, g_h, g_mount);
   }
   g_river = 0.0;
   g_gravel = 0.0;
   g_sea = false;
   v_low = BIG;
+  v_foot = 0.0;
+  g_over = select(1.0, OVERS, tile_.streams < 2);
+  g_under = underBy(0.0, false);
   v_bed = 0.0;
   v_off = BIG;
   v_floor_ = 0.0;
@@ -278,6 +305,19 @@ const MERE_SHARE_KEPT: f32 = 0.126;
 fn cellWay(a: i32, b: i32) -> vec3f {
   let g: vec2f = vec2f(tile_.tile.zw * 64 - 1 + vec2i(a, b));
   return unit(faceVec(tile_.tile.y, 2.0 * ((g.x + 0.5) / tile_.G) - 1.0, 2.0 * ((g.y + 0.5) / tile_.G) - 1.0));
+}
+
+// The way up a cell's slope, rise over run on its map's frame, by how much higher it stands a cell on along it and down it (m); out of the ground, how high it
+// stands over its stream's bed (under, m), in km.
+var<private> uphill: vec3f;
+fn uphillAt(a: i32, b: i32, along: f32, down: f32, under: f32) {
+  let g: vec2f = vec2f(tile_.tile.zw * 64 - 1 + vec2i(a, b));
+  let s: f32 = 2.0 * ((g.x + 0.5) / tile_.G) - 1.0;
+  let t: f32 = 2.0 * ((g.y + 0.5) / tile_.G) - 1.0;
+  let c: vec3f = faceVec(tile_.tile.y, 0.0, 0.0);
+  let v: vec3f = faceVec(tile_.tile.y, s, t);
+  let k: f32 = 0.5 * tile_.G * length(v) / (tile_.radiusKm * 1000.0);
+  uphill = k * (along * (faceVec(tile_.tile.y, 1.0, 0.0) - c - s * c) + down * (faceVec(tile_.tile.y, 0.0, 1.0) - c - t * c)) + 0.001 * under * unit(v);
 }
 
 // The land of a cell whose height and mountains are told (tiles/levels.rs: held to its parent's): its warmth and its rain by them.

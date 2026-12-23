@@ -43,11 +43,11 @@ fn grounds(at: [f64; 2], apart: f64, side: i32, pool: &Pool) -> Vec<(Here, Here)
     all
 }
 
-/// In world 3000's mountains at 22.7 N, 40.9 E: none on ground that lies back, most of the ground on slopes of some 30 degrees, none in the old look.
+/// In world 3000's mountains at 22.9 N, 40.4 E: none on ground that lies back, most of the ground on slopes of some 30 degrees, none in the old look.
 #[test]
 fn steep_slopes_are_stony_and_gentle_ones_are_not() {
     let pool = Pool::for_this_computer();
-    let all = grounds([22.72, 40.955], 90.0, 60, &pool);
+    let all = grounds([22.9442, 40.3801], 90.0, 60, &pool);
     let mean = |from: f32, to: f32| {
         let of: Vec<f32> = all.iter().filter(|(h, _)| h.slope >= from && h.slope < to).map(|(h, _)| h.stony).collect();
         println!("slopes of {from} to {to}: {} places, stony {:.2}", of.len(), of.iter().sum::<f32>() / of.len().max(1) as f32);

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, relief, shallows, sums, world
+//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sums, world
 
 fn climateKept(k: vec2u) -> vec2f {
   return vec2f(f32(k.x & 1048575u) / 2048.0 + -200.0, f32(k.y & 1048575u) / 65536.0);
@@ -140,7 +140,7 @@ fn placeBy(x: vec3f) {
   for (var j: i32 = 0; j < 3 + fr.u_zero; j++) {
     v[j] = same3In(fr.u_warpCell[j], fr.u_warpIn[j] + step_ * world_.warpK_, 72 + j);
   }
-  var by: vec3f = step_ + 0.03 * (v - fr.u_warpAt);
+  var by: vec3f = step_ + ASIDE_ * (v - fr.u_warpAt);
   way_ = fr.u_aside + by;
   let a: vec3f = abs(way_);
   axis_ = select(select(2, 1, a.y >= a.z), 0, a.x >= a.y && a.x >= a.z);
@@ -195,6 +195,24 @@ fn mapThere(level: i32) -> vec4f {
   let c: vec4f = mix(fetch_u_tiles(vec3i(i, z), 0) - from_, fetch_u_tiles(vec3i(i + vec2i(1, 0), z), 0) - from_, w.x);
   let e: vec4f = mix(fetch_u_tiles(vec3i(i + vec2i(0, 1), z), 0) - from_, fetch_u_tiles(vec3i(i + vec2i(1, 1), z), 0) - from_, w.x);
   return mix(c, e, w.y);
+}
+
+// How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl).
+fn lieThere(x: vec3f, high: f32) {
+  if (world_.ranges_ <= 0.0) {
+    return;
+  }
+  let step_: vec3f = fr.u_toMap * (x / world_.R_);
+  let q: vec3f = fr.u_toMap * (fr.u_middle / length(fr.u_middle)) + step_;
+  var lie: vec4f = levelAt_(q);
+  if (read_ >= 0) {
+    let z: i32 = read_ + LIES_;
+    let c: vec4f = mix(fetch_u_tiles(vec3i(readAt_, z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0), readIn_.x);
+    let e: vec4f = mix(fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0), readIn_.x);
+    lie = mix(c, e, readIn_.y);
+  }
+  let by: vec3f = step_ * world_.warpK_;
+  lieBy_(lie, high, q, same3Of(fr.u_warpCell[0], fr.u_warpIn[0] + by, 72), same3Of(fr.u_warpCell[1], fr.u_warpIn[1] + by, 73), same3Of(fr.u_warpCell[2], fr.u_warpIn[2] + by, 74));
 }
 
 // From the middle to a point x from it on the cube (the gate's land's frame), on the planet's sphere, m: in small numbers, exactly
@@ -254,6 +272,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
       if (i == 0) {
         m = r;
         mapWay = way_;
+        lieThere(own, r.x + fr.u_high);
         water = read;
         bends_ = met_;
       } else if (read_ >= 0) {
@@ -289,7 +308,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   gullyUp_ = d;
   let relief: f32 = footed(reliefOf(own, up, held_, held_), mean_);
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
-  let banks: vec4f = banksAt(water, m.x, fr.u_high, select(0.0, up.x, world_.spurs_ > 0.0));
+  let banks: vec4f = banksAt(water, m.x, fr.u_high);
   let over: f32 = overWater(banks.x + fr.u_high, water.a.x, water.calm);
   let hills: vec2f = mereHills(hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks));
   var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);

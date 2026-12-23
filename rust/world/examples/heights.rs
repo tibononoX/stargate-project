@@ -20,7 +20,7 @@ use base::num::{V2, V4};
 use world::given::{Frame, Lattices};
 use world::ground::one::State;
 use world::map::crew::Crew;
-use world::map::ways::{V3, dot, face_way, way_face};
+use world::map::ways::{V3, aside, cell_of, dot, face_way, way_face};
 use world::patch::held::Reader;
 use world::patch::trees::{give, tile_at};
 use world::tiles::{CELLS, LEVELS, Lists, SIDE, TILE, TileKey, TileNumbers, cell_km, level_size};
@@ -97,11 +97,17 @@ impl Window<'_> {
         let long = (1.0 + x * x + z * z).sqrt();
         [x / long, 1.0 / long, z / long]
     }
-    fn written(&self, folder: &Path, seed: u32, radius: f64, high: &[f32]) -> Done {
-        let n = self.side();
+    fn written(&self, folder: &Path, p: &Placed, high: &[f32]) -> Done {
+        let (n, seed, radius, map) = (self.side(), p.mapped.facts.seed, f64::from(p.numbers.R_), &p.mapped.map);
+        // (Its middle's way on its map, and how much of mountains that has there.)
+        let way = p.globe.to_map([0.0, 1.0, 0.0]);
+        let mountains = map.cells[4 * cell_of(aside(way, radius / 1000.0), map.size) + 3];
         written(folder, &format!("ground_{}.f32", self.name), high)?;
         let far = dot(self.way(0, radius), self.way(n * n - 1, radius)).acos() * radius / 1000.0;
-        fs::write(folder.join(format!("ground_{}.txt", self.name)), format!("seed={seed} at={} n={n} step_m={} across_km={far:.0}\n", self.at, self.step))?;
+        fs::write(
+            folder.join(format!("ground_{}.txt", self.name)),
+            format!("seed={seed} at={} n={n} step_m={} across_km={far:.0} middle={way:.5?} mountains={mountains:.2}\n", self.at, self.step),
+        )?;
         Ok(())
     }
 }
@@ -166,7 +172,7 @@ fn ground(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
         let mut s = State::new(&frame, &p.numbers, &lattices, &reader.map, &cells, &climate, &reader.tiles, &reader.places);
         high[k] = s.heightAt(V2::new(e[0] as f32, e[1] as f32), w.step as f32) + frame.u_high;
     }
-    w.written(folder, seed, radius, &high)
+    w.written(folder, &p, &high)
 }
 
 /// The land its tiles tell and nothing on it.
@@ -180,7 +186,7 @@ fn bare(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
     // (Each point's tile, and where in it.)
     let of: Vec<(TileKey, [f64; 2])> = (0..n * n)
         .map(|k| {
-            let (face, s, t) = way_face(p.globe.to_map(w.way(k, radius)));
+            let (face, s, t) = way_face(aside(p.globe.to_map(w.way(k, radius)), radius / 1000.0));
             let [x, y] = [s, t].map(|v| v * g - 0.5);
             let tile = |v: f64| ((v.max(0.0) as u32) / TILE).min(level_size(level) / TILE - 1);
             let key = TileKey { level, face: face as u32, i: tile(x), j: tile(y) };
@@ -208,7 +214,7 @@ fn bare(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
             ((at(0, 0) * (1.0 - u) + at(1, 0) * u) * (1.0 - v) + (at(0, 1) * (1.0 - u) + at(1, 1) * u) * v) as f32
         })
         .collect();
-    w.written(folder, seed, radius, &high)
+    w.written(folder, &p, &high)
 }
 
 fn main() -> Done {
