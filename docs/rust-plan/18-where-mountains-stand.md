@@ -1,7 +1,8 @@
 # 18. Where mountains stand: ranges laid out as a planet's own, from orbit down to a valley
 
 Part of [RUST_PLAN](../RUST_PLAN.md). **Option A was agreed by the owner on 2026-12-23 ("Option A is good"), the planet's layout
-first (steps 1 to 4), then a range's inside (5 and 6). Nothing is built, and no session has it yet.** The owner,
+first (steps 1 to 4), then a range's inside (5 and 6). It is Game - Rust conversion's, begun before the owner's walk
+("Yes, before my walk", the same day). Nothing is built.** The owner,
 2026-12-23: "start a high intensity research about how to improve our mountain generation patterns, because I think those look too repetitive
 and clearly noisy (altho i could be wrong)"; then: "It's about the way mountains are distributed on the planets actually, so the planet
 generator itself could need an upgrade".
@@ -59,7 +60,7 @@ its try at land cut by streams are outside the repository, at `F:\devWeb\stargat
 3. *To ask before step 5.* **Whether the layer of ranges chosen on 2026-12-21 may change its work** ("New layer of relief", [06](06-the-phases.md), 9b, i): step 5
    makes it roughen the land between streams in place of raising crests of its own. Its reason, ranges with a lit and a shaded side from orbit, is kept as
    the step's own test.
-4. *Asked now, with who builds it.* **Where it goes in "Finishing the game"** ([14](14-finishing-the-game.md)). Recommended: inside its phase 1, "The land", before the
+4. *Settled, 2026-12-23: as recommended, built by Game - Rust conversion. The walk comes once the layout (1 to 4) is in; when 5 to 7 are done is said after it.* **Where it goes in "Finishing the game"** ([14](14-finishing-the-game.md)). Recommended: inside its phase 1, "The land", before the
    owner's walk, since it moves every world's land and all that stands on it.
 5. *To ask before step 5.* **A yes to fetch six windows of the Earth's relief at one arc minute** (public data of NOAA's, some tens of MB, kept out of the repository):
    without it the Earth has no figure at a range's own scale, and steps 5 and 6 are judged against land cut by rivers in a try, not against
