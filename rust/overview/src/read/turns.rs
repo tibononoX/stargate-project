@@ -11,8 +11,11 @@ pub const AT_ONCE: usize = 2;
 pub const MERGES: &str = "merging";
 const MERGED: [&str; 2] = ["stargate-game", "optimization"];
 pub const GATHER_MS: i64 = 15 * 60_000;
+/// How long a run of pictures lets others go before it while another one runs.
+pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
 const DEAD_MS: i64 = 100_000;
+const PICTURES: &str = "pictures";
 /// How many of the last turns are kept.
 const KEPT: usize = 400;
 /// How many of the last notes to the session that merges.
@@ -23,6 +26,10 @@ pub struct Ticket {
     pub id: String,
     pub who: String,
     pub timing: bool,
+    /// Before all the others: a merge of this very app.
+    pub first: bool,
+    /// "pictures", "tests", "build", or nothing told.
+    pub kind: String,
     pub what: String,
     pub purpose: String,
     pub root: String,
@@ -34,6 +41,22 @@ pub struct Done {
     pub ticket: Ticket,
     pub ended: i64,
     pub good: bool,
+    /// None for those before it was kept.
+    pub load: Option<Load>,
+}
+/// What the whole computer did while a turn ran (scripts/turnLoad.mjs): its processor, percent, and at its height; the least memory free, GB; its
+/// graphics card, percent; how long somebody waited with the processor little used, s.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Load {
+    pub cpu: i64,
+    pub high: i64,
+    pub free: i64,
+    pub card: Option<i64>,
+    pub room: i64,
+}
+fn load(v: &Value) -> Option<Load> {
+    let of = |key: &str| whole(v, key);
+    Some(Load { cpu: of("cpu")?, high: of("high")?, free: of("free")?, card: of("card"), room: of("room").unwrap_or(0) })
 }
 /// A note left to the session that merges: what is finished is handed over by one.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -61,6 +84,8 @@ fn ticket(v: &Value) -> Ticket {
         id: text(v, "id"),
         who: text(v, "who"),
         timing: yes(v, "timing"),
+        first: yes(v, "first"),
+        kind: text(v, "kind"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
@@ -76,15 +101,21 @@ pub fn door_closed(tickets: &[Ticket], now: i64) -> bool {
     timings.len() >= 2 || tickets.iter().all(|t| t.started.is_none()) || now - first >= GATHER_MS
 }
 
-/// Those that wait in the order they are to start: a session with a job running lets those with none go first.
+/// Those that wait in the order they are to start, as `line` of scripts/turn.mjs has it: each is chosen beside those before it.
 pub fn queue(tickets: &[Ticket], now: i64) -> Vec<Ticket> {
-    let of = |timing: bool| {
-        let mut waits: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_none() && t.timing == timing).cloned().collect();
-        waits.sort_by_key(|t| (tickets.iter().any(|r| r.started.is_some() && r.who == t.who), t.asked, t.id.clone()));
-        waits
-    };
-    let (timings, heavy) = (of(true), of(false));
-    if door_closed(tickets, now) { [timings, heavy].concat() } else { [heavy, timings].concat() }
+    let waits = |timing: bool| tickets.iter().filter(|t| t.started.is_none() && t.timing == timing).cloned().collect::<Vec<Ticket>>();
+    let (mut timings, mut left) = (waits(true), waits(false));
+    timings.sort_by_key(|t| (t.asked, t.id.clone()));
+    let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
+    let running = beside.len();
+    while !left.is_empty() {
+        let pictures = beside.iter().any(|r| r.kind == PICTURES);
+        let late = |t: &Ticket| pictures && t.kind == PICTURES && now - t.asked < PASSED_MS;
+        left.sort_by_key(|t| (!t.first, late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
+        beside.push(left.remove(0));
+    }
+    let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
+    if door_closed(tickets, now) { [first, timings, heavy].concat() } else { [first, heavy, timings].concat() }
 }
 
 /// How long such a turn took before: the middle one of the last seven like it by that session; none known, none.
@@ -184,7 +215,7 @@ impl Reading {
             self.notes = told.map(|n| Note { at: whole(n, "at").unwrap_or(0), from: text(n, "from"), text: text(n, "text") }).collect();
             self.notes.drain(..self.notes.len().saturating_sub(NOTES));
             let done = all.iter().skip(all.len().saturating_sub(KEPT));
-            self.done = done.map(|v| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0) }).collect();
+            self.done = done.map(|v| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load) }).collect();
             self.names = self.done.iter().map(|d| d.ticket.who.clone()).chain(notes.iter().flat_map(|n| [text(n, "from"), text(n, "to")])).collect();
             self.names.sort();
             self.names.dedup();

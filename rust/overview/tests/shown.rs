@@ -17,7 +17,7 @@ use overview::read::record::{Ask, At, Followed, Step};
 use overview::read::runs::{End, Late, Point, Run};
 use overview::read::sessions::{Session, slug};
 use overview::read::told::{Phase, Plan, Told, Wait};
-use overview::read::turns::{Note, Ticket, Turns};
+use overview::read::turns::{Done, Load, Note, Ticket, Turns};
 use overview::view::runs::{Span, named};
 use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
 use serde_json::json;
@@ -25,7 +25,7 @@ use serde_json::json;
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
 fn session(id: &str, title: &str, last: i64, record: Followed) -> Session {
-    Session { id: id.into(), title: title.into(), short: slug(title), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
+    Session { id: id.into(), title: title.into(), short: slug(title), called: String::new(), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
 }
 fn record(list: Vec<Step>, ask: Option<Ask>, stopped: bool) -> Followed {
     let mut f = Followed::default();
@@ -163,6 +163,46 @@ fn a_session_is_at_work_in_line_or_quiet_by_what_it_does() {
     assert_eq!(v.quiet.len(), 4);
     assert_eq!((v.slots[0].who.as_str(), v.slots[0].doing.as_str(), v.slots[0].time.as_str(), v.free), ("Sea waves", "Tests of the land", "3 min", 1));
     assert_eq!((v.open[0].text.as_str(), v.tree.knots[0].row.text.as_str(), v.tree.knots[0].row.who.as_str()), ("Plants", "The waves break (on the shore)", "Sea waves"));
+}
+
+/// A session is the one that calls itself so, wherever it asks from: not the one whose folder it once asked from.
+#[test]
+fn a_turn_is_told_of_the_session_that_calls_itself_so() {
+    let mut all = All::made();
+    let asked = |who: &str, tree: &str| Ticket { id: who.into(), who: who.into(), root: format!("x:/repo/.claude/worktrees/{tree}"), started: Some(NOW), ..Ticket::default() };
+    all.turns.running = vec![asked("speed", "a"), asked("before", "a"), asked("moons", "d")];
+    all.sessions[0].called = "sea".into();
+    all.sessions[2].called = "speed".into();
+    let v = all.view(NOW);
+    assert_eq!(v.slots.iter().map(|s| s.who.as_str()).collect::<Vec<_>>(), ["Load time", "Before", "Old moons"], "by its name; one gone, by its own words; one with no name yet, by its folder");
+    assert_eq!(v.people.iter().find(|p| p.title == "Load time").map(|p| p.short.as_str()), Some("speed"), "the name its notes are read by");
+}
+
+/// What a timing in line means for the others, in words.
+#[test]
+fn a_timing_that_waits_says_whether_others_still_start() {
+    let mut all = All::made();
+    all.turns.next = vec![Ticket { id: "2".into(), who: "plants".into(), timing: true, asked: NOW - MINUTE, ..Ticket::default() }];
+    let said = |all: &All| all.view(NOW).gather.unwrap_or_default();
+    assert_eq!(said(&all), "The timing is next: nothing else starts until it is done.");
+    all.turns.gather = Some(NOW + 14 * MINUTE);
+    assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
+    all.turns.running[0].timing = true;
+    all.turns.gather = None;
+    assert_eq!(said(&all), "", "one runs already");
+}
+
+/// What the computer did while a turn ran is under the mouse; the time there was room for one more is with the day's.
+#[test]
+fn a_finished_turn_says_what_the_computer_did_meanwhile() {
+    let mut all = All::made();
+    let ticket = Ticket { what: "cargo test".into(), asked: NOW - 5 * MINUTE, started: Some(NOW - 5 * MINUTE), ..Ticket::default() };
+    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125 };
+    all.turns.done = vec![Done { ticket: ticket.clone(), ended: NOW - 1000, good: true, load: Some(load) }, Done { ticket, ended: NOW, good: true, load: None }];
+    let v = all.view(NOW);
+    assert_eq!(v.done[0].whole, "cargo test");
+    assert!(v.done[1].whole.ends_with("its processor at 52 %, 80 at its height, its graphics card at 9 %, 21 GB of memory free at least."), "{}", v.done[1].whole);
+    assert!(v.today.ends_with(", 2 min to spare"), "{}", v.today);
 }
 
 /// The window is drawn again only for a view that differs: time alone must not make one, but by the minute.
