@@ -58,6 +58,9 @@ pub const CUT: f64 = 350_000.0;
 /// How high its mountains' ranges stand over the valleys between them where its map says all mountains, m (9b, i: world/rules/relief.wgsl
 /// `rangesRead_`): about the relief of the Alps' or the Rockies' ridges over their valleys some 10 to 30 km apart, 1 to 2 km.
 pub const RANGES: f64 = 1500.0;
+/// How high its mountains' spurs stand over the valleys between them there, m (world/rules/gullies.wgsl `spursOf`): the Alps' or the Rockies' side valleys,
+/// some 5 km apart, lie 800 to 1,500 m under the ridges between them.
+pub const SPURS: f64 = 1900.0;
 /// How thick its glaciers' ice stands at most over their valley's floor, m (9b, o: world/rules/glaciers.wgsl): the Alps' valley glaciers some 100 to 400 m
 /// over their troughs' floors where they flow from their snow line, Aletsch some 900 at its thickest.
 pub const GLACIERS: f64 = 300.0;
@@ -192,8 +195,9 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         shallows_: SHALLOWS as f32,
         meres_: meres_of(radius) as f32,
         gullies_: gullies_of(kit.no_water, c.cut) as f32,
+        spurs_: std::env::var("TRY_SPURS").ok().and_then(|v| v.parse().ok()).unwrap_or(SPURS) as f32,
         grassMany_: many,
-        pad2: [0; 2],
+        pad2: [0; 1],
         grassKinds_: kinds.map(four),
         grassSlots_: slots.map(four),
         grassShade_: shade.map(four),

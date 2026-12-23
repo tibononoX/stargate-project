@@ -118,6 +118,32 @@ fn the_gullies_slopes_are_near_their_heights() {
     assert!(half < 0.32 && whole < 0.52, "{half} {whole}");
 }
 
+/// Its mountains' spurs' slopes, written out by hand too, are as near their heights' own as the crests' were; they leave the land as high on the whole, its
+/// ridges far higher over the valleys beside them than the crests' folds stood.
+#[test]
+fn the_spurs_slopes_are_near_their_heights_and_leave_the_land_as_high() {
+    let (none, lattices) = ranged();
+    let mut world = none;
+    world.spurs_ = world::numbers::SPURS as f32;
+    let ((half, most, whole), (.., was)) = (slopes_off(&world, &lattices), slopes_off(&none, &lattices));
+    println!("with its spurs, off at the half {half:.3}, at nine tenths {most:.3}, on the whole {whole:.3}; without {was:.3}");
+    assert!(half < 0.2 && whole < 0.35, "{half} {whole}");
+    // (Where all is mountains: how high on the whole, how far apart 2.6 km across, half from one spur to the next.)
+    let measure = |w: &World_| {
+        let mut s = State::new(w, &lattices);
+        let (mut apart, mut high, mut n) = (0.0, 0.0, 0.0);
+        for p in common::points(w, 3000) {
+            let h = |s: &mut State, dx: f32, dz: f32| f64::from(s.reliefHere(V3::new(p.q.x + dx, p.q.y, p.q.z + dz), V2::new(0.8, 0.0), 3000.0, p.climate, 60.0, 180.0, p.up));
+            let a = h(&mut s, 0.0, 0.0);
+            (apart, high, n) = (apart + 0.5 * ((a - h(&mut s, 2600.0, 0.0)).abs() + (a - h(&mut s, 0.0, 2600.0)).abs()), high + a, n + 1.0);
+        }
+        (apart / n, high / n)
+    };
+    let ((with, high), (without, low)) = (measure(&world), measure(&none));
+    println!("2.6 km apart: {with:.0} m with its spurs, {without:.0} without; on the whole {high:.0} m, {low:.0}");
+    assert!(with > 1.1 * without && (high - low).abs() < 0.06 * low, "{with:.0} {without:.0} {high:.0} {low:.0}");
+}
+
 /// Its gullies run down its slopes: along the way down, the land they cut rises and falls far less than across it; and they leave it as high on the whole.
 #[test]
 fn gullies_run_down_the_slopes() {
@@ -198,6 +224,7 @@ fn the_land_has_no_steps() {
     let (mut world, lattices) = common::given("living");
     world.ranges_ = world::numbers::RANGES as f32;
     world.gullies_ = 1.0;
+    world.spurs_ = world::numbers::SPURS as f32;
     for p in common::points(&world, 60_000) {
         let high = |x: f32, y: f32| {
             let q = V3::new(p.q.x + x, p.q.y + y, p.q.z);

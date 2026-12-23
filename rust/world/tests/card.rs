@@ -106,6 +106,7 @@ fn the_card_answers_as_the_processor() {
             if kind.contains("ranges") {
                 world.ranges_ = world::numbers::RANGES as f32;
                 world.gullies_ = 1.0;
+                world.spurs_ = world::numbers::SPURS as f32;
             }
             let mut all = points(&world, POINTS);
             all.iter_mut().for_each(|p| p.px = PX);

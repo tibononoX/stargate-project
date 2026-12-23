@@ -230,7 +230,9 @@ fn iceTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32) -> f3
 }
 
 // And in floes on the sea: t, how far into the ice (1 and -1 today's edge's ends), today, today's share: the ice breaks into floes of 9 km
-// in fields of 60, over a band as wide, more of them the further in; too small to see, the share of them.
+// in fields of 60, over a band as wide, more of them the further in; too small to see, the share of them. Nearer (9b, b: floes as from afar, near), each
+// one's edge breaks into pieces of 1.9 km, 420 and 95 m, sharp once a pixel shows them: till then its edge is as soft as they make it, so that from afar
+// it is as it was. Without them a floe seen from under some 30 km was a white blur 700 m wide at its rim.
 fn floesBy(today: f32, t: f32, d: vec3f, px: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return today;
@@ -240,8 +242,23 @@ fn floesBy(today: f32, t: f32, d: vec3f, px: f32) -> f32 {
   let la: f32 = lost(px, 9000.0);
   let n: f32 = 0.5 * mix(farNoise(p, 7110), 0.5, l0) + 0.5 * mix(farNoise(6.7 * p + 0.5, 7111), 0.5, la) - 0.5;
   // (Its edge as soft as the noise changes across a pixel, and as wide as what is lost of it.)
-  let e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
-  return smoothstep(-e, e, 0.5 * t + n);
+  var e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
+  var ice: f32 = 0.5 * t + n;
+  // (Only where they can change it.)
+  if (px < 1520.0 && abs(ice) < 0.14 + e && world_.spurs_ > 0.0) {
+    var much: f32 = 0.16;
+    var size: f32 = 1900.0;
+    for (var k: i32 = 0; k < 3; k++) {
+      let seen: f32 = much * (1.0 - lost(px, size));
+      if (seen > 0.0) {
+        ice += seen * (farNoise((60000.0 / size) * p + 0.5, 7112 + k) - 0.5);
+        e += seen * (1.5 * px / size - 0.0964);
+      }
+      much *= 0.5;
+      size /= 4.5;
+    }
+  }
+  return smoothstep(-e, e, ice);
 }
 
 // Water (part 11, A5), behind the same switch. A lake district's lakes (tileShapes.wgsl districtLake: three sizes, 16, 4 and 1 km apart, each some
