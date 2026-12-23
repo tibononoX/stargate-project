@@ -15,7 +15,6 @@ Three games, three lists: a bug goes under the game it was seen in, and under bo
 ## Not mended
 
 **Light and looks**
-- [ ] Grass by the gate as flat pale triangles by day, all over the clearing · *video 3, 0:00 to 0:30*
 - [ ] On an airless moon by day, the land within some 100 m to 1 km of the eye dark with a sharp edge, rocks seeming to float over it (Rust game, planet-3000-7-2 and planet-3000-3-moon-3, `desk --shot`) · *2026-12-21*
 - [ ] A moon's gate placed near a pole, its land dark at every hour (Rust game, planet-3000-7-2 and planet-3000-3-moon-3) · *2026-12-21*
 - [ ] Reed beds, cattails, papyrus and mangrove roots drawn by nothing while 36 to 28 px across: their models listed only to 36 px (`lying.rs` `far`), their specks shown only under 28 (`givenWay` has no row for beds; today's `thingsGlsl.ts` l.141 the same); by reading, not seen (the Rust game; today's the same, listed there) · *2026-12-22*
@@ -78,6 +77,7 @@ Three games, three lists: a bug goes under the game it was seen in, and under bo
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: grass by the gate as flat pale triangles by day, all over the clearing; its seed heads, one triangle as wide as a whole panicle, up against the eye: slender near now, their whole outline by 16 m (`grass/blade_corners.wgsl` `headNear_`) · *video 3, 0:00 to 0:30*
 - [x] The Rust game: a beat over woods asked for memory (desk memory `a_beat_of_a_whole_world_asks_for_no_memory`, failing since b6baee6d): the lists by which fallen trees are laid, the squares read for them, and each beat the list of the tiles kept, all made anew (`lain.rs`, `Forest::laid`, `Woods::squares`); their room is kept now · *2026-12-22, mended the same day*
 - [x] The Rust game: since the merge of 2026-12-22 (6b18f318) a world's trees never came: their pictures were asked for the ship's numbers, which nothing gives them, over and over, so far trees and their groups were never drawn, two cores stayed busy and `--shot` gave up at 60 s. The bamboo's painting (draw/shaders/culms.wgsl) had a local named `rubbed`, as a function of the ship's shader is, and the build's search by name brought the whole ship in; now `powdered`, and a test holds each thing's numbers to its own programs (draw `programs`) · *2026-12-22, mended the same day*
 - [x] The Rust game: the test that flies the jumper up into space (desk jumper `it_flies_up_into_space`) failed at 6ac08c39, the jumper 28.7 km up when its time ran out. The test's fault, not the jumper's: it pulled the stick back for 700 beats, which turns the nose over onto its back and down into the land, and passed only when the bounce there left the nose up, as on the day it was written (d86098f4); world 3000's land has changed since. Now steered straight up, never on the ground again: past the top of its air in 62 s, among the stars in 86. Nothing to see in the game · *2026-12-22*
