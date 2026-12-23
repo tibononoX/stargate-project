@@ -25,7 +25,7 @@ was opened. **How a sun looked on screen is not in any of these**: it needs the 
 | 4.22 Exodus | Vorash | A gate linked to P3W-451's black hole is sent into the sun, which bursts and takes a fleet with it [W, S] | Vorash is gone (`canon.rs`). A sun that is gone is a state a story may set |
 | 5.05 Red Sky | K'Tau | A wormhole forced through the star leaves a heavy element in it; its light shifts to the infrared, the sky turns red, the fields die [W, S]; it comes right in the end, how is left unsaid [M] | **A sun's state moved by a story**: its warmth falling over days, the eye's white following part of the way |
 | 7.08 Space Race | Hebridan | A race whose course passes a star's corona [M] | From close: the corona as a place one flies by |
-| 9.06 Beachhead | Kallana | A world collapsed into a small black hole to power the great gate [M; ours has PGG-002 "consumed by a black hole to power an Ori Supergate"] | A hole without a disc: dark, the stars bent round it from near |
+| 9.06 Beachhead | Kallana | A world collapsed into a small black hole to power the great gate [M; ours has it "crushed into a singularity", and PGG-002 "consumed by a black hole", for the same end] | A hole without a disc: dark, the stars bent round it from near |
 | 10.03 The Pegasus Project | Pegasus | The great gate is tied to a black hole so the Ori can send no more ships [W]; time slow for the ship near it [M] | The same hole, seen from a ship: the shadow from near |
 | Continuum (2008) | Many | Ba'al's machine: hundreds of satellites watch the flares of many stars; a flare across a wormhole is what travels in time, so one waits for the right flare [W] | The same rule as 1969, and its tool: a list of flares to come |
 
