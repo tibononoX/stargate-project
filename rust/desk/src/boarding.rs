@@ -2,11 +2,11 @@
 //! and its door going where the use key last sent them, its lamps as who is near or in it asks, what one walks on in it and what one looks at;
 //! sat down in a pilot's seat over `SIT` seconds, then flying it; up from it, standing where one sat.
 use forms::jumper::hull::make_jumper;
-use forms::jumper::ramp::{EASE, SECONDS};
+use forms::jumper::ramp::{EASE, SECONDS, ramp_down, ramp_end};
 use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
-use forms::jumper::told::{Look, Parked};
+use forms::jumper::told::{Look, Parked, out_of_ship};
 use sim::aboard::lamps::{LAMPS_ALL, LAMPS_DARK, Lamps, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, does_to, looked_at, looked_within};
 use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
@@ -16,6 +16,8 @@ use sim::ship::{Body, STANDS, Way, matrix_of, way_on};
 
 /// So far round him what of it he may meet is gathered, m (today's).
 const NEAR: f64 = 2.0;
+/// Its ramp rests on ground so much higher at its end than under its hull, or so much lower, m; on lower yet, or on none, as on level ground.
+const RESTS: [f64; 2] = [0.5, 0.7];
 
 /// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
 /// `sitting.eye`): the view from the seat is from them.
@@ -116,10 +118,36 @@ impl Boarding {
         self.kept = if b.on { LampsKept { lamps: Lamps { dash: seated, ..LAMPS_ALL }, away: 0.0 } } else { lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt) };
         self.lamps = lamps_on(self.lamps, self.kept.lamps, dt);
         // (Made anew only as its ramp or its door moves.)
-        let at = [down() * self.ramp.0.at, self.door.0.at];
+        let at = [self.solid.down * self.ramp.0.at, self.door.0.at];
         if at != self.at {
             (self.now, self.at) = (solid_now(&self.solid, at[0], at[1]), at);
         }
+    }
+    /// Whether its ramp, shut, is about to go down.
+    pub fn lowers(&self) -> bool {
+        self.ramp.1 > 0.0 && self.ramp.0.at == 0.0
+    }
+    /// Its ramp to rest on the ground there is at its end (`ground`: the land's height on the chart). It went down as far on any ground: the end hung
+    /// over ground that falls away from its hull, higher than a step, and one could not walk up it (ticket 99).
+    pub fn rests_on(&mut self, b: &Body, mut ground: impl FnMut(f64, f64) -> f64) {
+        let parked = parked_of(b);
+        // (How far its end is over the ground, where it is the least.)
+        let mut over = |turn: f64| {
+            let [y, z] = ramp_end(turn);
+            [-0.7, 0.0, 0.7].into_iter().fold(f64::INFINITY, |least: f64, x| {
+                let [x, y, z] = out_of_ship(&parked, [x, y + STANDS, z]);
+                least.min(y - ground(x, z))
+            })
+        };
+        let (mut up, mut on) = (ramp_down(STANDS - RESTS[0]), ramp_down(STANDS + RESTS[1]));
+        if over(on) > 0.0 {
+            return self.solid.rests(down());
+        }
+        for _ in 0..12 {
+            let mid = 0.5 * (up + on);
+            if over(mid) > 0.0 { up = mid } else { on = mid }
+        }
+        self.solid.rests(on);
     }
     /// How far its ramp is down and its door open now, 0 to 1, each with where it goes.
     pub fn goes(&self) -> [[f64; 2]; 2] {
@@ -136,7 +164,7 @@ impl Boarding {
     /// How it is shown now (but its power, its drive and its pods, its body's).
     pub fn look(&self, b: &Body) -> Look {
         let (power, panels) = lamps_look(lamps_shown(self.lamps));
-        Look { power, panels: Some(panels), drive: b.drive, pods: b.pods.at, turn: down() * self.ramp.0.at, door: self.door.0.at, ..PARKED_LOOK }
+        Look { power, panels: Some(panels), drive: b.drive, pods: b.pods.at, turn: self.solid.down * self.ramp.0.at, door: self.door.0.at, ..PARKED_LOOK }
     }
     /// Its lamps as they are about to be, those asked for lit: those overhead ([cockpit, aft]), its panels ([sides, dash]) (today's `soon`).
     pub fn soon(&self) -> ([f64; 2], [f64; 2]) {
@@ -169,5 +197,31 @@ impl Boarding {
             ShipPart::Door => self.door.1 = if self.door.1 > 0.0 { 0.0 } else { 1.0 },
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Down on ground that falls away from its hull, or climbs, its ramp's end is on it, and what one walks on with it (ticket 99); on level ground, as
+    /// today's; over none, as on level.
+    #[test]
+    fn its_ramp_rests_on_the_ground_there_is() {
+        let mut g = Boarding::default();
+        let b = Body::parked([0.0, 10.0, 0.0], 0.0);
+        let foot = sim::views::foot_of(&b)[1];
+        let level = g.solid.deck;
+        for (slope, name) in [(0.0, "level"), (0.12, "falling away"), (-0.07, "climbing")] {
+            // (Level under its hull; past it, so much down a metre.)
+            let ground = |_: f64, z: f64| foot + slope * (z + 0.5 * sim::ship::LONG).min(0.0);
+            g.rests_on(&b, ground);
+            let ([y, z], deck) = (ramp_end(g.solid.down), g.solid.deck);
+            let (off, step) = (foot + STANDS + y - ground(0.0, z), foot + STANDS + deck.top0 - ground(0.0, deck.z0));
+            println!("{name}: {:.1} degrees down, its end {off:.4} m over the ground, a step of {step:.3} m on it", g.solid.down.to_degrees());
+            assert!(off.abs() < 2e-3 && step > 0.0 && step < sim::foot::STEP, "{name}: {off} m over it, a step of {step} m");
+        }
+        g.rests_on(&b, |_, _| foot - 50.0);
+        assert!((g.solid.down - down()).abs() < 1e-12 && (g.solid.deck.top0 - level.top0).abs() < 1e-9, "over none: {:?} against {level:?}", g.solid.deck);
     }
 }
