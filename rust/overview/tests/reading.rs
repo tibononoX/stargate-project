@@ -3,7 +3,8 @@ use std::io::Write;
 use std::path::PathBuf;
 
 use overview::read::docs::{Mend, budgets, bugs, later, short};
-use overview::read::git::{branches, brought, commits, trees};
+use overview::read::git::{branches, brought, commits, held, trees};
+use overview::read::plans::{INDEX, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::told;
@@ -194,6 +195,66 @@ fn what_was_put_off_and_what_is_aimed_at_are_read_from_their_pages() {
 }
 
 #[test]
+fn a_plan_is_read_from_the_pages_its_row_links_each_phase_as_they_say_it_stands() {
+    let index = "# Plans\n\n| Plan | In plain words | Its phases | How it stands |\n|---|---|---|---|\n\
+        | The sea | Waves | [steps](a/sea.md#the-steps-if-agreed), [how](a/sea/built.md) | Step 3 done. Left: the foam |\n\
+        | The editor | A program | [phases](ed.md) | |\n| A line of another table | x |\n";
+    let sea = "# The sea\n| 1 | not of it |\n\n## The steps, if agreed\n\n| | Step | Ends when | Time |\n|---|---|---|---|\n| 1 | **The waves**: by `wind` | they break ([why](b.md)) | 2 to 4 h. **Built** 2026-12-01 |\n\
+        | 2 | The tide; twice a day | done when it turns | 3 h |\n| 3 | The glint | seen | under 1 h |\n| 4 | The depth | seen | in 2 |\n\n### Of it\nmore\n\n## After\n| 5 | No |\n";
+    let built = "**Step 2, at work since Monday**: the tide. Step 4, done when it is seen; step 4 is not built.\n";
+    let editor = "# 04. The editor\n\n## A1. The program\n\nIts window.\n\n1. **Not a phase**: a step.\n\n**Done when** it opens.\n\n## A2 to A4. The families\n\n**A2 and A3 built** the same day.\n\n\
+        | Phase | Family |\n|---|---|\n| A2 | Grass |\n| A3 | Cacti |\n| A4 | Stones |\n\n## AT. The tiles\n\n**Done** on Tuesday.\n";
+    let all = plans(index, |files| {
+        assert_eq!(files, ["docs/a/sea.md", "docs/a/sea/built.md", "docs/ed.md"]);
+        vec![sea.into(), built.into(), editor.into()]
+    });
+    let said = |k: usize| all[k].phases.iter().map(|p| (p.label.as_str(), p.name.as_str(), p.at())).collect::<Vec<_>>();
+    assert_eq!((all.len(), all[0].name.as_str(), all[0].line.as_str(), all[0].said.as_str()), (2, "The sea", "Waves", "Step 3 done. Left: the foam"));
+    assert_eq!(said(0), [("1", "The waves", At::Done), ("2", "The tide", At::Now), ("3", "The glint", At::Done), ("4", "The depth", At::Ahead)]);
+    let waves = &all[0].phases[0];
+    assert_eq!((waves.plain.as_str(), waves.ends.as_str(), waves.hours), ("by wind", "They break (why)", Some((2, 4))));
+    assert_eq!(all[0].phases.iter().skip(1).map(|p| p.hours).collect::<Vec<_>>(), [Some((3, 3)), Some((0, 1)), None]);
+    assert_eq!(said(1), [("A1", "The program", At::Ahead), ("A2", "Grass", At::Done), ("A3", "Cacti", At::Done), ("A4", "Stones", At::Ahead), ("AT", "The tiles", At::Done)]);
+    let list = phases("One at a time.\n\n1. **The maker.** Its grower,\n   in leaf. **Built** in May.\n2. **A world's own.** By its star.\n\nThen:\n3. No.\n");
+    assert_eq!(list.iter().map(|p| (p.name.as_str(), p.plain.as_str(), p.at())).collect::<Vec<_>>(), [
+        ("The maker", "Its grower, in leaf. Built in May.", At::Done),
+        ("A world's own", "By its star.", At::Ahead)
+    ]);
+    assert_eq!((all[1].phases[0].plain.as_str(), all[1].phases[0].ends.as_str()), ("Its window.\n1. Not a phase", "It opens."));
+    let table = phases("| | What | When | Ends when |\n|---|---|---|---|\n| 1 | The reef | spring | it is seen |\n");
+    assert_eq!((table[0].plain.as_str(), table[0].ends.as_str()), ("When: spring", "It is seen"));
+    let ids = |t: &str| stated(t).into_iter().map(|(id, _)| id).collect::<Vec<_>>().join(" ");
+    assert_eq!((ids("Steps 0 to 3 are done").as_str(), ids("in 3 h, 2 done"), ids("Items 1, 4 and 6 done")), ("3 0 1 2", String::new(), "6 4 1".into()));
+    assert_eq!((ids("once weather 3 is done, the wind"), ids("Once A1 is done")), (String::new(), String::new()), "what is only waited for");
+}
+
+/// The plans' own page and those it links, as they are in this checkout.
+#[test]
+fn every_plan_named_in_the_docs_has_its_phases() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let page = |f: &str| std::fs::read_to_string(root.join(f)).unwrap_or_default().replace("\r\n", "\n");
+    let all = plans(&page(INDEX), |files| {
+        for f in files {
+            assert!(root.join(f).exists(), "{INDEX} links {f}, which is not there");
+        }
+        files.iter().map(|f| page(f)).collect()
+    });
+    assert!(all.len() > 5, "{INDEX}: its table is not read");
+    for p in &all {
+        for f in &p.phases {
+            println!("{} | {} {:?} {:?} {} | {} | {}", p.name, f.label, f.at(), f.hours, f.name, f.plain, f.ends);
+        }
+        assert!(p.phases.len() > 2, "{}: {} phases read of its page: does its link name the section that lists them?", p.name, p.phases.len());
+        assert!(p.phases.iter().all(|f| !f.name.is_empty()), "{}: a phase with no name", p.name);
+    }
+}
+
+#[test]
+fn files_asked_of_git_together_come_apart_by_their_lengths() {
+    assert_eq!(held("abc blob 4\né\n\n\nmain:x missing\nabd blob 2\nab\n", 3), ["é\n\n", "", "ab"]);
+}
+
+#[test]
 fn git_tells_the_commits_and_the_branches_of_the_rust_game_alone() {
     let c = commits("abc\u{1f}100\u{1f}p1 p2\u{1f}Merge claude/plants (def), into rust-conversion: the bushes\nabd\u{1f}99\u{1f}p1\u{1f}The land: a rule\n");
     assert_eq!((c[0].merged.as_deref(), c[0].at, c[1].merged.as_deref()), (Some("claude/plants"), 100_000, None));
@@ -244,14 +305,14 @@ fn what_is_told_changes_the_plan_as_brought() {
         json!({"at": 16, "who": "sea", "new": "The sea moves"}),
     ];
     let t = told(&plan, &since);
-    let [land, sea] = &t.dials[0].phases[..] else { panic!("two phases") };
+    let [land, sea] = &t.plans[0].phases[..] else { panic!("two phases") };
     assert_eq!((land.at(), land.part(), land.steps[1].note.as_str(), land.began), (At::Now, 0.5, "half", Some(10)));
     assert_eq!((sea.at(), sea.hours, sea.steps[0].name.as_str()), (At::Ahead, Some((3, 5)), "waves"));
     assert_eq!(t.waits.iter().map(|w| (w.id.as_str(), w.to_try)).collect::<Vec<_>>(), [("t1", false)]);
     assert_eq!((t.figures.len(), t.figures[0].is, t.figures[0].was), (1, 7.5, Some(9.0)));
     assert_eq!(t.news[0].text, "The sea moves");
     let done = told(&plan, &[json!({"at": 20, "step": "p1-02", "state": "done"})]);
-    assert_eq!((done.dials[0].phases[0].at(), done.dials[0].phases[0].ended), (At::Done, Some(20)));
+    assert_eq!((done.plans[0].phases[0].at(), done.plans[0].phases[0].ended), (At::Done, Some(20)));
 }
 
 #[test]

@@ -31,8 +31,12 @@ pub struct Phase {
     pub results: Vec<String>,
     pub left: Vec<String>,
     pub steps: Vec<Step>,
-    /// Said done as a whole, for a phase of before whose steps moved on.
+    /// What ends it, where that is written.
+    pub ends: String,
+    /// Said done as a whole: a phase of before whose steps moved on, or one its plan's page says done.
     pub closed: bool,
+    /// Said in hand as a whole.
+    pub hand: bool,
     pub began: Option<i64>,
     pub ended: Option<i64>,
 }
@@ -40,7 +44,7 @@ impl Phase {
     pub fn at(&self) -> At {
         if self.closed || (!self.steps.is_empty() && self.steps.iter().all(|s| s.at == At::Done)) {
             At::Done
-        } else if self.steps.iter().any(|s| s.at != At::Ahead) {
+        } else if self.hand || self.steps.iter().any(|s| s.at != At::Ahead) {
             At::Now
         } else {
             At::Ahead
@@ -54,13 +58,16 @@ impl Phase {
         self.steps.iter().filter(|s| s.at == At::Done).count() as f32 / self.steps.len().max(1) as f32
     }
 }
-/// A plan as a dial: a chevron a phase.
+/// A plan: told, or read of its pages (`plans`).
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Dial {
+pub struct Plan {
     pub name: String,
+    /// What it is about, and how it stands beyond what its phases tell.
+    pub line: String,
+    pub said: String,
     pub phases: Vec<Phase>,
 }
-impl Dial {
+impl Plan {
     /// How far along the whole, by its phases' steps, each phase weighing the hours guessed for it.
     pub fn part(&self) -> f32 {
         let weigh = |p: &Phase| p.hours.map_or(1.0, |(lo, hi)| (lo + hi) as f32 / 2.0);
@@ -95,7 +102,7 @@ pub struct Figure {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Told {
     /// The one followed now first.
-    pub dials: Vec<Dial>,
+    pub plans: Vec<Plan>,
     /// What is new, for a player, the newest first.
     pub news: Vec<Line>,
     /// What the sessions wrote on their board, the newest first.
@@ -138,6 +145,7 @@ fn phase(v: &Value) -> Phase {
         closed: super::yes(v, "closed"),
         began: whole(v, "began"),
         ended: whole(v, "ended"),
+        ..Phase::default()
     }
 }
 fn figure(v: &Value, name: String) -> Figure {
@@ -147,7 +155,7 @@ fn figure(v: &Value, name: String) -> Figure {
 /// The plan as it was brought, then each thing told since.
 pub fn told(plan: &Value, since: &[Value]) -> Told {
     let mut out = Told {
-        dials: list(plan, "dials").map(|d| Dial { name: text(d, "name"), phases: list(d, "phases").map(phase).collect() }).collect(),
+        plans: list(plan, "dials").map(|d| Plan { name: text(d, "name"), line: text(d, "line"), phases: list(d, "phases").map(phase).collect(), ..Plan::default() }).collect(),
         news: list(plan, "news").map(|n| line(n, "text")).collect(),
         log: list(plan, "log").map(|n| line(n, "text")).collect(),
         waits: list(plan, "waits").map(|w| wait(w, "text", !super::yes(w, "ask"))).collect(),
@@ -174,7 +182,7 @@ impl Told {
             self.step(v, when);
         } else if has("phase") {
             let n = whole(v, "phase");
-            let Some(p) = self.dials.first_mut().and_then(|d| d.phases.iter_mut().find(|p| Some(p.n) == n)) else { return };
+            let Some(p) = self.plans.first_mut().and_then(|d| d.phases.iter_mut().find(|p| Some(p.n) == n)) else { return };
             if has("add") {
                 p.steps.push(Step { id: text(v, "id"), name: text(v, "add"), at: At::Ahead, note: String::new(), since: None });
                 p.ended = None;
@@ -200,7 +208,7 @@ impl Told {
 
     fn step(&mut self, v: &Value, when: Option<i64>) {
         let id = text(v, "step");
-        for p in self.dials.iter_mut().take(1).flat_map(|d| &mut d.phases) {
+        for p in self.plans.iter_mut().take(1).flat_map(|d| &mut d.phases) {
             let Some(s) = p.steps.iter_mut().find(|s| s.id == id) else { continue };
             s.at = at(&text(v, "state"));
             (s.note, s.since) = (text(v, "note"), when);

@@ -93,11 +93,11 @@ Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say w
 | | Step | Ends when | Time |
 |---|---|---|---|
 | 1 | The flight and what tells pops | today's Rust has its list of pops | 1 h |
-| 2 | C1 to C3, C5 | the list is empty but for woods and water | 2 to 4 h |
-| 3 | C4, and water's share | five ridges' lines move by under a pixel | 1 to 2 h |
-| 4 | A1 to A3 | **shown to the owner: the first pictures** | 2 to 3 h |
-| 5 | A4, A5 | the same, on five worlds | 1 to 2 h |
-| 6 | B2 to B6 | the same, at noon, evening and dusk; the air under 0.5 ms more a frame | 2 to 4 h |
+| 2 | The way down: detail by what the eye would see, fades, asked for ahead, one budget (C1 to C3, C5) | the list is empty but for woods and water | 2 to 4 h |
+| 3 | Woods that keep their height (C4), and water's share | five ridges' lines move by under a pixel | 1 to 2 h |
+| 4 | The air, mountains and colours from high up (A1 to A3) | **shown to the owner: the first pictures** | 2 to 3 h |
+| 5 | Borders and water (A4, A5) | the same, on five worlds | 1 to 2 h |
+| 6 | The air: haze by place, shade in it, the world's edge, depth, one air (B2 to B6) | the same, at noon, evening and dusk; the air under 0.5 ms more a frame | 2 to 4 h |
 
 **In all 9 to 16 h**, 1 h of it already counted in phase 5 (part 08, 6, which moves here). After it, the views from high up that phase 9 compares are the new ones the owner has seen, no longer today's.
 

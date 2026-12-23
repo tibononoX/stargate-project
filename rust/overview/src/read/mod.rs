@@ -6,6 +6,7 @@ pub mod issues;
 pub mod logs;
 pub mod machine;
 pub mod place;
+pub mod plans;
 pub mod record;
 pub mod sessions;
 pub mod told;

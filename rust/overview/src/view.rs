@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 pub mod branches;
+pub mod plans;
 pub use branches::{Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span, took};
@@ -137,6 +138,7 @@ pub struct View {
     pub quiet: Vec<Row>,
     pub news: Vec<Row>,
     pub tree: Tree,
+    pub plans: Vec<plans::Planned>,
     pub log: Vec<Row>,
     pub told: Told,
     pub tickets: Vec<Ticket>,
@@ -454,6 +456,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         news: r.told.news.iter().map(line).collect(),
         tiles: tiles(r, &tree, clock, now),
         tree,
+        plans: plans::all(&r.told.plans, &r.trunk.plans),
         log: r.told.log.iter().map(line).collect(),
         told: r.told.clone(),
         tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),

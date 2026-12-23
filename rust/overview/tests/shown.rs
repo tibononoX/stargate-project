@@ -11,7 +11,7 @@ use overview::read::issues::{Issue, State};
 use overview::read::machine::{Disk, Machine, Open};
 use overview::read::record::{Ask, At, Followed, Step};
 use overview::read::sessions::{Session, slug};
-use overview::read::told::{Dial, Phase, Told, Wait};
+use overview::read::told::{Phase, Plan, Told, Wait};
 use overview::read::turns::{Note, Ticket, Turns};
 use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
 
@@ -63,7 +63,7 @@ impl All {
             ..Phase::default()
         };
         let told = Told {
-            dials: vec![Dial { name: "Now".into(), phases: vec![phase(1, &[At::Done]), phase(2, &[At::Now, At::Ahead]), phase(3, &[])] }],
+            plans: vec![Plan { name: "Now".into(), phases: vec![phase(1, &[At::Done]), phase(2, &[At::Now, At::Ahead]), phase(3, &[])], ..Plan::default() }],
             waits: vec![Wait { id: "t1".into(), at: NOW - 5, who: "sea-waves".into(), text: "Try the sea".into(), to_try: true }],
             ..Told::default()
         };

@@ -1,5 +1,5 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
-//! `overview --shot=<file.ppm> [--page=sessions|turns|plan|branches|issues|figures] [--size=2560x1440] [--all] [--dial=1] [--menu=1] [--ticket=4] [--new] [--branch=<name or commit>] [--point=x,y]`: the same drawn once into a picture,
+//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|branches|issues|figures] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4] [--new] [--branch=<name or commit>] [--point=x,y]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
 //! `overview --time [--size=…]`: how long a look and a picture take, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
@@ -34,7 +34,7 @@ fn main() {
     let page = match told("page").as_deref() {
         Some("sessions") => Page::Sessions,
         Some("turns") => Page::Turns,
-        Some("plan") => Page::Plan,
+        Some("plans") => Page::Plans,
         Some("branches") => Page::Branches,
         Some("issues") => Page::Issues,
         Some("figures") => Page::Figures,
@@ -44,7 +44,8 @@ fn main() {
     let mut shown = Shown {
         page,
         all: args.iter().any(|a| a == "--all"),
-        dial: told("dial").and_then(|d| d.parse().ok()).unwrap_or(0),
+        plan: told("plan").map(|p| p.replace('_', " ")),
+        phase: told("phase").and_then(|p| p.parse().ok()),
         which: menu,
         branch: told("branch"),
         ..Shown::default()

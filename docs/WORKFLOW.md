@@ -79,8 +79,8 @@ off, which is the owner's to do. If it fails, the session goes on as without it,
 ## 8. The owner's overview
 
 A program of the owner's own ("Stargate Galaxy Overview", on their desktop; [its page](../rust/docs/systems/the-overview.md)) shows the whole Rust project live. It reads by itself your
-turns (`--for`), your task list, your commits, your open question and `docs/BACKLOG.md`: nothing to do but keep those true. Tell it only what nothing else says, in one line each,
-when it happens:
+turns (`--for`), your task list, your commits, your open question, `docs/BACKLOG.md` and the plans ([RUST_PLANS](RUST_PLANS.md): a phase is done where its own page says **Done**;
+a new plan needs its row there): nothing to do but keep those true. Tell it only what nothing else says, in one line each, when it happens:
 
     node F:/devWeb/stargate-react/scripts/tell.mjs --who=<you> --step=p1-05 --done        (or --now, --todo; `steps` lists them; --note="<what of it>")
     ... --phase=1 --add="<a new step>"        --phase=1 --result="<what came of it>"        --phase=1 --hours=4-8

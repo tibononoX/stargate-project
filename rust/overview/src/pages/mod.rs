@@ -4,7 +4,7 @@ mod figures;
 mod home;
 pub mod issues;
 pub mod openers;
-mod plan;
+mod plans;
 mod sessions;
 mod turns;
 
@@ -26,7 +26,7 @@ pub enum Page {
     Home,
     Sessions,
     Turns,
-    Plan,
+    Plans,
     Branches,
     Issues,
     Figures,
@@ -41,7 +41,7 @@ pub const PAGES: [(Page, &str, Key); 7] = [
     (Page::Home, "Overview", Key::Num1),
     (Page::Sessions, "Sessions", Key::Num2),
     (Page::Turns, "Turns", Key::Num3),
-    (Page::Plan, "The plan", Key::Num4),
+    (Page::Plans, "Plans", Key::Num4),
     (Page::Branches, "Branches", Key::Num5),
     (Page::Issues, "Issues", Key::Num6),
     (Page::Figures, "Figures", Key::Num7),
@@ -97,7 +97,8 @@ pub struct Shown {
     pub page: Page,
     /// All that waits, over the page's rest.
     pub all: bool,
-    pub dial: usize,
+    /// The plan opened, by its name (none, the first), and its phase.
+    pub plan: Option<String>,
     pub phase: Option<usize>,
     /// Which issues, by their menu's line; the one opened, what is being written to it.
     pub which: usize,
@@ -138,7 +139,8 @@ const HELP: &str = "Everything here is read from what is kept on this computer a
 the docs on the branch rust-conversion. Only the plan's steps, what is new for a player and the figures measured are told by the sessions, by one short command.\n\nWaits for you: the \
 questions sessions left open, the tickets to review, the things to try, and the sessions stopped with steps left. A click opens the Claude app at its sessions that wait. The cross takes one away from \
 here for good; it changes nothing for its session.\n\nThe gate: a chevron a phase of the plan, orange once done, amber while in hand. The hours are guesses, said only where someone \
-made one.\n\nThe game, Ascended \
+made one.\n\nPlans: every plan of the Rust game, by docs/RUST_PLANS.md. In its bar, a piece a phase: green once done, amber while in hand. The plan followed now \
+is told step by step by the sessions; the others are read from their own pages, as they are on the game's branch.\n\nThe game, Ascended \
 Editor: the newest finished ones, from the branch rust-conversion, built again first where they are behind. One that is open comes to the front.\n\nBranches: the bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its ring, \
 how many commits. Handed over: its session left a note naming its last commit to the one that merges. A green foot is a branch that came in. The files being written are counted \
 only while the page is open. A click opens one, another closes it.\n\nIssues: the tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told \
@@ -156,7 +158,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         Page::Home => home::draw(ui, body, v, shown),
         Page::Sessions => sessions::draw(ui, body, v),
         Page::Turns => turns::draw(ui, body, v, shown),
-        Page::Plan => plan::draw(ui, body, v, shown),
+        Page::Plans => plans::draw(ui, body, v, shown),
         Page::Branches => branches::draw(ui, body, v, shown),
         Page::Issues => issues::draw(ui, body, v, shown),
         Page::Figures => figures::draw(ui, body, v, shown),

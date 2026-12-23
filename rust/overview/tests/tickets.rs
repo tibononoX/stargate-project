@@ -1,6 +1,7 @@
 //! The tickets: written by the owner's window and read again, as by the sessions' command (scripts/issue.mjs); what each is told; the games' logs.
 use std::path::PathBuf;
 
+use overview::handed::{Held, held, picture};
 use overview::live::takers;
 use overview::pages::issues::{Picked, whom};
 use overview::pages::{Page, Shown, Writing};
@@ -151,4 +152,19 @@ fn what_takes_the_most_is_told_by_program_the_busiest_first() {
     let t = takers(all.into_iter(), 16);
     assert_eq!(t.iter().map(|t| (t.name.as_str(), t.many)).collect::<Vec<_>>(), [("The Rust compiler", 2), ("The game", 1), ("Claude", 1), ("Discord", 1)]);
     assert!((t[0].processor - 0.5).abs() < 1e-6 && (t[0].memory - 2.0).abs() < 1e-6, "{:?}", t[0]);
+}
+
+/// For a trial by hand, on a clipboard of its own: says what the clipboard holds, a picture once written and read again.
+#[test]
+#[ignore = "reads the clipboard of whoever runs it"]
+fn what_the_clipboard_holds_is_taken() {
+    match held() {
+        Held::Picture(bytes) => {
+            let file = picture(&bytes, &std::env::temp_dir().join("overview-held"), 1).expect("written");
+            let read = image::open(&file).expect("read again").to_rgb8();
+            println!("held: a picture {:?}, its first point {:?}", read.dimensions(), read.get_pixel(0, 0).0);
+            std::fs::remove_file(file).ok();
+        }
+        other => println!("held: {other:?}"),
+    }
 }

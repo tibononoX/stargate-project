@@ -5,7 +5,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use super::mark;
+use super::told::Plan;
+use super::{mark, plans};
 
 /// The branch the others start from and are merged into.
 pub const TRUNK: &str = "rust-conversion";
@@ -59,6 +60,8 @@ pub struct Trunk {
     pub bugs: String,
     pub budgets: String,
     pub later: Vec<String>,
+    /// The Rust game's plans, by their own pages.
+    pub plans: Vec<Plan>,
 }
 
 pub fn git(repo: &Path, args: &[&str]) -> Option<String> {
@@ -77,6 +80,25 @@ fn asked(repo: &Path, args: &[&str], words: &str) -> Option<String> {
     }
     let out = child.wait_with_output().ok()?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// Files as a branch has them, all in one question; one it hasn't, empty.
+fn files(repo: &Path, branch: &str, all: &[String]) -> Vec<String> {
+    let asks: String = all.iter().map(|f| format!("{branch}:{f}\n")).collect();
+    let told = asked(repo, &["cat-file", "--batch"], &asks).unwrap_or_default();
+    held(&told, all.len())
+}
+/// `git cat-file --batch`: for each asked a line that ends with its length, itself, a line's end; or a line that says it is missing.
+pub fn held(told: &str, asked: usize) -> Vec<String> {
+    let mut rest = told;
+    let mut one = || {
+        let (head, after) = rest.split_once('\n').unwrap_or((rest, ""));
+        let long = head.rsplit(' ').next().and_then(|n| n.parse::<usize>().ok()).filter(|n| after.is_char_boundary(*n));
+        let (text, next) = long.map_or(("", after), |n| after.split_at(n));
+        rest = if long.is_some() { next.strip_prefix('\n').unwrap_or(next) } else { next };
+        text.to_string()
+    };
+    (0..asked).map(|_| one()).collect()
 }
 
 /// `git log` with `LINE`, a line a commit.
@@ -161,7 +183,6 @@ impl Reading {
     }
 
     fn whole(repo: &Path) -> Trunk {
-        let show = |file: &str| git(repo, &["show", &format!("{TRUNK}:{file}")]).unwrap_or_default();
         let log = |args: &[&str]| commits(&git(repo, &[&["log", LINE], args, &["--"]].concat()).unwrap_or_default());
         let mut trunk = log(&["--first-parent", COMMITS, TRUNK]);
         let all = trunk.last().map_or(Vec::new(), |c| log(&[&format!("{}..{TRUNK}", c.id)]));
@@ -174,8 +195,8 @@ impl Reading {
         let listed = |which: &str| branches(&git(repo, &["for-each-ref", &format!("--{which}={TRUNK}"), "--sort=-committerdate", refs, "refs/heads"]).unwrap_or_default());
         let mut both = [listed("no-merged"), listed("merged")].concat();
         // (Of the Rust game: those that hold it.)
-        let files: String = both.iter().map(|b| format!("{}:rust/desk/Cargo.toml\n", b.name)).collect();
-        let held = asked(repo, &["cat-file", "--batch-check"], &files).unwrap_or_default();
+        let asks: String = both.iter().map(|b| format!("{}:rust/desk/Cargo.toml\n", b.name)).collect();
+        let held = asked(repo, &["cat-file", "--batch-check"], &asks).unwrap_or_default();
         let mut held = held.lines().map(|l| !l.ends_with(" missing"));
         both.retain(|_| held.next().unwrap_or(false));
         for b in &mut both {
@@ -191,7 +212,10 @@ impl Reading {
             b.merging = merged.lines().any(|m| m.starts_with(&b.id) || b.own.iter().any(|c| m.starts_with(&c.id)));
         }
         let parts = git(repo, &["ls-tree", "--name-only", TRUNK, "docs/backlog/"]).unwrap_or_default();
-        let later = parts.lines().map(show).collect();
-        Trunk { tree, commits: trunk, branches: both, bugs: show("docs/BUGS.md"), budgets: show("docs/rust-plan/05-fast-and-sound.md"), later }
+        let asks: Vec<String> = ["docs/BUGS.md", "docs/rust-plan/05-fast-and-sound.md", plans::INDEX].into_iter().chain(parts.lines()).map(String::from).collect();
+        let mut pages = files(repo, TRUNK, &asks).into_iter();
+        let mut next = || pages.next().unwrap_or_default();
+        let (bugs, budgets, index) = (next(), next(), next());
+        Trunk { tree, commits: trunk, branches: both, bugs, budgets, plans: plans::plans(&index, |f| files(repo, TRUNK, f)), later: pages.collect() }
     }
 }

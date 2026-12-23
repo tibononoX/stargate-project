@@ -163,14 +163,14 @@ fn line(ui: &mut Ui, c: &Card) -> Response {
 }
 
 fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    let Some(d) = v.told.dials.first() else { return };
+    let Some(d) = v.told.plans.first() else { return };
     let hand: Vec<_> = d.phases.iter().filter(|p| p.at() == At::Now).collect();
     let foot = 2.3 * hand.len().min(4) as f32 + 2.0;
     let side = r.width().min(r.height() - foot * UNIT);
     let round = Rect::from_center_size(pos2(r.center().x, r.top() + side / 2.0), vec2(side, side));
     let seen = ui.interact(r, ui.scope_id().with("dial"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     if seen.clicked() {
-        shown.page = Page::Plan;
+        (shown.page, shown.plan, shown.phase) = (Page::Plans, None, None);
     }
     let phases: Vec<At> = d.phases.iter().map(|p| p.at()).collect();
     gate::draw(ui.painter(), round.center(), side / 2.0, &phases, None);

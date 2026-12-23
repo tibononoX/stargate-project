@@ -1,0 +1,24 @@
+# The Rust game's plans, a row each
+
+Every plan of the Rust game (Stargate Galaxy), finished ones too. The owner's overview reads its page Plans from this table and from the pages it links (the owner, 2026-12-23: "an overview
+of ALL the plans we have for rust, for quick viewing and progression bars"; [the overview](../rust/docs/systems/the-overview.md)). Nothing else has to be told: write each plan's page as usual.
+
+- **A new plan: its row here, in the same change.** "Its phases": links to the sections that list them (a table with a phase a row, headings "A1. Name", or a numbered list), and to the pages that say how they went.
+- **A phase is done, or in hand, where its own row or heading says so in bold** (**Done**, **Built**, **Begun**), or a sentence of those pages does: "Step 3, done", "A7 and A8 built", "Slice 4, at work".
+- **"How it stands"**: only what those pages don't say in such words; in the same words here, then anything more in plain ones.
+
+The plan followed now, with its steps, is told to the overview by `scripts/tell.mjs` ([WORKFLOW](WORKFLOW.md), section 8): it takes its work from the plans below, and is not in the table.
+
+| Plan | In plain words | Its phases | How it stands |
+|---|---|---|---|
+| One flow from space | Detail that flows from space down to your feet, with nothing changing in sight | [steps](rust-plan/13-one-flow-from-space.md#steps-if-the-owner-agrees), [what was built](rust-plan/13-one-flow-from-space/what-was-built.md) | |
+| The jumper's HUD | Flight, hover, space and places shown on the jumper's own glass | [phases](rust-plan/12-the-jumpers-hud.md#the-phases) | |
+| The Ascended Editor | A program of its own to see and set all that the game makes: worlds, plants, stones, models | [phases](ascended-editor-plan/04-the-phases.md), [the Planet Viewer's](ascended-editor-plan/05-the-planet-viewer.md#phases), [the Model Viewer's](ascended-editor-plan/06-the-model-viewer.md#its-phase), [in short](ASCENDED_EDITOR_PLAN.md) | A1, A2 and A3 done. |
+| The plant maker | Grass, cacti, bamboo, mushrooms, stones, bushes, small plants and climbers, each world its own | [slices](PLANT_MAKER_PLAN.md#the-slices) | Slices 0 to 8 done. What is left of them is in the plan followed now, "Plants and stones". |
+| Trees from a seed | Each world its own species of trees, no two alike | [phases](SEEDED_TREES_PLAN.md#the-phases) | Phases 1 to 4 and 7 done: the trees are in the game, and all that grows was the plant maker's. |
+| Trees that bend, sag and fall | Trees that lean to the light and the wind, boughs that sag, fallen trunks laid along the ground | [phases](seeded-trees-plan/10-light-wind-and-weight.md#phases) | |
+| The weather | Weather that is the same for everyone, by planet: clouds, rain, snow, fog, storms, seen from the ground to orbit, and heard | [phases](rust-weather-plan/12-phases.md) | After the new light and the suns: nothing is built before. |
+| Better land | Finer shapes, erosion, new grounds, tracks, caves | [items](rust-plan/08-better-land.md#the-answer) | Items 1, 3, 4, 6 and 7 done. 2 was measured, and not worth building then. |
+| Smooth edges, DLSS, crash reports | Edges smoothed over several frames, reports kept when the game stops, simpler menus, DLSS | [items](rust-plan/09-edges-and-crash-reports.md) | Items 1, 2, 3 and 5 done. DLSS comes with the finishing touches. |
+| The sound's groundwork | How sound gets to the ear, a mixer, each biome's wind, animals and water where they are | [steps](rust-plan/10-sound.md#how-it-goes-in-phase-7) | Steps 1 to 4 done. The families of sounds made again come later, with the weather. |
+| Planets from space | Air, mountains, colours, borders and water that look right from orbit, and a way down with no pops | [steps](rust-plan/11-planets-from-space.md#when-during-as-a-phase-of-its-own-after-play) | Steps 1 to 6 done. What was left of them is in the plan followed now, "Planets and moons". |
