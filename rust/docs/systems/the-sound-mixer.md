@@ -16,13 +16,13 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 - `sound/src/render.rs`
 - `sound/tests/mixer.rs`
 
-**Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`, `for_channels`), `Layout` (`speakers`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear`, `Range`, `sum`, the loudness constants; `render`, `channel`, `level`, `band`, `write_wav`; `BLOCK`, `RATE`; the filters of `dsp`.
+**Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`, `for_channels`), `Layout` (`speakers`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear`, `Range`, `sum`, the loudness constants; `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `BLOCK`, `RATE`; the filters of `dsp`.
 
-Door sum: `5cc64da1`
+Door sum: `3707e75f`
 
 ## In and out
 
-The game's side sends `Order`s through a ring (rtrb, no lock): a point started with its source and its `Placing` (direction in the world's frame, gain, highs kept, how late, how spread, sends to the echoes and the deep way, through the body), moved, driven, stopped; a wide sound (a bed) with four sources and its `Sides`; the head's turn; the room. The device's thread asks for blocks of 128 samples, channels interleaved in WAVE order. Which ears for a device: `Ears::for_channels` (2 or fewer: headphones, 3: 2.1, 4 and 5: four speakers, 6 and 7: 5.1, more: 7.1), asked by desk's `heard.rs` when it opens the device; another is set by `Hearing::set_ears` (no setting calls it yet).
+The game's side sends `Order`s through a ring (rtrb, no lock): a point started with its source and its `Placing` (direction in the world's frame, gain, highs kept, how late, how spread, sends to the echoes and the deep way, through the body), moved, driven, stopped; a wide sound (a bed) with four sources and its `Sides`; the head's turn; the room; how much of it all comes out (`Order::Out`, in 30 ms: at none nothing is worked out, and all waits where it was). The device's thread asks for blocks of 128 samples, channels interleaved in WAVE order. Which ears for a device: `Ears::for_channels` (2 or fewer: headphones, 3: 2.1, 4 and 5: four speakers, 6 and 7: 5.1, more: 7.1), asked by desk's `aloud.rs` when it opens the device; another is set by `Hearing::set_ears` (the player's setting, headphones or speakers; the Audio Tuner's, which of the three heads).
 
 ## How it is built
 
@@ -39,6 +39,7 @@ Another layout: its speakers' angles in `ears.rs`. Another set of ears: a `HeadS
 - Through headphones a sound on the right comes first and louder there: `headphones_hear_a_sound_on_the_right_first_and_louder_there`.
 - On speakers a point is between the two nearest, its lows go to the deep one: `speakers_place_a_point_between_the_two_nearest_and_lows_go_to_the_deep_one`.
 - A huge sound is loud, then the ear is used to it, and hears the quiet again in a minute: `a_huge_sound_is_loud_and_then_the_ear_is_used_to_it`.
+- Silenced, it goes quiet with no click and comes back from where it was: `silenced_it_goes_quiet_with_no_click_and_comes_back_from_where_it_was`.
 - Every point, every bed, the echoes: a minute of it in under 5 % of a core, with no gap and no click: `a_full_scene_plays_with_no_gap_under_a_twentieth_of_a_core`.
 
 ## Why so
