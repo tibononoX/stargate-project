@@ -175,7 +175,7 @@ pub fn use_key(f: &Flown) -> Option<(String, String, Option<f64>)> {
     let (does, off) = match looked(f) {
         Some((part, off)) if off <= REACH => (acts(f, part), Some(off)),
         looked => match (dhd(f), looked) {
-            (Some(does), _) => (does.into(), None),
+            (Some(does), _) => (does, None),
             (_, Some((part, off))) => (format!("nothing: {} is too far, {REACH:.0} m at the most", named(part)), Some(off)),
             _ => ("nothing in reach".into(), None),
         },

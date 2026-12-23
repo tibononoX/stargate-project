@@ -395,7 +395,7 @@ impl Screens {
 
     /// What the frame shows, told to whoever drives the game (`told.rs`); the compass's sliding figures apart, where one is drawn.
     fn shown_told(&mut self, ctx: &egui::Context, full: &egui::FullOutput, compass: bool) {
-        for t in &mut self.told {
+        if let Some(t) = &mut self.told {
             t.read(ctx, full);
             if self.drawn.is_none() && compass {
                 t.aside(map::ground::compass_at(ctx.content_rect()), full.pixels_per_point);
