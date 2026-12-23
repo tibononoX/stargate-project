@@ -11,7 +11,7 @@ current HUD, should information be directly overlayed on land for example?"; the
 | [03-the-outside-camera.md](16-flying-better/03-the-outside-camera.md) | Phase 1 step by step: what there is to build on, five steps, what must hold |
 | [04-the-feel-of-speed.md](16-flying-better/04-the-feel-of-speed.md) | Phase 2 step by step: one set of numbers for speed; the view, the seat, the air, the sound, space |
 | [05-speed-read-and-the-arrival.md](16-flying-better/05-speed-read-and-the-arrival.md) | Phase 3 step by step: a true time left, the quicker way in, one bar, the jumper that brings itself in |
-| [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring; how they are organised, drawn to be tried ([mockup](16-flying-better/displays/mockup.html)), waiting for the owner's look |
+| [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring; how they are organised, drawn twice, to be tried ([mockup](16-flying-better/displays/mockup.html)), its second round waiting for the owner's look |
 | [07-on-the-land.md](16-flying-better/07-on-the-land.md) | Phase 5 step by step: where to set down, the way, seeing in the dark, names, the sweep |
 
 ## In short
@@ -29,7 +29,7 @@ One at a time, each tried in the open game by orders, then the owner's eyes. Hou
 | 1 | **The outside camera** ([its five steps](16-flying-better/03-the-outside-camera.md#the-steps)) | hovering by the gate, crossing a forest low and leaving for space, the jumper is always seen whole, never through a tree, and the speed is seen | 6 to 7 h |
 | 2 | **The feel of speed** ([its five steps](16-flying-better/04-the-feel-of-speed.md#the-steps)) | with the figures hidden, 100 m/s, 1 km/s and a cruise are told apart from the seat; nothing moves at 0 % of the comfort slider | 4 to 6 h |
 | 3 | **Speed that is read, and the arrival** ([its six steps](16-flying-better/05-speed-read-and-the-arrival.md#the-steps)) | from one planet to another and down to a gate with no figure to work out | 5 to 6 h |
-| 4 | **Displays as quick as Elite's** ([its six steps](16-flying-better/06-the-displays.md#the-steps)) | a target picked in under two seconds, with the keys alone or the mouse alone | 6 to 7 h |
+| 4 | **Displays as quick as Elite's** ([its seven steps](16-flying-better/06-the-displays.md#the-steps)) | a target picked in under two seconds, with the keys alone or the mouse alone | 11 to 13 h |
 | 5 | **On the land** ([its five steps](16-flying-better/07-on-the-land.md#the-steps)) | at night, from 20 km, down onto a spot chosen by the marks on the ground | 6 to 8 h |
 
 Before them, the nine faults of the HUD found on 2026-12-23 ([12, part 7](12-the-jumpers-hud/07-the-polish.md)), the owner to say which: they are the HUD plan's own.
