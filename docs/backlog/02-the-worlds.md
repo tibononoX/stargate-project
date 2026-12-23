@@ -106,5 +106,4 @@ Its eight families stand since 2026-12-23. Left out of them:
 - **Bushes**: snow on their stems, a clone's many stems over its ground, rings of old hazels and creosotes (its part 16). Bamboo of the mountains, which
   stands on no world (O4).
 - **Colours past the pictures**: a meadow in flower or a heath seen from the air is its grass (its part 17).
-- **Pages in the Nature Viewer** for mushrooms, stones, bushes, small plants and climbers, each form by its name: the Ascended Editor's.
 - **Timed**: nothing from the mushrooms on, nor the cacti ("Skip the timings for these").

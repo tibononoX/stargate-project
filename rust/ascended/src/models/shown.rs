@@ -234,7 +234,7 @@ impl Shown {
         let man = stands.filter(|_| self.model == Model::Man).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
         v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
         let thing = stands.filter(|_| self.model == Model::Thing);
-        let shown = thing.map(|s| desk::lying::ShownThing { kind: self.kind, at: FRONT, foot: s.foot, size: Things::size(self.kind), turn: 0.0 });
+        let shown = thing.map(|s| desk::lying::ShownThing { kind: self.kind, at: FRONT, foot: s.foot, size: Things::size(self.kind), turn: 0.0, model: None });
         v.flown.show_things(shown.as_slice());
     }
 }
