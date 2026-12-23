@@ -3,7 +3,6 @@
 //! the mouse there, no window opened.
 //! `overview --time [--size=…]`: how long a look and a picture take, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
-//! `overview --lines`: no window; the turns, a line of JSON on its output each time they change, until its input is closed.
 //! `overview --icon=<file.ico>`: its shortcut's own picture.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod edges;
@@ -28,9 +27,6 @@ fn main() {
     let Some(place) = told("repo").map(|r| Place::of(r.as_ref())).or_else(Place::found) else {
         return eprintln!("The repository was not found: --repo=<its folder>");
     };
-    if args.iter().any(|a| a == "--lines") {
-        return overview::lines::run(&place);
-    }
     if args.iter().any(|a| a == "--tickets") {
         let mut git = overview::read::git::Reading::default();
         let made = issues::convert(&place.issues, &docs::bugs(&git.read(&place.repo).bugs), &told("who").unwrap_or_else(|| "overview".into()), now());
