@@ -18,8 +18,5 @@ Made from the code by `tools docs`, never by hand.
 | `sound` | `base`, `rules` |  | 24 | 4465 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 90 | 10063 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 8820 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 201 | 35011 |
-| `tools` | `draw`, `make` |  | 90 | 10056 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 8854 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 200 | 34870 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 201 | 35018 |
