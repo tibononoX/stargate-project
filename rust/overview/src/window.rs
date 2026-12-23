@@ -1,12 +1,11 @@
 //! The window: egui's frame drawn by the processor into the window's own picture (`paint`), only when what is shown changed or the owner did
-//! something. The reader (`reader`) is a thread beside it.
+//! something, and only where it did. The reader (`reader`) is a thread beside it.
 use std::num::NonZeroU32;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
-use egui::epaint::ClippedShape;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
 use overview::clock::now;
 use overview::handed::{self, Held};
@@ -14,7 +13,7 @@ use overview::live::{self, Live, Watch};
 use overview::opens;
 use overview::pages::issues::{Picked, pick};
 use overview::pages::{self, Asked, Page, Shown, Writing};
-use overview::paint::{Fade, Painter, Sheet, cut_corners, glass};
+use overview::paint::{Cut, Kept, Painter};
 use overview::parts::fades;
 use overview::pictures::{self, Wanted};
 use overview::read::issues::{self, Draft, OWNER, State};
@@ -34,16 +33,16 @@ use winit::window::{Icon, ResizeDirection, Window, WindowId};
 
 /// How far its corners are cut, units (the frame's own).
 const CUT: f32 = 1.2;
-/// The least time between two pictures while the pointer moves, ms: 30 a second.
-const LEAST: u64 = 33;
+/// The least time between two pictures while something moves, ms: 60 a second.
+const LEAST: u64 = 16;
 
 type Surface = softbuffer::Surface<Rc<Window>, Rc<Window>>;
 
-/// egui and its painter: a frame of what is shown laid out, then painted in a sheet if it differs from the one painted last.
+/// egui and its painter: a frame of what is shown laid out, then painted where it differs from the one painted last.
 struct Drawn {
     ctx: egui::Context,
     painter: Painter,
-    last: (Vec<ClippedShape>, [usize; 2], Vec<Fade>),
+    kept: Kept,
 }
 /// When egui wants to lay out again, the pointer it asks for, whether there is anything new to paint.
 struct Laid {
@@ -61,7 +60,7 @@ impl Drawn {
             s.animation_time = 0.0;
             s.visuals.text_cursor.blink = false;
         });
-        Drawn { ctx, painter: Painter::default(), last: Default::default() }
+        Drawn { ctx, painter: Painter::default(), kept: Kept::default() }
     }
 
     fn lay(&mut self, size: [usize; 2], mut raw: RawInput, v: &View, shown: &mut Shown, full: bool) -> Laid {
@@ -76,18 +75,15 @@ impl Drawn {
         // (New letters alone change nothing seen: what shows them is new too.)
         self.painter.take(&out.textures_delta);
         out.textures_delta.clear();
-        let now = (std::mem::take(&mut out.shapes), size, fades(&self.ctx));
-        let new = now != self.last;
-        self.last = now;
+        let ground = [if full { 0.0 } else { CUT * look::UNIT * ppp }, 2.0 * look::UNIT * ppp];
+        let new = self.kept.take(std::mem::take(&mut out.shapes), fades(&self.ctx), size, ground, ppp);
         let copied = out.platform_output.commands.iter().find_map(|c| if let egui::OutputCommand::CopyText(t) = c { Some(t.clone()) } else { None });
         Laid { copied, again: out.viewport_output.get(&ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay), pointer: out.platform_output.cursor_icon, new }
     }
 
-    fn paint(&self, sheet: &mut Sheet, full: bool) {
-        let ppp = look::pixels_per_point(sheet.size.map(|s| s as u32));
-        glass(sheet, if full { 0.0 } else { CUT * look::UNIT * ppp }, 2.0 * look::UNIT * ppp);
-        self.painter.paint(sheet, &self.ctx.tessellate(self.last.0.clone(), ppp), &self.last.2, ppp);
-        cut_corners(sheet, if full { 0.0 } else { CUT * look::UNIT * ppp });
+    /// `pixels`: those it painted last. The parts it painted now.
+    fn paint(&mut self, pixels: &mut [u32], size: [usize; 2]) -> Vec<Cut> {
+        self.kept.paint(&self.painter, &self.ctx, pixels, look::pixels_per_point(size.map(|s| s as u32)))
     }
 }
 
@@ -100,22 +96,31 @@ pub struct Still {
     pub point: Option<(f32, f32)>,
     /// Pictures so far, a second apart: a tip waits for the mouse to rest.
     drawings: u32,
+    events: Vec<Event>,
 }
 impl Still {
     pub fn new(size: [usize; 2]) -> Still {
-        Still { drawn: Drawn::new(), pixels: vec![0; size[0] * size[1]], size, point: None, drawings: 0 }
+        Still { drawn: Drawn::new(), pixels: vec![0; size[0] * size[1]], size, point: None, drawings: 0, events: Vec::new() }
     }
     pub fn draw(&mut self, v: &View, shown: &mut Shown) {
         // (Said once: moved again, even to where it is, it would not be at rest.)
         let pointed = self.point.filter(|_| self.drawings == 0).map(|(x, y)| Event::PointerMoved(pos2(x, y) / look::pixels_per_point(self.size.map(|s| s as u32))));
         self.drawings += 1;
-        let raw = RawInput { time: Some(f64::from(self.drawings)), events: pointed.into_iter().collect(), ..RawInput::default() };
+        let raw = RawInput { time: Some(f64::from(self.drawings)), events: pointed.into_iter().chain(std::mem::take(&mut self.events)).collect(), ..RawInput::default() };
         self.drawn.lay(self.size, raw, v, shown, false);
         for one in std::mem::take(&mut shown.pictures.wanted) {
             let read = pictures::read(&one);
             shown.pictures.come(&self.drawn.ctx, one, read);
         }
-        self.drawn.paint(&mut Sheet { pixels: &mut self.pixels, size: self.size }, false);
+        self.drawn.paint(&mut self.pixels, self.size);
+    }
+    /// The next one is painted whole.
+    pub fn whole(&mut self) {
+        self.drawn.kept.all();
+    }
+    /// The next one is given this: the mouse moved, its wheel turned.
+    pub fn done(&mut self, events: Vec<Event>) {
+        self.events = events;
     }
 }
 pub fn still(v: &View, shown: &Shown, size: [usize; 2], point: Option<(f32, f32)>) -> Vec<u32> {
@@ -181,6 +186,7 @@ struct Program {
 }
 
 pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
+    machine::first();
     let events = match EventLoop::<Come>::with_user_event().build() {
         Ok(e) => e,
         Err(e) => return eprintln!("No window: {e}"),
@@ -305,8 +311,18 @@ impl Program {
                 return;
             }
             let Ok(mut buffer) = surface.buffer_mut() else { return };
-            self.drawn.paint(&mut Sheet { pixels: &mut buffer, size: pixels }, full);
-            buffer.present().ok();
+            // (Made anew, its size changed: it holds nothing of the last one.)
+            if buffer.age() != 1 {
+                self.drawn.kept.all();
+            }
+            let parts = self.drawn.paint(&mut buffer, pixels);
+            let of = |c: &Cut| {
+                let [x, y, right, low] = c.map(|v| v as u32);
+                Some(softbuffer::Rect { x, y, width: NonZeroU32::new(right - x)?, height: NonZeroU32::new(low - y)? })
+            };
+            // (What Windows itself asks is the whole of it, whatever it holds.)
+            let shown = if ours { buffer.present_with_damage(&parts.iter().filter_map(of).collect::<Vec<_>>()) } else { buffer.present() };
+            shown.ok();
         }
         window.set_cursor(self.edge.map_or_else(|| cursor(laid.pointer), crate::edges::pointer));
         self.last = Instant::now();
