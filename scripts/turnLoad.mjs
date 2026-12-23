@@ -29,6 +29,14 @@ export function summed(looks, cards, every = LOOK_MS) {
   };
 }
 
+/** Two stretches of one turn told as one, each by how long it was, ms. */
+export function joined(a, longA, b, longB) {
+  if (!a || !b) return a ?? b;
+  const by = (k) => (a[k] === undefined || b[k] === undefined ? (a[k] ?? b[k]) : Math.round((a[k] * longA + b[k] * longB) / Math.max(longA + longB, 1)));
+  const most = (k) => (a[k] === undefined && b[k] === undefined ? undefined : Math.max(a[k] ?? 0, b[k] ?? 0));
+  return { cpu: by('cpu'), high: most('high'), alone: by('alone'), beside: most('beside'), free: Math.min(a.free, b.free), card: by('card'), held: most('held'), room: a.room + b.room };
+}
+
 /** The processor's time so far, all its threads': at work, and in all. */
 function spent() {
   const all = os.cpus().map((c) => c.times);

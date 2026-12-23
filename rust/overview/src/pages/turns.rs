@@ -4,9 +4,9 @@ use ui::look::{self, UNIT};
 
 use super::{Shown, past};
 use crate::live::{Live, Point, SHOWN};
-use crate::clock::{now, since, took};
+use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
-use crate::parts::{BOTH, Shape, bar, columns, counting, fading, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::parts::{BOTH, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::view::{Row, Slot, View};
 
 /// The room left round the words of a turn's row, units.
@@ -79,6 +79,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) -> (usize, f32) {
         let (one, below) = under(rest, match s {
             // (A timing takes the place of both.)
             Some(s) if s.timing => 2.0 * 5.2 + 0.8,
+            Some(s) if s.kept => 5.2 + 1.5,
             Some(_) => 5.2,
             None => 2.8,
         });
@@ -126,15 +127,15 @@ fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {
     let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, 1);
     say(p, inside.min, doing);
     let second = inside.top() + 1.6 * UNIT;
-    let usual = s.usual.map_or(String::new(), |usual| format!("{} estimated", took(usual)));
+    let usual = s.usual.map_or(String::new(), |usual| format!("{} estimated", nearly(usual)));
     p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, usual, look::read(0.95), look::SECOND);
     let who = laid(p, &s.who, look::read(1.0), look::CYAN, words, 1);
     say(p, pos2(inside.left(), second), who);
-    if s.timing {
-        p.text(pos2(inside.left(), second + 1.9 * UNIT), Align2::LEFT_TOP, BOTH, look::strong(1.0), look::AMBER);
+    if s.timing || s.kept {
+        p.text(pos2(inside.left(), second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { BOTH } else { OPEN }, look::strong(1.0), look::AMBER);
     }
     if let Some(usual) = s.usual {
-        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), lit(ran as f32 / usual.max(1) as f32), look::AMBER);
+        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(ran, near(usual)), look::AMBER);
     }
     ui.interact(r, ui.scope_id().with(("slot", &s.who, s.since)), Sense::hover()).on_hover_ui(|ui| tip(ui, &s.about));
 }

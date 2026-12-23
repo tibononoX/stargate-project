@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { asked, driven, held, sent, timing } from './drive.mjs';
+import { asked, behind, driven, held, sent, timing } from './drive.mjs';
 
 /** A folder, with a program that takes its orders and answers `says` to each file of them. */
 function copy(t, says) {
@@ -43,6 +43,10 @@ test('a timing that waits for the open copies is known, one that waits for its t
   assert.equal(held([t], 'F:/here'), 'a');
   assert.deepEqual([{ ...t, copies: [] }, { ...t, copies: undefined }, { ...t, started: 1 }, { ...t, timing: false }].map((x) => held([x], 'F:/here')), Array(4).fill(undefined));
   assert.equal(held([t], 'F:/other'), undefined);
+});
+test('a copy that holds a turn says how many wait behind it, of this checkout alone', () => {
+  const all = [{ who: 'a', started: 1, kept: [7], root: 'F:/here' }, { who: 'b' }, { who: 'c', timing: true }];
+  assert.deepEqual([behind(all, 'F:/here'), behind(all, 'F:/other'), behind(all.slice(1), 'F:/here')], [2, 0, 0]);
 });
 test('its orders are given whole, its answer read, nothing left behind', async (t) => {
   const { folder, taken } = copy(t, 'done 2 of 2\nok      0.10 s  key W\n');
