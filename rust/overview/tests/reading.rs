@@ -332,7 +332,7 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
         format!(
             "{}\n",
             json!({"t": t, "for": 2.0, "frames": frames, "longest": 20.0 + t, "world": "3000", "high": 1.7, "foot": true,
-        "card": [["sky", sky], ["the land", 3.0]], "work": 2.5, "wait": 1.0, "cpu": [["drawn", 4.0]], "ram": [2 * GB, 32 * GB], "vram": [GB, 8 * GB]})
+        "times": [[10.0, frames - 1], [20.0 + t * 10.0, 1]], "card": [["sky", sky], ["the land", 3.0]], "work": 2.5, "wait": 1.0, "cpu": [["drawn", 4.0]], "ram": [2 * GB, 32 * GB], "vram": [GB, 8 * GB]})
         )
     };
     let head = format!("{}\n{}\n", json!({"at": at, "t": 1.0, "who": "a trial", "size": [1600, 900], "facts": {"world": "3000", "card": "one"}}), json!({"t": 4.5, "first": true}));
@@ -348,7 +348,8 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
     f.write(".claude/worktrees/old/rust/logs/fault-2.txt", "Stargate Galaxy, a fault\nfault: one\nafter: 1.0 s\nlog:\n");
     let mut r = Reading::default();
     let now = overview::clock::now();
-    let all = r.read(&f.0, true, now).to_vec();
+    let kept = f.0.join("runs.jsonl");
+    let all = r.read(&f.0, &kept, true, now).to_vec();
     assert_eq!(all.len(), 2, "one that tells of no frame is left out");
     let sea = all.iter().find(|r| r.tree == "sea").expect("its run");
     assert_eq!(
@@ -362,11 +363,47 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
 
     let late = json!({"t": 9.0, "late": 312.0, "of": [["pages", 250.0]]});
     f.write(name, &(head + &stretch(6.5, 120, 1.0) + whole + cut + &format!("{late}\n{}\n", json!({"t": 9.5, "end": true}))));
-    let all = r.read(&f.0, false, now).to_vec();
+    let all = r.read(&f.0, &kept, false, now).to_vec();
     let sea = all.iter().find(|r| r.tree == "sea").expect("its run");
     assert_eq!((sea.points.len(), sea.rate(), sea.longest, sea.end), (2, 40.0, 312.0, End::Well));
     assert_eq!(sea.card, [("the land".to_string(), 3.0), ("sky".to_string(), 1.5)], "a mean over its frames, the greatest first");
-    assert_eq!((sea.late[0].took, sea.late[0].of[0].0.as_str()), (312.0, "pages"));
+    assert_eq!((sea.late[0].took, sea.late[0].of[0].0.as_str(), sea.lates()), (312.0, "pages", 1));
+    assert_eq!(sea.rates().map(|r| r.map(f32::round)), [Some(40.0), Some(11.0), Some(10.0)], "its frames' own times, both stretches of them");
+
+    // Over, it is kept: its checkout may go. It is told the same, by this reading and by one begun anew.
+    assert!(!kept.exists(), "none is over yet");
+    let was = sea.clone();
+    let told = |all: &[std::sync::Arc<overview::read::runs::Run>]| {
+        let r = all.iter().find(|r| r.tree == "sea").expect("kept").clone();
+        assert_eq!((r.as_ref(), &r.times, &r.late, &r.card, &r.facts, &r.points), (was.as_ref(), &was.times, &was.late, &was.card, &was.facts, &was.points));
+        assert_eq!((r.first, r.size, r.world.as_str(), r.time, r.longest), (was.first, was.size, "3000", was.time, was.longest));
+        all.len()
+    };
+    let later = now + 60_000;
+    assert_eq!(told(r.read(&f.0, &kept, true, later)), 2);
+    assert_eq!(told(r.read(&f.0, &kept, true, later + 1)), 2);
+    let page = std::fs::read_to_string(&kept).expect("kept");
+    assert_eq!(page.lines().count(), 2, "each once");
+    std::fs::remove_dir_all(f.0.join(".claude")).expect("the checkouts gone");
+    assert_eq!(told(Reading::default().read(&f.0, &kept, true, later)), 2);
+    assert_eq!(std::fs::read_to_string(&kept).expect("still there"), page);
+}
+
+/// How many frames a second the slowest of them make: a hundredth, a thousandth, one at least; the share of them in each step.
+#[test]
+fn the_slowest_frames_tell_of_the_stutters() {
+    use overview::read::paces::Times;
+    let of = |v: serde_json::Value| Times::of(Some(&v));
+    let t = of(json!([[16.0, 989], [40.0, 10], [500.0, 1]]));
+    let round = |v: Option<f32>| v.map(f32::round);
+    assert_eq!((t.frames(), round(t.slowest(100)), round(t.slowest(1000))), (1000, Some(12.0), Some(2.0)), "ten frames in 860 ms; one in 500");
+    assert_eq!(of(json!([[20.0, 3]])).slowest(1000), Some(50.0), "of a few frames, the slowest one");
+    assert_eq!(Times::default().slowest(100), None, "not known is not told");
+    assert_eq!(t.shares().map(|s| (s * 1000.0).round()), [989.0, 0.0, 0.0, 10.0, 1.0]);
+    let mut more = of(json!([[40.0, 5], [12.0, 1]]));
+    more.add(&t);
+    assert_eq!(more, Times::all([&t, &of(json!([[12.0, 1], [40.0, 5]]))].into_iter()));
+    assert_eq!((more.frames(), more.told()), (1006, json!([[12.0, 1], [16.0, 989], [40.0, 15], [500.0, 1]])));
 }
 
 /// What the owner's page is told leaves this computer: no path in it, no address, and the same line while nothing happens.

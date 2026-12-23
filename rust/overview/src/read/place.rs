@@ -11,6 +11,8 @@ pub struct Place {
     /// The tickets (scripts/issue.mjs), and the pictures pasted for one not written yet.
     pub issues: PathBuf,
     pub pasted: PathBuf,
+    /// The game's runs that are over, a line each.
+    pub runs: PathBuf,
     /// The Claude app's folder of data, and that of its records.
     pub app: PathBuf,
     pub records: PathBuf,
@@ -26,6 +28,7 @@ impl Place {
             turns: var("STARGATE_TURNS").unwrap_or_else(|| builds.join("turns")),
             issues: told.join("issues"),
             pasted: told.join("pasted"),
+            runs: told.join("runs.jsonl"),
             told,
             app: var("LOCALAPPDATA").unwrap_or_default().join("Claude-Data"),
             records: var("USERPROFILE").unwrap_or_default().join(".claude").join("projects"),

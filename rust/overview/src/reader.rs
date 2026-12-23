@@ -3,7 +3,7 @@
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-use crate::clock::{Clock, now};
+use crate::clock::{Clock, MINUTE, now};
 use crate::read::docs::{self, Budget, Bug, Later};
 use crate::read::git::Trunk;
 use crate::read::issues::Issue;
@@ -14,6 +14,7 @@ use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::turns::Turns;
 use crate::read::{git, issues, logs, runs, sessions, told, turns, written};
+use crate::view::runs::Span;
 use crate::view::{Names, Read, View, branches, view};
 
 /// How often it looks, ms: whether the window is seen, with the turns and what was told; the sessions; git; the computer; all, unseen.
@@ -22,6 +23,8 @@ const SESSIONS: i64 = 4000;
 const GIT: i64 = 6000;
 const MACHINE: i64 = 30_000;
 const UNSEEN: i64 = 60_000;
+/// How often the runs that are over are kept while their page is not shown, and how long after the start first, ms.
+const KEEP: i64 = 30 * MINUTE;
 /// How often the words are made again with nothing new read: a time in them may have moved.
 const WORDS: i64 = 10_000;
 
@@ -30,8 +33,8 @@ const WORDS: i64 = 10_000;
 pub struct Want {
     /// How many of the branches' folders each look asks git of the files being written in.
     pub folders: usize,
-    /// The game's runs.
-    pub runs: bool,
+    /// The game's runs, those of a time.
+    pub runs: Option<Span>,
 }
 
 /// Everything read, each kept until its own next look.
@@ -94,12 +97,15 @@ impl Reader {
             new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }
         new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));
-        if self.want.runs {
-            let again = now - self.runs.2 >= MACHINE;
-            if again {
-                self.runs.2 = now;
-            }
-            new |= taken(&mut self.runs.1, self.runs.0.read(&place.repo, again, now).to_vec());
+        if self.runs.2 == 0 && self.want.runs.is_none() {
+            self.runs.2 = now - KEEP + MINUTE;
+        }
+        let again = now - self.runs.2 >= if self.want.runs.is_some() { MACHINE } else { KEEP };
+        if again {
+            self.runs.2 = now;
+        }
+        if again || self.want.runs.is_some() {
+            new |= taken(&mut self.runs.1, self.runs.0.read(&place.repo, &place.runs, again, now).to_vec());
         }
         if self.want.folders > 0 {
             let trees = branches::looked(&self.git.1, &self.sessions.1, now);
@@ -122,6 +128,7 @@ impl Reader {
             issues: &self.issues.1,
             logs: &self.logs.1,
             runs: &self.runs.1,
+            span: self.want.runs,
             bugs: &self.bugs,
             later: &self.later,
             budgets: &self.budgets,

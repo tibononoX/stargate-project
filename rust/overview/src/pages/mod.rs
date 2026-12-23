@@ -6,7 +6,8 @@ pub mod issues;
 pub mod openers;
 mod plans;
 mod sessions;
-mod telemetry;
+pub mod telemetry;
+mod together;
 mod turns;
 
 use std::path::PathBuf;
@@ -20,6 +21,7 @@ use crate::parts;
 use crate::pictures::Pictures;
 use crate::read::issues::{Draft, State};
 use crate::view::View;
+use crate::view::runs::Span;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
@@ -122,8 +124,10 @@ pub struct Shown {
     pub typing: bool,
     /// The branch, or the commit of the trunk's, opened: its name.
     pub branch: Option<String>,
-    /// The game's run opened, by its file, or what stands beside them, by its name; none, the first.
+    /// The game's run opened, by its file, or what stands beside them, by its name; none, all of them together.
     pub run: Option<String>,
+    /// The time they are looked at over.
+    pub span: Span,
     /// The computer's last two minutes.
     pub live: Live,
     pub asked: Vec<Asked>,
@@ -167,9 +171,10 @@ ring, how many commits. A green foot is a branch that came in.\n\nHanded over: i
 what you say of it. Either of you can close it, and open it again.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
         }
         Page::Telemetry => {
-            "What each run of the game writes in its own log every two seconds, read as it is written. Nothing of it leaves this computer.\n\nThe green line is what is aimed at: 60 \
-frames a second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods hold the shade of their trees.\n\nA run without a log of its own is told from its report: its frames and \
-the land alone."
+            "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: that \
+run did not write how long each frame took.\n\nWhat each run of the game writes in its own log every two seconds, read as it is written. Nothing of it leaves this computer.\n\nThe green line is \
+what is aimed at: 60 frames a second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods hold the shade of their trees. A run without a log of its own is told from its \
+report: its frames and the land alone."
         }
     }
 }

@@ -7,12 +7,14 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::{mark, text, whole, yes};
+use super::paces::Times;
+use super::{kept, mark, text, whole, yes};
 
 /// A stretch of a run, two seconds or less: from its start, s; its means a frame, ms; what it held in memory, GB.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Point {
     pub t: f32,
+    pub frames: f32,
     pub rate: f32,
     pub longest: f32,
     pub card: f32,
@@ -30,6 +32,13 @@ pub struct Late {
     pub took: f32,
     pub of: Vec<(String, f32)>,
 }
+impl Late {
+    /// What made it late: the least of its stretches that took half of it, since the longer ones hold it; else the longest but the whole.
+    pub fn cause(&self) -> &str {
+        let of = || self.of.iter().filter(|p| p.0 != "drawn");
+        of().rfind(|p| p.1 * 2.0 >= self.took).or_else(|| of().next()).map_or("", |p| &p.0)
+    }
+}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum End {
     /// Nothing says it ended: it goes on, or was stopped from outside.
@@ -39,7 +48,7 @@ pub enum End {
     Fault,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default)]
 pub struct Run {
     pub path: PathBuf,
     /// The folder of the checkout it was run in: the session's.
@@ -58,7 +67,9 @@ pub struct Run {
     /// A frame's parts, on the card and on the processor: each one's mean over the run, ms, the greatest first.
     pub card: Vec<(String, f32)>,
     pub cpu: Vec<(String, f32)>,
+    /// Its late frames, the last ones; of all of them, how many each part made late.
     pub late: Vec<Late>,
+    pub causes: Vec<(String, u32)>,
     pub said: Vec<(f32, String)>,
     pub end: End,
     /// It is a report's log: the frames and the land alone are told.
@@ -67,19 +78,75 @@ pub struct Run {
     pub frames: f32,
     pub time: f32,
     pub longest: f32,
+    /// How long each of its frames took, where it tells it.
+    pub times: Times,
 }
+/// (A log is only ever added to: the same length is the same run.)
+impl PartialEq for Run {
+    fn eq(&self, o: &Run) -> bool {
+        let of = |r: &Run| (r.at, r.last, r.end, r.points.len(), r.lates(), r.said.len());
+        self.path == o.path && of(self) == of(o) && self.frames == o.frames
+    }
+}
+/// How many late frames are kept, the last ones.
+pub const LATES: usize = 60;
 impl Run {
     /// Its frames a second, over all of it.
     pub fn rate(&self) -> f32 {
         self.frames / self.time.max(0.001)
     }
-    /// The mean of a figure over the points that tell it.
+    /// Its frames a second: in the mean, over the slowest hundredth of its frames, over the slowest thousandth.
+    pub fn rates(&self) -> [Option<f32>; 3] {
+        [(self.time > 0.0).then(|| self.rate()), self.times.slowest(100), self.times.slowest(1000)]
+    }
+    /// How many of its frames were late.
+    pub fn lates(&self) -> usize {
+        self.causes.iter().map(|c| c.1 as usize).sum()
+    }
+    /// What a figure is in the mean frame, of those that tell it.
     pub fn mean(&self, of: fn(&Point) -> f32) -> f32 {
-        let all: Vec<f32> = self.points.iter().map(of).filter(|v| *v > 0.0).collect();
-        all.iter().sum::<f32>() / all.len().max(1) as f32
+        let all = self.points.iter().map(|p| (of(p), p.frames.max(1.0))).filter(|p| p.0 > 0.0);
+        let (sum, frames) = all.fold((0.0, 0.0), |s, p| (s.0 + p.0 * p.1, s.1 + p.1));
+        sum / f32::max(frames, 1.0)
     }
     pub fn most(&self, of: fn(&Point) -> f32) -> f32 {
         self.points.iter().map(of).fold(0.0, f32::max)
+    }
+
+    /// Many runs as one, the oldest first: all their frames together, a point a run.
+    pub fn over(all: &[Arc<Run>]) -> Run {
+        let mut one = Run { at: all.first().map_or(0, |r| r.at), times: Times::all(all.iter().map(|r| &r.times)), ..Run::default() };
+        let (mut card, mut cpu) = (0.0, 0.0);
+        for r in all {
+            let most = |of: fn(&Point) -> f32| r.most(of);
+            one.points.push(Point {
+                t: one.points.len() as f32,
+                frames: r.frames,
+                rate: r.rate(),
+                longest: r.longest,
+                // (A report's log tells what the land took, never the whole of a frame.)
+                card: if r.old { 0.0 } else { r.mean(|p| p.card) },
+                work: r.mean(|p| p.work),
+                wait: r.mean(|p| p.wait),
+                ram: most(|p| p.ram),
+                vram: most(|p| p.vram),
+                ..Point::default()
+            });
+            for (to, new, had) in [(&mut one.card, &r.card, &mut card), (&mut one.cpu, &r.cpu, &mut cpu)] {
+                if !new.is_empty() {
+                    blended(to, new, *had, r.frames);
+                    *had += r.frames;
+                }
+            }
+            for (name, n) in &r.causes {
+                caused(&mut one.causes, name, *n);
+            }
+            one.frames += r.frames;
+            one.time += r.time;
+            one.longest = one.longest.max(r.longest);
+            one.last = one.last.max(r.last);
+        }
+        one
     }
 
     fn line(&mut self, v: &Value) {
@@ -97,9 +164,13 @@ impl Run {
         } else if yes(v, "first") {
             self.first = Some(t);
         } else if v.get("late").is_some() {
-            let of = parts(v, "of");
-            self.longest = self.longest.max(n("late"));
-            self.late.push(Late { t, took: n("late"), of });
+            let late = Late { t, took: n("late"), of: parts(v, "of") };
+            self.longest = self.longest.max(late.took);
+            caused(&mut self.causes, late.cause(), 1);
+            if self.late.len() == LATES {
+                self.late.remove(0);
+            }
+            self.late.push(late);
         } else if v.get("said").is_some() {
             self.said.push((t, text(v, "said")));
         } else if yes(v, "end") {
@@ -114,8 +185,10 @@ impl Run {
             if !world.is_empty() {
                 self.world = world;
             }
+            self.times.add(&Times::of(v.get("times")));
             self.points.push(Point {
                 t,
+                frames,
                 rate: frames / time,
                 longest: n("longest"),
                 card,
@@ -132,8 +205,16 @@ impl Run {
         }
     }
 }
+/// So many more late frames of a part's making, the part that made the most first.
+fn caused(to: &mut Vec<(String, u32)>, name: &str, more: u32) {
+    match to.iter_mut().find(|c| c.0 == name) {
+        Some(c) => c.1 += more,
+        None => to.push((name.into(), more)),
+    }
+    to.sort_by_key(|c| std::cmp::Reverse(c.1));
+}
 /// `[[name, ms], …]`.
-fn parts(v: &Value, key: &str) -> Vec<(String, f32)> {
+pub fn parts(v: &Value, key: &str) -> Vec<(String, f32)> {
     let one = |p: &Value| Some((p.get(0)?.as_str()?.to_string(), p.get(1)?.as_f64()? as f32));
     v.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(one).collect()).unwrap_or_default()
 }
@@ -178,7 +259,7 @@ pub fn reported(page: &str, last: i64) -> Option<Run> {
             Some(n.parse::<f32>().ok()? * if unit == "km" { 1000.0 } else { 1.0 })
         });
         let time = (t - before.unwrap_or(t - 0.5)).max(0.01);
-        run.points.push(Point { t, rate, card: land.parse().unwrap_or(0.0), high: high.unwrap_or(0.0), foot: rest.ends_with("on foot"), ..Point::default() });
+        run.points.push(Point { t, frames: rate * time, rate, card: land.parse().unwrap_or(0.0), high: high.unwrap_or(0.0), foot: rest.ends_with("on foot"), ..Point::default() });
         run.frames += rate * time;
         run.time += time;
         before = Some(t);
@@ -186,19 +267,21 @@ pub fn reported(page: &str, last: i64) -> Option<Run> {
     (!run.points.is_empty()).then_some(run)
 }
 
-/// How many runs are kept, the newest; one said nothing for so long is over, ms.
-const MOST: usize = 30;
+/// One said nothing for so long is over, ms.
 pub const OVER: i64 = 12_000;
 
-/// Each file read, how far, and what it told: only what was added to it is read again.
+/// Each file read, how far, and what it told: only what was added to it is read again. The runs that are over, kept beside: a checkout goes with its
+/// session, and its logs with it.
 #[derive(Default)]
 pub struct Reading {
     files: BTreeMap<PathBuf, (u64, i64, Option<Arc<Run>>)>,
+    kept: Option<BTreeMap<PathBuf, Arc<Run>>>,
     all: Vec<Arc<Run>>,
 }
 impl Reading {
-    /// Those there; `again`: the folders looked through again, else only those that still ran.
-    pub fn read(&mut self, repo: &Path, again: bool, now: i64) -> &[Arc<Run>] {
+    /// Every run known, the newest first; `again`: the folders looked through again, else only those that still ran. Those over are kept in `file`.
+    pub fn read(&mut self, repo: &Path, file: &Path, again: bool, now: i64) -> &[Arc<Run>] {
+        let kept = self.kept.get_or_insert_with(|| kept::read(file));
         let mut found: Vec<(PathBuf, String, (i64, u64))> = Vec::new();
         if again {
             let trees = std::fs::read_dir(repo.join(".claude/worktrees")).into_iter().flatten().flatten().map(|e| e.path());
@@ -207,14 +290,13 @@ impl Reading {
                 for (dir, end) in [(logs.join("runs"), "jsonl"), (logs, "txt")] {
                     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
                         let path = e.path();
-                        if let (true, Some(m)) = (path.extension().is_some_and(|e| e == end), mark(&path)) {
+                        let Some(m) = path.extension().filter(|e| *e == end).and_then(|_| mark(&path)) else { continue };
+                        if kept.get(&path).is_none_or(|k| k.last != m.0) {
                             found.push((path, tree.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()), m));
                         }
                     }
                 }
             }
-            found.sort_by_key(|(_, _, m)| -m.0);
-            found.truncate(2 * MOST);
             self.files.retain(|p, _| found.iter().any(|f| f.0 == *p));
         } else {
             let going = self.files.iter().filter(|(_, f)| now - f.1 < 5 * OVER);
@@ -233,12 +315,18 @@ impl Reading {
             self.files.insert(path, read);
         }
         if new {
-            self.all = self.files.values().filter_map(|f| f.2.clone()).collect();
+            let over: Vec<PathBuf> = self.files.iter().filter(|(_, f)| now - f.1 > OVER).map(|f| f.0.clone()).collect();
+            // (One that tells of no frame yet stays among the files: it is not read again until it moves.)
+            let over: Vec<Arc<Run>> = over.iter().filter_map(|p| self.files.get(p)?.2.clone()).filter(|r| !r.points.is_empty()).collect();
+            for run in kept::add(file, &over) {
+                self.files.remove(&run.path);
+                kept.insert(run.path.clone(), run);
+            }
+            self.all = self.files.values().filter_map(|f| f.2.clone()).chain(kept.iter().filter(|(p, _)| !self.files.contains_key(*p)).map(|k| k.1.clone())).collect();
             // (A run that leaves its own file leaves a report too, if it fails: told once.)
             let own: Vec<(String, i64)> = self.all.iter().filter(|r| !r.old).map(|r| (r.tree.clone(), r.at)).collect();
             self.all.retain(|r| !r.old || !own.iter().any(|(tree, at)| *tree == r.tree && (at - r.at).abs() < 5000));
             self.all.sort_by_key(|r| -r.at);
-            self.all.truncate(MOST);
         }
         &self.all
     }

@@ -12,17 +12,17 @@ What took time, where and when: always kept, told when a frame is late or on a k
 
 **Door**: `base::profile`: `Profiler` (`span`, `note`, `told`, `since`, `turn`), `Lane`, `Span`; `desk::telemetry`: `Telemetry` (`open`, `frame`, `late`, `said`, `told`), `Place`, `works`, `waits`.
 
-Door sum: `e40bc9ed`
+Door sum: `07e719f7`
 
 ## In and out
 
 `span` opens a stretch, closed as it goes out of use; `note` takes one measured elsewhere. `told`: a late frame's, the longest first. Any thread writes, none waits.
 
-**A run's telemetry** (the owner, 2026-12-23: "fed directly by the game logs if possible, showing performances details"): `logs/runs/<ms>.jsonl`, in the reports' folder ([crash reports](crash-reports.md)), a line of JSON for each thing, `t` its second. First what the run is (`facts`: its build, world, settings, card, driver; `size`; `who`); `first`, its first picture of the world; then every two seconds its `frames`, `for` how long, the `longest`, where one is (`world`, `high`, `foot`), each pass of the `card` and each stretch of the processor's (`cpu`) in the mean frame, ms, what the processor works and waits in it (`work`, `wait`), the memory held of how much, bytes (`ram`, `vram`); as they happen, a `late` frame and what ran in it, a card lost (`said`); `end`, where it ends well. The last twenty are kept. It stays on the player's computer. The owner's overview shows them ([the overview](the-overview.md)). Of the window's runs alone.
+**A run's telemetry** (the owner, 2026-12-23: "fed directly by the game logs if possible, showing performances details"): `logs/runs/<ms>.jsonl`, in the reports' folder ([crash reports](crash-reports.md)), a line of JSON for each thing, `t` its second. First what the run is (`facts`: its build, world, settings, card, driver; `size`; `who`); `first`, its first picture of the world; then every two seconds its `frames`, `for` how long, the `longest`, how many of them took each time (`times`: `[ms, frames]`, a tenth of a ms apart up to 100 ms, a ms up to 2 s: what an average hides is in the slowest of them), where one is (`world`, `high`, `foot`), each pass of the `card` and each stretch of the processor's (`cpu`) in the mean frame, ms, what the processor works and waits in it (`work`, `wait`), the memory held of how much, bytes (`ram`, `vram`); as they happen, a `late` frame and what ran in it, a card lost (`said`); `end`, where it ends well. The last twenty are kept. It stays on the player's computer. The owner's overview shows them ([the overview](the-overview.md)). Of the window's runs alone.
 
 ## How it is built
 
-A ring of so many, each entry four words written apart; a reader may see one half written, never a wrong name (a name is one word). Off, a span costs a look at a flag. The telemetry sums what the profiler and the card tell each half second, where the title is told; its lines are written by a thread of its own, which asks Windows for the memory held: no frame waits for the disk.
+A ring of so many, each entry four words written apart; a reader may see one half written, never a wrong name (a name is one word). Off, a span costs a look at a flag. The telemetry sums what the profiler and the card tell each half second, where the title is told; each frame's time is counted in a table kept from the start; its lines are written by a thread of its own, which asks Windows for the memory held: no frame waits for the disk.
 
 ## What is modular
 
@@ -39,7 +39,7 @@ Ours, 100 lines, in place of Tracy: no program apart to open, and it ships. web-
 
 ## Cost
 
-Some 50 ns a stretch, on. The telemetry: a line of some 1 KB every two seconds.
+Some 50 ns a stretch, on. The telemetry: a line of some 1.5 KB every two seconds.
 
 ## State
 

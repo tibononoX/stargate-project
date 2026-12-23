@@ -15,9 +15,7 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 - `overview/src/clock.rs`
 - `overview/src/reader.rs`
 - `overview/src/view.rs`
-- `overview/src/view/branches.rs`
-- `overview/src/view/plans.rs`
-- `overview/src/view/runs.rs`
+- `overview/src/view/*`
 - `overview/src/opens.rs`
 - `overview/src/live.rs`
 - `overview/src/lines.rs`
@@ -28,18 +26,16 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 - `overview/src/gate.rs`
 - `overview/src/read/*`
 - `overview/src/pages/*`
-- `overview/tests/reading.rs`
-- `overview/tests/shown.rs`
-- `overview/tests/tickets.rs`
+- `overview/tests/*`
 
-**Door**: `overview`, the window. `tools/overview.ps1`, from `rust/`: builds it in a turn and copies it to `stargate-build/overview`, beside the repository, where it is opened from; `-Shortcut` puts its shortcut on the desktop, `-Open` opens it. `--shot=<file.ppm>` with `--page=sessions|turns|plans|branches|issues|telemetry`, `--size=`, `--all`, `--plan=<name, _ for a space>`, `--phase=<its place>`, `--menu=n`, `--ticket=n`, `--new`, `--branch=<name or commit>`, `--run=<part of its file's way>`, `--point=x,y`: one page in a picture, no window opened. `--time`: how long a look and a picture take, in `overview-time.txt`. `--tickets --who=<short name>`: the bugs of the docs that are none yet, made tickets; one that is already is left as it is. `--repo=<folder>`: another repository. What nothing else says is told by [scripts/tell.mjs](../../../scripts/tell.mjs), and a session's tickets are written by [scripts/issue.mjs](../../../scripts/issue.mjs) ([WORKFLOW](../../../docs/WORKFLOW.md), 8).
+**Door**: `overview`, the window. `tools/overview.ps1`, from `rust/`: builds it in a turn and copies it to `stargate-build/overview`, beside the repository, where it is opened from; `-Shortcut` puts its shortcut on the desktop, `-Open` opens it. `--shot=<file.ppm>` with `--page=sessions|turns|plans|branches|issues|telemetry`, `--size=`, `--all`, `--plan=<name, _ for a space>`, `--phase=<its place>`, `--menu=n`, `--ticket=n`, `--new`, `--branch=<name or commit>`, `--run=<part of its file's way>`, `--span=<its place in the menu>`, `--point=x,y`: one page in a picture, no window opened. `--time`: how long a look and a picture take, in `overview-time.txt`. `--tickets --who=<short name>`: the bugs of the docs that are none yet, made tickets; one that is already is left as it is. `--repo=<folder>`: another repository. What nothing else says is told by [scripts/tell.mjs](../../../scripts/tell.mjs), and a session's tickets are written by [scripts/issue.mjs](../../../scripts/issue.mjs) ([WORKFLOW](../../../docs/WORKFLOW.md), 8).
 
-Door sum: `45e4a04c`
+Door sum: `bec349e3`
 
 ## In and out
 
 In, all of it kept already by others: the turns, those done and the notes' names (`stargate-build/turns`); the Claude app's list of sessions, each one's title, folder, dates and state; the end of each session's record, for its task list and an unanswered question; the notes left to the session that merges, for what was handed over; git, for the branch `rust-conversion`, what each merge brought it, the other branches of the Rust game and, while they are shown, the files being written in their folders; the docs as that branch has them ([BUGS](../../../docs/BUGS.md), [BACKLOG](../../../docs/BACKLOG.md), the plan's budgets, [the plans](../../../docs/RUST_PLANS.md) and the pages they link); the logs the games left in each worktree's `rust/logs` ([crash reports](crash-reports.md)), by name, date and first line, and, while they are shown, what each run's frames took ([profiler](profiler.md)); Windows, for the disks, the programs open and what they take; the graphics card's driver, for its load, memory, heat and watts. And from `stargate-build/overview`: `plan.json`, the two boards of before brought in once, and `told.jsonl`, a line each thing told since, and `issues/`, the tickets.
-Out: the window; and there, `away.json`, what the owner took off the list of what waits, `pinned.json`, the plan on the first page, and the owner's lines in the tickets. A ticket is a folder, `issues/<number>/`: `ticket.jsonl`, a line for each thing that happened to it (opened, said, a file added, a state given: open, in hand, to review, fixed, dropped), only ever added to, and a copy of each file. The number is whose folder could be made, so the window and a session never take the same. A picture pasted waits in `pasted/` until its ticket is written. The session a ticket is given to, or who has it in hand, is left a note by the turns' own script; one for nobody in particular goes to the session that merges. Nothing private is in the repository: titles, records, tickets and the plan stay on this computer.
+Out: the window; and there, `away.json`, what the owner took off the list of what waits, `pinned.json`, the plan on the first page, `runs.jsonl`, the game's runs that are over, and the owner's lines in the tickets. A ticket is a folder, `issues/<number>/`: `ticket.jsonl`, a line for each thing that happened to it (opened, said, a file added, a state given: open, in hand, to review, fixed, dropped), only ever added to, and a copy of each file. The number is whose folder could be made, so the window and a session never take the same. A picture pasted waits in `pasted/` until its ticket is written. The session a ticket is given to, or who has it in hand, is left a note by the turns' own script; one for nobody in particular goes to the session that merges. Nothing private is in the repository: titles, records, tickets and the plan stay on this computer.
 
 ## How it is built
 
@@ -53,13 +49,14 @@ Out: the window; and there, `away.json`, what the owner took off the list of wha
 
 **Where a plan stands** (`read/plans.rs`): a row of [RUST_PLANS](../../../docs/RUST_PLANS.md) names it and links the sections that list its phases (a table's rows, headings, or a numbered list). A phase is done or in hand as its own row or heading says in bold, or a sentence of those pages ("Step 3, done"); else it is ahead. Its hours are those its row guesses. The plan followed now is the one told step by step. All of it is read again only when a branch has moved.
 
-**What a run took** (`read/runs.rs`): each run of the game leaves a log of its own, a line every two seconds; only what was added to it is read, every 2 s, and only while the page is shown, so that a game that runs is followed as it plays. A run from before those logs is told from its report's last lines: its frames and the land alone. One that says nothing for 12 s and never said it ended was stopped from outside. A curve is cut at a quarter over what most of it is, so that one spike does not flatten the rest; what is over is amber.
+**What a run took** (`read/runs.rs`): each run of the game leaves a log of its own, a line every two seconds; only what was added to it is read, every 2 s, and only while the page is shown, so that a game that runs is followed as it plays. Its frames are told three ways (the owner, 2026-12-23: "average fps/1% low/0.1% low [...] so I can get quick view of stutters"), `read/paces.rs`: the average; the rate the slowest hundredth of its frames make; the slowest thousandth, one frame at least. Green from 60, lime from 45, amber from 30, red under. A run that did not write how long each frame took has the average alone. **All of them together** (`view/runs.rs`, `pages/together.rs`; the owner, the same day: "statistics for all runs combined with a timeframe I can choose"): the runs of the time picked in the menu made one, each weighing the frames it drew, world by world and session by session too. A checkout goes with its session and its logs with it, so a run that is over is kept in `runs.jsonl` (`read/kept.rs`), a line with all the page shows of it: each time the page looks, else every half hour. The last thousand are.
+A run from before those logs is told from its report's last lines: its frames and the land alone. One that says nothing for 12 s and never said it ended was stopped from outside. A curve is cut at a quarter over what most of it is, so that one spike does not flatten the rest; what is over is amber.
 
 **What is said** (`view.rs`) is made from what was read by plain functions, with the hour given: the same reading always says the same. What waits is in the order that matters: a question that stops a session's work, other questions, things to try, sessions stopped with steps left.
 
 **What it is handed** (`handed.rs`): files dropped or copied, a picture copied (a screenshot), a file chosen in Windows' own window. They go to the ticket being written, else to the one opened, else begin a new one. A ticket is written, its files copied and its pictures read small (`pictures.rs`) in threads beside: a long video never holds the window. What was being written stays until it is on the disk.
 
-**What another program is told** (`lines.rs`, `--lines`): no window; the turns, a line of JSON on its output each time they change, until its input is closed. It is for the owner's page on their phone: a word that holds a path or an address is left out, and its times are moments, so that nothing is said again while nothing happens.
+**What another program is told** (`lines.rs`, `--lines`): no window; the turns, a line of JSON on its output each time they change, until its input is closed. It is for the owner's page on their phone (its trial: [overview/page/index.html](../../overview/page/index.html)): a word that holds a path or an address is left out, and its times are moments, so that nothing is said again while nothing happens.
 
 **What it opens** (`opens.rs`): the game and the Ascended Editor of `rust-conversion`, where every finished piece goes, by that branch's own `tools/dev.ps1`, as the launcher does and under the same names, so each knows what the other opened. It builds again first what is behind. One open already comes to the front.
 
@@ -80,16 +77,15 @@ Out: the window; and there, `away.json`, what the owner took off the list of wha
 - A plan is what its pages say, phase by phase: `a_plan_is_read_from_the_pages_its_row_links_each_phase_as_they_say_it_stands`; each one named has its phases on the page it links: `every_plan_named_in_the_docs_has_its_phases`; `files_asked_of_git_together_come_apart_by_their_lengths`.
 - The "?" says what concerns the page shown, short enough to hold in a tip: `what_a_page_says_of_itself_is_short`.
 - A run is read as it is written, a line cut short waiting for its end: `a_run_of_the_game_is_read_from_its_log_as_it_is_written`; one goes on until it says nothing more: `a_run_goes_on_until_it_says_nothing_more`; a late frame is told by the part that made it: `a_late_frame_is_told_by_the_part_that_made_it`; a pass added to the game's frame needs its words here: `every_pass_of_a_frame_has_plain_words`.
+- The stutters are told by the slowest frames, and what is not known is not told: `the_slowest_frames_tell_of_the_stutters`; runs together weigh the frames each drew: `the_runs_of_a_time_are_told_together`; a rate has the owner's own colours: `a_rate_has_its_colour`. A run outlives its checkout: `a_run_of_the_game_is_read_from_its_log_as_it_is_written`. What another program is told holds no path and no address: `what_leaves_the_computer_holds_no_path_nor_address`.
 - One plan is pinned at a time: `one_plan_is_pinned_at_a_time`; the first page shows it, else the one followed: `the_first_page_shows_the_plan_pinned_else_the_one_followed`.
 - What is told changes the plan as it was brought: `what_is_told_changes_the_plan_as_brought`.
 - What stops a session waits first: `what_stops_a_session_waits_first_then_questions_then_things_to_try_then_the_stopped`; a session is at work, in line or quiet by what it does: `a_session_is_at_work_in_line_or_quiet_by_what_it_does`.
-- Nothing done, nothing changes on the screen within a minute: `nothing_changes_within_a_minute_when_nothing_was_done`.
-- What it opens is the newest finished one, by its own runner, and known when open: `what_is_opened_is_the_newest_finished_one_by_its_own_runner_and_known_when_open`.
+- Nothing done, nothing changes on the screen within a minute: `nothing_changes_within_a_minute_when_nothing_was_done`. What it opens is the newest finished one, by its own runner, and known when open: `what_is_opened_is_the_newest_finished_one_by_its_own_runner_and_known_when_open`.
 - A ticket keeps all that was said and handed, whoever writes it, and no number is given twice: `a_ticket_is_opened_with_its_files_answered_and_closed`, `numbers_go_up_and_what_cannot_be_copied_is_told`, `a_session_s_lines_are_read_as_ours`; those of the docs become some once, as they stand: `the_bugs_of_the_docs_become_tickets_once_each_as_it_stands`; one to review waits for the owner, many in one line, and stands for the bug it was made from: `a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_from`; its session is told what the owner did: `a_session_is_told_what_the_owner_did`, `what_the_owner_does_is_told_to_whom_it_concerns`.
 - What is handed reaches the right ticket, whole: `what_is_dropped_goes_to_the_ticket_written_or_opened_else_begins_one`, `the_files_copied_are_read_as_windows_lists_them`, `a_picture_copied_becomes_a_file_with_its_colours`; the games' logs are listed by their checkout: `the_games_logs_are_listed_the_newest_first_each_by_its_checkout`.
 - What takes the most of the computer is told by program: `what_takes_the_most_is_told_by_program_the_busiest_first`.
-- Each page is drawn full or empty: `every_page_is_drawn_with_everything_or_with_nothing_to_show`; a rectangle fills its own pixels: `a_rectangle_fills_its_own_pixels_and_no_other`.
-- Texts are cut where their details begin: `a_long_text_is_cut_where_its_details_begin_never_inside_a_bracket`, `a_title_and_a_report_are_cut_to_plain_words`; hours are said as here: `a_time_is_said_as_it_is_here`, `how_long_is_said_by_the_minute`.
+- Each page is drawn full or empty: `every_page_is_drawn_with_everything_or_with_nothing_to_show`; a rectangle fills its own pixels: `a_rectangle_fills_its_own_pixels_and_no_other`. Texts are cut where their details begin: `a_long_text_is_cut_where_its_details_begin_never_inside_a_bracket`, `a_title_and_a_report_are_cut_to_plain_words`; hours are said as here: `a_time_is_said_as_it_is_here`, `how_long_is_said_by_the_minute`.
 - Its edges size it: `the_edges_and_the_cut_corners_size_the_window_and_its_middle_does_not`. Its shortcut's file holds each size: `the_file_says_where_each_size_is`.
 
 ## Why so
@@ -104,14 +100,16 @@ Set first, then measured on the owner's computer (16 threads, 2560 by 1440), 202
 
 | | Aimed at | Measured |
 |---|---|---|
-| put away, or covered | under 0.01 % of the processor | 0.004 % (63 ms in 90 s) |
-| seen, at rest | under 0.05 % | 0.008 to 0.013 % |
+| put away, or covered | under 0.01 % of the processor | 0.004 % (31 ms in 55 s) |
+| seen, at rest | under 0.05 % | 0.03 to 0.04 %, by the page; the first version, without the computer watched, 0.01 % |
+| the turns' page, the computer live on it | under 0.3 % | 0.18 % |
+| the telemetry's page | under 0.1 % | 0.07 % |
 | the mouse moved over it without a stop | not set | 0.5 %, 8 % of one thread |
-| memory of its own | under 60 MB | 13 to 20 MB; 27 at the whole screen |
+| memory of its own | under 60 MB | 32 MB put away, 39 to 45 seen |
 | on the graphics card | none | none |
 | one picture, 2560 by 1440 | under 30 ms | 19 ms, the first 38 |
 | from its start to all there is to know on the screen | under 1 s | 0.8 s |
-| its program | under 10 MB | 6 MB |
+| its program | under 10 MB | 8.1 MB |
 
 A look: 0.7 ms the turns, 3.4 with the sessions, 15 with all. git is a program started by it, counted apart, only once its own files moved. For Claude: nothing is written to keep it current but the lines of what nothing else says.
 

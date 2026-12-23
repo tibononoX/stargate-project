@@ -3,8 +3,10 @@
 pub mod docs;
 pub mod git;
 pub mod issues;
+pub mod kept;
 pub mod logs;
 pub mod machine;
+pub mod paces;
 pub mod place;
 pub mod plans;
 pub mod record;

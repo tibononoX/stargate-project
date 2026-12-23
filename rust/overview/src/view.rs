@@ -148,7 +148,8 @@ pub struct View {
     pub people: Vec<Person>,
     /// The games' logs: when, whose, what it says of itself, where it lies.
     pub logs: Vec<Row>,
-    pub runs: Vec<runs::Ran>,
+    /// The game's runs of the time asked for, and all of them together; none, while nobody asks.
+    pub runs: Option<runs::Runs>,
     /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
@@ -175,6 +176,8 @@ pub struct Read<'a> {
     pub issues: &'a [Issue],
     pub logs: &'a [Log],
     pub runs: &'a [Arc<Run>],
+    /// Which of them are shown, by when they were; none, while their page is not.
+    pub span: Option<runs::Span>,
     pub bugs: &'a [Bug],
     pub later: &'a [Later],
     pub budgets: &'a [Budget],
@@ -209,9 +212,14 @@ fn called(r: &Read, name: &str) -> String {
     if let Some(found) = r.names.0.borrow().get(name) {
         return found.clone();
     }
-    let found = named(r, name).map_or_else(|| first_large(&name.strip_prefix("claude/").unwrap_or(name).replace('-', " ")), |s| s.title.clone());
+    let found = named(r, name).map_or_else(|| first_large(&bare(name).replace('-', " ")), |s| s.title.clone());
     r.names.0.borrow_mut().insert(name.into(), found.clone());
     found
+}
+/// A branch's name, or its folder's, without what the app adds at its ends.
+fn bare(name: &str) -> &str {
+    let name = name.strip_prefix("claude/").unwrap_or(name);
+    name.rsplit_once('-').filter(|(_, end)| end.len() == 6 && end.bytes().all(|b| b.is_ascii_hexdigit())).map_or(name, |n| n.0)
 }
 fn first_large(t: &str) -> String {
     let mut c = t.chars();
@@ -471,7 +479,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             .iter()
             .map(|l| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() })
             .collect(),
-        runs: runs::all(r, clock, now),
+        runs: r.span.map(|s| runs::all(r, s, clock, now)),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),

@@ -21,6 +21,7 @@ use overview::read::place::Place;
 use overview::read::{machine, told};
 use overview::reader;
 use overview::view::View;
+use overview::view::runs::Span;
 use ui::look;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, StartCause, WindowEvent};
@@ -152,6 +153,8 @@ struct Program {
     watched: Watch,
     /// The page drawn last.
     page: Page,
+    /// The time its runs are looked at over.
+    span: Span,
     window: Option<(Rc<Window>, Surface)>,
     events: Vec<Event>,
     modifiers: Modifiers,
@@ -199,6 +202,7 @@ pub fn run(place: Place, shown: Shown) {
         watch,
         watched: Watch::Kept,
         page: Page::Home,
+        span: Span::default(),
         window: None,
         events: Vec::new(),
         modifiers: Modifiers::NONE,
@@ -246,7 +250,7 @@ impl Program {
     /// Has the reader look now.
     fn look(&self) {
         let page = self.shown.page;
-        self.ask.send(reader::Want { folders: usize::from(page == Page::Branches), runs: page == Page::Telemetry }).ok();
+        self.ask.send(reader::Want { folders: usize::from(page == Page::Branches), runs: (page == Page::Telemetry).then_some(self.shown.span) }).ok();
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) {
@@ -292,6 +296,10 @@ impl Program {
         }
         for a in std::mem::take(&mut self.shown.asked) {
             self.asked(events, &window, a);
+        }
+        if self.span != self.shown.span {
+            self.span = self.shown.span;
+            self.look();
         }
         if self.page != self.shown.page {
             // (The branches' folders and the game's runs are looked at only while they are shown.)

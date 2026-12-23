@@ -1,5 +1,6 @@
 //! What the overview shows of what was read, and that it is drawn only when it changed.
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use egui::{Color32, Pos2, RawInput, Rect, vec2};
@@ -10,13 +11,15 @@ use overview::read::docs::{Bug, Mend};
 use overview::read::git::{Branch, Commit, Trunk};
 use overview::read::issues::{Issue, State};
 use overview::read::machine::{Disk, Machine, Open};
+use overview::read::paces::Times;
 use overview::read::record::{Ask, At, Followed, Step};
 use overview::read::runs::{End, Late, Point, Run};
 use overview::read::sessions::{Session, slug};
 use overview::read::told::{Phase, Plan, Told, Wait};
 use overview::read::turns::{Note, Ticket, Turns};
-use overview::view::runs::{cause, named};
+use overview::view::runs::{Span, named};
 use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
+use serde_json::json;
 
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
@@ -52,6 +55,7 @@ struct All {
     issues: Vec<Issue>,
     bugs: Vec<Bug>,
     runs: Vec<Arc<Run>>,
+    written: BTreeMap<PathBuf, Vec<String>>,
 }
 impl All {
     fn made() -> All {
@@ -102,25 +106,29 @@ impl All {
             issues: Vec::new(),
             bugs: Vec::new(),
             runs: Vec::new(),
+            written: BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
         }
     }
     fn view(&self, now: i64) -> View {
-        let read = Read {
+        view(&self.read(Some(Span::Week)), Clock::default(), now)
+    }
+    fn read(&self, span: Option<Span>) -> Read<'_> {
+        Read {
             turns: &self.turns,
             sessions: &self.sessions,
             trunk: &self.trunk,
-            written: &BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
+            written: &self.written,
             issues: &self.issues,
             logs: &[],
             runs: &self.runs,
+            span,
             bugs: &self.bugs,
             later: &[],
             budgets: &[],
             told: &self.told,
             machine: &self.machine,
             names: Names::default(),
-        };
-        view(&read, Clock::default(), now)
+        }
     }
 }
 
@@ -231,7 +239,17 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
     all.issues = vec![Issue { n: 4, title: "Holes".into(), text: "There".into(), files: vec!["x.png".into(), "x.mp4".into(), "x.txt".into()], ..Issue::default() }];
     all.bugs = vec![bug("Too dark", Mend::Open)];
     let points = (0..400).map(|k| Point { t: k as f32, rate: 60.0, longest: 18.0, card: 6.0, ..Point::default() }).collect();
-    all.runs = vec![Arc::new(Run { world: "7".into(), tree: "a".into(), at: NOW - HOUR, points, card: vec![("sky".into(), 2.0)], frames: 24000.0, time: 400.0, ..Run::default() })];
+    all.runs = vec![Arc::new(Run {
+        world: "7".into(),
+        tree: "a".into(),
+        at: NOW - HOUR,
+        points,
+        card: vec![("sky".into(), 2.0)],
+        frames: 24000.0,
+        time: 400.0,
+        times: Times::of(Some(&json!([[16.7, 23000], [120.0, 9]]))),
+        ..Run::default()
+    })];
     for v in [View::default(), all.view(NOW)] {
         for page in PAGES {
             let mut pixels = vec![0; size[0] * size[1]];
@@ -265,12 +283,53 @@ fn a_run_goes_on_until_it_says_nothing_more() {
     let mut all = All::made();
     all.runs = vec![run(1000, End::Well), run(60_000, End::None), run(1000, End::None), Arc::new(Run::default())];
     let v = all.view(NOW);
+    let runs = v.runs.as_ref().expect("its page asks for them");
     assert_eq!(
-        v.runs.iter().map(|r| (r.going, r.end)).collect::<Vec<_>>(),
+        runs.each.iter().map(|r| (r.going, r.end)).collect::<Vec<_>>(),
         [(true, ""), (false, ""), (false, "Stopped from outside")],
         "one that goes on first, one that told of no frame left out"
     );
-    assert_eq!((v.runs[0].place.as_str(), v.runs[0].who.as_str()), ("World 7, on foot", v.cards.iter().find(|c| c.title == v.runs[0].who).map_or("", |c| c.title.as_str())));
+    let one = &runs.each[0];
+    assert_eq!((one.place.as_str(), one.who.as_str()), ("World 7, on foot", v.cards.iter().find(|c| c.title == one.who).map_or("", |c| c.title.as_str())));
+}
+
+/// The runs of a time, all their frames together: a long run weighs as many frames as it drew, a world and a session have their own.
+#[test]
+fn the_runs_of_a_time_are_told_together() {
+    let run = |ago: i64, world: &str, tree: &str, frames: f32, time: f32, times: serde_json::Value| {
+        let points = vec![Point { frames, rate: frames / time, card: 1000.0 / frames, ..Point::default() }];
+        let causes = vec![("woods".to_string(), 2)];
+        Arc::new(Run { world: world.into(), tree: tree.into(), at: NOW - ago, last: NOW - ago, points, frames, time, causes, times: Times::of(Some(&times)), ..Run::default() })
+    };
+    let mut all = All::made();
+    all.runs = vec![
+        run(HOUR / 2, "7", "a", 5400.0, 90.0, json!([[16.7, 5399], [250.0, 1]])),
+        run(30 * HOUR, "7", "b", 600.0, 60.0, json!([[100.0, 600]])),
+        run(40 * 24 * HOUR, "8", "b", 10.0, 10.0, json!(null)),
+    ];
+    let over = |span: Span| {
+        let read = view(&all.read(Some(span)), Clock::default(), NOW).runs.expect("asked for");
+        (read.each.len(), read.timed, read.all.rates().map(|r| r.map(f32::round)), read.all.lates())
+    };
+    assert_eq!(over(Span::Hour), (1, 1, [Some(60.0), Some(48.0), Some(18.0)], 2));
+    assert_eq!(over(Span::Week), (2, 2, [Some(40.0), Some(10.0), Some(8.0)], 4), "6000 frames in 150 s; nearly all of the slowest sixty took 100 ms");
+    assert_eq!(over(Span::All).0, 3);
+    let week = view(&all.read(Some(Span::All)), Clock::default(), NOW).runs.expect("asked for");
+    let named: Vec<(&str, usize)> = week.worlds.iter().map(|g| (g.name.as_str(), g.runs)).collect();
+    assert_eq!((named, week.people.len(), week.timed), (vec![("World 7", 2), ("World 8", 1)], 2, 2), "the most played first");
+    assert!((week.all.mean(|p| p.card) - 0.499).abs() < 0.01, "each weighs its frames: {}", week.all.mean(|p| p.card));
+    assert!(view(&all.read(None), Clock::default(), NOW).runs.is_none(), "not made while nobody looks");
+}
+
+/// The owner's own steps: "green at or above 60, red below 30".
+#[test]
+fn a_rate_has_its_colour() {
+    use overview::pages::telemetry::hue;
+    assert_eq!([60.0, 59.6, 144.0].map(hue), [ui::look::GREEN; 3], "as it is read");
+    assert_eq!([59.0, 45.0].map(hue), [ui::look::LIME; 2]);
+    assert_eq!([44.0, 30.0].map(hue), [ui::look::AMBER; 2]);
+    assert_eq!(hue(29.0), hue(4.0));
+    assert!(![ui::look::GREEN, ui::look::LIME, ui::look::AMBER].contains(&hue(29.0)));
 }
 
 /// A pass added to the game's frame needs its words here.
@@ -292,7 +351,7 @@ fn a_late_frame_is_told_by_the_part_that_made_it() {
         late(150.0, &[("drawn", 140.0), ("the woods", 130.0), ("the meadow", 120.0), ("the pads", 1.0)]),
         late(130.0, &[("drawn", 67.0), ("the screen's picture", 60.0), ("the woods", 50.0)]),
     );
-    assert_eq!((cause(&deep), cause(&wide)), ("the meadow", "the screen's picture"));
+    assert_eq!((deep.cause(), wide.cause()), ("the meadow", "the screen's picture"));
 }
 
 #[test]

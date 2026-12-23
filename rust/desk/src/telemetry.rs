@@ -19,6 +19,28 @@ const EACH: Duration = Duration::from_secs(2);
 /// How many of a late frame's stretches are told, the longest.
 const MOST: usize = 12;
 
+/// How many frames took each time: a tenth of a millisecond apart up to 100 ms, a millisecond up to 2 s, all longer ones together. Room of its own, so
+/// that a frame counted asks for no memory.
+struct Times(Box<[u32]>);
+const FINE: usize = 1000;
+const COARSE: usize = 1900;
+impl Default for Times {
+    fn default() -> Times {
+        Times(vec![0; FINE + COARSE + 1].into())
+    }
+}
+impl Times {
+    fn count(&mut self, ms: f64) {
+        let k = if ms < 100.0 { (ms * 10.0).round() as usize } else { FINE + (ms - 100.0).round() as usize };
+        self.0[k.min(FINE + COARSE)] += 1;
+    }
+    /// `[[ms, frames], …]`, the shortest first, and all counted anew.
+    fn told(&mut self) -> Value {
+        let all = self.0.iter_mut().enumerate().filter(|(_, n)| **n > 0);
+        all.map(|(k, n)| json!([if k < FINE { k as f64 / 10.0 } else { (k - FINE) as f64 + 100.0 }, std::mem::take(n)])).collect()
+    }
+}
+
 /// How a stretch of a frame counts in the processor's work: `drawn` holds `shown`, which only waits for the screen.
 pub fn works(name: &str) -> i64 {
     match name {
@@ -64,6 +86,7 @@ pub struct Telemetry {
     since: Instant,
     frames: u32,
     longest: f64,
+    times: Times,
     card: (u32, Sums),
     cpu: (u32, Sums),
     /// Up to when the profiler was read.
@@ -83,7 +106,19 @@ impl Telemetry {
         let thread = std::thread::Builder::new().name("telemetry".into()).spawn(move || written(&to, &head, &card, &taken)).ok();
         let now = Instant::now();
         let began = now.checked_sub(reports.black.ran()).unwrap_or(now);
-        Telemetry { lines: Some(lines), thread, began, since: now, frames: 0, longest: 0.0, card: Default::default(), cpu: Default::default(), read: 0, first: true }
+        Telemetry {
+            lines: Some(lines),
+            thread,
+            began,
+            since: now,
+            frames: 0,
+            longest: 0.0,
+            times: Times::default(),
+            card: Default::default(),
+            cpu: Default::default(),
+            read: 0,
+            first: true,
+        }
     }
     fn tell(&self, mut line: Value) {
         line["t"] = seconds(self.began.elapsed()).into();
@@ -99,7 +134,9 @@ impl Telemetry {
             return;
         }
         self.frames += 1;
-        self.longest = self.longest.max(took.as_secs_f64() * 1000.0);
+        let took = took.as_secs_f64() * 1000.0;
+        self.longest = self.longest.max(took);
+        self.times.count(took);
     }
     /// A frame that took too long, and what ran in it.
     pub fn late(&self, took: u64, spans: &[Span]) {
@@ -135,8 +172,9 @@ impl Telemetry {
         let frames = f64::from(self.cpu.0.max(1));
         let of = |by: &dyn Fn(&str) -> f64| thousandth(self.cpu.1.iter().map(|(n, ms)| by(n) * ms).sum::<f64>().max(0.0) / frames);
         let Place { world, high, foot } = place();
+        let times = self.times.told();
         self.tell(json!({
-            "for": seconds(since), "frames": self.frames, "longest": thousandth(self.longest),
+            "for": seconds(since), "frames": self.frames, "longest": thousandth(self.longest), "times": times,
             "world": world, "high": thousandth(high), "foot": foot,
             "card": means(&self.card.1, f64::from(self.card.0)),
             "work": of(&|n| works(n) as f64), "wait": of(&|n| f64::from(u8::from(waits(n)))),
@@ -217,7 +255,7 @@ mod tests {
         let mut t = Telemetry::open(&reports, Some("a trial"), "a card", [320, 180]);
         t.frame(Duration::ZERO);
         let read = profiler.now();
-        for took in [16, 40] {
+        for took in [16, 40, 40, 140, 9000] {
             let from = profiler.now();
             profiler.note(&"drawn", Lane::Frame, from, 4_000_000);
             profiler.note(&"shown", Lane::Frame, from, 1_000_000);
@@ -236,7 +274,8 @@ mod tests {
         assert_eq!((&lines[0]["facts"]["world"], &lines[0]["who"], &lines[0]["size"]), (&json!("3000"), &json!("a trial"), &json!([320, 180])));
         assert_eq!((&lines[1]["first"], &lines[2]["late"], &lines[2]["of"][0]), (&json!(true), &json!(120.0), &json!(["drawn", 4.0])));
         let l = &lines[3];
-        assert_eq!((&l["frames"], &l["longest"], &l["foot"], &l["card"]), (&json!(2), &json!(40.0), &json!(true), &json!([["sky", 0.5], ["the land", 2.0]])));
+        assert_eq!((&l["frames"], &l["longest"], &l["foot"], &l["card"]), (&json!(5), &json!(9000.0), &json!(true), &json!([["sky", 0.5], ["the land", 2.0]])));
+        assert_eq!(l["times"], json!([[16.0, 1], [40.0, 2], [140.0, 1], [2000.0, 1]]), "how many frames took how long");
         assert_eq!((&l["work"], &l["wait"], &l["cpu"][0]), (&json!(3.0), &json!(1.0), &json!(["drawn", 4.0])));
         assert_eq!(lines[4]["end"], json!(true));
         Ok(())

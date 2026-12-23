@@ -32,7 +32,7 @@ A control room's screen, made to be read from across the room. Black glass lit b
 | Lime | `#cbe83a` | live, times, the small square before a heading |
 | Amber | `#ffb02e` | in progress, looked at |
 | Orange | `#ff6a2a` | a chevron locked |
-| Red | the alert alone (below) | the player is needed |
+| Red | the alert alone (below); in the overview, a frame rate under 30 (`#ff4d3d`, the owner, 2026-12-23) | the player is needed |
 
 ## Letters
 

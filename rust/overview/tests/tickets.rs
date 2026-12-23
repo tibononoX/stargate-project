@@ -86,7 +86,7 @@ fn what_the_owner_does_is_told_to_whom_it_concerns() {
     let (again, closed) = (Some(State::Open), Some(State::Fixed));
     assert_eq!([of("land", "sea", "", closed), of("land", "", "", closed)], ["sea", "land"]);
     // (Nobody's, from the docs or the owner's own: whoever hands out the work, and nobody once it is closed.)
-    assert_eq!([of("overview-app", "", "Dark", again), of(OWNER, "", "", None), of("overview-app", "", "Dark", closed)], ["optimization", "optimization", ""]);
+    assert_eq!([of("overview-app", "", "Dark", again), of(OWNER, "", "", None), of("overview-app", "", "Dark", closed)], ["stargate-game", "stargate-game", ""]);
 }
 
 /// The lines as the sessions' command writes them.
