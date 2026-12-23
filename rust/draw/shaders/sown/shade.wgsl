@@ -5,14 +5,14 @@
 var<private> v_at: vec3f;
 
 fn main_() {
-  let kind: i32 = i32(a_own.x + 0.5);
+  let kind: i32 = sownKind(a_own.x);
   let i: i32 = sownOf(kind);
   let where_: i32 = i32(a_own.y + 0.5);
   let south: f32 = f32((where_ >> 5u) & 1);
   let cover: i32 = where_ & 31;
   let now: f32 = warmNow(a_own.z, a_own.w, south);
   let snow: f32 = snowOn(cover, now, where_ >> 6u);
-  let to: mat3x3f = sownLaid(i, a_how.x);
+  let to: mat3x3f = sownLaid(i, a_how.x, sownBlown(a_own.x));
   let at: vec3f = to * a_at * (a_place.w * sownKinds.own[i].x) + a_place.xyz;
   v_mat = i32(a_mat.x + 0.5);
   v_uv = a_mat.yz;

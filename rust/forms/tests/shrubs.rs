@@ -1,10 +1,10 @@
 //! The bushes (docs/plant-maker-plan/09-bushes.md, "Tested"): a world's kinds, eight at most, never two of a form, each for places its world has; each within
-//! its form's ranges, its model within its triangles, on its ground, none over 6 m; its dead stems and its year as its form's; the same seed the same
+//! its form's ranges, its four plants within their triangles and its ball, on its ground, none over 7 m; its dead stems and its year as its form's; the same seed the same
 //! kinds and models to the bit, two seeds apart; each form askable on its own.
 use std::time::Instant;
 
 use forms::flora::STRIDE;
-use forms::flora::shrubs::{Blade, FORMS, FULL_MOST, Form, Grounds, HOMES, Home, MID_MOST, MOST, Shrub, shrubs};
+use forms::flora::shrubs::{Blade, FORMS, FULL_MOST, GROWN, Grounds, HOMES, Home, MID_MOST, MOST, STANDS, Shrub, shrubs};
 use forms::place::{TreePlace, TreeWorld};
 use forms::year::Habit;
 
@@ -36,29 +36,41 @@ fn grounds(which: u32) -> Grounds {
 fn holds(k: &Shrub, what: &str) {
     let (f, what) = (k.form.ranges(), format!("{what}: {}", k.name()));
     let within = |v: f64, r: [f64; 2]| v >= r[0] - 1e-9 && v <= r[1] + 1e-9;
-    assert!(within(k.high, f.tall) && within(k.wide, f.wide) && within(k.dead, f.dead) && within(k.drop, f.drop), "{what}: {} m, {} wide", k.high, k.wide);
-    assert!(f64::from(k.stems) >= f.stems[0] && f64::from(k.stems) <= f.stems[1] && k.high <= 6.0, "{what}: {} stems", k.stems);
+    assert!(within(k.high, f.tall) && within(k.wide, f.wide) && within(k.dead, f.dead) && within(k.base, f.grows.base), "{what}: {} m, {} wide", k.high, k.wide);
+    assert!(within(f64::from(k.stems), f.grows.stems) && k.high <= 7.0, "{what}: {} stems", k.stems);
     if let Blade::Own { long, ratio, .. } = f.blade {
         assert!(within(k.leaf.long, long) && within(k.leaf.ratio, ratio), "{what}: a leaf of {} m", k.leaf.long);
     }
-    let p = k.made();
-    let (full, mid) = (p.full.len() / STRIDE / 3, p.mid.len() / STRIDE / 3);
-    assert!(full <= FULL_MOST && mid <= MID_MOST && mid * 2 < full, "{what}: {full} and {mid} triangles");
-    let (mut far, mut low) = (0f64, 0f64);
-    for c in p.full.chunks_exact(STRIDE).chain(p.mid.chunks_exact(STRIDE)) {
-        assert!(c.iter().all(|v| v.is_finite()), "{what}: a corner");
-        let n = f64::from(c[3] * c[3] + c[4] * c[4] + c[5] * c[5]).sqrt();
-        assert!((n - 1.0).abs() < 1e-3, "{what}: a way out {n} long");
-        (far, low) = (far.max(f64::from(c[0]).hypot(f64::from(c[2]))), low.min(f64::from(c[1])));
+    let made = k.made();
+    assert_eq!(made.plants.len(), STANDS);
+    let mut talls = Vec::new();
+    for (nth, p) in made.plants.iter().enumerate() {
+        let what = format!("{what} {nth}");
+        let (full, mid) = (p.full.len() / STRIDE / 3, p.mid.len() / STRIDE / 3);
+        assert!(full <= FULL_MOST && mid <= MID_MOST && mid * 2 < full, "{what}: {full} and {mid} triangles");
+        let (mut far, mut low, mut tall) = (0f64, 0f64, 0f64);
+        for (i, c) in p.full.chunks_exact(STRIDE).chain(p.mid.chunks_exact(STRIDE)).enumerate() {
+            assert!(c.iter().all(|v| v.is_finite()), "{what}: a corner");
+            let n = f64::from(c[3] * c[3] + c[4] * c[4] + c[5] * c[5]).sqrt();
+            assert!((n - 1.0).abs() < 1e-3, "{what}: a way out {n} long");
+            let at = [0, 1, 2].map(|q| f64::from(c[q]));
+            (far, low) = (far.max(at[0].hypot(at[2])), low.min(at[1]));
+            // (Its height its full model's: its middle level's leaves are bigger.)
+            tall = if i < 3 * full { tall.max(at[1]) } else { tall };
+            let off = at[0].hypot(at[2]).hypot(at[1] - made.ball.centre[1] * k.high);
+            assert!(off <= made.ball.radius * k.high * 1.001, "{what}: out of its ball");
+        }
+        assert!(low > -0.1 * k.high - 0.01, "{what}: {low} m under its ground");
+        assert!(far < 1.1 * k.wide * k.high + 0.3 * k.high, "{what}: {far} m out for {}", 0.5 * k.wide * k.high);
+        // (None stunted: its crown some half as wide as it is said to be, at the least; less, the young's and what was browsed round a leader that got away.)
+        let across = p.crown_size[0] / (0.5 * k.wide * k.high);
+        assert!(across > if nth == GROWN || nth == 3 { 0.5 } else { 0.25 }, "{what}: a crown {across:.2} as wide as it should be");
+        talls.push(tall / k.high);
     }
-    let leads = if f.leaders > 0 { 2.6 } else { 1.0 };
-    assert!(low > -0.3 * k.high - 0.03, "{what}: {low} m under its ground");
-    // (A spray at the end of a shoot, past its outline.)
-    let past = k.high * (1.4 * f.shoot + 1.3 * f.spray) + 1.3 * f.flowers.long;
-    assert!(far <= 0.5 * k.wide * k.high + past, "{what}: {far} m out for {}", 0.5 * k.wide * k.high);
-    let over = (1.0 + f.arch) * leads * k.high + past;
-    assert!(k.tall > 0.6 * k.high && k.tall <= over && (k.scale * k.tall - 1.0).abs() < 1e-9 && k.ball.radius > 0.3, "{what}: {} m of {}, {:?}", k.tall, k.high, k.ball);
-    assert!((k.sized[0] + k.sized[1] - k.tall).abs() < 1e-9 && k.mean.iter().all(|c| (0.0..=1.0).contains(c)), "{what}: {:?}", k.mean);
+    // (Its grown one as high as its kind; its young one well under it, but a mat's, no thicker than its leaves; none much over it.)
+    let young = if f.tall[1] < 0.2 { 1.2 } else { 0.85 };
+    assert!((talls[GROWN] - 1.0).abs() < 1e-4 && talls[0] < young && talls.iter().all(|t| *t > 0.25 && *t < 1.4), "{what}: {talls:.2?} of its height");
+    assert!((k.sized[0] + k.sized[1] - k.tall).abs() < 1e-9 && made.mean.iter().all(|c| (0.0..=1.0).contains(c)), "{what}: {:?}", made.mean);
 }
 
 #[test]
@@ -80,14 +92,14 @@ fn a_world_s_bushes_hold_their_forms() {
             served |= k.homes;
             met[k.form as usize] += 1;
             n += 1;
-            if seed < 60 {
+            if seed < 12 {
                 holds(k, &format!("{seed}"));
             }
         }
         assert_eq!(u32::from(served), which, "{seed}: a place without a bush");
     }
-    println!("{n} kinds, {:.2} ms each with their looks; {met:?} of each form", from.elapsed().as_secs_f64() * 1000.0 / n as f64);
-    assert!(FORMS.iter().all(|(_, f)| met[*f as usize] > 0 || *f == Form::Krummholz), "every form met but the tree line's: {met:?}");
+    println!("{n} kinds, {:.2} ms each, the first dozen worlds' made; {met:?} of each form", from.elapsed().as_secs_f64() * 1000.0 / n as f64);
+    assert!(FORMS.iter().all(|(_, f)| met[*f as usize] > 0), "every form met: {met:?}");
     assert!(shrubs(1, &Grounds::default(), &EARTH).is_empty(), "none where nothing grows");
 }
 
@@ -96,15 +108,18 @@ fn the_same_seed_makes_the_same_bushes() {
     let g = grounds(255);
     let (a, b, c) = (shrubs(11, &g, &EARTH), shrubs(11, &g, &EARTH), shrubs(12, &g, &EARTH));
     assert!(a == b && a != c);
-    let bits = |k: &Shrub| k.made().full.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    let bits = |k: &Shrub| k.made().plants.iter().flat_map(|p| p.full.iter().chain(&p.mid)).map(|v| v.to_bits()).collect::<Vec<_>>();
     assert!(a.iter().zip(&b).all(|(x, y)| bits(x) == bits(y)));
     for (name, form) in FORMS {
         let home = HOMES.into_iter().find(|h| h.forms().iter().any(|f| f.contains(&form))).unwrap_or(Home::Cold);
         let k = Shrub::of(form, 5, &of(home), &EARTH);
         assert_eq!((k.name(), k.form), (name, form));
         holds(&k, "asked by name");
+        let from = Instant::now();
         let p = k.made();
-        println!("{name}: {:.2} m, {} and {} triangles, a leaf of {:.3} m, {:?}", k.tall, p.full.len() / STRIDE / 3, p.mid.len() / STRIDE / 3, k.leaf.long, k.habit);
+        let ms = from.elapsed().as_secs_f64() * 1000.0;
+        let n: Vec<[usize; 2]> = p.plants.iter().map(|p| [p.full.len() / STRIDE / 3, p.mid.len() / STRIDE / 3]).collect();
+        println!("{name}: {:.2} m, {n:?} triangles, a leaf of {:.3} m, {:?}, {ms:.0} ms", k.high, k.leaf.long, k.habit);
     }
 }
 

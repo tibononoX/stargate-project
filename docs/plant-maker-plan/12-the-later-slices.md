@@ -86,7 +86,7 @@ is its row of part 08's tables. Read at rust-conversion's 8ca437a6 (2026-12-22),
 
 - **Replaces**: things 0, 18, 22, 24, 34 and 35 (`bush`, `berry`, `thorn`, `greyShrub`, `heather`, `gorse`) and their rows of `kinds.rs`;
   `wetKind` (it puts heather on bogs), its other lines copied as they are.
-- **Made** (part 09): a world's own kinds by eight places, eight at most, kept apart, folded past the cap. Tall ones grown by `Build::Shrub`
+- **Made** (part 09; as it came to be: part 16): a world's own kinds by eight places, eight at most, kept apart, folded past the cap. Tall ones grown by `Build::Shrub`
   (`forms/src/grow/shrub.rs`, genes a struct `Shrub`), meshed by the trees' mesher to ~2,000 triangles full and ~700 middle, given to the
   things; low ones by the flora's makers given each kind's numbers; mats by a new runner maker, which slice 7 takes. Salts 6100 to 6119.
 - **Drawn**: by our things' programs, the trees' materials read from each kind's row of the trees' list (`PLANTS_AT`, room for 64:
@@ -202,4 +202,4 @@ world's own lists stand them; not timed (the owner: "Skip the timings for these"
 the mean beside 25 columns, counted where the game's own lists stand them (0 to 71 over 24 deserts of worlds 6 and 66; the "1 to 4" first written
 here was a guess): over part 04's 10, within a stand's 44 to 156, so left as it is; its chollas made stouter the same day, seen as thick as their
 coat of spines; spines on the low globes and pads painted only. Slice 3, the bamboo, built the same day (part 03). Slice 4, the mushrooms, the same day, on the
-owner's go for the night, relayed (its "Made" above). Slice 5, the stones, that night (part 13, "As built"). Slice 6, the bushes, after it (part 16), and slice 7, the small plants (part 17). Slice 8, the vines and lianas, on 2026-12-23 (part 18): the last.
+owner's go for the night, relayed (its "Made" above). Slice 5, the stones, that night (part 13, "As built"). Slice 6, the bushes, after it (part 16; made again on 2026-12-23), and slice 7, the small plants (part 17). Slice 8, the vines and lianas, on 2026-12-23 (part 18): the last.

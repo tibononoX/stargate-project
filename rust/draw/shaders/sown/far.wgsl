@@ -37,7 +37,7 @@ fn main_() {
   }
   let own: vec3f = vec3f(a_how.x, a_how.y, a_more.x);
   let foot: vec3f = a_place.xyz;
-  let to: mat3x3f = sownLaid(i, own.x);
+  let to: mat3x3f = sownLaid(i, own.x, false);
   let centre: vec3f = foot + to * ball.xyz * size;
   var toward: vec3f = fr.u_eyeAt - centre;
   let off: f32 = length(toward);
