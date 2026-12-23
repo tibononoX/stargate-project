@@ -45,7 +45,7 @@ In: the page's address, as desk's command line (`?world=3000&hour=10` is `--worl
 - **What the sun's disc is counted with** (`draw/src/counted.js`): our card's library leaves out, in a page, the set a pass counts into. The card refused the count and all of its frame with it: black, or still, as soon as the sun was in sight (seen 2026-12-23). The set is caught as it is made and put in its pass.
 - **Files**: the shaders and the rules are in the build already; the player's settings are kept in the browser; the clips come by fetch. The time is `web_time`'s: std's has none in a page.
 - **Its stack** is the desktop's main thread's, 8 MB (`site/build.rs`): the linker gives 1.
-- **Its loading screen** waits up to 15 minutes, not 2 (`opening.rs`, `LONGEST`), and what it waits for, every five seconds, then what each part of the load took, go to the console.
+- **Its loading screen** waits up to 15 minutes, not 2 (`opening.rs`, `LONGEST`), its shaders among what it waits for (`Scene::lacks`: once its world came sooner than they did, the screen lifted on black, 2026-12-23), and what it waits for, every five seconds, then what each part of the load took, go to the console.
 - **The sound**: cpal's Web Audio (its `wasm-bindgen` feature), fed on the page's thread. Chromium starts it on the click on Play.
 - **The pads**: gilrs's own for the web (the browser's Gamepad API). **The mouse**: caught by pointer lock (winit), as on a computer.
 

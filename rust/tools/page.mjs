@@ -227,7 +227,12 @@ const does = {
   async tap(code) { await key('keyDown', code); await sleep(80); await key('keyUp', code); },
   async click(x, y) { pointer = [Number(x), Number(y)]; await mouse('mouseMoved'); for (const t of ['mousePressed', 'mouseReleased']) await mouse(t, { button: 'left', clickCount: 1 }); },
   async move(x, y) { for (let k = 0; k < 20; k++) { pointer = [pointer[0] + Number(x) / 20, pointer[1] + Number(y) / 20]; await mouse('mouseMoved'); await sleep(16); } },
-  async shot(file) { writeFileSync(join(out, file), Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64')); return join(out, file); },
+  // (A picture of a world is over a megabyte: a black one was taken for one, its load told as done and timed so, 2026-12-23.)
+  async shot(file) {
+    const picture = Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+    writeFileSync(join(out, file), picture);
+    return `${join(out, file)}${picture.length < 100_000 ? `: HARDLY ANYTHING IN IT, ${picture.length} bytes` : ''}`;
+  },
   async frames(s) { const from = await evaluated('performance.now()'); await sleep(Number(s) * 1000); return `${frames(await evaluated(`window.watched.frames.filter((f) => f[0] > ${from})`))}\n             ${await evaluated('document.title')}`; },
   async told() {
     const page = await evaluated(`({ title: document.title, loaded: window.loaded, started: window.started, playing: ${PLAYING}, wasm: window.game?.memory.buffer.byteLength, said: document.getElementById('said').textContent, isolated: crossOriginIsolated })`);

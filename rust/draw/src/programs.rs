@@ -244,6 +244,10 @@ impl Programs {
         let of = |tile| self.slots.iter().find(|s| s.base == base && s.tile == tile)?.ready.as_ref();
         of(tile).or_else(|| of(Some(stand_in(base, tile)?)))
     }
+    /// A program let go of, as before it came: how a page has it till its browser gives it (tried on a computer, `desk/tests/load.rs`).
+    pub fn let_go(&mut self, base: &str) {
+        self.slots.iter_mut().filter(|s| s.base == base).for_each(|s| s.ready = None);
+    }
     /// Whether all that a pass draws with is there.
     pub fn ready(&self, pass: &Pass) -> bool {
         self.slots.iter().filter(|s| pass.programs.contains(&s.base)).all(|s| self.get(s.base, s.tile).is_some())
