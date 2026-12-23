@@ -130,3 +130,28 @@ fn a_trend_is_each_place_s_later_runs_against_its_earlier_ones() {
     assert!((woods.before - 6.0).abs() < 0.01 && (woods.after - 4.0).abs() < 0.01, "{woods:?}");
     assert_eq!(trend(&[]).places.len(), 0);
 }
+
+/// A picture clicked opens in the page's place, with the others of its ticket; the arrows go round them, Escape goes back; nothing else is opened so.
+#[test]
+fn a_picture_opens_in_the_page_s_place() {
+    use overview::pages::large::Large;
+    let files: Vec<std::path::PathBuf> = ["a.txt", "a.png", "a.mp4", "b.jpg"].map(Into::into).to_vec();
+    assert_eq!((Large::of(&files, 0), Large::of(&files, 2), Large::of(&files, 9)), (None, None, None));
+    let of = Large::of(&files, 3).expect("a picture");
+    assert_eq!((of.all.len(), of.at), (2, 1));
+    let (ctx, mut painter, size) = (egui::Context::default(), Painter::default(), [1280, 720]);
+    ui::look::set(&ctx);
+    let (v, mut shown) = (All::made().view(NOW), Shown { page: Page::Issues, large: Some(of), ..Shown::default() });
+    let mut press = |key: egui::Key, shown: &mut Shown| {
+        let key = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+        for events in [vec![key(true)], vec![key(false)]] {
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+            let out = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, true));
+            painter.take(&out.textures_delta);
+        }
+        shown.large.as_ref().map(|l| l.at)
+    };
+    assert_eq!([egui::Key::ArrowRight, egui::Key::ArrowLeft, egui::Key::Escape].map(|k| press(k, &mut shown)), [Some(0), Some(1), None]);
+    assert!(shown.asked.is_empty(), "the window stays");
+    assert_eq!(shown.pictures.wanted.len(), 2, "each read as it is first shown: {:?}", shown.pictures.wanted);
+}

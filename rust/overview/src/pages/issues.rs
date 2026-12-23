@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use egui::{Align2, Rect, Response, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use super::large::Large;
 use super::{Asked, Shown, Writing};
 use crate::parts::{columns, dropdown, heading, laid, none, say, scrolled, square, tip, under};
 use crate::read::docs::{Bug, Mend};
@@ -40,7 +41,7 @@ fn list(v: &View, which: usize) -> Vec<Item> {
             1 => ", 1 file".into(),
             n => format!(", {n} files"),
         };
-        let state = if t.issue.state == State::Hand { format!("In hand, {}", t.hand) } else { format!("{}, {}", t.issue.state.words(), t.by) };
+        let state = if t.issue.state == State::Hand { format!("In hand, {}", t.hand) } else { format!("{}{}, {}", if t.new.is_some() { "Not opened yet. " } else { "" }, t.issue.state.words(), t.by) };
         let at = match t.issue.state {
             State::Open => At::Ahead,
             State::Hand | State::Review => At::Now,
@@ -218,7 +219,14 @@ fn ticket(ui: &mut Ui, r: Rect, v: &View, t: &Ticket, shown: &mut Shown) {
     let state = if t.issue.state == State::Hand { format!("In hand, {}", t.hand) } else { t.issue.state.words().into() };
     let place = title(ui, r, &t.issue.title, &format!("Ticket {}. {state}. Opened by {}, {}", t.issue.n, t.by, t.opened));
     let (top, below) = under(place, place.height() / UNIT - if shown.reply.files.is_empty() { 10.0 } else { 17.0 });
+    if let Some(name) = t.new.as_ref().filter(|n| shown.seen.as_ref() != Some(n)) {
+        shown.seen = Some(name.clone());
+        shown.asked.push(Asked::Settle(name.clone()));
+    }
     scrolled(ui, top, &format!("ticket {}", t.issue.n), |ui| {
+        if !t.why.is_empty() {
+            why(ui, &t.why);
+        }
         if !t.issue.text.is_empty() {
             paragraph(ui, &t.issue.text, 1.08);
             ui.add_space(1.0 * UNIT);
@@ -241,6 +249,19 @@ fn ticket(ui: &mut Ui, r: Rect, v: &View, t: &Ticket, shown: &mut Shown) {
         ui.add_space(0.6 * UNIT);
     });
     answer(ui, below, v, t, shown);
+}
+
+/// Why it is the owner's to check, before all the rest: a bar at its left, as those that wait have.
+fn why(ui: &mut Ui, words: &str) {
+    let width = ui.available_width() - 0.8 * UNIT;
+    let words = laid(ui.painter(), words, look::read(1.08), look::WHITE, width - 2.6 * UNIT, 400);
+    let (r, _) = ui.allocate_exact_size(vec2(width, words.size().y + 3.4 * UNIT), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.8));
+    p.rect_filled(Rect::from_min_size(r.min, vec2(0.3 * UNIT, r.height())), 0.0, look::AMBER);
+    p.text(r.min + vec2(1.4, 0.7) * UNIT, Align2::LEFT_TOP, "Yours to check", look::strong(1.0), look::AMBER);
+    say(p, r.min + vec2(1.4, 2.4) * UNIT, words);
+    ui.add_space(1.2 * UNIT);
 }
 
 /// Whom what the owner does with a ticket is told: the session that has it in hand, else that opened it; for one that is nobody's, the session
@@ -412,7 +433,7 @@ fn adding(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, new: bool) {
     }
 }
 
-/// Its files: the pictures small, a film for a video, the rest by their names. A click opens one; `held`, not written yet, a cross takes one away:
+/// Its files: the pictures small, a film for a video, the rest by their names. A click opens one, a picture here; `held`, not written yet, a cross takes one away:
 /// which.
 fn files(ui: &mut Ui, files: &[PathBuf], shown: &mut Shown, held: bool) -> Option<usize> {
     if files.is_empty() {
@@ -441,7 +462,10 @@ fn files(ui: &mut Ui, files: &[PathBuf], shown: &mut Shown, held: bool) -> Optio
             }
         }
         if seen.clicked() {
-            shown.asked.push(Asked::Show(f.clone()));
+            match Large::of(files, k) {
+                Some(l) => shown.large = Some(l),
+                None => shown.asked.push(Asked::Show(f.clone())),
+            }
         }
         seen.on_hover_ui(|ui| tip(ui, &name(f)));
     }

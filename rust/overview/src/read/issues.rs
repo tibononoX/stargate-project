@@ -100,6 +100,13 @@ pub struct Issue {
     pub files: Vec<PathBuf>,
 }
 
+impl Issue {
+    /// What a session said as it gave it to the owner to look at: why it could not check it itself. None, where it is not theirs to look at.
+    pub fn given(&self) -> Option<&Said> {
+        self.said.iter().rev().find(|s| s.to == Some(State::Review)).filter(|s| self.state == State::Review && s.who != OWNER)
+    }
+}
+
 /// A ticket as its lines leave it.
 pub fn issue(n: u32, dir: &Path, lines: &[Value]) -> Issue {
     let mut t = Issue { n, ..Issue::default() };

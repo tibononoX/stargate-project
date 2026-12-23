@@ -532,6 +532,15 @@ impl ApplicationHandler<Come> for Program {
             };
             w.set_title(&format!("{waits}Stargate Galaxy Overview"));
         }
+        // (A ticket no session could check: the taskbar's button lights up, unless the owner is here or the overview was only just opened.)
+        let told = |of: &View| of.tickets.iter().filter_map(|t| t.new.clone()).collect::<Vec<_>>();
+        if !self.view.day.is_empty()
+            && let (before, Some((w, _))) = (told(&self.view), &self.window)
+            && !w.has_focus()
+            && told(&v).iter().any(|n| !before.contains(n))
+        {
+            w.request_user_attention(Some(winit::window::UserAttentionType::Informational));
+        }
         self.view = v;
         if let (true, Some(s), Some((w, _))) = (self.hidden, self.stands, &self.window) {
             let show = || {

@@ -9,7 +9,7 @@ use overview::pages::{self, PAGES, Page, Shown};
 use overview::paint::{Kept, Painter, Sheet, cut_corners, glass, rgb};
 use overview::read::docs::{Bug, Mend};
 use overview::read::git::{Branch, Commit, Trunk};
-use overview::read::issues::{Issue, State};
+use overview::read::issues::{Issue, Said, State};
 use overview::read::machine::{Disk, Machine, Open};
 use overview::read::plans::Hand;
 use overview::read::paces::Times;
@@ -364,15 +364,37 @@ fn a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_fro
     all.issues = vec![one];
     let v = all.view(NOW);
     assert_eq!(v.waits.iter().map(|w| (w.kind, w.ticket)).collect::<Vec<_>>()[2], (Kind::Review, Some(4)), "after the questions, before what is to try");
-    assert_eq!((v.bugs.len(), v.tickets[0].by.as_str(), v.counts), (1, "You", overview::view::Counts { review: 1, confirm: 1, ..Default::default() }), "a bug that has its ticket is counted once");
+    assert_eq!((v.bugs.len(), v.tickets[0].by.as_str(), v.counts), (1, "You", overview::view::Counts { review: 1, confirm: 1, new: 1, ..Default::default() }), "a bug that has its ticket is counted once");
     let one = all.issues[0].clone();
     all.issues.extend((5..9).map(|n| Issue { n, bug: String::new(), ..one.clone() }));
     let many: Vec<_> = all.view(NOW).waits.into_iter().filter(|w| w.kind == Kind::Review).map(|w| w.text).collect();
-    assert_eq!(many, ["5 tickets to review"], "many are one line");
+    assert_eq!(many, ["Holes", "Holes", "3 more tickets to review"], "the last two each on its own, the others one line");
     all.issues.truncate(1);
     all.issues[0].moved = "owner".into();
     assert!(all.view(NOW).waits.iter().all(|w| w.ticket.is_none()), "what the owner moved there waits for nobody");
+    assert_eq!(all.view(NOW).counts.new, 0);
     assert_eq!(v.people[0].short, "sea-waves");
+}
+
+/// It is told why it could not be checked, whatever is said after; it is new until it is opened, and put away with the others of its line it stays so.
+#[test]
+fn a_ticket_given_to_the_owner_says_why_and_is_new_until_it_is_opened() {
+    let mut all = All::made();
+    let said = |at: i64, text: &str, to: Option<State>| Said { at, who: "sea-waves".into(), text: text.into(), to };
+    let given = vec![said(NOW - HOUR, "No pad here to feel it with", Some(State::Review)), said(NOW - 5, "One more picture", None)];
+    all.issues = vec![Issue { n: 4, title: "Holes".into(), state: State::Review, moved: "sea-waves".into(), last: NOW - 5, said: given, ..Issue::default() }];
+    let v = all.view(NOW);
+    let wait = v.waits.iter().find(|w| w.kind == Kind::Review).expect("it waits");
+    assert_eq!((wait.more.as_str(), v.tickets[0].why.as_str(), v.counts.new), ("No pad here to feel it with", "No pad here to feel it with", 1));
+    all.told.away = vec![v.tickets[0].new.clone().expect("new")];
+    let opened = all.view(NOW);
+    assert_eq!((opened.counts.new, opened.counts.review, opened.waits.len()), (0, 1, v.waits.len()), "opened, it still waits");
+    all.told.away.push(wait.id.clone());
+    all.issues[0].last = NOW;
+    assert_eq!(all.view(NOW).waits.len(), v.waits.len() - 1, "more said of it does not bring it back");
+    // Given to them once more, it is new again.
+    all.issues[0].said.push(said(NOW, "Nor now", Some(State::Review)));
+    assert_eq!((all.view(NOW).counts.new, all.view(NOW).waits.len()), (1, v.waits.len()));
 }
 
 fn drawn(ctx: &egui::Context, painter: &mut Painter, size: [usize; 2], pixels: &mut [u32], ui: impl FnMut(&mut egui::Ui)) {
