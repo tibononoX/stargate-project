@@ -8,8 +8,9 @@ use base::bytemuck;
 pub const AT: usize = 43;
 pub const MANY: usize = 64;
 /// Today's kinds a maker of the world's own has taken over: its bushes (`world::numbers::bushes`), its mushroom (the world's
-/// first, `world::numbers::fungi`), its small plants (`world::numbers::herbs`): all of them but the dead wood, the driftwood and the termites' mounds.
-pub const TAKEN: [usize; 29] = [0, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42];
+/// first, `world::numbers::fungi`), its small plants (`world::numbers::herbs`), what is left on its ground
+/// (`world::numbers::remains`: stumps, driftwood, uprooted and termites' mounds): all of them.
+pub const TAKEN: [usize; 33] = [0, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42];
 /// Whether a thing's kind is one of its world's own, drawn by these programs, or one of today's.
 pub fn ours(kind: usize) -> bool {
     kind >= AT || TAKEN.contains(&kind)

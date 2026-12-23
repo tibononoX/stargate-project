@@ -221,7 +221,7 @@ impl Specked {
 mod tests {
     use super::*;
 
-    /// A world's own kinds, as its rules write them (its low cacti, its mushrooms, its small plants), are drawn far off by their program, its stones by
+    /// A world's own kinds, as its rules write them (its low cacti, its mushrooms, its small plants, what is left on its ground), are drawn far off by their program, its stones by
     /// theirs, never by today's (whose tables stop at kind 42).
     #[test]
     fn a_world_s_own_kinds_are_drawn_far_by_theirs() {
@@ -235,6 +235,6 @@ mod tests {
             sorted(far, (&mut today, &mut sown, &mut stones));
         }
         let kinds = |l: &[Far]| l.iter().map(|f| f.lain.own[0] as usize).collect::<Vec<_>>();
-        assert_eq!((kinds(&today), kinds(&sown), kinds(&stones)), (vec![32], vec![0, 17, 42, 43, 44, 46, 63], vec![1, 12, 50, 55]));
+        assert_eq!((kinds(&today), kinds(&sown), kinds(&stones)), (Vec::new(), vec![0, 17, 32, 42, 43, 44, 46, 63], vec![1, 12, 50, 55]));
     }
 }

@@ -44,6 +44,9 @@ pub mod mat {
     pub const COAT: f64 = 69.0;
     pub const JOINT: f64 = 70.0;
     pub const CHAIN: f64 = 71.0;
+    /// What is left on the ground (draw/shaders/remains.wgsl): dead wood, earth.
+    pub const LEFT_WOOD: f64 = 72.0;
+    pub const LEFT_EARTH: f64 = 73.0;
     /// Those that are leaves (a crown's, darker inside it): today's list whole, the hand-made trees' too.
     pub const LEAVES: [u32; 31] = [13, 12, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 34, 38, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51, 53, 55, 58, 60, 61, 62, 63];
 }
