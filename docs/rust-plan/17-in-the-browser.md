@@ -38,4 +38,6 @@ The first five are what makes it fast, one after the other, the greatest gain fi
 
 **What the page is held to** (the owner, 2026-12-23): "As long as the game loads properly and that it looks the same with no error, it's okay to have longer load times on browser". So its load is made no shorter for its own sake: what phases 2 to 4 still had to gain there is put off, and what is checked first is each view beside the desktop's, and that nothing fails.
 
+**Beside the desktop's, view by view** (2026-12-23, the same code, the same orders): the gate by day and at dusk, the pilot's seat, the DHD, two other worlds, a river, the open sea, hills, 400 km up, the whole globe, the wormhole and the world past it are the same but for the leaves and the ripples that move; no error of the card's. From 400 m and 20 km up the land was greener in the page: its woods' colour from afar is read off their trees' pictures, waited for, which a page cannot do, so it kept the colours of before any is read. Asked for since, and taken once it has come; a test holds the rest of the game to it. The deep nights are black on both sides and prove little.
+
 Taking Play in 3D's place no longer waits for "Finishing the game" ([14](14-finishing-the-game.md)); until that is done the land, the plants and the light still change, so phase 5's last tuning comes late.
