@@ -15,7 +15,15 @@ fn pixels(in: Packed) -> Buffer {
   // (By what was nearest today's, whose relief turns with it too: not its half way but a little before; its craters' rays a little sharper.)
   let turned: f32 = pow(v_abk.z, 0.7);
   let kept: vec2f = mix(slopesKept_(in.pages.x, at, wide), slopesKept_(in.pages.y, at, wide), turned);
-  // (Too fine a piece to have a page of its own: its rise is worked out where it is read, over its own mesh.)
-  let rise: f32 = select(mix(riseKept_(in.pages.x, at, wide), riseKept_(in.pages.y, at, wide), turned), 6e4, in.pages.x == 0u);
+  // (How much higher it stands over its own mesh, by its own page and its parent's, no other's: those lie over coarser meshes. Without them it is worked
+  // out (6e4), as where a pixel is wider than their coarsest half size.)
+  var rise: f32 = 6e4;
+  if (in.pages.x != 0u && ((in.pages.x >> 12u) & 15u) == 0u && wide < f32(textureNumLevels(u_rises)) - 0.9) {
+    if (v_abk.z <= 0.0) {
+      rise = riseKept_(in.pages.x, at, wide);
+    } else if (((in.pages.y >> 12u) & 15u) == 1u) {
+      rise = mix(riseKept_(in.pages.x, at, wide), riseKept_(in.pages.y, at, wide), v_abk.z);
+    }
+  }
   return withFiner_(kept, rise, freshKept_(select(in.pages.x, in.pages.y, in.pages.x == 0u), at, wide - 0.7));
 }

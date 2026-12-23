@@ -113,6 +113,20 @@ fn its_rise_is_its_two_heights_apart() {
     assert!(most < 0.002 && highest > 50.0, "{most} m off, rises up to {highest} m");
 }
 
+/// A way north told by one number (`north.wgsl`: the packed picture's, which has its land's fine height in the other's place) is the same way, all round.
+#[test]
+fn a_way_told_by_one_number_is_the_same_way() {
+    let (world, lattices) = ranged();
+    let mut s = State::new(&world, &lattices);
+    let mut most = 0f32;
+    for k in 0..3600 {
+        let a = k as f32 * std::f32::consts::TAU / 3600.0;
+        let back = s.northHere(V2 { x: a.cos(), y: a.sin() });
+        most = most.max((back.x - a.cos()).abs()).max((back.y - a.sin()).abs());
+    }
+    assert!(most < 1e-5, "{most} off");
+}
+
 /// The ranges' slopes, and the roughness they give the finer crests, written out by hand for the far light, are as true as the rest: today's leave
 /// out the hold's own slope (held_), some 8 % off at the half of the points, 30 % at nine tenths.
 #[test]

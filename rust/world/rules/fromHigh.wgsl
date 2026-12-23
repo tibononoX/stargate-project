@@ -1,4 +1,4 @@
-//! uses: bound, farPages, lattice, made/blocks, made/cover, made/look, relief, soils, world
+//! uses: bound, farPages, lattice, made/blocks, made/cover, made/look, north, relief, soils, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -633,12 +633,6 @@ var<private> finerRise_: f32 = 0.0;
 var<private> finerKept_: f32 = 6e4;
 var<private> finerN_: vec3f = vec3f(0.0, 1.0, 0.0);
 
-// A way of length one by how far round a square it is, 0 along x, from -2 to 2 (draw's packs.wgsl northTo_).
-fn northFrom_(a: f32) -> vec2f {
-  let t: f32 = 1.0 - abs(a);
-  return normalize(vec2f(t, select(1.0, -1.0, a < 0.0) * (1.0 - abs(t))));
-}
-
 fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   finerRise_ = 0.0;
   finerN_ = mesh;
@@ -652,9 +646,9 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
     return;
   }
   finerN_ = normalize(mix(mesh, n, fade));
-  // (Kept in its page: read there, not worked out again.)
+  // (Kept in its page whole: read there, not worked out again, and gone as its pixel grows too wide for it.)
   if (finerKept_ < 5e4) {
-    finerRise_ = finerKept_;
+    finerRise_ = fade * finerKept_;
     return;
   }
   let was: f32 = byShore_;

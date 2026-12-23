@@ -14,6 +14,7 @@ A world's map and squares put on the card; its pieces made there, each into its 
 - `draw/shaders/pass/make.wgsl`
 - `draw/shaders/pass/pages.wgsl`
 - `draw/shaders/pass/pages_corners.wgsl`
+- `world/rules/north.wgsl`
 
 Its maker's rule is today's: `made/pass_maker`.
 
@@ -23,13 +24,14 @@ Door sum: `9b3435a8`
 
 ## In and out
 
-In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the pictures and lists the land's programs bind: `u_map`, `u_water`, `u_climate`, `u_tiles`, `u_where`, `u_atlas`, `u_slopes`, `u_pages`, `u_fresh`. False where a program is still missing. Through `Scene::land`. `u_water`'s fourth number, none on the map, holds its lake districts' share of lake, as less than nothing, for what is seen of their lakes from too high for them to be drawn (`world/rules/fromHigh.wgsl` `pondsOnMap`; read as none everywhere else).
+In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the pictures and lists the land's programs bind: `u_map`, `u_water`, `u_climate`, `u_tiles`, `u_where`, `u_atlas`, `u_slopes`, `u_pages`, `u_rises`, `u_fresh`. False where a program is still missing. Through `Scene::land`. `u_water`'s fourth number, none on the map, holds its lake districts' share of lake, as less than nothing, for what is seen of their lakes from too high for them to be drawn (`world/rules/fromHigh.wgsl` `pondsOnMap`; read as none everywhere else).
 
 ## How it is built
 
 - Squares: each slot's layers written as its square comes, its place told in `u_where`, a byte a place.
 - A piece, three compute steps: `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot: 16 a frame as one plays (`MOST`), 48 in one that nobody sees (`MOST_HURRIED`, what there is room for). Lists lie piece after piece.
-- A page: the quarter's own grid drawn flat over it (`pages_corners`), each point the slopes its mesh does not hold (`finer_`), once a half size, as a pixel that wide would see it. 16 bits a way; on a world without air, beside it, how fresh its craters are, 8 bits.
+- A page: the quarter's own grid drawn flat over it (`pages_corners`), each point the slopes its mesh does not hold (`finer_`) and how much higher the land stands than it, once a half size, as a pixel that wide would see it. 16 bits a way, 16 the height; on a world without air, beside it, how fresh its craters are, 8 bits.
+- The height is laid in the packed picture, metres, for the covers, the snow's line and the rock's (`fromHigh.wgsl` `finerHere`): read from the piece's own page, and as it turns into its parent from its parent's: a page higher up lies over a coarser mesh, and told hills tens of metres off. 60,000 where neither is there (the three coarsest depths; a piece too fine for a page of its own; from some 40 km up, where more pieces are seen than there are pages), and then the pixel works it out itself, as every pixel did before 2026-12-23. Its way north is told by one number there, not two, to make room (`north.wgsl`).
 - `pack` reads them by a pixel's width along the chart's axes, as today measures it; from the parent's page as it turns into it.
 
 ## What is modular

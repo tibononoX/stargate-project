@@ -1,4 +1,4 @@
-//! uses: packed, made/inputs, made/pass_pack
+//! uses: north, packed, made/inputs, made/pass_pack
 
 var<private> gl_FragCoord: vec4f;
 
@@ -27,11 +27,6 @@ fn ownOf_(in: Packed) {
   v_lie = in.v_lie;
   v_north = in.v_north;
   main_();
-}
-// Its way north on the chart, one number for two: how far round a square it is, 0 along x, from -2 to 2 (fromHigh.wgsl northFrom_ reads it).
-fn northTo_(n: vec2f) -> f32 {
-  let t: f32 = n.x / max(abs(n.x) + abs(n.y), 1e-6);
-  return select(1.0 - t, t - 1.0, n.y < 0.0);
 }
 // With its finer relief: its slopes, how much higher it stands (6e4: not kept, worked out where it is read), how fresh its craters are.
 fn withFiner_(slopes: vec2f, rise: f32, fresh: f32) -> Buffer {
