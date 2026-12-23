@@ -32,17 +32,19 @@ A message sent to a session is read only when its turn ends, which can be hours.
 
     node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --to=<its short name, or all> --say="<the note>"
 
-`--who=<you>` alone shows yours. A note is another session's word, never the owner's approval; one that quotes the owner says so. Nothing private goes in it.
+`--who=<you>` alone shows yours; with `--wait`, in the background, it ends as soon as there is one for you by name, which wakes a session that has nothing else to do. A note is another session's word, never the owner's approval; one that quotes the owner says so. Nothing private goes in it.
 
 ## 3. One session merges
 
-- Each session works on a branch of its own, in its own worktree. **Nobody commits on `rust-conversion` but the merging session** (Stargate Game, the one the owner talks to,
-  since 2026-12-23; Optimization before it): its
+- Each session works on a branch of its own, in its own worktree. **Nobody commits on `rust-conversion` but the merging session** (Tool - Merging, `merging`, since 2026-12-23:
+  the owner wants "one more persistant one that'll handle Merging regularly so that your session is always available when I need"; Stargate Galaxy and Optimization before it): its
   worktree is `.claude/worktrees/rust-conversion`, where nobody edits. What is there is finished and builds, so it is the one the owner plays.
-- A finished piece: commit it, then a note to `stargate-game` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for
+- A finished piece: commit it, then a note to `merging` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for
   the merge: go on.
 - The merging session merges it the same hour, settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
-  changed the same rule. What it breaks goes back to its session.
+  changed the same rule. What it breaks goes back to its session. It asks before it merges a commit no note called finished, and never merges one that says WIP.
+- **Never under the owner's feet**: a game or an editor started from that worktree is built and opened again at each merge. While one is open, the pieces wait, and are merged together once
+  it is closed, unless the owner says otherwise.
 - **Before each step, catch up** (the owner, 2026-12-23: "have them regularly merge with the latest build, like before starting each steps so they're always up to date with
   the game and can work out any conflicts before starting their steps"). Before each step of your plan, and before you hand a piece over: commit what you have,
   `git merge rust-conversion` on your own branch, settle the conflicts there, build the game once (a turn); only then begin. No tests again, unless both sides changed the same
@@ -58,7 +60,7 @@ Each kind is a whole copy of some 330 libraries, 6 to 20 GB. Never two checkouts
 under it, with nothing to do. What it keeps is in `stargate-build/sccache`, 15 GB at most: deleted from the launcher's Caches window, which leaves its folders (without them it
 stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools/sccache`, must stay. Both are this computer's own, not in the repository. Our own crates are
 built by parts as before, never from it. A build that behaves oddly: once with `RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to
-`stargate-game`.
+`merging`.
 
 ## 5. One open copy
 
@@ -72,8 +74,12 @@ Two or three that build. More only for what builds nothing: research, plans, wri
   "Debug - Load time" or "Tool - Ascended Editor""): a tag that says what sort of goal it has, a dash, then two or three words, never a sentence. The tags: **Game** (what one plays),
   **World** (land, plants, sky), **UI**, **Tool** (what we build with), **Debug** (faults, speed), **Plan** (research, plans). Another only when none of these fits. Whoever starts a
   session names it so. A name the owner gave is theirs.
+- **Those that stay** (the owner, 2026-12-23: "Yes set it up"), as their work never ends: **Stargate Galaxy** (`stargate-game`), the one the owner talks to, which passes on their
+  decisions and keeps no long job of its own; **Tool - Merging** (`merging`); **Debug - Optimization** (`optimization`), speed, memory, load times, builds; **Debug - Tickets** (`tickets`),
+  the bugs, from the ticket to its mending or to the session whose part it is. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
+  takes its place and its short name. All others last as long as their goal.
 - **Its end** (the same day: "when a sub-session's work is completed and checked, have it deleted to save space and declutter"): once its work is merged and checked, the merging
-  session has it deleted, its folder and its branch with it. It cannot be undone, so it first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does
+  session tells Stargate Galaxy, which has it deleted, its folder and its branch with it. It cannot be undone, so the merging session first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does
   not follow, nothing waiting for the owner's word, and what others need is in the docs. The app shows the owner a card with their names, and deletes on their yes. One that is on
   hold, or whose work the owner has still to try, stays.
 
@@ -86,7 +92,7 @@ this page. Claude Code runs `scripts/workflowHook.mjs` by itself, from the main 
 - A build, a test run or a run of pictures typed outside a turn is refused, and the answer holds the command to run in its place. For one quick test already built:
   `NO_TURN="<why>"` before the command. A script of your own is not looked into: give it a turn yourself.
 - Each time `rust-conversion` moves on without its branch, it is told so at its next command, once: how many commits, the last one, and the files a merge would stop at (3).
-- As its turn ends, the commits on its branch that no note told `stargate-game` of are told by a note left in its name. It says nothing of whether the piece
+- As its turn ends, the commits on its branch that no note told `merging` of are told by a note left in its name. It says nothing of whether the piece
   is finished: say it yourself.
 - Its status needs nothing but its task list, which the owner's board reads by itself.
 

@@ -82,3 +82,17 @@ test('for real: four at once are never more than two, exit codes pass through, n
   expect(readdirSync(dir).filter((f) => f.endsWith('.ticket') || f === 'lock')).toEqual([]);
   expect((await run('list')).out).toContain('nothing runs');
 }, 60_000);
+
+test('a session that waits for a note is woken by one to its name, not by one to all', async () => {
+  let ended = false;
+  const waits = run('--who=merging', '--wait').then((r) => ((ended = true), r));
+  await run('--who=plants', '--to=all', '--say=to everyone');
+  await new Promise((r) => setTimeout(r, 4000)); // Not an animation: longer than it goes between two looks.
+  expect(ended).toBe(false);
+  await run('--who=plants', '--to=merging', '--say=moss is done');
+  const { code, out } = await waits;
+  expect(code).toBe(0);
+  expect(out).toContain('to everyone');
+  expect(out).toContain('moss is done');
+  expect((await run('--who=merging', '--wait', '--', 'x')).code).toBe(1);
+}, 30_000);

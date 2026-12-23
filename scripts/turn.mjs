@@ -5,6 +5,7 @@
 //   ... --who=<name> --timing -- <command>       alone          ... list       who runs, who waits
 //   ... --for="<what it is, in plain words>"       told on the board the owner looks at (scripts/turnBoard.mjs)
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
+//   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
 // Nothing runs by itself: a turn is one call, and ends with it. Every copy of this file keeps the same turns (beside the repository, never in it).
 import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
@@ -19,6 +20,8 @@ export const GATHER_MS = 15 * 60_000;
 /** A turn not touched for this long is a dead one's (each is touched every beat). */
 export const STALE_MS = 10 * 60_000;
 const BEAT_MS = 2000;
+/** How often a session that waits for a note looks for one. */
+const LOOK_MS = 3000;
 
 const waiting = (t) => !t.started;
 const byAsked = (a, b) => a.asked - b.asked || (a.id < b.id ? -1 : 1);
@@ -58,7 +61,7 @@ export function told(args) {
   const get = (k) => own.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const who = get('who');
   if (who !== undefined && !/^[a-z0-9-]+$/.test(who)) throw new Error('--who: small letters, figures and dashes, the session\'s short name');
-  return { who, to: get('to'), say: get('say'), purpose: get('for'), timing: own.includes('--timing'), list: own.includes('list'), command: cut < 0 ? [] : args.slice(cut + 1) };
+  return { who, to: get('to'), say: get('say'), purpose: get('for'), timing: own.includes('--timing'), list: own.includes('list'), wait: own.includes('--wait'), command: cut < 0 ? [] : args.slice(cut + 1) };
 }
 
 /** Where the turns are kept: beside the repository, the same for every worktree. */
@@ -129,12 +132,17 @@ export function read(dir, now, sweep = true) {
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}`;
 
-function notes(dir, who) {
+/** The notes' lines, and how many of them `who` was shown. */
+function mail(dir, who) {
   const file = path.join(dir, 'notes.jsonl');
-  if (!who || !existsSync(file)) return;
-  const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean);
   const mark = path.join(dir, `${who}.read`);
-  const seen = existsSync(mark) ? Number(readFileSync(mark, 'utf8')) : 0;
+  return { mark, lines: existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [], seen: existsSync(mark) ? Number(readFileSync(mark, 'utf8')) : 0 };
+}
+
+function notes(dir, who) {
+  if (!who) return;
+  const { mark, lines, seen } = mail(dir, who);
+  if (!lines.length) return;
   for (const n of unread(lines, who, seen)) console.log(`[turn] NOTE from ${n.from}, ${clock(n.at)}:\n${n.text}\n`);
   writeFileSync(mark, String(lines.length));
 }
@@ -158,7 +166,21 @@ async function main() {
     await locked(dir, () => appendFileSync(path.join(dir, 'notes.jsonl'), `${JSON.stringify({ at: Date.now(), from: t.who, to: t.to, text: t.say })}\n`));
     return 0;
   }
+  if (t.wait) {
+    if (!t.who || t.command.length) throw new Error('--wait: with --who, and no command');
+    // (Those to all wake nobody: shown with the next one of its own.)
+    const file = path.join(dir, 'notes.jsonl');
+    let size = -1;
+    for (;;) {
+      const now = existsSync(file) ? statSync(file).size : 0;
+      const { lines, seen } = await locked(dir, () => mail(dir, t.who));
+      if (now !== size && unread(lines, t.who, seen).some((n) => n.to === t.who)) break;
+      size = now;
+      await wait(LOOK_MS);
+    }
+  }
   await locked(dir, () => notes(dir, t.who));
+  if (t.wait) return 0;
   if (!t.command.length) {
     const all = (await locked(dir, () => read(dir, Date.now()))).sort((a, b) => (a.started ? 0 : 1) - (b.started ? 0 : 1) || byAsked(a, b));
     if (t.list || !t.who) console.log(all.length ? all.map(said1).join('\n') : 'nothing runs, nobody waits');
