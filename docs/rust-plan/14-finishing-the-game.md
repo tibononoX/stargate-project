@@ -27,7 +27,7 @@ One phase, one session: phases of different sessions go on side by side, those o
 | 6. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md) | |
 | 7. The suns | From planets, in space, from close; each kind of star | [06](06-the-phases.md), "To do after phase 9" | |
 | 8. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4 | |
-| 9. In the browser | The same game in a page of the site, then in Play in 3D's place | Its own plan, `17-in-the-browser.md`, on its session's branch until merged | Game - Browser version |
+| 9. In the browser | The same game in a page of the site, then in Play in 3D's place | [17](17-in-the-browser.md) | Game - Browser version |
 
 It ends when the owner plays it in place of the web game, on their computer and in the browser. After it: [the weather](../RUST_WEATHER_PLAN.md).
 
