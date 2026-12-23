@@ -29,6 +29,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --camera=eyes     on foot, seen so: near, middle, far (behind him), eyes
   --open=options:sound   a screen open from the start: paused, options:<game, graphics, sound, controls, interface>, map:<planet, system, galaxy>
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
+  --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
+                    window behind the others, silent, --size its size; the player's settings read, never written
   --logs=<folder>   where reports of faults are written; without it logs/
   --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
   --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
@@ -92,6 +94,8 @@ pub struct Told {
     pub world_named: Option<String>,
     /// Where its reports of faults go; none: `logs/`.
     pub logs: Option<String>,
+    /// Given orders by files written there, while open (`driven`).
+    pub drive: Option<std::path::PathBuf>,
     /// Whose copy it is, in its window's title (`--who`): a session that opens one to try things names it, so the owner sees whose it is.
     pub who: Option<String>,
     /// A fault made on purpose, once its world is drawn: `main`, `pool`, `card`.
@@ -184,6 +188,7 @@ impl Told {
                 "--resume" => t.resume = Some(value != "new"),
                 "--logs" => t.logs = Some(value.into()),
                 "--who" => t.who = Some(value.into()),
+                "--drive" if cfg!(feature = "watch") && !value.is_empty() => t.drive = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
                 "--fault" => t.fault = Some(value.into()),
@@ -233,8 +238,7 @@ impl Told {
                 "--wide" => t.from.wide = Some(value.parse().map_err(|_| wrong())?),
                 "--from" => {
                     let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
-                    t.from.place = all.try_into().map_err(|_| wrong())?;
-                    t.fly = true;
+                    (t.from.place, t.fly) = (all.try_into().map_err(|_| wrong())?, true);
                 }
                 "--at" => {
                     let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
@@ -252,7 +256,8 @@ impl Told {
                 _ => return Err(wrong()),
             }
         }
-        Ok(t)
+        // (Driven: silent, and where it is is no one's to resume.)
+        Ok(if t.drive.is_some() { Told { quiet: true, resume: None, ..t } } else { t })
     }
 
     pub fn window(&self) -> bool {
@@ -271,6 +276,7 @@ mod tests {
         assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));
+        assert!(of("--drive=out/drive --resume").is_ok_and(|t| t.window() && t.quiet && t.resume.is_none()) && of("--drive").is_err());
     }
     /// The flights that tell pops over a place told by `--at` (shot.rs flies them over it): its latitude and longitude kept, no window.
     #[test]

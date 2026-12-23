@@ -3,11 +3,12 @@
 //! address book take them as in the game. A view whose loading screen is up hears nothing (the owner, 2026-12-23: "make sure the game cannot be
 //! interacted with WHILE loading"): all of it comes through `Views`' doors below; the editor's own tabs, menus and window are not the view's.
 use egui::{Event, Modifiers};
-use winit::event::{ElementState, KeyEvent};
-use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::keyboard::KeyCode;
 
 use crate::view::View;
 use crate::views::Views;
+
+pub(crate) type Key<'a> = (KeyCode, (bool, bool), Option<&'a str>);
 
 impl Views {
     /// Whether what is shown, or the world's view behind it, waits for its world: its loading screen up, nothing taken for it.
@@ -61,17 +62,16 @@ impl Views {
     }
 }
 
-/// A key as Windows gives it: the view's while it has the keys and no field types (`wants_keys`), else egui's.
-pub(crate) fn keyed(views: Option<&mut Views>, (events, modifiers): (&mut Vec<Event>, Modifiers), wants_keys: bool, event: KeyEvent) {
-    let down = event.state == ElementState::Pressed;
-    let PhysicalKey::Code(code) = event.physical_key else { return };
-    if !wants_keys && views.is_some_and(|vs| vs.key(code, (down, event.repeat), event.text.as_deref())) {
+/// A key as Windows gives it, down or up, held on (`repeat`) or not, what it types: the view's while it has the keys and no field types (`wants_keys`),
+/// else egui's.
+pub(crate) fn keyed(views: Option<&mut Views>, (events, modifiers): (&mut Vec<Event>, Modifiers), wants_keys: bool, (code, (down, repeat), text): Key<'_>) {
+    if !wants_keys && views.is_some_and(|vs| vs.key(code, (down, repeat), text)) {
         return;
     }
     if let Some(key) = ui::input::key_of(&format!("{code:?}")) {
-        events.push(Event::Key { key, physical_key: Some(key), pressed: down, repeat: event.repeat, modifiers });
+        events.push(Event::Key { key, physical_key: Some(key), pressed: down, repeat, modifiers });
     }
-    if let Some(text) = event.text.filter(|t| down && !modifiers.ctrl && t.chars().all(|c| !c.is_control())) {
+    if let Some(text) = text.filter(|t| down && !modifiers.ctrl && t.chars().all(|c| !c.is_control())) {
         events.push(Event::Text(text.to_string()));
     }
 }

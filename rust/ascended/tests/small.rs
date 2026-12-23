@@ -69,6 +69,10 @@ fn the_small_pages_make_what_the_game_makes() {
     let m = mapped(3000, &pool);
     let (_, mushrooms) = holds::<Mushrooms>(&m, &m.mushrooms());
     let (_, plants) = holds::<SmallPlants>(&m, &m.herbs().into_iter().map(|k| k.1).collect::<Vec<_>>());
+    // (What has died back is said so for a part of its year, never all of it.)
+    let gone = |k: &_| (0..48).filter(|i| SmallPlants::now(k, f64::from(*i) / 48.0).is_some()).count();
+    let gone: Vec<usize> = plants.own.iter().map(gone).collect();
+    assert!(gone.iter().any(|n| *n > 0) && gone.iter().all(|n| *n < 40), "{gone:?}");
     let (_, stones) = holds::<Stones>(&m, &m.stones());
     let (_, bushes) = holds::<Bushes>(&m, &m.bushes());
     println!("world 3000: {} mushrooms, {} small plants, {} stones, {} bushes", mushrooms.own.len(), plants.own.len(), stones.own.len(), bushes.own.len());

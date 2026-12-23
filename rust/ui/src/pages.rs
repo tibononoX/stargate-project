@@ -22,7 +22,8 @@ pub(crate) fn row<R>(ui: &mut Ui, name: &str, help: &str, add: impl FnOnce(&mut 
 pub(crate) fn row_lit<R>(ui: &mut Ui, name: &str, help: &str, lit: bool, add: impl FnOnce(&mut Ui) -> R) -> R {
     let behind = ui.painter().add(egui::Shape::Noop);
     let r = ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(NAME, ROW), Sense::hover());
+        let (r, named) = ui.allocate_exact_size(vec2(NAME, ROW), Sense::hover());
+        named.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, name));
         let g = ui.painter().layout(name.into(), look::read(1.0), if lit { CYAN } else { TEXT }, NAME - UNIT);
         ui.painter().galley(pos2(r.left() + 0.6 * UNIT, r.center().y - g.size().y / 2.0), g, TEXT);
         add(ui)
@@ -47,6 +48,7 @@ pub(crate) fn bar(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], said: impl
     const SEGMENTS: usize = 24;
     let (r, response) = ui.allocate_exact_size(vec2(14.0 * UNIT, 1.1 * UNIT), Sense::click_and_drag());
     let was = *v;
+    response.widget_info(|| egui::WidgetInfo::slider(true, f64::from(was), ""));
     if let Some(p) = response.interact_pointer_pos().filter(|_| response.dragged() || response.clicked()) {
         let t = ((p.x - r.left()) / r.width()).clamp(0.0, 1.0);
         *v = (lo + ((t * (hi - lo)) / step).round() * step).clamp(lo, hi);
