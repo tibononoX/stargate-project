@@ -1,5 +1,6 @@
 //! Small plants looked at up close and shaped anew (`super::shapes`): a glasswort's jointed branches, a papyrus's bursts of threads, a cotton grass's
-//! hung white tufts, a reed leafy to its top, a cattail's fans of straps and brown clubs.
+//! hung white tufts, a reed leafy to its top, a cattail's fans of straps and brown clubs, a rush's bare
+//! stems with their flowers on one side.
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use base::sums::{cos, sin};
@@ -204,6 +205,34 @@ pub(super) fn cattails(k: &Herb, l: &mut Level) -> Mesh {
         let club = [[0.004, 0.0], [wide, 0.07 * size], [1.06 * wide, 0.5 * size], [wide, 0.92 * size], [0.004, size]];
         turned(&mut m, top, &club, if mid { 5 } else { 8 }, CLUB, mat::TWIG, (0.0, 1.0));
         limb(&mut m, &[add(top, [0.0, size, 0.0]), add(top, [0.0, 1.5 * size, 0.0])], (0.0035, 0.0012), 3, mat::SMOOTH_BARK);
+    }
+    m
+}
+/// Rushes: bare round stems, pointed; on every other its flowers in a bunch, out of its side a little under its tip.
+pub(super) fn rushes(k: &Herb, l: &mut Level) -> Mesh {
+    let mid = l.mid;
+    let (mut m, mut r) = (mesh(k), stream(k));
+    for i in 0..k.many {
+        let at = foot(k, &mut r, i);
+        let d: [f64; 5] = core::array::from_fn(|_| r.share());
+        if mid && i % 3 == 2 {
+            continue;
+        }
+        let (high, az) = (k.high * (0.7 + 0.3 * d[0]), d[1] * TAU);
+        let out = [cos(az), 0.0, sin(az)];
+        let along = |t: f64| add(at, add(mul(out, 0.11 * d[2] * high * t * t), [0.0, high * t, 0.0]));
+        let way: Vec<V3> = if mid { vec![at, along(1.0)] } else { vec![at, along(0.55), along(1.0)] };
+        stem(&mut m, l, &way, (0.0035 + 0.0013 * k.high, 0.0014));
+        if i % 2 == 1 {
+            continue;
+        }
+        let (from, own, size) = (along(0.88), l.own(mat::SPIKE), k.head[0] * (0.75 + 0.35 * d[3]));
+        for j in 0..if mid { 2 } else { 3 } {
+            let a = az + TAU * f64::from(j) / if mid { 2.0 } else { 3.0 };
+            let bunch = unit([0.75 * cos(a) + 0.4 * out[0], 0.7, 0.75 * sin(a) + 0.4 * out[2]]);
+            let face = unit(cross(bunch, [-sin(a), 0.0, cos(a)]));
+            card(&mut m, &[from, add(from, mul(bunch, size))], |_| 0.4 * size, face, [1.0; 3], own, |_| bunch);
+        }
     }
     m
 }

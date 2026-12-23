@@ -7,7 +7,7 @@ use base::stream::Stream;
 use base::sums::{cos, sin, sqrt};
 
 use super::super::makers::{Domes, Palm, Tuft, domes, palm, tuft};
-use super::super::more::{Lilies, Pencils, Stalks, lilies, pencils, stalks};
+use super::super::more::{Lilies, Pencils, lilies, pencils};
 use super::super::parts::{Rosette, card, limb, turned};
 use super::{End, Form, Head, Herb, MODEL, bursts};
 use crate::flora::{Level, Mesh, V3, add, mat, mix, mul, unit};
@@ -48,7 +48,8 @@ pub(super) fn grown(k: &Herb, l: &mut Level) -> Mesh {
         Form::Paddles | Form::Hearts => big_leaves(k, l),
         Form::Reed => bursts::reeds(k, l),
         Form::Clubs => bursts::cattails(k, l),
-        Form::Plume | Form::Rushes => in_water(k, l),
+        Form::Rushes => bursts::rushes(k, l),
+        Form::Plume => plumes(k, l),
         Form::Pads => lilies(seed(k), &Lilies { pads: f64::from(k.many), size: k.leaf, spread: 0.5 * k.wide, flowers: f64::from(k.stems), cols: k.cols }, l),
         Form::Candles => bursts::glassworts(k, l),
         Form::Mops => bursts::papyrus(k, l),
@@ -441,41 +442,33 @@ fn big_leaves(k: &Herb, l: &mut Level) -> Mesh {
     let crown = Rosette { n: f64::from(k.leaves), up: k.lift[0], low: k.lift[1], bend: k.ranges.droop, long, wide: k.slim * long, segs: 3.0, mat: 50.0, cols: k.cols, stalk: Some(0.6), thick: Some(0.013 * k.high), hang: Some(0.65), stiff: false };
     palm(seed(k), &Palm { tall: 0.04 * k.high, r0: 0.05 * k.high, r1: 0.05 * k.high, bark: mul(k.skin, 0.8), crown, ..Palm::default() }, l)
 }
-/// What stands in water or by it: a great plumed tuft, rushes.
-fn in_water(k: &Herb, l: &mut Level) -> Mesh {
-    let n = f64::from(k.many);
+/// A great plumed tuft: arching leaves, straw among them, its plumes high over them.
+fn plumes(k: &Herb, l: &mut Level) -> Mesh {
+    let (n, size) = (f64::from(k.many), k.head[0]);
     let straw = match k.ranges.end {
         End::Stands(c) => c,
         _ => mul(k.cols[1], 0.9),
     };
-    let patch = k.wide * k.high;
-    let o = Stalks { stalks: n, high: k.high / 1.05, patch, cols: k.cols, straw: Some(mix(straw, k.cols[0], 0.35)), ..Stalks::default() };
-    let size = k.head[0];
-    match k.form {
-        Form::Plume => {
-            let t = Tuft {
-                blades: 6.0 * n,
-                high: 0.55 * k.high,
-                foot: 0.07 * k.high,
-                spread: 1.0,
-                arch: 1.3,
-                wide: k.slim * k.high,
-                cols: k.cols,
-                dead: Some(0.15),
-                dead_col: Some(straw),
-                stems: Some(n),
-                stem_high: Some(k.high - 0.5 * size),
-                head: Some(mat::SPIKE),
-                head_long: Some(size),
-                head_wide: Some(0.2),
-                stem_thick: Some(0.006),
-                nod: Some(3.0),
-                ..Tuft::default()
-            };
-            tuft(seed(k), &t, l)
-        }
-        _ => stalks(seed(k), &Stalks { every: Some(2.0), head: Some(mat::SPIKE), head_long: Some(size), head_wide: Some(0.4), straw: Some(mul(k.cols[0], 0.95)), ..o }, l),
-    }
+    let t = Tuft {
+        blades: 6.0 * n,
+        high: 0.55 * k.high,
+        foot: 0.07 * k.high,
+        spread: 1.0,
+        arch: 1.3,
+        wide: k.slim * k.high,
+        cols: k.cols,
+        dead: Some(0.15),
+        dead_col: Some(straw),
+        stems: Some(n),
+        stem_high: Some(k.high - 0.5 * size),
+        head: Some(mat::SPIKE),
+        head_long: Some(size),
+        head_wide: Some(0.2),
+        stem_thick: Some(0.006),
+        nod: Some(3.0),
+        ..Tuft::default()
+    };
+    tuft(seed(k), &t, l)
 }
 /// A cypress's knees: blunt cones standing out of the mud.
 fn knees(k: &Herb, l: &mut Level) -> Mesh {
