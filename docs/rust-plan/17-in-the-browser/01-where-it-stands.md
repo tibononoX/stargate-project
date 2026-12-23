@@ -47,7 +47,7 @@ How busy the computer was meanwhile, all sessions together: 93 % over the first 
 | | Where it stands |
 |---|---|
 | The world: land, woods, plants, stones, sky, air, water, light | **Works**: the same code and the same shaders |
-| The gate, the DHD, the jumper, on foot | Drawn, keys reach them; **not tried yet**: a trip through the gate, a flight |
+| The gate, the DHD, the jumper, on foot | **Work** (2026-12-23, by a driven copy's orders in the page: `tools/web.mjs --driven`, `page.mjs 'do …'`): from world 3000 to world 107 and back by the menu's way (12.5 and 20.5 s), the pilot's seat, power, 7.5 m up, 64 m forward at 12 m/s, 120 frames a second; then Alaris dialled on the DHD sign by sign, the gate stepped through, its trip, out on foot; no frame refused. Real keys and a mouse: not tried |
 | Its saves, its settings | Kept in the browser by its name; **not tried** |
 | The sound | Its mixer runs, on the page's own thread; **not heard yet**. A thread of its own once there are threads |
 | The mouse caught, a pad | Written; **not tried** |
