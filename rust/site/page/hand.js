@@ -2,8 +2,8 @@
 // up, then does the game's jobs to the end.
 import init, { live } from './site.js';
 
-onmessage = async ({ data }) => {
-  await init(data);
+onmessage = async ({ data: { life, ...told } }) => {
+  await init(told);
   postMessage('up');
-  live();
+  live(life);
 };

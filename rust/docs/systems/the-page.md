@@ -8,22 +8,23 @@ The game in a Chromium browser, built to WebAssembly: the same `desk` window, it
 ## Owns
 
 - `site/src/lib.rs`
-- `site/src/memory.rs`
+- `base/src/memory.rs`
+- `base/src/held.rs`
+- `desk/src/packed.rs`
 - `site/build.rs`
 - `site/page/page.js`
 - `site/page/hand.js`
 - `site/page/kept.js`
 - `site/page/serve.mjs`
 - `site/tests/page.rs`
-- `site/tests/memory.rs`
 - `tools/page.mjs`
 - `tools/web.mjs`
 
 Beside them: `site/page/index.html` and `page.css`; `tools/web.ps1`, which builds it by `tools/web.mjs`, as GitHub does, and serves it with `serve.mjs`. What desk has for a page is the window's ([the window and the devices](window-and-devices.md)): `desk/src/web.rs`, `Card::for_canvas`, `window::Page`, `files::text`, `files::keep`, `Heard::of`.
 
-**Door**: `site::Starting` (`new`, `clip`), `site::start`.
+**Door**: `site::Starting` (`new`, `clip`; `had`, a world's pack; `hands`, its threads; `making`), `site::Making` (`to_keep`, `worlds`), `site::live`, `site::start`; `base::held::held` (a lock the frame's thread may take); `base::memory` (`Memory`, `room`); `desk::packed::Packs` (`had`, `taken`, `asked`, `keeper`).
 
-Door sum: `7389a2b1`
+Door sum: `23595971`
 
 ## In and out
 
@@ -36,9 +37,9 @@ In: the page's address, as desk's command line (`?world=3000&hour=10` is `--worl
 - **One build, cut where a computer and a page part**: `#[cfg(target_arch = "wasm32")]` in a few places of desk, the rest as it is. `site` is a cdylib calling `desk::window::open`, as `desk`'s `main` does.
 - **The card**: a page's is had only by waiting, which a window's start cannot do; the page asks for it first (`Card::for_canvas`, by WebGPU alone), then opens the window on that canvas with it (`Page`).
 - **The events are the browser's**: the loop is handed to it (`spawn_app`) and `start` returns at once.
-- **Its jobs' threads** (built by `tools/web.ps1 -Threads`, with a second compiler for the page alone; the owner, 2026-12-23): `Starting::hands` makes the pool and says how many Workers the page is to start (`hand.js`), each of which lives one of the pool's lives (`live`) in the one memory they share. How many: `Pool::in_a_page`. The page's own thread may never sleep, so a lock it finds taken it tries again (`base::held`); what the card is told is told by the page's thread alone (`card.rs`, `beside`). Built without them the pool has none: its jobs are done by who waits for them (`Pool::rest`) and, each frame, 6 ms of them, 200 behind a loading screen (`Pool::lend`, `HELPED`). A world's making, a thread's own on a computer, is done at once by the page's, its loading screen still meanwhile (`coming.rs`, `Hand`).
-- **Memory** (`site/src/memory.rs`): the standard library's has one lock in a page, and who waits for it spins. Each thread keeps the small pieces it let go (to 32 KB) for its next, a bunch at a time to and from the others', never waited for; the large ones are the library's, copied and cleared outside its lock. 1 GB is had at once as the page opens: grown 64 KB at a time, as the library does, a page's memory costs a third of a millisecond each time.
-- **What it made is kept** (`desk/src/packed.rs`, `site/page/kept.js`): what stands on each tile, the coarse squares' heights, all a computer keeps in files of its own (`stood.rs`), by the same sums. A page's jobs may not wait for the browser, so each world has one pack: those last played (160 MB) are read whole while the page loads and handed over before the game starts (`Starting::had`); what is made anew is taken twice a second, 8 MB at a time (`to_keep`), and written at the pack's end by a Worker, the only place where a browser lets a file grow. One cut short ends at its last whole thing. 400 MB in all, the longest unplayed let go first.
+- **Its jobs' threads** (built by `tools/web.ps1 -Threads`, with a second compiler for the page alone; the owner, 2026-12-23): `Starting::hands` makes the pool and says where each of its threads' lives is left in the one memory they share; the page starts a Worker for each (`hand.js`), which lives it (`live`). How many: `Pool::in_a_page`. The page's own thread may never sleep, so a lock it finds taken it tries again (`base::held`); what the card is told is told by the page's thread alone (`card.rs`, `beside`). Built without them the pool has none: its jobs are done by who waits for them (`Pool::rest`) and, each frame, 6 ms of them, 200 behind a loading screen (`Pool::lend`, `HELPED`). A world's making, a thread's own on a computer, is done at once by the page's, its loading screen still meanwhile (`coming.rs`, `Hand`).
+- **Memory** (`base/src/memory.rs`): the standard library's has one lock in a page, and who waits for it spins. Each thread keeps the small pieces it let go (to 32 KB) for its next, a bunch at a time to and from the others', never waited for; the large ones are the library's, copied and cleared outside its lock. 1 GB is had at once as the page opens: grown 64 KB at a time, as the library does, a page's memory costs a third of a millisecond each time.
+- **What it made is kept** (`desk/src/packed.rs`, `site/page/kept.js`): what stands on each tile, the coarse squares' heights, all a computer keeps in files of its own (`stood.rs`), by the same sums. A page's jobs may not wait for the browser, so each world has one pack: those last played (160 MB) are read whole while the page loads and handed over before the game starts (`Starting::had`), and given to the worlds' maker in the folder's place (`From::by`); what is made anew is taken twice a second, 8 MB at a time (`Making::to_keep`), and written at the pack's end by a Worker, the only place where a browser lets a file grow. One cut short ends at its last whole thing. 400 MB in all, the longest unplayed let go first.
 - **Room is left on the computer** (the owner, 2026-12-23: "make sure it leave just enough room for the CPU to not be overwhelmed"): the browser would compile every shader at once, on 15 threads of 16. `draw/src/apart.js` asks for no more at a time than leave a twentieth of the computer's threads free, one at least ("like leave 5% or something"), one for the page and those of the game's jobs counted. `tools/page.mjs` holds itself and its browser to the same, after all else, and tells how busy the computer was (`'busy'`).
 - **The shaders** are given to the browser's compiler with `diagnostic(off, derivative_uniformity)`: Tint refuses a derivative after a branch on a pixel's own value, which naga and the computer's compilers take.
 - **What the sun's disc is counted with** (`draw/src/counted.js`): our card's library leaves out, in a page, the set a pass counts into. The card refused the count and all of its frame with it: black, or still, as soon as the sun was in sight (seen 2026-12-23). The set is caught as it is made and put in its pass.

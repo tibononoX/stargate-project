@@ -197,7 +197,7 @@ impl Flown {
             load.at(step);
             told(step, within);
         };
-        let (made, place) = Made::new(which, (from.gate, from.today_s_land, from.cache.as_deref()), SQUARES, (pool, &mut |step| told(step, 0.0)))?;
+        let (made, place) = Made::new(which, (from.gate, from.today_s_land, from.keeper()), SQUARES, (pool, &mut |step| told(step, 0.0)))?;
         told(2, 0.0);
         let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());

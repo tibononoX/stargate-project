@@ -1,17 +1,17 @@
 //! The game in a page (docs/systems/the-page.md): what `page/index.html` calls. Its sound's clips handed over first, then the game started on its
 //! canvas as `desk` starts a window, told as the page's address tells it (`?world=3000&hour=10`: `--world=3000 --hour=10`).
 #![cfg(target_arch = "wasm32")]
-mod memory;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::Arc;
 
-use base::held::held;
-use base::jobs::{Life, Pool};
+use base::jobs::{Pool, found, left};
+use base::memory;
 use desk::card::Card;
 use desk::packed::Packs;
 use desk::reports::Reports;
+use desk::start::By;
 use desk::told::Told;
 use desk::web::{Page, said};
 use sound::clips::{Clips, decode};
@@ -30,21 +30,18 @@ const ROOM: usize = 1 << 30;
 pub struct Starting {
     clips: Clips,
     pool: Option<Pool>,
+    packs: Arc<Packs>,
 }
 
-/// The lives of its jobs' threads, till a Worker takes each (`live`): the memory they share is all that the page and they have in common.
-static LIVES: Mutex<Vec<Life>> = Mutex::new(Vec::new());
-/// A Worker's: one of them lived, to the game's end.
+/// A Worker's: the life left for it (`Starting::hands`) lived, to the game's end.
 #[wasm_bindgen]
-pub fn live() {
-    let life = held(&LIVES).ok().and_then(|mut l| l.pop());
-    if let Some(life) = life {
-        life();
-    }
+pub fn live(at: usize) {
+    found(at)();
 }
 
-/// What was made of the worlds, kept by the browser (`page/kept.js`).
-static PACKS: LazyLock<Arc<Packs>> = LazyLock::new(Arc::default);
+/// What is made of the worlds, for the browser to keep (`page/kept.js`).
+#[wasm_bindgen]
+pub struct Making(Arc<Packs>);
 /// So many bytes written at a time at the most, but one larger.
 const WRITTEN: usize = 8 << 20;
 /// Something to be written at the end of a world's pack.
@@ -63,13 +60,14 @@ impl ToKeep {
     }
 }
 #[wasm_bindgen]
-pub fn to_keep() -> Option<ToKeep> {
-    PACKS.taken(WRITTEN).map(|(name, bytes)| ToKeep { name, bytes })
-}
-/// The packs of the worlds made since the last time, by name, the last one last.
-#[wasm_bindgen]
-pub fn worlds_made() -> Vec<String> {
-    PACKS.asked()
+impl Making {
+    pub fn to_keep(&self) -> Option<ToKeep> {
+        self.0.taken(WRITTEN).map(|(name, bytes)| ToKeep { name, bytes })
+    }
+    /// The packs of the worlds made since the last time, by name, the last one last.
+    pub fn worlds(&self) -> Vec<String> {
+        self.0.asked()
+    }
 }
 
 #[wasm_bindgen]
@@ -88,23 +86,21 @@ impl Starting {
     }
     /// A world's pack as it was kept: how much of it is whole, where what comes next is to be written.
     pub fn had(&mut self, name: &str, bytes: Vec<u8>) -> usize {
-        PACKS.had(name, bytes)
+        self.packs.had(name, bytes)
     }
-    /// Its jobs' threads, on a computer that runs so many at once: how many Workers are to call `live` before the game starts. None, if it was built
-    /// without them (tools/web.ps1): its jobs are then done by the page's own thread.
-    pub fn hands(&mut self, at_once: usize) -> usize {
+    pub fn making(&self) -> Making {
+        Making(self.packs.clone())
+    }
+    /// Its jobs' threads, on a computer that runs so many at once: a life for each, `live`d by a Worker of its own before the game starts. None, if it was
+    /// built without them (tools/web.ps1): its jobs are then done by the page's own thread.
+    pub fn hands(&mut self, at_once: usize) -> Vec<usize> {
         if !cfg!(target_feature = "atomics") {
-            return 0;
+            return Vec::new();
         }
         let [always, more] = Pool::in_a_page(at_once);
         let (pool, lives) = Pool::lives(always, more);
         self.pool = Some(pool);
-        let many = lives.len();
-        // (The last is taken first: those that always work.)
-        if let Ok(mut all) = held(&LIVES) {
-            all.extend(lives.into_iter().rev());
-        }
-        many
+        lives.into_iter().map(left).collect()
     }
 }
 
@@ -115,14 +111,14 @@ pub async fn start(starting: Starting, mut args: Vec<String>, canvas: web_sys::H
         args.push(WORLD.into());
     }
     let began = web_time::Instant::now();
-    let told = Told::of(args.into_iter())?;
+    let mut told = Told::of(args.into_iter())?;
+    told.from.by = Some(By(starting.packs.keeper()));
     let reports = Reports::start(&PathBuf::from("logs"), &told);
     let was = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
         said(&format!("the game stopped: {p}"));
         was(p);
     }));
-    let _ = desk::web::KEEPER.set(PACKS.keeper());
     let card = Card::for_canvas(canvas.clone()).await?;
     let page = Page { canvas, card: RefCell::new(Some(card)), clips: RefCell::new(Some(starting.clips)) };
     let pool = starting.pool.unwrap_or_else(Pool::for_this_computer);

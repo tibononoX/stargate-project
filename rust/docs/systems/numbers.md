@@ -11,9 +11,9 @@ The numbers rules are worked out in: one, or eight at once, by the same words; v
 - `base/src/num/*`
 - `desk/examples/eights.rs`, `tools/eights.mjs`: the same held, and timed, in a page's engine
 
-**Door**: `F8`, `I8`, `U8`, `M8`; `V2`, `V3`, `V4`, `M3`, `Pad`; the traits `Real`, `Whole`, `Mask`, `Pick`, `Wide`; `Part` and `told`: a block's numbers put in by name.
+**Door**: `F8`, `I8`, `U8`, `M8`; `V2`, `V3`, `V4`, `M3`, `Pad`; the traits `Real`, `Whole`, `Mask`, `Pick`, `Wide`; `Part` and `told`: a block's numbers put in by name. (`lib.rs` names `base`'s modules, two of them for the page: [the page](the-page.md).)
 
-Door sum: `567ebcfc`
+Door sum: `41b04f98`
 
 ## In and out
 

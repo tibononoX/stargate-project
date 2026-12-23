@@ -30,13 +30,13 @@ if (new URLSearchParams(location.search).has('faults') && navigator.gpu) {
 }
 
 // The game's other threads: Workers on its memory, each up before the game starts. None, if it was built without them (tools/web.ps1).
-async function hands(site, many) {
+async function hands(site, lives) {
   const told = { module_or_path: site.default.__wbindgen_wasm_module, memory: window.game.memory, thread_stack_size: STACK };
-  await Promise.all(Array.from({ length: many }, () => new Promise((up, fails) => {
+  await Promise.all(Array.from(lives, (life) => new Promise((up, fails) => {
     const w = new Worker(file('hand.js'), { type: 'module' });
     w.onmessage = up;
     w.onerror = (e) => { state(`One of its threads stopped: ${e.message}`); fails(new Error(e.message)); };
-    w.postMessage(told);
+    w.postMessage({ ...told, life });
   })));
 }
 
@@ -53,10 +53,10 @@ function keeper() {
     files.postMessage({ does: 'read', order: played(), most: READ });
   });
   const whole = (name, at) => files.postMessage({ does: 'whole', name, at });
-  const keep = (site) => {
-    const made = site.worlds_made();
+  const keep = (making) => {
+    const made = making.worlds();
     if (made.length) localStorage.setItem(PLAYED, JSON.stringify([...new Set([...made.reverse(), ...played()])].slice(0, 40)));
-    const one = site.to_keep();
+    const one = making.to_keep();
     if (!one) return;
     const [name, bytes] = [one.name(), one.bytes()];
     window.game.kept = (window.game.kept ?? 0) + bytes.byteLength;
@@ -93,10 +93,12 @@ async function load() {
     const args = [...new URLSearchParams(location.search)].filter(([k]) => !OWN.includes(k)).map(([k, v]) => [k === 'seed' ? 'world' : k, v]).map(([k, v]) => (v ? `--${k}=${v}` : `--${k}`));
     const begun = performance.now();
     try {
-      window.game.hands = starting.hands(navigator.hardwareConcurrency || 4);
-      await hands(site, window.game.hands);
+      const lives = starting.hands(navigator.hardwareConcurrency || 4);
+      window.game.hands = lives.length;
+      await hands(site, lives);
+      const making = starting.making();
       await site.start(starting, args, $('game'));
-      setInterval(() => files.keep(site), 500);
+      setInterval(() => files.keep(making), 500);
       window.started = { ms: Math.round(performance.now() - begun) };
       $('start').remove();
       $('game').focus();

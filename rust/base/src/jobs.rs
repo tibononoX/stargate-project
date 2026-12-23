@@ -241,6 +241,15 @@ pub struct Pool {
 
 /// What a thread of a pool does from its start to the pool's end: lived on whatever thread there is for it (`Pool::lives`).
 pub type Life = Box<dyn FnOnce() + Send>;
+/// A life left in memory for a thread that shares it and nothing else: where, a number a page's message can hold (`site/page/hand.js`).
+pub fn left(life: Life) -> usize {
+    Box::into_raw(Box::new(life)).expose_provenance()
+}
+/// The life left there, by whoever was told the number: once.
+pub fn found(at: usize) -> Life {
+    // SAFETY: `at` is `left`'s, told to one thread alone, which asks once: the box is whole and no other has it.
+    unsafe { *Box::from_raw(std::ptr::with_exposed_provenance_mut::<Life>(at)) }
+}
 
 impl Pool {
     pub fn new(threads: usize) -> Pool {
@@ -503,7 +512,8 @@ mod tests {
         assert_eq!((pool.threads(), pool.hands(), lives.len()), (2, 3, 3));
         // (Asked before any has begun: done all the same.)
         let mut early = pool.ask(Need::Ahead, |_| 7);
-        let threads: Vec<_> = lives.into_iter().map(std::thread::spawn).collect();
+        // (Each told where its life is, as a page tells its Workers.)
+        let threads: Vec<_> = lives.into_iter().map(left).map(|at| std::thread::spawn(move || found(at)())).collect();
         assert_eq!(wait(&mut early), Some(7));
         for k in 0..200u64 {
             assert_eq!(wait(&mut pool.ask(Need::Ahead, move |_| k + 1)), Some(k + 1));
@@ -520,7 +530,7 @@ mod tests {
     }
 
     #[test]
-    fn a_page_s_leave_a_quarter_of_the_computer_free() {
+    fn a_page_s_leave_one_thread_in_twenty_free() {
         assert_eq!([32, 16, 8, 4, 2, 1].map(Pool::in_a_page), [[14, 15], [6, 8], [2, 4], [1, 1], [1, 0], [1, 0]]);
     }
 

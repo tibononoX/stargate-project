@@ -45,7 +45,7 @@ When it is built: `make` joins the modules of `draw/shaders/` and `world/rules/`
 
 In brackets, what holds it; "read" means nobody but the one who reads the change.
 
-1. No global that changes. What a function needs comes in, what it makes goes out. (the docs' check)
+1. No global that changes. What a function needs comes in, what it makes goes out. (the docs' check; apart: what a thread keeps as its own in a page, where the standard library does it on a computer, `base`'s `held.rs` and `memory.rs`, nothing of the game's)
 2. A crate uses only those the table lets it. (the docs' check)
 3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing; but as a world's stage ends, when another is asked for or comes, and while a screen is open (its layout). (memory: `a_frame_asks_for_no_memory`, `a_beat_of_worlds_asks_for_no_memory`, `a_beat_of_a_whole_world_asks_for_no_memory`, of the frame's own thread; the rest: read)
 4. A rule of the world is written once, in `world/rules/`. (`the_card_answers_as_the_processor`) What is still held twice, each with its reason: [the gate's place](systems/the-gates-place.md) (the rolling land's search), [a world's numbers](systems/a-worlds-numbers.md) (the trees' kinds, till phase 4 moves them).
