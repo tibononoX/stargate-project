@@ -77,7 +77,7 @@ Built: the program, its view and its tabs (A1 to A4), the families' pages (A5 to
 - a world opened from the address book; a tab taken out by a drag, or from one window onto another (A3);
 - the owner seeing a thing Saved in its world (A5 to A12);
 - the gate's iris, the woman and the keyboard, when the game has them (AM1);
-- the jumper's ramp on steep ground (DG2); DG3 and DG4, the owner's to say; a planet edited (AP), when the owner asks.
+- DG3 and DG4, the owner's to say (DG1 and DG2 are done: where the jumper's ramp hangs too high on steep ground, the game is to mend it, ticket 99); a planet edited (AP), when the owner asks.
 
 ## Where we stood before (2026-12-21)
 

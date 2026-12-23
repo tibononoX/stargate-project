@@ -131,6 +131,12 @@ pub fn ramp_down(under: f64) -> f64 {
     let reach = length([LONG, THICK]);
     lean + asin(((hinge()[0] + under) / reach).min(1.0)) - atan2(THICK, LONG)
 }
+/// Where its end's underside, what rests on the ground, is once it is turned down so far (y, z): under the hull's floor by what `ramp_down` was asked.
+pub fn ramp_end(turn: f64) -> [f64; 2] {
+    let (a, reach) = (turn - atan2(SHAPE.tall, SHAPE.rear_run) + atan2(THICK, LONG), length([LONG, THICK]));
+    let [high, far] = hinge();
+    [high - reach * sin(a), far - reach * cos(a)]
+}
 /// Where a place of it, shut, is once it is turned down so far (radians).
 pub fn ramp_at([x, y, z]: V3, turn: f64) -> V3 {
     let (c, s) = (cos(turn), sin(turn));

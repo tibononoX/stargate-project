@@ -12,6 +12,7 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 - `draw/src/afar.rs`
 - `draw/shaders/pass/baked.wgsl`
 - `world/rules/farPages.wgsl`
+- `desk/tests/pages.rs`
 
 Its reader is the far land's: `farPages.wgsl` `bakedGround`, `farShare` (how much of the near land's pixel is drawn over: its sea, its page as far as one holds it), `farGround` (`litGround`
 asks for it in the place of `groundAt`), all laid by `tools/today/lean.mjs`; and `open_sea.wgsl`, which draws by them alone the tiles they hold whole, no near land worked out under them ([the land](land.md)).
@@ -73,6 +74,7 @@ more in `draw/src/programs.rs` (`BAKED`, which the bake's pages take), its name 
 
 ## What must hold
 
+- They come in by pixels, not by the tiles the land's window is sorted in: `the_pages_come_in_by_pixels_not_by_tiles` (ticket 87).
 - Each place has a row of its own; a page is a piece of the land's; the squares it asks for hold every place its map is read in; the shader reads the table where it is:
   `each_place_has_its_own_row`, `a_page_is_a_piece`, `a_page_s_squares_hold_all_its_map_is_read_in`, `the_far_land_reads_the_table_as_it_is`.
 
