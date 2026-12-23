@@ -4,9 +4,10 @@ use std::sync::Arc;
 
 use base::glam::Vec3;
 use base::stream::Stream;
-use rules::environment::{Biome, Variant};
+use rules::environment::{Biome, Season, Variant};
 
 use crate::beds::{self, Heard, Land, Ring, Spread};
+use crate::blown::{self, Blown, Through};
 use crate::calls::{Chorus, Phrase};
 use crate::clips::Clips;
 use crate::echoes::Room;
@@ -21,7 +22,7 @@ use crate::made::{Drive, DroneKind, Gen, Leaves, River, Sea, Surf, Wind as WindG
 use crate::mixer::{BEDS, LATEST, Order, POINTS, Placing, STREAMS, Sides};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
 use crate::table::{Family, Row, TABLE, row};
-use crate::wind::{Spot, Wind, wind};
+use crate::wind::{Spot, Wind, crown, wind};
 
 /// Where the ear is: on the planet (m), where the head looks and its top, the air there, how high over the ground (m).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -126,6 +127,11 @@ pub struct Hearing {
     pub levels: Levels,
     /// The layers heard: all of them, but in a tool. One silenced is worked out as ever, and the ear used to it.
     pub layers: Layers,
+    /// The wind's voices proposed (`blown.rs`) in place of today's leaves: a tool's, for the owner to judge, never the game's; which one plays now, in what
+    /// wind: the crowns' own, where trees shelter the ear.
+    pub proposed: bool,
+    through: Option<Through>,
+    crowns: f32,
     pub ear: Ear,
     pub ears: Ears,
     clips: Arc<Clips>,
@@ -164,6 +170,9 @@ impl Hearing {
             tx,
             levels: Levels::default(),
             layers: Layers::ALL,
+            proposed: false,
+            through: None,
+            crowns: 0.0,
             ear: Ear::new(range),
             ears,
             clips,
@@ -344,6 +353,7 @@ impl Hearing {
         self.here = frame.local(l.at);
         self.send(Order::Head(frame.head(l.ahead, l.top)));
         self.wind = wind(spot, now);
+        self.crowns = wind(&Spot { high: spot.high.max(crown(spot.rough)), ..*spot }, now).speed;
         if now - self.room_at >= ROOM_EVERY || moved_far {
             self.room_at = now;
             let r: Room = room(&self.air, around);
@@ -449,8 +459,7 @@ impl Hearing {
         }
         wind_h.db = 18.0 + 40.0 * v.max(0.5).log10();
         self.bed(WIND, wind_h, air, 0.0, |seed| Gen::Wind(WindGen::new(seed, v)), Drive { a: v, b: 0.0 });
-        let leaves = beds::heard(&r, Spread::Area(|p| p.trees + 0.3 * p.grass, 60.0, 1.0));
-        self.bed(LEAVES, leaves, air + ground + 20.0 + 30.0 * v.max(0.5).log10(), 0.0, |seed| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), Drive { a: v, b: 0.0 });
+        self.leaves(&r, air + ground, m.season);
         let heavy = (0.3 + 0.05 * v).min(1.0);
         let surf = beds::heard(&r, Spread::Line(beds::breaks));
         self.bed(SURF, surf, air + ground + named("surf").spl + 6.0 * (heavy - 0.5), 0.0, |seed| Gen::Surf(Surf::new(seed, 9.0, heavy)), Drive { a: heavy, b: 0.0 });
@@ -460,6 +469,19 @@ impl Hearing {
         let flow = r.flow().unwrap_or(0.6);
         self.bed(RIVER, river, air + ground + named("river").spl, 0.0, |seed| Gen::River(River::new(seed, flow, crate::RATE)), Drive { a: flow, b: 0.0 });
         self.choruses(&r, m, air + ground);
+    }
+    /// What the wind blows through: today's one hiss, or, asked by a tool, its cover's own voice as proposed (one for all the land near, not yet each side's).
+    fn leaves(&mut self, r: &Ring, base: f32, season: Option<Season>) {
+        let through = blown::most(r).filter(|_| self.proposed).map(|t| t.in_season(season));
+        if through != self.through && self.beds_on[LEAVES] {
+            self.beds_on[LEAVES] = false;
+            self.send(Order::BedStop(LEAVES));
+        }
+        self.through = through;
+        let v = if through.is_some() { self.crowns } else { self.wind.speed };
+        let much = |p: &beds::Patch| blown::at(p).filter(|_| through.is_some()).map_or(p.trees + 0.3 * p.grass, |t| t.1);
+        let make = |seed| through.map_or_else(|| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), |t| Gen::Blown(Blown::new(t, seed, v, crate::RATE)));
+        self.bed(LEAVES, beds::over_area(r, much, 60.0, 1.0), base + 20.0 + 30.0 * v.max(0.5).log10(), 0.0, make, Drive { a: v, b: 0.0 });
     }
     fn choruses(&mut self, r: &Ring, m: &Moment, base: f32) {
         let rich = 0.5 + 0.5 * self.living.richness;

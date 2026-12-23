@@ -1,0 +1,94 @@
+//! The wind's voices proposed (`blown.rs`), held to what they are made from: a pitch that rises with the wind, each its own colour, each as loud as today's
+//! leaves, so that they are judged by their voice alone.
+use rules::environment::Season;
+use sound::RATE;
+use sound::blown::{ALL, Blown, OF_COVERS, Through, pitch};
+use sound::covers::COVERS;
+use sound::made::{Gen, Leaves};
+use sound::render::{band, level, worst_click};
+
+fn voice(t: Through, speed: f32, seconds: f32) -> Vec<f32> {
+    // (Four sides, as a bed has: one alone may be between two gusts.)
+    let mut sum = vec![0.0; (seconds * RATE) as usize];
+    for side in 0..4 {
+        let mut g = Blown::new(t, 77 + side * 7919, speed, RATE);
+        let mut out = [0.0; 128];
+        for (k, o) in sum.iter_mut().enumerate() {
+            if k % 128 == 0 {
+                g.fill(&mut out, RATE);
+            }
+            *o += 0.5 * out[k % 128];
+        }
+    }
+    sum
+}
+fn leaves(speed: f32, seconds: f32) -> Vec<f32> {
+    let mut g = Gen::Leaves(Leaves::new(77, speed, RATE));
+    let clips = sound::clips::Clips::default();
+    let mut all = Vec::new();
+    let mut out = [0.0; 128];
+    while (all.len() as f32) < seconds * RATE {
+        g.fill(&mut out, &clips, RATE);
+        all.extend(out);
+    }
+    all
+}
+/// Where the middle of its sound is, Hz: as much below as above.
+fn middle(x: &[f32]) -> f32 {
+    let (mut lo, mut hi) = (60.0f32, 14000.0f32);
+    let below = |hz: f32| band(x, 30.0, hz, RATE);
+    let whole = below(16000.0);
+    for _ in 0..12 {
+        let mid = (lo * hi).sqrt();
+        if below(mid) < whole - 3.0 { lo = mid } else { hi = mid }
+    }
+    (lo * hi).sqrt()
+}
+
+#[test]
+fn each_is_as_loud_as_todays_leaves_and_has_no_click_nor_stop() {
+    for speed in [7.0f32, 12.0] {
+        let today = level(&leaves(speed, 12.0));
+        for t in ALL {
+            let x = voice(t, speed, 24.0);
+            let l = level(&x);
+            println!("{t:?} at {speed} m/s: {l:.1} dBFS (today's {today:.1}), its middle at {:.0} Hz, its worst step {:.0} dB", middle(&x), worst_click(&x));
+            assert!(x.iter().all(|v| v.is_finite() && v.abs() < 2.5), "{t:?}");
+            assert!((l - today).abs() < if speed == 7.0 { 1.5 } else { 5.0 }, "{t:?} at {speed} m/s: {l:.1}, today's {today:.1}");
+        }
+    }
+}
+
+#[test]
+fn needles_sigh_higher_as_the_wind_rises_and_twigs_lower_than_they_do() {
+    assert_eq!((pitch(5.0, 1.0), pitch(10.0, 5.0)), (1000.0, 400.0));
+    let at = |t, v| middle(&voice(t, v, 10.0));
+    let [low, high] = [at(Through::Needles, 4.0), at(Through::Needles, 12.0)];
+    assert!(high > 1.6 * low, "needles at {low:.0} then {high:.0} Hz");
+    assert!(at(Through::BareTwigs, 10.0) < 0.6 * at(Through::Needles, 10.0));
+    assert!(at(Through::Gully, 10.0) < at(Through::BareTwigs, 10.0));
+}
+
+#[test]
+fn each_cover_s_wind_is_its_own_and_a_winter_wood_has_no_leaves() {
+    let of = |name: &str| COVERS.iter().position(|c| c.name == name).and_then(|k| OF_COVERS[k]);
+    for (cover, t) in [("taiga", Through::Needles), ("woods", Through::BroadLeaves), ("marsh", Through::Reeds), ("steppe", Through::StiffGrass), ("sand sea", Through::Sand)] {
+        assert_eq!(of(cover), Some(t), "{cover}");
+    }
+    assert_eq!(of("ice"), None);
+    // (What grows there gives it a voice of what grows; bare ground one of the ground.)
+    for (c, t) in COVERS.iter().zip(OF_COVERS) {
+        let ground = matches!(t, None | Some(Through::Sand | Through::Edges | Through::Gully));
+        assert!(!ground || c.trees < 0.2, "{}: {t:?}, with trees {}", c.name, c.trees);
+    }
+    assert_eq!(Through::BroadLeaves.in_season(Some(Season::Winter)), Through::BareTwigs);
+    assert_eq!(Through::Needles.in_season(Some(Season::Winter)), Through::Needles);
+}
+
+#[test]
+fn a_calm_has_none_of_it() {
+    for t in ALL {
+        assert!(level(&voice(t, 0.2, 2.0)) < -70.0, "{t:?}");
+    }
+    assert!(level(&voice(Through::Sand, 2.0, 2.0)) < -60.0, "sand does not blow in a breeze");
+}

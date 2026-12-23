@@ -1,4 +1,5 @@
 //! A world made from its seed, flown over freely from its ground to space, or walked on: all of it, its land, its sky and its light, by our own rules.
+use std::f64::consts::TAU;
 use std::time::Duration;
 use web_time::Instant;
 
@@ -410,7 +411,8 @@ impl Flown {
         if let Some(squares) = self.made.squares() {
             let part = (&"the land asked for what is heard", Instant::now());
             let under = &self.over.under;
-            self.lay.beat(&under.place, squares, &under.chart, self.at.up, (self.at.y - under.high).max(0.0));
+            let season = (TAU * self.over.light.hour.season).cos();
+            self.lay.beat(&under.place, squares, &under.chart, (self.at.up, (self.at.y - under.high).max(0.0)), season);
             self.parts.push((part.0, part.1, part.1.elapsed()));
         }
         // (A page's programs come one by one behind the loading screen: a frame that lacks one is not drawn, whatever else of it is there. Its world

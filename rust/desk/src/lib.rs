@@ -11,6 +11,7 @@ pub mod booked;
 pub mod caught;
 pub mod chased;
 pub mod clocked;
+pub mod cold;
 pub mod controls;
 pub mod crowns;
 pub mod files;

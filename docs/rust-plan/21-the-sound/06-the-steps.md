@@ -1,6 +1,6 @@
 # 21, part 6: the steps
 
-Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game.** Each step is a whole, heard by itself; the hours
+Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game; S3's voices are proposed, for the same ear.** Each step is a whole, heard by itself; the hours
 and the costs of the steps after S1 are guesses, by what [S1 measured](#what-s1-measured). Where the plan comes among the game's other work is the owner's.
 
 ## The order: the tuner first, and nothing new in the game before it is heard
@@ -34,7 +34,7 @@ The tuner's two phases are AS1 and AS2, 14 to 21 hours, on [its page](../../asce
 |---|---|---|---|---|---|
 | S1, **done** 2026-12-23 | **The measure.** The mixer's cost timed alone, a point's and a bed's apart; the game's loudness measured as others measure it (LUFS over a half hour of play, the true peak), in its three ranges | Nothing new | The figures are in the systems page; the cost test passes or its aim is set anew by the owner | None | 3 to 4 |
 | S2, **built** 2026-12-23, **held for the owner's ear** ([what it does](#what-s2-does)) | **The sound reads the land.** A patch's cover, its water with its flow, the ground under the boots, each from the map at that place; the 32 covers given today's voices by [their lines](04-the-covers.md), the eleven lists of life redealt, nothing new made | Walking from a wood onto a meadow and down to a river, each is heard where it is; rock sounds as rock. The same sounds as today, in the right places | The tuner's walk across three edges; a test: a river on the left is heard on the left, a dry world has no water sound | Under 0.1 % of a core | 6 to 9 |
-| S3 | **The wind's voice, cover by cover**: needles, broad leaves, bare twigs, reeds, stiff grass, sand, rock edges, gullies; near trees as points | A pine wood sighs and a marsh rattles; one tree can be walked up to | Chosen in the tuner, each voice beside today's hiss | 4 to 6 points | 5 to 8 |
+| S3, **begun** 2026-12-23 ([what is proposed](#what-s3-proposes)) | **The wind's voice, cover by cover**: needles, broad leaves, bare twigs, reeds, stiff grass, sand, rock edges, gullies; near trees as points | A pine wood sighs and a marsh rattles; one tree can be walked up to | Chosen in the tuner, each voice beside today's hiss | 4 to 6 points | 5 to 8 |
 | S4 | **Water**: brooks and rivers along their line, lapping at still shores, the wash on sand and on shingle | A stream followed by ear with the eyes shut | Chosen in the tuner; a test: the sound moves along the bank as one walks it | 2 to 4 points | 3 to 5 |
 | S5 | **The day's voices**: song birds three ways (made, made fuller, real notes in a made order), calls of one or two notes, far beasts; each world's dealt from its seed | A dawn in the woods, three ways, side by side | The owner chose a way, family by family; two worlds' woods do not share a voice | None over today's | 8 to 12 |
 | S6 | **The night's voices**: crickets and their like as single callers by the warmth, frogs at the water's edge, the night's birds | A warm night by a pond: where each caller is can be pointed at | Chosen in the tuner; a test: no cricket under 5 °C, no frog on dry ground | 5 to 9 points on a warm wet night | 4 to 6 |
@@ -72,14 +72,48 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
   longest: a third of a hundredth of a core, over the 0.1 % guessed for this step, on the game's side and not the sound's thread.
 - **Checked against the ground itself**: on a line of 400 m across the nearest river of ten worlds, the river told and the ground's own water agree at each
   place asked.
+- **The cold is heard as it is seen** (found by the pictures of the open copy, world 77 in its winter): a river, a lake or a shore drawn as ice is silent, boots
+  meet ice and snow where they are drawn, grass under snow does not rustle, and insects go by the warmth there now, not by the year's mean.
 - **The 32 covers have their lines** of [part 4](04-the-covers.md), with today's voices only; what no voice of today's can do (a tundra's whining insects, a
   mangrove's shrimps) is left out, not replaced. A world has some three kinds of each voice and deals them to its covers.
 - **Walked with no window** (`desk/examples/land_walk`: a real world, its nearest edge of two covers, then down to its nearest river, heard twice over the
   same steps, today's way and by the land), and in an open copy.
 - **For the owner's ear**: by a stream, or in a savanna's insects, one's own steps sound softer than today: the ear is used to what lasts there, as it was
   made to be, and today nothing lasted there. The insects are at the level they had, some 67 dB in a savanna's morning: loud.
-- **How loud, on real land** (two minutes' walk on each of four worlds, Normal, no gate): −31 to −40 LUFS by the land, −28 to −42 by the biome.
-- **Not done**: a tree, a perch, a reach of the brook as a thing of its own (S3, S4, S8); the boots' wet and frozen grounds (S7).
+- **How loud, on real land** (one to two minutes' walk on each of four worlds, Normal, no gate): −31 to −40 LUFS by the land, −28 to −42 by the biome.
+- **Not done**: a tree, a perch, a reach of the brook as a thing of its own (S3, S4, S8); the boots' wet and frozen ground (S7; ice and snow are
+  told, with today's steps on them).
+
+## What S3 proposes
+
+2026-12-23, on the branch of Game - Sound: **propositions only; the game plays today's one hiss, whatever grows.** Eleven voices, made by rule, no recording:
+
+| What the wind blows through | The covers that have it | What tells it from today's hiss |
+|---|---|---|
+| Needles | taiga, temperate rainforest | A sigh whose pitch climbs with the wind |
+| Broad leaves | woods, swamp forest, green ribbon, old lava | Thousands of small knocks, in bunches as branches tremble |
+| Bare twigs | the same woods in winter | Low, hollow, few knocks |
+| Hard leaves | jungle, evergreen forest, Mediterranean scrub, mangrove | Lower and slower clatter |
+| Reeds | marsh | A dry rattle under a hiss |
+| Stiff dry grass | steppe, savanna, tussock moor, salt marsh | High and fine |
+| Soft grass | meadows, high ground, bog | A soft rustle, little pitch |
+| Heather | heath and moor, tundra | Thin, high, a faint whistle in it |
+| Blown sand | desert, sand sea, beach, cold desert | Nothing under some 5 m/s, then a fine hiss |
+| Rock's edges | bare rock, lava plain, frost-broken stone, fresh lava | A narrow low whistle that wavers |
+| A gully | badlands | A hollow moan |
+
+- **To judge**: `sound/examples/wind_voices.rs` writes a file for each, today's for 14 s, then the proposed one for 14 s, on the same cover, in the same
+  wind rising from a breeze to a strong one. Each is brought to the level of today's leaves, so that none wins by being louder; where today has nothing (sand,
+  rock, a gully) the first half is the wind alone.
+- **Where the numbers are from**: the plants' from the web game's study of them (Fégeant 1999, Bolin 2009); sand, edges and gullies are reasoned, the least
+  sure.
+- **Found on the way: in a wood the wind is hardly heard at all today.** The leaves over one's head are worked out by the wind at one's ear, which the trunks
+  shelter: 19 dB, where a meadow's grass has 36 in the same breeze. As proposed, what grows above one is blown by the wind up in the crowns, so a wood would
+  be some 20 dB louder than today in a breeze. In the files both halves have that wind, so that the voice alone is judged; how loud is a question of its own.
+- **Also found**: a meadow's grass is heard mostly from above one's head, as a wood's leaves are, today and in these files. Grass, reeds and sand must come
+  from round one's feet once a voice is chosen.
+- **Not done**: each side its own voice (now one for all the land near, that of most of it: at a wood's edge it would change all at once); trees near as
+  points one can walk up to; the choice, which is the owner's.
 
 ## The line with the weather's sound
 

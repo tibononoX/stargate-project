@@ -133,7 +133,7 @@ pub struct There<'a> {
     /// Its sun over the horizon, degrees; whether it goes round.
     pub sun: f64,
     turns: bool,
-    /// Its warmth, °C.
+    /// How warm it is there now, °C, by its season; its gate's year's mean until the land is asked.
     celsius: f32,
 }
 impl There<'_> {
@@ -144,7 +144,7 @@ impl There<'_> {
         let [ex, ez] = under.chart.flat(f.at.up, f.over.radius());
         let ear = [ex, f.at.y, ez];
         let look = f.at.in_sky();
-        let celsius = place.gate.place.warmth as f32;
+        let celsius = f.lay.warmth().unwrap_or(place.gate.place.warmth as f32);
         let land = Round::new(under, &f.lay, ear);
         let ground = land.high(0.0, 0.0);
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, land.sea.is_some_and(|w| ear[1] < w));

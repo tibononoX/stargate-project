@@ -1,8 +1,8 @@
 //! A walk on a real world with no window (docs/systems/what-is-heard.md): from its gate's country, across the nearest edge of two covers, then down to the
 //! nearest river, heard twice over the same steps: by the world's biome alone, as the game was, and by its land. Tells what the land said on the way, what was
 //! playing, what asking it cost, how often a river is where its ground is wet; writes both to listen to, one after the other, given a folder.
-//! `cargo run --profile live -p desk --example land_walk -- <threads> <seed> [folder] [sun, degrees] [rising: 1 or 0]`; for the folder, `look`: only what there
-//! is to walk, `-`: nothing written.
+//! `cargo run --profile live -p desk --example land_walk -- <threads> <seed> [folder] [sun, degrees] [rising: 1 or 0] [season there: 1 the middle
+//! of its summer, as it is if not told, -1 of its winter]`; for the folder, `look`: only what there is to walk, `-`: nothing written.
 mod country;
 
 use std::path::Path;
@@ -11,6 +11,7 @@ use std::time::Instant;
 
 use base::glam::Vec3;
 use desk::aloud::{HEAD, recordings};
+use desk::cold::{Year, warmth};
 use desk::lay::{Lay, underfoot};
 use desk::round::{Round, air_of, cover, ground_of, met, spot_over};
 use rules::environment::Biome;
@@ -90,7 +91,7 @@ impl Heard {
     }
 }
 /// One leg walked: each hearing told the same; what the land said of it each five seconds.
-fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising): (&World, f32, f32, bool), clock: &mut f64, both: &mut [Heard; 2]) -> Result<(), Fails> {
+fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising, year): (&World, f32, f32, bool, Year), clock: &mut f64, both: &mut [Heard; 2]) -> Result<(), Fails> {
     let to = (l.to[0] - l.from[0]).atan2(l.from[1] - l.to[1]).to_degrees().rem_euclid(360.0);
     println!("\n{}: from {:.0} m east, {:.0} m south of the gate, going {to:.0} degrees round from north by east", l.told, l.from[0], l.from[1]);
     let long = base::sums::length([l.to[0] - l.from[0], l.to[1] - l.from[1]]);
@@ -108,7 +109,7 @@ fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising): (&World, f32, f32, 
         // (Six frames a beat; all of it asked before the first is heard.)
         for _ in 0..if n == 0 { 400 } else { 6 } {
             let from = Instant::now();
-            lay.beat(&c.under.place, squares, &c.under.chart, up, EAR);
+            lay.beat(&c.under.place, squares, &c.under.chart, (up, EAR), year.season);
             if n > 0 {
                 let took = from.elapsed().as_secs_f64() * 1e6;
                 (asked, frames, most) = (asked + took, frames + 1, most.max(took));
@@ -124,19 +125,19 @@ fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising): (&World, f32, f32, 
             way.steps += 1;
         }
         let now = *clock;
-        let mut tell = |k: usize, land: &dyn Land, around: &dyn Around, spot: Spot, ground: foley::Ground| {
+        let mut tell = |k: usize, land: &dyn Land, around: &dyn Around, (spot, celsius): (Spot, f32), ground: foley::Ground| {
             both[k].beat(steps.then_some((ground, way.steps)), |h| {
                 let moment = Moment { sun, rising: Some(rising), season: None, celsius, wind: h.wind.speed };
                 h.beat(now, &listener, around, land, &moment, &spot);
             });
         };
         let flat = Flat(w.biome, &land);
-        tell(0, &flat, &flat, spot_over(w.biome, EAR as f32, w.seed), ground_of(w.biome));
-        tell(1, &land, &land, land.spot(EAR as f32, w.seed), lay.underfoot().unwrap_or(foley::Ground::Metal));
+        tell(0, &flat, &flat, (spot_over(w.biome, EAR as f32, w.seed), celsius), ground_of(w.biome));
+        tell(1, &land, &land, (land.spot(EAR as f32, w.seed), lay.warmth().unwrap_or(celsius)), lay.underfoot().unwrap_or(foley::Ground::Metal));
         *clock += 0.1;
         if n % 50 == 49 || n + 1 == beats {
             let r = ring(&land);
-            println!("{:>4.0} m  ({}) {} {:?}, river {}, carries {:?}", gone, c.place(up), name(&here), underfoot(&here), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
+            println!("{:>4.0} m  ({}) {:.0} °C {} {:?}, river {}, carries {:?}", gone, c.place(up), warmth(&here, year), name(&here), underfoot(&here, year), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
             println!("        its biome: {}\n        its land:  {}", both[0].playing(), both[1].playing());
         }
     }
@@ -154,7 +155,7 @@ fn flown(c: &mut Country, l: &Leg) -> Result<(), Fails> {
         let up = c.under.chart.way([l.from[0] + 0.6 * gone, l.from[1] + 0.8 * gone], c.under.radius());
         let squares = &c.worlds.get(c.id).ok_or("no world")?.squares;
         let from = Instant::now();
-        lay.beat(&c.under.place, squares, &c.under.chart, up, 60.0);
+        lay.beat(&c.under.place, squares, &c.under.chart, (up, 60.0), 1.0);
         all.push(from.elapsed().as_secs_f64() * 1e6);
     }
     all.sort_by(f64::total_cmp);
@@ -185,9 +186,13 @@ fn main() -> Result<(), Fails> {
     }
     let sun = rest.get(1).map_or(Ok(12.0), |a| a.parse())?;
     let rising = rest.get(2).is_none_or(|a| a != "0");
+    // (Told as its north's: half a year away in the south.)
+    let there: f64 = rest.get(3).map_or(Ok(1.0), |a| a.parse())?;
+    let north = c.at([0.0, 0.0])?.north > 0.0;
+    let year = Year::of(&place, if north { there } else { -there });
     let (mut both, mut clock) = ([Heard::new(&w), Heard::new(&w)], 0.0);
     for l in &walks {
-        walk(&mut c, l, (&w, celsius, sun, rising), &mut clock, &mut both)?;
+        walk(&mut c, l, (&w, celsius, sun, rising, year), &mut clock, &mut both)?;
     }
     flown(&mut c, &walks[0])?;
     for (h, told) in both.iter().zip(["as today, by its biome", "by its land"]) {
@@ -195,7 +200,8 @@ fn main() -> Result<(), Fails> {
         m.hear(&h.pcm);
         println!("{told}: {:?}", m.all());
         if let Some(to) = rest.first().filter(|a| *a != "-") {
-            write_wav(&Path::new(to).join(format!("{seed} {told}.wav")), &h.pcm, 2, RATE)?;
+            let when = if there < 0.0 { " in winter" } else { "" };
+            write_wav(&Path::new(to).join(format!("{seed}{when} {told}.wav")), &h.pcm, 2, RATE)?;
         }
     }
     Ok(())
