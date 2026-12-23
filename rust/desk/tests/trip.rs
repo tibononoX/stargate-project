@@ -5,16 +5,35 @@ mod common;
 use std::path::PathBuf;
 
 use base::jobs::Pool;
+use desk::card::Card;
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
 use desk::told::By;
+use draw::scene::Scene;
 use sim::beat::Asked;
 use sim::passing::STEPS_OUT;
 use world::worlds::Which;
 
+/// The view as it is drawn now, put in a file of that name for whoever asks (TRIP_SHOTS, the folder it goes to).
+fn seen(card: &Card, scene: &mut Scene, name: &str) -> Vec<u8> {
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    scene.draw(&card.queue, &mut encoder, None, None);
+    card.queue.submit([encoder.finish()]);
+    let seen = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
+    if let Ok(to) = std::env::var("TRIP_SHOTS") {
+        std::fs::write(format!("{to}/trip-{name}.rgba"), &seen).expect("written");
+    }
+    seen
+}
+/// How much of a view is all white, 0 to 1.
+fn white(seen: &[u8]) -> f64 {
+    seen.chunks_exact(4).filter(|p| p[..3].iter().all(|v| *v >= 250)).count() as f64 / (seen.len() / 4) as f64
+}
+
 /// The gate of world 3000, its first address dialled 20 s ago: walked into 0.4 m right of its middle, one is in the world of that address once
-/// it is made, 0.4 m to one's right of its gate's middle still, and steps out by oneself to right in front of it.
+/// it is made, 0.4 m to one's right of its gate's middle still, and steps out by oneself to right in front of it. The tunnel's white is all one
+/// sees as one arrives, and is gone 2.5 s later (ticket 89: it stayed for good).
 #[test]
 fn one_steps_through_the_gate_to_the_world_dialled() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -31,24 +50,29 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
             std::thread::sleep(std::time::Duration::from_millis(2));
             going += 1;
         }
-        // (Pictures of the tunnel for whoever asks: TRIP_SHOTS, the folder they go to.)
-        if let (Ok(to), true) = (std::env::var("TRIP_SHOTS"), [30, 120, 240, 400, 520, 640].contains(&going)) {
-            let mut encoder = card.device.create_command_encoder(&Default::default());
-            scene.draw(&card.queue, &mut encoder, None, None);
-            card.queue.submit([encoder.finish()]);
-            std::fs::write(format!("{to}/trip-{going}.rgba"), draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read")).expect("written");
+        // (Pictures of the tunnel for whoever asks.)
+        if std::env::var("TRIP_SHOTS").is_ok() && [30, 120, 240, 400, 520, 640].contains(&going) {
+            seen(&card, &mut scene, &going.to_string());
         }
     }
     let which = f.over.place().mapped.facts.which;
     let there = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.machine.seed_of(d.here));
     assert_eq!((f.trip.gone, Some(which.seed), which.seed == 3000), (1, there, false), "there in {:.1} s", began.elapsed().as_secs_f64());
     println!("there in {:.1} s", began.elapsed().as_secs_f64());
+    let arrived = white(&seen(&card, &mut scene, "there-0"));
+    assert!(arrived > 0.99, "all white as one arrives: {arrived:.3}");
     // (One's back to it: the view as the arrival left it.)
     let still = Asked { walks: true, yaw: f.at.yaw, ..Asked::default() };
-    for _ in 0..150 {
+    for k in 1..=150 {
         f.step(&still);
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        if std::env::var("TRIP_SHOTS").is_ok() && [30, 45, 60].contains(&k) {
+            seen(&card, &mut scene, &format!("there-{k}"));
+        }
     }
+    let left = white(&seen(&card, &mut scene, "there-150"));
+    println!("white: {arrived:.3} of the view as one arrives, {left:.3} of it 2.5 s later");
+    assert!(left < 0.5, "the white is gone from over the world there: {left:.3} of the view still is");
     let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
     assert!((x + 0.4).abs() < 0.05 && (STEPS_OUT.stops..STEPS_OUT.stops + 0.4).contains(&z), "out of it by oneself, right in front: {x:.2}, {z:.2}");
     assert!(f.gated.as_ref().and_then(|g| g.dialled.as_ref()).is_some_and(|d| d.here == 2 && d.moves.is_some_and(|m| m.wormhole.is_some())), "the gate there is the wormhole's other end, open");

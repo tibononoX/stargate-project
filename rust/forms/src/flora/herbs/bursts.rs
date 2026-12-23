@@ -1,12 +1,12 @@
 //! Small plants looked at up close and shaped anew (`super::shapes`): a glasswort's jointed branches, a papyrus's bursts of threads, a cotton grass's
-//! hung white tufts.
+//! hung white tufts, a reed leafy to its top, a cattail's fans of straps and brown clubs.
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use base::sums::{cos, sin};
 
 use super::Herb;
 use super::shapes::{foot, mesh, stem, stream, tone};
-use super::super::parts::card;
+use super::super::parts::{card, limb, turned};
 use crate::flora::{Level, Mesh, Uv, V3, add, cross, mat, mix, mul, sub, unit};
 use crate::mesh::mat::{HEAD, WHORL};
 
@@ -122,4 +122,88 @@ pub(super) fn cotton(k: &Herb, (m, l): (&mut Mesh, &mut Level), top: V3, (az, of
             card(m, &hung, |_| 0.38 * size, face, [1.0; 3], own, |_| unit(add(out, UP)));
         }
     }
+}
+/// A cattail's club, ripe.
+const CLUB: V3 = [0.3, 0.17, 0.09];
+/// Reeds: straight stems, a long leaf from each joint nearly to the top, on two sides of it in turn, all blown round to one side of the clump; a plume
+/// nodding the same way.
+pub(super) fn reeds(k: &Herb, l: &mut Level) -> Mesh {
+    let mid = l.mid;
+    let (mut m, mut r) = (mesh(k), stream(k));
+    let blown = r.share() * TAU;
+    let lee = [cos(blown), 0.0, sin(blown)];
+    for i in 0..k.many {
+        let at = foot(k, &mut r, i);
+        let d: [f64; 5] = core::array::from_fn(|_| r.share());
+        if mid && i % 2 == 1 {
+            continue;
+        }
+        let high = (k.high - 0.8 * k.head[0]) * (0.7 + 0.3 * d[0]);
+        let top = add(at, add(mul(lee, high * (0.02 + 0.07 * d[1])), [0.05 * (d[2] - 0.5) * high, high, 0.05 * (d[3] - 0.5) * high]));
+        let thick = 0.003 + 0.0011 * k.high;
+        let way: &[V3] = if mid { &[at, top] } else { &[at, add(mix(at, top, 0.5), mul(lee, -0.012 * high)), top] };
+        stem(&mut m, l, way, (thick, 0.45 * thick));
+        for j in 0..k.leaves {
+            let t = 0.2 + 0.74 * (f64::from(j) + 0.4 * d[(j % 5) as usize]) / f64::from(k.leaves);
+            let a = d[4] * TAU + PI * f64::from(j);
+            let out = unit(add(mul([cos(a), 0.0, sin(a)], 0.7), lee));
+            // (Longest halfway up; out of its joint steeply, then over.)
+            let long = k.leaf * k.high * (0.62 + 0.5 * sin(PI * t));
+            let from = mix(at, top, t);
+            let bend = add(from, add(mul(out, 0.36 * long), [0.0, 0.32 * long, 0.0]));
+            let tip = add(bend, add(mul(out, 0.5 * long), [0.0, -0.08 * long, 0.0]));
+            let (own, face) = (l.own(mat::BLADE), unit(add(UP, mul(out, -0.6))));
+            card(&mut m, &[from, bend, tip], |u| (0.007 + 0.0035 * k.high) * (1.0 - 0.8 * u * u), face, tone(k, d[((j + 2) % 5) as usize]), own, |_| unit(add(out, UP)));
+        }
+        plume(&mut m, l, (top, lee), k.head[0] * (0.8 + 0.3 * d[2]), 0.2);
+    }
+    m
+}
+/// A plume on a stem's end, two cards across each other, nodding to the lee: seen while the year has it.
+fn plume(m: &mut Mesh, l: &mut Level, (top, lee): (V3, V3), long: f64, wide: f64) {
+    let own = l.own(mat::SPIKE);
+    let along = [top, add(top, add(mul(lee, 0.12 * long), [0.0, 0.52 * long, 0.0])), add(top, add(mul(lee, 0.42 * long), [0.0, 0.94 * long, 0.0]))];
+    let across = [-lee[2], 0.0, lee[0]];
+    for (n, face) in [across, lee].into_iter().enumerate() {
+        if l.mid && n == 1 {
+            break;
+        }
+        card(m, &along, |_| long * wide, face, [1.0; 3], own, |_| unit(add(lee, UP)));
+    }
+}
+/// Cattails: shoots, each a flat fan of straps standing from one foot, their tips bent over; from two in three a stalk, its brown club, the bare spike
+/// its flowers of the other sort leave over it.
+pub(super) fn cattails(k: &Herb, l: &mut Level) -> Mesh {
+    let mid = l.mid;
+    let (mut m, mut r) = (mesh(k), stream(k));
+    for i in 0..k.many.div_ceil(2) {
+        let at = foot(k, &mut r, i);
+        let d: [f64; 6] = core::array::from_fn(|_| r.share());
+        let (high, az) = (k.high * (0.76 + 0.24 * d[0]), d[1] * TAU);
+        let (fan, flat) = ([cos(az), 0.0, sin(az)], [-sin(az), 0.0, cos(az)]);
+        let many = if mid { 5 } else { 7 };
+        for j in 0..many {
+            // (Its outer straps the shorter, the more bent.)
+            let side = 2.0 * f64::from(j) / f64::from(many - 1) - 1.0;
+            let own = d[(j % 6) as usize];
+            let long = high * (0.98 - 0.26 * side.abs()) * (0.88 + 0.12 * own);
+            let turn = 0.05 * (own - 0.5) * long;
+            let from = add(at, mul(fan, 0.02 * side));
+            let up = |t: f64, bent: f64| add(from, add(mul(fan, side * long * (0.1 * t + 0.16 * bent)), add(mul(flat, turn * t), [0.0, long * (t - 0.3 * bent), 0.0])));
+            let bent = (0.25 + 0.75 * own) * (0.35 + 0.65 * side.abs());
+            let pts = if mid { vec![from, up(0.7, 0.0), up(1.0, bent)] } else { vec![from, up(0.45, 0.0), up(0.78, 0.2 * bent), up(1.0, bent)] };
+            let leaf = l.own(mat::BLADE);
+            card(&mut m, &pts, |u| (0.006 + 0.0035 * k.high) * (1.0 - 0.75 * u * u * u), flat, tone(k, d[((j + 3) % 6) as usize]), leaf, |_| unit(add(add(mul(fan, side), mul(flat, 0.6)), UP)));
+        }
+        if i % 3 == 2 {
+            continue;
+        }
+        let (size, wide) = (k.head[0] * (0.8 + 0.2 * d[2]), 0.0105 + 0.002 * k.high);
+        let top = add(at, [0.06 * (d[3] - 0.5) * high, k.high * (0.8 + 0.2 * d[4]) - 1.5 * size, 0.06 * (d[5] - 0.5) * high]);
+        stem(&mut m, l, &[at, top], (0.0055, 0.004));
+        let club = [[0.004, 0.0], [wide, 0.07 * size], [1.06 * wide, 0.5 * size], [wide, 0.92 * size], [0.004, size]];
+        turned(&mut m, top, &club, if mid { 5 } else { 8 }, CLUB, mat::TWIG, (0.0, 1.0));
+        limb(&mut m, &[add(top, [0.0, size, 0.0]), add(top, [0.0, 1.5 * size, 0.0])], (0.0035, 0.0012), 3, mat::SMOOTH_BARK);
+    }
+    m
 }

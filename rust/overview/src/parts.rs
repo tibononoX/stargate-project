@@ -6,7 +6,7 @@ use egui::text::{LayoutJob, TextWrapping};
 use egui::{Align2, Color32, Context, FontId, Galley, Id, Painter, Pos2, Rect, Response, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use crate::clock::{now, since};
+use crate::clock::{left as left_till, now, since};
 use crate::paint::{FADES, Fade};
 use crate::read::record::At;
 use crate::view::{Row, SEGMENTS, Tile};
@@ -156,6 +156,10 @@ pub fn steps(p: &Painter, r: Rect, done: usize, of: usize) {
 pub fn lit(part: f32) -> usize {
     (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize
 }
+/// The same of a time: all of it lit only once it is reached.
+pub fn filled(ran: i64, of: i64) -> usize {
+    (ran.clamp(0, of) * SEGMENTS as i64 / of.max(1)) as usize
+}
 
 /// A row one clicks: lit where pointed at, marked once chosen; where its words begin.
 pub fn clicked(ui: &mut Ui, high: f32, on: bool) -> (Rect, Response) {
@@ -194,6 +198,9 @@ pub fn counting(p: &Painter, at: Pos2, text: &str, font: FontId, colour: Color32
 }
 /// What is said beside a timing's session.
 pub const BOTH: &str = "Timing, takes both turns";
+/// The same, beside the owner's own game.
+pub const YOURS: &str = "Your game, keeps both turns";
+pub const OPEN: &str = "Its copy of the game or the editor is open: the turn is kept until it is closed";
 /// A row: when, whose over what, the last word at its right and what goes under it; a faint line under it. All of it shows as it is pointed at.
 pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
     let width = ui.available_width() - 0.6 * UNIT;
@@ -213,7 +220,7 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
         p.rect_filled(r, 0.0, look::faded(look::AMBER, 0.1));
         p.rect_filled(Rect::from_min_max(r.min, pos2(r.left() + 0.25 * UNIT, r.bottom())), 0.0, look::AMBER);
         let name = who.as_ref().map_or(0.0, |g| g.size().x);
-        p.text(pos2(left + shape.when * UNIT + name + 0.8 * UNIT, top), Align2::LEFT_TOP, BOTH, look::read(0.95), look::AMBER);
+        p.text(pos2(left + shape.when * UNIT + name + 0.8 * UNIT, top), Align2::LEFT_TOP, if row.play { YOURS } else { BOTH }, look::read(0.95), look::AMBER);
     }
     p.text(pos2(left, top), Align2::LEFT_TOP, &row.when, look::read(0.95), if row.timing { look::AMBER } else { look::LIME });
     let right = pos2(r.right() - (0.2 + shape.pad) * UNIT, top);
@@ -225,8 +232,8 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
             p.text(right, Align2::RIGHT_TOP, &row.end, look::read(0.95), if row.good { look::SECOND } else { look::AMBER });
         }
     }
-    if !row.under.is_empty() {
-        p.text(right + vec2(0.0, who.as_ref().map_or(1.4 * UNIT, |g| g.size().y)), Align2::RIGHT_TOP, &row.under, look::read(0.95), look::SECOND);
+    if let Some(at) = row.starts {
+        p.text(right + vec2(0.0, who.as_ref().map_or(1.4 * UNIT, |g| g.size().y)), Align2::RIGHT_TOP, left_till(at - now()), look::read(0.95), look::SECOND);
     }
     let x = left + shape.when * UNIT;
     let mut y = top;

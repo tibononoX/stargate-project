@@ -1,10 +1,10 @@
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, told, unread } from './turn.mjs';
-import { summed } from './turnLoad.mjs';
+import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, opens, stuck, told, unread } from './turn.mjs';
+import { joined, summed } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
 
@@ -175,3 +175,136 @@ test('a session that waits for a note is woken by one to its name, not by one to
   expect(out).toContain('moss is done');
   expect((await run('--who=merging', '--wait', '--', 'x')).code).toBe(1);
 }, 30_000);
+
+test('nobody waits for its own open copy: a timing beside it, or a job when open copies hold every turn', () => {
+  const kept = { started: 1, kept: [7] };
+  const mine = t('a', 'plants', 1, kept);
+  const job = t('c', 'plants', 3);
+  expect(stuck([mine, job], 'c')).toBe(false);
+  expect(stuck([mine, t('b', 'sea', 2, { started: 2 }), job], 'c')).toBe(false);
+  expect(stuck([mine, t('b', 'sea', 2, kept), job], 'c')).toBe(true);
+  expect(stuck([t('b', 'sea', 2, kept), t('d', 'editor', 2, kept), job], 'c')).toBe(false);
+  expect(stuck([mine, { ...job, timing: true }], 'c')).toBe(true);
+});
+
+test('one copy is open at a time: a second waits even beside a free turn, the others go on', () => {
+  const copy = { kind: 'open' };
+  const all = [t('a', 'plants', 1, { started: 1, ...copy }), t('b', 'sea', 2, copy), t('c', 'land', 3, { kind: 'tests' })];
+  expect(['b', 'c'].filter((id) => mayStart(all, id, 10))).toEqual(['c']);
+  expect(mayStart(all.slice(0, 2), 'b', 10)).toBe(false);
+  expect(['b', 'c'].filter((id) => mayStart(all.slice(1), id, 10))).toEqual(['b', 'c']);
+  // One's own second would wait for the first without end.
+  expect(stuck([{ ...all[0], kept: [7] }, t('d', 'plants', 4, copy)], 'd')).toBe(true);
+  expect(stuck([{ ...all[0], kept: [7] }, all[1]], 'b')).toBe(false);
+});
+
+test('a script that opens a copy is known as one by what it holds', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'opens-'));
+  try {
+    const script = path.join(at, 'look.sh').replaceAll('\\', '/');
+    writeFileSync(script, 'cargo build\nnode tools/drive.mjs F:/x \\\n  --open=desk.exe\n');
+    expect([opens(['bash', script]), opens(['bash', '-c', `cd rust && bash ${script}`]), opens(['node', 'tools/drive.mjs', 'F:/x', '--open=a.exe'])]).toEqual([true, true, true]);
+    writeFileSync(script, 'cargo build && node tools/drive.mjs F:/x close\n');
+    expect([opens(['bash', script]), opens(['bash', 'nowhere.sh']), opens(['cargo', 'test'])]).toEqual([false, false, false]);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('two stretches of a turn are told as one, each by how long it was', () => {
+  const a = { cpu: 80, high: 95, beside: 1, free: 20, room: 5 };
+  const b = { cpu: 20, high: 40, alone: 20, beside: 0, free: 25, card: 30, held: 900, room: 10 };
+  expect(joined(a, 1000, b, 3000)).toEqual({ cpu: 35, high: 95, alone: 20, beside: 1, free: 20, card: 30, held: 900, room: 15 });
+  expect(joined(undefined, 0, b, 1)).toBe(b);
+});
+
+test('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 40_000 }, async () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'kept-'));
+  const until = async (what) => {
+    for (let k = 0; k < 150; k++) {
+      const got = what();
+      if (got) return got;
+      await new Promise((r) => setTimeout(r, 100)); // Not an animation: a test's own wait.
+    }
+    throw new Error('waited 15 s for nothing');
+  };
+  let copy;
+  try {
+    // (A program that stands for the game: it runs on once the turn's command is over.)
+    const here = JSON.stringify(new URL('./turn.mjs', import.meta.url).href);
+    const opens = `const { spawn } = await import('node:child_process'); const { copyOpened } = await import(${here}); const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true, stdio: 'ignore' }); c.unref(); copyOpened(c.pid); process.exit(0);`;
+    const said = execFileSync(process.execPath, [new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, ''), '--who=sea', '--for=A copy opened', '--', process.execPath, '--input-type=module', '-e', opens], { env: { ...process.env, STARGATE_TURNS: at }, encoding: 'utf8' });
+    expect(said).toContain('keeps this turn until it is closed');
+    const tickets = () => readdirSync(at).filter((f) => f.endsWith('.ticket'));
+    const held = JSON.parse(readFileSync(path.join(at, tickets()[0]), 'utf8'));
+    [copy] = held.kept;
+    expect([held.who, held.kind, held.started > 0, readdirSync(at).includes('done.jsonl')]).toEqual(['sea', 'open', true, false]);
+    process.kill(copy);
+    copy = undefined;
+    await until(() => !tickets().length);
+    const done = readFileSync(path.join(at, 'done.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(done.map((d) => [d.who, d.kind, d.kept, d.code, d.ended > held.started])).toEqual([['sea', 'open', true, 0, true]]);
+    expect(readdirSync(at).filter((f) => f.endsWith('.copy'))).toEqual([]);
+  } finally {
+    if (copy) process.kill(copy);
+    rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});
+
+test("the owner's own game goes before all, waits for what runs, then nothing starts beside it but another of theirs", () => {
+  const play = { timing: true, play: true };
+  const all = [t('a', 'sea', 1, { started: 1 }), t('b', 'merging', 2, { first: true }), t('c', 'plants', 3, { timing: true }), t('d', 'land', 4), t('g', 'owner', 9, play)];
+  const go = (tickets) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, 10));
+  expect(go(all)).toEqual([]);
+  expect(go(all.slice(1))).toEqual(['g']);
+  const playing = [...all.slice(1, 4), t('g', 'owner', 9, { ...play, started: 9, kept: [7] })];
+  expect(go(playing)).toEqual([]);
+  expect(go([...playing, t('h', 'owner', 12, play)])).toEqual(['h']);
+  expect(stuck([t('a', 'sea', 1, { started: 1, kept: [7] }), t('g', 'owner', 9, play)], 'g')).toBe(false);
+});
+
+test("only the owner's own game is asked for so", () => {
+  expect(told(['--who=owner', '--play', '--until=7'])).toMatchObject({ who: 'owner', play: true, timing: true, until: 7 });
+  expect(() => told(['--who=plants', '--play', '--until=7'])).toThrow('--play');
+  expect(() => told(['--who=owner', '--', 'cargo', 'build'])).toThrow('--play');
+  expect(() => told(['--who=owner', '--play'])).toThrow('--until');
+});
+
+test('the game waits for a turn that runs, tells the session whose copy is open, and keeps both until its window is closed', { timeout: 40_000 }, async () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'play-'));
+  const script = new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, '');
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a test's own wait.
+  const until = async (what) => {
+    for (let k = 0; k < 150; k++) {
+      if (what()) return;
+      await pause(100);
+    }
+    throw new Error('waited 15 s for nothing');
+  };
+  const copy = path.join(at, '1.ticket');
+  // (The window the game is started from: a program that is over with it.)
+  const shut = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
+  try {
+    writeFileSync(copy, JSON.stringify({ id: '1', who: 'sea', kind: 'open', kept: [7], pid: process.pid, purpose: 'A copy', asked: 1, started: Date.now() }));
+    let said = '';
+    let over = false;
+    const game = spawn(process.execPath, [script, '--who=owner', '--play', '--for=The game', `--until=${shut.pid}`], { env: { ...process.env, STARGATE_TURNS: at }, stdio: ['ignore', 'pipe', 'inherit'] });
+    game.stdout.on('data', (d) => (said += d));
+    game.on('exit', () => (over = true));
+    await until(() => said.includes('its copy is open'));
+    await pause(700);
+    expect(over).toBe(false);
+    expect(unread(readFileSync(path.join(at, 'notes.jsonl'), 'utf8').trim().split('\n'), 'sea', 0).map((n) => n.text)).toEqual([expect.stringContaining('The owner waits to play')]);
+    rmSync(copy);
+    await until(() => over);
+    const tickets = () => readdirSync(at).filter((f) => f.endsWith('.ticket'));
+    const held = JSON.parse(readFileSync(path.join(at, tickets()[0]), 'utf8'));
+    expect([held.who, held.play, held.timing, held.started > 0, held.kept, held.root]).toEqual(['owner', true, true, true, [shut.pid], undefined]);
+    shut.kill();
+    await until(() => !tickets().length);
+    expect(JSON.parse(readFileSync(path.join(at, 'done.jsonl'), 'utf8'))).toMatchObject({ who: 'owner', play: true, timing: true, code: 0 });
+  } finally {
+    shut.kill();
+    rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});

@@ -46,7 +46,9 @@ pub(super) fn grown(k: &Herb, l: &mut Level) -> Mesh {
         Form::Lichen | Form::Cushion | Form::Moss => heaps(k, l),
         Form::Hummock => hummock(k, l),
         Form::Paddles | Form::Hearts => big_leaves(k, l),
-        Form::Reed | Form::Plume | Form::Clubs | Form::Rushes => in_water(k, l),
+        Form::Reed => bursts::reeds(k, l),
+        Form::Clubs => bursts::cattails(k, l),
+        Form::Plume | Form::Rushes => in_water(k, l),
         Form::Pads => lilies(seed(k), &Lilies { pads: f64::from(k.many), size: k.leaf, spread: 0.5 * k.wide, flowers: f64::from(k.stems), cols: k.cols }, l),
         Form::Candles => bursts::glassworts(k, l),
         Form::Mops => bursts::papyrus(k, l),
@@ -439,7 +441,7 @@ fn big_leaves(k: &Herb, l: &mut Level) -> Mesh {
     let crown = Rosette { n: f64::from(k.leaves), up: k.lift[0], low: k.lift[1], bend: k.ranges.droop, long, wide: k.slim * long, segs: 3.0, mat: 50.0, cols: k.cols, stalk: Some(0.6), thick: Some(0.013 * k.high), hang: Some(0.65), stiff: false };
     palm(seed(k), &Palm { tall: 0.04 * k.high, r0: 0.05 * k.high, r1: 0.05 * k.high, bark: mul(k.skin, 0.8), crown, ..Palm::default() }, l)
 }
-/// What stands in water or by it: reeds, a great plumed tuft, cattails, rushes.
+/// What stands in water or by it: a great plumed tuft, rushes.
 fn in_water(k: &Herb, l: &mut Level) -> Mesh {
     let n = f64::from(k.many);
     let straw = match k.ranges.end {
@@ -472,8 +474,6 @@ fn in_water(k: &Herb, l: &mut Level) -> Mesh {
             };
             tuft(seed(k), &t, l)
         }
-        Form::Reed => stalks(seed(k), &Stalks { leaves: f64::from(k.leaves), leaf_long: k.leaf * k.high, head: Some(mat::SPIKE), head_long: Some(size), head_wide: Some(0.25), ..o }, l),
-        Form::Clubs => stalks(seed(k), &Stalks { blades: Some(2.0 * n), every: Some(3.0), club: Some([0.3, 0.19, 0.11]), head_long: Some(size), high: 0.86 * k.high, ..o }, l),
         _ => stalks(seed(k), &Stalks { every: Some(2.0), head: Some(mat::SPIKE), head_long: Some(size), head_wide: Some(0.4), straw: Some(mul(k.cols[0], 0.95)), ..o }, l),
     }
 }

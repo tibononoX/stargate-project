@@ -116,7 +116,7 @@ impl Shade {
         let sun = core::array::from_fn(|i| (0..3).map(|k| by.sun[k] * seen.axes[k][i]).sum());
         let shines = by.bright > DIM && by.sun[1] > 0.0;
         let reach = reach_of(high);
-        let whole = land.broad_waiting() == 0 && !land.quarters.is_empty();
+        let whole = land.broad_whole();
         (self.draws, self.owes) = match &self.last {
             None => (true, !whole),
             Some(l) => {

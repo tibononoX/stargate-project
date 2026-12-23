@@ -91,6 +91,20 @@ pub fn counted(ms: i64) -> String {
         _ => format!("{} h {:02} min {:02} s", s / 3600, s / 60 % 60, s % 60),
     }
 }
+/// How long a thing should take, as it is said, ms: to ten seconds, past ten minutes to the minute. What is drawn of it goes by the same.
+pub fn near(ms: i64) -> i64 {
+    let step = if ms < 10 * MINUTE { 10_000 } else { MINUTE };
+    ((ms + step / 2) / step * step).max(10_000)
+}
+/// The same in words: "40 s", "1 min 40 s", "12 min".
+pub fn nearly(ms: i64) -> String {
+    let ms = near(ms);
+    if ms % MINUTE == 0 { span(ms) } else { counted(ms) }
+}
+/// How long is left till then, by a guess: "~2 min left".
+pub fn left(ms: i64) -> String {
+    if ms < MINUTE / 2 { "any moment now".into() } else { format!("~{} left", span(ms + MINUTE / 2)) }
+}
 /// How long since, all of them passing to the next second together.
 pub fn since(at: i64, now: i64) -> String {
     counted((now.div_euclid(1000) - at.div_euclid(1000)) * 1000)
@@ -121,6 +135,8 @@ mod tests {
         assert_eq!([span(30_000), span(3 * MINUTE), span(125 * MINUTE), span(4 * DAY)], ["under a minute", "3 min", "2 h 05", "4 days"]);
         assert_eq!([took(12_400), took(90_000)], ["12 s", "2 min"]);
         assert_eq!([counted(-5), counted(59_999), counted(365_000), counted(3_725_000)], ["0 s", "59 s", "6 min 05 s", "1 h 02 min 05 s"]);
+        assert_eq!([nearly(3_000), nearly(97_000), nearly(118_000), nearly(12 * MINUTE + 29_000)], ["10 s", "1 min 40 s", "2 min", "12 min"]);
+        assert_eq!([left(-9), left(30_000), left(100_000), left(64 * MINUTE)], ["any moment now", "~1 min left", "~2 min left", "~1 h 04 left"]);
         assert_eq!([since(1_900, 3_000), since(1_100, 3_000), since(1_100, 3_999)], ["2 s", "2 s", "2 s"]);
     }
 }

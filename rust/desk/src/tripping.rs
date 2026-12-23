@@ -60,8 +60,24 @@ impl Flown {
         let chart = &self.over.under.chart;
         (self.over.place().mapped.facts.which == Which::gate(self.over.place().mapped.facts.which.seed) && chart.at_gate).then(|| chart.flat(self.at.up, self.over.radius()))
     }
+    /// The white of the last trip's end, less and less of it over the world there, till none is left.
+    fn whitens(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
+        let Some(t) = &mut self.trip.fades else { return Ok(()) };
+        let white = match t.beat(card, scene, self.when.since)? {
+            Shows::White(w) => Some(w),
+            Shows::Tunnel => Some(1.0),
+            Shows::Over => None,
+        };
+        scene.trip_white((&card.device, &card.queue), white)?;
+        if white.is_none() {
+            self.trip.fades = None;
+        }
+        Ok(())
+    }
     /// A beat of the trips: the world the open gate leads to made ahead; one who steps in taken there once it is ready.
     pub(crate) fn trip(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
+        // (Whatever the gate here leads to: the one come out of leads nowhere.)
+        self.whitens(card, scene)?;
         let here = self.over.place().mapped.facts.which.seed;
         let leads = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.leads()).filter(|l| l.seed != here);
         let t = &mut self.trip;
@@ -98,18 +114,6 @@ impl Flown {
             }
         }
         self.ends(at, before)?;
-        // The white of the last trip's end, less and less of it over the world there.
-        if let Some(t) = &mut self.trip.fades {
-            let white = match t.beat(card, scene, self.when.since)? {
-                Shows::White(w) => Some(w),
-                Shows::Tunnel => Some(1.0),
-                Shows::Over => None,
-            };
-            scene.trip_white((&card.device, &card.queue), white)?;
-            if white.is_none() {
-                self.trip.fades = None;
-            }
-        }
         // There: only once it is ready, and the tunnel all white.
         let ready = self.trip.ahead.has(ID);
         let Some(going) = self.trip.going.as_mut() else { return Ok(()) };
