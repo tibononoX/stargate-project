@@ -3,6 +3,7 @@
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use super::jobs;
 use super::telemetry::{capital, counted, curves, part_of, parts, rates, shares};
 use crate::parts::{columns, heading, laid, none, say, scrolled, under};
 use crate::view::runs::{Group, Runs, named};
@@ -33,8 +34,11 @@ pub fn draw(ui: &mut Ui, r: Rect, of: &Runs) {
             part_of(ui, &capital(named(name)), &n.to_string(), *n as f32 / most, look::AMBER);
         }
     });
-    let place = heading(ui, whose, "World by world");
+    let place = heading(ui, whose, "Played, or tried by a session");
     scrolled(ui, place, "whose", |ui| {
+        of.kinds.iter().for_each(|g| group(ui, g));
+        ui.add_space(1.0 * UNIT);
+        look::heading(ui, "World by world");
         of.worlds.iter().for_each(|g| group(ui, g));
         ui.add_space(1.0 * UNIT);
         look::heading(ui, "Session by session");
@@ -47,9 +51,14 @@ pub fn draw(ui: &mut Ui, r: Rect, of: &Runs) {
 /// Runs together: whose, their frames a second, how many, how long.
 fn group(ui: &mut Ui, g: &Group) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, 2.9 * UNIT), Sense::hover());
-    let (p, r) = (ui.painter(), r.shrink2(vec2(0.0, 0.3 * UNIT)));
+    let (p, mut r) = (ui.painter(), r.shrink2(vec2(0.0, 0.3 * UNIT)));
+    let wide = r.x_range();
+    if let Some(job) = g.job {
+        jobs::before(p, job, r.min, 2.3 * UNIT, false);
+        r.min.x += jobs::ROOM * UNIT;
+    }
     let count = rates(p, r.right_top(), Align2::RIGHT_TOP, g.rates, 0.95);
     say(p, r.min, laid(p, &g.name, look::strong(0.98), look::TEXT, count.left() - r.left() - UNIT, 1));
     p.text(r.min + vec2(0.0, 1.15 * UNIT), Align2::LEFT_TOP, format!("{}, {}", counted(g.runs), g.long), look::read(0.88), look::SECOND);
-    p.hline(r.x_range(), r.bottom() + 0.3 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+    p.hline(wide, r.bottom() + 0.3 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.25)));
 }

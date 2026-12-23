@@ -64,6 +64,7 @@ pub struct Trunk {
     pub later: Vec<String>,
     /// The Rust game's plans, by their own pages.
     pub plans: Vec<Plan>,
+    pub categories: Vec<plans::Category>,
     /// Whose each is.
     pub hands: Vec<plans::Hand>,
 }
@@ -109,7 +110,7 @@ pub fn held(told: &str, asked: usize) -> Vec<String> {
 fn stand(repo: &Path, at: &str) -> plans::Stand {
     let index = files(repo, at, &[plans::INDEX.to_string()]).pop().unwrap_or_default();
     let read = |f: &[String]| files(repo, at, f);
-    plans::Stand { plans: plans::plans(&index, read), hands: plans::hands(&index, read) }
+    plans::Stand { categories: plans::categories(&index), plans: plans::plans(&index, read), hands: plans::hands(&index, read) }
 }
 /// What a branch's commits changed in the plans, since where it left the trunk: as they stood there, as it has them. None, where it changed no page of docs.
 fn changed(repo: &Path, base: &str, own: &str) -> Option<(plans::Stand, plans::Stand)> {
@@ -293,11 +294,11 @@ impl Reading {
         let mut next = || pages.next().unwrap_or_default();
         let (bugs, budgets, index) = (next(), next(), next());
         let read = |f: &[String]| files(repo, TRUNK, f);
-        let mut stand = plans::Stand { plans: plans::plans(&index, read), hands: plans::hands(&index, read) };
+        let mut stand = plans::Stand { categories: plans::categories(&index), plans: plans::plans(&index, read), hands: plans::hands(&index, read) };
         for (was, is) in ahead.iter().filter_map(|key| early.get(key)?.as_ref()) {
             stand.early(was, is);
         }
-        let plans::Stand { plans, hands } = stand;
-        Trunk { tree, commits: trunk, branches: both, bugs, budgets, plans, hands, later: pages.collect() }
+        let plans::Stand { categories, plans, hands } = stand;
+        Trunk { tree, commits: trunk, branches: both, bugs, budgets, plans, categories, hands, later: pages.collect() }
     }
 }
