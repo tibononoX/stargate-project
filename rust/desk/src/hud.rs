@@ -158,7 +158,7 @@ impl crate::flown::Flown {
             marks: 0,
             outline: h.outline.len() as u32,
             over_land: over_land(self.moment.frame.u_groundLight),
-            pad: 0.0,
+            over_sky: over_sky(self.moment.frame.u_ambient),
             origin: f(pane.origin),
             across: f(pane.across),
             up: f(pane.up),
@@ -279,11 +279,20 @@ pub(crate) fn seated_at(side: f64) -> (Lens, Pane) {
     (lens, rim)
 }
 
-/// How many times as dark a display's pane is over land as over the sky, by the light that land sends up as the eye sees it (1: a white sheet by day): a
+/// How bright a light is to the eye (1: a white sheet by day).
+fn luma(c: base::num::V3<f32>) -> f32 {
+    0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
+}
+/// How many times as dark a display's pane is over the sky, by the light the sky sends down: once under a blue one or by night; more under a bright haze, where the far side
+/// of a list was lost till 2026-12-23.
+pub(crate) fn over_sky(ambient: base::num::V3<f32>) -> f32 {
+    let t = ((luma(ambient) - 0.35) / 0.4).clamp(0.0, 1.0);
+    1.0 + 0.8 * t * t * (3.0 - 2.0 * t)
+}
+/// How many times as dark a display's pane is over land, by the light that land sends up as the eye sees it (1: a white sheet by day): a
 /// wood's or a meadow's a little over twice; snow's and bare dust's more, where words of light were lost till 2026-12-23.
 pub(crate) fn over_land(ground: base::num::V3<f32>) -> f32 {
-    let bright = 0.2126 * ground.x + 0.7152 * ground.y + 0.0722 * ground.z;
-    let t = ((bright - 0.2) / 0.5).clamp(0.0, 1.0);
+    let t = ((luma(ground) - 0.2) / 0.5).clamp(0.0, 1.0);
     2.3 + 1.4 * t * t * (3.0 - 2.0 * t)
 }
 
@@ -387,7 +396,7 @@ mod tests {
     /// The lens of a seat's eye and the glass's rim, the jumper pitched and banked about its nose, the eye with it.
     fn banked(hud: &Hud, side: f64, pitch: f64, roll: f64) -> (Lens, Pane) {
         let ((sp, cp), (sr, cr)) = ((0.5 * pitch).sin_cos(), (0.5 * roll).sin_cos());
-        let turn = matrix_of([cp * cr, -sp * cr, sp * sr, cp * sr]);
+        let turn = matrix_of([cp * cr, sp * cr, -sp * sr, cp * sr]);
         let eye = out_of(&turn, [0.56 * side, 1.499, 1.589]);
         let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch, roll };
         let lens = Lens::of(eye, &at, 771.0, [1584.0, 861.0]);

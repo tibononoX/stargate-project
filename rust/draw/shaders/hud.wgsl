@@ -7,9 +7,9 @@ struct Hud {
   // How many marks; how many corners the glass's outline has.
   marks: u32,
   outline: u32,
-  // How many times as dark a display's pane is over land as over sky (desk/src/hud.rs, `over_land`).
+  // How many times as dark as it is by itself a display's pane is over land and over the sky (desk/src/hud.rs, `over_land`, `over_sky`).
   over_land: f32,
-  pad: f32,
+  over_sky: f32,
   // The pane's plane in the eye's frame (right, up, ahead; m): where the glass's reckoning begins, its way across and up it.
   origin: vec4f,
   across: vec4f,

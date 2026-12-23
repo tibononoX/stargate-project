@@ -40,10 +40,16 @@ impl Wrong {
     }
 }
 
+/// Where one is by this seat: what is under it's over the sill as it is there.
+fn at(h: &Hand<'_>, (k, [x, y]): (Icon, P2)) -> P2 {
+    [x, y + if k == Icon::Under { h.s.sill } else { 0.0 }]
+}
+
 /// Behind the ring and the warnings.
 pub fn behind(h: &mut Hand<'_>, c: &Called, wrong: &Wrong) {
     let say = Say::of(13.0, AMBER);
-    for (k, [x, y]) in WARNED {
+    for (k, place) in WARNED {
+        let [x, y] = at(h, (k, place));
         if let Some(w) = &wrong.said[k as usize] {
             let wide = h.wide(w.as_str(), &say);
             h.pane_box([x - 18.0, y - 13.0, x + 34.0 + wide, y + 11.0], 1.5 * (1.0 - c.out[k as usize].v), 9.0);
@@ -57,7 +63,8 @@ pub fn behind(h: &mut Hand<'_>, c: &Called, wrong: &Wrong) {
 /// What is wrong, till the display that tells of it is out.
 pub fn warned(h: &mut Hand<'_>, c: &Called, wrong: &Wrong, now: f64) {
     let beat = 0.55 + 0.45 * (now * 6.0).sin();
-    for (k, [x, y]) in WARNED {
+    for (k, place) in WARNED {
+        let [x, y] = at(h, (k, place));
         let (Some(said), v) = (&wrong.said[k as usize], c.out[k as usize].v) else { continue };
         if v >= 0.6 {
             continue;
@@ -116,4 +123,44 @@ pub fn ring(h: &mut Hand<'_>, c: &Called, wrong: &Wrong) {
         }
         h.ring(knob, 3.4, &Look::of(GOLD, 0.0).glow(9.0), 1.0);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use core::fmt::Write;
+
+    use super::super::sheet::{Rest, Sheet};
+    use super::*;
+    use crate::hud::{plane_of_the_rail, seated_at};
+    use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
+    use crate::hud_painter::Painter;
+    use crate::hud_words::{over_each_other, words};
+
+    /// From either front seat a warning is over the sill's tabs, not on their figures: from the co-pilot's, where the sill is higher, "The ground in 4 s"
+    /// was written over the jumper's height till 2026-12-23.
+    #[test]
+    fn a_warning_is_clear_of_the_sill_s_figures() {
+        let glass = forms::jumper::windshield::glass();
+        let mut wrong = Wrong::default();
+        for (k, said) in [(Icon::Under, "Comes down in 4 min 22 s"), (Icon::Ship, "Ramp open")] {
+            let mut w = Words::default();
+            let _ = write!(w, "{said}");
+            wrong.said[k as usize] = Some(w);
+        }
+        for side in [1.0, -1.0] {
+            let (rail, (lens, rim)) = (Rail::of(&glass, side), seated_at(side));
+            let mut p = Painter { letters: Some(ui::letters::made(&crate::hud::SIZES.map(|s| s as f32))), ..Painter::default() };
+            p.begin(1.0);
+            let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut Vec::new(), line: &mut Vec::new(), fades: &mut Vec::new() };
+            let flight =
+                Flight { mode: Mode::Flight, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 532.2, height: (None, 12_794.0), under: Some(("R", 12_272.0)) };
+            let tabs = edge(&mut p, &mut laid, &flight).tabs.expect("its tabs");
+            let rest = Rest::of(plane_of_the_rail(), &rail);
+            warned(&mut Hand::new(&mut p, &Sheet::of(&rest, &lens, &rim)), &Called::default(), &wrong, 0.0);
+            assert_eq!(over_each_other(&p, 0.0), [], "seat {side}");
+            let said = words(&p).into_iter().find(|s| s.words.starts_with("Comes")).expect("said");
+            println!("seat {side}: from {:?} to {:?}, over the tabs at {tabs:?}", said.from, said.to);
+            assert!(said.to[1] < tabs[1] + 2.0 && said.to[1] > tabs[1] - 40.0, "seat {side}: {:?} by the tabs at {tabs:?}", said.to);
+        }
+    }
 }

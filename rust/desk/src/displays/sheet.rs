@@ -8,6 +8,8 @@ use crate::hud_edge::Rail;
 /// The mockup's picture, points; where the rail's corner is on it.
 pub const PICTURE: [f64; 2] = [1584.0, 861.0];
 const CORNER: [f64; 2] = [454.0, 647.0];
+/// How low the sill is in its middle there: the rail's line is five points over it.
+const SILL: f64 = 681.0;
 /// The pilot's eye in the jumper as he sits still, looking straight ahead (m).
 const EYE: [f64; 3] = [0.56, 1.499, 1.589];
 
@@ -107,6 +109,8 @@ pub struct Rest {
     side: f64,
     /// How far in from `PILLAR` the glass's edge is by that seat, points, at each `ROW` down it: its two sides are not each other's mirror.
     bend: Bend,
+    /// How far under where the mockup has it the sill's middle is by that seat, points: from the co-pilot's it is higher.
+    sill: f64,
 }
 type Bend = [f64; 19];
 const ROW: f64 = 38.0;
@@ -143,7 +147,10 @@ impl Rest {
             let far = a[0] + (b[0] - a[0]) * t - pillar_x(a[1] + (b[1] - a[1]) * t);
             if far.is_finite() { far } else { 0.0 }
         });
-        Rest { back: inverse([pane.origin, pane.across, pane.up]), off, side, bend }
+        let middle = 0.5 * PICTURE[0];
+        let sill = (rail.corner + 1..rail.points.len()).map(|k| [edge(k - 1), edge(k)]).find(|[a, b]| (a[0] - middle) * (b[0] - middle) <= 0.0);
+        let sill = sill.map_or(0.0, |[a, b]| a[1] + (b[1] - a[1]) * (middle - a[0]) / (b[0] - a[0]).max(1e-9) - SILL);
+        Rest { back: inverse([pane.origin, pane.across, pane.up]), off, side, bend, sill }
     }
 }
 /// The sheet as a frame sees it.
@@ -156,12 +163,14 @@ pub struct Sheet<'a> {
     /// 1 from the pilot's seat; -1 from the co-pilot's, where it is turned about.
     pub side: f64,
     bend: Bend,
+    /// How far under where the mockup has it the sill's middle is: what leaves the rail there goes with it.
+    pub sill: f64,
 }
 impl<'a> Sheet<'a> {
     pub fn of(rest: &Rest, lens: &'a Lens, rim: &Pane) -> Sheet<'a> {
         let now = [rim.origin, rim.across, rim.up];
         let to = [0, 1, 2].map(|c| [0, 1, 2].map(|r| (0..3).map(|k| now[k][r] * rest.back[c][k]).sum()));
-        Sheet { lens, to, off: rest.off, side: rest.side, bend: rest.bend }
+        Sheet { lens, to, off: rest.off, side: rest.side, bend: rest.bend, sill: rest.sill }
     }
     /// The window, px.
     pub fn size(&self) -> [f64; 2] {
@@ -236,6 +245,11 @@ mod tests {
             }
             println!("side {side}: the pillar is within {most:.1} points of the glass's edge");
             assert!(most < 4.0, "side {side}: {most}");
+            // (Under its middle, the sill is where what leaves it there is laid.)
+            let middle = s.on([792.0, SILL + s.sill]).expect("on it");
+            let at = rail.points[rail.corner..].iter().filter_map(|q| lens.on_window(rim.at(*q))).map(|w| far(w, middle)).fold(f64::INFINITY, f64::min);
+            println!("side {side}: its sill {:.1} points under the mockup's, {at:.1} px off", s.sill);
+            assert!(at < 12.0 && s.sill.abs() < if side > 0.0 { 5.0 } else { 40.0 }, "side {side}: {at}, {}", s.sill);
             // (One's head turned: with the glass.)
             let turned = world::moment::At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI + 0.3, pitch: 0.3, roll: 0.1 };
             let aside = Lens { axes: crate::dhd_hand::view_axes(&turned), ..lens };

@@ -89,6 +89,8 @@ fn strip(long: f64, v: f64, [high, climb]: P2, ground: &dyn Fn(f64) -> f64) -> S
     // (How near the ground is met: less where it is low already.)
     let near = (0.4 * (high - ground(0.0))).clamp(0.0, 10.0);
     let mut s = Strip { long, v, hits: None, top: [0.0, f64::NEG_INFINITY], clear: f64::INFINITY, need: 0.0 };
+    // (How deep in the ground it is so far on.)
+    let deep = |d: f64| ground(d) - (high + d * climb - near);
     for i in 1..=TIMES {
         let d = end * i as f64 / TIMES as f64;
         let (h, w) = (ground(d), high + d * climb);
@@ -102,7 +104,13 @@ fn strip(long: f64, v: f64, [high, climb]: P2, ground: &dyn Fn(f64) -> f64) -> S
             s.need = s.need.max(h + CLEAR - w);
         }
         if s.hits.is_none() && v > SLOW && h > w - near {
-            s.hits = Some([d, d / v]);
+            // (Where between the last place and this: a place every hundred metres was the same four seconds all the way down, going slowly.)
+            let (mut a, mut b) = (end * (i - 1) as f64 / TIMES as f64, d);
+            for _ in 0..10 {
+                let m = 0.5 * (a + b);
+                if deep(m) > 0.0 { b = m } else { a = m }
+            }
+            s.hits = Some([b, b / v]);
         }
     }
     s
@@ -235,7 +243,7 @@ impl State {
 /// Behind it: its words' pane, and the piece of the world's.
 pub fn behind(h: &mut Hand<'_>, out: f64, mode: Mode) {
     let v = said(out);
-    h.pane_box([WORDS[0] - 18.0, 542.0, WORDS[0] + 184.0, 604.0], v, 17.0);
+    h.pane_box([WORDS[0] - 18.0, 542.0, WORDS[0] + 184.0, 614.0], v, 17.0);
     let to = |a: P2, b: P2, y: f64| mix(a[0], b[0], ((y - a[1]) / (b[1] - a[1])).clamp(0.0, 1.0));
     match mode {
         Mode::Flight => h.pane(
@@ -331,9 +339,10 @@ pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, han
         });
     });
 }
-/// The light it stands in: from the rail's own small tab up to its foot.
+/// The light it stands in: from the rail, between its two tabs, up to its foot.
 fn shaft(h: &mut Hand<'_>, [y, half]: P2, v: f64) {
-    h.fade([[782.0, 668.0], [792.0 - half, y], [802.0, 668.0], [792.0 + half, y]], CYAN, [0.30 * v, 0.0]);
+    let from = 668.0 + h.s.sill;
+    h.fade([[782.0, from], [792.0 - half, y], [802.0, from], [792.0 + half, y]], CYAN, [0.30 * v, 0.0]);
 }
 /// How far it is told: three steps, the one in hand said.
 fn steps(h: &mut Hand<'_>, s: &State, mode: Mode) {
@@ -523,7 +532,13 @@ mod tests {
         assert_eq!((s.hits, s.clear, s.top[1], s.need), (None, 500.0, 100.0, 0.0));
         let s = strip(20_000.0, 200.0, [600.0, -0.05], &flat);
         let [d, after] = s.hits.expect("met");
-        assert!((d - 9_800.0).abs() < 130.0 && (after - d / 200.0).abs() < 1e-9, "{d}");
+        assert!((d - 9_800.0).abs() < 0.5 && (after - d / 200.0).abs() < 1e-9, "{d}");
+        // (Slowly and low: told truly all the way down, not by the hundred metres.)
+        for high in [140.0, 120.0, 110.0, 104.0] {
+            let [d, _] = strip(20_000.0, 32.0, [high, -0.5], &flat).hits.expect("met");
+            let near = (0.4 * (high - 100.0_f64)).min(10.0);
+            assert!((d - (high - 100.0 - near) / 0.5).abs() < 0.5, "from {high}: {d}");
+        }
         assert!(strip(20_000.0, 1.0, [600.0, -0.05], &flat).hits.is_none(), "still");
         // (From 7 m up, level: not met at its first step.)
         assert!(strip(20_000.0, 200.0, [107.0, 0.0], &flat).hits.is_none());

@@ -333,7 +333,8 @@ impl<'a> Hand<'a> {
                 self.line(&[[1281.0 - half * 0.6, 667.0 + half * 0.13], [1281.0, 667.0], [1281.0 + half, 667.0]], &pen);
             }
             Icon::Under => {
-                self.line(&[[mix(792.0, 742.0, e), 676.0], [mix(792.0, 819.0, e), 676.0]], &pen);
+                let y = 676.0 + self.s.sill;
+                self.line(&[[mix(792.0, 742.0, e), y], [mix(792.0, 819.0, e), y]], &pen);
             }
         }
     }

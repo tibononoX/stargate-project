@@ -30,7 +30,7 @@ const LAND: [V3; 2] = [[0.012, 0.13, 0.21], [0.95, 1.25, 1.3]];
 pub fn behind(h: &mut Hand<'_>, s: &State, out: f64, hand: bool) {
     let v = said(out);
     let foot = (TOP + SHOWN as f64 * PITCH - 12.0).min(s.y(s.rows.len() as f64) - 12.0).max(TOP);
-    h.pane([200.0, foot], &|y| [go_spine(y) + 14.0, far_side(y) + 10.0], v, 17.0);
+    h.pane([200.0, foot], &|y| [go_spine(y) + 14.0, far_side(y) + 20.0], v, 17.0);
     if hand && !s.rows.is_empty() {
         let y = s.y(s.lit);
         h.pane_box([far_side(y) + 48.0, y - 52.0, far_side(y) + 150.0, y + 70.0], 1.1 * v, 24.0);
