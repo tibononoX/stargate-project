@@ -46,3 +46,38 @@ fn a_world_s_load_counts_for_nothing_each_time_one_is_gone_to() {
     assert_eq!(run.rates()[1], None, "how long each frame took cannot be parted: not told");
     std::fs::remove_dir_all(&dir).expect("cleaned");
 }
+
+/// A driven copy between two orders draws ten frames a second, and one lasts as long as a picture takes: neither tells of the game. A frame that the
+/// game's own work made late does, and so does any stall of the owner's own.
+#[test]
+fn a_copy_that_waits_for_its_orders_is_not_play() {
+    let of = |who: &str| {
+        let dir = std::env::temp_dir().join(format!("overview-still-{who}-{}", std::process::id()));
+        let runs = dir.join("repo/.claude/worktrees/sea/rust/logs/runs");
+        std::fs::create_dir_all(&runs).expect("a folder");
+        let stretch = |t: f64, long: f64, frames: u32, longest: f64, work: f64, times: Value| json!({"t": t, "for": long, "frames": frames, "longest": longest, "world": "1", "work": work, "times": times});
+        let lines = [
+            json!({"at": now(), "t": 0.0, "who": who, "facts": {"world": "1"}}),
+            json!({"t": 0.0, "first": true}),
+            // Play, but for one frame of 5 s in which next to nothing ran; and one the woods made late.
+            json!({"t": 14.0, "late": 5000.0, "of": [["drawn", 11.0], ["the world's beat", 8.0]]}),
+            json!({"t": 15.0, "late": 200.0, "of": [["drawn", 190.0], ["the woods", 180.0]]}),
+            stretch(18.0, 7.0, 92, 5001.0, 8.0, json!([[20.0, 90], [200.0, 1], [2000.0, 1]])),
+            // Half of it still, half of it played; then still all along.
+            json!({"t": 19.0, "late": 101.0, "of": [["drawn", 11.0]]}),
+            stretch(20.0, 2.0, 60, 101.0, 8.0, json!([[20.0, 50], [100.0, 9], [101.0, 1]])),
+            stretch(22.0, 2.0, 20, 101.0, 8.0, json!([[100.0, 20]])),
+            // As slow, by its own work.
+            stretch(24.0, 2.0, 20, 101.0, 95.0, json!([[100.0, 20]])),
+        ];
+        std::fs::write(runs.join("1.jsonl"), lines.iter().map(|l| format!("{l}\n")).collect::<String>()).expect("written");
+        let all = Reading::default().read(&dir.join("repo"), &dir.join("runs.jsonl"), true, now() + 60_000).to_vec();
+        std::fs::remove_dir_all(&dir).expect("cleaned");
+        let run = &all[0];
+        (run.points.iter().map(|p| (p.frames, p.rate.round())).collect::<Vec<_>>(), run.longest, run.causes.clone())
+    };
+    let woods = ("the woods".to_string(), 1);
+    assert_eq!(of("Sea waves"), (vec![(91.0, 46.0), (50.0, 50.0), (20.0, 10.0)], 200.0, vec![woods]));
+    let (points, longest, causes) = of("rust-conversion");
+    assert_eq!((points.len(), longest, causes.iter().map(|c| c.1).sum::<u32>()), (4, 5001.0, 3));
+}

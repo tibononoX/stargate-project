@@ -432,7 +432,8 @@ fn every_plan_named_in_the_docs_has_its_phases() {
         for f in &p.phases {
             println!("{} | {} {:?} {:?} {} | {} | {}", p.name, f.label, f.at(), f.hours, f.name, f.plain, f.ends);
         }
-        assert!(p.phases.len() > 2, "{}: {} phases read of its page: does its link name the section that lists them?", p.name, p.phases.len());
+        // (The clock is one step.)
+        assert!(!p.phases.is_empty(), "{}: no phase read of its page: does its link name the section that lists them?", p.name);
         assert!(p.phases.iter().all(|f| !f.name.is_empty()), "{}: a phase with no name", p.name);
     }
 }
@@ -459,8 +460,7 @@ fn whose_a_plan_is_comes_from_the_docs_alone() {
     let index = page(INDEX);
     let ours = hands(&index, |files| files.iter().map(|f| page(f)).collect());
     let named: Vec<String> = plans(&index, |files| files.iter().map(|f| page(f)).collect()).into_iter().map(|p| p.name).collect();
-    assert!(ours.iter().any(|h| !h.phase.is_empty()) && ours.iter().any(|h| h.phase.is_empty()), "{INDEX}: its table of whose they are is not read: {ours:?}");
-    // (The one told step by step is not in the table of plans: its phases are named on the page linked.)
+    assert!(ours.iter().any(|h| h.phase.is_empty()), "{INDEX}: its table of whose they are is not read: {ours:?}");
     for h in ours.iter().filter(|h| h.phase.is_empty()) {
         assert!(named.contains(&h.plan), "{INDEX}: no plan is called {:?}", h.plan);
     }

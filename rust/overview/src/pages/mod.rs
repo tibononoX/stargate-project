@@ -217,7 +217,7 @@ what you say of it. Either of you can close it, and open it again.\n\nTo review:
         }
         Page::Telemetry => {
             "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\nPlay alone counts: \
-a world's load and its first 10 s are left out, each time one is gone to.\n\nAmber, with your icon: played by you. The others are the sessions': a copy driven, a timing, pictures, tests.\n\nTrends: each place's later \
+a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\nAmber, with your icon: played by you. The others are the sessions': a copy driven, a timing, pictures, tests.\n\nTrends: each place's later \
 runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\nThe green line: 60 frames a second. A part of a frame \
 can hold those under it. All is read from the game's logs on this computer, and stays here."
         }
