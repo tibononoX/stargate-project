@@ -198,6 +198,18 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   The picture: the same to the eye side by side, the mean 0.1 to 0.7 of 255 (the snow of the trial 1.8). **Steep scree is the one left over the budget**: read from the kept paint too it takes 5.7 and 9.6 (102 and 78
   frames a second), but its stones lose the faint doubles they have now and their cracks are softer: the owner's to choose, asked on 2026-12-23. Until then ground past 35 degrees whose bumps are over 9 cm deep is
   painted anew (`ringDeep` in `near_kept`). Past 45 degrees nothing is to be gained (0.2 ms), and it is visibly softer.
+- **Flying low** (the same day): every timing had been of a still view, and none had what is painted as one moves. Flying, the near ground's finest rings were painted again and again, too fine to be seen from
+  there, and past 130 m up none of them is read at all. Now only what can be seen from so high is painted, each tile from the pieces under it, two a frame ([a world on the card](../../../rust/docs/systems/a-world-on-the-card.md)).
+  World 3000, 2560x1440, what a beat takes the card, ms (half of them under, 99 % under):
+
+  | | before | after |
+  |---|---|---|
+  | a moor, 60 m up at 60 m/s | 19.7, 21.7 | 12.7, 15.8 |
+  | a savanna, 60 m up at 60 m/s | 14.1, 16.1 | 10.7, 12.8 |
+  | the moor, 200 m up at 100 m/s | 18.2, 19.9 | 14.7, 16.3 |
+  | the moor, 10 m up at 20 m/s | 10.8, 15.8 | 10.9, 14.3 |
+
+  The picture: the same to the bit, on foot, at 25, 30 and 60 m up, and all six rings.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from
