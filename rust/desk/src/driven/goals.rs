@@ -134,6 +134,10 @@ impl Going {
                         if matches!(self.goal, Goal::Walk(_)) {
                             return Poll::Ready(Ok(String::new()));
                         }
+                        if thing == Thing::Dhd {
+                            let book = super::round::use_key(p.world()?).is_some_and(|(_, does, _)| does == "open the address book");
+                            self.want = book.then_some(1.0);
+                        }
                         self.pressed += 1;
                         held.hears(p, Input::Key { code: key, down: true, text: None });
                         self.step = Step::Press(key, now + 0.08);
@@ -180,6 +184,8 @@ impl Going {
                 match thing {
                     Thing::Part(ShipPart::Place(k)) => self.sits(f, k, now),
                     Thing::Gate => Err("the gate is walked through, not used: its DHD dials it".into()),
+                    // (Its effect: the book open, if that is what it was pressed for; a symbol, the dome: pressed.)
+                    Thing::Dhd if self.pressed > 0 && self.want.is_some() && super::round::book(f) == Some(false) => Ok(Then::Wait("waiting for the address book", AT_ONCE)),
                     Thing::Dhd if self.pressed > 0 => Ok(Then::Done(String::new())),
                     Thing::Dhd => match self.on_foot(f, now)? {
                         Some(then) => Ok(then),

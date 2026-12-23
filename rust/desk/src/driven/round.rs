@@ -4,7 +4,7 @@ use forms::jumper::cabin::bulkhead_at;
 use forms::jumper::ramp::hinge;
 use forms::jumper::told::into_ship;
 use sim::aboard::{REACH, ShipPart, aboard_at, does_to};
-use sim::dhd_use::{Eye, Near, Size, Spot, What, dhd_hint, idle, part_on, way_at};
+use sim::dhd_use::{Book, Eye, Near, Size, Spot, What, dhd_hint, idle, part_on, way_at};
 use sim::seated::{flies_from, pilot, places};
 use sim::ship::{LONG, WIDE};
 
@@ -24,7 +24,12 @@ pub fn states(f: &Flown) -> Vec<State> {
     all.extend(use_key(f).map(|(key, does, _)| (key, does)));
     all.extend(jumper(f).into_iter().map(|(name, is)| (name.to_string(), is)));
     all.extend(gate(f).map(|is| ("the gate".into(), is)));
+    all.extend(book(f).map(|open| ("the address book".into(), if open { "open" } else { "shut" }.into())));
     all
+}
+/// Whether the address book is open; none: no gate here.
+pub(super) fn book(f: &Flown) -> Option<bool> {
+    f.gated.as_ref().map(|g| g.hand.book() != Book::Shut)
 }
 /// What is so now and was not, in one line: told after an order.
 pub fn changed(was: &[State], now: &[State]) -> String {

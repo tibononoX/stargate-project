@@ -112,6 +112,7 @@ impl Played<'_> {
         let _ = std::fs::remove_file(&answer);
         std::fs::write(d.folder().join("a.orders"), text).expect("written");
         const EACH: f64 = 1.0 / 60.0;
+        let mut since = 0.0;
         for k in 0..60 * 120 {
             let now = f64::from(k) * EACH;
             d.beat(self, now);
@@ -119,8 +120,11 @@ impl Played<'_> {
                 return (said, now);
             }
             self.f.held(&mut self.held, &desk::flown::Hands::default(), 1.0, EACH);
-            if k % 8 == 0 {
-                self.f.frame(self.of.0, self.of.1, &mut self.of.2, 8.0 * EACH).expect("a frame");
+            // (Each one while a key is held: a tap at the DHD is read as the world is drawn.)
+            since += EACH;
+            if k % 8 == 0 || !self.held.keys.is_empty() && !self.f.walking.goes().is_some_and(|v| v > 0.1) {
+                self.f.frame(self.of.0, self.of.1, &mut self.of.2, since).expect("a frame");
+                since = 0.0;
             }
         }
         panic!("no answer to {text}: {}", self.here(false));
@@ -156,8 +160,7 @@ fn the_jumper_is_boarded_from_its_nose_by_one_order() {
     // (Out of it again, to the DHD, its dome pressed: its book open.)
     let (said, took) = p.done(&mut d, "use \"the ramp\"\nwalk \"the DHD\"\nuse \"the DHD\"\nuse \"the gate\"");
     println!("{took:.1} s\n{said}");
-    assert!(said.starts_with("stopped at 4 of 4") && said.contains("walked through"), "{said}");
-    assert!(p.f.gated.as_ref().unwrap().hand.frees_mouse(), "its book open");
+    assert!(said.starts_with("stopped at 4 of 4") && said.contains("the address book: open") && said.contains("walked through"), "{said}");
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }
