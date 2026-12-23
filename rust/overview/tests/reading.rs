@@ -76,6 +76,25 @@ fn pictures_are_spread_and_the_overview_s_merge_goes_first() {
     assert_eq!(ids(&all, 4 + GATHER_MS), ["z", "d", "b", "c"]);
 }
 
+/// A timing that waits for open copies holds back only the opening of one more, as in scripts/turn.test.mjs.
+#[test]
+fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
+    let f = Folder::new("copies");
+    let now = overview::clock::now();
+    let write = |id: &str, more: Value| {
+        let mut t = json!({"id": id, "who": id, "asked": now});
+        t.as_object_mut().expect("a ticket").extend(more.as_object().expect("more").clone());
+        f.write(&format!("{id}.ticket"), &t.to_string());
+    };
+    let ids = || turns::Reading::default().read(&f.0, now).next.into_iter().map(|t| t.id).collect::<Vec<_>>();
+    write("load", json!({"timing": true, "copies": ["editor"], "asked": now - GATHER_MS}));
+    write("open", json!({"kind": "open", "asked": now - 5}));
+    write("tests", json!({"kind": "tests"}));
+    assert_eq!(ids(), ["tests", "load", "open"]);
+    write("load", json!({"timing": true, "asked": now - GATHER_MS}));
+    assert_eq!(ids(), ["load", "tests", "open"]);
+}
+
 /// Its numbers are those of the script that gives the turns.
 #[test]
 fn the_rules_of_the_turns_are_the_scripts_own() {

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{lines, mark, text, whole, yes};
+use super::{lines, mark, text, texts, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
 pub const AT_ONCE: usize = 2;
@@ -15,7 +15,10 @@ pub const GATHER_MS: i64 = 15 * 60_000;
 pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
 const DEAD_MS: i64 = 100_000;
-const PICTURES: &str = "pictures";
+const OPENS: &str = "open";
+fn plays(t: &Ticket) -> bool {
+    t.kind == "pictures" || t.kind == OPENS
+}
 /// How many of the last turns are kept.
 const KEPT: usize = 400;
 /// How many of the last notes to the session that merges.
@@ -28,8 +31,10 @@ pub struct Ticket {
     pub timing: bool,
     /// Before all the others: a merge of this very app.
     pub first: bool,
-    /// "pictures", "tests", "build", or nothing told.
+    /// "pictures", "tests", "build", "open" (a copy to be driven), or nothing told.
     pub kind: String,
+    /// Whose open copies a timing waits for.
+    pub copies: Vec<String>,
     pub what: String,
     pub purpose: String,
     pub root: String,
@@ -86,6 +91,7 @@ fn ticket(v: &Value) -> Ticket {
         timing: yes(v, "timing"),
         first: yes(v, "first"),
         kind: text(v, "kind"),
+        copies: texts(v, "copies"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
@@ -94,9 +100,9 @@ fn ticket(v: &Value) -> Ticket {
     }
 }
 
-/// Whether the waiting timings hold back the heavy jobs that have not started.
-pub fn door_closed(tickets: &[Ticket], now: i64) -> bool {
-    let timings: Vec<i64> = tickets.iter().filter(|t| t.timing && t.started.is_none()).map(|t| t.asked).collect();
+/// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
+pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
+    let timings: Vec<i64> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).map(|t| t.asked).collect();
     let Some(first) = timings.iter().min() else { return false };
     timings.len() >= 2 || tickets.iter().all(|t| t.started.is_none()) || now - first >= GATHER_MS
 }
@@ -105,17 +111,18 @@ pub fn door_closed(tickets: &[Ticket], now: i64) -> bool {
 pub fn queue(tickets: &[Ticket], now: i64) -> Vec<Ticket> {
     let waits = |timing: bool| tickets.iter().filter(|t| t.started.is_none() && t.timing == timing).cloned().collect::<Vec<Ticket>>();
     let (mut timings, mut left) = (waits(true), waits(false));
-    timings.sort_by_key(|t| (t.asked, t.id.clone()));
+    timings.sort_by_key(|t| (!t.copies.is_empty(), t.asked, t.id.clone()));
+    let held = if door_closed(tickets, now, true) { left.extract_if(.., |t| t.kind == OPENS).collect() } else { Vec::new() };
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
     let running = beside.len();
     while !left.is_empty() {
-        let pictures = beside.iter().any(|r| r.kind == PICTURES);
-        let late = |t: &Ticket| pictures && t.kind == PICTURES && now - t.asked < PASSED_MS;
+        let played = beside.iter().any(plays);
+        let late = |t: &Ticket| played && plays(t) && now - t.asked < PASSED_MS;
         left.sort_by_key(|t| (!t.first, late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
         beside.push(left.remove(0));
     }
     let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
-    if door_closed(tickets, now) { [first, timings, heavy].concat() } else { [first, heavy, timings].concat() }
+    if door_closed(tickets, now, false) { [first, timings, heavy, held].concat() } else { [first, heavy, timings, held].concat() }
 }
 
 /// How long such a turn took before: the middle one of the last seven like it by that session; none known, none.
@@ -222,7 +229,7 @@ impl Reading {
         }
         let next = queue(&tickets, now);
         let timings = next.iter().filter(|t| t.timing).map(|t| t.asked).min();
-        let gather = timings.filter(|_| !door_closed(&tickets, now)).map(|t| t + GATHER_MS);
+        let gather = timings.filter(|_| !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
         Turns { running, next, gather, done: self.done.clone(), names: self.names.clone(), notes: self.notes.clone() }

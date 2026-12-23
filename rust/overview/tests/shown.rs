@@ -187,6 +187,9 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     assert_eq!(said(&all), "The timing is next: nothing else starts until it is done.");
     all.turns.gather = Some(NOW + 14 * MINUTE);
     assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
+    all.turns.next[0].copies = vec!["sea-waves".into()];
+    assert_eq!(said(&all), "The timing waits for an open copy to be closed: Sea waves. Others go on.");
+    all.turns.next[0].copies.clear();
     all.turns.running[0].timing = true;
     all.turns.gather = None;
     assert_eq!(said(&all), "", "one runs already");
