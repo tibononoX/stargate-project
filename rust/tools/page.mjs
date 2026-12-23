@@ -105,7 +105,8 @@ socket.onmessage = (m) => {
     const text = d.params.args.map((a) => a.value ?? a.description ?? '').join(' ');
     if (d.params.type === 'error' || d.params.type === 'warning') say(`console ${d.params.type}: ${text.slice(0, 900)}`);
     if (/^all of it in round the eye/.test(text)) { ready = Date.now(); say(text.slice(0, 4000)); }
-    if (/^waits, /.test(text)) say(text);
+    // (LOOK: what a build made to look for a fault tells.)
+    if (/^(waits, |LOOK )/.test(text)) say(text);
   } else if (d.method === 'Tracing.dataCollected') {
     for (const e of d.params.value) if (e.ph === 'X' || e.ph === 'M') traced.push(e);
   } else if (d.method === 'Tracing.tracingComplete') {
