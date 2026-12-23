@@ -55,8 +55,7 @@ impl Starting {
         if !cfg!(target_feature = "atomics") {
             return 0;
         }
-        // (A page is not told the whole cores: two at once on each, as most have.)
-        let [always, more] = Pool::shared_out(at_once / 2, at_once);
+        let [always, more] = Pool::in_a_page(at_once);
         let (pool, lives) = Pool::lives(always, more);
         self.pool = Some(pool);
         let many = lives.len();
