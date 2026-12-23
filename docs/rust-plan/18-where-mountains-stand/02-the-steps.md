@@ -1,6 +1,6 @@
 # 18, part 02: the steps of the option recommended, and the two dearer ones
 
-Part of [18. Where mountains stand](../18-where-mountains-stand.md). **Nothing is agreed, nothing is built.** Hours are guesses, given as a
+Part of [18. Where mountains stand](../18-where-mountains-stand.md). **Option A agreed by the owner on 2026-12-23, A1 to A4 first; nothing is built.** Hours are guesses, given as a
 range, for a session that knows the land's code.
 
 ## How a step is judged
@@ -14,7 +14,7 @@ moved.
 
 ## Option A, recommended: order in what there is
 
-Six steps and a showing. Steps 2 to 4 are the planet's layout, 5 and 6 a range's inside; the two groups do not need each other.
+Six steps and a showing. Steps 2 to 4 are the planet's layout, 5 and 6 a range's inside; the two groups do not need each other, and the layout goes first.
 
 | Step | What is built | Done when | Hours |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Six steps and a showing. Steps 2 to 4 are the planet's layout, 5 and 6 a range's
 - A5 changes the work of the layer the owner chose on 2026-12-21 for ranges seen from orbit ("New layer of relief",
   [06](../06-the-phases.md), 9b, i): its picture from 400 km is the test that it still gives them.
 - A6's two lengths jump where three plates meet: belts must fade into each other there. The step most likely to cost more than guessed.
-- A5 and A6 are in the files the mountains' spurs are being worked in (p2-02): they come after it, by the same session. The spurs made
+- A5 and A6 are in the files the mountains' spurs were worked in (p2-02, done). The spurs made
   there sit on the crests' lines; with A5 they sit on the streams' divides, so part of that work is laid again on a new base.
 - A2 to A4 change what the climate, the rivers and the biomes read (heights, where rain falls): each world's weather and woods move with them.
   That is free, and is why these steps belong before the owner's walk, not after.
