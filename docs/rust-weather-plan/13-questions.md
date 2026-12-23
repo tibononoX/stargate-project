@@ -1,7 +1,8 @@
 # 13. Questions for the owner, their answers, and what was decided here
 
 Part of [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md). **The owner answered all eighteen on 2026-12-22**, asked one by one: nothing is built before the Rust plan's
-phase 10, then one phase at a time, each with its OK, the wind and the fog beside the clouds ([part 12](12-phases.md)).
+phase 10, then one phase at a time, each with its OK, the wind and the fog beside the clouds ([part 12](12-phases.md)). **Four things moved on 2026-12-23**, with
+the check's advice: [below](#changed-on-2026-12-23), each old answer kept where it stands.
 
 ## Questions
 
@@ -28,6 +29,8 @@ Each has the plan's advice, then the owner's answer.
    shows bands. **Advice: the model now; the drawing after phase 10**, or before it with the clouds in 16-bit pictures laid in with a dither, if the owner wants
    clouds sooner.
    **The owner: all of it after phase 10**, the model too: nothing is built before linear light.
+   **Changed on 2026-12-23** ([below](#changed-on-2026-12-23), 1 and 2): what one can see comes after the new light and the suns, the calculations could start
+   earlier, and a planet's weather is seen from orbit early, behind a switch. The hours in the question are those guessed then; today's are [part 12](12-phases.md)'s.
 5. **How crisp near clouds may be.** The rules settle the rest (the Witness-like look; LOOK_RULES' "flat, crisp, one coherent art style"; no light from
    nowhere): the open question is how much edge a near cloud shows. **Advice: soft shading inside the masses, crisp silhouettes, one or two octaves of edge noise
    out to some 5 km, never photographic** ([part 07](07-clouds-drawn.md)).
@@ -71,7 +74,7 @@ Each has the plan's advice, then the owner's answer.
     ([part 08](08-wind-rain-snow-and-what-lies.md)).
 14. **Some phases side by side.** CLAUDE.md asks one phase at a time. Once weather 3 is done, the wind (9) and the fog (11) touch other files than the clouds (4 to
     6) and could go in sessions of their own beside them. **Advice: in order**, unless the owner wants the weather sooner.
-    **The owner: side by side**: once weather 3 is done, the wind (9) and the fog (11) may go in sessions of their own beside the clouds (4 to 6). The question said they
+    **The owner: side by side**: once weather 3 (3a since 2026-12-23, the map on the card) is done, the wind (9) and the fog (11) may go in sessions of their own beside the clouds (4 to 6). The question said they
     touch other files; they meet the clouds in a few (the air's sums, what the smoothing is told), joined by whichever lands second (part 12).
 15. **The weather checked against the Earth** ([part 16](16-the-weather-against-the-earth.md)), as weather 2b after the model: three runs (on the Earth's own climate,
     on our map of the Earth, against its own map), scored on storm tracks, blocks, cloud by month and kind, monsoons, how often and how hard it rains, the day's
@@ -92,6 +95,23 @@ Each has the plan's advice, then the owner's answer.
     spread passes and the North Pacific's and the tropics' fall short. **Advice: not now**; those tests marked as expected failures, a slow mode later if wanted.
     **The owner: not now.**
 
+## Changed on 2026-12-23
+
+The plan was checked afresh that day ([part 18](18-the-check-of-2026-12-23.md)). The session Doc - Research and plans put the check's advice to the owner as the four
+points below, in these words, and asked "Take the weather check's advice as well?". **The owner (2026-12-23): "Yes, take it".** The eighteen answers stand but
+where one of these changes it.
+
+1. **When it starts** (changes answer 4, "all of it after phase 10, the model too"): anything one can see comes after the new light and the suns; the
+   calculations behind it could start earlier, since they change nothing in the game.
+2. **Seen early** (adds to answers 4 and 14): a planet's weather watched from orbit after some 12 to 20 hours of work, behind a switch; the game keeps its look
+   until the whole sky is ready. Weather 2 and 3 are each cut in two for it ([part 12](12-phases.md)).
+3. **Better storms** (inside answer 1): more of them, their shape fixed from pictures before anything is built on top ([part 19](19-the-lows-and-their-fronts.md)).
+4. **Snow** (changes what was decided here on the snow, below): old snow from the climate, only the last few weeks from the weather itself
+   ([part 05](05-the-map-and-the-ground.md)).
+
+**Not asked that day, so still open**: the Earth's records (question 16: no leave, nothing fetched); whether any weather work begins now. "Could start
+earlier" is not a start: each phase keeps its own OK, and none has one.
+
 ## Decided here (the owner may say otherwise)
 
 - **A day of rain is 1 mm or more** (WMO's), the threshold the model's shares are held to.
@@ -102,8 +122,9 @@ Each has the plan's advice, then the owner's answer.
 - **A flash rises once and falls once**, its strokes merged (LOOK_RULES over nature's 3 to 5 strokes some 60 ms apart); **thinned in the model**, by regions,
   the same for all; in the view two that light much of it never within 900 ms; never in the eye's metering; a frame test holds it.
 - **What falls lands under its cloud carried downwind** over its fall, so sun showers and fallstreaks can be.
-- **Snow on the ground from the weather's own falls** since the snow season began, at daily steps, in place of today's line on the season's warmth: so where
-  snow lies changes on every world, and no snow lies without a fall ([part 05](05-the-map-and-the-ground.md)).
+- **Snow on the ground: the old from the climate, the last two to three weeks from the weather's own falls and melts** (the owner, 2026-12-23,
+  [above](#changed-on-2026-12-23)), in place of today's line on the season's warmth. Until then: all of it from the weather's falls since the snow season began,
+  at daily steps, so that no snow lay without a fall; summed so, a storm's shape was stamped on the snow in rings ([part 05](05-the-map-and-the-ground.md)).
 - **What decides is the processor's**: the systems in 64 bits, Rust alone; the field, the cut and the cells by one WGSL rule run as its made Rust from inputs
   every player shares; the card only draws ([part 04](04-the-model.md)).
 - **Each phase judged by its tests and Claude's own pictures**: nothing asked of the owner's eyes or ears (rust-plan 06, 2026-12-20).
