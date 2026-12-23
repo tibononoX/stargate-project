@@ -19,12 +19,12 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `sound/tests/covers.rs`
 - `desk/src/round.rs`
 - `desk/src/lay.rs`
-- `desk/examples/land_walk.rs`: a walk on a real world with no window, heard by its biome and by its land
+- `desk/examples/land_walk/*`: a walk on a real world with no window, heard by its biome and by its land
 - `desk/src/aloud.rs`
 
-**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper`, `JumperNow`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `ground_of`, `cover`, `spot_over`, `spot_on`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `whole`), `patch`, `underfoot`, `number`, `carried`; `aloud`: `Aloud` (`of`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
+**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper`, `JumperNow`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `ground_of`, `cover`, `spot_over`, `spot_on`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `whole`), `patch`, `underfoot`, `number`, `carried`; `aloud`: `Aloud` (`of`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `95d852fe`
+Door sum: `cfeea883`
 
 ## In and out
 
@@ -48,7 +48,7 @@ Another line of a cover's voices: its row in `covers.rs`, and what would be fals
 
 ## What must hold
 
-- A river on the left is heard on the left, a land without water has no water's sound: `a_river_on_the_left_is_heard_on_the_left_and_a_dry_land_has_no_water`; no stream slips between the places asked: `a_stream_however_narrow_is_met_from_wherever_it_runs`; a great river is not a brook: `a_great_river_is_louder_and_lower_than_a_brook`.
+- A river on the left is heard on the left, a land without water has no water's sound: `a_river_on_the_left_is_heard_on_the_left_and_a_dry_land_has_no_water`; no stream slips between the places asked: `a_stream_however_narrow_is_met_from_wherever_it_runs`; a marsh's pools do not break as a shore does: `a_marsh_s_pools_do_not_break_as_a_shore_does`; a great river is not a brook: `a_great_river_is_louder_and_lower_than_a_brook`.
 - From a wood onto a meadow each is heard where it is: `from_a_wood_onto_a_meadow_each_is_heard_where_it_is`; insects from their grass, frogs from their marsh: `the_meadow_s_insects_come_from_the_meadow_and_the_frogs_from_the_marsh`.
 - Each cover has its own life and none what would be false there: `each_cover_has_its_own_and_none_what_would_be_false_there`; a world's covers share its kinds: `a_world_s_covers_share_their_kinds_and_two_worlds_do_not`; a made life stays its world's: `a_made_life_stays_its_world_s_whatever_covers_its_land_has`.
 - The sound's covers are the land's, in its order, trees heard where trees stand: `the_sound_has_the_land_s_covers_in_the_land_s_order`; each place is told as it is, its ground underfoot too: `what_a_place_is_told_as`.

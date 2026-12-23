@@ -1,22 +1,21 @@
 //! A walk on a real world with no window (docs/systems/what-is-heard.md): from its gate's country, across the nearest edge of two covers, then down to the
 //! nearest river, heard twice over the same steps: by the world's biome alone, as the game was, and by its land. Tells what the land said on the way, what was
 //! playing, what asking it cost, how often a river is where its ground is wet; writes both to listen to, one after the other, given a folder.
-//! `cargo run --profile live -p desk --example land_walk -- <threads> <seed> [folder] [sun, degrees] [rising: 1 or 0]`.
-use std::error::Error;
+//! `cargo run --profile live -p desk --example land_walk -- <threads> <seed> [folder] [sun, degrees] [rising: 1 or 0]`; for the folder, `look`: only what there
+//! is to walk, `-`: nothing written.
+mod country;
+
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use base::glam::Vec3;
-use base::jobs::{Need, Pool};
-use base::table::Id;
 use desk::aloud::{HEAD, recordings};
-use desk::lay::{Lay, number, underfoot};
+use desk::lay::{Lay, underfoot};
 use desk::round::{Round, air_of, cover, ground_of, met, spot_over};
 use rules::environment::Biome;
 use sound::RATE;
 use sound::beds::{BARE, Land, Patch, Water, ring};
-use sound::covers::COVERS;
 use sound::ears::{Ears, HEADS};
 use sound::events::{self, Body};
 use sound::foley;
@@ -27,114 +26,13 @@ use sound::place::{Around, Met};
 use sound::render::{Between, write_wav};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::Spot;
-use world::moment::Under;
-use world::worlds::{Eye, Ground, Here, Which, World as Made, Worlds};
+
+use country::{Country, Fails, Leg, legs, name};
 
 const EAR: f64 = 1.7;
 const STRIDE: f64 = 0.75;
-/// m/s, between a walk and a run; m walked on each side of the edge, and down to the river.
+/// m/s, between a walk and a run.
 const PACE: f64 = 2.6;
-const ASIDE: f64 = 80.0;
-const DOWN: f64 = 110.0;
-/// m: how far round the gate an edge and a river are looked for, and how far apart its places are asked.
-const FAR: f64 = 2400.0;
-const APART: f64 = 40.0;
-
-type Fails = Box<dyn Error>;
-
-/// A made world, its squares asked where one is.
-struct Country {
-    worlds: Worlds,
-    id: Id<Made>,
-    pool: Pool,
-    reader: Ground,
-    under: Under,
-}
-impl Country {
-    fn new(threads: usize, seed: u32) -> Result<Country, Fails> {
-        let pool = Pool::new(threads);
-        let mut worlds = Worlds::new(1, 256, pool.threads());
-        let id = worlds.ask(Which::gate(seed), Need::Ahead, &pool).ok_or("no such world")?;
-        while !worlds.get(id).is_some_and(|w| w.ready()) {
-            worlds.beat(&[], &pool);
-            std::thread::sleep(Duration::from_millis(1));
-        }
-        let place = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?.clone();
-        Ok(Country { worlds, id, pool, reader: Ground::new(place.mapped.map.size), under: Under::new(place) })
-    }
-    /// The ground so far east and south of the gate, its squares waited for.
-    fn at(&mut self, at: [f64; 2]) -> Result<Here, Fails> {
-        let way = self.under.chart.way(at, self.under.radius());
-        let from = Instant::now();
-        loop {
-            let w = self.worlds.get(self.id).ok_or("no world")?;
-            if self.reader.hold(&self.under.place, way, |k| w.squares.get(k)) {
-                return Ok(self.reader.here(&self.under.place, way));
-            }
-            if from.elapsed() > Duration::from_secs(60) {
-                return Err("its squares never came".into());
-            }
-            let eye = Eye { at: self.under.place.globe.to_map(way), high: 0.0, reach: 0.4 };
-            self.worlds.beat(&[(self.id, eye)], &self.pool);
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    }
-}
-fn name(h: &Here) -> &'static str {
-    COVERS[usize::from(number(h.cover))].name
-}
-/// A straight walk, from a place to another; what it is.
-struct Leg {
-    from: [f64; 2],
-    to: [f64; 2],
-    told: String,
-}
-fn leg(middle: [f64; 2], way: [f64; 2], (before, after): (f64, f64), told: String) -> Leg {
-    let at = |d: f64| [middle[0] + way[0] * d, middle[1] + way[1] * d];
-    Leg { from: at(-before), to: at(after), told }
-}
-/// The nearest edge between two covers on dry land, each some way across, and the nearest river: looked for ring after ring round the gate.
-fn legs(c: &mut Country) -> Result<Vec<Leg>, Fails> {
-    let (mut edge, mut river, mut wet) = (None, None, [0u32; 2]);
-    let mut far = APART;
-    while far < FAR && (edge.is_none() || river.is_none()) {
-        let many = (std::f64::consts::TAU * far / APART).ceil() as usize;
-        for k in 0..many {
-            let a = std::f64::consts::TAU * k as f64 / many as f64;
-            let (at, way) = ([far * a.sin(), -far * a.cos()], [a.sin(), -a.cos()]);
-            let on = |d: f64| [at[0] + way[0] * d, at[1] + way[1] * d];
-            let here = c.at(at)?;
-            if let Some(r) = here.river.filter(|r| (r.off - r.half).abs() > 1.5 && r.off < 200.0) {
-                wet[usize::from((r.off < r.half) == (here.water > 0.0))] += 1;
-            }
-            if edge.is_none() && here.water <= 0.0 {
-                let [a, b, mid] = [c.at(on(-60.0))?, c.at(on(60.0))?, c.at(on(-30.0))?];
-                let dry = a.water <= 0.0 && b.water <= 0.0;
-                if dry && a.cover != b.cover && mid.cover == a.cover {
-                    edge = Some(leg(at, way, (ASIDE, ASIDE), format!("from {} to {}", name(&a), name(&b))));
-                }
-            }
-            if river.is_none()
-                && let Some(r) = here.river.filter(|r| r.off < 60.0 && here.water <= 0.0)
-            {
-                // (Which way it is: where it comes nearer the fastest.)
-                let mut near = (r.off, [0.0, 0.0]);
-                for k in 0..32 {
-                    let a = std::f64::consts::TAU * f64::from(k) / 32.0;
-                    let to = c.at([at[0] + 8.0 * a.sin(), at[1] - 8.0 * a.cos()])?;
-                    if let Some(o) = to.river.filter(|o| o.off < near.0) {
-                        near = (o.off, [a.sin(), -a.cos()]);
-                    }
-                }
-                let to_edge = f64::from(r.away());
-                river = Some(leg(at, near.1, (DOWN - to_edge, to_edge + 0.6 * f64::from(r.half)), format!("down to a river {:.0} m wide, some {:.1} m³/s", 2.0 * r.half, r.flow())));
-            }
-        }
-        far += APART;
-    }
-    println!("rivers against the ground's own water: {} places agree, {} do not", wet[1], wet[0]);
-    Ok([edge, river].into_iter().flatten().collect())
-}
 
 /// The land as the game heard it: its biome all over, its sea.
 struct Flat<'a>(Biome, &'a Round<'a>);
@@ -193,7 +91,8 @@ impl Heard {
 }
 /// One leg walked: each hearing told the same; what the land said of it each five seconds.
 fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising): (&World, f32, f32, bool), clock: &mut f64, both: &mut [Heard; 2]) -> Result<(), Fails> {
-    println!("\n{}: from {:.0} m east, {:.0} m south of the gate", l.told, l.from[0], l.from[1]);
+    let to = (l.to[0] - l.from[0]).atan2(l.from[1] - l.to[1]).to_degrees().rem_euclid(360.0);
+    println!("\n{}: from {:.0} m east, {:.0} m south of the gate, going {to:.0} degrees round from north by east", l.told, l.from[0], l.from[1]);
     let long = base::sums::length([l.to[0] - l.from[0], l.to[1] - l.from[1]]);
     let ahead = [(l.to[0] - l.from[0]) / long, (l.to[1] - l.from[1]) / long];
     let (mut lay, mut way) = (Lay::default(), Way { at: l.from, ahead, walked: 0.0, steps: 0 });
@@ -237,7 +136,7 @@ fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising): (&World, f32, f32, 
         *clock += 0.1;
         if n % 50 == 49 || n + 1 == beats {
             let r = ring(&land);
-            println!("{:>4.0} m  {} {:?}, river {}, carries {:?}", gone, name(&here), underfoot(&here), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
+            println!("{:>4.0} m  ({}) {} {:?}, river {}, carries {:?}", gone, c.place(up), name(&here), underfoot(&here), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
             println!("        its biome: {}\n        its land:  {}", both[0].playing(), both[1].playing());
         }
     }
@@ -245,9 +144,28 @@ fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising): (&World, f32, f32, 
     Ok(())
 }
 
+/// The same way out flown fast and low, as a jumper goes: what asking the land costs a frame, no sound made.
+fn flown(c: &mut Country, l: &Leg) -> Result<(), Fails> {
+    let (mut lay, mut all) = (Lay::default(), Vec::new());
+    for n in 0..1200 {
+        // (250 m/s, sixty frames a second, 60 m up.)
+        let gone = f64::from(n) * 250.0 / 60.0;
+        c.at([l.from[0] + 0.6 * gone, l.from[1] + 0.8 * gone])?;
+        let up = c.under.chart.way([l.from[0] + 0.6 * gone, l.from[1] + 0.8 * gone], c.under.radius());
+        let squares = &c.worlds.get(c.id).ok_or("no world")?.squares;
+        let from = Instant::now();
+        lay.beat(&c.under.place, squares, &c.under.chart, up, 60.0);
+        all.push(from.elapsed().as_secs_f64() * 1e6);
+    }
+    all.sort_by(f64::total_cmp);
+    let mean = all.iter().sum::<f64>() / all.len() as f64;
+    println!("flown at 250 m/s, 60 m up: the land asked in {mean:.1} µs a frame on the average, {:.0} in the slowest of a hundred, {:.0} the longest", all[all.len() * 99 / 100], all[all.len() - 1]);
+    Ok(())
+}
+
 fn main() -> Result<(), Fails> {
     let said: Vec<String> = std::env::args().skip(1).collect();
-    let [threads, seed, rest @ ..] = &said[..] else { return Err("how many threads, which world: see the top of rust/desk/examples/land_walk.rs".into()) };
+    let [threads, seed, rest @ ..] = &said[..] else { return Err("how many threads, which world: see the top of rust/desk/examples/land_walk/main.rs".into()) };
     let seed: u32 = seed.parse()?;
     let mut c = Country::new(threads.parse()?, seed)?;
     let place = c.under.place.clone();
@@ -255,13 +173,23 @@ fn main() -> Result<(), Fails> {
     let w = World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed };
     let celsius = place.gate.place.warmth as f32;
     println!("world {seed}: {:?}, {:?}, {celsius:.0} °C; at its gate {}", w.biome, w.lives, name(&c.at([0.0, 0.0])?));
+    let from = Instant::now();
     let walks = legs(&mut c)?;
+    println!("found in {:.0} s", from.elapsed().as_secs_f64());
+    if walks.is_empty() {
+        return Err("no edge of two covers and no river within 40 km of its gate".into());
+    }
+    if rest.first().is_some_and(|a| a == "look") {
+        walks.iter().for_each(|l| println!("  {}", l.told));
+        return Ok(());
+    }
     let sun = rest.get(1).map_or(Ok(12.0), |a| a.parse())?;
     let rising = rest.get(2).is_none_or(|a| a != "0");
     let (mut both, mut clock) = ([Heard::new(&w), Heard::new(&w)], 0.0);
     for l in &walks {
         walk(&mut c, l, (&w, celsius, sun, rising), &mut clock, &mut both)?;
     }
+    flown(&mut c, &walks[0])?;
     for (h, told) in both.iter().zip(["as today, by its biome", "by its land"]) {
         let mut m = Meter::new(Ears::Headphones(HEADS[HEAD]), RATE);
         m.hear(&h.pcm);

@@ -3,6 +3,7 @@
 //! times a second, never on the sound's thread.
 use base::glam::Vec3;
 
+use crate::covers::COVERS;
 use crate::mixer::STREAMS;
 
 /// What lies at a place.
@@ -196,6 +197,15 @@ pub fn shore(p: &Patch) -> f32 {
 }
 pub fn lake(p: &Patch) -> f32 {
     if p.water == Water::Lake { 1.0 } else { 0.0 }
+}
+/// Where waves break: the sea's shore, a lake's a little; not the pools of a marsh or a bog, still among their reeds.
+pub fn breaks(p: &Patch) -> f32 {
+    match (p.water, p.of) {
+        (Water::Sea, _) => 1.0,
+        (Water::Lake, Of::Cover(c)) if COVERS.get(usize::from(c)).is_some_and(|c| c.wet > 0.0) => 0.0,
+        (Water::Lake, _) => 0.15,
+        _ => 0.0,
+    }
 }
 pub fn river(p: &Patch) -> f32 {
     if let Water::River(f) = p.water { 0.3 + 0.7 * f } else { 0.0 }

@@ -452,7 +452,7 @@ impl Hearing {
         let leaves = beds::heard(&r, Spread::Area(|p| p.trees + 0.3 * p.grass, 60.0, 1.0));
         self.bed(LEAVES, leaves, air + ground + 20.0 + 30.0 * v.max(0.5).log10(), 0.0, |seed| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), Drive { a: v, b: 0.0 });
         let heavy = (0.3 + 0.05 * v).min(1.0);
-        let surf = beds::heard(&r, Spread::Line(|p| if p.water == beds::Water::Sea { 1.0 } else if p.water == beds::Water::Lake { 0.15 } else { 0.0 }));
+        let surf = beds::heard(&r, Spread::Line(beds::breaks));
         self.bed(SURF, surf, air + ground + named("surf").spl + 6.0 * (heavy - 0.5), 0.0, |seed| Gen::Surf(Surf::new(seed, 9.0, heavy)), Drive { a: heavy, b: 0.0 });
         let sea = beds::heard(&r, Spread::Area(beds::shore, 300.0, 1.0));
         self.bed(SEA, sea, air + ground + named("sea").spl, 0.0, |seed| Gen::Sea(Sea::new(seed, 9.0, crate::RATE)), Drive::default());

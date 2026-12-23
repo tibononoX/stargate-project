@@ -1,6 +1,6 @@
 # 21, part 6: the steps
 
-Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23), S2 begun.** Each step is a whole, heard by itself; the hours
+Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game.** Each step is a whole, heard by itself; the hours
 and the costs of the steps after S1 are guesses, by what [S1 measured](#what-s1-measured). Where the plan comes among the game's other work is the owner's.
 
 ## The order: the tuner first, and nothing new in the game before it is heard
@@ -33,7 +33,7 @@ The tuner's two phases are AS1 and AS2, 14 to 21 hours, on [its page](../../asce
 | Step | What it brings | What the owner hears | Done when | Cost (a guess) | Hours |
 |---|---|---|---|---|---|
 | S1, **done** 2026-12-23 | **The measure.** The mixer's cost timed alone, a point's and a bed's apart; the game's loudness measured as others measure it (LUFS over a half hour of play, the true peak), in its three ranges | Nothing new | The figures are in the systems page; the cost test passes or its aim is set anew by the owner | None | 3 to 4 |
-| S2, **begun** 2026-12-23 | **The sound reads the land.** A patch's cover, its water with its flow, the ground under the boots, each from the map at that place; the 32 covers given today's voices by [their lines](04-the-covers.md), the eleven lists of life redealt, nothing new made | Walking from a wood onto a meadow and down to a river, each is heard where it is; rock sounds as rock. The same sounds as today, in the right places | The tuner's walk across three edges; a test: a river on the left is heard on the left, a dry world has no water sound | Under 0.1 % of a core | 6 to 9 |
+| S2, **built** 2026-12-23, **held for the owner's ear** ([what it does](#what-s2-does)) | **The sound reads the land.** A patch's cover, its water with its flow, the ground under the boots, each from the map at that place; the 32 covers given today's voices by [their lines](04-the-covers.md), the eleven lists of life redealt, nothing new made | Walking from a wood onto a meadow and down to a river, each is heard where it is; rock sounds as rock. The same sounds as today, in the right places | The tuner's walk across three edges; a test: a river on the left is heard on the left, a dry world has no water sound | Under 0.1 % of a core | 6 to 9 |
 | S3 | **The wind's voice, cover by cover**: needles, broad leaves, bare twigs, reeds, stiff grass, sand, rock edges, gullies; near trees as points | A pine wood sighs and a marsh rattles; one tree can be walked up to | Chosen in the tuner, each voice beside today's hiss | 4 to 6 points | 5 to 8 |
 | S4 | **Water**: brooks and rivers along their line, lapping at still shores, the wash on sand and on shingle | A stream followed by ear with the eyes shut | Chosen in the tuner; a test: the sound moves along the bank as one walks it | 2 to 4 points | 3 to 5 |
 | S5 | **The day's voices**: song birds three ways (made, made fuller, real notes in a made order), calls of one or two notes, far beasts; each world's dealt from its seed | A dawn in the woods, three ways, side by side | The owner chose a way, family by family; two worlds' woods do not share a voice | None over today's | 8 to 12 |
@@ -61,6 +61,23 @@ the ground has its states. **What may not**: S1, S2, and the tuner.
   chose is 8.5 dB over Normal: turned up as it is, its peaks would pass the −1 dB agreed by 1.6 dB. So S11 needs its limiter, or a lower figure.
 - **For the owner's ear in S11**: the same gate opens 12 dB softer on a windy plain than in a still wood, because the ear is used to the wind there.
 - **Not measured**: how loud it is on real land with its covers and rivers (after S2: the same command), nor how loud players in fact set it.
+
+## What S2 does
+
+Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears it first**. How it works is in the game's own page,
+[what is heard](../../../rust/docs/systems/what-is-heard.md#how-it-is-built). In short:
+
+- **The land is asked** at 113 places round the ear, by the rule it is drawn by: its cover, its water, its river and what that carries, what the boots meet.
+  12 to 16 µs a frame while one walks, under a thousandth of a core; nothing while one stands still.
+- **Checked against the ground itself**: on a line of 400 m across the nearest river of ten worlds, the river told and the ground's own water agree at each
+  place asked.
+- **The 32 covers have their lines** of [part 4](04-the-covers.md), with today's voices only; what no voice of today's can do (a tundra's whining insects, a
+  mangrove's shrimps) is left out, not replaced. A world has some three kinds of each voice and deals them to its covers.
+- **Walked with no window** (`desk/examples/land_walk`: a real world, its nearest edge of two covers, then down to its nearest river, heard twice over the
+  same steps, today's way and by the land), and in an open copy.
+- **For the owner's ear**: by a stream, or in a savanna's insects, one's own steps sound softer than today: the ear is used to what lasts there, as it was
+  made to be, and today nothing lasted there. The insects are at the level they had, some 67 dB in a savanna's morning: loud.
+- **Not done**: a tree, a perch, a reach of the brook as a thing of its own (S3, S4, S8); the boots' wet and frozen grounds (S7).
 
 ## The line with the weather's sound
 

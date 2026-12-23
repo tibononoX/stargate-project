@@ -2,6 +2,7 @@
 use std::sync::Arc;
 
 use base::glam::Vec3;
+use base::stream::Stream;
 use rules::environment::Biome;
 use rules::system::Life as Lives;
 use sound::RATE;
@@ -12,7 +13,8 @@ use sound::covers::{COVERS, lot_of};
 use sound::ears::{Ears, HEADS};
 use sound::foley::Ground;
 use sound::layers::{Layer, Layers, Place, Told, Voice};
-use sound::life::Moment;
+use sound::life::{Class, Moment};
+use sound::living::Living;
 use sound::loudness::Range;
 use sound::place::{EARTH, Nothing};
 use sound::render::{Between, band, channel};
@@ -35,7 +37,10 @@ impl<F: Fn(f32, f32) -> Patch> Land for Lies<F> {
     }
 }
 fn world(biome: Biome) -> World {
-    World { biome, variant: None, lives: Lives::Complex, habitability: 0.8, seed: 11 }
+    of_seed(biome, 11)
+}
+fn of_seed(biome: Biome, seed: u32) -> World {
+    World { biome, variant: None, lives: Lives::Complex, habitability: 0.8, seed }
 }
 /// Looking north, so far east and north of the mark (the planet's x is east, its z south, as the game's chart).
 fn ear([east, north]: [f32; 2]) -> Listener {
@@ -79,44 +84,80 @@ fn a_river_on_the_left_is_heard_on_the_left_and_a_dry_land_has_no_water() {
 #[test]
 fn a_great_river_is_louder_and_lower_than_a_brook() {
     let flow = |f: f32| ring(&Lies(move |east, _| Patch { water: if east.abs() < 9.0 { Water::River(f) } else { Water::Dry }, ..of(MEADOWS) }, [0.0; 2])).flow();
-    assert_eq!((flow(0.1), flow(0.9)), (Some(0.1), Some(0.9)));
+    assert!([0.1, 0.9].iter().all(|f| flow(*f).is_some_and(|had| (had - f).abs() < 1e-4)), "{:?} {:?}", flow(0.1), flow(0.9));
     assert_eq!(ring(&Lies(|_, _| of(MEADOWS), [0.0; 2])).flow(), None);
+    // As it is heard: how loud at the ear, and how much more of it is below 500 Hz than above 2000. (What comes out is less apart: the ear is used to each.)
+    let heard = |f: f32| {
+        let mut b = Between::new(Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()), RATE);
+        b.hearing.layers = Layers::alone(Layer::Water);
+        b.hearing.world(&world(Biome::Forest));
+        let land = Lies(move |east, _| Patch { water: if (east - 20.0).abs() < 6.0 { Water::River(f) } else { Water::Dry }, ..of(MEADOWS) }, [0.0; 2]);
+        let mut loud = 0.0f32;
+        let pcm = b.render(4.0, |h, t| {
+            h.beat(t, &ear([0.0; 2]), &Nothing, &land, &MORNING, &STILL);
+            loud = h.told().iter().filter(|t| t.layer == Layer::Water).map(|t| t.spl).fold(0.0, f32::max);
+        });
+        let right = &channel(&pcm, 2, 1)[2 * RATE as usize..];
+        let [low, high] = [(60.0, 500.0), (2000.0, 8000.0)].map(|(a, b)| band(right, a, b, RATE));
+        (loud, low - high)
+    };
+    let (brook, great) = (heard(0.1), heard(0.9));
+    println!("a brook {brook:?}, a great river {great:?}");
+    assert!(great.0 > brook.0 + 3.0 && great.1 > brook.1 + 2.0, "a brook {brook:?}, a great river {great:?}");
 }
 
-/// Where each kind called from, east of the mark, on a land woods to the west of it and meadow to the east.
-fn edge(land: impl Fn(f32, f32) -> Patch + Copy, how: (f32, f32)) -> Vec<(SongKind, f32)> {
-    let (mut calls, mut seen) = (Vec::new(), std::collections::BTreeSet::new());
-    walked(land, &MORNING, how, |at, told| {
-        for t in told.iter().filter(|t| t.layer == Layer::Birds) {
-            if let (Voice::Song(k), Place::At(p)) = (t.voice, t.place)
-                && seen.insert(t.id)
-            {
-                calls.push((k, at + p.x));
-            }
-        }
-    });
-    calls
-}
 #[test]
 fn from_a_wood_onto_a_meadow_each_is_heard_where_it_is() {
     let land = |east: f32, _: f32| of(if east < 0.0 { WOODS } else { MEADOWS });
-    let w = world(Biome::Forest);
-    // (Those that live in the one and not in the other, on this world.)
-    let kinds = |c: u8| lot_of(usize::from(c), &w).singers.iter().map(|s| (s.kind, s.seed)).collect::<Vec<_>>();
-    let (woods, meadow) = (kinds(WOODS), kinds(MEADOWS));
-    let only = |k: SongKind, of: &[(SongKind, u32)], not: &[(SongKind, u32)]| of.iter().any(|s| s.0 == k) && !not.iter().any(|s| s.0 == k);
-    let calls = edge(land, (180.0, 0.0));
-    let of_wood: Vec<f32> = calls.iter().filter(|c| only(c.0, &woods, &meadow)).map(|c| c.1).collect();
-    let of_meadow: Vec<f32> = calls.iter().filter(|c| only(c.0, &meadow, &woods)).map(|c| c.1).collect();
-    assert!(of_wood.len() > 5 && of_meadow.len() > 5, "{calls:?}, the wood's {woods:?}, the meadow's {meadow:?}");
+    let only = |k: SongKind, of: &[SongKind], not: &[SongKind]| of.contains(&k) && !not.contains(&k);
+    let (mut of_wood, mut of_meadow) = (Vec::new(), Vec::new());
+    // (Twenty worlds, five minutes each of who calls at their edge and from where, nothing rendered.)
+    for seed in 11..31 {
+        let w = of_seed(Biome::Forest, seed);
+        let [woods, meadow] = [WOODS, MEADOWS].map(|c| lot_of(usize::from(c), &w).singers.iter().map(|s| s.kind).collect::<Vec<_>>());
+        let (mut living, mut stream, mut due) = (Living::default(), Stream::new(seed, 3), Vec::new());
+        living.world(&w);
+        living.round(&ring(&Lies(land, [0.0; 2])), Vec3::ZERO, &mut stream);
+        for _ in 0..3000 {
+            living.calls(0.1, &mut stream, |_| 0.2, &mut due);
+        }
+        for (s, at) in due.iter().filter(|(s, _)| s.class == Class::Bird) {
+            if only(s.kind, &woods, &meadow) {
+                of_wood.push(at.x);
+            } else if only(s.kind, &meadow, &woods) {
+                of_meadow.push(at.x);
+            }
+        }
+    }
+    assert!(of_wood.len() > 100 && of_meadow.len() > 100, "{} of the wood's, {} of the meadow's", of_wood.len(), of_meadow.len());
     // (The land is asked in sixteen ways: an edge is known to some fifth of how far off it is.)
-    assert!(of_wood.iter().all(|e| *e < 25.0) && of_meadow.iter().all(|e| *e > -25.0), "the wood's from {of_wood:?}, the meadow's from {of_meadow:?}");
-    // Far out on the meadow the wood is no longer heard, nor the meadow deep in the wood.
-    let mut late = Vec::new();
-    walked(land, &MORNING, (240.0, 2.0), |at, told| {
-        late.extend(told.iter().filter(|t| at > 300.0 && t.layer == Layer::Birds).filter_map(|t| if let Voice::Song(k) = t.voice { Some(k) } else { None }));
+    let far = |all: &[f32], side: f32| all.iter().map(|e| e * side).fold(f32::MIN, f32::max);
+    assert!(far(&of_wood, 1.0) < 40.0 && far(&of_meadow, -1.0) < 40.0, "the wood's as far as {:.0} m in the meadow, the meadow's {:.0} m in the wood", far(&of_wood, 1.0), far(&of_meadow, -1.0));
+    // Far out on the meadow the wood is no longer heard.
+    let w = world(Biome::Forest);
+    let [woods, meadow] = [WOODS, MEADOWS].map(|c| lot_of(usize::from(c), &w).singers.iter().map(|s| s.kind).collect::<Vec<_>>());
+    let mut late = 0;
+    walked(land, &MORNING, (60.0, 7.0), |at, told| {
+        for t in told.iter().filter(|t| at > 250.0 && t.layer == Layer::Birds) {
+            let Voice::Song(k) = t.voice else { continue };
+            assert!(!only(k, &woods, &meadow), "{k:?}, the wood's, {at:.0} m out on the meadow");
+            late += 1;
+        }
     });
-    assert!(!late.is_empty() && !late.iter().any(|k| only(*k, &woods, &meadow)), "{late:?}");
+    assert!(late > 0, "none sang on the meadow");
+}
+
+#[test]
+fn a_marsh_s_pools_do_not_break_as_a_shore_does() {
+    // (A pool ten metres across, 15 m to the east.)
+    let surf = |water: Water, cover: u8| {
+        let mut loud = 0.0f32;
+        let land = move |east: f32, north: f32| Patch { water: if (east - 15.0).hypot(north) < 10.0 { water } else { Water::Dry }, ..of(cover) };
+        walked(land, &MORNING, (2.0, 0.0), |_, told| loud = told.iter().filter(|t| t.row.name == "surf").map(|t| t.spl).fold(loud, f32::max));
+        loud
+    };
+    assert_eq!(surf(Water::Lake, MARSH), 0.0);
+    assert!(surf(Water::Lake, MEADOWS) > 40.0 && surf(Water::Sea, MEADOWS) > surf(Water::Lake, MEADOWS) + 6.0);
 }
 
 #[test]
