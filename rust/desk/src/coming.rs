@@ -1,20 +1,25 @@
-//! The game's window while its world is made. The window is the player's from its first moment: moved, sized, closed as any other, its loading screen drawn at
-//! their frame rate; the world is made beside it, on a thread of its own. (The owner, 2026-12-23: "During loading even tho the windows actually works fine, the
-//! window hangs visually": made by the window's own thread, which then answered Windows nothing for as long as the shaders took, it was greyed after 5 s and
-//! told as not responding.)
+//! A world made beside its window, on a thread of its own (`Maker`: the game's, and each view's of the Ascended Editor), and the game's window
+//! meanwhile (`Coming`): the player's from its first moment, moved, sized, closed as any other, its loading screen drawn at their frame rate. (The
+//! owner, 2026-12-23: "During loading even tho the windows actually works fine, the window hangs visually": made by the window's own thread, which
+//! then answered Windows nothing for as long as the shaders took, it was greyed after 5 s and told as not responding.)
+use std::borrow::Borrow;
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use base::jobs::Pool;
 use draw::scene::Scene;
 use winit::event::WindowEvent;
 use winit::window::Window;
 use world::worlds::Which;
 
+use crate::card::Card;
 use crate::flown::Flown;
 use crate::loading::Loading;
 use crate::open;
 use crate::screened::Screened;
+use crate::told::Told;
 use crate::window::{Opened, Screen};
 
 /// Its maker's stack, bytes: as large as the first thread's (`build.rs`), which made it before.
@@ -22,39 +27,73 @@ const STACK: usize = 8 << 20;
 /// A frame each so long where the player sets no limit.
 const EACH: Duration = Duration::from_millis(16);
 
+/// A world being made on a thread of its own, with the scene it is drawn in, and how far it has come. Let go of before its end, it is made to its end
+/// for no one, its shaders kept for the next time.
+pub struct Maker {
+    which: Which,
+    /// The step it is at, how far into it (`loading::STEPS`).
+    at: Arc<Mutex<(usize, f64)>>,
+    thread: JoinHandle<Result<(Flown, Scene), String>>,
+}
+impl Maker {
+    /// A world begun for a picture so large, of that format; `pool` by whoever holds it, for as long as the world is made.
+    pub fn new<P: Borrow<Pool> + Send + Sync + 'static>(
+        pool: Arc<P>,
+        card: &Card,
+        (told, root): (&Told, &Path),
+        which: Which,
+        window: ([u32; 2], wgpu::TextureFormat),
+    ) -> Result<Maker, String> {
+        let at = Arc::<Mutex<(usize, f64)>>::default();
+        let (card, step, by, cache) = (card.clone(), at.clone(), told.by, root.join("cache"));
+        let from = crate::start::From { cache: Some(cache.clone()), ..told.from.clone() };
+        let made = move || {
+            let trust = open::trust(&card, by, &cache);
+            Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within))
+        };
+        let thread = std::thread::Builder::new().name("the world's making".into()).stack_size(STACK).spawn(made).map_err(|e| e.to_string())?;
+        Ok(Maker { which, at, thread })
+    }
+    pub fn which(&self) -> Which {
+        self.which
+    }
+    /// How far it has come, for its loading screen.
+    pub fn loading(&self) -> Loading {
+        let (step, within) = *self.at.lock().unwrap_or_else(PoisonError::into_inner);
+        Loading { which: self.which, step, within }
+    }
+    /// Whether it is made, or could not be.
+    pub fn there(&self) -> bool {
+        self.thread.is_finished()
+    }
+    /// The world, its scene; waited for, if it is not there yet.
+    pub fn taken(self) -> Result<(Flown, Scene), String> {
+        self.thread.join().map_err(|_| "the world's making failed")?
+    }
+}
+
 pub(crate) struct Coming {
     pub window: Arc<Window>,
     pub screen: Screen,
     pub screened: Screened,
-    which: Which,
-    /// The step its maker is at, how far into it (`loading::STEPS`).
-    at: Arc<Mutex<(usize, f64)>>,
-    maker: JoinHandle<Result<(Flown, Scene), String>>,
+    maker: Maker,
     /// When its next frame is to be drawn.
     next: Instant,
 }
 impl Coming {
     /// A world begun, for this window as large as it is.
     pub fn new((window, screen, screened): (Arc<Window>, Screen, Screened), o: &Arc<Opened>, which: Which) -> Result<Coming, String> {
-        let at = Arc::<Mutex<(usize, f64)>>::default();
-        let (o, card, told) = (o.clone(), screen.card.clone(), at.clone());
-        let window_of = ([screen.config.width, screen.config.height], screen.config.format);
-        let made = move || {
-            let cache = o.root.join("cache");
-            let trust = open::trust(&card, o.told.by, &cache);
-            let start = crate::start::From { cache: Some(cache), ..o.told.from.clone() };
-            Flown::new_told(&card, &o.pool, which, &start, window_of, trust, &mut |step, within| *told.lock().unwrap_or_else(PoisonError::into_inner) = (step, within))
-        };
-        let maker = std::thread::Builder::new().name("the world's making".into()).stack_size(STACK).spawn(made).map_err(|e| e.to_string())?;
-        Ok(Coming { window, screen, screened, which, at, maker, next: Instant::now() })
+        let size = [screen.config.width, screen.config.height];
+        let maker = Maker::new(o.clone(), &screen.card, (&o.told, &o.root), which, (size, screen.config.format))?;
+        Ok(Coming { window, screen, screened, maker, next: Instant::now() })
     }
     /// Whether it is made, or could not be.
     pub fn there(&self) -> bool {
-        self.maker.is_finished()
+        self.maker.there()
     }
     /// The window it was made for, what its card has, its screens; the world, its scene.
     pub fn taken(self) -> Result<((Arc<Window>, Screen, Screened), (Flown, Scene)), String> {
-        let made = self.maker.join().map_err(|_| "the world's making failed")??;
+        let made = self.maker.taken()?;
         Ok(((self.window, self.screen, self.screened), made))
     }
     /// When the next frame is to be drawn: now, and its window asked for it, or that time.
@@ -73,8 +112,7 @@ impl Coming {
     }
     /// A frame of its loading screen.
     pub fn frame(&mut self) {
-        let (step, within) = *self.at.lock().unwrap_or_else(PoisonError::into_inner);
-        loading_frame(&self.screen, &mut self.screened, Loading { which: self.which, step, within });
+        loading_frame(&self.screen, &mut self.screened, self.maker.loading());
     }
 }
 

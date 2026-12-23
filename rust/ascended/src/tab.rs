@@ -36,6 +36,40 @@ pub struct Host<'a> {
     pub front: crate::tabs::Which,
 }
 
+/// What there is before the first world, while it is made: how far it has come, for its loading screen in the View; the rest as a `Host`'s.
+pub struct Bare<'a> {
+    pub loading: desk::loading::Loading,
+    pub keyed: bool,
+    pub ctx: &'a egui::Context,
+    pub front: crate::tabs::Which,
+}
+
+/// What the tabs are laid out over: a world, or none yet (`Bare`: those that need one wait for it).
+pub enum Over<'h, 'a> {
+    World(&'h mut Host<'a>),
+    Coming(&'h mut Bare<'a>),
+}
+impl<'h, 'a> From<&'h mut Host<'a>> for Over<'h, 'a> {
+    fn from(host: &'h mut Host<'a>) -> Over<'h, 'a> {
+        Over::World(host)
+    }
+}
+impl Over<'_, '_> {
+    pub fn views(&mut self) -> Option<&mut Views> {
+        match self {
+            Over::World(host) => Some(host.views),
+            Over::Coming(_) => None,
+        }
+    }
+    /// The tab in front of the column, and whether the one laid out next has the keys.
+    pub fn told(&mut self, front: crate::tabs::Which, keyed: bool) {
+        match self {
+            Over::World(host) => (host.front, host.keyed) = (front, keyed),
+            Over::Coming(bare) => (bare.front, bare.keyed) = (front, keyed),
+        }
+    }
+}
+
 pub trait Tab: Sized {
     /// Its tab's title, its line in the Windows menu, its Helpbook page's title.
     const NAME: &'static str;
@@ -52,6 +86,11 @@ pub trait Tab: Sized {
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Self;
     /// Each frame it is seen, over `ui.max_rect()`, with no frame or title of its own.
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>);
+    /// Made before there is a world, if it needs none; it is then laid out by `ui_bare` till there is one.
+    fn bare(_: &Bare<'_>) -> Option<Self> {
+        None
+    }
+    fn ui_bare(&mut self, _: &mut egui::Ui, _: &Bare<'_>) {}
     /// For next time, in the editor's state file (out of git).
     fn kept(&self) -> Option<serde_json::Value> {
         None
@@ -85,6 +124,8 @@ macro_rules! tabs {
             pub fn open(self, host: &mut $crate::tab::Host<'_>, kept: Option<&serde_json::Value>) -> Open {
                 match self { $(Which::$name => Open::$name(<$ty as $crate::tab::Tab>::opened(host, kept))),* }
             }
+            /// Opened before there is a world; none: it waits for one.
+            pub fn bare(self, bare: &$crate::tab::Bare<'_>) -> Option<Open> { match self { $(Which::$name => <$ty as $crate::tab::Tab>::bare(bare).map(Open::$name)),* } }
         }
         // (A tab open at most once each: their sizes never add up.)
         #[allow(clippy::large_enum_variant)]
@@ -92,6 +133,7 @@ macro_rules! tabs {
         impl Open {
             pub fn which(&self) -> Which { match self { $(Open::$name(_) => Which::$name),* } }
             pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut $crate::tab::Host<'_>) { match self { $(Open::$name(t) => $crate::tab::Tab::ui(t, ui, host)),* } }
+            pub fn ui_bare(&mut self, ui: &mut egui::Ui, bare: &$crate::tab::Bare<'_>) { match self { $(Open::$name(t) => $crate::tab::Tab::ui_bare(t, ui, bare)),* } }
             pub fn kept(&self) -> Option<serde_json::Value> { match self { $(Open::$name(t) => $crate::tab::Tab::kept(t)),* } }
             pub fn dropped(&mut self, file: &std::path::Path) -> bool { match self { $(Open::$name(t) => $crate::tab::Tab::dropped(t, file)),* } }
             pub fn unsaved(&self) -> usize { match self { $(Open::$name(t) => $crate::tab::Tab::unsaved(t)),* } }

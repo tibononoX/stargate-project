@@ -23,7 +23,7 @@ In: the gate's world of the system the editor's view is on; the models the game 
 
 ## How it is built
 
-**Its view**: a third `View` of the editor's, opened as the Nature Viewer's is (`host::viewers`), of the gate's world whatever body the editor is on, since what it shows stands by the gate. The game's passes draw it: nothing here draws a model again. Alone, every layer but the model's own is hidden (`Shown::lit`, laid over the Light and layers tab's by `View::lit`), none of the world's plants or things are kept, and wherever nothing was drawn `bounded.rs` lays the backdrop.
+**Its view**: a third `View` of the editor's, made beside the window as the Nature Viewer's is ([its loading](ae-loading.md)), of the gate's world whatever body the editor is on, since what it shows stands by the gate. The game's passes draw it: nothing here draws a model again. Alone, every layer but the model's own is hidden (`Shown::lit`, laid over the Light and layers tab's by `View::lit`), none of the world's plants or things are kept, and wherever nothing was drawn `bounded.rs` lays the backdrop.
 
 **Its states** (`desk/src/posed.rs`; the game asks none, `Flown::posed`, and each reader then falls back on play's own): the jumper's whole `Look` in place of what its boarding has, its headlight, its level of detail; the gate's ring, chevrons, lock and footing (alone, the whole ring on a floor; by its world, buried as in the game); the DHD's lights; the man stood at a spot. While posed, the eye is not kept over the ground. `Shown::beat` tells them each frame, the jumper's four parts on their way by `sim::ship::way_on` in the game's own times.
 

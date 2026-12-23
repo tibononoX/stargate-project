@@ -16,6 +16,7 @@ use winit::window::{Fullscreen, Window, WindowId};
 
 use crate::card::Card;
 use crate::coming::Coming;
+pub use crate::coming::Maker;
 use crate::files::Folder;
 use crate::flown::Flown;
 use crate::fly::Fly;
@@ -47,6 +48,12 @@ pub struct Opened {
     pub reports: Arc<Reports>,
     /// When the program began.
     pub began: Instant,
+}
+/// What its world's maker holds it for (`coming::Maker`).
+impl std::borrow::Borrow<Pool> for Opened {
+    fn borrow(&self) -> &Pool {
+        &self.pool
+    }
 }
 
 pub fn open(mut o: Opened) -> Result<(), String> {

@@ -15,32 +15,33 @@ pub fn told(hour: f64) -> String {
     format!("{:02}:{:02}", hour.floor() as u32 % 24, ((hour.fract() * 60.0).floor() as u32).min(59))
 }
 
-/// The bar laid in `strip`, for the view shown.
-pub fn ui(ui: &mut egui::Ui, strip: Rect, view: &mut View) {
+/// The bar laid in `strip`, for the view shown (none: no world is there yet); `held`: its hour told, nothing taken, while its loading screen is up.
+pub fn ui(ui: &mut egui::Ui, strip: Rect, mut view: Option<&mut View>, held: bool) {
     let u = look::UNIT;
     let p = ui.painter_at(strip);
     p.rect_filled(strip, 0.0, look::GROUND);
     p.hline(strip.x_range(), strip.top(), Stroke::new(1.0, look::faded(look::LINE, 0.4)));
-    let (cy, hour) = (strip.center().y, view.here().hour);
+    let (cy, hour) = (strip.center().y, view.as_ref().and_then(|v| v.here().hour));
+    let sense = |s: Sense| if held { Sense::hover() } else { s };
     p.text(pos2(strip.left() + 0.9 * u, cy), Align2::LEFT_CENTER, hour.map_or_else(|| "–".to_string(), told), look::strong(1.1), look::CYAN);
     let sooner = Rect::from_center_size(pos2(strip.left() + 6.4 * u, cy), vec2(1.8 * u, 1.6 * u));
     let later = Rect::from_center_size(pos2(strip.right() - 1.6 * u, cy), vec2(1.8 * u, 1.6 * u));
     for (r, by, words, sign) in [(sooner, -24.0, "A day sooner, the hour kept", "‹"), (later, 24.0, "A day later, the hour kept", "›")] {
-        let pressed = ui.interact(r, ui.scope_id().with(words), Sense::click()).on_hover_text(words);
-        let lit = pressed.hovered();
+        let pressed = ui.interact(r, ui.scope_id().with(words), sense(Sense::click())).on_hover_text(words);
+        let lit = pressed.hovered() && !held;
         if lit {
             p.rect_filled(r, 0.0, look::faded(look::LINE, 0.15));
         }
         p.text(r.center(), Align2::CENTER_CENTER, sign, look::strong(1.3), if lit { look::CYAN } else { look::SECOND });
-        if pressed.clicked() {
-            view.flown.later(by);
+        if let (true, Some(v)) = (pressed.clicked(), &mut view) {
+            v.flown.later(by);
         }
     }
     let bar = Rect::from_min_max(pos2(sooner.right() + 0.8 * u, cy - 0.75 * u), pos2(later.left() - 0.8 * u, cy + 0.15 * u));
-    let moved = ui.interact(bar.expand2(vec2(0.0, 0.5 * u)), ui.scope_id().with("the day bar"), Sense::click_and_drag());
-    drawn(&p, bar, hour, moved.hovered() || moved.dragged());
-    if let Some(at) = moved.interact_pointer_pos().filter(|_| moved.dragged() || moved.clicked()) {
-        view.set_hour(f64::from(((at.x - bar.left()) / bar.width()).clamp(0.0, 0.9999)) * 24.0);
+    let moved = ui.interact(bar.expand2(vec2(0.0, 0.5 * u)), ui.scope_id().with("the day bar"), sense(Sense::click_and_drag()));
+    drawn(&p, bar, hour, !held && (moved.hovered() || moved.dragged()));
+    if let (Some(at), Some(v)) = (moved.interact_pointer_pos().filter(|_| moved.dragged() || moved.clicked()), view) {
+        v.set_hour(f64::from(((at.x - bar.left()) / bar.width()).clamp(0.0, 0.9999)) * 24.0);
     }
 }
 

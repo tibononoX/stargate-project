@@ -1,9 +1,80 @@
 //! The input over the editor's view (docs/ascended-editor-plan/02-the-program.md §5.5): the keys while it has them, the pointer and the
 //! buttons over its rectangle, the mouse caught while the right button is held (and on foot by a click, freed by Esc); the DHD's hand and the
-//! address book take them as in the game.
-use winit::keyboard::KeyCode;
+//! address book take them as in the game. A view whose loading screen is up hears nothing (the owner, 2026-12-23: "make sure the game cannot be
+//! interacted with WHILE loading"): all of it comes through `Views`' doors below; the editor's own tabs, menus and window are not the view's.
+use egui::{Event, Modifiers};
+use winit::event::{ElementState, KeyEvent};
+use winit::keyboard::{KeyCode, PhysicalKey};
 
 use crate::view::View;
+use crate::views::Views;
+
+impl Views {
+    /// Whether what is shown, or the world's view behind it, waits for its world: its loading screen up, nothing taken for it.
+    pub fn waits(&self) -> bool {
+        self.loading().is_some() || self.seen().flown.loading().is_some()
+    }
+    /// The view shown, if it hears what is asked of it: not while it waits for its world.
+    pub fn hears(&mut self) -> Option<&mut View> {
+        if self.waits() { None } else { Some(self.shown()) }
+    }
+    /// Each frame: what was held as a loading screen came up let go of, its release unheard.
+    pub fn hushed(&mut self) {
+        if self.waits() {
+            self.each().for_each(View::let_go);
+        }
+    }
+    /// The pointer over the window: whether the view shown has it.
+    pub fn pointed(&mut self, at: Option<[f64; 2]>) -> bool {
+        self.hears().is_some_and(|v| v.pointed(at))
+    }
+    /// A mouse button (`left`, the right, or another: none), the pointer at `at`: the view's over it; the left pressed out of it, the keys are the
+    /// column's.
+    pub fn clicked(&mut self, at: Option<[f64; 2]>, left: Option<bool>, down: bool) {
+        let over = self.pointed(at);
+        if let (true, Some(left), Some(v)) = (over || !down, left, self.hears()) {
+            return v.clicked(left, down);
+        }
+        let v = self.shown();
+        if left == Some(true) && down && !v.over(at) {
+            v.keyed = false;
+            v.let_go();
+        }
+    }
+    /// The wheel turned, lines; false: not over a view that hears it, egui's.
+    pub fn wheel(&mut self, at: Option<[f64; 2]>, lines: f32) -> bool {
+        let over = self.pointed(at);
+        if let (true, Some(v)) = (over, self.hears()) {
+            v.wheel(lines);
+        }
+        over
+    }
+    /// A key down or up, to the view shown while it has the keys; false: they are egui's.
+    pub fn key(&mut self, key: KeyCode, (down, repeat): (bool, bool), text: Option<&str>) -> bool {
+        if !self.seen().keyed {
+            return false;
+        }
+        if let Some(v) = self.hears().filter(|_| !repeat || !down) {
+            v.key(key, down, text);
+        }
+        true
+    }
+}
+
+/// A key as Windows gives it: the view's while it has the keys and no field types (`wants_keys`), else egui's.
+pub(crate) fn keyed(views: Option<&mut Views>, (events, modifiers): (&mut Vec<Event>, Modifiers), wants_keys: bool, event: KeyEvent) {
+    let down = event.state == ElementState::Pressed;
+    let PhysicalKey::Code(code) = event.physical_key else { return };
+    if !wants_keys && views.is_some_and(|vs| vs.key(code, (down, event.repeat), event.text.as_deref())) {
+        return;
+    }
+    if let Some(key) = ui::input::key_of(&format!("{code:?}")) {
+        events.push(Event::Key { key, physical_key: Some(key), pressed: down, repeat: event.repeat, modifiers });
+    }
+    if let Some(text) = event.text.filter(|t| down && !modifiers.ctrl && t.chars().all(|c| !c.is_control())) {
+        events.push(Event::Text(text.to_string()));
+    }
+}
 
 impl View {
     /// Whether the address book is open: the keys are its own then.
@@ -58,11 +129,17 @@ impl View {
         }
     }
 
+    /// The pointer over the view (none elsewhere, nor over its seed's corner), with its rectangle.
+    fn inside(&self, at: Option<[f64; 2]>) -> Option<([f64; 2], [u32; 4])> {
+        let within = |[x, y]: [f64; 2], [l, t, w, h]: [u32; 4]| x >= f64::from(l) && y >= f64::from(t) && x < f64::from(l + w) && y < f64::from(t + h);
+        at.zip(self.rect).filter(|(p, r)| within(*p, *r) && self.corner.is_none_or(|c| !within(*p, c)))
+    }
+    pub fn over(&self, at: Option<[f64; 2]>) -> bool {
+        self.inside(at).is_some()
+    }
     /// The pointer over the window, px from its top left; none, out of it. Gives whether it is over the view.
     pub fn pointed(&mut self, at: Option<[f64; 2]>) -> bool {
-        let within = |[x, y]: [f64; 2], [l, t, w, h]: [u32; 4]| x >= f64::from(l) && y >= f64::from(t) && x < f64::from(l + w) && y < f64::from(t + h);
-        let inside = at.zip(self.rect).filter(|(p, r)| within(*p, *r) && self.corner.is_none_or(|c| !within(*p, c)));
-        self.pointer = inside.map(|([x, y], [l, t, ..])| [(x - f64::from(l)) as f32, (y - f64::from(t)) as f32]);
+        self.pointer = self.inside(at).map(|([x, y], [l, t, ..])| [(x - f64::from(l)) as f32, (y - f64::from(t)) as f32]);
         if let (Some([x, y]), Some([.., w, h])) = (self.pointer, self.rect)
             && let Some(g) = self.flown.gated.as_mut()
         {
