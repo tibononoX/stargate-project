@@ -19,6 +19,8 @@ const SCROLLED: f64 = 2.5;
 /// key holds does, and what it was on goes from under it.
 const STAYS: u32 = 3;
 const AIMS: u32 = 30;
+/// The view is clicked for the mouse to turn it: seen so many frames after at the least.
+const CAUGHT: u32 = 6;
 /// Settled once nothing has been waited for so long, s, over so many frames.
 const STILL: (f64, u32) = (0.5, 20);
 
@@ -79,11 +81,14 @@ enum Act {
     Slide(Place, f64),
     /// The mouse moved, as the device counts, over so long.
     Move([f64; 2], f64),
+    /// The view clicked, if the mouse does not turn it and nothing else has it; `needs`: wrong where something has.
+    Catch(bool),
     Turn([f64; 2], f64),
     Face(String, f64),
     Bar(Place, To),
     Till(For, f64),
     Frames(f64),
+    /// The screen's lines too, or where one is alone.
     Tell(bool),
     /// The program's own to do.
     Own,
@@ -129,9 +134,9 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
             which.iter().rev().map(|k| Act::Key(*k, false)).chain([rest(0.0)]).collect()
         }
         Order::Type(text) => vec![Act::Now(Input::Text(text.clone())), rest(0.0)],
-        Order::Turn(by, s) => vec![Act::Turn(*by, *s)],
-        Order::Face(name, s) => vec![Act::Face(name.clone(), *s)],
-        Order::Mouse(by, s) => vec![Act::Move(*by, *s), rest(0.0)],
+        Order::Turn(by, s) => vec![Act::Catch(true), Act::Turn(*by, *s)],
+        Order::Face(name, s) => vec![Act::Catch(true), Act::Face(name.clone(), *s)],
+        Order::Mouse(by, s) => vec![Act::Catch(false), Act::Move(*by, *s), rest(0.0)],
         Order::Point(at) => vec![Act::Aim(at.clone()), rest(0.0)],
         Order::Click(b, times, at) => {
             let aim = at.iter().flat_map(|at| [Act::Aim(at.clone()), rest(0.0)]);
@@ -150,9 +155,9 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Wait(For::Seconds(s), _) => vec![Act::Rest(1, *s)],
         Order::Wait(what, most) => vec![Act::Till(what.clone(), *most)],
         Order::Frames(s) => vec![Act::Frames(*s)],
-        Order::Screen => vec![Act::Tell(true)],
-        Order::Here => vec![Act::Tell(false)],
-        Order::Shot(..) | Order::World(_) | Order::Go(..) | Order::Hour(_) | Order::State(_) => vec![Act::Own],
+        Order::Screen(..) => vec![Act::Tell(true)],
+        Order::Here(_) => vec![Act::Tell(false)],
+        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Hour(_) | Order::State(_) => vec![Act::Own],
         Order::Close => Vec::new(),
     }
 }
@@ -203,6 +208,7 @@ impl Hand {
             Act::Aim(place) => return self.aims(place, p, held, gone),
             Act::Slide(to, s) => return self.slides(to, *s, p, held, now),
             Act::Move(by, s) => return self.moves(*by, *s, p, held, gone),
+            Act::Catch(needs) => return self.catches(*needs, p, held, gone),
             Act::Face(name, s) => match p.toward(name) {
                 Ok(by) => self.left.insert(1, Act::Turn(by, *s)),
                 Err(e) => return Poll::Ready(Err(e)),
@@ -219,15 +225,7 @@ impl Hand {
                 }
                 self.said.push(format!("{:.1} frames a second, the longest {:.1} ms", f64::from(self.now.frames) / gone, self.now.longest * 1000.0));
             }
-            Act::Tell(whole) => {
-                self.said.push(p.here());
-                if let Some(what) = p.waits() {
-                    self.said.push(format!("still waited for: {what}"));
-                }
-                if *whole {
-                    self.said.push(p.screen().told().trim_end().to_string());
-                }
-            }
+            Act::Tell(screen) => self.tells(*screen, p),
             Act::Own => match p.does(&self.order, self.now.frames == 0) {
                 Poll::Ready(Ok(said)) => self.said.extend((!said.is_empty()).then_some(said)),
                 Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
@@ -235,6 +233,52 @@ impl Hand {
             },
         }
         Poll::Ready(Ok(()))
+    }
+
+    /// Where one is and what the screen shows, or only its lines that have some words.
+    fn tells(&mut self, screen: bool, p: &mut impl Drives) {
+        let (all, only) = match &self.order {
+            Order::Screen(all, only) => (*all, only.clone()),
+            Order::Here(all) => (*all, None),
+            _ => (false, None),
+        };
+        if let Some(words) = only {
+            let has = |l: &&str| l.to_lowercase().contains(&words.to_lowercase());
+            let of: Vec<String> = p.screen().told(true).lines().filter(has).map(str::to_string).collect();
+            return self.said.push(if of.is_empty() { format!("no \"{words}\" on the screen") } else { of.join("\n") });
+        }
+        self.said.push(p.here(all));
+        if let Some(what) = p.waits() {
+            self.said.push(format!("still waited for: {what}"));
+        }
+        if screen {
+            self.said.push(p.screen().told(all).trim_end().to_string());
+        }
+    }
+
+    /// A click in the view, as one does to have the mouse turn it, unless it does.
+    fn catches(&mut self, needs: bool, p: &mut impl Drives, held: &mut Held, gone: f64) -> Poll<Result<(), String>> {
+        if self.now.frames >= CAUGHT && gone >= LOOKED {
+            return Poll::Ready(if needs { Err("the view was clicked, and the mouse does not turn it".into()) } else { Ok(()) });
+        }
+        // (Pressed, seen some frames after; never let go of what a hand holds.)
+        match (p.catches(), self.now.frames) {
+            (Ok(None), n) if n == 0 || held.buttons.is_empty() => Poll::Ready(Ok(())),
+            (Err(e), 0) => Poll::Ready(if needs { Err(e) } else { Ok(()) }),
+            (Ok(Some(at)), 0) => {
+                held.hears(p, Input::Pointer(at));
+                Poll::Pending
+            }
+            (_, 2) => {
+                held.hears(p, Input::Button(Button::Left, true));
+                Poll::Pending
+            }
+            (_, 4) => {
+                held.hears(p, Input::Button(Button::Left, false));
+                Poll::Pending
+            }
+            _ => Poll::Pending,
+        }
     }
 
     /// Where a place is, px (left, top, width, height): looked for a while, brought into view if it is out of it, taken once it is where it was the

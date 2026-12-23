@@ -2,8 +2,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { behind, commands, heavy, named, ours, shortName, untold } from './workflowHook.mjs';
+
+// (Each of these starts programs, and beside two builds a start takes seconds: the usual 5 s and 10 s are too short there.)
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const TURN = 'node F:/devWeb/stargate-react/scripts/turn.mjs --who=x';
 

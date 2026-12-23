@@ -23,6 +23,11 @@ struct Page {
     leans: f64,
     /// The button to be held for the mouse to turn it.
     by: Option<(Button, [f64; 2])>,
+    /// A click in the view it waits for before the mouse turns it; a menu open, that has it.
+    free: bool,
+    menu: bool,
+    /// Its lamp, that L lights.
+    lamp: bool,
 }
 fn control(id: u64, what: &str, name: &str, at: Option<[f32; 4]>) -> Control {
     Control { id, what: what.into(), name: name.into(), value: String::new(), row: String::new(), at, clicks: true, dimmed: false }
@@ -75,7 +80,8 @@ impl Drives for Page {
             Input::Mouse(_) if self.by.is_some() && !self.down => {}
             Input::Mouse([x, y]) => self.turned = [self.turned[0] + x * 0.1, self.turned[1] - y * 0.1],
             Input::Pointer(at) => self.at = *at,
-            Input::Button(_, down) => self.down = *down,
+            Input::Button(_, down) => (self.down, self.free) = (*down, self.free && !*down),
+            Input::Key { code: KeyCode::KeyL, down: true, .. } => self.lamp = !self.lamp,
             Input::Ask(_) => self.screen.controls[3].at = Some([300.0, 300.0, 40.0, 20.0]),
             _ => {}
         }
@@ -88,22 +94,33 @@ impl Drives for Page {
         [800, 600]
     }
     fn facing(&self) -> Result<Facing, String> {
+        if self.free {
+            return Err("the mouse does not turn it".into());
+        }
         Ok(Facing { way: self.way, each: [0.1, -0.1], by: self.by })
     }
     fn toward(&self, name: &str) -> Result<[f64; 2], String> {
         if name == "gate" { Ok([30.0 - self.way[0], 5.0 - self.way[1]]) } else { Err(format!("no \"{name}\"")) }
     }
+    fn catches(&self) -> Result<Option<[f64; 2]>, String> {
+        if self.menu { Err("a menu has the mouse".into()) } else { Ok(self.free.then_some([400.0, 300.0])) }
+    }
+    fn states(&self) -> Vec<State> {
+        vec![("the page".into(), "shown".into()), ("the lamp".into(), if self.lamp { "lit" } else { "out" }.into())]
+    }
     fn waits(&self) -> Option<String> {
         (self.now < self.waits_till).then(|| "its trees".into())
     }
-    fn here(&mut self) -> String {
-        "World 3000".into()
+    fn here(&mut self, all: bool) -> String {
+        if all { "World 3000\nFrames: 60" } else { "World 3000" }.into()
     }
     fn does(&mut self, order: &Order, first: bool) -> Poll<Result<String, String>> {
         self.asked = if first { 1 } else { self.asked + 1 };
         match order {
             Order::Hour(_) if self.asked == 3 => Poll::Ready(Ok("14:30".into())),
             Order::Hour(_) => Poll::Pending,
+            Order::Shot(to, _) if self.asked == 2 => Poll::Ready(Ok(to.display().to_string())),
+            Order::Shot(..) => Poll::Pending,
             _ => Poll::Ready(Err("not here".into())),
         }
     }
@@ -231,6 +248,35 @@ fn a_thing_of_the_world_is_faced_by_its_name() {
     let ((mut d, folder), mut p) = (driver("faced"), Page::new());
     let said = answered_to(&mut p, &mut d, "turn 80 0\nface \"gate\"\nface \"moon\"\n");
     assert!((p.way[0] - 30.0).abs() < 0.1 && (p.way[1] - 5.0).abs() < 0.1 && said.contains("no \"moon\""), "{:?}: {said}", p.way);
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+fn the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it() {
+    let ((mut d, folder), mut p) = (driver("caught"), Page { free: true, ..Page::new() });
+    let said = answered_to(&mut p, &mut d, "turn 40 -5 0.2\nturn 10 0 0.1");
+    assert!(said.starts_with("done 2 of 2") && (p.way[0] - 50.0).abs() < 0.1, "{:?}: {said}", p.way);
+    assert_eq!(p.buttons(), [(true, [400.0, 300.0]), (false, [400.0, 300.0])], "clicked once, let go of");
+    // (A menu open: said so, nothing clicked. The mouse moved over it all the same.)
+    (p.free, p.menu) = (true, true);
+    let said = answered_to(&mut p, &mut d, "mouse 10 0 0.1\nturn 10 0");
+    assert!(said.starts_with("stopped at 2 of 2") && said.contains("a menu has the mouse") && p.buttons().len() == 2, "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+fn an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture() {
+    let ((mut d, folder), mut p) = (driver("told"), Page::new());
+    let said = answered_to(&mut p, &mut d, "key L\nkey K\nclick \"No such\"\nkey L");
+    assert!(said.contains("key L  ->  the lamp: lit\n") && said.contains("key K\n") && !said.contains("the page"), "what changed, that alone: {said}");
+    let end = said.split("click \"No such\"\n").nth(1).expect("it went wrong");
+    assert_eq!(end, "    nothing named \"No such\" on the screen\n    World 3000\n    as it was: wrong.png\nnot done  key L\n");
+    // (The next begins with what is so by then.)
+    let said = answered_to(&mut p, &mut d, "key K\nhere\nhere all\nscreen \"height\"\nscreen \"moon\"");
+    assert!(!said.contains("lamp") && said.contains("here  ->  World 3000\n") && said.contains("    Frames: 60\n"), "{said}");
+    assert!(said.contains("screen \"height\"  ->  slider \"Height\"") && said.contains("->  no \"moon\" on the screen"), "{said}");
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }

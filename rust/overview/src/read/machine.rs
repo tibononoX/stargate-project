@@ -92,6 +92,12 @@ pub fn front(is: impl Fn(&str, &str) -> bool) -> bool {
     true
 }
 
+/// Before the sessions' builds for the processor: they fill it for minutes, this one asks a few thousandths of a second at a time, and only when something
+/// changed. (What it starts is not: Windows gives this on to nobody.)
+pub fn first() {
+    w::HPROCESS::GetCurrentProcess().SetPriorityClass(co::PRIORITY_CLASS::ABOVE_NORMAL).ok();
+}
+
 /// This program's own window.
 pub fn mine() -> Option<w::HWND> {
     let me = w::GetCurrentProcessId();
