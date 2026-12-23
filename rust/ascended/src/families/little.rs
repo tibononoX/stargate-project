@@ -1,4 +1,4 @@
-//! What the Nature Viewer stands of a small family (the low cacti, the mushrooms, the small plants, the stones): its kinds, five at the most, put on
+//! What the Nature Viewer stands of a small family (the low cacti, the bushes, the mushrooms, the small plants, the stones): its kinds, five at the most, put on
 //! the card past the world's own and stood by the gate through the game's own door (`Flown::sow_shown`, `strew_shown`, `show_things`), drawn by
 //! its own programs as it draws the world's; the eye let nearer and lower than round a tree (`Orbit::close`).
 use std::f64::consts::PI;
@@ -12,7 +12,7 @@ use crate::orbit::Aim;
 use crate::view::View;
 
 /// A small kind as it is stood: how big it is alone; so far (0 to 1) from the least it stands at in the world to the most; how far across it is
-/// and how high so big, all in m; how many models it has, each the next one's.
+/// and how high so big, all in m; how many models it has, each the next one's; which of them it is alone or beside others (none: its first).
 pub trait Little: Clone + Send + 'static {
     fn alone(&self) -> f64;
     fn at(&self, share: f64) -> f64;
@@ -22,6 +22,9 @@ pub trait Little: Clone + Send + 'static {
     }
     fn forms(&self) -> usize {
         1
+    }
+    fn itself(&self) -> Option<usize> {
+        None
     }
     /// These on the card past the world's own.
     fn show(kinds: Vec<Self>, flown: &mut Flown);
@@ -138,7 +141,8 @@ impl<K: Little> Stand<K> {
             let place = [spot[0] + x, spot[1] + z];
             // (The land's height where it stands; none till its squares are there: asked again next frame.)
             let Some(foot) = crate::stood::land_at(&view.flown, reader, place) else { return };
-            things.push(ShownThing { kind: at + k, at: place, foot, size, turn });
+            let model = if matches!(shown, Show::One | Show::Side) { self.kinds[k].itself() } else { None };
+            things.push(ShownThing { kind: at + k, at: place, foot, size, turn, model });
             (reach, tallest) = (reach.max(x.hypot(z) + 0.5 * self.kinds[k].across(size)), tallest.max(self.kinds[k].high(size)));
         }
         view.flown.show_things(&things);

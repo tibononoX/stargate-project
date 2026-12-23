@@ -49,7 +49,7 @@ fn onto(lying: &[world::strewn::Lying], p: &Placed, chart: &Chart, into: &mut On
 }
 
 /// A thing shown where it is asked (the Ascended Editor's): its kind, where it lies on the chart, its foot over the gate's ground, m, its size, its
-/// model's times this, its turn, radians.
+/// model's times this, its turn, radians; which of its kind's models it is (a stone's shapes, a bush's plants), none: each the next one's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShownThing {
     pub kind: usize,
@@ -57,6 +57,7 @@ pub struct ShownThing {
     pub foot: f64,
     pub size: f64,
     pub turn: f64,
+    pub model: Option<usize>,
 }
 
 pub struct Lying {
@@ -196,7 +197,7 @@ impl Lying {
     /// Those shown where asked, as the world's own are listed: each a lain thing, with its chance (a stone's form, a bush's plant by it).
     fn shown_lain(&self) -> impl Iterator<Item = (usize, f64, [f64; 3], Lain)> + '_ {
         self.shown_things.iter().enumerate().map(|(i, s)| {
-            let nth = self.shown_things[..i].iter().filter(|o| o.kind == s.kind).count();
+            let nth = s.model.unwrap_or_else(|| self.shown_things[..i].iter().filter(|o| o.kind == s.kind).count());
             let forms = self.quarry.stones.forms(s.kind).max(self.quarry.sown.stands(s.kind)).max(1);
             // (As if in a meadow, never cold: no snow on them.)
             let lain = Lain { place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32], how: [s.turn as f32, 1.0, 0.0, 0.0], own: [s.kind as f32, 5.0, 20.0, 5.0] };

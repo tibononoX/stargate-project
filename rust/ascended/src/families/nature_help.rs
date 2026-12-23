@@ -49,7 +49,7 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "Page",
-            does: "Which family: its trees, its grass, its cacti, its bamboo, its small plants, its mushrooms, what climbs its trees, its stones, in the same view. Each page: what this world has, then the numbers of the form chosen, for every world, with their Saved. The trees are only looked at: their numbers are tried, never saved.",
+            does: "Which family: its trees, its grass, its cacti, its bamboo, its bushes, its small plants, its mushrooms, what climbs its trees, its stones, in the same view. Each page: what this world has, then the numbers of the form chosen, for every world, with their Saved. The trees are only looked at: their numbers are tried, never saved.",
         },
         Part {
             name: "Patch size",
@@ -97,6 +97,10 @@ pub const HELP: Page = Page {
             does: "One clump (or a grove's culms), its seven ages, or twelve of its form, in rows 60 m south of the gate, the world's own trees and things cleared 30 m round them.",
         },
         Part {
+            name: "Bushes: the form",
+            does: "One of the 40 forms, each after a real shrub, from a mat a hand high to a thicket of 6 m. Here: one the world grows (eight kinds at most, by its eight sorts of places), shown as it grows it; any other, as it would grow where it is at home.",
+        },
+        Part {
             name: "Small plants: the form",
             does: "One of the 36 forms: ferns, flowers, creepers, moss, cushions, big leaves, what is like grass, what stands in water. Here: one the world grows (22 kinds at most, by its nine sorts of places), shown as it grows it; any other, as it would grow where it is at home.",
         },
@@ -111,7 +115,7 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "Small: shown",
-            does: "One; twelve, from the least it stands at in the world to the most; five of its form, each by the next seed; a stone's own shapes, a kind having up to four. By the gate, the world's own cleared round them; the eye comes as near as 25 cm.",
+            does: "One; twelve, from the least it stands at in the world to the most; five of its form, each by the next seed; a stone's own shapes, a kind having up to four; a bush's four plants: a young one, a grown one, one its place has marked (shorn by the wind, bitten by what grazes, or another grown one), an old one, which the world mixes. By the gate, the world's own cleared round them; the eye comes as near as 25 cm.",
         },
         Part { name: "Small: seed", does: "Which of the form, by its seed: 1 is the world's own where it has that form; each other number another of it, made on the same place." },
         Part {

@@ -7,6 +7,7 @@ use ui::help;
 use world::saved::rows_of;
 
 use crate::families::bamboo::Bamboo;
+use crate::families::bushes::Bushes;
 use crate::families::cacti::Cacti;
 use crate::families::climbers::Climbing;
 use crate::families::grass::Grasses;
@@ -86,6 +87,7 @@ pages! {
     Grass "Grass" grass Grasses;
     Cacti "Cacti" cacti Cacti;
     Bamboo "Bamboo" bamboo Bamboo;
+    Bushes "Bushes" bushes Small<Bushes>;
     Herbs "Small plants" herbs Small<SmallPlants>;
     Mushrooms "Mushrooms" mushrooms Small<Mushrooms>;
     Climbers "Climbers" climbers Climbing;
@@ -93,7 +95,7 @@ pages! {
 }
 
 /// The families by name, in `world::saved::FAMILIES`' order.
-const ROWS: [(&str, &str); 8] = [
+const ROWS: [(&str, &str); 9] = [
     ("Grass", "grass"),
     ("Column cacti", "column-cacti"),
     ("Low cacti", "low-cacti"),
@@ -102,6 +104,7 @@ const ROWS: [(&str, &str); 8] = [
     ("Small plants", "small-plants"),
     ("Stones", "stones"),
     ("Climbers", "climbers"),
+    ("Bushes", "bushes"),
 ];
 /// Those that had a tab of their own till 2026-12-22: what was tried in them is the recipes' now.
 const TABS: [(&str, &str); 3] = [ROWS[0], ROWS[1], ROWS[2]];
