@@ -48,6 +48,7 @@ The terrain rules ([TERRAIN_RULES](../TERRAIN_RULES.md), their index) are writte
 | **The 1994 film's wormhole heard closely**, moment by moment: its effect told from its music (the show's first episode reuses the effect, 4.3 % faster); its far voices measured; how loud a trip is against the world | [sound-plan/07](../sound-plan/07-the-wormhole-in-the-film.md) |
 | Violent storms, squalls, real strikes measured | [sound-plan/05](../sound-plan/05-the-violent-worlds-storms.md) |
 | **The biomes heard in 3D, each from where it is**: its day and night by the 3D clock, each bird in its own patch, a ring of sounds round the ear (as ambisonics decoded to speakers) | [sound-plan/08](../sound-plan/08-the-biomes-heard-in-3d.md) |
+| **How a place sounds** (2026-12-23): how life shares the sound out by pitch and hour, why a wood's birds whistle and a plain's trill, the day, the seasons, the weather, quiet in figures (10 to 20 dB in a still dead place), worlds without life, thin and thick air, what gives a made place away; the 32 covers one by one | [rust-plan/21, part 3](../rust-plan/21-the-sound/03-how-a-place-sounds.md), [part 4](../rust-plan/21-the-sound/04-the-covers.md) |
 | **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](../GROUNDS.md) |
 
 **Found and not used yet, and our figures less sure than they look**: [terrain/15](../terrain/15-found-not-used.md).
@@ -75,4 +76,5 @@ the Earth's climate and ecoregions, place by place S149 · worlds locked to thei
 | **How others lay out mountains**: noise alone, still plates, plates moved through time, uplift cut by rivers (and its exact answer in one pass), rivers first; a learned model; what suits us | [terrain/2.17](../terrain/2.17-how-others-lay-mountains.md) |
 | Walks and runs recorded on real people, and how ours are made from them | [character-plan/02](../character-plan/02-phase-4-better-people-done-2026-12-07-fo.md) |
 | Spatial sound in games (Steam Audio, Resonance Audio, Wwise) | [sound-plan/06](../sound-plan/06-the-spatial-sound-engine.md) |
+| **A game's sound held against today's** (2026-12-23): loudness as others measure it (LUFS, the figures asked of games), how an ambience is built in layers, sounds placed from the game's own data (Horizon), made against recorded against grains, never hearing a loop, free recordings and their terms | [rust-plan/21, part 1](../rust-plan/21-the-sound/01-what-we-lack.md), [part 2](../rust-plan/21-the-sound/02-better-sounds.md) |
 | Rocks in games: cut from a solid by planes, edges chipped (The Witness), noise read from small 3D blocks | [land 14](../land-up-close-plan/14-the-rocks.md) |

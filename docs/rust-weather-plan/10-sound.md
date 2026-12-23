@@ -4,6 +4,8 @@ Part of [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md). The sound of rain, hail, s
 place for it. Sources `[W…]` in [part 14](14-sources.md). Nothing is made again from the 2D game's soundscape: the science is read anew, and the sounds are made or
 recorded as rust-plan 10 says of every family (recordings free, true to the show's ear).
 
+**The line with the rest of the sound** was drawn on 2026-12-23 ([rust-plan 21, part 6](../rust-plan/21-the-sound/06-the-steps.md#the-line-with-the-weathers-sound)): this part keeps the wind's strength and gusts, all that falls, thunder, the medium and "Life listens"; what each cover's wind plays on, which voices a cover has to hush or rouse, and how each ground sounds wet or frozen are that plan's.
+
 ## What there is
 
 - **The place kept**: `Family::Weather` in `sound/src/table.rs`:13, empty ("rain, hail, thunder, snow. None yet"), in the volume group of the wind, water and life
