@@ -75,8 +75,8 @@ against "no grass painted on bare ground" (recommended: yes, as the ground's ski
 propositions for earth, sand and rock, T3 the other kinds', T4 the chosen ones into the game** ([part 9](20-the-ground/09-making-the-textures.md)). All below waits for them but G1 and G2,
 which change nothing one can see.
 
-1. **G1. What each part costs**: timed, before anything.
-2. **G2. Kept, not worked out again**: the shade and the crevices in the rings. Gives time back.
+1. **G1. What each part costs**: done, 2026-12-23 ([the table](20-the-ground/01-what-there-is.md#part-by-part-g1-2026-12-23)).
+2. **G2. Kept, not worked out again**: left out, by what G1 found: 0.35 ms to win at the most, on a flat desert, nothing elsewhere.
 3. **G3. A kind's card**: the numbers, in the rules.
 4. **G4. Two faces by place**: 22 looks of 11 kinds.
 5. **G5. Where each kind lies**: by the land's shape; the soil's colour by drainage.
