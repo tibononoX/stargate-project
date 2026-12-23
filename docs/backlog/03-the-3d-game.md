@@ -185,6 +185,14 @@ its own clock. Asked while answering the Rust weather plan's questions (docs/rus
 The Rust game lets one walk through any water, onto its bed, and shows the bed from under it (rust-plan/13, what was built). "For now": left are swimming and its movements, drag and breath;
 sounds and steps under water; the surface seen from below with its waves; light playing on the bed; what grows and lives there; the legs seen through the surface from over it; a floor below 250 m.
 
+### Dialling from the jumper, by its own DHD (the owner, 2026-12-23)
+
+"Dialing will be manual with the DHD inside the jumper, and work the same as the current DHD basically (the 3d model isn't right yet, for later)". So: no display dials
+([the displays](../rust-plan/16-flying-better/06-the-displays.md)); the DHD between the front seats is pressed key by key as the gate's own is (`desk/src/dhd_hand.rs`, `sim/src/dhd_use.rs`), and dials the gate near by the same rules
+(`desk/src/dialling.rs`). In the show it stands on the console between the pilots ([the show](../jumper-plan/14-hud/01-the-show-and-games.md)).
+
+Waits on: its 3D model put right.
+
 ### What the Rust game's plans left in no phase (found on 2026-12-23, every plan held against the code)
 
 - **Trees that glow at night** ([seeded trees](../SEEDED_TREES_PLAN.md), phase 5; [how](../seeded-trees-plan/03-colours-glow-and-names.md)): flowers, fruit, lures, rotting wood, on few worlds, near and far. After the new light, which gives what glows a true amount.

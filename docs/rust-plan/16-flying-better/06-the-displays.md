@@ -1,6 +1,6 @@
 # 16, part 6: displays as quick as Elite's, step by step
 
-Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arrival](05-speed-read-and-the-arrival.md). Its layout is drawn, 2026-12-23 (the owner: "Start planning and doing mockups of how you'll organize the new displays while you wait"), and liked, with more asked of it the same day: "I like the new layouts you came up with, but I want you to keep improving it, visually, and in functionalities". Its second round is drawn and waits for the owner's look; nothing of it is built. The ideas: [part 2](02-the-ideas.md#the-displays). Every figure is a first guess.
+Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arrival](05-speed-read-and-the-arrival.md). Its layout is drawn, 2026-12-23 (the owner: "Start planning and doing mockups of how you'll organize the new displays while you wait"), and liked, with more asked of it the same day: "I like the new layouts you came up with, but I want you to keep improving it, visually, and in functionalities". Its second round was shown the same evening: "I like this direction, keep improving I want to see how far you can push it". **The third is drawn, 2026-12-23, and waits for their look**; nothing of it is built in the game. The ideas: [part 2](02-the-ideas.md#the-displays). Every figure is a first guess.
 
 ## What there is to build on
 
@@ -10,11 +10,16 @@ Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arr
 - The edge has both pillars and the sill; the displays use the near pillar alone. The docks (`hud_dock.rs`) keep out of a display's place (one of the nine mends).
 - F held frees the cursor; nothing moves the camera then. The words' box of each row is known, so the cursor's row is too.
 
-## How they are organised (the second round, 2026-12-23, for the owner's look)
+## How they are organised (the third round, 2026-12-23, for the owner's look)
 
-[The mockup](displays/mockup.html), to try with its keys and the mouse (H tapped, H held and an arrow, the arrows, enter, the wheel; U, T, K and X as in the game; over it, "something is wrong"); its pictures: [where to go](displays/pictures/go.jpg),
-[picked](displays/pictures/picked.jpg), [the jumper](displays/pictures/ship.jpg), [under it in flight](displays/pictures/under.jpg), [too low](displays/pictures/low.jpg), [a trunk in the way](displays/pictures/hover.jpg), [in space](displays/pictures/space.jpg),
-[the ring](displays/pictures/ring.jpg), [what is wrong](displays/pictures/wrong.jpg). The jumper in it is the game's own model; places, distances, the land and the path are samples.
+[The mockup](displays/mockup.html) flies: W, S, A, D, space and C move the jumper over a land drawn live, or slide it as it hovers, or push it along its orbit; H tapped, H held and an arrow, the arrows, enter, the
+wheel and the mouse are the displays'; U, T, K and X as in the game. Over it: something wrong, the gate dialled, five times slower, and a "?" with the keys. Its pictures: [where to go](displays/pictures/go.jpg),
+[the gate being dialled](displays/pictures/gate.jpg), [picked](displays/pictures/picked.jpg), [pointed at](displays/pictures/point.jpg), [the jumper](displays/pictures/ship.jpg), [banking](displays/pictures/bank.jpg),
+[under it in flight](displays/pictures/under.jpg), [looking ahead](displays/pictures/ahead.jpg), [too low](displays/pictures/low.jpg), [hovering](displays/pictures/hover.jpg), [set down there](displays/pictures/guided.jpg),
+[in space](displays/pictures/space.jpg), [coming down](displays/pictures/falls.jpg), [the ring](displays/pictures/ring.jpg), [what is wrong](displays/pictures/wrong.jpg).
+
+**What is true in it and what is not**: the jumper is the game's own model; in flight and in space each figure (time, height, distance, the path) is worked out from where it is, by the same sums as what is seen outside. The land,
+the world, the ground under a hover, the sky's distances and the seconds of a dialling are stand-ins; hovering's view is a still picture of the game, which the relief under it does not match.
 
 **Three questions, a place each, the same in every mode**; two out at most, a third puts the oldest away. Nothing called, the glass is bare: no path in space, no line on the ground (taken off, 2026-12-23).
 
@@ -23,7 +28,6 @@ Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arr
 | **Where to go** | the near pillar, as today | One list: the Stargate, one's own marks, then the nearest. The row in hand is large, its fact and its time there; beside it the place itself in small (its land, the gate, the planet), slowly turning; a dashed line from it to its place on the glass, or its arrow at the edge lit |
 | **The jumper** | the right end of the sill, up a line that mirrors the pillar | The jumper in light, turned as it is, its pods, ramp and lamps moving as they do; under it power, lights, ramp, each with its key, the one in hand pointed at on the jumper |
 | **What is under it** | over the sill's middle, under the way ahead | A piece of the world in light. Hovering: the ground, its trunks, the gate, green where it may land, and if it may not, the nearest place that will do and how far. In flight: the land ahead, its way across it, "clears it all by 777 m" or, in red, where and when it meets the ground and how much to climb. In space: the world, its path round it to scale, where it comes down and when |
-| 7 | **What is under it, in light** | The land ahead from the heights the HUD already asks for, the world as a ball from its own far map, its path from the orbit's sums; the ground under a hover as now, with the nearest place that will do; three steps of how far | the ground's time and place told true against a flight into it (one copy, by orders); under 1 ms of the card | 3 h |
 
 **What the second round adds**, beyond the look:
 
@@ -33,6 +37,19 @@ Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arr
 - **What is wrong says so**: the ramp open in flight, the ground or the world's air ahead: that display's icon in red with a word or two, at its place on the rail, and H then brings that display first.
 - **Which places**: all, this world's, the sky's, one's own, as bare icons over the list, left and right; the name as one points.
 - **The list holds still**: rows of one height, none moving under the cursor; the list opens on the target, where enter lets it go.
+
+**What the third round adds** (2026-12-23):
+
+- **Formed by light**: each solid is swept by a line of light, 0.45 s, the jumper from its nose to its ramp, the land from under one to the far end, the world from its pole down; the words never wait for it (0.2 s, as before). The HUD
+  glows softly on itself, and a display out lights the pillar or the sill by it, never the view.
+- **Level with the world**: the land in small and the jumper bank as the jumper does; both shift a little with the head.
+- **The places in small are the land there**, not a drawing of their kind, and the river, the peaks and the snow of the land ahead are those outside.
+- **Look ahead**: in *What is under it*, left and right run along the way to come: when, how far, how high over the ground, in the day or the night; a white jumper there on the relief or on the path.
+- **Set down there**: hovering, left and right choose among the clear places within 20 m, enter takes one, and it says so many metres back, right, down, green once over it.
+- **Point at the land**: with the cursor out, what it rests on is told (how far, how high, wood or rock or water), and a click marks it.
+- **The jumper says why**: the air outside by the ramp, the pods' push lit by the throttle; left and right turn the model about.
+- **No dialling here** (the owner, 2026-12-23: "Dialing will be manual with the DHD inside the jumper, and work the same as the current DHD basically (the 3d model isn't right yet, for later)"): no display
+  dials nor lists the worlds one could; a list of them was drawn and taken out. The Stargate's row only shows the gate as it is: its chevrons as the DHD locks them, and how long it stays open.
 
 What differs from the steps as first written, and why:
 
@@ -52,8 +69,10 @@ What differs from the steps as first written, and why:
 | 4 | **One list** | Where to go, in one list; the bare icons over it; the place in hand in small, from the relief the HUD already takes of a target; one's own marks, kept with the player's game. Eight rows, scrolled, fading at the end where there is more | 60 rows scrolled without a hitch, no row cut through; a mark found again after a restart | 2 to 3 h |
 | 5 | **Keys alone, and one gesture** | With a display out: up, down, enter, left and right for its icons; the mouse as now with F held, its wheel for the list or how far. Picking a row is all: the way, the time and the bracket are there, the display goes | a gate picked in under two seconds, by the keys alone, then by the mouse alone | 1 h |
 | 6 | **H held: a small ring** | Past 0.2 s, three bare icons round the middle of the glass, each on the side its display comes on (left, right, down); pushed towards with the mouse or the stick, it comes out at once; let go to keep it, back to the middle to leave it; one that is out is put away. H tapped puts all away, or brings the last back | the right one opened without looking, three times in a row | 1 h |
+| 7 | **What is under it, in light** | The land ahead from the heights the HUD already asks for, the world as a ball from its own far map, its path from the orbit's sums; the ground under a hover as now, with the nearest place that will do; three steps of how far | the ground's time and place told true against a flight into it (one copy, by orders); under 1 ms of the card | 3 h |
+| 8 | **The third round's four gestures** | Looked ahead along the way (left and right); set down at a clear place chosen; the land pointed at with the cursor, a click marking it; the gate's row showing its chevrons as the DHD locks them. The solids formed by their line of light, level with the horizon | each tried in one open copy, by orders: a chosen place reached within a metre, a mark within 20 m of where the cursor was, the time told ahead true to 2 s | 4 to 5 h |
 
-In all some 11 to 13 h (6 to 7 as first drawn). The arrows, enter and the wheel fly nothing as the keys are set at first (`rust/sim/src/binds.rs`): they are the list's while a display is out, unless the player has bound them to the flight. From outside the wheel is the
+In all some 15 to 18 h (6 to 7 as first drawn, 11 to 13 at the second round). The arrows, enter and the wheel fly nothing as the keys are set at first (`rust/sim/src/binds.rs`): they are the list's while a display is out, unless the player has bound them to the flight. From outside the wheel is the
 camera's. **The mouse flies the jumper**: while the ring is out it is the ring's, as it is the cursor's with F held, and the jumper holds the turn it had come back to the middle.
 
 ## What must hold
