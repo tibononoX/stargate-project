@@ -359,13 +359,51 @@ const HIGH = [
   ['moundsNear(v_at.xz).x <= 0) {\n    ring_ = ringFor(v_at.xz, kNarrow);', 'moundsNear(v_at.xz).x <= 0 && !(drowned() && pieceWater_.x > 0.0)) {\n    ring_ = ringFor(v_at.xz, kNarrow);'],
   // (Where a ring holds the ground, of its covers only its season, its snow and its wet ground's are asked: near its water, all their tones were mixed for nothing.)
   ['fn coversHere(',
-   '// Whether the tones of its covers, their woods and their stands are asked too: not where a ring holds its ground.\nvar<private> tonesToo_: bool = true;\n\nfn coversHere('],
+   '// Whether the tones of its covers, their woods and their stands are asked too: not where a ring holds its ground.\nvar<private> tonesToo_: bool = true;\n// Whether rock or snow hides all of its covers there.\nvar<private> bareAll_: bool = false;\n\nfn coversHere('],
   ['  // (One cover a spot but at its borders: that one\'s tones alone; one hemisphere\'s but near the equator.)\n  var top: i32 = 0;',
-   '  if (tonesToo_) {\n  // (One cover a spot but at its borders: that one\'s tones alone; one hemisphere\'s but near the equator.)\n  var top: i32 = 0;'],
+   '  if (tonesToo_) {\n  bareAll_ = max(max(lines_.x, lines_.y), max(cw0_, cw1_)) >= 1.0;\n  // (One cover a spot but at its borders: that one\'s tones alone; one hemisphere\'s but near the equator.)\n  var top: i32 = 0;'],
   ['  firsC_ = firShare(warm, field);\n',
    '  firsC_ = firShare(warm, field);\n  }\n'],
   ['    finerHere(v_q, px, mesh, n);\n',
    '    tonesToo_ = ring_ < 0 || off > fr.u_nearGround.x;\n    finerHere(v_q, px, mesh, n);\n'],
+  // (What a pixel's near ground asks of its place several times over, worked out once: soils.wgsl `told_`. Its tone, where a ring holds its ground, was laid on a
+  // colour the ring's then took the place of.)
+  ['fn choiceAt(q: vec3f, px: f32) -> f32 {\n', 'fn choiceAt(q: vec3f, px: f32) -> f32 {\n  if (told_) {\n    return toldChoice_;\n  }\n'],
+  ['  let field: f32 = choiceAt(q, px) + farField(nearWay_, 0.0);\n',
+   '  told_ = false;\n  toldRough_ = roughOf(nearWay_);\n  toldChoice_ = choiceAt(q, px);\n  told_ = true;\n  lines_ = linesAt(q, high, n);\n  let field: f32 = toldChoice_ + farField(nearWay_, 0.0);\n'],
+  ['    c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n', '    if (ring_ < 0) {\n      c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n    }\n', 'var<private> ring_: i32'],
+  // (How much higher the land stands than its mesh, read from its page through G, its way north told by one number in place of two.)
+  ['  v_north = vec3f(unpack2x16float(d.y), zs.x);\n',
+   '  let ns: vec2f = unpack2x16float(d.y);\n  v_north = vec3f(northFrom_(ns.x), zs.x);\n  finerKept_ = ns.y;\n'],
+  // (And what cannot show there is not worked out: treetops where no wood stands and no tundra lies, or once a pixel is as wide as they are; its woods where
+  // it has none; its meadow's and its rock's patches once lost in a pixel; the patches of a bare ground it has none of; what its water wets, far from any.)
+  ['  tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;\n',
+   '  if (px < 9.0 && (cw2_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {\n    tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;\n  } else {\n    tops_ = 0.5;\n  }\n'],
+  ['  meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, mix(lookAt_(14, LOOK14_, q, 44), 0.5, fades(px, 47.0))), 0.5);\n',
+   '  var dry_: f32 = 0.5;\n  if (fades(px, 47.0) < 1.0) {\n    dry_ = mix(lookAt_(14, LOOK14_, q, 44), 0.5, fades(px, 47.0));\n  }\n  meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, dry_), 0.5);\n'],
+  ['  standsC_ = woodsBy(q, px, 0.03, standC_);\n',
+   '  if (woodedC_ > 0.0) {\n    standsC_ = woodsBy(q, px, 0.03, standC_);\n  } else {\n    standsC_ = 0.0;\n  }\n'],
+  ['  crownsC_ = max(0.0, woodedC_ - crownsLess(wets, mix(lookAt_(35, LOOK35_, q, 2091), 0.5, fades(px, 700.0)))) * crownsGrown(grown_);\n',
+   '  if (woodedC_ > 0.0) {\n    crownsC_ = max(0.0, woodedC_ - crownsLess(wets, mix(lookAt_(35, LOOK35_, q, 2091), 0.5, fades(px, 700.0)))) * crownsGrown(grown_);\n  } else {\n    crownsC_ = 0.0;\n  }\n'],
+  ['  let groves: f32 = lookAt_(13, LOOK13_, q, 43);\n  let small: f32 = 1.0 - smoothstep(12.0, 50.0, px);\n',
+   '  // (Their stands\' kind, read where they show.)\n  let small: f32 = 1.0 - smoothstep(12.0, 50.0, px);\n'],
+  ['  var c: vec3f = among(open, crownsHere(firsC_, groves, small) * lumps, woods);\n',
+   '  var c: vec3f = open;\n  if (woods > 0.0) {\n    c = among(open, crownsHere(firsC_, lookAt_(13, LOOK13_, q, 43), small) * lumps, woods);\n  }\n'],
+  ['    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb), 1.0 - smoothstep(0.271, 0.542, px));\n',
+   '    if (gHum > 0.0) {\n      gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb), 1.0 - smoothstep(0.271, 0.542, px));\n    }\n'],
+  ['    gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb), 1.0 - smoothstep(0.333, 0.667, px));\n',
+   '    if (gGrav > 0.0) {\n      gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb), 1.0 - smoothstep(0.333, 0.667, px));\n    }\n'],
+  ['    gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb), 1.0 - smoothstep(0.396, 0.792, px));\n',
+   '    if (gCrust > 0.0) {\n      gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb), 1.0 - smoothstep(0.396, 0.792, px));\n    }\n'],
+  ['    let gCrumb: f32 = crumbled(v_at.xz, px);\n',
+   '    var gCrumb: f32 = 0.0;\n    if (gHum + gGrav + gCrust > 0.0) {\n      gCrumb = crumbled(v_at.xz, px);\n    }\n'],
+  ['  if (w.x <= -59.0 && w.y <= 0.0 && w.z == 0.0 && stones <= 0.0) {\n    return;\n  }\n  let n: f32 = mix(0.6',
+   '  if (w.x <= -59.0 && w.y <= 0.0 && w.z == 0.0 && stones <= 0.0) {\n    return;\n  }\n  // (Over 2.3 m above its water, no river in its pixel, no salt and no gravel: nothing below but its loess.)\n  if (w.x < -2.3 - 0.5 * dD && w.y <= 0.023622047244094488 && w.z <= 0.1 && stones < 0.02 && !drowned()) {\n    soilC_ = mix(soilC_, vec3f(0.720, 0.640, 0.440), 0.5 * clamp(-w.z, 0.0, 1.0));\n    grassC_ = mix(grassC_, vec3f(0.720, 0.640, 0.440), 0.4 * clamp(-w.z, 0.0, 1.0));\n    return;\n  }\n  let n: f32 = mix(0.6'],
+  // (Its colours under snow that hides them all are not worked out: its lines first, which say so; its grass and its rock only where some of them shows.)
+  ['// off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock\'s bands lost into their mean as they grow too small to see.)\nfn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {\n  if (px < 9.0 && (cw2_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {\n    tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;\n  } else {\n    tops_ = 0.5;\n  }\n  var dry_: f32 = 0.5;\n  if (fades(px, 47.0) < 1.0) {\n    dry_ = mix(lookAt_(14, LOOK14_, q, 44), 0.5, fades(px, 47.0));\n  }\n  meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, dry_), 0.5);\n  // (How its woods stand there, read once for its grass and its crowns.)\n  if (woodedC_ > 0.0) {\n    standsC_ = woodsBy(q, px, 0.03, standC_);\n  } else {\n    standsC_ = 0.0;\n  }\n  // (Under its grass, where its tufts are drawn no more: as they melt into the same, grassCards.ts cardVs.)\n  let gone_: f32 = smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off);\n  if (gone_ > 0.0) {\n    meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);\n  }\n  stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, fades(px, 190.0)));\n  soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));\n  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));\n',
+   '// Whether snow hides all of its ground there, its grass and its rock with it.\nvar<private> hid_: bool = false;\n\n// off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock\'s bands lost into their mean as they grow too small to see.)\nfn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {\n  if (px < 9.0 && (cw2_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {\n    tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;\n  } else {\n    tops_ = 0.5;\n  }\n  // (How its woods stand there, read once for its grass and its crowns.)\n  if (woodedC_ > 0.0) {\n    standsC_ = woodsBy(q, px, 0.03, standC_);\n  } else {\n    standsC_ = 0.0;\n  }\n  hid_ = lines_.y >= 1.0 || (lines_.x <= 0.0 && (cw0_ >= 1.0 || (snowNow_ >= 1.0 && (crownsC_ <= 0.0 || (off > fr.u_nearGround.y && standsC_ <= 0.0)))));\n  bareAll_ = bareAll_ || hid_;\n  meadow_ = grassC_;\n  stone_ = fr.u_rock;\n  if (!bareAll_) {\n    var dry_: f32 = 0.5;\n    if (fades(px, 47.0) < 1.0) {\n      dry_ = mix(lookAt_(14, LOOK14_, q, 44), 0.5, fades(px, 47.0));\n    }\n    meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, dry_), 0.5);\n    // (Under its grass, where its tufts are drawn no more: as they melt into the same, grassCards.ts cardVs.)\n    let gone_: f32 = smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off);\n    if (gone_ > 0.0) {\n      meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);\n    }\n  }\n  if (!hid_) {\n    stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, fades(px, 190.0)));\n  }\n  soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));\n'],
+  ['  if (woods > 0.0) {\n    c = among(open, crownsHere(',
+   '  if (woods > 0.0 && !bareAll_) {\n    c = among(open, crownsHere('],
   // (Snow covers the fallen leaves: the owner, 2026-12-23, "let the snow cover the leaves", ticket 98. They showed through it at 6 %.)
   ['(1.0 - 0.06 * b.x * step(0.6, b.y));\n', '(1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));\n', 'let snow: vec3f = fr.u_snow'],
 ];
