@@ -47,10 +47,6 @@ fn bell(v: f32, width: f32) -> f32 {
   return exp_(-(v * v) / (width * width));
 }
 
-fn wedge(edge: f32, crest: f32, steep: f32, gentle: f32) -> f32 {
-  return bell(edge - crest, select(gentle, steep, edge < crest));
-}
-
 fn net(v: f32, from_: f32, to: f32) -> f32 {
   return smooth_(from_, to, 1.0 - abs(2.0 * v - 1.0));
 }
