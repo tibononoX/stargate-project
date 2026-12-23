@@ -43,7 +43,7 @@ Work with no end is no phase: it has a session that stays, and a page of the ove
 ## Why in this order
 
 - **The clock at real time is first** (the owner, 2026-12-23: "The realtime clock needs to be done", then "Can you move it as a priority feature? So that realtime is implemented soon?"): it needs nothing of the
-  other phases, and its session's turns go before the others' until it is merged ([WORKFLOW](../WORKFLOW.md), 1). A player no longer holds nor speeds it; the options' "The hour here" leaves their menu with it.
+  other phases, and its session's turns went before the others' until it was merged, the same day ([WORKFLOW](../WORKFLOW.md), 1). A player no longer holds nor speeds it; the options' "The hour here" leaves their menu with it.
 - **The land is one phase**: "Space to the ground" had only the owner's walk left, and the last details are the same session's, on the same ground, to be walked over at once.
 - **The mountains' layout comes before the walk** (the owner, 2026-12-23: "Yes, before my walk"): it moves every world's land, so a walk before it would be to do again. The inside of a range (steps 5 to 7 of 18) is agreed too; when, the owner says after the walk.
 - **The jumper and the browser came in on 2026-12-23**, the day the owner agreed to the first ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one") and said what the second is for ("The browser version should replace completely the Play in 3D from the current rebuild branch").
