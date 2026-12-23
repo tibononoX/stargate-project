@@ -24,10 +24,14 @@ pub struct Glass<'a> {
     taken: core::cell::RefCell<([[f64; 2]; TAKEN], usize)>,
     /// The boxes no dock nor its words are laid on (left, top, right, bottom; px), and how many: the tabs, the display out, the docks' words.
     boxes: core::cell::RefCell<([[f64; 4]; TAKEN], usize)>,
+    /// The box of the sill's tabs (px): nothing of the world is marked over their figures.
+    tabs: core::cell::Cell<Option<[f64; 4]>>,
 }
 /// So many docks a frame are kept apart; so far apart (points).
 const TAKEN: usize = 16;
 const APART: f64 = 130.0;
+/// How far round a thing marked on the glass its brackets and its two lines of words go, up and down (points).
+const ROUND: f64 = 18.0;
 /// A dock is turned about the view's middle so many times at most till it is clear: half round either way.
 const TURNS: i32 = 74;
 /// Where a way is marked on the window (px): where it is seen through the glass; or docked on its edge, and the way it points there (a unit).
@@ -38,7 +42,7 @@ pub enum Marked {
 }
 impl<'a> Glass<'a> {
     pub fn new(lens: &'a Lens, rim: &'a Pane, outline: &'a [[f32; 2]], unit: f64) -> Glass<'a> {
-        Glass { lens, rim, outline, unit, taken: Default::default(), boxes: Default::default() }
+        Glass { lens, rim, outline, unit, taken: Default::default(), boxes: Default::default(), tabs: Default::default() }
     }
     /// Whether a place of the window (px) is seen through the glass: its way from the eye meets the face's plane inside the glass's outline.
     pub fn through(&self, w: [f64; 2]) -> bool {
@@ -73,6 +77,26 @@ impl<'a> Glass<'a> {
     /// Whether what is at a place of the window is marked where it is: seen through the glass, not at the window's very edge.
     pub fn seen(&self, w: [f64; 2]) -> bool {
         self.on(w, INSET)
+    }
+    /// Whether a box so far round (px) lies on the sill's tabs.
+    pub fn on_tabs(&self, b: [f64; 4], round: f64) -> bool {
+        self.tabs.get().is_some_and(|k| b[0] - round < k[2] && b[2] + round > k[0] && b[1] - round < k[3] && b[3] + round > k[1])
+    }
+    /// Whether a thing and its words beside it may be marked at a place of the window: seen there, clear of the sill's tabs.
+    pub fn clear_at(&self, w: [f64; 2]) -> bool {
+        self.seen(w) && !self.on_tabs([w[0], w[1], w[0], w[1]], ROUND * self.unit)
+    }
+    /// The same as `marked`, but docked too where it would lie on the sill's tabs.
+    pub fn marked_clear(&self, e: [f64; 3]) -> Option<Marked> {
+        match self.marked(e) {
+            Some(Marked::Seen(w)) if !self.clear_at(w) => self.docked(e).map(|(at, dir)| Marked::Docked(at, dir)),
+            m => m,
+        }
+    }
+    /// Which side of a thing its words are laid on, so wide from so far off its middle (px): right of it (1), left of it (-1) where the sill's tabs are on its right.
+    pub fn words_on(&self, w: [f64; 2], [off, wide]: [f64; 2]) -> f64 {
+        let y = ROUND * self.unit;
+        if self.on_tabs([w[0] + off, w[1] - y, w[0] + off + wide, w[1] + y], 0.0) { -1.0 } else { 1.0 }
     }
     /// Where a way (as `Lens::turned` gives it: right, up, ahead) is marked: where it is, or docked. None where the view's middle is not through the
     /// glass and the way is not either: nothing is docked while one looks at the cabin.
@@ -161,6 +185,7 @@ impl<'a> Glass<'a> {
     /// The sill's tabs kept (their box): no dock by them either.
     pub fn keep_tabs(&self, b: [f64; 4]) {
         self.keep(b);
+        self.tabs.set(Some(b));
         let ([x0, y0, x1, y1], mut taken) = (b, self.taken.borrow_mut());
         let (y, n) = (0.5 * (y0 + y1), (((x1 - x0) / (100.0 * self.unit)).ceil() as usize).clamp(1, TAKEN / 2));
         for k in 0..=n {
@@ -313,6 +338,43 @@ mod tests {
         }
         println!("{past} ways through the glass past the window's edge, docked");
         assert!(past > 5, "{past} ways only through the glass past the window's edge");
+    }
+
+    /// From either front seat, wherever a thing is seen low on the glass, neither it nor its words are on the sill's figures: beside them its words are on
+    /// its other side, on them it is docked. (A mark's name ran over the jumper's speed till 2026-12-24.)
+    #[test]
+    fn nothing_is_marked_over_the_sill_s_figures() {
+        let outline = crate::hud::seated().2;
+        let letters = || Some(ui::letters::made(&crate::hud::SIZES.map(|s| s as f32)));
+        for side in [1.0, -1.0] {
+            let (rail, (lens, rim)) = (Rail::of(&forms::jumper::windshield::glass(), side), crate::hud::seated_at(side));
+            let mut p = Painter { letters: letters(), ..Painter::default() };
+            p.begin(1.0);
+            let flight = Flight { mode: Mode::Flight, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 532.2, height: (None, 12_794.0), under: Some(("R", 12_272.0)) };
+            let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut Vec::new(), line: &mut Vec::new(), fades: &mut Vec::new() };
+            let tabs = edge(&mut p, &mut laid, &flight).tabs.expect("its tabs");
+            let mut many = [0; 3];
+            for (x, y) in (0..75).flat_map(|i| (0..30).map(move |j| (440.0 + 10.0 * f64::from(i), 540.0 + 4.0 * f64::from(j)))) {
+                let glass = Glass::new(&lens, &rim, &outline, 1.0);
+                glass.keep_tabs(tabs);
+                let e = [(x - 792.0) / lens.focal, (430.5 - y) / lens.focal, 1.0];
+                match glass.marked_clear(e) {
+                    Some(Marked::Seen(w)) => {
+                        let to = glass.words_on(w, [22.0, 96.0]);
+                        let b = [w[0] + (22.0 * to).min(118.0 * to), w[1] - 16.0, w[0] + (22.0 * to).max(118.0 * to), w[1] + 16.0];
+                        assert!(!glass.on_tabs(b, 0.0) && !glass.on_tabs([w[0], w[1], w[0], w[1]], 14.0), "seat {side}: at {w:?}, its words {b:?} on {tabs:?}");
+                        many[usize::from(to < 0.0)] += 1;
+                    }
+                    Some(Marked::Docked(w, _)) => {
+                        assert!(!glass.on_tabs([w[0], w[1], w[0], w[1]], 0.0), "seat {side}: docked at {w:?} on {tabs:?}");
+                        many[2] += 1;
+                    }
+                    None => panic!("seat {side}: {e:?} is marked nowhere"),
+                }
+            }
+            println!("seat {side}: {many:?} with words on its right, on its left, docked");
+            assert!(many.iter().all(|m| *m > 20), "seat {side}: {many:?}");
+        }
     }
 
     /// Whichever way a dock points, no line of the rail goes through its words, they are on no tab of the sill, nor under a display out; and with

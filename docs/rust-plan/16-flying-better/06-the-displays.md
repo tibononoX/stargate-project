@@ -126,11 +126,13 @@ The fourth: the moon again; a red world by night and by day under a bright haze,
 - going slowly, the ground was said 4 s away for as long as it took to come down to it (the way was read every 118 m): where it is met is found between two places read;
 - under a sky of bright haze the far side of the list was lost: its pane goes a little further.
 
-The fifth, the same red world, from the co-pilot's seat above all: a mark come to at 32 m/s is let go at 60 m and its brackets open, as meant. What it showed wrong, mended (**not flown yet**):
+The fifth, the same red world, from the co-pilot's seat above all: a mark come to at 32 m/s is let go at 60 m and its brackets open, as meant. What it showed wrong, mended, and seen so in the sixth, there and from a climb to space off a moon:
 
 - from the co-pilot's seat all is laid the other way about, but not what was asked: the ring went left when pushed right, and the list's icons the same; one's head turned the small pictures the wrong way;
 - from there too, the lines over the small land and over the small world (the way it goes, where it meets the ground, the gate) were laid the wrong way about over them, away from the small jumper;
 - going down, it told to climb 3,960 m to clear flat land: it tells what it must climb to clear what is ahead flying level, and "level off to clear it" where that is enough.
+
+The sixth showed one more, mended (**not flown yet**): what is marked on the land low on the glass, its name above all, ran over the figures on the sill; its words go to its other side beside them, and on them it is docked as what is out of sight is.
 
 To ask the owner, as they would change what was approved: one's own marks named; the land pointed at while it hovers; a faint shade behind the key hints, hard to read over the sunlit panel.
 

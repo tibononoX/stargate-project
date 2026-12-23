@@ -280,12 +280,12 @@ fn to_it(h: &mut Hand<'_>, s: &State, r: &Row, [x, y]: P2, t: &Told<'_>, n: &Nea
     };
     let g = n.here.glass;
     let e = g.lens.turned(n.here.from.way(at));
-    let seen = g.lens.on_window(e).filter(|w| g.seen(*w));
+    let seen = g.lens.on_window(e).filter(|w| g.clear_at(*w));
     let Some([tx, ty]) = seen.and_then(|w| h.s.point(w)) else {
         // (The gate's and what is picked have their own at the edge already.)
         if r.of != Of::Gate
             && !chosen
-            && let Some(Marked::Docked(at, dir)) = g.marked(e)
+            && let Some(Marked::Docked(at, dir)) = g.marked_clear(e)
         {
             arrow(h, (at, dir), colour);
         }
@@ -334,7 +334,7 @@ const COME_S: f64 = 0.9;
 /// One's own marks where they are on the land, and the brackets closing on what was just picked, opening from what was come to: the list out or not.
 pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
     let g = n.here.glass;
-    let on = |h: &Hand<'_>, at: V3| n.here.from.seen(at).and_then(|e| g.lens.on_window(g.lens.turned(e))).filter(|w| g.seen(*w)).and_then(|w| h.s.point(w));
+    let on = |h: &Hand<'_>, at: V3| n.here.from.seen(at).and_then(|e| g.lens.on_window(g.lens.turned(e))).filter(|w| g.clear_at(*w)).and_then(|w| h.s.point(w));
     // (Where each is seen, how far; what is picked before all of them.)
     let mut seen = [None; MARKS];
     for (p, m) in seen.iter_mut().zip(&s.marks) {
@@ -348,7 +348,18 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
             if !chosen && named(&seen, k) {
                 let mut name = Words::default();
                 let _ = write!(name, "Mark {}", m.n);
-                h.word([x + 20.0, y - 3.0], name.as_str(), &Say::of(12.0, WHITE));
+                // (On its side away from the sill's figures: on the sheet, right and left as it is laid.)
+                let say = Say::of(12.0, WHITE);
+                let (side, u, wide) = (h.s.side, h.p.unit, h.wide(name.as_str(), &say));
+                let away = h.on([x, y]).is_some_and(|w| {
+                    let from = if side > 0.0 { w[0] + 20.0 * u } else { w[0] - (20.0 + wide) * u };
+                    g.on_tabs([from, w[1] - 12.0 * u, from + wide * u, w[1]], 4.0 * u)
+                });
+                if away {
+                    h.word([x - 20.0, y - 3.0], name.as_str(), &say.to(Align::End))
+                } else {
+                    h.word([x + 20.0, y - 3.0], name.as_str(), &say)
+                };
             }
         }
     }

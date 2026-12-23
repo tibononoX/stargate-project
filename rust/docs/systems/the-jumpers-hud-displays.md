@@ -75,6 +75,7 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
 - Once down where it was led to, the landing is over, `once_down_the_landing_is_over`.
 - The small jumper lies on none of its rows, however steep, `it_never_lies_on_its_rows`; its ramp is shut when it is, `its_ramp_is_shut_when_it_is`; what marks the world is dimmed where a display is out over it, `what_lies_there_alone_is_dimmed`.
 - From the co-pilot's seat the sheet is turned about, the small pictures are not: what is laid over them goes through `Small::over` or `Small::from`, and a way asked to the left or the right is turned with the sheet (`Displays::side`), `the_ring_is_pushed_by_the_ways`, `the_ball_is_held_as_it_is_outside`.
+- Nothing of the world is marked over the sill's figures: beside them its words are on its other side, on them it is docked, `nothing_is_marked_over_the_sill_s_figures`.
 - A warning is clear of the figures on the sill from either front seat, `a_warning_is_clear_of_the_sill_s_figures`.
 - No frame of them asks for memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; seen from the seat in each mode, `it_shows_from_the_pilot_s_seat_in_each_mode`.
 

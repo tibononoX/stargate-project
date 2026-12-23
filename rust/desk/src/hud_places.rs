@@ -130,7 +130,7 @@ impl Places {
                 continue;
             }
             let t = lens.turned(e);
-            let Some(w) = lens.on_window(t).filter(|w| h.glass.through(*w)) else { continue };
+            let Some(w) = lens.on_window(t).filter(|w| h.glass.through(*w) && !h.glass.on_tabs([w[0], w[1], w[0], w[1]], 6.0 * u)) else { continue };
             let off = (t[0].hypot(t[1]) / t[2].max(1e-9)).atan();
             if self.seen.len() < MOST {
                 self.seen.push((off, k, w));
@@ -186,16 +186,19 @@ pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, ra
         }
     }
     let t = lens.turned(e);
-    match h.glass.marked(t) {
+    match h.glass.marked_clear(t) {
         Some(Marked::Seen(w)) => {
             // (As wide as it is seen, at least so wide.)
             let seen = if t[2] > 0.0 { lens.focal * radius / length(e).max(1.0) } else { 0.0 };
             let r = (seen / u + 6.0).max(13.0);
-            h.glass.take([w[0] + 40.0 * u, w[1]]);
             brackets(p, w, r);
-            let x = w[0] + (r + 9.0) * u;
-            p.word([x, w[1] - 4.0 * u], name, &Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Align::Start);
-            p.word([x, w[1] + 14.0 * u], said.as_str(), &Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 }, Align::Start);
+            let (first, second) = (Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 });
+            let off = (r + 9.0) * u;
+            let side = h.glass.words_on(w, [off, p.wide(name, &first).max(p.wide(said.as_str(), &second))]);
+            h.glass.take([w[0] + side * 40.0 * u, w[1]]);
+            let (x, to) = (w[0] + side * off, if side > 0.0 { Align::Start } else { Align::End });
+            p.word([x, w[1] - 4.0 * u], name, &first, to);
+            p.word([x, w[1] + 14.0 * u], said.as_str(), &second, to);
         }
         Some(Marked::Docked(at, dir)) => dock(p, h.glass, (at, dir), GOLD, (name, Some(said.as_str()))),
         None => {}
@@ -204,7 +207,7 @@ pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, ra
 /// Whether a place (from the planet's middle) is seen through the glass.
 fn on_glass(h: &Here<'_>, at: [f64; 3]) -> bool {
     let lens = h.glass.lens;
-    lens.on_window(lens.turned(h.from.way(at))).is_some_and(|w| h.glass.seen(w))
+    lens.on_window(lens.turned(h.from.way(at))).is_some_and(|w| h.glass.clear_at(w))
 }
 /// Four corners about a place, so far (points), gold.
 fn brackets(p: &mut Painter, w: [f64; 2], r: f64) {
