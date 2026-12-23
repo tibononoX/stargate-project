@@ -46,6 +46,9 @@ struct World_ {
   // How much water and frost have cut gullies down its slopes (rust-plan/13, N2: gullies.wgsl): 1 where it has water, less where it had some, none
   // without air; 0 in today's game, whose blocks end before it.
   gullies_: f32,
+  // How high its mountains' spurs stand over the valleys between them, m, where its map says all mountains (gullies.wgsl spursOf); 0 in today's game,
+  // whose blocks end before it.
+  spurs_: f32,
   // Its grass (the plant maker's slice 1, docs/plant-maker-plan/02-grasses.md): how many kinds it grows (0 in today's game, whose blocks end
   // before it: no kind); each kind's eight rows (forms::grass::genes `Grass::rows`); each cover's four slots, a slot its kind and 1 (0: none),
   // its share, the summers it grows in from and to, °C; each cover's kind under trees and 1 (0: none), four covers a row.

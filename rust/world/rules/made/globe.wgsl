@@ -547,7 +547,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
   c = mix(c, vec3f(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
   // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
-  let seaHas_: vec4f = seaLies(mix(high - surface, m.x - w.x, lakes), summer, now, country, edge, lakes, salt, px, m, k, w, d);
+  let seaHas_: vec4f = seaLies(mix(high - surface, m.x - w.x, lakes), summer, now, country, edge, lakes, salt, px, m, k, w, d, q);
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
   let river: f32 = clamp(w.y, 0.0, 1.0) * (1.0 - sea);

@@ -1,4 +1,4 @@
-//! uses: kit, lattice, made/blocks, made/globe, made/inputs, made/pieces, made/relief, made/rivers, relief, world
+//! uses: gullies, kit, lattice, made/blocks, made/globe, made/inputs, made/pieces, made/relief, made/rivers, relief, world
 
 // A lake district's smallest lakes drawn near (9b, q; the owner: the same lakes from orbit and on the ground). A district's lakes come in three sizes,
 // 16, 4 and 1 km apart, each some 0.165 of its land where there is one (tileShapes.wgsl districtLake); a level of the map draws a lake only where it is
@@ -263,14 +263,15 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
     return;
   }
   // (Its ground there with its broadest hills, landAt's: its finer ones calmed round it.)
+  gullyUp_ = d;
   mereHill_ = mereBroad(x, land, 0.44 * px);
   mereLevel_ = there.x + shored(overWater(there.x + fr.u_high, water.x, water.y), midHere(x, 0.44 * px) * water.y, mereHill_, mereHill_);
   mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_;
 }
 
 // Its broadest hills at a step q from the frame's middle (m), its map's land (landAt's up) there and a piece so fine (relief.wgsl reliefOf's, the
-// same, down to its crests of 2.1 km: its rolling hills of 1.9 km, its crests of 9 and 3.7 km where its land is rugged, its ranges' and its
-// mountains' of 25.6, 5.2 and 2.1 km where there are some): what its finer ones rise and fall about, by a mere so many some 860, 620, 340 and 210 m
+// same, down to its crests of 2.1 km: its rolling hills of 1.9 km, its crests of 9 and 3.7 km where its land is rugged, its ranges, their spurs and
+// its mountains' crests of 5.2 and 2.1 km where there are some): what its finer ones rise and fall about, by a mere so many some 860, 620, 340 and 210 m
 // across, and as many under it as over it.
 var<private> mereHill_: f32 = 0.0;
 
@@ -279,36 +280,35 @@ fn mereBroad(q: vec3f, land_: vec2f, px: f32) -> f32 {
     return 0.0;
   }
   let land: vec2f = land_ * hilly_();
-  let hk: f32 = (0.45 + 0.55 * smoothstep(0.0, 0.6, land.x)) * hilly_();
-  let A: vec4f = softFrom_(latticeIf_(Q_LAT_[0], R_ALL_[Q_LAT_[0]], SIZE_ALL_[Q_LAT_[0]], q, Q_SEED_[0], px, 0), 1900.0, px);
-  var h: f32 = hk * 400.0 * (A.x - 0.34);
-  var sq: f32 = sq_(hk * 400.0, A.yzw);
+  let hk: f32 = hillsBy_(land);
+  var Q: array<vec4f, 7>;
+  for (var k: i32 = 0; k < 4 + lattices.zero; k++) {
+    let i: i32 = Q_LAT_[k];
+    Q[k] = vec4f(0.5, 0.0, 0.0, 0.0);
+    if (k == 0 || land.x > 0.0 || land.y > 0.0) {
+      Q[k] = latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], q, Q_SEED_[k], px, k);
+    }
+  }
+  let A: vec4f = softFrom_(Q[0], 1900.0, px);
+  let o: vec3f = vec3f(0.0);
+  var z: Rise_ = Rise_(hk * 400.0 * (A.x - 0.34), hk * 400.0 * A.yzw, sq_(hk * 400.0, A.yzw), hk * 400.0 * A.yzw, land.x, o, 0.0, o, o);
   if (land.x <= 0.0 && land.y <= 0.0) {
-    return h;
+    return z.h;
   }
-  let w0: vec4f = softFrom_(latticeIf_(Q_LAT_[1], R_ALL_[Q_LAT_[1]], SIZE_ALL_[Q_LAT_[1]], q, Q_SEED_[1], px, 1), 3900.0, px);
-  let w1: vec4f = softFrom_(latticeIf_(Q_LAT_[2], R_ALL_[Q_LAT_[2]], SIZE_ALL_[Q_LAT_[2]], q, Q_SEED_[2], px, 2), 3900.0, px);
-  let w2: vec4f = softFrom_(latticeIf_(Q_LAT_[3], R_ALL_[Q_LAT_[3]], SIZE_ALL_[Q_LAT_[3]], q, Q_SEED_[3], px, 3), 3900.0, px);
-  let w: vec3f = q + 2600.0 * (vec3f(w0.x, w1.x, w2.x) - 0.5);
-  let J: mat3x3f = mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0) + 2600.0 * transpose(mat3x3f(w0.yzw, w1.yzw, w2.yzw));
-  if (land.y > 0.0) {
-    let a: vec4f = crestFrom_(latticeIf_(W_LAT_[0], R_ALL_[W_LAT_[0]], SIZE_ALL_[W_LAT_[0]], w, W_SEED_[0], px, 7), 9000.0, px, J);
-    let b: vec4f = crestFrom_(latticeIf_(W_LAT_[1], R_ALL_[W_LAT_[1]], SIZE_ALL_[W_LAT_[1]], w, W_SEED_[1], px, 8), 3700.0, px, J);
-    h += land.y * 420.0 * (0.6 * a.x + 0.4 * b.x - 0.648);
-    sq += sq_(land.y * 420.0 * 0.6, transpose(J) * a.yzw) + sq_(land.y * 420.0 * 0.4, transpose(J) * b.yzw);
+  var w: vec3f = q;
+  let J: mat3x3f = warped_(q, land, &Q, px, &w);
+  var W: array<vec4f, 5>;
+  for (var k: i32 = 0; k < 4 + lattices.zero; k++) {
+    let i: i32 = W_LAT_[k];
+    W[k] = vec4f(0.5, 0.0, 0.0, 0.0);
+    if (select(land.x > 0.0, land.y > 0.0, k < 2)) {
+      W[k] = latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], w, W_SEED_[k], px, 7 + k);
+    }
   }
-  if (land.x > 0.0) {
-    let G: vec4f = crestFrom_(rangesRead_(w, land, px), 25600.0, px, J);
-    h += land.x * world_.ranges_ * (G.x - 0.648);
-    sq += sq_(land.x * world_.ranges_, transpose(J) * G.yzw);
-    let mx: f32 = land.x * roughBy_(G.x, land);
-    let C: vec4f = crestFrom_(latticeIf_(W_LAT_[2], R_ALL_[W_LAT_[2]], SIZE_ALL_[W_LAT_[2]], w, W_SEED_[2], px, 9), 5200.0, px, J);
-    h += mx * 2500.0 * (0.17 + 0.38 * C.x * C.x);
-    sq += sq_(mx * 2500.0 * 0.76 * C.x, transpose(J) * C.yzw);
-    let S: vec4f = crestFrom_(latticeIf_(W_LAT_[3], R_ALL_[W_LAT_[3]], SIZE_ALL_[W_LAT_[3]], w, W_SEED_[3], px, 10), 2100.0, px, J);
-    h += mx * 2500.0 * 0.25 * (0.3 + 0.7 * C.x) * (0.648 + held_(sq) * (S.x - 0.648));
-  }
-  return h;
+  let was: f32 = mean_;
+  risen_(q, land, px, J, rangesRead_(w, land, px), &W, &z);
+  mean_ = was;
+  return z.h;
 }
 
 // Its hills (hilly's) calmed round its mere to its broadest there (its level's): to them at its shore, all of them from as far as it holds its land,
