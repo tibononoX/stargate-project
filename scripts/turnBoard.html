@@ -74,8 +74,8 @@ e.title=t.command;
 if(t.usual){const i=el('i');i.style.width=`${Math.min(100,100*d/t.usual)}%`;e.append(el('div','bar',i))}
 return e}
 function card(s){
-const turn=S.running.find(t=>t.session===s.id),wait=S.next.find(t=>t.session===s.id),fresh=now()-s.last<5*6e4;
-const kind=turn?'turn':wait?'wait':fresh?'work':'quiet',tag=turn?'Has a turn':wait?'Waits for a turn':fresh?'At work':`No sign for ${span(now()-s.last)}`;
+const turn=S.running.find(t=>t.session===s.id),wait=S.next.find(t=>t.session===s.id),fresh=!s.stopped&&now()-s.last<5*6e4;
+const kind=turn?'turn':wait?'wait':fresh?'work':'quiet',tag=turn?'Has a turn':wait?'Waits for a turn':fresh?'At work':s.stopped?`Stopped, ${span(now()-s.last)} ago`:`No sign for ${span(now()-s.last)}`;
 const past=s.plan.filter(p=>p.state==='completed').length,at=s.plan.filter(p=>p.state==='in_progress'),ahead=s.plan.filter(p=>p.state==='pending');
 const c=el('article','card '+kind,el('div','top',el('span','mi',s.title),el('span','tag',tag)),
 el('ol','steps',past?el('li','past',`${past} of ${s.plan.length} done`):null,...at.map(p=>el('li','now',p.text)),...ahead.map(p=>el('li','',p.text))));
@@ -86,7 +86,7 @@ if(!S)return;
 const alone=S.running.find(t=>t.timing);
 $('s').replaceChildren(...(alone?[slot(alone)]:Array.from({length:Math.max(S.slots,S.running.length)},(_,i)=>slot(S.running[i]))));
 const open=s=>s.plan.some(p=>p.state!=='completed'),busy=s=>S.running.concat(S.next).some(t=>t.session===s.id);
-const live=S.sessions.filter(s=>busy(s)||(open(s)&&now()-s.last<2*36e5)||now()-s.last<5*6e4),calm=S.sessions.filter(s=>!live.includes(s));
+const live=S.sessions.filter(s=>busy(s)||(open(s)&&now()-s.last<2*36e5)||(!s.stopped&&now()-s.last<5*6e4)),calm=S.sessions.filter(s=>!live.includes(s));
 const cards=live.map(card).sort((a,b)=>a.order-b.order).map(x=>x.c);
 $('cards').replaceChildren(...(cards.length?cards:[el('p','none','No session at work.')]));
 $('next').replaceChildren(...(S.next.length?S.next.map((t,i)=>{const e=el('li','',el('span','n',String(i+1)),el('span','',el('b','',t.title),t.doing+(t.timing?' (timing, alone)':'')),el('span','t',run(now()-t.asked)));e.title=t.command;return e}):[el('p','none','Nobody waits.')]));

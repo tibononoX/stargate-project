@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { GATHER_MS } from './turn.mjs';
-import { call, plain, queue, stepped, usual } from './turnBoard.mjs';
+import { call, plain, queue, stepped, stopped, usual } from './turnBoard.mjs';
 
 test('a command is told in plain words, the session\'s own first', () => {
   expect(plain({ what: 'bash x.sh', purpose: 'The bushes up close' })).toBe('The bushes up close');
@@ -42,4 +42,12 @@ test('only a session\'s own calls count, not the same words elsewhere', () => {
   expect(call(says('mcp__ccd_turn__update_plan', { isSidechain: true }))).toBeUndefined();
   expect(call(says('Bash'))).toBeUndefined();
   expect(call('{"type":"user","text":"__update_plan\\""}')).toBeUndefined();
+});
+
+test('a session whose turn has ended is told as stopped, until it is spoken to', () => {
+  const said = '{"type":"assistant"}\n';
+  const end = '{"type":"system","subtype":"stop_hook_summary"}\n';
+  expect(stopped(said + end)).toBe(true);
+  expect(stopped(said + end + '{"type":"user"}\n')).toBe(false);
+  expect(stopped(said)).toBe(false);
 });
