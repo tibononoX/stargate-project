@@ -559,3 +559,33 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   Experiment Gridded Data Record, NASA Planetary Data System, MGS-M-MOLA-5-MEGDR-L3-V1.0, 2003,
   https://pds-geosciences.wustl.edu/missions/mgs/megdr.html); public domain. The Earth check (4.10) keeps a copy every degree, in
   rust/world/tests/given/mars.
+- [S258] P. Tzathas, B. Gailleton, P. Steer and G. Cordonnier, "Physically-based analytical erosion for fast terrain generation", Computer Graphics
+  Forum 43 (2024), https://doi.org/10.1111/cgf.15033; the authors' copy, http://www-sop.inria.fr/reves/Basilic/2024/TGSC24/Analytical_Terrains_EG.pdf.
+  Read in part (its first three sections, results, limits). The stream power law's exact answer it builds on: L. Royden and J. T. Perron, JGR 118
+  (2013); P. Steer, "Analytical models for 2D landscape evolution", Earth Surface Dynamics 9 (2021) (both as it cites them, not opened).
+- [S259] Y. Cortial, A. Peytavie, E. Galin and E. Guérin, "Procedural tectonic planets", Computer Graphics Forum 38 (2019),
+  https://doi.org/10.1111/cgf.13614; its authors' copy, https://perso.liris.cnrs.fr/eric.galin/Articles/2019-planets.pdf. The abstract only: the
+  paper could not be opened on 2026-12-23 (too large for the reader; its other hosts turn automated readers away).
+- [S260] Red Blob Games (A. Patel): "Procedural map generation on a sphere" (2018, noted 2022), https://www.redblobgames.com/x/1843-planet-generation/;
+  "Elevation control", https://www.redblobgames.com/x/1728-elevation-control/; "River growing", https://www.redblobgames.com/x/1723-procedural-river-growing/.
+  Each read whole by a helper, its account read here.
+- [S261] Games' own notes: Universe Sandbox, "Surface Grids & Lasers, DevLog 10" (2019), https://universesandbox.com/blog/?p=3878 (whole);
+  Frozen Fractal (T. ten Cate), "Around the world", parts 1 to 3 (2023) and 23 (2025), https://frozenfractal.com/blog/ (a helper's account).
+- [S262] Minecraft Wiki, "World generation", https://minecraft.wiki/w/World_generation (its overworld's biomes word for word, its terrain as a summary).
+- [S263] J.-D. Génevaux, E. Galin, E. Guérin, A. Peytavie and B. Beneš, "Terrain generation using procedural models based on hydrology", ACM
+  Transactions on Graphics 32 (2013), https://www.cs.purdue.edu/homes/bbenes/papers/Genevaux13ToG.pdf. Read in part (overview, rules, results, limits).
+- [S264] A. Goslin, "Terrain Diffusion: a diffusion-based successor to Perlin noise in infinite, real-time terrain generation" (2025),
+  https://arxiv.org/abs/2512.08309. Its first third word for word, the rest as a summary.
+- [S265] A. Kirmse and J. de Ferranti, the prominence of every peak of the Earth: https://www.andrewkirmse.com/prominence (2017; heights every 90 m)
+  and https://www.andrewkirmse.com/prominence-update-2023 (heights every 30 m). Both read whole, their tables missing from what was read.
+- [S266] How much of the land is mountains, by three definitions: C. Körner, J. Paulsen and E. Spehn, Alpine Botany 121 (2011),
+  https://doi.org/10.1007/s00035-011-0094-4; V. Kapos and others, UNEP-WCMC (2000); D. Karagulle and others, Transactions in GIS 21 (2017); set
+  side by side in C. Körner and others, "A global inventory of mountains for bio-geographical applications", Alpine Botany 127 (2017),
+  https://doi.org/10.1007/s00035-016-0182-6. A search's summary only: the papers ask for a sign-in.
+- [S267] Wikipedia, "Orogeny", https://en.wikipedia.org/wiki/Orogeny (its first two fifths word for word: kinds of belt, their fronts, old belts,
+  the cycle of oceans, mountains inside plates).
+- [S268] Wikipedia, "Fold and thrust belt", https://en.wikipedia.org/wiki/Fold_and_thrust_belt (whole), and "Foreland basin",
+  https://en.wikipedia.org/wiki/Foreland_basin (its first half); the four strips of a foreland are P. DeCelles and K. Giles, "Foreland basin
+  systems", Basin Research 8 (1996), not opened.
+- [S269] Wikipedia, "Tian Shan", https://en.wikipedia.org/wiki/Tian_Shan (its first third word for word).
+- [S270] Wikipedia, "Basin and Range Province", https://en.wikipedia.org/wiki/Basin_and_Range_Province (its whole text, not its notes).

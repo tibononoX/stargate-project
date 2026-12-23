@@ -189,6 +189,7 @@ impl Screened {
         if let Some(f) = flown {
             self.here.loading = f.loading().map(crate::loading::shown);
         }
+        self.here.tunnel = flown.is_some_and(|f| f.trip.covers());
         let loading = self.here.loading.is_some();
         self.here.aim &= !loading;
         // (The compass at the top of the view on foot, no screen open.)
@@ -235,6 +236,10 @@ impl Screened {
     /// Whether a world is being opened, its loading screen over all: nothing is then taken from the player.
     pub fn loads(&self) -> bool {
         self.here.loading.is_some()
+    }
+    /// Whether one is in the wormhole between two gates, to the end of its flash: play takes nothing from the player then, the screens Esc's menu alone.
+    pub fn tunnel(&self) -> bool {
+        self.here.tunnel
     }
     /// A world being opened before there is one (`Flown::new_told`): its loading screen, told outright.
     pub fn loading(&mut self, l: Option<crate::loading::Loading>) {

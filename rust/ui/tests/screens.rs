@@ -272,3 +272,41 @@ fn a_long_address_book_stays_on_the_screen_and_fades_where_it_goes_on() {
     let (short, _, faint) = seen(&here(3), 0.0);
     assert!(short < 700.0 && faint == 255, "a short one is as tall as its rows, whole: {short} px, {faint}");
 }
+
+/// In the wormhole between two gates (the owner, 2026-12-23): nothing of play's is drawn over it, the developer's panel and the build's word with the
+/// rest, the map shut at once, no key heard, but Esc's menu and its pages, which work as in play; none of it is play's meanwhile.
+#[test]
+fn over_the_tunnel_only_esc_s_menu_shows() {
+    let mut s = Screens::new(Settings::default(), true);
+    let hints = vec![("F".to_string(), "Use the DHD")];
+    let tunnel = Here { tunnel: true, aim: true, hints, ..Here::default() };
+    let with = |time: f64, key: Option<&str>| Input { size: [1920, 1080], time, keys: key.map(|k| (Key::of(k), true)).into_iter().collect(), ..Input::default() };
+    // The map open, and the developer's panel, as one steps in.
+    s.dev.0 = true;
+    s.show(Some(Shown::Map(ui::MapLevel::System)));
+    let (shapes, asked) = s.frame(&mut with(1.0, None), &tunnel);
+    assert!(shapes.none() && asked.holds, "nothing over it, and nothing play's");
+    assert_eq!(s.shown, None, "the map shut");
+    // The map's key: nothing.
+    let mut i = with(1.1, Some("KeyM"));
+    assert!(s.frame(&mut i, &tunnel).0.none() && s.shown.is_none() && i.keys.is_empty(), "no map over it, nothing kept for after");
+    // Esc: its menu, drawn; its options; back; and shut.
+    let mut time = 2.0;
+    let mut at = |s: &mut Screens, key: Option<&str>| {
+        time += 1.0;
+        s.frame(&mut with(time, key), &tunnel);
+        // (A menu takes a few frames to come and to go.)
+        for _ in 0..8 {
+            time += 1.0;
+            s.frame(&mut with(time, None), &tunnel);
+        }
+        time += 1.0;
+        let (shapes, asked) = s.frame(&mut with(time, None), &tunnel);
+        (!shapes.none(), asked.holds, s.shown)
+    };
+    assert_eq!(at(&mut s, Some("Escape")), (true, true, Some(Shown::Paused)), "Esc's menu");
+    s.show(Some(Shown::Options(Page::Sound)));
+    assert_eq!(at(&mut s, None), (true, true, Some(Shown::Options(Page::Sound))), "its pages");
+    assert_eq!(at(&mut s, Some("Escape")), (true, true, Some(Shown::Paused)), "back to it");
+    assert_eq!(at(&mut s, Some("Escape")), (false, true, None), "and shut, the tunnel alone again");
+}

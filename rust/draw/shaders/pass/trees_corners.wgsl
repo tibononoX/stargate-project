@@ -1,4 +1,4 @@
-//! uses: bound, piece, trees, made/pass_trees_corners, climbers
+//! uses: sway, bound, piece, trees, made/pass_trees_corners, climbers
 
 @vertex
 fn corners(c: Corner) -> Leafed {
@@ -17,7 +17,10 @@ fn corners(c: Corner) -> Leafed {
     v_at = c.a_place.xyz;
   }
   // (Seen from the eye, as the land is: the chart's ways are the eye's own there, and its round is a millimetre so near.)
-  gl_Position = dr.u_see * vec4f(v_at - fr.u_eyeAt, 1.0);
-  return Leafed(placed(gl_Position), v_local, v_normal, v_colour, v_mat, v_uv, v_how, v_at, v_k_trees, v_h, v_air_trees, v_shine_trees, c.which);
+  // (Where the wind has it now: lit, shaded and painted where it stands at rest; one that lies stays.)
+  let high: f32 = c.a_place.w * (tr.u_crown.y + tr.u_crownSize.y);
+  let sways: vec4f = swayed_(v_at, c.a_place.xyz, high, suppleOf[c.which] * (1.0 - c.a_how2.x), c.a_how.x);
+  gl_Position = dr.u_see * vec4f(v_at + sways.xyz - fr.u_eyeAt, 1.0);
+  return Leafed(placed(gl_Position), v_local, v_normal, v_colour, v_mat, v_uv, v_how, v_at, v_k_trees, v_h, v_air_trees, v_shine_trees, c.which, sways.w);
 }
 var<private> gl_Position: vec4f;

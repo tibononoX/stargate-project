@@ -77,7 +77,7 @@ fn a_viewer_s_patch_grows_what_is_ticked() {
     let _one = ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
     let counted =
-        |v: &View| (v.scene.trees.count().0, v.scene.trees.dots().0, v.scene.things.count().0, v.scene.far_things.count().0, v.scene.grass.count(), v.scene.meadow.count().0);
+        |v: &View| (v.scene.trees.count().0, v.scene.trees.dots().0, v.scene.things.count().0, v.scene.sown_far.count().0, v.scene.grass.count(), v.scene.meadow.count().0);
     let none = counted(&settled(&card, &pool, (Some(250.0), Grown::NONE)));
     assert!(none == (0, 0, 0, 0, 0, 0), "none ticked, nothing of the world's (near, dots, things, far things, grass, meadow): {none:?}");
     let in_patch = settled(&card, &pool, (Some(250.0), Grown::ALL));

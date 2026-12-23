@@ -152,6 +152,7 @@ impl Stood {
             }
             let levels = [(&p.full.corners[..], &p.full.index[..], p.full.twigs), (&p.mid.corners[..], &p.mid.index[..], p.mid.twigs)];
             scene.tree((&card.device, &card.queue), FIRST + k, levels, &numbers);
+            scene.supple_told(&card.queue, FIRST + k, dressed.whole.supple(p.top, dressed.age.dead()));
             self.dressed[k] = Some((numbers, dressed));
             if self.balls.len() <= k {
                 self.balls.resize(k + 1, None);

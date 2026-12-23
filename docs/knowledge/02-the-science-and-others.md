@@ -15,6 +15,7 @@ The terrain rules ([TERRAIN_RULES](../TERRAIN_RULES.md), their index) are writte
 | Each coast from what its plates do there: deep at once or shallow for 100 km, shelves, the ocean's floor, reefs, beaches, the sea's colour by its depth | [terrain/2.14](../terrain/2.14-coasts.md) |
 | Mountain ranges from afar: their shape, valleys, height limits, wear | [terrain/3.8](../terrain/3.8-ranges.md) |
 | Mountains as a person sees them; why generated ones look false | [terrain/3.12](../terrain/3.12-mountains-up-close.md) |
+| **Where mountains stand on a planet**: the Earth measured (how much land is mountains, its belts, plains, plateaus, peaks) and the rules it gives; **ours measured against it**, and which layer of the code makes each fault | [terrain/2.15](../terrain/2.15-where-mountains-stand.md), [2.16](../terrain/2.16-our-mountains-measured.md) |
 | **Snow**: rain or snow, how deep, how long it lies, the snow line along and across a range, the wind on ridges, cornices; on trees, rocks and boots, its sound; avalanches, scree; on other worlds | [terrain/3.13](../terrain/3.13-snow.md), [3.14](../terrain/3.14-snow-on-things-avalanches-scree.md) |
 | Rivers and lakes | [terrain/3.10-3.11](../terrain/3.10-3.11-rivers-lakes.md) |
 | Coasts, glaciers, frozen ground, dunes, karst, caves, hillsides | [terrain/3](../terrain/3-surface.md) |
@@ -67,6 +68,7 @@ the Earth's climate and ecoregions, place by place S149 · worlds locked to thei
 | **One light for every material, many lamps, shade in the air**: a painter's answer to a physical light (Gooch, Team Fortress 2), lamps by squares of the screen and depth, light shafts and dark valleys' air at a mountain's scale, what each costs and what to measure | [render tricks 08](../render-tricks/08-one-light-lamps-and-shade-in-the-air.md) |
 | **How games and papers make and draw plants and stones**, for the Rust game: cactus ribs and areoles, Infinigen's cacti, mushrooms and boulders, bamboo, Ghost of Tsushima's and AMD's grass, placement by footprint (Horizon), culling and drawing fast, cut-outs at one sample a pixel (hashed alpha or Castaño's mipmaps), wind, variety without twins; for bushes, small plants and climbers, the plant maker's parts 09 to 11 | [render-tricks/06](../render-tricks/06-plants-and-stones-made.md) |
 | Terrain in papers: erosion, rivers, realism, plants spread over it | S49, S50, S97, S98, S106, S120 in [sources.md](../terrain/sources.md) |
+| **How others lay out mountains**: noise alone, still plates, plates moved through time, uplift cut by rivers (and its exact answer in one pass), rivers first; a learned model; what suits us | [terrain/2.17](../terrain/2.17-how-others-lay-mountains.md) |
 | Walks and runs recorded on real people, and how ours are made from them | [character-plan/02](../character-plan/02-phase-4-better-people-done-2026-12-07-fo.md) |
 | Spatial sound in games (Steam Audio, Resonance Audio, Wwise) | [sound-plan/06](../sound-plan/06-the-spatial-sound-engine.md) |
 | Rocks in games: cut from a solid by planes, edges chipped (The Witness), noise read from small 3D blocks | [land 14](../land-up-close-plan/14-the-rocks.md) |

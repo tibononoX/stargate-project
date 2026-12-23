@@ -200,7 +200,7 @@ pub fn pull(gravity: f64) -> f64 {
 
 /// A low kind: its genes, then what its model is (its height, m, and its width; how many times smaller it is drawn for a model a metre high; its
 /// stands' sizes, m, least and how much more, as `things::sized`; the room it keeps, times its size, as `things::room`; its ball for a model a metre
-/// high, as `things::balls`), its year and which of its world's flowers' colours its flowers take.
+/// high), its year and which of its world's flowers' colours its flowers take.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LowCactus {
     pub form: LowForm,
@@ -488,7 +488,7 @@ fn year_of(f: &Ranges, flower: V3, fruit: V3) -> [Look; 4] {
 }
 
 /// The ball that holds what of it is over its ground, whichever of its plants it is and however it is turned (one plant: as it stands), for a model a
-/// metre high (as `things::balls` has a plant's).
+/// metre high.
 pub(super) fn ball_from(plants: &[&[f32]], scale: f64) -> Ball {
     let at = |c: &[f32]| -> V3 {
         let p: [f32; 3] = core::array::from_fn(|k| (f64::from(c[k]) * scale) as f32);
