@@ -14,7 +14,8 @@ use base::sums::sin_cos;
 use crate::given::{Frame, Lattices};
 use crate::map::GlobeMap;
 use crate::map::craters::CRATER_CELLS;
-use crate::map::own::{OWN_AT, Own, SIZES};
+pub use crate::map::own::Carved;
+use crate::map::own::{Own, SIZES};
 use crate::map::place::{Placed, ridges_of};
 use crate::map::rolling::mid_shift;
 use crate::map::ways::{Turns, V3, cross, dot, long, unit};
@@ -41,6 +42,8 @@ pub struct Globe {
     pub land: [f64; 3],
     pub fires: Vec<Fire>,
     fine: f64,
+    /// Where in its relief's pattern its gate stands, m.
+    gate: V3,
     mid: V3,
     relief: [[f64; 9]; LATTICES],
     looks: [[f64; 9]; LOOKS.len()],
@@ -53,15 +56,16 @@ pub struct Globe {
 }
 
 impl Globe {
-    pub fn new(map: &GlobeMap, turn: [f64; 9], sea: f64) -> Globe {
+    pub fn new(map: &GlobeMap, turn: [f64; 9], sea: f64, carved: Carved) -> Globe {
         let (radius, turns) = (map.radius_km * 1000.0, Turns::default());
         let scaled = |i: usize, size: f64| turns.of(i).map(|v| v / size);
         Globe {
             radius,
             turn,
             land: [sea, ridges_of(map), map.land.lapse / 1000.0],
-            fires: map.fires.iter().map(|v| Fire::on(v, radius, |d| off_map(&turn, d))).collect(),
-            fine: Own::new(map.radius_km).fine(),
+            fires: map.fires.iter().map(|v| Fire::on(v, radius, carved.at(), |d| off_map(&turn, d))).collect(),
+            fine: Own::new(map.radius_km, carved).fine(),
+            gate: carved.at(),
             mid: mid_shift(radius),
             relief: core::array::from_fn(|i| scaled(RELIEF_TURN + i, if i < SIZES.len() { SIZES[i] } else { CRATER_CELLS[i - SIZES.len()] })),
             looks: core::array::from_fn(|i| scaled(LOOK_TURN + i, LOOKS[i])),
@@ -77,8 +81,8 @@ impl Globe {
     }
     /// Where the relief is read under the way d.
     pub fn point(&self, d: V3) -> V3 {
-        let r = self.radius;
-        [r * d[0] + OWN_AT[0], r * (d[1] - 1.0) + OWN_AT[1], r * d[2] + OWN_AT[2]]
+        let (r, at) = (self.radius, self.gate);
+        [r * d[0] + at[0], r * (d[1] - 1.0) + at[1], r * d[2] + at[2]]
     }
     /// A frame of the rules worked out here told its look as the card's frames are (`u_globe`'s fourth, 2 more).
     pub fn look(&self, f: &mut Frame) {

@@ -3,7 +3,7 @@
 //! place.ts `drawPlace`, at 32 cells a face, without fires): but where a cell on a hair of the limit is judged otherwise.
 #![allow(clippy::unwrap_used)]
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use base::jobs::Pool;
@@ -12,10 +12,16 @@ use world::map::covers::{MapCovers, There, game_biome, summer_dry};
 use world::map::crew::Crew;
 use world::map::kit::{EARTHLIKE, KitNumbers};
 use world::map::place::{Finest, Placed};
-use world::worlds::{Facts, Mapped, Which};
+use world::patch::trees::tile_at;
+use world::tiles::{Lists, TileKey, TileNumbers};
+use world::worlds::{Facts, Ground, Mapped, Stand, Which};
 
 fn world(seed: u32, size: usize, pool: &Pool) -> Mapped {
     Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap().with_today_s_orbits()), size, Crew(Some(pool)))
+}
+/// The same, its land today's: none of its ranges, its spurs nor its gullies.
+fn today_s(seed: u32, size: usize, pool: &Pool) -> Mapped {
+    Mapped::sized(Arc::new(Facts { ranges: false, ..Facts::new(Which::gate(seed)).unwrap().with_today_s_orbits() }), size, Crew(Some(pool)))
 }
 /// What differs of a place but its cells, and but what else is named.
 fn other(today: &Value, ours: &Placed, but: &str) -> Vec<String> {
@@ -37,31 +43,32 @@ fn told(today: &Value, ours: &Placed) -> Vec<String> {
     wrong
 }
 
-/// A gate's ground is judged as today's, at the way today's drew, on the eight kept worlds: all it tells of the place, its slopes within a hair; and the cells
-/// that can hold a gate, but those on a hair of the limit (the rule is the land's, in 32 bits; today's judged by a copy in 64).
+/// A gate's ground is judged as today's on today's land, at the way today's drew: its slopes within a hair (the rule is the land's, in 32 bits; today's judged
+/// by a copy in 64). On those of the eight kept worlds whose map is still today's there: their climate, their mountains and their seas left it on purpose.
 #[test]
 fn a_gate_s_ground_is_judged_as_today_s() {
     if today::folder().is_none() {
         return println!("the answers are not written out here: see `a_place_is_drawn_as_today_s`");
     }
     let pool = Pool::for_this_computer();
-    let (mut tipped, mut cells) = (0, 0);
+    let mut held = 0;
     for seed in [3000, 114, 41, 6, 86, 161, 107, 66] {
         let place = today::lines(&format!("places/{seed}.jsonl")).unwrap()[0]["place"].clone();
-        let w = world(seed, 96, &pool);
+        let w = today_s(seed, 96, &pool);
         let from = std::time::Instant::now();
         let places = w.places(Crew(Some(&pool)));
         println!("{seed}: {:.0} ms for where it could stand", from.elapsed().as_secs_f64() * 1000.0);
         let way: [f64; 3] = serde_json::from_value(place["up"].clone()).unwrap();
         let ours = places.place_at(way, place["facing"].as_f64().unwrap());
-        // (Its `flat` is its finest level's, which waits for its tiles; how many places could hold it moves with each cell on a hair.)
-        let wrong: Vec<String> = told(&place, &ours).into_iter().filter(|w| !w.starts_with("flat") && !w.starts_with(".places") && !w.starts_with(".kind")).collect();
-        assert!(wrong.is_empty(), "seed {seed}: {wrong:#?}");
-        let other = (0..ours.cells.len()).filter(|c| place["cells"][c] != ours.cells[*c]).count();
-        println!("{seed}: {other} cells of {} on the other side of the limit", ours.cells.len());
-        (tipped, cells) = (tipped + other, cells + ours.cells.len());
+        let [high, steep] = ["above", "steep"].map(|k| place[k].as_f64().unwrap());
+        println!("{seed}: {high:.1} m over its sea today, {:.1} here; its region {steep:.3} degrees today, {:.3} here", ours.above, ours.steep);
+        if (high - ours.above).abs() > 0.5 {
+            continue;
+        }
+        held += 1;
+        assert!((steep - ours.steep).abs() < HAIR, "seed {seed}: its region is {steep} degrees today, {} here", ours.steep);
     }
-    assert!(tipped * 20_000 <= cells, "{tipped} cells of {cells} are not what they are today");
+    assert!(held >= 3, "today's map is left on {held} of them alone: hold this to other worlds");
 }
 
 /// How far apart a gate's own ground may be judged, degrees.
@@ -129,7 +136,7 @@ fn a_place_is_drawn_as_today_s() {
     let lines: Vec<Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     let (pool, mut elsewhere) = (Pool::for_this_computer(), 0);
     for draws in lines.chunk_by(|a, b| a["world"] == b["world"]) {
-        let w = world(draws[0]["world"].as_u64().unwrap() as u32, 32, &pool);
+        let w = today_s(draws[0]["world"].as_u64().unwrap() as u32, 32, &pool);
         let places = w.places(Crew(Some(&pool)));
         for d in draws {
             let mut finest = MadeUp::default();
@@ -164,4 +171,59 @@ fn a_place_is_the_biome_it_is_today() {
         let ours = format!("{},{}", ours[0].as_str().unwrap(), ours[1].as_str().unwrap());
         assert_eq!(today["names"][name.as_u64().unwrap() as usize], ours, "place {k}: {there:?}");
     }
+}
+
+/// The ground round a gate as it is drawn, its squares made as they are asked for.
+struct Round<'a> {
+    p: &'a world::worlds::Placed,
+    ground: Ground,
+    lists: Lists,
+    kept: HashMap<TileKey, TileNumbers>,
+}
+impl Round<'_> {
+    /// Its height over the gate's at a place on the gate's chart, m.
+    fn high(&mut self, x: f64, z: f64) -> f64 {
+        let (p, mut keys) = (self.p, Vec::new());
+        let long = (x * x + z * z + p.globe.radius * p.globe.radius).sqrt();
+        let d = [x / long, p.globe.radius / long, z / long];
+        p.lattice.reads(tile_at(p.lattice, p.globe.to_map(d)).0, &mut keys);
+        for key in keys {
+            self.kept.entry(key).or_insert_with(|| {
+                let mut made = TileNumbers::default();
+                p.mapped.tile(key, &mut self.lists, &mut made);
+                made
+            });
+        }
+        assert!(self.ground.hold(p, d, |k| self.kept.get(&k)));
+        self.ground.bed(p, d)
+    }
+}
+/// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), and what its judging leaves out (its finest bumps).
+const DRAWN: f64 = 1.5;
+
+/// A gate stands on level ground as it is drawn, the parked jumper's place with it, whose ramp hung 2 m over a slope of 11° at world 3000's (ticket 115): the
+/// rule that places it was told neither its planet's size, so that every world was a small moon to it, without a hill, nor of its ranges, spurs and gullies.
+#[test]
+fn a_gate_stands_on_level_ground_as_it_is_drawn() {
+    let (pool, mut wrong) = (Pool::for_this_computer(), Vec::new());
+    for seed in [3000, 3010, 114, 66, 1, 2, 4, 7, 12, 14, 41, 107] {
+        let mapped = Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)));
+        let p = world::worlds::Placed::new(Arc::new(mapped), Stand::Drawn, Crew(Some(&pool)));
+        let mut round = Round { p: &p, ground: Ground::new(p.mapped.map.size), lists: Lists::default(), kept: HashMap::new() };
+        let middle = round.high(0.0, 0.0);
+        let mut steep = |radii: &[f64]| {
+            let ways = radii.iter().flat_map(|r| (0..16).map(move |k| (*r, f64::from(k) / 8.0 * std::f64::consts::PI)));
+            ways.map(|(r, a)| ((round.high(r * a.cos(), r * a.sin()) - middle).abs() / r).atan().to_degrees()).fold(0.0, f64::max)
+        };
+        let (own, region) = (steep(&[5.0, 10.0, 20.0]), steep(&[100.0, 300.0]));
+        let place = &p.gate.place;
+        println!(
+            "{seed}: drawn {own:.2} degrees within 20 m, judged {:.2}; its region {region:.1}, judged {:.1}; {} places, {:.0} m over its sea",
+            place.flat, place.steep, place.places, place.above
+        );
+        if own > DRAWN {
+            wrong.push(format!("{seed}: {own:.2} degrees"));
+        }
+    }
+    assert!(wrong.is_empty(), "gates on slopes: {}", wrong.join(", "));
 }

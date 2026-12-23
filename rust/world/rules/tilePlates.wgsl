@@ -49,8 +49,7 @@ fn roundOf(d: vec3f, N: array<f32, NOISE_COUNT>, who: ptr<function, vec4i>, off:
 // How two plates move against each other at a place of the first: over 0 together, under it apart (globeMap.ts pushOf).
 fn pushOf(mine: i32, other: i32, d: vec3f) -> f32 {
   let toward: vec3f = tile_.plateAt[other].xyz - tile_.plateAt[mine].xyz;
-  let across: vec3f = unit(toward - d * dot(d, toward));
-  return clamp(-dot(cross(tile_.plateSpin[other].xyz, d) - cross(tile_.plateSpin[mine].xyz, d), across), -1.5, 1.5);
+  return pushed(toward, tile_.plateSpin[other].xyz - tile_.plateSpin[mine].xyz, d);
 }
 
 // How a continent's crust thins out towards an ocean's plate (coasts.ts thinned).
@@ -79,6 +78,11 @@ fn rockAt(way: vec3f) -> f32 {
   return tile_.rock.w * ((1.0 + k) / sqrt(dot(e, e)) - 1.0);
 }
 
+// How high a continent stands away from its belts, m: low platforms and plains, wide swells over them, lower towards its coasts, where its crust thins out.
+fn inland(n: f32, crust: f32) -> f32 {
+  return (130.0 + 260.0 * smooth_(0.40, 0.62, n) + 520.0 * smooth_(0.60, 0.80, n)) * (0.35 + 0.65 * smooth_(0.66, 0.95, crust));
+}
+
 // A place's land before its sea and its volcanoes: its height (m), how mountainous (globeMap.ts shapeAt); deep: its ocean floor's depth for its age there (m).
 fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f32, raw: ptr<function, f32>, mount: ptr<function, f32>) {
   // (A small moon's land is its shape alone: no swells, no ranges.)
@@ -88,8 +92,8 @@ fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f3
     return;
   }
   if (tile_.plates == 0) {
-    *raw = tile_.peak * 0.7 * (N[8] - 0.5);
-    *mount = smooth_(0.55, 0.75, N[9]);
+    *raw = tile_.peak * 0.7 * (N[7] - 0.5);
+    *mount = smooth_(0.55, 0.75, N[8]);
     return;
   }
   let own: f32 = 1.9 * (N[3] - 0.5);
@@ -101,16 +105,17 @@ fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f3
     crust = 0.1 + 0.54 * thinned(into, pushOf(who.x, who.w, d), own) + grain;
   }
   let continent: f32 = smooth_(0.3, 0.7, crust);
-  let interior: f32 = 300.0 + 800.0 * (N[4] - 0.5);
+  let interior: f32 = inland(N[4], crust);
   let floor_: f32 = -deep - 600.0 * (N[5] - 0.5);
   // What the edges between its three nearest plates make there, each two of them as much as they are the nearest: never a step where one takes over.
   let w: vec3f = unit(d + 0.3 * (vec3f(N[0], N[1], N[2]) - 0.5));
-  let stray: f32 = 420.0 * (N[7] - 0.5);
+  let stray: f32 = 420.0 * (N[6] - 0.5);
   let parts: vec3f = threeOf(off.xyz);
   let brought: vec3f = vec3f(brings(who.x, grain), brings(who.y, grain), brings(who.z, grain));
   b_high = 0.0;
   b_rough = 0.0;
   b_bent = 0.0;
+  b_hits = array<vec4f, 3>(vec4f(0.0), vec4f(0.0), vec4f(0.0));
   for (var k: i32 = 0; k < 3; k++) {
     let one: i32 = select(who.x, who.y, k == 2);
     let two: i32 = select(who.z, who.y, k == 0);
@@ -126,16 +131,16 @@ fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f3
     let push: f32 = pushOf(one, two, d);
     let e: Edge = edgeOf(tile_.plateAt[i].xyz, tile_.plateAt[j].xyz, w, more);
     if (push > 0.05) {
-      together(beltOf(i, j), e, push, part, select(-1.0, 1.0, i == one), here, there, stray, deep);
+      together(k, beltOf(i, j), e, push, part, select(-1.0, 1.0, i == one), here, there, stray, deep);
     } else if (push < -0.05) {
       apart(beltOf(i, j), e, -push, part * continent);
     }
   }
-  let worn: f32 = continent * smooth_(0.82, 0.95, 1.0 - abs(2.0 * N[6] - 1.0)) * 0.35;
+  if (continent > 0.0) { oldAround(d, w, continent, stray); }
   // (The land bent down beside its belts, their plains, never under its sea.)
   let low: f32 = mix(interior, min(interior, 90.0), min(1.0, b_bent));
-  *raw = floor_ + (low - floor_) * continent + b_high + tile_.peak * 0.08 * worn;
-  *mount = clamp(b_rough + worn, 0.0, 1.0);
+  *raw = floor_ + (low - floor_) * continent + b_high;
+  *mount = clamp(b_rough, 0.0, 1.0);
 }
 
 // The land worn down towards its sea (globeMap.ts lowered).

@@ -51,12 +51,16 @@ ground memory, by one rule, near and far, carried or anew**:
 - **On fixed texels**: the big map's far (at 256² a face) and the local window's near; each texel's state stepped by one rule in `world/rules/`, run on the card to
   draw and, as the Rust made from it, on the processor for the four texels round the feet, read between them as the card reads them (the steps and their sound
   read it: law 5). Near, the ground adds only detail that changes nothing on average (porosity, hollows, the lee, the sun on a slope).
+- **It keeps amounts, never a look** (2026-12-23, [the ground's plan](../rust-plan/20-the-ground/04-the-design.md#4-the-line-between-the-weather-and-the-ground)): water on the
+  skin and water in the body (mm), snow lying (mm of water, and how fresh), the night's white (frost, rime, hail), the ground's own warmth. **What lies is the
+  weather's; how each kind of ground looks and behaves under it is the ground's**: its darkening, gloss, mud, where its puddles stand, its cracks. The numbers
+  the memory needs to drink and dry a point (how fast, how much it holds) are the mean of the cards of the kinds of ground there, from that plan.
 - **Steps on a fixed grid of times from the epoch**, so every caller starts at the same step and a state carried forward equals one worked anew (a test); each
   step's rain and snow **summed over the step, not sampled**: the systems' at a moment at least every band's width over its speed (an hour or two for a front's
   band), or a band's passage in closed form; each cell's by the chord it draws over the point. Fewer moments stamp the storm's shape on the ground: twenty days of
   the try's rain summed from one moment a day left a chain of rings, 47 % off the hourly sum; from one every six hours, 2 % (its bands are 300 km and more; the
   plan's narrowest are tens of km).
-- **Wet and puddles**: from bare ground at an anchor five drying times back (the drying time by the soil, the sun and the wind: hours to a day or two; `e⁻⁵` leaves
+- **Wet and puddles**: from bare ground at an anchor five drying times back (the drying time by the kinds of ground there, the sun and the wind: hours to a day or two; `e⁻⁵` leaves
   0.7 % unknown [D]), at hourly steps. **The soil's own water** (rivers, mud, the steps' sound) by the antecedent index `API_t = k API_{t−1} + P_t`, `k` some 0.9 a
   day [M] (τ ≈ 9.5 days, a look-back of some 47), held under its most.
 - **Snow: the old from the climate, the last weeks from the weather** (the owner, 2026-12-23, [part 13](13-questions.md)): what lay two to three weeks ago is
@@ -67,10 +71,13 @@ ground memory, by one rule, near and far, carried or anew**:
   far alike; [land 15](../land-up-close-plan/15-the-snow.md)'s design, if built later, takes this state. Until 2026-12-23 the plan summed the whole snow season at daily steps: rings on the snow.
 - **Frost and rime** from the last night alone (clear, still, a dew point under 0 °C; rime where fog meets the cold). **Hail** lies minutes to an hour by the
   warmth. **Lake ice** from the last 30 days' warmth, at daily steps, for the lakes near the eye; the climate's season elsewhere.
+- **The ground's own warmth** (added on 2026-12-23 for the ground's plan): whether its top is frozen, or thawed over ground still frozen, from the same 30 days'
+  warmth at daily steps as the lakes' ice. Frozen ground drinks nothing, so rain and melt stand on it; a thaw over it is the weeks of mud.
 - **Under cover**: the processor knows what covers the feet (the near trees' crowns from their list, roofs, the gate room, caves), the same cover that shapes the
   rain's depth picture (part 08), so the steps under a tree sound dry where the ground is drawn dry.
 - **Into the drawing** ([part 08](08-wind-rain-snow-and-what-lies.md)): wet and fresh snow laid on where the near rings are read, every beat (the rings keep the
-  ground's own colour and are never painted again for the weather); the far land's colour by the ground's picture. Puddles past the parallax's reach keep their
+  ground's own colour and are never painted again for what changes within a day; what moves over weeks, a drought's cracks or frost-set mud, is painted in as
+  the season's is, a few tiles a frame out of view: the ground's plan, part 4, section 5); the far land's colour by the ground's picture. Puddles past the parallax's reach keep their
   share of the pixel and their gloss.
 
 ## How the model is held true

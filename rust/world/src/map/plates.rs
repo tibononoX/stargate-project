@@ -19,21 +19,22 @@ pub struct Plate {
     pub spin: V3,
     pub continent: bool,
 }
+/// Anywhere on the globe, one place as likely as another.
+pub fn somewhere(r: &mut Stream) -> V3 {
+    let a = r.share();
+    on_sphere(a, r.share())
+}
 /// As many big ones as its size makes (Earth's 7), as many small ones, each turning its own way: their middles and weights on one stream, their poles on
 /// another, so that a draw added to one never moves the other.
 pub fn plates_of(seed: u32, radius: f64) -> Vec<Plate> {
     let (mut random, mut poles) = (Stream::new(seed, 2002), Stream::new(seed, 2003));
     random.share();
     let majors = sums::round(7.0 * sums::pow(radius, 2.0) * (0.7 + 0.7 * random.share())).max(3.0).min(16.0) as usize;
-    let sphere = |r: &mut Stream| {
-        let a = r.share();
-        on_sphere(a, r.share())
-    };
     (0..majors * 2)
         .map(|i| {
-            let at = sphere(&mut random);
+            let at = somewhere(&mut random);
             let weight = if i < majors { 0.18 + 0.12 * random.share() } else { 0.0 };
-            let pole = sphere(&mut poles);
+            let pole = somewhere(&mut poles);
             let speed = 0.5 + poles.share();
             Plate { at, weight, spin: pole.map(|c| c * speed), continent: false }
         })
@@ -66,7 +67,6 @@ pub struct Finer {
     pub crust: usize,
     pub interior: usize,
     pub floor: usize,
-    pub worn: usize,
     pub swell: usize,
     pub rough: usize,
     pub rift: usize,
@@ -79,7 +79,6 @@ pub fn finer_for(cell_km: f64, radius_km: f64) -> Finer {
         crust: more(2.4, 5.0),
         interior: more(4.0, 3.0),
         floor: more(6.0, 2.0),
-        worn: more(5.5, 2.0),
         swell: more(1.6, 5.0),
         rough: more(5.0, 3.0),
         rift: more(12.0, 2.0),
@@ -133,6 +132,11 @@ pub struct Shape {
     pub shift: f64,
     pub crust: f64,
 }
+/// How high a continent stands away from its belts, m, before its sea: low platforms and plains, wide swells over them (`n`: its noise there), lower towards its
+/// coasts, where its crust thins out: a plain along each that no plate dives under.
+fn inland(n: f64, crust: f64) -> f64 {
+    (130.0 + 260.0 * smooth(0.40, 0.62, n) + 520.0 * smooth(0.60, 0.80, n)) * (0.35 + 0.65 * smooth(0.66, 0.95, crust))
+}
 /// How two plates move against each other at a place of the first: over 0 they push together, under it they part, in their own speeds (1 some 6 cm a year).
 pub fn push_of(mine: &Plate, other: &Plate, [x, y, z]: V3) -> f64 {
     let [mut tx, mut ty, mut tz] = [other.at[0] - mine.at[0], other.at[1] - mine.at[1], other.at[2] - mine.at[2]];
@@ -148,7 +152,7 @@ pub fn push_of(mine: &Plate, other: &Plate, [x, y, z]: V3) -> f64 {
     let v = -((sy * z - sz * y) * tx + (sz * x - sx * z) * ty + (sx * y - sy * x) * tz) / l;
     v.max(-1.5).min(1.5)
 }
-fn off_of(p: &Plate, w: V3) -> f64 {
+pub(super) fn off_of(p: &Plate, w: V3) -> f64 {
     angle(w, p.at) - p.weight
 }
 
@@ -234,18 +238,20 @@ impl Ground {
             return Shape { raw, mount: smooth(0.55, 0.75, self.noise(d, 5.0, 3, own + 31, finer.rough)), ..Shape::default() };
         };
         let grain = self.grain(d, finer.crust);
-        let continent = smooth(0.3, 0.7, self.crust(d, r, grain));
-        let interior = 300.0 + 800.0 * (self.noise(d, 4.0, 3, own + 52, finer.interior) - 0.5);
+        let crust = self.crust(d, r, grain);
+        let (continent, interior) = (smooth(0.3, 0.7, crust), inland(self.noise(d, 4.0, 3, own + 52, finer.interior), crust));
         let floor = -deep - 600.0 * (self.noise(d, 6.0, 2, own + 53, finer.floor) - 0.5);
         let stray = 420.0 * (self.noise(d, 12.0, 2, own + 55, finer.rift) - 0.5);
-        let made = Place { ground: self, d, deep, grain, continent, stray }.live(r);
-        // Old ranges worn low across the continents' insides (the Appalachians, the Urals).
-        let worn = continent * smooth(0.82, 0.95, 1.0 - (2.0 * self.noise(d, 5.5, 2, own + 54, finer.worn) - 1.0).abs()) * 0.35;
+        let place = Place { ground: self, d, deep, grain, continent, stray };
+        let mut made = place.live(r);
+        if continent > 0.0 {
+            place.old(r.way, &mut made);
+        }
         // (The land bent down beside its belts, their plains, never under its sea.)
         let low = interior + (interior.min(PLAINS) - interior) * made.bent.min(1.0);
         Shape {
-            raw: floor + (low - floor) * continent + made.high + self.land.peak * 0.08 * worn,
-            mount: (made.rough + worn).max(0.0).min(1.0),
+            raw: floor + (low - floor) * continent + made.high,
+            mount: made.rough.max(0.0).min(1.0),
             push: made.push,
             meet: made.meet,
             shift: made.high + made.parted,

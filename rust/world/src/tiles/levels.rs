@@ -295,7 +295,7 @@ fn finer(plan: &MapPlan, t: &Tile_, level: u32) -> Tile_ {
     let mut fine = *t;
     let km = cell_km(level, radius_km);
     let f = finer_for(km, radius_km);
-    for (k, n) in [f.warp, f.crust, f.interior, f.floor, f.worn, f.swell, f.rough, f.rift].into_iter().enumerate() {
+    for (k, n) in [f.warp, f.crust, f.interior, f.floor, f.rift, f.swell, f.rough].into_iter().enumerate() {
         fine.finer[k].x = n as i32;
     }
     (fine.cellM, fine.cellRad) = ((km * 1000.0) as f32, (km / radius_km) as f32);
