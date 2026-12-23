@@ -3,7 +3,7 @@
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-23: "In the plan, include how to generate good looking textures that aren't repetitive for grounds"; then:
 "Texture viewer will be needed in the AE too, so I can check each types properly under decent lighting condition, before even thinking of implementing it in game. Also,
 I should get pictures of propositions for each textures before going further in the ground work". Marks: **[C]** read in our shaders that day; [R] a page read that day (named at the
-foot); [M] from memory, a guess. Hours and costs are guesses. **T1 was agreed the same day ("Yes, start it") and given to Tool - Ascended Editor; nothing is built yet.**
+foot); [M] from memory, a guess. Hours and costs are guesses. **T1 was agreed the same day ("Yes, start it") and given to Tool - Ascended Editor, which built it that day ([how to use it](../../../rust/docs/recipes/a-ground-texture-proposed.md)); T2 and T3 are not begun.**
 
 ## The order, which comes before every other step of the ground's look
 

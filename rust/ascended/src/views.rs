@@ -14,9 +14,10 @@ pub enum Shown {
     Nature,
     Planet,
     Models,
+    Textures,
 }
 impl Shown {
-    pub const ALL: [Shown; 4] = [Shown::World, Shown::Nature, Shown::Planet, Shown::Models];
+    pub const ALL: [Shown; 5] = [Shown::World, Shown::Nature, Shown::Planet, Shown::Models, Shown::Textures];
     /// The viewers with a view of their own, another copy of the world.
     pub const OWN: [Shown; 2] = [Shown::Nature, Shown::Models];
     pub fn name(self) -> &'static str {
@@ -25,6 +26,7 @@ impl Shown {
             Shown::Nature => "Nature Viewer",
             Shown::Planet => "Planet",
             Shown::Models => "Models",
+            Shown::Textures => "Textures",
         }
     }
 }
@@ -44,6 +46,8 @@ pub struct Views {
     pub models_coming: Option<Maker>,
     /// The Planet Viewer's planet, its world's map step by step (`planet::viewed`), once it is asked for: drawn in place of a view, no world's.
     pub planet: Option<crate::planet::viewed::Viewed>,
+    /// The Texture Viewer's piece of ground, once it is asked for: no world's either.
+    pub textures: Option<Box<crate::textures::Textures>>,
     /// How they are lit, which of their layers drawn (the Light and layers tab): told to each every frame.
     pub lit: crate::editor::lit::Lit,
 }
@@ -60,6 +64,7 @@ impl Views {
             trees_coming: None,
             models_coming: None,
             planet: None,
+            textures: None,
             lit: Default::default(),
         }
     }
@@ -86,16 +91,18 @@ impl Views {
     }
     /// Which can be chosen: the world's, the others once asked for.
     pub fn choices(&self) -> impl Iterator<Item = Shown> + use<> {
-        let (trees, planet, models) = (
+        let (trees, planet, models, textures) = (
             self.trees.is_some() || self.wanted || self.trees_coming.is_some(),
             self.planet.is_some(),
             self.models.is_some() || self.models_wanted || self.models_coming.is_some(),
+            self.textures.is_some(),
         );
         Shown::ALL.into_iter().filter(move |s| match s {
             Shown::World => true,
             Shown::Nature => trees,
             Shown::Planet => planet,
             Shown::Models => models,
+            Shown::Textures => textures,
         })
     }
     /// The world a viewer's view is a copy of: the Nature Viewer's, the one the world's view runs now, which the seed's corner or the Worlds tab may
@@ -142,7 +149,7 @@ impl Views {
     pub fn loading(&self) -> Option<Loading> {
         let world = self.world.flown.loading();
         let (view, coming) = match self.shown {
-            Shown::World => return world,
+            Shown::World | Shown::Textures => return world,
             Shown::Planet => return None,
             Shown::Nature => (&self.trees, &self.trees_coming),
             Shown::Models => (&self.models, &self.models_coming),
@@ -157,6 +164,26 @@ impl Views {
     pub fn want_planet(&mut self) {
         self.planet.get_or_insert_with(Default::default);
         self.shown = Shown::Planet;
+    }
+    /// The Texture Viewer's piece of ground asked for, and shown.
+    pub fn want_textures(&mut self) -> &mut crate::textures::Textures {
+        self.shown = Shown::Textures;
+        self.textures.get_or_insert_with(Default::default)
+    }
+    /// It drawn, while it is shown, by the numbers of the world's view, and lent to the painter.
+    pub fn grounds(&mut self, (card, pool, root): (&desk::card::Card, &base::jobs::Pool, &std::path::Path), encoder: &mut wgpu::CommandEncoder, painter: &mut draw::screens::Screens) {
+        if let Some(t) = &mut self.textures {
+            t.frame((card, pool, root), &self.world, encoder);
+            t.lend(painter, &card.device);
+        }
+    }
+    /// The Texture Viewer's piece of ground, while it is what is shown.
+    pub fn ground(&self) -> Option<&crate::textures::Textures> {
+        self.textures.as_deref().filter(|_| self.shown == Shown::Textures)
+    }
+    /// Where the view shown is in the window, px.
+    pub fn rect(&self) -> Option<[u32; 4]> {
+        if let Some(t) = self.ground() { t.rect } else { self.seen().rect }
     }
     /// The Model Viewer's view asked for, and shown.
     pub fn want_models(&mut self) {

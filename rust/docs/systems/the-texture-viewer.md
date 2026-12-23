@@ -1,0 +1,74 @@
+# The Texture Viewer
+
+## Job
+
+A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types properly under decent lighting condition, before even thinking of implementing it in game"; its plan [09](../../../docs/ascended-editor-plan/09-the-texture-viewer.md)): a piece of ground alone in the View, one of the eleven kinds the game paints at a time (or two that meet), today's beside propositions of the editor's, by a light chosen, from any distance.
+**Not its job**: how a kind is painted, laid, seen in depth or lit (the game's: [the ground](ground.md), [the land's colours](the-lands-colours.md)); saving or changing anything of the game; putting a proposition in the game (done by hand, once the owner chose it: [the recipe](../recipes/a-ground-texture-proposed.md)).
+
+## Owns
+
+- `ascended/src/textures/mod.rs`
+- `ascended/src/textures/kinds.rs`
+- `ascended/src/textures/look.rs`
+- `ascended/src/textures/cut.rs`
+- `ascended/src/textures/laid.rs`
+- `ascended/src/textures/proposed.rs`
+- `ascended/src/textures/asked.rs`
+- `ascended/src/textures/figures.rs`
+- `ascended/src/tools/textures.rs`
+- `ascended/src/host/grounds.rs`
+- `ascended/shaders/told.wgsl`
+- `ascended/shaders/viewed.wgsl`
+- `ascended/shaders/written.wgsl`
+- `ascended/shaders/no_rings.wgsl`
+- `ascended/shaders/no_shade.wgsl`
+- `ascended/shaders/no_lamps.wgsl`
+- `ascended/tests/textures.rs`
+- `draw/src/alone.rs`
+
+**Door**: in the editor, Windows › Tools › Texture Viewer: its tab, and "Textures" over the View; by orders, `ground` and `grounds` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_textures`, `Views::ground`, `Views::grounds`; `ascended::textures::Textures`, `textures::look::Look`, `textures::kinds::KINDS`; `draw::alone` (`Alone`, `Painter`, `layout`, `bind`, `SHARED`) and `Scene::lent`, a way to draw by a scene's own numbers with a program no frame has.
+
+Door sum: `1aac1232`
+
+## In and out
+
+In: the numbers of the frame of the world's view as it last was, its ground's painted layers and their means; the game's shaders and the propositions' files, as they are on the disk; the mouse over the View. Out: its picture, lent to the painter; what it keeps in the editor's state (its kind, its light, its eye...).
+
+## How it is built
+
+**The game's own pass, cut** (`cut.rs`): what the near ground looks like is one text, `draw/shaders/made/near_kept.wgsl` and the rules it uses. It is read from the disk and cut at thirteen places, each found by its own words, once, or nothing is drawn and which it was is said: where the ground is, which covers and kinds are there, which light falls on it, one of its sizes alone. Each goes on to a rule of `ascended/shaders/told.wgsl`. Whole modules are put in the place of others, as the game's own tiles have them (`draw/shaders/programs.txt`): no fire, nothing far, no air between, no ring, no shade, no lamp. A ground's rule changed is so in the viewer the same moment.
+
+**What it is told** (`look.rs`): `Told_`, a block of its own (the eye, the part of the picture, the kinds, their covers, the light), and a copy of the world's `Frame` with the piece's own in place: its sun, its near ground's rules at every distance, no weather, no sea. Level ground is made as light for the eye by each light, so that two lights are judged by what they show, not by how strong they are; the world's own light keeps its world's eye.
+
+**A kind alone** is what its cover would lay, all of it: the covers' shares are set, then the bare ground's kinds (humus, gravel, crust, mud), the turf's (grass, litter), the steep's (rock, scree). Two that meet mix by their heights, as in the game. A kind is painted in light and dark alone: its colours are the land's it lies in (`Look::land`, any of the game's covers; to begin with the kind's own, `Kind::cover`), of the world opened.
+
+**A proposition** (`proposed.rs`): a file `ascended/textures/<kind>/<letter>.wgsl` with its own `painted`, put in the place of the game's for that kind's two layers. The game's layers are copied, those two painted over, halved by the game's own program, their means read back. Its file is looked at five times a second.
+
+**Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing.
+
+**Its figures** (`figures.rs`), while their part of the tab is open: a kind's two faces and 60 m of it from above read back once, turned into waves on the pool: how even, along one way or not, how many sizes of shapes, how like itself once moved.
+
+## What is modular
+
+- **A kind**: its line in `KINDS` (its cover, for its colours; its folder).
+- **A light, a distance, a shape**: its line in `kinds.rs` (a shape: its rule in `told.wgsl` too).
+- **A sheet's view**: its line in `asked.rs` `SHEET`.
+
+## What must hold
+
+- It is the game's own ground, the same place by the same light, to a step of 255; each kind is to be seen, no two the same; today's rule as a proposition is today's; both sides without the air between, which the viewer leaves out (a slight blue over the farthest ground in the game); a wrong one says its line and what was painted stays: `it_is_the_games_own_ground`.
+- Each place it is cut at is there, once, and each rule the near pass asks of the rings, the shade and the lamps has its stand-in (`no_rings.wgsl` and the like): `the_games_ground_is_cut_where_it_is`, a second long, for whoever changes the near ground's pass.
+- Its figures tell what they say: `ripples_lie_along_one_way_and_grains_along_none`, `a_square_lighter_than_the_rest_is_not_even`, `what_repeats_is_found_and_how_far_apart`.
+- A proposition takes its kind's place alone: `a_proposition_paints_in_its_kinds_place`.
+
+## Why so
+
+A second copy of the ground's rules would drift from the game's, and what was chosen in it would not be what the game shows. A world's own land gives no flat, no even slope and no one kind alone on request, and would have to be made.
+
+## Cost
+
+Nothing in the game or in a player's build. In the editor: nothing until it is opened, then 31 MB of the card's memory a proposition shown, and a draw only when something of it is another; its program takes 28 s to make the first time on a card, then is kept.
+
+## State
+
+AT1 is all there (2026-12-23): what is left of it is the owner's look at the eleven. No propositions yet (T2 and T3 of [the ground's textures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md)); wet, frozen and dusty ground, ice and clinker come with the ground's steps that make them.

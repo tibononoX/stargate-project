@@ -26,6 +26,7 @@ use crate::view::View;
 use crate::views::{Shown, Views};
 
 mod driven;
+mod grounds;
 
 /// `--shot` is taken so many frames after the world is first shown: its land in, its edges smoothed.
 const SHOT_AFTER: u32 = 600;
@@ -230,6 +231,7 @@ impl Program {
                 v.again(&screen.card, &self.o.pool, &self.o.root, self.o.told.by, screen.config.format)?;
             }
             vs.begun_again();
+            vs.textures.iter_mut().for_each(|t| t.again());
         }
         self.o.reports.card(&screen.card);
         self.outs.again(&screen.card, screen.config.format)?;
@@ -323,6 +325,7 @@ impl Program {
             v.frame((&s.card, &self.o.pool, &self.o.reports), &mut encoder)?;
             v.lend(&mut s.painter, &s.card.device);
         }
+        self.views.iter_mut().for_each(|vs| vs.grounds((&s.card, &self.o.pool, &self.o.root), &mut encoder, &mut s.painter));
         let into = frame.texture.create_view(&Default::default());
         cleared(&mut encoder, &into);
         s.painter.draw(&s.card.device, &s.card.queue, &mut encoder, &into, size, &self.out);
@@ -331,7 +334,7 @@ impl Program {
         s.card.queue.submit([encoder.finish()]);
         self.views.iter_mut().flat_map(Views::each).for_each(View::sent);
         if let Some(d) = &mut self.driven {
-            d.shown(&s.card, &frame.texture, self.views.as_ref().and_then(|vs| vs.seen().rect));
+            d.shown(&s.card, &frame.texture, self.views.as_ref().and_then(Views::rect));
         }
         s.card.queue.present(frame);
         window.set_cursor(cursor(self.edge.map_or(full.platform_output.cursor_icon, ui::chrome::sizing)));
