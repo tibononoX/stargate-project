@@ -1,5 +1,6 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
-//! `overview --shot=<file.ppm> [--page=now|plan|came|bugs|figures] [--size=2560x1440] [--all] [--dial=1] [--menu=1]`: the same drawn once into a picture, no window opened.
+//! `overview --shot=<file.ppm> [--page=now|plan|came|bugs|figures] [--size=2560x1440] [--all] [--dial=1] [--menu=1] [--point=x,y]`: the same drawn once into a picture,
+//! the mouse there, no window opened.
 //! `overview --time [--size=…]`: how long a look and a picture take, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --icon=<file.ico>`: its shortcut's own picture.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -35,9 +36,10 @@ fn main() {
         return written("overview-time.txt", timed(&place, &shown, size).as_bytes());
     }
     let Some(file) = told("shot") else { return window::run(place, shown) };
+    let point = told("point").and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))));
     let view = Reader::default().look(&place, now()).unwrap_or_default();
     let mut bytes = format!("P6 {} {} 255\n", size[0], size[1]).into_bytes();
-    bytes.extend(overview::paint::rgb(&window::still(&view, &shown, size)));
+    bytes.extend(overview::paint::rgb(&window::still(&view, &shown, size, point)));
     written(&file, &bytes);
 }
 

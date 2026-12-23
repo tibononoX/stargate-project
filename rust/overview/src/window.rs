@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use egui::epaint::ClippedShape;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
+use overview::opens;
 use overview::pages::{self, Asked, Shown};
 use overview::paint::{Painter, Sheet, glass};
 use overview::read::place::Place;
@@ -79,18 +80,21 @@ pub struct Still {
     drawn: Drawn,
     pixels: Vec<u32>,
     size: [usize; 2],
+    /// Where the mouse points, pixels.
+    pub point: Option<(f32, f32)>,
 }
 impl Still {
     pub fn new(size: [usize; 2]) -> Still {
-        Still { drawn: Drawn::new(), pixels: vec![0; size[0] * size[1]], size }
+        Still { drawn: Drawn::new(), pixels: vec![0; size[0] * size[1]], size, point: None }
     }
     pub fn draw(&mut self, v: &View, shown: &Shown) {
-        self.drawn.lay(self.size, RawInput::default(), v, &mut shown.clone(), false);
+        let pointed = self.point.map(|(x, y)| Event::PointerMoved(pos2(x, y) / look::pixels_per_point(self.size.map(|s| s as u32))));
+        self.drawn.lay(self.size, RawInput { events: pointed.into_iter().collect(), ..RawInput::default() }, v, &mut shown.clone(), false);
         self.drawn.paint(&mut Sheet { pixels: &mut self.pixels, size: self.size }, false);
     }
 }
-pub fn still(v: &View, shown: &Shown, size: [usize; 2]) -> Vec<u32> {
-    let mut s = Still::new(size);
+pub fn still(v: &View, shown: &Shown, size: [usize; 2], point: Option<(f32, f32)>) -> Vec<u32> {
+    let mut s = Still { point, ..Still::new(size) };
     // (Twice: egui knows how large some things are only once it has laid them.)
     s.draw(v, shown);
     s.draw(v, shown);
@@ -235,23 +239,14 @@ impl Program {
             Asked::PutAway => machine::put_away(),
             Asked::Full => window.set_maximized(!window.is_maximized()),
             Asked::Close => events.exit(),
-            Asked::Claude => started("explorer.exe", &["claude://code/needs-input"]),
-            Asked::Launcher => {
-                let file = self.place.repo.join(".claude/worktrees/rust-conversion/rust/tools/launcher.ps1");
-                started("powershell.exe", &["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", &file.to_string_lossy()]);
-            }
+            Asked::Claude => opens::claude(),
+            Asked::Open(what) => opens::open(&self.place.repo, what),
             Asked::Settle(id) => {
                 told::put_away(&self.place.told, &id).ok();
                 self.ask.send(()).ok();
             }
         }
     }
-}
-
-/// A program started, with no console of its own, and left to itself.
-fn started(program: &str, args: &[&str]) {
-    use std::os::windows::process::CommandExt;
-    std::process::Command::new(program).args(args).creation_flags(0x0800_0000).spawn().ok();
 }
 
 impl ApplicationHandler<View> for Program {

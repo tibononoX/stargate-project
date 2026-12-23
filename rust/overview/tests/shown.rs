@@ -156,3 +156,23 @@ fn a_rectangle_fills_its_own_pixels_and_no_other() {
     assert_eq!([at(10, 25), at(40, 5), at(70, 25), at(40, 50)], [0; 4]);
     assert_eq!(rgb(&pixels).len(), 200 * 100 * 3);
 }
+
+#[test]
+fn what_is_opened_is_the_newest_finished_one_by_its_own_runner_and_known_when_open() {
+    use overview::opens::What;
+    let repo = std::path::Path::new("Q:/it's/stargate-react");
+    let game = What::Game.line(repo);
+    assert!(game.contains(r"& 'Q:\it''s\stargate-react\.claude\worktrees\rust-conversion\rust\tools\dev.ps1' -WithGame '--who=rust-conversion'"), "{game}");
+    assert!(What::Editor.line(repo).contains(r"dev.ps1' -Program ascended -WithGame"));
+    assert!(What::Launcher.line(repo).ends_with(r"tools\launcher.ps1'"));
+    let of = |tree: &str, exe: &str| format!(r"Q:\it's\stargate-react\.claude\worktrees\{tree}\rust\target\{exe}");
+    assert!(What::Game.runs(repo, &of("rust-conversion", r"dev-run\desk-1.exe")));
+    assert!(What::Editor.runs(repo, &of("rust-conversion", r"live\ascended.exe")));
+    // (Another session's, another program, the editor taken for the game.)
+    assert!(!What::Game.runs(repo, &of("rust-land", r"dev-run\desk-1.exe")));
+    assert!(!What::Game.runs(repo, &of("rust-conversion", r"live\ascended.exe")));
+    assert!(!What::Launcher.runs(repo, &of("rust-conversion", r"live\desk.exe")));
+    // (Being built, as the launcher names it.)
+    assert!(What::Game.begins("Dev runner: rust-conversion, a session"));
+    assert!(!What::Game.begins("Dev runner: rust-land"));
+}

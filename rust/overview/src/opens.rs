@@ -1,0 +1,98 @@
+//! What the owner opens from here by a click: the launcher, and the newest finished game and Ascended Editor, those of the branch every finished
+//! piece is merged into. Started as the launcher starts them, by their own dev runner, which builds again first what is behind; one that is open
+//! already is brought to the front, never opened twice.
+use std::path::{Path, PathBuf};
+
+use crate::read::{machine, place};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum What {
+    Game,
+    Editor,
+    Launcher,
+}
+/// In the order they stand in the heading.
+pub const ALL: [(What, &str); 3] = [(What::Game, "The game"), (What::Editor, "Ascended Editor"), (What::Launcher, "The launcher")];
+
+const TRUNK: &str = "rust-conversion";
+
+fn rust(repo: &Path) -> PathBuf {
+    [".claude", "worktrees", TRUNK, "rust"].iter().fold(repo.to_path_buf(), |p, k| p.join(k))
+}
+
+impl What {
+    /// How the window it is started from is called, as the launcher calls it: so each knows the other's.
+    fn title(self) -> String {
+        match self {
+            What::Game => format!("Dev runner: {TRUNK}"),
+            What::Editor => format!("Ascended Editor: {TRUNK}"),
+            What::Launcher => "Stargate Galaxy Launcher (dev)".into(),
+        }
+    }
+    fn program(self) -> &'static str {
+        match self {
+            What::Game => "desk",
+            What::Editor => "ascended",
+            What::Launcher => "",
+        }
+    }
+
+    /// Whether the program that lies there is it, built in that branch's own folder.
+    pub fn runs(self, repo: &Path, path: &str) -> bool {
+        let built = format!("{}/target/", place::key(&rust(repo).to_string_lossy()));
+        let key = place::key(path);
+        let name = key.strip_prefix(&built).and_then(|k| k.rsplit('/').next()).and_then(|n| n.strip_prefix(self.program()));
+        self != What::Launcher && name.is_some_and(|rest| rest == ".exe" || rest.starts_with('-'))
+    }
+    /// Whether the window so called is the one it is started from, and built in.
+    pub fn begins(self, title: &str) -> bool {
+        title.starts_with(&self.title())
+    }
+
+    /// What PowerShell is told, to start it.
+    pub fn line(self, repo: &Path) -> String {
+        let quoted = |s: &str| format!("'{}'", s.replace('\'', "''"));
+        let tool = |name: &str| quoted(&rust(repo).join("tools").join(name).to_string_lossy().replace('/', "\\"));
+        let which = match self {
+            What::Launcher => return format!("& {}", tool("launcher.ps1")),
+            What::Game => "",
+            What::Editor => " -Program ascended",
+        };
+        format!(
+            "$Host.UI.RawUI.WindowTitle = {}; Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue; try {{ & {}{which} -WithGame '--who={TRUNK}' }} \
+             catch {{ Write-Host $_ -ForegroundColor Red; Read-Host 'Enter to close' }}",
+            quoted(&self.title()),
+            tool("dev.ps1"),
+        )
+    }
+}
+
+pub fn open(repo: &Path, what: What) {
+    // (Itself first: its runner's window stands open behind it.)
+    if machine::front(|_, path| what.runs(repo, path)) || machine::front(|title, _| what.begins(title)) {
+        return;
+    }
+    let policy = ["-NoProfile", "-ExecutionPolicy", "Bypass"];
+    let line = what.line(repo);
+    // (The game's runner in a window of its own, where its build is seen; the launcher has its own window.)
+    let (told, console) = if what == What::Launcher { (vec!["-WindowStyle", "Hidden", "-Command", &line], NONE) } else { (vec!["-Command", &line], ITS_OWN) };
+    start("powershell.exe", &[&policy[..], &told].concat(), &rust(repo), console);
+}
+
+/// The Claude app, at its sessions that wait.
+pub fn claude() {
+    start("explorer.exe", &["claude://code/needs-input"], Path::new("."), NONE);
+}
+
+/// Windows' words for a program started with no console, or with one of its own.
+const NONE: u32 = 0x0800_0000;
+const ITS_OWN: u32 = 0x10;
+
+/// A program started, and left to itself.
+fn start(program: &str, args: &[&str], at: &Path, console: u32) {
+    let mut c = std::process::Command::new(program);
+    c.args(args).current_dir(at);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, console);
+    c.spawn().ok();
+}

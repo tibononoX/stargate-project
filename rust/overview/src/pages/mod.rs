@@ -3,11 +3,13 @@ mod bugs;
 mod came;
 mod figures;
 mod now;
+pub mod openers;
 mod plan;
 
 use egui::{Align2, Key, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use crate::opens::What;
 use crate::parts;
 use crate::view::View;
 
@@ -37,7 +39,7 @@ pub enum Asked {
     Close,
     /// The Claude app, at its sessions that wait.
     Claude,
-    Launcher,
+    Open(What),
     /// One of those that wait, gone from here for good.
     Settle(String),
 }
@@ -63,7 +65,9 @@ const HELP: &str = "Everything here is read from what is kept on this computer a
 the docs on the branch rust-conversion. Only the plan's steps, what is new for a player and the figures measured are told by the sessions, by one short command.\n\nWaits for you: the \
 questions sessions left open, the things to try, and the sessions stopped with steps left. A click opens the Claude app at its sessions that wait. The cross takes one away from \
 here for good; it changes nothing for its session.\n\nThe gate: a chevron a phase of the plan, orange once done, amber while in hand. The hours are guesses, said only where someone \
-made one.\n\nIt only looks: it starts, stops and deletes nothing.";
+made one.\n\nThe game, Ascended \
+Editor: the newest finished ones, from the branch rust-conversion, built again first where they are behind. One that is open comes to the front.\n\nThe rest only looks: it stops and \
+deletes nothing.";
 
 /// The whole window; `full`, whether it takes the whole screen.
 pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
@@ -162,12 +166,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
     let help = Rect::from_center_size(pos2(right - 1.2 * UNIT, r.center().y), vec2(1.3, 1.3) * UNIT);
     ui.scope_builder(egui::UiBuilder::new().max_rect(help), |ui| look::help(ui, HELP));
     let hour = ui.painter().text(pos2(help.left() - 1.0 * UNIT, r.center().y), Align2::RIGHT_CENTER, format!("{}  {}", v.day, v.hour), look::strong(1.15), look::LIME);
-    let launcher = Rect::from_min_max(pos2(hour.left() - 8.2 * UNIT, r.top() + 0.3 * UNIT), pos2(hour.left() - 1.2 * UNIT, r.bottom()));
-    ui.scope_builder(egui::UiBuilder::new().max_rect(launcher), |ui| {
-        if look::button(ui, "The launcher", true, false).clicked() {
-            shown.asked.push(Asked::Launcher);
-        }
-    });
+    if let Some(what) = openers::draw(ui, pos2(hour.left() - 1.6 * UNIT, r.center().y)) {
+        shown.asked.push(Asked::Open(what));
+    }
 }
 
 /// One of the window's three, lit where pointed at; whether it was clicked.

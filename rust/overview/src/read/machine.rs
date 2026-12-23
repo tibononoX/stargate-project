@@ -50,14 +50,36 @@ fn open() -> w::SysResult<Vec<Open>> {
         let p = p?;
         let exe = p.szExeFile().to_lowercase();
         let Some((_, name)) = PROGRAMS.iter().find(|(n, _)| exe.strip_prefix(n).is_some_and(|rest| rest == ".exe" || rest.starts_with('-'))) else { continue };
-        let path = w::HPROCESS::OpenProcess(co::PROCESS::QUERY_LIMITED_INFORMATION, false, p.th32ProcessID).and_then(|h| h.QueryFullProcessImageName(co::PROCESS_NAME::WIN32));
-        let path = path.unwrap_or_default().replace('\\', "/");
+        let path = path_of(p.th32ProcessID);
         // (A test of the crate, or what builds it, is not the program.)
         if !path.contains("/deps/") && !path.contains("/build/") {
             out.push(Open { name: (*name).to_string(), path });
         }
     }
     Ok(out)
+}
+
+/// Where the program of a process lies.
+fn path_of(process: u32) -> String {
+    let path = w::HPROCESS::OpenProcess(co::PROCESS::QUERY_LIMITED_INFORMATION, false, process).and_then(|h| h.QueryFullProcessImageName(co::PROCESS_NAME::WIN32));
+    path.unwrap_or_default().replace('\\', "/")
+}
+
+/// Brings to the front the window that is the one meant, by its title and where its program lies; whether there is one.
+pub fn front(is: impl Fn(&str, &str) -> bool) -> bool {
+    let mut found = None;
+    let _ = w::EnumWindows(|h: w::HWND| {
+        if h.IsWindowVisible() && is(&h.GetWindowText().unwrap_or_default(), &path_of(h.GetWindowThreadProcessId().1)) {
+            found = Some(h);
+        }
+        found.is_none()
+    });
+    let Some(h) = found else { return false };
+    if h.IsIconic() {
+        h.ShowWindow(co::SW::RESTORE);
+    }
+    h.SetForegroundWindow();
+    true
 }
 
 /// This program's own window.

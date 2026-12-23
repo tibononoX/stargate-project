@@ -174,7 +174,7 @@ function New-Row {
 # The tools a worktree holds: the members of its workspace with a program of their own (src/main.rs) that draw with egui themselves, the game
 # aside (the command line's `tools` has no egui). A tool added later shows by itself: its name here, else its crate's. Run by dev.ps1 where it
 # knows the program (its -Program), rebuilt on save; else by cargo, once.
-$ToolNames = @{ frames = 'Frame tiles'; ascended = 'Ascended Editor' }
+$ToolNames = @{ frames = 'Frame tiles'; ascended = 'Ascended Editor'; overview = 'Overview' }
 function Get-Tools([string]$rust) {
     $ws = Join-Path $rust 'Cargo.toml'
     if (-not (Test-Path $ws)) { return @() }
