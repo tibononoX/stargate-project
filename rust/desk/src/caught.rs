@@ -54,8 +54,8 @@ impl Caught {
             let _ = window.set_cursor_position(PhysicalPosition::new(s.width / 2, s.height / 2));
         }
     }
-    /// Whether a page's browser has let the mouse go by itself, which is what Esc does there (a computer never does). The one who asks gives it to the menus as the key
-    /// it was; the mouse is caught again once they let it go.
+    /// Whether a page's browser has let the mouse go by itself, which is what Esc does there (a computer never does). The one who asks gives it to the
+    /// menus as the key it was; the mouse is caught again once they let it go.
     pub fn let_go(&mut self, window: &Window) -> bool {
         let since = self.asked.map_or(0.0, |a| a.elapsed().as_secs_f64());
         #[cfg(target_arch = "wasm32")]
