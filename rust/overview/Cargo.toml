@@ -1,0 +1,21 @@
+[package]
+name = "overview"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+# The owner's overview of the Rust project (docs/systems/the-overview.md): a program of its own, drawn by the processor alone, never by the
+# graphics card, so it costs the game beside it nothing. Never shipped.
+[dependencies]
+egui = { version = "0.38", default-features = false }
+memchr = "2"
+serde_json.workspace = true
+softbuffer = { version = "0.4", default-features = false }
+ui = { path = "../ui" }
+winit = "0.30"
+
+[target.'cfg(windows)'.dependencies]
+winsafe = { version = "0.0.29", features = ["gdi", "kernel", "user"] }
+
+[lints]
+workspace = true

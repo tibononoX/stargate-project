@@ -1,0 +1,255 @@
+//! What must be told, since nothing keeps it: the plan and its steps passed, what is new for a player, a question or a thing to try, a figure
+//! measured. The plan as it was brought from the two dashboards of before (`plan.json`, once), then a line for each thing told since
+//! (`told.jsonl`, written by scripts/tell.mjs). Kept beside the repository, never in it.
+use std::path::Path;
+
+use serde_json::Value;
+
+use super::record::At;
+use super::{lines, mark, text, texts, whole};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Step {
+    pub id: String,
+    pub name: String,
+    pub at: At,
+    /// What is in hand of it, in plain words, and when that was said.
+    pub note: String,
+    pub since: Option<i64>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Phase {
+    pub n: i64,
+    /// What it is called by, where its number is not it ("9a").
+    pub label: String,
+    pub name: String,
+    pub plain: String,
+    /// The hours guessed, from and to: none where nobody guessed.
+    pub hours: Option<(i64, i64)>,
+    pub took: Option<f64>,
+    pub brings: Vec<String>,
+    pub results: Vec<String>,
+    pub left: Vec<String>,
+    pub steps: Vec<Step>,
+    /// Said done as a whole, for a phase of before whose steps moved on.
+    pub closed: bool,
+    pub began: Option<i64>,
+    pub ended: Option<i64>,
+}
+impl Phase {
+    pub fn at(&self) -> At {
+        if self.closed || (!self.steps.is_empty() && self.steps.iter().all(|s| s.at == At::Done)) {
+            At::Done
+        } else if self.steps.iter().any(|s| s.at != At::Ahead) {
+            At::Now
+        } else {
+            At::Ahead
+        }
+    }
+    /// How far along, 0 to 1, by its steps.
+    pub fn part(&self) -> f32 {
+        if self.at() == At::Done {
+            return 1.0;
+        }
+        self.steps.iter().filter(|s| s.at == At::Done).count() as f32 / self.steps.len().max(1) as f32
+    }
+}
+/// A plan as a dial: a chevron a phase.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Dial {
+    pub name: String,
+    pub phases: Vec<Phase>,
+}
+impl Dial {
+    /// How far along the whole, by its phases' steps, each phase weighing the hours guessed for it.
+    pub fn part(&self) -> f32 {
+        let weigh = |p: &Phase| p.hours.map_or(1.0, |(lo, hi)| (lo + hi) as f32 / 2.0);
+        let all: f32 = self.phases.iter().map(weigh).sum();
+        if all > 0.0 { self.phases.iter().map(|p| weigh(p) * p.part()).sum::<f32>() / all } else { 0.0 }
+    }
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Line {
+    pub at: i64,
+    pub who: String,
+    pub text: String,
+}
+/// A question, or a thing to try: `id` settles it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Wait {
+    pub id: String,
+    pub at: i64,
+    pub who: String,
+    pub text: String,
+    pub to_try: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Figure {
+    pub name: String,
+    pub is: f64,
+    pub was: Option<f64>,
+    pub unit: String,
+    pub note: String,
+    pub at: i64,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Told {
+    /// The one followed now first.
+    pub dials: Vec<Dial>,
+    /// What is new, for a player, the newest first.
+    pub news: Vec<Line>,
+    /// What the sessions wrote on their board, the newest first.
+    pub log: Vec<Line>,
+    pub waits: Vec<Wait>,
+    pub figures: Vec<Figure>,
+    /// What the owner has put away here.
+    pub away: Vec<String>,
+}
+
+fn at(state: &str) -> At {
+    match state {
+        "done" => At::Done,
+        "now" | "active" => At::Now,
+        _ => At::Ahead,
+    }
+}
+fn list<'a>(v: &'a Value, key: &str) -> impl Iterator<Item = &'a Value> {
+    v.get(key).and_then(Value::as_array).into_iter().flatten()
+}
+fn line(v: &Value, key: &str) -> Line {
+    Line { at: whole(v, "at").unwrap_or(0), who: text(v, "who"), text: text(v, key) }
+}
+fn number(v: &Value, key: &str) -> Option<f64> {
+    v.get(key).and_then(Value::as_f64)
+}
+fn phase(v: &Value) -> Phase {
+    let step = |s: &Value| Step { id: text(s, "id"), name: text(s, "name"), at: at(&text(s, "state")), note: text(s, "note"), since: whole(s, "at") };
+    Phase {
+        n: whole(v, "n").unwrap_or(0),
+        label: text(v, "label"),
+        name: text(v, "name"),
+        plain: text(v, "plain"),
+        hours: whole(v, "lo").zip(whole(v, "hi")),
+        took: number(v, "took"),
+        brings: texts(v, "brings"),
+        results: texts(v, "results"),
+        left: texts(v, "left"),
+        steps: list(v, "steps").map(step).collect(),
+        closed: super::yes(v, "closed"),
+        began: whole(v, "began"),
+        ended: whole(v, "ended"),
+    }
+}
+fn figure(v: &Value, name: String) -> Figure {
+    Figure { name, is: number(v, "is").unwrap_or(0.0), was: number(v, "was"), unit: text(v, "unit"), note: text(v, "note"), at: whole(v, "at").unwrap_or(0) }
+}
+
+/// The plan as it was brought, then each thing told since.
+pub fn told(plan: &Value, since: &[Value]) -> Told {
+    let mut out = Told {
+        dials: list(plan, "dials").map(|d| Dial { name: text(d, "name"), phases: list(d, "phases").map(phase).collect() }).collect(),
+        news: list(plan, "news").map(|n| line(n, "text")).collect(),
+        log: list(plan, "log").map(|n| line(n, "text")).collect(),
+        waits: list(plan, "waits").map(|w| wait(w, "text", !super::yes(w, "ask"))).collect(),
+        figures: list(plan, "figures").map(|f| figure(f, text(f, "name"))).collect(),
+        away: Vec::new(),
+    };
+    for v in since {
+        out.take(v);
+    }
+    out.news.sort_by_key(|n| -n.at);
+    out.log.sort_by_key(|n| -n.at);
+    out.waits.sort_by_key(|n| -n.at);
+    out
+}
+fn wait(v: &Value, key: &str, to_try: bool) -> Wait {
+    Wait { id: text(v, "id"), at: whole(v, "at").unwrap_or(0), who: text(v, "who"), text: text(v, key), to_try }
+}
+
+impl Told {
+    fn take(&mut self, v: &Value) {
+        let has = |k: &str| v.get(k).is_some();
+        let when = whole(v, "at");
+        if has("step") {
+            self.step(v, when);
+        } else if has("phase") {
+            let n = whole(v, "phase");
+            let Some(p) = self.dials.first_mut().and_then(|d| d.phases.iter_mut().find(|p| Some(p.n) == n)) else { return };
+            if has("add") {
+                p.steps.push(Step { id: text(v, "id"), name: text(v, "add"), at: At::Ahead, note: String::new(), since: None });
+                p.ended = None;
+            }
+            if has("result") {
+                p.results.push(text(v, "result"));
+            }
+            if has("lo") {
+                p.hours = whole(v, "lo").zip(whole(v, "hi"));
+            }
+        } else if has("ask") || has("try") {
+            let to_try = has("try");
+            self.waits.push(wait(v, if to_try { "try" } else { "ask" }, to_try));
+        } else if has("settled") {
+            let id = text(v, "settled");
+            self.waits.retain(|w| w.id != id);
+        } else if has("new") {
+            self.news.push(line(v, "new"));
+        } else if has("figure") {
+            self.measured(figure(v, text(v, "figure")));
+        }
+    }
+
+    fn step(&mut self, v: &Value, when: Option<i64>) {
+        let id = text(v, "step");
+        for p in self.dials.iter_mut().take(1).flat_map(|d| &mut d.phases) {
+            let Some(s) = p.steps.iter_mut().find(|s| s.id == id) else { continue };
+            s.at = at(&text(v, "state"));
+            (s.note, s.since) = (text(v, "note"), when);
+            p.began = p.began.or(when);
+            p.ended = when.filter(|_| p.at() == At::Done);
+        }
+    }
+
+    /// The same thing measured again takes the place of its last figure, which it is set beside.
+    fn measured(&mut self, mut f: Figure) {
+        match self.figures.iter_mut().find(|o| o.name == f.name && o.unit == f.unit) {
+            Some(old) => {
+                f.was = f.was.or(Some(old.is));
+                *old = f;
+            }
+            None => self.figures.push(f),
+        }
+    }
+}
+
+/// What was read of it, kept from one look to the next.
+#[derive(Default)]
+pub struct Reading {
+    marks: [Option<(i64, u64)>; 3],
+    told: Told,
+}
+impl Reading {
+    pub fn read(&mut self, dir: &Path) -> &Told {
+        let files = ["plan.json", "told.jsonl", "away.json"].map(|f| dir.join(f));
+        let marks = [mark(&files[0]), mark(&files[1]), mark(&files[2])];
+        if marks != self.marks {
+            self.marks = marks;
+            let whole = |f: &Path| std::fs::read_to_string(f).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+            self.told = told(&whole(&files[0]), &lines(&files[1]));
+            self.told.away = away(&whole(&files[2]));
+        }
+        &self.told
+    }
+}
+fn away(v: &Value) -> Vec<String> {
+    v.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
+}
+/// What the owner puts away here is kept, so it does not come back: the one thing the overview writes.
+pub fn put_away(dir: &Path, id: &str) -> std::io::Result<()> {
+    let file = dir.join("away.json");
+    let mut all = away(&std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null));
+    if !all.iter().any(|a| a == id) {
+        all.push(id.to_string());
+    }
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(file, Value::from(all).to_string())
+}

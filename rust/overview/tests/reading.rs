@@ -1,0 +1,235 @@
+//! What the overview reads, from made-up files as the turns, the sessions, git and the docs leave them.
+use std::io::Write;
+use std::path::PathBuf;
+
+use overview::read::docs::{Mend, budgets, bugs, later, short};
+use overview::read::git::{branches, commits};
+use overview::read::record::{At, Followed, Said, ended, said, stepped};
+use overview::read::sessions::{bare, slug};
+use overview::read::told::told;
+use overview::read::turns::{AT_ONCE, Done, GATHER_MS, Ticket, plain, queue, usual};
+use serde_json::{Value, json};
+
+/// A folder of the test's own, gone with it.
+struct Folder(PathBuf);
+impl Folder {
+    fn new(name: &str) -> Folder {
+        let dir = std::env::temp_dir().join(format!("overview-{name}-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).expect("a folder to write in");
+        Folder(dir)
+    }
+    fn write(&self, name: &str, text: &str) -> PathBuf {
+        let file = self.0.join(name);
+        std::fs::create_dir_all(file.parent().expect("a folder")).expect("made");
+        std::fs::write(&file, text).expect("written");
+        file
+    }
+}
+impl Drop for Folder {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).ok();
+    }
+}
+
+fn ticket(id: &str, who: &str, asked: i64) -> Ticket {
+    Ticket { id: id.into(), who: who.into(), asked, ..Ticket::default() }
+}
+fn told_plain(what: &str, purpose: &str) -> String {
+    plain(&Ticket { what: what.into(), purpose: purpose.into(), ..Ticket::default() })
+}
+
+#[test]
+fn a_command_is_told_in_plain_words_the_sessions_own_first() {
+    assert_eq!(told_plain("bash x.sh", "The bushes up close"), "The bushes up close");
+    assert_eq!(told_plain("cargo test -j 4 --profile live -p world --test saved", ""), "Tests of the land");
+    assert_eq!(told_plain("bash -c time cargo build --profile live -p desk -p tools 2>&1", ""), "Building the game, the docs tool");
+    assert_eq!(told_plain("target/live/desk.exe --world=3000 --shot=out/a.rgba", ""), "Pictures");
+    assert_eq!(told_plain("npm run check", ""), "The full check");
+    assert_eq!(told_plain("bash C:/Users/x/q/a.sh n3i", ""), "A script of its own, a.sh");
+}
+
+#[test]
+fn the_line_is_in_the_order_it_is_to_start() {
+    let running = Ticket { started: Some(1), ..ticket("a", "main", 1) };
+    let timing = Ticket { timing: true, ..ticket("c", "load", 3) };
+    let all = [running, ticket("b", "main", 2), timing, ticket("d", "plants", 4)];
+    let ids = |now| queue(&all, now).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    assert_eq!(ids(10), ["d", "b", "c"]);
+    assert_eq!(ids(3 + GATHER_MS), ["c", "d", "b"]);
+}
+
+/// Its numbers are those of the script that gives the turns.
+#[test]
+fn the_rules_of_the_turns_are_the_scripts_own() {
+    let script = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turn.mjs")).expect("scripts/turn.mjs");
+    assert!(script.contains(&format!("export const AT_ONCE = {AT_ONCE};")));
+    assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
+}
+
+#[test]
+fn how_long_a_turn_usually_takes_comes_from_those_before_it_or_is_not_told() {
+    let of = |what: &str| Ticket { what: what.into(), started: Some(0), ..ticket("", "main", 0) };
+    let done = |ms, good| Done { ticket: of("cargo test -p world"), ended: ms, good };
+    let t = of("cargo test -p world --test sea");
+    assert_eq!(usual(&[done(10, true), done(30, true), done(20, true), done(1, false)], &t), Some(20));
+    assert_eq!(usual(&[], &t), None);
+}
+
+#[test]
+fn a_task_list_follows_the_calls_that_change_it() {
+    let items = json!({"items": [{"content": "one", "status": "in_progress"}, {"content": "two", "status": "pending"}, {"content": "three", "status": "pending"}]});
+    let after = |call: Option<Value>| {
+        let mut list = Vec::new();
+        stepped(&mut list, &items);
+        match call {
+            Some(c) => stepped(&mut list, &c),
+            None => ended(&mut list),
+        }
+        list.iter().map(|s| s.at).collect::<Vec<_>>()
+    };
+    assert_eq!(after(Some(json!({}))), [At::Now, At::Ahead, At::Ahead]);
+    assert_eq!(after(Some(json!({"advance": true}))), [At::Done, At::Now, At::Ahead]);
+    assert_eq!(after(Some(json!({"done": [1], "start": 3}))), [At::Done, At::Ahead, At::Now]);
+    assert_eq!(after(Some(json!({"done": [9], "start": 0}))), [At::Ahead, At::Ahead, At::Ahead]);
+    assert_eq!(after(None), [At::Done, At::Ahead, At::Ahead]);
+}
+
+fn call(name: &str, input: &Value) -> String {
+    json!({"type": "assistant", "timestamp": "2026-12-23T05:00:00Z", "message": {"content": [{"type": "tool_use", "name": name, "input": input}]}}).to_string()
+}
+const OWNER: &str = r#"{"type":"user","timestamp":"2026-12-23T05:01:00Z","origin":{"kind":"human"},"message":{"content":"yes"}}"#;
+const PEER: &str = r#"{"type":"user","timestamp":"2026-12-23T05:01:00Z","origin":{"kind":"peer"},"message":{"content":"yes"}}"#;
+const END: &str = r#"{"type":"system","subtype":"stop_hook_summary"}"#;
+
+#[test]
+fn only_a_sessions_own_calls_count_not_the_same_words_elsewhere() {
+    assert!(matches!(said(&call("mcp__ccd_turn__update_plan", &json!({"advance": true}))), Some((_, Said::List(_)))));
+    assert!(matches!(said(OWNER), Some((_, Said::Owner))));
+    assert_eq!(said(PEER), None);
+    assert_eq!(said(&call("Bash", &json!({"command": "echo __update_plan"}))), None);
+    assert_eq!(said(r#"{"type":"user","text":"__update_plan\""}"#), None);
+    let mut side: Value = serde_json::from_str(&call("mcp__ccd_turn__update_plan", &json!({"advance": true}))).expect("json");
+    side["isSidechain"] = true.into();
+    assert_eq!(said(&side.to_string()), None);
+}
+
+#[test]
+fn a_record_is_followed_as_it_grows_and_a_question_stands_till_the_owner_speaks() {
+    let dir = Folder::new("record");
+    let list = call("mcp__ccd_turn__update_plan", &json!({"items": [{"content": "one", "status": "in_progress"}, {"content": "two", "status": "pending"}]}));
+    let file = dir.write("a.jsonl", &format!("{OWNER}\n{list}\n"));
+    let mut f = Followed::default();
+    assert!(f.follow(&file));
+    assert_eq!((f.list.len(), f.list[0].at, f.stopped), (2, At::Now, false));
+    assert!(!f.follow(&file), "nothing new is read for nothing");
+    let add = |lines: &str| std::fs::OpenOptions::new().append(true).open(&file).and_then(|mut f| f.write_all(lines.as_bytes())).expect("added");
+    let wrap = call("mcp__ccd_turn__wrap_up", &json!({"recap": "One is done.", "ask": "Merge it?", "actions": [{"label": "Merge"}, {"action": "commit"}]}));
+    // (A line still being written is the next look's.)
+    let (first, rest) = wrap.split_at(40);
+    add(first);
+    f.follow(&file);
+    assert_eq!(f.ask, None);
+    add(&format!("{rest}\n{END}\n"));
+    f.follow(&file);
+    let ask = f.ask.clone().expect("a question");
+    assert_eq!((ask.text.as_str(), ask.answers.as_slice(), ask.blocked), ("Merge it?", &["Merge".to_string()][..], false));
+    assert_eq!((f.list[0].at, f.list[1].at, f.stopped, f.recap.as_str()), (At::Done, At::Ahead, true, "One is done."));
+    add(&format!("{PEER}\n"));
+    f.follow(&file);
+    assert!(f.ask.is_some() && !f.stopped, "another session's words set it to work, and answer nothing");
+    add(&format!("{OWNER}\n"));
+    f.follow(&file);
+    assert_eq!(f.ask, None);
+    // The same, read whole for the first time.
+    let mut whole = Followed::default();
+    whole.follow(&file);
+    assert_eq!(whole, f);
+}
+
+#[test]
+fn a_long_record_is_read_from_its_end_to_its_last_list() {
+    let dir = Folder::new("long");
+    let list = |n: usize| call("mcp__ccd_turn__update_plan", &json!({"items": (0..n).map(|k| json!({"content": k.to_string(), "status": "pending"})).collect::<Vec<_>>()}));
+    let filler = format!("{}\n", json!({"type": "assistant", "text": "x".repeat(1000)})).repeat(6000);
+    let file = dir.write("a.jsonl", &format!("{}\n{filler}{}\n{filler}{}\n", list(2), list(5), call("mcp__ccd_turn__update_plan", &json!({"advance": true}))));
+    let mut f = Followed::default();
+    f.follow(&file);
+    assert_eq!((f.list.len(), f.list[0].at), (5, At::Now));
+}
+
+#[test]
+fn the_bugs_are_the_rust_games_own_with_where_each_stands() {
+    let page = "# The site\n## Open\n- [ ] A bug of the site.\n# Stargate Galaxy, the Rust game\n## Open\n**Light and looks**\n- [ ] The Rust game: the moon is far too bright over the sea at dawn (seen from the gate) · *2026-12-20, the owner*\n## To confirm\n- [x] The door opens twice when one goes back through it.\n## Done\n- [x] The sea stood still.\n";
+    let all = bugs(page);
+    assert_eq!(all.iter().map(|b| b.mend).collect::<Vec<_>>(), [Mend::Open, Mend::ToConfirm, Mend::Done]);
+    assert_eq!(
+        (all[0].under.as_str(), all[0].short.as_str(), all[0].seen.as_str()),
+        ("Light and looks", "The moon is far too bright over the sea at dawn", "2026-12-20, the owner")
+    );
+}
+
+#[test]
+fn a_long_text_is_cut_where_its_details_begin_never_inside_a_bracket() {
+    assert_eq!(
+        short("Memory tests (the game's: two of them, in all) fail when the card is asked for more; run alone they pass"),
+        "Memory tests (the game's: two of them, in all) fail when the card is asked for more"
+    );
+    assert_eq!(short("A short one: said whole."), "A short one: said whole");
+    let long = short(&"word ".repeat(60));
+    assert!(long.ends_with("word\u{2026}") && long.chars().count() < 132, "{long}");
+}
+
+#[test]
+fn what_was_put_off_and_what_is_aimed_at_are_read_from_their_pages() {
+    let page = "# Backlog\n\n### A map (Rust game)\n**Later**: a map of the\n`Rust game`.\n- One line,\n  and its end.\n- Another.\n\n### A page of the site\nOf the web alone.\n";
+    let all = later(&[page.to_string()]);
+    assert_eq!((all.len(), all[0].name.as_str(), all[0].text.as_str()), (1, "A map", "Later: a map of the Rust game.\n- One line, and its end.\n- Another."));
+    let table = "# Fast\n\n## Budgets\n\n| What | Today, measured | Aim |\n| --- | --- | --- |\n| A frame | 14 ms ([how](a.md)) | **8 ms** |\n\n## Next\n| a | b | c |\n";
+    let b = budgets(table);
+    let frame = b.iter().find(|b| b.name == "A frame").expect("the row");
+    assert_eq!((frame.measured.as_str(), frame.aim.as_str()), ("14 ms (how)", "8 ms"));
+    assert!(!b.iter().any(|b| b.name == "a" || b.name.contains("--")), "{b:?}");
+}
+
+#[test]
+fn git_tells_the_commits_and_the_branches_of_the_rust_game_alone() {
+    let c = commits("abc\u{1f}100\u{1f}p1 p2\u{1f}Merge claude/plants (def), into rust-conversion: the bushes\nabd\u{1f}99\u{1f}p1\u{1f}The land: a rule\n");
+    assert_eq!((c[0].merged.as_deref(), c[0].at, c[1].merged.as_deref()), (Some("claude/plants"), 100_000, None));
+    let b = branches(
+        "claude/plants\u{1f}5\u{1f}a\u{1f}x\nmain\u{1f}5\u{1f}a\u{1f}x\nrebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-web-two\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-plants\u{1f}5\u{1f}a\u{1f}x\n",
+    );
+    assert_eq!(b.iter().map(|b| b.name.as_str()).collect::<Vec<_>>(), ["claude/plants", "claude/rust-plants"]);
+}
+
+#[test]
+fn what_is_told_changes_the_plan_as_brought() {
+    let plan = json!({"dials": [{"name": "Now", "phases": [
+        {"n": 1, "name": "Land", "lo": 2, "hi": 4, "steps": [{"id": "p1-01", "name": "one", "state": "done"}, {"id": "p1-02", "name": "two", "state": "todo"}]},
+        {"n": 2, "name": "Sea", "steps": []}]}],
+        "waits": [{"id": "w1", "at": 1, "who": "sea", "text": "Look at it"}], "figures": [{"name": "A frame", "is": 9.0, "was": 12.0, "unit": "ms"}]});
+    let since = [
+        json!({"at": 10, "who": "sea", "step": "p1-02", "state": "now", "note": "half"}),
+        json!({"at": 11, "who": "sea", "phase": 2, "add": "waves", "id": "p2-t1"}),
+        json!({"at": 12, "who": "sea", "phase": 2, "lo": 3, "hi": 5}),
+        json!({"at": 13, "who": "sea", "ask": "Which blue?", "id": "t1"}),
+        json!({"at": 14, "who": "sea", "settled": "w1"}),
+        json!({"at": 15, "who": "sea", "figure": "A frame", "is": 7.5, "unit": "ms"}),
+        json!({"at": 16, "who": "sea", "new": "The sea moves"}),
+    ];
+    let t = told(&plan, &since);
+    let [land, sea] = &t.dials[0].phases[..] else { panic!("two phases") };
+    assert_eq!((land.at(), land.part(), land.steps[1].note.as_str(), land.began), (At::Now, 0.5, "half", Some(10)));
+    assert_eq!((sea.at(), sea.hours, sea.steps[0].name.as_str()), (At::Ahead, Some((3, 5)), "waves"));
+    assert_eq!(t.waits.iter().map(|w| (w.id.as_str(), w.to_try)).collect::<Vec<_>>(), [("t1", false)]);
+    assert_eq!((t.figures.len(), t.figures[0].is, t.figures[0].was), (1, 7.5, Some(9.0)));
+    assert_eq!(t.news[0].text, "The sea moves");
+    let done = told(&plan, &[json!({"at": 20, "step": "p1-02", "state": "done"})]);
+    assert_eq!((done.dials[0].phases[0].at(), done.dials[0].phases[0].ended), (At::Done, Some(20)));
+}
+
+#[test]
+fn a_title_and_a_report_are_cut_to_plain_words() {
+    assert_eq!(slug("Load time: 2nd try"), "load-time-2nd-try");
+    assert_eq!(bare("**Done**: see [the page](docs/a.md) and `x`. \u{23ce} More."), "Done: see the page and x.");
+}

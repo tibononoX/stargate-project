@@ -1,0 +1,54 @@
+//! Where things are kept: the repository, the folder of builds beside it, the Claude app's.
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Place {
+    pub repo: PathBuf,
+    /// The turns (scripts/turn.mjs).
+    pub turns: PathBuf,
+    /// What was told the overview: the plan, what is new, questions (scripts/tell.mjs).
+    pub told: PathBuf,
+    /// The Claude app's folder of data, and that of its records.
+    pub app: PathBuf,
+    pub records: PathBuf,
+}
+
+impl Place {
+    pub fn of(repo: &Path) -> Place {
+        let builds = repo.parent().unwrap_or(repo).join("stargate-build");
+        let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
+        Place {
+            repo: repo.to_path_buf(),
+            turns: var("STARGATE_TURNS").unwrap_or_else(|| builds.join("turns")),
+            told: var("STARGATE_OVERVIEW").unwrap_or_else(|| builds.join("overview")),
+            app: var("LOCALAPPDATA").unwrap_or_default().join("Claude-Data"),
+            records: var("USERPROFILE").unwrap_or_default().join(".claude").join("projects"),
+        }
+    }
+
+    /// From where the program lies, or where it is run: a checkout of the repository, or the folder of builds beside it.
+    pub fn found() -> Option<Place> {
+        let from = [std::env::current_exe().ok(), std::env::current_dir().ok()];
+        from.iter().flatten().find_map(|p| p.ancestors().find_map(repo_of)).map(|r| Place::of(&r))
+    }
+}
+
+/// The main checkout `dir` belongs to: itself, that of a worktree, or the one beside the folder of builds.
+fn repo_of(dir: &Path) -> Option<PathBuf> {
+    let git = dir.join(".git");
+    if git.is_dir() {
+        return Some(dir.to_path_buf());
+    }
+    if git.is_file() {
+        let told = std::fs::read_to_string(&git).ok()?;
+        let into = told.strip_prefix("gitdir:")?.trim().replace('\\', "/");
+        return Some(PathBuf::from(into.split("/.git/").next()?));
+    }
+    let beside = dir.parent()?.join("stargate-react");
+    (dir.file_name()? == "stargate-build" && beside.join(".git").is_dir()).then_some(beside)
+}
+
+/// A folder's name to compare by: one kind of slash, small letters.
+pub fn key(path: &str) -> String {
+    path.replace('\\', "/").trim_end_matches('/').to_lowercase()
+}
