@@ -5,7 +5,7 @@ mod common;
 use std::path::PathBuf;
 
 use base::jobs::Pool;
-use desk::flown::Flown;
+use desk::flown::{Flown, Hands};
 use desk::start::From;
 use desk::told::By;
 use desk::{bench, open};
@@ -90,4 +90,71 @@ fn a_warm_river_is_no_ice_at_one_s_feet() {
     let middle = river[river.len() / 2];
     println!("the river's middle {middle:.0} of 255");
     assert!((10.0..110.0).contains(&middle), "{middle:.0}");
+}
+
+/// Into the same river on foot (the owner, 2026-12-23: "have the player walk through the water for now, no collision with it"): its water holds nobody up,
+/// so that one walks down its bank, over its bed and up the other bank without a jump; and an eye just over the bed at its deepest sees it, lit,
+/// neither black nor one flat colour.
+#[test]
+fn one_walks_into_a_river_and_sees_its_bed() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, 1.7, -20.0, 10.0], on: Some([5.0829, 29.9374]), hour: Some(15.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    flown.look_from_high(true, &card, &scene);
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    flown.walk();
+    let hands = Hands { go: [0.0, 0.0, 1.0], fast: 1.0 };
+    flown.go(&hands, 0.0, 1.0 / 60.0);
+    let (mut most, mut deepest) = (0f64, (0f64, flown.at));
+    for _ in 0..1800 {
+        let was = flown.at.y;
+        flown.go(&hands, 0.0, 1.0 / 60.0);
+        most = most.max((flown.at.y - was).abs());
+        let here = flown.over.under.here(flown.at.up);
+        // (How deep his feet are, as they stand.)
+        let feet = here.bed + here.water - (flown.at.y - desk::walking::EYES);
+        if here.water > 0.0 && feet > deepest.0 {
+            deepest = (feet, flown.at);
+        }
+    }
+    let (feet, at) = deepest;
+    println!("his feet {feet:.2} m under at the most, {:.1} cm up or down at most in a beat, at {:?}", 100.0 * most, at.up);
+    assert!(feet > 0.8 && most < 0.15, "{feet} m under, {most} m in a beat");
+    // (Free again, his eye a third of the way up from the bed there.)
+    flown.walk();
+    flown.at = world::moment::At { y: at.y - desk::walking::EYES + feet / 3.0, pitch: 0.2, ..at };
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    let picture = bench::picture(&card, &mut scene).expect("a picture");
+    let bed = lightness(&picture[..4 * 320 * 60]);
+    let (dark, light) = (bed[bed.len() / 10], bed[bed.len() * 9 / 10]);
+    println!("its bed from {dark:.0} to {light:.0} of 255");
+    assert!(light > 25.0 && light - dark > 3.0, "{dark:.0} to {light:.0}");
+}
+
+/// The sea the same (world 3000, 1.63 N, 50.775 W, its warm shelf's sand some metres down): put on its top, he goes down to its floor and stands there, and the camera
+/// after him, under water too, sees him on it. `KEEP_PICTURE=<file>`: that picture kept, 960 by 540, to look at his feet.
+#[test]
+fn he_stands_on_the_sea_s_floor() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, 1.7, 20.0, 12.0], on: Some([1.63, -50.775]), hour: Some(18.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([960, 540], common::PLAIN), trust).expect("a world");
+    flown.look_from_high(true, &card, &scene);
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    let top = flown.over.under.sea().expect("a sea");
+    flown.walk();
+    flown.walking.view = sim::rig::View::Near;
+    for _ in 0..240 {
+        flown.go(&Hands::default(), 0.0, 1.0 / 60.0);
+    }
+    let (here, feet) = (flown.over.under.here(flown.at.up), flown.at.y - desk::walking::EYES);
+    println!("its floor {:.2} m under its top, his feet {:.2}", top - here.bed, top - feet);
+    assert!(top - here.bed > 2.0 && (feet - here.bed).abs() < 0.1, "{} m deep, his feet {} over it", top - here.bed, feet - here.bed);
+    let seen = flown.walking.drawn.expect("the camera after him");
+    assert!(seen.y < top, "the camera {} m over the sea", seen.y - top);
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    if let Ok(out) = std::env::var("KEEP_PICTURE") {
+        std::fs::write(out, bench::picture(&card, &mut scene).expect("a picture")).expect("written");
+    }
 }

@@ -124,9 +124,9 @@ against references drawn before the sea and the bare ground's tint, the others a
 
 The means are within the aim of 3 everywhere. Left as they are: crater rims and small streams a pixel aside by points (161, 66); world 66 at 3 km, wet grass's darker tone, told only near.
 **The mesh by each piece's own error on the screen** is not made: step 4's finer mesh met the aim without it. What it would still give is speed (flat sea and plains split less), so it
-waits with the speed pass. Not timed yet: the whole step's cost.
+waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
-**Step 6, at work since 2026-12-23** (the ground underfoot):
+**Step 6, built 2026-12-23, the owner's walk left** (the ground underfoot):
 - **Gullies down every slope** (N2; [the shapes water makes](../../../rust/docs/systems/water-s-shapes.md)): five sizes from 1,240 to 60 m, small ones running into large ones, by a rule
   of the place alone, on the card and the processor alike. Before, dimples from 12 km up and blobs of rock and grass from the ground. Every world with air has its land moved by them.
   Against the reference over world 3000's mountains (22.7 N, 40.9 W, noon), 1 to 100 km: 0.56 to 2.25 by the parts' means, 0.58 to 2.24 before.
@@ -143,4 +143,20 @@ waits with the speed pass. Not timed yet: the whole step's cost.
 - **Its rings the finest pages** (N1): each ring is the mean of the finer one, measured: within 0.3 % at three places, so nothing was to be corrected. **Not done, a change to the plan**: the band
   from 130 m to 1 km read from more rings, a gain of speed alone. Past 130 m the land's colour hangs on how one looks at it (its crowns hide its floor by the slant), which no picture painted from
   above keeps; it waits with the speed pass.
+- **What steps 5 and 6 cost** (the land's colour, ms a frame; world 3000, 2560 by 1440, RTX 4060 Ti, 2026-12-23):
+
+  | | before step 5 | after step 5 | after step 6 |
+  |---|---|---|---|
+  | standing at a river's bank | 4.3 (its river as ice) | 5.8 (its river as ice) | 9.8 |
+  | standing on a mountain's gravel | | 6.2 | 7.0 |
+  | mountains from 1 km up | | 6.5 | 7.1 |
+  | open sea from 1 km up | 19.1 | 21.3 | not timed again |
+
+  At the bank all 4 ms came with the last of step 6's commits (`bbb77adb`), which also made the river water where it had been drawn as ice: its waves are 1.3 of them, some 0.7 is what the dry
+  ground costs more everywhere, and **some 2 are not explained yet**. It was 10.8 at first: a river's covers are now worked out only as deep as wet ground reaches. The open sea alone is over the
+  budget of 10 ms, before these steps too. Both for the speed pass.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
+- **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
+  [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from
+  there. The beds were land already, kept with their depths. From under the water they are drawn as land, each colour lost by its way through it. Not made: waves seen from below, what grows there,
+  swimming, its sounds; from over it the water hides one's legs as before.

@@ -40,6 +40,10 @@ const NOWHERE: f32 = -9999.0;
 /// How far from its middle the grass's own chart is laid anew, m.
 const GRASS_ANEW: f64 = 6000.0;
 
+/// No water's bed is drawn, nor walked on, deeper under its top than this, m (`made/pieces.wgsl` `DEEPEST_`): a point of the land keeps its water's depth
+/// down to 256 m.
+pub const DEEPEST: f64 = 250.0;
+
 pub struct Under {
     pub place: Arc<Placed>,
     pub chart: Chart,
@@ -51,6 +55,8 @@ pub struct Under {
     pub grass_by: [f64; 2],
     /// The ground under the eye, over the gate's, m: as last read.
     pub high: f64,
+    /// How deep under its water's top the eye is, m; 0 over it, or where there is none (`wet`).
+    pub deep: f64,
     reader: Ground,
     /// Each slot's square, since when.
     came: Vec<(Option<TileKey>, f64)>,
@@ -70,7 +76,20 @@ impl Under {
     pub fn new(place: Arc<Placed>) -> Under {
         let reader = Ground::new(place.mapped.map.size);
         let paint = super::things::Paint::of(&place);
-        Under { place, chart: Chart::default(), grass: Chart::default(), grass_by: [0.0; 2], high: 0.0, reader, came: vec![(None, 0.0); FADES], paint, meadow: Default::default(), time: 0.0, reach: Reach::default() }
+        Under {
+            place,
+            chart: Chart::default(),
+            grass: Chart::default(),
+            grass_by: [0.0; 2],
+            high: 0.0,
+            deep: 0.0,
+            reader,
+            came: vec![(None, 0.0); FADES],
+            paint,
+            meadow: Default::default(),
+            time: 0.0,
+            reach: Reach::default(),
+        }
     }
     pub fn radius(&self) -> f64 {
         self.place.globe.radius
@@ -95,7 +114,16 @@ impl Under {
     pub fn here(&self, way: V3) -> Here {
         self.reader.here(&self.place, way)
     }
-    /// The ground one stands on, on the very triangles its finest pieces are drawn by (their points some 2.4 m apart), or its sea; over the gate's ground, m.
+    /// How deep the eye is, so high (m over the gate's ground) where the ground is `here`: from under water the land is drawn by its bed.
+    pub fn wet(&mut self, here: &Here, y: f64) {
+        self.deep = if here.water > 0.0 && !self.dry() { (here.bed + here.water - y).max(0.0) } else { 0.0 };
+    }
+    /// What one walks on: the land itself, under any water too, which holds nobody up (the owner, 2026-12-23: "have the player walk through the water for
+    /// now, no collision with it, so that underwater land can be seen too"), as deep as it is drawn.
+    pub fn bottom(&mut self, way: V3, squares: &Squares) -> Option<f64> {
+        drawn_by(&mut self.reader, &self.place, way, squares, |r, p, d| r.bottom(p, d, DEEPEST))
+    }
+    /// The ground one lands on, on the very triangles its finest pieces are drawn by (their points some 2.4 m apart), or its sea; over the gate's ground, m.
     pub fn floor(&mut self, way: V3, squares: &Squares) -> Option<f64> {
         self.bed(way, squares).map(|h| self.or_sea(h))
     }
@@ -129,7 +157,7 @@ impl Under {
         (f.u_eyeAt, f.u_stands) = (Three { x, y: at.y as f32, z }, Three { x, y: NOWHERE, z });
         self.paint.give(&self.place, &self.chart, at, v, [x, z], f);
         let [x, z] = self.chart.flat(at.up, r);
-        f.u_seaWaves = V4::new(x.rem_euclid(SEA_SIDE) as f32, z.rem_euclid(SEA_SIDE) as f32, now.rem_euclid(SEA_TIME) as f32, 0.0);
+        f.u_seaWaves = V4::new(x.rem_euclid(SEA_SIDE) as f32, z.rem_euclid(SEA_SIDE) as f32, now.rem_euclid(SEA_TIME) as f32, self.deep as f32);
         // (As `grass_anew`, which `read` asks first; here too for whoever gives without reading.)
         if base::sums::length(self.grass.flat(at.up, r)) > GRASS_ANEW {
             self.grass = self.chart;
@@ -165,6 +193,9 @@ impl Under {
 /// The land itself at a way, over the gate's ground, m: on the very triangles its finest pieces are drawn by, by a reader of one's own. None: its squares
 /// are not there yet.
 pub(super) fn drawn(reader: &mut Ground, p: &Placed, way: V3, squares: &Squares) -> Option<f64> {
+    drawn_by(reader, p, way, squares, Ground::bed)
+}
+fn drawn_by(reader: &mut Ground, p: &Placed, way: V3, squares: &Squares, bed: impl Fn(&Ground, &Placed, V3) -> f64) -> Option<f64> {
     if !reader.hold(p, way, |k| squares.get(k)) {
         return None;
     }
@@ -172,7 +203,7 @@ pub(super) fn drawn(reader: &mut Ground, p: &Placed, way: V3, squares: &Squares)
     let (face, s, t) = way_face(p.globe.to_map(way));
     let (x, y) = (s * whole, t * whole);
     let (i, j) = (x.floor(), y.floor());
-    let at = |a: f64, b: f64| reader.bed(p, p.globe.from_map(face_way(face, (i + a) / whole, (j + b) / whole)));
+    let at = |a: f64, b: f64| bed(reader, p, p.globe.from_map(face_way(face, (i + a) / whole, (j + b) / whole)));
     Some(on_triangles([x - i, y - j], at))
 }
 /// A height on a grid's two triangles a cell, as they are drawn: cut from its first corner to its last.

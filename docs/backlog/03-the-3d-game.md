@@ -177,3 +177,8 @@ runs on `sim::clock::DayClock` (docs/rust-plan/04-the-living-parts.md, put right
 preview clock of their own, up to a hundred years a second each way, the world's moment untouched (`tuner/camera/maps/mapSpeeds.ts`, `rust/ui/src/map/clock.rs`).
 How the pictures and the tests fix a moment (Play in 3D's `?hour=`, `?day=`, `?now=`, the Rust game's own) is settled when the work starts. The 2D game keeps
 its own clock. Asked while answering the Rust weather plan's questions (docs/rust-weather-plan/13-questions.md, 12). Waits on: the Rust game on `DayClock`.
+
+### Water one is truly in (the owner, 2026-12-23: "have the player walk through the water for now")
+
+The Rust game lets one walk through any water, onto its bed, and shows the bed from under it (rust-plan/13, what was built). "For now": left are swimming and its movements, drag and breath;
+sounds and steps under water; the surface seen from below with its waves; light playing on the bed; what grows and lives there; the legs seen through the surface from over it; a floor below 250 m.

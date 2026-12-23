@@ -71,6 +71,24 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
 }
 
+// How deep the water is over a place of a piece (its points twice as fine as its mesh's), m, none under 0.
+fn deepOn(slot: i32, t: vec2f) -> f32 {
+  let kept: vec4f = pieceWater_;
+  _ = slopesAt(slot, t);
+  let deep: f32 = clamp(pieceWater_.x, 0.0, DEEPEST_);
+  pieceWater_ = kept;
+  return deep;
+}
+
+// The same on a piece as it is drawn, as far as it has turned into its parent its parent's (slots, abk: v_slots, v_abk).
+fn bedUnder(slot: i32, slots: vec4i, abk: vec3f) -> f32 {
+  let own: f32 = deepOn(slot, 2.0 * abk.xy);
+  if (slots.y < 0 || abk.z <= 0.0) {
+    return own;
+  }
+  return mix(own, deepOn(slots.y, vec2f(slots.zw) * 32.0 + abk.xy), abk.z);
+}
+
 // A point's two rivers, the first at its place, the second beside it (riverPixels.ts secondAt), and its water's number, which has the rest of which they are.
 fn riversAt(slot: i32, p: vec2i) -> vec3u {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
