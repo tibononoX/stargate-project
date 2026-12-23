@@ -1,0 +1,407 @@
+//! What the overview shows of what was read, and that it is drawn only when it changed.
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use egui::{Color32, Pos2, RawInput, Rect, vec2};
+use overview::clock::{Clock, HOUR, MINUTE};
+use overview::pages::{self, PAGES, Shown};
+use overview::paint::{Painter, Sheet, glass, rgb};
+use overview::read::docs::{Bug, Mend};
+use overview::read::git::{Branch, Commit, Trunk};
+use overview::read::issues::{Issue, State};
+use overview::read::machine::{Disk, Machine, Open};
+use overview::read::paces::Times;
+use overview::read::record::{Ask, At, Followed, Step};
+use overview::read::runs::{End, Late, Point, Run};
+use overview::read::sessions::{Session, slug};
+use overview::read::told::{Phase, Plan, Told, Wait};
+use overview::read::turns::{Note, Ticket, Turns};
+use overview::view::runs::{Span, named};
+use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
+use serde_json::json;
+
+const NOW: i64 = 1_800_000_000_000 + 30_000;
+
+fn session(id: &str, title: &str, last: i64, record: Followed) -> Session {
+    Session { id: id.into(), title: title.into(), short: slug(title), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
+}
+fn record(list: Vec<Step>, ask: Option<Ask>, stopped: bool) -> Followed {
+    let mut f = Followed::default();
+    (f.list, f.ask, f.stopped) = (list, ask, stopped);
+    f
+}
+fn steps(at: &[At]) -> Vec<Step> {
+    at.iter().enumerate().map(|(k, at)| Step { text: format!("step {k}"), at: *at }).collect()
+}
+fn ask(at: i64, blocked: bool) -> Option<Ask> {
+    Some(Ask { at, text: "Which?".into(), answers: vec!["This".into()], blocked })
+}
+
+fn own(id: &str, hours: i64) -> Commit {
+    Commit { id: id.into(), at: NOW - hours * HOUR, text: format!("Commit {id}"), ..Commit::default() }
+}
+fn phase(n: i64, at: &[At]) -> Phase {
+    let step = |at: &At| overview::read::told::Step { id: String::new(), name: "a step".into(), at: *at, note: String::new(), since: None };
+    Phase { n, name: format!("Phase {n}"), steps: at.iter().map(step).collect(), hours: Some((2, 4)), ..Phase::default() }
+}
+
+struct All {
+    turns: Turns,
+    sessions: Vec<Session>,
+    trunk: Trunk,
+    told: Told,
+    machine: Machine,
+    issues: Vec<Issue>,
+    bugs: Vec<Bug>,
+    runs: Vec<Arc<Run>>,
+    written: BTreeMap<PathBuf, Vec<String>>,
+}
+impl All {
+    fn made() -> All {
+        let sessions = vec![
+            session("a", "Sea waves", NOW - 1000, record(steps(&[At::Done, At::Now, At::Ahead]), None, false)),
+            session("b", "Plants", NOW - HOUR, record(Vec::new(), ask(NOW - HOUR, false), true)),
+            session("c", "Load time", NOW - 2 * MINUTE, record(Vec::new(), ask(NOW - 2 * HOUR, true), true)),
+            session("d", "Old moons", NOW - 3 * HOUR, record(steps(&[At::Done, At::Ahead]), None, true)),
+            session("e", "All done", NOW - 3 * HOUR, record(steps(&[At::Done]), None, true)),
+        ];
+        let running = Ticket { id: "1".into(), who: "sea-waves".into(), what: "cargo test -p world".into(), started: Some(NOW - 3 * MINUTE), ..Ticket::default() };
+        let told = Told {
+            plans: vec![Plan { name: "Now".into(), phases: vec![phase(1, &[At::Done]), phase(2, &[At::Now, At::Ahead]), phase(3, &[])], ..Plan::default() }],
+            waits: vec![Wait { id: "t1".into(), at: NOW - 5, who: "sea-waves".into(), text: "Try the sea".into(), to_try: true }],
+            ..Told::default()
+        };
+        let machine = Machine {
+            disks: vec![Disk { name: 'C', free: 12, whole: 500 }],
+            open: vec![Open { name: "The game".into(), path: "x:/repo/.claude/worktrees/b/rust/target/live/desk.exe".into() }],
+        };
+        let commit = Commit {
+            id: "abc".into(),
+            at: NOW - HOUR,
+            merged: Some("claude/a".into()),
+            text: "Merge claude/a (def), into rust-conversion: the waves break (on the shore)".into(),
+            brought: vec![own("abf", 3)],
+            ..Commit::default()
+        };
+        let branches = vec![
+            Branch {
+                name: "claude/b".into(),
+                id: "cb2".into(),
+                at: NOW - HOUR,
+                tree: "x:/repo/.claude/worktrees/b".into(),
+                own: vec![own("cb2", 1), own("cb1", 2)],
+                behind: 3,
+                met: Some(0),
+                ..Branch::default()
+            },
+            Branch { name: "claude/a".into(), id: "abf".into(), at: NOW - 3 * HOUR, tree: "x:/repo/.claude/worktrees/a".into(), met: Some(0), ..Branch::default() },
+        ];
+        All {
+            turns: Turns { running: vec![running], ..Turns::default() },
+            sessions,
+            trunk: Trunk { commits: vec![commit], branches, ..Trunk::default() },
+            told,
+            machine,
+            issues: Vec::new(),
+            bugs: Vec::new(),
+            runs: Vec::new(),
+            written: BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
+        }
+    }
+    fn view(&self, now: i64) -> View {
+        view(&self.read(Some(Span::Week)), Clock::default(), now)
+    }
+    fn read(&self, span: Option<Span>) -> Read<'_> {
+        Read {
+            turns: &self.turns,
+            sessions: &self.sessions,
+            trunk: &self.trunk,
+            written: &self.written,
+            issues: &self.issues,
+            logs: &[],
+            runs: &self.runs,
+            span,
+            bugs: &self.bugs,
+            later: &[],
+            budgets: &[],
+            told: &self.told,
+            machine: &self.machine,
+            names: Names::default(),
+        }
+    }
+}
+
+#[test]
+fn what_stops_a_session_waits_first_then_questions_then_things_to_try_then_the_stopped() {
+    let mut all = All::made();
+    let v = all.view(NOW);
+    assert_eq!(
+        v.waits.iter().map(|w| (w.kind, w.who.as_str())).collect::<Vec<_>>(),
+        [(Kind::Blocked, "Load time"), (Kind::Question, "Plants"), (Kind::Try, "Sea waves"), (Kind::Stopped, "Old moons")]
+    );
+    all.told.away = vec!["t1".into(), v.waits[3].id.clone()];
+    assert_eq!(all.view(NOW).waits.len(), 2, "what the owner put away stays away");
+    all.sessions[3].record.listed = 5;
+    assert_eq!(all.view(NOW).waits.len(), 3, "stopped again since, it is told again");
+}
+
+#[test]
+fn a_session_is_at_work_in_line_or_quiet_by_what_it_does() {
+    let v = All::made().view(NOW);
+    assert_eq!(v.cards.iter().map(|c| (c.title.as_str(), c.doing, c.done, c.of)).collect::<Vec<_>>(), [("Sea waves", Doing::Turn, 1, 3)]);
+    assert_eq!(v.quiet.len(), 4);
+    assert_eq!((v.slots[0].who.as_str(), v.slots[0].doing.as_str(), v.slots[0].time.as_str(), v.free), ("Sea waves", "Tests of the land", "3 min", 1));
+    assert_eq!((v.open[0].text.as_str(), v.tree.knots[0].row.text.as_str(), v.tree.knots[0].row.who.as_str()), ("Plants", "The waves break (on the shore)", "Sea waves"));
+}
+
+/// The window is drawn again only for a view that differs: time alone must not make one, but by the minute.
+#[test]
+fn nothing_changes_within_a_minute_when_nothing_was_done() {
+    let all = All::made();
+    assert_eq!(all.view(NOW), all.view(NOW + 20_000));
+    assert_ne!(all.view(NOW), all.view(NOW + 2 * MINUTE));
+}
+
+/// A branch waits to be merged once its session has handed over its last commit, by its name in a note; a turn asked from its folder is its own.
+#[test]
+fn a_branch_stands_by_what_was_committed_handed_over_and_merged() {
+    let mut all = All::made();
+    let stands = |all: &All| all.view(NOW).tree.stems.iter().map(|s| (s.title.clone(), s.stand, s.commits.len(), s.turn.clone())).collect::<Vec<_>>();
+    let sea = ("Sea waves".to_string(), Stand::Written, 0, "Has a turn: Tests of the land".to_string());
+    assert_eq!(stands(&all), [("Plants".to_string(), Stand::Committed, 2, String::new()), sea.clone()]);
+    let mut say = |text: &str| all.turns.notes.push(Note { at: NOW - MINUTE, from: "plants".into(), text: text.into() });
+    say("take cb1 later, not a name here: cb2x");
+    all.trunk.branches[0].id = "cb2cb2cb".into();
+    all.trunk.branches[0].own[0].id = "cb2cb2cb".into();
+    all.trunk.branches[0].own[1].id = "cb1cb1cb".into();
+    assert_eq!(all.view(NOW).tree.stems[0].stand, Stand::Committed, "a name too short is none");
+    all.turns.notes.push(Note { at: NOW - MINUTE, from: "plants".into(), text: "The first piece, cb1cb1cb.".into() });
+    assert_eq!(all.view(NOW).tree.stems[0].tag, "Committed, 1 of 2 handed over");
+    all.turns.notes.push(Note { at: NOW - MINUTE, from: "plants".into(), text: "The plants are finished: cb2cb2c on claude/b".into() });
+    let v = all.view(NOW);
+    assert_eq!((v.tree.stems[0].stand, v.tree.stems[0].commits[1].end.as_str(), v.tiles[2].figure.as_str()), (Stand::Waits, "Handed over", "1 to merge"));
+    all.trunk.branches[0].merging = true;
+    assert_eq!((stands(&all)[0].1, all.view(NOW).tree.trunk.tag.as_str()), (Stand::Merging, "Merging Plants"));
+    // (Merged whole, its session at nothing: among those merged; the work of the other still goes on.)
+    (all.trunk.branches[0].merging, all.trunk.branches[0].own) = (false, Vec::new());
+    let v = all.view(NOW);
+    assert_eq!((stands(&all), v.tree.merged.iter().map(|m| m.who.as_str()).collect::<Vec<_>>()), (vec![sea], vec!["Plants"]));
+    assert_eq!((v.tree.stems[0].files.len(), v.tree.knots[0].row.end.as_str()), (1, "1 commit"));
+}
+
+#[test]
+fn no_branch_crosses_another_on_its_way_to_the_trunk() {
+    let of = |met: Option<usize>| Stem { met, ..Stem::default() };
+    // (The nearest line to the trunk is that of the one that met it last; one that met it before all that is shown, the furthest.)
+    assert_eq!(pages::branches::lanes(&[of(Some(7)), of(None), of(Some(0)), of(Some(7))]), [2, 4, 1, 3]);
+}
+
+fn bug(short: &str, mend: Mend) -> Bug {
+    Bug { mend, under: String::new(), short: short.into(), text: short.into(), seen: String::new() }
+}
+
+#[test]
+fn a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_from() {
+    let mut all = All::made();
+    let one =
+        Issue { n: 4, title: "Holes".into(), state: State::Review, moved: "sea-waves".into(), by: "owner".into(), last: NOW - HOUR, bug: "Holes in it".into(), ..Issue::default() };
+    all.bugs = vec![bug("Holes in it", Mend::ToConfirm), bug("Too dark", Mend::ToConfirm)];
+    all.issues = vec![one];
+    let v = all.view(NOW);
+    assert_eq!(v.waits.iter().map(|w| (w.kind, w.ticket)).collect::<Vec<_>>()[2], (Kind::Review, Some(4)), "after the questions, before what is to try");
+    assert_eq!((v.bugs.len(), v.tickets[0].by.as_str(), v.tiles[1].under.as_str(), v.tiles[1].marked), (1, "You", "2 to review", true));
+    let one = all.issues[0].clone();
+    all.issues.extend((5..9).map(|n| Issue { n, bug: String::new(), ..one.clone() }));
+    let many: Vec<_> = all.view(NOW).waits.into_iter().filter(|w| w.kind == Kind::Review).map(|w| w.text).collect();
+    assert_eq!(many, ["5 tickets to review"], "many are one line");
+    all.issues.truncate(1);
+    all.issues[0].moved = "owner".into();
+    assert!(all.view(NOW).waits.iter().all(|w| w.ticket.is_none()), "what the owner moved there waits for nobody");
+    assert_eq!(v.people[0].short, "sea-waves");
+}
+
+fn drawn(ctx: &egui::Context, painter: &mut Painter, size: [usize; 2], pixels: &mut [u32], ui: impl FnMut(&mut egui::Ui)) {
+    let ppp = ui::look::pixels_per_point(size.map(|s| s as u32));
+    let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32) / ppp)), ..RawInput::default() };
+    raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
+    let out = ctx.run_ui(raw, ui);
+    painter.take(&out.textures_delta);
+    painter.paint(&mut Sheet { pixels, size }, &ctx.tessellate(out.shapes, out.pixels_per_point), ppp);
+}
+
+#[test]
+fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
+    let (ctx, mut painter) = (egui::Context::default(), Painter::default());
+    ui::look::set(&ctx);
+    let size = [1280, 720];
+    let mut all = All::made();
+    all.issues = vec![Issue { n: 4, title: "Holes".into(), text: "There".into(), files: vec!["x.png".into(), "x.mp4".into(), "x.txt".into()], ..Issue::default() }];
+    all.bugs = vec![bug("Too dark", Mend::Open)];
+    let points = (0..400).map(|k| Point { t: k as f32, rate: 60.0, longest: 18.0, card: 6.0, ..Point::default() }).collect();
+    all.runs = vec![Arc::new(Run {
+        world: "7".into(),
+        tree: "a".into(),
+        at: NOW - HOUR,
+        points,
+        card: vec![("sky".into(), 2.0)],
+        frames: 24000.0,
+        time: 400.0,
+        times: Times::of(Some(&json!([[16.7, 23000], [120.0, 9]]))),
+        ..Run::default()
+    })];
+    for v in [View::default(), all.view(NOW)] {
+        for page in PAGES {
+            let mut pixels = vec![0; size[0] * size[1]];
+            let mut shown = Shown { page: page.0, ..Shown::default() };
+            glass(&mut Sheet { pixels: &mut pixels, size }, 0.0, 30.0);
+            let before = pixels.clone();
+            for _ in 0..2 {
+                drawn(&ctx, &mut painter, size, &mut pixels, |ui| pages::draw(ui, &v, &mut shown, true));
+            }
+            let changed = pixels.iter().zip(&before).filter(|(a, b)| a != b).count();
+            assert!(changed > 2000, "{}: {changed} pixels drawn", page.1);
+            assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
+        }
+    }
+}
+
+/// The "?" is a tip: it must hold on the screen, whole.
+#[test]
+fn what_a_page_says_of_itself_is_short() {
+    for (page, name, _) in PAGES {
+        let words = pages::help(page);
+        assert!((60..900).contains(&words.len()), "{name}: {} letters", words.len());
+    }
+}
+
+#[test]
+fn a_run_goes_on_until_it_says_nothing_more() {
+    let run = |ago: i64, end: End| {
+        Arc::new(Run { world: "7".into(), tree: "a".into(), at: NOW - HOUR, last: NOW - ago, end, points: vec![Point { foot: true, ..Point::default() }], ..Run::default() })
+    };
+    let mut all = All::made();
+    all.runs = vec![run(1000, End::Well), run(60_000, End::None), run(1000, End::None), Arc::new(Run::default())];
+    let v = all.view(NOW);
+    let runs = v.runs.as_ref().expect("its page asks for them");
+    assert_eq!(
+        runs.each.iter().map(|r| (r.going, r.end)).collect::<Vec<_>>(),
+        [(true, ""), (false, ""), (false, "Stopped from outside")],
+        "one that goes on first, one that told of no frame left out"
+    );
+    let one = &runs.each[0];
+    assert_eq!((one.place.as_str(), one.who.as_str()), ("World 7, on foot", v.cards.iter().find(|c| c.title == one.who).map_or("", |c| c.title.as_str())));
+}
+
+/// The runs of a time, all their frames together: a long run weighs as many frames as it drew, a world and a session have their own.
+#[test]
+fn the_runs_of_a_time_are_told_together() {
+    let run = |ago: i64, world: &str, tree: &str, frames: f32, time: f32, times: serde_json::Value| {
+        let points = vec![Point { frames, rate: frames / time, card: 1000.0 / frames, ..Point::default() }];
+        let causes = vec![("woods".to_string(), 2)];
+        Arc::new(Run { world: world.into(), tree: tree.into(), at: NOW - ago, last: NOW - ago, points, frames, time, causes, times: Times::of(Some(&times)), ..Run::default() })
+    };
+    let mut all = All::made();
+    all.runs = vec![
+        run(HOUR / 2, "7", "a", 5400.0, 90.0, json!([[16.7, 5399], [250.0, 1]])),
+        run(30 * HOUR, "7", "b", 600.0, 60.0, json!([[100.0, 600]])),
+        run(40 * 24 * HOUR, "8", "b", 10.0, 10.0, json!(null)),
+    ];
+    let over = |span: Span| {
+        let read = view(&all.read(Some(span)), Clock::default(), NOW).runs.expect("asked for");
+        (read.each.len(), read.timed, read.all.rates().map(|r| r.map(f32::round)), read.all.lates())
+    };
+    assert_eq!(over(Span::Hour), (1, 1, [Some(60.0), Some(48.0), Some(18.0)], 2));
+    assert_eq!(over(Span::Week), (2, 2, [Some(40.0), Some(10.0), Some(8.0)], 4), "6000 frames in 150 s; nearly all of the slowest sixty took 100 ms");
+    assert_eq!(over(Span::All).0, 3);
+    let week = view(&all.read(Some(Span::All)), Clock::default(), NOW).runs.expect("asked for");
+    let named: Vec<(&str, usize)> = week.worlds.iter().map(|g| (g.name.as_str(), g.runs)).collect();
+    assert_eq!((named, week.people.len(), week.timed), (vec![("World 7", 2), ("World 8", 1)], 2, 2), "the most played first");
+    assert!((week.all.mean(|p| p.card) - 0.499).abs() < 0.01, "each weighs its frames: {}", week.all.mean(|p| p.card));
+    assert!(view(&all.read(None), Clock::default(), NOW).runs.is_none(), "not made while nobody looks");
+}
+
+/// The owner's own steps: "green at or above 60, red below 30".
+#[test]
+fn a_rate_has_its_colour() {
+    use overview::pages::telemetry::hue;
+    assert_eq!([60.0, 59.6, 144.0].map(hue), [ui::look::GREEN; 3], "as it is read");
+    assert_eq!([59.0, 45.0].map(hue), [ui::look::LIME; 2]);
+    assert_eq!([44.0, 30.0].map(hue), [ui::look::AMBER; 2]);
+    assert_eq!(hue(29.0), hue(4.0));
+    assert!(![ui::look::GREEN, ui::look::LIME, ui::look::AMBER].contains(&hue(29.0)));
+}
+
+/// A pass added to the game's frame needs its words here.
+#[test]
+fn every_pass_of_a_frame_has_plain_words() {
+    let list = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../draw/src/list.rs")).expect("the game's passes").replace("\r\n", "\n");
+    let frame = list.split_once("FRAME: &[Pass]").and_then(|l| l.1.split_once("\n];")).expect("its frame").0;
+    let names: Vec<&str> =
+        frame.lines().filter(|l| !l.trim().starts_with("//")).filter_map(|l| l.split_once("drawn(\"").or_else(|| l.split_once("name: \""))?.1.split('"').next()).collect();
+    assert!(names.len() >= 19, "{names:?}");
+    let without: Vec<&&str> = names.iter().filter(|n| named(n) == **n).collect();
+    assert!(without.is_empty(), "no words for {without:?}: view/runs.rs, PASSES");
+}
+
+#[test]
+fn a_late_frame_is_told_by_the_part_that_made_it() {
+    let late = |took: f32, of: &[(&str, f32)]| Late { t: 0.0, took, of: of.iter().map(|(n, ms)| (n.to_string(), *ms)).collect() };
+    let (deep, wide) = (
+        late(150.0, &[("drawn", 140.0), ("the woods", 130.0), ("the meadow", 120.0), ("the pads", 1.0)]),
+        late(130.0, &[("drawn", 67.0), ("the screen's picture", 60.0), ("the woods", 50.0)]),
+    );
+    assert_eq!((deep.cause(), wide.cause()), ("the meadow", "the screen's picture"));
+}
+
+#[test]
+fn the_first_page_shows_the_plan_pinned_else_the_one_followed() {
+    use overview::view::plans::first;
+    let mut all = All::made();
+    all.trunk.plans = vec![Plan { name: "Reefs".into(), phases: vec![phase(1, &[At::Done]), phase(2, &[At::Now]), phase(3, &[At::Ahead])], ..Plan::default() }];
+    let name = |all: &All| first(&all.view(NOW).plans).map(|p| p.plan.name.clone());
+    assert_eq!(name(&all).as_deref(), Some("Now"));
+    all.told.pinned = Some("Reefs".into());
+    assert_eq!(name(&all).as_deref(), Some("Reefs"));
+    let v = all.view(NOW);
+    assert_eq!(v.plans.iter().filter(|p| p.pinned).count(), 1);
+    let at = first(&v.plans).expect("one").chevrons();
+    assert_eq!((at.len(), at.iter().filter(|a| **a == At::Done).count(), at[3]), (9, 3, At::Now), "a third of its phases, a third of the chevrons");
+    all.told.pinned = Some("Gone".into());
+    assert_eq!(name(&all).as_deref(), Some("Now"), "one that is no more leaves its place");
+}
+
+#[test]
+fn a_rectangle_fills_its_own_pixels_and_no_other() {
+    let (ctx, mut painter) = (egui::Context::default(), Painter::default());
+    let size = [200, 100];
+    let ppp = ui::look::pixels_per_point([200, 100]);
+    let mut pixels = vec![0; 200 * 100];
+    drawn(&ctx, &mut painter, size, &mut pixels, |ui| {
+        ui.painter().rect_filled(Rect::from_min_max(Pos2::new(20.0, 10.0) / ppp, Pos2::new(60.0, 40.0) / ppp), 0.0, Color32::from_rgb(10, 200, 30));
+    });
+    let at = |x: usize, y: usize| pixels[y * 200 + x] & 0x00ff_ffff;
+    assert_eq!([at(40, 25), at(22, 12), at(57, 37)], [0x000a_c81e; 3]);
+    assert_eq!([at(10, 25), at(40, 5), at(70, 25), at(40, 50)], [0; 4]);
+    assert_eq!(rgb(&pixels).len(), 200 * 100 * 3);
+}
+
+#[test]
+fn what_is_opened_is_the_newest_finished_one_by_its_own_runner_and_known_when_open() {
+    use overview::opens::What;
+    let repo = std::path::Path::new("Q:/it's/stargate-react");
+    let game = What::Game.line(repo);
+    assert!(game.contains(r"& 'Q:\it''s\stargate-react\.claude\worktrees\rust-conversion\rust\tools\dev.ps1' -WithGame '--who=rust-conversion'"), "{game}");
+    assert!(What::Editor.line(repo).contains(r"dev.ps1' -Program ascended -WithGame"));
+    assert!(What::Launcher.line(repo).ends_with(r"tools\launcher.ps1'"));
+    let of = |tree: &str, exe: &str| format!(r"Q:\it's\stargate-react\.claude\worktrees\{tree}\rust\target\{exe}");
+    assert!(What::Game.runs(repo, &of("rust-conversion", r"dev-run\desk-1.exe")));
+    assert!(What::Editor.runs(repo, &of("rust-conversion", r"live\ascended.exe")));
+    // (Another session's, another program, the editor taken for the game.)
+    assert!(!What::Game.runs(repo, &of("rust-land", r"dev-run\desk-1.exe")));
+    assert!(!What::Game.runs(repo, &of("rust-conversion", r"live\ascended.exe")));
+    assert!(!What::Launcher.runs(repo, &of("rust-conversion", r"live\desk.exe")));
+    // (Being built, as the launcher names it.)
+    assert!(What::Game.begins("Dev runner: rust-conversion, a session"));
+    assert!(!What::Game.begins("Dev runner: rust-land"));
+}

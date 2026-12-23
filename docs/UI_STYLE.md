@@ -32,7 +32,7 @@ A control room's screen, made to be read from across the room. Black glass lit b
 | Lime | `#cbe83a` | live, times, the small square before a heading |
 | Amber | `#ffb02e` | in progress, looked at |
 | Orange | `#ff6a2a` | a chevron locked |
-| Red | the alert alone (below) | the player is needed |
+| Red | the alert alone (below); in the overview, a frame rate under 30 (`#ff4d3d`, the owner, 2026-12-23) | the player is needed |
 
 ## Letters
 
@@ -51,6 +51,7 @@ A control room's screen, made to be read from across the room. Black glass lit b
 | Row with a state | a small square: empty, half, amber (breathing), green; then the words; then the state said, to the right |
 | Bar | cut in segments like a level meter; two, one over the other, to compare |
 | Button | cyan, dark letters, two corners cut; a lesser one is faint text that lights when pointed at |
+| Shortcut, one that opens a program or a tool | an icon alone, in the drawings' thin lines: no words, and no square nor frame round it; pointed at, it lights and its name is said under it (the owner, 2026-12-23: "Have icons rather than plain words", "don't put those icons in squares") |
 | Status strip | a row of tiles along the bottom: times, counts |
 | Control hint | in the view's bottom right corner: "Press", the key in dark letters on a filled cyan rectangle, what it does. Flat: no shadow nor outline, on the key or the words (the owner, 2026-12-17: every control hint is made so) |
 | Where one is | top right of the screen while a menu is open: the world's name large (Michroma, 2.5), under it the hour there (1.6), then the coordinates (1.25). Off a planet, "In space" in the place of both (the owner, 2026-12-17) |

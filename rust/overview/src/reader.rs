@@ -1,0 +1,170 @@
+//! The reader: a thread that looks at what is kept, by slow beats, and sends what is shown when it has changed. Between two looks it sleeps; with
+//! the window unseen it looks once a minute, for its title alone.
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::time::Duration;
+
+use crate::clock::{Clock, MINUTE, now};
+use crate::read::docs::{self, Budget, Bug, Later};
+use crate::read::git::Trunk;
+use crate::read::issues::Issue;
+use crate::read::logs::Log;
+use crate::read::machine::{self, Machine};
+use crate::read::place::Place;
+use crate::read::sessions::Session;
+use crate::read::told::Told;
+use crate::read::turns::Turns;
+use crate::read::{git, issues, logs, runs, sessions, told, turns, written};
+use crate::view::runs::Span;
+use crate::view::{Names, Read, View, branches, view};
+
+/// How often it looks, ms: whether the window is seen, with the turns and what was told; the sessions; git; the computer; all, unseen.
+const BEAT: i64 = 2000;
+const SESSIONS: i64 = 4000;
+const GIT: i64 = 6000;
+const MACHINE: i64 = 30_000;
+const UNSEEN: i64 = 60_000;
+/// How often the runs that are over are kept while their page is not shown, and how long after the start first, ms.
+const KEEP: i64 = 30 * MINUTE;
+/// How often the words are made again with nothing new read: a time in them may have moved.
+const WORDS: i64 = 10_000;
+
+/// What is looked at only while its page is shown.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Want {
+    /// How many of the branches' folders each look asks git of the files being written in.
+    pub folders: usize,
+    /// The game's runs, those of a time.
+    pub runs: Option<Span>,
+}
+
+/// Everything read, each kept until its own next look.
+#[derive(Default)]
+pub struct Reader {
+    want: Want,
+    written: written::Reading,
+    clock: Clock,
+    looked: [i64; 3],
+    /// When the words were last made.
+    said: i64,
+    turns: (turns::Reading, Turns),
+    sessions: (sessions::Reading, Vec<Session>),
+    git: (git::Reading, Trunk),
+    told: (told::Reading, Told),
+    issues: (issues::Reading, Vec<Issue>),
+    logs: (logs::Reading, Vec<Log>),
+    /// The game's runs, and when their folders were last looked through.
+    runs: (runs::Reading, Vec<std::sync::Arc<runs::Run>>, i64),
+    bugs: Vec<Bug>,
+    later: Vec<Later>,
+    budgets: Vec<Budget>,
+    machine: Machine,
+}
+
+/// Takes what was read in the place of what it was; whether it differs.
+fn taken<T: PartialEq>(old: &mut T, new: T) -> bool {
+    let differs = *old != new;
+    if differs {
+        *old = new;
+    }
+    differs
+}
+
+impl Reader {
+    /// What is wanted from now on: said at the next look, whether anything new was read or not.
+    pub fn ask(&mut self, want: Want) {
+        (self.want, self.said) = (want, 0);
+    }
+    /// What is shown, now; none, with nothing new read and no time to say again.
+    pub fn look(&mut self, place: &Place, now: i64) -> Option<View> {
+        // (A little early rather than a whole beat late.)
+        let mut due = |k: usize, every: i64| {
+            let due = now - self.looked[k] > every - BEAT / 2;
+            if due {
+                self.looked[k] = now;
+            }
+            due
+        };
+        let (people, git, machine) = (due(0, SESSIONS), due(1, GIT), due(2, MACHINE));
+        let mut new = taken(&mut self.turns.1, self.turns.0.read(&place.turns, now));
+        if people {
+            new |= taken(&mut self.sessions.1, self.sessions.0.read(place, &self.turns.1.names, now));
+        }
+        if git && *self.git.0.read(&place.repo) != self.git.1 {
+            let trunk = self.git.0.read(&place.repo).clone();
+            (self.bugs, self.later, self.budgets) = (docs::bugs(&trunk.bugs), docs::later(&trunk.later), docs::budgets(&trunk.budgets));
+            self.git.1 = trunk;
+            new = true;
+        }
+        if machine {
+            self.clock = machine::clock();
+            new |= taken(&mut self.machine, machine::read());
+            new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
+        }
+        new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));
+        if self.runs.2 == 0 && self.want.runs.is_none() {
+            self.runs.2 = now - KEEP + MINUTE;
+        }
+        let again = now - self.runs.2 >= if self.want.runs.is_some() { MACHINE } else { KEEP };
+        if again {
+            self.runs.2 = now;
+        }
+        if again || self.want.runs.is_some() {
+            new |= taken(&mut self.runs.1, self.runs.0.read(&place.repo, &place.runs, again, now).to_vec());
+        }
+        if self.want.folders > 0 {
+            let trees = branches::looked(&self.git.1, &self.sessions.1, now);
+            new |= self.written.read(&trees.iter().map(std::path::PathBuf::as_path).collect::<Vec<_>>(), now, self.want.folders);
+        }
+        let told = self.told.0.read(&place.told);
+        if *told != self.told.1 {
+            self.told.1 = told.clone();
+            new = true;
+        }
+        if !new && now - self.said < WORDS {
+            return None;
+        }
+        self.said = now;
+        let read = Read {
+            turns: &self.turns.1,
+            sessions: &self.sessions.1,
+            trunk: &self.git.1,
+            written: self.written.files(),
+            issues: &self.issues.1,
+            logs: &self.logs.1,
+            runs: &self.runs.1,
+            span: self.want.runs,
+            bugs: &self.bugs,
+            later: &self.later,
+            budgets: &self.budgets,
+            told: &self.told.1,
+            machine: &self.machine,
+            names: Names::default(),
+        };
+        Some(view(&read, self.clock, now))
+    }
+}
+
+/// Reads until the window is gone (`ask` hung up): what `ask` says, look now, and at what is wanted from then on. `send` is given each view that differs from the last.
+pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
+    let mut reader = Reader::default();
+    let mut last: Option<View> = None;
+    let mut looked = 0;
+    loop {
+        let at = now();
+        if last.is_none() || at - looked >= if machine::seen() { BEAT / 2 } else { UNSEEN } {
+            looked = at;
+            if let Some(v) = reader.look(place, at).filter(|v| last.as_ref() != Some(v)) {
+                last = Some(v.clone());
+                send(v);
+            }
+        }
+        match ask.recv_timeout(Duration::from_millis(BEAT as u64)) {
+            Ok(want) => {
+                reader.ask(want);
+                looked = 0;
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+    }
+}

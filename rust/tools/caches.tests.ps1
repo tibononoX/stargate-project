@@ -51,7 +51,7 @@ try {
     # The libraries every build takes ready made, and the sessions' turns, beside the builds.
     $libs = "$builds\sccache"; $lib = '0123456789abcdef' * 4
     New-File "$libs\cache\0\1\$lib" 900; New-File "$libs\cache\a\b\$($lib -replace '^0', 'a')" 90; New-File "$libs\cache\CACHEDIR.TAG" 5; New-File "$libs\cache\notes.txt" 3
-    New-File "$builds\turns\1.ticket" 7
+    New-File "$builds\turns\1.ticket" 7; New-File "$builds\overview\told.jsonl" 7
     $null = git init -q $wt
     $trees = @($wt)
     # (Only what this test runs: another session's game must not decide how it goes.)
@@ -63,6 +63,7 @@ try {
     Test-That 'one left half deleted is its kind, left' { $p = Get-CachePlace "$target.deleting-20261223010203" $trees $builds; $p.Kind -eq 'builds' -and $p.Left }
     Test-That 'sccache there is the shared libraries' { (Get-CachePlace $libs $trees $builds).Kind -eq 'libraries' }
     Test-That 'the sessions'' turns are no cache' { $null -eq (Get-CachePlace "$builds\turns" $trees $builds) }
+    Test-That 'the owner''s overview is no cache' { $null -eq (Get-CachePlace "$builds\overview" $trees $builds) }
     Test-That 'a folder of the build root is builds apart' { $p = Get-CachePlace "$builds\plain" $trees $builds; $p.Kind -eq 'builds' -and $p.Apart }
     Test-That 'a trailing \ is the same place' { (Get-CachePlace "$target\" $trees $builds).Path -eq $target }
     Test-That 'every one is found' { @(Get-CachePlaces $trees $builds $local).Count -eq 9 }

@@ -2,8 +2,9 @@
 # the compiled shaders of each worktree (rust/cache: made again at the game's next start, which is then slower) and the builds (rust/target, and
 # the build folders beside the repository, stargate-build\<name>: made again by the next build, in full, some minutes).
 #
-# Of those beside the repository, two are no builds: sccache, the libraries every session's builds take ready made (docs/WORKFLOW.md, 4), emptied file
-# by file with its folders kept, as sccache writes nothing without them until it starts again; and turns, the sessions' turns at work, never offered.
+# Of those beside the repository, three are no builds: sccache, the libraries every session's builds take ready made (docs/WORKFLOW.md, 4), emptied file
+# by file with its folders kept, as sccache writes nothing without them until it starts again; and turns, the sessions' turns at work, never offered, as
+# overview, the owner's overview and what it is told (rust/docs/systems/the-overview.md).
 #
 # And one place outside the project's folders, the only one: what the graphics driver keeps of every program's shaders, ours and the other games'
 # (NVIDIA's, under this user's LocalAppData): never deleted with the others, and emptied file by file, those a program holds left.
@@ -186,7 +187,7 @@ $OwnFiles = @{
 }
 # A cache's place, if the path is one of the shapes allowed, else $null: <worktree>\rust\cache (compiled shaders), <worktree>\rust\target (builds),
 # either left half deleted (<name>.deleting-<n>), or <build root>\<name> (builds apart; sccache, the
-# shared libraries; never turns). A full path as given, no "..", no link on the way from the
+# shared libraries; never turns, nor overview). A full path as given, no "..", no link on the way from the
 # worktree or the build root to it. And the driver's two, <this user's LocalAppData>\NVIDIA\DXCache and GLCache ($local: the tests' own).
 $DriverCaches = @{ DXCache = 'NVIDIA, Direct3D'; GLCache = 'NVIDIA, OpenGL and Vulkan' }
 function Get-LocalData { return [Environment]::GetFolderPath('LocalApplicationData') }
@@ -219,7 +220,8 @@ function Get-CachePlace([string]$path, [string[]]$worktrees, [string]$buildRoot,
         if ((Split-Path -Parent $path) -eq $root -and (Split-Path -Leaf $path) -match '^[^.\\][^\\]*$') {
             if ((Test-Linked $root) -or (Test-Linked $path)) { return $null }
             # (Who has a turn at work and who waits, not a cache: deleted, every session would start at once.)
-            if ((Split-Path -Leaf $path) -eq 'turns') { return $null }
+            # (Nor the owner's overview: the plan as it stands, what was told it, its program.)
+            if ((Split-Path -Leaf $path) -in 'turns', 'overview') { return $null }
             if ((Split-Path -Leaf $path) -eq 'sccache') { return [pscustomobject]@{ Path = $path; Kind = 'libraries'; Worktree = ''; Name = 'sccache'; Apart = $true; Left = $false } }
             return [pscustomobject]@{ Path = $path; Kind = 'builds'; Worktree = ''; Name = (Split-Path -Leaf $path); Apart = $true; Left = $false }
         }

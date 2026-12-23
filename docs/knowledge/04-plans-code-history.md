@@ -9,6 +9,7 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 | **What is wrong in the game**, mended or not | [BUGS](../BUGS.md) |
 | **What waits**, not started or put off, and why | [BACKLOG](../BACKLOG.md): [before the cutover](../backlog/01-before-the-cutover.md), [the worlds](../backlog/02-the-worlds.md), [the 3D game](../backlog/03-the-3d-game.md) |
 | The rebuild's phases, what must match the old app | [rebuild-plan/02](../rebuild-plan/02-3-phases.md) |
+| **Every plan of the Rust game**, a row each, with where its phases are (the owner's overview reads it) | [RUST_PLANS](../RUST_PLANS.md) |
 | Where a plan stands | its own index (`docs/NAME_PLAN.md`), then its phases' "Done" |
 | **The owner's standing rules** | CLAUDE.md (how to work, what must hold), [LOOK_RULES](../LOOK_RULES.md) (how it must look) |
 | Their decisions, by subject: terrain | [terrain/10-13](../terrain/10-13-progress.md) (section 13) |
@@ -26,7 +27,7 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 | What | Where |
 |---|---|
 | **Where a file is and what it does** | [LAYOUT](../LAYOUT.md): [root and shared](../layout/01-root-and-shared.md), [server, mobile, desktop, CI](../layout/02-server-mobile-ci.md), [web core and sound](../layout/03-web-core-and-sound.md), [maps, land, sky, graphics](../layout/04-web-maps-land-sky-gl.md), [scene, gate, character, DHD](../layout/05-web-scene-gate-tools.md), [Play in 3D, the viewers](../layout/06-web-play-in-3d-and-viewers.md) |
-| **Working beside the other sessions**: turns at the computer, notes that reach a session at work, who merges, one kind of build | [WORKFLOW](../WORKFLOW.md) |
+| **Working beside the other sessions**: turns at the computer, notes that reach a session at work, who merges, one kind of build, what to tell the owner's overview | [WORKFLOW](../WORKFLOW.md) |
 | Running the project, its API and realtime | [README](../../README.md) |
 | **Where a frame's time goes** in Play in 3D, and how to measure it | [FRAME_RATE_PLAN](../FRAME_RATE_PLAN.md); from high up, [land 07](../land-up-close-plan/07-the-cost-from-high-up.md) and [09](../land-up-close-plan/09-each-pixel-once-built.md); on foot, and where the first load's time goes, [frame rate 05](../frame-rate-plan/05-on-the-ground-and-the-load.md); what the Rust game's weather would cost a frame, [rust-weather-plan/11](../rust-weather-plan/11-cost.md) |
 | **WebGPU and Rust** for Play in 3D: what there is to convert, the architecture and textures it asks for, what it gives, phases; **the trial in Rust**, done: the land's pictures, times and compiling against WebGL's, what was learnt | [WEBGPU_PLAN](../WEBGPU_PLAN.md) (section 9) |

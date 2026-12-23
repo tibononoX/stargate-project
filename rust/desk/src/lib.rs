@@ -76,6 +76,7 @@ pub(crate) mod coming;
 pub mod sprigs;
 pub mod sown;
 pub mod switching;
+pub mod telemetry;
 pub mod reports;
 pub mod resume;
 pub mod saved;
