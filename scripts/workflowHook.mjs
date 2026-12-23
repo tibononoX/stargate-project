@@ -133,6 +133,7 @@ export function rules(repo, who) {
 - Rust work: before each step of your plan, never in the middle of one, catch up: commit what you have, git merge ${TRUNK} into your branch, settle the conflicts there, build once. Never a rebase.
 - Your status is read from your task list: keep the step in hand and those ahead true.
 - A plan you work on is always up to date: a change the owner asks for goes in its page before you build it, a step begun, done or put off is said there in the same commit, and told to the overview (scripts/tell.mjs) if it is a step of "Finishing the game"; one you take or leave: your title in "Who works on them", docs/RUST_PLANS.md (docs/WORKFLOW.md, 8).
+- Whatever you try or check in the Rust game is done in an open copy of your build that you drive by orders, opened once, and so is your piece's main thing before you hand it over (docs/WORKFLOW.md, 5; how: rust/docs/recipes/driving-an-open-copy.md on ${TRUNK}). Not timings, nor what is measured with no window.
 - A session you start is named by a tag and two or three words: "Debug - Load time", "Tool - Ascended Editor" (tags: Game, World, UI, Tool, Debug, Plan). Once its work is merged and checked, ${MAIN} has it deleted: leave nothing uncommitted, and what others need in the docs.
 - What the owner put on hold stays so until the owner says to go on.`;
 }
