@@ -203,7 +203,7 @@ Statistics, further down: a timing counts for both turns; several in one: a turn
 The computer is read every second while seen."
         }
         Page::Plans => {
-            "Finishing the game is the sum of every plan left, in nine categories, a chevron of the gate each: green once all its plans are done, amber while one is in hand. A new plan joins its \
+            "Finishing the game is the sum of every plan left, in nine categories, a chevron of the gate each: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
 category by itself. Its bar and share go by hours; a step nobody guessed counts as the mean of its plan's.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first \
 page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }

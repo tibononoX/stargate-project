@@ -5,7 +5,7 @@ use overview::read::plans::{INDEX, categories, plans};
 use overview::read::record::At;
 use overview::read::told::{Gone, Plan, Under, WHOLE};
 use overview::view::Doing;
-use overview::view::plans::{Of, Planned, all, first};
+use overview::view::plans::{Of, Planned, all, first, standing};
 
 /// The plans' own page, as it is in this checkout.
 #[test]
@@ -69,6 +69,13 @@ fn a_new_plan_changes_the_count_the_hours_and_its_chevron() {
     assert_eq!(sum.chevrons()[..4], [At::Done, At::Now, At::Now, At::Ahead], "its category is in hand with it");
     // (A step weighs its hours; one nobody guessed, the mean of its plan's: 6 done, of 6 and 6 and seven times 4 and 24.)
     assert!((sum.plan.part() - 6.0 / 64.0).abs() < 1e-3, "{}", sum.plan.part());
+    let steps = |n: usize, at: &[At]| {
+        let mut p = sum.plan.phases[n].clone();
+        let done = at.iter().filter(|a| **a == At::Done).count() as f32;
+        p.sum = Some(overview::read::told::Sum { done, all: at.len() as f32, none: 0 });
+        standing(&p)
+    };
+    assert_eq!((steps(3, &[At::Done, At::Ahead]), steps(3, &[At::Ahead]), standing(&sum.plan.phases[1])), ("Part done", "Ahead", "In hand"), "ahead only where nothing is done");
     let third: Vec<&str> = now.iter().filter(|p| p.plan.under == Under::Category(3)).map(|p| p.plan.name.as_str()).collect();
     assert_eq!(third, ["New", "Plan 3"], "beside the others of its category, those in hand first");
 }

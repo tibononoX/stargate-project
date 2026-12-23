@@ -11,7 +11,7 @@ use crate::parts::{Shape, bar, clicked, columns, heading, laid, lit, none, row, 
 use crate::read::record::At;
 use crate::read::told::{Gone, Phase, Plan, Under};
 use crate::view::View;
-use crate::view::plans::{Hand, Planned, guessed};
+use crate::view::plans::{Hand, Planned, guessed, standing};
 
 /// What stands among the plans by this name: what they brought a player.
 const NEWS: &str = "New for a player";
@@ -254,12 +254,14 @@ fn count(p: &Phase) -> String {
 fn phase(ui: &mut Ui, one: &Phase, of: &Planned, on: bool) -> Response {
     let (at, steps, hours) = (one.at(), count(one), hours(one));
     let more = !(steps.is_empty() && hours.is_empty());
-    let (r, seen) = clicked(ui, if more { 3.9 } else { 2.3 }, on);
+    // (A category's bar has a line of its own: its hours, with the steps nobody guessed, leave it no room beside them.)
+    let whole = one.sum.is_some();
+    let (r, seen) = clicked(ui, if whole { 4.5 } else if more { 3.9 } else { 2.3 }, on);
     let p = ui.painter();
     square(p, pos2(r.left() + 0.3 * UNIT, r.top() + 0.65 * UNIT), at);
     p.text(pos2(r.left() + 1.1 * UNIT, r.top()), Align2::LEFT_TOP, number(one), look::strong(1.0), look::SECOND);
     // (Done on a session's branch, and not in the game yet: said, or the owner would look for it there.)
-    let state = p.text(r.right_top(), Align2::RIGHT_TOP, if one.early && at == At::Done && !of.plan.early { "Done, to be merged" } else { ["Done", "In hand", "Ahead"][at as usize] }, look::strong(0.95), tone(at));
+    let state = p.text(r.right_top(), Align2::RIGHT_TOP, if one.early && at == At::Done && !of.plan.early { "Done, to be merged" } else { standing(one) }, look::strong(0.95), tone(at));
     let x = r.left() + 3.8 * UNIT;
     let name = laid(p, &one.name, look::strong(1.05), if at == At::Ahead { look::TEXT } else { look::WHITE }, state.left() - x - UNIT, 1);
     let from = x + name.size().x + 1.6 * UNIT;
@@ -279,8 +281,12 @@ fn phase(ui: &mut Ui, one: &Phase, of: &Planned, on: bool) -> Response {
     p.text(pos2(x, y), Align2::LEFT_TOP, &steps, look::read(0.9), look::SECOND);
     p.text(pos2(r.right(), y), Align2::RIGHT_TOP, hours, look::read(0.9), look::SECOND);
     if !steps.is_empty() {
-        let along = Rect::from_min_max(pos2(x + 10.5 * UNIT, y + 0.4 * UNIT), pos2(r.right() - if one.sum.is_some() { 14.0 } else { 8.5 } * UNIT, y + 0.8 * UNIT));
-        bar(p, along, lit(one.part()), if at == At::Done { look::GREEN } else { look::AMBER });
+        let along = if whole {
+            Rect::from_min_max(pos2(x, y + 1.5 * UNIT), pos2(r.right(), y + 1.9 * UNIT))
+        } else {
+            Rect::from_min_max(pos2(x + 10.5 * UNIT, y + 0.4 * UNIT), pos2(r.right() - 8.5 * UNIT, y + 0.8 * UNIT))
+        };
+        bar(p, along, lit(one.part()), if at == At::Done || (whole && at == At::Ahead) { look::GREEN } else { look::AMBER });
     }
     seen
 }
