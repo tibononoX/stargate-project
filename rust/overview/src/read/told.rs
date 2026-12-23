@@ -1,5 +1,5 @@
-//! What must be told, since nothing keeps it: the plan and its steps passed, what is new for a player, a question or a thing to try, a figure
-//! measured. The plan as it was brought from the two dashboards of before (`plan.json`, once), then a line for each thing told since
+//! What must be told, since nothing keeps it: what is new for a player, a question or a thing to try, a figure measured. What was brought from the
+//! two dashboards of before (`plan.json`, once: the first plan, finished, among it), then a line for each thing told since
 //! (`told.jsonl`, written by scripts/tell.mjs). Kept beside the repository, never in it.
 use std::path::Path;
 
@@ -41,12 +41,37 @@ pub struct Phase {
     pub early: bool,
     pub began: Option<i64>,
     pub ended: Option<i64>,
+    /// It counts no more.
+    pub gone: Option<Gone>,
+    /// A category of plans: what its steps weigh.
+    pub sum: Option<Sum>,
+}
+/// Why a phase counts no more: another plan has it, or it was given up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gone {
+    Moved,
+    Dropped,
+}
+/// The steps of several plans weighed by their hours: those done, all of them; how many of those left nobody guessed.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Sum {
+    pub done: f32,
+    pub all: f32,
+    pub none: usize,
+}
+/// What the index has a plan under: one of its categories, those finished before they were made, or nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Under {
+    Category(i64),
+    Before,
+    #[default]
+    Nothing,
 }
 impl Phase {
     pub fn at(&self) -> At {
         if self.closed || (!self.steps.is_empty() && self.steps.iter().all(|s| s.at == At::Done)) {
             At::Done
-        } else if self.hand || self.steps.iter().any(|s| s.at != At::Ahead) {
+        } else if self.hand || self.steps.iter().any(|s| s.at == At::Now || (s.at == At::Done && self.sum.is_none())) {
             At::Now
         } else {
             At::Ahead
@@ -56,6 +81,9 @@ impl Phase {
     pub fn part(&self) -> f32 {
         if self.at() == At::Done {
             return 1.0;
+        }
+        if let Some(sum) = self.sum {
+            return if sum.all > 0.0 { sum.done / sum.all } else { 0.0 };
         }
         self.steps.iter().filter(|s| s.at == At::Done).count() as f32 / self.steps.len().max(1) as f32
     }
@@ -67,14 +95,17 @@ pub struct Plan {
     /// What it is about, and how it stands beyond what its phases tell.
     pub line: String,
     pub said: String,
+    pub under: Under,
     pub phases: Vec<Phase>,
+    /// Its phases that count no more.
+    pub gone: Vec<Phase>,
     /// A new one, on a branch not merged yet.
     pub early: bool,
 }
 impl Plan {
     /// How far along the whole, by its phases' steps, each phase weighing the hours guessed for it.
     pub fn part(&self) -> f32 {
-        let weigh = |p: &Phase| p.hours.map_or(1.0, |(lo, hi)| (lo + hi) as f32 / 2.0);
+        let weigh = |p: &Phase| p.sum.map(|s| s.all).or(p.hours.map(|(lo, hi)| (lo + hi) as f32 / 2.0)).unwrap_or(1.0);
         let all: f32 = self.phases.iter().map(weigh).sum();
         if all > 0.0 { self.phases.iter().map(|p| weigh(p) * p.part()).sum::<f32>() / all } else { 0.0 }
     }
@@ -105,7 +136,7 @@ pub struct Figure {
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Told {
-    /// The one followed now first.
+    /// The first plan, as it was brought.
     pub plans: Vec<Plan>,
     /// What is new, for a player, the newest first.
     pub news: Vec<Line>,
@@ -158,10 +189,13 @@ fn figure(v: &Value, name: String) -> Figure {
     Figure { name, is: number(v, "is").unwrap_or(0.0), was: number(v, "was"), unit: text(v, "unit"), note: text(v, "note"), at: whole(v, "at").unwrap_or(0) }
 }
 
-/// The plan as it was brought, then each thing told since.
+/// The sum of every plan left (`view/plans.rs`): it was told step by step until 2026-12-23, and those lines are read past.
+pub const WHOLE: &str = "Finishing the game";
+
+/// What was brought, then each thing told since.
 pub fn told(plan: &Value, since: &[Value]) -> Told {
     let mut out = Told {
-        plans: list(plan, "dials").map(|d| Plan { name: text(d, "name"), line: text(d, "line"), phases: list(d, "phases").map(phase).collect(), ..Plan::default() }).collect(),
+        plans: list(plan, "dials").filter(|d| text(d, "name") != WHOLE).map(|d| Plan { name: text(d, "name"), line: text(d, "line"), phases: list(d, "phases").map(phase).collect(), ..Plan::default() }).collect(),
         news: list(plan, "news").map(|n| line(n, "text")).collect(),
         log: list(plan, "log").map(|n| line(n, "text")).collect(),
         waits: list(plan, "waits").map(|w| wait(w, "text", !super::yes(w, "ask"))).collect(),
@@ -183,23 +217,7 @@ fn wait(v: &Value, key: &str, to_try: bool) -> Wait {
 impl Told {
     fn take(&mut self, v: &Value) {
         let has = |k: &str| v.get(k).is_some();
-        let when = whole(v, "at");
-        if has("step") {
-            self.step(v, when);
-        } else if has("phase") {
-            let n = whole(v, "phase");
-            let Some(p) = self.plans.first_mut().and_then(|d| d.phases.iter_mut().find(|p| Some(p.n) == n)) else { return };
-            if has("add") {
-                p.steps.push(Step { id: text(v, "id"), name: text(v, "add"), at: At::Ahead, note: String::new(), since: None });
-                p.ended = None;
-            }
-            if has("result") {
-                p.results.push(text(v, "result"));
-            }
-            if has("lo") {
-                p.hours = whole(v, "lo").zip(whole(v, "hi"));
-            }
-        } else if has("ask") || has("try") {
+        if has("ask") || has("try") {
             let to_try = has("try");
             self.waits.push(wait(v, if to_try { "try" } else { "ask" }, to_try));
         } else if has("settled") {
@@ -209,17 +227,6 @@ impl Told {
             self.news.push(line(v, "new"));
         } else if has("figure") {
             self.measured(figure(v, text(v, "figure")));
-        }
-    }
-
-    fn step(&mut self, v: &Value, when: Option<i64>) {
-        let id = text(v, "step");
-        for p in self.plans.iter_mut().take(1).flat_map(|d| &mut d.phases) {
-            let Some(s) = p.steps.iter_mut().find(|s| s.id == id) else { continue };
-            s.at = at(&text(v, "state"));
-            (s.note, s.since) = (text(v, "note"), when);
-            p.began = p.began.or(when);
-            p.ended = when.filter(|_| p.at() == At::Done);
         }
     }
 

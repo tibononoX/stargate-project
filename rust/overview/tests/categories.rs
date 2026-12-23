@@ -1,0 +1,103 @@
+//! "Finishing the game" is the sum of every plan left, its nine categories the gate's nine chevrons.
+use std::path::PathBuf;
+
+use overview::read::plans::{INDEX, categories, plans};
+use overview::read::record::At;
+use overview::read::told::{Gone, Plan, Under, WHOLE};
+use overview::view::Doing;
+use overview::view::plans::{Of, Planned, all, first, standing};
+
+/// The plans' own page, as it is in this checkout.
+#[test]
+fn every_plan_of_the_docs_is_in_one_of_nine_categories() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let page = |f: &str| std::fs::read_to_string(root.join(f)).unwrap_or_default().replace("\r\n", "\n");
+    let index = page(INDEX);
+    let cats = categories(&index);
+    assert_eq!(cats.iter().map(|c| c.n).collect::<Vec<_>>(), (1..=9).collect::<Vec<_>>(), "{INDEX}: a chevron each");
+    let read = plans(&index, |files| files.iter().map(|f| page(f)).collect());
+    for p in &read {
+        assert_ne!(p.under, Under::Nothing, "{INDEX}: {:?} stands under none of the nine headings, nor \"Finished before\"", p.name);
+    }
+    for c in &cats {
+        assert!(!c.name.is_empty() && !c.line.is_empty(), "{INDEX}: category {} says nothing of itself", c.n);
+        assert!(read.iter().any(|p| p.under == Under::Category(c.n)), "{INDEX}: no plan under {:?}", c.name);
+    }
+}
+
+fn index(more: &str) -> String {
+    let mut out = String::from("# Plans\n\nWords.\n");
+    for n in 1..=9 {
+        out += &format!("\n## {n}. Part {n}\n\nWhat part {n} is.\n\n| Plan | In plain words | Its phases | How it stands |\n|---|---|---|---|\n");
+        out += &format!("| Plan {n} | Words | [steps](p{n}.md) | |\n");
+        if n == 3 {
+            out += more;
+        }
+    }
+    out + "\n## Finished before\n\n| Plan | In plain words | Its phases | How it stands |\n|---|---|---|---|\n| Old | Words | [steps](old.md) | |\n\n## Who works on them\n\nNobody.\n"
+}
+/// Part 1 is done; of part 2 a step is in hand; of each other one, 2 h are left, and a step nobody guessed.
+fn page(file: &str) -> String {
+    let row = |n: usize, name: &str, time: &str| format!("| {n} | {name} | seen | {time} |\n");
+    let head = "| | Step | Ends when | Time |\n|---|---|---|---|\n";
+    match file {
+        "docs/p1.md" | "docs/old.md" => head.to_string() + &row(1, "One", "2 h. **Done**") + &row(2, "Two", "4 h. **Built**"),
+        "docs/p2.md" => head.to_string() + &row(1, "One", "2 h. **In hand**") + &row(2, "Two", "4 h") + &row(3, "Three", "9 h. **Moved** to part 3") + &row(4, "**Dropped**. Four", "9 h"),
+        "docs/new.md" => head.to_string() + &row(1, "One", "10 h. **Begun**") + &row(2, "Two", "5 to 7 h") + &row(3, "Three", "not known"),
+        _ => head.to_string() + &row(1, "One", "2 h") + &row(2, "Two", "not known"),
+    }
+}
+fn made(more: &str) -> Vec<Planned> {
+    let index = index(more);
+    let read: Vec<Plan> = plans(&index, |files| files.iter().map(|f| page(f)).collect());
+    all(&Of { told: &[], read: &read, categories: &categories(&index), hands: &[] }, None, |_| (Doing::Quiet, String::new()))
+}
+
+/// The owner, 2026-12-23: "a total of all the plans left, if new plan is made it should react accordingly".
+#[test]
+fn a_new_plan_changes_the_count_the_hours_and_its_chevron() {
+    let was = made("");
+    let sum = first(&was).expect("the sum");
+    assert_eq!((sum.plan.name.as_str(), sum.at, sum.count.as_str()), (WHOLE, At::Now, "2 of 18 steps"), "those moved, dropped or finished before count nowhere");
+    assert_eq!(sum.left, "20 h, 7 not guessed", "6 h of part 2, 2 h of each of the seven others");
+    let ahead = [At::Ahead; 7];
+    assert_eq!(sum.chevrons(), [&[At::Done, At::Now][..], &ahead].concat());
+
+    let now = made("| New | Words | [steps](new.md) | |\n");
+    let sum = first(&now).expect("the sum");
+    assert_eq!((sum.count.as_str(), sum.left.as_str()), ("2 of 21 steps", "35 to 37 h, 8 not guessed"));
+    assert_eq!(sum.chevrons()[..4], [At::Done, At::Now, At::Now, At::Ahead], "its category is in hand with it");
+    // (A step weighs its hours; one nobody guessed, the mean of its plan's: 6 done, of 6 and 6 and seven times 4 and 24.)
+    assert!((sum.plan.part() - 6.0 / 64.0).abs() < 1e-3, "{}", sum.plan.part());
+    let steps = |n: usize, at: &[At]| {
+        let mut p = sum.plan.phases[n].clone();
+        let done = at.iter().filter(|a| **a == At::Done).count() as f32;
+        p.sum = Some(overview::read::told::Sum { done, all: at.len() as f32, none: 0 });
+        standing(&p)
+    };
+    assert_eq!((steps(3, &[At::Done, At::Ahead]), steps(3, &[At::Ahead]), standing(&sum.plan.phases[1])), ("Part done", "Ahead", "In hand"), "ahead only where nothing is done");
+    let third: Vec<&str> = now.iter().filter(|p| p.plan.under == Under::Category(3)).map(|p| p.plan.name.as_str()).collect();
+    assert_eq!(third, ["New", "Plan 3"], "beside the others of its category, those in hand first");
+}
+
+#[test]
+fn a_plan_in_no_category_is_shown_and_not_counted() {
+    let lost = "\n## A tenth\n\n| Plan | In plain words | Its phases | How it stands |\n|---|---|---|---|\n| Lost | Words | [steps](lost.md) | |\n";
+    let index = index("") + lost;
+    let read = plans(&index, |files| files.iter().map(|f| page(f)).collect());
+    let all = all(&Of { told: &[], read: &read, categories: &categories(&index), hands: &[] }, None, |_| (Doing::Quiet, String::new()));
+    assert_eq!((all[0].count.as_str(), all[1].plan.name.as_str(), all[1].plan.under), ("2 of 18 steps", "Lost", Under::Nothing), "right under the sum");
+    assert_eq!(all.last().map(|p| p.plan.name.as_str()), Some("Old"));
+}
+
+/// A phase another plan has now, or given up, stays in its plan's own list and counts nowhere, said in its row, its heading or a sentence.
+#[test]
+fn what_is_moved_or_dropped_counts_no_more() {
+    let index = "| Plan | Plain | Its phases | Stands |\n|---|---|---|---|\n| Land | Words | [steps](land.md) | |\n";
+    let land = "| | Step | Ends when |\n|---|---|---|\n| 1 | The hills | **Dropped** |\n| 2 | The rivers | seen |\n| 3 | The coasts | seen |\n| 4 | The dunes | seen |\n| 5 | The scree | seen |\n\n\
+        Item 3 moved: the sea has it. Items 4 and 5 done. Step 2 moved the sea level.\n";
+    let all = plans(index, |_| vec![land.into()]);
+    let said = |of: &[overview::read::told::Phase]| of.iter().map(|p| (p.label.clone(), p.at(), p.gone)).collect::<Vec<_>>();
+    assert_eq!(said(&all[0].phases), [("2".into(), At::Ahead, None), ("4".into(), At::Done, None), ("5".into(), At::Done, None)]);
+    assert_eq!(all[0].gone.iter().map(|p| (p.label.as_str(), p.gone)).collect::<Vec<_>>(), [("1", Some(Gone::Dropped)), ("3", Some(Gone::Moved))]);
+}

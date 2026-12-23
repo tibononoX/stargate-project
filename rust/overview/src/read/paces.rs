@@ -43,6 +43,29 @@ impl Times {
             }
         }
     }
+    /// How many frames took from `lo` to `hi` ms.
+    pub fn within(&self, lo: f32, hi: f32) -> u32 {
+        self.0.iter().filter(|p| Self::between(p.0, lo, hi)).map(|p| p.1).sum()
+    }
+    /// Up to so many of those taken out: how many were, the ms they took.
+    pub fn taken(&mut self, lo: f32, hi: f32, most: u32) -> (u32, f32) {
+        let (mut n, mut ms) = (0, 0.0);
+        for (t, many) in self.0.iter_mut().filter(|p| Self::between(p.0, lo, hi)) {
+            let out = (*many).min(most - n);
+            *many -= out;
+            n += out;
+            ms += *t as f32 / TENTHS as f32 * out as f32;
+        }
+        self.0.retain(|p| p.1 > 0);
+        (n, ms)
+    }
+    fn between(t: u32, lo: f32, hi: f32) -> bool {
+        (lo..=hi).contains(&(t as f32 / TENTHS as f32))
+    }
+    /// The longest, ms.
+    pub fn longest(&self) -> Option<f32> {
+        self.0.last().map(|p| p.0 as f32 / TENTHS as f32)
+    }
     pub fn frames(&self) -> u64 {
         self.0.iter().map(|p| u64::from(p.1)).sum()
     }

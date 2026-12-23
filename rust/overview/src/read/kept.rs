@@ -48,7 +48,7 @@ pub fn line(r: &Run) -> Value {
         ])
     });
     json!({
-        "path": r.path.to_string_lossy(), "tree": r.tree, "who": r.who, "at": r.at, "last": r.last, "world": r.world, "size": r.size, "first": r.first,
+        "path": r.path.to_string_lossy(), "tree": r.tree, "who": r.who, "at": r.at, "last": r.last, "world": r.world, "size": r.size, "first": r.first, "from": r.from,
         "old": r.old, "end": match r.end { End::Well => "well", End::Fault => "fault", End::None => "" },
         "frames": short(r.frames), "time": short(r.time), "longest": short(r.longest), "times": r.times.told(),
         "facts": r.facts.iter().map(|(n, is)| json!([n, is])).collect::<Value>(), "card": pairs(&r.card), "cpu": pairs(&r.cpu),
@@ -64,7 +64,8 @@ pub fn run(v: &Value) -> Option<Run> {
     let n = |v: &Value, key: &str| v.get(key).and_then(Value::as_f64).unwrap_or(0.0) as f32;
     let word = |p: &Value, k: usize| p.get(k).and_then(Value::as_str).unwrap_or("").to_string();
     let path = Some(text(v, "path")).filter(|p| !p.is_empty())?;
-    Some(Run {
+    let from = v.get("from").and_then(Value::as_f64).map(|t| t as f32);
+    let run = Run {
         path: path.into(),
         tree: text(v, "tree"),
         who: text(v, "who"),
@@ -95,14 +96,22 @@ pub fn run(v: &Value) -> Option<Run> {
         time: n(v, "time"),
         longest: n(v, "longest"),
         times: Times::of(v.get("times")),
-    })
+        from,
+        ..Run::default()
+    };
+    Some(if from.is_some() { run } else { run.settled() })
 }
 
 /// Those kept, by their files; the file made again, the newest alone, once a quarter over what it holds.
 pub fn read(file: &Path) -> BTreeMap<PathBuf, Arc<Run>> {
     // (A line at a time: a thousand of them, taken apart, are far more than the runs they tell.)
     let page = std::fs::read_to_string(file).unwrap_or_default();
-    let one = |l| Some((run(&serde_json::from_str(l).ok()?)?, l));
+    // (One from before the load was left out is read again from its own log, while that is there.)
+    let one = |l| {
+        let v: Value = serde_json::from_str(l).ok()?;
+        let run = run(&v)?;
+        (v.get("from").is_some_and(Value::is_number) || !run.path.exists()).then_some((run, l))
+    };
     let mut all: BTreeMap<PathBuf, (Arc<Run>, &str)> = page.lines().filter_map(one).map(|(r, l)| (r.path.clone(), (Arc::new(r), l))).collect();
     if all.len() > MOST {
         let mut at: Vec<i64> = all.values().map(|r| r.0.last).collect();

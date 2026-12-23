@@ -31,6 +31,8 @@ const HIGH = [
   ['coversHere(q_, v_at.y, mesh, px);', 'coversHere(q_, v_at.y, mesh, px, normalize(v_way));'],
   ['fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32) {\n', 'fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {\n  nearWay_ = way;\n'],
   ['  let field: f32 = choiceAt(q, px);\n', '  let field: f32 = choiceAt(q, px) + farField(nearWay_, 0.0);\n'],
+  ['  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n', '  let ends_: f32 = field + coverEnds(v_at.xz, px);\n  let s: f32 = 0.6 * (fwidth(ends_) + fwidth(summer) / 1.5) + 0.002 + endsWide(px);\n'],
+  ['own_.z, 0.0, field, s, above_);', 'own_.z, 0.0, ends_, s, above_);'],
   ['\n  let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);',
    '\n  let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(nearWay_, 0.0);'],
   ['  let field: f32 = choiceAt(q, 0.0);\n  wetLow_ = select(-water0.x', '  let field: f32 = choiceAt(q, 0.0) + farField(d, 0.0);\n  wetLow_ = select(-water0.x'],
