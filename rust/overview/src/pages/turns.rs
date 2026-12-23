@@ -77,12 +77,12 @@ fn lower(r: Rect, by: f32) -> Rect {
 
 /// Those that run, those that wait, those done: how many of these stand here, and where it all ends.
 fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
-    let button = Rect::from_min_size(pos2(r.right() - 8.0 * UNIT, r.top() - 0.35 * UNIT), vec2(8.0, 1.8) * UNIT);
+    let button = Rect::from_min_size(pos2(r.right() - 8.0 * UNIT, r.top()), vec2(8.0, 1.8) * UNIT);
     let does = if v.paused { "Start" } else { "Pause" };
-    if at_right(ui, button, |ui| look::button(ui, does, !v.paused, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked()) {
+    if at_right(ui, button, |ui| look::button(ui, does, false, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked()) {
         shown.asked.push(Asked::Pause(!v.paused));
     }
-    let mut rest = lower(heading(ui, r, "Turns at the computer"), 0.7);
+    let mut rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 1.0);
     for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
         let (one, below) = under(rest, match s {
             // (A timing takes the place of both.)

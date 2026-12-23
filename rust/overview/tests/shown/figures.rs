@@ -178,7 +178,7 @@ fn a_picture_opens_in_the_page_s_place() {
                 let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
                 painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
             }
-            shown.asked.iter().find_map(|a| if let Asked::Pause(on) = a { Some(*on) } else { None })
+            shown.asked.iter().find_map(|a| if let pages::Asked::Pause(on) = a { Some(*on) } else { None })
         });
         assert_eq!(asked.next(), Some(!paused));
     }
