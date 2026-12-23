@@ -28,7 +28,7 @@ What grows, in the Ascended Editor: the Nature Viewer, one tab with a page for e
 
 **Door**: in the editor, Windows › Families › Nature Viewer. In the crate: `ascended::families::nature` (`Nature`, its `turned`: another page shown; `Page`, what a family's page is; `Side`: the pages; `taken_in`: what the families' tabs there were had kept), `ascended::families::recipes` (`Recipes`: `opened`, `kept`, `rested`, `tried`, `is_tried`, `unsaved`, `ui`; `Thing`, `moved`, `things_of`), `ascended::families::standing` (`Standing`, `Want`, `row_of`, `ages`, `SPOT`, `CLEARING`: rows of what grows as the trees do), `ascended::families::little` (`Little`, `Stand`, `Show`, `laid_out`: small things stood), `ascended::families::cacti_low` (`Low`, `lows_of`, `SHOWN`, `SHOWS`), `ascended::families::small` (`Small`, `Family`, `Made`, `made`, `Which`, `SEEDS`: the one page of the bushes, `Bushes`, the mushrooms, `Mushrooms`, the small plants, `SmallPlants`, the stones, `Stones`), `ascended::families::bamboo` (`Bamboo`, `read_in`, `whole_of`), `ascended::families::climbers` (`Climbing`, `read_in`, `Read`: its `host`, `climber`, `dressed`; `Tree`), `ascended::saved` (`write`, `on_disk`, `file`, `folder`), `Sown::whole`, `given` and `alone`, `sown::laid`, `sown::Whole` (the world's grass put in the view whole, or a kind alone). In the game's crates, for them: `world::saved::Row` (`range`, `one`, `snapped`, `holds`), `world::saved::rows_of`, `numbers::grass::FORM_ROWS`, `numbers::grass::form_drawn`, `WorldGrass::form_of_kind`.
 
-Door sum: `f6f43661`
+Door sum: `0652a60a`
 
 ## In and out
 
