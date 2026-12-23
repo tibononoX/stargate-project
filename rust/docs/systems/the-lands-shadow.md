@@ -32,6 +32,7 @@ Its reach and its side: the constants of `shade.rs`, and `bound.wgsl`'s reader t
 
 ## What must hold
 
+- With no land in sight it is not waited for: `a_sky_alone_keeps_nobody_waiting` (world/tests/pieces.rs); a loading screen stayed its longest, two minutes, for an eye turned away from its planet.
 - What is under the eye is in its middle, what is towards the sun nearer: `a_place_under_the_eye_is_in_its_middle`; a place is at one place of it from any eye: `a_place_keeps_its_point_from_any_eye`.
 - A low sun's view (`late`) is today's: `whole_worlds_are_drawn_as_today`.
 
