@@ -11,12 +11,12 @@ use overview::clock::now;
 use overview::handed::{self, Held};
 use overview::live::{self, Live, Watch};
 use overview::opens;
-use overview::pages::issues::{Picked, pick};
+use overview::pages::issues::sent;
 use overview::pages::{self, Asked, Page, Shown, Writing};
 use overview::paint::{Cut, Kept, Painter};
 use overview::parts::fades;
 use overview::pictures::{self, Wanted};
-use overview::read::issues::{self, Draft, OWNER, State};
+use overview::read::issues::{self, OWNER};
 use overview::read::place::Place;
 use overview::read::{machine, told};
 use overview::reader;
@@ -147,10 +147,10 @@ enum Come {
     Renewed(bool),
 }
 
-/// A ticket written: which, whether it was closed by it.
+/// A ticket written: which, and what was.
 struct Done {
     n: u32,
-    closed: bool,
+    what: Writing,
 }
 
 struct Program {
@@ -390,22 +390,14 @@ impl Program {
                     std::fs::remove_file(f).ok();
                 }
             }
-            let closed = w.to.is_some_and(State::closed);
-            Some(Come::Written(written.map(|n| Done { n, closed }).map_err(|e| e.to_string())))
+            Some(Come::Written(written.map(|n| Done { n, what: w }).map_err(|e| e.to_string())))
         });
     }
     fn written(&mut self, w: Result<Done, String>) {
         self.shown.busy = false;
         match w {
-            Ok(Done { n, closed }) => {
-                let new = self.shown.draft.take().is_some();
-                if new {
-                    self.shown.which = 0;
-                }
-                // (One closed gives its place to the next: so many can be gone through.)
-                let one = if closed && !new { self.shown.next.take() } else { Some(Picked::Ticket(n)) };
-                pick(&mut self.shown, one);
-                (self.shown.reply, self.shown.failed) = (Draft::default(), None);
+            Ok(Done { n, what }) => {
+                sent(&mut self.shown, &what, n);
                 self.look();
             }
             Err(e) => self.shown.failed = Some(format!("It couldn't be written: {e}")),

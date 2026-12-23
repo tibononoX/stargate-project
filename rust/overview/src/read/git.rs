@@ -118,12 +118,21 @@ fn changed(repo: &Path, base: &str, own: &str) -> Option<(plans::Stand, plans::S
     pages.then(|| (stand(repo, base), stand(repo, own))).filter(|(was, is)| was != is)
 }
 
+/// The branch a merge's first words name, ours or git's own ("Merge branch 'claude/sea' into …"); empty, where they name none.
+fn merge_of(text: &str) -> &str {
+    let Some(what) = text.strip_prefix("Merge ") else { return "" };
+    let what = what.strip_prefix("remote-tracking ").unwrap_or(what);
+    if let Some(quoted) = what.strip_prefix("branch '") {
+        return quoted.split('\'').next().unwrap_or("");
+    }
+    what.split([' ', ':', ',']).next().filter(|w| w.contains(['/', '-'])).unwrap_or("")
+}
 /// `git log` with `LINE`, a line a commit.
 pub fn commits(told: &str) -> Vec<Commit> {
     let one = |l: &str| {
         let p: Vec<&str> = l.splitn(4, '\u{1f}').collect();
         let [id, at, parents, text] = p[..] else { return None };
-        let merged = parents.contains(' ').then(|| text.strip_prefix("Merge ").and_then(|t| t.split([' ', ':', ',']).next()).unwrap_or("").to_string());
+        let merged = parents.contains(' ').then(|| merge_of(text).to_string());
         Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), brought: Vec::new() })
     };
     told.lines().filter_map(one).collect()
@@ -171,6 +180,17 @@ pub fn trees(told: &str) -> BTreeMap<String, PathBuf> {
     };
     told.replace("\r\n", "\n").split("\n\n").filter_map(one).collect()
 }
+/// A folder and all those in it: each is written as a branch of its own moves.
+fn folders(dir: PathBuf) -> Vec<PathBuf> {
+    let (mut all, mut k) = (vec![dir], 0);
+    while k < all.len() {
+        let inside = std::fs::read_dir(&all[k]).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir()));
+        let inside: Vec<PathBuf> = inside.map(|e| e.path()).collect();
+        all.extend(inside);
+        k += 1;
+    }
+    all
+}
 /// Where git writes what is being merged in a folder.
 fn merging(tree: &Path) -> Option<PathBuf> {
     let told = std::fs::read_to_string(tree.join(".git")).ok()?;
@@ -198,12 +218,20 @@ impl Reading {
     pub fn read(&mut self, repo: &Path) -> &Trunk {
         let own = repo.join(".git");
         let heads = own.join("refs/heads");
-        let looked = [heads.clone(), heads.join("claude"), heads.join(TRUNK), own.join("packed-refs"), own.join("worktrees")];
-        let marks: Vec<_> = looked.iter().chain(&self.merging).map(|p| mark(p)).collect();
-        if marks != self.marks {
+        let mut looked = vec![heads.join(TRUNK), own.join("packed-refs"), own.join("worktrees")];
+        looked.extend(folders(heads));
+        let marks = |merging: &Option<PathBuf>| looked.iter().chain(merging).map(|p| mark(p)).collect::<Vec<_>>();
+        let mut now = marks(&self.merging);
+        if now != self.marks {
             self.trunk = Reading::whole(repo, &mut self.early, &mut self.beside);
-            self.merging = merging(&self.trunk.tree);
-            self.marks = looked.iter().chain(&self.merging).map(|p| mark(p)).collect();
+            // (As they were before it was read: a branch that moves meanwhile is read again at the next look.)
+            let merging = merging(&self.trunk.tree);
+            if merging != self.merging {
+                now.truncate(looked.len());
+                now.extend(merging.iter().map(|p| mark(p)));
+                self.merging = merging;
+            }
+            self.marks = now;
         }
         &self.trunk
     }

@@ -102,7 +102,9 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     }
     let new = Rect::from_min_size(pos2(menu.right() - 12.0 * UNIT, menu.top()), vec2(11.4, 2.0) * UNIT);
     if at_right(ui, new, |ui| look::button(ui, "New ticket", false, false).clicked()) {
-        begin(shown, Draft::default());
+        // (One already being written stays: it is not to be lost.)
+        let one = shown.draft.take();
+        begin(shown, one.unwrap_or_default());
     }
     let items = &lists[shown.which.min(3)];
     scrolled(ui, place, ["open", "review", "closed", "later"][shown.which.min(3)], |ui| {
@@ -163,9 +165,35 @@ pub fn pick(shown: &mut Shown, one: Option<Picked>) {
         shown.pictures = Default::default();
     }
 }
+/// Written: what was being said is let go, the ticket opened, or the next one where it was closed. What was begun meanwhile stays, and what is shown with
+/// it: a film takes a while to copy.
+pub fn sent(shown: &mut Shown, w: &Writing, n: u32) {
+    shown.failed = None;
+    let of = match (&shown.draft, w.n) {
+        (Some(d), None) if d.title == w.draft.title => d,
+        (None, None) if shown.issue == Some(Picked::Bug(w.draft.bug.clone())) => &w.draft,
+        (_, Some(n)) if shown.issue == Some(Picked::Ticket(n)) => &shown.reply,
+        _ => return,
+    };
+    let text = of.text.strip_prefix(w.draft.text.as_str()).unwrap_or(&of.text).trim_start().to_string();
+    let files: Vec<PathBuf> = of.files.iter().filter(|f| !w.draft.files.contains(f)).cloned().collect();
+    let more = Draft { text, files, ..Draft::default() };
+    if w.n.is_some() && shown.draft.is_some() {
+        return shown.reply = more;
+    }
+    let new = shown.draft.take().is_some();
+    if new {
+        shown.which = 0;
+    }
+    // (One closed gives its place to the next: so many can be gone through.)
+    let closed = w.to.is_some_and(State::closed) && !new && more == Draft::default();
+    let one = if closed { shown.next.take() } else { Some(Picked::Ticket(n)) };
+    pick(shown, one);
+    shown.reply = more;
+}
 /// A new ticket's page, with what is known of it.
 pub fn begin(shown: &mut Shown, d: Draft) {
-    (shown.draft, shown.whose, shown.focus, shown.failed) = (Some(d), 0, true, None);
+    (shown.draft, shown.whose, shown.focus, shown.failed) = (Some(d), None, true, None);
 }
 
 fn at_right<T>(ui: &mut Ui, r: Rect, inside: impl FnOnce(&mut Ui) -> T) -> T {
@@ -350,7 +378,7 @@ fn bug(ui: &mut Ui, r: Rect, b: &Bug, shown: &mut Shown) {
             }
         });
         if let Some(to) = made {
-            shown.asked.push(Asked::Write(Writing { n: None, title: b.short.clone(), draft: of(b.text.clone()), to: Some(to), tell: String::new() }));
+            shown.asked.push(Asked::Write(Writing { n: None, title: b.short.clone(), draft: of(b.text.clone()), to: Some(to), tell: TICKETS.into() }));
         }
     }
     text(ui, place, &b.text);
@@ -387,7 +415,7 @@ fn writing(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let ready = !d.title.trim().is_empty() && !shown.busy;
         at_right(ui, last, |ui| {
             if look::button(ui, if shown.busy { "Writing" } else { "Open the ticket" }, !ready, false).clicked() && ready {
-                let tell = shown.whose.checked_sub(1).and_then(|k| v.people.get(k)).map_or(TICKETS.into(), |p| p.short.clone());
+                let tell = shown.whose.as_ref().map_or(TICKETS.into(), |p| p.short.clone());
                 shown.asked.push(Asked::Write(Writing { n: None, title: d.title.clone(), draft: d.clone(), to: None, tell }));
             }
             left = look::button(ui, "Leave it", true, false).clicked();
@@ -427,9 +455,14 @@ fn adding(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, new: bool) {
         shown.add([PathBuf::from(&l.whole)]);
     }
     if new {
-        let names: Vec<String> = ["For whoever takes it".to_string()].into_iter().chain(v.people.iter().map(|p| format!("For {}", p.title))).collect();
+        // (The one chosen is kept itself, not its place: the list goes by who was last at work, and one may leave it.)
+        let mut people = v.people.clone();
+        people.extend(shown.whose.clone().filter(|w| v.people.iter().all(|p| p.short != w.short)));
+        let names: Vec<String> = ["For whoever takes it".to_string()].into_iter().chain(people.iter().map(|p| format!("For {}", p.title))).collect();
+        let mut k = shown.whose.as_ref().and_then(|w| people.iter().position(|p| p.short == w.short)).map_or(0, |k| k + 1);
         let whose = Rect::from_min_size(pos2(add.right() + 17.6 * UNIT, r.top()), vec2(22.0, 2.0) * UNIT);
-        dropdown(ui, whose, "whose", &names, &mut shown.whose);
+        dropdown(ui, whose, "whose", &names, &mut k);
+        shown.whose = k.checked_sub(1).map(|k| people.swap_remove(k));
     }
 }
 

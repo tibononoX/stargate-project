@@ -283,6 +283,8 @@ impl Reading {
     pub fn read(&mut self, repo: &Path, file: &Path, again: bool, now: i64) -> &[Arc<Run>] {
         let kept = self.kept.get_or_insert_with(|| kept::read(file));
         let mut found: Vec<(PathBuf, String, (i64, u64))> = Vec::new();
+        // (Those older than all that are kept were let go: they are not taken up again.)
+        let from = kept.values().map(|r| r.at).min().filter(|_| kept.len() >= kept::MOST).unwrap_or(0);
         if again {
             let trees = std::fs::read_dir(repo.join(".claude/worktrees")).into_iter().flatten().flatten().map(|e| e.path());
             for tree in trees.chain([repo.to_path_buf()]) {
@@ -291,7 +293,7 @@ impl Reading {
                     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
                         let path = e.path();
                         let Some(m) = path.extension().filter(|e| *e == end).and_then(|_| mark(&path)) else { continue };
-                        if kept.get(&path).is_none_or(|k| k.last != m.0) {
+                        if m.0 >= from && kept.get(&path).is_none_or(|k| k.last != m.0) {
                             found.push((path, tree.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()), m));
                         }
                     }
@@ -322,10 +324,17 @@ impl Reading {
                 self.files.remove(&run.path);
                 kept.insert(run.path.clone(), run);
             }
+            if kept.len() > kept::MANY {
+                *kept = kept::read(file);
+            }
             self.all = self.files.values().filter_map(|f| f.2.clone()).chain(kept.iter().filter(|(p, _)| !self.files.contains_key(*p)).map(|k| k.1.clone())).collect();
             // (A run that leaves its own file leaves a report too, if it fails: told once.)
             let own: Vec<(String, i64)> = self.all.iter().filter(|r| !r.old).map(|r| (r.tree.clone(), r.at)).collect();
             self.all.retain(|r| !r.old || !own.iter().any(|(tree, at)| *tree == r.tree && (at - r.at).abs() < 5000));
+            // (Two reports of one run, the longer.)
+            let told: Vec<Arc<Run>> = self.all.iter().filter(|r| r.old).cloned().collect();
+            let longer = |a: &Run, b: &Run| (a.time, &a.path) > (b.time, &b.path);
+            self.all.retain(|r| !r.old || !told.iter().any(|o| o.tree == r.tree && (o.at - r.at).abs() < 5000 && longer(o, r)));
             self.all.sort_by_key(|r| -r.at);
         }
         &self.all

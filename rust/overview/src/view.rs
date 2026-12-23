@@ -224,6 +224,10 @@ pub struct Names(RefCell<BTreeMap<String, String>>);
 /// The session known by a short name: the one that calls itself so in the turns, else its title's, else that of the folder its turns are asked from, else the only one whose title begins so.
 fn named<'a>(r: &Read<'a>, name: &str) -> Option<&'a Session> {
     let bare = name.strip_prefix("claude/").unwrap_or(name);
+    // (Said by nobody: every session with no name of its own yet would be it.)
+    if bare.is_empty() {
+        return None;
+    }
     let (tail, head) = (format!("/{bare}"), format!("{bare}-"));
     let itself = r.sessions.iter().find(|s| s.called == bare);
     let own = || r.sessions.iter().find(|s| s.short == bare || s.trees.iter().any(|t| t.ends_with(&tail)));

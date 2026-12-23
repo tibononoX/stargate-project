@@ -376,6 +376,13 @@ fn a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_fro
     assert_eq!(v.people[0].short, "sea-waves");
 }
 
+#[test]
+fn what_nobody_said_is_nobody_s() {
+    let mut all = All::made();
+    all.told.news = vec![overview::read::told::Line { at: NOW, who: String::new(), text: "Reefs".into() }];
+    assert_eq!(all.view(NOW).news[0].who, "", "not the first session with no name of its own");
+}
+
 /// It is told why it could not be checked, whatever is said after; it is new until it is opened, and put away with the others of its line it stays so.
 #[test]
 fn a_ticket_given_to_the_owner_says_why_and_is_new_until_it_is_opened() {

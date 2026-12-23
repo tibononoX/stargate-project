@@ -25,7 +25,7 @@ use crate::parts;
 use crate::pictures::Pictures;
 use crate::read::issues::{Draft, State};
 use crate::reader::Want;
-use crate::view::View;
+use crate::view::{Person, View};
 use crate::view::past::OVER;
 use crate::view::runs::Span;
 
@@ -125,9 +125,9 @@ pub struct Shown {
     /// The last ticket to review said opened: it is said once.
     pub seen: Option<String>,
     pub reply: Draft,
-    /// A new ticket being written, and whose it is to be, by its menu's line.
+    /// A new ticket being written, and whose it is to be; none, whoever takes it.
     pub draft: Option<Draft>,
-    pub whose: usize,
+    pub whose: Option<Person>,
     /// Its first box is to be written in at once.
     pub focus: bool,
     /// A ticket is being written on the disk; why it couldn't be.
