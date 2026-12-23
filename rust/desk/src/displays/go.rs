@@ -113,6 +113,8 @@ pub struct State {
     pub marks: Vec<Mark>,
     /// How long ago the last was made, s.
     marked: f64,
+    /// The key held on the mark in hand, to take it off: so long already, s.
+    taking: Option<f64>,
     /// Where they are kept from one run to the next (none: a run that tries something).
     pub kept: Option<super::marks::Kept>,
     /// The icon the cursor is on.
@@ -141,6 +143,7 @@ impl Default for State {
             shut: false,
             marks: Vec::new(),
             marked: 9.0,
+            taking: None,
             kept: None,
             tip: None,
             dial: Dial::default(),
@@ -171,13 +174,14 @@ fn length(a: V3) -> f64 {
 impl State {
     /// Called: the list made again from where the jumper is, on what is picked.
     pub fn called(&mut self) {
-        (self.anew, self.shut) = (true, false);
+        (self.anew, self.shut, self.taking) = (true, false, None);
         if let Some(i) = self.picked.and_then(|p| self.rows.iter().position(|r| r.of == p)) {
             self.sel = i;
         }
     }
     /// The next row, or the one before.
     pub fn on(&mut self, by: isize) {
+        self.taking = None;
         self.sel = self.sel.saturating_add_signed(by).min(self.rows.len().saturating_sub(1));
         self.in_sight();
     }
@@ -186,6 +190,7 @@ impl State {
         if let Spot::Row(i) = s {
             self.sel = i.min(self.rows.len().saturating_sub(1));
         }
+        self.taking = None;
     }
     /// The list moved under the cursor.
     pub fn scrolled(&mut self, by: isize) {
@@ -213,7 +218,7 @@ impl State {
     }
     pub fn kept(&mut self, k: usize) {
         if k != self.keep {
-            (self.keep, self.anew) = (k, true);
+            (self.keep, self.anew, self.taking) = (k, true, None);
         }
     }
     /// What is in hand picked: marked on the glass from now on; or let go, if it was.
@@ -223,6 +228,40 @@ impl State {
             self.picked = None;
         } else {
             (self.picked, self.since, self.shut) = (Some(r.of), 0.0, true);
+        }
+    }
+    /// The mark of one's own that is in hand.
+    pub fn marked_in_hand(&self) -> Option<u32> {
+        if let Some(Of::Mark(n)) = self.rows.get(self.sel).map(|r| r.of) { Some(n) } else { None }
+    }
+    /// What does it pressed: whether it waits to know if it is held, as it does on a mark.
+    pub fn begins(&mut self) -> bool {
+        self.taking = self.marked_in_hand().map(|_| 0.0);
+        self.taking.is_some()
+    }
+    /// It is let go: not held long enough to take the mark off, that is picked.
+    pub fn ends(&mut self) {
+        if self.taking.take().is_some() {
+            self.pick();
+        }
+    }
+    /// How far it is held to take the mark in hand off, of all it takes.
+    fn taken(&self) -> f64 {
+        self.taking.map_or(0.0, |t| ((t - TAPPED) / (TAKES - TAPPED)).clamp(0.0, 1.0))
+    }
+    /// The mark in hand taken off, here and where it is kept; the row after it in hand.
+    fn take_off(&mut self) {
+        let Some(n) = self.marked_in_hand() else { return };
+        self.marks.retain(|m| m.n != n);
+        self.rows.remove(self.sel);
+        self.sel = self.sel.min(self.rows.len().saturating_sub(1));
+        self.top = self.top.min(self.rows.len().saturating_sub(SHOWN));
+        self.picked = self.picked.filter(|p| *p != Of::Mark(n));
+        if self.marks.is_empty() && self.keep == MARKS_ONLY {
+            self.kept(0);
+        }
+        if let (Some(k), Some(which)) = (&mut self.kept, self.of) {
+            k.put(which, &self.marks);
         }
     }
     /// A place marked as one's own, kept for the next run; with no room for more, the oldest goes.
@@ -244,6 +283,11 @@ impl State {
         self.top_at = eased(self.top_at, self.top as f64, dt, 0.06);
         self.since += dt;
         self.marked += dt;
+        self.taking = self.taking.map(|t| t + dt);
+        if self.taking.is_some_and(|t| t >= TAKES) {
+            self.taking = None;
+            self.take_off();
+        }
         self.formed = (self.formed + dt / 0.45).min(1.0);
         for (age, nth) in self.ages.iter_mut().zip(NTH) {
             let on = nth > 0 && d.lit >= nth;
@@ -510,6 +554,36 @@ mod tests {
             }
         }
         assert_eq!((s.sel, s.top), (0, 0));
+    }
+    /// A mark in hand: its key let go soon picks it; held, it is taken off, for the next run too, the row after it in hand; nothing else is.
+    #[test]
+    fn a_mark_is_taken_off_by_the_key_held() {
+        let folder = std::env::temp_dir().join(format!("stargate-taken-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("a folder");
+        let (here, mut s) = (Which::gate(3000), with(4));
+        (s.of, s.kept) = (Some(here), Some(super::super::marks::Kept::new(&folder)));
+        for k in 0..2 {
+            s.mark([f64::from(k), 0.0, 0.0], words("taiga"));
+            s.rows[1 + k as usize].of = Of::Mark(k + 1);
+        }
+        let d = Dial::default();
+        assert!(!s.begins(), "the first row is no mark");
+        s.on(1);
+        assert!(s.begins());
+        s.step(0.1, &d);
+        s.ends();
+        assert_eq!((s.picked, s.marks.len()), (Some(Of::Mark(1)), 2), "let go soon: picked");
+        assert!(s.begins());
+        (0..7).for_each(|_| drop(s.step(0.1, &d)));
+        s.ends();
+        assert_eq!((s.picked, s.marks.len(), s.rows.len(), s.marked_in_hand()), (None, 1, 3, Some(2)), "held: taken off, the next in hand");
+        assert_eq!(super::super::marks::Kept::new(&folder).of(here).map(|m| m.n).collect::<Vec<_>>(), [2]);
+        // (Another row taken in hand meanwhile: nothing is.)
+        assert!(s.begins());
+        s.on(-1);
+        (0..9).for_each(|_| drop(s.step(0.1, &d)));
+        assert_eq!(s.marks.len(), 1);
+        std::fs::remove_dir_all(&folder).expect("its own folder");
     }
     /// The wheel moves the list, not the row under the cursor: the row in hand goes with it.
     #[test]

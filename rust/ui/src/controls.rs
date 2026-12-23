@@ -200,10 +200,8 @@ pub fn key_name(k: &Key) -> String {
         }
     }
     match code {
-        "ArrowUp" => "Up".into(),
-        "ArrowDown" => "Down".into(),
-        "ArrowLeft" => "Left".into(),
-        "ArrowRight" => "Right".into(),
+        "ArrowUp" => "Up Arrow".into(),
+        "ArrowDown" => "Down Arrow".into(),
         "Escape" => "Esc".into(),
         c if c.starts_with("Numpad") => format!("Pad {}", &c[6..]),
         c => c.into(),

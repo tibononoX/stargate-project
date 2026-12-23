@@ -265,7 +265,7 @@ impl Displays {
                 Act::Right => self.called.pushed([40.0, 0.0]),
                 Act::Down => self.called.pushed([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::Do | Act::One(_) => {}
+                Act::Do | Act::Done | Act::One(_) => {}
             }
             return;
         }
@@ -280,7 +280,10 @@ impl Displays {
             Act::Down => self.on(1),
             Act::Left => self.aside(-1.0),
             Act::Right => self.aside(1.0),
+            // (A mark of one's own in hand: held, it is taken off; let go before, it is picked.)
+            Act::Do if self.called.takes_keys() && self.called.hand == Icon::Go && self.go.begins() => {}
             Act::Do => self.done(),
+            Act::Done => self.go.ends(),
         }
     }
     /// The next in the one in hand, or the one before.
@@ -522,10 +525,11 @@ fn wrong(f: &Flown<'_>) -> Wrong {
 pub const HINTS: usize = 4;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum With {
-    /// Up and down in the one in hand; left and right; what is in hand done; their key tapped, held, let go; the ring pushed.
+    /// Up and down in the one in hand; left and right; what is in hand done, by its key, by it held; their key tapped, held, let go; the ring pushed.
     Along,
     Aside,
     Do,
+    DoHeld,
     Key,
     Held,
     LetGo,
@@ -573,7 +577,11 @@ impl Displays {
         }
         if c.takes_keys() && c.hand == Icon::Go {
             put(With::Along, "Another place");
-            put(With::Aside, "Which places");
+            // (So many hints at the most: with a mark in hand, how it is taken off is told in the place of which places are listed.)
+            match self.go.marked_in_hand() {
+                Some(_) => put(With::DoHeld, "Take it off"),
+                None => put(With::Aside, "Which places"),
+            }
             put(With::Do, self.go.does());
         }
         if c.takes_keys() && c.hand == Icon::Ship {

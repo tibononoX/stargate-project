@@ -49,7 +49,9 @@ pub enum Act {
     Down,
     Left,
     Right,
+    /// What is in hand done: its key down, then let go.
     Do,
+    Done,
     /// One by itself: where to go, the jumper, what is under it.
     One(usize),
 }
@@ -93,6 +95,7 @@ impl Shown {
             match binds::DISPLAYS + k {
                 binds::DISPLAYS if held != was && (up || was) => self.act(Act::Key(held)),
                 binds::DISPLAY_DO if held && !was && takes => self.act(Act::Do),
+                binds::DISPLAY_DO if was && !held => self.act(Act::Done),
                 n @ binds::DISPLAY_ONE.. if held && !was && up => self.act(Act::One(n - binds::DISPLAY_ONE)),
                 n @ binds::DISPLAY_UP..=binds::DISPLAY_RIGHT => {
                     let (way, t) = (ways[n - binds::DISPLAY_UP], &mut self.held[n - binds::DISPLAY_UP]);

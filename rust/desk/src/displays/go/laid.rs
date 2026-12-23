@@ -11,7 +11,7 @@ use super::super::small::{self, Ball, Gate, Laid, ROUND, Room, Small, V3, View, 
 use super::super::{Told, come, said};
 use super::{KEEPS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
 use crate::hud_dock::Marked;
-use crate::hud_painter::{Align, BLUE, CYAN, GOLD, PALE, WHITE, Words};
+use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, PALE, WHITE, Words};
 use crate::hud_places::distance;
 use crate::hud_space::time;
 
@@ -67,6 +67,12 @@ pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mu
                     let points: [P2; N] = core::array::from_fn(|k| [mix(near(y)[0], near(y)[0] + WIDE - 2.0, k as f64 / (N - 1) as f64), y]);
                     h.line_by(&points, &Look::of(CYAN, 1.0).glow(0.0), &|k| 0.75 * (1.0 - (k as f64 + 0.5) / (N - 1) as f64));
                 }
+            }
+            // (Its key held on a mark: how soon it is taken off, along the row's foot.)
+            if s.taken() > 0.0 {
+                let y = s.y(s.lit) + 17.0;
+                let x = go_spine(y) + 2.0;
+                h.line(&[[x, y], [x + (WIDE - 2.0) * s.taken(), y]], &Look::of(AMBER, 2.2));
             }
             let first = s.top_at.floor().max(0.0) as usize;
             for i in first..(first + SHOWN + 1).min(many) {

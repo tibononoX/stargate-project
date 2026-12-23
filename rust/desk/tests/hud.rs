@@ -59,6 +59,9 @@ fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &s
     let shown: Vec<u8> = picture.chunks_exact(row).rev().flatten().copied().collect();
     std::fs::create_dir_all("../out").ok();
     std::fs::write(format!("../out/hud-{name}.rgba"), &shown).expect("written");
+    // (Whatever is out, no words of the HUD's run over others.)
+    let crossed = f.hud_crossed(0.3);
+    assert!(crossed.is_empty(), "{name}: {crossed:?}");
     f.hud_marks()
 }
 

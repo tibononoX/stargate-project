@@ -32,6 +32,9 @@ const ROUND: f64 = 34.0;
 /// Over it: so near its middle, m; down: so little over the ground.
 const OVER: f64 = 0.7;
 const DOWN: f64 = 0.05;
+/// Down so near the place it was guided to, m, it is reached; up again so high, it is guided there no more.
+const REACHED: f64 = 2.0;
+const UP: f64 = 3.0;
 /// The outline of its feet on the ground, right and ahead of its middle, m.
 const PRINT: [P2; 5] = [[-1.9, -4.7], [1.9, -4.7], [1.9, 2.8], [0.0, 4.7], [-1.9, 2.8]];
 
@@ -53,6 +56,8 @@ pub struct State {
     /// The one in hand, the one it is guided to.
     hand: Option<Key>,
     guide: Option<Key>,
+    /// It has set down there.
+    reached: bool,
     /// Where it is, how high over the ground, m; whether it may set down there.
     room: Room,
     high: f64,
@@ -70,6 +75,7 @@ impl Default for State {
             many: 0,
             hand: None,
             guide: None,
+            reached: false,
             room: Room { at: [0.0; 2], ahead: [0.0, -1.0] },
             high: 0.0,
             landing: None,
@@ -114,7 +120,11 @@ impl State {
             (self.of, self.hand, self.guide, self.many) = (Some(of), None, None, 0);
             self.slots.fill(None);
         }
-        (self.room, self.high, self.landing) = (*room, high, landing);
+        (self.room, self.high, self.landing) = (*room, high.max(0.0), landing);
+        self.reached = self.guide.is_some() && (self.reached || self.down());
+        if self.reached && self.high > UP {
+            (self.guide, self.reached) = (None, false);
+        }
         self.near.clear();
         self.near.reserve(STANDS);
         self.near.extend(r.stands_round(room.at, ROUND).take(STANDS).copied());
@@ -159,6 +169,11 @@ impl State {
         })
     }
 
+    /// Whether it stands where it was guided to, near enough, and may.
+    fn down(&self) -> bool {
+        self.high < DOWN && self.landing == Some(Landing::Clear) && self.guided().is_some_and(|(o, _)| o[0].hypot(o[1]) < REACHED)
+    }
+
     /// On the hologram of its ground (`v`), the display so far out: the clear places, the one in hand white; or the one it is guided to, the way over to it.
     pub fn lay(&self, p: &mut Painter, v: &View, r: &Relief, out: f64) {
         let inside = |o: P2| o[0].abs().max(o[1].abs()) < v.radius - 3.0;
@@ -172,6 +187,7 @@ impl State {
             p.path(&points, pen, true);
         };
         if let Some((o, ok)) = self.guided() {
+            let ok = ok || self.down();
             let colour = if ok { GREEN } else { WHITE };
             if inside(o) {
                 print(p, o, &Pen { colour, alpha: 1.0, width: 1.8, edge: 1.0, glow: 8.0 });
@@ -201,8 +217,11 @@ impl State {
             return;
         }
         let hand = self.index();
-        for (i, s) in self.list().iter().enumerate() {
-            let o = self.own(at(s.1));
+        // (The one in hand first: from high up they are so near one another on the hologram that only some of their numbers can be read.)
+        let (mut said, mut many) = ([[0.0; 2]; MOST], 0);
+        let order = core::iter::once(hand).chain((0..self.many).filter(|i| *i != hand)).filter(|i| *i < self.many);
+        for i in order {
+            let o = self.own(at(self.spots[i].1));
             if !inside(o) || (!told && i > 0) {
                 continue;
             }
@@ -212,7 +231,10 @@ impl State {
             if told
                 && self.many > 1
                 && let Some([x, y]) = on(o, 0.05)
+                && said[..many].iter().all(|q: &P2| (q[0] - x).hypot(q[1] - y) > 13.0 * p.unit)
             {
+                said[many] = [x, y];
+                many += 1;
                 let mut w = crate::hud_painter::Words::default();
                 let _ = write!(w, "{}", i + 1);
                 let size = if by { 12.0 } else { 10.5 };
@@ -226,17 +248,18 @@ impl State {
         let mut f = Facts::new(WHITE);
         if let Some((o, ok)) = self.guided() {
             let [first, second] = &mut f.lines;
-            if ok {
+            if self.down() {
                 f.colour = GREEN;
-                if self.high < DOWN {
-                    let _ = write!(f.name, "Down");
-                    let _ = write!(first.0, "the ramp may open");
-                    first.1 = PALE;
-                } else {
-                    let _ = write!(f.name, "Over it");
-                    let _ = write!(first.0, "{:.1} m down", self.high);
-                    first.1 = GREEN;
-                }
+                let _ = write!(f.name, "Down");
+                let _ = write!(first.0, "the ramp may open");
+                first.1 = PALE;
+                return f;
+            }
+            if ok && self.high >= DOWN {
+                f.colour = GREEN;
+                let _ = write!(f.name, "Over it");
+                let _ = write!(first.0, "{:.1} m down", self.high);
+                first.1 = GREEN;
                 return f;
             }
             let _ = write!(f.name, "Set down");
@@ -251,7 +274,7 @@ impl State {
                 let _ = write!(first.0, "here");
             }
             first.1 = WHITE;
-            let _ = write!(second.0, "{:.1} m over the ground", self.high);
+            let _ = if self.high < DOWN { write!(second.0, "on the ground") } else { write!(second.0, "{:.1} m over the ground", self.high) };
             return f;
         }
         let i = self.index();
@@ -368,6 +391,27 @@ mod tests {
         assert_eq!((s.guide, s.does()), (Some(to), [None, Some("No more landing there")]));
         s.done();
         assert_eq!((s.guide, s.does()[1]), (None, Some("Set down there")));
+    }
+    /// Set down a little beside the place it was guided to, it is down; gone up again, it is guided there no more; on the ground elsewhere, it still is.
+    #[test]
+    fn once_down_the_landing_is_over() {
+        let of = (Which::gate(3000), Chart::default());
+        let r = Relief::default();
+        let mut s = over(&[], [0.0; 2]);
+        s.done();
+        let to = at(s.guide.expect("one near"));
+        let mut beat = |s: &mut State, beside: f64, high: f64| s.beat(&r, &Room { at: [to[0] + beside, to[1]], ahead: [0.0, -1.0] }, (of, high, Some(Landing::Clear)));
+        beat(&mut s, 9.0, -0.02);
+        beat(&mut s, 9.0, 5.0);
+        assert!(s.guide.is_some() && !s.down(), "it was not there");
+        beat(&mut s, 1.0, 2.0);
+        assert!(!s.down());
+        beat(&mut s, 1.0, -0.02);
+        assert!(s.down() && s.high == 0.0);
+        beat(&mut s, 1.0, 1.0);
+        assert!(s.guide.is_some());
+        beat(&mut s, 1.0, UP + 0.1);
+        assert_eq!((s.guide, s.reached), (None, false));
     }
     /// Which way a place is: ahead is the way its nose goes.
     #[test]

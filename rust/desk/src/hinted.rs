@@ -21,26 +21,28 @@ impl Hinted {
     /// with the HUD up, what its displays' keys do and what the use key held frees the cursor for; a display out, those alone.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
         let Hinted { seated, pilots, hud, uses } = self;
-        let key = |p: &[Press]| p.first().map(name);
+        // (A key before a controller's button: with the keys moved about, the button would come first, its X taken for the key X.)
+        let key = |p: &[Press]| p.iter().find(|p| matches!(p, Press::Key(_))).or(p.first()).map(name);
         let b = &c.binds.buttons;
         let own = |k: usize| Some(ui::controls::key_name(&c.own[k]));
         if seated {
             // (The displays' keys as they are bound: two ways' keys said together, "↑↓", or "R / F".)
-            let pair = |a: usize, c: usize| {
-                let (a, c) = (key(&b[a])?, key(&b[c])?);
-                let arrow = |s: &str| ARROWS.iter().any(|w| w.1 == s);
-                Some(if arrow(&a) && arrow(&c) { a + &c } else { format!("{a} / {c}") })
+            let joined = |ways: &[usize]| {
+                let all: Option<Vec<String>> = ways.iter().map(|w| key(&b[*w])).collect();
+                all.map(|k| k.join(if k.iter().all(|k| ARROWS.iter().any(|w| w.1 == k)) { "" } else { " / " }))
             };
             // (Their lines are laid from the corner up: the last of them first.)
             let shows = hud.map_or([None; HINTS], |h| h.0).into_iter().rev().flatten().map(|(with, does)| {
                 let (verb, k) = match with {
-                    With::Along => (Verb::Press, pair(DISPLAY_UP, DISPLAY_DOWN)),
-                    With::Aside => (Verb::Press, pair(DISPLAY_LEFT, DISPLAY_RIGHT)),
+                    With::Along => (Verb::Press, joined(&[DISPLAY_UP, DISPLAY_DOWN])),
+                    With::Aside => (Verb::Press, joined(&[DISPLAY_LEFT, DISPLAY_RIGHT])),
                     With::Do => (Verb::Press, key(&b[DISPLAY_DO])),
+                    With::DoHeld => (Verb::Hold, key(&b[DISPLAY_DO])),
                     With::Key => (Verb::Press, key(&b[DISPLAYS])),
                     With::Held => (Verb::Hold, key(&b[DISPLAYS])),
                     With::LetGo => (Verb::LetGo, key(&b[DISPLAYS])),
-                    With::Push => (Verb::Push, Some("←→↓".to_string())),
+                    // (The mouse pushes it whatever its keys.)
+                    With::Push => (Verb::Push, Some(joined(&[DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_DOWN]).unwrap_or_else(|| "Mouse".to_string()))),
                 };
                 (verb, k, does)
             });
@@ -100,5 +102,17 @@ mod tests {
         assert!(said.iter().any(|h| h.1 == "G" && h.2 == "Power") && said.iter().all(|h| h.2 != "Turn it about"), "{said:?}");
         c.binds.buttons[DISPLAY_UP] = vec![Press::Key(sim::binds::Key::of("KeyR"))];
         assert!(of(&d).said(&c).iter().any(|h| h.1 == "R / ↓"));
+        // (Moved from H to J, the key is told, not the controller's button that is now the first of them.)
+        c.binds.buttons[DISPLAYS] = vec![Press::Button(None, 2), Press::Key(sim::binds::Key::of("KeyJ"))];
+        assert!(of(&d).said(&c).iter().any(|h| h.1 == "J" && h.2 == "Put away"));
+        // (The ring's: what pushes it, as bound; the mouse always does.)
+        let mut d = Displays::default();
+        d.called.key(true);
+        (0..20).for_each(|_| d.called.step(1.0 / 60.0));
+        let pushes = |c: &ui::controls::Controls| of(&d).said(c).into_iter().find(|h| h.0 == Verb::Push).map(|h| h.1);
+        assert_eq!(pushes(&c).as_deref(), Some("Mouse"));
+        assert_eq!(pushes(&ui::controls::Controls::default()).as_deref(), Some("←→↓"));
+        c.binds.buttons[DISPLAY_LEFT] = vec![Press::Key(sim::binds::Key::of("KeyJ"))];
+        assert_eq!(pushes(&c).as_deref(), Some("J / → / ↓"));
     }
 }

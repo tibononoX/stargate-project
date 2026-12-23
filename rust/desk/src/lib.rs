@@ -56,6 +56,7 @@ pub mod hud_space;
 pub mod hud_relief;
 pub mod hud_solids;
 pub mod hud_stands;
+pub mod hud_words;
 pub mod jumpered;
 pub mod kawooshed;
 pub mod meadowed;

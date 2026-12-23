@@ -431,7 +431,8 @@ fn flight(
         h.line_by(&over, &Look::of(GOLD, 1.7), &|i| if part(i) < 0.6 { mix(1.0, 0.9, part(i) / 0.6) } else { mix(0.9, last, (part(i) - 0.6) / 0.4) });
         if met.is_some() {
             crossed(h, over[N - 1], AMBER, t.now);
-        } else if !looks && strip.top[1].is_finite() {
+        } else if !looks && strip.top[1].is_finite() && strip.top[0] > 0.15 * long {
+            // (Nearer, it would be laid on the jumper.)
             let [x, y] = at(0.0, strip.top[1], strip.top[0]);
             h.line(&[[x, y - 3.0], [x, y - 11.0]], &Look::of(PALE, 1.0).glow(1.0));
             let mut w = Words::default();

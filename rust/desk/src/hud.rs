@@ -34,7 +34,7 @@ const STILL: f64 = 1.0;
 /// made for (the window's width, the view's); the rail's points on the window and a line's, kept; what its modes keep (`hud_modes.rs`); how long it
 /// took this frame.
 pub struct Hud {
-    painter: Painter,
+    pub(crate) painter: Painter,
     outline: Vec<[f32; 2]>,
     plane: [[f64; 3]; 3],
     rim: [[f64; 3]; 3],
@@ -222,9 +222,11 @@ fn flight_of(p: &crate::piloting::Piloting, throttle: f64, radius: f64, sea: Opt
     };
     let going = (speed > STILL).then_some(seen);
     let high = b.at[1] - sea.unwrap_or(0.0);
+    // (Its legs give a little as it stands: "-0.0 m".)
+    let over = p.high.map(|r| r.max(0.0));
     let (height, under) = match mode {
-        Mode::Hover => (p.high.map_or((None, high), |r| (Some("R"), r)), Some(("alt", high))),
-        Mode::Flight => ((None, high), p.high.map(|r| ("R", r))),
+        Mode::Hover => (over.map_or((None, high), |r| (Some("R"), r)), Some(("alt", high))),
+        Mode::Flight => ((None, high), over.map(|r| ("R", r))),
         Mode::Space => ((None, high), f.aloft.as_ref().map(|a| ("AP", apoapsis(p, a, drive, radius) - sea.unwrap_or(0.0)))),
     };
     Flight { mode, throttle: if b.flies { throttle } else { 0.0 }, nose, going, speed, height, under }

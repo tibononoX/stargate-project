@@ -89,7 +89,7 @@ The mockup is what the game is held to: its places, its sizes, its words, its co
 | 1 | Quick, and never waited for | **Built**, 2026-12-23 |
 | 2 | A place each | **Built**, 2026-12-23 |
 | 3 | The jumper's own display | **Built**, 2026-12-23 (its solids in light, which 4 and 7 use too) |
-| 4 | One list | **Built**, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; none can be taken off yet, nor could it in the mockup |
+| 4 | One list | **Built**, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; the key that picks one, held on it 0.7 s, takes it off (not tried yet) |
 | 5 | Keys alone | **Built**, 2026-12-23, with their bindings on the Controls page |
 | 6 | The ring | **Built**, 2026-12-23 |
 | 7 | What is under it | **Built**, 2026-12-23: in flight, hovering and in space |
@@ -99,6 +99,17 @@ All of it was flown three times in an open copy the same evening, held side by s
 What the first flight showed wrong is mended, and was seen so in the second: the corners of small marks shone as spikes; a volcano under the sea was listed as a place; the light on the pillar was cut askew on the glass; the panes' edges were too hard;
 the trees hid the clear places; the ramp, down, hid the first of the jumper's rows. What the second showed is mended, and was seen so in the third: a moon's name at the glass's edge ran over the list; the path over the small world began in spikes; nose up, the small
 jumper lay on its own rows (it is seen from farther, and higher, as it needs); what is half strong was drawn a quarter strong; far out, a height was said in bare kilometres; the ring's hints came with others.
+
+**Tried harder, and bettered, before they are handed over** (the owner, 2026-12-23, of the pictures beside the mockup's: "Test them more and try to find ways to improved them"): **begun**, that evening. Whatever would change the look that was
+approved is shown to the owner first. The first flight of it: H five times in a second leaves none stuck; a gate picked by the keys in 0.3 s; the mouse alone, the wheel, the icons; the gate dialled and open on its row; night, dawn; paused, its power off and on
+with displays out; the displays' keys changed on the Controls page, then flown with; led by its words to a clear place, down 0.9 m from its middle; two places marked. What it showed wrong, mended (**built, not flown yet**):
+
+- the hints named a controller's button before a key once the keys were moved ("Press X, Put away", where the key X changes the mode); the ring's named the arrows whatever was bound; the Controls page said "Up" beside "Left Arrow";
+- down where it was led to, it still said "Set down, −0.0 m over the ground": it says that it is down, and the landing is over once it goes up again;
+- over ground that falls away, the hologram's foot hung over the rail's words: it stays where it was, the ground rising in its place;
+- from high up the clear places' numbers lay on one another; the height of the highest ahead lay on the small jumper;
+- the tests now read every word on the glass and fail if two run over one another.
+
 What the game does otherwise than the mockup, so far:
 
 - **No soft glow of the whole HUD on itself**: each mark has its own light round it.
