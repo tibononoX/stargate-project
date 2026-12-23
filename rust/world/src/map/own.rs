@@ -3,6 +3,8 @@ use core::f64::consts::PI;
 use base::num::{F8, M8, V2, V3 as Three, V4, Wide};
 use base::sums;
 
+use super::GlobeMap;
+use super::craters::CRATER_CELLS;
 use super::crew::Crew;
 use super::ways::{Turns, V3};
 use base::bytemuck::Zeroable;
@@ -10,10 +12,29 @@ use base::bytemuck::Zeroable;
 use crate::gateLand::eight;
 use crate::gateLand::one::State;
 use crate::given::{Lattices, World_};
-use crate::numbers::CUT;
+use crate::numbers::{CUT, RANGES, SPURS, gullies_of};
 
-/// Where in its relief's pattern every gate stands, m: where its parts are gentlest at once within 20 m (found by today's web/scripts/ownSearch.ts).
-pub const OWN_AT: V3 = [38_962.22, -9259.59, -13_103.65];
+/// Where in its relief's pattern every gate stands, m: where its parts are gentlest at once within 20 m, the jumper's place in it. In the game's own land, with
+/// its ranges, its spurs and its gullies (found by `examples/flat_spot.rs`); in today's, without them (found by today's web/scripts/ownSearch.ts).
+const CARVED_AT: V3 = [38_855.20, 24_830.52, 38_075.80];
+const OWN_AT: V3 = [38_962.22, -9259.59, -13_103.65];
+/// What the game's own land has over today's: how high its ranges stand, how deep its spurs' valleys are, m, how gullied its slopes are; none of it: today's.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Carved {
+    pub ranges: f64,
+    pub spurs: f64,
+    pub gullies: f64,
+}
+impl Carved {
+    /// A map's, as its numbers tell its rules (`numbers::of`); none where it is held to today's (`Facts::ranges`).
+    pub fn of(map: &GlobeMap, ours: bool) -> Carved {
+        if ours { Carved { ranges: RANGES, spurs: SPURS, gullies: gullies_of(map.kit.no_water, map.craters.cut) } } else { Carved::default() }
+    }
+    /// Where in its relief's pattern its gate stands, m.
+    pub fn at(&self) -> V3 {
+        if self.spurs > 0.0 { CARVED_AT } else { OWN_AT }
+    }
+}
 /// The steepest the gate's own ground may be, degrees; how far round it that is judged, m; and its region.
 pub const FLAT: f64 = 1.0;
 const OWN: [f64; 3] = [5.0, 10.0, 20.0];
@@ -28,13 +49,18 @@ pub struct Own {
     world: World_,
 }
 impl Own {
-    /// On a planet of that radius.
-    pub fn new(radius_km: f64) -> Own {
+    /// On a planet of that radius, its land so carved.
+    pub fn new(radius_km: f64, carved: Carved) -> Own {
+        Own::standing(radius_km, carved, carved.at())
+    }
+    /// The same with its gate elsewhere in its relief's pattern, m.
+    pub fn standing(radius_km: f64, carved: Carved, gate: V3) -> Own {
         let (turns, mut lattices, mut world) = (Turns::default(), Lattices::zeroed(), World_::zeroed());
-        world.cutK_ = (radius_km * 1000.0 / CUT) as f32;
-        for (i, size) in SIZES.iter().enumerate() {
+        (world.R_, world.cutK_) = ((radius_km * 1000.0) as f32, (radius_km * 1000.0 / CUT) as f32);
+        (world.ranges_, world.spurs_, world.gullies_) = (carved.ranges as f32, carved.spurs as f32, carved.gullies as f32);
+        for (i, size) in SIZES.iter().chain(&CRATER_CELLS).enumerate() {
             let m = turns.of(TURN + i).map(|v| v / size);
-            let at: V3 = core::array::from_fn(|r| m[3 * r] * OWN_AT[0] + m[3 * r + 1] * OWN_AT[1] + m[3 * r + 2] * OWN_AT[2]);
+            let at: V3 = core::array::from_fn(|r| m[3 * r] * gate[0] + m[3 * r + 1] * gate[1] + m[3 * r + 2] * gate[2]);
             let (cell, within) = (at.map(|v| v.floor() as i32), at.map(|v| (v - v.floor()) as f32));
             (lattices.cell[i], lattices.within[i]) = (V4::new(cell[0], cell[1], cell[2], 0), V4::new(within[0], within[1], within[2], 0.0));
         }
@@ -54,7 +80,11 @@ impl Own {
     }
     /// How high its finest bumps stand at the gate, m.
     pub fn fine(&self) -> f64 {
-        f64::from(State::new(&self.world, &self.lattices).gateFine(off(0.0, 0.0)))
+        self.fine_at(0.0, 0.0)
+    }
+    /// The same at a place by it, m each way.
+    pub fn fine_at(&self, x: f64, z: f64) -> f64 {
+        f64::from(State::new(&self.world, &self.lattices).gateFine(off(x, z)))
     }
     /// Eight places at once, each by its map, so high over its sea, m (`over`): how cut its land is there; its hills, uplands and massifs at the gate, m, as
     /// mountainous as that (`belts`), formed by its climate (its year's warmth, °C, its rain, m a year, what its rain's season adds to its dry edge); what
@@ -79,6 +109,11 @@ impl Own {
             rolls: rolls[k].into(),
             bumps: bumps[k].into(),
         })
+    }
+    /// How high its bare relief stands at a place by the gate, m each way, on eight lands: how mountainous and how cut each is.
+    pub fn bare(&self, x: f64, z: f64, belts: &[f64; 8], rugged: &[f64; 8]) -> [f64; 8] {
+        let (mut land, lanes) = (eight::State::new(&self.world, &self.lattices), |v: &[f64; 8]| f32::lanes(|k| v[k] as f32));
+        land.gateBare(M8::all(true), Three::new(F8::all(x as f32), F8::all(0.0), F8::all(z as f32)), V2::new(lanes(belts), lanes(rugged))).array().map(f64::from)
     }
     /// Its steepest rise over run round the gate, on its own ground and over its region.
     fn steepest(&self, belts: f64, rugged: f64) -> [f64; 2] {
