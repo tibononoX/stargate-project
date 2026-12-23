@@ -14,6 +14,7 @@ pub mod layers;
 pub mod life;
 pub mod loudness;
 pub mod made;
+pub mod meter;
 pub mod mixer;
 pub mod place;
 pub mod render;
