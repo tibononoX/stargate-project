@@ -25,6 +25,7 @@ impl Shaped {
 }
 
 /// The shape's eight points, clockwise from the top left, `from` where it begins.
+#[cfg(any(windows, test))]
 fn corners(([w, h], cut): ([u32; 2], u32), from: [i32; 2]) -> [[i32; 2]; 8] {
     let [w, h] = [w, h].map(|v| i32::try_from(v).unwrap_or(i32::MAX / 2));
     let c = i32::try_from(cut).unwrap_or(0).min(w / 2).min(h / 2);

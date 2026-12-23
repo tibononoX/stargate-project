@@ -3,10 +3,12 @@
 use core::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering::*};
 use core::time::Duration;
 use std::panic::{AssertUnwindSafe, Location, catch_unwind};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::{JoinHandle, Thread};
 
 use crossbeam_queue::ArrayQueue;
+
+use crate::held::{held, may_wait};
 
 /// Who goes first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,8 +69,8 @@ pub struct Worked {
 struct Shared {
     queues: [ArrayQueue<(Job, Place)>; 4],
     closing: AtomicBool,
-    /// Whether its other threads work too (`Pool::all_hands`).
-    all: AtomicBool,
+    /// How many of its other threads work too (`Pool::hands_but`).
+    more: AtomicUsize,
     /// How long its threads have worked in all, ns; and by where their jobs were asked.
     worked: AtomicU64,
     by: Mutex<Vec<Worked>>,
@@ -83,7 +85,7 @@ impl Shared {
         Shared::run(job);
         let took = from.elapsed();
         self.worked.fetch_add(took.as_nanos() as u64, Relaxed);
-        let Ok(mut by) = self.by.lock() else { return };
+        let Ok(mut by) = held(&self.by) else { return };
         match by.iter_mut().find(|w| w.place == place) {
             Some(w) => (w.jobs, w.took) = (w.jobs + 1, w.took + took),
             None => by.push(Worked { place, jobs: 1, took }),
@@ -123,11 +125,15 @@ pub enum State<T> {
     Failed,
 }
 impl<T> Asked<T> {
+    /// An answer that is there already: what may not be made on another thread, made by who asks.
+    pub fn there(value: T) -> Asked<T> {
+        Asked { of: Arc::new(Answer { state: AtomicU8::new(DONE), wanted: AtomicBool::new(true), value: Mutex::new(Some(value)) }) }
+    }
     /// Its answer, once.
     pub fn take(&mut self) -> State<T> {
         match self.of.state.load(Acquire) {
             WAITING => State::Waiting,
-            DONE => self.of.value.lock().ok().and_then(|mut v| v.take()).map_or(State::Failed, State::Done),
+            DONE => held(&self.of.value).ok().and_then(|mut v| v.take()).map_or(State::Failed, State::Done),
             _ => State::Failed,
         }
     }
@@ -176,7 +182,7 @@ impl<R: Send + 'static> Hand<R> {
         if self.of.state.load(Acquire) == WAITING {
             return false;
         }
-        let Ok(mut room) = self.of.room.lock().or_else(|broken| {
+        let Ok(mut room) = held(&self.of.room).or_else(|broken| {
             self.of.room.clear_poison();
             Ok::<_, ()>(broken.into_inner())
         }) else {
@@ -198,7 +204,7 @@ impl<R: Send + 'static> Hand<R> {
         let out = match self.of.state.load(Acquire) {
             FREE => return At::Free,
             WAITING => return At::Working,
-            DONE => self.of.room.lock().map_or(At::Failed, |mut r| At::Done(take(&mut r))),
+            DONE => held(&self.of.room).map_or(At::Failed, |mut r| At::Done(take(&mut r))),
             _ => At::Failed,
         };
         self.of.state.store(FREE, Release);
@@ -212,7 +218,7 @@ impl<R: Send + 'static> Hand<R> {
 impl<R: Send> Task for HandOf<R> {
     fn run(&self) {
         let done = catch_unwind(AssertUnwindSafe(|| {
-            if let (true, Ok(mut room)) = (self.wanted.load(Relaxed), self.room.lock()) {
+            if let (true, Ok(mut room)) = (self.wanted.load(Relaxed), held(&self.room)) {
                 (self.work)(&mut room, &Wanted(&self.wanted));
             }
         }));
@@ -223,10 +229,26 @@ impl<R: Send> Task for HandOf<R> {
 /// The threads that make things, fewer than the computer has and after all else on it, so that it stays usable.
 pub struct Pool {
     shared: Arc<Shared>,
+    /// Those it started itself, waited for as it is let go of.
     threads: Vec<JoinHandle<()>>,
-    wake: Vec<Thread>,
+    /// How each is woken: told by who starts it, or by itself as it begins.
+    wake: Vec<Arc<OnceLock<Thread>>>,
+    /// Those that could not be started.
+    lost: usize,
     /// How many of them, the first, always work.
     always: usize,
+}
+
+/// What a thread of a pool does from its start to the pool's end: lived on whatever thread there is for it (`Pool::lives`).
+pub type Life = Box<dyn FnOnce() + Send>;
+/// A life left in memory for a thread that shares it and nothing else: where, a number a page's message can hold (`site/page/hand.js`).
+pub fn left(life: Life) -> usize {
+    Box::into_raw(Box::new(life)).expose_provenance()
+}
+/// The life left there, by whoever was told the number: once.
+pub fn found(at: usize) -> Life {
+    // SAFETY: `at` is `left`'s, told to one thread alone, which asks once: the box is whole and no other has it.
+    unsafe { *Box::from_raw(std::ptr::with_exposed_provenance_mut::<Life>(at)) }
 }
 
 impl Pool {
@@ -235,47 +257,90 @@ impl Pool {
     }
     /// The same, and `more` that work only while all hands are asked for (`all_hands`).
     pub fn with_more(always: usize, more: usize) -> Pool {
+        let (mut pool, lives) = Pool::lives(always, more);
+        for (k, life) in lives.into_iter().enumerate() {
+            match std::thread::Builder::new().name(format!("pool {k}")).spawn(life) {
+                Ok(t) => {
+                    let _ = pool.wake[k].set(t.thread().clone());
+                    pool.threads.push(t);
+                }
+                Err(_) => pool.lost += 1,
+            }
+        }
+        pool
+    }
+    /// The same, its threads started by another: a life for each, those that always work first. In a page, by its Workers (docs/systems/the-page.md); each
+    /// is to be begun, or what it is counted on for waits for the others.
+    pub fn lives(always: usize, more: usize) -> (Pool, Vec<Life>) {
         let shared = Arc::new(Shared {
             queues: core::array::from_fn(|_| ArrayQueue::new(ROOM)),
             closing: AtomicBool::new(false),
-            all: AtomicBool::new(false),
+            more: AtomicUsize::new(0),
             worked: AtomicU64::new(0),
             by: Mutex::new(Vec::with_capacity(PLACES)),
         });
-        let start = |k: usize| {
-            let s = shared.clone();
-            std::thread::Builder::new().name(format!("pool {k}")).spawn(move || works(&s, k >= always)).ok()
+        let wake: Vec<Arc<OnceLock<Thread>>> = (0..always + more).map(|_| Arc::default()).collect();
+        let life = |(k, me): (usize, &Arc<OnceLock<Thread>>)| -> Life {
+            let (s, me) = (shared.clone(), me.clone());
+            Box::new(move || {
+                let _ = me.set(std::thread::current());
+                works(&s, k.checked_sub(always));
+            })
         };
-        let threads: Vec<_> = (0..always + more).filter_map(start).collect();
-        let wake = threads.iter().map(|t| t.thread().clone()).collect();
-        Pool { shared, threads, wake, always }
+        let lives = wake.iter().enumerate().map(life).collect();
+        (Pool { shared, threads: Vec::new(), wake, lost: 0, always }, lives)
+    }
+    /// How many always work and how many more there are, for a computer of so many whole cores and so many threads run at once on them: two left, the
+    /// frame's and the sound's.
+    pub fn shared_out(cores: usize, at_once: usize) -> [usize; 2] {
+        let always = cores.saturating_sub(2).max(1);
+        [always, at_once.saturating_sub(2 + always)]
     }
 
     /// As many threads as there are whole cores, less two: the frame's and the sound's. All hands, as many as run at once on them, less the same two.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn for_this_computer() -> Pool {
-        let always = num_cpus::get_physical().saturating_sub(2).max(1);
-        Pool::with_more(always, num_cpus::get().saturating_sub(2 + always))
+        let [always, more] = Pool::shared_out(num_cpus::get_physical(), num_cpus::get());
+        Pool::with_more(always, more)
+    }
+    /// None in a page built without them (`lives`, for one that has): its jobs are done by who asks (`help`).
+    #[cfg(target_arch = "wasm32")]
+    pub fn for_this_computer() -> Pool {
+        Pool::new(0)
+    }
+
+    /// The same in a page, told how many threads the computer runs at once: a browser's cannot give way to all else on it as a computer's do (`works`), so
+    /// a twentieth are left free, one at least, and one for the page (the owner, 2026-12-23: "don't take ALL the power, like leave 5% or something").
+    /// The more give their room to the shaders being compiled, one to each (`hands_but`; `draw/src/apart.js`, by the same count).
+    pub fn in_a_page(at_once: usize) -> [usize; 2] {
+        let room = at_once.saturating_sub(at_once.div_ceil(20) + 1).max(1);
+        let always = Pool::shared_out(at_once / 2, at_once)[0].min(room);
+        [always, room - always]
     }
 
     /// How many of its threads always work.
     pub fn threads(&self) -> usize {
-        self.always.min(self.threads.len())
+        self.always.min(self.hands())
     }
     /// All its threads at work, or those alone that always are: while a world is waited for behind a loading screen, whose frames cost nothing, the
     /// computer's other half is of use too.
     pub fn all_hands(&self, on: bool) {
-        if self.shared.all.swap(on, Relaxed) != on && on {
+        self.hands_but(if on { 0 } else { usize::MAX });
+    }
+    /// All its threads but so many, those that always are still at work: the room left to what else the computer does for it (a page's shaders).
+    pub fn hands_but(&self, others: usize) {
+        let more = self.wake.len().saturating_sub(others).saturating_sub(self.always);
+        if self.shared.more.swap(more, Relaxed) < more {
             self.wake(1);
         }
     }
     /// How many there are, all hands asked for.
     pub fn hands(&self) -> usize {
-        self.threads.len()
+        self.wake.len() - self.lost
     }
     /// How many work now.
     pub fn at_work(&self) -> usize {
-        if self.shared.all.load(Relaxed) { self.threads.len() } else { self.threads() }
+        (self.always + self.shared.more.load(Relaxed)).min(self.hands())
     }
     /// How long its threads have worked in all: beside how long has gone by, how much of them a load leaves idle.
     pub fn worked(&self) -> Duration {
@@ -283,7 +348,7 @@ impl Pool {
     }
     /// The same by where their jobs were asked, those that took the longest first.
     pub fn worked_by(&self) -> Vec<Worked> {
-        let mut by = self.shared.by.lock().map(|b| b.clone()).unwrap_or_default();
+        let mut by = held(&self.shared.by).map(|b| b.clone()).unwrap_or_default();
         by.sort_by_key(|w| core::cmp::Reverse(w.took));
         by
     }
@@ -297,7 +362,7 @@ impl Pool {
                 return;
             }
             let done = catch_unwind(AssertUnwindSafe(|| f(&Wanted(&mine.wanted))));
-            let state = match (done, mine.value.lock()) {
+            let state = match (done, held(&mine.value)) {
                 (Ok(v), Ok(mut into)) => {
                     *into = Some(v);
                     DONE
@@ -315,7 +380,8 @@ impl Pool {
 
     fn wake(&self, n: usize) {
         // (Each alike: one that is working takes it as told, and looks again before it sleeps.)
-        for t in self.wake.iter().take(if n == 1 { usize::MAX } else { n }) {
+        // (One that has not begun looks before it sleeps too.)
+        for t in self.wake.iter().take(if n == 1 { usize::MAX } else { n }).filter_map(|t| t.get()) {
             t.unpark();
         }
     }
@@ -347,6 +413,26 @@ impl Pool {
     pub fn help(&self, jobs: usize) -> usize {
         (0..jobs).map_while(|_| self.shared.pop(0, 4)).map(|(job, _)| Shared::run(job)).count()
     }
+    /// The same, for so many ms, or till none is left; nothing where it has threads.
+    pub fn lend(&self, ms: u64) {
+        let from = web_time::Instant::now();
+        while self.threads() == 0 && from.elapsed() < Duration::from_millis(ms) && self.help(1) > 0 {}
+    }
+    /// A moment given to what is made beside: slept, where threads make it; in a page, whose own thread cannot sleep, spent making it with them, if any.
+    pub fn rest(&self, ms: u64) {
+        if !cfg!(target_arch = "wasm32") {
+            return std::thread::sleep(Duration::from_millis(ms));
+        }
+        let from = web_time::Instant::now();
+        while from.elapsed() < Duration::from_millis(ms) {
+            if self.help(1) == 0 {
+                if self.threads() == 0 {
+                    return;
+                }
+                core::hint::spin_loop();
+            }
+        }
+    }
 }
 
 impl Drop for Pool {
@@ -360,12 +446,14 @@ impl Drop for Pool {
 }
 
 /// A thread's life: `more`, one of those that work only while all hands are asked for (and then beside all else on the computer, not after it).
-fn works(s: &Shared, more: bool) {
-    if !more {
+/// `more`: which of those that do not always work it is, if it is one.
+fn works(s: &Shared, more: Option<usize>) {
+    may_wait();
+    if more.is_none() {
         below_others();
     }
     while !s.closing.load(Relaxed) {
-        match if more && !s.all.load(Relaxed) { None } else { s.pop(0, 4) } {
+        match if more.is_some_and(|k| k >= s.more.load(Relaxed)) { None } else { s.pop(0, 4) } {
             Some(job) => s.timed(job),
             None => std::thread::park(),
         }
@@ -422,6 +510,34 @@ mod tests {
         assert_eq!(pool.help(10), 4);
         assert_eq!(*said.lock().expect("ours"), ["frame", "ahead", "idle"]);
         drop(kept);
+    }
+
+    #[test]
+    fn lives_lived_by_another_s_threads_do_the_same() {
+        let (pool, lives) = Pool::lives(2, 1);
+        assert_eq!((pool.threads(), pool.hands(), lives.len()), (2, 3, 3));
+        // (Asked before any has begun: done all the same.)
+        let mut early = pool.ask(Need::Ahead, |_| 7);
+        // (Each told where its life is, as a page tells its Workers.)
+        let threads: Vec<_> = lives.into_iter().map(left).map(|at| std::thread::spawn(move || found(at)())).collect();
+        assert_eq!(wait(&mut early), Some(7));
+        for k in 0..200u64 {
+            assert_eq!(wait(&mut pool.ask(Need::Ahead, move |_| k + 1)), Some(k + 1));
+        }
+        assert!(pool.each(1000, |_| {}));
+        assert!(matches!(Asked::there(3).take(), State::Done(3)));
+        drop(pool);
+        assert!(threads.into_iter().all(|t| t.join().is_ok()), "they end with their pool");
+    }
+
+    #[test]
+    fn two_are_left_for_the_frame_and_the_sound() {
+        assert_eq!([[8, 16], [4, 8], [4, 4], [2, 4], [1, 2]].map(|[c, t]| Pool::shared_out(c, t)), [[6, 8], [2, 4], [2, 0], [1, 1], [1, 0]]);
+    }
+
+    #[test]
+    fn a_page_s_leave_one_thread_in_twenty_free() {
+        assert_eq!([32, 16, 8, 4, 2, 1].map(Pool::in_a_page), [[14, 15], [6, 8], [2, 4], [1, 1], [1, 0], [1, 0]]);
     }
 
     #[test]
@@ -482,6 +598,12 @@ mod tests {
         assert_eq!((pool.threads(), pool.at_work()), (1, 4));
         pool.all_hands(false);
         assert_eq!(wait(&mut pool.ask(Need::Idle, |_| 1)), Some(1), "the one goes on");
+        // (Room left to others, one thread each; the one that always works is never theirs.)
+        assert_eq!([0, 1, 3, 4, 90].map(|n| (pool.hands_but(n), pool.at_work()).1), [4, 3, 1, 1, 1]);
+        pool.hands_but(1);
+        let met = Arc::new(std::sync::Barrier::new(3));
+        let mut all: Vec<_> = (0..3).map(|_| met.clone()).map(|m| pool.ask(Need::Ahead, move |_| m.wait().is_leader())).collect();
+        assert_eq!(all.iter_mut().filter_map(wait).filter(|leads| *leads).count(), 1, "three at once");
     }
 
     #[test]

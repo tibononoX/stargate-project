@@ -87,6 +87,11 @@ fn a_crate_that_uses_one_it_may_not_fails() {
 #[test]
 fn a_global_that_changes_fails() {
     wrong(&[("base/src/lib.rs", &(FILE.to_string() + "static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);\n"))], "N is a global that changes");
+    // (What a thread keeps as its own in a page, in its two files alone.)
+    let own = "thread_local! {\n    static MINE: u32 = const { 1 };\n}\n";
+    wrong(&[("base/src/lib.rs", &(FILE.to_string() + own))], "thread_local! is a global that changes");
+    let e = checked(&tree(&[("base/src/held.rs", own)])).expect_err("no page has it");
+    assert!(!e.contains("global"), "{e}");
 }
 
 #[test]

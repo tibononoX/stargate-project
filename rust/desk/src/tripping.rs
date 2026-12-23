@@ -1,12 +1,13 @@
 //! From world to world through the gate: the world its open wormhole leads to is made ahead, unseen, as a ship's is (`switching.rs`); one on
 //! foot who steps into its event horizon (`sim::passing`) is, once that world is ready, before the gate there, as far aside as one went in,
 //! stepping out of it by oneself. The gates' machine goes with one: the gate there is the same wormhole's other end.
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
 use sim::passing::{STEPS_OUT, aside, steps_in, steps_out};
+use web_time::Instant;
 use world::worlds::Which;
 
 use crate::ahead::{Making, WorldId};

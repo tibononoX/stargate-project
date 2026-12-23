@@ -4,7 +4,8 @@
 //! flying, the jumper parked again by its gate. The game itself never asks for one. How far it has come, step by step, then till its land, its
 //! trees and its light are in round the eye (`Flown::loading`): the editor's loading screen (the owner, 2026-12-22: "make the viewport black
 //! with a loading screen & progress bar until the scene is fully loaded").
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Need, Pool};
 use draw::scene::Scene;
@@ -24,7 +25,8 @@ const ID: u32 = 0;
 pub const START: [f64; 5] = [0.0, 12.0, 60.0, 0.0, 5.0];
 /// Settled once nothing has waited for so many beats in a row; or, whatever still waits, after so long.
 const QUIET: u32 = 30;
-const LONGEST: Duration = Duration::from_secs(120);
+/// (A page's may be minutes: its shaders are compiled one after the other, its jobs done by the frame's own thread.)
+const LONGEST: Duration = Duration::from_secs(if cfg!(target_arch = "wasm32") { 900 } else { 120 });
 
 /// Gone over to a world: when, how many beats nothing waited, how far its loading screen says it has come.
 struct Settling {
@@ -32,6 +34,10 @@ struct Settling {
     since: Instant,
     quiet: u32,
     shown: Forward,
+    /// In a page, how far its shaders have come while they are still being made: nothing is drawn, nor made by the card, till they are in.
+    shaders: Option<f64>,
+    #[cfg(target_arch = "wasm32")]
+    told: crate::web::Waits,
 }
 
 #[derive(Default)]
@@ -78,12 +84,23 @@ impl Flown {
             return Some(Loading { which, step, within });
         }
         let s = self.opening.settling.as_ref()?;
+        if let Some(within) = s.shaders {
+            return Some(Loading { which: s.which, step: ROUND - 1, within });
+        }
         Some(Loading { which: s.which, step: s.shown.step, within: s.shown.within })
     }
     /// Its world just made (opened anew rather than in place: `Flown::new`): what round the eye waits for told as a world opened in place's.
     pub fn settle_anew(&mut self, pool: &Pool) {
         pool.all_hands(true);
-        self.opening.settling = Some(Settling { which: self.which(), since: Instant::now(), quiet: 0, shown: Forward::default() });
+        self.opening.settling = Some(Settling {
+            which: self.which(),
+            since: Instant::now(),
+            quiet: 0,
+            shown: Forward::default(),
+            shaders: None,
+            #[cfg(target_arch = "wasm32")]
+            told: Default::default(),
+        });
     }
     /// How much of a step round the eye is made and how much of it waits: its land's pieces and pages, its trees and their tiles; its light, by what waits.
     fn come(&self, step: usize) -> (usize, usize) {
@@ -113,9 +130,16 @@ impl Flown {
         ]
     }
     /// A beat of what round the eye is waited for: settled once nothing waited for `QUIET` beats, or after `LONGEST`.
-    fn settling(&mut self, pool: &Pool) {
+    fn settling(&mut self, pool: &Pool, scene: &Scene) {
         if !self.settles() {
             return;
+        }
+        if let Some(s) = &mut self.opening.settling {
+            s.shaders = (cfg!(target_arch = "wasm32") && !self.drawn && scene.programs.waiting()).then(|| scene.programs.come());
+            // (A page's shaders are compiled on the computer's threads too: one left to each, or it would have no room left, `Pool::in_a_page`.)
+            if cfg!(target_arch = "wasm32") {
+                pool.hands_but(scene.programs.making());
+            }
         }
         let waits = self.waited();
         for (_, name, _) in waits.into_iter().filter(|w| w.0) {
@@ -124,12 +148,16 @@ impl Flown {
         let first = waits.into_iter().filter(|w| w.0).map(|w| w.2).min();
         let come = [ROUND, ROUND + 1, ROUND + 2].map(|k| self.come(k));
         let Some(s) = &mut self.opening.settling else { return };
+        #[cfg(target_arch = "wasm32")]
+        s.told.beat(&waits, &come);
         s.shown.beat(first, |k| come[k - ROUND]);
         s.quiet = if first.is_some() { 0 } else { s.quiet + 1 };
         if s.quiet >= QUIET || s.since.elapsed() > LONGEST {
             let still = if s.quiet >= QUIET { "" } else { ", some of it still waiting" };
             println!("{:?}: all of it in round the eye in {:.1} s{still}", s.which, s.since.elapsed().as_secs_f64());
             println!("{}", self.load.told());
+            #[cfg(target_arch = "wasm32")]
+            crate::web::logged(&format!("all of it in round the eye in {:.1} s{still}\n{}", s.since.elapsed().as_secs_f64(), self.load.told()));
             self.opening.settling = None;
             pool.all_hands(false);
         }
@@ -157,7 +185,7 @@ impl Flown {
 
     /// A beat of it: the world asked for got ready, then gone over to; the eye at its start, flying.
     pub(crate) fn opened(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
-        self.settling(pool);
+        self.settling(pool, scene);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
         if !self.opening.ahead.has(ID) {

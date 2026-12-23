@@ -62,7 +62,7 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
 pub struct Watch {
     pub frames: Vec<ui::DevLine>,
     /// Where one was, m from the planet's middle, and when; how fast one went since, m/s.
-    was: Option<([f64; 3], std::time::Instant)>,
+    was: Option<([f64; 3], web_time::Instant)>,
     speed: f64,
     /// The processor's frames since last told: each part's time, ns, summed (the whole frame's under `""`); how many frames.
     cpu: Vec<(&'static str, u64)>,
@@ -159,7 +159,7 @@ fn dev_lines(f: &Flown, w: &mut Watch, (here, gate): ([f64; 2], [f64; 2])) -> Ve
     let r = f.over.radius();
     // (How fast, from where one was a quarter of a second ago.)
     let at = f.at.up.map(|c| c * (r + f.at.y));
-    let now = std::time::Instant::now();
+    let now = web_time::Instant::now();
     match w.was {
         Some((was, when)) if now.duration_since(when).as_secs_f64() >= 0.25 => {
             let d = (0..3).map(|i| (at[i] - was[i]).powi(2)).sum::<f64>().sqrt();

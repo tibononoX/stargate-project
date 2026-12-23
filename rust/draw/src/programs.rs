@@ -2,13 +2,14 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use base::jobs::{Asked, Need, Pool, State};
+use base::jobs::{Need, Pool, State};
 use web_time::Instant;
 
 use crate::bound::{Bind, Program, made};
 use crate::dxil::{self, Dxil, Stage};
 use crate::groups;
 use crate::list::{Deep, FRAME, Into, Pass, Res};
+use crate::making::Making;
 use crate::pictures;
 
 #[derive(Clone)]
@@ -32,7 +33,7 @@ pub struct Slot {
     pub tile: Option<u32>,
     texts: Texts,
     ready: Option<Made>,
-    asked: Option<Asked<Result<(Made, u64), String>>>,
+    asked: Option<Making>,
     /// Still to be asked for, another drawing for it meanwhile (`stand_in`).
     later: Option<Order>,
     /// How long it took to make, ns.
@@ -89,7 +90,7 @@ fn stand_in(base: &str, tile: Option<u32>) -> Option<u32> {
     tile.filter(|k| base == "colour" && *k < 8 && k % 4 != 3).map(|k| k | 3)
 }
 
-struct Order {
+pub(crate) struct Order {
     device: wgpu::Device,
     name: &'static str,
     base: &'static str,
@@ -177,10 +178,7 @@ impl Programs {
             let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
             s.about = trust.dxil.as_ref().and_then(|d| d.took(s.program.name)).unwrap_or(s.texts.long() as f64 * A_BYTE).max(1e-3);
             s.begun = begun.clone();
-            s.asked = Some(pool.ask(Need::UnderTheFeet, move |_| {
-                begun.get_or_init(Instant::now);
-                order.made()
-            }));
+            s.asked = Some(Making::of(order, pool, Need::UnderTheFeet, begun));
         }
         asked
     }
@@ -192,7 +190,7 @@ impl Programs {
                 break;
             }
             if let Some(order) = s.later.take() {
-                s.asked = Some(pool.ask(Need::Idle, move |_| order.made()));
+                s.asked = Some(Making::of(order, pool, Need::Idle, Arc::default()));
                 busy += 1;
             }
         }
@@ -234,7 +232,11 @@ impl Programs {
     }
     /// Whether some asked for are still being made: those left for later apart.
     pub fn waiting(&self) -> bool {
-        self.slots.iter().any(|s| s.asked.is_some())
+        self.making() > 0
+    }
+    /// How many are asked for and not there yet.
+    pub fn making(&self) -> usize {
+        self.slots.iter().filter(|s| s.asked.is_some()).count()
     }
 
     /// What a program's kind is drawn with: its own, or the one that draws for it.
@@ -261,7 +263,11 @@ fn now_there<F: Future>(f: F) -> Option<F::Output> {
 const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(greater_equal)"];
 
 impl Order {
-    fn made(&self) -> Result<(Made, u64), String> {
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn device(&self) -> &wgpu::Device {
+        &self.device
+    }
+    pub(crate) fn made(&self) -> Result<(Made, u64), String> {
         let from = Instant::now();
         let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::Internal].map(|f| self.device.push_error_scope(f));
         let made = if let Some(run) = &self.texts.run { self.runs(run) } else { self.draws() };
@@ -298,6 +304,9 @@ impl Order {
             let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
             return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
         }
+        // (A page's compiler refuses a derivative where pixels of a quad may part, which the others take as drawn: told to take it too.)
+        #[cfg(target_arch = "wasm32")]
+        let text: Cow<'_, str> = format!("diagnostic(off, derivative_uniformity);\n{text}").into();
         let d = wgpu::ShaderModuleDescriptor { label: Some(self.name), source: wgpu::ShaderSource::Wgsl(text) };
         Ok((if self.trust.unchecked { trusted(&self.device, d) } else { self.device.create_shader_module(d) }, constants))
     }

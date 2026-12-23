@@ -3,6 +3,8 @@
 //! twice: a third of what a tile took, 17 ms of 50.
 use std::sync::{Arc, Mutex, PoisonError};
 
+use base::held::held;
+
 use super::{TileKey, TileNumbers};
 
 /// Kept by where they lie, 4 by 4 of them apart, two faces of the cube: more than a tile reads, and than lie within the trees' reach of an eye on any
@@ -20,7 +22,7 @@ impl Near {
     /// A square, `made` if it is not the one kept in its place: into the room of the one it takes the place of, if nobody reads that any more.
     pub(crate) fn square(&self, key: TileKey, made: impl FnOnce(&mut TileNumbers)) -> Arc<TileNumbers> {
         let k = ((key.face % FACES) * APART + key.j % APART) * APART + key.i % APART;
-        let mut slot = self.0[k as usize].lock().unwrap_or_else(PoisonError::into_inner);
+        let mut slot = held(&self.0[k as usize]).unwrap_or_else(PoisonError::into_inner);
         if let Some((_, square)) = slot.as_ref().filter(|s| s.0 == key) {
             return square.clone();
         }

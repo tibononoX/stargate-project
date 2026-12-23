@@ -14,7 +14,7 @@ the weather was tied to the climate map's averages and given a check against the
 built**: 18 phases, **some 50 to 85 h, a guess** ([part 12](rust-weather-plan/12-phases.md)); costs on the card are guesses until timed. **The owner answered its eighteen
 questions on 2026-12-22** ([part 13](rust-weather-plan/13-questions.md)). **Checked afresh on 2026-12-23** ([part 18](rust-weather-plan/18-the-check-of-2026-12-23.md)): the idea holds; its lows were too few, their fronts
 whirls and not commas, its hours and its order out of date. **The owner took the check's advice that day** ("Yes, take it"), and the parts hold it since: what one can see comes after the new light and the suns, the calculations
-could start earlier, a planet's weather is seen from orbit first, behind a switch, more lows with their shape set from pictures, old snow from the climate. **No phase has begun**; each keeps its own OK.
+could start earlier, a planet's weather is seen from orbit first, behind a switch, more lows with their shape set from pictures, old snow from the climate. **The line with the ground was drawn that day too** ([the ground's plan](rust-plan/20-the-ground.md)): the weather says what lies, as amounts; how each kind of ground looks under it is that plan's (parts 05, 08 and 12 say so). **No phase has begun**; each keeps its own OK.
 
 **The index.** Part 01 binds every other; part 04 is the heart of it.
 

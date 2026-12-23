@@ -1,0 +1,23 @@
+/* The page round the game, in the gate room computer's look (docs/UI_STYLE.md). */
+@font-face { font-family: Michroma; src: url(fonts/Michroma-Regular.ttf); }
+@font-face { font-family: Chakra; src: url(fonts/ChakraPetch-Medium.ttf); font-weight: 500; }
+:root { --u: min(0.86vw, 1.62vh); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #01070d; color: #d3f4ff; font: 500 calc(var(--u) * 1.1) Chakra, sans-serif; }
+#game { display: block; width: 100vw; height: 100vh; outline: none; }
+#start {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.2);
+  background: radial-gradient(ellipse at center, #0a2c47 0%, #041421 55%, #01070d 100%);
+}
+#start h1 { margin: 0; font: calc(var(--u) * 2.5) Michroma, sans-serif; color: #7fe9ff; letter-spacing: 0.08em; }
+#state { margin: 0; color: #7fb6cb; font-variant-numeric: tabular-nums; }
+#took { margin: 0; color: #7fb6cb; font-size: calc(var(--u) * 0.9); font-variant-numeric: tabular-nums; }
+#play {
+  font: calc(var(--u) * 1.1) Michroma, sans-serif; color: #01070d; background: #7fe9ff; border: 0; cursor: pointer;
+  padding: calc(var(--u) * 0.7) calc(var(--u) * 2.4);
+  clip-path: polygon(calc(var(--u) * 0.8) 0, 100% 0, 100% calc(100% - var(--u) * 0.8), calc(100% - var(--u) * 0.8) 100%, 0 100%, 0 calc(var(--u) * 0.8));
+}
+#play:hover { background: #ffffff; }
+#said {
+  display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 60vw; margin: 0; padding: calc(var(--u) * 1.2);
+  background: #041421; border: 1px solid #ffb02e; color: #d3f4ff; white-space: pre-wrap;
+}

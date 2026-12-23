@@ -43,7 +43,7 @@ impl Crust {
         let rock = (body.radius_km * 1000.0 < ROCK_UNDER).then(|| RockShape::new(seed, body.radius_km * 1000.0));
         let plated = body.regime == Regime::Plates && rock.is_none();
         let plates = if plated { plates_of(seed, body.radius) } else { Vec::new() };
-        let belts = Belts::new(&land, plates.len());
+        let belts = Belts::new(&land, seed, plates.len(), body.radius);
         let mut ground = Ground { land, plates, radius_km: body.radius_km, spread: 0.0, belts, turns: Turns::default(), rock };
         if !plated {
             return Crust { ground, rounds: Vec::new(), edges: vec![0.0; n], crust: vec![0.0; n], ages: vec![0.0; n] };

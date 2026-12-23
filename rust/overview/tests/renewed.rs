@@ -43,3 +43,39 @@ fn nothing_being_written_is_lost() {
         assert!(!rests(&s));
     }
 }
+
+/// Started again as the new one is, its first word said into a pipe that is then closed: what it opens writes in a window of its own, not in that pipe.
+#[test]
+fn what_a_renewed_one_opens_has_nothing_of_the_closed_pipe() {
+    use std::io::BufRead;
+    use std::process::{Command, Stdio};
+    let told = "OVERVIEW_TEST_SAYS";
+    if let Ok(file) = std::env::var(told) {
+        // (Its other end is closed by now.)
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let line = format!("$a = [Console]::IsOutputRedirected; \"$a it's & so\" | Out-File -Encoding ascii '{file}'");
+        return overview::opens::apart("powershell.exe", &["-NoProfile", "-Command", &line], &std::env::temp_dir(), false);
+    }
+    let file = std::env::temp_dir().join(format!("overview-apart-{}.txt", std::process::id()));
+    let mut new = Command::new(std::env::current_exe().expect("itself"));
+    new.args(["--exact", "what_a_renewed_one_opens_has_nothing_of_the_closed_pipe", "--nocapture"]).env(told, &file).stdout(Stdio::piped()).stderr(Stdio::null());
+    let mut new = new.spawn().expect("started");
+    // (Closed once it has begun: the tests' own runner ends at a pipe closed before.)
+    let mut out = std::io::BufReader::new(new.stdout.take().expect("its words")).lines();
+    assert!(out.by_ref().map_while(Result::ok).any(|l| l.contains("running 1 test")));
+    drop(out);
+    new.wait().ok();
+    let said = (0..150).find_map(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        std::fs::read_to_string(&file).ok().filter(|t| t.ends_with('\n'))
+    });
+    std::fs::remove_file(&file).ok();
+    assert_eq!(said.as_deref().map(str::trim), Some("False it's & so"));
+}
+
+#[test]
+fn what_is_told_to_a_program_is_read_back_the_same() {
+    use overview::opens::quoted;
+    assert_eq!([quoted("-Command"), quoted("a b"), quoted("")], ["-Command", "\"a b\"", "\"\""]);
+    assert_eq!([quoted(r#"say "a b""#), quoted(r"C:\a b\")], [r#""say \"a b\"""#, r#""C:\a b\\""#]);
+}

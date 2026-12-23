@@ -11,7 +11,7 @@ use super::GlobeMap;
 use super::climate::past_noon;
 use super::covers::{MapCovers, QuickBiome, There, game_biome, summer_dry};
 use super::crew::Crew;
-use super::own::{FLAT, Over, Own, Rings};
+use super::own::{Carved, FLAT, Over, Own, Rings};
 use super::rolling::{Drawn, grows};
 use super::ways::{Grid, RAD, V3, around, aside, cross, dot, face_way, long};
 
@@ -95,10 +95,10 @@ fn norm(v: V3) -> V3 {
 }
 
 impl<'a> Places<'a> {
-    /// `gravity`: the Earth's 1; `dangers`: `dangers_of`.
-    pub fn new(map: &'a GlobeMap, env: &'a Environment, gravity: f64, dangers: &[SurvivalProblem], crew: Crew<'_>) -> Places<'a> {
+    /// `gravity`: the Earth's 1; `dangers`: `dangers_of`; `carved`: how its land is.
+    pub fn new(map: &'a GlobeMap, env: &'a Environment, gravity: f64, dangers: &[SurvivalProblem], carved: Carved, crew: Crew<'_>) -> Places<'a> {
         let grid = Grid::new(map.size, crew);
-        let own = Own::new(map.radius_km);
+        let own = Own::new(map.radius_km, carved);
         let drawn = Drawn::new(map.radius_km, &own);
         let rings = Rings::new(&own, ridges_of(map), crew);
         let (able, weights) = (Vec::new(), Vec::new());

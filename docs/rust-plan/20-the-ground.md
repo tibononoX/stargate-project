@@ -1,0 +1,99 @@
+# 20. The ground: every kind, in every climate, ready for the weather, at a low cost
+
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner took every choice as recommended, the same day.** A part was added the same day, on what stands on the ground and what crosses it (part 8). The owner, 2026-12-23:
+"Have a high intensity research to make a plan to overall our ground textures, different types needed, how we can improve their visuals, parallax, mip-maps,
+every trick used etc, how to make the ground looks varied and natural for all biomes, what makes it believable, little details, animations etc. Lay in the
+ground work for the future weather as well, rain on the ground, puddles, eventually floods ect. How would the ground type react to different climates too, dry,
+humid, wet, cold, frozen etc all possible. And decide whether or not we need more ground types per biomes, to add in variety. All while keeping in mind the
+costs and trying to keep it low".
+
+| Part | What it holds |
+|---|---|
+| [render tricks 19](../render-tricks/11-the-grounds-textures.md) | Every trick for a ground's textures, its cost and whether it suits us: parallax of each kind, blending by height, breaking repetition, what mip-maps lose, kept pictures, detail by distance; which need a stored picture |
+| [render tricks 20](../render-tricks/12-the-ground-wet-and-moving.md) | Why wet ground is darker and by how much, puddles, rings in rain, drying, frost and ice, prints, small movements, what a flood asks |
+| [01-what-there-is.md](20-the-ground/01-what-there-is.md) | The ground today, read in the code: its eleven kinds, where each lies, how it is kept near and far, what it knows of water and cold, where it falls short, what it costs |
+| [02-real-ground.md](20-the-ground/02-real-ground.md) | The science: what one sees at a boot, at 10 m, at 100 m and from the air; six rules of where things lie; what colours a soil; the grounds of each climate and rock; how fast ground drinks and dries |
+| [03-the-states.md](20-the-ground/03-the-states.md) | Dry, damp, soaked, flooded, freezing, frozen, thawing, snowed on, baked, salted: what each is, how long it lasts, each kind's answer, what moves |
+| [04-the-design.md](20-the-ground/04-the-design.md) | The design: a kind's card of numbers, two faces chosen by the place, kinds laid by the land's shape, the line between the weather and the ground, near and far at two speeds, gloss on the new light, a flood's seam, what pays for it |
+| [05-biome-by-biome.md](20-the-ground/05-biome-by-biome.md) | More kinds of ground? The answer, what each way of adding variety costs, the 32 covers one by one, where each ground asked for before goes |
+| [06-the-steps.md](20-the-ground/06-the-steps.md) | The steps, each with what a player sees, what done means, its cost and its hours as guesses; what is dropped if it does not pay; where it could come |
+| [07-risks-measures-choices.md](20-the-ground/07-risks-measures-choices.md) | What this research did not do; the risks; what to measure first; the owner's eleven choices |
+| [08-what-stands-and-what-crosses.md](20-the-ground/08-what-stands-and-what-crosses.md) | How the ground marks what stands on it and what crosses it (the owner, 2026-12-23: "trees at their roots, footsteps, the gate"): what is drawn today and for which things, what really happens by cause, prints, one rule for every thing, what can be worked out and what must be saved, its cost, how dirty the gate may get |
+| [09-making-the-textures.md](20-the-ground/09-making-the-textures.md) | **Comes first** (the owner, 2026-12-23): how to make textures that look good and never look the same twice, why today's look alike, the numbers that check them; the propositions a kind, shown in pictures and chosen by the owner before anything goes in the game; its steps T1 to T4 |
+| [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
+
+## In short
+
+- **The ground is better stocked than it is used.** Eleven kinds, each painted twice by its own rule from the world's seed, laid in hexagons at three sizes
+  with relief in depth: nothing repeats and nothing is a stored picture. But a kind's second painting is read by size, not by place, so 22 paintings give 11
+  looks; kinds lie in round patches by chance; a cover's soil is one colour; and the ground of a place is the same at every hour of every year but for the
+  snow line. Its wetness comes from the climate's yearly rain: nothing of the weather reaches it.
+- **Real ground is believable by where things lie, more than by finer pictures**: fine and dark in the hollows, stony and pale on the rises, sand in the lee,
+  the largest stones at a slope's foot, frost's rings in the cold; and by how each kind answers water, each in its own way and time: clay puddles in any real
+  rain and sand almost never, rock is dry in an hour and moss the next day.
+- **More kinds of ground? No, but for two: ice and clinker** (lava's rubble). Four covers have no ground of their own make; the other 28 get their own look
+  from what costs nothing in a frame: the second faces used by place, tints, sorting by the land's shape, and states. A new kind adds nothing to read in a
+  frame and 2.8 MB; what it costs is three to four hours of work to be finished whole.
+- **One card of numbers a kind, five amounts from the weather.** The weather says how much water is on the skin and in the body of the ground, what snow and
+  frost lie, and how warm the ground is; the ground says what that looks like on each kind. The amounts are water, never a look, so puddles, mud, frost, a
+  thaw, drought's cracks, salt and one day a flood's silt all come from them without a second rework.
+- **The tricks are mostly ours already** (hexagons, three sizes, blending by height, parallax with its own shade, kept rings). What is left to take is not
+  to work out again, in every frame, what does not hang on the eye: the bumps' shade from the sun and the sky a crevice sees. Keeping them is the plan's first
+  work and what pays for the rest; and two cheap guards so that wet ground does not shimmer.
+- **It costs nothing where the ground is dry**, and a guessed 0.1 to 0.3 ms where it is wet, against a guessed 0.5 to 2 ms given back on foot. **Nothing
+  here was timed**: the first step times each part of the ground, and the plan says what it drops if the time is not there.
+- **What stands on the ground follows one rule**, where today the gate, the DHD and the rocks have three and trunks, the jumper and the walker none: a
+  thing says what it is made of; its foot takes the ground's colour read under it; splash, dust, damp, moss on the damp side and what the wind heaps come
+  from the ground's kind and the weather's amounts. All of it is the same for every player with nothing saved, but for prints, which wait with "things that
+  last". The gate's approved look is kept under it: dirt lies on it, never above a metre, and nothing of the Ancients' rusts.
+- **Why the ground looks alike is in how its textures are painted**, not in a repeat: shapes evenly spaced, of one size, round, never lying on one another, the same picture
+  blown up for the broad size. [Part 9](20-the-ground/09-making-the-textures.md) says how to make better ones, seen first in a Texture Viewer.
+- **Some 31 to 51 hours for the textures, the viewer among them; 23 to 36 for the ground itself (29 to 44 before the textures had steps of their own), 8 to 12 more with the weather, 14 to 21 for what stands on it** (guesses); most of the weather's share is the
+  ground's part of the weather's own phase 8.
+
+## The owner's choices
+
+**Settled on 2026-12-23: each as recommended** (the owner, asked "Go with all the recommended choices for the ground?": "Yes, all of them"). They were told in short that the game had not been opened for this plan and that its costs are guesses.
+
+Eleven, in [part 7](20-the-ground/07-risks-measures-choices.md) with a picture in words for each. The ones that shape the work:
+
+1. **More kinds?** Recommended: ice and clinker, nothing else.
+2. **Sorting by the land's shape** in place of round patches. Recommended: yes.
+3. **How dark wet ground goes.** Recommended: by kind, earth and sand to about half, rock hardly. Pictures would help: three kinds, dry, damp, soaked.
+4. **Where it comes.** Recommended: the two steps that give time back into "Speed"; the look into "The land" once the mountains' layout is merged; gloss
+   after the new light; the rest with the weather.
+5. **How dirty the gate may get.** Recommended: as today, and alive with the weather, under a ceiling of one metre; its chevrons, glyphs and the inside of
+   its ring always clean. Pictures would help: the gate dry, after rain, after a dry week, in snow.
+
+And three where a wish of 2026-12-23 meets a rule: ropy lava's folds against the no to marbled patterns (recommended: no folds); a painted floor of moss
+against "no grass painted on bare ground" (recommended: yes, as the ground's skin); "little details, animations" against "no small debris near"
+(recommended: water alone moves).
+
+## The steps, in short
+
+**First, since 2026-12-23 (the owner: "I should get pictures of propositions for each textures before going further in the ground work"): T1 the Texture Viewer, T2 the tools and the
+propositions for earth, sand and rock, T3 the other kinds', T4 the chosen ones into the game** ([part 9](20-the-ground/09-making-the-textures.md)). All below waits for them but G1 and G2,
+which change nothing one can see.
+
+1. **G1. What each part costs**: timed, before anything.
+2. **G2. Kept, not worked out again**: the shade and the crevices in the rings. Gives time back.
+3. **G3. A kind's card**: the numbers, in the rules.
+4. **G4. Two faces by place**: 22 looks of 11 kinds.
+5. **G5. Where each kind lies**: by the land's shape; the soil's colour by drainage.
+6. **G6. Gloss and the wet answer**, after the new light.
+7. **G7. Ice, then clinker.**
+8. **G8 and G9, with the weather**: the five amounts taken; cold and drought.
+9. **G14 to G17, what stands on it and what crosses it**: one rule for every thing, sides and causes, its dirt with the weather, puffs and muddy boots.
+
+## What it changes for other plans
+
+- **[The weather](../RUST_WEATHER_PLAN.md)**: its part 05 names the five amounts and takes its drying and drinking numbers from the kinds' cards; its part 08
+  and its phase 8 leave how the ground looks wet, puddled and frozen to this plan and keep what stands, the snow, the rivers and the steps. Mended on 2026-12-23.
+- **The weather's wet and snow on what stands** (its part 08) stay the weather's: what falls on a thing. What comes up from the ground onto it (splash,
+  dust, drifts at a foot) is this plan's part 8; its part 08 says so.
+- **[The new light](15-the-new-light.md)**: nothing; G6 waits for its p7-03a.
+- **[Better land](08-better-land.md)**, item 10 "new kinds of ground": answered here ([part 5](20-the-ground/05-biome-by-biome.md)); item 12 "things that
+  last" keeps the prints, and [part 8](20-the-ground/08-what-stands-and-what-crosses.md) says what they take of the ground.
+- **[The land up close, 16](../land-up-close-plan/16-the-ground-in-relief.md)**: its waiting phase 6 (a finer size) is G10 here, and first dropped.
+- **Every world's land**: untouched; no height, river or gate moves. Which kind lies where changes.
+- **The 2D game**: untouched.
