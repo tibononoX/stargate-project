@@ -176,6 +176,8 @@ fn main_() {
     gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));
     let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
+    littered(gBareE * gGrav, gRock, gSnow + gMud + gGround * gBare * gSand + saltK_ + waterK_, px);
+    let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
     var gA: i32 = 0;
     var gB: i32 = 0;
@@ -214,7 +216,8 @@ fn main_() {
       let gaS: f32 = gWa / max(gWa + gbS, 1e-6);
       gbS = 1.0 - gaS;
       let gAlong: vec2f = way.xz / gDown;
-      let gAmp: f32 = min(gDeep * (gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB]), 0.50 / max(length(gAlong), 1e-4));
+      let gSole: f32 = gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB];
+      let gAmp: f32 = min(gDeep * (gSole + litterTop_), 0.50 / max(length(gAlong), 1e-4));
       // (How high what stands up may be round here: the berm's highest on this world (its block's numbers), a lip's; none, and it is as before.)
       let gGate: vec2f = v_at.xz - fr.u_gateAt;
       let gBerm: bool = length(gGate) < 3.31 || length(gGate - vec2f(-4.10, 4.60)) < 1.19;
@@ -248,7 +251,7 @@ fn main_() {
           t6_ = hA;
         }
         let hB: f32 = t6_;
-        var h: f32 = gaS * hA + gbS * hB;
+        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);
         if (gLooking) {
           gHa = hA;
           gHb = hB;
@@ -335,7 +338,10 @@ fn main_() {
     }
     // (Its bare ground's own colour: humus darker, gravel greyer, a crust paler, mud darker.)
     c *= mix(select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gB == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gB == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gB == 8), vec3f(0.76, 0.73, 0.7), gB == 7), select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gA == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gA == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gA == 8), vec3f(0.76, 0.73, 0.7), gA == 7), gBy);
-    let gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
+    let gLie: vec4f = litterLaid(gAt.xz, px);
+    c = mix(mix(c, meadow_ * vec3f(0.80, 0.96, 0.60), gMoss), stone_ * mix(0.78, 1.18, gLie.y), gLie.x);
+    var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
+    gT = mix(gT, vec4f(0.5 + 0.5 * gT.x, gLie.z, 0.0, gLie.w), gLie.x);
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
     c *= gT.x * (1.0 - 0.15 * gHollow * gDeep);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)

@@ -276,6 +276,13 @@ const HIGH = [
   // (And its ground wet and silted by its water, higher than its shore's edge.)
   ['    gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));\n', '    gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));\n    let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);\n    gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));\n'],
   ['clamp(gRainy * gSoaks * (0.20 + (1.0 - 0.20) * gLow)', 'clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow)'],
+  // (What lies on the ground too small to be a thing: its small stones, sunk in its soil and standing out by its relief in depth, and its moss: littered.wgsl.)
+  ['0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));\n    // (The two strongest', '0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));\n    littered(gBareE * gGrav, gRock, gSnow + gMud + gGround * gBare * gSand + saltK_ + waterK_, px);\n    let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);\n    // (The two strongest'],
+  ['      let gAmp: f32 = min(gDeep * (gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB]), 0.50', '      let gSole: f32 = gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB];\n      let gAmp: f32 = min(gDeep * (gSole + litterTop_), 0.50'],
+  ['        var h: f32 = gaS * hA + gbS * hB;\n', '        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);\n'],
+  ['    let gT: vec4f = groundOf(', '    let gLie: vec4f = litterLaid(gAt.xz, px);\n    c = mix(mix(c, meadow_ * vec3f(0.80, 0.96, 0.60), gMoss), stone_ * mix(0.78, 1.18, gLie.y), gLie.x);\n    var gT: vec4f = groundOf('],
+  ['gPlanes, px);\n    // (Each size faded', 'gPlanes, px);\n    gT = mix(gT, vec4f(0.5 + 0.5 * gT.x, gLie.z, 0.0, gLie.w), gLie.x);\n    // (Each size faded'],
+  ['    ring1 = vec4f(0.5 + 0.25 * gT.y, 0.5 + 0.25 * gT.w, rH, 4.0 * (rA * G_DEPTH[gA] + rB * G_DEPTH[gB]));', '    let rSole: f32 = rA * G_DEPTH[gA] + rB * G_DEPTH[gB];\n    ring1 = vec4f(0.5 + 0.25 * gT.y, 0.5 + 0.25 * gT.w, litterOver(rH, rSole, v_at.xz), 4.0 * (rSole + litterTop_));'],
   // (Its covers where it has water, though a ring holds its ground: its season's warmth and its wet ground's share are what its water is drawn by; without
   // them each lake and river within some 100 m of the eye lay under ice, the season's warmth nought, 2026-12-23.)
   // (All its covers over all its water were 3.5 ms a frame at a river's bank, 2560 by 1440: only as deep as they reach. What reads its season takes its field's
