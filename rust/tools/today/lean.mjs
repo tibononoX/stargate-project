@@ -176,6 +176,8 @@ const HIGH = [
    '  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_), px, normalize(v_way));\n'],
   // (Its tracts: the jungle's rule told where it is, bamboo.wgsl.)
   ['jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets)', 'jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets, q)'],
+  // (A mild wood's cloud forest has a mountain's bamboo too: treePlaces.wgsl cloudTreeOf.)
+  ['select(16u, 17u, u / cloud < 0.8)', 'cloudTreeOf(u / cloud, q)'],
   // (A world's mushrooms in rings, the plant maker's slice 4: treePlaces.wgsl ringed_.)
   ['      t3_ = mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0);\n',
    '      t3_ = ringed_(mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0);\n'],
