@@ -62,6 +62,7 @@ socket.onmessage = (m) => {
     const text = d.params.args.map((a) => a.value ?? a.description ?? '').join(' ');
     if (d.params.type === 'error' || d.params.type === 'warning') say(`console ${d.params.type}: ${text.slice(0, 900)}`);
     if (/^all of it in round the eye/.test(text)) { ready = Date.now(); say(text.slice(0, 4000)); }
+    if (/^waits, /.test(text)) say(text);
   } else if (d.method === 'Tracing.dataCollected') {
     for (const e of d.params.value) if (e.ph === 'X' || e.ph === 'M') traced.push(e);
   } else if (d.method === 'Tracing.tracingComplete') {
@@ -163,7 +164,7 @@ const does = {
     const until = Date.now() + Number(most) * 1000;
     if (what === 'ready') {
       while (Date.now() < until && !ready) await sleep(200);
-      if (!ready) throw new Error('its loading screen is not over');
+      if (!ready) return 'its loading screen is not over';
       return `ready, ${((ready - navigated) / 1000).toFixed(1)} s after the page was opened`;
     }
     while (Date.now() < until) {

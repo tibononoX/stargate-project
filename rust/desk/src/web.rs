@@ -55,6 +55,24 @@ pub fn logged(text: &str) {
     web_sys::console::info_1(&text.into());
 }
 
+/// What a loading screen waits for, told in the console every five seconds, and how many frames there were.
+#[derive(Default)]
+pub struct Waits {
+    beats: u32,
+    at: Option<web_time::Instant>,
+}
+impl Waits {
+    pub fn beat(&mut self, waits: &[(bool, &'static str, usize)], come: &[(usize, usize); 3]) {
+        self.beats += 1;
+        let since = self.at.map_or(5.0, |a| a.elapsed().as_secs_f64());
+        if since >= 5.0 {
+            let names: Vec<_> = waits.iter().filter(|w| w.0).map(|w| w.1).collect();
+            logged(&format!("waits, {:.1} frames a second: {}; land, trees, light {come:?}", f64::from(self.beats) / since, names.join(", ")));
+            (self.beats, self.at) = (0, Some(web_time::Instant::now()));
+        }
+    }
+}
+
 /// The page's title: what a window's would be.
 pub fn titled(text: &str) {
     if let Some(d) = web_sys::window().and_then(|w| w.document()) {

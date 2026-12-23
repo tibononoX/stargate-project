@@ -74,9 +74,9 @@ impl Page {
         crate::heard::Heard::open(root)
     }
 }
-/// ms of the pool's jobs done each frame in a page, where the pool has no threads.
+/// ms of the pool's jobs done each frame in a page, where the pool has no threads: as one plays; behind a loading screen.
 #[cfg(target_arch = "wasm32")]
-const HELPED: u64 = 6;
+const HELPED: [u64; 2] = [6, 200];
 
 pub fn open(mut o: Opened, page: Page) -> Result<(), String> {
     // (The player's card first: their settings may ask for Vulkan.)
@@ -333,7 +333,7 @@ impl Running {
         #[cfg(target_arch = "wasm32")]
         {
             let _help = self.profiler.span(Lane::Frame, &"the pool's jobs");
-            o.pool.lend(HELPED);
+            o.pool.lend(HELPED[usize::from(self.flown.as_ref().is_some_and(|f| f.loading().is_some()))]);
         }
         if let Some(scene) = &mut self.scene {
             let _open = self.profiler.span(Lane::Frame, &"files and programs");

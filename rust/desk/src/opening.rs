@@ -34,6 +34,8 @@ struct Settling {
     since: Instant,
     quiet: u32,
     shown: Forward,
+    #[cfg(target_arch = "wasm32")]
+    told: crate::web::Waits,
 }
 
 #[derive(Default)]
@@ -85,7 +87,14 @@ impl Flown {
     /// Its world just made (opened anew rather than in place: `Flown::new`): what round the eye waits for told as a world opened in place's.
     pub fn settle_anew(&mut self, pool: &Pool) {
         pool.all_hands(true);
-        self.opening.settling = Some(Settling { which: self.which(), since: Instant::now(), quiet: 0, shown: Forward::default() });
+        self.opening.settling = Some(Settling {
+            which: self.which(),
+            since: Instant::now(),
+            quiet: 0,
+            shown: Forward::default(),
+            #[cfg(target_arch = "wasm32")]
+            told: Default::default(),
+        });
     }
     /// How much of a step round the eye is made and how much of it waits: its land's pieces and pages, its trees and their tiles; its light, by what waits.
     fn come(&self, step: usize) -> (usize, usize) {
@@ -126,6 +135,8 @@ impl Flown {
         let first = waits.into_iter().filter(|w| w.0).map(|w| w.2).min();
         let come = [ROUND, ROUND + 1, ROUND + 2].map(|k| self.come(k));
         let Some(s) = &mut self.opening.settling else { return };
+        #[cfg(target_arch = "wasm32")]
+        s.told.beat(&waits, &come);
         s.shown.beat(first, |k| come[k - ROUND]);
         s.quiet = if first.is_some() { 0 } else { s.quiet + 1 };
         if s.quiet >= QUIET || s.since.elapsed() > LONGEST {

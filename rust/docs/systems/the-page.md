@@ -31,11 +31,11 @@ In: the page's address, as desk's command line (`?world=3000&hour=10` is `--worl
 - **One build, cut where a computer and a page part**: `#[cfg(target_arch = "wasm32")]` in a few places of desk, the rest as it is. `site` is a cdylib calling `desk::window::open`, as `desk`'s `main` does.
 - **The card**: a page's is had only by waiting, which a window's start cannot do; the page asks for it first (`Card::for_canvas`, by WebGPU alone), then opens the window on that canvas with it (`Page`).
 - **The events are the browser's**: the loop is handed to it (`spawn_app`) and `start` returns at once.
-- **No threads yet**: the pool has none (`Pool::for_this_computer`), so its jobs are done by who waits for them (`Pool::rest`) and, each frame, 6 ms of them (`Pool::lend`, `HELPED`). A world's making, a thread's own on a computer, is done at once by the page's, its loading screen still meanwhile (`coming.rs`, `Hand`). A job is never cut: one longer than that takes its frame with it.
+- **No threads yet**: the pool has none (`Pool::for_this_computer`), so its jobs are done by who waits for them (`Pool::rest`) and, each frame, 6 ms of them, 200 behind a loading screen (`Pool::lend`, `HELPED`). A world's making, a thread's own on a computer, is done at once by the page's, its loading screen still meanwhile (`coming.rs`, `Hand`). A job is never cut: one longer than that takes its frame with it.
 - **The shaders** are given to the browser's compiler with `diagnostic(off, derivative_uniformity)`: Tint refuses a derivative after a branch on a pixel's own value, which naga and the computer's compilers take.
 - **Files**: the shaders and the rules are in the build already; the player's settings are kept in the browser; the clips come by fetch. The time is `web_time`'s: std's has none in a page.
 - **Its stack** is the desktop's main thread's, 8 MB (`site/build.rs`): the linker gives 1.
-- **Its loading screen** waits up to 15 minutes, not 2 (`opening.rs`, `LONGEST`), and what each part of the load took goes to the console.
+- **Its loading screen** waits up to 15 minutes, not 2 (`opening.rs`, `LONGEST`), and what it waits for, every five seconds, then what each part of the load took, go to the console.
 - **The sound**: cpal's Web Audio (its `wasm-bindgen` feature), fed on the page's thread. Chromium starts it on the click on Play.
 - **The pads**: gilrs's own for the web (the browser's Gamepad API). **The mouse**: caught by pointer lock (winit), as on a computer.
 
