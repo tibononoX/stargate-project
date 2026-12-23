@@ -31,7 +31,7 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 
 **Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md); a column cactus, a bamboo its own maker's), `LIMITS`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it; `feet`: a bamboo's posts, x, z and radius, empty for every other), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers). The column cacti (`flora::ribbed`, plant-maker-plan/04): `whole` (a `Whole` of `Sort::Ribbed`, of a form asked or its seed's), `whole_in` (the same from a table of the forms' ranges given, as the Ascended Editor saved it: `Columns`), `made`, `Ribbed` (`of`, `of_in`; its `most` and `ribs` from the table it was drawn by, what laying it out reads), `ColumnForm`, `COLUMN_FORMS` (each by its name), `FORMS` (`Range`, `Ribs`), `AIMS`, `RATIO`, `most_triangles`, `laid` (`Laid`, `Stem`, `Ring`: its stems' rings and their ribs). The bamboos (`flora::culms`, plant-maker-plan/03): `whole` (a `Whole` of `Sort::Culms`, of a form asked or its place's and its seed's), `whole_in` (from a table of the forms' ranges given: `Bamboos`), `made`, `Culms` (`of`, `of_in`; `Node`, what its nodes are painted by; its `own`, its form's own numbers from the table it was drawn by: laying out and meshing read nothing else), `BambooForm`, `BAMBOO_FORMS` (each by its name), `FORMS` (`Range`, its `odds_at` a place; `Own`), `RATIO`, `most_triangles`, `laid` (`Laid`, `Culm`, `Ring`, `COUNT`), `Joints` (a culm's internodes: `below`, how many lie under a place; `SHORT`).
 
-Door sum: `81f98d9a`
+Door sum: `00c66335`
 
 ## In and out
 
@@ -59,7 +59,7 @@ A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in 
 
 ## What must hold
 
-- 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers, and packed as the game keeps them, but the 52 on plank roots, held to their growing, leaf and bark alone (their planks are ours): `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
+- Their roots' ends taken off (they lie under level ground, each corner), 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers, and packed as the game keeps them, but the 52 on plank roots, held to their growing, leaf and bark alone (their planks are ours): `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
 
 - A climbed tree within `LIMITS` at every age, its climbers within its ball at both levels, its twigs last, none on a sapling, the same made again: `a_climbed_tree_holds`; each form within its ranges, some 92 of 100 right-handed: `each_form_is_drawn_within_its_ranges`; none where it is dry or open, beards and shelves alone where it is cold: `a_place_has_its_own`.
 
@@ -74,6 +74,8 @@ Some 76 ms a tree on one thread, growing and both levels together (measured over
 ## State
 
 2026-12-22: the bamboos (kind 18) are made here, nothing grown: five forms (thicket, giant, thorned, grove, mountain), each of seven ages within its form's aim (`culms.rs`), some 3 ms an age. Their branches are of `mat::BARK`, whose paint reads the bark's twelve numbers: a bamboo's twelve mean its nodes, so that paint must not read them for one.
+
+2026-12-23: a standing tree's roots go on into the ground (`root_ends`, ticket 108): their ends, 12 cm down, hung in the air on a slope's downhill side. Each has a piece more from its very end, as thick, a straight taper nearly upright, as deep as it lies far out (a knee in it came out of steep ground beside the root), all of it under level ground, so nothing changes there. Laid apart, first in each level (`Tree::ends`, their corners), over `LIMITS`: 70 triangles in full, 40 at the middle level; its wood, its leaves, its bounds and its pictures' fit are as without them.
 
 2026-12-22: the plank roots are the Rust game's own, no longer today's (the owner: "their trunk's base is doubled and spiky", "reshape the plank roots in Rust"): stood round the trunk's own middle (round the model's, they met beside a trunk that stands off it, two of them a pointed cone), some 4.5 m high at the most (7.5), a wedge a third of the trunk's width where it meets it, their top edge a fuller curve (`planks`). A tree on plank roots is meshed otherwise than today's since.
 
