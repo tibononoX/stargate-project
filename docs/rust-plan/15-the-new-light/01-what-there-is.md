@@ -68,7 +68,10 @@ shown: the same. `Smoothed` and `History`, the smoothing's: 16-bit floats alread
 | A hull | `made/flora.wgsl` `paint_ship` | |
 
 **Lit differently from the land, as known** ([part 03](../03-the-drawing.md), "One light"; [the real sky's plan, 09](../../real-sky-plan/09-one-light-for-everything.md)):
-no shadows fall on the ship; its lamps do not light its pilot; the DHD is not lit as the gate is. The event horizon, the kawoosh, the trip and all that
+no shadows fall on the ship; its lamps do not light its pilot; the DHD is not lit as the gate is. **The jumper is lit by the land's light under it,
+wherever it is** (ticket 97, told by the docs' session on 2026-12-23: black in space over the night side; the web game lights it out of the air by the
+sun's own from where the ship is, no sky's, the planet's by how much of the view it fills: `glTrial.ts` `spaceLit`; being mended as the web has it).
+Near sea ice may be lit by its mesh's slope and show its triangles (ticket 91; `near_kept.wgsl` takes the mesh's own normal: a lead, not proved). The event horizon, the kawoosh, the trip and all that
 glows are not lit at all: they are painted, as bright on the screen at noon as at midnight, which is a rule of their own for the night in all but name.
 
 ## The shaders are still made from the web game's

@@ -85,6 +85,9 @@ them its halo, with no drawing of lights alone.
   their squares; the fires'. It is written as a loop over the bodies that light the place, however many (how the moons' light comes in today is to be
   read at p7-03a), so that phase 8's suns are more of the same. It is the only text that reads `u_direct`, `u_ambient`,
   `u_groundLight`, the shadow pictures and the lamps' lists.
+- **A thing is lit by where it is, never by the ground below it**: `falls` is asked at a place, in the air or out of it. Out of the air: the sun's own
+  from there, no sky's, the planet's by how much of the view it fills, as the web game's `spaceLit` has it for the jumper (ticket 97 was this case:
+  a ship black in space over the night side). The mend made for the ticket moves into `falls` at p7-03a; it is not written a second time.
 - **Each material's answer keeps its own text**, moved, taking what `falls` gives: the land's bands, `litLight` and `crownLight`, `stone`, `person`,
   `paint_ship`, the gate's stone and patina. The painterly look is theirs and is not touched ([section 16.1](../../render-tricks/08-one-light-lamps-and-shade-in-the-air.md)).
 - **First as today, gaps included**, to the number; then the gaps one at a time, each shown: shadows on the ship, its lamps on its pilot, the DHD lit
@@ -127,6 +130,7 @@ Two halves ([section 16.3](../../render-tricks/08-one-light-lamps-and-shade-in-t
 - With the switch off, each view of step p7-01 within one step of 255 of its kept picture, at every step of the plan.
 - No program but `tone` calls the curve or adds the noise, once the old way is out; until then, only inside the lines the switch chooses.
 - No text but `falls` reads the lights' numbers, the shadow pictures or the lamps' lists.
+- A ship in space over the night side is lit by its sun (view 10).
 - What a lamp casts and what is drawn of it are one number.
 - Nothing written into the scene is infinite or below 0.
 - Read as text, as the game's other such tests are; each with its line in the system's page.

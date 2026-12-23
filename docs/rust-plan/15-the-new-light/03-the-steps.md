@@ -28,8 +28,8 @@ pictures of Claude's own**; the owner's eyes are asked once, at p7-04, and whene
 | **p7-02c. What glows gets a true amount** | Chevrons and keys; the horizon, its foam, the kawoosh; the jumper's lamps and glows | The gate by day, at dusk and at night shown; what is drawn and what is cast from one number (a test); nothing added after the curve; the owner's choice on the horizon by day taken first | 12 to 20 |
 | **p7-02d. The smoothing in light** | Its two sums measured, one kept; the kept picture corrected by the exposure; the sea's depth in `tone`; the ceiling | Stillness no worse than p7-01's in any view; twigs before a bright sky within the figure the kept sum promises; walking out of a cave leaves no trail; measured (item 4) | 5 to 8 |
 | **p7-02e. The bloom** | The glow's passes; its share and width set once, the eye's; the sun's own glare kept as its sum | Lamps, chevrons, lava, the horizon and glints each with a halo and no flicker (stillness); measured from half and from a quarter of the size (item 5); the owner's choice on having it taken first | 8 to 14 |
-| **p7-03a. The same light on land, trees, ships and people** | `falls`; each material's answer moved to read it; the copies gone | Both ends of the switch within 1 of 255 of what they were; the test that only `falls` reads the lights | 14 to 22 |
-| **p7-03b. The gaps closed** | Shadows on the ship; its lamps on its pilot; the DHD lit as the gate; any other the count at 03a's start finds. Switch on only | Each shown before and after, one at a time | 6 to 10 |
+| **p7-03a. The same light on land, trees, ships and people** | `falls`; each material's answer moved to read it; the copies gone | Both ends of the switch within 1 of 255 of what they were; the test that only `falls` reads the lights; the jumper out of the air lit through `falls` by where it is (ticket 97's mend moved in, view 10 unchanged by it) | 14 to 22 |
+| **p7-03b. The gaps closed** | Shadows on the ship; its lamps on its pilot; the DHD lit as the gate; near sea ice lit by its mesh's slope, if ticket 91 proves to be that and is still open; any other the count at 03a's start finds. Switch on only | Each shown before and after, one at a time | 6 to 10 |
 | **p7-03c. Lamps by squares** | The lamps' one list, given out to boxes each frame; the fixed limits ended; the eye told of the lamps near | The same picture where lamps are under today's limits; a camp of thirty fires all lighting; measured against today's lists in three views (item 6) | 12 to 18 |
 | **p5-05a. Shade in the air: the far air asks the land's shadow** | The sun's share of the far air's light cut where the land shades it. Switch on only | Mountains at a low sun: the valleys' air darker than the ridges', by a figure; the plain at noon unchanged; measured (item 7) | 8 to 14 |
 | **p5-05b. Rays between peaks** | The rays at a pixel, at half size, only at a low sun | A ray seen from a peak out of view; stillness; measured by its steps; **begun only if 05a's cost and the owner say so** | 10 to 16 |
@@ -52,7 +52,7 @@ World 3000 unless said; its hours as the gate's page uses them.
 | 7 | In the woods at noon | Crowns as one mass, a leaf's glow, twigs before the sky |
 | 8 | Mountains at a low sun, valleys in view | The shade in the air |
 | 9 | From 400 km | The look from high up, the limb, the worlds beside |
-| 10 | From a moon | Stars high up, the sun's veil in space |
+| 10 | In space over the planet's night side, the jumper in view | Stars high up, the sun's veil in space; a ship lit by where it is, not by the ground below (ticket 97) |
 | 11 | The jumper's cabin by day, and at night with its lamps | Glass, glows, the HUD, a lit room's eye |
 | 12 | Under the sea | The colours lost with depth |
 | 13 | A lava field and fires at night | Many lamps |
