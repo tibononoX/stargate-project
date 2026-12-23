@@ -49,7 +49,7 @@ A dead calm mirror with one hard spot stood under 20 km, black where no star was
 
 ## Cost
 
-The land's colour, ms a frame, 2560 by 1440, RTX 4060 Ti, 2026-12-23: over open sea from 1 km up 21.3 where it was 19.1 before its waves, twice the budget before them too; standing at a river's bank its waves are 1.3 of 9.8. Each pixel works out the constant way and speed of its 34 waves again: a table of them would cost less for the same look (for the speed pass).
+The land's colour, ms a frame, 2560 by 1440, RTX 4060 Ti, 2026-12-23: over open sea from 1 km up 21.3 where it was 19.1 before its waves, twice the budget before them too; standing at a river's bank its waves are 1.3 of 9.8. Each pixel works out the constant way and speed of its 34 waves again: a table of them would cost less for the same look (for the speed pass). The eye under water costs nothing over it (the bank 9.8 with it or without); from 3 m under the sea over its shelf 11.8, 68 frames a second.
 
 ## State
 
