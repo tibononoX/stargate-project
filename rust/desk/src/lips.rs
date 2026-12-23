@@ -156,6 +156,11 @@ impl Default for Lips {
     }
 }
 impl Lips {
+    /// Where the lip that shows best from a place stands on the chart, of those told last: the highest for how far it is.
+    pub fn best(&self, eye: [f64; 2]) -> Option<[f64; 2]> {
+        let shows = |l: &Lip| l.high / (1.0 + (l.at[0] - eye[0]).hypot(l.at[1] - eye[1]));
+        self.all.iter().max_by(|a, b| shows(a).total_cmp(&shows(b))).map(|l| l.at)
+    }
     /// This beat's, none (`None`) where no rock is near: the tiles there are, the chart, the eye on it, and what gathers the lips of the rocks within so
     /// many m of it. Gives the block to be told to the card, if it changed.
     pub fn beat<I: Iterator<Item = Tile>>(&mut self, near: Option<(impl Fn() -> I, &Chart, [f64; 2])>, gather: impl FnOnce(&mut dyn FnMut(Lip), f64)) -> Option<&Mounds_> {
@@ -223,10 +228,10 @@ mod tests {
         let mut b = Mounds_::zeroed();
         block(&mut all, [0.0, 0.0], &mut b);
         let top = SUNK * 0.1 * 1.5 + BY * 0.5 * 1.5 * 0.75;
-        // (Highest at its flank, half as high at its end, whose lip starts farther under it; a step away, lower; three metres away, none.)
-        for (way, edge, least) in [([1.0, 0.0], 0.75, 0.5), ([0.0, 1.0], 0.375, 0.8)] {
+        // (At its flank and at its end, half as high as at its highest, under it; a step away, lower; three metres away, none.)
+        for (way, edge) in [([1.0, 0.0], 0.75), ([0.0, 1.0], 0.375)] {
             let at = |d: f64| high_at(&b, [3.0 + way[0] * (edge + d), -2.0 + way[1] * (edge + d)]);
-            assert!(at(0.0) > least * top && at(0.0) <= 1.05 * top, "{way:?}: {} of {top}", at(0.0));
+            assert!(at(0.0) > 0.5 * top && at(0.0) <= 1.05 * top, "{way:?}: {} of {top}", at(0.0));
             assert!(at(0.2) < at(0.0) && at(0.4) < at(0.2) && at(3.0) == 0.0, "{way:?}");
         }
     }

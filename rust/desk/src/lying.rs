@@ -89,7 +89,7 @@ pub struct Lying {
     /// The big things' tiles' places and the small ones'.
     placed: [Places; 2],
     /// The soil against the rocks near, as the land's pixels see it.
-    lips: crate::lips::Lips,
+    pub(crate) lips: crate::lips::Lips,
     /// Kinds to be shown apart, once on the card (`Sown::show`); the things shown where they are asked.
     sow: Option<Vec<crate::sown::Own>>,
     strew_shown: Option<Vec<crate::stones::Stone>>,

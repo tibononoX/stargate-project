@@ -115,7 +115,9 @@ fn the_card_answers_as_the_processor() {
             // (The card's own sums are held to ten times less, its angles to a hundred; what the rules make of them, to the same.)
             // (Its gullies' and its ledges' slopes, some of them cliffs that begin within a metre of height, to five times as far.)
             let sharp = |k: usize| if kind.contains("ranges") && (1..4).contains(&k) { 5.0 } else { 1.0 };
-            let looser = |k: usize| sharp(k) * if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
+            // (Their land three times as steep, its height twice as far: the same millimetre aside is more of it.)
+            let steep = |k: usize| if kind.contains("ranges") && k == 0 { 2.0 } else { 1.0 };
+            let looser = |k: usize| sharp(k) * steep(k) * if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
             for (p, c) in all.iter().zip(&card) {
                 let o = one(&world, &lattices, p, PX);
                 for k in 0..10 {

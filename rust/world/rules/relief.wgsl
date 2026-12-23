@@ -164,6 +164,7 @@ fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function
   let C: vec4f = crestFrom_((*W)[2], 5200.0, px, J);
   let r: f32 = C.x;
   let tC: vec3f = Jt * C.yzw;
+  let off: f32 = crestWide_;
   let gC: vec3f = crestTop_ * tC;
   var high: f32 = 0.17 + 0.38 * r * r;
   high = select(high, 0.345 + kC * (high - 0.345), spurred);
@@ -174,7 +175,7 @@ fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function
   // (Its spurs and side valleys down both sides of those: gullies.wgsl.)
   if (spurred) {
     var way: vec3f = (*z).way;
-    let cut: vec4f = spursOf(q, mx * 2500.0 * 0.76 * kC * r * tC, mx, px, &way);
+    let cut: vec4f = spursOf(q, mx * 2500.0 * 0.76 * kC * r * tC, off, mx, px, &way);
     (*z).way = way;
     (*z).h += cut.x;
     (*z).g += cut.yzw + cut.x / max(mx, 1e-3) * dmx;
