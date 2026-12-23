@@ -42,9 +42,11 @@ const HIGH = [
   ['  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * field;\n  fieldC_ = field;',
    '  let snowField_: f32 = field - 2.0 * farField(nearWay_, 0.0);\n  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;\n  fieldC_ = snowField_;'],
   ['(warm + 1.5 * field - -64.0)', '(warm + 1.5 * (field - 2.0 * farField(d, 0.0)) - -64.0)'],
-  ['  var floes: f32 = smoothstep(2.0, -1.0, summer - sooner);', '  var floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, px);'],
+  // (And its ice near the same: the same floes at the same places.)
+  ['  let ice: f32 = max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3));\n', '  let ice: f32 = iceNear(max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3)), own_.x - fr.u_land.z * high, seasonC_ - 1.5 * fieldC_, deep, high + w.x - fr.u_land.x, q, px);\n'],
+  ['  var floes: f32 = smoothstep(2.0, -1.0, summer - sooner);', '  var floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, q, px);'],
   ['  floes = max(floes, 0.97 * smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge));',
-   '  floes = max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, px));'],
+   '  floes = max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, q, px));'],
   // (Its water, A5: the lakes its map's levels leave out, their share of a pixel; its sea's depths within a pixel; the star's glint by the wind.)
   ['  *w = look_u_water(q, 0.0);\n  let off', '  *w = look_u_water(q, 0.0);\n  pondsOnMap(w);\n  let off'],
   ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n  }', '    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n    pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(size), k);\n  }'],

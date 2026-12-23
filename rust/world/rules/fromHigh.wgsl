@@ -229,13 +229,19 @@ fn iceTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32) -> f3
   return max(ice, tongue);
 }
 
+const FLOE_LAT_: array<i32, 5> = array<i32, 5>(19, 20, 21, 22, 3);
+
 // And in floes on the sea: t, how far into the ice (1 and -1 today's edge's ends), today, today's share: the ice breaks into floes of 9 km
 // in fields of 60, over a band as wide, more of them the further in; too small to see, the share of them. Nearer (9b, b: floes as from afar, near), each
-// one's edge breaks into pieces of 1.9 km, 420 and 95 m, sharp once a pixel shows them: till then its edge is as soft as they make it, so that from afar
+// one's edge breaks into pieces of 1.6 km, 400, 100, 25 and 3 m (the relief's lattices, exact near the eye), sharp once a pixel shows them: till then its edge is as soft as they make it, so that from afar
 // it is as it was. Without them a floe seen from under some 30 km was a white blur 700 m wide at its rim.
-fn floesBy(today: f32, t: f32, d: vec3f, px: f32) -> f32 {
+fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return today;
+  }
+  // (So far from its edge that no floe of it can lie there, nor any gap.)
+  if (abs(t) >= 2.0) {
+    return step(0.0, t);
   }
   let p: vec3f = fr.u_toMap * d * (world_.R_ / 60000.0);
   let l0: f32 = lost(px, 60000.0);
@@ -245,20 +251,38 @@ fn floesBy(today: f32, t: f32, d: vec3f, px: f32) -> f32 {
   var e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
   var ice: f32 = 0.5 * t + n;
   // (Only where they can change it.)
-  if (px < 1520.0 && abs(ice) < 0.14 + e && world_.spurs_ > 0.0) {
+  if (px < 1280.0 && abs(ice) < 0.19 + e) {
     var much: f32 = 0.16;
-    var size: f32 = 1900.0;
-    for (var k: i32 = 0; k < 3; k++) {
+    for (var k: i32 = 0; k < 5 + lattices.zero; k++) {
+      let i: i32 = FLOE_LAT_[k];
+      let size: f32 = SIZE_ALL_[i];
       let seen: f32 = much * (1.0 - lost(px, size));
-      if (seen > 0.0) {
-        ice += seen * (farNoise((60000.0 / size) * p + 0.5, 7112 + k) - 0.5);
-        e += seen * (1.5 * px / size - 0.0964);
+      if (seen <= 0.0) {
+        break;
       }
+      ice += much * (softFrom_(latticeIf_(i, R_ALL_[i], size, q, 7112 + k, px, 0), size, px).x - 0.5);
+      e += seen * (1.5 * px / size - 0.0952);
       much *= 0.5;
-      size /= 4.5;
     }
   }
   return smoothstep(-e, e, ice);
+}
+
+// The ice of its water near the eye (nearWaterPaint.wgsl waterOver), as the far land has it (globe.wgsl groundAt: the same warmth, the same floes at the same
+// places): its water's summer's warmth and what it is now, how deep it is, how high its surface stands over the sea's. Before, near, the sea froze over
+// evenly along a band of warmth, with no floe, and the floes seen from afar went as one came down.
+fn iceNear(today: f32, summer: f32, now: f32, deep: f32, over: f32, q: vec3f, px: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return today;
+  }
+  // (Too warm for any, whatever its country and its depth: `sooner` 3 at the most.)
+  if (summer > 6.5 && now > 2.6) {
+    return 0.0;
+  }
+  let country: f32 = 0.6 * lookAt_(20, LOOK20_, q, 97) + 0.4 * lookAt_(21, LOOK21_, q, 98);
+  let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep) - 3.0 * (country - 0.5);
+  let lakes: f32 = smoothstep(1.0, 3.0, abs(over));
+  return max(floesBy(0.0, (0.5 - (summer - sooner)) / 1.5, nearWay_, q, px), 0.97 * floesBy(0.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / 0.3, nearWay_, q, px));
 }
 
 // Water (part 11, A5), behind the same switch. A lake district's lakes (tileShapes.wgsl districtLake: three sizes, 16, 4 and 1 km apart, each some
