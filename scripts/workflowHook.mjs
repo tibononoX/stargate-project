@@ -132,6 +132,7 @@ export function rules(repo, who) {
 - Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran). Only that session commits on ${TRUNK}.
 - Rust work: before each step of your plan, never in the middle of one, catch up: commit what you have, git merge ${TRUNK} into your branch, settle the conflicts there, build once. Never a rebase.
 - Your status is read from your task list: keep the step in hand and those ahead true.
+- A plan you work on is always up to date: a change the owner asks for goes in its page before you build it, a step begun, done or put off is said there in the same commit, and told to the overview (scripts/tell.mjs) if it is a step of "Finishing the game" (docs/WORKFLOW.md, 8).
 - A session you start is named by a tag and two or three words: "Debug - Load time", "Tool - Ascended Editor" (tags: Game, World, UI, Tool, Debug, Plan). Once its work is merged and checked, ${MAIN} has it deleted: leave nothing uncommitted, and what others need in the docs.
 - What the owner put on hold stays so until the owner says to go on.`;
 }
