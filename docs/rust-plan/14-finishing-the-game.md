@@ -15,6 +15,8 @@ currently?").
 
 ## The nine phases, in order
 
+In "Ready to play", only the worlds' clock is given (2026-12-23), to Game - 3D design, who builds it now; the rest of that phase is still to be given.
+
 One phase, one session: phases of different sessions go on side by side, those of the same session one after the other.
 
 | Phase | What it holds | Written in | Whose |
@@ -26,7 +28,7 @@ One phase, one session: phases of different sessions go on side by side, those o
 | 5. Speed | Measured in every kind of view, the slowest first; the look unchanged | [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs | Debug - Optimization |
 | 6. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md) | |
 | 7. The suns | From planets, in space, from close; each kind of star | [06](06-the-phases.md), "To do after phase 9" | |
-| 8. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; quality levels; a lost card; DLSS; the installer; the worlds' clock at real time | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4; the clock: [04](04-the-living-parts.md), its first section | |
+| 8. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; quality levels; a lost card; DLSS; the installer; the worlds' clock at real time | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4; the clock: [04](04-the-living-parts.md), its first section | Game - 3D design |
 | 9. In the browser | The same game in a page of the site, then in Play in 3D's place | Its own plan, `17-in-the-browser.md`, on its session's branch until merged | Game - Browser version |
 
 It ends when the owner plays it in place of the web game, on their computer and in the browser. After it: [the weather](../RUST_WEATHER_PLAN.md).
@@ -51,7 +53,7 @@ Work with no end is no phase: it has a session that stays, and a page of the ove
 - **The light and the suns stay behind a switch** until the owner's yes, today's look kept meanwhile.
 - **The wormhole's look and sound** are in Ready to play, not in Through the gate (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later").
 - **The clock at real time** came in on 2026-12-23 (the owner: "The realtime clock needs to be done"): before the game takes the web game's place, a player no longer holds nor speeds it. It needs nothing
-  of the other steps, so the session Stargate Galaxy names for it may begin at any time.
+  of the other steps, so Game - 3D design builds it now. The options' "The hour here" leaves the player's menu with it.
 - **DLSS waits**: NVIDIA's terms are the owner's to accept ("It'll wait").
 
 ## Changing it
