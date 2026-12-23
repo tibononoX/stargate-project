@@ -172,11 +172,11 @@ fn a_session_is_at_work_in_line_or_quiet_by_what_it_does() {
 fn a_turn_is_told_of_the_session_that_calls_itself_so() {
     let mut all = All::made();
     let asked = |who: &str, tree: &str| Ticket { id: who.into(), who: who.into(), root: format!("x:/repo/.claude/worktrees/{tree}"), started: Some(NOW), ..Ticket::default() };
-    all.turns.running = vec![asked("speed", "a"), asked("before", "a"), asked("moons", "d")];
+    all.turns.running = vec![asked("speed", "a"), asked("before", "a"), asked("a", "a"), asked("moons", "d")];
     all.sessions[0].called = "sea".into();
     all.sessions[2].called = "speed".into();
     let v = all.view(NOW);
-    assert_eq!(v.slots.iter().map(|s| s.who.as_str()).collect::<Vec<_>>(), ["Load time", "Before", "Old moons"], "by its name; one gone, by its own words; one with no name yet, by its folder");
+    assert_eq!(v.slots.iter().map(|s| s.who.as_str()).collect::<Vec<_>>(), ["Load time", "Before", "A", "Old moons"], "by its name; one gone, by its own words, though its folder is another's now; one with no name yet, by its folder");
     assert_eq!(v.people.iter().find(|p| p.title == "Load time").map(|p| p.short.as_str()), Some("speed"), "the name its notes are read by");
 }
 
@@ -269,8 +269,9 @@ fn the_turns_page_goes_down_as_one() {
             look(&mut shown, vec![egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -200.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::NONE }]);
         }
         assert!(shown.at > 20.0, "from {x}: {}", shown.at);
+        // (The wheel glides on for a few pictures: it comes to rest first.)
         shown.page = Page::Plans;
-        look(&mut shown, Vec::new());
+        (0..10).for_each(|_| look(&mut shown, Vec::new()));
         shown.page = Page::Turns;
         look(&mut shown, Vec::new());
         assert!(shown.at < 0.1, "at its top: {}", shown.at);

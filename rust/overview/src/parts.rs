@@ -72,17 +72,17 @@ pub fn fading(ui: &mut Ui, area: ScrollArea, inside: impl FnOnce(&mut Ui)) -> f3
     // (Little by little as it is scrolled, or it would jump.)
     let fade = Fade { clip, ends: past.map(|p| (p / (FADES * UNIT)).clamp(0.0, 1.0)) };
     if fade.ends != [0.0; 2] {
-        ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(Id::new(FADING)).push(fade));
+        ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(Id::unique(FADING)).push(fade));
     }
     down
 }
 const FADING: &str = "fading";
 /// The lists that fade, of the page being laid out: none yet, as it begins; all of them, once it is.
 pub fn fades_anew(ctx: &Context) {
-    ctx.data_mut(|d| d.remove::<Vec<Fade>>(Id::new(FADING)));
+    ctx.data_mut(|d| d.remove::<Vec<Fade>>(Id::unique(FADING)));
 }
 pub fn fades(ctx: &Context) -> Vec<Fade> {
-    ctx.data(|d| d.get_temp(Id::new(FADING))).unwrap_or_default()
+    ctx.data(|d| d.get_temp(Id::unique(FADING))).unwrap_or_default()
 }
 
 pub fn tone(at: At) -> Color32 {

@@ -25,7 +25,7 @@ pub fn rgba(size: usize) -> Vec<u8> {
             ui.painter().circle_filled(all.center(), 82.0, Color32::from_rgb(0x12, 0x5f, 0x9b));
         });
         painter.take(&out.textures_delta);
-        painter.paint(&mut Sheet { pixels: &mut pixels, size: [DRAWN; 2] }, &ctx.tessellate(out.shapes, 1.0), 1.0);
+        painter.paint(&mut Sheet { pixels: &mut pixels, size: [DRAWN; 2] }, &ctx.tessellate(out.shapes, 1.0), &[], 1.0);
     }
     let by = DRAWN / size;
     let mut out = Vec::with_capacity(size * size * 4);

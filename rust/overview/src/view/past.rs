@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::runs::Span;
-use super::{Read, Tile, called, many};
+use super::{Read, Tile, many, turned};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, span, took};
 use crate::read::turns::{AT_ONCE, Past, Turns};
 
@@ -76,7 +76,7 @@ pub fn back(r: &Read, over: Span, clock: Clock, now: i64) -> Back {
         return Back { stretches, ..Back::default() };
     }
     let mut kinds = shares(&all, |t| kind(t).into());
-    let mut sessions = shares(&all, |t| called(r, &t.who));
+    let mut sessions = shares(&all, |t| turned(r, &t.who));
     for s in [&mut kinds, &mut sessions] {
         s.sort_by_key(|s| (std::cmp::Reverse(s.ran), s.name.clone()));
     }
@@ -129,7 +129,7 @@ fn tiles(all: &[&Past], stretches: &[Stretch], from: i64, now: i64) -> Vec<Tile>
         Some(cpu) => {
             let of = if read == all.len() { "while they ran".into() } else { format!("read for {read} of them") };
             out.push(tile("Processor", format!("{cpu} %"), of));
-            out.push(tile("To spare", took(room), "somebody waited, the processor under 60 %".into()));
+            out.push(tile("To spare", took(room), "the processor under 60 %".into()));
         }
         None => out.extend(["Processor", "To spare"].map(|name| tile(name, "Not read".into(), "for none of these".into()))),
     }

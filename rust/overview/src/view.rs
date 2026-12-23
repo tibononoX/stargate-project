@@ -234,6 +234,10 @@ fn called(r: &Read, name: &str) -> String {
     r.names.0.borrow_mut().insert(name.into(), found.clone());
     found
 }
+/// Whose a turn is: never a session's that calls itself otherwise there, though its folder or its title has that name (one before it had them).
+fn turned(r: &Read, who: &str) -> String {
+    if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
+}
 /// A branch's name, or its folder's, without what the app adds at its ends.
 fn bare(name: &str) -> &str {
     let name = name.strip_prefix("claude/").unwrap_or(name);
@@ -385,7 +389,7 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
 
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
-    Slot { who: called(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing }
+    Slot { who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -499,7 +503,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE));
     let next = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
         when: (k + 1).to_string(),
-        who: called(r, &t.who),
+        who: turned(r, &t.who),
         text: plain(t),
         timing: t.timing,
         since: Some(t.asked),
@@ -510,7 +514,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     });
     let done = r.turns.done.iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
-        who: called(r, &d.ticket.who),
+        who: turned(r, &d.ticket.who),
         text: plain(&d.ticket),
         timing: d.ticket.timing,
         end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
