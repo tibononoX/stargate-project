@@ -128,6 +128,8 @@ pub struct Shown {
     pub run: Option<String>,
     /// The time they are looked at over.
     pub span: Span,
+    /// Where the sessions' cards are, while their page is shown.
+    pub laid: sessions::Laid,
     /// The computer's last two minutes.
     pub live: Live,
     pub asked: Vec<Asked>,
@@ -154,7 +156,8 @@ and changes nothing for its session.\n\nThe gate: the plan followed now, or the 
 its nine chevrons are the share of them done.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the \
 front."
         }
-        Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps.",
+        Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
+sorted again, those at work first, each time it is opened.",
         Page::Turns => {
             "Two heavy jobs run at once, a timing alone; the others wait in line. The computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
         }
@@ -187,9 +190,12 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
     let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
+    if shown.page != Page::Sessions {
+        shown.laid = sessions::Laid::default();
+    }
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
-        Page::Sessions => sessions::draw(ui, body, v),
+        Page::Sessions => sessions::draw(ui, body, v, &mut shown.laid),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plans => plans::draw(ui, body, v, shown),
         Page::Branches => branches::draw(ui, body, v, shown),

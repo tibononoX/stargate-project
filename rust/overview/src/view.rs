@@ -93,6 +93,7 @@ pub enum Doing {
 /// A session at work.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Card {
+    pub id: String,
     pub title: String,
     pub doing: Doing,
     pub tag: String,
@@ -349,6 +350,7 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
         let of = |at: At| rec.list.iter().filter(|p| p.at == at).map(|p| p.text.clone()).collect::<Vec<_>>();
         let turn = r.turns.running.iter().chain(&r.turns.next).find(|t| named(r, &t.who).is_some_and(|o| o.id == s.id)).map_or(String::new(), plain);
         cards.push(Card {
+            id: s.id.clone(),
             turn,
             title: s.title.clone(),
             doing,

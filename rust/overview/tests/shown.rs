@@ -276,6 +276,40 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
     }
 }
 
+/// Whatever the sessions do, a card read stays where it is; opened again, the page has those at work first.
+#[test]
+fn a_session_s_card_stays_where_it_is_while_its_page_is_shown() {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut shown = Shown { page: Page::Sessions, ..Shown::default() };
+    let look = |all: &All, shown: &mut Shown| {
+        let v = all.view(NOW);
+        let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), ..RawInput::default() };
+        let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
+        shown.laid.cards.iter().map(|k| (k.card.title.clone(), k.side, k.high, k.card.tag.clone())).collect::<Vec<_>>()
+    };
+    let mut all = All::made();
+    for (k, id) in ["f", "g", "h"].into_iter().enumerate() {
+        all.sessions.push(session(id, &format!("More {k}"), NOW - 1000, record(steps(&[At::Now, At::Ahead, At::Ahead]), None, false)));
+    }
+    let first = look(&all, &mut shown);
+    assert_eq!(first.iter().map(|c| (c.0.as_str(), c.1)).collect::<Vec<_>>(), [("Sea waves", 0), ("More 0", 1), ("More 1", 2), ("More 2", 0)]);
+    // One has the turn the first had, another has no step left and stopped, one is new.
+    all.turns.running[0].who = "more-2".into();
+    all.sessions[5].record = record(steps(&[At::Done, At::Done, At::Done]), None, true);
+    all.sessions[0].record = record(steps(&[At::Done, At::Done, At::Now]), None, false);
+    all.sessions.insert(0, session("i", "New", NOW, record(steps(&[At::Now]), None, false)));
+    let then = look(&all, &mut shown);
+    let place = |c: &(String, usize, f32, String)| (c.0.clone(), c.1, c.2);
+    assert_eq!(then[..4].iter().map(place).collect::<Vec<_>>(), first.iter().map(place).collect::<Vec<_>>(), "its rank, its column, its height");
+    assert_eq!((then[1].3.as_str(), then[3].3.as_str(), then[4].0.as_str(), then.len()), ("Stopped just now", "Has a turn", "New", 5));
+    shown.page = Page::Turns;
+    assert_eq!(look(&all, &mut shown), []);
+    shown.page = Page::Sessions;
+    let again = look(&all, &mut shown);
+    assert_eq!((again[0].0.as_str(), again.len()), ("More 2", 4), "laid out anew");
+}
+
 /// A click at a place of the window, in pixels; `time` goes on by more than a double click's.
 fn click(ctx: &egui::Context, v: &View, shown: &mut Shown, full: bool, at: Pos2, time: &mut f64) {
     let size = [2560.0, 1440.0];
