@@ -70,8 +70,9 @@ window's place.
 - **Compiled shaders**: `rust/cache` of each worktree. Made again at the game's next start there, which is then slower.
 - **Builds**: `rust/target` of each worktree, and each folder of `stargate-build` beside the repository (the sessions' `CARGO_TARGET_DIR`). Made again by the next build, in full, some minutes.
 - **Graphics driver**: NVIDIA's own copy of every program's compiled shaders, ours and the other games' (the owner, 2026-12-23, asked whether to offer it with that said: "Yes, add it"):
-  DXCache (Direct3D, 37.5 GB that day) and GLCache (OpenGL and Vulkan, 0.8 GB), in `%LOCALAPPDATA%\NVIDIA`. Made again as each game starts, each slower once. Our own cache emptied, a
-  start still finds the driver's: it is not a cold one. (Another, for programs of low rights such as browsers, is in `AppData\LocalLow\NVIDIA`: 4.3 GB, not offered.)
+  DXCache (Direct3D, 37.5 GB that day) and GLCache (OpenGL and Vulkan, 0.8 GB), in `%LOCALAPPDATA%\NVIDIA`. Made again as each game starts, each slower once. It goes by
+  the program's file name (found by the load-time session, 2026-12-23): our own cache emptied, a copy of the game under a name it has met still finds the driver's, and one under a new name
+  starts cold but leaves a set more in it. (Another, for programs of low rights such as browsers, is in `AppData\LocalLow\NVIDIA`: 4.3 GB, not offered.)
 
 The rules are in `tools/caches.ps1`, and all looked at again right before a deletion:
 
