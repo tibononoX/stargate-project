@@ -129,7 +129,7 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
     loop {
         worlds.beat(&[(id, on)], &pool);
         let now = 100.0 + f64::from(beats) / 60.0;
-        (land.lacks, shade.lacks) = (beats < 30, beats < 30);
+        land.lacks = beats < 30;
         land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
         // (Its own clock, a minute and a half behind.)
         shade.beat(&mut land, &p, &eye, &By { sun: [0.6, 0.6, 0.529], bright: 1.0, pixel: 1.0, now: now - 90.0 });

@@ -175,7 +175,7 @@ impl Flown {
         if a.over.land.pages_soon(&seen) {
             a.wants_whole = true;
         }
-        (a.over.land.lacks, a.over.shade.lacks) = (a.scene.lacks_land(), a.scene.lacks_land());
+        a.over.land.lacks = a.scene.lacks_land();
         a.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
         // (Its land's room grown this beat, one more piece wanted than it had: the card's for them too, before they are made.)
         a.scene.room_for(&card.device, encoder, a.over.land.room()).ok()?;
