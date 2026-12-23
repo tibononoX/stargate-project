@@ -106,7 +106,7 @@ impl Over {
     pub fn radius(&self) -> f64 {
         self.under.radius()
     }
-    /// The eye carried to the chart that is its own there (`Chart::follow`); the sun's maps, the land's and those of what stands, moved onto it, not
+    /// The eye carried to the chart that is its own there (`Chart::follow`); the sun's maps of what stands moved onto it, not
     /// drawn again (the woods' shadows were gone for two beats each time, 2026-12-21).
     pub fn follow(&mut self, at: &mut At) {
         let r = self.radius();
@@ -114,7 +114,6 @@ impl Over {
         if self.under.chart.follow(at, r) {
             let now = self.under.chart.flat(at.up, r);
             let by = [now[0] - was[0], now[1] - was[1]];
-            self.shade.moved(by);
             self.suns.moved(by);
         }
     }
@@ -164,7 +163,7 @@ impl Over {
             let [x, z] = self.under.chart.flat(at.up, self.radius());
             let pixel = eye.high * f64::from(2.0 * v.wide / v.across as f32);
             let bright = l.direct.into_iter().fold(0.0, f64::max);
-            let by = By { sun: l.from, bright, eye: [x, at.y, z], ground: self.under.high, pixel, now: self.clock };
+            let by = By { sun: l.from, bright, pixel, now: self.clock };
             let (see, shows) = self.shade.beat(&mut self.land, &self.under.place, &of_eye, &by);
             // (The hills' shadow left out, or a lamp's without shadows: none read.)
             let hills = !self.light.no_hills && self.light.casts();

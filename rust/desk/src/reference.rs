@@ -3,7 +3,8 @@
 //!
 //! The reference: the same eye, the same window, drawn `TIMES` as wide and tall and each `TIMES` by `TIMES` of its pixels averaged in linear light;
 //! every pixel of it read from its map's finest level, as if one stood there (each level wherever it is held, as the bake reads its own: `every_level`),
-//! no page baked for afar shown (`Afar::off`). Its map's finest squares are many more than its room holds (128): so it is drawn a part of the window at
+//! no page baked for afar shown (`Afar::off`), its mesh `TIMES` as fine as well (from 100 km up its points are 1.5 km apart as drawn, and the relief's
+//! light and shade are its mesh's: against the same mesh, what was missing of the mountains was missing from both). Its map's finest squares are many more than its room holds (128): so it is drawn a part of the window at
 //! a time, each part as large as its squares fit in the room, those squares pinned (`Made::pin`), the rest of that picture left. What is finer than
 //! a pixel of it (a quarter of the window's) is as the land's own rules give it at that size: the reference is the game's land at its finest map, four
 //! times as fine, not a truth finer than that.
@@ -26,6 +27,8 @@ const EVERY: usize = 8;
 const DEPTHS: [f64; 2] = [-4000.0, 9000.0];
 /// The most frames a part is waited for while its squares are made.
 const WAITED: usize = 600;
+/// The most times its land's shadow is waited for.
+const SHADED: usize = 10;
 
 /// Every level of its map read wherever it is held, as if the eye stood there, each come in: its frames as the bake's (draw `afar.rs`). If `so`.
 pub fn every_level(m: &mut Moment, so: bool) {
@@ -147,7 +150,7 @@ pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mu
         let began = std::time::Instant::now();
         f.at = At::on_chart(&Chart::default(), o.flat, o.ground + high * 1000.0, 0.0, core::f64::consts::FRAC_PI_2, f.over.radius());
         f.over.follow(&mut f.at);
-        drawn(card, pool, f, scene, (0.0, 8, 400))?;
+        shaded(card, pool, f, scene, (8, 400))?;
         let as_drawn = bench::picture(card, scene)?;
         let (pages, most) = (f.over.land.afar.many(), f.over.land.afar.most);
         let written = seen.map(|to| ["drawn", "reference"].map(|which| format!("{to}-{high}-{which}.rgba")));
@@ -157,8 +160,11 @@ pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mu
             None => {
                 let stood = (f.moment.stood.at, f.moment.stood.axes, f.moment.stood.wide);
                 scene.resize(&card.device, &card.queue, size.map(|v| v * TIMES as u32))?;
+                let was = f.detail();
+                f.detailed(was.finer(TIMES as f64));
                 let made = reference(card, pool, f, scene, (&stood, o));
                 f.reference = false;
+                f.detailed(was);
                 f.made.pin(&[]);
                 scene.resize(&card.device, &card.queue, size)?;
                 let (big, drawn_by, squares) = made?;
@@ -188,6 +194,17 @@ pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mu
     Ok(out)
 }
 
+/// Drawn till all is there, its land's shadow as well, which is drawn again as the clock goes on (`Shade::owes`): each time a little later.
+fn shaded(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (calm, most): (usize, usize)) -> Result<(), String> {
+    // (First long enough for the eye to have opened or closed to what it sees.)
+    for n in 0..SHADED {
+        drawn(card, pool, f, scene, (if n == 0 { 10.0 } else { 0.3 }, calm, most))?;
+        if !f.over.shade.owes {
+            break;
+        }
+    }
+    Ok(())
+}
 /// The aim (rust-plan/13, 8): no part's points further from the reference than so much ΔE.
 pub const AIM: f64 = 3.0;
 
@@ -226,7 +243,7 @@ fn reference(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (stood,
                 break;
             }
         }
-        drawn(card, pool, f, scene, (0.0, 4, 200))?;
+        shaded(card, pool, f, scene, (4, 200))?;
         let picture = bench::picture(card, scene)?;
         let (x0, x1, y0, y1) = (p[0] * EVERY, (p[1] * EVERY).min(w), p[2] * EVERY, (p[3] * EVERY).min(h));
         for y in y0..y1 {

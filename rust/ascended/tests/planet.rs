@@ -155,7 +155,7 @@ fn near_it_is_drawn_from_its_finer_tiles() {
     let level = ascended::planet::near::level_for(look, r, m.map.radius_km);
     assert!(level >= 1, "six times nearer, a finer level: {level}");
     let from = std::time::Instant::now();
-    let made = near(Asked { step: Step::Sea, look, rect: r, when: None, level, wanted: level, rivers: false }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
+    let made = near(Asked { step: Step::Sea, look, rect: r, when: None, level, wanted: level, rivers: false, star: ascended::planet::lit::STAR }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
     println!("level {} of {level} asked, {} tiles, made in {:.2} s", made.asked.level, made.tiles.len(), from.elapsed().as_secs_f64());
     assert!(made.tiles.len() <= MOST && !made.tiles.is_empty());
     assert_eq!(made.rgba.len(), made.size[0] * made.size[1] * 4);
@@ -169,7 +169,7 @@ fn near_it_is_drawn_from_its_finer_tiles() {
         rgba.chunks_exact(4).filter(|p| p[3] > 0 && blue(p)).count() as f64 / rgba.chunks_exact(4).filter(|p| p[3] > 0).count().max(1) as f64
     };
     let coarse =
-        near(Asked { step: Step::Sea, look, rect: r, when: None, level: 1, wanted: 1, rivers: false }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
+        near(Asked { step: Step::Sea, look, rect: r, when: None, level: 1, wanted: 1, rivers: false, star: ascended::planet::lit::STAR }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
     let (fine, rough) = (sea(&made.rgba, |p| p[2] > p[1] && p[2] > p[0]), sea(&coarse.rgba, |p| p[2] > p[1] && p[2] > p[0]));
     assert!((fine - rough).abs() < 0.15, "its sea {fine:.2} of it, at level 1 {rough:.2}");
 }
@@ -189,7 +189,7 @@ fn its_levels_are_one_land() {
     let mut tiles = Kept::new();
     let crew = world::map::crew::Crew(None);
     let from = std::time::Instant::now();
-    let coast = near(Asked { step: Step::Coast, look, rect: r, when: None, level: 4, wanted: 4, rivers: false }, &m, &tiles, crew);
+    let coast = near(Asked { step: Step::Coast, look, rect: r, when: None, level: 4, wanted: 4, rivers: false, star: ascended::planet::lit::STAR }, &m, &tiles, crew);
     tiles.extend(coast.tiles.iter().cloned());
     println!("its coast at level {}, {} tiles in {:.2} s: {:.3?}", coast.asked.level, coast.tiles.len(), from.elapsed().as_secs_f64(), coast.shares);
     assert!(coast.shares.len() >= 3 && coast.shares.iter().all(|s| (s.iter().sum::<f64>() - 1.0).abs() < 1e-9));
@@ -277,4 +277,34 @@ fn its_volcanoes_and_craters_are_the_map_s() {
     assert!(KEY.iter().any(|k| k.0 == VENTS));
     let lines = ascended::planet::told(Step::Volcanoes, &m, &[], m.plan.volcanoes[0].at, (None, None));
     assert_eq!(lines[2].0, "Volcano", "its own first: {lines:?}");
+}
+
+/// Its relief lit by a low star, nearer: what faces the star takes more than level ground does, what stands behind a mountain takes none, and with the star
+/// on the other side other places do.
+#[test]
+fn its_relief_is_lit_by_its_star() {
+    use ascended::planet::near::{Asked, near};
+    const LOW: f64 = 5.0;
+    let pool = base::jobs::Pool::for_this_computer();
+    let m = mapped(3000, &pool);
+    let r = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(640.0, 360.0));
+    let look = Look { globe: true, middle: [22.7, 40.9], near: 8.0 };
+    let asked = |star| Asked { step: Step::Lit, look, rect: r, when: None, level: 3, wanted: 3, rivers: false, star };
+    let made = near(asked([LOW, 270.0]), &m, &std::collections::HashMap::new(), world::map::crew::Crew(Some(&pool)));
+    let tiles: ascended::planet::near::Kept = made.tiles.iter().cloned().collect();
+    if let Ok(to) = std::env::var("PLANET_LIT") {
+        std::fs::write(to, &made.rgba).expect("its picture written");
+    }
+    assert!(made.asked.level > 0, "a finer level");
+    let (_, ways) = ascended::planet::near::ways_of(&made.asked, 3000);
+    let taken = |side: f64| ways.iter().step_by(7).flatten().map(|d| ascended::planet::lit::taken(&m, &tiles, made.asked.level, *d, [LOW, side])).collect::<Vec<_>>();
+    let (west, east) = (taken(270.0), taken(90.0));
+    let level = LOW.to_radians().sin();
+    let shaded = west.iter().filter(|t| t.is_none()).count();
+    let facing = west.iter().flatten().filter(|t| **t > 1.2 * level).count();
+    let both = west.iter().zip(&east).filter(|(a, b)| a.is_none() && b.is_none()).count();
+    println!("{} places: {shaded} in the shade of others, {facing} facing the star", west.len());
+    assert!(shaded > west.len() / 200 && shaded < west.len() / 2, "{shaded} of {} in the shade", west.len());
+    assert!(facing > west.len() / 50, "{facing} of {} facing it", west.len());
+    assert!(both < shaded / 2, "{both} of {shaded} in the shade from both sides");
 }

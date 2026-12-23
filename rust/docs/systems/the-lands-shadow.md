@@ -11,9 +11,9 @@ Hills shading the land: when their shadow is drawn again, of which pieces, how i
 - `draw/src/shade.rs`
 - `draw/shaders/pass/shade_corners.wgsl`
 
-**Door**: `pieces::shade::Shade` (`beat`, `moved`: the chart laid anew, the map drawn moved with it, its points held where they were; `quarters`, `see`, `draws`), `By`, `SIDE`; `draw::shade::Shade` (`new`, `draw`).
+**Door**: `pieces::shade::Shade` (`beat`, `quarters`, `see`, `draws`, `owes`: whether what is there is yet to be drawn again, for a picture that waits for it), `By`, `SIDE`; `draw::shade::Shade` (`new`, `draw`).
 
-Door sum: `c5893759`
+Door sum: `0777c23b`
 
 ## In and out
 
@@ -21,9 +21,10 @@ In: the light's way and brightness, the eye, the ground under it. Out: the numbe
 
 ## How it is built
 
-- One picture, 2048 points a side, 40 km round the ground under the eye; its box is held to its own points, so its edges stay where they are as one goes.
-- Drawn again once the eye has gone 1.5 km, once broader pieces have come, when its light begins or ceases to shine, but a quarter of a second after the last time at the soonest; or as the sun has turned enough to move a mountain's shadow by a point, once no broad piece is waited for, 0.03 s after the last at the soonest (`WAITS`). From high up it fades, and is gone at 200 km.
-- Its pieces: those there already, none finer than some 30 m between points, whether the eye sees them or not.
+- One picture, 2048 points a side, round the ground under the eye: 40 km each way near the ground, 1.4 times the eye's height from 29 km up, 2,600 km at the most (rust-plan/13, step 4: it stopped at 40 km and was gone by 200 km up, so a range seen from orbit at a low sun threw no shade). Its box is held to its own points, so its edges stay where they are as one goes, and told in the planet's own frame: on the chart, which is flat, what is 400 km off moves by a kilometre when it is laid anew.
+- Drawn again once the eye has gone a fiftieth of its height (of 2 km at the least, `GONE`), any way, once it should reach otherwise (`OTHER`), as pieces come and while they turn from their parents' shape into their own, when its light begins or ceases to shine, or as the sun has turned enough to move a mountain's shadow by a point: 0.03 s after the last at the soonest. While pieces are waited for: a quarter of a second (`WAITS`). From 1,000 km up it fades, and is gone at 2,500 km, where the forms a pixel hides shade the land (`hiddenShade`).
+- Its pieces: those there already, none finer than some 30 m between points, whether the eye sees them or not. What it lacks out of the eye's sight is made too, as fine as near the ground, once all in sight is and while there is room (`round.rs`, `shading`): the mountains behind one threw the shade of whatever coarse shape the way there had left.
+- Read three quarters of its point off the ground (`landOpen`), 30 m where it reaches 40 km.
 
 ## What is modular
 
@@ -31,7 +32,7 @@ Its reach and its side: the constants of `shade.rs`, and `bound.wgsl`'s reader t
 
 ## What must hold
 
-- What is under the eye is in its middle, what is towards the sun nearer: `a_place_under_the_eye_is_in_its_middle`.
+- What is under the eye is in its middle, what is towards the sun nearer: `a_place_under_the_eye_is_in_its_middle`; a place is at one place of it from any eye: `a_place_keeps_its_point_from_any_eye`.
 - A low sun's view (`late`) is today's: `whole_worlds_are_drawn_as_today`.
 
 ## Why so

@@ -98,13 +98,19 @@ pub struct Detail {
     pub k: f64,
     pub finest: f64,
     pub morph: f64,
+    /// How many times finer from high up (`round`'s `FINER_FROM`).
+    pub high: f64,
 }
 impl Default for Detail {
     fn default() -> Detail {
-        Detail { k: 4.0, finest: 200.0, morph: 0.3 }
+        Detail { k: 4.0, finest: 200.0, morph: 0.3, high: 3.0 }
     }
 }
 impl Detail {
+    /// So many times finer at every distance, no finer from high up.
+    pub fn finer(self, times: f64) -> Detail {
+        Detail { k: self.k * times, finest: self.finest * times, high: 1.0, ..self }
+    }
     /// The same, in detail less far: to a share of its distances.
     pub fn nearer(self, share: f64) -> Detail {
         Detail { k: self.k * share, finest: self.finest * share, ..self }

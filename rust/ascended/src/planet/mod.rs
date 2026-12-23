@@ -9,6 +9,7 @@ use world::map::ways::V3;
 pub mod drawn;
 pub mod fiery;
 pub mod levels;
+pub mod lit;
 pub mod near;
 pub mod pages;
 pub mod painted;
@@ -45,6 +46,7 @@ pub enum Step {
     Covers,
     Added,
     Coast,
+    Lit,
     Fine,
     Lies,
     Stands,
@@ -58,7 +60,7 @@ pub enum Key {
 }
 
 impl Step {
-    pub const ALL: [Step; 25] = [
+    pub const ALL: [Step; 26] = [
         Step::Cells,
         Step::Plates,
         Step::Meet,
@@ -80,6 +82,7 @@ impl Step {
         Step::Covers,
         Step::Added,
         Step::Coast,
+        Step::Lit,
         Step::Fine,
         Step::Lies,
         Step::Stands,
@@ -108,6 +111,7 @@ impl Step {
             Step::Covers => "Its covers",
             Step::Added => "What a level adds",
             Step::Coast => "Its coast by level",
+            Step::Lit => "Its relief by a low star",
             Step::Fine => "From afar: its pages",
             Step::Lies => "From afar: what lies there",
             Step::Stands => "From afar: what stands there",
@@ -174,6 +178,9 @@ impl Step {
             Step::Coast => {
                 "Its land, its shallows and its shelves as a level's cells have them, one by one, not smoothed: with Its level, the same view at each. Below its key, how much of the view each is at every level: its land nearly the same at all of them, since a cell is the mean of the next level's in it (`tiles::levels`); a shelf narrower than a level's cells is lost among its deeper water."
             }
+            Step::Lit => {
+                "Its land as light shows it: how each place faces a star set by hand (Its star), and the shade its mountains throw, looked for 80 cells towards it. The game lights and shades its land from high up by the shape drawn, up to three times finer than near the ground, its thrown shade reaching 1.4 times as far as the eye is high. Here from its map's level shown; its heights raised at the coarser ones, whose cells are too wide for its slopes, as told under the pointer."
+            }
             Step::Fine => {
                 "The land seen from afar is drawn from pages, each baked once from the rules its near land goes by, a point the mean of up to 64 of their readings: 128 by 128 points a page, six sizes of page, the finest where its view is near enough to show it. Its colour: the finest page made there. They are made as the world's view sees them from high up: fly there in it first, then look again (`pieces::afar`)."
             }
@@ -207,6 +214,7 @@ impl Step {
             Step::Covers => Key::Kinds(&[([60, 120, 50], "a colour a cover: its name under the pointer")]),
             Step::Added => Key::Scale(&levels::ADDED, "m"),
             Step::Coast => Key::Kinds(&levels::COAST),
+            Step::Lit => Key::Kinds(&lit::KEY),
             Step::Fine => Key::Kinds(&pages::FINE),
             Step::Lies | Step::Stands => Key::Kinds(&[([170, 150, 110], "its own colour, as shown"), (pages::NONE, "none there")]),
             Step::Hidden => Key::Scale(&pages::HIDDEN, "of the ground"),
@@ -231,7 +239,7 @@ impl Step {
     /// Whether it is drawn finer nearer: from its finer tiles (`near`), or worked out again from its plates at each pixel.
     pub fn finer(self) -> bool {
         let (plates, map) = (matches!(self, Step::Plates | Step::Meet | Step::Continents | Step::Raw), matches!(self, Step::Sea | Step::Mountains | Step::Warmth | Step::Rain | Step::Water));
-        plates || map || self.levelled() || self.paged()
+        plates || map || self == Step::Lit || self.levelled() || self.paged()
     }
 }
 

@@ -7,6 +7,7 @@ use ui::help::{Key as HelpKey, Page, Part, Verb};
 use ui::look;
 
 use crate::families::rows::{buttons, fact, number, pick, stepped, ticks, words};
+use crate::planet::lit::{HEIGHTS, STAR};
 use crate::planet::tried::{AGE, DAY, ECCENTRICITY, RADIUS, REGIMES, Tried};
 use crate::planet::viewed::Viewed;
 use crate::planet::{Key, Step};
@@ -22,7 +23,7 @@ pub struct Planet {
 
 /// How the planet is shown, as kept: its step, flat or a globe, how near, its rivers' lines, its moment of the year.
 pub fn shown_of(p: &Viewed) -> serde_json::Value {
-    serde_json::json!({ "step": p.step.name(), "globe": p.look.globe, "near": p.look.near, "rivers": p.rivers, "when": p.when, "level": p.held })
+    serde_json::json!({ "step": p.step.name(), "globe": p.look.globe, "near": p.look.near, "rivers": p.rivers, "when": p.when, "level": p.held, "star": p.star })
 }
 /// And shown so again, within its bounds.
 pub fn shown_as(p: &mut Viewed, k: &serde_json::Value) {
@@ -32,6 +33,8 @@ pub fn shown_as(p: &mut Viewed, k: &serde_json::Value) {
     p.rivers = k.get("rivers").and_then(serde_json::Value::as_bool).unwrap_or(false);
     p.held = k.get("level").and_then(serde_json::Value::as_u64).map(|l| l.clamp(1, 4) as u32);
     p.when = k.get("when").and_then(serde_json::Value::as_f64).map(|w| w.clamp(0.0, 0.999));
+    let star = |n: usize| k.get("star").and_then(|v| v.get(n)).and_then(serde_json::Value::as_f64);
+    p.star = [star(0).unwrap_or(STAR[0]).clamp(HEIGHTS[0], HEIGHTS[1]), star(1).unwrap_or(STAR[1]).rem_euclid(360.0)];
 }
 
 impl Tab for Planet {
@@ -49,6 +52,10 @@ impl Tab for Planet {
             Part {
                 name: "Time of year",
                 does: "For its warmth and rain: its year's, or a moment of its year by its bar, from its north's spring; its south's half a year later, as the game's own year of a place has it.",
+            },
+            Part {
+                name: "Its star",
+                does: "For its relief by a low star: how high that star stands over the ground, 2 to 60°, and on which side, from its north by its east. It is set by hand, the same all over: not its own star's place now.",
             },
             Part {
                 name: "Shown at",
@@ -132,6 +139,9 @@ impl Tab for Planet {
         let _ = ticks(ui, "Drawn over it", &mut [("Rivers as lines", Some(&mut planet.rivers))], Planet::HELP.part("Drawn over it"));
         if planet.step.seasonal() {
             moment(ui, planet);
+        }
+        if planet.step == Step::Lit {
+            starred(ui, planet);
         }
         if planet.step.finer() && !planet.step.paged() {
             levelled(ui, planet, mapped.map.radius_km);
@@ -255,6 +265,18 @@ fn shared(ui: &mut egui::Ui, planet: &Viewed) {
     }
 }
 
+/// Where its star stands, for its relief lit: how high, on which side.
+fn starred(ui: &mut egui::Ui, planet: &mut Viewed) {
+    let [up, side] = planet.star;
+    let sides = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"].map(|s| format!("In its {s}"));
+    if let Some(k) = pick(ui, ("planet star", "Its star"), &sides, (side / 45.0).round() as usize % 8, Planet::HELP.part("Its star")) {
+        planet.star[1] = 45.0 * k as f64;
+    }
+    let figure = format!("{up:.0}°");
+    if let Some(s) = number(ui, "How high", (&figure, "over the ground", look::TEXT), (up - HEIGHTS[0]) / (HEIGHTS[1] - HEIGHTS[0])) {
+        planet.star[0] = (HEIGHTS[0] + s.clamp(0.0, 1.0) * (HEIGHTS[1] - HEIGHTS[0])).round();
+    }
+}
 /// Its time of year, for warmth and rain: its year's, or a moment of it by a bar, the north's season and the south's then.
 fn moment(ui: &mut egui::Ui, planet: &mut Viewed) {
     let kinds = ["Its year's".to_string(), "A moment of it".to_string()];
