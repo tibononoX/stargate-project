@@ -541,8 +541,16 @@ fn savannaOf(k: f32, wets: f32) -> u32 {
   return select(10u, 9u, (k - baobab) / (1.0 - baobab) < 0.9 + -0.6000000000000001 * wet);
 }
 
+// Which of a cloud forest's trees, a jungle's mountains' or, higher and cooler, a mild wood's: a mountain's bamboo in its tracts, on a world that has it
+// there; of the rest four mossy trees to a fern.
+fn cloudTreeOf(k: f32, q: vec3f) -> u32 {
+  let others: f32 = 1.0 - select(0.0, bambooIn(q), (world_.forms_ & 128) != 0);
+  return select(select(18u, 16u, k < others), 17u, k < 0.8 * others);
+}
+
 // Which of a jungle's trees (treePlaces.ts jungleOf: the same but for the bamboo's tracts): a cloud forest's, a monsoon forest's, the lowland's; a giant
-// now and then. A monsoon forest's: its bamboo as much of them as its place's tract has it (bamboo.wgsl); of the rest seven canopy trees to a palm.
+// now and then. A monsoon forest's: its bamboo as much of them as its place's tract has it (bamboo.wgsl); of the rest seven canopy trees to a palm. Or, on
+// a world of more cloud forest than that (`own_forms::CLOUDED`), its bamboo a mountain's, so among a cloud forest's (`cloudTreeOf`).
 fn jungleOf(u: f32, giant: f32, warm: f32, wets: f32, q: vec3f) -> u32 {
   let cloud: f32 = below_(vec2f(16.0, 21.0), warm);
   let monsoon: f32 = below_(vec2f(1.6, 2.6), wets) * (1.0 - cloud);
@@ -550,11 +558,11 @@ fn jungleOf(u: f32, giant: f32, warm: f32, wets: f32, q: vec3f) -> u32 {
     return 14u;
   }
   if (u < cloud) {
-    return select(16u, 17u, u / cloud < 0.8);
+    return cloudTreeOf(u / cloud, q);
   }
   if (u < cloud + monsoon) {
     let k: f32 = (u - cloud) / monsoon;
-    let others: f32 = 1.0 - bambooIn(q);
+    let others: f32 = 1.0 - select(bambooIn(q), 0.0, (world_.forms_ & 128) != 0);
     return select(select(18u, 15u, k < others), 13u, k < 0.875 * others);
   }
   let k: f32 = (u - cloud - monsoon) / max(1e-6, 1.0 - cloud - monsoon);

@@ -9,6 +9,8 @@ pub const BLOSSOM: i32 = 8;
 pub const BAOBAB: i32 = 16;
 pub const CACTUS: i32 = 32;
 pub const THICKETS: i32 = 64;
+/// Its bamboo is a mountain's, in its cloud forests, not in its monsoon forests: not its seed's, its land's (`trees::forms_on`).
+pub const CLOUDED: i32 = 128;
 /// How many worlds have each.
 const OFTEN: [(i32, f64); 6] = [(BEECH, 0.67), (LARCH, 0.5), (PINE, 0.75), (BLOSSOM, 0.5), (BAOBAB, 0.4), (CACTUS, 0.5)];
 
