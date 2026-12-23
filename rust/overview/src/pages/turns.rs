@@ -110,7 +110,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) -> (usize, f32) {
     })
 }
 
-fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {
+pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {
     let p = ui.painter();
     let (fill, edge) = if s.is_some() { (look::DEEP, Stroke::new(2.0, look::AMBER)) } else { (Color32::TRANSPARENT, Stroke::new(1.0, look::faded(look::LINE, 0.4))) };
     p.rect_filled(r, 0.0, look::faded(fill, 0.8));
@@ -188,14 +188,17 @@ fn dial(p: &Painter, r: Rect, d: &Dial, points: &[Point]) {
     p.text(inside.right_top(), Align2::RIGHT_TOP, &d.more, look::read(1.0), look::TEXT);
     let last = points.last().map_or(0.0, d.of);
     p.text(inside.min + vec2(0.0, 1.3 * UNIT), Align2::LEFT_TOP, &d.figure, look::strong(1.9), if last > 0.9 { look::AMBER } else { look::WHITE });
-    let g = Rect::from_min_max(pos2(inside.left(), inside.top() + 4.1 * UNIT), inside.max);
+    trace(p, Rect::from_min_max(pos2(inside.left(), inside.top() + 4.1 * UNIT), inside.max), points, d.of);
+}
+/// Its last two minutes.
+pub(super) fn trace(p: &Painter, g: Rect, points: &[Point], of: fn(&Point) -> f32) {
     for k in 0..=2 {
         p.hline(g.x_range(), g.top() + g.height() * k as f32 / 2.0, Stroke::new(1.0, look::faded(look::LINE, 0.18)));
     }
     let Some(now) = points.last().map(|p| p.at) else { return };
     let x = |at: i64| g.right() - (now - at) as f32 / SHOWN as f32 * g.width();
     for two in points.windows(2) {
-        let (from, to, part) = (x(two[0].at).max(g.left()), x(two[1].at), (d.of)(&two[1]).clamp(0.0, 1.0));
+        let (from, to, part) = (x(two[0].at).max(g.left()), x(two[1].at), of(&two[1]).clamp(0.0, 1.0));
         // (A gap is left where it was not looked at.)
         if to <= from || two[1].at - two[0].at > 6000 {
             continue;

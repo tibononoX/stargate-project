@@ -32,7 +32,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let left = left.with_min_y(left.top() + 2.9 * UNIT);
     let (list, foot) = under(left, left.height() / UNIT - 7.4);
     // (Not read yet: nothing is said of them, for a moment.)
-    let runs = v.runs.as_ref();
+    let runs = v.runs.as_ref().filter(|r| r.span == shown.span);
     let each = runs.map_or(&[][..], |r| &r.each);
     let opened = shown.run.as_ref().and_then(|n| each.iter().position(|r| r.run.path.to_string_lossy() == *n));
     scrolled(ui, list, "runs", |ui| {

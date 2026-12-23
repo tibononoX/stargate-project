@@ -42,7 +42,11 @@ pub enum Page {
 impl Page {
     /// How closely the computer is looked at for it.
     pub fn watch(self) -> Watch {
-        if self == Page::Turns { Watch::Shown } else { Watch::Kept }
+        match self {
+            Page::Turns => Watch::Shown,
+            Page::Home => Watch::Dials,
+            _ => Watch::Kept,
+        }
     }
 }
 pub const PAGES: [(Page, &str, Key); 8] = [
@@ -153,7 +157,7 @@ impl Shown {
         let on = |page: Page| self.page == page;
         Want {
             folders: if on(Page::Branches) { folders } else { 0 },
-            runs: on(Page::Telemetry).then_some(self.span),
+            runs: if on(Page::Home) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
             tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
         }
@@ -172,11 +176,10 @@ impl Shown {
 pub fn help(page: Page) -> &'static str {
     match page {
         Page::Home => {
-            "Read from what is on this computer already: the turns, the sessions and their task lists, git, the docs of the branch rust-conversion. It only looks: it stops and \
-deletes nothing.\n\nWaits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. A click opens the Claude app at them. The cross takes one away from here \
-and changes nothing for its session.\n\nThe gate: the plan followed now, or the one you pinned on the page Plans. A chevron a phase, orange once done, amber in hand; where it has not nine phases, \
-its nine chevrons are the share of them done.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the \
-front."
+            "The essentials of every page; a heading opens its page, a line opens what it tells of. All of it is read from what is on this computer; the overview stops and deletes nothing.\n\n\
+Waits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. The cross takes one away from here and changes nothing for its session.\n\n\
+The gate: the plan followed now, or the one you pinned on the page Plans. A chevron a phase, orange once done, amber in hand; where it has not nine phases, its nine chevrons are the share of them done.\n\n\
+Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
         }
         Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
 sorted again, those at work first, each time it is opened.",

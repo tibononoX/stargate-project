@@ -331,7 +331,7 @@ fn a_branch_stands_by_what_was_committed_handed_over_and_merged() {
     assert_eq!(all.view(NOW).tree.stems[0].tag, "Committed, 1 of 2 handed over");
     all.turns.notes.push(Note { at: NOW - MINUTE, from: "plants".into(), text: "The plants are finished: cb2cb2c on claude/b".into() });
     let v = all.view(NOW);
-    assert_eq!((v.tree.stems[0].stand, v.tree.stems[0].commits[1].end.as_str(), v.tiles[2].figure.as_str()), (Stand::Waits, "Handed over", "1 to merge"));
+    assert_eq!((v.tree.stems[0].stand, v.tree.stems[0].commits[1].end.as_str(), v.tree.counts[1].0), (Stand::Waits, "Handed over", 1));
     all.trunk.branches[0].merging = true;
     assert_eq!((stands(&all)[0].1, all.view(NOW).tree.trunk.tag.as_str()), (Stand::Merging, "Merging Plants"));
     // (Merged whole, its session at nothing: among those merged; the work of the other still goes on.)
@@ -361,7 +361,7 @@ fn a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_fro
     all.issues = vec![one];
     let v = all.view(NOW);
     assert_eq!(v.waits.iter().map(|w| (w.kind, w.ticket)).collect::<Vec<_>>()[2], (Kind::Review, Some(4)), "after the questions, before what is to try");
-    assert_eq!((v.bugs.len(), v.tickets[0].by.as_str(), v.tiles[1].under.as_str(), v.tiles[1].marked), (1, "You", "2 to review", true));
+    assert_eq!((v.bugs.len(), v.tickets[0].by.as_str(), v.counts), (1, "You", overview::view::Counts { review: 1, confirm: 1, ..Default::default() }), "a bug that has its ticket is counted once");
     let one = all.issues[0].clone();
     all.issues.extend((5..9).map(|n| Issue { n, bug: String::new(), ..one.clone() }));
     let many: Vec<_> = all.view(NOW).waits.into_iter().filter(|w| w.kind == Kind::Review).map(|w| w.text).collect();
