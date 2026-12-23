@@ -19,6 +19,8 @@ const LIFT: [f64; 2] = [-0.6, 1.45];
 const EYE: f64 = 1.6;
 /// The least the spot is slid by, as from so far off, m.
 const LEAST: f64 = 4.0;
+/// Round what is small (`Orbit::close`: a mushroom, a stone): as near as it goes, never lower over its ground, the least slid by, m.
+const CLOSE: [f64; 3] = [0.25, 0.05, 0.0];
 /// How fast it follows what is asked, a second; radians a pixel moved; the spot's pace, its distance a second; the arrows', radians a second.
 const FOLLOW: f64 = 12.0;
 const TURN: f64 = 0.005;
@@ -50,6 +52,8 @@ pub struct Alone {
 
 pub struct Orbit {
     pub alone: Option<Alone>,
+    /// Round what is small: let nearer and lower than round a tree (`CLOSE`).
+    pub close: bool,
     /// What is asked, and where the eye is on its way to it.
     pub asked: Aim,
     now: Aim,
@@ -77,6 +81,7 @@ impl Orbit {
     pub fn new(asked: Aim) -> Orbit {
         Orbit {
             alone: None,
+            close: false,
             asked,
             now: asked,
             turning: false,
@@ -151,7 +156,7 @@ impl Orbit {
     }
     /// How far off the spot is, as what slides it goes by.
     fn away_by(&self) -> f64 {
-        if self.alone.is_some() { self.asked.far } else { self.asked.far.max(LEAST) }
+        if self.alone.is_some() { self.asked.far } else { self.asked.far.max(if self.close { CLOSE[2] } else { LEAST }) }
     }
     /// The mouse moved with the right button held, px: the spot slid over the ground as W A S D move it, the ground under the mouse following
     /// it (as far as a pixel spans that far off).
@@ -160,7 +165,7 @@ impl Orbit {
         self.slid(y * k, -x * k);
     }
     pub fn wheel(&mut self, lines: f32) {
-        let [near, most] = self.alone.map_or(FAR, |a| a.far);
+        let [near, most] = self.alone.map_or([if self.close { CLOSE[0] } else { FAR[0] }, FAR[1]], |a| a.far);
         self.asked.far = (self.asked.far * 0.88f64.powf(f64::from(lines))).clamp(near, most);
     }
     /// A key down or up: whether it is one of the orbit's.
@@ -215,8 +220,9 @@ impl Orbit {
         let (ls, lc) = n.lift.sin_cos();
         let [x, z] = [middle[0] + s * lc * n.far, middle[2] + c * lc * n.far];
         let mut y = middle[1] + ls * n.far;
+        flown.lowest = if self.close { CLOSE[1] } else { desk::walking::EYES };
         let mut pitch = n.lift;
-        if let Some(over) = self.alone.map_or(Some(EYE), |a| a.over)
+        if let Some(over) = self.alone.map_or(Some(if self.close { CLOSE[1] } else { EYE }), |a| a.over)
             && let Some(under) = crate::stood::land_at(flown, reader, gate([x, z]))
             && y < under + over
         {

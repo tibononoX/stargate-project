@@ -129,6 +129,8 @@ pub struct Flown {
     pub(crate) landing: Option<f64>,
     /// What stands by the gate shown as a viewer asks (the Ascended Editor's Model Viewer: `posed.rs`); none: as play has it.
     pub posed: Option<crate::posed::Posed>,
+    /// How near its ground a flying eye may come, m: one standing's height (`walking::EYES`), but where a viewer looks at what is small.
+    pub lowest: f64,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), (trust, told): (Trust, &mut dyn FnMut())) -> Result<Scene, String> {
@@ -189,7 +191,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { posed: None, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
+        Ok((Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -259,6 +261,10 @@ impl Flown {
     /// or not (the Ascended Editor's Nature Viewer): none past it drawn, nor their shadows; a reach of 0, none of them at all.
     pub fn keep_within(&mut self, kept: (Option<([f64; 3], f64)>, Option<([f64; 3], f64)>)) {
         self.forest.keep_within(kept);
+    }
+    /// Which sorts of the world's own things are left out, by `sown::Lies` (the Ascended Editor's Nature Viewer).
+    pub fn leave_out(&mut self, left: crate::sown::Left) {
+        self.forest.leave_out(left);
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {

@@ -3,7 +3,7 @@
 //! of its block (`stoneTop_`, `stoneKinds_`, world/rules/world.wgsl), which the rules lay them by (world/rules/stonePlaces.wgsl); read back from the
 //! block by kind, so that the processor's things are as big as the rules made them (`super::sown`).
 pub use ::forms::rocks::kinds::Stone;
-use ::forms::rocks::kinds::{MOST, ROOM, Way, stones, whose};
+use ::forms::rocks::kinds::{MOST, ROOM, Way, stones_in, whose};
 pub use ::forms::rocks::laws::BIG;
 use ::forms::rocks::laws::{CAPS, Lot};
 use ::forms::things::{STONES, stone_of};
@@ -54,7 +54,7 @@ const fn pattern(way: Way) -> Pattern {
 
 /// A world's own stones.
 pub fn of_map(map: &GlobeMap, world: &Whose) -> Vec<Stone> {
-    stones(world.seed, &grounds_of(map, &covers_of(map), world).grounds)
+    stones_in(world.seed, &grounds_of(map, &covers_of(map), world).grounds, &world.saved.rocks)
 }
 
 /// How many of each kind a square metre of its way's ground holds, on the small cells and on the big ones: its law's; where two rocks came the same
@@ -95,7 +95,7 @@ fn covers_on(all: &[Stone], laid: &Laid) -> Vec<u32> {
 /// A block told of a world's stones.
 pub fn laid(w: &mut World_, map: &GlobeMap, on: &[Option<Q>], world: &Whose) {
     let its = grounds_of(map, on, world);
-    let all = stones(world.seed, &its.grounds);
+    let all = stones_in(world.seed, &its.grounds, &world.saved.rocks);
     let covers = covers_on(&all, &its);
     let many = many(&all, &covers);
     let mut rows = [[0f32; 4]; ROWS];

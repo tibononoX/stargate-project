@@ -178,6 +178,10 @@ impl Forest {
             self.shown_told += 1;
         }
     }
+    /// Which sorts of its things are left out (`Lying::leave_out`): the sun's maps drawn again without them.
+    pub fn leave_out(&mut self, left: crate::sown::Left) {
+        self.shown_told += u64::from(self.things.leave_out(left));
+    }
     /// Its grass drawn, near and far, or none of it.
     pub fn grass_shown(&mut self, on: bool) {
         self.things.grass_shown(on);

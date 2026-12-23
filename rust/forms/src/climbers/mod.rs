@@ -86,9 +86,11 @@ pub struct Ranges {
     pub sections: &'static [Section],
 }
 const NO: [f64; 2] = [0.0; 2];
+/// A table of the nine forms' ranges, in `FORMS`' order: the code's (`RANGES`), or as the Ascended Editor saved them (`world::saved`).
+pub type Climbing = [Ranges; 9];
 /// (Plan 11's tables: Barro Colorado's girths, 1 to 20 ropes a laden tree, some 6; the shares of trees that carry any; beards of 10 to 40 cm, to some m in
 /// warm swamps; ivy on 0.05 to 0.9 of a mild wood's trunks.)
-pub const RANGES: [Ranges; 9] = [
+pub const RANGES: Climbing = [
     Ranges { girth: [0.03, 0.08], many: [5.0, 11.0], high: NO, long: [0.6, 1.0], cover: [0.35, 1.0], load: [0.3, 0.6], leaves: &[Leaf::Heart, Leaf::Oval], sections: &[Section::Round, Section::Round, Section::Ribbon, Section::Cable] },
     Ranges { girth: [0.01, 0.024], many: [1.0, 3.0], high: [0.6, 0.95], long: [0.4, 0.65], cover: [0.45, 0.9], load: [0.08, 0.25], leaves: &[Leaf::Heart, Leaf::Oval, Leaf::Lobed], sections: &[Section::Round] },
     Ranges { girth: [0.012, 0.03], many: [3.0, 6.0], high: [0.45, 1.0], long: [0.34, 0.5], cover: [0.6, 1.0], load: [0.08, 0.7], leaves: &[Leaf::Lobed, Leaf::Lobed, Leaf::Heart], sections: &[Section::Round] },
@@ -147,10 +149,13 @@ const SHELVES: [V3; 4] = [[0.42, 0.34, 0.26], [0.6, 0.38, 0.16], [0.35, 0.33, 0.
 impl Climber {
     /// A form by its name, drawn by a seed for a place of a world: on every tree of it (the Nature Viewer).
     pub fn of(form: Form, seed: u32, place: &TreePlace, world: &TreeWorld) -> Climber {
-        Climber { load: 1.0, ..Climber::drawn(form, seed, place, world) }
+        Climber::of_in(form, seed, place, world, form.ranges())
     }
-    fn drawn(form: Form, seed: u32, place: &TreePlace, w: &TreeWorld) -> Climber {
-        let f = form.ranges();
+    /// The same, its form's ranges told (as the Ascended Editor saved them).
+    pub fn of_in(form: Form, seed: u32, place: &TreePlace, world: &TreeWorld, ranges: &Ranges) -> Climber {
+        Climber { load: 1.0, ..Climber::drawn(form, seed, place, world, ranges) }
+    }
+    fn drawn(form: Form, seed: u32, place: &TreePlace, w: &TreeWorld, f: &Ranges) -> Climber {
         // (Each form's draws its own, whichever others its world has.)
         let own = seed.wrapping_mul(31).wrapping_add(form as u32);
         let mut s = Stream::new(own, GENES);
@@ -196,7 +201,11 @@ fn dry_season(p: &TreePlace) -> f64 {
 /// What a world's trees of one kind carry, by the place they stand in: none where it is too cold, too dry or too open; beards alone in the cold; ivy and
 /// twiners in mild woods; lianas, big leaves, rosettes and roots where it is always warm. `seed`: the world's own, so that a form is the same on every
 /// kind of its trees; `kind`: the tree's kind, which tells them apart in what they carry.
-pub fn climbers(seed: u32, (place, world): (&TreePlace, &TreeWorld), host: Host, kind: u32) -> Option<Climbers> {
+pub fn climbers(seed: u32, its: (&TreePlace, &TreeWorld), host: Host, kind: u32) -> Option<Climbers> {
+    climbers_in(seed, its, host, kind, &RANGES)
+}
+/// The same, its forms' ranges told (`table`: the code's, or as the Ascended Editor saved them).
+pub fn climbers_in(seed: u32, (place, world): (&TreePlace, &TreeWorld), host: Host, kind: u32, table: &Climbing) -> Option<Climbers> {
     let (mean, cold, moist) = (place.mean(), place.coldest(), place.moist());
     if moist < 0.7 || place.open > 0.75 {
         return None;
@@ -240,7 +249,7 @@ pub fn climbers(seed: u32, (place, world): (&TreePlace, &TreeWorld), host: Host,
     let mut c = Climbers::default();
     let some = all.into_iter().filter(|a| a.1 > 0.08).take(3);
     for (slot, (form, by)) in c.all.iter_mut().zip(some) {
-        let k = Climber::drawn(form, seed, place, world);
+        let k = Climber::drawn(form, seed, place, world, &table[form as usize]);
         *slot = Some(Climber { load: clamp(k.load * by), ..k });
     }
     c.all[0].is_some().then_some(c)

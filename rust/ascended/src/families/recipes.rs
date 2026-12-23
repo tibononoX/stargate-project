@@ -1,5 +1,5 @@
 //! The numbers behind what grows, under the Nature Viewer's pages (docs/ascended-editor-plan/03-tabs.md §3; the owner, 2026-12-22, on the pages
-//! and the families' tabs: "Aren't they redundant?", then "Yes, one place"): each family's things (a form of grass, of a cactus) as saved and as
+//! and the families' tabs: "Aren't they redundant?", then "Yes, one place"): each family's things (a form of grass, a rock) as saved and as
 //! tried, the rows of the one a page shows as bars, a changed one amber, "Back to saved", "Back to its own" and its Saved, a thing at a time (§4,
 //! `crate::saved`). One for every page, so that what was tried on one is still there on the next. The trees have none (W12).
 use std::time::{Duration, Instant};
@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 use ui::help::Page;
 use ui::look;
+use world::numbers::family_rows::moot;
 use world::saved::{CODE, FAMILIES, Row, Saved, rows_of};
 
 use crate::families::rows::{buttons, fact, number};
@@ -121,7 +122,8 @@ impl Recipes {
             fact(ui, "Saved", s, *colour);
         }
         for (r, row) in rows_of(thing.0).iter().enumerate() {
-            let (Some(t), Some(s), Some(c)) = (tried.get(r), saved.get(r), code.get(r)) else { continue };
+            // (What the form has no part for is left out: a fern's flowers, a beard's stem.)
+            let (Some(t), Some(s), Some(c), false) = (tried.get(r), saved.get(r), code.get(r), moot(thing.0, thing.1, row.key)) else { continue };
             for end in 0..t.len() {
                 let label = match (row.range, end) {
                     (false, _) => row.name.to_string(),
