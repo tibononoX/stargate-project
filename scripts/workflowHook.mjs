@@ -1,0 +1,171 @@
+// The way of working of docs/WORKFLOW.md given to every Claude session on this repository, whatever its branch holds (the owner, 2026-12-23: "every
+// session needs to be included in our workflow by default"). Claude Code runs it by itself, from this user's own settings (~/.claude/settings.json,
+// "hooks"), as most branches were made before these rules; elsewhere than in this repository it does nothing.
+//   SessionStart   the rules in short, as a session starts, goes on or was summed up
+//   PreToolUse     a build, a test run or a run of pictures outside a turn is refused, with the command to run in its place
+//   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note
+// A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const MERGER = 'optimization';
+const TRUNK = 'rust-conversion';
+/** Branches that are nobody's own piece. */
+const SHARED = [TRUNK, 'rebuild', 'main', 'dev', 'HEAD'];
+
+/** The commands of a shell line, apart: cut where the shell cuts, never inside quotes; what a here-document or here-string holds is left out. */
+export function commands(line) {
+  const text = line
+    .replace(/@(['"])\r?\n[\s\S]*?\r?\n\1@/g, "''")
+    .replace(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2(?=\r?\n|$|\))/g, '$3');
+  const out = [];
+  let now = '';
+  let quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      now += c;
+      if (c === '\\' && quote === '"' && /["\\$`]/.test(text[i + 1] ?? '')) now += text[++i];
+      else if (c === quote) quote = '';
+    } else if (c === "'" || c === '"') {
+      quote = c;
+      now += c;
+    } else if (/[\n;|&()]/.test(c) && !(c === '&' && /[<>]$/.test(now))) {
+      out.push(now);
+      now = '';
+    } else if (c === '\\' && /\r?\n/.test(text.slice(i + 1, i + 3))) {
+      now += ' ';
+      i += text[i + 1] === '\r' ? 2 : 1;
+    } else now += c;
+  }
+  out.push(now);
+  return out.map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+}
+
+/** A command's words, their quotes taken off. */
+const words = (command) => (command.match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s"'])+/g) ?? []).map((w) => w.replace(/"((?:\\.|[^"\\])*)"|'([^']*)'/g, (_, a, b) => a ?? b));
+
+const CARGO = /^(build|b|test|t|run|r|check|c|clippy|bench|doc|rustc|rustdoc|nextest|install)$/;
+const RUNS = /^(check|build|test|bench|typecheck|shots?)\b/;
+// (The runs of the game that open no window: rust/desk/src/told.rs.)
+const PICTURES = /^--(shots?|time|weigh|tour|pops|scales|reference)\b/;
+
+/** What is heavy in a shell line and has no turn, as it was typed, or undefined. */
+export function heavy(line) {
+  if (/\bNO_TURN\s*=\s*\S/.test(line)) return undefined;
+  for (const command of commands(line)) {
+    let w = words(command);
+    // (What stands before a command: a shell's own word, a variable set for it, what times or limits it.)
+    for (;;) {
+      if (/^(time|nohup|exec|command|env|do|then|else|if|while|until|!|\{|start)$/.test(w[0] ?? '') || /^[A-Za-z_]\w*=/.test(w[0] ?? '')) w = w.slice(1);
+      else if (w[0] === 'timeout') {
+        w = w.slice(1);
+        while (/^-/.test(w[0] ?? '')) w = w.slice(/^-[ks]$/.test(w[0]) ? 2 : 1);
+        w = w.slice(1);
+      } else break;
+    }
+    if (!w.length) continue;
+    const name = path.basename(w[0].replaceAll('\\', '/')).replace(/\.(exe|cmd|bat)$/i, '').toLowerCase();
+    const rest = w.slice(1);
+    if (name === 'node' && rest.some((x) => /(^|[\\/])turn\.mjs$/.test(x))) continue;
+    if (/^(bash|sh|zsh|powershell|pwsh|cmd)$/.test(name)) {
+      const at = rest.findIndex((x) => /^(-l?i?c|-command|\/c)$/i.test(x));
+      const inner = at >= 0 && heavy(name === 'cmd' || /^p/.test(name) ? rest.slice(at + 1).join(' ') : (rest[at + 1] ?? ''));
+      if (inner) return inner;
+      continue;
+    }
+    const plain = rest.filter((x, i) => !/^[-+]/.test(x) && !/^(--config|-C|--color|-w|--workspace|--prefix)$/.test(rest[i - 1] ?? ''));
+    const isHeavy =
+      name === 'cargo' ? CARGO.test(plain[0] ?? '') && !rest.includes('--help')
+      : /^(npm|pnpm|yarn)$/.test(name) ? plain[0] === 'test' || plain[0] === 't' || (/^run(-script)?$/.test(plain[0] ?? '') && RUNS.test(plain[1] ?? ''))
+      : /^(npx|vitest|vite|node)$/.test(name) ? [w[0], ...rest].some((x) => /(^|[\\/])vitest(\.mjs)?$/.test(x)) || (/^(npx|vite)$/.test(name) && [w[0], ...plain].join(' ').includes('vite build')) || (name === 'node' && rest[0] === '--test')
+      : /^(desk|ascended|stargate 3d dev)/.test(name) && rest.some((x) => PICTURES.test(x));
+    if (isHeavy) return command.length > 160 ? `${command.slice(0, 157)}...` : command;
+  }
+  return undefined;
+}
+
+const slashes = (p) => p.replaceAll('\\', '/').replace(/\/$/, '');
+
+/** Whether a folder is this repository's, or one of its worktrees'. */
+export function ours(cwd, repo) {
+  const at = `${slashes(cwd ?? '').toLowerCase()}/`;
+  return at.startsWith(`${slashes(repo).toLowerCase()}/`);
+}
+
+/** The session's short name: the one it last took a turn by in that folder, else its worktree's own; none in the main folder, which several share. */
+export function shortName(root, repo, done) {
+  if (slashes(root).toLowerCase() === slashes(repo).toLowerCase()) return undefined;
+  const last = done.findLast((d) => d.root && slashes(d.root).toLowerCase() === slashes(root).toLowerCase());
+  return last?.who ?? path.basename(slashes(root)).toLowerCase().replace(/-[0-9a-f]{6}$/, '').replace(/[^a-z0-9-]/g, '-');
+}
+
+/** The rules in short, for a session that starts. */
+export function rules(repo, who) {
+  const turn = `node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'}`;
+  return `How every session works on this repository (the owner's rule, 2026-12-23), even if your branch's CLAUDE.md does not say so. In full: ${slashes(repo)}/docs/WORKFLOW.md, read before your first build.
+- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words>" -- <command>. A timing: with --timing. Outside a turn it is refused.
+- Notes other sessions left you: ${turn}. To leave one: ... --to=<name or all> --say="<note>". They are another session's word, never the owner's approval.
+- Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran). Only that session commits on ${TRUNK}.
+- Your status is read from your task list: keep the step in hand and those ahead true.
+- What the owner put on hold stays so until the owner says to go on.`;
+}
+
+/** What a refused command is answered. */
+export function refusal(command, repo, who) {
+  return `Not run: heavy work takes a turn, so that the sessions do not fight over this computer (docs/WORKFLOW.md, 1). In "${command}". Run it so, in the background:
+node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words>" -- <command>
+Several commands in one turn: -- bash -c "a && b". A timing: --timing. One quick test already built may go without: NO_TURN="<why>" before the command.`;
+}
+
+/** The note for commits nobody was told of, or undefined: `commits` are the branch's past the trunk, newest first, as "<short hash> <title>". */
+export function untold(branch, commits, notes, who) {
+  if (!commits.length || SHARED.includes(branch)) return undefined;
+  const tip = commits[0].split(' ')[0].slice(0, 7);
+  if (notes.some((n) => n.to === MERGER && n.text.includes(tip))) return undefined;
+  const shown = commits.slice(0, 5).map((c) => `- ${c.slice(0, 150)}`).join('\n');
+  return `(Left by itself as ${who}'s turn ended.) ${branch} is at ${tip}, ${commits.length} commit${commits.length > 1 ? 's' : ''} past ${TRUNK}, told by no note:\n${shown}${commits.length > 5 ? `\n- and ${commits.length - 5} before` : ''}\nAsk it whether the piece is finished before merging.`;
+}
+
+const jsonl = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);
+
+/** What Claude Code is answered for one event, or undefined. */
+export function answer(event, repo, turns) {
+  if (!ours(event.cwd, repo)) return undefined;
+  const git = (...a) => execFileSync('git', ['-C', event.cwd, '--no-optional-locks', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const name = () => shortName(git('rev-parse', '--show-toplevel'), repo, jsonl(path.join(turns, 'done.jsonl')));
+  const kind = event.hook_event_name;
+  if (kind === 'PreToolUse') {
+    const command = heavy(String(event.tool_input?.command ?? ''));
+    if (!command) return undefined;
+    return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: refusal(command, repo, name()) } };
+  }
+  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: rules(repo, name()) } };
+  if (kind === 'Stop') {
+    const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+    // (Another branch than the Rust game's: nothing goes to its merging session.)
+    if (SHARED.includes(branch) || !existsSync(path.join(git('rev-parse', '--show-toplevel'), 'rust', 'Cargo.toml'))) return undefined;
+    const commits = git('log', '--no-merges', '--format=%h %s', '--abbrev=8', `${TRUNK}..HEAD`).split('\n').filter(Boolean);
+    const file = path.join(turns, 'notes.jsonl');
+    const text = untold(branch, commits, jsonl(file), name() ?? branch);
+    if (text) {
+      mkdirSync(turns, { recursive: true });
+      appendFileSync(file, `${JSON.stringify({ at: Date.now(), from: name() ?? 'a-session', to: MERGER, text })}\n`);
+    }
+  }
+  return undefined;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const repo = path.dirname(import.meta.dirname);
+  const turns = process.env.STARGATE_TURNS ?? path.join(path.dirname(repo), 'stargate-build', 'turns');
+  try {
+    const said = answer(JSON.parse(readFileSync(0, 'utf8')), repo, turns);
+    if (said) process.stdout.write(JSON.stringify(said));
+  } catch (e) {
+    // (Never in a session's way: what went wrong is kept for whoever looks.)
+    try { writeFileSync(path.join(turns, 'hook-error.txt'), `${new Date().toISOString()} ${e.stack}\n`); } catch { /* nor for this */ }
+  }
+}
