@@ -11,6 +11,8 @@ Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). One copy, opened onc
 - On the page, once the orders worked: "If you can run them by order like this you might not need to make it a browser for claude then, as it already works as is".
 - Told to go on, the same day: "And let the sessions pick up and finish their work".
 
+What comes next, orders by goal in place of keys: [part 08](08-driving-by-goals.md).
+
 ## The design in short
 
 **One door** (`desk/src/driven/`, used by the game's window and the editor's): an order is read, done over as many frames as it takes, and answered. What a hand would do
