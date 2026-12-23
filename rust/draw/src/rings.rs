@@ -94,6 +94,13 @@ fn point(k: usize) -> f64 {
     2.0 * half(k) / f64::from(SIDE)
 }
 
+/// Whether all of a ring's tile lies so near a place of the chart, m.
+fn lies_within(tile: [i64; 2], k: usize, at: [f64; 2], clear: f64) -> bool {
+    let wide = f64::from(TILE) * point(k);
+    let far = |c: usize| (tile[c] as f64 * wide - at[c]).abs().max(((tile[c] + 1) as f64 * wide - at[c]).abs());
+    far(0).hypot(far(1)) <= clear
+}
+
 impl Rings {
     pub fn new(device: &wgpu::Device, programs: &Programs, data: &mut Data, pictures: &Pictures) -> Result<Rings, String> {
         use wgpu::{TextureFormat as F, TextureUsages as U, TextureViewDimension as D};
@@ -144,8 +151,10 @@ impl Rings {
 
     /// A beat: the rings laid round an eye at that place of the chart, m; those it has walked out of begun again; a few tiles painted, the finest ring's
     /// first. `pieces`: how the near land's pieces are drawn (their buffers set, so many of them).
-    /// `whole`: none of the land is waited for; a tile painted without that is painted again once it is.
-    pub fn beat(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, (eye, whole): ([f64; 2], bool), pieces: impl Fn(&mut wgpu::RenderPass<'_>)) {
+    /// `whole`: none of the land is waited for; a tile painted without that is painted again once it is. `clear`: how far round the eye the land they
+    /// are painted from lies, m; a tile past it waits, its ground worked out where it is seen meanwhile (painted from none, it was blank, a grey patch
+    /// before the gate till all the land had come: ticket 92).
+    pub fn beat(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, (eye, whole, clear): ([f64; 2], bool, f64), pieces: impl Fn(&mut wgpu::RenderPass<'_>)) {
         for (k, r) in self.each.iter_mut().enumerate() {
             let wide = f64::from(TILE) * point(k);
             // (Its first tile: the one that puts the eye nearest its middle; held a little, so that a step to and fro paints nothing.)
@@ -161,6 +170,9 @@ impl Rings {
             for tile in self.each[k].wanted() {
                 let again = whole && self.each[k].rough[Ring::slot(tile)];
                 if slot == A_FRAME || (self.each[k].painted(tile) && !again) {
+                    continue;
+                }
+                if !lies_within(tile, k, eye, clear) {
                     continue;
                 }
                 let (l, wide) = (&self.laid[slot], f64::from(TILE) * point(k));
@@ -263,6 +275,22 @@ pub struct By<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A tile waits for the land it is painted from (ticket 92): none with the coarsest pieces underfoot, all once they are far, those near enough else.
+    #[test]
+    fn a_tile_waits_for_its_land() {
+        let eye = [101.0, -57.0];
+        let many = |k: usize, clear: f64| {
+            let wide = f64::from(TILE) * point(k);
+            let r = Ring { first: [0, 1].map(|c| ((eye[c] - half(k)) / wide).round() as i64), ..Ring::default() };
+            r.wanted().iter().filter(|t| lies_within(**t, k, eye, clear)).count()
+        };
+        for k in 0..RINGS {
+            assert_eq!([many(k, f64::NEG_INFINITY), many(k, -20.0), many(k, 0.0), many(k, 1000.0), many(k, f64::INFINITY)], [0, 0, 0, 16, 16], "ring {k}");
+            let some = many(k, 1.2 * half(k));
+            assert!(some > 0 && some < 16, "ring {k}: {some}");
+        }
+    }
 
     #[test]
     fn a_ring_holds_the_widest_part_painted_whole() {
