@@ -166,8 +166,8 @@ is the spot and the near one as wide as what is shown (`Suns` given a middle, wi
   to its floor, 6 px). A tab narrower than its least size becomes one column that scrolls, as UI_STYLE's narrow window.
 - **Their frame**: Windows' own in A1 and A2 (the owner, 2026-12-22: "Windows' frame until A3"); from A3 ours from edge to edge, the frame tiles' code (`chrome.rs`, moved into `ui`; the owner, of that window,
   2026-12-22: "the same style as" the launcher, "without default windows window", `b36d4adc`). Its cut corners are see-through on frames' own card
-  (`Dx12SwapchainKind::DxgiFromVisual`, premultiplied alpha); desk's card has neither (`card.rs:28-35`), so on it AE's corners are the ground's colour, unless a door
-  of `card.rs` gives them, timed first against the game's frame ~.
+  (`Dx12SwapchainKind::DxgiFromVisual`, premultiplied alpha); desk's card has neither (`card.rs:28-35`), and needs none: since 2026-12-23 AE's corners are cut off the
+  window itself, by Windows' own regions (`desk/src/shaped.rs`, given once a size; the owner: "AE window's cornerss are black").
 - **The library**: the routes are weighed in the index's Q1 (egui_tiles 0.19.0 proposed, its tab, drop preview and edges drawn by us through `Behavior`: `tab_ui`,
   `paint_drag_preview`, `resize_stroke`). None makes windows of the system: egui_dock's issue 202 open since 2023, its PR 203 shut on 2026-11-20; egui_tiles' issue 30
   since 2023, its PR 31 shut on 2026-10-16. egui-wgpu and eframe want wgpu 30 (the game has 31): neither fits.

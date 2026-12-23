@@ -159,6 +159,7 @@ fn tick(ui: &mut Ui, words: &str, on: Option<&mut bool>) -> bool {
     let (r, response) = ui.allocate_exact_size(vec2(1.5 * u + galley.size().x + 0.5 * u, 1.6 * u), if made { egui::Sense::click() } else { egui::Sense::hover() });
     let b = egui::Rect::from_center_size(egui::pos2(r.left() + 0.5 * u, r.center().y), egui::Vec2::splat(0.85 * u));
     let (p, lit, ticked) = (ui.painter(), made && response.hovered(), on.as_deref().copied().unwrap_or(false));
+    response.widget_info(|| egui::WidgetInfo::selected(egui::accesskit::Role::CheckBox, made, ticked, words));
     let edge = if lit {
         look::CYAN
     } else if made {
