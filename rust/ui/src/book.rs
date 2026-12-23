@@ -182,41 +182,46 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
             sign(&p, Rect::from_min_size(r.right_bottom() + vec2(-2.4 * UNIT - size, -0.55 * UNIT - size), vec2(size, size)), h.poo, &h.address, CYAN);
             changed |= starred(ui, &p, r, h.id, shown);
         }
-        let any_starred = others.iter().any(|e| shown.stars.contains(&e.id));
-        for (i, e) in others.iter().enumerate() {
-            // (The bookmarked first, under their own heading when there are some.)
-            let first_other = !shown.stars.contains(&e.id) && (i == 0 || shown.stars.contains(&others[i - 1].id));
-            if any_starred && !shown.favourites && (i == 0 || first_other) {
-                look::heading(ui, if shown.stars.contains(&e.id) { "Favourites" } else { "All the others" });
+        // (All of them, scrolled within the book: ticket 107, the 183 of them ran off the bottom of the screen.)
+        ui.spacing_mut().scroll.floating_allocated_width = 0.7 * UNIT;
+        look::list(ui, egui::ScrollArea::vertical().id_salt("book").auto_shrink([false, true]), |ui| {
+            let p = ui.painter().clone();
+            let any_starred = others.iter().any(|e| shown.stars.contains(&e.id));
+            for (i, e) in others.iter().enumerate() {
+                // (The bookmarked first, under their own heading when there are some.)
+                let first_other = !shown.stars.contains(&e.id) && (i == 0 || shown.stars.contains(&others[i - 1].id));
+                if any_starred && !shown.favourites && (i == 0 || first_other) {
+                    look::heading(ui, if shown.stars.contains(&e.id) { "Favourites" } else { "All the others" });
+                }
+                let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW * UNIT), Sense::hover());
+                // (Unreachable ones faded, and picked too, as today's.)
+                let can = e.route != Route::Unreachable;
+                let row = Rect::from_min_max(r.min, pos2(r.right() - 2.0 * UNIT, r.bottom()));
+                let lit = book.lit == Some(e.id);
+                let tip = match (lit, e.route) {
+                    (true, _) => "Lit on the DHD: click again to clear it",
+                    (_, Route::TwoWay) => "Click to light its sequence on the DHD",
+                    (_, Route::OneWay) => "One-way: you can travel there, but not come back. Click to light its sequence on the DHD.",
+                    (_, Route::Unreachable) => "Unreachable: your point of origin is in its address. Click to light its sequence on the DHD.",
+                };
+                // (As today's: its name, what a click does, a gone gate said and why, what the game says of it.)
+                let gone = e.gone.as_ref().map(|why| format!("Its gate is gone: dialling it fails. {tip}\n{why}"));
+                let said: Vec<&str> = [Some(e.name.as_str()), Some(if lit { tip } else { gone.as_deref().unwrap_or(tip) }), e.about.as_deref()].into_iter().flatten().collect();
+                let response = ui.interact(row, egui::Id::NULL.with(("book", e.id)), Sense::click()).on_hover_text(said.join("\n"));
+                let pointed = response.hovered();
+                let fill = if lit { CHOSEN } else if pointed { DEEP } else { look::faded(DEEP, 0.55) };
+                p.rect_filled(r, 0.0, fill);
+                p.rect_stroke(r, 0.0, Stroke::new(1.0, if lit || pointed { CYAN } else { look::faded(LINE, 0.6) }), egui::StrokeKind::Inside);
+                let (colour, word) = route_of(e.route);
+                p.rect_filled(Rect::from_min_size(r.min, vec2(0.25 * UNIT, r.height())), 0.0, colour);
+                named(&p, r, e, word.map(|w| (w, colour)));
+                p.text(r.left_bottom() + vec2(0.7 * UNIT, -0.3 * UNIT), Align2::LEFT_BOTTOM, &e.address, look::glyphs(1.45), if lit { look::WHITE } else if can { CYAN } else { SECOND });
+                if response.clicked() {
+                    *asked = Some(Asks::Pick(e.id));
+                }
+                changed |= starred(ui, &p, r, e.id, shown);
             }
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW * UNIT), Sense::hover());
-            // (Unreachable ones faded, and picked too, as today's.)
-            let can = e.route != Route::Unreachable;
-            let row = Rect::from_min_max(r.min, pos2(r.right() - 2.0 * UNIT, r.bottom()));
-            let lit = book.lit == Some(e.id);
-            let tip = match (lit, e.route) {
-                (true, _) => "Lit on the DHD: click again to clear it",
-                (_, Route::TwoWay) => "Click to light its sequence on the DHD",
-                (_, Route::OneWay) => "One-way: you can travel there, but not come back. Click to light its sequence on the DHD.",
-                (_, Route::Unreachable) => "Unreachable: your point of origin is in its address. Click to light its sequence on the DHD.",
-            };
-            // (As today's: its name, what a click does, a gone gate said and why, what the game says of it.)
-            let gone = e.gone.as_ref().map(|why| format!("Its gate is gone: dialling it fails. {tip}\n{why}"));
-            let said: Vec<&str> = [Some(e.name.as_str()), Some(if lit { tip } else { gone.as_deref().unwrap_or(tip) }), e.about.as_deref()].into_iter().flatten().collect();
-            let response = ui.interact(row, egui::Id::NULL.with(("book", e.id)), Sense::click()).on_hover_text(said.join("\n"));
-            let pointed = response.hovered();
-            let fill = if lit { CHOSEN } else if pointed { DEEP } else { look::faded(DEEP, 0.55) };
-            p.rect_filled(r, 0.0, fill);
-            p.rect_stroke(r, 0.0, Stroke::new(1.0, if lit || pointed { CYAN } else { look::faded(LINE, 0.6) }), egui::StrokeKind::Inside);
-            let (colour, word) = route_of(e.route);
-            p.rect_filled(Rect::from_min_size(r.min, vec2(0.25 * UNIT, r.height())), 0.0, colour);
-            named(&p, r, e, word.map(|w| (w, colour)));
-            p.text(r.left_bottom() + vec2(0.7 * UNIT, -0.3 * UNIT), Align2::LEFT_BOTTOM, &e.address, look::glyphs(1.45), if lit { look::WHITE } else if can { CYAN } else { SECOND });
-            if response.clicked() {
-                *asked = Some(Asks::Pick(e.id));
-            }
-            changed |= starred(ui, &p, r, e.id, shown);
-        }
+        });
         if others.is_empty() {
             let why = if !query.trim().is_empty() {
                 format!("No planet or address matches \u{201c}{}\u{201d}.", query.trim())
