@@ -325,13 +325,6 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
     review.sort_by_key(|i| -given(i));
     // (The last ones each on its own, the others one line: the page Issues has them.)
     let many = review.split_off(if review.len() > APART + 1 { APART } else { review.len() });
-    if let Some(first) = many.first() {
-        let text = format!("{} more tickets to review", many.len());
-        let more = many.iter().take(8).map(|i| i.title.as_str()).collect::<Vec<_>>().join("\n");
-        let (id, last) = (many.iter().map(|i| name(i)).collect::<Vec<_>>().join("\n"), given(first));
-        let wait = Wait { id, kind: Kind::Review, who: "Issues".into(), text, more, answers: Vec::new(), since: ago(now - last), ticket: Some(first.n) };
-        out.push((Kind::Review, last, wait));
-    }
     for i in review {
         let wait = Wait {
             id: name(i),
@@ -344,6 +337,13 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
             ticket: Some(i.n),
         };
         out.push((Kind::Review, given(i), wait));
+    }
+    if let Some(first) = many.first() {
+        let text = format!("{} more tickets to review", many.len());
+        let more = many.iter().take(8).map(|i| i.title.as_str()).collect::<Vec<_>>().join("\n");
+        let (id, last) = (many.iter().map(|i| name(i)).collect::<Vec<_>>().join("\n"), given(first));
+        let wait = Wait { id, kind: Kind::Review, who: "Issues".into(), text, more, answers: Vec::new(), since: ago(now - last), ticket: Some(first.n) };
+        out.push((Kind::Review, last, wait));
     }
     out.retain(|(_, _, w)| !r.told.away.contains(&w.id));
     out.sort_by_key(|(kind, at, _)| (*kind, -at));
