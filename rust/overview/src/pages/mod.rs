@@ -9,6 +9,7 @@ mod plans;
 mod sessions;
 pub mod telemetry;
 mod together;
+mod tokens;
 mod turns;
 
 use std::path::PathBuf;
@@ -36,6 +37,7 @@ pub enum Page {
     Branches,
     Issues,
     Telemetry,
+    Tokens,
 }
 impl Page {
     /// How closely the computer is looked at for it.
@@ -43,7 +45,7 @@ impl Page {
         if self == Page::Turns { Watch::Shown } else { Watch::Kept }
     }
 }
-pub const PAGES: [(Page, &str, Key); 7] = [
+pub const PAGES: [(Page, &str, Key); 8] = [
     (Page::Home, "Overview", Key::Num1),
     (Page::Sessions, "Sessions", Key::Num2),
     (Page::Turns, "Turns", Key::Num3),
@@ -51,6 +53,7 @@ pub const PAGES: [(Page, &str, Key); 7] = [
     (Page::Branches, "Branches", Key::Num5),
     (Page::Issues, "Issues", Key::Num6),
     (Page::Telemetry, "Telemetry", Key::Num7),
+    (Page::Tokens, "Tokens", Key::Num8),
 ];
 
 /// What the owner asked of the window by a click.
@@ -133,6 +136,8 @@ pub struct Shown {
     pub span: Span,
     /// The time the turns are looked back on over, by its menu's line; how far down their page is, units, and how far it is to be taken.
     pub over: usize,
+    /// The same of the tokens.
+    pub used: usize,
     pub at: f32,
     pub down: Option<f32>,
     /// Where the sessions' cards are, while their page is shown.
@@ -150,6 +155,7 @@ impl Shown {
             folders: if on(Page::Branches) { folders } else { 0 },
             runs: on(Page::Telemetry).then_some(self.span),
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
+            tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
         }
     }
     /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
@@ -201,6 +207,11 @@ run did not write how long each frame took.\n\nWhat each run of the game writes 
 what is aimed at: 60 frames a second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods hold the shade of their trees. A run without a log of its own is told from its \
 report: its frames and the land alone."
         }
+        Page::Tokens => {
+            "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\nWritten: what the model wrote, its thinking with it. New to the \
+model: what it was sent for the first time. Read again: what was kept from the answer before, sent with each new one; much the most, and the lightest of the three.\n\nThe limits of your plan are not here: \
+the Claude app alone knows them.\n\nThe first time, all the records are read, a few minutes with this window in view."
+        }
     }
 }
 
@@ -227,10 +238,11 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         Page::Branches => branches::draw(ui, body, v, shown),
         Page::Issues => issues::draw(ui, body, v, shown),
         Page::Telemetry => telemetry::draw(ui, body, v, shown),
+        Page::Tokens => tokens::draw(ui, body, v, shown),
     }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
     let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);
-    let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 7", "the pages", 0.85);
+    let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 8", "the pages", 0.85);
     if shown.page == Page::Issues {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
     }

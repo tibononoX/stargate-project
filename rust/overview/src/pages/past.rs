@@ -31,10 +31,11 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> f32 {
     let (place, rest) = under(under(rest, 1.4).1, 13.6);
     let most = nice(b.stretches.iter().map(|s| s.waited).max().unwrap_or(0));
     let hundredth = ["100 %".to_string(), "50 %".into()];
+    let says = |s: &Stretch| [s.when.clone(), s.tip.clone()];
     let curves = [
-        Curve { name: "Taken of the two turns", marks: hundredth.clone(), of: &|s| Some(s.taken), hot: 2.0 },
-        Curve { name: "Waited in line, all sessions together", marks: [took(most), took(most / 2)], of: &|s| Some(s.waited as f32 / most as f32), hot: 2.0 },
-        Curve { name: "The processor while turns ran", marks: hundredth, of: &|s| s.processor, hot: 0.9 },
+        Curve { name: "Taken of the two turns", marks: hundredth.clone(), of: &|s: &Stretch| Some(s.taken), hot: 2.0, says },
+        Curve { name: "Waited in line, all sessions together", marks: [took(most), took(most / 2)], of: &|s| Some(s.waited as f32 / most as f32), hot: 2.0, says },
+        Curve { name: "The processor while turns ran", marks: hundredth, of: &|s| s.processor, hot: 0.9, says },
     ];
     for (c, r) in curves.iter().zip(columns(place, [1.0; 3], 1.3)) {
         curve(ui, r, c, &b.stretches);
@@ -50,15 +51,18 @@ fn nice(most: i64) -> i64 {
     [2 * MINUTE, 10 * MINUTE, 20 * MINUTE, 30 * MINUTE, HOUR, 2 * HOUR, 4 * HOUR, 6 * HOUR, 12 * HOUR, DAY].into_iter().find(|m| *m >= most).unwrap_or((most / (2 * DAY) + 1) * 2 * DAY)
 }
 
-struct Curve<'a> {
-    name: &'a str,
+/// What a stretch of time held, a mark each.
+pub(super) struct Curve<'a, T> {
+    pub name: &'a str,
     /// What its top line stands for, and the one half way.
-    marks: [String; 2],
-    of: &'a dyn Fn(&Stretch) -> Option<f32>,
+    pub marks: [String; 2],
+    pub of: &'a dyn Fn(&T) -> Option<f32>,
     /// From where it is one to look at.
-    hot: f32,
+    pub hot: f32,
+    /// When one was, and all of it in words.
+    pub says: fn(&T) -> [String; 2],
 }
-fn curve(ui: &mut Ui, r: Rect, c: &Curve, all: &[Stretch]) {
+pub(super) fn curve<T>(ui: &mut Ui, r: Rect, c: &Curve<T>, all: &[T]) {
     let seen = ui.interact(r, ui.scope_id().with(c.name), Sense::hover());
     let p = ui.painter();
     p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.4));
@@ -102,10 +106,10 @@ fn curve(ui: &mut Ui, r: Rect, c: &Curve, all: &[Stretch]) {
             k if k + 1 == all.len() => (g.right(), Align2::RIGHT_BOTTOM),
             k => (g.left() + (k as f32 + 0.5) * each, Align2::CENTER_BOTTOM),
         };
-        p.text(pos2(x, inside.bottom() + 0.2 * UNIT), side, &all[k].when, look::read(0.9), look::SECOND);
+        p.text(pos2(x, inside.bottom() + 0.2 * UNIT), side, &(c.says)(&all[k])[0], look::read(0.9), look::SECOND);
     }
     if let Some(k) = at {
-        seen.on_hover_ui_at_pointer(|ui| tip(ui, &all[k].tip));
+        seen.on_hover_ui_at_pointer(|ui| tip(ui, &(c.says)(&all[k])[1]));
     }
 }
 

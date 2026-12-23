@@ -35,7 +35,7 @@ pub struct Used {
     pub part: Option<u8>,
 }
 
-/// A number of tokens as it is read: "850", "12.4 k", "3.42 M", "1.2 G" as thousands of millions are written on this computer's other pages.
+/// A number of tokens as it is read: "850", "12.4 k", "3.4 M", "1.20 billion".
 pub fn count(n: i64) -> String {
     let v = n as f64;
     match n {
