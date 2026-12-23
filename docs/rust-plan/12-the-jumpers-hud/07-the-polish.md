@@ -65,6 +65,21 @@ water not raised on the relief; the relief's outer edge missing a moment as its 
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.27 ms
 in flight, 0.59 hovering high (2026-12-23).
 **By the owner**, 2026-12-23: "Looks good enoguh for now, we'll have a go at it on a later day", then "I'll have you test the HUd yourself soon, there's a tool to order the game
-in dev, so you'll test it yourself, don't close the plan". **Next**, on their word: the HUD tried by its own session in the open game, driven by that tool: the keys (U, X, H, F held) and
-each mode, which only a test has flown so far. One thing to judge there: on the sill, the tab's line crosses the unit after the height, and the figure after it hangs past the tab.
+in dev, so you'll test it yourself, don't close the plan".
 The phase stays open till the owner closes it.
+
+**Tried in the open game, 2026-12-23**, by its own session, driven by orders, on the owner's go (world 3000, from 14:00 to dusk): walked aboard, sat, power (U), hover from 0 to 20 m with its
+hologram, flight (X) to 500 m/s, up to space, the displays in turn (H) and gone by themselves after 10 s, a target picked with F held and let go, the outside view (V). All answer as
+planned. Not tried: landing, the co-pilot's seat, the orbit's display out by itself, a place picked on the ground, a pad.
+**What it showed**, nothing changed yet, the owner to say which:
+1. At 100 %, "FLIGHT" runs into "THR" in the first tab.
+2. The second tab's line cuts the unit after the height; the small second height hangs outside the tab. To make: a tab long enough for both.
+3. A docked mark's words crossed by the rail's line, on the pillar and on the sill. To make: the words farther in.
+4. A docked mark's words under a display's spine (Moon III, the system's display out). To make: docks kept out of a display's place.
+5. A bug: a destination just past the window's edge, but inside the glass's outline, is neither docked nor seen (the target kept, Moon I): `hud_places::is_docked` asks the glass
+   alone, `Glass::docked` the window's edge too. To make: one rule for both.
+6. The path seen end on: its chevrons pile up on the mark of where one goes. To make: those that fall on one another left out.
+7. The path's line runs past the glass, down over the window's frame. To make: ended at the glass's edge.
+8. Leaving for good, the lowest point is still said in red, "under the ground", though it lies behind. To make: the red for a path that meets the ground alone.
+9. Over sunlit leaves the display's figures are hard to read; over sky they hold. To make: its pane darker there.
+Not the HUD's, tickets: the pilot's view left turned after looking round from another seat; the cabin pitch black in space at night.
