@@ -41,7 +41,11 @@ A message sent to a session is read only when its turn ends, which can be hours.
 - A finished piece: commit it, then a note to `optimization` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for the merge: go on.
 - The merging session merges it the same hour, settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
   changed the same rule. What it breaks goes back to its session.
-- Take `rust-conversion` into your branch before a new piece, and before handing over one that others touch too.
+- **Before each step, catch up** (the owner, 2026-12-23: "have them regularly merge with the latest build, like before starting each steps so they're always up to date with
+  the game and can work out any conflicts before starting their steps"). Before each step of your plan, and before you hand a piece over: commit what you have,
+  `git merge rust-conversion` on your own branch, settle the conflicts there, build the game once (a turn); only then begin. No tests again, unless both sides changed the same
+  rule. Where both changed the same thing, read the other's commit, and leave its session a note if it does not say enough.
+- Never in the middle of a step, and never a `rebase`: others know your commits by their hash. So the merging session has only what came in since to settle.
 
 ## 4. One kind of build
 
@@ -61,3 +65,18 @@ Never start a program again to look at its next page or view: many pictures from
 ## 6. How many sessions
 
 Two or three that build. More only for what builds nothing: research, plans, writing. Helpers are for the main Rust session alone, two at once.
+
+## 7. Every session, by default
+
+These rules reach a session whatever its branch holds (the owner, 2026-12-23: "every session needs to be included in our workflow by default"): most branches are older than
+this page. Claude Code runs `scripts/workflowHook.mjs` by itself, from the main folder, in every session of this repository, its worktrees and its helpers:
+
+- As a session starts, goes on or was summed up, it is given these rules in short, with its short name: the one it last gave the turn tool, else the app's.
+- A build, a test run or a run of pictures typed outside a turn is refused, and the answer holds the command to run in its place. For one quick test already built:
+  `NO_TURN="<why>"` before the command. A script of your own is not looked into: give it a turn yourself.
+- Each time `rust-conversion` moves on without its branch, it is told so at its next command, once: how many commits, the last one, and the files a merge would stop at (3).
+- As its turn ends, the commits on its branch that no note told `optimization` of are told by a note left in its name. It says nothing of whether the piece is finished: say it yourself.
+- Its status needs nothing but its task list, which the owner's board reads by itself.
+
+It is switched on (the owner, 2026-12-23) in this user's own settings, `~/.claude/settings.json`, under `hooks`, not in the repository: taking those lines out switches it
+off, which is the owner's to do. If it fails, the session goes on as without it, and what went wrong is in `stargate-build/turns/hook-error.txt`.

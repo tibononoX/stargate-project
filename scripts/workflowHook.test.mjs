@@ -1,0 +1,201 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { behind, commands, heavy, named, ours, shortName, untold } from './workflowHook.mjs';
+
+const TURN = 'node F:/devWeb/stargate-react/scripts/turn.mjs --who=x';
+
+test.each([
+  'cargo build --profile live -p desk',
+  'cd rust && cargo test -p world 2>&1 | tail -5',
+  'time cargo +nightly --config x.toml clippy',
+  'CARGO_BUILD_JOBS=8 timeout 100 cargo t',
+  'timeout -k 5 $LONG cargo build',
+  'git status; npm run check',
+  'npm.cmd run build -w @stargate/web',
+  'npm test',
+  'npx vitest related --run a.ts',
+  'node F:/a/node_modules/vitest/vitest.mjs run --project scripts',
+  'npx vite build',
+  "bash -c 'cd rust && cargo build'",
+  'powershell -NoProfile -Command "cargo build"',
+  '& "F:\\a\\target\\live\\desk.exe" --world=3000 --shot=a.rgba',
+  'target/live/desk-n4a.exe --pops=3',
+  'cd rust; ./target/live/desk --tour=20',
+  'for p in a b; do cargo test -p $p; done',
+  `${TURN} -- cargo build && cargo test`,
+  'X=$(cargo build 2>&1)',
+  'cargo \\\n  build',
+])('refused outside a turn: %s', (line) => expect(heavy(line)).toBeTruthy());
+
+test.each([
+  `${TURN} --for="The land's tests" -- cargo test --profile live -p world`,
+  `cd rust && ${TURN} -- bash -c 'cargo build && target/live/desk.exe --shot=a'`,
+  `${TURN} --timing -- target/live/desk.exe --time=30 | tail -3`,
+  'git commit -m "The cargo build is quicker; cargo test too"',
+  "git commit -q -F - a.md <<'EOF'\nTests run:\ncargo test -p world\nnpm run check\nEOF",
+  "git commit -m @'\ncargo build passes\n'@",
+  'grep -rn "cargo build" docs | head',
+  'cargo fmt --all',
+  'cargo tree -p desk',
+  'cargo --version',
+  'npm run dev',
+  'npm install',
+  'node scripts/dev.mjs',
+  'target/live/desk.exe --drive --who=x',
+  'target/live/tools.exe docs --check',
+  '# cargo build',
+  'timeout',
+  'timeout $T sleep 5',
+  'timeout --help',
+  "echo 'never closed",
+  'ls target/live/desk.exe',
+  'NO_TURN="built already, 2 s" cargo test -p world one_rule',
+  "$env:NO_TURN='2 s'; cargo test one_rule",
+  '',
+])('left alone: %s', (line) => expect(heavy(line)).toBeUndefined());
+
+test('a line is cut where the shell cuts it, not in its quotes', () => {
+  expect(commands('a "b; c" && d | e 2>&1; f')).toEqual(['a "b; c"', 'd', 'e 2>&1', 'f']);
+});
+
+test('only this repository and its worktrees', () => {
+  expect(ours('f:\\devWeb\\stargate-react\\.claude\\worktrees\\a', 'F:/devWeb/stargate-react')).toBe(true);
+  expect(ours('F:/devWeb/stargate-react', 'F:\\devWeb\\stargate-react')).toBe(true);
+  expect(ours('F:/devWeb/stargate-react-old', 'F:/devWeb/stargate-react')).toBe(false);
+  expect(ours(undefined, 'F:/devWeb/stargate-react')).toBe(false);
+});
+
+test('a session is called as it last called itself in that folder, else by its worktree', () => {
+  const done = [{ who: 'old', root: 'F:/r/w/a-1b2c3d' }, { who: 'load-time', root: 'F:/r/w/a-1b2c3d' }, { who: 'other', root: 'F:/r/w/b' }];
+  expect(shortName('F:/r/w/a-1b2c3d', 'F:/r', done)).toBe('load-time');
+  expect(shortName('F:/r/w/rust-moss-9ee905', 'F:/r', done)).toBe('rust-moss');
+  expect(shortName('F:/r', 'F:/r', done)).toBeUndefined();
+  const app = () => 'plants';
+  expect(shortName('F:/r/w/a-1b2c3d', 'F:/r', done, app)).toBe('load-time');
+  expect(shortName('F:/r/w/rust-moss-9ee905', 'F:/r', done, app)).toBe('plants');
+});
+
+test('the name a session gives the turn tool is read', () => {
+  expect(named('cd a && node F:/r/scripts/turn.mjs --who=load-time --timing -- cargo test')).toBe('load-time');
+  expect(named('node F:/r/scripts/turn.mjs --timing --for=x --who=plants')).toBe('plants');
+  expect(named('node F:/r/scripts/turn.mjs --who=moss; node F:/r/scripts/turn.mjs list')).toBe('moss');
+  expect(named('(node F:/r/scripts/turn.mjs --who="moss")')).toBe('moss');
+  expect(named('node F:/r/scripts/turn.mjs list')).toBeUndefined();
+  expect(named('node a.mjs --who=x')).toBeUndefined();
+  expect(named('node F:/r/scripts/turn.mjs --who=<your short name> -- x')).toBeUndefined();
+});
+
+test('commits are told once, and not when the session told them itself', () => {
+  const commits = ['abcdef12 Moss on the north side', '1234567a Moss'];
+  const text = untold('claude/moss', commits, [], 'moss');
+  expect(text).toContain('claude/moss is at abcdef1, 2 commits past rust-conversion');
+  expect(untold('claude/moss', commits, [{ to: 'optimization', text }], 'moss')).toBeUndefined();
+  expect(untold('claude/moss', commits, [{ to: 'optimization', text: 'Moss is done: abcdef12' }], 'moss')).toBeUndefined();
+  expect(untold('claude/moss', commits, [{ to: 'all', text: 'abcdef12' }], 'moss')).toBeTruthy();
+  expect(untold('rust-conversion', commits, [], 'x')).toBeUndefined();
+  expect(untold('claude/moss', [], [], 'moss')).toBeUndefined();
+});
+
+test('a branch that lacks the trunk\'s commits is told how many, and where it will conflict', () => {
+  expect(behind([], [])).toBeUndefined();
+  expect(behind(['1a2b3c4d The river'], [])).toMatch(/1 commit your branch lacks.*The river.*merges by itself/);
+  expect(behind(['a', 'b'], ['rust/desk/src/flown.rs'])).toMatch(/2 commits.*conflict in rust\/desk\/src\/flown\.rs\./);
+});
+
+test('a long line full of quotes is read at once', () => {
+  const from = performance.now();
+  heavy(`echo ${'"a\'b '.repeat(20_000)}`);
+  heavy(`cat <<'EOF'\n${'cargo build "\n'.repeat(20_000)}`);
+  expect(performance.now() - from).toBeLessThan(1500);
+});
+
+// The program itself, as Claude Code runs it, on a repository made for the purpose.
+const root = mkdtempSync(path.join(os.tmpdir(), 'workflow-hook-'));
+const repo = path.join(root, 'repo');
+const tree = path.join(repo, '.claude', 'worktrees', 'moss-0a1b2c');
+const turns = path.join(root, 'stargate-build', 'turns');
+const run = (event, at = tree) => {
+  const env = { ...process.env };
+  delete env.STARGATE_TURNS;
+  env.LOCALAPPDATA = path.join(root, 'app');
+  const r = spawnSync(process.execPath, [path.join(repo, 'scripts', 'workflowHook.mjs')], { input: typeof event === 'string' ? event : JSON.stringify({ cwd: at, ...event }), encoding: 'utf8', env });
+  expect(r.status).toBe(0);
+  return r.stdout && JSON.parse(r.stdout).hookSpecificOutput;
+};
+const notes = () => readFileSync(path.join(turns, 'notes.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+
+beforeAll(() => {
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: repo, stdio: 'ignore' });
+  mkdirSync(path.join(repo, 'scripts'), { recursive: true });
+  mkdirSync(path.join(repo, 'rust'));
+  mkdirSync(turns, { recursive: true });
+  cpSync(path.join(import.meta.dirname, 'workflowHook.mjs'), path.join(repo, 'scripts', 'workflowHook.mjs'));
+  writeFileSync(path.join(repo, 'rust', 'Cargo.toml'), '');
+  git('init', '-q', '-b', 'rust-conversion');
+  git('add', '.');
+  git('commit', '-q', '-m', 'start');
+  git('worktree', 'add', '-q', '-b', 'claude/moss', tree);
+  git('-C', tree, 'commit', '-q', '--allow-empty', '-m', 'Moss');
+});
+test('a session another started goes by the name the app gave it', () => {
+  const d = path.join(root, 'app', 'Claude-Data', 'a', 'claude-code-sessions', 'b', 'c');
+  mkdirSync(d, { recursive: true });
+  writeFileSync(path.join(d, 'local_1.json'), JSON.stringify({ cliSessionId: 'the-one', spawnedFrom: { name: 'lichens' } }));
+  expect(run({ hook_event_name: 'SessionStart', session_id: 'the-one' }).additionalContext).toContain('--who=lichens');
+  expect(run({ hook_event_name: 'SessionStart', session_id: 'another' }).additionalContext).toContain('--who=moss');
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+test('a build is refused with the command to run, in the session\'s own name', () => {
+  const said = run({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'cargo build' } });
+  expect(said.permissionDecision).toBe('deny');
+  expect(said.permissionDecisionReason).toContain('scripts/turn.mjs --who=moss --for=');
+  expect(run({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git status' } })).toBe('');
+  expect(run({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'cargo build' } }, os.tmpdir())).toBe('');
+});
+
+test('the rules are given as a session starts', () => {
+  expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('--who=moss');
+  expect(run({ hook_event_name: 'SessionStart', source: 'startup' }, os.tmpdir())).toBe('');
+});
+
+test('a session keeps the name it gave itself, in the main folder too', () => {
+  const start = () => run({ hook_event_name: 'SessionStart', session_id: 'mine' }, repo).additionalContext;
+  expect(start()).toContain('--who=<your short name>');
+  expect(run({ hook_event_name: 'PreToolUse', session_id: 'mine', tool_input: { command: 'node F:/r/scripts/turn.mjs --who=lava' } }, repo)).toBe('');
+  expect(start()).toContain('--who=lava');
+});
+
+test('commits left untold are told as the turn ends, once', () => {
+  expect(run({ hook_event_name: 'Stop' })).toBe('');
+  expect(run({ hook_event_name: 'Stop' })).toBe('');
+  expect(notes()).toHaveLength(1);
+  expect(notes()[0]).toMatchObject({ from: 'moss', to: 'optimization' });
+  run({ hook_event_name: 'Stop' }, repo);
+  expect(notes()).toHaveLength(1);
+});
+
+test('a session is told once each time the trunk moves on without its branch', () => {
+  const git = (at, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: at, stdio: 'ignore' });
+  const moves = (at, text) => { writeFileSync(path.join(at, 'bank.txt'), text); git(at, 'add', '.'); git(at, 'commit', '-q', '-m', `The bank, ${text}`); };
+  const looks = (at = tree) => run({ hook_event_name: 'PreToolUse', session_id: 'late', tool_input: { command: 'git status' } }, at);
+  expect(looks()).toBe('');
+  moves(repo, 'steep');
+  expect(looks().additionalContext).toMatch(/1 commit your branch lacks.*The bank, steep.*merges by itself/);
+  expect(looks().permissionDecision).toBeUndefined();
+  expect(looks()).toBe('');
+  expect(looks(repo)).toBe('');
+  moves(tree, 'low');
+  moves(repo, 'high');
+  git(repo, 'pack-refs', '--all');
+  expect(run({ hook_event_name: 'SessionStart', session_id: 'late' }).additionalContext).toMatch(/2 commits your branch lacks.*conflict in bank\.txt\./);
+  expect(looks().additionalContext).toContain('conflict in bank.txt.');
+  git(repo, 'reset', '-q', '--hard', 'HEAD~2');
+});
+
+test('what it cannot read never stops a session', () => {
+  expect(run('not json')).toBe('');
+});
