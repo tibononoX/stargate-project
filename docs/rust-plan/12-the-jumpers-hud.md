@@ -18,7 +18,7 @@ it!". It is phase 8's HUD ([06](06-the-phases.md), row 8), which the plan had sa
    history, never spread as the sun's shafts.
 2. **On the glass.** Every mark lies where its way from the eye meets the pane's plane, at that depth: what is nearer than the glass (the pillar, the dash) hides
    it as it hides the land, and each pixel is cut where the glass ends (its outline, as today's nav mark is), whichever way one looks.
-3. **Collimated.** What marks the world (where it goes, the nose, the horizon, places, the path) is placed by the view's turn alone, so it stays on what it marks as
+3. **Collimated.** What marks the world (where it goes, the horizon, places, the path) is placed by the view's turn alone, so it stays on what it marks as
    the head and the seat move; what belongs to the frame (the rail, the tab, the displays) is fixed to the glass.
 4. **No memory asked in a frame.** desk lays it out each frame into lists kept from frame to frame, told the card in one write; its letters are a picture made
    once (again when the window or the view's width changes) from the game's faces by `ui`; figures written a digit at a time. No egui each frame.
@@ -33,7 +33,7 @@ HUD plan".
 
 | | Phase | Ends when | Time |
 |---|---|---|---|
-| 1 | **The painter and the edge**: the pass, its program, the letters' picture, the lists; the rail along the pillar and the sill (doubled, notched, its node at the corner), lit as the power comes up; the mode's tab with the throttle; the nose; where it goes; speed and height beside the nose with their companion (radio height in flight, height over the sea in hover, apoapsis in space) | seen from the pilot's seat in hover, flight and space; no memory asked flying powered; a mark at infinity stays on its way as the head turns; nothing drawn off the glass | 3 to 5 h. **Built** 2026-12-22, its tests run (rust/docs/systems/the-jumpers-hud.md); the owner's look from the seat to come |
+| 1 | **The painter and the edge**: the pass, its program, the letters' picture, the lists; the rail along the pillar and the sill (doubled, notched, its node at the corner), lit as the power comes up; the mode's tab with the throttle; the nose; where it goes; speed and height with their companion, beside the nose until the polish moved them onto the sill and left the nose unmarked (radio height in flight, height over the sea in hover, apoapsis in space) | seen from the pilot's seat in hover, flight and space; no memory asked flying powered; a mark at infinity stays on its way as the head turns; nothing drawn off the glass | 3 to 5 h. **Built** 2026-12-22, its tests run (rust/docs/systems/the-jumpers-hud.md); the owner's look from the seat to come |
 | 2 | **Flight**: the horizon on the land out of the pillar's level tick, the heading under where it goes; the ground under its path every 15 s, the minute named with its distance | flown over world 3000 beside `edge-flight` | 2 to 3 h. **Built** 2026-12-22, its tests run (below); the owner's look from the seat to come |
 | 3 | **Hover**: the ground's relief as a hologram on a beam out of the sill's middle notch, brighter higher, too steep hatched amber, the gate on it | set down by the gate beside `edge-hover`; the relief read without a frame slowed | 2 to 4 h. **Built** 2026-12-22, its tests run (below); the owner's look from the seat to come |
 | 4 | **Space**: its path till it meets the ground (Kepler's; the drive counted, or said not), the X where it does, its apses; where it goes docked on the edge when off the glass | beside `edge-space`; a path into the ground marked before it gets there | 2 to 3 h. **Built** 2026-12-22, its tests run ([part 3](12-the-jumpers-hud/03-space.md)); the owner's look from the seat to come |
@@ -58,7 +58,8 @@ How each phase was built and checked:
 
 ## Risks
 
-- The hologram's trees are the tallest of each of its cells (some 100), not every tree: on the 25 m block a cell is 6 m; a thick wood shows thinner.
+- The hologram shows every tree within 35 m, past it only those tall enough for how far they are (30 m at 200 m), none from 80 m over the ground
+  ([part 7](12-the-jumpers-hud/07-the-polish.md)): a far wood shows thinner than it is. What it costs is on the processor, where all that stands within 200 m is walked each frame.
   Its programs are made as the game opens: till they are, nothing that stands is drawn on it.
 
 - The depth the cockpit leaves is a hair aside each frame (the edges' smoothing): where a mark meets the dash's edge it may shimmer by a pixel.
@@ -71,5 +72,5 @@ How each phase was built and checked:
   shows its bed.
 - Phase 2: in fast flight low over the land the first minute's line lies under the heading's figures and is left out (the farthest line before it named):
   for the owner's look, as the mockup never shows that case.
-- No way to start in the pilot's seat from the command line: the pictures are drawn by a test that sits, powers and flies it (`desk/tests/hud.rs`); in the
-  window, by hand.
+- No option starts one in the pilot's seat: the pictures are drawn by a test that sits, powers and flies it (`desk/tests/hud.rs`). In the window, a run resumed
+  where one sat does (`--resume`, with `seated: 1` and a powered jumper in `rust/resume.txt`): so the owner's look from the seat is opened (2026-12-23).

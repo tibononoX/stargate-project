@@ -1,6 +1,7 @@
 # 12, phases 1 and 2: the edge, and flight
 
-Part of [12. The jumper's HUD](../12-the-jumpers-hud.md): what phases 1 and 2 were built as, and how they were checked.
+Part of [12. The jumper's HUD](../12-the-jumpers-hud.md): what phases 1 and 2 were built as, and how they were checked. **Changed since** by the owner's notes ([part 7](07-the-polish.md)): the nose has no
+mark, where it goes is a small point in brackets, speed and height are in a tab of the sill, and no mark has a dark edge ([part 6](06-the-land.md)). Below, "by the nose" is where they were.
 
 ## Phase 1
 

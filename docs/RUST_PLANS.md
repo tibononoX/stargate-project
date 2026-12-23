@@ -6,6 +6,8 @@ of ALL the plans we have for rust, for quick viewing and progression bars"; [the
 - **A new plan: its row here, in the same change.** "Its phases": links to the sections that list them (a table with a phase a row, headings "A1. Name", or a numbered list), and to the pages that say how they went.
 - **A phase is done, or in hand, where its own row or heading says so in bold** (**Done**, **Built**, **Begun**), or a sentence of those pages does: "Step 3, done", "A7 and A8 built", "Slice 4, at work".
 - **"How it stands"**: only what those pages don't say in such words; in the same words here, then anything more in plain ones.
+- **A plan is given to a session, or left by it: its line in "Who works on them"**, below, the same day (the owner, 2026-12-23: "plans should show somewhere which sessions are currently
+  contributing to it"). The session's title exactly as the Claude app has it, several cut by commas; a session renamed is renamed here. Whether it is at work the overview sees by itself.
 
 The plan followed now, "Finishing the game" ([14](rust-plan/14-finishing-the-game.md)), with its steps, is told to the overview by `scripts/tell.mjs` ([WORKFLOW](WORKFLOW.md), section 8): it takes its work from the plans below, and is not in the table.
 
@@ -22,3 +24,13 @@ The plan followed now, "Finishing the game" ([14](rust-plan/14-finishing-the-gam
 | Smooth edges, DLSS, crash reports | Edges smoothed over several frames, reports kept when the game stops, simpler menus, DLSS | [items](rust-plan/09-edges-and-crash-reports.md) | Items 1, 2, 3 and 5 done. DLSS comes with the finishing touches. |
 | The sound's groundwork | How sound gets to the ear, a mixer, each biome's wind, animals and water where they are | [steps](rust-plan/10-sound.md#how-it-goes-in-phase-7) | Steps 1 to 4 done. The families of sounds made again come later, with the weather. |
 | Planets from space | Air, mountains, colours, borders and water that look right from orbit, and a way down with no pops | [steps](rust-plan/11-planets-from-space.md#when-during-as-a-phase-of-its-own-after-play) | Steps 1 to 6 done. What was left of them is in "Finishing the game", phases 2 and 6. |
+
+## Who works on them
+
+Only those given to a session, and not finished.
+
+| Plan | Whose |
+|---|---|
+| Finishing the game | [phase by phase](rust-plan/14-finishing-the-game.md) |
+| The jumper's HUD | UI - Jumper HUD |
+| The Ascended Editor | Tool - Ascended Editor |

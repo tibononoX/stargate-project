@@ -8,7 +8,7 @@ use super::openers::pin;
 use super::plans::pieces;
 use super::{Asked, Page, Shown};
 use crate::gate;
-use crate::parts::{bar, columns, heading, laid, lit, none, say, scrolled, tip, under};
+use crate::parts::{columns, heading, laid, none, say, scrolled, steps, tip, under};
 use crate::read::record::At;
 use crate::view::{Card, Doing, Kind, Tile, View, Wait, plans};
 
@@ -158,7 +158,7 @@ fn line(ui: &mut Ui, c: &Card) -> Response {
     if c.of > 0 {
         p.text(pos2(r.right(), r.top() + 0.75 * UNIT), Align2::RIGHT_TOP, format!("{} of {}", c.done, c.of), look::strong(1.0), look::WHITE);
         let far = Rect::from_min_max(pos2(x, r.top() + 2.6 * UNIT), pos2(r.right(), r.top() + 3.1 * UNIT));
-        bar(p, far, lit(c.done as f32 / c.of as f32), look::GREEN);
+        steps(p, far, c.done, c.of);
     }
     p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.22)));
     seen

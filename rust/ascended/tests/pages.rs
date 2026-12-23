@@ -9,7 +9,7 @@ use desk::told::{By, Told};
 
 /// Each page turned to shows its own in the one view, wherever the last one had sent the eye: the grass, laid in whole, the eye down where it
 /// grows, far from the gate; the four low cacti by the gate, on the card; the trees' row, dressed; a mushroom from near, the eye down by it, the world's
-/// grass out of its way; the stones' five; a climber's twelve trees, each turned its own way; the bamboo; the grass again where it was. What was tried on a page is
+/// grass out of its way; the stones' five; the bushes' five; a climber's twelve trees, each turned its own way; the bamboo; the grass again where it was. What was tried on a page is
 /// still tried after the others.
 #[test]
 fn a_page_turned_to_shows_its_own() {
@@ -69,6 +69,7 @@ fn a_page_turned_to_shows_its_own() {
     let near = |v: &View| small(v) && eye(v).1 < 1.5 && !v.grown.grass && v.flown.high() < 1.0;
     until(&mut views, "a mushroom from near", Some(Side::Mushrooms), &near);
     until(&mut views, "the stones", Some(Side::Stones), &|v: &View| small(v) && eye(v).1 > 1.5);
+    until(&mut views, "the bushes", Some(Side::Bushes), &small);
     let stood = |n: usize| move |v: &View| !v.orbit.as_ref().is_some_and(|o| o.close) && (0..n).all(|k| v.stood.told(k).is_some()) && v.stood.waits().is_none();
     until(&mut views, "a climber's twelve trees", Some(Side::Climbers), &stood(12));
     until(&mut views, "the bamboo", Some(Side::Bamboo), &stood(1));

@@ -3,7 +3,7 @@
 // slot. Each call also prints the notes left for its session: a message sent to one is read only once its turn ends, hours later at times.
 //   node F:/devWeb/stargate-react/scripts/turn.mjs --who=<name> -- cargo test -p world      waits for a turn, runs it, gives the turn back
 //   ... --who=<name> --timing -- <command>       alone          ... list       who runs, who waits
-//   ... --for="<what it is, in plain words>"       told on the board the owner looks at (scripts/turnBoard.mjs)
+//   ... --for="<what it is, in plain words>"       told in the owner's overview (rust/docs/systems/the-overview.md)
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
 // Nothing runs by itself: a turn is one call, and ends with it. Every copy of this file keeps the same turns (beside the repository, never in it).

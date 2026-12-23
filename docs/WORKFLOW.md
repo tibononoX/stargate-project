@@ -22,8 +22,8 @@ all you want to time in one command, built beforehand. It names the games still 
 
 `... turn.mjs list` says who runs and who waits.
 
-**The owner's board**: `node F:/devWeb/stargate-react/scripts/turnBoard.mjs`, then http://127.0.0.1:5190: who has a turn, who waits, what each session does and has ahead.
-It reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
+**What the owner looks at** is their overview alone (section 8): who has a turn, who waits, what each session does and has ahead. The page of the turns in a browser (`scripts/turnBoard.mjs`)
+and the two boards on claude.ai are stopped (the owner, 2026-12-23: "Yes, stop them"): start none of them, write nothing to them. The overview reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
 `--for="The bushes' tests"`, above all when the command is a script of yours.
 
 ## 2. Notes that reach a session at work
@@ -118,6 +118,8 @@ happens, not at the end of the day:
 - **The owner asks for a change** (something added, dropped, moved, decided): it goes in the plan's own page before you build it, in their words where they matter.
 - **A step or a phase is begun, done, or put off**: its page says so (**Begun**, **Done** and the day, what was built, what is left), in the same commit as the work. If it is a step of "Finishing the game"
   ([its page](rust-plan/14-finishing-the-game.md)), tell it too, by `tell.mjs` above, `--done` once its piece is merged.
+- **You take a plan, or a phase of one, or leave it**: your title, as the Claude app has it, in the column "Whose": "Who works on them" in [RUST_PLANS](RUST_PLANS.md), or for "Finishing the game" its page's own
+  table. The overview shows it beside the plan, with whether you are at work.
 - **Before you end a turn that changed any of it**, look at the plan once more: whoever opens the overview then must read what is true. `merging` looks for it in each piece, and asks for it where it lacks.
 
 **Tickets** (the owner, 2026-12-23: "Tickets can be reviewed and closed as fixed by me and you"): its page Issues. A note tells you of one meant for you; `list` shows those open. A bug you see and

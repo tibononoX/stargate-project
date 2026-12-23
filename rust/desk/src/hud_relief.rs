@@ -1,6 +1,6 @@
 //! The HUD's relief in hover (rust/docs/systems/the-jumpers-hud.md, phase 3): what it knows of the land under the jumper, kept from frame to frame on a
-//! grid fixed to the land. Its ground's heights, a few points a frame, nearest first; what stands there (`hud_stands.rs`), a share a frame, the tallest
-//! of each cell; whether the jumper may set down where it is. Drawn by `hud_holo.rs`.
+//! grid fixed to the land. Its ground's heights, a few points a frame, nearest first; what stands there (`hud_stands.rs`), a share a frame, all
+//! of it within `KEPT`; whether the jumper may set down where it is. Drawn by `hud_holo.rs`.
 use world::moment::Chart;
 use world::worlds::Which;
 
@@ -128,6 +128,8 @@ impl Relief {
         let share = self.told % SHARES;
         let (kept, mut word) = (&mut self.stands[share], None);
         kept.clear();
+        // (Its room made once, as it is first told: grown as more came near, it would ask for memory in a frame.)
+        kept.reserve(MOST / SHARES);
         around(&mut |s: Stands| {
             if word.is_none() && room.holds(&s) {
                 word = Some(s.what);
@@ -253,6 +255,23 @@ mod tests {
             let h = r.height([3.3, -2.7]).expect("read");
             assert!((h - rise * (3.3 - 0.5 * 2.7)).abs() < 1e-9, "{h}");
         }
+    }
+
+    /// What stands is kept in room made once, as it is first told: however many more come near, a frame asks for no memory.
+    #[test]
+    fn what_stands_is_kept_in_room_made_once() {
+        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0] };
+        let mut r = Relief::default();
+        let mut told = |many: usize| {
+            for _ in 0..SHARES {
+                r.stood(&room, &mut |out| (0..many).for_each(|_| out(tree([12.0, 1.0], 6.0))));
+            }
+            (r.kept(), r.stands.each_ref().map(|s| (s.as_ptr(), s.capacity())))
+        };
+        let (few, first) = told(1);
+        let (all, last) = told(MOST);
+        assert_eq!((few, all), (SHARES, MOST), "as many kept as there is room for");
+        assert_eq!(first, last, "in the room first made");
     }
 
     /// What stands is told a share a frame, every thing kept; the landing is said only once every share is told and the ground read, refused
