@@ -92,6 +92,32 @@ fn a_warm_river_is_no_ice_at_one_s_feet() {
     assert!((10.0..110.0).contains(&middle), "{middle:.0}");
 }
 
+/// The frozen sea (world 3000, 61.06 N, 40.9 E) straight down from 300 m: level, so as light all over. The slopes of the floor under it showed on it as a
+/// faint pattern of triangles, some 3 of 255 (ticket 91).
+#[test]
+fn the_frozen_sea_shows_no_floor_through_its_ice() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, 300.0, 0.0, 90.0], on: Some([61.06, 40.9]), hour: Some(13.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    flown.look_from_high(true, &card, &scene);
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    let picture = bench::picture(&card, &mut scene).expect("a picture");
+    // (By blocks of 8 pixels, those of ice alone: how light each is on the mean.)
+    let mut blocks: Vec<f64> = Vec::new();
+    for (bx, by) in (0..40).flat_map(|x| (0..22).map(move |y| (x, y))) {
+        let block: Vec<u8> = (0..8).flat_map(|r| picture[4 * (320 * (8 * by + r) + 8 * bx)..][..32].to_vec()).collect();
+        let light = lightness(&block);
+        if light[0] > 100.0 {
+            blocks.push(light.iter().sum::<f64>() / light.len() as f64);
+        }
+    }
+    blocks.sort_unstable_by(f64::total_cmp);
+    let (low, high) = (blocks[blocks.len() / 20], blocks[blocks.len() * 19 / 20]);
+    println!("{} blocks of ice, from {low:.2} to {high:.2} of 255", blocks.len());
+    assert!(blocks.len() > 200 && high - low < 1.0, "{} blocks, {low:.2} to {high:.2}", blocks.len());
+}
+
 /// Into the same river on foot (the owner, 2026-12-23: "have the player walk through the water for now, no collision with it"): its water holds nobody up,
 /// so that one walks down its bank, over its bed and up the other bank without a jump; and an eye just over the bed at its deepest sees it, lit,
 /// neither black nor one flat colour.

@@ -558,6 +558,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   c = farMosaic(c, d, px, woods);
   let ponds_: f32 = pondsFar(sea + river);
   canopyFar_ *= 1.0 - ponds_;
+  iced_ = min(1.0, sea + river + ponds_) * floes;
   return vec4f(mix(mix(c, mix(seaAt(-4.0), fr.u_snow, floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
 }
 
@@ -573,13 +574,16 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   return litBy(farGround(d, q, high, n, px, home, m, w), d, high, n, px, look, m, open_);
 }
 
+// How much of it is water under ice: level as open water is, not by the slope of the floor under it, which showed on it as triangles (ticket 91).
+var<private> iced_: f32 = 0.0;
+
 // What is told of the ground or the sea there (g: its colour, how much of it is open water), lit: look, the way to the eye as its ground has its axes.
 fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: vec4f, open_: f32) -> vec3f {
   var n = n_in;
   if (fr.u_albedo > 0.5) {
     return g.xyz;
   }
-  n = normalize(mix(n, vec3f(0.0, 1.0, 0.0), g.w));
+  n = normalize(mix(n, vec3f(0.0, 1.0, 0.0), min(1.0, g.w + iced_)));
   var direct: vec3f;
   var ambient: vec3f;
   var from_: vec3f;

@@ -57,5 +57,6 @@ fn openSea(d: vec3f, q: vec3f, px: f32, up: f32, m: vec4f, w: vec4f) -> vec4f {
   farLinesBy(px);
   let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), linesRise(0.03 + 0.12 * m.w, px, mountains)), 90.0 * lost(px, 900.0))) + farRoughLost(px);
   let lies: vec4f = seaLies(raw, warm + k.x, warm + season, country, linesWide(0.3 + 0.004 * soft), lakes, salt, px, m, k, w, d, q);
+  iced_ = lies.w;
   return vec4f(mix(lies.xyz, fr.u_snow, lies.w), 1.0 - lies.w);
 }
