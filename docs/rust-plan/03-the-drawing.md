@@ -54,6 +54,7 @@ One static list of passes, each saying what it reads and writes; barriers, memor
 - `lit(surface, light)`: the same incoming light for everything: sun through its air, its shadow, the sky's, lamps, the air up to the eye. Then the material's own answer (land's bands, leaf, stone, skin, metal): the painterly
   answers of today, kept as they are, each a small function.
 - First as today, gaps included. Then, one at a time and shown to the owner: shadows on the ship, its lamps on its pilot, the DHD lit as the gate.
+- (Neither the sum above nor the next line is built, 2026-12-23: both are [the new light](15-the-new-light.md)'s, which says how; the ten nearest fires till then.)
 - **Lights by squares of the screen and depth**: lamps, torches, lava, gates, engines, as many as wanted; each pixel asks those that reach it. Ends the ten nearest fires and the eight lava lamps.
 - Sun's shadows: near, far, land's, and people's, as today, in one array.
 
@@ -61,7 +62,7 @@ One static list of passes, each saying what it reads and writes; barriers, memor
 
 - The quadtree on the processor, split by **how big an error shows in pixels** (docs/DETAIL_PLAN.md), not by distance alone: in phase 5b ([part 11](11-planets-from-space.md), C); by distance till then. Pieces made by compute from tiles and rules, kept 1,024 at first, their parent's shape beside them.
 - Where a thing stands on the land as drawn: the same windows, in a buffer, read by the things' vertex code.
-- Covers: no longer 32 by their bits. Each square says which it has; a pass of their own draws them, and a new one costs where it is: first in phase 4 ([part 08](08-better-land.md), 2), with standing on the ground made quicker (3).
+- (Not built: measured in phase 4 and not worth it then, [part 08](08-better-land.md), 2.) Covers: no longer 32 by their bits. Each square says which it has; a pass of their own draws them, and a new one costs where it is: first in phase 4 ([part 08](08-better-land.md), 2), with standing on the ground made quicker (3).
 
 ## The land's surface, kept
 

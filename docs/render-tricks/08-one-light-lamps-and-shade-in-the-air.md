@@ -86,7 +86,7 @@ Published, each with its own card and size; none is ours.
 | DLSS alone, to 2560 × 1440 from a quarter | 0.68 to 4.01 ms on an RTX 3070 by its model | NVIDIA (read; section 15.4) |
 
 **The game's own room** (rust-weather-plan 11): 10 ms on the card; standing at world 3000's gate some 9 (the land 4.05, trees 3.6, things and grass
-0.8, the sky 0.4); about 1 ms left, and the weather asks for it too. So nothing here is taken on a published figure. **To be measured in our game**, at
+0.8, the sky 0.4); about 1 ms left as of 2026-12-22, none since the ground's work of the 23rd (a wood 18.4 ms: plant-maker-plan 22), and the weather asks for some too. So nothing here is taken on a published figure. **To be measured in our game**, at
 2560 × 1440 on the owner's card, alone (`--timing`), in the plan's own views:
 
 1. The scene's picture in 16-bit floats in place of 8 bits: every pass that draws into it or blends over it (twice the bytes written).

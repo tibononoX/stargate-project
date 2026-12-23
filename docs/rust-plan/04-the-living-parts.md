@@ -16,6 +16,7 @@ step(&mut State, &Asked, &Worlds, dt = 1/120)          // same state + same asks
   The moment at 1x is the real date, so Earth's sky is the one outside now, and every player's is the same. The player never speeds or holds it (the owner, 2026-12-22: "Speeding or holding the clock will be only a debug option, players won't be able to do
   it"): a faster pace, a held clock or an hour picked by hand are for debugging and tests only, and their controls go to the backlog (docs/backlog/03-the-3d-game.md,
   "Speeding or holding the clock"); only the star system map runs its own preview clock, the world's moment untouched. What flies and falls always goes by real lengths, whatever the clock's pace (today's `spinOf`).
+  **Not in the game yet** (2026-12-23): the clock is made and tested (`sim::clock::DayClock`), but `desk` still runs its own, whose 1x is 60 times life, and the options still let a player hold or speed it. It is the first phase of "Finishing the game" ([14](14-finishing-the-game.md); the owner, 2026-12-23: "The realtime clock needs to be done", "Can you move it as a priority feature?"), **Begun** that day by Game - 3D design. The options' "The hour here" leaves the player's menu too.
 - **The ground is asked by place and height** (phase 5; [part 08](08-better-land.md), 7): what is under me from here, how steep, and which surface (land, rock, floor, deck). Walking, landing and footsteps ask nothing else, so a cave or a bridge is one more surface later.
 - Today's beat, cut: input · asks · aboard and seats · walking · flight · bodies and worlds near · gate · cameras · hands (DHD, nav, dimmers) · events. Each a function of some 100 lines at most, of its own state.
 
@@ -53,6 +54,8 @@ ship meets the ground by six points alone; the same grid lets it meet trees and 
 - Hints bottom right, explanations behind "?", no blocks of text: today's rules hold.
 
 ## Network
+
+(Nothing of it is built, as meant: it comes after "Finishing the game".)
 
 Today Play in 3D is played alone: it opens no socket. The server's messages for people are the 2D game's, round the gate only. So this is new work, after the move, but its shape is fixed now:
 

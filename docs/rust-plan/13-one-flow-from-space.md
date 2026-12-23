@@ -4,10 +4,10 @@ Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2026-12-22, after the shelves t
 on how games who did space to ground planets do their LODs transitions etc, look mostly for realistic games ... We need a proper 'flow' of the detail, from
 ground to space ... no land shifting around, no coastlines morphing etc, if a detail isn't drawn it should be because it's too small to see. All while making
 it efficient. And all while using our planet generation to feed it (that planet generation can change too ... there's no limit set in stone)". He asked
-whether baked normal maps or parallax could keep relief right as the sun moves. Researched the same day; steps 0 to 4 are built ([what was built, with its figures](13-one-flow-from-space/what-was-built.md)). [Part 11](11-planets-from-space.md)'s
+whether baked normal maps or parallax could keep relief right as the sun moves. Researched the same day; steps 0 to 6 are built, the last on 2026-12-23, the owner's walk left ([what was built, with its figures](13-one-flow-from-space/what-was-built.md)). [Part 11](11-planets-from-space.md)'s
 rule stands and this is how to keep it: **a thing keeps its place, width, height and mean colour at every distance; coming nearer only adds to it.**
 
-## Why ours shifts (measured, 2026-12-22)
+## Why ours shifted (measured 2026-12-22, before the steps below; mended by them)
 
 - **Each map level is worked out on its own**, from the coarse planes with more noise octaves (`world/src/tiles`, `finer_for`): the third level is not the
   second refined, so its average is not the second's, and where the land lies near the sea's level an octave more turns land to sea (BUGS: the shelves).
@@ -176,7 +176,7 @@ seconds in the background (a guess, to be measured).
 **Not found**: how Star Citizen and Elite keep coasts (Elite's landable worlds have no seas); Asobo's water masks in detail (their slides, over 10 MB, read in
 part); the numbers of anyone's morphing. The two research reports in full: kept by the session, not in the repository.
 
-## Steps, if the owner agrees
+## The steps
 
 | | Step | Ends when |
 |---|---|---|
@@ -188,4 +188,4 @@ part); the numbers of anyone's morphing. The two research reports in full: kept 
 | 5 | The woods in the pages; the sea's waves to glint; the mesh by screen error | the reference's aims met at every height over five worlds |
 | 6 | The ground underfoot: N1 with step 3, then N2 to N6, a family at a time | the reference's aims held down to standing; the owner walks it |
 
-Steps 0 to 5 are done; step 6 is built (2026-12-23) and waits for the owner's walk; what each built, where it left the design, and its figures: [what was built](13-one-flow-from-space/what-was-built.md).
+Agreed by the owner. Steps 0 to 5 are done; step 6 is built (2026-12-23) and waits for the owner's walk, which comes after the mountains' new layout ([18](18-where-mountains-stand.md)); what each built, where it left the design, and its figures: [what was built](13-one-flow-from-space/what-was-built.md).
