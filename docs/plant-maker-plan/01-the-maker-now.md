@@ -29,6 +29,11 @@ a-tree-grown.md, a-tree-meshed.md, trees-drawn.md, plants-made.md, things-drawn.
 | **G, the grass** | 9 grasses, rows shared by 14 grassy covers (part 02) | `forms/src/grass.rs` (`GRASSES` l.24; 288 cards of 128 × 64) | blades to 32 m (`world/src/turf.rs`, `desk/src/turfed.rs`, `draw/src/grass.rs`) | cards to 750 m (`desk/src/meadowed.rs`, `draw/src/meadow.rs`), then the ground's paint | `turfed.rs`, `meadowed.rs` |
 | Rocks | 10 forms a world, 8 rocks and 2 stones, by its bedrock and seed | `forms/src/rocks/` (`style_of`, `mod.rs` l.84; `rocks_of`, `whole.rs` l.218) | as things | as specks | as things |
 
+**Gone since** (2026-12-23, step p3-12 of "Finishing the game"): row P and the old rocks. Every thing on the ground is its world's own by now (parts
+04, 05, 06, 09, 10, 19), so today's 32 plants, its grass tuft and its rocks' drawing left the Rust game with the seven programs' texts that drew them:
+`flora/kinds.rs`, `flora/more.rs`, ten makers of `makers.rs`, `desk/src/sprigs.rs`. Five makers stay, which some small plants are still made by. The 43
+numbers stay: the land's rules write them, and each names what its world has there. This page tells how it was before.
+
 ## Where a kind is chosen
 
 - **Where a tree or a thing stands, and as which kind**: the made rules, `world/rules/made/pass_grown.wgsl` (660 lines: one `main_` of 655 for

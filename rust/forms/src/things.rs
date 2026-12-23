@@ -1,11 +1,7 @@
-//! What lies and grows among the trees, by kind (today's `camera/things.ts`, `thingPlaces.ts`): 44 kinds, a number each as the land's rules write
-//! it; which model each is drawn as (a world's rock, a plant of the flora, the grass tuft made here); how big each is, how much room the big ones
-//! take, the ball each fills over its ground.
-use base::stream::Stream;
-use base::sums::{cos, length, log2, sin};
-
-use crate::flora::kinds::{Kind as Plant, kinds as plants};
-use crate::flora::{self, V3};
+//! What lies and grows among the trees, by kind: 43 numbers the land's rules write for a thing (`world/rules/thingPlaces.wgsl`), named as the game this
+//! one comes from named them; how big each is, how much room the big ones take. What each is drawn as is its world's own: its stones (`rocks::kinds`),
+//! its plants and what is left on its ground (`flora`).
+use crate::flora::V3;
 
 /// The kinds, in the order their numbers have: a bush; a world's rocks, worn then broken; a stump, a fern; its stones; the tuft; the flora's plants.
 pub const KINDS: [&str; MANY] = [
@@ -25,28 +21,6 @@ pub const STONES: [usize; crate::rocks::kinds::MOST] = [1, 2, 3, 4, 5, 6, 7, 8, 
 pub fn stone_of(kind: usize) -> Option<usize> {
     STONES.iter().position(|k| *k == kind)
 }
-/// What a kind is drawn as: one of its world's own stones (which), a plant (its place among the flora's), the tuft.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Model {
-    Stone(usize),
-    Plant(usize),
-    Tuft,
-}
-pub fn model_of(kind: usize) -> Model {
-    if let Some(nth) = stone_of(kind) {
-        return Model::Stone(nth);
-    }
-    match name(kind) {
-        "tuft" | "" => Model::Tuft,
-        name => PLANT_NAMES.iter().position(|p| *p == name).map_or(Model::Tuft, Model::Plant),
-    }
-}
-/// The plants, in the flora's own order (`flora::kinds`).
-const PLANT_NAMES: [&str; 32] = [
-    "bush", "stump", "fern", "yellow", "orange", "white", "mushroom", "berry", "lichen", "cushion", "spike", "thorn", "mound", "greyShrub", "tussock", "paddle", "heart", "drift",
-    "cotton", "feather", "hummock", "tipMound", "bracken", "heather", "gorse", "glasswort", "lily", "reed", "cattail", "papyrus", "iris", "pencils",
-];
-
 /// How big each kind is, m (its model some metre big): its least, how much more at its most; kept in a byte.
 pub fn sized(kind: usize) -> [f64; 2] {
     match name(kind) {
@@ -112,67 +86,13 @@ pub fn room(kind: usize) -> Option<f64> {
     })
 }
 
-/// The grass tuft, as the things have it (today's `thingMesh`): 26 blades of two faces round a foot, nine numbers a corner (its place, the way it is
-/// lit from, the world's colour it takes by number and how light it is).
-pub fn tuft() -> Vec<f32> {
-    const GRASS: f64 = -4.0;
-    let mut r = Stream::new(77, 11);
-    let mut out: Vec<f32> = Vec::new();
-    for i in 0..26 {
-        let a = f64::from(i) * 2.4;
-        let lean = 0.1 + 0.42 * r.share();
-        let up = 0.45 + 0.6 * r.share();
-        let (c, s) = (cos(a), sin(a));
-        let at = |out: f64, aside: f64, h: f64| [c * out - s * aside, h, s * out + c * aside];
-        let light = 0.64 + 0.22 * r.share();
-        let root = 0.16 * r.share();
-        let faces = [[at(root, -0.016, -0.05), at(root, 0.016, -0.05), at(root + lean * 0.4, 0.012, up * 0.7)], [at(root, -0.016, -0.05), at(root + lean * 0.4, 0.012, up * 0.7), at(root + lean, 0.0, up)]];
-        for p in faces.iter().flatten() {
-            out.extend([p[0], p[1], p[2], 0.0, 1.0, 0.0, GRASS, light, 0.0].map(|v| v as f32));
-        }
-    }
-    out
-}
-
 /// The ball that holds what of a thing is over its ground: its middle, its radius, for a model a metre big (what it is seen as from afar is as wide).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ball {
     pub centre: V3,
     pub radius: f64,
 }
-/// A ball from corners (each `stride` numbers, its place first, times `scale`), what is under the ground taken at it.
-fn ball_from(corners: &[f32], stride: usize, scale: f64) -> Ball {
-    // (As today's keeps a plant's corners: in 32 bits, at its size.)
-    let at = |c: &[f32]| -> V3 {
-        let p: [f32; 3] = core::array::from_fn(|k| (f64::from(c[k]) * scale) as f32);
-        [f64::from(p[0]), f64::from(p[1]).max(0.0), f64::from(p[2])]
-    };
-    let (mut low, mut high) = ([f64::INFINITY, 0.0, f64::INFINITY], [f64::NEG_INFINITY, 0.0, f64::NEG_INFINITY]);
-    for c in corners.chunks_exact(stride) {
-        let p = at(c);
-        for k in 0..3 {
-            (low[k], high[k]) = (low[k].min(p[k]), high[k].max(p[k]));
-        }
-    }
-    let centre: V3 = core::array::from_fn(|k| low[k] + (high[k] - low[k]) * 0.5);
-    let radius = corners.chunks_exact(stride).map(|c| length(core::array::from_fn::<f64, 3, _>(|k| at(c)[k] - centre[k]))).fold(0.0, f64::max);
-    Ball { centre, radius }
-}
-
-/// Every kind's ball: a stone's is its world's own kind's (here some stone's); a plant's and the tuft's from their models.
-pub fn balls() -> Vec<Ball> {
-    let flora: Vec<Plant> = plants();
-    (0..MANY)
-        .map(|kind| match model_of(kind) {
-            // (Each world's own: `Stone::ball`.)
-            Model::Stone(_) => Ball { centre: [0.0, 0.3, 0.0], radius: 0.5 },
-            Model::Plant(p) => ball_from(&flora[p].plant().full, flora::STRIDE, flora[p].scale),
-            Model::Tuft => ball_from(&tuft(), 9, 1.0),
-        })
-        .collect()
-}
-/// Widths in so many classes, from 0.1 m on, each a fifth over the last: which a width is of.
-pub const CLASSES: usize = 28;
-pub fn class_of(wide: f64) -> usize {
-    (4.0 * log2(wide / 0.1)).floor().max(0.0).min((CLASSES - 1) as f64) as usize
+impl Ball {
+    /// None: of a kind its world has not.
+    pub const NONE: Ball = Ball { centre: [0.0; 3], radius: 0.0 };
 }

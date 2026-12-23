@@ -342,7 +342,7 @@ impl Order {
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
-            "bake" | "mean4" | "mean2" | "grouper" | "painter" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
+            "bake" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "bake_twigs" => {
                 let add = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
                 vec![Some(wgpu::ColorTargetState { format: crate::pictured::FORMAT, blend: Some(wgpu::BlendState { color: add, alpha: add }), write_mask: wgpu::ColorWrites::ALL }); 2]
@@ -362,13 +362,14 @@ impl Order {
             base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, self.screen)).unwrap_or_default(),
             _ => targets(colours, self.screen),
         };
+        let targets = crate::frame::kept_swift(self.base, colours, targets);
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
         let samples = if matches!(self.base, "puffs0" | "puffs1") { crate::horizon::PLUME_SAMPLES } else { samples };
         let next = (!pixels.is_empty()).then_some(&*pixels);
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "specks" | "sownFar" | "stoneFar" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "hud") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "hud") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -379,7 +380,7 @@ impl Order {
                 buffers: crate::laid::of(self.base),
             },
             primitive: primitive(self.base, strip),
-            depth_stencil: if matches!(self.base, "bake" | "bake_twigs" | "grouper" | "painter" | "stonePainter" | "sprigged") {
+            depth_stencil: if matches!(self.base, "bake" | "bake_twigs" | "grouper" | "stonePainter" | "sprigged") {
                 // (Its twigs as far as can be: drawn where the depth is still as it was begun.)
                 let solid = self.base != "bake_twigs";
                 Some(wgpu::DepthStencilState {
@@ -401,7 +402,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if matches!(self.base, "shade" | "shady" | "shadow" | "rockshade" | "plantshade" | "sownShade" | "stoneShade" | "gateshade" | "dhdshade" | "personshade" | "shipSun" | "shipShade") {
+            } else if matches!(self.base, "shade" | "shady" | "shadow" | "sownShade" | "stoneShade" | "gateshade" | "dhdshade" | "personshade" | "shipSun" | "shipShade") {
                 let stencil = wgpu::StencilState::default();
                 Some(wgpu::DepthStencilState {
                     format: crate::shade::FORMAT,

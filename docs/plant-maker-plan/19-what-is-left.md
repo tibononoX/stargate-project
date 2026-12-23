@@ -25,4 +25,6 @@ termites are at their foot. Those numbers are ours (~), chosen to look like the 
 - Colours: the bark and the wood under it are the world's own trees'; the moss is its grass's green, darker; the earth goes from brown where it is
   cool to rust red where it is hot, and grey where the air has no oxygen to rust anything.
 - Salts 6160 to 6179.
+- An uprooted mound is a hummock, its slopes running out into the ground, and so does the ring of earth round its pit: cut off short, both stood on a
+  slope as drums with flat green tops (seen by the merging session in the game, 2026-12-23).
 - A stump and a termite mound stop whoever walks; driftwood and an uprooted mound are walked through, as before.

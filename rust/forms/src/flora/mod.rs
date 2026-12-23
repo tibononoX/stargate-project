@@ -5,13 +5,12 @@ pub mod cacti;
 pub mod culms;
 pub mod fungi;
 pub mod herbs;
-pub mod kinds;
 pub mod makers;
-pub mod more;
 pub mod parts;
 pub mod remains;
 pub mod ribbed;
 pub mod shrubs;
+pub mod supple;
 pub mod year;
 
 use base::sums::length;
@@ -59,15 +58,12 @@ impl Rng {
 /// The materials' numbers, as the trees' shader paints them.
 pub mod mat {
     pub const SMOOTH_BARK: f64 = 7.0;
-    pub const BIRCH_LEAF: f64 = 17.0;
     pub const TWIG: f64 = 20.0;
-    pub const OAK_BARK: f64 = 28.0;
     pub const RINGS: f64 = 32.0;
     pub const BUD: f64 = 34.0;
     /// A ribbed cactus's skin (a crest at each whole uv.x), a pad's or a tubercle's (dotted, uv in metres).
     pub const CACTUS: f64 = 35.0;
     pub const PADS: f64 = 36.0;
-    pub const EARTH: f64 = 37.0;
     pub const STRAP: f64 = 38.0;
     pub const BLADE: f64 = 39.0;
     pub const CUP: f64 = 40.0;
@@ -75,9 +71,7 @@ pub mod mat {
     pub const UMBEL: f64 = 42.0;
     pub const GLOBE: f64 = 43.0;
     pub const FUNGUS: f64 = 46.0;
-    pub const LOG: f64 = 47.0;
     pub const BEAD: f64 = 48.0;
-    pub const FERN: f64 = 25.0;
     pub const LILY: f64 = 53.0;
 }
 /// The forest's bark, the colour a bare twig has where none is said.

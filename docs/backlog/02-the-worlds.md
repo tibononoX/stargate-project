@@ -106,4 +106,4 @@ Its eight families stand since 2026-12-23. Left out of them:
 - **Bushes**: snow on their stems, a clone's many stems over its ground, rings of old hazels and creosotes (its part 16). Bamboo of the mountains, which
   stands on no world (O4).
 - **Colours past the pictures**: a meadow in flower or a heath seen from the air is its grass (its part 17).
-- **Timed**: nothing from the mushrooms on, nor the cacti ("Skip the timings for these").
+- **Timed**, 2026-12-23: [plant-maker-plan/22](../plant-maker-plan/22-what-it-costs.md). Not the cacti nor the mushrooms by themselves ("Skip the timings for these").
