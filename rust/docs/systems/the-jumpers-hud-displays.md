@@ -52,7 +52,7 @@ Of marks seen one over another the nearest is named. A mark or a place picked is
 **The jumper** (`ship.rs`): its power, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
 **What is under it** (`under.rs`): in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), the way across it,
-what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of. In space the
+what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres). In space the
 world as a ball, its own land and seas, the path over it to scale (`globe.rs`). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it, what stands seen through while it is out (`hud_holo::THROUGH`) (`clear.rs`:
 40 of 361 tried a frame, by the landing's own rule), one taken and guided to.
 
@@ -74,6 +74,7 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
 - The clear places are where it may set down, `the_clear_places_are_the_nearest_and_apart`; one is guided to until let go, `one_is_guided_to_until_let_go`.
 - Once down where it was led to, the landing is over, `once_down_the_landing_is_over`.
 - The small jumper lies on none of its rows, however steep, `it_never_lies_on_its_rows`; its ramp is shut when it is, `its_ramp_is_shut_when_it_is`; what marks the world is dimmed where a display is out over it, `what_lies_there_alone_is_dimmed`.
+- A warning is clear of the figures on the sill from either front seat, `a_warning_is_clear_of_the_sill_s_figures`.
 - No frame of them asks for memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; seen from the seat in each mode, `it_shows_from_the_pilot_s_seat_in_each_mode`.
 
 ## Why so

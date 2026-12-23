@@ -111,14 +111,20 @@ with displays out; the displays' keys changed on the Controls page, then flown w
 - the tests now read every word on the glass and fail if two run over one another.
 
 The second and the third, the same night: a mark of one's own taken off by the key held; led down, down, and up again; three windows (1280 by 720, 2560 by 1080, 1920 by 1200); a climb from the gate to space with a display out as the mode
-changed by itself; the list and the small world in space, a mark picked from there; a moon's land by its own sun. What they showed wrong, mended (**not built yet**):
+changed by itself; the list and the small world in space, a mark picked from there; a moon's land by its own sun. What they showed wrong, mended, and seen so in the fourth:
 
 - the names of marks seen one over another lay on one another: the nearest alone is told;
 - nose up, the compass and the heading were drawn on the cabin, under the sill: they keep to the glass, as the mockup has it, and the heading is told between the sill's two tabs while the level is behind the sill;
 - the small jumper's ramp was drawn part open when it is shut (asked for as down to a ground at the hull's own floor, not as shut);
 - over a bare moon's bright dust, words of light were lost: a display's pane is darker there and over snow, as it was everywhere else; CLEAR TO LAND, NO LANDING and what follows them have a faint pane too.
 
-Bettered (**not built yet**): a mark or a place picked lets itself go once the jumper has come to it (60 m, 300 m), its brackets opening from it; one picked beside it stays.
+Bettered: a mark or a place picked lets itself go once the jumper has come to it (60 m, 300 m), its brackets opening from it; one picked beside it stays.
+
+The fourth: the moon again; a red world by night and by day under a bright haze, most of it from the co-pilot's seat; the ground come down to at 32 m/s. What it showed wrong, mended (**not flown yet**):
+
+- from the co-pilot's seat, where the sill is higher, "The ground in 4 s" was written over the jumper's height, and the rail's light and the display's shaft were on the cabin: they keep to the sill as each seat has it;
+- going slowly, the ground was said 4 s away for as long as it took to come down to it (the way was read every 118 m): where it is met is found between two places read;
+- under a sky of bright haze the far side of the list was lost: its pane goes a little further, and panes are darker over such a sky, no darker over a blue one or by night.
 
 To ask the owner, as they would change what was approved: one's own marks named; the land pointed at while it hovers; a faint shade behind the key hints, hard to read over the sunlit panel.
 
