@@ -38,7 +38,9 @@ alone; this page and [part 03](15-the-new-light/03-the-steps.md) say what a step
    to an eye open in the dark and faint at noon, with no rule for the night.
 5. **Today's look can be kept to the number while the work goes on**: the scene's picture turns to floats but holds the screen's numbers while the switch
    is off. The cost of that picture is the first thing measured.
-6. **There is about 1 ms left on the card** at the gate at 2560 × 1440 (10 allowed, some 9 used). No cost here is taken from a published figure: eight
+6. **There was about 1 ms left on the card** at the gate at 2560 × 1440 when this was written (10 allowed, some 9 used). **Since then there is none**: with that
+   day's work on the ground, a wood takes 18.4 ms, a jungle 19.8, a heath 17.3, a meadow 11.2 ([timed on 2026-12-23](../plant-maker-plan/22-what-it-costs.md)). "Speed", the phase before, has to
+   win it back first; what this work may take is settled by p7-01's own figures. No cost here is taken from a published figure: eight
    things are to be measured in the game itself ([section 16.4](../render-tricks/08-one-light-lamps-and-shade-in-the-air.md)).
 7. **The shade in the air will show little until the haze is back** (none on the planet since 2026-12-22, until the weather): its sure half is cheap and
    worth building; its rays wait for a measure and a yes.

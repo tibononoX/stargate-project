@@ -54,7 +54,13 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 
-## Where we stand
+## Where it stands (2026-12-23)
+
+All eight slices are in the game, and what was left of them ("What is left"). Parts 01 to 15 are the designs, written before the building (their "nothing built or run" says when the code was read);
+parts 16 to 22 and the system pages (`rust/docs/systems/`) say what is there. Left for later, as named there: a true weather's gales, the shadows of what sways, climbers between trees and on cliffs,
+the sound of grass brushed aside, a kind's own year.
+
+## Where we stood before (2026-12-22)
 
 - At rust-conversion's 8ca437a6 (2026-12-22), read only. **Trees**: 31 kinds from a world's seed, **every slot used**
   (`world/src/numbers/kinds.rs`). **Grass**: nine rows shared by fourteen grassy covers, the same on every world, grown by the gate's climate
