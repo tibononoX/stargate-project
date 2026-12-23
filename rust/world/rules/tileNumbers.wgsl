@@ -49,6 +49,10 @@ struct Tile_ {
   beside: i32,
   // Whether what its cells are too wide to show stands in them as its mean (tiles/levels.rs), or not at all (as today's).
   meant: i32,
+  // Its belts of mountains (map/belts.rs): what they are drawn from, how their ages lean, each plate's own draw (x).
+  beltSalt: i32,
+  beltLean: f32,
+  plateDraw: array<vec4i, 32>,
 }
 @group(1) @binding(0) var<uniform> tile_: Tile_;
 // The first level, six planes of its cells: CELLS_...

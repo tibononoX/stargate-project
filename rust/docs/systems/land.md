@@ -38,7 +38,7 @@ In: the land's pieces and their pages, its maps, the frame's numbers. Out: the l
 ## How it is built
 
 1. `pack`: the pieces drawn once, into what their colour needs, their finer slopes read from their pages; `coarse` works out the coarsest pieces', marked 129.
-2. `sort`: tiles of eight pixels, each told whether any of it is far or sea, which volcanoes reach it, and whether any of it is near (within `u_nearTo`: there the ground has its textures and their depth). 3. `mark`: each kind of tile into the marks. 4. `colour`: a program a kind.
+2. `sort`: tiles of eight pixels, each told whether any of it is far (wherever a page baked for afar holds any of it, so that they come in by pixels and not by tiles: ticket 87) or sea, which volcanoes reach it, and whether any of it is near (within `u_nearTo`: there the ground has its textures and their depth). 3. `mark`: each kind of tile into the marks. 4. `colour`: a program a kind, once all that stands on the land is drawn (the gate, the jumper, stones, grass, trees), so none is worked out under them.
 After the sky and the smoothing, `show` turns it over: rows are kept from the lowest, as today's game has them.
 
 **The marks**, a byte a pixel beside its depth:
@@ -47,12 +47,16 @@ After the sky and the smoothing, `show` turns it over: rows are kept from the lo
 |---|---|---|
 | `pack`, which begins at 0 | 1: land; 129: of the coarsest pieces | `coarse` (its bit 128), `sort` (its two lowest bits: the first land pixel of each square of four tells its tile) |
 | `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture, its ground read from the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)). The last, 8, alone: nothing but open sea in it, or nothing but what the pages baked for afar hold whole |
+| what stands on the land, where it is the nearest | 0; the gate 2 | `colour`: no land there; the gate's lines, which keep to it and to the land beside it |
 
 
 **Open sea** (`open_sea.wgsl`) is a kind of its own since 2026-12-23: no land shows there, near or far, so none is worked out; its colour is [the sea's](the-sea-seen.md), through the air as
 the land's is. `sort` calls a tile so when each pixel asked is water over 3 m deep, away from shores, lamps, and what a page from afar would hold; anything else in it, and it is drawn as before.
 So is **what [the pages baked for afar](the-land-baked-for-afar.md) hold whole**, since the same day: from orbit each pixel worked out all of its near land, hidden under its page. `sort` asks the page for
 each pixel it asks and for the tile's corner beside it (`pagesHold`), so that no edge of what a page holds crosses a tile unseen; the light and the air go by the land's height there as they did.
+
+**What hides its ground whole** (2026-12-23): where bare rock or snow covers it all (`ground.wgsl` `bareAll_`: its lines of rock and of snow told first, its cover rock or ice, its season's snow
+with no crowns over it), its meadow and its crowns' colours are not asked for; under snow, nor its rock's bands (`hid_`). Its covers' tones are still: near, rock is part scree, tinted by the soil.
 
 ## What is modular
 

@@ -11,14 +11,14 @@ use overview::clock::now;
 use overview::handed::{self, Held};
 use overview::live::{self, Live, Watch};
 use overview::opens;
-use overview::pages::issues::{Picked, pick};
+use overview::pages::issues::sent;
 use overview::pages::{self, Asked, Page, Shown, Writing};
 use overview::paint::{Cut, Kept, Painter};
 use overview::parts::fades;
 use overview::pictures::{self, Wanted};
-use overview::read::issues::{self, Draft, OWNER, State};
+use overview::read::issues::{self, OWNER};
 use overview::read::place::Place;
-use overview::read::{machine, told};
+use overview::read::{machine, told, turns};
 use overview::reader;
 use overview::renew::{self, Mark, Stands};
 use overview::view::View;
@@ -147,10 +147,10 @@ enum Come {
     Renewed(bool),
 }
 
-/// A ticket written: which, whether it was closed by it.
+/// A ticket written: which, and what was.
 struct Done {
     n: u32,
-    closed: bool,
+    what: Writing,
 }
 
 struct Program {
@@ -390,22 +390,14 @@ impl Program {
                     std::fs::remove_file(f).ok();
                 }
             }
-            let closed = w.to.is_some_and(State::closed);
-            Some(Come::Written(written.map(|n| Done { n, closed }).map_err(|e| e.to_string())))
+            Some(Come::Written(written.map(|n| Done { n, what: w }).map_err(|e| e.to_string())))
         });
     }
     fn written(&mut self, w: Result<Done, String>) {
         self.shown.busy = false;
         match w {
-            Ok(Done { n, closed }) => {
-                let new = self.shown.draft.take().is_some();
-                if new {
-                    self.shown.which = 0;
-                }
-                // (One closed gives its place to the next: so many can be gone through.)
-                let one = if closed && !new { self.shown.next.take() } else { Some(Picked::Ticket(n)) };
-                pick(&mut self.shown, one);
-                (self.shown.reply, self.shown.failed) = (Draft::default(), None);
+            Ok(Done { n, what }) => {
+                sent(&mut self.shown, &what, n);
                 self.look();
             }
             Err(e) => self.shown.failed = Some(format!("It couldn't be written: {e}")),
@@ -463,6 +455,10 @@ impl Program {
             Asked::Write(w) => self.write(w),
             Asked::Pin(plan) => {
                 told::pin(&self.place.told, plan.as_deref()).ok();
+                self.look();
+            }
+            Asked::Pause(on) => {
+                turns::pause(&self.place.turns, on, now()).ok();
                 self.look();
             }
             Asked::Settle(id) => {
@@ -525,7 +521,21 @@ impl ApplicationHandler<Come> for Program {
             && let Some((w, _)) = &self.window
         {
             // (Said on the taskbar too, for when it is put away.)
-            w.set_title(&if v.waits.is_empty() { "Stargate Galaxy Overview".into() } else { format!("{} wait for you, Stargate Galaxy Overview", v.waits.len()) });
+            let waits = match v.waits.len() {
+                0 => String::new(),
+                1 => "1 waits for you, ".into(),
+                n => format!("{n} wait for you, "),
+            };
+            w.set_title(&format!("{waits}Stargate Galaxy Overview"));
+        }
+        // (A ticket no session could check: the taskbar's button lights up, unless the owner is here or the overview was only just opened.)
+        let told = |of: &View| of.tickets.iter().filter_map(|t| t.new.clone()).collect::<Vec<_>>();
+        if !self.view.day.is_empty()
+            && let (before, Some((w, _))) = (told(&self.view), &self.window)
+            && !w.has_focus()
+            && told(&v).iter().any(|n| !before.contains(n))
+        {
+            w.request_user_attention(Some(winit::window::UserAttentionType::Informational));
         }
         self.view = v;
         if let (true, Some(s), Some((w, _))) = (self.hidden, self.stands, &self.window) {
@@ -576,7 +586,12 @@ impl ApplicationHandler<Come> for Program {
                     w.drag_resize_window(e).ok();
                     return;
                 }
-                let button = if button == MouseButton::Right { PointerButton::Secondary } else { PointerButton::Primary };
+                let button = match button {
+                    MouseButton::Left => PointerButton::Primary,
+                    MouseButton::Right => PointerButton::Secondary,
+                    // (The wheel pressed, those at its side: they click nothing here.)
+                    _ => return,
+                };
                 self.events.push(Event::PointerButton { pos: self.pointer.unwrap_or(Pos2::ZERO), button, pressed: state == ElementState::Pressed, modifiers: self.modifiers });
             }
             WindowEvent::MouseWheel { delta, .. } => {

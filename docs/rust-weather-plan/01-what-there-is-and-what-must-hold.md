@@ -21,19 +21,19 @@ cloudy, rain or snow, storm or blizzard; fog, mist, dust and ash on waves of the
 - **It has no place.** `Skies::of` takes the gate's biome and latitude (`world/src/sky/mod.rs`:190): the whole planet has the gate's weather, seen from 1 km or 1,000.
   Nothing moves across it, so there is nothing to draw from orbit, and two gates of one planet share one sky.
 - **Its only reader is the sky** (`world/src/sky/hour.rs` `weather`, 227-238): fog and blown dust in the air near and far (`mistAlong`, `airWhole`, `mistVeil`), which
-  also veil the land's light, and an overcast that dims the stars, the suns' glare, the shafts and the moons and moves the eye's metering. `wind_at`,
+  also veil the land's light, and an overcast that dims the stars, the suns' glare, the shafts and the moons and moves the eye's metering (**since 2026-12-22, after this was written, no haze, fog or dust is drawn over the land**, until the weather: `HAZE_ON_LAND`, the owner: "no haze until weather is being worked on"; the check of 2026-12-23, [part 18](18-the-check-of-2026-12-23.md)). `wind_at`,
   `gust_factor`, `ground_*`, `lightning_*`, `rain_rate` and `sunlight_on` are called by tests alone. The only control is `--clear`. The day's rhythm
   (`Rhythm::of`) floors each bell at 5 minutes of the rules' clock, 5 hours on an Earth-like day: made for the 2D game's pace, wrong at real time.
 - **Not drawn or heard**: clouds (taken out at the owner's request on 2026-12-11, `pass_sky.wgsl`:364; "Clouds for later", the owner on 2026-12-21,
   rust-plan [11](../rust-plan/11-planets-from-space.md) A6), rain, snow, hail, lightning, thunder, wet ground from rain, puddles, wind on trees or sea, gusts on the grass, any weather sound. Clouds do not
   dim the land's sunlight. Other planets' clouds are a constant of the planet (`env.atmosphere.clouds`).
-- **Its clock is the 2D game's.** The rules' clock runs an Earth's day in 24 minutes (`EARTH_PACE` 60). Desk adds `s × 1000 × pace` to it each frame, and its "1x"
-  is a pace of 1 (`ui/src/settings.rs`:18-28, `desk/src/flown.rs`:271): 60 times life. `sim::clock::DayClock`, whose 1x is life as the owner asked
-  (2026-12-17: "1day on earth = real day on earth"), is used by nothing yet.
+- **Its clock is the 2D game's.** The rules' clock runs an Earth's day in 24 minutes (`EARTH_PACE` 60). Since 2026-12-23 desk goes through it a
+  sixtieth as fast, so that an Earth's day takes a day (`sim::clock`, `desk/src/clocked.rs`; the owner, 2026-12-17: "1day on earth = real day on earth"); what is
+  played, the gate and the gusts, goes by real seconds (`When::played`).
 - **Five winds that disagree**: the grass's constant `WIND = [1, 0, 0.2]` "while a world has no weather of its own yet" (`world/src/moment/meadow.rs`:10), its
   gusts' phase `u_wind.w` the rules' clock in seconds (mod 100,000); the sound's way `seed % 360` (`desk/src/round.rs`:54-60); the climate's `Winds::at`, a
   way with no speed, used only while the map is made (`map/climate.rs`:368); the sea glint's own belts, 4, 6 and 10 m/s by latitude as on the Earth
-  (`glintBy`, `world/rules/fromHigh.wgsl`:281-291); the rules' `wind_at`, unused. Trees do not sway; the near sea has no wind waves.
+  (`glintBy`, `world/rules/fromHigh.wgsl`:281-291); the rules' `wind_at`, unused. Trees did not sway when this was written; **since 2026-12-23 all that grows does**, by the grass's own `u_wind` ([plant maker 21](../plant-maker-plan/21-the-wind.md); (the check of 2026-12-23, [part 18](18-the-check-of-2026-12-23.md))); the near sea has no wind waves.
 
 **What the climate map already gives** (`world/src/map`, [climate](../../rust/docs/systems/climate.md)): by cell (96 × 96 a face, six faces, some 96 km a cell on
 an Earth, from 59 to 133), the year's warmth and its swing, rain and its season, the driest share, the belts' rain; one number a world for the tropics' edge, the jets
@@ -49,7 +49,7 @@ it lacks (wind speed, cloud by layer, the storm belts by season, cyclone seas, t
 - see-through layers sorted and blended (the plan's row 9, "blended, sorted once"): seven programs already blend over what is drawn (the jumper's panes,
   the gate's lines, the aurora, the kawoosh's sheet laid in, the shafts: `draw/src/programs.rs`:245-266, 378-389), so drops and clouds have precedents, the
   kawoosh's own picture laid in the nearest (`a-pass.md`'s "No pass blends" is out of date);
-- the colour is 8-bit and already toned (`Colour` Rgba8Unorm) until phase 10 brings linear light: a sky and clouds in 8 bits show bands;
+- the colour is 8-bit and already toned (`Colour` Rgba8Unorm) until phase 10 brings linear light ("The new light" today, [rust-plan 15](../rust-plan/15-the-new-light.md)): a sky and clouds in 8 bits show bands;
 - no motion vectors: the smoothing over frames reprojects by the eye alone, so what moves on its own (clouds, rain) smears unless marked
   (`smooth-edges.md`:31 plans to mark rain);
 - no cloud's shade: the land has the hills' (a 2048² picture over 40 km), and trees, the gate, the DHD, the walker and the jumper cast into the sun's maps

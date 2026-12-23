@@ -68,6 +68,9 @@ pub struct Ticket {
     pub hand: String,
     pub opened: String,
     pub since: String,
+    /// Why it is the owner's to check, where it is; and the name that being looked at is kept under, until it is.
+    pub why: String,
+    pub new: Option<String>,
     pub said: Vec<Row>,
 }
 /// A session a ticket can be given to: its title, the short name its notes are read by.
@@ -153,6 +156,9 @@ pub struct View {
     pub waits: Vec<Wait>,
     pub slots: Vec<Slot>,
     pub free: usize,
+    /// The owner has them paused; what a free one is told to be.
+    pub paused: bool,
+    pub idle: &'static str,
     pub next: Vec<Row>,
     /// What a timing that waits means for the others.
     pub gather: Option<String>,
@@ -221,6 +227,10 @@ pub struct Names(RefCell<BTreeMap<String, String>>);
 /// The session known by a short name: the one that calls itself so in the turns, else its title's, else that of the folder its turns are asked from, else the only one whose title begins so.
 fn named<'a>(r: &Read<'a>, name: &str) -> Option<&'a Session> {
     let bare = name.strip_prefix("claude/").unwrap_or(name);
+    // (Said by nobody: every session with no name of its own yet would be it.)
+    if bare.is_empty() {
+        return None;
+    }
     let (tail, head) = (format!("/{bare}"), format!("{bare}-"));
     let itself = r.sessions.iter().find(|s| s.called == bare);
     let own = || r.sessions.iter().find(|s| s.short == bare || s.trees.iter().any(|t| t.ends_with(&tail)));
@@ -313,35 +323,40 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
             Wait { id: w.id.clone(), kind, who: called(r, &w.who), text: w.text.clone(), more: String::new(), answers: Vec::new(), since: ago(now - w.at), ticket: None },
         ));
     }
-    let review: Vec<&Issue> = r.issues.iter().filter(|i| i.state == State::Review && i.moved != OWNER).collect();
-    // (Many at once are one line: the page Issues has them.)
-    let many = review.len() > APART;
-    if many {
-        let (n, last) = (review.len(), review.iter().map(|i| i.last).max().unwrap_or(0));
-        let text = format!("{n} tickets to review");
-        let more = review.iter().take(8).map(|i| i.title.as_str()).collect::<Vec<_>>().join("\n");
-        let wait =
-            Wait { id: format!("tickets@{last}"), kind: Kind::Review, who: "Issues".into(), text, more, answers: Vec::new(), since: ago(now - last), ticket: Some(review[0].n) };
-        out.push((Kind::Review, last, wait));
-    }
-    for i in review.into_iter().filter(|_| !many) {
+    let name = |i: &Issue| format!("ticket{}@{}", i.n, given(i));
+    let mut review: Vec<&Issue> = r.issues.iter().filter(|i| i.state == State::Review && i.moved != OWNER && !r.told.away.contains(&name(i))).collect();
+    review.sort_by_key(|i| -given(i));
+    // (The last ones each on its own, the others one line: the page Issues has them.)
+    let many = review.split_off(if review.len() > APART + 1 { APART } else { review.len() });
+    for i in review {
         let wait = Wait {
-            id: format!("ticket{}@{}", i.n, i.last),
+            id: name(i),
             kind: Kind::Review,
             who: called(r, &i.moved),
             text: i.title.clone(),
-            more: i.said.last().map_or(String::new(), |s| s.text.clone()),
+            more: i.given().map_or(String::new(), |s| s.text.clone()),
             answers: Vec::new(),
-            since: ago(now - i.last),
+            since: ago(now - given(i)),
             ticket: Some(i.n),
         };
-        out.push((Kind::Review, i.last, wait));
+        out.push((Kind::Review, given(i), wait));
+    }
+    if let Some(first) = many.first() {
+        let text = format!("{} more tickets to review", many.len());
+        let more = many.iter().take(8).map(|i| i.title.as_str()).collect::<Vec<_>>().join("\n");
+        let (id, last) = (many.iter().map(|i| name(i)).collect::<Vec<_>>().join("\n"), given(first));
+        let wait = Wait { id, kind: Kind::Review, who: "Issues".into(), text, more, answers: Vec::new(), since: ago(now - last), ticket: Some(first.n) };
+        out.push((Kind::Review, last, wait));
     }
     out.retain(|(_, _, w)| !r.told.away.contains(&w.id));
     out.sort_by_key(|(kind, at, _)| (*kind, -at));
     out.into_iter().map(|w| w.2).collect()
 }
 
+/// When a ticket was given to the owner to look at: what is said of it since doesn't bring it back.
+fn given(i: &Issue) -> i64 {
+    i.given().map_or(i.last, |s| s.at)
+}
 /// Whether a session last said that its work is on hold.
 fn held(s: &Session) -> bool {
     s.report.to_lowercase().contains("on hold")
@@ -493,6 +508,8 @@ pub struct Counts {
     pub confirm: usize,
     /// Closed today, mended.
     pub fixed: usize,
+    /// Of those to look at, the ones not opened here yet.
+    pub new: usize,
 }
 fn counts(r: &Read, clock: Clock, now: i64) -> Counts {
     let bugs = |m: Mend| r.bugs.iter().filter(|b| b.mend == m && ticketed(r, b).is_none()).count();
@@ -503,6 +520,7 @@ fn counts(r: &Read, clock: Clock, now: i64) -> Counts {
         review: tickets(State::Review),
         confirm: bugs(Mend::ToConfirm),
         fixed: r.issues.iter().filter(|i| i.state == State::Fixed && i.last >= clock.midnight(now)).count(),
+        new: r.issues.iter().filter(|i| unseen(r, i).is_some()).count(),
     }
 }
 
@@ -522,7 +540,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         timing: t.timing,
         play: t.play,
         since: Some(t.asked),
-        starts: start,
+        starts: start.filter(|_| r.turns.paused.is_none()),
         good: true,
         whole: about(t),
         ..Row::default()
@@ -550,8 +568,11 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next: next.collect(),
+        paused: r.turns.paused.is_some(),
+        idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else { "Free: the next heavy job starts at once" },
         gather: match r.turns.gather {
             _ if r.turns.next.first().is_some_and(|t| t.play) => Some("Your game opens once what runs is done; nothing else starts before it. To open it at once: Enter, in the window it is started from.".into()),
+            _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),
             _ if !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
             Some(t) => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
             None if !alone && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
@@ -593,6 +614,13 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
 fn ticketed<'a>(r: &Read<'a>, b: &Bug) -> Option<&'a Issue> {
     r.issues.iter().find(|i| i.bug == b.short)
 }
+/// The name a ticket given to the owner is kept under once they have opened it; none, for any other and for one they have.
+fn unseen(r: &Read, i: &Issue) -> Option<String> {
+    // (Those made to review from docs/BUGS.md came all at once, fifty of them: always lit, the notice would tell nothing.)
+    let brought = !i.bug.is_empty() && given(i) == i.at;
+    let own = i.state == State::Review && i.moved != OWNER && !brought;
+    own.then(|| format!("seen{}@{}", i.n, given(i))).filter(|name| !r.told.away.contains(name))
+}
 fn ticket(r: &Read, i: &Issue, clock: Clock, now: i64) -> Ticket {
     let person = |who: &str| if who == OWNER { "You".to_string() } else { called(r, who) };
     let does = |to: State| match to {
@@ -612,7 +640,8 @@ fn ticket(r: &Read, i: &Issue, clock: Clock, now: i64) -> Ticket {
     });
     // (Those made from docs/BUGS.md were opened by nobody: that page is said.)
     let by = if i.bug.is_empty() || i.by == OWNER { person(&i.by) } else { "docs/BUGS.md".into() };
-    Ticket { by, hand: person(&i.hand), opened: clock.when(i.at, now), since: ago(now - i.last), said: said.collect(), issue: i.clone() }
+    let why = i.given().map_or(String::new(), |s| s.text.clone());
+    Ticket { why, new: unseen(r, i), by, hand: person(&i.hand), opened: clock.when(i.at, now), since: ago(now - i.last), said: said.collect(), issue: i.clone() }
 }
 /// The sessions, the last at work first, each by the short name it is known by in the turns, else its title's.
 fn people(r: &Read) -> Vec<Person> {

@@ -3,6 +3,7 @@ pub mod branches;
 mod figures;
 mod home;
 pub mod issues;
+pub mod large;
 pub mod openers;
 mod past;
 mod plans;
@@ -24,7 +25,7 @@ use crate::parts;
 use crate::pictures::Pictures;
 use crate::read::issues::{Draft, State};
 use crate::reader::Want;
-use crate::view::View;
+use crate::view::{Person, View};
 use crate::view::past::OVER;
 use crate::view::runs::Span;
 
@@ -75,6 +76,8 @@ pub enum Asked {
     Settle(String),
     /// The one plan the first page shows; none, the one followed now.
     Pin(Option<String>),
+    /// The turns at the computer paused, or started again.
+    Pause(bool),
     /// A file or a picture, in the program Windows opens it with.
     Show(PathBuf),
     /// Files to add to a ticket, chosen from the disk.
@@ -121,16 +124,20 @@ pub struct Shown {
     pub issue: Option<issues::Picked>,
     /// The one after it in the list: opened once it is closed.
     pub next: Option<issues::Picked>,
+    /// The last ticket to review said opened: it is said once.
+    pub seen: Option<String>,
     pub reply: Draft,
-    /// A new ticket being written, and whose it is to be, by its menu's line.
+    /// A new ticket being written, and whose it is to be; none, whoever takes it.
     pub draft: Option<Draft>,
-    pub whose: usize,
+    pub whose: Option<Person>,
     /// Its first box is to be written in at once.
     pub focus: bool,
     /// A ticket is being written on the disk; why it couldn't be.
     pub busy: bool,
     pub failed: Option<String>,
     pub pictures: Pictures,
+    /// The picture opened in the page's place.
+    pub large: Option<large::Large>,
     /// Words are being written: the keys are theirs.
     pub typing: bool,
     /// The branch, or the commit of the trunk's, opened: its name.
@@ -187,12 +194,12 @@ Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Asc
         Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
 sorted again, those at work first, each time it is opened.",
         Page::Turns => {
-            "Two heavy jobs run at once, a timing alone. Your own game goes first, once what runs is done, then keeps both turns until you close it; a merge of this overview comes next. A session's open copy holds its turn until it is closed, one copy at a time.\n\n\
+            "Two heavy jobs run at once, a timing alone. Pause: what runs ends, nothing new starts until you press Start. Your own game goes first, once what runs is done, and keeps both turns until its window is closed. A session's open copy holds its turn until it is closed, one at a time.\n\n\
 A timing lets others start for 15 minutes at most, or until a second one waits; it also waits for the sessions' open copies.\n\n\
 Estimated: how long such a job of that session took before, which the bar fills up to; in line, how long is left before it starts. Often off by a third.\n\n\
 Finished: put the mouse on one to read what the computer did meanwhile. To spare: how long somebody waited while the processor was under 60 %.\n\n\
 Statistics, further down: a timing counts for both turns; several in one: a turn that builds, tests or runs the game, more than one of them.\n\n\
-The computer is read every second while this page is seen."
+The computer is read every second while seen."
         }
         Page::Plans => {
             "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
@@ -205,7 +212,7 @@ ring, how many commits. A green foot is a branch that came in.\n\nHanded over: i
         }
         Page::Issues => {
             "The tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told to the session you choose, or to the one that looks after them; so is \
-what you say of it. Either of you can close it, and open it again.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
+what you say of it. Either of you can close it, and open it again.\n\nTo review: what no session could check itself, with why at its top. The number by the page's name: those you have not opened yet.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
         }
         Page::Telemetry => {
             "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: that \
@@ -236,6 +243,16 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     if shown.page != Page::Turns {
         (shown.at, shown.down) = (0.0, Some(0.0));
     }
+    if let Some(l) = shown.large.clone() {
+        large::draw(ui, body, &l, shown);
+        let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
+        let left = look::hint(ui.painter(), foot, "Esc", "back to the page", 0.85);
+        if l.all.len() > 1 {
+            look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Left Right", "the others", 0.85);
+        }
+        return;
+    }
+    shown.pictures.none_large();
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
         Page::Sessions => sessions::draw(ui, body, v, &mut shown.laid),
@@ -280,12 +297,21 @@ fn keys(ui: &Ui, shown: &mut Shown) {
     ui.input(|i| {
         for (page, _, key) in PAGES {
             if i.key_pressed(key) {
-                (shown.page, shown.all) = (page, false);
+                (shown.page, shown.all, shown.large) = (page, false, None);
+            }
+        }
+        if let Some(l) = shown.large.as_mut().filter(|l| l.all.len() > 1) {
+            for (key, on) in [(Key::ArrowLeft, false), (Key::ArrowRight, true)] {
+                if i.key_pressed(key) {
+                    l.step(on);
+                }
             }
         }
         if i.key_pressed(Key::Escape) && !menu {
             // (What is opened over a page is shut first.)
-            if shown.all { shown.all = false } else { shown.asked.push(Asked::PutAway) }
+            if shown.large.take().is_none() {
+                if shown.all { shown.all = false } else { shown.asked.push(Asked::PutAway) }
+            }
         }
     });
 }
@@ -305,7 +331,7 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         let place = Rect::from_min_size(pos2(x, r.top()), vec2(words.size().x + 1.6 * UNIT, r.height()));
         let seen = ui.interact(place, ui.scope_id().with(("tab", name)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
         if seen.clicked() {
-            (shown.page, shown.all) = (page, false);
+            (shown.page, shown.all, shown.large) = (page, false, None);
         }
         let on = shown.page == page;
         let colour = if on {
@@ -316,6 +342,15 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
             look::SECOND
         };
         ui.painter().text(place.center(), Align2::CENTER_CENTER, name, look::strong(1.15), colour);
+        // (Over its corner, in the room between two names: none moves as it comes and goes.)
+        if page == Page::Issues && v.counts.new > 0 {
+            let n = v.counts.new;
+            let words = parts::laid(ui.painter(), &if n > 9 { "9+".into() } else { n.to_string() }, look::strong(0.8), look::GROUND, 3.0 * UNIT, 1);
+            let mark = Rect::from_center_size(pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), vec2(words.size().x + 0.5 * UNIT, 1.05 * UNIT));
+            ui.painter().rect_filled(mark, 0.0, look::AMBER);
+            parts::say(ui.painter(), mark.center() - words.size() / 2.0, words);
+            seen.on_hover_ui(|ui| parts::tip(ui, &format!("{n} to review not opened yet: no session could check {}", if n == 1 { "it" } else { "them" })));
+        }
         if on {
             ui.painter().rect_filled(
                 Rect::from_min_max(pos2(place.left() + 0.5 * UNIT, place.bottom() + 0.2 * UNIT), pos2(place.right() - 0.5 * UNIT, place.bottom() + 0.45 * UNIT)),

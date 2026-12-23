@@ -46,7 +46,7 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
   unused `wind_at` go; the climate's `Winds::at` (a way with no speed, used today only while the map is made), given a speed by its belts and made a rule
   both sides run, becomes the wind under the weather's.
 - **Grass**: `u_wind`, read by the blades', cards' and tufts' corners as now, from the weather.
-- **Trees sway**, new: the crown bending on its foot, slow and over-damped, never springy; branches and leaves by their height in the crown and distance from the
+- **Trees sway**, new (**built on 2026-12-23 by the plant maker**, [its part 21](../plant-maker-plan/21-the-wind.md): every kind by how supple it is, far pictures as a whole to 170 m, what sways telling the smoothing; shadows stay still; (the check of 2026-12-23, [part 18](18-the-check-of-2026-12-23.md))): the crown bending on its foot, slow and over-damped, never springy; branches and leaves by their height in the crown and distance from the
   trunk, from the made tree; **both drawings of a tree, `early`'s depth and `trees`' light, sway alike**, or the cut-outs tear, and the smoothing over
   frames is told what moved by itself (one more picture read by `smooth`, `smooth-edges.md`:31), or swaying crowns smear. Their shadows stay as the sun's maps
   drew them (made again only when old, the far one some 2 ms a drawing), near ones shifted by the crown's sway where they are read, if it shows. Far trees lean and pale with a gust (their undersides shown); past where a sway is under half a pixel (0.3 m at some 750 m, 1 m at 2.5 km [D])
@@ -103,7 +103,7 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
   gusts, gone in days by wind and warmth; snow on the ring's top, the DHD, the jumper, rocks; hoarfrost on grass and leaf edges after a clear night, rime
   feathers on the windward side in freezing fog, glaze and icicles after freezing rain, branches bowed. The same share by exposure that keeps the ground dry under
   cover [W156]. **At every distance**: the far cards, pictures and crowns' colour take it too, or they pop.
-- **Snow on the ground**: the snow season's own, from the weather's falls and melts since it began (part 05), whitening gradually as it falls, drifted in the
+- **Snow on the ground**: the climate's old snow under the weather's last two to three weeks of falls and melts (part 05), whitening gradually as it falls, drifted in the
   lee. **Hail** lying minutes to an hour, white pellets by parallax.
 - **Rivers and lakes** are the water's own work too (the owner, 2026-12-22), drawn from the ground's memory (part 05), which the weather keeps: after heavy rain
   the near river rises, browns and runs louder for days (its basin's rain); a desert's dry bed runs in a flash flood; lake ice forms from the shores on calm cold

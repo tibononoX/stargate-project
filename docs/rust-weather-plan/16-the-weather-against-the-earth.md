@@ -93,7 +93,7 @@ The first score comes with **weather 2b** ([part 12](12-phases.md)); later phase
   R1 alike: counting the game's own objects tests nothing, and trackers differ most on totals and weak lows [W225]. They are written in Rust: an outside tracker or
   front finder would be a dependency, to ask for first.
 - **Counts above a depth**: the southern hemisphere holds some 35 to 38 lows at a time (1958-97), densest south of 60° S, more born than die north of some 50° S
-  [W225]; the plan's rings hold at most 15 a hemisphere (5 slots, three generations), the weak ones a noise (part 04). The check says at what depth they count, and
+  [W225]; the plan's rings hold at most 18 a hemisphere (6 slots, three generations of a family), some 7 to 9 alive on average [D, a guess until counted: part 04]; until 2026-12-23 they held at most 10, some 3 to 4 alive ([part 18](18-the-check-of-2026-12-23.md), 1.2), the weak ones a noise (part 04). The check says at what depth they count, and
   holds their density poleward of their births.
 - **Fronts** lie where the twisted warmth changes fastest (part 04), as the thermal front parameter finds them; a finder's choices change front counts by 40 to 80 %
   [W220], so one finder on both. The Earth's slow subtropical fronts (the meiyu, the South Pacific's convergence zone) have no object yet: the check shows them missing,

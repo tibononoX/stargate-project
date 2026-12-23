@@ -71,7 +71,7 @@ fn the_card_is_told_the_land_as_today() {
         let squares = &worlds.get(id).unwrap().squares;
         over.land.beat(&p, squares, &over.seen(&at, &v), 0.0, 16);
         let mut m = Moment::default();
-        over.at(&at, &v, squares, &When { time, since: 0.0, forced: Some(WeatherKind::Clear) }, &mut m);
+        over.at(&at, &v, squares, &When { time, played: time, since: 0.0, forced: Some(WeatherKind::Clear) }, &mut m);
         let mut held = 0;
         for (n, place) in &places {
             if LATER.split_whitespace().chain(MINE.split_whitespace()).chain(OTHERWISE.split_whitespace()).any(|l| l == n) {

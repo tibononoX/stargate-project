@@ -28,8 +28,9 @@ const FIRST = ['merging', '3d-design'];
 /** Who plays: their game goes before all, waits for what runs, then has both turns until it is closed (the owner, 2026-12-23: "it should wait for current turn to end
  *  and then open the game for me, keeping both slots frozen until I close it"). To the rest it is a timing: nothing beside it. */
 const OWNER = 'owner';
-/** A game that fell leaves its window open: with no game open nor built for this long, nobody plays. */
-const NOBODY_MS = 60_000;
+/** A game that fell leaves its window open: with no game open nor built for this long, nobody plays. Long enough for a build that failed on a merge half
+ *  made to be mended and made again: it lost its place after a minute (the owner, 2026-12-23: "the in line place is lost so other sessions end up taking slots anyway"). */
+const NOBODY_MS = 10 * 60_000;
 /** What a heavy job is: a run of the game for pictures takes the graphics card as well, so two of them are kept apart. */
 // (`open`: a copy opened to be driven, which keeps its turn until it is closed: the owner, 2026-12-23, "a game run or AE run needs a slot until it's done". One of them at a time: a build or a test always has the other turn.)
 const KINDS = ['pictures', 'tests', 'build', 'open'];
@@ -93,13 +94,18 @@ export function line(waits, running, now) {
   return out;
 }
 
-/** Whether the ticket `id` may start now, among all of them. */
-export function mayStart(tickets, id, now) {
+/** The owner's pause (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"): a file, so it holds whatever ends or
+ *  fails, which their overview alone writes and takes away (rust/overview, the page Turns): never a session. */
+export const paused = (dir) => existsSync(path.join(dir, 'paused.json'));
+
+/** Whether the ticket `id` may start now, among all of them; `stopped`, the owner paused the turns: only their own game does. */
+export function mayStart(tickets, id, now, stopped = false) {
   const me = tickets.find((t) => t.id === id);
   if (!me || me.started) return false;
   const running = tickets.filter((t) => t.started);
   // (The owner may open two games side by side.)
   if (me.play) return running.every((t) => t.play);
+  if (stopped) return false;
   if (tickets.some((t) => t.play)) return false;
   // (One that goes first is not held back by timings that wait, only by one that runs.)
   const first = tickets.some((t) => t.first && waiting(t));
@@ -176,11 +182,15 @@ async function locked(dir, work) {
   try {
     return work();
   } finally {
-    rmdirSync(lock);
+    try {
+      rmdirSync(lock);
+    } catch { /* held a moment by another program, or taken away: it is too old in ten seconds. Whoever asked keeps its place. */ }
   }
 }
 
 function alive(t, now) {
+  // (The owner's game has its place as long as the window it is started from is open, whatever became of the program that asked.)
+  if (t.play) return t.kept.some(runs);
   if (now - t.touched > STALE_MS) return false;
   try {
     process.kill(t.pid, 0);
@@ -207,8 +217,13 @@ export function read(dir, now, sweep = true) {
   return out;
 }
 
+/** Those there are now, for what a turn takes: while the owner paused them nobody waits for room. */
+const ready = (dir) => read(dir, Date.now(), false).filter((t) => t.started || !paused(dir));
+
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}${t.copies?.length && !t.started ? ` (waits for the open copies of ${t.copies.join(', ')} to be closed)` : ''}${t.kept && t.started && !t.play ? ' (its copy is open)' : ''}`;
+
+const PAUSED = 'the owner has paused the turns: what runs ends, nothing new starts until they start them again';
 
 /** The notes' lines, and how many of them `who` was shown. */
 function mail(dir, who) {
@@ -269,10 +284,11 @@ async function keep(dir, id) {
   const { load, code = 0, ...me } = JSON.parse(readFileSync(file, 'utf8'));
   me.pid = process.pid;
   const write = () => writeFileSync(file, JSON.stringify(me));
-  process.on('exit', () => rmSync(file, { force: true }));
+  let over = !me.play;
+  process.on('exit', () => over && rmSync(file, { force: true }));
   write();
   const from = Date.now();
-  const seen = watch(() => read(dir, Date.now(), false), id, false);
+  const seen = watch(() => ready(dir), id, false);
   const beat = setInterval(write, 30_000);
   let asked = false;
   let played = from;
@@ -289,6 +305,7 @@ async function keep(dir, id) {
     await locked(dir, () => note(dir, 'turns', me.who, `Your copy (process ${me.kept.join(', ')}) has been open for ${LONG_MS / 60_000} minutes and holds a turn, with ${line} in line. Close it if you have done with it.`));
   }
   clearInterval(beat);
+  over = true;
   for (const pid of me.kept) rmSync(path.join(dir, `${pid}.copy`), { force: true });
   await ends(dir, me, code, joined(load, from - me.started, seen(), Date.now() - from));
   return 0;
@@ -327,8 +344,13 @@ async function played(dir, me, write, file) {
         note(dir, 'turns', t.who, `The owner waits to play, and your open copy (process ${t.kept.join(', ')}) keeps them waiting: close it now.`);
       }
       return all.filter((t) => t.started && !t.play);
-    });
+    }).catch(() => undefined);
     if (me.started) break;
+    // (Something failed, a file held a moment by another program: asked again. Were this to end, the game would be built with no turn.)
+    if (!all) {
+      await wait(BEAT_MS / 4);
+      continue;
+    }
     const line = all.map((t) => `  - ${t.who}, since ${clock(t.started)}: ${(t.purpose ?? t.what).slice(0, 110)}${t.kept ? ' (its copy is open)' : ''}`).join('\n');
     if (line !== said) console.log(`\nThe game opens by itself once these are done. Nothing else starts before it.\n${line}\nTo open it now, beside them: Enter.`);
     said = line;
@@ -388,6 +410,7 @@ async function main() {
   if (t.wait) return 0;
   if (!t.command.length && !t.play) {
     const all = (await locked(dir, () => read(dir, Date.now()))).sort((a, b) => (a.started ? 0 : 1) - (b.started ? 0 : 1) || byAsked(a, b));
+    if ((t.list || !t.who) && paused(dir)) console.log(PAUSED);
     if (t.list || !t.who) console.log(all.length ? all.map(said1).join('\n') : 'nothing runs, nobody waits');
     return 0;
   }
@@ -395,11 +418,12 @@ async function main() {
   const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : opens(t.command) ? 'open' : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));
-  let over = true;
+  // (The owner's game: its place goes with its window, not with this program.)
+  let over = !t.play;
   process.on('exit', () => over && rmSync(file, { force: true }));
   await locked(dir, write);
   if (t.play) {
-    over = !(await played(dir, me, write, file));
+    await played(dir, me, write, file);
     return 0;
   }
   let said = false;
@@ -415,13 +439,13 @@ async function main() {
       write();
       const now = Date.now();
       const all = read(dir, now);
-      if (mayStart(all, me.id, now)) {
+      if (mayStart(all, me.id, now, paused(dir))) {
         me.started = now;
         write();
       } else if (stuck(all, me.id)) own = true;
       else if (!said) {
         said = true;
-        console.log(`[turn] waits. Now:\n${all.filter((o) => o.id !== me.id).map(said1).join('\n')}`);
+        console.log(`[turn] waits${paused(dir) ? `: ${PAUSED}` : ''}. Now:\n${all.filter((o) => o.id !== me.id).map(said1).join('\n')}`);
       }
     });
     if (own) {
@@ -437,7 +461,7 @@ async function main() {
   // (A timing keeps the threads the game has for the owner.)
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
   const beat = setInterval(write, 30_000);
-  const seen = watch(() => read(dir, Date.now(), false), me.id, t.timing);
+  const seen = watch(() => ready(dir), me.id, t.timing);
   const code = await new Promise((done) => {
     const [cmd, ...rest] = t.command;
     // (npm and the like are .cmd files, which Windows starts through its shell only.)

@@ -104,6 +104,10 @@ fn jobs(ui: &mut Ui, r: Rect, v: &View) {
 /// A line of the list: a run, or all of them: its name, its frames a second, whose, when and how long.
 fn line(ui: &mut Ui, name: &str, of: [Option<f32>; 3], who: &str, when: &str, on: bool) -> Response {
     let (r, seen) = clicked(ui, 3.7, on);
+    // (Up to a thousand of them: those out of the list's view are not written.)
+    if !ui.is_rect_visible(r) {
+        return seen;
+    }
     let p = ui.painter();
     let count = rates(p, r.right_top(), Align2::RIGHT_TOP, of, 0.95);
     say(p, r.min, laid(p, name, look::strong(1.1), look::WHITE, count.left() - r.left() - UNIT, 1));

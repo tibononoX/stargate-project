@@ -172,7 +172,7 @@ impl Afar {
         let Some(squares) = worlds.ids().find_map(|id| worlds.get(id)).map(|x| &x.squares) else { return false };
         let mut moment = Moment::default();
         let at = At { up: [0.0, 1.0, 0.0], y: 10.0 * over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
-        over.at(&at, &View { walks: false, wide: 1.0, tall: 1.0, across: 128 }, squares, &When { time, since: 0.0, forced: None }, &mut moment);
+        over.at(&at, &View { walks: false, wide: 1.0, tall: 1.0, across: 128 }, squares, &When { time, played: time, since: 0.0, forced: None }, &mut moment);
         let maps = draw::ground::map_cubes(device, queue, place);
         let maps: Vec<(&str, &wgpu::TextureView)> = draw::ground::MAPS.into_iter().zip(&maps).collect();
         let Some(cube) = scene.bake_elsewhere(device, queue, (&place.numbers, &maps), &moment, w.1) else { return false };

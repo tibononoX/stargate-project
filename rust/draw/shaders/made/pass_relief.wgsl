@@ -82,7 +82,9 @@ fn fromG() {
   v_out = octTo(c.w);
   g_n = octTo(d.x);
   let zs: vec2f = unpack2x16float(d.z);
-  v_north = vec3f(unpack2x16float(d.y), zs.x);
+  let ns: vec2f = unpack2x16float(d.y);
+  v_north = vec3f(northFrom_(ns.x), zs.x);
+  finerKept_ = ns.y;
   let ld: vec2f = unpack2x16float(d.w);
   v_depth = ld.y;
   v_shape = vec3f(max(ld.x, 0.0), max(-ld.x, 0.0), zs.y);

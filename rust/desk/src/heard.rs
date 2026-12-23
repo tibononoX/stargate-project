@@ -37,7 +37,9 @@ pub struct Heard {
     tried: f64,
     walked: f64,
     was: Option<[f64; 3]>,
+    /// The sun over the horizon, degrees; whether it last went up.
     sun: f64,
+    rises: bool,
     beats: u32,
     /// The player's choice: through headphones, or the device's speakers.
     headphones: bool,
@@ -114,7 +116,7 @@ impl Heard {
             None => (None, rtrb::RingBuffer::new(ORDERS).0, Ears::Speakers(Layout::Stereo), 2),
         };
         let hearing = Hearing::new(tx, ears, Range::Normal, clips.clone());
-        Heard { hearing, clips, out, lost, gate: GateLoops::default(), jumper: Jumper::default(), heard_to: f64::INFINITY, world: None, tried: 0.0, walked: 0.0, was: None, sun: 0.0, beats: 0, headphones: true, ch }
+        Heard { hearing, clips, out, lost, gate: GateLoops::default(), jumper: Jumper::default(), heard_to: f64::INFINITY, world: None, tried: 0.0, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0, headphones: true, ch }
     }
     /// A device lost (or none): the next looked for, every few seconds.
     fn keep_device(&mut self, s: f64) {
@@ -181,12 +183,14 @@ impl Heard {
         let l = Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air };
         let spot = land.spot(ground, facts.seed);
         let sun = f.over.light.hour.sun.at[1].clamp(-1.0, 1.0).asin().to_degrees();
-        let rising = (place.gate.place.locked.is_none()).then_some(sun >= self.sun);
-        self.sun = sun;
+        // (As life goes it moves some hundred-thousandth of a degree a frame, and none while the clock is held: which way it last went.)
+        if sun != self.sun {
+            (self.rises, self.sun) = (sun > self.sun, sun);
+        }
+        let rising = place.gate.place.locked.is_none().then_some(self.rises);
         let moment = Moment { sun: sun as f32, rising, season: None, celsius, wind: self.hearing.wind.speed };
-        let now = f.when.time;
         self.hearing.beat(s, &l, &land, &land, &moment, &spot);
-        self.gate_heard(f, now);
+        self.gate_heard(f, f.when.played);
         self.ship_heard(f);
         self.steps(f, ear, ground, env.biome);
     }

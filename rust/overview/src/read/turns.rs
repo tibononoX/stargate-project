@@ -130,6 +130,8 @@ pub struct Note {
 pub struct Turns {
     pub running: Vec<Ticket>,
     pub next: Vec<Ticket>,
+    /// Since when the owner has them paused: what runs ends, nothing new starts but their own game.
+    pub paused: Option<i64>,
     /// Until when at most the timings wait for others to join them.
     pub gather: Option<i64>,
     /// The last of them, from the oldest.
@@ -317,6 +319,17 @@ fn fresh(file: &Path, at: &mut u64) -> (bool, Vec<Value>) {
     (anew, String::from_utf8_lossy(&bytes).lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
 }
 
+/// The owner's pause, as scripts/turn.mjs reads it: there, nothing new starts.
+pub const PAUSED: &str = "paused.json";
+/// The turns paused, or started again.
+pub fn pause(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
+    let file = dir.join(PAUSED);
+    match on {
+        true => std::fs::create_dir_all(dir).and_then(|()| std::fs::write(file, serde_json::json!({ "at": now }).to_string())),
+        false => std::fs::remove_file(file),
+    }
+}
+
 /// What was read of the turns, kept from one look to the next.
 #[derive(Default)]
 pub struct Reading {
@@ -333,13 +346,12 @@ impl Reading {
         let mut tickets = Vec::new();
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
             let file = e.path();
-            if file.extension().is_none_or(|x| x != "ticket") || mark(&file).is_none_or(|m| now - m.0 > DEAD_MS) {
+            if file.extension().is_none_or(|x| x != "ticket") {
                 continue;
             }
-            // (One being written at that moment is read at the next look.)
-            if let Some(v) = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()) {
-                tickets.push(ticket(&v));
-            }
+            // (One being written at that moment is read at the next look. The owner's game has its place while its window is open, whatever writes it.)
+            let one = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).map(|v| ticket(&v));
+            tickets.extend(one.filter(|t| t.play || mark(&file).is_some_and(|m| now - m.0 <= DEAD_MS)));
         }
         let files = [dir.join("done.jsonl"), dir.join("notes.jsonl")];
         let marks = [mark(&files[0]), mark(&files[1])];
@@ -367,10 +379,11 @@ impl Reading {
             self.names.dedup();
         }
         let next = queue(&tickets, now);
+        let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
         let timings = next.iter().filter(|t| t.timing && !t.play).map(|t| t.asked).min();
         let gather = timings.filter(|_| !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns { running, next, paused, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
     }
 }
