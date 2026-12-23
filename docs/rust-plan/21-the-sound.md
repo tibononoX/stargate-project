@@ -1,6 +1,6 @@
 # 21. The sound, held against today's games: what it lacks, better sounds, each cover's voice
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner's choices are open.** The owner, that day: "have a high
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner took all nine choices as recommended, the same day.** The owner, that day: "have a high
 intensity search done on sound now, what our game lacks for industry standards, and how we can improve it, having better sounds for ambient etc, localized,
 what should each biome sound like etc (that'll bring the audio tuner tool to the AE too)". It builds on the groundwork of [10-sound](10-sound.md), agreed on
 2026-12-17 and built on 2026-12-21, and takes up its "Later", item 2.
@@ -36,8 +36,8 @@ what should each biome sound like etc (that'll bring the audio tuner tool to the
   park service's library (public domain) and the CC0 sounds of Freesound and Wikimedia fit. 10 MB is proposed for all of nature.
 - **Loudness has never been measured as others measure it.** A meter first; then near -23 LUFS over a half hour of play, no peak over -1 dB.
 - **The weather's sound stays the weather's**: it hands amounts (wind, rain, wet, warmth), this plan says what each cover sounds like with them.
-- **The audio tuner comes first**, in the Ascended Editor, and nothing new goes in the game before the owner has heard it there beside today's: the reading
-  of the session that asked for this plan, from what the owner asked for the ground's textures; theirs to confirm.
+- **The audio tuner comes first**, in the Ascended Editor, and nothing new goes in the game before the owner has heard it there beside today's
+  (agreed by the owner, 2026-12-23).
 - **66 to 100 hours as a guess**: 14 to 21 for the tuner, 52 to 79 in the game over eleven steps, with the owner's listening besides.
 - **None of it was heard.** The research cannot hear, and the owner has not judged the Rust game's sound yet. The first thing the tuner gives is that.
 
@@ -56,5 +56,6 @@ The weather's absence is as large as any of these and is its own plan's work.
 
 ## Where it stands
 
-2026-12-23: researched and planned. Nothing built, nothing heard. Open: the owner's nine choices ([part 7](21-the-sound/07-risks-ear-choices.md#the-owners-choices)),
-the first of which is the order itself.
+2026-12-23: researched and planned. Nothing built, nothing heard. **The owner's nine choices are settled, each as recommended** (asked "Go with
+all the recommended choices for the sound?": "Yes, all of them"; [part 7](21-the-sound/07-risks-ear-choices.md#the-owners-choices)). The audio tuner is Tool - Ascended Editor's, after its Texture Viewer; S1 and S2 are to be
+given to a session; it is a phase of its own in [Finishing the game](14-finishing-the-game.md).
