@@ -82,28 +82,33 @@ pub fn span(ms: i64) -> String {
 pub fn took(ms: i64) -> String {
     if ms < MINUTE { format!("{} s", (ms.max(0) + 500) / 1000) } else { span(ms + MINUTE / 2) }
 }
-/// How long, to the second: "42 s", "6 min 05 s", "1 h 02 min 05 s".
+/// How long, to the second: "42s", "6min 05s", "1h 02min 05s" (the owner's own way of writing it, 2026-12-23: "for 4min 15s").
 pub fn counted(ms: i64) -> String {
     let s = ms.max(0) / 1000;
     match s {
-        0..60 => format!("{s} s"),
-        60..3600 => format!("{} min {:02} s", s / 60, s % 60),
-        _ => format!("{} h {:02} min {:02} s", s / 3600, s / 60 % 60, s % 60),
+        0..60 => format!("{s}s"),
+        60..3600 => format!("{}min {:02}s", s / 60, s % 60),
+        _ => format!("{}h {:02}min {:02}s", s / 3600, s / 60 % 60, s % 60),
     }
 }
-/// How long a thing should take, as it is said, ms: to ten seconds, past ten minutes to the minute. What is drawn of it goes by the same.
+/// How long a thing should take, as it is said, ms: to five seconds, past ten minutes to the minute. What is drawn of it goes by the same.
 pub fn near(ms: i64) -> i64 {
-    let step = if ms < 10 * MINUTE { 10_000 } else { MINUTE };
-    ((ms + step / 2) / step * step).max(10_000)
+    let step = if ms < 10 * MINUTE { 5_000 } else { MINUTE };
+    ((ms + step / 2) / step * step).max(5_000)
 }
-/// The same in words: "40 s", "1 min 40 s", "12 min".
+/// The same in words: "for 4min 15s (estimated)", "for 12min (estimated)".
 pub fn nearly(ms: i64) -> String {
     let ms = near(ms);
-    if ms % MINUTE == 0 { span(ms) } else { counted(ms) }
+    format!("for {} (estimated)", if ms % MINUTE == 0 { minutes(ms) } else { counted(ms) })
 }
-/// How long is left till then, by a guess: "~2 min left".
+/// Whole minutes: "4min", "1h 04min".
+fn minutes(ms: i64) -> String {
+    let m = ms / MINUTE;
+    if m < 60 { format!("{m}min") } else { format!("{}h {:02}min", m / 60, m % 60) }
+}
+/// In how long a thing starts, by a guess: "in ~4min".
 pub fn left(ms: i64) -> String {
-    if ms < MINUTE / 2 { "any moment now".into() } else { format!("~{} left", span(ms + MINUTE / 2)) }
+    if ms < MINUTE / 2 { "any moment now".into() } else { format!("in ~{}", minutes(ms + MINUTE / 2)) }
 }
 /// How long since, all of them passing to the next second together.
 pub fn since(at: i64, now: i64) -> String {
@@ -134,9 +139,10 @@ mod tests {
     fn how_long_is_said_by_the_minute() {
         assert_eq!([span(30_000), span(3 * MINUTE), span(125 * MINUTE), span(4 * DAY)], ["under a minute", "3 min", "2 h 05", "4 days"]);
         assert_eq!([took(12_400), took(90_000)], ["12 s", "2 min"]);
-        assert_eq!([counted(-5), counted(59_999), counted(365_000), counted(3_725_000)], ["0 s", "59 s", "6 min 05 s", "1 h 02 min 05 s"]);
-        assert_eq!([nearly(3_000), nearly(97_000), nearly(118_000), nearly(12 * MINUTE + 29_000)], ["10 s", "1 min 40 s", "2 min", "12 min"]);
-        assert_eq!([left(-9), left(30_000), left(100_000), left(64 * MINUTE)], ["any moment now", "~1 min left", "~2 min left", "~1 h 04 left"]);
-        assert_eq!([since(1_900, 3_000), since(1_100, 3_000), since(1_100, 3_999)], ["2 s", "2 s", "2 s"]);
+        assert_eq!([counted(-5), counted(59_999), counted(365_000), counted(3_725_000)], ["0s", "59s", "6min 05s", "1h 02min 05s"]);
+        assert_eq!([nearly(1_000), nearly(254_000), nearly(118_000)], ["for 5s (estimated)", "for 4min 15s (estimated)", "for 2min (estimated)"]);
+        assert_eq!([nearly(12 * MINUTE + 29_000), nearly(64 * MINUTE)], ["for 12min (estimated)", "for 1h 04min (estimated)"]);
+        assert_eq!([left(-9), left(30_000), left(100_000), left(64 * MINUTE)], ["any moment now", "in ~1min", "in ~2min", "in ~1h 04min"]);
+        assert_eq!([since(1_900, 3_000), since(1_100, 3_000), since(1_100, 3_999)], ["2s", "2s", "2s"]);
     }
 }

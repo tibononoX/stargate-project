@@ -166,7 +166,7 @@ struct Program {
     /// The page drawn last.
     page: Page,
     /// The time its runs are looked at over.
-    span: (Span, usize),
+    span: (Span, usize, usize),
     window: Option<(Rc<Window>, Surface)>,
     events: Vec<Event>,
     modifiers: Modifiers,
@@ -341,14 +341,14 @@ impl Program {
         for a in std::mem::take(&mut self.shown.asked) {
             self.asked(events, &window, a);
         }
-        if self.span != (self.shown.span, self.shown.over) {
-            self.span = (self.shown.span, self.shown.over);
+        if self.span != (self.shown.span, self.shown.over, self.shown.used) {
+            self.span = (self.shown.span, self.shown.over, self.shown.used);
             self.look();
         }
         if self.page != self.shown.page {
             // (The branches' folders and the game's runs are looked at only while they are shown.)
             let was = std::mem::replace(&mut self.page, self.shown.page);
-            if [was, self.page].iter().any(|p| [Page::Branches, Page::Telemetry, Page::Turns].contains(p)) {
+            if [was, self.page].iter().any(|p| [Page::Home, Page::Branches, Page::Telemetry, Page::Turns, Page::Tokens].contains(p)) {
                 self.look();
             }
         }
