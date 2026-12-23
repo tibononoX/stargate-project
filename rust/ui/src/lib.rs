@@ -95,6 +95,8 @@ pub struct Here {
     pub compass: Option<map::ground::Compass>,
     /// A world being opened: its loading screen over the view (`loading`); nothing is taken from the player meanwhile, for play or for a menu.
     pub loading: Option<loading::Opening>,
+    /// In the wormhole between two gates, to the end of its flash: nothing is shown over it nor taken from the player, but Esc's menu and its pages.
+    pub tunnel: bool,
 }
 
 /// What the screens ask of the game this frame.
@@ -297,6 +299,8 @@ impl Screens {
         self.fits = here.fits.unwrap_or(MapLevel::System);
         if here.loading.is_some() {
             self.locked(input);
+        } else if here.tunnel {
+            self.tunnelled(input);
         }
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
@@ -306,7 +310,7 @@ impl Screens {
         if !taken {
             for k in &pressed {
                 // (Esc clears the address book's search, else shuts it; while it is typed in, the keys are its own.)
-                if here.book.is_some() && self.shown.is_none() && k.code() == "Escape" {
+                if here.book.is_some() && self.shown.is_none() && !here.tunnel && k.code() == "Escape" {
                     if self.query.is_empty() {
                         asked.book = Some(book::Asks::Shut);
                     } else {
@@ -333,7 +337,7 @@ impl Screens {
                 }
             }
         }
-        self.booked = here.book.is_some() && self.shown.is_none();
+        self.booked = here.book.is_some() && self.shown.is_none() && !here.tunnel;
         let dt = (input.time - self.last).clamp(0.0, 0.1);
         self.last = input.time;
         let still = self.settings.game.motion <= 0.0;
@@ -354,15 +358,8 @@ impl Screens {
         if here.toast != self.toasted.0 {
             self.toasted = (here.toast, input.time);
         }
-        let anything = self.drawn.is_some()
-            || self.dev.0
-            || !here.hints.is_empty()
-            || here.toast.is_some()
-            || here.book.is_some()
-            || here.aim
-            || here.compass.is_some()
-            || here.loading.is_some();
-        if !anything {
+        asked.holds = here.tunnel;
+        if !self.anything(here) {
             self.told.iter_mut().for_each(told::Screen::clear);
             input_cleared(input);
             return (&self.out, asked);
@@ -388,9 +385,15 @@ impl Screens {
             self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale: ppp, draws });
         }
         self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_) | Shown::Options(_)))) && ctx.egui_wants_keyboard_input();
-        asked.holds = self.holds() || here.loading.is_some();
+        asked.holds = self.holds() || here.loading.is_some() || here.tunnel;
         input_cleared(input);
         (&self.out, asked)
+    }
+
+    /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
+    fn anything(&self, here: &Here) -> bool {
+        let plays = self.dev.0 || !here.hints.is_empty() || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some();
+        self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
     /// What the frame shows, told to whoever drives the game (`told.rs`); the compass's sliding figures apart, where one is drawn.
@@ -410,6 +413,24 @@ impl Screens {
         (self.mapped.shift, self.mapped.ctrl) = (false, false);
         if self.shown.is_some() {
             self.show(None);
+        }
+    }
+
+    /// In the wormhole, a loading screen of its own (the owner, 2026-12-23: "no UI should be shown above it and the player is basically locked out", "only
+    /// exception is Esc menu and its submenus"): the map shut at once if it was open, nothing heard but Esc; with its menu open, the menu's own, as in play.
+    fn tunnelled(&mut self, input: &mut Input) {
+        if matches!(self.shown, Some(Shown::Map(_))) {
+            self.show(None);
+        }
+        if matches!(self.drawn, Some(Shown::Map(_))) {
+            (self.drawn, self.open) = (None, 0.0);
+        }
+        if self.shown.is_none() {
+            let mut keys = std::mem::take(&mut input.keys);
+            keys.retain(|(k, down)| *down && k.code() == "Escape");
+            input_cleared(input);
+            input.keys = keys;
+            (self.typing, self.mapped.shift, self.mapped.ctrl) = (false, false, false);
         }
     }
 
@@ -463,7 +484,7 @@ impl Screens {
             look::vignette(ui.painter(), screen, self.open);
         }
         match self.drawn {
-            Some(Shown::Paused) => menu::paused(ui, screen, self.open, words, asked, &mut self.shown, &mut self.page),
+            Some(Shown::Paused) => menu::paused(ui, screen, (self.open, words, here.tunnel), asked, &mut self.shown, &mut self.page),
             Some(Shown::Options(_)) => {
                 let mut hour = None;
                 let mut c = menu::Options { settings: &mut self.settings, page: &mut self.page, pick: &mut self.pick, shown: &mut self.shown, hour: (here.hour, &mut hour) };
@@ -487,8 +508,8 @@ impl Screens {
             }
             None => {}
         }
-        // (Over a world being opened, none of play's: its compass, its aim, its hints.)
-        let playing = here.loading.is_none();
+        // (Over a world being opened, and over the tunnel between two gates, none of play's: its compass, its aim, its hints.)
+        let playing = here.loading.is_none() && !here.tunnel;
         if let (None, Some(c), true) = (self.drawn, &here.compass, playing) {
             map::ground::compass(ui.painter(), screen, c, self.mapped.ground.picked);
         }
@@ -499,15 +520,16 @@ impl Screens {
                 None => {}
             }
         }
-        if self.drawn.is_some() {
+        // (Between two gates one is nowhere.)
+        if self.drawn.is_some() && !here.tunnel {
             menu::where_one_is(ui, screen, here, &self.settings, words);
         }
-        if self.dev.0 {
+        if self.dev.0 && !here.tunnel {
             self.dev_at = Some(dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), asked));
         } else {
             self.dev_at = None;
         }
-        if let Some(t) = here.toast {
+        if let Some(t) = here.toast.filter(|_| !here.tunnel) {
             let still = self.settings.game.motion <= 0.0;
             toast::drawn(ui, screen, t, (self.last - self.toasted.1, self.last), self.drawn.is_some(), still);
         }
@@ -516,13 +538,13 @@ impl Screens {
             Some(Shown::Paused) => &[("Esc", "Resume")],
             Some(Shown::Options(_)) => &[("Esc", "Back")],
             Some(Shown::Map(_)) => &[("Esc", "Back, or close the map")],
-            None if here.book.is_some() => &[("Esc", "Close the address book")],
+            None if here.book.is_some() && !here.tunnel => &[("Esc", "Close the address book")],
             None => &[],
         };
         let mut y = screen.bottom() - 1.6 * look::UNIT;
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();
-        let game_hints = if self.shown.is_none() && here.loading.is_none() { here.hints.iter().map(|(k, d)| (k.as_str(), *d)).collect() } else { Vec::new() };
+        let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(k, d)| (k.as_str(), *d)).collect() } else { Vec::new() };
         for (k, does) in menu_hints.iter().copied().chain(game_hints) {
             look::hint(p, pos2(right, y), k, does, 1.0);
             y -= 2.0 * look::UNIT;

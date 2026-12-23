@@ -48,37 +48,31 @@ pub struct Lot {
     pub first: u32,
     pub count: u32,
 }
-/// A kind's model on the card: its corners (nine numbers each; a plant's, twelve), which makes each corner of each triangle (none: three corners a
-/// triangle, in turn), in numbers of 16 bits or of 32; which programs draw it.
+/// A kind's model on the card: its corners (a stone's nine numbers each; the others', twelve), which makes each corner of each triangle, in numbers of 16
+/// bits or of 32; which programs draw it.
 struct Model {
     corners: wgpu::Buffer,
-    index: Option<(wgpu::Buffer, wgpu::IndexFormat)>,
+    index: (wgpu::Buffer, wgpu::IndexFormat),
     count: u32,
     by: Drawn,
 }
-/// Which programs draw a kind: the things' (the tuft), the plants', those of a world's own kinds (`sown.rs`), or its stones' (`stones.rs`).
+/// Which programs draw a kind: those of a world's own kinds (`sown.rs`), or its stones' (`stones.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Drawn {
-    Things,
-    Plants,
     Sown,
     Stones,
 }
 impl Drawn {
-    /// By a program's name: the plants' near or in a sun's map, a world's own kinds' (`sown`, `sownShade`), its stones'; else the things'.
+    /// By a program's name, near or in a sun's map: its stones' (`stones`, `stoneShade`), else its own kinds'.
     pub fn of(program: &str) -> Drawn {
         match program {
-            "plant" | "plantshade" => Drawn::Plants,
-            "sown" | "sown_early" | "sownShade" => Drawn::Sown,
             "stones" | "stoneShade" => Drawn::Stones,
-            _ => Drawn::Things,
+            _ => Drawn::Sown,
         }
     }
 }
 /// Which makes each corner of each triangle.
 pub enum Triangles<'a> {
-    /// Three corners a triangle, in turn: so many numbers a corner.
-    InTurn(usize),
     Narrow(&'a [u16]),
     Wide(&'a [u32]),
 }
@@ -105,13 +99,12 @@ impl Things {
         }
         let made = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let (index, count) = match triangles {
-            Triangles::InTurn(each) => (None, corners.len() / each),
             Triangles::Narrow(t) => {
                 // (A list of whole 16 bits numbers is told in fours of bytes.)
                 let padded: Vec<u16> = t.iter().copied().chain(core::iter::repeat_n(0, t.len() % 2)).collect();
-                (Some((made("a thing's triangles", cast_slice(&padded), wgpu::BufferUsages::INDEX), wgpu::IndexFormat::Uint16)), t.len())
+                ((made("a thing's triangles", cast_slice(&padded), wgpu::BufferUsages::INDEX), wgpu::IndexFormat::Uint16), t.len())
             }
-            Triangles::Wide(t) => (Some((made("a thing's triangles", cast_slice(t), wgpu::BufferUsages::INDEX), wgpu::IndexFormat::Uint32)), t.len()),
+            Triangles::Wide(t) => ((made("a thing's triangles", cast_slice(t), wgpu::BufferUsages::INDEX), wgpu::IndexFormat::Uint32), t.len()),
         };
         self.models[kind] = Some(Model { corners: made("a thing's corners", cast_slice(corners), wgpu::BufferUsages::VERTEX), index, count: count as u32, by });
     }
@@ -144,13 +137,8 @@ impl Things {
     pub(crate) fn draw_side(&self, p: &mut wgpu::RenderPass<'_>, kind: usize, side: u32) {
         let Some(Some(m)) = self.models.get(kind) else { return };
         p.set_vertex_buffer(0, m.corners.slice(..));
-        match &m.index {
-            Some((index, format)) => {
-                p.set_index_buffer(index.slice(..), *format);
-                p.draw_indexed(0..m.count, 0, side..side + 1);
-            }
-            None => p.draw(0..m.count, side..side + 1),
-        }
+        p.set_index_buffer(m.index.0.slice(..), m.index.1);
+        p.draw_indexed(0..m.count, 0, side..side + 1);
     }
     /// Those drawn by those programs.
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, by: Drawn) {
@@ -164,13 +152,8 @@ impl Things {
             let Some(Some(m)) = self.models.get(l.kind).filter(|m| m.as_ref().is_some_and(|m| m.by == by)) else { continue };
             p.set_vertex_buffer(0, m.corners.slice(..));
             p.set_vertex_buffer(1, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
-            match &m.index {
-                Some((index, format)) => {
-                    p.set_index_buffer(index.slice(..), *format);
-                    p.draw_indexed(0..m.count, 0, 0..l.count);
-                }
-                None => p.draw(0..m.count, 0..l.count),
-            }
+            p.set_index_buffer(m.index.0.slice(..), m.index.1);
+            p.draw_indexed(0..m.count, 0, 0..l.count);
         }
     }
 }

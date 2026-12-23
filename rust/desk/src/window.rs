@@ -441,9 +441,12 @@ impl Running {
             self.flown.iter_mut().for_each(Flown::respawn);
         }
         self.grounds.wanted.clone_from(&a.grounds);
+        // (Into the wormhole: the view has the mouse, no pointer over the tunnel but over Esc's menu.)
+        let tunnel = self.screened.tunnel();
         if a.holds && !self.holding {
             self.fly.let_go();
             self.flown.iter_mut().for_each(Flown::let_go);
+            self.caught.wanted |= tunnel && self.window.has_focus();
         }
         self.holding = a.holds;
         // (The mouse: a menu has it while it is open, and it is caught again as the menu shuts if it was before (the owner, 2026-12-21); the
@@ -455,7 +458,7 @@ impl Running {
         });
         // (At the jumper's controls, the use key held with a display out: the cursor, to pick its rows.)
         let cursor = !a.holds && self.flown.as_ref().is_some_and(Flown::hud_cursor);
-        self.caught.keep(&self.window, a.holds || dhd || cursor);
+        self.caught.keep(&self.window, if tunnel { self.screened.ui.holds() } else { a.holds || dhd || cursor });
         if let Some(f) = &mut self.flown {
             let s = self.window.inner_size();
             f.hud_pointer(cursor.then(|| [self.caught.at[0] * f64::from(s.width), self.caught.at[1] * f64::from(s.height)]));
@@ -589,8 +592,8 @@ impl Running {
         self.key(key, down);
     }
     fn key(&mut self, key: KeyCode, down: bool) {
-        // (Esc is the menus', and while one is open every key.)
-        if down && (key == KeyCode::Escape || self.screened.ui.holds()) {
+        // (Esc is the menus', and while one is open every key; in the wormhole none is play's.)
+        if down && (key == KeyCode::Escape || self.screened.ui.holds() || self.screened.tunnel()) {
             return;
         }
         if !down {
@@ -607,7 +610,7 @@ impl Running {
             return;
         }
         self.screened.input.moved = [self.screened.input.moved[0] + x, self.screened.input.moved[1] + y];
-        if self.screened.ui.holds() || !self.caught.on {
+        if self.screened.ui.holds() || self.screened.tunnel() || !self.caught.on {
             return;
         }
         match &self.flown {
@@ -663,12 +666,12 @@ impl App {
             WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed && r.caught.on,
             // (A click in the view: the DHD's, while it has the mouse; else the mouse caught.)
             WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed && !r.screened.ui.holds() => {
-                match r.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand).filter(|h| h.frees_mouse()) {
+                match r.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand).filter(|h| !r.screened.tunnel() && h.frees_mouse()) {
                     Some(h) => h.pointer.clicks += 1,
                     None => r.caught.wanted = true,
                 }
             }
-            WindowEvent::MouseWheel { .. } if r.screened.ui.holds() => {}
+            WindowEvent::MouseWheel { .. } if r.screened.ui.holds() || r.screened.tunnel() => {}
             WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => r.fly.faster(y),
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
             WindowEvent::RedrawRequested => {

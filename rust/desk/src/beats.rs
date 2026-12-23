@@ -53,6 +53,10 @@ impl Flown {
         if let Some(kept) = &mut self.paced.kept {
             kept.push(*a);
         }
+        // (In the wormhole, to the end of its flash, nothing is taken from the player: one stands as one is put, and steps out by oneself (the owner,
+        // 2026-12-23: "the player is basically locked out"). The jumper left flying keeps its throttle.)
+        let still = Asked { walks: self.walks, yaw: self.at.yaw, pitch: self.at.pitch, throttle: a.throttle, ..Asked::default() };
+        let a = if self.trip.covers() { &still } else { a };
         if a.walks != self.walks {
             self.timed(&"play: on foot or flying again", Self::walk);
         }
@@ -170,8 +174,8 @@ impl Flown {
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
         let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
-        // (Between two gates nothing of one's own moves; out of the one there, forward by oneself till right in front of it.)
-        if self.trip.going() {
+        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, forward by oneself till right in front of it.)
+        if self.trip.going() && !self.trip.there() {
             return;
         }
         let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));

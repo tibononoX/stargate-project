@@ -91,7 +91,7 @@ Sources: [flora/21](../flora/21-sources.md). Code read at rust-conversion's 1fb5
 | Feet, coils | 0 to 10 m out ~, within the crown's reach; 0 to 3 coils at a foot ~ | the tree's draw |
 | Leaf, year | 5 to 20 cm ~ (ivy 5 to 10); evergreen, green in the dry season or bare with the trees; autumn red; flowers, pods to 2 m | the form; the place's year |
 
-Ranges in one table (part 08). Salts 6140 to 6159, the world's forms with its seed, each tree's with its species'. **No wind** (O11).
+Ranges in one table (part 08). Salts 6140 to 6159, the world's forms with its seed, each tree's with its species'. They sway with the tree that bears them ([part 21](21-the-wind.md)).
 
 ## How it is made: the four questions
 
@@ -197,4 +197,4 @@ Ranges in one table (part 08). Salts 6140 to 6159, the world's forms with its se
 ## Not done here
 
 - Veils on edge trees, stranglers, rattans, dry vines, climbers on cliffs and ruins (a thing at a cliff's top hanging down, later); spans between
-  trees (O19); wind (O11).
+  trees (O19).

@@ -14,6 +14,7 @@ use world::pieces::{Detail, Land};
 use world::worlds::{Placed, World};
 
 use crate::card::Card;
+use crate::forest::Forest;
 use crate::made::SCENES;
 
 pub type WorldId = Id<World>;
@@ -33,8 +34,17 @@ pub struct Ahead {
     pub(crate) whole: bool,
     pub(crate) wants_whole: bool,
     making_whole: Option<base::jobs::Asked<draw::ground::WholeMade>>,
+    /// Its woods, and what lies among them, once begun (`grow`).
+    pub(crate) forest: Option<Forest>,
 }
 impl Ahead {
+    /// Its woods and what lies among them begun, once: each kind grown on the jobs' threads before one is there (9c, w), not from the switch on. Through
+    /// a gate, as soon as its land is made; by ship, as its frame is about to take the jumper. They go on the card after the switch, a little a beat.
+    pub fn grow(&mut self, pool: &Pool) {
+        if self.forest.is_none() {
+            self.forest = Some(Forest::new(self.over.place(), pool));
+        }
+    }
     /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on, room for all its pieces. What it lacks for it (some
     /// 400 MB of the card's: 66 ms made in a frame) made on a job's thread first (`Scene::whole_asked`), asked the first time; then put in its
     /// place. When that was now, when it began and how long it took in this frame (the frame's parts, the developer's panel).
@@ -141,7 +151,7 @@ impl Making {
         if self.made.capacity() == 0 {
             self.made.reserve(SCENES);
         }
-        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None });
+        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, forest: None });
         Ok(())
     }
     /// The world left at a switch kept as made, its sky and its land as they were (`over`): its land drawn beside the one gone over to from the
