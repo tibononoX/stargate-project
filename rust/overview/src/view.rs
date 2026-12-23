@@ -79,9 +79,34 @@ pub struct Person {
     pub title: String,
     pub short: String,
 }
+/// What kind of job a turn is, by the turns' own word: an icon each (`pages/jobs.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Job {
+    /// The owner's own game.
+    Yours,
+    Timing,
+    /// A copy of the game or of the editor, for a session to drive.
+    Copy,
+    Pictures,
+    Tests,
+    Build,
+    Other,
+}
+fn job(t: &turns::Ticket) -> Job {
+    match t.kind.as_str() {
+        _ if t.play => Job::Yours,
+        _ if t.timing => Job::Timing,
+        turns::OPENS => Job::Copy,
+        "pictures" => Job::Pictures,
+        "tests" => Job::Tests,
+        "build" => Job::Build,
+        _ => Job::Other,
+    }
+}
 /// A turn at the computer, running.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Slot {
+    pub job: Job,
     pub who: String,
     pub doing: String,
     /// What it is for, whole, and what such a job does.
@@ -124,6 +149,8 @@ pub struct Row {
     /// Its day, where the list is cut by days: the hour is then all of `when`.
     pub day: String,
     pub when: String,
+    /// A turn's.
+    pub job: Option<Job>,
     pub who: String,
     pub text: String,
     pub end: String,
@@ -421,7 +448,7 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
 
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
-    Slot { who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing, kept: t.kept && !t.play, play: t.play }
+    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing, kept: t.kept && !t.play, play: t.play }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -459,14 +486,14 @@ fn many(n: usize, one: &str) -> String {
 }
 /// What a job is for, as its session said it, and what one of its kind does: never its command, which is a script's name and says nothing.
 fn about(t: &turns::Ticket) -> String {
-    let does = match t.kind.as_str() {
-        _ if t.play => "Your own game: it goes before all, then nothing of the sessions' runs until you close it.",
-        _ if t.timing => "A timing: it takes both turns, or its figures would be wrong.",
-        "pictures" => "It runs the game to take pictures.",
-        "tests" => "It runs tests or checks.",
-        "build" => "It builds a program.",
-        "open" => "It opens a copy of the game or of the editor, for the session to drive.",
-        _ => return plain(t),
+    let does = match job(t) {
+        Job::Yours => "Your own game: it goes before all, then nothing of the sessions' runs until you close it.",
+        Job::Timing => "A timing: it takes both turns, or its figures would be wrong.",
+        Job::Pictures => "It runs the game to take pictures.",
+        Job::Tests => "It runs tests or checks.",
+        Job::Build => "It builds a program.",
+        Job::Copy => "It opens a copy of the game or of the editor, for the session to drive.",
+        Job::Other => return plain(t),
     };
     format!("{}\n\n{does}", plain(t))
 }
@@ -535,6 +562,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE));
     let next = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
         when: (k + 1).to_string(),
+        job: Some(job(t)),
         who: turned(r, &t.who),
         text: plain(t),
         timing: t.timing,
@@ -547,6 +575,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     });
     let done = r.turns.done.iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
+        job: Some(job(&d.ticket)),
         who: turned(r, &d.ticket.who),
         text: plain(&d.ticket),
         timing: d.ticket.timing,

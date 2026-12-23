@@ -40,7 +40,7 @@ alone; this page and [part 03](15-the-new-light/03-the-steps.md) say what a step
    is off. The cost of that picture is the first thing measured.
 6. **There was about 1 ms left on the card** at the gate at 2560 × 1440 when this was written (10 allowed, some 9 used). **Since then there is none**: with that
    day's work on the ground, a wood takes 18.4 ms, a jungle 19.8, a heath 17.3, a meadow 11.2 ([timed on 2026-12-23](../plant-maker-plan/22-what-it-costs.md)). "Speed", the phase before, has to
-   win it back first; what this work may take is settled by p7-01's own figures. No cost here is taken from a published figure: eight
+   win it back first; what this work may take is settled by L1's own figures. No cost here is taken from a published figure: eight
    things are to be measured in the game itself ([section 16.4](../render-tricks/08-one-light-lamps-and-shade-in-the-air.md)).
 7. **The shade in the air will show little until the haze is back** (none on the planet since 2026-12-22, until the weather): its sure half is cheap and
    worth building; its rays wait for a measure and a yes.
@@ -51,34 +51,34 @@ In full, with what done means: [part 03](15-the-new-light/03-the-steps.md). 108 
 
 | Step | In a line | Hours |
 |---|---|---|
-| p7-01. A tested point to go back to | 16 views kept with their figures, costs and stillness; a tag | 6 to 10 |
-| p7-02. Light in true amounts, the colours set once at the end | a. the scene in floats, the switch, the pass that tones; b. what is mixed, mixed in light; c. what glows gets a true amount; d. the smoothing in light; e. the bloom | 43 to 70 |
-| p7-03. The same light on land, trees, ships and people | a. one function for the light that comes in, the materials' answers moved; b. the gaps closed one by one; c. lamps by squares | 32 to 50 |
-| p5-05. Shade in the air between peaks | a. the far air asks the land's shadow; b. rays between peaks, decided once a. is measured | 18 to 30 |
-| p7-04. Before and after, for the owner's yes | the views side by side, the switch turned live, the costs; on the yes, the old way taken out | 9 to 14 |
+| L1. A tested point to go back to | 16 views kept with their figures, costs and stillness; a tag | 6 to 10 |
+| L2. Light in true amounts, the colours set once at the end | a. the scene in floats, the switch, the pass that tones; b. what is mixed, mixed in light; c. what glows gets a true amount; d. the smoothing in light; e. the bloom | 43 to 70 |
+| L3. The same light on land, trees, ships and people | a. one function for the light that comes in, the materials' answers moved; b. the gaps closed one by one; c. lamps by squares | 32 to 50 |
+| L4. Shade in the air between peaks | a. the far air asks the land's shadow; b. rays between peaks, decided once a. is measured | 18 to 30 |
+| L5. Before and after, for the owner's yes | the views side by side, the switch turned live, the costs; on the yes, the old way taken out | 9 to 14 |
 
 ## The owner's choices
 
 Settled 2026-12-23 ("Yes, go with all the recommended choices"). Still the owner's: the rays between peaks, once the first half is measured (7), and
-the yes at p7-04 (8), where 2 and 4 are shown both ways. The steps begin in their turn, after the phases before, one at a time.
+the yes at L5 (8), where 2 and 4 are shown both ways. The steps begin in their turn, after the phases before, one at a time.
 
 | | The choice | Settled |
 |---|---|---|
 | 1 | **The curve**: the game's own, or a published one (ACES, AgX, PBR Neutral, Gran Turismo's) | The game's own, kept again once the owner had seen it beside five others on the game's pictures ("let's just keep our tonemapping then", 2026-12-23). Talked of the same day and not in this plan: a LUT after it, local exposure ([section 15.2](../render-tricks/07-light-in-true-amounts.md)) |
-| 2 | **The sun's glare and the aurora**: their true amount, which is weaker than today's picture by a half to two thirds, or today's strength kept by a number | The true amount, both shown at p7-04; one number brings today's back |
+| 2 | **The sun's glare and the aurora**: their true amount, which is weaker than today's picture by a half to two thirds, or today's strength kept by a number | The true amount, both shown at L5; one number brings today's back |
 | 3 | **The event horizon by day**: its glow alone (300 cd/m²: a dim screen in sunlight), or its glow and the sun and sky it reflects as water does | Glow and reflection: a lit pool at noon, glowing at night |
 | 4 | **A bloom at all**: the eye's glare round every lamp, chevron, lava and glint, or none as now | Yes, small, one share for all; shown with and without |
 | 5 | **Edges**: exactly today's (dearer) or a little lighter where a dark thing crosses a bright sky | Today's, if the measure gives it for some 0.1 ms; else the lighter |
 | 6 | **The HUD, the menus and the trip through the gate** stay painted, after the curve | Yes |
-| 7 | **Rays between peaks** (p5-05b): up to 1 ms at a low sun, for little until the haze is back | Build the sure half; measure; decide then, or leave the rays to the weather |
-| 8 | **When the switch becomes the game's own** | At p7-04, on the owner's yes, as the look from high up did |
+| 7 | **Rays between peaks** (L4b): up to 1 ms at a low sun, for little until the haze is back | Build the sure half; measure; decide then, or leave the rays to the weather |
+| 8 | **When the switch becomes the game's own** | At L5, on the owner's yes, as the look from high up did |
 
 DLSS is not chosen here: it waits on NVIDIA's terms (the owner: "It'll wait"); this plan only leaves it what it needs.
 
 ## What is still unsure
 
 - Every cost: nothing was run. The float picture's and the smoothing's decide two of the choices above.
-- Who is lit differently from the land was taken from the plan's part 03 and the web game's pages, not counted again in every program: p7-03 begins there.
+- Who is lit differently from the land was taken from the plan's part 03 and the web game's pages, not counted again in every program: L3 begins there.
 - Sources not opened: Hillaire's sky paper of 2020 and Frostbite's two talks (HDR, volumes), id's Doom talk, Persson's clustered shading, the two papers
   behind Intel's rays, Uchimura's curve of 2017, Blender's pages on AgX. What rests on them is marked in RENDER_TRICKS.
 - How much the eye's glare should take of the light (the bloom's share) has no figure here: it is set by pictures, once.

@@ -2,7 +2,7 @@
 use egui::{Align2, Color32, Painter, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::{Asked, Shown, issues::at_right, past};
+use super::{Asked, Shown, issues::at_right, jobs, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
@@ -130,17 +130,20 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, idle: &str) {
     };
     let ran = now() - s.since;
     counting(p, inside.right_top(), &since(s.since, now()), look::strong(1.15), look::WHITE);
+    // (Beside its two lines of words.)
+    jobs::before(p, s.job, inside.min, 3.0 * UNIT, false);
+    let left = inside.left() + jobs::ROOM * UNIT;
     // (The same room for the words whatever the time is, or they would move as it counts.)
-    let words = inside.width() - 10.0 * UNIT;
+    let words = inside.right() - left - 10.0 * UNIT;
     let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, 1);
-    say(p, inside.min, doing);
+    say(p, pos2(left, inside.top()), doing);
     let second = inside.top() + 1.6 * UNIT;
     let usual = s.usual.map_or(String::new(), nearly);
     p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, usual, look::read(0.95), look::SECOND);
-    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.width() - 14.0 * UNIT, 1);
-    say(p, pos2(inside.left(), second), who);
+    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 14.0 * UNIT, 1);
+    say(p, pos2(left, second), who);
     if s.timing || s.kept {
-        p.text(pos2(inside.left(), second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { BOTH } else { OPEN }, look::strong(1.0), look::AMBER);
+        p.text(pos2(left, second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { BOTH } else { OPEN }, look::strong(1.0), look::AMBER);
     }
     if let Some(usual) = s.usual {
         bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(ran, near(usual)), look::AMBER);
