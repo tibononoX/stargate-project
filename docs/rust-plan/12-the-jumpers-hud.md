@@ -8,9 +8,9 @@ it!". It is phase 8's HUD ([06](06-the-phases.md), row 8), which the plan had sa
 
 - **Today's** (WebGL): five panes on the dashboard before each pilot's seat (`jumperHud.ts`, `hudPicture.ts`, `glHudPane.ts`), the target marked on the glass as
   Elite's (`navMark.ts`, `glNavMark.ts`). The pick leaves them on purpose: the HUD moves onto the glass and its edge.
-- **The Rust game**: no HUD (`rust/docs/systems/play.md`, "Not yet"). It has what one is built on: the frame's passes after the smoothing (`draw/src/list.rs`),
-  the cockpit drawn into the depth, the glass's outline (`forms::jumper::windshield::glass`), the eye from the seat (`desk/src/piloting.rs`), the flight's figures
-  (`sim::ship::Body`, `sim::flying::Flying`, `sim::aloft::apses_of`, used by no screen yet), the game's two faces (`ui/src/look.rs`).
+- **The Rust game**: the HUD of this plan, on the glass (`rust/docs/systems/the-jumpers-hud.md`), its phases built; what its last one still has to do: [part 7](12-the-jumpers-hud/07-the-polish.md).
+  When this plan was written it had none, but what one is built on: the frame's passes after the smoothing (`draw/src/list.rs`), the cockpit drawn into the depth, the glass's outline
+  (`forms::jumper::windshield::glass`), the eye from the seat (`desk/src/piloting.rs`), the flight's figures (`sim::ship::Body`, `sim::flying::Flying`), the game's two faces (`ui/src/look.rs`).
 
 ## How it is drawn, in every phase
 
