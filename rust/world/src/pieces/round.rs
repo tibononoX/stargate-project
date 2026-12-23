@@ -147,6 +147,9 @@ pub struct Land {
     pub near: usize,
     /// How many of them, from the first, have pages of their finer relief.
     pub fine: usize,
+    /// How far round the ground under the eye none of the coarsest pieces lies, m (under 0: they are under it): what is painted of the near ground
+    /// is painted from the others alone.
+    pub clear: f64,
     /// Where each of them reads its finer relief, in the same order.
     pub pages_of: Vec<Pages>,
     /// Goes up as a piece is made that its own shadow is drawn from.
@@ -228,6 +231,7 @@ impl Land {
             quarters: Vec::with_capacity(4 * ROOM),
             near: 0,
             fine: 0,
+            clear: f64::NEG_INFINITY,
             pages_of: Vec::with_capacity(4 * ROOM),
             paging: Vec::with_capacity(PAGING_HURRIED),
             hurried: false,
@@ -421,6 +425,7 @@ impl Land {
         let r = p.globe.radius;
         let deep = (0..LEAF).take_while(|d| spacing_of(d + 1, r) > BIG_FORMS).count();
         self.sorted.clear();
+        let (high, mut clear) = (long(eye), if self.drawn.is_empty() { f64::NEG_INFINITY } else { f64::INFINITY });
         for d in &self.drawn {
             let (n, depth) = (d.node, usize::from(d.node.depth));
             let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else { continue };
@@ -430,6 +435,10 @@ impl Land {
             let l = long(piece.middle);
             let from: V3 = core::array::from_fn(|k| piece.middle[k] / l * r - eye[k]);
             let near = long(from) - side_of(depth, r) * 0.8 - REACHES;
+            if depth <= COARSE {
+                let up = (0..3).map(|k| from[k] * eye[k] / high).sum::<f64>();
+                clear = clear.min((long(from).powi(2) - up * up).max(0.0).sqrt() - side_of(depth, r) * 0.8);
+            }
             // (Its parent's slopes too, as it turns into it: gone through this beat, so it is there.)
             let parent = n.parent().and_then(|up| self.held.slot(up)).map_or(0, |s| s + 1);
             let fade = ((now - piece.since) / FADE).min(1.0);
@@ -445,6 +454,7 @@ impl Land {
                 self.sorted.push((part, near, q, n.child(k)));
             }
         }
+        self.clear = clear;
         // (A piece's quarters in their own order.)
         self.sorted.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2[..3].partial_cmp(&b.2[..3]).unwrap_or(Equal)).then(a.2[7].total_cmp(&b.2[7])));
         self.near = self.sorted.partition_point(|q| q.0 == Part::Near);

@@ -3,7 +3,7 @@
 use draw::scene::Scene;
 use forms::jumper::told::{Look, Parked, WorldLight};
 use sim::ship::{STANDS, matrix_of};
-use sim::aboard::lamps::{InCabin, cabin_for, lamps_dimmed, outside_lux};
+use sim::aboard::lamps::{InCabin, SpaceLit, cabin_for, lamps_dimmed, outside_lux, space_lit};
 
 use crate::card::Card;
 use crate::shipped::Seen;
@@ -12,11 +12,23 @@ use crate::shipped::Seen;
 const REACH: f64 = 12.0;
 
 impl crate::flown::Flown {
-    /// The light outside where the eye is, lux on level ground, as the frame before was told it.
+    /// The light on the jumper kept from its planet's middle, out of the air, and the sun's way there on the chart; none under that, where it has
+    /// the land's. (Lit as the land under it, it was black, and its cabin, wherever that land had its night: ticket 97.)
+    fn in_space(&self) -> Option<(SpaceLit, [f64; 3])> {
+        let (fl, light, f) = (&self.ship.as_ref()?.flying, &self.over.light, &self.moment.frame);
+        fl.aloft.as_ref()?;
+        let (sun, g) = (&light.hour.sun, f.u_groundLight);
+        let lit = space_lit(light.sky.star, [sun.light, fl.sun], f64::from(f.u_eye), [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
+    }
+    /// The light outside where the eye is, lux on level ground (out of the air, on a face turned to the sun), as the frame before was told it.
     fn outside(&self) -> f64 {
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
         let cd = if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 };
+        if let Some((lit, _)) = self.in_space() {
+            return outside_lux(lit.direct, [0.0; 3], 1.0, cd);
+        }
         outside_lux(three(f.u_direct), three(f.u_ambient), f64::from(f.u_sunTo.y), cd)
     }
     /// The jumper's cabin as a room the eye is in, its lamps as they are about to be, and whether they are on their way up: the eye metered by
@@ -47,6 +59,9 @@ impl crate::flown::Flown {
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
         let lit = WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } };
+        let space = self.in_space();
+        let lit = space.map_or(lit, |(s, _)| WorldLight { direct: s.direct, ambient: [0.0; 3], ground: Some(s.ground), ..lit });
+        let sun = space.map_or(three(f.u_sunTo), |s| s.1);
         let (chart, at) = (&self.over.under.chart, &self.at);
         let [ex, ez] = chart.flat(at.up, self.over.radius());
         let size = scene.size();
@@ -55,6 +70,6 @@ impl crate::flown::Flown {
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
         let seen = self.sight.shows(parked.at, REACH).then_some(&eye);
-        shipped.beat((card, pool, self.whole), scene, (&parked, &look), three(f.u_sunTo), &lit, map.as_ref(), seen)
+        shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref(), seen)
     }
 }
