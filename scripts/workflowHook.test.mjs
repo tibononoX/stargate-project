@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { behind, commands, heavy, named, ours, shortName, untold } from './workflowHook.mjs';
+import { behind, commands, heavy, named, ours, shortName, unfinished, untold } from './workflowHook.mjs';
 
 // (Each of these starts programs, and beside two builds a start takes seconds: the usual 5 s and 10 s are too short there.)
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -108,6 +108,13 @@ test('commits are told once, and not when the session told them itself', () => {
   expect(untold('claude/moss', [], [], 'moss')).toBeUndefined();
 });
 
+test('a commit says itself that its piece is not finished', () => {
+  for (const t of ['Work in hand: the page\'s sum.', 'Begun, not built yet: the ride through the gate', 'Snow covers the leaves (ticket 98). Not built yet.', 'The spurs calmer. Not looked at in the game yet.', 'WIP slopes', 'The river, not yet tried'])
+    expect(unfinished(t), t).toBe(true);
+  for (const t of ['The ridge mended and looked at', 'Ideas for flying, nothing agreed yet', 'The page: its loading screen is not left before its world is in', 'The cabin lit (built, tested)', 'Snow is not looked for under water'])
+    expect(unfinished(t), t).toBe(false);
+});
+
 test('a branch that lacks the trunk\'s commits is told how many, and where it will conflict', () => {
   expect(behind([], [])).toBeUndefined();
   expect(behind(['1a2b3c4d The river'], [])).toMatch(/1 commit your branch lacks.*The river.*merges by itself/);
@@ -170,6 +177,7 @@ test('the rules are given as a session starts', () => {
   // (Asked once: each asking starts the hook's program, and four of them beside a build took over the test's 5 s.)
   const rules = run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext;
   expect(rules).toContain('--who=moss');
+  expect(rules).toContain('A ticket you mended is closed by you');
   expect(rules).toContain('A plan you work on is always up to date');
   expect(rules).toContain('an open copy of your build that you drive by orders');
   expect(rules).toContain('"Who works on them", docs/RUST_PLANS.md');
@@ -190,6 +198,33 @@ test('commits left untold are told as the turn ends, once', () => {
   expect(notes()[0]).toMatchObject({ from: 'moss', to: 'merging' });
   run({ hook_event_name: 'Stop' }, repo);
   expect(notes()).toHaveLength(1);
+});
+
+test('work that is not finished is not told, and is at the first end after it is', () => {
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: tree, stdio: 'ignore' });
+  const ends = () => { expect(run({ hook_event_name: 'Stop' })).toBe(''); return notes().length; };
+  const before = notes().length;
+  const ticket = path.join(turns, '1.ticket');
+  const turn = (who, pid) => writeFileSync(ticket, JSON.stringify({ id: '1', who, pid, asked: 1 }));
+  git('commit', '-q', '--allow-empty', '-m', 'Work in hand: moss on stones');
+  expect(ends()).toBe(before);
+  // Said finished, but its turn waits still: not told; the turn over, told, though nothing new was committed.
+  git('commit', '-q', '--allow-empty', '-m', 'Moss on stones');
+  turn('moss', process.pid);
+  expect(ends()).toBe(before);
+  rmSync(ticket);
+  expect(ends()).toBe(before + 1);
+  expect(notes().at(-1).text).toContain('Work in hand: moss on stones');
+  expect(ends()).toBe(before + 1);
+  // Another's turn, or one whose process is gone, holds nothing back.
+  git('commit', '-q', '--allow-empty', '-m', 'Moss on bark');
+  turn('lichens', process.pid);
+  expect(ends()).toBe(before + 2);
+  git('commit', '-q', '--allow-empty', '-m', 'Moss on roofs');
+  turn('moss', spawnSync(process.execPath, ['-e', '']).pid);
+  expect(ends()).toBe(before + 3);
+  rmSync(ticket);
+  git('reset', '-q', '--hard', 'HEAD~4');
 });
 
 test('a session is told once each time the trunk moves on without its branch', () => {
