@@ -27,6 +27,8 @@ pub(crate) struct Whole {
     paint: Paint,
     /// The near ground kept, made the first time its eye comes near its land (`ground_rings`).
     pub(crate) rings: Option<Rings>,
+    /// How high the eye is over its land, m, and how wide a pixel is at the least, a share of how far it is (`ground_rings`).
+    over: (f64, f64),
     shade: Shade,
     aurora: Aurora,
     globed: Globed,
@@ -60,7 +62,7 @@ impl Scene {
         let shade = Shade::new(device, &self.programs, &mut self.data)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.live_for(device, queue, o.place(), o.land.room())?;
-        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, shade, aurora, globed: Globed::new(device), grounds: None });
+        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, aurora, globed: Globed::new(device), grounds: None });
         self.sky_group(device)
     }
     /// The star's light through its air told again, its table made again (`Light::look_from_high`).
@@ -73,6 +75,10 @@ impl Scene {
     pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).filter(|r| r.whole()).ok_or("its rings are not painted")?.read(device, queue, ring, which)
     }
+    /// How many tiles of the near ground's rings were painted so far: for timings.
+    pub fn tiles_painted(&self) -> usize {
+        self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0, |r| r.painted)
+    }
     /// The near ground to be painted again, all of it.
     pub fn ground_anew(&mut self) {
         if let Some(r) = self.whole.as_mut().and_then(|w| w.rings.as_mut()) {
@@ -81,9 +87,10 @@ impl Scene {
     }
     /// The near ground's rings made, the first time its eye is within `rings::MADE_FROM` of its land (`high`, m): a world's scene made ahead and
     /// drawn beside one's own, whose eye is always far off, never has them (some 320 MB of the card's: six rings of 2048 x 2048 points and the
-    /// tiles they are laid from). Till then its shaders read a point where they are, as where no world is drawn whole.
-    pub fn ground_rings(&mut self, device: &wgpu::Device, high: f64) -> Result<(), String> {
+    /// tiles they are laid from). `pixel`: how wide a pixel is at the least, a share of how far it is: what of them is painted hangs on both. Till then its shaders read a point where they are, as where no world is drawn whole.
+    pub fn ground_rings(&mut self, device: &wgpu::Device, high: f64, pixel: f64) -> Result<(), String> {
         let Some(w) = &mut self.whole else { return Ok(()) };
+        w.over = (high, pixel);
         if w.rings.is_some() || high > rings::MADE_FROM {
             return Ok(());
         }
@@ -146,13 +153,15 @@ impl Scene {
         if m.frame.u_groundOn > 0.5
             && let Some(rings) = &mut w.rings
         {
-            let (data, fine, triangles) = (&self.data, self.given.fine, (self.given.index.len() / 2) as u32);
+            let (data, triangles) = (&self.data, (self.given.index.len() / 2) as u32);
             let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, data };
-            rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole, self.land_clear), |p| {
+            self.land_under.seen(m.frame.u_eyeFrame.map(|a| [a.v.x, a.v.y, a.v.z]));
+            let over = rings::Over { high: w.over.0, pixel: w.over.1, reach: f64::from(m.frame.u_nearGround.x) };
+            rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole, self.land_clear), over, &self.land_under, |p, runs| {
                 p.set_vertex_buffer(0, data.grid.slice(..));
                 p.set_vertex_buffer(1, data.pieces.slice(..));
                 p.set_index_buffer(data.index.slice(..), wgpu::IndexFormat::Uint16);
-                p.draw_indexed(0..triangles, 0, 0..fine);
+                runs.iter().for_each(|r| p.draw_indexed(0..triangles, 0, r.clone()));
             });
         }
         w.tables.draw(queue, encoder, &self.programs, &self.groups, m)
