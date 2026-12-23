@@ -43,7 +43,8 @@ pub struct Block {
 /// A piece that fades across (kind 7): its first corner and the one across from it, those under them, its colour, how strong at its first side and at the
 /// other. A ring (kind 8): its middle, its radius and half its line's width (px), its soft edge and its glow, from which angle to which it goes (round
 /// from the right, down first), its colour, how strong its light is and how filled it is. A letter made at another size (kind 9): its box on the window,
-/// its box in the letters' picture.
+/// its box in the letters' picture. A leaning pane's piece (kind 10): its four corners, the whole pane's left and right and how dark it is, then as a
+/// pane's. The light a display throws on the cabin (kind 11), never on the view: its middle, how far across and up (px), its colour.
 pub type Mark = [[f32; 4]; 4];
 
 #[derive(Default)]

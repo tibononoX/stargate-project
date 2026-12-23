@@ -200,7 +200,8 @@ impl Running {
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
         if let Some(f) = flown.as_mut().filter(|_| crate::screened::plays(&o.told)) {
-            f.hud_keeps(&o.root);
+            // (A driven copy keeps its own, in its folder.)
+            f.hud_keeps(o.told.drive.as_deref().unwrap_or(&o.root));
         }
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {

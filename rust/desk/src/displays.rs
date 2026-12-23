@@ -654,9 +654,12 @@ mod tests {
         for _ in 0..20 {
             d.called.step(1.0 / 60.0);
         }
-        d.asked(&Shown { stick: Some([-0.9, 0.1]), ..Shown::default() });
+        let mut told = Shown::default();
+        told.stick = Some([-0.9, 0.1]);
+        d.asked(&told);
         assert_eq!(d.called.ring.way, Some(Icon::Go));
-        d.asked(&Shown { pushed: [90.0, 0.0], ..Shown::default() });
+        (told.stick, told.pushed) = (None, [90.0, 0.0]);
+        d.asked(&told);
         assert_eq!(d.called.ring.way, Some(Icon::Ship));
         d.let_go();
         assert!(!d.called.ringing() && !d.called.is_out(Icon::Ship));

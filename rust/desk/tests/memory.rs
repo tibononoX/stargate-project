@@ -201,9 +201,14 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     for _ in 0..400 {
         f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
     }
+    // (Two of its displays out all the while: what is under it, the jumper; in flight, where to go too, one after another.)
+    use desk::controls::Act;
     let mut relief = 0;
     for k in 0..200 {
         f.step(&sat);
+        if k == 40 || k == 60 {
+            f.hud_act(Act::One(if k == 40 { 2 } else { 1 }));
+        }
         framed(&mut f, &mut s, k > 120 && k % 7 == 0);
         if k > 120 {
             relief = relief.max(f.hud_relief());
@@ -220,6 +225,14 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         for _ in 0..2 {
             f.step(&Asked { throttle: 0.5, ..sat });
         }
+        // (The list called for the frames told, gone through; a place marked: a run of this test keeps none.)
+        match k {
+            100 => f.hud_act(Act::One(0)),
+            160..=230 if k % 5 == 0 => f.hud_act(if k % 10 == 0 { Act::Down } else { Act::Right }),
+            240 => f.hud_act(Act::One(2)),
+            250 => f.hud_act(Act::Do),
+            _ => {}
+        }
         framed(&mut f, &mut s, k > 150 && k % 7 == 0);
         laid = laid.max(f.hud_marks());
         std::thread::sleep(Duration::from_millis(2));
@@ -227,5 +240,6 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     let b = f.ship.as_ref().expect("its jumper").flying.ship;
     println!("{:.0} m up, {} marks laid at the most; asked {} times, wgpu's included", b.at[1], laid, ASKED.replace(0));
     assert!(b.on && b.flies && laid > 100, "flown, its HUD laid: on {}, flies {}, {laid} marks", b.on, b.flies);
+    assert!(f.hud_out().iter().filter(|v| **v > 0.9).count() == 2, "two displays out at its end: {:?}", f.hud_out());
     assert_eq!(OURS.replace(0), 0, "a frame at the jumper's controls asks for memory");
 }
