@@ -25,9 +25,10 @@ pub(super) fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
 pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
     let all = stands(f);
     let want = name.to_lowercase();
-    let Some((_, to)) = all.iter().find(|(n, _)| n.to_lowercase().ends_with(&want)) else {
-        let names: Vec<&str> = all.iter().map(|a| a.0).collect();
-        return Err(format!("no \"{name}\" to face here{}{}", if names.is_empty() { "" } else { ": " }, names.join(", ")));
+    // (Those that stand there; else a part of the jumper, its ramp, a seat.)
+    let to = match all.iter().find(|(n, _)| n.to_lowercase().ends_with(&want)) {
+        Some((_, to)) => *to,
+        None => super::things::middle(f, name)?,
     };
     let (far, right) = aside(f.over.under.chart.flat(f.at.up, f.over.radius()), f.at.yaw, [to[0], to[2]]);
     Ok([right, (to[1] - f.at.y).atan2(far).to_degrees() - way(f)[1]])

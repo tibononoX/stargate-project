@@ -13,10 +13,13 @@ const FLOOR: f64 = 0.25;
 /// What is too high to step up is jumped onto, as if he came to it from this much higher, m; which costs as much as so many metres of way: only
 /// where nothing goes round it.
 const LEAP: f64 = 0.45;
+/// So many squares off at the most: before a step's edge he is kept off it by his own width, and only past it does he stand on it.
+const OVER: i32 = 3;
 const LEAPS: f64 = 12.0;
 
-/// Where one stands at a place of the chart, coming to it from a height: the height there; none: he does not fit there.
-pub type Stands<'a> = dyn FnMut([f64; 2], f64) -> Option<f64> + 'a;
+/// Where one stands at a place of the chart, coming to it from a height: the height there; none: he does not fit there. In the air (true): that very
+/// height, if he fits there with nothing under him.
+pub type Stands<'a> = dyn FnMut([f64; 2], f64, bool) -> Option<f64> + 'a;
 
 /// How the squares lie: one's middle, and the way their rows go (a unit way): along the jumper, its door being hardly wider than one.
 #[derive(Clone, Copy, Debug)]
@@ -79,13 +82,13 @@ pub fn way(lie: &Lie, feet: [f64; 3], (to, within): ([f64; 2], f64), stands: &mu
     let floor = |y: f64| (y / FLOOR).round() as i32;
     let from = lie.square([feet[0], feet[2]]);
     // (Each square's height, by the floor one comes from.)
-    let mut known: HashMap<Node, Option<f64>> = HashMap::new();
-    let mut stood = |s: [i32; 2], y: f64| *known.entry((s, floor(y))).or_insert_with(|| stands(lie.place(s), y));
+    let mut known: HashMap<(Node, bool), Option<f64>> = HashMap::new();
+    let mut stood = |s: [i32; 2], y: f64, air: bool| *known.entry(((s, floor(y)), air)).or_insert_with(|| stands(lie.place(s), y, air));
     // (The square he stands on, or the nearest he fits on.)
     let mut near: Vec<[i32; 2]> = (-4..=4).flat_map(|i| (-4..=4).map(move |j| [from[0] + i, from[1] + j])).collect();
     let his = |s: &[i32; 2]| (lie.place(*s)[0] - feet[0]).hypot(lie.place(*s)[1] - feet[2]);
     near.sort_by(|a, b| his(a).total_cmp(&his(b)));
-    let Some((first, y)) = near.iter().find_map(|s| Some((*s, stood(*s, feet[1])?))) else {
+    let Some((first, y)) = near.iter().find_map(|s| Some((*s, stood(*s, feet[1], false)?))) else {
         return (Vec::new(), End::Nearest(off([feet[0], feet[2]]), feet));
     };
     let mut seen: HashMap<Node, Seen> = HashMap::new();
@@ -118,12 +121,12 @@ pub fn way(lie: &Lie, feet: [f64; 3], (to, within): ([f64; 2], f64), stands: &mu
         }
         // (Its eight neighbours; aslant only where both beside that way are open.)
         const ROUND: [[i32; 2]; 8] = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
-        let open: [Option<f64>; 8] = std::array::from_fn(|k| stood([s[0] + ROUND[k][0], s[1] + ROUND[k][1]], y));
+        let open: [Option<f64>; 8] = std::array::from_fn(|k| stood([s[0] + ROUND[k][0], s[1] + ROUND[k][1]], y, false));
         let tight = open.iter().any(Option::is_none);
         seen.entry(node).and_modify(|n| n.tight = tight);
-        let mut goes = |k: usize, high: f64, leap: Option<f64>| {
-            let to = ([s[0] + ROUND[k][0], s[1] + ROUND[k][1]], floor(high));
-            let long = SQUARE * if k < 4 { 1.0 } else { std::f64::consts::SQRT_2 };
+        let mut goes = |by: [i32; 2], high: f64, leap: Option<f64>| {
+            let to = ([s[0] + by[0], s[1] + by[1]], floor(high));
+            let long = SQUARE * f64::from(by[0]).hypot(f64::from(by[1]));
             let cost = cost + long * if tight { 1.0 + BESIDE } else { 1.0 } + UP * (high - y).max(0.0) + if leap.is_some() { LEAPS } else { 0.0 };
             if seen.get(&to).is_none_or(|n| !n.done && cost < n.cost) {
                 seen.insert(to, Seen { y: high, cost, from: Some(node), done: false, tight: false, leap });
@@ -132,11 +135,17 @@ pub fn way(lie: &Lie, feet: [f64; 3], (to, within): ([f64; 2], f64), stands: &mu
         };
         for (k, high) in open.iter().enumerate() {
             if let Some(high) = high.filter(|_| k < 4 || open[k - 4].is_some() && open[(k - 3) % 4].is_some()) {
-                goes(k, high, None);
+                goes(ROUND[k], high, None);
             }
-            // (What he does not step up onto but may jump onto, straight at it: a ramp's foot over a dip.)
-            if let Some(high) = (k < 4).then(|| stood([s[0] + ROUND[k][0], s[1] + ROUND[k][1]], y + LEAP)).flatten().filter(|h| *h > y + FLOOR && open[k].is_none_or(|o| *h > o + FLOOR)) {
-                goes(k, high, Some(high - y));
+        }
+        // (What he does not step up onto but may jump onto, straight at it, over what keeps him off its edge: a ramp's foot over a dip.)
+        for k in 0..4 {
+            let by = |n: i32| [ROUND[k][0] * n, ROUND[k][1] * n];
+            let most = if open[k].is_none() { OVER } else { 1 };
+            let onto = (1..=most).find_map(|n| Some((n, stood([s[0] + by(n)[0], s[1] + by(n)[1]], y + LEAP, false).filter(|h| *h > y + FLOOR)?)));
+            let Some((n, high)) = onto.filter(|(_, high)| open[k].is_none_or(|o| *high > o + FLOOR)) else { continue };
+            if (1..n).all(|i| stood([s[0] + by(i)[0], s[1] + by(i)[1]], high, true).is_some()) {
+                goes(by(n), high, Some(high - y));
             }
         }
     }
@@ -181,7 +190,7 @@ fn straight((a, y): &(Stop, f64), (b, end): &(Stop, f64), stands: &mut Stands<'_
     let n = (dx.hypot(dz) / 0.1).ceil().max(1.0) as u32;
     let last = (1..=n).try_fold(*y, |y, k| {
         let t = f64::from(k) / f64::from(n);
-        stands([a.at[0] + dx * t, a.at[1] + dz * t], y)
+        stands([a.at[0] + dx * t, a.at[1] + dz * t], y, false)
     });
     last.is_some_and(|y| (y - end).abs() < 0.8 * FLOOR)
 }
@@ -192,8 +201,8 @@ mod tests {
 
     const LIE: Lie = Lie { at: [0.0, 0.0], along: [0.0, 1.0] };
     /// Level ground with walls on it, each from its lowest corner to its highest: one fits 25 cm off them.
-    fn among(walls: &'static [[f64; 4]]) -> impl FnMut([f64; 2], f64) -> Option<f64> {
-        move |[x, z], _| (!walls.iter().any(|w| x > w[0] - 0.25 && x < w[1] + 0.25 && z > w[2] - 0.25 && z < w[3] + 0.25)).then_some(0.0)
+    fn among(walls: &'static [[f64; 4]]) -> impl FnMut([f64; 2], f64, bool) -> Option<f64> {
+        move |[x, z], _, _| (!walls.iter().any(|w| x > w[0] - 0.25 && x < w[1] + 0.25 && z > w[2] - 0.25 && z < w[3] + 0.25)).then_some(0.0)
     }
     fn long(from: [f64; 2], stops: &[Stop]) -> f64 {
         stops.iter().fold((0.0, from), |(l, a), s| (l + (s.at[0] - a[0]).hypot(s.at[1] - a[1]), s.at)).0
@@ -237,7 +246,7 @@ mod tests {
     #[test]
     fn a_floor_is_come_onto_by_its_ramp_never_from_under_it() {
         // (A floor 1 m up over z 4 to 8, its ramp down to z 0 between x -1 and 1; its sides open: from the ground beside it one goes under it.)
-        let mut stands = |[x, z]: [f64; 2], y: f64| {
+        let mut stands = |[x, z]: [f64; 2], y: f64, _: bool| {
             let top = if (-1.0..=1.0).contains(&x) && (0.0..=8.0).contains(&z) { (z / 4.0).min(1.0) } else { 0.0 };
             Some(if top <= y + 0.3 { top } else { 0.0 })
         };
@@ -247,15 +256,21 @@ mod tests {
 
     #[test]
     fn what_is_too_high_to_step_up_is_jumped_onto_and_said_so() {
-        // (The same floor, its ramp's foot 40 cm over the ground, as the jumper's hangs over a dip; 1 m up is too high to jump.)
-        let mut stands = |[x, z]: [f64; 2], y: f64| {
-            let top = if (-1.0..=1.0).contains(&x) && (0.0..=8.0).contains(&z) { 0.4 + 0.6 * (z / 4.0).min(1.0) } else { 0.0 };
-            Some(if top <= y + 0.3 { top } else { 0.0 })
+        // (The same floor, its ramp's foot 40 cm over the ground, as the jumper's hangs over a dip, its edge keeping him off by his width; before it, or
+        // not, a wall he would have to jump through; 1 m up is too high to jump.)
+        let ramp = |[x, z]: [f64; 2], y: f64, air: bool, wall: bool| {
+            let over = |by: f64| (-1.0 - by..=1.0 + by).contains(&x) && (-by..=8.0 + by).contains(&z);
+            let top = if over(0.0) { 0.4 + 0.6 * (z / 4.0).min(1.0) } else { 0.0 };
+            let to = if air { y } else if top <= y + 0.3 { top } else { 0.0 };
+            (!(over(0.29) && to < 0.18) && !(wall && over(0.29) && !over(0.0))).then_some(to)
         };
+        let mut stands = |at: [f64; 2], y: f64, air: bool| ramp(at, y, air, false);
         let (stops, end) = way(&LIE, [0.1, 0.0, -3.0], ([0.0, 6.0], 0.5), &mut stands, &mut |p| p[1] > 0.9);
         let leaps: Vec<f64> = stops.iter().filter_map(|s| s.leap).collect();
         assert!(end == End::There && leaps.len() == 1 && (0.35..0.75).contains(&leaps[0]), "{stops:?}");
-        let mut stands = |[_, z]: [f64; 2], y: f64| Some(if z > 0.0 && y > 0.7 { 1.0 } else { 0.0 });
+        let (_, end) = way(&LIE, [0.1, 0.0, -3.0], ([0.0, 6.0], 0.5), &mut |at, y, air| ramp(at, y, air, true), &mut |p| p[1] > 0.9);
+        assert!(matches!(end, End::Nearest(..)), "through a wall: {end:?}");
+        let mut stands = |[_, z]: [f64; 2], y: f64, _: bool| Some(if z > 0.0 && y > 0.7 { 1.0 } else { 0.0 });
         let (_, end) = way(&LIE, [0.0, 0.0, -3.0], ([0.0, 3.0], 0.5), &mut stands, &mut |p| p[1] > 0.9);
         assert!(matches!(end, End::Nearest(..)), "{end:?}");
     }

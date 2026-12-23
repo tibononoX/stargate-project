@@ -66,7 +66,10 @@ impl Meets {
     /// A way asked of it: `with` is given where one stands at a place, coming to it from a height.
     pub fn stands<T>(&self, f: &mut Flown, with: impl FnOnce(&mut super::way::Stands<'_>) -> T) -> Option<T> {
         self.on(f, |g| {
-            with(&mut |[x, z], y| {
+            with(&mut |[x, z], y, air| {
+                if air {
+                    return g.fits(x, z, y, RADIUS + CLEAR).then_some(y);
+                }
                 let to = g.surface_at(x, z, y + BUMP);
                 (to.is_finite() && to > y - DOWN && g.fits(x, z, to, RADIUS + CLEAR)).then_some(to)
             })

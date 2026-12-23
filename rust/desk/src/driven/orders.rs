@@ -19,7 +19,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   hold W, release W  held till let go of (release: all of them)
   type \"3000\"       typed
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught
-  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\"
+  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
   point 812,300     the pointer put there, px of the window; point \"Grass\": on what is so named
   click [right|double] [812,300 | \"Grass\" 2]   pressed there, or where the pointer is

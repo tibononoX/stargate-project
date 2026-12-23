@@ -150,7 +150,8 @@ fn jumper(f: &Flown) -> Vec<(&'static str, String)> {
 }
 /// What goes from 0 to 1: `at` one end, on its way back, on its way there, at the other.
 fn going([at, to]: [f64; 2], names: [&str; 4]) -> String {
-    let k = match ((at - to).abs() < 1e-3, to > 0.5) {
+    // (At rest to the last hair: till then its ramp is a plate on its way, which one walks onto nowhere.)
+    let k = match (at == to, to > 0.5) {
         (true, false) => 0,
         (false, false) => 1,
         (false, true) => 2,

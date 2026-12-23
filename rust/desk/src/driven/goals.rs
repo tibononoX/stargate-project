@@ -236,7 +236,8 @@ impl Going {
             }
             return self.toward(f, Thing::Part(part), now).map(Some);
         }
-        Ok(((at - to).abs() > 1e-3).then_some(Then::Wait(if part == ShipPart::Ramp { "waiting for the ramp" } else { "waiting for the door" }, MOVES)))
+        // (To the last hair: till it is at rest its ramp is a plate on its way, which one walks onto nowhere.)
+        Ok((at != to).then_some(Then::Wait(if part == ShipPart::Ramp { "waiting for the ramp" } else { "waiting for the door" }, MOVES)))
     }
 
     /// To where the use key acts on it, then turned to it.

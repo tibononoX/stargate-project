@@ -42,6 +42,11 @@ fn all(f: &Flown) -> Vec<(String, Thing)> {
 pub fn named_thing(f: &Flown, what: &str) -> Result<Thing, String> {
     pick(&all(f), what)
 }
+/// The middle of one so named, on the chart: to look at.
+pub fn middle(f: &Flown, what: &str) -> Result<[f64; 3], String> {
+    let thing = named_thing(f, what)?;
+    Acts::of(f, thing).middle().ok_or(format!("\"{what}\" is not here"))
+}
 fn pick(all: &[(String, Thing)], what: &str) -> Result<Thing, String> {
     let bare = |s: &str| {
         let s = s.trim().to_lowercase();
@@ -78,11 +83,19 @@ impl Acts {
             }
         }
     }
+    fn middle(&self) -> Option<[f64; 3]> {
+        match self {
+            Acts::Part { spot, ship, .. } => Some(out_of_ship(&ship.2, at(spot, [0.5; 3]))),
+            Acts::Dhd(p) => Some(to_world(p, [0.0; 3])),
+            Acts::Gate => Some([0.0, forms::gate::told::centre_for(forms::gate::told::Footing::Buried), 0.0]),
+            Acts::None => None,
+        }
+    }
     /// Its middle on the chart, and how far from it one may stand to use it, m.
     pub fn place(&self) -> Option<([f64; 2], f64)> {
         match self {
-            Acts::Part { spot, ship, .. } => {
-                let [x, _, z] = out_of_ship(&ship.2, at(spot, [0.5; 3]));
+            Acts::Part { spot, .. } => {
+                let [x, _, z] = self.middle()?;
                 Some(([x, z], REACH + 0.5 * (spot.hi[0] - spot.lo[0]).hypot(spot.hi[2] - spot.lo[2])))
             }
             Acts::Dhd(p) => Some(([p.x, p.z], BY_DHD)),
@@ -100,12 +113,7 @@ impl Acts {
                 looked_within(&ship.0, &ship.1, &ship.2, (eye, d.map(|v| v / n), eye), REACH - 0.05).is_some_and(|(p, _)| p == part)
             })
         });
-        let other = match self {
-            Acts::Dhd(p) => Some(to_world(p, [0.0; 3])),
-            Acts::Gate => Some([0.0, forms::gate::told::centre_for(forms::gate::told::Footing::Buried), 0.0]),
-            _ => None,
-        };
-        of_part.chain(other)
+        of_part.chain(self.middle().filter(|_| parts.is_none()))
     }
     /// Whether one whose feet are there may use it: within reach of something of it, and not where it would close on him.
     pub fn from(&self, feet: [f64; 3]) -> bool {
