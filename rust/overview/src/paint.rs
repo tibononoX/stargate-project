@@ -2,7 +2,7 @@
 use std::collections::HashMap;
 
 use egui::epaint::textures::TexturesDelta;
-use egui::epaint::{ClippedPrimitive, ImageData, Mesh, Primitive, TextureId, Vertex};
+use egui::epaint::{ClippedPrimitive, ClippedShape, ImageData, Mesh, Primitive, TextureId, Vertex};
 use egui::{Color32, Pos2, Rect};
 
 /// A picture to draw in: a pixel four bytes, blue lowest, as Windows takes it; the highest, how much it hides what is behind the window, is
@@ -71,8 +71,51 @@ fn between(from: u32, to: u32, by: u32) -> u32 {
     one(0) | one(8) | one(16)
 }
 
-/// The part of the sheet drawn in, in pixels: from, to.
-type Cut = [i32; 4];
+/// A part of the sheet, in pixels: from, to.
+pub type Cut = [i32; 4];
+pub fn all_of(size: [usize; 2]) -> Cut {
+    [0, 0, size[0] as i32, size[1] as i32]
+}
+fn within(a: Cut, b: Cut) -> Cut {
+    [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])]
+}
+fn empty(c: Cut) -> bool {
+    c[0] >= c[2] || c[1] >= c[3]
+}
+/// Adds a part to those there are, joined with every one it meets: none of them ever covers another.
+pub fn join(parts: &mut Vec<Cut>, mut one: Cut) {
+    if empty(one) {
+        return;
+    }
+    while let Some(k) = parts.iter().position(|p| !empty(within(*p, one))) {
+        let p = parts.swap_remove(k);
+        one = [one[0].min(p[0]), one[1].min(p[1]), one[2].max(p[2]), one[3].max(p[3])];
+    }
+    parts.push(one);
+}
+/// Where a shape may be seen: a pixel more all round, for its soft edges.
+fn seen(s: &ClippedShape, ppp: f32, size: [usize; 2]) -> Cut {
+    let r = s.shape.visual_bounding_rect().expand(1.0 / ppp);
+    let clip = cut_of(s.clip_rect, ppp, size);
+    if !r.is_finite() || r.is_negative() {
+        // (Nothing drawn, or nobody knows where.)
+        return if r.is_negative() { [0; 4] } else { clip };
+    }
+    let out = |v: f32, by: f32| (v * ppp + by).clamp(-1e6, 1e6);
+    within(clip, [out(r.min.x, -1.0).floor() as i32, out(r.min.y, -1.0).floor() as i32, out(r.max.x, 1.0).ceil() as i32, out(r.max.y, 1.0).ceil() as i32])
+}
+/// The parts of the sheet that two frames differ in, added to `parts`.
+pub fn changed(parts: &mut Vec<Cut>, was: &[ClippedShape], is: &[ClippedShape], ppp: f32, size: [usize; 2]) {
+    let head = was.iter().zip(is).take_while(|(a, b)| a == b).count();
+    let (was, is) = (&was[head..], &is[head..]);
+    let tail = was.iter().rev().zip(is.iter().rev()).take_while(|(a, b)| a == b).count();
+    let (was, is) = (&was[..was.len() - tail], &is[..is.len() - tail]);
+    // (As many as before: each is what it was, or changed where it stands.)
+    let same = |k: usize| was.len() == is.len() && was[k] == is[k];
+    for s in was.iter().chain(is).enumerate().filter(|(k, _)| !same(k % was.len().max(1))).map(|(_, s)| s) {
+        join(parts, seen(s, ppp, size));
+    }
+}
 
 impl Painter {
     /// egui's pictures as they change: its letters', of which only how much they cover is kept, and those of tickets.
@@ -108,10 +151,14 @@ impl Painter {
 
     /// `ppp`: how many pixels a point of egui's is.
     pub fn paint(&self, sheet: &mut Sheet, prims: &[ClippedPrimitive], fades: &[Fade], ppp: f32) {
+        self.paint_in(sheet, prims, fades, ppp, all_of(sheet.size));
+    }
+    /// The same in one part of the sheet, nothing touched outside it.
+    pub fn paint_in(&self, sheet: &mut Sheet, prims: &[ClippedPrimitive], fades: &[Fade], ppp: f32, part: Cut) {
         for p in prims {
             let Primitive::Mesh(mesh) = &p.primitive else { continue };
-            let cut = cut_of(p.clip_rect, ppp, sheet.size);
-            if cut[0] >= cut[2] || cut[1] >= cut[3] {
+            let cut = within(cut_of(p.clip_rect, ppp, sheet.size), part);
+            if empty(cut) {
                 continue;
             }
             // (Drawn whole, then given back that much of what was there.)
@@ -336,18 +383,69 @@ pub fn glass(sheet: &mut Sheet, cut: f32, grid: f32) {
     }
 }
 
+/// The window's picture, kept from one frame to the next: what is behind all of it is made once, and each frame paints only where it differs.
+#[derive(Default)]
+pub struct Kept {
+    /// The glass, and the size, the cut and the grid it was made for.
+    glass: (Vec<u32>, [usize; 2], [f32; 2]),
+    last: (Vec<ClippedShape>, Vec<Fade>),
+    /// What of the picture is not as the last frame has it.
+    stale: Vec<Cut>,
+}
+impl Kept {
+    /// The frame to show from now on; whether any of it differs from what is painted. `ground`: how far the corners are cut and the grid's step, pixels.
+    pub fn take(&mut self, shapes: Vec<ClippedShape>, fades: Vec<Fade>, size: [usize; 2], ground: [f32; 2], ppp: f32) -> bool {
+        if (self.glass.1, self.glass.2) != (size, ground) {
+            self.glass = (vec![0; size[0] * size[1]], size, ground);
+            glass(&mut Sheet { pixels: &mut self.glass.0, size }, ground[0], ground[1]);
+            self.all();
+        } else {
+            changed(&mut self.stale, &self.last.0, &shapes, ppp, size);
+            let (was, is) = (&self.last.1, &fades);
+            for f in was.iter().filter(|f| !is.contains(f)).chain(is.iter().filter(|f| !was.contains(f))) {
+                join(&mut self.stale, cut_of(f.clip, ppp, size));
+            }
+        }
+        self.last = (shapes, fades);
+        !self.stale.is_empty()
+    }
+    /// The picture is not the one painted before: all of it is painted again.
+    pub fn all(&mut self) {
+        self.stale = vec![all_of(self.glass.1)];
+    }
+    /// Paints what differs in `pixels`, the picture painted last; the parts it did.
+    pub fn paint(&mut self, painter: &Painter, ctx: &egui::Context, pixels: &mut [u32], ppp: f32) -> Vec<Cut> {
+        let (ground, size, [cut, _]) = (&self.glass.0, self.glass.1, self.glass.2);
+        let mut sheet = Sheet { pixels, size };
+        for part in &self.stale {
+            for y in part[1] as usize..part[3] as usize {
+                let row = y * size[0] + part[0] as usize..y * size[0] + part[2] as usize;
+                sheet.pixels[row.clone()].copy_from_slice(&ground[row]);
+            }
+            let met = self.last.0.iter().filter(|s| !empty(within(seen(s, ppp, size), *part)));
+            painter.paint_in(&mut sheet, &ctx.tessellate(met.cloned().collect(), ppp), &self.last.1, ppp, *part);
+            cut_corners_in(&mut sheet, cut, *part);
+        }
+        std::mem::take(&mut self.stale)
+    }
+}
+
 /// How many pixels of a row are off, at each of its ends, where the corners are cut.
 fn off(cut: f32, y: usize, h: usize) -> usize {
     (cut - y as f32).max(cut - (h - 1 - y) as f32).max(0.0) as usize
 }
 /// The sheet done: what is behind the window seen in its corners, cut by `cut` pixels, and nowhere else.
 pub fn cut_corners(sheet: &mut Sheet, cut: f32) {
+    cut_corners_in(sheet, cut, all_of(sheet.size));
+}
+fn cut_corners_in(sheet: &mut Sheet, cut: f32, part: Cut) {
     let [w, h] = sheet.size;
-    for (y, row) in sheet.pixels.chunks_mut(w).enumerate().take(h) {
-        let off = off(cut, y, h).min(w);
-        row.iter_mut().for_each(|p| *p |= 0xff00_0000);
-        row[..off].fill(0);
-        row[w - off..].fill(0);
+    let [x0, y0, x1, y1] = part.map(|v| v as usize);
+    for y in y0..y1 {
+        let (off, row) = (off(cut, y, h).min(w), &mut sheet.pixels[y * w..][..w]);
+        row[x0..x1].iter_mut().for_each(|p| *p |= 0xff00_0000);
+        row[x0..x1.min(off).max(x0)].fill(0);
+        row[x0.max(w - off).min(x1)..x1].fill(0);
     }
 }
 

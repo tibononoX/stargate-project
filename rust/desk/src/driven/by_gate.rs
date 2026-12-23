@@ -1,5 +1,5 @@
-//! What stands by the gate of a world driven by orders: the gate, its DHD and its keys, the jumper: how far each is, how to turn to it, where a key is
-//! pressed on the view.
+//! What stands by the gate of a world driven by orders: the gate, its DHD and its keys, the jumper: how to turn to each, where a key is pressed on the
+//! view (in what state each is: `round.rs`).
 use sim::dhd_use::{Eye, Size, Spot, Using, part_at};
 use ui::told::Control;
 
@@ -9,23 +9,8 @@ use crate::flown::Flown;
 /// The view searched for the DHD's keys at so many places across and down.
 const ACROSS: [u32; 2] = [160, 90];
 
-/// Each of them by where one looks, then what the gate does.
-pub fn told(f: &Flown) -> String {
-    let mut out = String::new();
-    for (name, to) in stands(f) {
-        let (far, right) = aside(f.over.under.chart.flat(f.at.up, f.over.radius()), f.at.yaw, [to[0], to[2]]);
-        out += &format!("\n{name}: {far:.1} m, {right:.0}\u{b0} to the right of where one looks");
-    }
-    if let Some(d) = f.gated.as_ref().and_then(|g| g.dialled.as_ref()) {
-        let gate = d.machine.gate(d.here);
-        let phase = gate.as_ref().map_or("Idle".into(), |g| format!("{:?}, {} symbols, {} chevrons lit", g.phase, g.dialed.len(), g.chevrons));
-        let leads = d.leads().map_or(String::new(), |l| format!(", to world {}{}", l.seed, if l.ready { ", ready to go through" } else { "" }));
-        out += &format!("\nthe gate is {phase}{leads}");
-    }
-    out
-}
 /// What one may go to by the gate, by its name, each its middle on the chart: the gate, its DHD (its dome), the jumper one is not in.
-fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
+pub(super) fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
     if !f.over.under.chart.at_gate || f.over.place().mapped.facts.which.body != world::other_world::Body::Gate {
         return Vec::new();
     }
@@ -49,7 +34,7 @@ pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
 }
 
 /// How far a place of the chart is from another, m, and how much one looking that way (`yaw`) turns right to face it, degrees.
-fn aside([x, z]: [f64; 2], yaw: f64, to: [f64; 2]) -> (f64, f64) {
+pub(super) fn aside([x, z]: [f64; 2], yaw: f64, to: [f64; 2]) -> (f64, f64) {
     let (dx, dz) = (to[0] - x, to[1] - z);
     let (ahead, right) = (-yaw.sin() * dx - yaw.cos() * dz, yaw.cos() * dx - yaw.sin() * dz);
     (dx.hypot(dz), right.atan2(ahead).to_degrees())

@@ -8,7 +8,7 @@ use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked};
 use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
-use sim::aboard::used::{ShipPart, does_to, looked_at};
+use sim::aboard::used::{ShipPart, does_to, looked_at, looked_within};
 use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
@@ -118,6 +118,14 @@ impl Boarding {
         if at != self.at {
             (self.now, self.at) = (solid_now(&self.solid, at[0], at[1]), at);
         }
+    }
+    /// How far its ramp is down and its door open now, 0 to 1, each with where it goes.
+    pub fn goes(&self) -> [[f64; 2]; 2] {
+        [&self.ramp, &self.door].map(|w| [w.0.at, w.1])
+    }
+    /// What of it one looks at from `eye` along `way`, within `reach` m of one's eyes, and how far from them.
+    pub fn looked(&self, b: &Body, eye: [f64; 3], way: [f64; 3], reach: f64) -> Option<(ShipPart, f64)> {
+        looked_within(&self.solid, &self.now, &parked_of(b), (eye, way, eye), reach)
     }
     /// The ramp up or down.
     pub fn ramp(&mut self) {

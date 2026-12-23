@@ -52,13 +52,18 @@ pub fn through(from: V3, way: V3, spot: &Spot) -> Option<[f64; 2]> {
 /// What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), his eyes (`head`, on the chart) within `REACH`
 /// of where it is met, nothing of the ship met before it but itself (its moving parts as they are: `now`, each part's own left out of its way).
 pub fn looked_at(solid: &ShipSolid, now: &Now, p: &Parked, eye: V3, way: V3, head: V3) -> Option<ShipPart> {
+    looked_within(solid, now, p, (eye, way, head), REACH).map(|m| m.0)
+}
+/// The same, as far from his eyes as `reach`: and how far from them it is met.
+pub fn looked_within(solid: &ShipSolid, now: &Now, p: &Parked, (eye, way, head): (V3, V3, V3), reach: f64) -> Option<(ShipPart, f64)> {
     let (from, to, own) = (into(p, eye), into_ship(p, way, true), into(p, head));
-    let mut best: Option<(ShipPart, f64)> = None;
+    let mut best: Option<(ShipPart, f64, f64)> = None;
     for (part, spot) in used_by(solid) {
         // (Not from within its box: in the doorway, on the ramp, what is looked at is elsewhere.)
         let Some([at, _]) = through(from, to, &spot).filter(|h| h[0] > 0.0) else { continue };
         let q = [from[0] + to[0] * at, from[1] + to[1] * at, from[2] + to[2] * at];
-        if length([q[0] - own[0], q[1] - own[1], q[2] - own[2]]) > REACH {
+        let off = length([q[0] - own[0], q[1] - own[1], q[2] - own[2]]);
+        if off > reach {
             continue;
         }
         let others = match part {
@@ -70,10 +75,10 @@ pub fn looked_at(solid: &ShipSolid, now: &Now, p: &Parked, eye: V3, way: V3, hea
             continue;
         }
         if best.is_none_or(|b| at < b.1) {
-            best = Some((part, at));
+            best = Some((part, at, off));
         }
     }
-    best.map(|b| b.0)
+    best.map(|b| (b.0, b.2))
 }
 /// What its key does to it now, as said beside the hand (`ramp`, `door`: how far each is on its way to open): its ramp down or going down
 /// raised, else lowered; its door the same; a place's own name.

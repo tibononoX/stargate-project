@@ -2,7 +2,7 @@
 //! `overview --shot=<file.ppm> [--page=sessions|turns|plans|branches|issues|telemetry] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4] [--new] [--branch=<name or commit>] [--run=<part of its file's way>] [--span=<its place in the menu>] [--point=x,y]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
 //! `overview --renews=<x,y,wide,high,full,keys>`: opened by an older one, in its place (`renew`).
-//! `overview --time [--size=…]`: how long a look and a picture take, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
+//! `overview --time [--size=…]`: how long a look and a picture take, whole, with the mouse going over it and scrolled, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
 //! `overview --icon=<file.ico>`: its shortcut's own picture.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -84,9 +84,27 @@ fn timed(place: &Place, shown: &Shown, size: [usize; 2]) -> String {
     let mut still = window::Still::new(size);
     let mut shown = shown.clone();
     let opened = took(&mut || still.draw(&view, &mut shown));
-    let again = middle(&mut || still.draw(&view, &mut shown));
+    let whole = middle(&mut || {
+        still.whole();
+        still.draw(&view, &mut shown);
+    });
+    // (The mouse from place to place down the left, then the wheel turned there.)
+    let ppp = ui::look::pixels_per_point(size.map(|s| s as u32));
+    let mut y = 0.2;
+    let over = middle(&mut || {
+        y += 0.05;
+        still.done(vec![egui::Event::PointerMoved(egui::pos2(size[0] as f32 * 0.2, size[1] as f32 * y) / ppp)]);
+        still.draw(&view, &mut shown);
+    });
+    let mut way = -1.0;
+    let scrolled = middle(&mut || {
+        way = -way;
+        let delta = egui::vec2(0.0, -120.0 * way);
+        still.done(vec![egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta, phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::NONE }]);
+        still.draw(&view, &mut shown);
+    });
     format!(
-        "a look, ms: the first {first:.0}, the turns {turns:.2}, the sessions with them {people:.2}, all {all:.2}\na picture {size:?}, ms: the first {opened:.0}, again {again:.1}\n"
+        "a look, ms: the first {first:.0}, the turns {turns:.2}, the sessions with them {people:.2}, all {all:.2}\na picture {size:?}, ms: the first {opened:.0}, whole {whole:.1}, the mouse over it {over:.1}, scrolled {scrolled:.1}\n"
     )
 }
 

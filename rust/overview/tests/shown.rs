@@ -6,7 +6,7 @@ use std::sync::Arc;
 use egui::{Color32, Pos2, RawInput, Rect, vec2};
 use overview::clock::{Clock, HOUR, MINUTE};
 use overview::pages::{self, PAGES, Page, Shown};
-use overview::paint::{Painter, Sheet, cut_corners, glass, rgb};
+use overview::paint::{Kept, Painter, Sheet, cut_corners, glass, rgb};
 use overview::read::docs::{Bug, Mend};
 use overview::read::git::{Branch, Commit, Trunk};
 use overview::read::issues::{Issue, State};
@@ -412,6 +412,54 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
             assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
         }
     }
+}
+
+/// Painted only where it differs from the frame before, each picture is what it would be painted whole: the mouse going over it, a list scrolled, another
+/// page, figures that changed; and what changed little is little painted.
+#[test]
+fn what_is_painted_in_part_is_what_it_would_be_whole() {
+    let (ctx, mut painter, mut kept) = (egui::Context::default(), Painter::default(), Kept::default());
+    ui::look::set(&ctx);
+    ctx.all_styles_mut(|s| s.animation_time = 0.0);
+    let size = [1280, 720];
+    let ppp = ui::look::pixels_per_point(size.map(|s| s as u32));
+    let mut all = All::made();
+    let turns = |many: i64| Arc::new((0..many).map(|k| turn("plants", 50 + 7 * k, 40 + 7 * k, 20)).collect::<Vec<_>>());
+    all.turns.past = turns(30);
+    let mut views = vec![all.view(NOW)];
+    all.turns.past = turns(31);
+    views.push(all.view(NOW + 61_000));
+    let (mut shown, mut pixels) = (Shown::default(), vec![0; size[0] * size[1]]);
+    let mut shares = Vec::new();
+    for (k, page) in PAGES.iter().chain(&PAGES).enumerate() {
+        shown.page = page.0;
+        for step in 0..9 {
+            let at = Pos2::new(90.0 + 150.0 * (step % 4) as f32, 80.0 + 60.0 * step as f32) / ppp;
+            let mut events = vec![egui::Event::PointerMoved(at)];
+            if step > 4 {
+                let delta = vec2(0.0, if step % 2 == 0 { 60.0 } else { -90.0 });
+                events.push(egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta, phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::NONE });
+            }
+            let time = Some((k * 9 + step) as f64);
+            let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 720.0) / ppp)), events, time, focused: true, ..RawInput::default() };
+            raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
+            let out = ctx.run_ui(raw, |ui| pages::draw(ui, &views[usize::from(step > 2)], &mut shown, false));
+            painter.take(&out.textures_delta);
+            let fades = overview::parts::fades(&ctx);
+            kept.take(out.shapes.clone(), fades.clone(), size, [9.0, 30.0], ppp);
+            let parts = kept.paint(&painter, &ctx, &mut pixels, ppp);
+            let mut whole = vec![0; size[0] * size[1]];
+            glass(&mut Sheet { pixels: &mut whole, size }, 9.0, 30.0);
+            painter.paint(&mut Sheet { pixels: &mut whole, size }, &ctx.tessellate(out.shapes, ppp), &fades, ppp);
+            cut_corners(&mut Sheet { pixels: &mut whole, size }, 9.0);
+            let wrong: Vec<_> = (0..whole.len()).filter(|k| whole[*k] != pixels[*k]).map(|k| [k % size[0], k / size[0]]).collect();
+            assert!(wrong.is_empty(), "{}, step {step}: {} pixels, the first at {:?}, painted {parts:?}", page.1, wrong.len(), wrong[0]);
+            shares.push(parts.iter().map(|c| (c[2] - c[0]) * (c[3] - c[1])).sum::<i32>() as f32 / (size[0] * size[1]) as f32);
+        }
+    }
+    assert_eq!(shares[0], 1.0, "the first, whole");
+    shares.sort_by(f32::total_cmp);
+    assert!(shares[shares.len() / 2] < 0.3, "half of them over a third of the window: {shares:?}");
 }
 
 /// A list longer than its place fades into what is behind it where there is more, little by little; at its own end it stands whole.
