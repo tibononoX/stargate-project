@@ -1,6 +1,6 @@
 //! A window of ours from edge to edge, as the launcher's (the owner, 2026-12-22: "the same style as" Stargate Galaxy Launcher (dev), "without
-//! default windows window"): no border nor title bar of Windows'; the gate room's frame at its edge, its corners cut (see-through where the
-//! card can show it, else the ground's colour), moved by its heading (twice: the whole screen), sized by its edges, its own three drawn at
+//! default windows window"): no border nor title bar of Windows'; the gate room's frame at its edge, its corners cut (`OFF`: off the
+//! window itself, by the program, else the ground's colour), moved by its heading (twice: the whole screen), sized by its edges, its own three drawn at
 //! the top right: put away, the whole screen, close. The frame tiles' (`frames/src/chrome.rs`), made the programs' own with no window
 //! library's type: its edges are `Edge`, its pointers egui's; the program turns them into its window's.
 use egui::{Align2, CursorIcon, Rect, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
@@ -9,6 +9,9 @@ use crate::look::{self, UNIT};
 
 /// The corners' cut, points (the frame's own, `look::framed`).
 pub const CUT: f32 = 1.2 * UNIT;
+/// What is outside the frame's line at each corner, points along both sides: cut off the window itself where it can be (`desk::shaped`). (The frame a
+/// point in, its line two wide: 2 - sqrt 2 past its cut.)
+pub const OFF: f32 = CUT + 0.6;
 /// How near its edge the pointer sizes the window, pixels.
 const GRIP: f64 = 8.0;
 

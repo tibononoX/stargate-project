@@ -133,6 +133,7 @@ fn lamp(ui: &mut egui::Ui, lit: &mut Lit) {
 /// A bar of the gate room's look, 0 to 1: its share filled cyan, dragged or clicked to a new one; none while unknown.
 pub fn bar(ui: &mut egui::Ui, share: Option<f64>) -> Option<f64> {
     let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 1.2 * look::UNIT), Sense::click_and_drag());
+    response.widget_info(|| egui::WidgetInfo::slider(share.is_some(), share.unwrap_or(0.0), ""));
     let p = ui.painter();
     p.rect_filled(r, 0.0, look::DEEP);
     p.rect_stroke(r, 0.0, Stroke::new(1.0, if response.hovered() { look::CYAN } else { look::LINE }), egui::StrokeKind::Inside);

@@ -55,6 +55,10 @@ impl Hand {
     pub fn frees_mouse(&self) -> bool {
         self.used.using != Using::No || self.book != Book::Shut
     }
+    /// How it is used now.
+    pub fn using(&self) -> Using {
+        self.used.using
+    }
     /// One left it (another world, no gate here): all let go, the book shut unless its own key opened it.
     pub fn leave(&mut self) {
         if self.used.using == Using::Dial {
