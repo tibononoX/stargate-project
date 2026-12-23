@@ -127,9 +127,9 @@ fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {
     let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, 1);
     say(p, inside.min, doing);
     let second = inside.top() + 1.6 * UNIT;
-    let usual = s.usual.map_or(String::new(), |usual| format!("{} estimated", nearly(usual)));
+    let usual = s.usual.map_or(String::new(), nearly);
     p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, usual, look::read(0.95), look::SECOND);
-    let who = laid(p, &s.who, look::read(1.0), look::CYAN, words, 1);
+    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.width() - 14.0 * UNIT, 1);
     say(p, pos2(inside.left(), second), who);
     if s.timing || s.kept {
         p.text(pos2(inside.left(), second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { BOTH } else { OPEN }, look::strong(1.0), look::AMBER);
