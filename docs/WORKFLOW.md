@@ -72,9 +72,21 @@ stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools
 built by parts as before, never from it. A build that behaves oddly: once with `RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to
 `merging`.
 
-## 5. One open copy
+## 5. One open copy, driven
 
 Never start a program again to look at its next page or view: many pictures from one start, or one open copy that is driven. Close it when done.
+
+**Whatever is tried or checked in the game is done in an open copy that is driven** (the owner, 2026-12-23: "Make it a new rule that any testing of feature or check in game should use the new way
+developed by" Tool - Ascended Editor "to control the game, the sessions needs to test their main work this way now"). The game, or the Ascended Editor, of your own build, opened once and given orders
+as a hand would give them: walk, turn, press, click, dial, fly, change of world, place or hour; it answers with what the screen shows, as text, and with pictures. How:
+[driving an open copy](../rust/docs/recipes/driving-an-open-copy.md).
+
+- **Before you hand a piece over**, do its main thing there as a player would, not a picture of it alone: go up to it, use it, look at it from near and from afar. Your note to `merging` says what you tried
+  and what you saw; `merging` asks for it where it lacks. A piece that shows nothing in the game (docs, scripts, tests) says so.
+- **It takes the place of no test**, and it is not for these: a timing (a driven copy is slowed), the counts and comparisons made with no window (pops, sizes of detail, a picture against another
+  build's), what is heard, a pad's sticks. Those go on as before.
+- **It can't do what you need?** A note to `ascended-editor`, which keeps the tool; never a start for each picture in its place.
+- What only the owner can judge stays theirs: show them the pictures.
 
 ## 6. How many sessions, their names, their end
 
