@@ -45,9 +45,9 @@ pub fn watch(file: PathBuf, mut say: impl FnMut(Mark)) {
     }
 }
 
-/// Nothing is being written that a new one would lose.
+/// Nothing is being written that a new one would lose, and no picture is being looked at.
 pub fn rests(s: &Shown) -> bool {
-    s.draft.is_none() && s.reply == Draft::default() && !s.busy && !s.typing
+    s.draft.is_none() && s.reply == Draft::default() && !s.busy && !s.typing && s.large.is_none()
 }
 
 /// Where a window stands, pixels; over the whole screen; whether it has the keys.
@@ -70,6 +70,8 @@ pub fn args(s: &Shown, at: Stands) -> Vec<String> {
     more("opened", s.run.clone());
     more("span", SPANS.iter().position(|(of, _)| *of == s.span).map(|k| k.to_string()));
     more("over", (s.over > 0).then(|| s.over.to_string()));
+    more("used", (s.used > 0).then(|| s.used.to_string()));
+    more("place", s.place.clone());
     more("down", (s.at >= 1.0).then(|| format!("{:.1}", s.at)));
     more("ticket", if let Some(Picked::Ticket(n)) = &s.issue { Some(n.to_string()) } else { None });
     if s.all {
@@ -95,6 +97,8 @@ pub fn shown(args: &[String]) -> Shown {
         run: told("opened"),
         span: told("span").and_then(|k| SPANS.get(k.parse::<usize>().ok()?)).map(|s| s.0).unwrap_or_default(),
         over: told("over").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
+        used: told("used").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
+        place: told("place"),
         down: told("down").and_then(|d| d.parse().ok()),
         ..Shown::default()
     }
