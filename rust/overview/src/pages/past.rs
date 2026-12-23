@@ -1,0 +1,160 @@
+//! The turns looked back on, under the turns' page: their figures, the time cut in stretches, each session's part and each kind's.
+use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use ui::look::{self, UNIT};
+
+use super::Shown;
+use crate::clock::{DAY, HOUR, MINUTE, took};
+use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, tip, under};
+use crate::view::View;
+use crate::view::past::{Back, OVER, Share, Stretch};
+
+/// What a session's turns ran and what they waited: the two of a pair, told apart by eyes that see colours otherwise too.
+const RAN: Color32 = look::LINE;
+const WAITED: Color32 = look::BLUE;
+/// A row of the two tables, units.
+const ROW: f32 = 3.5;
+
+/// Draws them from the top of `r`, as far down as they need; gives where they end.
+pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> f32 {
+    let rest = heading(ui, r, "Statistics");
+    let names = OVER.map(|o| o.1.to_string());
+    dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "over", &names, &mut shown.over);
+    let rest = under(rest, 0.9).1;
+    let Some(b) = &v.past else { return said(ui, rest, "Looking.") };
+    if b.tiles.is_empty() {
+        return said(ui, rest, "No turn ended in that time.");
+    }
+    let (place, rest) = under(rest, 7.0);
+    for (t, r) in b.tiles.iter().zip(columns(place, [1.0; 6], 1.2)) {
+        plaque(ui.painter(), r, t, false);
+    }
+    let (place, rest) = under(under(rest, 1.4).1, 13.6);
+    let most = nice(b.stretches.iter().map(|s| s.waited).max().unwrap_or(0));
+    let hundredth = ["100 %".to_string(), "50 %".into()];
+    let curves = [
+        Curve { name: "Taken of the two turns", marks: hundredth.clone(), of: &|s| Some(s.taken), hot: 2.0 },
+        Curve { name: "Waited in line, all sessions together", marks: [took(most), took(most / 2)], of: &|s| Some(s.waited as f32 / most as f32), hot: 2.0 },
+        Curve { name: "The processor while turns ran", marks: hundredth, of: &|s| s.processor, hot: 0.9 },
+    ];
+    for (c, r) in curves.iter().zip(columns(place, [1.0; 3], 1.3)) {
+        curve(ui, r, c, &b.stretches);
+    }
+    tables(ui, under(rest, 1.6).1, b)
+}
+fn said(ui: &mut Ui, r: Rect, words: &str) -> f32 {
+    ui.scope_builder(UiBuilder::new().max_rect(r), |ui| none(ui, words));
+    r.top() + 3.0 * UNIT
+}
+/// The round time a scale ends at.
+fn nice(most: i64) -> i64 {
+    [2 * MINUTE, 10 * MINUTE, 20 * MINUTE, 30 * MINUTE, HOUR, 2 * HOUR, 4 * HOUR, 6 * HOUR, 12 * HOUR, DAY].into_iter().find(|m| *m >= most).unwrap_or((most / (2 * DAY) + 1) * 2 * DAY)
+}
+
+struct Curve<'a> {
+    name: &'a str,
+    /// What its top line stands for, and the one half way.
+    marks: [String; 2],
+    of: &'a dyn Fn(&Stretch) -> Option<f32>,
+    /// From where it is one to look at.
+    hot: f32,
+}
+fn curve(ui: &mut Ui, r: Rect, c: &Curve, all: &[Stretch]) {
+    let seen = ui.interact(r, ui.scope_id().with(c.name), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.4));
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(look::LINE, 0.45)), StrokeKind::Inside);
+    let inside = r.shrink2(vec2(1.1, 0.8) * UNIT);
+    p.text(inside.min, Align2::LEFT_TOP, c.name, look::read(1.0), look::SECOND);
+    let g = Rect::from_min_max(inside.min + vec2(4.6, 2.5) * UNIT, inside.max - vec2(0.0, 1.7) * UNIT);
+    let lines = [c.marks[0].as_str(), &c.marks[1], "0"];
+    for (k, mark) in lines.iter().enumerate() {
+        let y = g.top() + g.height() * k as f32 / 2.0;
+        p.hline(g.x_range(), y, Stroke::new(1.0, look::faded(look::LINE, if k == 2 { 0.5 } else { 0.18 })));
+        p.text(pos2(g.left() - 0.6 * UNIT, y), Align2::RIGHT_CENTER, mark, look::read(0.9), look::SECOND);
+    }
+    if all.iter().all(|s| (c.of)(s).is_none()) {
+        p.text(g.center(), Align2::CENTER_CENTER, "Not read in that time.", look::read(1.0), look::SECOND);
+        return;
+    }
+    let each = g.width() / all.len() as f32;
+    let at = seen.hover_pos().filter(|m| g.x_range().contains(m.x)).map(|m| (((m.x - g.left()) / each) as usize).min(all.len() - 1));
+    for (k, s) in all.iter().enumerate() {
+        let x = g.left() + k as f32 * each;
+        if at == Some(k) {
+            p.rect_filled(Rect::from_min_max(pos2(x, g.top()), pos2(x + each, g.bottom())), 0.0, look::faded(look::LINE, 0.15));
+        }
+        let Some(part) = (c.of)(s).filter(|v| *v > 0.0) else { continue };
+        let top = (g.bottom() - part.min(1.0) * g.height()).min(g.bottom() - 1.0);
+        let colour = if part >= c.hot { look::AMBER } else { RAN };
+        p.rect_filled(Rect::from_min_max(pos2(x + 1.0, top), pos2((x + each - 1.0).max(x + 2.0), g.bottom())), 0.0, colour);
+    }
+    // (The first, the middle one and the last: under more of them the words would touch.)
+    let mut said = vec![0];
+    if all.len() > 2 {
+        said.push(all.len() / 2);
+    }
+    if all.len() > 1 {
+        said.push(all.len() - 1);
+    }
+    for k in said {
+        let (x, side) = match k {
+            0 => (g.left(), Align2::LEFT_BOTTOM),
+            k if k + 1 == all.len() => (g.right(), Align2::RIGHT_BOTTOM),
+            k => (g.left() + (k as f32 + 0.5) * each, Align2::CENTER_BOTTOM),
+        };
+        p.text(pos2(x, inside.bottom() + 0.2 * UNIT), side, &all[k].when, look::read(0.9), look::SECOND);
+    }
+    if let Some(k) = at {
+        seen.on_hover_ui_at_pointer(|ui| tip(ui, &all[k].tip));
+    }
+}
+
+/// The columns of a table, from its right edge: what each is called, how far its end is.
+const ENDS: [(&str, f32); 5] = [("Failed", 0.4), ("Turns", 5.0), ("Processor", 10.0), ("Usually", 16.4), ("Ran, waited", 23.4)];
+const NAME: f32 = 14.4;
+
+fn tables(ui: &mut Ui, r: Rect, b: &Back) -> f32 {
+    let mut end = r.top();
+    for ((name, all), r) in [("By session", &b.sessions), ("By kind of job", &b.kinds)].into_iter().zip(columns(r, [1.0; 2], 3.4)) {
+        let place = heading(ui, r, name);
+        let p = ui.painter();
+        for (word, far) in ENDS {
+            p.text(pos2(place.right() - far * UNIT, place.top()), Align2::RIGHT_TOP, word, look::read(0.9), look::SECOND);
+        }
+        // (Which bar is which: a square of each colour, its word.)
+        let mut x = place.left() + NAME * UNIT;
+        for (word, colour) in [("Ran", RAN), ("Waited", WAITED)] {
+            p.rect_filled(Rect::from_min_size(pos2(x, place.top() + 0.4 * UNIT), vec2(0.6, 0.6) * UNIT), 0.0, colour);
+            x = p.text(pos2(x + 0.9 * UNIT, place.top()), Align2::LEFT_TOP, word, look::read(0.9), look::SECOND).right() + 0.9 * UNIT;
+        }
+        let most = all.iter().map(|s| s.ran.max(s.waited)).max().unwrap_or(1).max(1);
+        let mut y = place.top() + 1.7 * UNIT;
+        for s in all {
+            share(p, Rect::from_min_max(pos2(place.left(), y), pos2(place.right(), y + ROW * UNIT)), s, most);
+            y += ROW * UNIT;
+        }
+        end = end.max(y);
+    }
+    end
+}
+fn share(p: &Painter, r: Rect, s: &Share, most: i64) {
+    let y = r.center().y;
+    p.hline(r.x_range(), r.top(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+    let name = laid(p, &s.name, look::strong(1.0), look::TEXT, (NAME - 0.8) * UNIT, 1);
+    say(p, pos2(r.left(), y - name.size().y / 2.0), name);
+    let bars = [r.left() + NAME * UNIT, r.right() - (ENDS[4].1 + 5.8) * UNIT];
+    for (y, long, colour) in [(y - 0.65 * UNIT, s.ran, RAN), (y + 0.65 * UNIT, s.waited, WAITED)] {
+        let wide = (bars[1] - bars[0]).max(0.0) * long as f32 / most as f32;
+        p.rect_filled(Rect::from_min_size(pos2(bars[0], y - 0.3 * UNIT), vec2(wide.max(1.0), 0.6 * UNIT)), 0.0, colour);
+        p.text(pos2(r.right() - ENDS[4].1 * UNIT, y), Align2::RIGHT_CENTER, took(long), look::read(0.95), look::TEXT);
+    }
+    let words = [
+        (ENDS[0].1, s.failed.to_string(), if s.failed > 0 { look::AMBER } else { look::SECOND }),
+        (ENDS[1].1, s.turns.to_string(), look::WHITE),
+        (ENDS[2].1, s.processor.map_or(String::new(), |c| format!("{c} %")), look::TEXT),
+        (ENDS[3].1, s.usual.map_or(String::new(), took), look::TEXT),
+    ];
+    for (far, words, colour) in words {
+        p.text(pos2(r.right() - far * UNIT, y), Align2::RIGHT_CENTER, words, look::read(1.0), colour);
+    }
+}

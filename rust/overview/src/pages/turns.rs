@@ -1,25 +1,70 @@
-//! The turns at the computer, who has one, who waits, what just finished; and beside them the computer itself, live.
-use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+//! The turns at the computer, who has one, who waits, what just finished; beside them the computer itself, live; under them, the turns looked back on.
+use egui::{Align2, Color32, Painter, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::Shown;
+use super::{Shown, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{now, since, took};
 use crate::parts::{BOTH, Shape, bar, columns, counting, heading, laid, lit, none, row, say, scrolled, tip, under};
-use crate::view::{Slot, View};
+use crate::view::{Row, Slot, View};
 
 /// The room left round the words of a turn's row, units.
 const PAD: f32 = 0.8;
 
+/// The page, all of it on one sheet that is scrolled: what goes on now takes the height of the window, what is looked back on stands under it.
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     // (Drawn again as the clock passes to the next second, while something counts.)
     if !(v.slots.is_empty() && v.next.is_empty()) {
         ui.request_repaint_after(std::time::Duration::from_millis(1010 - now().rem_euclid(1000) as u64));
     }
+    // (Its bar in the margin, beside what it holds.)
+    let sheet = Rect::from_min_max(r.min, pos2(r.right() + 1.6 * UNIT, r.bottom()));
+    ui.scope_builder(UiBuilder::new().max_rect(sheet), |ui| {
+        ui.set_clip_rect(sheet.expand2(vec2(UNIT, 1.0)));
+        let mut area = ScrollArea::vertical().id_salt("turns").auto_shrink([false, false]);
+        if let Some(down) = shown.down.take() {
+            area = area.vertical_scroll_offset(down * UNIT);
+        }
+        let out = area.show(ui, |ui| page(ui, Rect::from_min_size(ui.max_rect().min, r.size()), v, shown));
+        shown.at = out.state.clamped_offset().y / UNIT;
+    });
+}
+fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let [left, right] = columns(r, [46.0, 60.0], 4.4);
-    ui.painter().vline(right.left() - 2.2 * UNIT, r.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
-    turns(ui, left, v);
+    let (told, low) = turns(ui, left, v);
     computer(ui, right, v, &shown.live);
+    let low = low.max(r.bottom());
+    ui.painter().vline(right.left() - 2.2 * UNIT, r.top()..=low, Stroke::new(1.0, look::faded(look::LINE, 0.5)));
+    let below = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
+    let mut end = past::draw(ui, below(low + 2.4 * UNIT), v, shown);
+    let more = &v.done[told..];
+    if !more.is_empty() {
+        let place = lower(heading(ui, below(end + 2.4 * UNIT), "Finished before those above"), 0.3);
+        for (half, r) in more.chunks(more.len().div_ceil(2)).zip(columns(place, [1.0; 2], 3.4)) {
+            end = end.max(column(ui, r, |ui| finished(ui, half, f32::INFINITY)).1);
+        }
+    }
+    ui.allocate_rect(Rect::from_min_max(r.min, pos2(r.right(), end + UNIT)), Sense::hover());
+}
+/// Things one under the other from the top of a place; what they give, and where they end.
+fn column<T>(ui: &mut Ui, r: Rect, inside: impl FnOnce(&mut Ui) -> T) -> (T, f32) {
+    ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let gives = inside(ui);
+        (gives, ui.cursor().top())
+    })
+    .inner
+}
+/// The turns done, as many as stand whole above `bottom`, three at least; how many.
+fn finished(ui: &mut Ui, all: &[Row], bottom: f32) -> usize {
+    let mut high = 0.0;
+    for (k, d) in all.iter().enumerate() {
+        if k >= 3 && ui.cursor().top() + high > bottom {
+            return k;
+        }
+        high = row(ui, d, Shape { when: 3.8, end: 9.6, rows: 1, pad: PAD }, false).rect.height();
+    }
+    all.len()
 }
 
 /// The rest of a place, `by` units lower.
@@ -27,7 +72,8 @@ fn lower(r: Rect, by: f32) -> Rect {
     Rect::from_min_max(pos2(r.left(), (r.top() + by * UNIT).min(r.bottom())), r.max)
 }
 
-fn turns(ui: &mut Ui, r: Rect, v: &View) {
+/// Those that run, those that wait, those done: how many of these stand here, and where it all ends.
+fn turns(ui: &mut Ui, r: Rect, v: &View) -> (usize, f32) {
     let mut rest = lower(heading(ui, r, "Turns at the computer"), 0.5);
     for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
         let (one, below) = under(rest, match s {
@@ -39,10 +85,9 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) {
         slot(ui, one, s);
         rest = lower(below, 0.8);
     }
-    let high = 2.4 + if v.next.is_empty() { 1.8 } else { 4.1 * v.next.len().min(4) as f32 + if v.gather.is_some() { 1.8 } else { 0.0 } };
-    let (next, below) = under(lower(rest, 0.8), high);
-    let place = lower(heading(ui, next, "Next in line"), 0.3);
-    scrolled(ui, place, "next", |ui| {
+    let from = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
+    let place = lower(heading(ui, from(rest.top() + 0.8 * UNIT), "Next in line"), 0.3);
+    let ((), end) = column(ui, place, |ui| {
         if v.next.is_empty() {
             none(ui, "Nobody waits.");
         }
@@ -54,15 +99,13 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) {
             none(ui, words);
         }
     });
-    let place = lower(heading(ui, lower(below, 1.0), &format!("Finished: {}", v.today)), 0.3);
-    scrolled(ui, place, "done", |ui| {
+    let place = lower(heading(ui, from(end + 1.2 * UNIT), &format!("Finished: {}", v.today)), 0.3);
+    column(ui, place, |ui| {
         if v.done.is_empty() {
             none(ui, "Nothing yet.");
         }
-        for d in &v.done {
-            row(ui, d, Shape { when: 3.8, end: 9.6, rows: 1, pad: PAD }, false);
-        }
-    });
+        finished(ui, &v.done, r.bottom())
+    })
 }
 
 fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {

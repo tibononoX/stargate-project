@@ -160,7 +160,7 @@ struct Program {
     /// The page drawn last.
     page: Page,
     /// The time its runs are looked at over.
-    span: Span,
+    span: (Span, usize),
     window: Option<(Rc<Window>, Surface)>,
     events: Vec<Event>,
     modifiers: Modifiers,
@@ -220,7 +220,7 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
         watch,
         watched: Watch::Kept,
         page: Page::Home,
-        span: Span::default(),
+        span: Default::default(),
         window: None,
         events: Vec::new(),
         modifiers: Modifiers::NONE,
@@ -279,8 +279,7 @@ impl Program {
 
     /// Has the reader look now.
     fn look(&self) {
-        let page = self.shown.page;
-        self.ask.send(reader::Want { folders: usize::from(page == Page::Branches), runs: (page == Page::Telemetry).then_some(self.shown.span) }).ok();
+        self.ask.send(self.shown.want(1)).ok();
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) {
@@ -325,14 +324,14 @@ impl Program {
         for a in std::mem::take(&mut self.shown.asked) {
             self.asked(events, &window, a);
         }
-        if self.span != self.shown.span {
-            self.span = self.shown.span;
+        if self.span != (self.shown.span, self.shown.over) {
+            self.span = (self.shown.span, self.shown.over);
             self.look();
         }
         if self.page != self.shown.page {
             // (The branches' folders and the game's runs are looked at only while they are shown.)
             let was = std::mem::replace(&mut self.page, self.shown.page);
-            if [was, self.page].iter().any(|p| [Page::Branches, Page::Telemetry].contains(p)) {
+            if [was, self.page].iter().any(|p| [Page::Branches, Page::Telemetry, Page::Turns].contains(p)) {
                 self.look();
             }
         }

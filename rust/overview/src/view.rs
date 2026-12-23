@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 pub mod branches;
 pub mod plans;
+pub mod past;
 pub mod runs;
 pub use branches::{Knot, Stand, Stem, Tree};
 
@@ -160,6 +161,8 @@ pub struct View {
     pub logs: Vec<Row>,
     /// The game's runs of the time asked for, and all of them together; none, while nobody asks.
     pub runs: Option<runs::Runs>,
+    /// The turns looked back on over the time asked for; none, while nobody asks.
+    pub past: Option<past::Back>,
     /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
@@ -188,6 +191,8 @@ pub struct Read<'a> {
     pub runs: &'a [Arc<Run>],
     /// Which of them are shown, by when they were; none, while their page is not.
     pub span: Option<runs::Span>,
+    /// Over what time the turns are looked back on; none, while their page is not shown.
+    pub over: Option<runs::Span>,
     pub bugs: &'a [Bug],
     pub later: &'a [Later],
     pub budgets: &'a [Budget],
@@ -439,9 +444,9 @@ fn meanwhile(l: &turns::Load) -> String {
 }
 /// The turns done today: how many, how many failed, how long they waited in all, how long of it with the processor little used.
 fn today(r: &Read, clock: Clock, now: i64) -> String {
-    let done: Vec<&Done> = r.turns.done.iter().filter(|d| d.ended >= clock.midnight(now)).collect();
+    let done: Vec<&turns::Past> = r.turns.past.iter().filter(|d| d.ended >= clock.midnight(now)).collect();
     let failed = done.iter().filter(|d| !d.good).count();
-    let waited: i64 = done.iter().map(|d| d.ticket.started.unwrap_or(d.ended) - d.ticket.asked).sum();
+    let waited: i64 = done.iter().map(|d| d.started - d.asked).sum();
     let mut out = format!("{} today", done.len());
     if failed > 0 {
         out.push_str(&format!(", {failed} failed"));
@@ -546,6 +551,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             .map(|l| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() })
             .collect(),
         runs: r.span.map(|s| runs::all(r, s, clock, now)),
+        past: r.over.map(|s| past::back(r, s, clock, now)),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),

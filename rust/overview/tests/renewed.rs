@@ -24,10 +24,11 @@ fn a_new_version_is_told_of_once_it_is_whole() {
 fn the_new_one_shows_what_the_old_one_did_where_it_was() {
     let at = Stands { at: [-8, 40], size: [1760, 1000], full: true, keys: false };
     for (page, _, _) in PAGES {
-        let s = Shown { page, all: page == Page::Home, plan: Some("Better land".into()), phase: Some(2), which: 3, issue: Some(Picked::Ticket(12)), branch: Some("claude/a b".into()), run: Some("F:/x/fault 1.txt".into()), span: SPANS[2].0, ..Shown::default() };
+        let s = Shown { page, all: page == Page::Home, plan: Some("Better land".into()), phase: Some(2), which: 3, issue: Some(Picked::Ticket(12)), branch: Some("claude/a b".into()), run: Some("F:/x/fault 1.txt".into()), span: SPANS[2].0, over: 3, at: 41.5, ..Shown::default() };
         let told = args(&s, at);
         let new = shown(&told);
         assert_eq!((new.page, new.all, &new.plan, new.phase, new.which, &new.issue, &new.branch, &new.run, new.span), (s.page, s.all, &s.plan, s.phase, s.which, &s.issue, &s.branch, &s.run, s.span));
+        assert_eq!((new.over, new.down), (3, Some(41.5)), "as far down the turns' page");
         assert_eq!(stands(&told), Some(at));
     }
     assert_eq!(stands(&["--page=turns".into()]), None);

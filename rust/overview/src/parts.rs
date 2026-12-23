@@ -8,7 +8,7 @@ use ui::look::{self, UNIT};
 
 use crate::clock::{now, since};
 use crate::read::record::At;
-use crate::view::{Row, SEGMENTS};
+use crate::view::{Row, SEGMENTS, Tile};
 
 /// A place's inside: a rectangle in units from its corner.
 pub fn within(r: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
@@ -51,7 +51,8 @@ pub fn heading(ui: &mut Ui, r: Rect, text: &str) -> Rect {
 /// The rest of a place under a heading, scrolled when it holds more.
 pub fn scrolled(ui: &mut Ui, r: Rect, name: &str, inside: impl FnOnce(&mut Ui)) {
     ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
-        ui.set_clip_rect(r.expand(1.0));
+        // (Within what is seen of the sheet it stands on, if that is scrolled too.)
+        ui.set_clip_rect(r.expand(1.0).intersect(ui.clip_rect()));
         ScrollArea::vertical().id_salt(name).auto_shrink([false, false]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             inside(ui);
@@ -95,6 +96,18 @@ pub fn step(ui: &mut Ui, width: f32, text: &str, at: At, rows: usize, size: f32)
 pub fn tip(ui: &mut Ui, text: &str) {
     ui.set_max_width(34.0 * UNIT);
     ui.label(egui::RichText::new(text).font(look::read(0.95)).color(look::TEXT));
+}
+
+/// A figure in its frame: its name, itself, a word under it.
+pub fn plaque(p: &Painter, r: Rect, t: &Tile, over: bool) {
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, if over { 1.0 } else { 0.6 }));
+    let edge = if t.marked { look::AMBER } else { look::faded(look::LINE, if over { 1.0 } else { 0.5 }) };
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, edge), StrokeKind::Inside);
+    let inside = r.shrink2(vec2(1.4, 0.95) * UNIT);
+    p.text(inside.min, Align2::LEFT_TOP, t.name, look::read(1.0), look::SECOND);
+    p.text(pos2(inside.left(), inside.top() + 1.35 * UNIT), Align2::LEFT_TOP, &t.figure, look::strong(1.75), look::WHITE);
+    let words = laid(p, &t.under, look::read(1.0), if t.marked { look::AMBER } else { look::TEXT }, inside.width(), 1);
+    say(p, pos2(inside.left(), inside.bottom() - words.size().y), words);
 }
 
 /// A bar cut in segments, `lit` of them.

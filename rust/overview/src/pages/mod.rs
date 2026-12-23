@@ -4,6 +4,7 @@ mod figures;
 mod home;
 pub mod issues;
 pub mod openers;
+mod past;
 mod plans;
 mod sessions;
 pub mod telemetry;
@@ -20,7 +21,9 @@ use crate::opens::What;
 use crate::parts;
 use crate::pictures::Pictures;
 use crate::read::issues::{Draft, State};
+use crate::reader::Want;
 use crate::view::View;
+use crate::view::past::OVER;
 use crate::view::runs::Span;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -128,6 +131,10 @@ pub struct Shown {
     pub run: Option<String>,
     /// The time they are looked at over.
     pub span: Span,
+    /// The time the turns are looked back on over, by its menu's line; how far down their page is, units, and how far it is to be taken.
+    pub over: usize,
+    pub at: f32,
+    pub down: Option<f32>,
     /// Where the sessions' cards are, while their page is shown.
     pub laid: sessions::Laid,
     /// The computer's last two minutes.
@@ -136,6 +143,15 @@ pub struct Shown {
 }
 
 impl Shown {
+    /// What the reader is to look at for the page shown.
+    pub fn want(&self, folders: usize) -> Want {
+        let on = |page: Page| self.page == page;
+        Want {
+            folders: if on(Page::Branches) { folders } else { 0 },
+            runs: on(Page::Telemetry).then_some(self.span),
+            turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
+        }
+    }
     /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
     pub fn add(&mut self, files: impl IntoIterator<Item = PathBuf>) {
         if self.draft.is_none() && !(self.page == Page::Issues && matches!(self.issue, Some(issues::Picked::Ticket(_)))) {
@@ -159,10 +175,12 @@ front."
         Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
 sorted again, those at work first, each time it is opened.",
         Page::Turns => {
-            "Two heavy jobs run at once, a timing alone; the others wait in line. A merge of this overview goes before all. Two runs of pictures are kept apart, for 5 minutes at most, while a \
-test or a build waits.\n\nA timing lets others start for 15 minutes at most, or until a second one waits. It also waits until the copies of the game the sessions drive are closed; never for one of yours.\n\nEstimated: how long such a job took before, by the same session; for one in line, how long it should have waited when it starts. Rough: \
-often off by a third, at times by twice; nothing is said where nothing is known.\n\nFinished: put the mouse on one to read what the computer did meanwhile, where it was \
-kept. To spare: how long somebody waited while the processor was under 60 %.\n\nThe computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
+            "Two heavy jobs run at once, a timing alone. A merge of this overview goes before all. Two runs of pictures are kept apart, for 5 minutes at most, while a test or a build waits.\n\n\
+A timing lets others start for 15 minutes at most, or until a second one waits; it also waits for the copies of the game the sessions drive to be closed, never for yours.\n\n\
+Estimated: how long such a job of that session took before; in line, how long it should have waited when it starts. Often off by a third, at times by twice.\n\n\
+Finished: put the mouse on one to read what the computer did meanwhile. To spare: how long somebody waited while the processor was under 60 %.\n\n\
+Statistics, further down: a timing counts for both turns; the processor is known since 23 December 2026.\n\n\
+The computer is read every second while this page is shown, never while the window is not seen."
         }
         Page::Plans => {
             "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
@@ -196,6 +214,10 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     if shown.page != Page::Sessions {
         shown.laid = sessions::Laid::default();
     }
+    // (Opened, it is at its top.)
+    if shown.page != Page::Turns {
+        (shown.at, shown.down) = (0.0, Some(0.0));
+    }
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
         Page::Sessions => sessions::draw(ui, body, v, &mut shown.laid),
@@ -210,6 +232,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 7", "the pages", 0.85);
     if shown.page == Page::Issues {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
+    }
+    if shown.page == Page::Turns && shown.at < 1.0 {
+        look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to the statistics", 0.85);
     }
     shown.typing = ui.ctx().text_edit_focused();
 }
