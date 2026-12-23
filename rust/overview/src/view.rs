@@ -156,6 +156,9 @@ pub struct View {
     pub waits: Vec<Wait>,
     pub slots: Vec<Slot>,
     pub free: usize,
+    /// The owner has them paused; what a free one is told to be.
+    pub paused: bool,
+    pub idle: &'static str,
     pub next: Vec<Row>,
     /// What a timing that waits means for the others.
     pub gather: Option<String>,
@@ -537,7 +540,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         timing: t.timing,
         play: t.play,
         since: Some(t.asked),
-        starts: start,
+        starts: start.filter(|_| r.turns.paused.is_none()),
         good: true,
         whole: about(t),
         ..Row::default()
@@ -565,8 +568,11 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next: next.collect(),
+        paused: r.turns.paused.is_some(),
+        idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else { "Free: the next heavy job starts at once" },
         gather: match r.turns.gather {
             _ if r.turns.next.first().is_some_and(|t| t.play) => Some("Your game opens once what runs is done; nothing else starts before it. To open it at once: Enter, in the window it is started from.".into()),
+            _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),
             _ if !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
             Some(t) => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
             None if !alone && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),

@@ -2,13 +2,16 @@
 use egui::{Align2, Color32, Painter, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::{Shown, past};
+use super::{Asked, Shown, issues::at_right, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
 use crate::parts::{BOTH, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::view::{Row, Slot, View};
 
+/// What the button does, under the mouse.
+const PAUSES: &str = "What runs goes on to its end; nothing new starts until you press Start. Your own game still opens.";
+const STARTS: &str = "Those in line start again, in their order.";
 /// The room left round the words of a turn's row, units.
 const PAD: f32 = 0.8;
 
@@ -31,7 +34,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 }
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let [left, right] = columns(r, [46.0, 60.0], 4.4);
-    let (told, low) = turns(ui, left, v);
+    let (told, low) = turns(ui, left, v, shown);
     computer(ui, right, v, &shown.live);
     let low = low.max(r.bottom());
     ui.painter().vline(right.left() - 2.2 * UNIT, r.top()..=low, Stroke::new(1.0, look::faded(look::LINE, 0.5)));
@@ -73,8 +76,13 @@ fn lower(r: Rect, by: f32) -> Rect {
 }
 
 /// Those that run, those that wait, those done: how many of these stand here, and where it all ends.
-fn turns(ui: &mut Ui, r: Rect, v: &View) -> (usize, f32) {
-    let mut rest = lower(heading(ui, r, "Turns at the computer"), 0.5);
+fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
+    let button = Rect::from_min_size(pos2(r.right() - 8.0 * UNIT, r.top()), vec2(8.0, 1.8) * UNIT);
+    let does = if v.paused { "Start" } else { "Pause" };
+    if at_right(ui, button, |ui| look::button(ui, does, false, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked()) {
+        shown.asked.push(Asked::Pause(!v.paused));
+    }
+    let mut rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 1.0);
     for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
         let (one, below) = under(rest, match s {
             // (A timing takes the place of both.)
@@ -83,7 +91,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) -> (usize, f32) {
             Some(_) => 5.2,
             None => 2.8,
         });
-        slot(ui, one, s);
+        slot(ui, one, s, v.idle);
         rest = lower(below, 0.8);
     }
     let from = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
@@ -110,14 +118,14 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) -> (usize, f32) {
     })
 }
 
-pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {
+pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, idle: &str) {
     let p = ui.painter();
     let (fill, edge) = if s.is_some() { (look::DEEP, Stroke::new(2.0, look::AMBER)) } else { (Color32::TRANSPARENT, Stroke::new(1.0, look::faded(look::LINE, 0.4))) };
     p.rect_filled(r, 0.0, look::faded(fill, 0.8));
     p.rect_stroke(r, 0.0, edge, StrokeKind::Inside);
     let inside = r.shrink2(vec2(1.1, 0.75) * UNIT);
     let Some(s) = s else {
-        p.text(inside.left_center(), Align2::LEFT_CENTER, "Free: the next heavy job starts at once", look::read(1.0), look::SECOND);
+        p.text(inside.left_center(), Align2::LEFT_CENTER, idle, look::read(1.0), look::SECOND);
         return;
     };
     let ran = now() - s.since;

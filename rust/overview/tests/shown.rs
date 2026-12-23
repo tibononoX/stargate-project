@@ -234,6 +234,29 @@ fn turn(who: &str, asked: i64, started: i64, ended: i64) -> Past {
     Past { who: who.into(), kind: "tests".into(), asked: at(asked), started: at(started), ended: at(ended), good: true, ..Past::default() }
 }
 
+/// Paused by the owner's button: kept beside the turns for the script to read, said wherever a turn is told, with no guess of a start; undone the same way.
+#[test]
+fn the_turns_are_paused_and_started_again() {
+    let dir = std::env::temp_dir().join(format!("overview-pause-{}", std::process::id()));
+    let read = || overview::read::turns::Reading::default().read(&dir, NOW);
+    assert_eq!(read().paused, None);
+    overview::read::turns::pause(&dir, true, NOW).expect("written");
+    // (A game whose asker is long gone: it has its place while its window is open, which the script looks at.)
+    std::fs::write(dir.join("9.ticket"), r#"{"id":"9","who":"owner","timing":true,"play":true,"kept":[1],"asked":1,"started":2}"#).expect("written");
+    let late = overview::read::turns::Reading::default().read(&dir, NOW + 100 * 365 * 24 * 60 * MINUTE);
+    assert_eq!((late.paused, late.running.len()), (Some(NOW), 1));
+    let mut all = All::made();
+    all.turns.next = vec![Ticket { id: "2".into(), who: "plants".into(), asked: NOW - MINUTE, ..Ticket::default() }];
+    assert_eq!((all.view(NOW).paused, all.view(NOW).idle), (false, "Free: the next heavy job starts at once"));
+    all.turns.paused = Some(NOW);
+    let v = all.view(NOW);
+    assert_eq!((v.paused, v.idle, v.next[0].starts), (true, "Paused: nothing starts here", None));
+    assert_eq!(v.gather.as_deref(), Some("Paused: what runs ends, then nothing starts until you press Start."));
+    overview::read::turns::pause(&dir, false, NOW).expect("taken away");
+    assert_eq!(read().paused, None);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// The owner's own game: theirs by name, before all, with no guess of how long they play; its hours are no job's.
 #[test]
 fn the_owner_s_own_game_is_told_as_theirs() {
