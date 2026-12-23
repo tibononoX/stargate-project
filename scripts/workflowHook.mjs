@@ -6,7 +6,7 @@
 //   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note
 // A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -95,11 +95,26 @@ export function ours(cwd, repo) {
   return at.startsWith(`${slashes(repo).toLowerCase()}/`);
 }
 
-/** The session's short name: the one it last took a turn by in that folder, else its worktree's own; none in the main folder, which several share. */
-export function shortName(root, repo, done) {
-  if (slashes(root).toLowerCase() === slashes(repo).toLowerCase()) return undefined;
+/** The short name the Claude app gave a session that another started, or undefined: other sessions write to it by that one. */
+function appName(id) {
+  const base = path.join(process.env.LOCALAPPDATA ?? '', 'Claude-Data');
+  if (!id || !existsSync(base)) return undefined;
+  const under = (d) => readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(d, e.name));
+  for (const d of under(base).map((d) => path.join(d, 'claude-code-sessions')).filter(existsSync).flatMap(under).flatMap(under))
+    for (const f of readdirSync(d).filter((f) => /^local_.*\.json$/.test(f))) {
+      const text = readFileSync(path.join(d, f), 'utf8');
+      if (!text.includes(id)) continue;
+      const s = JSON.parse(text);
+      if (s.cliSessionId === id) return /^[a-z0-9-]+$/.test(s.spawnedFrom?.name ?? '') ? s.spawnedFrom.name : undefined;
+    }
+  return undefined;
+}
+
+/** The session's short name: the one it last took a turn by in that folder, else the app's, else its worktree's own; the main folder, which several share, gives none. */
+export function shortName(root, repo, done, app = () => undefined) {
+  if (slashes(root).toLowerCase() === slashes(repo).toLowerCase()) return app();
   const last = done.findLast((d) => d.root && slashes(d.root).toLowerCase() === slashes(root).toLowerCase());
-  return last?.who ?? path.basename(slashes(root)).toLowerCase().replace(/-[0-9a-f]{6}$/, '').replace(/[^a-z0-9-]/g, '-');
+  return last?.who ?? app() ?? path.basename(slashes(root)).toLowerCase().replace(/-[0-9a-f]{6}$/, '').replace(/[^a-z0-9-]/g, '-');
 }
 
 /** The rules in short, for a session that starts. */
@@ -135,7 +150,7 @@ const jsonl = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n
 export function answer(event, repo, turns) {
   if (!ours(event.cwd, repo)) return undefined;
   const git = (...a) => execFileSync('git', ['-C', event.cwd, '--no-optional-locks', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  const name = () => shortName(git('rev-parse', '--show-toplevel'), repo, jsonl(path.join(turns, 'done.jsonl')));
+  const name = () => shortName(git('rev-parse', '--show-toplevel'), repo, jsonl(path.join(turns, 'done.jsonl')), () => appName(event.session_id));
   const kind = event.hook_event_name;
   if (kind === 'PreToolUse') {
     const command = heavy(String(event.tool_input?.command ?? ''));
@@ -149,10 +164,11 @@ export function answer(event, repo, turns) {
     if (SHARED.includes(branch) || !existsSync(path.join(git('rev-parse', '--show-toplevel'), 'rust', 'Cargo.toml'))) return undefined;
     const commits = git('log', '--no-merges', '--format=%h %s', '--abbrev=8', `${TRUNK}..HEAD`).split('\n').filter(Boolean);
     const file = path.join(turns, 'notes.jsonl');
-    const text = untold(branch, commits, jsonl(file), name() ?? branch);
+    const who = name();
+    const text = untold(branch, commits, jsonl(file), who ?? branch);
     if (text) {
       mkdirSync(turns, { recursive: true });
-      appendFileSync(file, `${JSON.stringify({ at: Date.now(), from: name() ?? 'a-session', to: MERGER, text })}\n`);
+      appendFileSync(file, `${JSON.stringify({ at: Date.now(), from: who ?? 'a-session', to: MERGER, text })}\n`);
     }
   }
   return undefined;

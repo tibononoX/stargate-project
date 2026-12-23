@@ -73,6 +73,9 @@ test('a session is called as it last called itself in that folder, else by its w
   expect(shortName('F:/r/w/a-1b2c3d', 'F:/r', done)).toBe('load-time');
   expect(shortName('F:/r/w/rust-moss-9ee905', 'F:/r', done)).toBe('rust-moss');
   expect(shortName('F:/r', 'F:/r', done)).toBeUndefined();
+  const app = () => 'plants';
+  expect(shortName('F:/r/w/a-1b2c3d', 'F:/r', done, app)).toBe('load-time');
+  expect(shortName('F:/r/w/rust-moss-9ee905', 'F:/r', done, app)).toBe('plants');
 });
 
 test('commits are told once, and not when the session told them itself', () => {
@@ -101,6 +104,7 @@ const turns = path.join(root, 'stargate-build', 'turns');
 const run = (event, at = tree) => {
   const env = { ...process.env };
   delete env.STARGATE_TURNS;
+  env.LOCALAPPDATA = path.join(root, 'app');
   const r = spawnSync(process.execPath, [path.join(repo, 'scripts', 'workflowHook.mjs')], { input: typeof event === 'string' ? event : JSON.stringify({ cwd: at, ...event }), encoding: 'utf8', env });
   expect(r.status).toBe(0);
   return r.stdout && JSON.parse(r.stdout).hookSpecificOutput;
@@ -119,6 +123,13 @@ beforeAll(() => {
   git('commit', '-q', '-m', 'start');
   git('worktree', 'add', '-q', '-b', 'claude/moss', tree);
   git('-C', tree, 'commit', '-q', '--allow-empty', '-m', 'Moss');
+});
+test('a session another started goes by the name the app gave it', () => {
+  const d = path.join(root, 'app', 'Claude-Data', 'a', 'claude-code-sessions', 'b', 'c');
+  mkdirSync(d, { recursive: true });
+  writeFileSync(path.join(d, 'local_1.json'), JSON.stringify({ cliSessionId: 'the-one', spawnedFrom: { name: 'lichens' } }));
+  expect(run({ hook_event_name: 'SessionStart', session_id: 'the-one' }).additionalContext).toContain('--who=lichens');
+  expect(run({ hook_event_name: 'SessionStart', session_id: 'another' }).additionalContext).toContain('--who=moss');
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
