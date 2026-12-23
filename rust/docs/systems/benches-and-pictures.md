@@ -24,9 +24,9 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/tries.mjs`
 - `tools/today/tries.test.mjs`
 
-**Door**: `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
+**Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
 
-Door sum: `68e99763`
+Door sum: `f45483f7`
 
 ## In and out
 
