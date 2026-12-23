@@ -24,9 +24,9 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 | Part | What it holds | Lines |
 |---|---|---|
 | [01](knowledge/01-the-show-and-sources.md) | The show: its worlds, addresses, powers, stories, the owner's tagged pictures; the pages outside read again or not; what is kept out of this repository | 37 |
-| [02](knowledge/02-the-science-and-others.md) | The science of land, air, seas, climate, plants, stars, sound, weather, motion; how other games and papers do it | 67 |
+| [02](knowledge/02-the-science-and-others.md) | The science of land, air, seas, climate, plants, stars, sound, weather, motion; how other games and papers do it | 71 |
 | [03](knowledge/03-our-game.md) | How each part of our game works and why: the web game, Play in 3D, the Rust game and its tools | 50 |
-| [04](knowledge/04-plans-code-history.md) | Bugs, the backlog, the plans and the owner's decisions by subject; where a file is, how to measure, the old app, the data | 37 |
+| [04](knowledge/04-plans-code-history.md) | Bugs, the backlog, the plans and the owner's decisions by subject; where a file is, how to measure, the old app, the data | 41 |
 
 ## Adding to it
 

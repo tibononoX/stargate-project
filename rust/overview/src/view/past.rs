@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use super::runs::Span;
 use super::{Read, Tile, many, turned};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, span, took};
-use crate::read::turns::{AT_ONCE, Past, Turns};
+use crate::read::turns::{AT_ONCE, Past, SEVERAL, Turns};
 
 /// The times they are looked at over, by the menu's line.
 pub const OVER: [(Span, &str); 5] =
@@ -80,12 +80,16 @@ pub fn back(r: &Read, over: Span, clock: Clock, now: i64) -> Back {
     for s in [&mut kinds, &mut sessions] {
         s.sort_by_key(|s| (std::cmp::Reverse(s.ran), s.name.clone()));
     }
-    Back { tiles: tiles(&all, &stretches, from, now), stretches, sessions, kinds }
+    // (The owner's own game is no job: its hours would be the longest wait and the longest turn.)
+    let jobs: Vec<&Past> = all.iter().copied().filter(|t| !t.play).collect();
+    Back { tiles: tiles(&jobs, &stretches, from, now), stretches, sessions, kinds }
 }
 
 fn kind(t: &Past) -> &'static str {
     match t.kind.as_str() {
+        _ if t.play => "Your game",
         _ if t.timing => "Timings",
+        SEVERAL => "Several in one",
         "pictures" => "Pictures",
         "tests" => "Tests and checks",
         "build" => "Builds",
