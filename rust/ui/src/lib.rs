@@ -371,14 +371,13 @@ impl Screens {
         let ctx = self.ctx.clone();
         let before = self.shown;
         let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
-        self.shown_told(&ctx, &full, here.compass.is_some());
+        self.shown_told(&ctx, &mut full, here.compass.is_some());
         // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
         if self.shown != before {
             let chosen = self.shown;
             self.shown = before;
             self.show(chosen);
         }
-        look::fade(&ctx, &mut full.shapes);
         let ppp = full.pixels_per_point;
         let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
         shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);
@@ -394,14 +393,16 @@ impl Screens {
         (&self.out, asked)
     }
 
-    /// What the frame shows, told to whoever drives the game (`told.rs`); the compass's sliding figures apart, where one is drawn.
-    fn shown_told(&mut self, ctx: &egui::Context, full: &egui::FullOutput, compass: bool) {
+    /// What the frame shows, told to whoever drives the game (`told.rs`); the compass's sliding figures apart, where one is drawn. Then its lists' ends are
+    /// faded (`look::fade`): told first, or their words would be told once a band.
+    fn shown_told(&mut self, ctx: &egui::Context, full: &mut egui::FullOutput, compass: bool) {
         if let Some(t) = &mut self.told {
             t.read(ctx, full);
             if self.drawn.is_none() && compass {
                 t.aside(map::ground::compass_at(ctx.content_rect()), full.pixels_per_point);
             }
         }
+        look::fade(ctx, &mut full.shapes);
     }
 
     /// A world being opened takes nothing from the player, Esc's menu with the rest, and shuts what was open (the owner, 2026-12-23: "make sure the game

@@ -189,12 +189,17 @@ fn he_walks_aboard_as_today() {
         }
     }
     let (mut held, mut first_wrong) = (Held::default(), None);
-    let mut apart = [0usize; 32];
+    let (mut apart, mut cameras) = ([0usize; 32], 0);
     assert_eq!(theirs.len(), rows.len(), "so many moments");
     for (k, (a, b)) in theirs.chunks_exact(32).zip(rows.chunks_exact(32)).enumerate() {
-        // (Not how many boxes stand round him and their sum: its hull's sides are no longer today's, d5c79452. He walks as today's all the same.)
-        let near = |i: &usize| ![12, 14].contains(i);
-        let exact = [10, 11, 15, 17, 26, 27, 29, 30, 31];
+        // (Not how many floors and boxes are round him nor their sums: its hull's sides are no longer today's, d5c79452. He walks as today's all the same.
+        // How far a camera goes back meets those sides at a moment or two.)
+        let near = |i: &usize| ![11, 12, 13, 14, 16].contains(i);
+        if (a[16] - b[16]).abs() > 1e-9 {
+            println!("moment {k}: a camera {:.2} m back, today's {:.2}", b[16], a[16]);
+            cameras += 1;
+        }
+        let exact = [10, 15, 17, 26, 27, 29, 30, 31];
         let mut wrong = false;
         for i in (0..32).filter(near) {
             held.add(a[i], b[i]);
@@ -207,6 +212,7 @@ fn he_walks_aboard_as_today() {
         }
     }
     held.told(&format!("{} moments walked aboard", rows.len() / 32));
+    assert!(cameras <= 3, "{cameras} moments a camera goes back otherwise");
     assert!(first_wrong.is_none(), "how often each number is not today's: {apart:?}; the first moment: {first_wrong:?}");
 }
 

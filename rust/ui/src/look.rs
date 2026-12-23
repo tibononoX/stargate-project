@@ -131,7 +131,7 @@ pub fn list(ui: &mut Ui, area: egui::ScrollArea, inside: impl FnOnce(&mut Ui)) {
         inside(ui);
         ui.clip_rect()
     });
-    let down = out.state.offset.y;
+    let down = out.state.clamped_offset().y;
     let fade = Fade { clip: out.inner, past: [down, out.content_size.y - out.inner_rect.height() - down].map(|p| p.max(0.0)) };
     if fade.past != [0.0; 2] {
         ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(fading()).push(fade));
@@ -154,7 +154,7 @@ pub fn fade(ctx: &egui::Context, shapes: &mut Vec<ClippedShape>) {
         let mut cut = |top: f32, bottom: f32, by: f32| {
             if at.top() < bottom && at.bottom() > top {
                 let clip_rect = Rect::from_min_max(pos2(clip.left(), top), pos2(clip.right(), bottom));
-                all.push(ClippedShape { clip_rect, shape: if by < 1.0 { thinned(s.shape.clone(), by) } else { s.shape.clone() } });
+                all.push(ClippedShape { clip_rect, shape: if by < 1.0 { thinned(s.shape.clone(), by) } else { s.shape.clone() }, ..s.clone() });
             }
         };
         cut(clip.top() + deep[0], clip.bottom() - deep[1], 1.0);
