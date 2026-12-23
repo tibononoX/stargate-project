@@ -402,6 +402,9 @@ fn a_ticket_given_to_the_owner_says_why_and_is_new_until_it_is_opened() {
     // Given to them once more, it is new again.
     all.issues[0].said.push(said(NOW, "Nor now", Some(State::Review)));
     assert_eq!((all.view(NOW).counts.new, all.view(NOW).waits.len()), (1, v.waits.len()));
+    // (One made to review from the page of bugs, as it was opened: it waits, but is no news.)
+    (all.issues[0].bug, all.issues[0].at) = ("Holes in it".into(), NOW);
+    assert_eq!((all.view(NOW).counts.new, all.view(NOW).counts.review), (0, 1));
 }
 
 fn drawn(ctx: &egui::Context, painter: &mut Painter, size: [usize; 2], pixels: &mut [u32], ui: impl FnMut(&mut egui::Ui)) {

@@ -154,4 +154,18 @@ fn a_picture_opens_in_the_page_s_place() {
     assert_eq!([egui::Key::ArrowRight, egui::Key::ArrowLeft, egui::Key::Escape].map(|k| press(k, &mut shown)), [Some(0), Some(1), None]);
     assert!(shown.asked.is_empty(), "the window stays");
     assert_eq!(shown.pictures.wanted.len(), 2, "each read as it is first shown: {:?}", shown.pictures.wanted);
+    // Clicked where it stands on its ticket's page, wherever that is.
+    let mut all = All::made();
+    all.issues = vec![Issue { n: 4, title: "Holes".into(), files, ..Issue::default() }];
+    let v = all.view(NOW);
+    let mut opened = (0..40).filter_map(|k| {
+        let (mut shown, at) = (Shown { page: Page::Issues, ..Shown::default() }, Pos2::new(900.0, 80.0 + 12.0 * k as f32));
+        let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+            painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
+        }
+        shown.large.map(|l| (l.all.len(), shown.asked.len()))
+    });
+    assert_eq!(opened.next(), Some((2, 0)), "here, and in no other program");
 }

@@ -610,7 +610,9 @@ fn ticketed<'a>(r: &Read<'a>, b: &Bug) -> Option<&'a Issue> {
 }
 /// The name a ticket given to the owner is kept under once they have opened it; none, for any other and for one they have.
 fn unseen(r: &Read, i: &Issue) -> Option<String> {
-    let own = i.state == State::Review && i.moved != OWNER;
+    // (Those made to review from docs/BUGS.md came all at once, fifty of them: always lit, the notice would tell nothing.)
+    let brought = !i.bug.is_empty() && given(i) == i.at;
+    let own = i.state == State::Review && i.moved != OWNER && !brought;
     own.then(|| format!("seen{}@{}", i.n, given(i))).filter(|name| !r.told.away.contains(name))
 }
 fn ticket(r: &Read, i: &Issue, clock: Clock, now: i64) -> Ticket {
