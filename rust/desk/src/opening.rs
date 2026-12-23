@@ -136,9 +136,9 @@ impl Flown {
         }
         if let Some(s) = &mut self.opening.settling {
             s.shaders = (cfg!(target_arch = "wasm32") && !self.drawn && scene.programs.waiting()).then(|| scene.programs.come());
-            // (A page's shaders are compiled on the computer's threads too: all hands once they are, or it would have no room left, `Pool::in_a_page`.)
+            // (A page's shaders are compiled on the computer's threads too: one left to each, or it would have no room left, `Pool::in_a_page`.)
             if cfg!(target_arch = "wasm32") {
-                pool.all_hands(!scene.programs.waiting());
+                pool.hands_but(scene.programs.making());
             }
         }
         let waits = self.waited();

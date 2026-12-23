@@ -232,7 +232,11 @@ impl Programs {
     }
     /// Whether some asked for are still being made: those left for later apart.
     pub fn waiting(&self) -> bool {
-        self.slots.iter().any(|s| s.asked.is_some())
+        self.making() > 0
+    }
+    /// How many are asked for and not there yet.
+    pub fn making(&self) -> usize {
+        self.slots.iter().filter(|s| s.asked.is_some()).count()
     }
 
     /// What a program's kind is drawn with: its own, or the one that draws for it.

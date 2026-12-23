@@ -9,7 +9,7 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 
 - `base/src/jobs.rs`
 
-**Door**: `Pool` (`ask`, `each`, `help`, `lend`, `rest`; `all_hands`, `at_work`, `hands`; `worked`, `worked_by`; `lives`: its threads started by another, a `Life` each; `in_a_page`: how many a page's), `left` and `found` (a life handed to a thread that shares the memory and nothing else), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
+**Door**: `Pool` (`ask`, `each`, `help`, `lend`, `rest`; `all_hands`, `hands_but`, `at_work`, `hands`; `worked`, `worked_by`; `lives`: its threads started by another, a `Life` each; `in_a_page`: how many a page's), `left` and `found` (a life handed to a thread that shares the memory and nothing else), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
 
 Door sum: `92054cf3`
 
@@ -21,7 +21,7 @@ Door sum: `92054cf3`
 
 Four lines, one a need: `ThisFrame`, `UnderTheFeet`, `Ahead`, `Idle`. A thread free takes the first of the first. An `Asked` dropped is not wanted any more: not begun, it is skipped; begun, `Wanted::still` tells it to stop.
 
-As many threads always work as there are whole cores, less two. The rest, up to all that run at once on them less two, sleep but while `all_hands` is asked for: behind a loading screen, whose frames cost nothing (`Flown::new_told`, `settle_anew`, `settled`).
+As many threads always work as there are whole cores, less two. The rest, up to all that run at once on them less two, sleep but while `all_hands` is asked for: behind a loading screen, whose frames cost nothing (`Flown::new_told`, `settle_anew`, `settled`). In a page they work but for one to each shader still being compiled, which takes a thread of the computer too (`hands_but`, `opening.rs`).
 
 How long its jobs took is told by where in the code each was asked (`worked_by`): what a load's table is made of ([a world's load](a-worlds-load.md)).
 

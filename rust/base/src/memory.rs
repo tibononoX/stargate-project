@@ -7,7 +7,7 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::{Cell, UnsafeCell};
 use std::ptr::null_mut;
-use std::sync::atomic::{AtomicBool, Ordering::Acquire, Ordering::Release};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Acquire, Ordering::Relaxed, Ordering::Release};
 
 /// The largest piece kept so, bytes; how many sizes there are up to it: four to each doubling over 64, sixteen apart under.
 const LARGEST: usize = 32 * 1024;
@@ -132,7 +132,7 @@ impl Own {
         let (mut at, mut left) = self.left.get();
         if left < size {
             // SAFETY: the layout's size is not 0. (What was left, less than one piece, is left for good: 3 % of it at the most.)
-            at = unsafe { System.alloc(Layout::from_size_align_unchecked(CUT, 16)) };
+            at = unsafe { large(Layout::from_size_align_unchecked(CUT, 16)) };
             if at.is_null() {
                 return at;
             }
@@ -161,7 +161,7 @@ unsafe impl GlobalAlloc for Memory {
             let (k, size) = size_of(l.size());
             return OWN.with(|o| o.take(k, size));
         }
-        unsafe { System.alloc(l) }
+        unsafe { large(l) }
     }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
         if small(&l) {
@@ -191,6 +191,31 @@ unsafe impl GlobalAlloc for Memory {
         }
         to
     }
+}
+
+/// How much more a page's memory is given each time it has to grow, bytes; how large it was after the last.
+const STEP: usize = 128 << 20;
+static GIVEN: AtomicUsize = AtomicUsize::new(0);
+/// How large a page's memory is; elsewhere it is the computer's own business.
+fn whole() -> usize {
+    #[cfg(target_arch = "wasm32")]
+    return core::arch::wasm32::memory_size(0) << 16;
+    #[cfg(not(target_arch = "wasm32"))]
+    0
+}
+/// A large piece, the library's own. If the page's memory grew for it, more is had with it: a world takes over 2 GB, some 20,000 times 64 KB past the
+/// first (`room`), each with every thread that asks for a large piece waiting.
+///
+/// # Safety
+/// As `GlobalAlloc::alloc`: the layout's size is not 0.
+unsafe fn large(l: Layout) -> *mut u8 {
+    let p = unsafe { System.alloc(l) };
+    let (was, now) = (GIVEN.load(Relaxed), whole());
+    // (By one thread alone; near the most a page may have there is none to be had, and it goes on as it can.)
+    if now > was && GIVEN.compare_exchange(was, now + STEP, Relaxed, Relaxed).is_ok() {
+        room(STEP);
+    }
+    p
 }
 
 /// So many bytes had at once before anything is asked for: a page's memory grows 64 KB at a time else, a third of a millisecond each, all threads waiting.

@@ -69,8 +69,8 @@ pub struct Worked {
 struct Shared {
     queues: [ArrayQueue<(Job, Place)>; 4],
     closing: AtomicBool,
-    /// Whether its other threads work too (`Pool::all_hands`).
-    all: AtomicBool,
+    /// How many of its other threads work too (`Pool::hands_but`).
+    more: AtomicUsize,
     /// How long its threads have worked in all, ns; and by where their jobs were asked.
     worked: AtomicU64,
     by: Mutex<Vec<Worked>>,
@@ -275,7 +275,7 @@ impl Pool {
         let shared = Arc::new(Shared {
             queues: core::array::from_fn(|_| ArrayQueue::new(ROOM)),
             closing: AtomicBool::new(false),
-            all: AtomicBool::new(false),
+            more: AtomicUsize::new(0),
             worked: AtomicU64::new(0),
             by: Mutex::new(Vec::with_capacity(PLACES)),
         });
@@ -284,7 +284,7 @@ impl Pool {
             let (s, me) = (shared.clone(), me.clone());
             Box::new(move || {
                 let _ = me.set(std::thread::current());
-                works(&s, k >= always);
+                works(&s, k.checked_sub(always));
             })
         };
         let lives = wake.iter().enumerate().map(life).collect();
@@ -311,7 +311,7 @@ impl Pool {
 
     /// The same in a page, told how many threads the computer runs at once: a browser's cannot give way to all else on it as a computer's do (`works`), so
     /// a twentieth are left free, one at least, and one for the page (the owner, 2026-12-23: "don't take ALL the power, like leave 5% or something").
-    /// The more work only while no shader is being compiled, which takes their room (`draw/src/apart.js`, by the same count).
+    /// The more give their room to the shaders being compiled, one to each (`hands_but`; `draw/src/apart.js`, by the same count).
     pub fn in_a_page(at_once: usize) -> [usize; 2] {
         let room = at_once.saturating_sub(at_once.div_ceil(20) + 1).max(1);
         let always = Pool::shared_out(at_once / 2, at_once)[0].min(room);
@@ -325,7 +325,12 @@ impl Pool {
     /// All its threads at work, or those alone that always are: while a world is waited for behind a loading screen, whose frames cost nothing, the
     /// computer's other half is of use too.
     pub fn all_hands(&self, on: bool) {
-        if self.shared.all.swap(on, Relaxed) != on && on {
+        self.hands_but(if on { 0 } else { usize::MAX });
+    }
+    /// All its threads but so many, those that always are still at work: the room left to what else the computer does for it (a page's shaders).
+    pub fn hands_but(&self, others: usize) {
+        let more = self.wake.len().saturating_sub(others).saturating_sub(self.always);
+        if self.shared.more.swap(more, Relaxed) < more {
             self.wake(1);
         }
     }
@@ -335,7 +340,7 @@ impl Pool {
     }
     /// How many work now.
     pub fn at_work(&self) -> usize {
-        if self.shared.all.load(Relaxed) { self.hands() } else { self.threads() }
+        (self.always + self.shared.more.load(Relaxed)).min(self.hands())
     }
     /// How long its threads have worked in all: beside how long has gone by, how much of them a load leaves idle.
     pub fn worked(&self) -> Duration {
@@ -441,13 +446,14 @@ impl Drop for Pool {
 }
 
 /// A thread's life: `more`, one of those that work only while all hands are asked for (and then beside all else on the computer, not after it).
-fn works(s: &Shared, more: bool) {
+/// `more`: which of those that do not always work it is, if it is one.
+fn works(s: &Shared, more: Option<usize>) {
     may_wait();
-    if !more {
+    if more.is_none() {
         below_others();
     }
     while !s.closing.load(Relaxed) {
-        match if more && !s.all.load(Relaxed) { None } else { s.pop(0, 4) } {
+        match if more.is_some_and(|k| k >= s.more.load(Relaxed)) { None } else { s.pop(0, 4) } {
             Some(job) => s.timed(job),
             None => std::thread::park(),
         }
@@ -592,6 +598,12 @@ mod tests {
         assert_eq!((pool.threads(), pool.at_work()), (1, 4));
         pool.all_hands(false);
         assert_eq!(wait(&mut pool.ask(Need::Idle, |_| 1)), Some(1), "the one goes on");
+        // (Room left to others, one thread each; the one that always works is never theirs.)
+        assert_eq!([0, 1, 3, 4, 90].map(|n| (pool.hands_but(n), pool.at_work()).1), [4, 3, 1, 1, 1]);
+        pool.hands_but(1);
+        let met = Arc::new(std::sync::Barrier::new(3));
+        let mut all: Vec<_> = (0..3).map(|_| met.clone()).map(|m| pool.ask(Need::Ahead, move |_| m.wait().is_leader())).collect();
+        assert_eq!(all.iter_mut().filter_map(wait).filter(|leads| *leads).count(), 1, "three at once");
     }
 
     #[test]
