@@ -42,6 +42,13 @@ pub struct View {
     /// How many pixels wide.
     pub across: u32,
 }
+impl View {
+    /// How wide its narrowest pixel is, a share of how far off what it sees is: one in its corners, square to its way.
+    pub fn narrowest(&self) -> f64 {
+        let [wide, tall, across] = [f64::from(self.wide), f64::from(self.tall), f64::from(self.across)];
+        2.0 * wide / across / (1.0 + wide * wide * (1.0 + tall * tall))
+    }
+}
 /// What the card has read back, as it comes: the sky's light on the land, once a world; the sky's picture's mean light, every few beats.
 #[derive(Clone, Debug, Default)]
 pub struct Back {
