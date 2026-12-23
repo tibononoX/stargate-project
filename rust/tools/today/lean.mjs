@@ -247,6 +247,13 @@ const HIGH = [
   ['smoothstep(0.6, 0.68, vn3_plant(at * 55.0 + 3.1)) * min(1.0, tr.u_blooms[v_h].w * 2.0)', 'herbDots_(at) * min(1.0, tr.u_blooms[v_h].w * 2.0)'],
   ['smoothstep(0.6, 0.68, vn3_sprigged(at * 55.0 + 3.1)) * min(1.0, pn.u_bloom.w * 2.0)', 'herbDots_(at) * min(1.0, pn.u_bloom.w * 2.0)'],
   ['  if (mat == 33) {\n    let q: vec3f = at * 4.0;', '  if (mat == 33) {\n    let q: vec3f = at * 9.0;'],
+  // (What climbs a tree and hangs from it, slice 8: climbers.wgsl.)
+  ['made/light, made/sky, ship, shrubs, herbs, trip, world', 'made/light, made/sky, ship, shrubs, herbs, climbers, trip, world'],
+  ['fn cutFlora(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 64) {\n    return climbCut_(m, uv, v_k_trees, tr.u_shares[v_h].x);\n  }\n  if (head(m))'],
+  ['fn cutFlora_bake(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_bake(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 64) {\n    return climbCutFar_(m, uv, v_k_bake, tr.u_shares[v_h].x);\n  }\n  if (head(m))'],
+  ['fn cutFlora_shady(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_shady(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 64) {\n    return climbCut_(m, uv, v_k_shady, tr.u_shares[v_h].x);\n  }\n  if (head(m))'],
+  ['  if (mat == 18 || mat == 19) {\n    *foliage = 1.0;\n    return year_trees(', '  if (mat >= 64) {\n    return climbPaint_(mat, uv, colour, k, year_trees(vec3f(1.0), uv, k, is), foliage);\n  }\n  if (mat == 18 || mat == 19) {\n    *foliage = 1.0;\n    return year_trees('],
+  ['  if (mat == 18 || mat == 19) {\n    *foliage = 1.0;\n    return year_bake(', '  if (mat >= 64) {\n    return climbPaint_(mat, uv, colour, k, year_bake(vec3f(1.0), uv, k, is), foliage);\n  }\n  if (mat == 18 || mat == 19) {\n    *foliage = 1.0;\n    return year_bake('],
   // (A mossy mound's moss is a leaf's: in its world's own colour, as its plants are.)
   ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant('],
   ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged('],

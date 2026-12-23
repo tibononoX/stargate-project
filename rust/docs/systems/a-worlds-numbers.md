@@ -13,6 +13,7 @@ The one block that every rule of land reads of a world, on the card and by the p
 - `world/tests/fungi.rs`
 - `world/tests/bushes.rs`
 - `world/tests/herbs.rs`
+- `world/tests/climbers.rs`
 - `world/tests/stones.rs`
 - `world/tests/grass.rs`
 - `world/tests/grass_sheet.rs`
@@ -43,6 +44,8 @@ In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMa
 9. `tree_rows`, the grass's rows (`WorldGrass::rows`: its kinds' seen shares [1, 0] till their pictures are measured), then the rest of the block from the body, the map's kit and its craters.
 
 **What the Ascended Editor saved** (its phase A5; docs/ascended-editor-plan/03-tabs.md §4): `rust/saved/<family>/<thing>.json`, a thing's numbers by name, built in by `desk/build.rs` (`FILES`, read again as a file there changes) and read by `desk::saved::read` into `world::saved::Saved`, the code's with each thing laid over by name (`Saved::lay`: what is not the game's thing, name, count of numbers, finite, a range the right way up, refused in words, never laid). `Worlds::saved` ([worlds](worlds.md)) gives it to the facts of each world made (`Facts::saved`), but one held to today's (`as_today`); its makers read it as a value (`Whose::saved`): today the grass's 20 forms (below). A world made before a file changed keeps what it was made with. Worlds seen from afar (`desk/src/afar.rs`) are made with the code's: no blade shows there.
+
+**What climbs its trees**: `trees.rs` `host_of` says what a kind of tree is to a climber (broad, giant, needled, mossy, swamp, or none); `forms::climbers::climbers` then draws three forms at most by its role's place, kept in its `Matter` ([a tree meshed](a-tree-meshed.md)); nothing of it is in the block.
 
 ## What is modular
 

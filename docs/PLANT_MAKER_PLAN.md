@@ -45,6 +45,7 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [15](plant-maker-plan/15-tall-grass.md) | **Grass as tall as it grows, walked through** (the owner, 2026-12-22): how tall grass grows on the Earth, form by form; a kind's height by its form, its wetness and its gravity, 2 m of leaf at most; new forms (tallgrass prairie, wild grain, giants); one's way through it kept and the blades pushed aside, standing again; its cost; tests | 52 |
 | [16](plant-maker-plan/16-bushes-as-built.md) | **Bushes, as built** (slice 6): the nineteen forms, a world's own eight at most, how many a hectare, drawn depth first; what differs from part 09 and why; what is not done | 43 |
 | [17](plant-maker-plan/17-small-plants-as-built.md) | **Small plants, as built**: the thirty-six forms, a world's 22 by nine places and the parts they take, how many stand where; what differs from part 10; found on the way (the leaf tint laid twice, the reed beds, the seed heads) | 49 |
+| [18](plant-maker-plan/18-climbers-as-built.md) | **Vines and lianas, as built** (slice 8): the nine forms, which trees have them and how each tree carries its own share; what differs from part 11 (no overlay, no laden runs, the ball counts them); what is not done | 57 |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 

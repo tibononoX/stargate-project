@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, trip, world
+//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, climbers, trip, world
 
 var<private> p_at: vec4f;
 
@@ -775,6 +775,9 @@ fn cutFlora(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
   }
+  if (m >= 64) {
+    return climbCut_(m, uv, v_k_trees, tr.u_shares[v_h].x);
+  }
   if (head(m)) {
     return offHead(m, uv, is);
   }
@@ -1034,6 +1037,9 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
     *foliage = 1.0;
     let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
     return year_trees(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+  }
+  if (mat >= 64) {
+    return climbPaint_(mat, uv, colour, k, year_trees(vec3f(1.0), uv, k, is), foliage);
   }
   if (mat == 18 || mat == 19) {
     *foliage = 1.0;
@@ -1747,6 +1753,9 @@ fn cutFlora_bake(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
   }
+  if (m >= 64) {
+    return climbCutFar_(m, uv, v_k_bake, tr.u_shares[v_h].x);
+  }
   if (head(m)) {
     return offHead(m, uv, is);
   }
@@ -2006,6 +2015,9 @@ fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, 
     *foliage = 1.0;
     let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
     return year_bake(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+  }
+  if (mat >= 64) {
+    return climbPaint_(mat, uv, colour, k, year_bake(vec3f(1.0), uv, k, is), foliage);
   }
   if (mat == 18 || mat == 19) {
     *foliage = 1.0;
@@ -2488,6 +2500,9 @@ fn offStrips_shady(m: i32, uv: vec2f) -> bool {
 fn cutFlora_shady(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
+  }
+  if (m >= 64) {
+    return climbCut_(m, uv, v_k_shady, tr.u_shares[v_h].x);
   }
   if (head(m)) {
     return offHead(m, uv, is);

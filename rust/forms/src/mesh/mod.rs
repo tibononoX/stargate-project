@@ -33,6 +33,13 @@ pub mod mat {
     pub const HEAD: f64 = 61.0;
     pub const WHORL: f64 = 62.0;
     pub const STEM: f64 = 63.0;
+    /// What climbs a tree and hangs from it (draw/shaders/climbers.wgsl), its own number which of its trees show it: a rope or a stem, a card of leaves
+    /// green all year, one whose leaves go with its host's, a card of strands, a shelf of fungus.
+    pub const ROPE: f64 = 64.0;
+    pub const CREEPER: f64 = 65.0;
+    pub const CREEPER_FALLS: f64 = 66.0;
+    pub const BEARD: f64 = 67.0;
+    pub const SHELF: f64 = 68.0;
     /// Those that are leaves (a crown's, darker inside it): today's list whole, the hand-made trees' too.
     pub const LEAVES: [u32; 31] = [13, 12, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 34, 38, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51, 53, 55, 58, 60, 61, 62, 63];
 }

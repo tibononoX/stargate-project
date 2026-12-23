@@ -23,13 +23,15 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 - `forms/src/flora/culms/profile.rs`
 - `forms/src/flora/culms/lay.rs`
 - `forms/src/flora/culms/tube.rs`
+- `forms/src/climbers/lay.rs`
+- `forms/tests/climbers.rs`
 - `forms/tests/meshed.rs`
 - `forms/tests/ribbed.rs`
 - `forms/tests/culms.rs`
 
 **Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md); a column cactus, a bamboo its own maker's), `LIMITS`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it; `feet`: a bamboo's posts, x, z and radius, empty for every other), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers). The column cacti (`flora::ribbed`, plant-maker-plan/04): `whole` (a `Whole` of `Sort::Ribbed`, of a form asked or its seed's), `whole_in` (the same from a table of the forms' ranges given, as the Ascended Editor saved it: `Columns`), `made`, `Ribbed` (`of`, `of_in`; its `most` and `ribs` from the table it was drawn by, what laying it out reads), `ColumnForm`, `COLUMN_FORMS` (each by its name), `FORMS` (`Range`, `Ribs`), `AIMS`, `RATIO`, `most_triangles`, `laid` (`Laid`, `Stem`, `Ring`: its stems' rings and their ribs). The bamboos (`flora::culms`, plant-maker-plan/03): `whole` (a `Whole` of `Sort::Culms`, of a form asked or its place's and its seed's), `whole_in` (from a table of the forms' ranges given: `Bamboos`), `made`, `Culms` (`of`, `of_in`; `Node`, what its nodes are painted by; its `own`, its form's own numbers from the table it was drawn by: laying out and meshing read nothing else), `BambooForm`, `BAMBOO_FORMS` (each by its name), `FORMS` (`Range`, its `odds_at` a place; `Own`), `RATIO`, `most_triangles`, `laid` (`Laid`, `Culm`, `Ring`, `COUNT`), `Joints` (a culm's internodes: `below`, how many lie under a place; `SHORT`).
 
-Door sum: `d60f7ce4`
+Door sum: `772bbab0`
 
 ## In and out
 
@@ -49,6 +51,8 @@ The field is kept in 32 bits and every sum is in today's order, as in the growin
 
 **A bamboo** (`flora/culms`), nothing grown: its form's ranges are one table (`forms.rs`). `lay.rs` places 6 to 8 culms (a clump's round its foot, leaning out, a grove's 1.5 m apart and more), each a line that bends over at its top as far as its form arches, one or two of this year's white with wax, a shoot or two in their sheaths, an old one's last dead. `profile.rs` gives each its internodes, short at the foot, longest at some 0.42 of their count. `tube.rs` meshes them: rings by length and by bend, never one a node: each corner tells how many internodes lie below it (`mat::CULM`), and the paint draws a node at every whole number, so the middle level's few rings keep them all. Branches leave the nodes on one side and the other in turn (full level only); leaves are the trees' sprays, few leaves to each, hanging, each culm's lit as one plume, as many as its triangles leave room for and bigger for those missing.
 
+**What climbs it** (`Matter.climbers`, [a world's species](a-worlds-species.md); none on a tree of today's). `climbers/lay.rs` lays it after the wood and before the leaves, on the skeleton's joints and what was drawn of them, within 0.17 of the level's triangles (`SHARE`), which the leaves then have less; none on a sapling or a fallen tree, each form from its own age on (ivy half-grown, ropes grown, shelves old). Each thing carries its own number over its material (`mat::ROPE`, `CREEPER`, `CREEPER_FALLS`, `BEARD`, `SHELF`: 64 to 68), so that each standing tree shows its own share ([trees drawn](trees-drawn.md)). The ball counts them at both levels; the crown's box does not.
+
 ## What is modular
 
 A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in `mat`, and its painting in the trees' shader (to come).
@@ -56,6 +60,8 @@ A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in 
 ## What must hold
 
 - 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers, and packed as the game keeps them: `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
+
+- A climbed tree within `LIMITS` at every age, its climbers within its ball at both levels, its twigs last, none on a sapling, the same made again: `a_climbed_tree_holds`; each form within its ranges, some 92 of 100 right-handed: `each_form_is_drawn_within_its_ranges`; none where it is dry or open, beards and shelves alone where it is cold: `a_place_has_its_own`.
 
 ## Why so
 

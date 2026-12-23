@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 /// Each family's first salt and its files (a folder ends in `/`), from `rust/`.
-const FAMILIES: [(&str, u32, &[&str]); 7] = [
+const FAMILIES: [(&str, u32, &[&str]); 8] = [
     ("grass", 6000, &["forms/src/grass/", "world/src/numbers/grass/"]),
     ("cacti", 6020, &["forms/src/flora/ribbed/", "forms/src/flora/cacti/"]),
     ("bamboo", 6040, &["forms/src/flora/culms/", "world/rules/bamboo.wgsl"]),
@@ -13,6 +13,7 @@ const FAMILIES: [(&str, u32, &[&str]); 7] = [
     ("stones", 6080, &["forms/src/rocks/"]),
     ("bushes", 6100, &["forms/src/flora/shrubs/"]),
     ("small plants", 6120, &["forms/src/flora/herbs/"]),
+    ("climbers", 6140, &["forms/src/climbers/"]),
 ];
 const BLOCK: std::ops::Range<u32> = 6000..6200;
 const EACH: u32 = 20;
