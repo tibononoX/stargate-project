@@ -349,7 +349,7 @@ fn drawn(ctx: &egui::Context, painter: &mut Painter, size: [usize; 2], pixels: &
     raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
     let out = ctx.run_ui(raw, ui);
     painter.take(&out.textures_delta);
-    painter.paint(&mut Sheet { pixels, size }, &ctx.tessellate(out.shapes, out.pixels_per_point), ppp);
+    painter.paint(&mut Sheet { pixels, size }, &ctx.tessellate(out.shapes, out.pixels_per_point), &overview::parts::fades(ctx), ppp);
 }
 
 #[test]
@@ -385,6 +385,34 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
             let changed = pixels.iter().zip(&before).filter(|(a, b)| a != b).count();
             assert!(changed > 2000, "{}: {changed} pixels drawn", page.1);
             assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
+        }
+    }
+}
+
+/// A list longer than its place fades into what is behind it where there is more, little by little; at its own end it stands whole.
+#[test]
+fn a_list_fades_where_it_goes_on() {
+    let (ctx, mut painter) = (egui::Context::default(), Painter::default());
+    let size = [300, 300];
+    let ppp = ui::look::pixels_per_point([300, 300]);
+    let place = Rect::from_min_max(Pos2::ZERO, Pos2::new(300.0, 200.0) / ppp);
+    for (long, fades) in [(2.0, true), (0.9, false)] {
+        let mut pixels = vec![0; 300 * 300];
+        drawn(&ctx, &mut painter, size, &mut pixels, |ui| {
+            overview::parts::fades_anew(ui.ctx());
+            overview::parts::scrolled(ui, place, "list", |ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(place.width(), place.height() * long), egui::Sense::hover());
+                ui.painter().rect_filled(r, 0.0, Color32::WHITE);
+            });
+        });
+        let tone = |y: usize| pixels[y * 300 + 100] & 255;
+        assert_eq!([tone(2), tone(90)], [255; 2], "whole at its top");
+        if fades {
+            let end = 200 - (overview::paint::FADES * ui::look::UNIT * ppp) as usize;
+            assert_eq!((end..199).filter(|y| tone(y + 1) > tone(*y)).count(), 0, "less and less seen");
+            assert!(tone(end - 2) == 255 && (90..165).contains(&tone((end + 200) / 2)) && tone(198) < 60, "{} {} {}", tone(end - 2), tone((end + 200) / 2), tone(198));
+        } else {
+            assert_eq!(tone(170), 255, "nothing past its end");
         }
     }
 }

@@ -3,10 +3,11 @@
 use std::sync::Arc;
 
 use egui::text::{LayoutJob, TextWrapping};
-use egui::{Align2, Color32, FontId, Galley, Painter, Pos2, Rect, Response, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Context, FontId, Galley, Id, Painter, Pos2, Rect, Response, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use crate::clock::{now, since};
+use crate::paint::{FADES, Fade};
 use crate::read::record::At;
 use crate::view::{Row, SEGMENTS, Tile};
 
@@ -53,11 +54,35 @@ pub fn scrolled(ui: &mut Ui, r: Rect, name: &str, inside: impl FnOnce(&mut Ui)) 
     ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
         // (Within what is seen of the sheet it stands on, if that is scrolled too.)
         ui.set_clip_rect(r.expand(1.0).intersect(ui.clip_rect()));
-        ScrollArea::vertical().id_salt(name).auto_shrink([false, false]).show(ui, |ui| {
+        fading(ui, ScrollArea::vertical().id_salt(name).auto_shrink([false, false]), |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             inside(ui);
         });
     });
+}
+/// What is scrolled, its ends fading where there is more past them, never cut; how far down it is, points.
+pub fn fading(ui: &mut Ui, area: ScrollArea, inside: impl FnOnce(&mut Ui)) -> f32 {
+    let out = area.show(ui, |ui| {
+        inside(ui);
+        ui.clip_rect()
+    });
+    let (clip, down) = (out.inner, out.state.clamped_offset().y);
+    let top = out.inner_rect.top() - down;
+    let past = [clip.top() - top, top + out.content_size.y - clip.bottom()];
+    // (Little by little as it is scrolled, or it would jump.)
+    let fade = Fade { clip, ends: past.map(|p| (p / (FADES * UNIT)).clamp(0.0, 1.0)) };
+    if fade.ends != [0.0; 2] {
+        ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(Id::new(FADING)).push(fade));
+    }
+    down
+}
+const FADING: &str = "fading";
+/// The lists that fade, of the page being laid out: none yet, as it begins; all of them, once it is.
+pub fn fades_anew(ctx: &Context) {
+    ctx.data_mut(|d| d.remove::<Vec<Fade>>(Id::new(FADING)));
+}
+pub fn fades(ctx: &Context) -> Vec<Fade> {
+    ctx.data(|d| d.get_temp(Id::new(FADING))).unwrap_or_default()
 }
 
 pub fn tone(at: At) -> Color32 {

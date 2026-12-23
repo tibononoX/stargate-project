@@ -207,6 +207,7 @@ report: its frames and the land alone."
 /// The whole window; `full`, whether it takes the whole screen.
 pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let screen = ui.max_rect();
+    parts::fades_anew(ui.ctx());
     edge(ui.painter(), screen);
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);

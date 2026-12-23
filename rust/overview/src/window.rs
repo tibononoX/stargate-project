@@ -14,7 +14,8 @@ use overview::live::{self, Live, Watch};
 use overview::opens;
 use overview::pages::issues::{Picked, pick};
 use overview::pages::{self, Asked, Page, Shown, Writing};
-use overview::paint::{Painter, Sheet, cut_corners, glass};
+use overview::paint::{Fade, Painter, Sheet, cut_corners, glass};
+use overview::parts::fades;
 use overview::pictures::{self, Wanted};
 use overview::read::issues::{self, Draft, OWNER, State};
 use overview::read::place::Place;
@@ -42,7 +43,7 @@ type Surface = softbuffer::Surface<Rc<Window>, Rc<Window>>;
 struct Drawn {
     ctx: egui::Context,
     painter: Painter,
-    last: (Vec<ClippedShape>, [usize; 2]),
+    last: (Vec<ClippedShape>, [usize; 2], Vec<Fade>),
 }
 /// When egui wants to lay out again, the pointer it asks for, whether there is anything new to paint.
 struct Laid {
@@ -75,7 +76,7 @@ impl Drawn {
         // (New letters alone change nothing seen: what shows them is new too.)
         self.painter.take(&out.textures_delta);
         out.textures_delta.clear();
-        let now = (std::mem::take(&mut out.shapes), size);
+        let now = (std::mem::take(&mut out.shapes), size, fades(&self.ctx));
         let new = now != self.last;
         self.last = now;
         let copied = out.platform_output.commands.iter().find_map(|c| if let egui::OutputCommand::CopyText(t) = c { Some(t.clone()) } else { None });
@@ -85,7 +86,7 @@ impl Drawn {
     fn paint(&self, sheet: &mut Sheet, full: bool) {
         let ppp = look::pixels_per_point(sheet.size.map(|s| s as u32));
         glass(sheet, if full { 0.0 } else { CUT * look::UNIT * ppp }, 2.0 * look::UNIT * ppp);
-        self.painter.paint(sheet, &self.ctx.tessellate(self.last.0.clone(), ppp), ppp);
+        self.painter.paint(sheet, &self.ctx.tessellate(self.last.0.clone(), ppp), &self.last.2, ppp);
         cut_corners(sheet, if full { 0.0 } else { CUT * look::UNIT * ppp });
     }
 }

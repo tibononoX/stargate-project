@@ -5,7 +5,8 @@ use ui::look::{self, UNIT};
 use super::{Shown, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{now, since, took};
-use crate::parts::{BOTH, Shape, bar, columns, counting, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::paint::FADES;
+use crate::parts::{BOTH, Shape, bar, columns, counting, fading, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::view::{Row, Slot, View};
 
 /// The room left round the words of a turn's row, units.
@@ -25,8 +26,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         if let Some(down) = shown.down.take() {
             area = area.vertical_scroll_offset(down * UNIT);
         }
-        let out = area.show(ui, |ui| page(ui, Rect::from_min_size(ui.max_rect().min, r.size()), v, shown));
-        shown.at = out.state.clamped_offset().y / UNIT;
+        shown.at = fading(ui, area, |ui| page(ui, Rect::from_min_size(ui.max_rect().min, r.size()), v, shown)) / UNIT;
     });
 }
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
@@ -104,7 +104,8 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) -> (usize, f32) {
         if v.done.is_empty() {
             none(ui, "Nothing yet.");
         }
-        finished(ui, &v.done, r.bottom())
+        // (Clear of where the page fades.)
+        finished(ui, &v.done, r.bottom() - FADES * UNIT)
     })
 }
 
