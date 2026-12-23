@@ -105,10 +105,10 @@ pub fn read(file: &Path) -> BTreeMap<PathBuf, Arc<Run>> {
     let one = |l| Some((run(&serde_json::from_str(l).ok()?)?, l));
     let mut all: BTreeMap<PathBuf, (Arc<Run>, &str)> = page.lines().filter_map(one).map(|(r, l)| (r.path.clone(), (Arc::new(r), l))).collect();
     if all.len() > MOST {
-        let mut at: Vec<i64> = all.values().map(|r| r.0.at).collect();
+        let mut at: Vec<i64> = all.values().map(|r| r.0.last).collect();
         at.sort_unstable();
         let from = at[at.len() - MOST];
-        all.retain(|_, r| r.0.at >= from);
+        all.retain(|_, r| r.0.last >= from);
     }
     if page.lines().count() > MANY {
         let page: String = all.values().map(|r| format!("{}\n", r.1)).collect();

@@ -284,7 +284,7 @@ impl Reading {
         let kept = self.kept.get_or_insert_with(|| kept::read(file));
         let mut found: Vec<(PathBuf, String, (i64, u64))> = Vec::new();
         // (Those older than all that are kept were let go: they are not taken up again.)
-        let from = kept.values().map(|r| r.at).min().filter(|_| kept.len() >= kept::MOST).unwrap_or(0);
+        let from = kept.values().map(|r| r.last).min().filter(|_| kept.len() >= kept::MOST).unwrap_or(0);
         if again {
             let trees = std::fs::read_dir(repo.join(".claude/worktrees")).into_iter().flatten().flatten().map(|e| e.path());
             for tree in trees.chain([repo.to_path_buf()]) {
