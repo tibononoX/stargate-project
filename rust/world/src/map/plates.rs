@@ -132,6 +132,11 @@ pub struct Shape {
     pub shift: f64,
     pub crust: f64,
 }
+/// How high a continent stands away from its belts, m, before its sea: low platforms and plains, wide swells over them (`n`: its noise there), lower towards its
+/// coasts, where its crust thins out: a plain along each that no plate dives under.
+fn inland(n: f64, crust: f64) -> f64 {
+    (130.0 + 260.0 * smooth(0.40, 0.62, n) + 520.0 * smooth(0.60, 0.80, n)) * (0.35 + 0.65 * smooth(0.66, 0.95, crust))
+}
 /// How two plates move against each other at a place of the first: over 0 they push together, under it they part, in their own speeds (1 some 6 cm a year).
 pub fn push_of(mine: &Plate, other: &Plate, [x, y, z]: V3) -> f64 {
     let [mut tx, mut ty, mut tz] = [other.at[0] - mine.at[0], other.at[1] - mine.at[1], other.at[2] - mine.at[2]];
@@ -233,8 +238,8 @@ impl Ground {
             return Shape { raw, mount: smooth(0.55, 0.75, self.noise(d, 5.0, 3, own + 31, finer.rough)), ..Shape::default() };
         };
         let grain = self.grain(d, finer.crust);
-        let continent = smooth(0.3, 0.7, self.crust(d, r, grain));
-        let interior = 300.0 + 800.0 * (self.noise(d, 4.0, 3, own + 52, finer.interior) - 0.5);
+        let crust = self.crust(d, r, grain);
+        let (continent, interior) = (smooth(0.3, 0.7, crust), inland(self.noise(d, 4.0, 3, own + 52, finer.interior), crust));
         let floor = -deep - 600.0 * (self.noise(d, 6.0, 2, own + 53, finer.floor) - 0.5);
         let stray = 420.0 * (self.noise(d, 12.0, 2, own + 55, finer.rift) - 0.5);
         let place = Place { ground: self, d, deep, grain, continent, stray };

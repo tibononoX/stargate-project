@@ -78,6 +78,11 @@ fn rockAt(way: vec3f) -> f32 {
   return tile_.rock.w * ((1.0 + k) / sqrt(dot(e, e)) - 1.0);
 }
 
+// How high a continent stands away from its belts, m: low platforms and plains, wide swells over them, lower towards its coasts, where its crust thins out.
+fn inland(n: f32, crust: f32) -> f32 {
+  return (130.0 + 260.0 * smooth_(0.40, 0.62, n) + 520.0 * smooth_(0.60, 0.80, n)) * (0.35 + 0.65 * smooth_(0.66, 0.95, crust));
+}
+
 // A place's land before its sea and its volcanoes: its height (m), how mountainous (globeMap.ts shapeAt); deep: its ocean floor's depth for its age there (m).
 fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f32, raw: ptr<function, f32>, mount: ptr<function, f32>) {
   // (A small moon's land is its shape alone: no swells, no ranges.)
@@ -100,7 +105,7 @@ fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f3
     crust = 0.1 + 0.54 * thinned(into, pushOf(who.x, who.w, d), own) + grain;
   }
   let continent: f32 = smooth_(0.3, 0.7, crust);
-  let interior: f32 = 300.0 + 800.0 * (N[4] - 0.5);
+  let interior: f32 = inland(N[4], crust);
   let floor_: f32 = -deep - 600.0 * (N[5] - 0.5);
   // What the edges between its three nearest plates make there, each two of them as much as they are the nearest: never a step where one takes over.
   let w: vec3f = unit(d + 0.3 * (vec3f(N[0], N[1], N[2]) - 0.5));

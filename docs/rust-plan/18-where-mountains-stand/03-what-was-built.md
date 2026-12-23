@@ -69,3 +69,32 @@ The old belts themselves, on the sketch the rule was drawn from (the same number
 (-10 °C at its sea, its land's mean): its glaciers wear its ranges down to their snow line (`stands::ice_cap`), so they stand some 800 m high.
 
 **What moved**: the land, the climate, the woods and the gate of every world of plates, once more. Everything else has the same map to the bit.
+
+## Low land
+
+**A4, done on 2026-12-23.** A continent away from its belts is no longer one noise about 300 m: low platforms some 130 m high as they are made, wide swells of 260 and 520 m more
+over them, and all of it lower by up to two thirds where its crust thins out, towards its coasts (`plates.rs` and `tilePlates.wgsl`, `inland`). A coast a plate dives under
+keeps its mountains and has no such plain.
+
+| The seventeen worlds, at the map's scale | First | After A3 | After A4 | Aimed at | The Earth |
+|---|---|---|---|---|---|
+| Low plains, the middle one | 13.7 % | 14.0 % | 22.2 % | 15 to 40, on worlds with land over two fifths of the globe | 25.9 |
+| Rugged land | 9.1 % | 15.6 % | 15.5 % | 12 to 28 | 23.1 |
+| Rugged land over 1,000 km from the sea | 2.3 % | 11.1 % | 11.4 % | 8 to 25 | 24.6 |
+
+World 3000's land by how far from its sea, at 28 km, the middle height, away from high land and near it (over 1,500 m within 300 km):
+
+| Km from the sea | 0 to 60 | 60 to 120 | 120 to 200 | 200 to 300 | 300 to 450 | 450 to 700 |
+|---|---|---|---|---|---|---|
+| Quiet coasts, first | 70 m | 230 | 389 | 484 | 524 | 563 |
+| Quiet coasts, after A4 | 78 m | 235 | 360 | 438 | 468 | 500 |
+| The Earth's | 59 m | 159 | 213 | 241 | 290 | 308 |
+| By mountains, after A4 | 288 m | 713 | 990 | 1,018 | 899 | 900 |
+| The Earth's | 186 m | 619 | 927 | 1,048 | 972 | 1,063 |
+
+So its plains along quiet coasts (under 300 m) are some 150 km wide, where aimed at (50 to 300); none by mountains.
+
+**Not reached on every world**: of the seven with land over two fifths of the globe, 3000, 1 and 10 have their 15 to 22 %; 12 has 49; 114, 14 and 7 have 10, 10 and 6. Those three are
+as flat as the others (49, 79 and 57 % of their land has less than 300 m of relief within 140 km), but it stands 440 to 610 m over a sea that lies low: each world's own, by its water.
+
+**What moved**: the land, the climate, the woods and the gate of every world of plates.
