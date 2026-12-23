@@ -323,6 +323,8 @@ async function done(order) {
 let wrong = 0;
 try {
   for (const d of ['Page', 'Runtime', 'Inspector']) await ask(`${d}.enable`);
+  // (As a window in front has: a page without the focus may not hold the mouse.)
+  await ask('Emulation.setFocusEmulationEnabled', { enabled: true });
   await ask('Emulation.setDeviceMetricsOverride', { width: wide, height: tall, deviceScaleFactor: 1, mobile: false });
   await ask('Page.addScriptToEvaluateOnNewDocument', { source: args.includes('--keep-shaders') ? WATCH + KEEP : WATCH });
   if (args.some((a) => a.startsWith('--threads='))) await ask('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: threads });

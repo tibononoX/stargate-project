@@ -1,8 +1,12 @@
 //! The mouse caught by the view, as today's game has it: a click in the view takes it, hidden and held there (locked where the system can, else
 //! kept in the window and brought back to its middle), and it turns the view with no button; a menu, Esc, the window left or the DHD's use free
-//! it. Freed by the window left, a click takes it again; freed by a menu or the DHD, it comes back by itself once that lets it go.
+//! it. Freed by the window left, a click takes it again; freed by a menu or the DHD, it comes back by itself once that lets it go. In a page the
+//! browser holds it, and Esc is the browser's while it does: it lets the mouse go and tells the game of no key (`let_go`).
 use winit::dpi::PhysicalPosition;
 use winit::window::{CursorGrabMode, Window};
+
+/// A browser that does not hold the mouse so long after it was asked to has refused: it does for a second or so after Esc, s.
+const REFUSED: f64 = 0.5;
 
 #[derive(Default)]
 pub struct Caught {
@@ -16,6 +20,9 @@ pub struct Caught {
     pub at: [f64; 2],
     /// Driven by orders: the computer's own mouse stays its owner's, never held nor hidden.
     apart: bool,
+    /// In a page: when the browser was asked for it, and whether it has held it since.
+    asked: Option<web_time::Instant>,
+    held: bool,
 }
 
 impl Caught {
@@ -32,6 +39,7 @@ impl Caught {
             if self.apart {
                 return;
             }
+            (self.asked, self.held) = (on.then(web_time::Instant::now), false);
             if on {
                 if window.set_cursor_grab(CursorGrabMode::Locked).is_err() {
                     self.confined = window.set_cursor_grab(CursorGrabMode::Confined).is_ok();
@@ -46,8 +54,57 @@ impl Caught {
             let _ = window.set_cursor_position(PhysicalPosition::new(s.width / 2, s.height / 2));
         }
     }
+    /// Whether a page's browser has let the mouse go by itself, which is what Esc does there (a computer never does). The one who asks gives it to the menus as the key
+    /// it was; the mouse is caught again once they let it go.
+    pub fn let_go(&mut self, window: &Window) -> bool {
+        let since = self.asked.map_or(0.0, |a| a.elapsed().as_secs_f64());
+        #[cfg(target_arch = "wasm32")]
+        let holds = crate::web::holds_mouse();
+        #[cfg(not(target_arch = "wasm32"))]
+        let holds = self.on;
+        let (was, gone) = (self.on, self.heard(holds, since));
+        if was && !self.on {
+            window.set_cursor_visible(true);
+        }
+        gone
+    }
+    /// What the browser says of the mouse, asked for so many s ago: whether it held it and holds it no more. One that never did refused: only a click
+    /// asks again.
+    fn heard(&mut self, holds: bool, since: f64) -> bool {
+        if !self.on || self.apart {
+            return false;
+        }
+        let gone = self.held && !holds;
+        self.held = holds;
+        if gone {
+            self.on = false;
+        } else if !holds && since > REFUSED {
+            (self.on, self.wanted) = (false, false);
+        }
+        gone
+    }
     /// The pointer moved there (px), the window so big.
     pub fn moved(&mut self, x: f64, y: f64, size: [u32; 2]) {
         self.at = [x / f64::from(size[0].max(1)), y / f64::from(size[1].max(1))];
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As a browser does: it takes a moment to hold the mouse, lets it go on Esc with no key told, and refuses for a while after.
+    #[test]
+    fn a_browser_that_lets_the_mouse_go_is_heard_once() {
+        let caught = || Caught { wanted: true, on: true, ..Caught::default() };
+        let mut c = caught();
+        assert!(!c.heard(false, 0.1) && c.on, "it is only being asked");
+        assert!(!c.heard(true, 0.2) && !c.heard(true, 90.0) && c.on, "it holds it");
+        assert!(c.heard(false, 91.0) && !c.on && c.wanted, "it let it go: caught again once the menu does");
+        assert!(!c.heard(false, 92.0), "told once");
+        let mut c = caught();
+        assert!(!c.heard(false, 0.6) && !c.on && !c.wanted, "refused: only a click asks again");
+        let mut c = Caught { apart: true, ..caught() };
+        assert!(!c.heard(false, 9.0) && c.on, "a driven copy never asks the browser for it");
     }
 }

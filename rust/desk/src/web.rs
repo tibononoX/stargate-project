@@ -46,6 +46,11 @@ pub fn write(name: &str, text: &str) {
     }
 }
 
+/// Whether the browser holds the mouse for the page.
+pub fn holds_mouse() -> bool {
+    web_sys::window().and_then(|w| w.document()).is_some_and(|d| d.pointer_lock_element().is_some())
+}
+
 /// Said on the page, over the canvas, and in its console.
 pub fn said(text: &str) {
     web_sys::console::error_1(&text.into());
