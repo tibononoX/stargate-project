@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: kit, made/blocks, made/fire, made/inputs, made/look, made/wetGround, sums, world
+//! uses: kit, made/blocks, made/fire, made/inputs, made/look, made/wetGround, soils, sums, world
 
 // Its craters' height there, m (relief.ts cratersOf): a world without water's high ground and plains told by its ground as it lies under them; only where
 // its height is near the ones that part them (craterNear: farther, its craters change nothing of it but on a big one's rim).
@@ -278,7 +278,7 @@ fn choiceAt(q: vec3f, px: f32) -> f32 {
     t1_ = 0.5;
   }
   let fine: f32 = t1_;
-  return clamp(2.4 * (0.55 * lookAt_(23, LOOK23_, q, 2093) + 0.3 * lookAt_(24, LOOK24_, q, 2093) + 0.15 * fine - 0.5), -1.0, 1.0);
+  return clamp(2.4 * (0.55 * lookAt_(23, LOOK23_, q, 2093) + 0.3 * lookAt_(24, LOOK24_, q, 2093) + 0.15 * fine - 0.5) + raggedAt(q, px), -1.0, 1.0);
 }
 
 // What the driest moment lacks of being wet enough, mm (cover.ts coverClimate; climate.ts wetEnough).

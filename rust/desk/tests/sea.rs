@@ -73,3 +73,21 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
         assert!(side > 8.0 && path > 1.5 * side, "{up} m: {strips:?}");
     }
 }
+
+/// A river on world 3000's warm savanna (5.08 N, 29.94 E), from 2 m over its bank: open water at one's feet, as dark as further off. Its nearest 100 m lay under
+/// ice (its middle 190 of 255, 2026-12-23): where the ground is read from the rings it is kept in, its season's warmth had not been worked out.
+#[test]
+fn a_warm_river_is_no_ice_at_one_s_feet() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, 2.0, -20.0, 20.0], on: Some([5.0829, 29.9374]), hour: Some(15.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    flown.look_from_high(true, &card, &scene);
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    let picture = bench::picture(&card, &mut scene).expect("a picture");
+    // (Its rows are kept from the bottom up: from its bank's edge to the far bank, all the way across.)
+    let river = lightness(&picture[4 * 320 * 100..4 * 320 * 130]);
+    let middle = river[river.len() / 2];
+    println!("the river's middle {middle:.0} of 255");
+    assert!((10.0..110.0).contains(&middle), "{middle:.0}");
+}

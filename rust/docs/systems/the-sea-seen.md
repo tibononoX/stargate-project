@@ -32,6 +32,7 @@ A wind: `windOver`. More or fewer sizes of waves: `SEA_WAVES_`, `SEA_LONGEST_`, 
 
 ## What must hold
 
+- Warm water is open at one's feet, where the ground is read from its rings, as further off: `a_warm_river_is_no_ice_at_one_s_feet`.
 - The eye's place and the clock come round where the waves do: `the_sea_s_waves_come_round_where_the_eye_does`.
 - From 40 m, 4 km and 20 km up the star's path lies on it and the sea beside is the sky's, never black: `the_open_sea_gives_back_its_star_and_its_sky`.
 

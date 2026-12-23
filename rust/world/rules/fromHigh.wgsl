@@ -1,4 +1,4 @@
-//! uses: bound, farPages, lattice, made/blocks, made/cover, made/look, relief, world
+//! uses: bound, farPages, lattice, made/blocks, made/cover, made/look, relief, soils, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -526,6 +526,10 @@ fn bareTint(soil: vec3f, stone: vec3f, bared: f32, salt: f32, rain: f32) -> vec3
   hum *= (1.0 - bared) / kinds;
   grav = mix(grav / kinds, 1.0, bared * (1.0 - salt)) * (1.0 - salt);
   crust = mix(crust / kinds, 1.0, salt) * (1.0 - bared * (1.0 - salt));
+  // (Its steep slopes' loose stones: soils.wgsl.)
+  hum *= 1.0 - stony_;
+  grav = mix(grav, 1.0, stony_);
+  crust *= 1.0 - stony_;
   let earth: f32 = max(0.0, 1.0 - hum - grav - crust);
   let marsh: f32 = clamp(cw24_ + cw25_ + cw27_ + cw28_ + 0.4 * cw26_, 0.0, 1.0);
   let rainy: f32 = smoothstep(1.10, 3.00, rain);

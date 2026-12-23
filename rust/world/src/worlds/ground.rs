@@ -40,6 +40,8 @@ pub struct Here {
     /// The cover that has the most of it; how it slopes, rise over run.
     pub cover: Cover,
     pub slope: f32,
+    /// How stony its slope is, 0 to 1 (`world/rules/soils.wgsl`).
+    pub stony: f32,
 }
 /// A place's covers, as the grass on it reads them: each one's share; the only one where there is but one (-1: none); how far north it is (1 the
 /// north's seasons, 0 the south's); how many of its woods' trees are left.
@@ -135,6 +137,7 @@ impl Ground {
             term: g.climate.w,
             cover: COVERS[g.cover.x as usize & 31],
             slope: g.cover.z,
+            stony: s.stony_,
         }
     }
 }
