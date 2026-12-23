@@ -97,6 +97,16 @@ fn planned(plan: &Plan, told: bool) -> Planned {
     Planned { plan: plan.clone(), at, count, next, left: words, told, pinned: false, hands: Vec::new() }
 }
 
+/// How a phase or a category stands, in a word: "Ahead" only where nothing of it is done.
+pub fn standing(p: &Phase) -> &'static str {
+    match p.at() {
+        At::Done => "Done",
+        At::Now => "In hand",
+        At::Ahead if p.part() > 0.0 => "Part done",
+        At::Ahead => "Ahead",
+    }
+}
+
 /// What is left of some phases: its hours, by those that have a guess; how many have one, how many none.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Left {
