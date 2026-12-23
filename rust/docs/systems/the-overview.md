@@ -114,4 +114,4 @@ A look: 0.7 ms the turns, 3.4 with the sessions, 15 with all. git is a program s
 
 ## State
 
-Works on Windows, opened by its shortcut. The page in a browser and the two boards kept on claude.ai are left as they were, until the owner says which to stop: those can be opened from a phone, this can't, and won't be (the owner, 2026-12-23: "no phone version to do").
+Works on Windows, opened by its shortcut. The page in a browser and the two boards kept on claude.ai are stopped (the owner, 2026-12-23: "Yes, stop them"), kept as they were; there is no page for a phone ("no phone version to do").

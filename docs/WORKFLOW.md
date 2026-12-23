@@ -22,8 +22,8 @@ all you want to time in one command, built beforehand. It names the games still 
 
 `... turn.mjs list` says who runs and who waits.
 
-**The owner's board**: `node F:/devWeb/stargate-react/scripts/turnBoard.mjs`, then http://127.0.0.1:5190: who has a turn, who waits, what each session does and has ahead.
-It reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
+**What the owner looks at** is their overview alone (section 8): who has a turn, who waits, what each session does and has ahead. The page of the turns in a browser (`scripts/turnBoard.mjs`)
+and the two boards on claude.ai are stopped (the owner, 2026-12-23: "Yes, stop them"): start none of them, write nothing to them. The overview reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
 `--for="The bushes' tests"`, above all when the command is a script of yours.
 
 ## 2. Notes that reach a session at work
