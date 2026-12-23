@@ -70,9 +70,9 @@ Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tun
 
 ## What the code says of today's sound
 
-Read in the code as AS1 was begun (2026-12-23), for whoever judges what is heard there. **The first three are what the sound's step S2 mends**
+Read in the code as AS1 was begun (2026-12-23), for whoever judges what is heard there. **It is the way before the sound's step S2, which mends most of it**
 ([what it does](../rust-plan/21-the-sound/06-the-steps.md#what-s2-does); held for the owner's ear): with it, a cover is heard by its own line. How it was before is still
-to be had: under "Heard as", the biome marked "as before"; by order, `sound "Woods" "as Forest"` beside `sound "Woods"`.
+to be had: under "Heard as", the biome marked "as before"; by order, `sound "Woods" "as before"` beside `sound "Woods"`.
 
 - **Thirteen of the 25 lists of life are ever played.** The game takes a world's biome from the cover at its gate (`world/src/map/covers.rs`
   `game_biome`): never a swamp, never the strange ones (fungal, lantern, floaters, spires). The eight covers on no map (marsh, swamp forest, bog, mangrove, salt
@@ -84,8 +84,8 @@ to be had: under "Heard as", the biome marked "as before"; by order, `sound "Woo
 - **A brook narrower than the sound's looks is missed**: the land is asked at 112 places, 6 to 900 m off, and a stream of 4 m lies between them. The tuner's brook
   answers for the patch each place stands for, and so does S2.
 - **All that sings calls at once as a world is entered**, then each at its own times: every bird's first call is dealt for the first instant (`score.rs`). Heard in the tuner at each
-  place taken.
-- **Its figures, as the tuner gives them, for the calm of a place**: a wood at dawn 20 dB of wind and leaves, its birds 50 to 58; a savanna at noon 72 dB of grasshoppers and bees,
+  place taken. With S2 none does: each waits its own time (`living.rs`).
+- **Its figures as before, as the tuner gives them, for the calm of a place** (by its cover they are others: `ascended/examples/two_ways.rs` tells both): a wood at dawn 20 dB of wind and leaves, its birds 50 to 58; a savanna at noon 72 dB of grasshoppers and bees,
   without end; a jungle at midnight 77 of crickets. What lasts is that loud all the time: for the ear to judge.
 - **The editor's world went on sounding when it was left** (another view shown, another window worked in): its mixer kept playing the last it was told.
   Mended with AS1, by an order that silences the way out, which is also what stops the tuner.

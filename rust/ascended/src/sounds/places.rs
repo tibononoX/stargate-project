@@ -24,9 +24,9 @@ pub const EAR: f64 = 1.7;
 pub const SHORE: f32 = 60.0;
 pub const BROOK: f32 = 25.0;
 pub const POND: ([f32; 2], f32) = ([-21.0, -21.0], 12.0);
-/// How much its brook carries, to the ear; half the width a river that carries so much has on the land, m.
-pub const CARRIES: f32 = 0.4;
-pub const HALF: f32 = 6.26;
+/// Half its brook's width, m; how much a river so wide carries on the land, to the ear (`desk::lay::carried`).
+pub const HALF: f32 = 2.0;
+pub const CARRIES: f32 = 0.13;
 /// The gate and the jumper, east and north, where the world has none: before the ear as it opens.
 pub const GATE: [f64; 2] = [0.0, 25.0];
 pub const JUMPER: [f64; 2] = [-14.0, 8.0];
@@ -140,19 +140,23 @@ pub struct Small {
     pub frost: Frost,
 }
 impl Small {
+    /// How far its brook's edge is from a place so far north, m, as the land tells a river's (`River::away`).
+    fn away(north: f32) -> f32 {
+        ((north - BROOK).abs() - HALF).max(0.0)
+    }
     /// What lies so far east and north, a water taken `more` m wider than it is.
     fn within(&self, east: f32, north: f32, more: f32) -> Patch {
         let ([x, y], wide) = POND;
         if let Of::Cover(of) = self.of {
             let pond = self.pond && (east - x).hypot(north - y) <= wide + more;
             let still = if self.shore && east > SHORE { Water::Sea } else if pond { Water::Lake } else { Water::Dry };
-            let river = (self.brook && still != Water::Sea && (north - BROOK).abs() <= more).then_some((CARRIES, HALF));
+            let river = (self.brook && still != Water::Sea && Small::away(north) <= more).then_some((CARRIES, HALF));
             let ice = if still == Water::Sea { self.frost.salt } else { self.frost.fresh };
             return told(of, (river, still), (self.frost.snow, ice), more);
         }
         if self.shore && east > SHORE {
             Patch { water: Water::Sea, ..BARE }
-        } else if self.brook && (north - BROOK).abs() <= more {
+        } else if self.brook && Small::away(north) <= more {
             Patch { water: Water::River(CARRIES), ..BARE }
         } else if self.pond && (east - x).hypot(north - y) <= wide + more {
             Patch { water: Water::Lake, ..BARE }
@@ -176,7 +180,7 @@ impl Land for Small {
     /// nearest, or it would not be heard at all.)
     fn at(&self, east: f32, north: f32) -> Patch {
         let far = east.hypot(north);
-        if self.brook && self.pond && (north - BROOK).abs() > 0.4 * far {
+        if self.brook && self.pond && Small::away(north) > 0.4 * far {
             return Small { brook: false, ..*self }.within(east, north, 0.2 * far);
         }
         self.within(east, north, if self.brook { 0.4 } else { 0.2 } * far)

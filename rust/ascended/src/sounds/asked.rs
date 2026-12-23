@@ -4,8 +4,9 @@ use sound::layers::{Layer, Layers, Place};
 use super::Sounds;
 use super::look::{GUST, LAYERS, Look, RANGES, WARM};
 use super::map::{LEANS, far, in_head, lean, name, side, title};
-use super::places::{AIRS, LIVES, SEASONS, TIMES, WINDS, biomes, hour_of, names};
+use super::places::{AIRS, LIVES, SEASONS, TIMES, WINDS, biome_of, biomes, hour_of, names};
 use crate::families::rows::words;
+use world::numbers::covers::COVERS;
 
 pub const OPENED: &str = "The world opened";
 
@@ -46,6 +47,8 @@ pub fn read(all: &[String]) -> Result<Look, String> {
             l.celsius = c.clamp(WARM[0], WARM[1]) as f32;
         } else if let Some(k) = SEASONS[1..].iter().position(|s| s.0.eq_ignore_ascii_case(&low)) {
             l.season = k + 1;
+        } else if let ("as before", Some(k)) = (&*low, l.cover) {
+            l.biome = Some(biome_of(COVERS[k]));
         } else if let Some(b) = low.strip_prefix("as ").and_then(|n| biomes().find(|b| words(&format!("{b:?}")).eq_ignore_ascii_case(n))) {
             l.biome = Some(b);
         } else if let Some(k) = low.strip_prefix("life ").and_then(|n| begun(LIVES.iter().map(|v| v.0), n)) {
@@ -67,7 +70,7 @@ pub fn read(all: &[String]) -> Result<Look, String> {
                 "steps" => l.steps = true,
                 "a gate" => l.gate = true,
                 "a jumper" => l.jumper = true,
-                _ => return Err(format!("\"{w}\" is none of what the Audio Tuner's tab says: an hour (Dawn, Noon, Dusk, Midnight, \"6.5 h\"), a wind (Still, \"A gale\", \"8 m/s\"), \"12 °C\", a season, \"as Swamp\", \"life Poor\", \"air Thick\", \"only Birds\", \"no Wind\", \"facing 90\", a shore, a brook, a pond, steps, a gate, a jumper")),
+                _ => return Err(format!("\"{w}\" is none of what the Audio Tuner's tab says: an hour (Dawn, Noon, Dusk, Midnight, \"6.5 h\"), a wind (Still, \"A gale\", \"8 m/s\"), \"12 °C\", a season, \"as before\" (the biome of a gate there), \"as Swamp\", \"life Poor\", \"air Thick\", \"only Birds\", \"no Wind\", \"facing 90\", a shore, a brook, a pond, steps, a gate, a jumper")),
             }
         }
     }
@@ -137,6 +140,8 @@ mod tests {
         assert!(l.shore && l.brook && !l.pond && l.gate && !l.steps && l.hour > 19.0, "{l:?}");
         let l = asked(&["Woods", "6.5 h", "8 m/s", "-3 °C", "no wind"]).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!((l.hour, l.wind, l.celsius, l.layers.has(Layer::Wind), l.layers.has(Layer::Birds)), (6.5, 8.0, -3.0, false, true));
+        assert!(asked(&["Woods", "as before"]).is_ok_and(|l| l.biome == Some(Biome::Forest)) && asked(&["Beach", "As before"]).is_ok_and(|l| l.biome == Some(Biome::Beach)));
+        assert!(asked(&["the world opened", "as before"]).is_err(), "its land is all it is heard by");
         assert!(asked(&["the world opened"]).is_ok_and(|l| l.cover.is_none()));
         assert!(asked(&["Lava"]).is_err() && asked(&[]).is_err());
     }

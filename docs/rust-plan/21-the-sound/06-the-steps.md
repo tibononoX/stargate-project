@@ -83,12 +83,13 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
 - **How loud, on real land** (one to two minutes' walk on each of four worlds, Normal, no gate): −33 to −40 LUFS by the land, −28 to −42 by the biome
   (two of the four heard before the cold was told).
 - **In the Audio Tuner** (2026-12-24, agreed with Tool - Ascended Editor): a cover picked is heard by its own line, by the same rule as the game's land; under
-  "Heard as", the biome marked "as before" is today's way.
+  "Heard as", the biome marked "as before" is today's way (by order, `sound "Woods" "as before"`).
 - **The two ways are not equally loud there** (the 32 covers, dawn, noon, dusk and midnight, six worlds' voices, dB at the ear by the tuner's own figures;
-  `ascended/examples/two_ways.rs` tells them all): within 3 dB in 88 of the 128, and on the whole the same (0.9 dB softer). Where they part it is what lives
-  there, not a volume changed: the insects of a forest gone at noon (woods −17, temperate rainforest −27, evergreen forest −11, marsh −12), frogs come at
-  midnight (bog +27), insects on old lava (+21), birds on bare rock at dawn (+10). **The louder of two sounds better to an ear, whichever it is**: the tuner
-  brings them to one loudness only with its second phase.
+  `ascended/examples/two_ways.rs` tells them all, or a cover named hour by hour): within 3 dB in 88 of the 128, and on the whole the same (0.9 dB softer).
+  Where they part it is what lives there, not a volume changed: fewer insects or none by day (at noon woods −17, temperate rainforest −27, evergreen forest
+  −11, marsh −12; at dawn green ribbon −10, and swamp forest −14 with its birds softer too); frogs come at midnight (bog +27), insects on old lava (+21),
+  birds on bare rock at dawn (+10). **The louder of two sounds better to an ear, whichever it is**: the tuner brings them to one loudness only with its
+  second phase.
 - **Not done**: a tree, a perch, a reach of the brook as a thing of its own (S3, S4, S8); the boots' wet and frozen ground (S7; ice and snow are
   told, with today's steps on them).
 

@@ -74,7 +74,7 @@ impl Tab for Sounds {
                 name: "Heard as",
                 does: "Its own cover: what stands, grows, lives and lies underfoot there is that cover's own, as the game asks it of its land. A biome: all of the place is heard as that one. The one \"as before\" is what the game took from a gate on this cover, for its whole world, until its sound was told the land: 13 biomes for the 32 covers.",
             },
-            Part { name: "Water", does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 25 m to the north, a pond to the south-west. Heard by its cover, they are ice and silent in the cold, as in the game: the fresh ones under 0.5 °C, the sea under -1.7. Heard as a biome they never freeze." },
+            Part { name: "Water", does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 4 m wide, 25 m to the north, a pond to the south-west. Heard by its cover, they are ice and silent in the cold, as in the game: the fresh ones under 0.5 °C, the sea under -1.7. Heard as a biome they never freeze." },
             Part { name: "Time of day", does: "Dawn is the sun 2° up, when most birds sing; dusk, 1° under the horizon. Any other hour by the bar under it. The place lies 45° north." },
             Part { name: "Season", does: "The game tells its living things no season, only how warm it is there now: insects and frogs call while it is mild, birds but in a hard frost. A season can be tried." },
             Part { name: "Wind", does: "Over open ground, 10 m up. The game's is 6 m/s everywhere, always. What reaches the ear is less, much less under trees." },

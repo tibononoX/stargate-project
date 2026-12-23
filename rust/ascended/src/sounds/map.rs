@@ -8,7 +8,7 @@ use ui::look;
 
 use super::Sounds;
 use super::look::{Figures, LAYERS, LINGERS, Look, Mark};
-use super::places::{BROOK, SEASONS, Small, TIMES, hour_of, names};
+use super::places::{BROOK, HALF, SEASONS, Small, TIMES, hour_of, names};
 use crate::families::rows::words;
 
 /// The land drawn, so many rings out and ways round.
@@ -253,7 +253,7 @@ impl Sounds {
         if let Some(small) = self.land.filter(|s| self.look.cover.is_some() && s.brook && seen.reach > BROOK) {
             let half = (seen.reach * seen.reach - BROOK * BROOK).sqrt() * 0.999;
             let ends = [-half, half].map(|e| seen.at(Vec3::new(e, 0.0, BROOK)).0);
-            p.line_segment(ends, Stroke::new((3.0 * seen.radius / seen.reach).max(1.5), land(&small.bed())));
+            p.line_segment(ends, Stroke::new((2.0 * HALF * seen.radius / seen.reach).max(1.5), land(&small.bed())));
         }
         let faint = Stroke::new(1.0, look::faded(look::LINE, 0.28));
         for k in 1..=3 {

@@ -1,5 +1,6 @@
 //! How loud each cover is at the ear, by its cover and as the biome its gate gave it: the Audio Tuner's own levels, layer by layer, with no window and nothing
 //! played. Each is the mean of what is heard over some seconds, at the four named hours, by several worlds' voices.
+//! A cover named (`two_ways "Swamp forest"`): that one alone, each layer hour by hour.
 use ascended::families::rows::words;
 use ascended::sounds::Sounds;
 use ascended::sounds::look::LAYERS;
@@ -37,8 +38,9 @@ fn levels(s: &mut Sounds, cover: usize, time: usize, by: Option<Biome>) -> [f64;
 
 fn main() {
     let mut s = Sounds::unplayed(Clips::default());
+    let one = std::env::args().nth(1);
     println!("dB at the ear, by its cover / as before; then each layer over the four hours");
-    for (k, name) in names().iter().enumerate() {
+    for (k, name) in names().iter().enumerate().filter(|(_, n)| one.as_ref().is_none_or(|o| n.eq_ignore_ascii_case(o))) {
         let before = biome_of(COVERS[k]);
         let two = [None, Some(before)].map(|by| [0, 1, 2, 3].map(|t| levels(&mut s, k, t, by)));
         let mut line = format!("{name:<24} {:<14}", words(&format!("{before:?}")));
@@ -54,5 +56,9 @@ fn main() {
             }
         }
         println!("{line}");
+        for (t, (time, _)) in TIMES.iter().enumerate().filter(|_| one.is_some()) {
+            let each = LAYERS.iter().enumerate().filter(|(i, _)| two[0][t][*i].max(two[1][t][*i]) >= 1.0);
+            println!("  {time}:{}", each.map(|(i, l)| format!(" {l:?} {}/{}", db(two[0][t][i]).trim(), db(two[1][t][i]).trim())).collect::<String>());
+        }
     }
 }
