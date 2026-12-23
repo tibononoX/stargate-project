@@ -35,6 +35,9 @@ const SKIES: usize = 32;
 pub const MARKS: usize = 32;
 /// A row picked, the list goes by itself so long after, s.
 const SHUT: f64 = 0.45;
+/// The key held on a mark of one's own: let go within the first, s, it picks it; held for the second, it takes it off.
+const TAPPED: f64 = 0.2;
+const TAKES: f64 = 0.7;
 /// A place in small: how far it is from its middle to its edge, m, at the least and at the most; what is seen of a mark's.
 const PLACE: P2 = [1_200.0, 14_000.0];
 const MARKED: f64 = 1_400.0;
@@ -244,6 +247,10 @@ impl State {
         if self.taking.take().is_some() {
             self.pick();
         }
+    }
+    /// The list is not in hand any more: nothing of it is held.
+    pub fn rests(&mut self) {
+        self.taking = None;
     }
     /// How far it is held to take the mark in hand off, of all it takes.
     fn taken(&self) -> f64 {

@@ -400,7 +400,7 @@ mod tests {
         let mut s = over(&[], [0.0; 2]);
         s.done();
         let to = at(s.guide.expect("one near"));
-        let mut beat = |s: &mut State, beside: f64, high: f64| s.beat(&r, &Room { at: [to[0] + beside, to[1]], ahead: [0.0, -1.0] }, (of, high, Some(Landing::Clear)));
+        let beat = |s: &mut State, beside: f64, high: f64| s.beat(&r, &Room { at: [to[0] + beside, to[1]], ahead: [0.0, -1.0] }, (of, high, Some(Landing::Clear)));
         beat(&mut s, 9.0, -0.02);
         beat(&mut s, 9.0, 5.0);
         assert!(s.guide.is_some() && !s.down(), "it was not there");

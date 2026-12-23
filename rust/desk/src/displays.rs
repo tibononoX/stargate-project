@@ -399,6 +399,9 @@ impl Displays {
         if self.called.came(Icon::Go) {
             self.go.called();
         }
+        if self.called.ringing() || !self.called.takes_keys() || self.called.hand != Icon::Go {
+            self.go.rests();
+        }
         if self.go.step(dt, &f.dial) {
             self.called.away(Icon::Go);
         }
