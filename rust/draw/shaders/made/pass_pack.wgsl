@@ -53,7 +53,6 @@ fn main_() {
   g1 = vec4u(bitcast<u32>(v_at.y), t1_, bitcast<vec2u>(v_climate));
   g2 = vec4u(pack2x16float(v_k.xy), pack2x16float(vec2f(v_k.z, v_lie.z)), pack2x16float(v_lie.xy), octOf(mesh));
   g3 = vec4u(octOf(n), pack2x16float(v_north.xy), pack2x16float(vec2f(v_north.z, v_shape.z)), pack2x16float(vec2f(v_shape.x - v_shape.y, v_depth)));
-  gw = bitcast<u32>(gl_FragCoord.w);
 }
 
 var<private> g0: vec4u;
@@ -63,5 +62,3 @@ var<private> g1: vec4u;
 var<private> g2: vec4u;
 
 var<private> g3: vec4u;
-
-var<private> gw: u32;

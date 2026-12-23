@@ -3,8 +3,8 @@
 use std::ops::Range;
 
 use base::bytemuck::{self, Pod, Zeroable};
-use world::pieces::Quarter;
 use world::pieces::nodes::side_of;
+use world::pieces::{Quarter, ROOM};
 
 use crate::bound::made;
 use crate::data::Data;
@@ -31,12 +31,17 @@ pub const NAMES: [&str; 3] = ["u_ringColour", "u_ringShape", "u_ringMore"];
 
 /// Which of the land's quarters drawn this beat lie round the eye, for what a tile is laid from. Every tile drew all of them, some two thousand; a few lie
 /// under one.
-#[derive(Default)]
 pub struct Under {
     /// Each one's piece's middle from the eye, in the land's frame, and how far the piece reaches from it, m.
     all: Vec<[f32; 4]>,
     /// Those round the eye: their numbers, and their middles right and back of it, and how far they reach, m.
     round: Vec<(u32, [f32; 3])>,
+}
+/// With room for all there can be: as one flies on, no frame asks for more.
+impl Default for Under {
+    fn default() -> Under {
+        Under { all: Vec::with_capacity(4 * ROOM), round: Vec::with_capacity(4 * ROOM) }
+    }
 }
 impl Under {
     /// The near and the far ones, in the order they are drawn in, on a world of that radius, m.
@@ -55,8 +60,8 @@ impl Under {
         }));
     }
     /// Those a tile may show, from `lo` to `hi` right and back of the eye, m: their numbers, in runs.
-    fn runs(&self, lo: [f64; 2], hi: [f64; 2]) -> Vec<Range<u32>> {
-        let mut runs: Vec<Range<u32>> = Vec::new();
+    fn runs(&self, lo: [f64; 2], hi: [f64; 2], runs: &mut Vec<Range<u32>>) {
+        runs.clear();
         for (k, [x, z, far]) in &self.round {
             let off = |v: f32, c: usize| (lo[c] as f32 - v).max(v - hi[c] as f32).max(0.0);
             if off(*x, 0).hypot(off(*z, 1)) > *far {
@@ -67,7 +72,6 @@ impl Under {
                 None => runs.push(*k..k + 1),
             }
         }
-        runs
     }
 }
 
@@ -148,10 +152,11 @@ pub struct Rings {
     each: [Ring; RINGS],
     /// How many tiles were painted since they were made: for timings.
     pub painted: usize,
+    /// The pieces a tile is laid from, in runs: one list for them all, with room for the most there can be.
+    runs: Vec<Range<u32>>,
 }
 struct Laid {
     layers: [wgpu::TextureView; 4],
-    w: wgpu::TextureView,
     deep: wgpu::TextureView,
     see: wgpu::Buffer,
     read: wgpu::BindGroup,
@@ -211,14 +216,13 @@ impl Rings {
             pack.push(from.group(device, "a tile packed", of_pack.0, of_pack.1)?);
             laid.push(Laid {
                 layers: core::array::from_fn(|k| layer(k as u32)),
-                w: made("a tile's 1/w", TILE, 1, F::R32Uint, U::RENDER_ATTACHMENT).create_view(&Default::default()),
                 deep: made("a tile's depth", TILE, 1, DEEP, U::RENDER_ATTACHMENT).create_view(&Default::default()),
                 read: from.group(device, "a tile painted", of_ring.0, of_ring.1)?,
                 sees: of_ring.1.iter().any(|b| b.what == crate::bound::What::Draw),
                 see,
             });
         }
-        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], painted: 0 })
+        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], painted: 0, runs: Vec::with_capacity(2 * ROOM) })
     }
 
     /// A beat: the rings laid round an eye at that place of the chart, m; those it has walked out of begun again; a few tiles painted, the finest ring's
@@ -248,7 +252,7 @@ impl Rings {
         let lacks = |r: &Ring, tile: [i64; 2], k: usize| (!r.painted(tile) || (whole && r.rough[Ring::slot(tile)])) && lies_within(tile, k, eye, clear);
         let waiting: usize = (0..RINGS).filter(|k| !over.too_fine(*k)).map(|k| self.each[k].wanted().iter().filter(|t| lacks(&self.each[k], **t, k)).count()).sum();
         let most = if waiting > 2 * ACROSS as usize { A_FRAME } else { GOING_ON };
-        let mut slot = 0;
+        let (mut slot, mut runs) = (0, core::mem::take(&mut self.runs));
         for k in (0..RINGS).filter(|k| !over.too_fine(*k)) {
             for tile in self.each[k].wanted() {
                 if slot == most || !lacks(&self.each[k], tile, k) {
@@ -262,7 +266,7 @@ impl Rings {
                 (see[12], see[13]) = (((eye[0] - first[0]) * 2.0 / wide - 1.0) as f32, ((eye[1] - first[1]) * 2.0 / wide - 1.0) as f32);
                 by.queue.write_buffer(&l.see, 0, bytemuck::bytes_of(&see));
                 let lo = [first[0] - eye[0], first[1] - eye[1]];
-                let runs = under.runs(lo, lo.map(|v| v + wide));
+                under.runs(lo, lo.map(|v| v + wide), &mut runs);
                 self.lay(by, encoder, pack, slot, |p| pieces(p, &runs));
                 self.paint(by, encoder, ringed, slot, k as u32, Ring::slot(tile) as u32);
                 self.each[k].has[Ring::slot(tile)] = Some(tile);
@@ -271,6 +275,7 @@ impl Rings {
             }
         }
         self.painted += slot;
+        self.runs = runs;
         self.each.iter_mut().enumerate().for_each(|(k, r)| r.stands(over.too_fine(k)));
         let block = self.told(eye);
         if let Some(b) = by.data.buffers.get("rings") {
@@ -298,7 +303,7 @@ impl Rings {
         let l = &self.laid[slot];
         let clear = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         let onto = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: clear });
-        let colours = [onto(&l.layers[0]), onto(&l.layers[1]), onto(&l.layers[2]), onto(&l.layers[3]), onto(&l.w)];
+        let colours = [onto(&l.layers[0]), onto(&l.layers[1]), onto(&l.layers[2]), onto(&l.layers[3])];
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("a tile laid"),
             color_attachments: &colours,
@@ -398,9 +403,10 @@ mod tests {
         let mut under = Under::default();
         under.told(&quarters, radius);
         under.seen([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]]);
+        let mut runs = Vec::new();
         for (lo, wide) in [([0.0, 0.0], 2.0), ([-60.0, 31.0], 64.0), ([-1.0, -3.0], 2.0)] {
             let hi = lo.map(|v: f64| v + wide);
-            let runs = under.runs(lo, hi);
+            under.runs(lo, hi, &mut runs);
             for k in 0..quarters.len() {
                 // (Right of it: the frame's z; back of it: x turned over.)
                 let [x, z] = [at(k)[1], -at(k)[0]];
