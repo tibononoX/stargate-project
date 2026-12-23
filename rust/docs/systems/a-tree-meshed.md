@@ -31,7 +31,7 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 
 **Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md); a column cactus, a bamboo its own maker's), `LIMITS`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it; `feet`: a bamboo's posts, x, z and radius, empty for every other), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers). The column cacti (`flora::ribbed`, plant-maker-plan/04): `whole` (a `Whole` of `Sort::Ribbed`, of a form asked or its seed's), `whole_in` (the same from a table of the forms' ranges given, as the Ascended Editor saved it: `Columns`), `made`, `Ribbed` (`of`, `of_in`; its `most` and `ribs` from the table it was drawn by, what laying it out reads), `ColumnForm`, `COLUMN_FORMS` (each by its name), `FORMS` (`Range`, `Ribs`), `AIMS`, `RATIO`, `most_triangles`, `laid` (`Laid`, `Stem`, `Ring`: its stems' rings and their ribs). The bamboos (`flora::culms`, plant-maker-plan/03): `whole` (a `Whole` of `Sort::Culms`, of a form asked or its place's and its seed's), `whole_in` (from a table of the forms' ranges given: `Bamboos`), `made`, `Culms` (`of`, `of_in`; `Node`, what its nodes are painted by; its `own`, its form's own numbers from the table it was drawn by: laying out and meshing read nothing else), `BambooForm`, `BAMBOO_FORMS` (each by its name), `FORMS` (`Range`, its `odds_at` a place; `Own`), `RATIO`, `most_triangles`, `laid` (`Laid`, `Culm`, `Ring`, `COUNT`), `Joints` (a culm's internodes: `below`, how many lie under a place; `SHORT`).
 
-Door sum: `772bbab0`
+Door sum: `0b24e0a4`
 
 ## In and out
 
