@@ -15,7 +15,7 @@ A row a worktree of the repository (its main folder and `.claude/worktrees/*`, a
 - **Last commit**: its sha, how long ago, how many commits past `rust-conversion`, the files of `rust/` changed and not committed (the dev runner builds those too), its subject.
 - **Build**: `target/live/desk.exe` against the newest of what `dev.ps1` builds from (its own list of crates, read from it): up to date, behind (rebuilt as it starts, from seconds to minutes),
   or never built (a first build: see below).
-- **Open**: its game playing (and whose copy, `--who`), its runner building, its build failed.
+- **Open**: its game playing (and whose copy, `--who`), its runner waiting for the sessions' turns, building, its build failed.
 - At the bottom, every copy open on the machine, the Rust game's and Stargate 3D Dev's, each with its `--who`; one whose `--who` ends in ", timing" is said, and opening another then asks first
   (CLAUDE.md: one game at a time when anything is timed).
 - After them, the branches that hold the game with commits of their own but are checked out nowhere: listed, not built. Building one would need a worktree of its own and a first build: not cheap.
@@ -27,7 +27,7 @@ What is open is looked at every 3 s; git and the builds every 30 s and at F5, ap
 
 One is on a single worktree at a time (the owner, 2026-12-22: "before being able to play on a branch, you have to switch to that branch first"), the launcher's own choice, marked lime
 at its row's left and kept with its window; no branch is ever switched in a checkout. The others have Switch where it has Play: Switch (or their number, 1 to 9; Enter the one chosen; a double
-click) makes it the one one is on, closing the game this window opened on the one left if "Close the one I left" is ticked. Its Play then starts that worktree's `rust/tools/dev.ps1` in a PowerShell window of its own, titled "Dev runner: <whose>", with:
+click) makes it the one one is on, closing the game this window opened on the one left if "Close the one I left" is ticked. Its Play then starts that worktree's `rust/tools/dev.ps1` in a PowerShell window of its own, titled "Dev runner: <whose>", once the sessions' turns that run are over (Enter there opens it at once; none of theirs starts until it is closed: [the workflow](../../../docs/WORKFLOW.md), 1), with:
 
 - `--who=<branch>, <session>`: the game's window title says whose build it is, its spaces no-break ones (a `dev.ps1` before this one passed `--who="a b"` as `--who=a`; it now quotes
   them). A build older than `--who` (before f70074db) would refuse it: it is left out there, and its title does not say.

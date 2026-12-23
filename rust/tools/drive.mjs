@@ -1,5 +1,5 @@
 // Orders given to a copy of the game or of the Ascended Editor that is open, and its answers (rust/docs/recipes/driving-an-open-copy.md).
-//   node tools/drive.mjs <folder> --open=<its .exe> [its options]     opened, driven from that folder; back once its world is in (in a turn)
+//   node tools/drive.mjs <folder> --open=<its .exe> [its options]     opened, driven from that folder; back once its world is in (in a turn, which it keeps until it is closed)
 //   node tools/drive.mjs <folder> 'click "Page"' 'wait settled' screen     an order each, done in turn; none: a line each from the standard input
 //   ... --most=600     how long its answer is waited for, s (110 if none: under the two minutes a command is given); after it, it goes on by itself
 // It ends with 0: all done; 1: one could not be done, those after it left; 2: no copy is driven from there; 3: still at it.
@@ -85,6 +85,11 @@ export function held(tickets, here = path.dirname(RUST)) {
   const own = (t) => t.root && path.resolve(t.root) === path.resolve(here);
   return tickets.find((t) => t.timing && !t.started && t.copies?.length && !own(t))?.who;
 }
+/** How many wait in line for a turn while this checkout's open copy holds one. */
+export function behind(tickets, here = path.dirname(RUST)) {
+  const own = tickets.some((t) => t.kept && t.root && path.resolve(t.root) === path.resolve(here));
+  return own ? tickets.filter((t) => !t.started).length : 0;
+}
 function tickets() {
   try {
     return turn.read(turn.folder(), Date.now(), false);
@@ -98,6 +103,8 @@ async function opened(folder, exe, options, most) {
   if (who) return { code: 1, answer: `${who} is timing now, and a copy open beside it spoils its figures: open yours once it is over (turn.mjs list)\n` };
   const there = driven(folder);
   if (there) return { code: 1, answer: `one is driven from ${folder} already (process ${there}): drive it, or close it\n` };
+  const others = turn.copies?.(turn.folder()) ?? [];
+  if (others.length) return { code: 1, answer: `a copy is open already (${others.join(', ')}), and one is at a time: ask for yours in a turn of --kind=open, which waits for it to be closed (docs/WORKFLOW.md, 1)\n` };
   mkdirSync(folder, { recursive: true });
   const file = path.join(folder, 'log.txt');
   const log = openSync(file, 'w');
@@ -119,8 +126,10 @@ async function main() {
   const { code, answer } = a.open ? await opened(a.folder, a.open, a.options, a.most) : await sent(a.folder, orders, a);
   process.stdout.write(answer);
   const now = a.open || orders.at(-1)?.trim() === 'close' ? [] : tickets();
-  if (timing(now)) console.log(`${timing(now)} has begun a timing: shut this copy now ('close'), its figures are wrong beside it`);
+  if (now.some((t) => t.play)) console.log(`the owner ${now.some((t) => t.play && t.started) ? 'is playing' : 'waits to play'}: shut this copy now ('close')`);
+  else if (timing(now)) console.log(`${timing(now)} has begun a timing: shut this copy now ('close'), its figures are wrong beside it`);
   else if (held(now)) console.log(`${held(now)} waits to time something until the open copies are closed: shut this one as soon as you can ('close')`);
+  else if (behind(now)) console.log(`${behind(now)} in line for a turn, and this copy holds one until it is closed: shut it as soon as you have done with it ('close')`);
   process.exit(code);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

@@ -51,9 +51,7 @@ export function commands(line) {
 const words = (command) => (command.match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s"'])+/g) ?? []).map((w) => w.replace(/"((?:\\.|[^"\\])*)"|'([^']*)'/g, (_, a, b) => a ?? b));
 
 const CARGO = /^(build|b|test|t|run|r|check|c|clippy|bench|doc|rustc|rustdoc|nextest|install)$/;
-const RUNS = /^(check|build|test|bench|typecheck|shots?)\b/;
-// (The runs of the game that open no window: rust/desk/src/told.rs.)
-const PICTURES = /^--(shots?|time|weigh|tour|pops|scales|reference)\b/;
+const RUNS = /^(check|build|test|bench|typecheck|shots?|drive)\b/;
 
 /** What is heavy in a shell line and has no turn, as it was typed, or undefined. */
 export function heavy(line) {
@@ -62,7 +60,7 @@ export function heavy(line) {
     let w = words(command);
     // (What stands before a command: a shell's own word, a variable set for it, what times or limits it.)
     for (;;) {
-      if (/^(time|nohup|exec|command|env|do|then|else|if|while|until|!|\{|start)$/.test(w[0] ?? '') || /^[A-Za-z_]\w*=/.test(w[0] ?? '')) w = w.slice(1);
+      if (/^(time|nohup|exec|command|env|do|then|else|if|while|until|!|\{|start|start-process|-filepath)$/i.test(w[0] ?? '') || /^[A-Za-z_]\w*=/.test(w[0] ?? '')) w = w.slice(1);
       else if (w[0] === 'timeout') {
         w = w.slice(1);
         while (/^-/.test(w[0] ?? '')) w = w.slice(/^-[ks]$/.test(w[0]) ? 2 : 1);
@@ -84,7 +82,8 @@ export function heavy(line) {
       name === 'cargo' ? CARGO.test(plain[0] ?? '') && !rest.includes('--help')
       : /^(npm|pnpm|yarn)$/.test(name) ? plain[0] === 'test' || plain[0] === 't' || (/^run(-script)?$/.test(plain[0] ?? '') && RUNS.test(plain[1] ?? ''))
       : /^(npx|vitest|vite|node)$/.test(name) ? [w[0], ...rest].some((x) => /(^|[\\/])vitest(\.mjs)?$/.test(x)) || (/^(npx|vite)$/.test(name) && [w[0], ...plain].join(' ').includes('vite build')) || (name === 'node' && (rest[0] === '--test' || (rest.some((x) => /(^|[\\/])drive\.mjs$/.test(x)) && rest.some((x) => x.startsWith('--open=')))))
-      : /^(desk|ascended|stargate 3d dev)/.test(name) && rest.some((x) => PICTURES.test(x));
+      // (Any run of the game or of the editor, opened to be played with too: it holds a turn until it is closed.)
+      : /^(desk|ascended|stargate 3d dev)/.test(name) && !rest.includes('--help');
     if (isHeavy) return command.length > 160 ? `${command.slice(0, 157)}...` : command;
   }
   return undefined;
@@ -133,7 +132,7 @@ export function rules(repo, who) {
 - Rust work: before each step of your plan, never in the middle of one, catch up: commit what you have, git merge ${TRUNK} into your branch, settle the conflicts there, build once. Never a rebase.
 - Your status is read from your task list: keep the step in hand and those ahead true.
 - A plan you work on is always up to date: a change the owner asks for goes in its page before you build it, a step begun, done or put off is said there in the same commit, and told to the overview (scripts/tell.mjs) if it is a step of "Finishing the game"; one you take or leave: your title in "Who works on them", docs/RUST_PLANS.md (docs/WORKFLOW.md, 8).
-- Whatever you try or check in the Rust game is done in an open copy of your build that you drive by orders, opened once, and so is your piece's main thing before you hand it over (docs/WORKFLOW.md, 5; how: rust/docs/recipes/driving-an-open-copy.md on ${TRUNK}). Not timings, nor what is measured with no window.
+- Whatever you try or check in the Rust game is done in an open copy of your build that you drive by orders, opened once, and so is your piece's main thing before you hand it over (it holds a turn until you close it: close it as soon as you are done; docs/WORKFLOW.md, 5; how: rust/docs/recipes/driving-an-open-copy.md on ${TRUNK}). Not timings, nor what is measured with no window.
 - A session you start is named by a tag and two or three words: "Debug - Load time", "Tool - Ascended Editor" (tags: Game, World, UI, Tool, Debug, Doc). Once its work is merged and checked, ${MAIN} has it deleted: leave nothing uncommitted, and what others need in the docs.
 - What the owner put on hold stays so until the owner says to go on.`;
 }

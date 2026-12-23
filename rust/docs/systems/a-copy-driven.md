@@ -15,6 +15,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/pictured.rs`
 - `desk/src/driven/sheet.rs`
 - `desk/src/driven/round.rs`
+- `desk/tests/driven.rs`
 - `desk/src/driven/tests.rs`
 - `desk/src/window/driven.rs`
 - `ascended/src/host/driven.rs`
