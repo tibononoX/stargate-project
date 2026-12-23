@@ -85,6 +85,19 @@ One a family, finished whole before the next, each with the owner's OK (parts 08
 half the hole and lay our things' programs and rules on kinds that replace none of today's; bamboo the other half; mushrooms the smallest
 family of things; stones change every world's look; bushes bring the run small plants need; climbers, in phase 9's files, last.
 
+## What is left
+
+Phase 3 of [Finishing the game](rust-plan/14-finishing-the-game.md), in this order, each its own commit:
+
+| Step | What | State |
+|---|---|---|
+| p3-08 | The chollas, as the real ones stand | done, 2026-12-23: part 04, "The chollas made again" |
+| p3-09 | Mountain bamboo in cloud forests | begun |
+| p3-10 | Every plant looked at up close, the worst mended | begun |
+| p3-11 | Stumps, driftwood, termite mounds, uprooted mounds, each world's own | begun |
+| p3-12 | The old plant and stone models out of the Rust game | to do, once p3-11 stands |
+| p3-13 | Everything timed against the game before the plants | to do, last |
+
 ## Costs and risks
 
 - **Costs**, every cap reached: ~91 MB of the card a world (today's grass and things ~43), ~180 MB once made ahead and two held, under the

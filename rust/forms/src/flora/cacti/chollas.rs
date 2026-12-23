@@ -1,8 +1,10 @@
-//! The chollas (docs/plant-maker-plan/04-cacti.md; docs/flora/21-sources.md F176, F210 to F214): five ways of growing (`HABITS`: teddy-bear, jumping,
+//! The chollas (docs/plant-maker-plan/04-cacti.md; docs/flora/21-sources.md F176, F232 to F236): five ways of growing (`HABITS`: teddy-bear, jumping,
 //! cane, staghorn, pencil), a kind's by its seed among those that live through its place's cold. A plant is grown joint on joint: its trunks first, then
 //! each joint from another's end, at its habit's angle, into what room its crown has left, wide apart first, closer and closer until it has its joints:
 //! a limbed skeleton, then a full crown over it. What carries many is old wood, thick, dark, its spines gone. A kind is four plants, as a bush's is: a young
 //! one, a grown one, one amid what has rooted of its dropped joints, an old one, taller and barer at its foot.
+use std::f64::consts::LN_2;
+
 use super::shapes::{Ring, Skin, bud, narrowing, side_of, smooth, turn};
 use super::*;
 use crate::mesh::mat::{CHAIN, COAT, JOINT};
@@ -196,6 +198,8 @@ impl Cholla {
 }
 /// A spine's sheath, papery, a cholla's alone: what is seen of its spines from any way off is it, white to golden, over their own colour.
 pub(super) const SHEATH: V3 = [0.88, 0.82, 0.66];
+/// The thickest trunk measured, its radius, m (F233: 25 cm across): none is thicker, however tall.
+const THICKEST: f64 = 0.125;
 /// The hardiest of the five.
 const CANE: usize = 2;
 /// Its old wood's colour, the darkest and the palest.
@@ -216,6 +220,8 @@ pub(super) struct Joint {
     lying: bool,
 }
 const NONE: usize = usize::MAX;
+/// How much longer a joint may be drawn, for its plant to stand as high as asked: a small one of a few joints stands lower.
+const DRAWN_OUT: f64 = 1.2;
 
 /// One of its plants as it is grown: its height, m; its joints; where its crown begins, how wide it is, of its height; its trunks; its dropped joints,
 /// and how many of them have rooted into plants of their own.
@@ -249,7 +255,10 @@ impl LowCactus {
         // (Its dropped joints round its foot, some of them rooted: small plants of a few joints, none in its trunk.)
         let spread = joints.iter().map(|j| length([j.b[0], 0.0, j.b[2]])).fold(2.0 * self.part, f64::max);
         for i in 0..stand.rooted {
-            let small = Stand { high: stand.high * s.between(0.16, 0.34), most: (stand.most / 12).clamp(6, 22), bare: 0.05, wide: 1.1, trunks: 1, dropped: 0, rooted: 0 };
+            // (No lower than its first joints, no higher than so many build.)
+            let most = (stand.most / 12).clamp(6, 22);
+            let high = (stand.high * s.between(0.16, 0.34)).max(1.5 * self.part).min(0.8 * self.part * (1.0 + log(most as f64) / LN_2));
+            let small = Stand { high, most, bare: 0.05, wide: 1.1, trunks: 1, dropped: 0, rooted: 0 };
             let (az, far) = (TAU * (f64::from(i) + s.share()) / f64::from(stand.rooted), spread * s.between(0.65, 1.0));
             let (foot, first) = ([far * cos(az), 0.0, far * sin(az)], joints.len());
             joints.extend(plant(&mut s, h, c, &small, self.part).into_iter().map(|j| {
@@ -276,15 +285,13 @@ fn outline(t: f64, widest: f64) -> f64 {
     if t < widest { 0.42 + 0.58 * sin(FRAC_PI_2 * (t / widest).max(0.0)) } else { sqrt((1.0 - ((t - widest) / (1.0 - widest)).powi(2)).max(0.0)) }
 }
 
-/// A plant grown to its height, its foot at 0: its trunks, then its crown filled (this page's head).
-fn plant(s: &mut Stream, h: &Habit, c: &Cholla, st: &Stand, part: f64) -> Vec<Joint> {
-    let most = st.most.max(4);
-    let long = part.min(0.4 * st.high);
-    let (base, half, tip) = (st.bare * st.high, 0.5 * st.wide * st.high, 0.5 * c.thick + c.coat);
-    let top = (st.high - tip).max(base + long);
-    let mut out: Vec<Joint> = Vec::with_capacity(most);
-    let joint = |a: V3, dir: V3, far: f64, from: usize| Joint { a, b: add(a, mul(dir, far)), r: 0.0, coat: 0.0, from, kids: 0, carries: 1.0, worn: 0.0, lying: false };
-    // Its trunks: one near upright, several each leaning its own way, to where its crown begins.
+/// A joint from `a` its way, so long, from another.
+fn joint(a: V3, dir: V3, far: f64, from: usize) -> Joint {
+    Joint { a, b: add(a, mul(dir, far)), r: 0.0, coat: 0.0, from, kids: 0, carries: 1.0, worn: 0.0, lying: false }
+}
+/// A plant's trunks up to where its crown begins, so high (`base`), a joint `long`, its crown `half` as wide: each one's last joint, its crown's first.
+fn trunks(s: &mut Stream, st: &Stand, (base, long, half): (f64, f64, f64), out: &mut Vec<Joint>) -> Vec<usize> {
+    // (One near upright, several each leaning its own way.)
     let turned = s.share() * TAU;
     let mut bases = Vec::new();
     for i in 0..st.trunks.max(1) {
@@ -296,7 +303,11 @@ fn plant(s: &mut Stream, h: &Habit, c: &Cholla, st: &Stand, part: f64) -> Vec<Jo
         let mut from = NONE;
         for _ in 0..pieces {
             let way = unit(add(dir, [0.2 * (s.share() - 0.5), 0.0, 0.2 * (s.share() - 0.5)]));
-            out.push(joint(at, way, (base / pieces as f64).max(0.5 * long), from));
+            // (It ends within its crown's foot, however tall and bare: from outside it, nothing would grow.)
+            let far = (base / pieces as f64).max(0.5 * long);
+            let end = add(at, mul(way, far));
+            let within = (0.3 * half / end[0].hypot(end[2]).max(1e-9)).min(1.0);
+            out.push(joint(at, unit(sub([end[0] * within, end[1], end[2] * within], at)), far, from));
             if from != NONE {
                 out[from].kids += 1;
             }
@@ -305,6 +316,17 @@ fn plant(s: &mut Stream, h: &Habit, c: &Cholla, st: &Stand, part: f64) -> Vec<Jo
         }
         bases.push(from);
     }
+    bases
+}
+/// A plant grown to its height, its foot at 0: its trunks, then its crown filled (this page's head).
+fn plant(s: &mut Stream, h: &Habit, c: &Cholla, st: &Stand, part: f64) -> Vec<Joint> {
+    let most = st.most.max(4);
+    let long = part.min(0.62 * st.high);
+    // (Its crown never too narrow for a joint.)
+    let (base, half, tip) = (st.bare * st.high, (0.5 * st.wide * st.high).max(1.05 * long), 0.5 * c.thick + c.coat);
+    let top = (st.high - tip).max(base + long);
+    let mut out: Vec<Joint> = Vec::with_capacity(most);
+    let bases = trunks(s, st, (base, long, half), &mut out);
     // Its crown: each joint in turn bears another where there is room, first so far apart that they are its limbs.
     let (least, mut gap) = (1.15 * (c.thick + 0.6 * c.coat), (0.42 * half).max(1.2 * long));
     let mut order = vec![0u32; out.len()];
@@ -318,11 +340,21 @@ fn plant(s: &mut Stream, h: &Habit, c: &Cholla, st: &Stand, part: f64) -> Vec<Jo
                 continue;
             }
             let dir = unit(sub(on.b, on.a));
+            // (Its own limb under it, as far down as the gap reaches, is no crowd: a limb runs up to its crown's edge, whatever the gap between limbs.)
+            let mut limb = vec![i];
+            let (mut under, mut far) = (on.from, 0.0);
+            while under != NONE && far < gap + long {
+                limb.push(under);
+                far += length(sub(out[under].b, out[under].a));
+                under = out[under].from;
+            }
             for _ in 0..5 {
                 // (The first straight on, or nearly: what makes a limb; the rest off it, round it by the golden angle.)
                 let leads = on.kids == 0 && !is_base;
                 let off = if leads { s.between(4.0, 0.5 * h.angle[0] + 6.0) } else { s.between(h.angle[0], h.angle[1]) } * PI / 180.0;
-                let az = GOLDEN * f64::from(on.kids) + 1.7 * i as f64 + 1.6 * (s.share() - 0.5);
+                // (A trunk's first any way round: one fixed might always lead out of its crown.)
+                let round = if is_base && on.kids == 0 { TAU } else { 1.6 };
+                let az = GOLDEN * f64::from(on.kids) + 1.7 * i as f64 + round * (s.share() - 0.5);
                 let side = turn(side_of(dir), dir, az);
                 let bent = add(mul(dir, cos(off)), mul(side, sin(off)));
                 // (Its limbs rise and spread whatever its last joints do; those hang once their crown is all but filled, never curled under.)
@@ -336,6 +368,7 @@ fn plant(s: &mut Stream, h: &Habit, c: &Cholla, st: &Stand, part: f64) -> Vec<Jo
                 let new = joint(sub(on.b, mul(dir, 0.06 * long * f64::from(on.kids))), way, long * s.between(0.72, 1.1), i);
                 let t = (new.b[1] - base) / (top - base);
                 let wide = half * outline(t, h.widest);
+                let wide = if (-0.12..=1.0).contains(&t) { wide.max(0.8 * long) } else { wide };
                 if new.b[1] > top || new.b[1] < 0.12 * long + tip || new.b[0].hypot(new.b[2]) > wide {
                     continue;
                 }
@@ -345,7 +378,7 @@ fn plant(s: &mut Stream, h: &Habit, c: &Cholla, st: &Stand, part: f64) -> Vec<Jo
                     dot(v, v) < d * d
                 };
                 let crowded = out.iter().enumerate().any(|(k, o)| {
-                    let kin = k == i || o.from == i;
+                    let kin = limb.contains(&k) || o.from == i;
                     let d = if kin { least.max(0.34 * long) } else { gap };
                     (k != i && near(new.b, o.b, d)) || (!kin && (near(new.b, mul(add(o.a, o.b), 0.5), 0.8 * d) || near(mid, o.b, 0.6 * d)))
                 });
@@ -362,13 +395,18 @@ fn plant(s: &mut Stream, h: &Habit, c: &Cholla, st: &Stand, part: f64) -> Vec<Jo
             gap *= 0.84;
         }
     }
-    dress(&mut out, c, st, h.trunk * st.high);
-    // (Laid out to its height: what tops it, its coat with it.)
-    let k = st.high / out.iter().map(|j| j.b[1] + 0.8 * (j.r + j.coat)).fold(1e-6, f64::max);
+    dress(&mut out, c, st, (h.trunk * st.high).min(THICKEST));
+    // (Laid out to its height, or as near it as its joints reach without being drawn out: what tops it, its coat with it.)
+    let k = (st.high / topped(&out)).min(DRAWN_OUT);
     for j in &mut out {
         (j.a, j.b) = (mul(j.a, k), mul(j.b, k));
     }
     out
+}
+
+/// How high joints stand, m, their coats with them.
+fn topped(joints: &[Joint]) -> f64 {
+    joints.iter().map(|j| j.b[1] + 0.8 * (j.r + j.coat)).fold(1e-6, f64::max)
 }
 
 /// How thick each is and how worn, by what it carries: a young stem in its whole coat, a trunk as thick as its plant is high, all bark.

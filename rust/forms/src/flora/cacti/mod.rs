@@ -342,7 +342,7 @@ impl LowCactus {
         let rank = |c: usize| f.likes.iter().position(|l| *l == c).unwrap_or(5);
         let (liked, other) = if rank(pair[0]) <= rank(pair[1]) { (pair[0], pair[1]) } else { (pair[1], pair[0]) };
         let spine = SPINE_COLOURS[if sp.share() < 0.7 { liked } else { other }];
-        let spine = if cholla.is_some() { core::array::from_fn(|i| lerp(spine[i], chollas::SHEATH[i], 0.7)) } else { spine };
+        let spine = if cholla.is_some() { core::array::from_fn(|i| lerp(spine[i], chollas::SHEATH[i], 0.84)) } else { spine };
         // (Its green its world's under its star, as a tree's: wax where dry and bright; `Colours::of`.)
         let mut c = Stream::new(own, COLOURS);
         let straw = c.between(f.straw[0], f.straw[1]);

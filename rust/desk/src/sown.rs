@@ -543,7 +543,8 @@ mod tests {
                 [p] => vec![if k.beds() { &p.mid } else { &p.full }],
                 all => all.iter().flat_map(|p| [&p.full, &p.mid]).collect(),
             };
-            assert_eq!((s.stands(*kind), m.models.len()), if matches!(k, Own::Bush(_)) { (STANDS, 2 * STANDS) } else { (0, 1) }, "{kind}: its plants");
+            let several = matches!(k, Own::Bush(_)) || matches!(k, Own::Cactus(k) if k.form == LowForm::Cholla);
+            assert_eq!((s.stands(*kind), m.models.len()), if several { (STANDS, 2 * STANDS) } else { (0, 1) }, "{kind}: its plants");
             for ((corners, triangles), full) in m.models.iter().zip(whole) {
                 assert_eq!(triangles.len(), full.len() / STRIDE, "{kind}: every corner of its model");
                 assert!(corners.len() < full.len() && corners.len() % STRIDE == 0, "{kind}: its corners told once");
@@ -561,7 +562,7 @@ mod tests {
             assert!(!carpets || b.ways[*kind][..2] == [48.0, 18.0], "{kind}: a low bush carpets its ground");
             assert!(!matches!(k, Own::Herb(h) if f32::from(h.part) != b.ways[*kind][1]), "{kind}: a small plant is hidden as its part was");
             let leaf = m.numbers.u_leafA.x > 0.0 || m.numbers.u_leafA.y > 0.0;
-            assert_eq!(leaf, matches!(k, Own::Bush(_) | Own::Herb(_)), "{kind}: a bush and a small plant have a leaf of their own");
+            assert_eq!(leaf, several || matches!(k, Own::Herb(_)), "{kind}: a bush and a small plant have a leaf of their own, a cholla its coat of spines");
             let barrel = matches!(k, Own::Cactus(k) if k.form == LowForm::Barrel);
             assert_eq!(s.foot(*kind).is_some(), barrel, "{kind}: only a barrel stops a walker");
         }
