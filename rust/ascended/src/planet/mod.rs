@@ -14,6 +14,7 @@ pub mod near;
 pub mod pages;
 pub mod painted;
 pub mod tried;
+pub mod underfoot;
 pub mod viewed;
 
 pub use painted::{When, painted, told};

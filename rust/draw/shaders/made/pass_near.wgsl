@@ -137,6 +137,8 @@ fn main_() {
     c = farMosaic(c, nearWay_, px, max(wood, woods_g));
   }
   let dryLit_: f32 = lit;
+  var wetGround_: f32 = 0.0;
+  var wetN_: vec3f = n;
   let gdx: vec3f = dpdx(v_at);
   let gdy: vec3f = dpdy(v_at);
   if (fr.u_groundOn > 0.5 && px < 2.58) {
@@ -367,12 +369,17 @@ fn main_() {
     let gSoaks: f32 = select(select(select(0.7, 0.4, gA == 3 || gA == 4 || gA == 6 || gA == 8), 0.0, gA == 5), 1.0, gA == 10 || gA == 7 || gA == 1);
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
     let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gA != 10)), 0.0, 1.0) * gKeep;
-    c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet);
+    c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
-    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
+    if (fr.u_globe.w >= 1.5) {
+      wetGround_ = gWet * (1.0 - gShadow);
+      wetN_ = normalize(gN - gT.yzw);
+    } else {
+      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
+    }
   }
   // (Its water over it, level: nearWaterPaint.ts.)
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
@@ -453,6 +460,9 @@ fn main_() {
   if (fr.u_albedo > 0.5) {
     o = vec4f(c, 1.0);
     return;
+  }
+  if (wetGround_ > 0.0) {
+    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_, wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
   }
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)

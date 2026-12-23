@@ -30,12 +30,13 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 - `draw/shaders/pass/paint.wgsl`
 - `draw/shaders/pass/halve.wgsl`
 - `draw/shaders/pass/globed.wgsl`
+- `desk/tests/rings.rs`
 
 Their sums are today's: `made/pass_many` and so on ([today's shaders](todays-shaders.md)).
 
-**Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::beside` (other worlds' scenes' colours and depths, up to `scene::BESIDE`, `Scene::as_drawn`, laid in before its sky, the nearest pixel by pixel: [a world flown over](a-world-flown-over.md)), `Scene::beside_airs` (which of its sky's planets each is, for the ring of its air), `Scene::new_beside` (one drawn only to be laid into another's: its colour and its depth, none of `pictures::NOT_BESIDE` nor the passes that read or write them, an airless world's sky none; `Pictures::new`'s `lean`; its land lean: no pages, no grass's lists, till `Scene::whole_land`, [the land on the card](the-land-on-the-card.md)), `Scene::take_over` (one drawn beside made whole as the one drawn, its land too, what the one before kept of its frames handed to it), `Scene::painted`, `Scene::kept_ground`, `Scene::ground_anew`, `Scene::globe`, `Scene::globe_read`, `Scene::globe_kept` (its ground as another world's is kept), `Scene::bake_elsewhere` (another world's ground baked by its program), `Scene::sky_grounds` (the sky's bodies' grounds put in its places); `shafts::told`, `shafts::made_blind`, `shafts::Block`, `shafts::SCREEN`, `shafts::topology`; `sunseen::SunSeen` (`new`, `ask`, `counting`, `draw`, `copy`, `sent`, `back`; `seen`), `sunseen::spots_of`, `sunseen::in_window`, `sunseen::POINTS`; `Tables`, `Aurora`, `Paint`, `Globed` (`new`, `bake`, `cube`, `read`, `kept`; `FORMAT`, `SIDE`, `SMALL`, `LEAST`, `levels`), `SkyGrounds` (`new`, `put`), `mean_of` (what a ground's faces reflect on the mean), `Rings` (`new`, `beat` (told whether none of the land is waited for), `anew`, `whole`, `read`), `rings::By`; in a shader `ringFor`, `ringColour`, `ringShape`, `ringMore`, `ringHigh`; told: `--rings`.
+**Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::beside` (other worlds' scenes' colours and depths, up to `scene::BESIDE`, `Scene::as_drawn`, laid in before its sky, the nearest pixel by pixel: [a world flown over](a-world-flown-over.md)), `Scene::beside_airs` (which of its sky's planets each is, for the ring of its air), `Scene::new_beside` (one drawn only to be laid into another's: its colour and its depth, none of `pictures::NOT_BESIDE` nor the passes that read or write them, an airless world's sky none; `Pictures::new`'s `lean`; its land lean: no pages, no grass's lists, till `Scene::whole_land`, [the land on the card](the-land-on-the-card.md)), `Scene::take_over` (one drawn beside made whole as the one drawn, its land too, what the one before kept of its frames handed to it), `Scene::painted`, `Scene::kept_ground`, `Scene::ground_anew`, `Scene::globe`, `Scene::globe_read`, `Scene::globe_kept` (its ground as another world's is kept), `Scene::bake_elsewhere` (another world's ground baked by its program), `Scene::sky_grounds` (the sky's bodies' grounds put in its places); `shafts::told`, `shafts::made_blind`, `shafts::Block`, `shafts::SCREEN`, `shafts::topology`; `sunseen::SunSeen` (`new`, `ask`, `counting`, `draw`, `copy`, `sent`, `back`; `seen`), `sunseen::spots_of`, `sunseen::in_window`, `sunseen::POINTS`; `Tables`, `Aurora`, `Paint`, `Globed` (`new`, `bake`, `cube`, `read`, `kept`; `FORMAT`, `SIDE`, `SMALL`, `LEAST`, `levels`), `SkyGrounds` (`new`, `put`), `mean_of` (what a ground's faces reflect on the mean), `Rings` (`new`, `beat` (told whether none of the land is waited for), `anew`, `whole`, `read`), `rings::By`; in a shader `ringFor`, `ringColour`, `ringShape`, `ringMore`, `ringHigh`, `ringOpen`; told: `--rings`.
 
-Door sum: `fb5bef63`
+Door sum: `b6d81d8f`
 
 ## In and out
 
@@ -54,6 +55,8 @@ Door sum: `fb5bef63`
 - **Painted by the land's own passes**: a tile of 512 points is seen from above (`pack` told another way of seeing, into a small picture of its own), then coloured by today's near program, stopped once the ground has its colour (`made/ring_paint`, made by `nearPacked.mjs`): no light, no air, nothing that hangs on the eye. Four tiles a frame, the finest ring's and the nearest first.
 - **Each tile at its own place of the chart**, wrapped round its ring's picture: as one walks only the tiles that come in at a ring's edge are painted; the shader is told the widest part of each ring that is whole (`Ring::held`).
 - **Read** (`rings.wgsl`, in `made/near_kept`, the near kinds' colour): the finest ring that holds the place and whose points are no finer than half the pixel's narrow way, along its long way by the sampler; its depth stepped through the kept height, one reading a step. None for the place (over 130 m off, steep ground, round the gate's berm and the rocks' lips, not painted yet): worked out as before. Where a ring is read, the place's covers and its ground's own tones are not worked out at all: they are in what is kept.
+- **Its crevices see less of the sky** (`ringOpen`; rust-plan/13, N4): four ways from a point, the higher of two places along each hides some of it. Only while its bumps are wider than a pixel, and over its mean (`ringOpenMean`: 0.996 for bumps 2 cm deep, 0.93 for 14), so that the ground is as light on the whole.
+- **Each ring is the mean of the finer one** (rust-plan/13, N1), so that no line shows where one gives way to the next: at three places each is within 0.3 % of it (2026-12-23). They reach 130 m, no farther: past it the land's colour hangs on how one looks at it (its crowns hide its floor by the slant), which a picture painted from above cannot keep.
 
 ## What is modular
 
@@ -63,6 +66,8 @@ A texture of the ground more: its branch among those of `u_paint_material == k` 
 ## What must hold
 
 - A ring holds the widest part of it painted whole, each tile at its own place: `a_ring_holds_the_widest_part_painted_whole`.
+- The shade in the ground's crevices leaves it as light on the whole, within 1.5 %, smooth soil or gravel: `the_shade_in_its_crevices_leaves_the_ground_as_light` (desk/tests/rings.rs).
+- Each ring's points are, block by block, as light and of the same colour as the finer one's over the same ground: `a_ring_is_the_mean_of_the_finer_one` (desk/tests/rings.rs).
 - Walking a hundred metres, the ground kept on the way is the ground painted afresh: `the_ground_kept_on_the_way_is_the_ground_painted_afresh`.
 
 - The ground's textures are today's, all sizes: `the_ground_s_textures_are_today_s`.

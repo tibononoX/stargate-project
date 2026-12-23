@@ -42,6 +42,9 @@ pub struct Here {
     pub slope: f32,
     /// How stony its slope is, 0 to 1 (`world/rules/soils.wgsl`).
     pub stony: f32,
+    /// Whether a hard layer's cliff stands there, and what fell from one lies there, 0 to 1 (`world/rules/ledges.wgsl`).
+    pub cliff: f32,
+    pub scree: f32,
 }
 /// A place's covers, as the grass on it reads them: each one's share; the only one where there is but one (-1: none); how far north it is (1 the
 /// north's seasons, 0 the south's); how many of its woods' trees are left.
@@ -138,6 +141,8 @@ impl Ground {
             cover: COVERS[g.cover.x as usize & 31],
             slope: g.cover.z,
             stony: s.stony_,
+            cliff: s.cliff_,
+            scree: s.scree_,
         }
     }
 }
