@@ -57,10 +57,10 @@ impl From<Herb> for Own {
     }
 }
 impl Own {
-    /// Its models: one; a bush's, its few plants, and the ball and the leaves' colour they have.
+    /// Its models: one; a bush's, its few plants, and the ball and the leaves' colour they have; a cholla's few.
     fn plants(&self) -> (Vec<Plant>, Option<(Ball, [f64; 3])>) {
         match self {
-            Own::Cactus(k) => (vec![k.made()], None),
+            Own::Cactus(k) => (k.plants(), None),
             Own::Mushroom(k) => (vec![k.made()], None),
             Own::Herb(k) => (vec![k.made()], None),
             Own::Bush(k) => {
@@ -71,7 +71,11 @@ impl Own {
     }
     /// How many plants it is, each at two levels (`draw::stones::slot`); none: one model, its kind's.
     fn stands(&self) -> usize {
-        if matches!(self, Own::Bush(_)) { STANDS } else { 0 }
+        match self {
+            Own::Bush(_) => STANDS,
+            Own::Cactus(k) if k.stands() > 1 => k.stands(),
+            _ => 0,
+        }
     }
     /// Whether one of its plants is one the wind has shaped.
     fn blown(&self, nth: usize) -> bool {
@@ -101,10 +105,10 @@ impl Own {
             Own::Herb(k) => k.sized,
         }
     }
-    /// What its pictures far off are tinted from: a cactus's skin (its only leaves are its buds' cards), a mushroom's mean, a bush's leaves'.
+    /// What its pictures far off are tinted from: a cactus's skin (its only leaves are its buds' cards), a cholla's through its spines, a mushroom's mean, a bush's leaves'.
     fn tint(&self) -> [f64; 3] {
         match self {
-            Own::Cactus(k) => k.skin,
+            Own::Cactus(k) => k.seen(),
             Own::Mushroom(k) => k.mean,
             Own::Bush(k) => k.mean,
             Own::Herb(k) => k.mean,
@@ -211,7 +215,7 @@ pub fn made<'a>(kinds: impl IntoIterator<Item = &'a Own>) -> Vec<Made> {
 }
 /// One's model and its numbers: its skin its bark (mats 35 and 36 paint with it); its crown the whole of it, its bounds over its ground (only its
 /// buds are leaves); a bush's leaf and its bark told as a tree's are (`pool::numbers_of`),
-/// a small plant's leaf and head as its own shader reads them (draw/shaders/herbs.wgsl).
+/// a small plant's leaf and head, a cholla's spines and wood as their own shaders read them (draw/shaders/herbs.wgsl, chollas.wgsl).
 fn of(kind: &Own) -> Made {
     let (plants, measured) = kind.plants();
     let models = match &plants[..] {
@@ -229,7 +233,8 @@ fn of(kind: &Own) -> Made {
     let (leaf, bark) = match kind {
         Own::Bush(k) => k.painted(),
         Own::Herb(k) => k.painted(),
-        Own::Cactus(_) | Own::Mushroom(_) => ([0.0; 12], [0.0; 12]),
+        Own::Cactus(k) => k.painted(),
+        Own::Mushroom(_) => ([0.0; 12], [0.0; 12]),
     };
     let part = |of: &[f64; 12], k: usize| four([of[4 * k], of[4 * k + 1], of[4 * k + 2], of[4 * k + 3]]);
     let numbers = Tree {

@@ -11,6 +11,7 @@ use base::stream::Stream;
 use base::sums::{cbrt, cos, exp, length, log, pow, round, sin, sqrt};
 
 use super::parts::card;
+use super::shrubs::{GROWN, STANDS};
 use super::year::{BLOOMS, Blooms, Look, LookNow, look_now};
 use super::{Level, Mesh, Plant, STRIDE, Uv, V3, add, cross, dot, mat, mul, plant_of, sub, unit};
 use crate::pigment::{Colours, green_of};
@@ -19,7 +20,9 @@ use crate::species::seed_in;
 use crate::things::Ball;
 use crate::year::Habit;
 
+mod chollas;
 mod shapes;
+pub use chollas::{CHOLLA_MOST, Cholla, HABITS};
 pub use shapes::tubercles_on;
 use shapes::*;
 
@@ -61,7 +64,7 @@ pub enum LowForm {
     Barrel,
     /// A mound of heads: *Mammillaria*'s tubercles on the golden angle, or a hedgehog's ribs.
     Globes,
-    /// A cholla: joints in whorls on a short trunk, dropped joints round its foot.
+    /// A cholla: short joints branched again and again into a crown, its old wood bare, dropped joints round its foot; five ways of growing (`HABITS`).
     Cholla,
     /// A prickly pear: chains of pads, each from the last one's rim.
     Pads,
@@ -114,8 +117,8 @@ pub struct Ranges {
     pub kept: f64,
 }
 /// The table (F169 to F178): barrels 0.3 to 3 m, old ones 2 to 6 times as tall as wide, 13 to 28 ribs, *F. wislizeni*'s −10 °C, its yellow fruit
-/// kept all winter; *Mammillaria* heads 5 to 20 cm in mounds of 3 to 100, a hedgehog's 4 to 26 ribs; chollas 0.3 to 4 m, joints of 6 to 30 cm, a
-/// silver or golden halo; prickly pears of 15 to 30 cm pads, *O. fragilis*'s −29 °C, purple-red fruit.
+/// kept all winter; *Mammillaria* heads 5 to 20 cm in mounds of 3 to 100, a hedgehog's 4 to 26 ribs; chollas 0.3 to 4 m, joints of 6 to 30 cm, as
+/// their way of growing has them within these (`chollas::HABITS`, whose fruit's colour is theirs); prickly pears of 15 to 30 cm pads, *O. fragilis*'s −29 °C, purple-red fruit.
 pub const RANGES: Lows = [
     Ranges {
         tall: [0.35, 3.0],
@@ -154,13 +157,13 @@ pub const RANGES: Lows = [
     Ranges {
         tall: [0.3, 4.0],
         part: [0.06, 0.3],
-        parts: [24.0, 42.0],
-        shape: [0.16, 0.55],
+        parts: [60.0, 300.0],
+        shape: [0.04, 0.5],
         rib_every: [0.0, 0.0],
         ribs: [0, 0],
-        spines: [0.35, 0.7],
+        spines: [0.1, 0.7],
         lean: [0.0, 0.0],
-        cold: [-15.0, -6.0],
+        cold: [-24.0, -6.0],
         straw: [0.22, 0.38],
         blooms: &[1, 0],
         likes: [WHITE, YELLOW, GREY, RED, BLACK],
@@ -230,6 +233,8 @@ pub struct LowCactus {
     pub ball: Ball,
     pub year: [Look; 4],
     pub bloom: Option<usize>,
+    /// A cholla's way of growing.
+    pub cholla: Option<Cholla>,
 }
 
 /// A world's own low cacti where its deserts are such a place: as many forms as the place calls for (its cold first: a form only where its
@@ -256,7 +261,7 @@ pub fn low_cacti_in(seed: u32, place: &TreePlace, world: &TreeWorld, room: usize
     chosen.sort_by(|a, b| fit[*b].total_cmp(&fit[*a]).then(a.cmp(b)));
     chosen.truncate(room.min(MOST));
     chosen.sort_unstable();
-    chosen.into_iter().map(|k| LowCactus::drawn(LOW_FORMS[k].1, (seed_in(seed_in(seed, NTH), k as u32), seed), place, world, &table[k])).collect()
+    chosen.into_iter().map(|k| LowCactus::drawn((LOW_FORMS[k].1, None), (seed_in(seed_in(seed, NTH), k as u32), seed), place, world, &table[k])).collect()
 }
 
 /// The world's two spines' colours, by its seed.
@@ -274,14 +279,22 @@ impl LowCactus {
     }
     /// The same, its form's ranges `ranges` (as saved, `world::saved`).
     pub fn of_in(form: LowForm, seed: u32, place: &TreePlace, world: &TreeWorld, ranges: &Ranges) -> LowCactus {
-        LowCactus::drawn(form, (seed, seed), place, world, ranges)
+        LowCactus::drawn((form, None), (seed, seed), place, world, ranges)
+    }
+    /// A cholla of a way of growing asked for by name (`HABITS`), whatever the place.
+    pub fn cholla_of(way: usize, seed: u32, place: &TreePlace, world: &TreeWorld, ranges: &Ranges) -> LowCactus {
+        LowCactus::drawn((LowForm::Cholla, Some(way)), (seed, seed), place, world, ranges)
     }
 
     /// Its genes by its own seed within its form's ranges `f` and its place (its world's seed for its spines); then its model made once, measured.
-    fn drawn(form: LowForm, (own, world_seed): (u32, u32), place: &TreePlace, w: &TreeWorld, f: &Ranges) -> LowCactus {
+    fn drawn((form, way): (LowForm, Option<usize>), (own, world_seed): (u32, u32), place: &TreePlace, w: &TreeWorld, f: &Ranges) -> LowCactus {
         let g = pull(w.gravity);
         let (mut s, mut sh) = (Stream::new(own, SIZES), Stream::new(own, SHAPE));
         let dry = clamp(1.0 - place.moist() / 0.6);
+        let frost = place.coldest() - FROST;
+        let cholla = (form == LowForm::Cholla).then(|| Cholla::drawn(&mut sh, way, frost, g));
+        // (What both its form and its way of growing allow; its way's nearest where they part.)
+        let both = |of: [f64; 2], own: [f64; 2]| [of[0].clamp(own[0], own[1]), of[1].clamp(own[0], own[1])];
         // (Its part, its shape, its length or height, its parts, its ribs, its lean.)
         let (part, shape, long, parts, ribs, lean) = match form {
             LowForm::Barrel => {
@@ -308,38 +321,38 @@ impl LowCactus {
                 (part, shape, 0.0, parts, ribs, 0.0)
             }
             LowForm::Cholla | LowForm::Pads => {
-                // (Laid out to under its top: its flowers stand a little over its last pads and joints.)
-                let long = s.between(f.tall[0], 0.97 * f.tall[1]) * g;
-                let part = s.between(f.part[0], f.part[1]) * g;
-                let parts = round(lerp(f.parts[0], f.parts[1], (long / g - f.tall[0]) / (f.tall[1] - f.tall[0]))) as u32;
-                // (A cholla's long joints thin, as a cane cholla's; its short ones stout, as a teddy-bear's.)
-                let shape = if form == LowForm::Cholla {
-                    within(lerp(f.shape[1], f.shape[0], (part / g - f.part[0]) / (f.part[1] - f.part[0])) * sh.between(0.85, 1.15), f.shape[0], f.shape[1])
-                } else {
-                    sh.between(f.shape[0], f.shape[1])
-                };
+                // (Laid out to under its top: its flowers stand a little over its last pads and joints. A cholla's as its way of growing has them.)
+                let ways = cholla.as_ref().map(Cholla::habit);
+                let (tall, part) = ways.map_or((f.tall, f.part), |h| (both(h.tall, f.tall), both(h.joint, f.part)));
+                let long = s.between(tall[0], tall[1].min(0.97 * f.tall[1])) * g;
+                let part = s.between(part[0], part[1]) * g;
+                let high = clamp((long / g - tall[0]) / (tall[1] - tall[0]).max(1e-6));
+                let parts = round(lerp(f.parts[0], f.parts[1], ways.map_or(high, |h| lerp(h.many[0], h.many[1], high)))) as u32;
+                let shape = cholla.as_ref().map_or_else(|| sh.between(f.shape[0], f.shape[1]), |c| within(c.thick / part, f.shape[0], f.shape[1]));
                 (part, shape, long, parts, 0, 0.0)
             }
         };
+        let cholla = cholla.map(|c| Cholla { thick: shape * part, ..c });
         // (Its valleys as deep as its place is dry; spines thicker where it is cold, wool against the frost.)
         let deep = within(0.06 + 0.09 * dry + sh.between(-0.01, 0.01), 0.06, 0.15);
         let mut sp = Stream::new(own, SPINES);
-        let spines = (sp.between(f.spines[0], f.spines[1]) + 0.12 * clamp((5.0 - place.coldest()) / 20.0)).min(0.7);
+        let cover = cholla.as_ref().map_or(f.spines, |c| both(c.habit().cover, f.spines));
+        let spines = (sp.between(cover[0], cover[1]) + 0.12 * clamp((5.0 - place.coldest()) / 20.0)).min(0.7);
         let pair = spines_of(world_seed);
         let rank = |c: usize| f.likes.iter().position(|l| *l == c).unwrap_or(5);
         let (liked, other) = if rank(pair[0]) <= rank(pair[1]) { (pair[0], pair[1]) } else { (pair[1], pair[0]) };
         let spine = SPINE_COLOURS[if sp.share() < 0.7 { liked } else { other }];
+        let spine = if cholla.is_some() { core::array::from_fn(|i| lerp(spine[i], chollas::SHEATH[i], 0.7)) } else { spine };
         // (Its green its world's under its star, as a tree's: wax where dry and bright; `Colours::of`.)
         let mut c = Stream::new(own, COLOURS);
         let straw = c.between(f.straw[0], f.straw[1]);
         let skin = Colours::of([green_of(straw), green_of(straw + 0.12)], w, place, Habit::Dry, &mut c).cols[0];
-        // (A cholla's seen through its coat of spines, which all but hides its young stems: F176.)
-        let skin = if form == LowForm::Cholla { core::array::from_fn(|i| lerp(skin[i], spine[i], 0.45 * spines)) } else { skin };
         let mut fl = Stream::new(own, FLOWERS);
         let bloom = f.blooms[((fl.share() * f.blooms.len() as f64) as usize).min(f.blooms.len() - 1)];
         let flower = BLOOMS[bloom][((fl.share() * BLOOMS[bloom].len() as f64) as usize).min(BLOOMS[bloom].len() - 1)];
-        let frost = place.coldest() - FROST;
-        let cold = s.between(f.cold[0], f.cold[1].min(frost).max(f.cold[0]));
+        let hardy = cholla.as_ref().map_or(f.cold[0], |c| c.habit().cold.max(f.cold[0]));
+        let cold = s.between(hardy, f.cold[1].min(frost).max(hardy));
+        let fruit = cholla.as_ref().map_or(f.fruit, |c| c.habit().fruits);
         let mut k = LowCactus {
             form,
             seed: own,
@@ -356,23 +369,24 @@ impl LowCactus {
             skin,
             lean,
             flower,
-            fruit: f.fruit,
+            fruit,
             cold,
             scale: 1.0,
             sized: [0.0, 0.0],
             room: 0.0,
             ball: Ball { centre: [0.0; 3], radius: 0.0 },
-            year: year_of(f, flower),
+            year: year_of(f, flower, fruit),
             bloom: Some(bloom),
+            cholla,
         };
-        k.measure(&k.made(), g, f);
+        k.measure(&k.plants(), g, f);
         k
     }
 
-    /// Its height and width from its model; its scale, its stands' sizes, its room and its ball by them.
-    fn measure(&mut self, p: &Plant, g: f64, f: &Ranges) {
+    /// Its height and width from its model, a cholla's grown one; its scale, its stands' sizes, its room and its ball by them.
+    fn measure(&mut self, plants: &[Plant], g: f64, f: &Ranges) {
         let (mut tall, mut reach) = (0f64, 0f64);
-        for c in p.full.chunks_exact(STRIDE) {
+        for c in plants[GROWN.min(plants.len() - 1)].full.chunks_exact(STRIDE) {
             let (x, y, z) = (f64::from(c[0]), f64::from(c[1]), f64::from(c[2]));
             tall = tall.max(y);
             if y >= 0.0 {
@@ -380,25 +394,44 @@ impl LowCactus {
             }
         }
         let (lo, hi) = (f.tall[0] * g, f.tall[1] * g);
-        let least = lo.max(0.5 * tall).min(tall);
+        // (Several plants a kind: its young and its old are among them, its stands' sizes nearer each other.)
+        let own = if plants.len() > 1 { [0.8, 1.15] } else { [0.5, 1.2] };
+        let least = lo.max(own[0] * tall).min(tall);
         (self.tall, self.wide, self.scale) = (tall, 2.0 * reach, 1.0 / tall);
-        self.sized = [least, hi.min(1.2 * tall).max(least) - least];
+        self.sized = [least, hi.min(own[1] * tall).max(least) - least];
         self.room = reach / tall;
-        self.ball = ball_from(&p.full, self.scale);
+        self.ball = ball_from(&plants.iter().map(|p| &p.full[..]).collect::<Vec<_>>(), self.scale);
     }
 
     /// Its name among the things.
     pub fn name(&self) -> &'static str {
         self.form.name()
     }
-    /// Its model, in full and at its middle level, as a plant of the flora's is (`Kind::plant`).
+    /// Its model, in full and at its middle level, as a plant of the flora's is (`Kind::plant`); a cholla's grown one.
     pub fn made(&self) -> Plant {
+        self.plant(GROWN)
+    }
+    /// How many plants it is (`STANDS`): a cholla's, as a bush's; one of the others.
+    pub fn stands(&self) -> usize {
+        if self.cholla.is_some() { STANDS } else { 1 }
+    }
+    /// All of them.
+    pub fn plants(&self) -> Vec<Plant> {
+        (0..self.stands()).map(|nth| self.plant(nth)).collect()
+    }
+    fn plant(&self, nth: usize) -> Plant {
         plant_of(|l| match self.form {
             LowForm::Barrel => barrel(self, l),
             LowForm::Globes => globes(self, l),
-            LowForm::Cholla => cholla(self, l),
+            LowForm::Cholla => chollas::cholla(self, nth, l),
             LowForm::Pads => pads(self, l),
         })
+    }
+    /// Its colour from far: its skin's; a cholla's through its coat of spines, its old wood with it.
+    pub fn seen(&self) -> V3 {
+        let Some(c) = &self.cholla else { return self.skin };
+        let coat = 0.25 + 0.5 * self.spines / 0.7;
+        core::array::from_fn(|i| lerp(lerp(self.skin[i], self.spine[i], coat), c.old[i], 0.18))
     }
     /// Its year, its flowers in its world's colour (none given: its own), as `Kind::year_in`.
     pub fn year_in(&self, blooms: Option<&Blooms>) -> [Look; 4] {
@@ -415,12 +448,9 @@ impl LowCactus {
         let share = |l: &Look| l.bloom.map_or(0.0, |b| b.1);
         year.iter().fold(year[1], |best, l| if share(l) > share(&best) { *l } else { best })
     }
-    /// A cholla's joints as it is seen, its coat of spines in them: from where to where, how thick each is (its radius), m; none of the other forms.
-    pub fn joints(&self) -> Vec<(V3, V3, f64)> {
-        if self.form != LowForm::Cholla {
-            return Vec::new();
-        }
-        joints_of(self).iter().map(|j| (j.a, j.b, j.r)).collect()
+    /// A cholla's plant's joints (`stands`): from where to where, how thick its stem is and how far its spines stand out of it, m; none of the other forms.
+    pub fn joints(&self, nth: usize) -> Vec<(V3, V3, [f64; 2])> {
+        self.grown(nth).iter().map(|j| (j.a, j.b, [j.r, j.coat])).collect()
     }
     /// A *Mammillaria*'s tubercles, each head's (where its model has them, in full): their middles on the head, its foot's middle 0 and its axis y,
     /// their radii.
@@ -435,32 +465,36 @@ impl LowCactus {
 }
 
 /// Green all year; its flowers in their moment, its fruit the next, some kept the one after.
-fn year_of(f: &Ranges, flower: V3) -> [Look; 4] {
+fn year_of(f: &Ranges, flower: V3, fruit: V3) -> [Look; 4] {
     let plain = Look { tone: [[1.0; 3]; 2], leaves: 1.0, bloom: None, fruit: None, on_buds: false };
     let mut year = [plain; 4];
     year[f.flowers].bloom = Some((flower, FULL));
-    year[(f.flowers + 1) % 4].fruit = Some((f.fruit, FULL));
+    year[(f.flowers + 1) % 4].fruit = Some((fruit, FULL));
     if f.kept > 0.0 {
-        year[(f.flowers + 2) % 4].fruit = Some((f.fruit, f.kept));
+        year[(f.flowers + 2) % 4].fruit = Some((fruit, f.kept));
     }
     year
 }
 
-/// The ball that holds what of it is over its ground, for a model a metre high (as `things::balls` has a plant's).
-pub(super) fn ball_from(corners: &[f32], scale: f64) -> Ball {
+/// The ball that holds what of it is over its ground, whichever of its plants it is and however it is turned (one plant: as it stands), for a model a
+/// metre high (as `things::balls` has a plant's).
+pub(super) fn ball_from(plants: &[&[f32]], scale: f64) -> Ball {
     let at = |c: &[f32]| -> V3 {
         let p: [f32; 3] = core::array::from_fn(|k| (f64::from(c[k]) * scale) as f32);
         [f64::from(p[0]), f64::from(p[1]).max(0.0), f64::from(p[2])]
     };
+    let several = plants.len() > 1;
+    let corners = || plants.iter().flat_map(|p| p.chunks_exact(STRIDE));
     let (mut low, mut high) = ([f64::INFINITY, 0.0, f64::INFINITY], [f64::NEG_INFINITY, 0.0, f64::NEG_INFINITY]);
-    for c in corners.chunks_exact(STRIDE) {
+    for c in corners() {
         let p = at(c);
         for k in 0..3 {
             (low[k], high[k]) = (low[k].min(p[k]), high[k].max(p[k]));
         }
     }
-    let centre: V3 = core::array::from_fn(|k| low[k] + (high[k] - low[k]) * 0.5);
-    let radius = corners.chunks_exact(STRIDE).map(|c| length(sub(at(c), centre))).fold(0.0, f64::max);
+    let middle: V3 = core::array::from_fn(|k| low[k] + (high[k] - low[k]) * 0.5);
+    let centre = if several { [0.0, middle[1], 0.0] } else { middle };
+    let radius = corners().map(|c| length(sub(at(c), centre))).fold(0.0, f64::max);
     Ball { centre, radius }
 }
 

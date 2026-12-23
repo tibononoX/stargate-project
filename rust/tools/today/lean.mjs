@@ -235,13 +235,13 @@ const HIGH = [
   // (A world's own small plants' fronds, heads, whorls and stems, slice 7: herbs.wgsl.)
   ['fn head(m: i32) -> bool {\n  return m == 40 || m == 41 || m == 42 || m == 43;', 'fn head(m: i32) -> bool {\n  return m == 40 || m == 41 || m == 42 || m == 43 || m == 61;'],
   ['fn leafy_plant(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_plant(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
-  ['fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 69) {\n    return offCholla_(m, uv, v_k_plant);\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
   ['fn leafy_plantshade(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_plantshade(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
-  ['fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 69) {\n    return offChollaShade_(m, uv, v_k_plantshade);\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
   ['fn leafy_sprigged(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_sprigged(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
-  ['fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
-  ['    return year_plant(colour * tone, uv, k, is);\n  }\n', '    return year_plant(colour * tone, uv, k, is);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_plant(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
-  ['    return year_sprigged(colour * tone, uv, k, is);\n  }\n', '    return year_sprigged(colour * tone, uv, k, is);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_sprigged(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
+  ['fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 69) {\n    return offCholla_(m, uv, v_k_sprigged);\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['    return year_plant(colour * tone, uv, k, is);\n  }\n', '    return year_plant(colour * tone, uv, k, is);\n  }\n  if (mat >= 69) {\n    return chollaPaint_(mat, uv, colour, k, foliage);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_plant(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
+  ['    return year_sprigged(colour * tone, uv, k, is);\n  }\n', '    return year_sprigged(colour * tone, uv, k, is);\n  }\n  if (mat >= 69) {\n    return chollaPaint_(mat, uv, colour, k, foliage);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_sprigged(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
   ['made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, trip, world', 'made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, trip, world'],
   ['made/strewn, painted, shrubs\n', 'made/strewn, painted, shrubs, herbs\n'],
   ['smoothstep(0.6, 0.68, vn3_plant(at * 55.0 + 3.1)) * min(1.0, tr.u_blooms[v_h].w * 2.0)', 'herbDots_(at) * min(1.0, tr.u_blooms[v_h].w * 2.0)'],
@@ -257,6 +257,9 @@ const HIGH = [
   // (A mossy mound's moss is a leaf's: in its world's own colour, as its plants are.)
   ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant('],
   ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged('],
+  // (A cholla's joints, their coat of spines and their fruit: chollas.wgsl, asked above before the small plants'.)
+  ['made/sky, ship, shrubs, herbs, climbers, trip, world', 'made/sky, ship, shrubs, herbs, climbers, chollas, trip, world'],
+  ['made/strewn, painted, shrubs, herbs\n', 'made/strewn, painted, shrubs, herbs, chollas\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
