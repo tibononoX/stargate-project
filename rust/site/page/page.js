@@ -13,18 +13,6 @@ const $ = (id) => document.getElementById(id);
 const state = (text) => { $('state').textContent = text; };
 const firefox = /firefox|fxios/i.test(navigator.userAgent);
 
-// What it holds is let go of as it is left: its threads, its card's memory, its open file. The browser did it in its own time, and the next page waited.
-const leaving = [];
-addEventListener('pagehide', (e) => { if (!e.persisted) leaving.splice(0).forEach((lets) => lets()); });
-if (navigator.gpu) {
-  const ask = GPUAdapter.prototype.requestDevice;
-  GPUAdapter.prototype.requestDevice = async function (...a) {
-    const d = await ask.apply(this, a);
-    leaving.push(() => d.destroy());
-    return d;
-  };
-}
-
 // (The card's first faults kept, for who looks: ?faults lists them in window.faults, and in the console.)
 if (new URLSearchParams(location.search).has('faults') && navigator.gpu) {
   window.faults = [];
@@ -46,7 +34,6 @@ async function hands(site, lives) {
   const told = { module_or_path: site.default.__wbindgen_wasm_module, memory: window.game.memory, thread_stack_size: STACK };
   await Promise.all(Array.from(lives, (life) => new Promise((up, fails) => {
     const w = new Worker(file('hand.js'), { type: 'module' });
-    leaving.push(() => w.terminate());
     w.onmessage = up;
     w.onerror = (e) => { state(`One of its threads stopped: ${e.message}`); fails(new Error(e.message)); };
     w.postMessage({ ...told, life });
@@ -57,7 +44,6 @@ async function hands(site, lives) {
 const played = () => { try { return JSON.parse(localStorage.getItem(PLAYED)) ?? []; } catch { return []; } };
 function keeper() {
   const files = new Worker(file('kept.js'), { type: 'module' });
-  leaving.push(() => files.terminate());
   const had = new Promise((there) => {
     files.onmessage = ({ data }) => {
       if (data.wrong) console.info(`not kept: ${data.wrong}`);

@@ -6,6 +6,7 @@
 //   'wait playing 300'  till it draws its first frames, so many s at most; 'wait ready 600' till its loading screen is over; 'wait 5' seconds
 //   'reload'            the page opened again in the same browser: a second visit; 'away 10' left for so many s first, all it held let go of
 //   'trace on', 'trace off a'  what the browser's own processes do between the two (its compiling of shaders): in <out>/a.txt, by name
+//   'trace on page'     the page's own threads with them (its Workers' start, its scripts, what it lets go of), each long one told by its time too
 //   'key KeyW 3'        a key held so many s (a KeyboardEvent's code); 'tap Escape'; 'click 800 450'; 'move 200 0' the mouse, by so many pixels
 //   'shot a.png'        the page's picture, in <out>
 //   'frames 10'         so many s counted: frames a second, the longest, those over 25 and 50 ms, the page's own title
@@ -190,6 +191,8 @@ function summed(...profiles) {
 }
 
 /** The trace's events, summed by process, thread and name: how many, how long in all, the longest, when the first began and the last ended (s). */
+// What a page's own threads are told by, for 'trace on page'.
+const PAGE = ['toplevel', 'v8', 'v8.wasm', 'disabled-by-default-v8.gc', 'blink', 'loading', 'navigation', 'worker', 'devtools.timeline', 'base'];
 function ofTrace() {
   const [processes, threads, by] = [new Map(), new Map(), new Map()];
   for (const e of traced.filter((e) => e.ph === 'M')) {
@@ -205,7 +208,9 @@ function ofTrace() {
     by.set(k, { ...s, n: s.n + 1, all: s.all + (e.dur ?? 0), most: Math.max(s.most, e.dur ?? 0), from: Math.min(s.from, e.ts - from), to: Math.max(s.to, e.ts + (e.dur ?? 0) - from) });
   }
   const s = (us) => (us / 1e6).toFixed(2).padStart(8);
-  return `events ${events.length}\n   all s, longest s,  from s,    to s,  how many, threads, name\n${[...by].sort((a, b) => b[1].all - a[1].all).slice(0, 90).map(([k, v]) => `${s(v.all)} ${s(v.most)} ${s(v.from)} ${s(v.to)} ${String(v.n).padStart(8)} ${String(v.threads.size).padStart(4)}  ${k}`).join('\n')}\n`;
+  const who = (e) => `${processes.get(e.pid) ?? e.pid} ${e.pid} / ${threads.get(`${e.pid} ${e.tid}`) ?? e.tid} / ${e.name}`;
+  const long = events.filter((e) => e.dur > 3e5).sort((a, b) => a.ts - b.ts).slice(0, 250);
+  return `events ${events.length}\n   all s, longest s,  from s,    to s,  how many, threads, name\n${[...by].sort((a, b) => b[1].all - a[1].all).slice(0, 90).map(([k, v]) => `${s(v.all)} ${s(v.most)} ${s(v.from)} ${s(v.to)} ${String(v.n).padStart(8)} ${String(v.threads.size).padStart(4)}  ${k}`).join('\n')}\n\n\nover 0.3 s, as they began: from s, lasts s\n${long.map((e) => `${s(e.ts - from)} ${s(e.dur)}  ${who(e)}`).join('\n')}`;
 }
 
 const KEYS = { Escape: 27, Space: 32, Tab: 9, Enter: 13, ShiftLeft: 16 };
@@ -281,7 +286,7 @@ const does = {
   async trace(what, name) {
     if (what === 'on') {
       traced.length = 0;
-      return ask('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['gpu', 'gpu.dawn', 'disabled-by-default-gpu.dawn', '__metadata'] } }).then(() => 'on');
+      return ask('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['gpu', 'gpu.dawn', 'disabled-by-default-gpu.dawn', '__metadata', ...(name === 'page' ? PAGE : [])] } }).then(() => 'on');
     }
     const whole = new Promise((r) => { tracing = r; });
     await ask('Tracing.end');
