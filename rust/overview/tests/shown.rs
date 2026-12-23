@@ -14,13 +14,16 @@ use overview::read::machine::{Disk, Machine, Open};
 use overview::read::plans::Hand;
 use overview::read::paces::Times;
 use overview::read::record::{Ask, At, Followed, Step};
-use overview::read::runs::{End, Late, Point, Run};
+use overview::read::runs::{Point, Run};
 use overview::read::sessions::{Session, slug};
 use overview::read::told::{Phase, Plan, Told, Wait};
 use overview::read::turns::{Done, Load, Note, Past, Ticket, Turns};
-use overview::view::runs::{Span, named};
+use overview::view::runs::Span;
 use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
 use serde_json::json;
+
+#[path = "shown/figures.rs"]
+mod figures;
 
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
@@ -52,6 +55,7 @@ fn hand(plan: &str, phase: &str, who: &str) -> Hand {
 }
 
 struct All {
+    tokens: overview::read::tokens::Tokens,
     turns: Turns,
     sessions: Vec<Session>,
     trunk: Trunk,
@@ -105,6 +109,7 @@ impl All {
         All {
             turns: Turns { running: vec![running], ..Turns::default() },
             sessions,
+            tokens: overview::read::tokens::Tokens::default(),
             trunk: Trunk {
                 commits: vec![commit],
                 branches,
@@ -133,6 +138,8 @@ impl All {
             runs: &self.runs,
             span,
             over: Some(Span::Today),
+            tokens: &self.tokens,
+            spent: Some(Span::Today),
             bugs: &self.bugs,
             later: &[],
             budgets: &[],
@@ -327,7 +334,7 @@ fn a_branch_stands_by_what_was_committed_handed_over_and_merged() {
     assert_eq!(all.view(NOW).tree.stems[0].tag, "Committed, 1 of 2 handed over");
     all.turns.notes.push(Note { at: NOW - MINUTE, from: "plants".into(), text: "The plants are finished: cb2cb2c on claude/b".into() });
     let v = all.view(NOW);
-    assert_eq!((v.tree.stems[0].stand, v.tree.stems[0].commits[1].end.as_str(), v.tiles[2].figure.as_str()), (Stand::Waits, "Handed over", "1 to merge"));
+    assert_eq!((v.tree.stems[0].stand, v.tree.stems[0].commits[1].end.as_str(), v.tree.counts[1].0), (Stand::Waits, "Handed over", 1));
     all.trunk.branches[0].merging = true;
     assert_eq!((stands(&all)[0].1, all.view(NOW).tree.trunk.tag.as_str()), (Stand::Merging, "Merging Plants"));
     // (Merged whole, its session at nothing: among those merged; the work of the other still goes on.)
@@ -357,7 +364,7 @@ fn a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_fro
     all.issues = vec![one];
     let v = all.view(NOW);
     assert_eq!(v.waits.iter().map(|w| (w.kind, w.ticket)).collect::<Vec<_>>()[2], (Kind::Review, Some(4)), "after the questions, before what is to try");
-    assert_eq!((v.bugs.len(), v.tickets[0].by.as_str(), v.tiles[1].under.as_str(), v.tiles[1].marked), (1, "You", "2 to review", true));
+    assert_eq!((v.bugs.len(), v.tickets[0].by.as_str(), v.counts), (1, "You", overview::view::Counts { review: 1, confirm: 1, ..Default::default() }), "a bug that has its ticket is counted once");
     let one = all.issues[0].clone();
     all.issues.extend((5..9).map(|n| Issue { n, bug: String::new(), ..one.clone() }));
     let many: Vec<_> = all.view(NOW).waits.into_iter().filter(|w| w.kind == Kind::Review).map(|w| w.text).collect();
@@ -606,85 +613,6 @@ fn what_a_page_says_of_itself_is_short() {
         let words = pages::help(page);
         assert!((60..900).contains(&words.len()), "{name}: {} letters", words.len());
     }
-}
-
-#[test]
-fn a_run_goes_on_until_it_says_nothing_more() {
-    let run = |ago: i64, end: End| {
-        Arc::new(Run { world: "7".into(), tree: "a".into(), at: NOW - HOUR, last: NOW - ago, end, points: vec![Point { foot: true, ..Point::default() }], ..Run::default() })
-    };
-    let mut all = All::made();
-    all.runs = vec![run(1000, End::Well), run(60_000, End::None), run(1000, End::None), Arc::new(Run::default())];
-    let v = all.view(NOW);
-    let runs = v.runs.as_ref().expect("its page asks for them");
-    assert_eq!(
-        runs.each.iter().map(|r| (r.going, r.end)).collect::<Vec<_>>(),
-        [(true, ""), (false, ""), (false, "Stopped from outside")],
-        "one that goes on first, one that told of no frame left out"
-    );
-    let one = &runs.each[0];
-    assert_eq!((one.place.as_str(), one.who.as_str()), ("World 7, on foot", v.cards.iter().find(|c| c.title == one.who).map_or("", |c| c.title.as_str())));
-}
-
-/// The runs of a time, all their frames together: a long run weighs as many frames as it drew, a world and a session have their own.
-#[test]
-fn the_runs_of_a_time_are_told_together() {
-    let run = |ago: i64, world: &str, tree: &str, frames: f32, time: f32, times: serde_json::Value| {
-        let points = vec![Point { frames, rate: frames / time, card: 1000.0 / frames, ..Point::default() }];
-        let causes = vec![("woods".to_string(), 2)];
-        Arc::new(Run { world: world.into(), tree: tree.into(), at: NOW - ago, last: NOW - ago, points, frames, time, causes, times: Times::of(Some(&times)), ..Run::default() })
-    };
-    let mut all = All::made();
-    all.runs = vec![
-        run(HOUR / 2, "7", "a", 5400.0, 90.0, json!([[16.7, 5399], [250.0, 1]])),
-        run(30 * HOUR, "7", "b", 600.0, 60.0, json!([[100.0, 600]])),
-        run(40 * 24 * HOUR, "8", "b", 10.0, 10.0, json!(null)),
-    ];
-    let over = |span: Span| {
-        let read = view(&all.read(Some(span)), Clock::default(), NOW).runs.expect("asked for");
-        (read.each.len(), read.timed, read.all.rates().map(|r| r.map(f32::round)), read.all.lates())
-    };
-    assert_eq!(over(Span::Hour), (1, 1, [Some(60.0), Some(48.0), Some(18.0)], 2));
-    assert_eq!(over(Span::Week), (2, 2, [Some(40.0), Some(10.0), Some(8.0)], 4), "6000 frames in 150 s; nearly all of the slowest sixty took 100 ms");
-    assert_eq!(over(Span::All).0, 3);
-    let week = view(&all.read(Some(Span::All)), Clock::default(), NOW).runs.expect("asked for");
-    let named: Vec<(&str, usize)> = week.worlds.iter().map(|g| (g.name.as_str(), g.runs)).collect();
-    assert_eq!((named, week.people.len(), week.timed), (vec![("World 7", 2), ("World 8", 1)], 2, 2), "the most played first");
-    assert!((week.all.mean(|p| p.card) - 0.499).abs() < 0.01, "each weighs its frames: {}", week.all.mean(|p| p.card));
-    assert!(view(&all.read(None), Clock::default(), NOW).runs.is_none(), "not made while nobody looks");
-}
-
-/// The owner's own steps: "green at or above 60, red below 30".
-#[test]
-fn a_rate_has_its_colour() {
-    use overview::pages::telemetry::hue;
-    assert_eq!([60.0, 59.6, 144.0].map(hue), [ui::look::GREEN; 3], "as it is read");
-    assert_eq!([59.0, 45.0].map(hue), [ui::look::LIME; 2]);
-    assert_eq!([44.0, 30.0].map(hue), [ui::look::AMBER; 2]);
-    assert_eq!(hue(29.0), hue(4.0));
-    assert!(![ui::look::GREEN, ui::look::LIME, ui::look::AMBER].contains(&hue(29.0)));
-}
-
-/// A pass added to the game's frame needs its words here.
-#[test]
-fn every_pass_of_a_frame_has_plain_words() {
-    let list = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../draw/src/list.rs")).expect("the game's passes").replace("\r\n", "\n");
-    let frame = list.split_once("FRAME: &[Pass]").and_then(|l| l.1.split_once("\n];")).expect("its frame").0;
-    let names: Vec<&str> =
-        frame.lines().filter(|l| !l.trim().starts_with("//")).filter_map(|l| l.split_once("drawn(\"").or_else(|| l.split_once("name: \""))?.1.split('"').next()).collect();
-    assert!(names.len() >= 19, "{names:?}");
-    let without: Vec<&&str> = names.iter().filter(|n| named(n) == **n).collect();
-    assert!(without.is_empty(), "no words for {without:?}: view/runs.rs, PASSES");
-}
-
-#[test]
-fn a_late_frame_is_told_by_the_part_that_made_it() {
-    let late = |took: f32, of: &[(&str, f32)]| Late { t: 0.0, took, of: of.iter().map(|(n, ms)| (n.to_string(), *ms)).collect() };
-    let (deep, wide) = (
-        late(150.0, &[("drawn", 140.0), ("the woods", 130.0), ("the meadow", 120.0), ("the pads", 1.0)]),
-        late(130.0, &[("drawn", 67.0), ("the screen's picture", 60.0), ("the woods", 50.0)]),
-    );
-    assert_eq!((deep.cause(), wide.cause()), ("the meadow", "the screen's picture"));
 }
 
 #[test]

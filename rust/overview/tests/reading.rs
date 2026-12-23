@@ -691,3 +691,64 @@ fn one_plan_is_pinned_at_a_time() {
         assert_eq!(r.read(&f.0).pinned.as_deref(), plan);
     }
 }
+
+/// Each answer is counted once, though a record says it on several lines and a copied conversation says it again; what is added is read alone; the sums
+/// are kept, and outlive the records.
+#[test]
+fn an_answer_s_tokens_are_counted_once_and_kept() {
+    use overview::read::place::Place;
+    use overview::read::tokens::Reading;
+    let f = Folder::new("tokens");
+    let now = overview::clock::now();
+    let repo = f.0.join("repo");
+    let project: String = repo.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let place = Place { records: f.0.join("records"), told: f.0.join("told"), ..Place::of(&repo) };
+    std::fs::create_dir_all(&place.told).expect("a folder");
+    let line = |id: &str, written: i64, helper: bool| {
+        let usage = json!({"input_tokens": 1, "cache_creation_input_tokens": 9, "cache_read_input_tokens": 50, "output_tokens": written});
+        json!({"type": "assistant", "timestamp": "2026-12-23T05:16:38.809Z", "isSidechain": helper, "message": {"id": id, "model": "claude-opus-5-6", "usage": usage}}).to_string() + "\n"
+    };
+    let one = format!("records/{project}/one.jsonl");
+    let first = format!("{}{}{}", line("m1", 5, false), line("m1", 5, false), line("m2", 7, false));
+    f.write(&one, &first);
+    f.write(&format!("records/{project}--claude-worktrees-sea/two.jsonl"), &format!("{}{}", line("m1", 5, false), line("m3", 11, false)));
+    f.write(&format!("records/{project}/one/subagents/agent-1.jsonl"), &line("m4", 100, true));
+    f.write("records/another/three.jsonl", &line("m5", 1000, false));
+    let sums = |t: &overview::read::tokens::Tokens| {
+        let of = |helper: bool| t.by.iter().filter(|(o, _)| o.helper == helper).map(|(_, s)| s.written).sum::<i64>();
+        (of(false), of(true), t.by.values().map(|s| (s.new, s.again, s.answers)).fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2)))
+    };
+    let names = std::collections::BTreeMap::from([("one".to_string(), "Sea waves".to_string())]);
+    let mut reading = Reading::default();
+    assert_eq!(sums(reading.read(&place, &names, now)), (23, 100, (40, 200, 4)));
+    f.write(&one, &(first + &line("m6", 2, false)));
+    assert_eq!(sums(reading.read(&place, &names, now + 5 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
+    std::fs::remove_dir_all(&place.records).expect("gone");
+    let mut again = Reading::default();
+    let told = again.read(&place, &std::collections::BTreeMap::new(), now);
+    assert_eq!((sums(told), told.names["one"].as_str()), ((25, 100, (50, 250, 5)), "Sea waves"));
+}
+
+/// How long all this computer's records take to be read, a look at a time, and their sums: run by hand (`--ignored --nocapture`), it checks nothing.
+/// What it keeps goes in the folder `TOKENS_TOLD`.
+#[test]
+#[ignore = "reads some 12 GB"]
+fn every_record_of_this_computer_is_read() {
+    use overview::read::place::Place;
+    use overview::read::tokens::{Reading, Spent};
+    let (Some(place), Some(told)) = (Place::found(), std::env::var_os("TOKENS_TOLD")) else { return };
+    let place = Place { told: told.into(), ..place };
+    let (mut reading, mut now, mut longest, begun) = (Reading::default(), overview::clock::now(), 0, std::time::Instant::now());
+    for look in 1.. {
+        let at = std::time::Instant::now();
+        let read = reading.read(&place, &std::collections::BTreeMap::new(), now);
+        longest = longest.max(at.elapsed().as_millis());
+        now += overview::clock::MINUTE;
+        if read.part.is_none() && look > 3 {
+            let mut all = Spent::default();
+            read.by.values().for_each(|s| all += *s);
+            println!("{look} looks, {} ms in all, {longest} ms the longest: {all:?}", begun.elapsed().as_millis());
+            break;
+        }
+    }
+}

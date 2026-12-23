@@ -1,6 +1,7 @@
 //! The game's runs, in words: whose each is, where, when, whether it goes on.
 use std::sync::Arc;
 
+use super::trend::{Trend, trend};
 use super::{Read, called};
 use crate::clock::{Clock, DAY, HOUR, took};
 use crate::read::runs::{End, OVER, Run};
@@ -102,6 +103,8 @@ pub struct Runs {
     /// The most played first.
     pub worlds: Vec<Group>,
     pub people: Vec<Group>,
+    /// What changed from the earlier ones to the later.
+    pub trend: Trend,
 }
 
 /// Every run of that time that tells of its frames.
@@ -129,8 +132,9 @@ pub fn all(r: &Read, span: Span, clock: Clock, now: i64) -> Runs {
     by_age.sort_by_key(|r| r.at);
     let all = Run::over(&by_age);
     let (worlds, people) = (grouped(&each, |r| world(&r.run)), grouped(&each, |r| r.who.clone()));
+    let trend = trend(&each);
     each.sort_by_key(|r| !r.going);
-    Runs { span, timed: by_age.iter().filter(|r| r.times.frames() > 0).count(), since: clock.when(all.at, now), long: length(all.time), worlds, people, all, each }
+    Runs { span, timed: by_age.iter().filter(|r| r.times.frames() > 0).count(), since: clock.when(all.at, now), long: length(all.time), worlds, people, trend, all, each }
 }
 fn world(run: &Run) -> String {
     if run.world.is_empty() { "A view of its own".into() } else { format!("World {}", run.world) }
