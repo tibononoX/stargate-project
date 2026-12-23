@@ -292,7 +292,7 @@ const HIGH = [
   // (Its crevices see less of the sky (N4, rings.wgsl); its wet ground gives the sky and the star back over its colour, not as more light on it (N6,
   // sea.wgsl); at the water's edge it is darker still.)
   ['  let dryLit_: f32 = lit;\n', '  let dryLit_: f32 = lit;\n  var wetGround_: f32 = 0.0;\n  var wetN_: vec3f = n;\n', 'gWet'],
-  ['    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, n), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n', '    if (fr.u_globe.w >= 1.5) {\n      wetGround_ = gWet * (1.0 - gShadow);\n      wetN_ = normalize(n - vec3f(4.0 * (kShape.x - 0.5), 0.0, 4.0 * (kShape.y - 0.5)));\n      sky *= ringOpen(ring_, gAt, kDepth, px);\n    } else {\n      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, n), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n    }\n'],
+  ['    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, n), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n', '    if (fr.u_globe.w >= 1.5) {\n      wetGround_ = gWet * (1.0 - gShadow);\n      wetN_ = normalize(n - kLean);\n      sky *= ringOpen(ring_, gAt, kDepth, px);\n    } else {\n      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, n), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n    }\n'],
   ['    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n', '    if (fr.u_globe.w >= 1.5) {\n      wetGround_ = gWet * (1.0 - gShadow);\n      wetN_ = normalize(gN - gT.yzw);\n    } else {\n      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);\n    }\n'],
   ['    c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet);\n', '    c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);\n'],
   ['  // (The star in its water, as in the sea: globeGlsl.ts litGround.)\n', '  if (wetGround_ > 0.0) {\n    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_, wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);\n  }\n  // (The star in its water, as in the sea: globeGlsl.ts litGround.)\n', 'var wetGround_'],
@@ -406,6 +406,21 @@ const HIGH = [
    '  if (woods > 0.0 && !bareAll_) {\n    c = among(open, crownsHere('],
   // (Snow covers the fallen leaves: the owner, 2026-12-23, "let the snow cover the leaves", ticket 98. They showed through it at 6 %.)
   ['(1.0 - 0.06 * b.x * step(0.6, b.y));\n', '(1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));\n', 'let snow: vec3f = fr.u_snow'],
+  // (Steep ground read from the rings too, up to 45 degrees, where its walls' textures weigh as much as its top's (groundPlanes): past 35 it was painted anew
+  // every frame, three quarters of it on foot on a snow slope (15.5 ms of 19 at 2560x1440, 4.1 so). Its bumps lean up and down there as well, kept where its
+  // colour had how wet it is a second time; level ground's bumps are read as they were. Not where they are deep, scree's and bare rock's, over 9 cm: painted
+  // anew, their walls' textures stay in place while their top's is shifted by its depth, and a faint double of each stone shows; read from the rings, none, softer
+  // cracks: another look, the owner's to choose (54 to 103 frames a second on a steep one).)
+  // (And round its rocks, all but where a lip may be met: rings.wgsl.)
+  ['length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0', 'length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz)'],
+  ['groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4', 'kTop > 0.5 && length(kGate) > 3.4'],
+  ['    ring_ = ringFor(v_at.xz, kNarrow);\n', '    ring_ = ringFor(v_at.xz, kNarrow);\n    if (ring_ >= 0 && kTop <= 0.9 && ringDeep(ring_, v_at.xz) > 0.09) {\n      ring_ = -1;\n    }\n'],
+  ['  let kGate: vec2f = v_at.xz - fr.u_gateAt;\n', '  let kGate: vec2f = v_at.xz - fr.u_gateAt;\n  let kTop: f32 = groundPlanes(mesh).x;\n'],
+  ['    // (Their bumps: the light as on its finer slopes, R2.)\n    let gFacing: f32 = dot(normalize(n - vec3f(4.0 * (kShape.x - 0.5), 0.0, 4.0 * (kShape.y - 0.5))), fr.u_sunTo);\n',
+   '    let kLean: vec3f = 4.0 * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);\n    // (Their bumps: the light as on its finer slopes, R2.)\n    let gFacing: f32 = dot(normalize(n - kLean), fr.u_sunTo);\n'],
+  ['ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), gWet);', 'ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5 + 0.25 * gT.z);'],
+  ['ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.0);', 'ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5);'],
+  ['its colour (the root of half of it) and how wet; how its bumps tilt it (x and z, by four, about a half)', 'its colour (the root of half of it) and how its bumps tilt it up; how they tilt it along (x and z), by four, about a half'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)
