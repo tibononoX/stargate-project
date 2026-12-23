@@ -62,7 +62,21 @@ Never start a program again to look at its next page or view: many pictures from
 
 Two or three that build. More only for what builds nothing: research, plans, writing. Helpers are for the main Rust session alone, two at once.
 
-## 7. The owner's overview
+## 7. Every session, by default
+
+These rules reach a session whatever its branch holds (the owner, 2026-12-23: "every session needs to be included in our workflow by default"): most branches are older than
+this page. Claude Code runs `scripts/workflowHook.mjs` by itself, from the main folder, in every session of this repository, its worktrees and its helpers:
+
+- As a session starts, goes on or was summed up, it is given these rules in short, with its short name: the one it last gave the turn tool, else the app's.
+- A build, a test run or a run of pictures typed outside a turn is refused, and the answer holds the command to run in its place. For one quick test already built:
+  `NO_TURN="<why>"` before the command. A script of your own is not looked into: give it a turn yourself.
+- As its turn ends, the commits on its branch that no note told `optimization` of are told by a note left in its name. It says nothing of whether the piece is finished: say it yourself.
+- Its status needs nothing but its task list, which the owner's board reads by itself.
+
+It is switched on (the owner, 2026-12-23) in this user's own settings, `~/.claude/settings.json`, under `hooks`, not in the repository: taking those lines out switches it
+off, which is the owner's to do. If it fails, the session goes on as without it, and what went wrong is in `stargate-build/turns/hook-error.txt`.
+
+## 8. The owner's overview
 
 A program of the owner's own ("Stargate Galaxy Overview", on their desktop; [its page](../rust/docs/systems/the-overview.md)) shows the whole Rust project live. It reads by itself your
 turns (`--for`), your task list, your commits, your open question and `docs/BACKLOG.md`: nothing to do but keep those true. Tell it only what nothing else says, in one line each,
@@ -82,4 +96,5 @@ don't mend at once, or something mended the owner should look at, is one too:
     ... --who=<you> open --title="<in a line>" --text="<where, when, how>" --file=<picture, video or log>        (--review: for the owner to look at)
     ... --who=<you> review 4 --text="<what was mended, and how to see it>" --file=<picture>        ... fixed 4 --text="<how it was checked>"
 
-The Rust game's bugs of docs/BUGS.md are tickets since that day: open new ones here, not there. `review` what is seen or felt in the game: the owner closes it. `fixed` by yourself only what a test or a figure proves. They lie on this computer, never in the repository.
+The Rust game's bugs of docs/BUGS.md are tickets since that day: open new ones here, not there. `review` what is seen or felt in the game: the owner closes it. `fixed` by
+yourself only what a test or a figure proves. They lie on this computer, never in the repository.

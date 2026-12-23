@@ -20,6 +20,7 @@ scripts/turn.mjs      turns at the computer for the sessions at work, two heavy 
 scripts/issue.mjs     the owner's tickets, for the sessions: lists, opens, answers, gives to review and closes them, with pictures, videos and logs; its test beside it
 scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a step of the plan passed, a question, a thing to try; its test beside it
 scripts/turnBoard.mjs the page that shows them live on this computer (turnBoard.html, http://127.0.0.1:5190), with each session's task list; its test beside it
+scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told (docs/WORKFLOW.md, 7); its test beside it
 scripts/bench/        the benches and shots run in a browser of their own; browser.mjs starts every such browser (`launchBrowser`, or
                       `throwawayProfile` alone), the repo's scripts and one-off ones alike: a throwaway profile in the temp folder, taken
                       away with the browser however the script ends; first it sweeps the `stargate-*` and `gateshot-*` profiles (and any `name-XXXXXX` holding a
