@@ -76,7 +76,7 @@ pub struct Reading {
     projects: Vec<PathBuf>,
     /// When every record was last looked at.
     all: i64,
-    /// The title of each of the app's sessions, archived ones too, by the name of its record and of those it had before.
+    /// The title of each of the repository's sessions, archived ones too, by the name of its record and of those it had before.
     pub titles: BTreeMap<String, String>,
 }
 
@@ -118,9 +118,6 @@ impl Reading {
             let mut known = Known { mark: m, session: None, record: None, called: PathBuf::new() };
             if let Some(v) = v {
                 let id = text(&v, "cliSessionId");
-                for one in texts(&v, "priorCliSessionIds").into_iter().chain([id.clone()]).filter(|i| !i.is_empty()) {
-                    self.titles.insert(one, text(&v, "title"));
-                }
                 known.called = place.turns.join("names").join(&id);
                 known.record = self.projects.iter().map(|p| p.join(format!("{id}.jsonl"))).find(|p| p.is_file());
                 known.session = self.session(&v, place).map(|s| Session { record: old.filter(|o| o.id == s.id).map(|o| o.record).unwrap_or_default(), ..s });
@@ -142,7 +139,13 @@ impl Reading {
     fn session(&mut self, v: &Value, place: &Place) -> Option<Session> {
         let of = |k: &str| Some(text(v, k)).filter(|t| !t.is_empty());
         let home = of("originCwd").or_else(|| of("cwd"))?;
-        if yes(v, "isArchived") || !key(&home).starts_with(&key(&place.repo.to_string_lossy())) {
+        if !key(&home).starts_with(&key(&place.repo.to_string_lossy())) {
+            return None;
+        }
+        for one in texts(v, "priorCliSessionIds").into_iter().chain(of("cliSessionId")) {
+            self.titles.insert(one, text(v, "title"));
+        }
+        if yes(v, "isArchived") {
             return None;
         }
         let trees: Vec<String> = [of("worktreePath"), of("cwd")].into_iter().flatten().map(|t| key(&t)).collect();
