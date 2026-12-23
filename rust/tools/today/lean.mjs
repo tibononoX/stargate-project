@@ -408,7 +408,7 @@ const HIGH = [
   ['(1.0 - 0.06 * b.x * step(0.6, b.y));\n', '(1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));\n', 'let snow: vec3f = fr.u_snow'],
   // (Steep ground read from the rings too, up to 45 degrees, where its walls' textures weigh as much as its top's (groundPlanes): past 35 it was painted anew
   // every frame, three quarters of it on foot on a snow slope (15.5 ms of 19 at 2560x1440, 4.1 so). Its bumps lean up and down there as well, kept where its
-  // colour had how wet it is a second time; level ground's bumps are read as they were. Not where they are deep, scree's and bare rock's, 10 cm and more: painted
+  // colour had how wet it is a second time; level ground's bumps are read as they were. Not where they are deep, scree's and bare rock's, over 9 cm: painted
   // anew, their walls' textures stay in place while their top's is shifted by its depth, and a faint double of each stone shows; read from the rings, none, softer
   // cracks: another look, the owner's to choose (54 to 103 frames a second on a steep one).)
   // (And round its rocks, all but where a lip may be met: rings.wgsl.)
