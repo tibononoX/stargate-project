@@ -23,7 +23,7 @@ Four lines, one a need: `ThisFrame`, `UnderTheFeet`, `Ahead`, `Idle`. A thread f
 
 As many threads always work as there are whole cores, less two. The rest, up to all that run at once on them less two, sleep but while `all_hands` is asked for: behind a loading screen, whose frames cost nothing (`Flown::new_told`, `settle_anew`, `settled`).
 
-How long its jobs took is told by where in the code each was asked (`worked_by`): what a load's table is made of ([a world flown over](a-world-flown-over.md), "How a world loads").
+How long its jobs took is told by where in the code each was asked (`worked_by`): what a load's table is made of ([a world's load](a-worlds-load.md)).
 
 ## What is modular
 

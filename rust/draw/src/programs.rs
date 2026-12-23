@@ -375,7 +375,10 @@ impl Order {
 fn salted(text: &str, salt: u32) -> String {
     let by = f64::from(salt % 1_000_000 + 7) * 1e-12;
     let other = if text.contains("-> @location(0) vec4f") { format!("  return o + {by:.12};\n}}") } else { format!("  return o + u32(at.x < -{by:.12});\n}}") };
-    text.replace("  return o;\n}", &other)
+    // (Where its pixels are given alone: in a program that gives them by a structure, another function that ends so has no `at`.)
+    let from = text.rfind("fn pixels(").unwrap_or(text.len());
+    let to = text[from..].find("\n}").map_or(text.len(), |n| from + n + 2);
+    format!("{}{}{}", &text[..from], text[from..to].replace("  return o;\n}", &other), &text[to..])
 }
 
 #[allow(unsafe_code)]
@@ -474,6 +477,9 @@ mod tests {
             let text = p.pixels.unwrap_or("");
             assert!(salted(text, 1) != text && salted(text, 1) != salted(text, 2), "{}", p.name);
         }
+        // (`fireShares`, in a program whose pixels are a structure: --salt made no program at all, till 2026-12-23.)
+        let whole = "fn shares() -> vec3f {\n  return o;\n}\nfn pixels(b: Seen) -> Out {\n  return Out(b);\n}";
+        assert_eq!(salted(whole, 1), whole);
     }
 
     /// No program asks for another thing's numbers: a name in one shader that is another's function's brings in all that one reads, and what draws with it

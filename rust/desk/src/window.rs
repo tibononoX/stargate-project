@@ -168,13 +168,14 @@ impl Running {
         let (flown, mut scene) = if let Some(which) = o.told.world {
             // (Its loading screen while it is made, a frame at most every 30 ms; then till its land, its trees and its light are in.)
             let mut last: Option<Instant> = None;
+            let start = crate::start::From { cache: Some(o.root.join("cache")), ..o.told.from.clone() };
             let mut told = |step: usize| {
                 if last.is_none_or(|t| t.elapsed() >= Duration::from_millis(30)) {
                     last = Some(Instant::now());
                     loading_frame(&screen, &mut screened, crate::loading::Loading { which, step, within: 0.0 });
                 }
             };
-            let (mut f, s) = Flown::new_told(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust, &mut told)?;
+            let (mut f, s) = Flown::new_told(&screen.card, &o.pool, which, &start, (size, screen.config.format), trust, &mut told)?;
             screened.loading(None);
             f.load.before("its window and its card", o.began);
             f.settle_anew(&o.pool);

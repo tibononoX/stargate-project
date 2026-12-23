@@ -39,6 +39,9 @@ fn main() {
 
 fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Result<(), String> {
     desk::resume::started(&mut t, &root);
+    if t.warm && t.world.is_some() {
+        return shot::warmed(&t, &root, reports);
+    }
     if t.world.is_some() && !t.window() {
         return shot::whole(&t, &root, PLAIN, reports);
     }

@@ -7,6 +7,38 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=/STACK:8388608");
     }
     saved();
+    println!("cargo:rustc-env=RULES_SUM={:016x}", rules_sum());
+}
+
+/// The sum of every text that says what stands where on a world: the rules', and those of the crates they are run by. What is kept on disk of what
+/// stands (`src/stood.rs`) is kept by it: any change of them, and none of the old ones is read.
+fn rules_sum() -> u64 {
+    let root = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default()).join("..");
+    let mut files = vec![root.join("Cargo.lock"), root.join("Cargo.toml")];
+    for of in ["base", "forms", "make", "packet", "rules", "world"] {
+        files.extend(["Cargo.toml", "build.rs"].map(|f| root.join(of).join(f)).into_iter().filter(|f| f.exists()));
+        listed(&root.join(of).join("src"), &mut files);
+    }
+    listed(&root.join("world/rules"), &mut files);
+    files.sort();
+    let mut sum = 0xcbf2_9ce4_8422_2325u64;
+    for file in files {
+        println!("cargo:rerun-if-changed={}", file.display());
+        let name = file.strip_prefix(&root).unwrap_or(&file).display().to_string().replace('\\', "/");
+        // (Lines ended as git's are, whatever the checkout's.)
+        let text = std::fs::read(&file).unwrap_or_default();
+        for b in name.bytes().chain(text.into_iter().filter(|b| *b != b'\r')) {
+            sum = (sum ^ u64::from(b)).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    sum
+}
+/// Every file under a folder; the folder itself watched, for those added.
+fn listed(folder: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
+    println!("cargo:rerun-if-changed={}", folder.display());
+    for e in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        if e.path().is_dir() { listed(&e.path(), files) } else { files.push(e.path()) }
+    }
 }
 
 /// `FILES`: each saved file's family, its name (the file's, without `.json`) and its text, by `include_str!`, the families and files in order.

@@ -18,10 +18,11 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 - `world/tests/tiles.rs`
 - `world/tests/tile_lists.rs`
 - `world/tests/levels.rs`
+- `world/tests/tile_parts.rs`
 - `world/tests/edges.rs`
 - `world/tests/common/tile.rs`
 
-**Door**: `Planes::new` once a world; `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has.
+**Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has.
 
 Door sum: `9888d5b9`
 

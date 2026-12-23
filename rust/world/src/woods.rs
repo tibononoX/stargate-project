@@ -3,6 +3,7 @@
 use std::f64::consts::PI;
 use std::sync::Arc;
 
+use crate::kept::kept;
 use crate::map::ways::V3;
 use crate::moment::Chart;
 use crate::patch::stand::{Cell, Maker};
@@ -287,14 +288,12 @@ impl Woods {
         }))
     }
     fn made(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
-        self.squares(p, t);
-        let squares = &self.read;
-        if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
+        let mut cells = std::mem::take(&mut self.cells);
+        let there = kept(p.kept.get(), (0, false, &format!("trees-{}-{}-{}", t.face, t.i, t.j)), &mut cells, |cells| self.make(p, t, cells));
+        self.cells = cells;
+        if !there {
             return Vec::new();
         }
-        let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
-        let high = p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))));
-        self.maker.make(&p.globe, Tile { what: What::Trees, ..t }, high, self.ground.read(p), &mut self.cells);
         // (Its gate's clearing: only on the gate's own world, and near it.)
         let crowns = self.crowns.get_or_insert_with(|| {
             let own = p.mapped.trees().map(|t| t.reach);
@@ -307,7 +306,20 @@ impl Woods {
             let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.size;
             !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach)
         };
-        self.cells.iter().filter(|c| c.w != 0).map(|c| Standing::of(c, t)).filter(keeps).collect()
+        self.cells.iter().map(|c| Standing::of(c, t)).filter(keeps).collect()
+    }
+    /// What stands in each of a tile's cells, by the rules. False: its squares are not there.
+    fn make(&mut self, p: &Placed, t: Tile, cells: &mut Vec<Cell>) -> bool {
+        self.squares(p, t);
+        let squares = &self.read;
+        if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
+            return false;
+        }
+        let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
+        let high = p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))));
+        self.maker.make(&p.globe, Tile { what: What::Trees, ..t }, high, self.ground.read(p), cells);
+        cells.retain(|c| c.w != 0);
+        true
     }
     /// How many tiles are held, and which is the last: a number that changes as they are made.
     pub fn held(&self) -> (usize, Option<Tile>) {

@@ -121,7 +121,8 @@ impl View {
     ) -> Result<View, String> {
         let which = told.world.ok_or("no world to open (--world=3000)")?;
         let trust = desk::open::trust(card, told.by, &root.join("cache"));
-        let (mut flown, mut scene) = Flown::new(card, pool, which, &told.from, (size, format), trust)?;
+        let start = desk::start::From { cache: Some(root.join("cache")), ..told.from.clone() };
+        let (mut flown, mut scene) = Flown::new(card, pool, which, &start, (size, format), trust)?;
         flown.look_from_high(!told.old_look, card, &scene);
         scene.resize(&card.device, &card.queue, size)?;
         let mut screened = Screened::reading(&root.join(desk::screened::FILE));

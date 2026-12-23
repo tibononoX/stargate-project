@@ -1,0 +1,65 @@
+# A world's load
+
+## Job
+
+From the click to the player standing in the world with nothing missing, as fast as the machine can: how a world opened is made, what of it is kept from one start to the next, what each part takes.
+**Not its job**: its loading screen's picture ([the screens](screens.md)); a world made ahead while one plays ([the trip through](the-trip-through.md)).
+
+## Owns
+
+- `desk/src/stood.rs`
+- `world/src/kept.rs`
+- `desk/tests/load.rs`
+
+**Door**: `desk::stood::keeper`; `world::kept`: `Keeper`, `Keeps`, `Kept`, `kept`, `map_sum`, `sum`. How much a beat makes and what each part of a load took are `desk::loading`'s ([a world flown over](a-world-flown-over.md)).
+
+Door sum: `0`
+
+## In and out
+
+`desk --world=3000 --load` opens the window, tells what each part of the load took and from when to when, then closes: the parts; the jobs' threads' time by where in the code it was asked; what the frame's own thread did. As if every shader had just been changed: a copy of the program under another name (the card's driver keeps by it what it compiled), `cache/dxil/` empty, run from a copy of `rust/` that is no checkout (or the others' are read); `--salt=1` changes the texts of most, not all.
+
+`desk --world=3000 --warm` opens it without a window, for what that leaves behind: its shaders compiled, by us and by the card's driver, its slow parts kept. Run once after the shaders or the rules changed, by any copy named `desk.exe`, the next start finds all of it (`shot.rs` `warmed`).
+
+## How it is built
+
+1. One after another, for each needs the last: the window and the card; the map; the gate's place; the sky and the land; the scene, its programs asked for.
+2. Beside the programs (`Flown::meanwhile`): the squares round the eye, the trees grown, then their tiles and the things' far off. A tile is asked for once its trees are all grown (`Asks::grown`): how high each reaches goes into it.
+3. Once the programs are there, a beat makes as much as is ready (`Haste::Hidden`), not the little it does in play (`Played`): all the jobs' threads at work (`Pool::all_hands`), 64 of the land's pages, 8 baked for afar (`Land::hurried`), and what comes is there at once, not eased in. `Whole`: all of it in the beat, for a picture.
+4. It is ready when nothing of `Flown::waited` waits ([`opening.rs`](the-trip-through.md): the one rule of it, each wait by its name) for 30 beats in a row.
+
+**Kept from one start to the next** (`world::kept`, told where by `desk::stood`): what stands on each tile (`trees-…`, `lies-…`), the coarse squares' heights (`heights-…`), a file each in `rust/cache/worlds/`, 400 MB of them at the most, the last read kept; read from the repository's other checkouts too. Its name begins with the sum of the world (its map, its gate, its numbers, what the Ascended Editor saved) and of the rules' text (`desk/build.rs` `RULES_SUM`: `base`, `forms`, `make`, `packet`, `rules`, `world`), so what other rules made is never found. And the first ones read of each kind are made again and compared: one that differs, and none is believed. The folder may be deleted. The shaders' code is kept beside it ([programs](programs-and-shaders.md)).
+
+## What is modular
+
+Another thing kept: a kind of its own, its name, and `kept` round what makes it. Another wait: a line of `Flown::waited`.
+
+## What must hold
+
+- What is kept is what would be made, or is not believed: `what_is_kept_is_believed_only_while_it_is_what_is_made`; a file spoilt is none: `what_is_kept_is_read_back_and_a_spoilt_file_is_not`.
+- A square read back is the square made: `a_square_kept_is_the_square_made`.
+- Hidden, the land comes whole at once, its shadow with it: `a_land_that_nobody_sees_comes_whole_at_once`.
+- A load is no longer than its parts, none of them grown by much: `a_load_holds_to_its_parts`.
+
+## Why so
+
+The owner, 2026-12-23: "it became SUPER long and I'm pretty sure we can shrink it a lot". It had grown with what a world has: the beats' budgets were all meant for play, where a frame must not be late, and the world was made by six threads of sixteen, after its shaders and not beside them.
+
+## Cost
+
+World 3000 from the click till all is there, the owner's machine with nothing else on it, 2026-12-23:
+
+| | before | now |
+|---|---|---|
+| Nothing changed since the last start | 22.8 s | 4.4 s |
+| Every shader changed | 57.7 s | 25.3 s |
+| Nothing kept at all | 57.7 s | 29.6 s |
+
+- **Nothing changed**, 4.4 s: the window and the card 0.5, the maps 0.5, the gate, the sky and the land 0.4, then all beside one another: the trees' models till some 2.5 s, the pieces, tiles, grass and shadow, each done within the last half second.
+- **Shaders changed**: one program's compiling, 22 s (`colour.living.7`: 7 of ours, 15 of the driver's), which nothing divides; it took 7 before 2026-12-22. `--warm` beforehand leaves 4.4.
+- The jobs' threads work 29 s in place of 128: a tile of trees is read in 7 ms, made in 57. The first load after the rules changed makes them all: some 10 s.
+- The dev runner's build before it, a file touched: some 6 s.
+
+## State
+
+Works. Not yet: the trees' models kept (a second); `--warm` run by itself after each merge.

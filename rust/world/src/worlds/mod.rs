@@ -16,6 +16,7 @@ pub use mapped::{Gate, Mapped, Stand};
 pub use placed::Placed;
 pub use squares::{BAKED, Eye, Makers, NONE, Squares, Worth, reach_of};
 
+use crate::kept::{self, Keeper, Kept};
 use crate::map::crew::Crew;
 pub use crate::other_world::{Body, MoonId, Which};
 use crate::tiles::TileKey;
@@ -51,14 +52,25 @@ impl World {
     pub fn ready(&self) -> bool {
         self.placed().is_some_and(|p| p.around.iter().all(|k| self.squares.get(*k).is_some()))
     }
-    fn step(&mut self, pool: &Pool) {
+    fn step(&mut self, pool: &Pool, keeper: Option<&Keeper>) {
         self.next = match core::mem::replace(&mut self.next, Next::Nothing) {
             Next::Mapped(mut a) => match a.take() {
                 State::Waiting => Next::Mapped(a),
                 State::Done(m) => {
-                    let (m, land) = (Arc::new(m), self.land);
+                    let (m, land, keeper) = (Arc::new(m), self.land, keeper.cloned());
                     self.stage = Stage::Mapped(m.clone());
-                    Next::Placed(pool.ask(self.need, move |_| Placed::new(m, land, Crew(None))))
+                    Next::Placed(pool.ask(self.need, move |_| {
+                        // (Not a world held to today's: how it is looked at from high up is told after, and its rules go by it.)
+                        let keeper = keeper.filter(|_| m.facts.ranges);
+                        if let Some(k) = &keeper {
+                            let _ = m.planes.levels.kept.set(Kept::new(k(kept::map_sum(&m))));
+                        }
+                        let p = Placed::new(m, land, Crew(None));
+                        if let Some(k) = &keeper {
+                            let _ = p.kept.set(Kept::new(k(kept::sum(&p))));
+                        }
+                        p
+                    }))
                 }
                 State::Failed => self.failed(),
             },
@@ -92,11 +104,13 @@ pub struct Worlds {
     today_s: bool,
     /// What the Ascended Editor saved, laid over the code's numbers of each world made from now on (`world::saved`), but one held to today's.
     pub saved: Arc<crate::saved::Saved>,
+    /// Who keeps what takes their rules long from one start of the game to the next (`crate::kept`); none: all is made. Not of a world held to today's.
+    pub keeper: Option<Keeper>,
 }
 impl Worlds {
     /// `most` worlds at once, each with room for so many squares, made by so many at a time.
     pub fn new(most: usize, room: usize, makers: usize) -> Worlds {
-        Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room, today_s: false, saved: Arc::default() }
+        Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room, today_s: false, saved: Arc::default(), keeper: None }
     }
     /// The same, their land made as today's game made it, without its mountains' ranges (9b, i), its glaciers (9b, o), its warm seas' shallows (9b, p) and its lake districts' smallest lakes near (9b, q): what is held to today's game, and `--old-look`.
     pub fn as_today(self, today_s: bool) -> Worlds {
@@ -168,7 +182,7 @@ impl Worlds {
         });
         for id in &self.all {
             let Some(w) = self.table.get_mut(*id) else { continue };
-            w.step(pool);
+            w.step(pool, self.keeper.as_ref());
             let Stage::Placed(p) = &w.stage else { continue };
             w.squares.beat(p, eyes.iter().filter(|e| e.0 == *id).map(|e| &e.1));
         }

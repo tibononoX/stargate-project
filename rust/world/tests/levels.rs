@@ -6,9 +6,11 @@
 mod frame;
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use base::jobs::Pool;
+use world::kept::{Keeps, Kept};
 use world::map::crew::Crew;
 use world::map::ways::{face_way, way_face};
 use world::tiles::levels::told;
@@ -76,6 +78,44 @@ fn a_tile_kept_is_the_tile_made() {
             assert!(bits(&a) == bits(&c), "{key:?} made again");
         }
     }
+}
+
+/// Kept from one start of the game to the next: by name, in the memory here.
+#[derive(Clone, Default)]
+struct Room(Arc<Mutex<HashMap<String, Vec<u8>>>>);
+impl Keeps for Room {
+    fn read(&self, name: &str) -> Option<Vec<u8>> {
+        self.0.lock().unwrap().get(name).cloned()
+    }
+    fn keep(&self, name: &str, bytes: &[u8]) {
+        self.0.lock().unwrap().insert(name.into(), bytes.into());
+    }
+}
+/// A tile whose parents' heights are read back is the one whose parents were made; and one of the first level is read, never made again.
+#[test]
+fn a_square_kept_is_the_square_made() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let (m, room) = (&p.mapped, Room::default());
+    let keys: Vec<_> = [(1, 1), (2, 1), (3, 4), (LEVELS, 8)].into_iter().flat_map(|(level, many)| some(level, many)).collect();
+    let all = |kept: bool| {
+        let planes = Planes::new(&m.map, &m.plan, Crew(None));
+        if kept {
+            assert!(planes.levels.kept.set(Kept::new(Box::new(room.clone()))).is_ok());
+        }
+        let (from, mut lists, mut t) = (Instant::now(), Lists::default(), TileNumbers::default());
+        let bits: Vec<Vec<u32>> = keys
+            .iter()
+            .map(|key| {
+                make(&m.plan, &m.map, &planes, *key, &mut lists, &mut t, true);
+                t.land.iter().chain(&t.water).map(|v| v.to_bits()).collect()
+            })
+            .collect();
+        (bits, from.elapsed().as_secs_f64())
+    };
+    let (none, made, read) = (all(false), all(true), all(true));
+    println!("{} tiles: {:.2} s with none kept, {:.2} s keeping {} heights, {:.2} s reading them", keys.len(), none.1, made.1, room.0.lock().unwrap().len(), read.1);
+    assert!(none.0 == made.0, "the same, whether they are kept or not");
+    assert!(none.0 == read.0, "the same, read back");
 }
 
 /// The land goes on across the cube's edges as its own rule has it, whose cells past them are not quite the next face's.

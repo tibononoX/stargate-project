@@ -79,7 +79,7 @@ pub struct Planes {
     pub(crate) ponds: bool,
     standing: Vec<Standing>,
     /// Its coarser tiles' heights, kept for the levels under them.
-    pub(crate) levels: levels::Levels,
+    pub levels: levels::Levels,
     /// Its finest tiles round whoever stands on it, for its trees and its things.
     pub(crate) near: near::Near,
 }

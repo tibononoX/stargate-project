@@ -38,8 +38,8 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 2. A program of a kind (a world with no air, a tile with no volcano) is the same with some modules in the place of others: told in `programs.txt`, nowhere else.
 3. A table of numbers (`const X = array<...>`) is moved to a block the card reads (`tables`): left in the text, it makes a compiler slow, and a change to it a new program.
 4. naga checks each text in the build. A fault names the module and its line.
-5. Run: `Programs::ask` makes each on the pool; the frame takes those that came. A program asked again is drawn with as it was until the new one is there.
-6. Direct3D 12: wgpu keeps nothing between starts. `dxil.rs` writes the card's text itself, by the registers wgpu gives, has it compiled once, and hands wgpu the code from then on. Kept in `rust/cache/`, a file named by the text, what it binds, and `MADE_BY`: another wgpu or other rows there, and all are made again. The folder may be deleted. On Vulkan the card's driver keeps its own.
+5. Run: `Programs::ask` makes each on the pool, the longest text first; the frame takes those that came. A program asked again is drawn with as it was until the new one is there. Of the ground's eight (`colour`, a kind of tile each), two thirds of all the compilers' time, two are waited for: a tile's kind 3 draws for 0 to 2, 7 for 4 to 6 (`stand_in`), having all they have and what they leave out, so the same picture. The six others are asked for once nothing waits (`more`, two at a time, while one plays).
+6. Direct3D 12: wgpu keeps nothing between starts. `dxil.rs` writes the card's text itself, by the registers wgpu gives, has it compiled once, and hands wgpu the code from then on. Kept in `rust/cache/`, a file named by the text, what it binds, and `MADE_BY`: another wgpu or other rows there, and all are made again. What another checkout of the repository compiled is taken from its folder, not compiled again (`files::elsewhere`: git's worktrees). A folder keeps 400 MB, the last read (`kept.rs` `MOST`). It may be deleted. Then the card's driver compiles that code to its own, as long again, and keeps it by the program's **file name**: a copy of the game named otherwise compiles all of it anew (29 s, 2026-12-23), so every copy is named `desk.exe`, each in a folder of its own (`tools/dev.ps1`). On Vulkan the card's driver keeps its own.
 7. `Watch` looks at the files 20 times a second while the window is open; at `rust/saved/` too, what the Ascended Editor saved read again and given to the world here (`Watch::look`'s answer, `Flown::saved_anew`). A rule of `world/rules/` saved changes the card's land at once, the processor's only once built again.
 
 ## What is modular
@@ -54,6 +54,8 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 - A kind holds only its own modules: `a_kind_holds_only_its_own_modules`.
 - A name told twice, or missing, is said: `a_name_told_twice_or_missing_is_said`.
 - Code kept is of the wgpu in use: `code_kept_is_of_this_wgpu`.
+- What another checkout compiled is taken from it: `what_another_checkout_compiled_is_taken_from_it`; the oldest go once there are too many: `the_oldest_go_once_there_are_too_many`.
+- A kind that draws for another has all of the other's: `a_kind_that_stands_in_has_all_of_the_other_s`; the same picture to a bit: `a_lost_card_is_met` (desk, drawn again by those two alone).
 - Code kept draws the same picture as wgpu's own way, but for a step of a colour in under a byte of a thousand (the two compilers round a sum the other way here and there: 31 bytes of 921,600 since the gate's water): `kept_code_draws_the_same`.
 
 ## Why so

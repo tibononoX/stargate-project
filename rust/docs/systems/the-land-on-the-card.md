@@ -28,7 +28,7 @@ In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the picture
 ## How it is built
 
 - Squares: each slot's layers written as its square comes, its place told in `u_where`, a byte a place.
-- A piece, three compute steps: `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot. Lists lie piece after piece.
+- A piece, three compute steps: `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot: 16 a frame as one plays (`MOST`), 48 in one that nobody sees (`MOST_HURRIED`, what there is room for). Lists lie piece after piece.
 - A page: the quarter's own grid drawn flat over it (`pages_corners`), each point the slopes its mesh does not hold (`finer_`), once a half size, as a pixel that wide would see it. 16 bits a way; on a world without air, beside it, how fresh its craters are, 8 bits.
 - `pack` reads them by a pixel's width along the chart's axes, as today measures it; from the parent's page as it turns into it.
 
