@@ -203,14 +203,16 @@ impl Flown {
             self.made.let_go(left);
             self.others = Others { gone: self.others.gone, ..Default::default() };
         }
-        // (The scene that drew the world left, its pieces' lists copied to the one that draws it beside now: let go of.)
-        drop(was_drawn);
+        // (Its woods as far as they were grown ahead: `Ahead::grow`. The scene that drew the world left, its pieces' lists copied to the one that draws it
+        // beside now: let go of.)
+        // (On a job's thread, its woods with it: the frame does not wait for that.)
+        let new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
+        let was_woods = std::mem::replace(&mut self.forest, new_woods);
+        drop(pool.ask(Need::Ahead, move |_| drop((was_drawn, was_woods))));
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());
         }
-        // (Its woods as far as they were grown ahead: `Ahead::grow`.)
-        self.forest = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
         self.walking.anew();
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();

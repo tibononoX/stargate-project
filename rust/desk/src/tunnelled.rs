@@ -17,14 +17,20 @@ const SEEN: u32 = 1600;
 /// A way through the galaxy for two gates that have none, light years.
 const STRAIGHT: [[f64; 3]; 2] = [[0.0; 3], [8000.0, 0.0, 0.0]];
 
-/// What the tunnel is drawn with, on this scene's card, once.
-fn put(card: &Card, scene: &mut Scene) {
-    if scene.trip_has() {
-        return;
+/// What the tunnel is drawn with, worked out: its tube's corners and triangles, its wall's clouds.
+struct Cloth {
+    tube: (Vec<f32>, Vec<u16>),
+    clouds: Vec<u8>,
+}
+impl Cloth {
+    fn made() -> Cloth {
+        Cloth { tube: told::tube(), clouds: sim::trip::clouds::clouds_of(1) }
     }
-    let ((corners, triangles), clouds) = (told::tube(), sim::trip::clouds::clouds_of(1));
-    let ways = [sim::trip::rings::RINGS.many as u32, sim::trip::rings::ROWS as u32];
-    scene.trip_put((&card.device, &card.queue), (&corners, &triangles), (&clouds, sim::trip::clouds::CLOUDS as u32), ways);
+    /// On this scene's card, once.
+    fn put(&self, card: &Card, scene: &mut Scene) {
+        let ways = [sim::trip::rings::RINGS.many as u32, sim::trip::rings::ROWS as u32];
+        scene.trip_put((&card.device, &card.queue), (&self.tube.0, &self.tube.1), (&self.clouds, sim::trip::clouds::CLOUDS as u32), ways);
+    }
 }
 
 /// Where a trip is: all white still to come, so much white left over the world there, or over.
@@ -41,11 +47,13 @@ pub struct Tunnelled {
     /// The wall's size, once told; whether a frame of it was drawn.
     wall: Option<[u32; 2]>,
     drawn: bool,
+    /// What it is drawn with, till it is on the card.
+    cloth: Option<Cloth>,
 }
 impl Tunnelled {
     /// A trip along this way through the galaxy (light years), the same for the same two addresses (`sim::trip::seed_of`).
     pub fn new(way: &[[f64; 3]], seed: u32) -> Tunnelled {
-        Tunnelled { trip: Trip::new(way, seed, EXPECTED, &WORMHOLE, false), room: Room::new(true), block: Box::new(bytemuck::Zeroable::zeroed()), wall: None, drawn: false }
+        Tunnelled { trip: Trip::new(way, seed, EXPECTED, &WORMHOLE, false), room: Room::new(true), block: Box::new(bytemuck::Zeroable::zeroed()), wall: None, drawn: false, cloth: None }
     }
     /// The tunnel from the world of this seed to that one's, along the way its wormhole goes through the galaxy; a straight one where either has no place
     /// in it: whatever the two are, it hides the world there while it loads.
@@ -56,13 +64,28 @@ impl Tunnelled {
         let way = galaxy.place_of_seed(here).and_then(|at| galaxy.wormhole_way(at, &to)).unwrap_or_else(|| STRAIGHT.to_vec());
         Tunnelled::new(&way, sim::trip::seed_of(&from, &to))
     }
+    /// The same, with what it is drawn with: all of it worked out ahead, on a job's thread, while the wormhole is open.
+    pub fn worked_out(here: u32, there: u32) -> Tunnelled {
+        Tunnelled { cloth: Some(Cloth::made()), ..Tunnelled::between(here, there) }
+    }
+    /// What it is drawn with on this scene's card, if it is not there yet (again where the card was lost).
+    fn laid(&mut self, card: &Card, scene: &mut Scene) {
+        let cloth = self.cloth.take();
+        if !scene.trip_has() {
+            cloth.unwrap_or_else(Cloth::made).put(card, scene);
+        }
+    }
+    /// Whether a frame of it was drawn.
+    pub fn shown(&self) -> bool {
+        self.drawn
+    }
     /// The world there is ready: the trip may end.
     pub fn ready(&mut self) {
         self.trip.ready();
     }
     /// The view as it is now kept as the last one of the world left, and the tunnel what the frame shows from now on.
     pub fn begin(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
-        put(card, scene);
+        self.laid(card, scene);
         scene.trip_left((&card.device, &card.queue), SEEN)?;
         self.room.pictured(true);
         scene.trip_covers(true);
@@ -80,8 +103,7 @@ impl Tunnelled {
         if self.trip.over() {
             return Ok(Shows::Over);
         }
-        // (Again where the card was lost meanwhile.)
-        put(card, scene);
+        self.laid(card, scene);
         let (by, size) = ((&card.device, &card.queue), scene.size());
         if let Some(wall) = self.wall.filter(|_| scene.trip_has()) {
             scene.trip_begun(&card.device, wall)?;

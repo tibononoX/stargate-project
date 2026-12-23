@@ -3,7 +3,7 @@
 //! stepping out of it by oneself. The gates' machine goes with one: the gate there is the same wormhole's other end.
 use std::time::{Duration, Instant};
 
-use base::jobs::Pool;
+use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
 use sim::passing::{STEPS_OUT, aside, steps_in, steps_out};
@@ -28,10 +28,11 @@ struct Going {
     said: Instant,
     there: Option<There>,
 }
-/// Over the world there, under the tunnel: since when; how many beats in a row nothing it shows was waited for; how long till all of it was in; what was
+/// Over the world there, under the tunnel: since when, how many beats ago; how many beats in a row nothing it shows was waited for; how long till all of it was in; what was
 /// waited for, how long.
 struct There {
     since: Instant,
+    beats: u32,
     quiet: u32,
     all: Option<Duration>,
     load: crate::loading::Load,
@@ -41,6 +42,9 @@ struct There {
 /// world has fully loaded"): what a long ride waits for is told every so often.
 const QUIET: u32 = 30;
 const SAYS: Duration = Duration::from_secs(10);
+/// Two parts of a beat, timed.
+const TUNNEL: &str = "the trip: its tunnel begun";
+const OVER: &str = "the trip: over to the world there";
 impl Going {
     /// How long the ride took, and what for: the log's line.
     fn told(&self) -> String {
@@ -55,6 +59,8 @@ pub struct Trip {
     /// The world the open gate leads to: its seed, and it, being made.
     aimed: Option<(u32, WorldId)>,
     ahead: Making,
+    /// The tunnel to it, worked out meanwhile.
+    tunnel: Option<Asked<Tunnelled>>,
     /// How far before the gate one was at the last frame, m.
     pub(crate) before: Option<f64>,
     going: Option<Going>,
@@ -134,6 +140,7 @@ impl Flown {
                 t.ahead.let_go(ID);
             }
             t.aimed = leads.and_then(|l| Some((l.seed, self.made.ahead(Which::gate(l.seed), pool)?)));
+            t.tunnel = t.aimed.map(|(there, _)| pool.ask(Need::UnderTheFeet, move |_| Tunnelled::worked_out(here, there)));
         }
         let at = self.by_gate().filter(|_| self.walks && !self.seated);
         let before = std::mem::replace(&mut self.trip.before, at.map(|a| a[1]));
@@ -161,9 +168,13 @@ impl Flown {
             self.touch(x);
             let came = self.gated.as_mut().and_then(|g| g.dialled.as_mut()).map(|d| d.machine.act(&GateEvent::EnterWormhole { planet_id: d.here, behind: false, vortex: false }, now));
             if came == Some(Outcome::Travel { from: l.from, to: l.planet }) {
-                let mut tunnel = Tunnelled::between(here, seed);
-                tunnel.begin(card, scene)?;
                 let now = Instant::now();
+                let mut tunnel = match self.trip.tunnel.take().map(|mut t| t.take()) {
+                    Some(State::Done(t)) => t,
+                    _ => Tunnelled::worked_out(here, seed),
+                };
+                tunnel.begin(card, scene)?;
+                self.parts.push((&TUNNEL, now, now.elapsed()));
                 self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel, began: now, said: now, there: None });
                 println!("into the gate, for the world of seed {seed}");
             }
@@ -176,11 +187,15 @@ impl Flown {
     /// "it should be able to stretch seamlessly as long as the loading isn't ready").
     fn rides(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let Some(going) = &self.trip.going else { return Ok(()) };
+        // (Behind the white of the first frame of it: what is left to do at once is done unseen.)
         if going.there.is_none()
+            && going.tunnel.shown()
             && self.trip.ahead.get(ID).is_some_and(|a| a.whole)
             && let Some(ahead) = self.trip.ahead.take(ID)
         {
+            let from = Instant::now();
             self.arrives(card, pool, scene, ahead)?;
+            self.parts.push((&OVER, from, from.elapsed()));
         }
         // (What a loading screen waits for, and the grounds of the moons and planets in that world's sky.)
         let (waits, sky, holds) = (self.waited(), self.others.grounds_owed, self.trip.holds);
@@ -202,7 +217,13 @@ impl Flown {
         if all {
             going.tunnel.ready();
         }
-        if going.tunnel.beat(card, scene, self.when.since)? == Shows::Tunnel {
+        // (The frame after the switch is a long one: the tunnel goes on from where it was, none of it skipped.)
+        let long = going.there.as_mut().is_some_and(|t| {
+            t.beats += 1;
+            t.beats == 2
+        });
+        let since = if long { self.when.since.min(1.0 / 60.0) } else { self.when.since };
+        if going.tunnel.beat(card, scene, since)? == Shows::Tunnel {
             // (Said each time: a card lost meanwhile has another scene.)
             scene.trip_covers(true);
             return Ok(());
@@ -228,7 +249,7 @@ impl Flown {
         self.walks = true;
         (self.trip.aimed, self.trip.before) = (None, None);
         if let Some(g) = &mut self.trip.going {
-            g.there = Some(There { since: Instant::now(), quiet: 0, all: None, load: Default::default() });
+            g.there = Some(There { since: Instant::now(), beats: 0, quiet: 0, all: None, load: Default::default() });
         }
         Ok(())
     }
