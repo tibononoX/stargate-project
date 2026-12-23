@@ -2,7 +2,7 @@
 
 Part of [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md). Asked on 2026-12-22 through the Optimization session, on the owner's idea: "Build on the climate map's averages,
 its winds and storms included." The climate map: [terrain 4.7-4.8](../terrain/4.7-4.8-climate-map.md) and its page `rust/docs/systems/climate.md`; how it fares on the
-real Earth: its own check, `docs/terrain/4.10-the-earth-check.md` (on the branch `claude/earth-climate-check-0dbf5c`, not yet merged); the weather's own check:
+real Earth: its own check, [terrain 4.10](../terrain/4.10-the-earth-check.md) (merged since 2026-12-22); the weather's own check:
 [part 16](16-the-weather-against-the-earth.md). The code as at `d99a6575` unless said. Nothing here is built.
 
 ## The rule

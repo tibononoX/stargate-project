@@ -433,6 +433,9 @@ impl Running {
         if let (Some(h), Some(f)) = (a.hour, &mut self.flown) {
             self.screened.hour(f, h);
         }
+        if let (Some(p), Some(f)) = (a.pace, &mut self.flown) {
+            f.paced(p);
+        }
         for d in a.dev {
             let key = crate::screened::key_of(d);
             self.pressed(key);
@@ -499,8 +502,8 @@ impl Running {
         match key {
             KeyCode::Home => self.fly.eye = self.fly.first,
             KeyCode::F6 => self.flown.iter_mut().for_each(Flown::walk),
-            KeyCode::PageUp => self.flown.iter_mut().for_each(|f| f.later(1.0)),
-            KeyCode::PageDown => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
+            KeyCode::PageUp if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(1.0)),
+            KeyCode::PageDown if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
             KeyCode::F9 => s.card.lose(),
             KeyCode::F4 => {

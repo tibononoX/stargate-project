@@ -1,6 +1,6 @@
 use sim::binds::{Key, Press};
 use ui::controls::{self, Bound, Controls, Slot};
-use ui::settings::{Clock, Level, Settings};
+use ui::settings::{Level, Settings, Units};
 use ui::stored::Stored;
 use ui::{Here, Input, Page, Screens, Shown};
 
@@ -17,7 +17,7 @@ fn idle(s: &mut Screens, t: f64) -> (usize, ui::Asked) {
 #[test]
 fn settings_are_written_and_read_again() {
     let mut s = Settings::default();
-    s.game.clock = Clock::Sixty;
+    s.game.units = Units::Feet;
     s.graphics.at(Level::Low);
     s.sound.kinds[2] = 0.25;
     let mut c = s.controls.controls();
@@ -30,6 +30,10 @@ fn settings_are_written_and_read_again() {
     // (What a file cannot say is the default; what is out of bounds, brought in.)
     assert_eq!(Settings::read("not json"), Settings::default());
     assert_eq!(Settings::read(r#"{"game":{"wide":400}}"#).game.wide, ui::settings::WIDES[1]);
+    // (A file from when a player could hold the worlds' clock: that forgotten, the rest kept.)
+    let old = Settings::read(r#"{"game":{"clock":"Held","wide":70,"units":"Feet"},"sound":{"whole":0.5}}"#);
+    assert_eq!((old.game.wide, old.game.units, old.sound.whole), (70.0, Units::Feet, 0.5));
+    assert!(!old.written().contains("clock"));
 }
 
 #[test]
@@ -195,6 +199,31 @@ fn the_developer_s_panel_has_the_pointer_over_it_alone() {
     assert!(!at(&mut s, [960.0, 540.0], 3), "the view's middle is the game's");
     assert!(at(&mut s, [60.0, 1030.0], 4), "its bottom left corner is the panel's");
     assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
+}
+
+/// The worlds' clock is the developer's alone: its pace and its hour in the panel of a development build, by a dropdown and a bar; nowhere in what a
+/// player opens, their options' Game page or the panel's own key in a game for players.
+#[test]
+fn the_worlds_clock_is_set_in_the_developer_s_panel_alone() {
+    use sim::clock::Pace;
+    let here = Here { dev: Some(Vec::new()), pace: Some(Pace::Live), hour: Some(14.0), ..Here::default() };
+    let shown = |s: &mut Screens| {
+        s.tells();
+        for k in 0..30 {
+            s.frame(&mut Input { size: [1920, 1080], time: f64::from(k) * 0.05, ..Input::default() }, &here);
+        }
+        let said = |c: &&ui::told::Control| c.what == "combobox" || c.what == "slider";
+        s.told.as_ref().expect("told").controls.iter().filter(said).map(|c| (c.name.clone(), c.value.clone())).collect::<Vec<_>>()
+    };
+    let mut dev = Screens::new(Settings::default(), true);
+    dev.dev.0 = true;
+    let clock = [("Its pace".to_string(), "The real moment".to_string()), ("The hour here".to_string(), "14:00".to_string())];
+    assert_eq!(shown(&mut dev), clock);
+    let mut player = Screens::new(Settings::default(), false);
+    pressed(&mut player, "F3", 0.0);
+    player.show(Some(Shown::Options(Page::Game)));
+    let game = shown(&mut player);
+    assert!(!player.dev.0 && !game.is_empty() && !game.iter().any(|c| clock.iter().any(|d| d.0 == c.0)), "{game:?}");
 }
 
 /// A world being opened: its loading screen drawn over all the view, its bar's pulse moving, nothing taken from the player, a menu left

@@ -220,8 +220,9 @@ impl Flown {
         self.at = At { up: [0.0, 1.0, 0.0], y: 10.0 * self.over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let squares = self.made.squares().ok_or("no world")?;
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
+        let held = self.clock_held();
         if let (Some(ship), Some(to)) = (&mut self.ship, to)
-            && ship.over_to(to, axes, &mut self.over, squares, self.still)
+            && ship.over_to(to, axes, &mut self.over, squares, held)
         {
             self.at = ship.eye(&self.over.under.chart, self.over.radius(), [0.0; 2]);
             // (The worlds near as they are from here: those drawn beside before are drawn so from this frame on, none turned to its ball at

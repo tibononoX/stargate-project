@@ -183,9 +183,9 @@ impl Sys {
     fn moons(&self, i: usize) -> Vec<usize> {
         self.children(i).into_iter().filter(|k| self.b.bodies[*k].role == Role::Moon).collect()
     }
-    /// The slowest of its bodies to go round, s of the game's clock.
+    /// The slowest of its bodies to go round, s.
     fn slowest(&self) -> f64 {
-        self.b.bodies.iter().filter_map(|x| x.orbit.as_ref()).map(|o| o.hours * 3600.0).filter(|h| h.is_finite()).fold(0.0, f64::max)
+        self.b.bodies.iter().filter_map(|x| x.orbit.as_ref()).map(|o| o.hours * 3600.0 / sim::clock::REAL).filter(|h| h.is_finite()).fold(0.0, f64::max)
     }
     pub fn name(&self, i: usize, world: &str) -> String {
         laid::name(&self.b, &self.up, i, world)
@@ -597,9 +597,9 @@ impl Sys {
             let round = if o.days < 730.0 { format!("{:.1} days", o.days) } else { format!("{:.1} years", o.days / 365.25) };
             row(if self.of_a_star(i) { "Its year" } else { "Goes round in" }, round);
         }
-        // (The gate's world's day is its own, as the game's clock turns it.)
+        // (The gate's world's day is its own.)
         if x.gate {
-            row("Its day", format!("{:.1} h", self.b.env.day.minutes / 60.0));
+            row("Its day", format!("{:.1} h", sim::clock::day_hours(self.b.env.day.minutes)));
         } else if let Some(w) = x.world() {
             row("Its day", w.day.map_or_else(|| "One face always to what it goes round".into(), |h| format!("{h:.1} h")));
         }
