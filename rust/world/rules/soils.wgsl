@@ -8,6 +8,13 @@
 // a stride. Each lost into its mean as a pixel grows too wide for it. In the choosing field's margins, its sign the field's (up: cooler, wetter).
 var<private> ragged_: f32 = 0.0;
 
+// What a pixel's near ground asks of one place several times over (its covers and their snow, its lines, its tone, the far land's covers under it): the choosing
+// field (made/cover.wgsl choiceAt) and the roughness's three sizes (fromHigh.wgsl roughOf), nine noises, worked out once where its covers are (made/ground.wgsl
+// coversHere) and kept while `told_`. Nothing else tells it: whoever asks of another place finds it false.
+var<private> told_: bool = false;
+var<private> toldChoice_: f32 = 0.0;
+var<private> toldRough_: vec3f = vec3f(0.0);
+
 fn raggedAt(q: vec3f, px: f32) -> f32 {
   ragged_ = 0.0;
   if (fr.u_globe.w < 1.5 || lost(px, 47.0) >= 1.0) {

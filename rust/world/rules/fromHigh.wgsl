@@ -199,9 +199,19 @@ fn farRough(d: vec3f, px: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return 0.0;
   }
+  var r: vec3f;
+  if (told_) {
+    r = toldRough_;
+  } else {
+    r = roughOf(d);
+  }
+  return 500.0 * r.x * (1.0 - lost(px, 80000.0)) + 380.0 * r.y * (1.0 - lost(px, 24000.0)) + 170.0 * r.z * (1.0 - lost(px, 6500.0));
+}
+
+// Its three sizes there, 80, 24 and 6.5 km, nothing lost.
+fn roughOf(d: vec3f) -> vec3f {
   let p: vec3f = fr.u_toMap * d * (world_.R_ / 80000.0);
-  return 500.0 * (farNoise(p, 7100) - 0.5) * (1.0 - lost(px, 80000.0)) + 380.0 * (farNoise(3.3 * p + 0.5, 7101) - 0.5) * (1.0 - lost(px, 24000.0))
-    + 170.0 * (farNoise(12.3 * p + 0.25, 7102) - 0.5) * (1.0 - lost(px, 6500.0));
+  return vec3f(farNoise(p, 7100) - 0.5, farNoise(3.3 * p + 0.5, 7101) - 0.5, farNoise(12.3 * p + 0.25, 7102) - 0.5);
 }
 
 fn farRoughLost(px: f32) -> f32 {

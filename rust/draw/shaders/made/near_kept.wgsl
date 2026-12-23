@@ -147,7 +147,9 @@ fn main_() {
     sky *= 1.0 - 0.28 * wood;
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
-    c = farMosaic(c, nearWay_, px, max(wood, woods_g));
+    if (ring_ < 0) {
+      c = farMosaic(c, nearWay_, px, max(wood, woods_g));
+    }
   }
   let dryLit_: f32 = lit;
   var wetGround_: f32 = 0.0;
@@ -245,10 +247,19 @@ fn main_() {
     var gCrust: f32 = clamp(cw9_ + cw14_ + 0.4 * cw18_ + 0.4 * cw17_ + 0.3 * cw7_, 0.0, 1.0);
     // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, faded into their mean as a
     // patch gets small on the screen, PATCHES.)
-    let gCrumb: f32 = crumbled(v_at.xz, px);
-    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb), 1.0 - smoothstep(0.271, 0.542, px));
-    gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb), 1.0 - smoothstep(0.333, 0.667, px));
-    gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb), 1.0 - smoothstep(0.396, 0.792, px));
+    var gCrumb: f32 = 0.0;
+    if (gHum + gGrav + gCrust > 0.0) {
+      gCrumb = crumbled(v_at.xz, px);
+    }
+    if (gHum > 0.0) {
+      gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb), 1.0 - smoothstep(0.271, 0.542, px));
+    }
+    if (gGrav > 0.0) {
+      gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb), 1.0 - smoothstep(0.333, 0.667, px));
+    }
+    if (gCrust > 0.0) {
+      gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb), 1.0 - smoothstep(0.396, 0.792, px));
+    }
     let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);
     gHum /= gKinds;
     gGrav /= gKinds;
@@ -666,7 +677,10 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let open: vec3f = among(among(meadow_, bare_, soil_), fr.u_floor, floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
-  var c: vec3f = among(open, crownsHere(firsC_, groves, small) * lumps, woods);
+  var c: vec3f = open;
+  if (woods > 0.0) {
+    c = among(open, crownsHere(firsC_, lookAt_(13, LOOK13_, q, 43), small) * lumps, woods);
+  }
   c = mix(c, stone, cw1_);
   c = mix(c, fr.u_snow, cw0_);
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
