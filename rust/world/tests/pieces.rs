@@ -96,6 +96,20 @@ fn the_pieces_seen_are_today_s() {
 /// for the shadow says (they were told by two clocks until 2026-12-23: its shadow's came as many seconds late as the one was behind the other).
 #[test]
 fn a_land_that_nobody_sees_comes_whole_at_once() {
+    let drawn = comes_whole(500.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40);
+    assert!(drawn > 0, "none of it drawn");
+}
+/// With no land in sight there is nothing to wait for: an eye turned to the sky, from space and from near the ground, waited for its shadow for ever (2026-12-23:
+/// a game opened so stayed two minutes behind its loading screen).
+#[test]
+fn a_sky_alone_keeps_nobody_waiting() {
+    let to_the_sky = [[1.0, 1.0, 0.0, 0.0], [-1.0, 1.0, 0.0, 0.0], [0.0, 1.0, 1.0, 0.0], [0.0, 1.0, -1.0, 0.0]];
+    for high in [3_000_000.0, 500.0] {
+        assert_eq!(comes_whole(high, to_the_sky, 20), 0, "some land in sight from {high} m");
+    }
+}
+/// The beats of a land and its shadow, seen from so high through those sides, till nothing of them is waited for; how many quarters are drawn then.
+fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
     let pool = Pool::for_this_computer();
     let mut worlds = Worlds::new(1, 128, pool.threads());
     let id = worlds.ask(Which::gate(3000), Need::Ahead, &pool).unwrap();
@@ -106,8 +120,7 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
     let p = worlds.get(id).unwrap().placed().unwrap().clone();
     let ground = p.globe.land[0].max(0.0);
     let (up, axes) = ([0.0, 1.0, 0.0], [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
-    let sides = [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]];
-    let eye = Seen { up, high: ground + 500.0, ground, axes, sides, pixel: 1e-3 };
+    let eye = Seen { up, high: ground + high, ground, axes, sides, pixel: 1e-3 };
     let on = Eye { at: p.globe.to_map(up).map(|v| v * (1.0 + eye.high / p.globe.radius)), high: eye.high, reach: 4.2353 };
     let (mut land, mut shade) = (Land::new(&p, Detail::default()), Shade::default());
     land.hurried = true;
@@ -124,8 +137,9 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
         if land.waiting() == 0 && !shade.owes {
             break;
         }
-        assert!(from.elapsed() < Duration::from_secs(40), "{} pieces wait, its shadow {}; {:?}", land.waiting(), shade.owes, land.paged());
+        assert!(from.elapsed() < Duration::from_secs(most), "from {high} m: {} pieces wait, its shadow {}; {:?}", land.waiting(), shade.owes, land.paged());
         std::thread::sleep(Duration::from_millis(1));
     }
     println!("{beats} beats, {} quarters, {} in its shadow, {:?}, {:.1} s", land.quarters.len(), shade.quarters.len(), land.paged(), from.elapsed().as_secs_f64());
+    land.quarters.len()
 }
