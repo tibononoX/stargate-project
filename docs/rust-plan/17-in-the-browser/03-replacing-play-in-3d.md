@@ -34,10 +34,24 @@ Play in 3D stays on the test site until all of this is so, each measured on the 
 1. **As smooth**: no fewer frames a second than Play in 3D in the same views, both measured in the same browser, one after the other (not measured yet).
 2. **As quick to start**: no longer than Play in 3D's own, 49 s the first time and 12.7 s after on world 3000 (part [05](../05-fast-and-sound.md), from before the conversion: to be measured again).
 3. **All of a trip works**: on foot, the DHD, the gate, the jumper to space and down, the menus, the sound, a pad.
-4. **Nothing missing that the owner wants**: what Play in 3D has and the Rust game has not is listed, and the owner says of each. Known today: clouds and weather (planned after "Finishing the game"), towns and fields seen from orbit ("We won't need human marks for now"), the woman ("not bother"). The list is to be made whole from the web game's settings and menus.
+4. **Nothing missing that the owner wants**: the list below, the owner to say of each.
 
 Then, in this order, each its own commit so that one alone can be undone: the address turned to the new page; the owner plays it there; the game's own 52 files and their tests removed; the five tools settled; CLAUDE.md, `docs/LAYOUT.md`, the backlog and the bugs that speak of Play in 3D put right.
 Git keeps the old game whole.
+
+## What Play in 3D has that the Rust game has not
+
+Read from the words of both games' menus and panels, and from the Rust game's own lists of what is left, 2026-12-23. Not played side by side: that is done before the change of place, and may add to it.
+
+| In Play in 3D | In the Rust game | The owner's word on it |
+|---|---|---|
+| **Clouds**, few to storm, picked in its panel | None | "Clouds for later" (2026-12-21): they come with [the weather](../../RUST_WEATHER_PLAN.md), after the new light |
+| Towns and fields seen from orbit | None | "We won't need human marks for now" (2026-12-21) |
+| The woman | Her figure is read by the code, she is not played | "not bother with the woman character" (2026-12-21) |
+| Any world by its number, typed in a panel | By the page's address (`?world=…`); in the game, by the address book and the DHD | to say |
+| Tuners in the game: how the person moves, how the jumper flies, saved as the game's defaults | Not in the game; whether the Ascended Editor has the like is to be looked at | to say |
+
+So far, clouds are the one thing a player would miss at once: either the page takes its place after the weather, or without clouds till then.
 
 ## For the owner to say, not needed to begin
 

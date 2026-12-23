@@ -10,6 +10,7 @@
 //   'frames 10'         so many s counted: frames a second, the longest, those over 25 and 50 ms, the page's own title
 //   'told'              its title, what it holds in memory, what was downloaded, when it began to play
 //   'profile 10 a'      so many s through the browser's profiler: where the page's thread went, by function, in <out>/a.txt
+//   'shaders a.json'    all the shaders and pipelines it asked the browser for, as asked, in <out> (opened with --keep-shaders)
 //   'eval <js>'         asked of the page
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -82,6 +83,20 @@ const evaluated = async (js) => (await ask('Runtime.evaluate', { expression: js,
 const WATCH = `window.watched = { frames: [], titles: [] };
 (() => { let was = performance.now(); const on = (t) => { window.watched.frames.push([t, t - was]); if (window.watched.frames.length > 40000) window.watched.frames.shift(); was = t; requestAnimationFrame(on); }; requestAnimationFrame(on);
 addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.watched.titles.push([performance.now(), document.title])).observe(document.querySelector('title'), { childList: true })); })();`;
+
+// (What it asks the browser to compile, kept as asked: --keep-shaders. Each thing by its place in its list; a text once.)
+const KEEP = `window.asked = { layouts: [], sets: [], texts: [], modules: [], render: [], compute: [] };
+(() => { const [at, texts, p] = [new WeakMap(), new Map(), GPUDevice.prototype];
+const plain = (d) => JSON.parse(JSON.stringify(d));
+const keep = (name, list, of) => { const was = p[name]; p[name] = function (d) { const made = was.call(this, d); at.set(made, window.asked[list].push(of(d)) - 1); return made; }; };
+const text = (code) => { if (!texts.has(code)) texts.set(code, window.asked.texts.push(code) - 1); return texts.get(code); };
+const stage = (s) => s && { ...plain({ ...s, module: undefined }), module: at.get(s.module) };
+const layout = (l) => (typeof l === 'string' ? l : at.get(l));
+keep('createBindGroupLayout', 'layouts', plain);
+keep('createPipelineLayout', 'sets', (d) => Array.from(d.bindGroupLayouts, (l) => (l ? at.get(l) : null)));
+keep('createShaderModule', 'modules', (d) => text(d.code));
+keep('createRenderPipeline', 'render', (d) => ({ ...plain({ ...d, layout: undefined, vertex: undefined, fragment: undefined }), layout: layout(d.layout), vertex: stage(d.vertex), fragment: stage(d.fragment) }));
+keep('createComputePipeline', 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); })();`;
 
 /** The memory of each of the browser's processes, and the graphics card's each has, MB (Windows' own counters). */
 function memory() {
@@ -177,6 +192,7 @@ const does = {
     writeFileSync(join(out, `${name}.txt`), summed(await ask('Profiler.stop')));
     return join(out, `${name}.txt`);
   },
+  async shaders(file) { writeFileSync(join(out, file), await evaluated('JSON.stringify(window.asked)')); return evaluated('Object.entries(window.asked).map(([k, v]) => `${v.length} ${k}`).join(", ")'); },
   async reload() { [ready, navigated] = [0, Date.now()]; await ask('Page.reload'); },
   async trace(what, name) {
     if (what === 'on') {
@@ -196,7 +212,7 @@ let wrong = 0;
 try {
   for (const d of ['Page', 'Runtime', 'Inspector']) await ask(`${d}.enable`);
   await ask('Emulation.setDeviceMetricsOverride', { width: wide, height: tall, deviceScaleFactor: 1, mobile: false });
-  await ask('Page.addScriptToEvaluateOnNewDocument', { source: WATCH });
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: args.includes('--keep-shaders') ? WATCH + KEEP : WATCH });
   await ask('Page.navigate', { url: address });
   say(address);
   for (const order of orders) {
