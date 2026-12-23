@@ -3,7 +3,6 @@
 //! look (they are some 12 GB), then only what is added to it; the sums are kept by the hour in a file of the overview's own, and outlive the records.
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
@@ -18,6 +17,8 @@ const PIECE: u64 = 4 << 20;
 const LOOK: u64 = 96 << 20;
 const FOLDERS: i64 = 30_000;
 const KEEP: i64 = 2 * MINUTE;
+/// A record not touched for this long is opened only if its folder says it has grown.
+const QUIET: i64 = HOUR;
 
 /// What answers took: what was new to the model (kept for the next one or not), what it read again of what was kept, what it wrote; how many they are.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -64,10 +65,9 @@ pub fn answer(line: &str) -> Option<(String, i64, String, bool, Spent)> {
     let spent = Spent { new: n("input_tokens") + n("cache_creation_input_tokens"), again: n("cache_read_input_tokens"), written: n("output_tokens"), answers: 1 };
     Some((text(m, "id"), at, model, yes(&v, "isSidechain"), spent))
 }
+/// An answer's name as a number, the same in every build (FNV-1a): it is kept.
 fn short(id: &str) -> u64 {
-    let mut h = DefaultHasher::new();
-    id.hash(&mut h);
-    h.finish()
+    id.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
 }
 
 /// The records of the sessions of a repository, and their helpers': each with its session's.
@@ -126,12 +126,14 @@ impl Reading {
             (self.listed, self.records) = (now, records(place));
         }
         let mut left = LOOK;
-        for (path, who, _, long) in std::mem::take(&mut self.records).iter_mut() {
-            if left > 0 {
+        let mut records = std::mem::take(&mut self.records);
+        for (path, who, at, long) in &mut records {
+            let read = self.read.get(&*path.to_string_lossy()).copied().unwrap_or(0);
+            if left > 0 && (now - *at < QUIET || *long != read) {
                 left = left.saturating_sub(self.follow(path, who, long));
             }
-            self.records.push((path.clone(), std::mem::take(who), 0, *long));
         }
+        self.records = records;
         let (all, read) = self.records.iter().fold((0, 0), |(all, read), r| {
             let far = self.read.get(&*r.0.to_string_lossy()).copied().unwrap_or(0);
             (all + r.3, read + far.min(r.3))

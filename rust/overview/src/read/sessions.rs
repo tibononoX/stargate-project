@@ -17,6 +17,8 @@ const IDLE: i64 = 10 * MINUTE;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Session {
     pub id: String,
+    /// Its record's name.
+    pub told_as: String,
     pub title: String,
     /// Its title as a short name.
     pub short: String,
@@ -148,6 +150,7 @@ impl Reading {
         }
         Some(Session {
             id: text(v, "sessionId"),
+            told_as: text(v, "cliSessionId"),
             short: slug(&text(v, "title")),
             called: String::new(),
             title: text(v, "title"),

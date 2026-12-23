@@ -12,8 +12,9 @@ use crate::read::machine::{self, Machine};
 use crate::read::place::Place;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
+use crate::read::tokens::Tokens;
 use crate::read::turns::Turns;
-use crate::read::{git, issues, logs, runs, sessions, told, turns, written};
+use crate::read::{git, issues, logs, runs, sessions, told, tokens, turns, written};
 use crate::view::runs::Span;
 use crate::view::{Names, Read, View, branches, view};
 
@@ -37,6 +38,8 @@ pub struct Want {
     pub runs: Option<Span>,
     /// The turns looked back on, over a time.
     pub turns: Option<Span>,
+    /// The tokens, over a time.
+    pub tokens: Option<Span>,
 }
 
 /// Everything read, each kept until its own next look.
@@ -52,6 +55,7 @@ pub struct Reader {
     sessions: (sessions::Reading, Vec<Session>),
     git: (git::Reading, Trunk),
     told: (told::Reading, Told),
+    tokens: (tokens::Reading, Tokens),
     issues: (issues::Reading, Vec<Issue>),
     logs: (logs::Reading, Vec<Log>),
     /// The game's runs, and when their folders were last looked through.
@@ -125,6 +129,14 @@ impl Reader {
             self.told.1 = told.clone();
             new = true;
         }
+        if people {
+            let names = self.sessions.1.iter().filter(|s| !s.told_as.is_empty()).map(|s| (s.told_as.clone(), s.title.clone()));
+            let read = self.tokens.0.read(place, names, now);
+            if *read != self.tokens.1 {
+                self.tokens.1 = read.clone();
+                new = true;
+            }
+        }
         if !new && now - self.said < WORDS {
             return None;
         }
@@ -139,6 +151,8 @@ impl Reader {
             runs: &self.runs.1,
             span: self.want.runs,
             over: self.want.turns,
+            tokens: &self.tokens.1,
+            spent: self.want.tokens,
             bugs: &self.bugs,
             later: &self.later,
             budgets: &self.budgets,

@@ -9,6 +9,7 @@ pub mod branches;
 pub mod plans;
 pub mod past;
 pub mod runs;
+pub mod tokens;
 pub use branches::{Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
@@ -22,6 +23,7 @@ use crate::read::record::{At, left};
 use crate::read::runs::Run;
 use crate::read::sessions::Session;
 use crate::read::told::{Figure, Told};
+use crate::read::tokens::Tokens;
 use crate::read::turns::{self, AT_ONCE, Done, Turns, plain, usual};
 
 /// A bar's segments: a part of the whole is told by them.
@@ -169,6 +171,9 @@ pub struct View {
     pub runs: Option<runs::Runs>,
     /// The turns looked back on over the time asked for; none, while nobody asks.
     pub past: Option<past::Back>,
+    /// The tokens today, and over the time asked for; none of these, while nobody asks.
+    pub tokens: tokens::Used,
+    pub spent: Option<tokens::Used>,
     /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
@@ -199,6 +204,9 @@ pub struct Read<'a> {
     pub span: Option<runs::Span>,
     /// Over what time the turns are looked back on; none, while their page is not shown.
     pub over: Option<runs::Span>,
+    pub tokens: &'a Tokens,
+    /// Over what time they are told; none, while their page is not shown.
+    pub spent: Option<runs::Span>,
     pub bugs: &'a [Bug],
     pub later: &'a [Later],
     pub budgets: &'a [Budget],
@@ -572,6 +580,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             .collect(),
         runs: r.span.map(|s| runs::all(r, s, clock, now)),
         past: r.over.map(|s| past::back(r, s, clock, now)),
+        tokens: tokens::used(r, runs::Span::Today, clock, now),
+        spent: r.spent.map(|s| tokens::used(r, s, clock, now)),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),
