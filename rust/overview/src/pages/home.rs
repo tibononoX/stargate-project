@@ -7,7 +7,7 @@ use super::issues::Picked;
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
-use super::{Asked, Page, Shown, trends, turns};
+use super::{Asked, Page, Shown, jobs, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
@@ -285,7 +285,11 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     place = under(place, 2.0 * one + 1.1).1;
     rows(ui, place, |ui| {
         for n in v.next.iter().take(NEXT) {
-            let (r, seen) = row(ui, &n.when, &n.who, &n.text, 7.6);
+            // (Its icon after its place in line, in the room of a time.)
+            let (r, seen) = row(ui, &format!("{:<3}", n.when), &n.who, &n.text, 7.6);
+            if let Some(job) = n.job {
+                jobs::icon(ui.painter(), job, pos2(r.left() + 2.15 * UNIT, r.top() + 0.6 * UNIT), 0.6 * UNIT, false);
+            }
             if let Some(at) = n.starts {
                 ui.painter().text(r.right_top(), Align2::RIGHT_TOP, left(at - now()), look::read(0.95), look::SECOND);
             }

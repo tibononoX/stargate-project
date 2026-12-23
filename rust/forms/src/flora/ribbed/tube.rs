@@ -231,6 +231,7 @@ pub(super) fn tree_of(g: &Ribbed, seed: u32, tree: u32, age: Age, o: &Matter) ->
     let tree = Tree {
         full: narrow(full),
         mid: narrow(mid),
+        ends: [0; 2],
         bark: o.bark.col,
         crown: centre,
         crown_size: mul(sub(hi, lo), 0.5),

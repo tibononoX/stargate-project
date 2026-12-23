@@ -3,6 +3,7 @@ pub mod branches;
 mod figures;
 mod home;
 pub mod issues;
+pub mod jobs;
 pub mod large;
 pub mod openers;
 mod past;

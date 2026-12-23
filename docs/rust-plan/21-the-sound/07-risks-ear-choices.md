@@ -48,11 +48,12 @@ worlds were woods one knows, and a made world that sounds stranger than the show
 
 ## The owner's choices
 
-Few, each with a recommendation.
+**All nine taken as recommended on 2026-12-23** ("Yes, all of them"). The table is kept as it was asked. **Two things still ask the owner each time**: the list of recordings, with each one's page
+and licence, before any is fetched; and their ear, before any new sound goes in the game.
 
 | | The choice | Recommended | Why |
 |---|---|---|---|
-| 1 | **The tuner first, and nothing new in the game before it is heard there?** (The asking session's reading of your words, not yet your word for sound) | **Yes** | It is what you asked for the ground's textures; sound can be judged no other way, and you have not judged the Rust game's yet |
+| 1 | **The tuner first, and nothing new in the game before it is heard there?** | **Yes** | It is what you asked for the ground's textures; sound can be judged no other way, and you have not judged the Rust game's yet |
 | 2 | **Real animals' voices on made worlds?** | **Yes, changed**: as notes put in a new order and moved by each world's seed, on the covers the show's worlds had; made voices on alien ones; decided by ear in S5, three ways side by side | A made bird is the thinnest sound we have by reasoning, and the show's own worlds sounded of real woods. Used as they are, real birds would make every world the Earth |
 | 3 | **Recordings in the public repository: which licences?** | CC0 and public domain alone, to begin with; CC BY only for a sound nothing else gives, with its credit | A file in the repository is handed to anyone; BY brings a list to keep right for ever |
 | 4 | **How much they may weigh** | 10 MB in all for nature | Some 14 minutes as mp3; grains and notes need seconds a thing. It is also what the browser version must fetch |

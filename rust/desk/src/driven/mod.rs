@@ -4,7 +4,9 @@
 //! stays out of its owner's way: behind the other windows, taking neither the focus nor the mouse, deaf to all but its orders, a few frames a second
 //! while it has none. For who works on the game: built with `driven`, in no player's build; in a page too, its orders by the
 //! browser's storage (`in_a_page.rs`).
+mod be;
 pub mod by_gate;
+mod dial;
 #[cfg(not(target_arch = "wasm32"))]
 mod files;
 #[cfg(target_arch = "wasm32")]
