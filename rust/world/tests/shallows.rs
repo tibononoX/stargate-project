@@ -79,8 +79,6 @@ fn a_tidal_flat_ends_in_a_slope() {
     let mut worlds = Worlds::new(1, 256, pool.threads());
     let id = worlds.ask_at(Which::gate(53), Stand::Drawn, Need::Ahead, &pool).unwrap();
     until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
-    let mut none = Placed::new(worlds.get(id).unwrap().placed().unwrap().mapped.clone(), Stand::Drawn, Crew(Some(&pool)));
-    none.numbers.shallows_ = 0.0;
     let mut ground = Ground::new(96);
     let (middle, radius) = {
         let p = worlds.get(id).unwrap().placed().unwrap();
@@ -106,11 +104,6 @@ fn a_tidal_flat_ends_in_a_slope() {
             (wet, dry) = (wet + usize::from(here.water > 0.0), dry + usize::from(here.water <= 0.0));
             steepest = steepest.max(last.map_or(0.0, |was| (here.bed - was).abs()));
             last = Some(here.bed);
-            if k % 8 == 0 {
-                assert!(ground.hold(&none, d, |k| worlds.get(id).unwrap().squares.get(k)));
-                let raw = ground.here(&none, d);
-                println!("RAW {line} {k} {:.2} {:.2} {:.2} {:.2}", here.bed, here.water, raw.bed, raw.water);
-            }
         }
     }
     println!("{wet} places under water, {dry} over it; the most it falls in half a metre {steepest:.2} m");

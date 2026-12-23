@@ -16,10 +16,11 @@ use world::worlds::Which;
 #[test]
 fn the_pages_come_in_by_pixels_not_by_tiles() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    // (The hour is its gate's, some 150 degrees round: noon there.)
     let picture = |across: u32| {
         let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
         let wide = Some(f64::from(across) / 1280.0);
-        let from = From { place: [0.0, 0.0, 100_000.0, 0.0, 90.0], on: Some([22.7, -40.9]), hour: Some(12.0), now: Some(1.765e12), clear: true, wide, ..From::default() };
+        let from = From { place: [0.0, 0.0, 100_000.0, 0.0, 90.0], on: Some([22.7, -40.9]), hour: Some(22.0), now: Some(1.765e12), clear: true, wide, ..From::default() };
         let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([across, 720], common::PLAIN), trust).expect("a world");
         flown.look_from_high(true, &card, &scene);
         flown.settled(&card, &pool, &mut scene).expect("settled");
