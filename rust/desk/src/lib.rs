@@ -1,4 +1,5 @@
 pub mod afar;
+pub mod aloud;
 pub mod skyward;
 pub mod beats;
 pub mod bench;

@@ -393,7 +393,7 @@ const BUTTON_HELP: [&str; 16] = [
     "In the display the keys are for: the row below; in what is under it, farther. The mouse's wheel does both.",
     "In the display the keys are for: which places are listed; the jumper turned about; what is under it, back along the way ahead, or the clear place before.",
     "In the display the keys are for: which places are listed; the jumper turned about; what is under it, on along the way ahead, or the next clear place.",
-    "In the display the keys are for: go to the place in hand, or no more; turn the part of the jumper in hand on or off; mark the place under you, or be shown the way down to the clear place in hand.",
+    "In the display the keys are for: go to the place in hand, or no more (held on a mark of yours, the mark is taken off); turn the part of the jumper in hand on or off; mark the place under you, or be shown the way down to the clear place in hand.",
     "Where to go, called or put away by itself: the gate, your marks, the places round you, the sky's. Bind a key or a button: none by default.",
     "The jumper's own display, called or put away by itself: its power, its lights, its ramp. Bind a key or a button: none by default.",
     "What is under it, called or put away by itself: the land ahead, the ground to land on, or the world you go round. Bind a key or a button: none by default.",

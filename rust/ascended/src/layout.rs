@@ -174,6 +174,7 @@ impl Layout {
             (Which::Nature, Some(vs)) => vs.shut(Shown::Nature),
             (Which::Models, Some(vs)) => vs.shut(Shown::Models),
             (Which::Textures, Some(vs)) => (vs.textures, vs.shown) = (None, Shown::World),
+            (Which::Sounds, Some(vs)) => (vs.sounds, vs.shown) = (None, Shown::World),
             _ => {}
         }
         if self.front == which {
@@ -212,6 +213,7 @@ impl Layout {
                                 (Which::Nature, Some(vs)) => vs.want_trees(),
                                 (Which::Models, Some(vs)) => vs.want_models(),
                                 (Which::Textures, Some(vs)) => _ = vs.want_textures(),
+                                (Which::Sounds, Some(vs)) => _ = vs.want_sounds(),
                                 _ => {}
                             }
                             ui.close();

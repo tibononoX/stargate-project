@@ -10,6 +10,7 @@ pub mod echoes;
 pub mod events;
 pub mod foley;
 pub mod frame;
+pub mod layers;
 pub mod life;
 pub mod loudness;
 pub mod made;

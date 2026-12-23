@@ -1,9 +1,14 @@
 //! Scenes rendered to memory or to a file, and what is measured of them: loudness, a band's, one channel against another, gaps and clicks.
 use std::path::Path;
+use std::sync::Arc;
 
 use crate::BLOCK;
+use crate::clips::Clips;
 use crate::dsp::{Biquad, Kind, db};
-use crate::mixer::Mixer;
+use crate::ears::Ears;
+use crate::loudness::Range;
+use crate::mixer::{Mixer, Order};
+use crate::score::Hearing;
 
 /// `seconds` of the mixer, the channels one after another per sample; `each` is called before each block with the time (s).
 pub fn render(m: &mut Mixer, seconds: f32, mut each: impl FnMut(&mut Mixer, f32)) -> Vec<f32> {
@@ -19,6 +24,32 @@ pub fn render(m: &mut Mixer, seconds: f32, mut each: impl FnMut(&mut Mixer, f32)
 /// One channel of what was rendered.
 pub fn channel(pcm: &[f32], ch: usize, c: usize) -> Vec<f32> {
     pcm.iter().skip(c).step_by(ch).copied().collect()
+}
+/// A hearing and its mixer with no device between them, for what is worked out without being played.
+pub struct Between {
+    pub hearing: Hearing,
+    pub mixer: Mixer,
+    pub orders: rtrb::Consumer<Order>,
+}
+impl Between {
+    pub fn new(ears: Ears, range: Range, clips: Arc<Clips>, rate: f32) -> Between {
+        let (tx, orders) = rtrb::RingBuffer::new(4096);
+        Between { hearing: Hearing::new(tx, ears, range, clips.clone()), mixer: Mixer::new(ears, rate, clips), orders }
+    }
+    /// So many seconds of it, `beat` told the time each tenth of a second before what it orders is taken.
+    pub fn render(&mut self, seconds: f32, mut beat: impl FnMut(&mut Hearing, f64)) -> Vec<f32> {
+        let Between { hearing, mixer, orders } = self;
+        let mut next = 0.0;
+        render(mixer, seconds, |m, t| {
+            if t >= next {
+                next += 0.1;
+                beat(hearing, f64::from(t));
+                while let Ok(o) = orders.pop() {
+                    m.order(o);
+                }
+            }
+        })
+    }
 }
 /// dBFS, by mean power.
 pub fn level(x: &[f32]) -> f32 {

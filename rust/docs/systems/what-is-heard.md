@@ -11,21 +11,25 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `sound/src/beds.rs`
 - `sound/src/life.rs`
 - `sound/src/events.rs`
+- `sound/src/layers.rs`
 - `sound/tests/score.rs`
 - `sound/tests/events.rs`
 - `desk/src/round.rs`
+- `desk/src/aloud.rs`
 
-**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `clips`, `frame`, `here`; its fields `levels`, `ear`, `ears`, `wind`, `bed_db`, `unplayed`), `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `BARE`, `Ring`, `ring`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, the covers (`trees`, `green`, `shore`, `lake`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper`, `JumperNow`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round::Round` (`high`, `air`, `spot`), `round::ground_of`.
+**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `BARE`, `Ring`, `ring`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, the covers (`trees`, `green`, `shore`, `lake`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper`, `JumperNow`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`high`), `There` (`of`, `moment`), `ground_of`, `cover`, `spot_over`, `air_of`, `met`; `aloud`: `Aloud` (`of`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `c6b2dbfd`
+Door sum: `95d852fe`
 
 ## In and out
 
-The game tells the `Hearing` a world (its biome, kind, life), sounds of the table played from a place on the planet (none: at the ear), and each frame where the ear is and looks, the air, what is round it (`Around`), the land (`Land`, asked east and north of the ear), the moment (the sun's height, warmth, wind) and the spot. It sends `Order`s to the mixer through the ring. `events` turns the game's words into rows and clips: today's cue to clip mapping (`sounds.ts`), the gate's lasting sounds, the jumper, the body's cues on their ground, screens. In desk, `Heard::open` reads today's clips and opens the default device (cpal); `beat` reads the world flown over: the chart's place of the eye, its look, the air from the world's pressure and warmth (under its sea, water), the land's coarse heights and its sea, the gate's machine's cues (the field `Dialling.cues`, its last 64), its wormhole, iris and ring, the jumper's power and speed, one's steps a stride apart.
+The game tells the `Hearing` a world (its biome, kind, life), sounds of the table played from a place on the planet (none: at the ear), and each frame where the ear is and looks, the air, what is round it (`Around`), the land (`Land`, asked east and north of the ear), the moment (the sun's height, warmth, wind) and the spot. It sends `Order`s to the mixer through the ring. `events` turns the game's words into rows and clips: today's cue to clip mapping (`sounds.ts`), the gate's lasting sounds, the jumper, the body's cues on their ground, screens. In desk, `Heard::open` reads today's clips and opens the default device (`Aloud`, by cpal); `beat` reads the world flown over (`round::There`): the chart's place of the eye, its look, the air from the world's pressure and warmth (under its sea, water), the land's coarse heights and its sea, the gate's machine's cues (the field `Dialling.cues`, its last 64), its wormhole, iris and ring, the jumper's power and speed, one's steps a stride apart.
 
 ## How it is built
 
 Places are kept in the ear's frame (east, up, north), taken anew past 2 km. Up to 64 sounds counted, 24 voiced: a new one takes the quietest voice if louder at the ear, else it is counted (`unplayed`). Each beat a sixth of the sounds are looked at again (rays), the rest moved along by how far they are; the room again each second; the land's ring (16 ways, 6 to 900 m) each half second. Wide sounds: an area's share falls off with the ground's hush, a line's (a shore, a river) by its nearest distance; the four sides centred on the strongest. All but the wind fade as one goes up. Animals: who sings in each biome as today's `life.ts`, each singer's phrases a Poisson draw by its rate, the hour and season's activity and the richness, from one of its places round the ear (far beasts 0.7 to 3 km). The ear gets used to what lasts (loops and wide sounds), never to a bang nor to the interface. The interface's sounds (the chat's note) go straight to the ears at a set level.
+
+For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound has its layer (`layers.rs`), one silenced by a gain of none on what is sent, all else worked out as ever; `told` gives all that plays now, its level and its place as the mixer is told them. `silence` stops the way out where it is, for a world that waits (the editor's, not shown).
 
 ## What is modular
 
@@ -36,6 +40,7 @@ A wide sound's level: `Hearing::wide` in `score.rs`, its row's level and what th
 - The sea is heard on its side, and stays there as the head turns: `the_sea_is_heard_on_its_side_and_stays_there_as_the_head_turns`.
 - Every biome with complex life is heard, none without; birds sing by day: `every_biome_with_complex_life_is_heard_none_without_and_its_birds_sing_by_day`.
 - A forest's birds call from round the ear by day, and hush at night: `a_forests_birds_call_from_round_the_ear_by_day_and_hush_at_night`.
+- One layer alone is as loud as among the others, and they are silent: `one_layer_alone_is_as_loud_as_among_the_others_and_they_are_silent`; what is told is what is heard: `a_call_is_told_as_near_and_as_loud_as_it_is`.
 - Each gate cue plays today's clip, each clip of the table is there: `each_gate_cue_plays_todays_clip_and_each_clip_of_the_table_is_there`.
 - The gate is heard from its place, its kawoosh over a chevron, its hum hushed by the iris, nothing without air: `the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by_the_iris_and_nothing_without_air`.
 - One's own steps and the interface are heard without air, the jumper from outside and aboard: `ones_own_steps_and_the_interface_are_heard_without_air_and_the_jumper_from_outside_and_aboard`.

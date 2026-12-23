@@ -243,11 +243,12 @@ impl Screen {
                 of.push(f);
             }
         }
-        match (nth, of.len()) {
-            (Some(n), many) if n == 0 || n > many => Err(format!("only {many} named \"{name}\"")),
-            (Some(n), _) => Ok(of[n - 1]),
-            (None, 1) => Ok(of[0]),
-            (None, many) => Err(format!("{many} named \"{name}\": {}; say which, 1 to {many}", of.iter().map(Found::told).collect::<Vec<_>>().join("; "))),
+        // (The one in sight, where the others are not: a dropdown's line, not a box of its name further down.)
+        let sighted: Vec<Found<'_>> = of.iter().copied().filter(|f| f.at().is_some()).collect();
+        match (nth, &of[..], &sighted[..]) {
+            (Some(n), all, _) => all.get(n.wrapping_sub(1)).copied().ok_or(format!("only {} named \"{name}\"", all.len())),
+            (None, [one], _) | (None, _, [one]) => Ok(*one),
+            (None, all, _) => Err(format!("{0} named \"{name}\": {1}; say which, 1 to {0}", all.len(), all.iter().map(Found::told).collect::<Vec<_>>().join("; "))),
         }
     }
 
@@ -450,6 +451,11 @@ mod tests {
         let row = |p: &Page| p.screen.named("Row 30", None).map(|f| (f.at(), f.id())).expect("told, though out of sight");
         let (at, id) = row(&p);
         assert!(at.is_none(), "{at:?}");
+        // (Another of its name in sight goes before it.)
+        let other = p.screen.controls.iter().find(|c| c.name == "Row 30").cloned().map(|c| Control { at: Some([1.0, 2.0, 30.0, 10.0]), ..c }).expect("told");
+        p.screen.controls.push(other);
+        assert!(p.screen.named("Row 30", None).is_ok_and(|f| f.at().is_some()) && p.screen.named("Row 30", Some(1)).is_ok_and(|f| f.at().is_none()));
+        p.screen.controls.pop();
         p.pass(vec![into_view(id.expect("a control"))]);
         for _ in 0..40 {
             p.pass(vec![]);
