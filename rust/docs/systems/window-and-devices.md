@@ -34,7 +34,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **For the Ascended Editor** (2026-12-22, [its page](the-ascended-editor.md)): the window's world beaten through the world's frame door, `desk::played::beat`, the editor's too; `window::Maker` (a world made on a thread of its own: `new`, its `loading` told meanwhile, `there`, `taken`), the game's and the editor's; `Screened::reading` (the game's screens for another program's view, the player's settings read, never written) and `Screened::applied` (the settings in the world and its scene, not the window; `apply` the window's full screen with it).
 
-Door sum: `e553d27a`
+Door sum: `55a5c002`
 
 ## In and out
 
