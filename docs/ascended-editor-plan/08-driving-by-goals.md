@@ -2,7 +2,7 @@
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 07](07-driven-while-open.md), whose orders all stay. Researched and written 2026-12-23
 by Doc - Research and plans; for Tool - Ascended Editor, which keeps the tool. DG1 and DG2 are to be built now (the owner, 2026-12-23,
-asked whether that session should build the first two steps: "Build them"); DG3 and DG4 wait for their OK. **DG1 and DG2 done 2026-12-23.** Kept true from here on by
+asked whether that session should build the first two steps: "Build them"); DG3 and DG4 wait for their OK. **DG1 done 2026-12-23; DG2 built and in use, steep slopes left.** Kept true from here on by
 Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-23)
@@ -129,7 +129,9 @@ itself is stopped by it), `walk.rs` (walked by the keys and the mouse). What the
 - `here` tells how far to walk to the ramp and to the DHD, or that there is no way.
 - The driven copy hands its world to the orders (`Drives::world`): a test drives one so with no window (`desk/tests/driven.rs`).
 
-**Tried in the open game**: world 3000, among its trees, from eight places 15 m round the jumper, its ramp up each time: eight of eight by one command, 11.7 to 14.6 s, a jump up the ramp's foot in each. SLOPE
+**Tried in the open game**: world 3000, among its trees, from eight places 15 m round the jumper, its ramp up each time: eight of eight by one command, 11.7 to 14.6 s, a jump up the ramp's foot in each. The DHD's book opened by one order,
+2.8 s; shut in, no way out said at once. On slopes: aboard from two places of two at world 3031, its ramp's foot 0.74 m over the ground; at 3017 (1.2 m) and 3010 (2.8 m) it is refused, with how high the foot hangs.
+**Left**: one jumps up 1.2 m by the game's own sums, so 3017's refusal is wrong: the limit raised, then slopes tried again.
 
 **What it takes**: the same as was measured above, from before the gate, `sit "the pilot's seat"`, `power on`, `key Space 3`, `shot up.png`:
 
