@@ -1,5 +1,5 @@
 # The owner's overview (docs/systems/the-overview.md) made ready to open by a click: built, copied out of the worktree so that a build made later, or a
-# worktree taken away, leaves it as it is, and its shortcut put on the desktop. Run again after a change: the copy open goes on until it is closed.
+# worktree taken away, leaves it as it is, and its shortcut put on the desktop. Run again after a change: the copy open sees it and opens the new one in its place.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File rust/tools/overview.ps1            built, copied
 #   ... -Shortcut                                                                          and its shortcut on the desktop
 #   ... -Open                                                                              and opened

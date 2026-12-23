@@ -106,6 +106,15 @@ pub fn mine() -> Option<w::HWND> {
     mine
 }
 
+/// Does what may take the keys from the window in front, and gives them back to it: Windows has no word for one opened large without them.
+pub fn keeping_the_keys(does: impl FnOnce()) {
+    let front = w::HWND::GetForegroundWindow();
+    does();
+    if let Some(h) = front.filter(|h| w::HWND::GetForegroundWindow().as_ref() != Some(h)) {
+        h.SetForegroundWindow();
+    }
+}
+
 /// Whether the window is put away, on the taskbar.
 pub fn away() -> bool {
     mine().is_some_and(|h| h.IsIconic())
@@ -118,16 +127,21 @@ pub fn put_away() {
 
 /// Whether any of this program's window is seen: not put away, and not wholly under others.
 pub fn seen() -> bool {
-    let Some(h) = mine() else { return true };
+    share() > 0.0
+}
+/// How much of it is seen, of 1.
+pub fn share() -> f32 {
+    let Some(h) = mine() else { return 1.0 };
     if h.IsIconic() {
-        return false;
+        return 0.0;
     }
-    let Ok(r) = h.GetWindowRect() else { return true };
+    let Ok(r) = h.GetWindowRect() else { return 1.0 };
     const ACROSS: i32 = 6;
     const DOWN: i32 = 4;
-    (0..ACROSS * DOWN).any(|k| {
+    let ours = (0..ACROSS * DOWN).filter(|k| {
         let (i, j) = (k % ACROSS, k / ACROSS);
         let at = w::POINT { x: r.left + (r.right - r.left) * (2 * i + 1) / (2 * ACROSS), y: r.top + (r.bottom - r.top) * (2 * j + 1) / (2 * DOWN) };
         w::HWND::WindowFromPoint(at).is_some_and(|o| o.GetAncestor(co::GA::ROOT).is_some_and(|o| o == h))
-    })
+    });
+    ours.count() as f32 / (ACROSS * DOWN) as f32
 }

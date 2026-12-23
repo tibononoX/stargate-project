@@ -20,6 +20,7 @@ use overview::read::issues::{self, Draft, OWNER, State};
 use overview::read::place::Place;
 use overview::read::{machine, told};
 use overview::reader;
+use overview::renew::{self, Mark, Stands};
 use overview::view::View;
 use overview::view::runs::Span;
 use ui::look;
@@ -134,6 +135,10 @@ enum Come {
     Files(Vec<PathBuf>),
     /// A ticket written, or why it couldn't be.
     Written(Result<Done, String>),
+    /// A new version of the program is there.
+    New(Mark),
+    /// It was opened, and is seen; or it could not be.
+    Renewed(bool),
 }
 
 /// A ticket written: which, whether it was closed by it.
@@ -166,9 +171,15 @@ struct Program {
     failed: Option<String>,
     /// A picture asked for by ourselves: any other is Windows' own, which wants it painted whatever it holds.
     ours: bool,
+    /// The one it takes the place of; its window is hidden till there is something to show, then says so.
+    stands: Option<Stands>,
+    hidden: bool,
+    says: bool,
+    /// The new version being opened, or that couldn't be.
+    newer: Option<Mark>,
 }
 
-pub fn run(place: Place, shown: Shown) {
+pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
     let events = match EventLoop::<Come>::with_user_event().build() {
         Ok(e) => e,
         Err(e) => return eprintln!("No window: {e}"),
@@ -188,6 +199,14 @@ pub fn run(place: Place, shown: Shown) {
             send.send_event(Come::Live(l)).ok();
         });
     });
+    if let Ok(own) = std::env::current_exe() {
+        let send = events.create_proxy();
+        std::thread::spawn(move || {
+            renew::watch(own, |m| {
+                send.send_event(Come::New(m)).ok();
+            });
+        });
+    }
     let (send, pasted) = (events.create_proxy(), place.pasted.clone());
     std::thread::spawn(move || handed::sweep(&pasted, now()));
     let now = Instant::now();
@@ -211,6 +230,10 @@ pub fn run(place: Place, shown: Shown) {
         last: now,
         failed: None,
         ours: false,
+        stands,
+        hidden: stands.is_some(),
+        says: false,
+        newer: None,
     };
     if let Err(e) = events.run_app(&mut program) {
         eprintln!("{e}");
@@ -220,8 +243,8 @@ pub fn run(place: Place, shown: Shown) {
     }
 }
 
-fn opened(events: &ActiveEventLoop) -> Result<(Rc<Window>, Surface), String> {
-    let wanted = Window::default_attributes()
+fn opened(events: &ActiveEventLoop, stands: Option<Stands>) -> Result<(Rc<Window>, Surface), String> {
+    let mut wanted = Window::default_attributes()
         .with_title("Stargate Galaxy Overview")
         .with_inner_size(winit::dpi::LogicalSize::new(1760.0, 1000.0))
         .with_min_inner_size(winit::dpi::LogicalSize::new(960.0, 560.0))
@@ -231,6 +254,12 @@ fn opened(events: &ActiveEventLoop) -> Result<(Rc<Window>, Surface), String> {
         // (Its corners are cut by what is painted, clear there. Given a shape of Windows' own, a region, it would no longer be the compositor's to
         // frame: Windows itself would then draw its old grey frame over the page, at each new title and each change of the focus.)
         .with_transparent(true);
+    if let Some(s) = stands {
+        wanted = wanted.with_position(winit::dpi::PhysicalPosition::new(s.at[0], s.at[1])).with_active(s.keys).with_visible(false);
+        if !s.full {
+            wanted = wanted.with_inner_size(winit::dpi::PhysicalSize::new(s.size[0], s.size[1]));
+        }
+    }
     let window = Rc::new(events.create_window(wanted).map_err(|e| e.to_string())?);
     let context = softbuffer::Context::new(window.clone()).map_err(|e| e.to_string())?;
     let surface = Surface::new(&context, window.clone()).map_err(|e| e.to_string())?;
@@ -281,6 +310,11 @@ impl Program {
         }
         window.set_cursor(self.edge.map_or_else(|| cursor(laid.pointer), crate::edges::pointer));
         self.last = Instant::now();
+        if !self.hidden && std::mem::take(&mut self.says) {
+            use std::io::Write;
+            let mut out = std::io::stdout();
+            writeln!(out, "{}", renew::SEEN).and_then(|()| out.flush()).ok();
+        }
         let window = window.clone();
         if let Some(words) = laid.copied {
             handed::copy(&words);
@@ -362,6 +396,27 @@ impl Program {
         }
     }
 
+    /// A new version opened in this one's place, if nothing is being written, and only where this one is whole in view or has the keys: it would else come
+    /// over what the owner has in front of it. Asked again every two seconds.
+    fn renew(&mut self, m: Mark) {
+        let Some((w, _)) = &self.window else { return };
+        let keys = w.has_focus();
+        if self.hidden || self.newer == Some(m) || !renew::rests(&self.shown) || machine::away() || !(keys || machine::share() >= 1.0) {
+            return;
+        }
+        let (Ok(at), Ok(own)) = (w.outer_position(), std::env::current_exe()) else { return };
+        self.newer = Some(m);
+        let stands = Stands { at: at.into(), size: w.inner_size().into(), full: w.is_maximized(), keys };
+        let mut new = std::process::Command::new(own);
+        new.arg(format!("--repo={}", self.place.repo.display())).args(renew::args(&self.shown, stands)).stdout(std::process::Stdio::piped());
+        self.beside(move || {
+            use std::io::BufRead;
+            // (One that falls ends its line: nothing is waited for without end.)
+            let seen = new.spawn().ok().and_then(|mut c| c.stdout.take()).is_some_and(|out| std::io::BufReader::new(out).lines().map_while(Result::ok).any(|l| l == renew::SEEN));
+            Some(Come::Renewed(seen))
+        });
+    }
+
     /// What the clipboard holds: words where words are written, files and a picture to a ticket.
     fn paste(&mut self) {
         match handed::held() {
@@ -407,7 +462,7 @@ impl ApplicationHandler<Come> for Program {
         if self.window.is_some() {
             return;
         }
-        match opened(events) {
+        match opened(events, self.stands) {
             Ok(w) => self.window = Some(w),
             Err(e) => {
                 self.failed = Some(e);
@@ -423,7 +478,7 @@ impl ApplicationHandler<Come> for Program {
     }
 
     /// What is read has changed.
-    fn user_event(&mut self, _: &ActiveEventLoop, come: Come) {
+    fn user_event(&mut self, events: &ActiveEventLoop, come: Come) {
         let v = match come {
             Come::View(v) => *v,
             Come::Live(l) => {
@@ -442,6 +497,13 @@ impl ApplicationHandler<Come> for Program {
                 self.written(w);
                 return self.again();
             }
+            Come::New(m) => return self.renew(m),
+            Come::Renewed(seen) => {
+                if seen {
+                    events.exit();
+                }
+                return;
+            }
         };
         if v.waits.len() != self.view.waits.len()
             && let Some((w, _)) = &self.window
@@ -450,6 +512,16 @@ impl ApplicationHandler<Come> for Program {
             w.set_title(&if v.waits.is_empty() { "Stargate Galaxy Overview".into() } else { format!("{} wait for you, Stargate Galaxy Overview", v.waits.len()) });
         }
         self.view = v;
+        if let (true, Some(s), Some((w, _))) = (self.hidden, self.stands, &self.window) {
+            let show = || {
+                if s.full {
+                    w.set_maximized(true);
+                }
+                w.set_visible(true);
+            };
+            if s.keys { show() } else { machine::keeping_the_keys(show) }
+            (self.hidden, self.says) = (false, true);
+        }
         self.again();
     }
 

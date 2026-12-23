@@ -24,7 +24,9 @@ export const PASSED_MS = 5 * 60_000;
 /** The one session that may ask to go first, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"). */
 const FIRST = 'merging';
 /** What a heavy job is: a run of the game for pictures takes the graphics card as well, so two of them are kept apart. */
-const KINDS = ['pictures', 'tests', 'build'];
+// (`open`: a copy opened to be driven, its turn over once its world is in; it stays open, and a timing waits for it.)
+const KINDS = ['pictures', 'tests', 'build', 'open'];
+const plays = (t) => t.kind === 'pictures' || t.kind === 'open';
 /** A turn not touched for this long is a dead one's (each is touched every beat). */
 export const STALE_MS = 10 * 60_000;
 const BEAT_MS = 2000;
@@ -34,9 +36,10 @@ const LOOK_MS = 3000;
 const waiting = (t) => !t.started;
 const byAsked = (a, b) => a.asked - b.asked || (a.id < b.id ? -1 : 1);
 
-/** Whether the waiting timings hold back the heavy jobs that have not started. */
-export function doorClosed(tickets, now) {
-  const timings = tickets.filter((t) => t.timing && waiting(t));
+/** Whether the waiting timings hold back the heavy jobs that have not started. One that waits for open copies (`copies`, whose they are) holds back
+ *  nothing but the opening of one more: `opening`. */
+export function doorClosed(tickets, now, opening = false) {
+  const timings = tickets.filter((t) => t.timing && waiting(t) && (opening || !t.copies?.length));
   if (!timings.length) return false;
   return timings.length >= 2 || !tickets.some((t) => t.started) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
 }
@@ -44,6 +47,7 @@ export function doorClosed(tickets, now) {
 /** The kind of a job that did not say: from what it is for, else from its command; undefined, told by neither. */
 export function kindOf(purpose, command) {
   const words = [['pictures', /pictur|\bviews\b|--shot|--pops/i], ['tests', /\btests?\b|clippy|\blint\b|vitest|\bcheck(ed|ing|s)?\b/i], ['build', /\bbuil[dt]|\bbuilding\b/i]];
+  if (/\bdrive\.mjs\b.*\s--open=/s.test(command ?? '')) return 'open';
   for (const text of [purpose, command]) for (const [kind, says] of words) if (says.test(text ?? '')) return kind;
   return undefined;
 }
@@ -55,7 +59,7 @@ export function line(waits, running, now) {
   const beside = [...running];
   const out = [];
   while (left.length) {
-    const late = (t) => (t.kind === 'pictures' && now - t.asked < PASSED_MS && beside.some((r) => r.kind === 'pictures') ? 1 : 0);
+    const late = (t) => (plays(t) && now - t.asked < PASSED_MS && beside.some(plays) ? 1 : 0);
     const has = (t) => (beside.some((r) => r.who === t.who) ? 1 : 0);
     left.sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || late(a) - late(b) || has(a) - has(b) || byAsked(a, b));
     beside.push(left[0]);
@@ -71,9 +75,10 @@ export function mayStart(tickets, id, now) {
   const running = tickets.filter((t) => t.started);
   // (One that goes first is not held back by timings that wait, only by one that runs.)
   const first = tickets.some((t) => t.first && waiting(t));
-  if (me.timing) return !running.length && !first && tickets.filter((t) => t.timing && waiting(t)).sort(byAsked)[0].id === id;
-  if (running.some((t) => t.timing) || (!me.first && doorClosed(tickets, now))) return false;
-  return line(tickets.filter((t) => !t.timing && waiting(t)), running, now).findIndex((t) => t.id === id) < AT_ONCE - running.length;
+  if (me.timing) return !running.length && !first && !me.copies?.length && tickets.filter((t) => t.timing && waiting(t) && !t.copies?.length).sort(byAsked)[0].id === id;
+  if (running.some((t) => t.timing) || (!me.first && doorClosed(tickets, now, me.kind === 'open'))) return false;
+  const goes = (t) => !t.timing && waiting(t) && !(t.kind === 'open' && doorClosed(tickets, now, true));
+  return line(tickets.filter(goes), running, now).findIndex((t) => t.id === id) < AT_ONCE - running.length;
 }
 
 /** The notes for `who` it has not been shown: `lines` are the file's, `seen` how many it has read. */
@@ -162,7 +167,7 @@ export function read(dir, now, sweep = true) {
 }
 
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}`;
+const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}${t.copies?.length && !t.started ? ` (waits for the open copies of ${t.copies.join(', ')} to be closed)` : ''}`;
 
 /** The notes' lines, and how many of them `who` was shown. */
 function mail(dir, who) {
@@ -179,14 +184,36 @@ function notes(dir, who) {
   writeFileSync(mark, String(lines.length));
 }
 
-/** The games and editors open now: a timing's figures are wrong beside them. */
+/** The games and editors open now, by their numbers: a timing's figures are wrong beside them. */
 function open() {
   try {
     const rows = execFileSync('tasklist', ['/FO', 'CSV', '/NH'], { encoding: 'utf8', maxBuffer: 1 << 24 }).split('\n');
-    return rows.map((r) => r.split('","')).filter((r) => /^"(desk|ascended|Stargate 3D Dev)/i.test(r[0])).map((r) => `${r[0].slice(1)} (${r[1]})`);
+    return new Map(rows.map((r) => r.split('","')).filter((r) => /^"(desk|ascended|Stargate 3D Dev)/i.test(r[0])).map((r) => [Number(r[1]), r[0].slice(1)]));
   } catch {
-    return [];
+    return new Map();
   }
+}
+
+/** A copy opened to be driven is told to the turns, for the timings to wait until it is closed (rust/tools/drive.mjs, in the turn it is opened by). */
+export function copyOpened(pid, dir = folder()) {
+  writeFileSync(path.join(dir, `${pid}.copy`), JSON.stringify({ pid, who: process.env.STARGATE_TURN ?? 'a session', root: root(), at: Date.now() }));
+}
+
+/** Whose copies are open, but those of the checkout `own`, whose session times by them if it likes; those closed are forgotten. The owner's own game
+ *  is told by nobody, so never waited for. `programs`: what gives the games open, asked only where a copy was told. */
+export function copies(dir, own, programs = open) {
+  const files = readdirSync(dir).filter((f) => f.endsWith('.copy'));
+  if (!files.length) return [];
+  const open = programs();
+  const out = [];
+  for (const f of files) {
+    try {
+      const c = JSON.parse(readFileSync(path.join(dir, f), 'utf8'));
+      if (!open.has(c.pid)) rmSync(path.join(dir, f), { force: true });
+      else if (!own || c.root !== own) out.push(c.who);
+    } catch { /* being written, or just taken away */ }
+  }
+  return [...new Set(out)].sort();
 }
 
 async function main() {
@@ -226,6 +253,12 @@ async function main() {
   await locked(dir, write);
   let said = false;
   while (!me.started) {
+    if (t.timing) {
+      // (Looked at before the lock is taken: Windows takes a tenth of a second to list its programs. None is opened meanwhile, but in a turn.)
+      const whose = copies(dir, me.root);
+      if (whose.length && whose.join() !== me.copies?.join()) console.log(`[turn] waits for the open copies of ${whose.join(', ')} to be closed`);
+      me.copies = whose.length ? whose : undefined;
+    }
     await locked(dir, () => {
       write();
       const now = Date.now();
@@ -241,9 +274,9 @@ async function main() {
     if (!me.started) await wait(BEAT_MS);
   }
   if (said) console.log(`[turn] starts, after ${Math.round((me.started - me.asked) / 1000)} s`);
-  const beside = t.timing ? open() : [];
+  const beside = t.timing ? [...open()].map(([pid, name]) => `${name} (${pid})`) : [];
   if (beside.length) console.log(`[turn] open beside this timing: ${beside.join(', ')}. Its figures count only once they are closed.`);
-  const env = { ...process.env, CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? String(THREADS), RUST_TEST_THREADS: process.env.RUST_TEST_THREADS ?? String(THREADS), VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? String(THREADS) };
+  const env = { ...process.env, STARGATE_TURN: t.who, CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? String(THREADS), RUST_TEST_THREADS: process.env.RUST_TEST_THREADS ?? String(THREADS), VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? String(THREADS) };
   // (A timing keeps the threads the game has for the owner.)
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
   const beat = setInterval(write, 30_000);
