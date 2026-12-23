@@ -121,8 +121,8 @@ fn tiles(all: &[&Past], stretches: &[Stretch], from: i64, now: i64) -> Vec<Tile>
     let room = 1000 * all.iter().filter_map(|t| t.load.as_ref()).map(|l| l.room).sum::<i64>();
     let mut out = vec![
         tile("Turns ended", all.len().to_string(), if failed == 0 { "none failed".into() } else { format!("{failed} failed") }),
-        tile("Usual wait in line", took(middle(waits.clone()).unwrap_or(0)), format!("{} the longest, {} in all", took(waits.iter().copied().max().unwrap_or(0)), took(waits.iter().sum()))),
-        tile("Usual length", took(middle(ran.clone()).unwrap_or(0)), format!("{} the longest, {} in all", took(ran.iter().copied().max().unwrap_or(0)), took(ran.iter().sum()))),
+        tile("Usual wait in line", took(middle(waits.clone()).unwrap_or(0)), format!("{} longest, {} in all", took(waits.iter().copied().max().unwrap_or(0)), took(waits.iter().sum()))),
+        tile("Usual length", took(middle(ran.clone()).unwrap_or(0)), format!("{} longest, {} in all", took(ran.iter().copied().max().unwrap_or(0)), took(ran.iter().sum()))),
         tile("Taken of the two turns", percent((taken / long.max(1) as f64) as f32), format!("over {}", span(long))),
     ];
     match processor(all.iter().copied()) {

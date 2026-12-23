@@ -232,7 +232,7 @@ fn the_turns_looked_back_on_add_up() {
     let b = all.view(NOW).past.expect("asked for");
     let figures: Vec<_> = b.tiles.iter().map(|t| (t.figure.as_str(), t.under.as_str())).collect();
     assert_eq!(figures[0], ("2", "1 failed"));
-    assert_eq!(figures[1], ("10 min", "10 min the longest, 10 min in all"));
+    assert_eq!(figures[1], ("10 min", "10 min longest, 10 min in all"));
     // (A third of the hour by one of the two, a third by both.)
     assert_eq!(figures[3], ("50 %", "over 1 h 00"));
     assert_eq!(figures[4], ("60 %", "read for 1 of them"));
