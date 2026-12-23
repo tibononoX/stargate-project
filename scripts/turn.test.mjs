@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, opens, stuck, told, unread } from './turn.mjs';
+import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, opens, paused, read, stuck, told, unread } from './turn.mjs';
 import { joined, summed } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
@@ -269,6 +269,40 @@ test("the owner's own game goes before all, waits for what runs, then nothing st
   expect(go(playing)).toEqual([]);
   expect(go([...playing, t('h', 'owner', 12, play)])).toEqual(['h']);
   expect(stuck([t('a', 'sea', 1, { started: 1, kept: [7] }), t('g', 'owner', 9, play)], 'g')).toBe(false);
+});
+
+test('paused, what runs ends and nothing starts but their own game, until they start the turns again', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'pause-'));
+  const asks = (...args) => execFileSync(process.execPath, [new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, ''), ...args], { env: { ...process.env, STARGATE_TURNS: at }, encoding: 'utf8' });
+  try {
+    asks('--who=owner', '--pause');
+    expect(paused(at)).toBe(true);
+    expect(asks('list')).toContain('paused the turns');
+    asks('--who=owner', '--start');
+    expect(paused(at)).toBe(false);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+  const all = [t('b', 'merging', 2, { first: true }), t('c', 'plants', 3, { timing: true }), t('d', 'land', 4)];
+  const go = (tickets) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, 10, true));
+  expect(go(all)).toEqual([]);
+  expect(go([...all, t('g', 'owner', 9, { timing: true, play: true })])).toEqual(['g']);
+  expect(() => told(['--who=plants', '--pause'])).toThrow('--pause');
+});
+
+test("the owner's game keeps its place while its window is open, though what asked for it is gone and has said nothing for an hour", () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'place-'));
+  try {
+    const gone = 2 ** 30;
+    const left = (id, more) => writeFileSync(path.join(at, `${id}.ticket`), JSON.stringify({ id, who: 'owner', timing: true, pid: gone, asked: 1, ...more }));
+    left('open', { play: true, kept: [process.pid] });
+    left('shut', { play: true, kept: [gone] });
+    left('sea', { who: 'sea' });
+    expect(read(at, Date.now() + 3_600_000).map((o) => o.id)).toEqual(['open']);
+    expect(readdirSync(at)).toEqual(['open.ticket']);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
 });
 
 test("only the owner's own game is asked for so", () => {
