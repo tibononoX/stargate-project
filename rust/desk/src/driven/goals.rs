@@ -1,0 +1,395 @@
+//! An order by its goal: gone to, used, sat in. Done over as many frames as it takes, with the keys and the mouse a hand has, so that what a player could
+//! not do it does not either; what is next is asked of the world as it is each time (the ramp is up: it is used first), never of a list made before.
+use std::task::Poll;
+
+use sim::aboard::{REACH, ShipPart};
+use sim::binds;
+use sim::seated::flies_from;
+use winit::keyboard::KeyCode;
+
+use super::hand::Held;
+use super::meets::{Meets, lie};
+use super::round::{named, seat};
+use super::things::{Acts, Thing, named_thing};
+use super::walk::Walk;
+use super::way::{End, Stop, way};
+use super::{Drives, Input};
+use crate::flown::Flown;
+
+/// What is asked.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Goal {
+    /// To where it can be used.
+    Walk(String),
+    Use(String),
+    Sit(String),
+    Power(bool),
+    Leave,
+}
+
+/// An effect is waited for so long at the most, s: what moves (the ramp takes 3), what is done at once.
+const MOVES: f64 = 10.0;
+const AT_ONCE: f64 = 2.0;
+/// Pressed so many times with nothing coming of it: it is said.
+const PRESSES: u32 = 3;
+/// Walked so many times for one goal, a little farther each, at the most.
+const WALKS: u32 = 12;
+/// The view turned no faster than this, degrees a second; so near what is looked at, degrees; looked for so long, s.
+pub(super) const TURNS: f64 = 260.0;
+const ON_IT: f64 = 0.6;
+const LOOKS: f64 = 2.5;
+
+enum Step {
+    Think,
+    Walk(Box<Walk>),
+    /// Turned to it till the use key would act on it: which of the places it is looked at by.
+    Look(Thing, usize, f64),
+    /// Held till then.
+    Press(KeyCode, f64),
+}
+pub struct Going {
+    goal: Goal,
+    step: Step,
+    /// What is waited for, since when; how often a key was pressed; what the ramp or the door is to be; walked there; the frame before's time.
+    since: Option<(&'static str, f64)>,
+    pressed: u32,
+    want: Option<f64>,
+    walked: bool,
+    walks: u32,
+    /// Each jump it took to get up something, how high, m: told, for who tries the walk itself.
+    jumps: Vec<f64>,
+    last: f64,
+}
+/// What to do next: nothing more, wait (for what, how long at the most), a step.
+enum Then {
+    Done(String),
+    Wait(&'static str, f64),
+    Do(Step),
+}
+
+impl Going {
+    pub fn new(goal: Goal) -> Going {
+        Going { goal, step: Step::Think, since: None, pressed: 0, want: None, walked: false, walks: 0, jumps: Vec::new(), last: f64::NAN }
+    }
+    pub fn beat(&mut self, p: &mut impl Drives, held: &mut Held, now: f64) -> Poll<Result<String, String>> {
+        let dt = if self.last.is_nan() { 1.0 / 60.0 } else { (now - self.last).clamp(1e-3, 0.1) };
+        self.last = now;
+        let mut went = self.stepped(p, held, (now, dt));
+        if let Poll::Ready(Ok(said)) = &mut went {
+            for high in &self.jumps {
+                *said += &format!("{}he had to jump up {high:.2} m, too high to step up", if said.is_empty() { "" } else { "; " });
+            }
+        }
+        if matches!(went, Poll::Ready(Err(_))) {
+            held.let_go(p);
+        }
+        went
+    }
+    fn stepped(&mut self, p: &mut impl Drives, held: &mut Held, (now, dt): (f64, f64)) -> Poll<Result<String, String>> {
+        match &mut self.step {
+            Step::Think => {
+                let f = match p.world() {
+                    Ok(f) => f,
+                    Err(e) => return Poll::Ready(Err(e)),
+                };
+                match self.next(f, now) {
+                    Err(e) => return Poll::Ready(Err(e)),
+                    Ok(Then::Done(said)) => return Poll::Ready(Ok(said)),
+                    Ok(Then::Wait(what, most)) => {
+                        // (Another thing waited for: from now.)
+                        let since = self.since.filter(|s| s.0 == what).map_or(now, |s| s.1);
+                        self.since = Some((what, since));
+                        if now - since > most {
+                            return Poll::Ready(Err(format!("still {what} after {most:.0} s")));
+                        }
+                    }
+                    Ok(Then::Do(step)) => {
+                        self.since = None;
+                        if let Step::Press(key, _) = &step {
+                            self.pressed += 1;
+                            held.hears(p, Input::Key { code: *key, down: true, text: None });
+                        }
+                        self.step = step;
+                    }
+                }
+            }
+            Step::Walk(w) => match w.beat(p, held, (now, dt)) {
+                Poll::Pending => {}
+                Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
+                Poll::Ready(Ok(())) => {
+                    self.jumps.append(&mut w.jumps);
+                    (self.walked, self.step) = (true, Step::Think);
+                }
+            },
+            Step::Look(thing, k, since) => {
+                let (thing, since) = (*thing, *since);
+                match looks(p, held, (thing, k), dt) {
+                    Err(e) => return Poll::Ready(Err(e)),
+                    Ok(true) => {
+                        let key = match p.world().and_then(|f| code(&f.controls.own[0])) {
+                            Ok(k) => k,
+                            Err(e) => return Poll::Ready(Err(e)),
+                        };
+                        // (Asked to walk there alone, one stands before it, looking at it.)
+                        if matches!(self.goal, Goal::Walk(_)) {
+                            return Poll::Ready(Ok(String::new()));
+                        }
+                        self.pressed += 1;
+                        held.hears(p, Input::Key { code: key, down: true, text: None });
+                        self.step = Step::Press(key, now + 0.08);
+                    }
+                    Ok(false) if now - since > LOOKS => return Poll::Ready(Err(format!("looked at from here, F does not act on {}", name(thing)))),
+                    Ok(false) => {}
+                }
+            }
+            Step::Press(key, till) if now >= *till => {
+                let code = *key;
+                held.hears(p, Input::Key { code, down: false, text: None });
+                (self.step, self.since) = (Step::Think, None);
+            }
+            Step::Press(..) => {}
+        }
+        Poll::Pending
+    }
+
+    /// What to do next, by how all is now.
+    fn next(&mut self, f: &mut Flown, now: f64) -> Result<Then, String> {
+        let goal = self.goal.clone();
+        if self.pressed > PRESSES * 3 {
+            return Err("its keys were pressed, and nothing came of it".into());
+        }
+        // (What one walks on in it is made by a thread as the world comes.)
+        if f.ship.is_some() && f.boarding.is_none() {
+            return Ok(Then::Wait("waiting for the jumper", MOVES));
+        }
+        match &goal {
+            Goal::Power(on) => self.power(f, *on, now),
+            Goal::Leave if f.seated => self.left(f, now),
+            Goal::Leave if self.pressed == 0 => Err("not seated".into()),
+            Goal::Leave => Ok(Then::Done(String::new())),
+            Goal::Walk(what) => {
+                let thing = named_thing(f, what)?;
+                match self.on_foot(f, now)? {
+                    Some(then) => Ok(then),
+                    None if self.walked && thing == Thing::Gate => Ok(Then::Done(String::new())),
+                    None => self.toward(f, thing, now),
+                }
+            }
+            Goal::Use(what) => {
+                let thing = named_thing(f, what)?;
+                match thing {
+                    Thing::Part(ShipPart::Place(k)) => self.sits(f, k, now),
+                    Thing::Gate => Err("the gate is walked through, not used: its DHD dials it".into()),
+                    Thing::Dhd if self.pressed > 0 => Ok(Then::Done(String::new())),
+                    Thing::Dhd => match self.on_foot(f, now)? {
+                        Some(then) => Ok(then),
+                        None => self.toward(f, thing, now),
+                    },
+                    Thing::Part(part) => {
+                        let is = goes(f, part)?;
+                        let want = *self.want.get_or_insert(1.0 - is[1]);
+                        Ok(self.opened(f, part, want, now)?.unwrap_or(Then::Done(String::new())))
+                    }
+                }
+            }
+            Goal::Sit(what) => match named_thing(f, what)? {
+                Thing::Part(ShipPart::Place(k)) => self.sits(f, k, now),
+                other => Err(format!("{} is no seat", name(other))),
+            },
+        }
+    }
+
+    /// Sat down in a place: its ramp lowered, its door opened first, if one has to go by them.
+    fn sits(&mut self, f: &mut Flown, k: usize, now: f64) -> Result<Then, String> {
+        let sitting = f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map(|s| s.place);
+        if f.seated && sitting.unwrap_or_else(sim::seated::pilot) == k {
+            return Ok(Then::Done(String::new()));
+        }
+        if sitting.is_some() && !f.seated {
+            return Ok(Then::Wait("sitting down", AT_ONCE));
+        }
+        if let Some(then) = self.on_foot(f, now)? {
+            return Ok(then);
+        }
+        let inside = super::round::room(f);
+        if inside.is_none()
+            && let Some(then) = self.opened(f, ShipPart::Ramp, 1.0, now)?
+        {
+            return Ok(then);
+        }
+        // (The door between its rooms, where the seat is in the other.)
+        let cockpit = k < 4;
+        if (inside == Some("in its cockpit")) != cockpit
+            && let Some(then) = self.opened(f, ShipPart::Door, 1.0, now)?
+        {
+            return Ok(then);
+        }
+        self.toward(f, Thing::Part(ShipPart::Place(k)), now)
+    }
+
+    /// The ramp or the door made to be so (1: down, open), and waited for till it is still; none: it is.
+    fn opened(&mut self, f: &mut Flown, part: ShipPart, want: f64, now: f64) -> Result<Option<Then>, String> {
+        let [at, to] = goes(f, part)?;
+        if (to - want).abs() > 0.5 {
+            if let Some(then) = self.on_foot(f, now)? {
+                return Ok(Some(then));
+            }
+            return self.toward(f, Thing::Part(part), now).map(Some);
+        }
+        Ok(((at - to).abs() > 1e-3).then_some(Then::Wait(if part == ShipPart::Ramp { "waiting for the ramp" } else { "waiting for the door" }, MOVES)))
+    }
+
+    /// To where the use key acts on it, then turned to it.
+    fn toward(&mut self, f: &mut Flown, thing: Thing, now: f64) -> Result<Then, String> {
+        let feet = f.walking.feet().ok_or("not on foot")?;
+        if Acts::of(f, thing).from(feet) {
+            return Ok(Then::Do(Step::Look(thing, 0, now)));
+        }
+        self.walks += 1;
+        if self.walks > WALKS {
+            return Err(format!("walked {WALKS} times to {}, and F does not act on it from there", name(thing)));
+        }
+        // (Aboard, with its ramp up: said so, not what hull is in the way.)
+        let up = matches!(thing, Thing::Part(ShipPart::Door | ShipPart::Place(_))) && super::round::room(f).is_none() && goes(f, ShipPart::Ramp)?[0] < 0.99;
+        let walk = Walk::to(f, thing).map_err(|e| if up { format!("{e}: the ramp is up (sit lowers it by itself, or use \"the ramp\")") } else { e })?;
+        Ok(Then::Do(Step::Walk(Box::new(walk))))
+    }
+
+    /// On foot, standing: out of the seat, down from free flight; none: one does.
+    fn on_foot(&mut self, f: &Flown, now: f64) -> Result<Option<Then>, String> {
+        if f.trip.going() {
+            return Ok(Some(Then::Wait("in the wormhole", 60.0)));
+        }
+        if f.seated {
+            return self.left(f, now).map(Some);
+        }
+        if f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
+            return Ok(Some(Then::Wait("sitting down", AT_ONCE)));
+        }
+        if !f.walks {
+            return Ok(Some(Then::Do(Step::Press(KeyCode::F6, now + 0.08))));
+        }
+        Ok((!still(f)).then_some(Then::Wait("not standing on the ground", 30.0)))
+    }
+
+    /// Up from the seat: its key held; the jumper stands on the ground, or one would step out of it in the air.
+    fn left(&mut self, f: &Flown, now: f64) -> Result<Then, String> {
+        let b = f.ship.as_ref().map(|s| s.flying.ship).ok_or("no jumper here")?;
+        if b.on && !b.touching && !matches!(self.goal, Goal::Leave) {
+            return Err("the jumper is in the air: land it first (or \"leave\", and stand aboard as it hangs there)".into());
+        }
+        self.key(f, binds::LEAVE, now + binds::LEAVE_HOLD + 0.15)
+    }
+    fn power(&mut self, f: &Flown, on: bool, now: f64) -> Result<Then, String> {
+        let b = f.ship.as_ref().map(|s| s.flying.ship).ok_or("no jumper here")?;
+        if b.on == on {
+            return Ok(Then::Done(if self.pressed == 0 { format!("the power is {} already", if on { "on" } else { "off" }) } else { String::new() }));
+        }
+        if !f.pilots() {
+            let k = f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map(|s| s.place);
+            return Err(match k.filter(|k| f.seated && !flies_from(*k)) {
+                Some(k) => format!("not from {}: sit \"the pilot's seat\"", seat(k)),
+                None => "from the pilot's or the co-pilot's seat alone: sit \"the pilot's seat\" first".into(),
+            });
+        }
+        if self.pressed >= PRESSES {
+            return Err("its key was pressed, and the power stays as it is".into());
+        }
+        self.key(f, binds::POWER, now + 0.08)
+    }
+    /// A key of the jumper's pressed till then, as the player has it.
+    fn key(&self, f: &Flown, which: usize, till: f64) -> Result<Then, String> {
+        let of = f.controls.binds.buttons.get(which).and_then(|all| all.iter().find_map(|p| if let binds::Press::Key(k) = p { Some(k) } else { None }));
+        code(of.ok_or("no key does that: the player's settings give it none")?).map(|k| Then::Do(Step::Press(k, till)))
+    }
+}
+
+/// A key as the window library names it.
+pub(super) fn code(k: &binds::Key) -> Result<KeyCode, String> {
+    super::orders::key(k.code()).ok_or(format!("the key {} is not one an order presses", k.code()))
+}
+pub fn name(t: Thing) -> String {
+    match t {
+        Thing::Part(p) => named(p),
+        Thing::Dhd => "its DHD".into(),
+        Thing::Gate => "the gate".into(),
+    }
+}
+/// How far the ramp or the door is on its way, and where it goes.
+fn goes(f: &Flown, part: ShipPart) -> Result<[f64; 2], String> {
+    let [ramp, door] = f.boarding.as_ref().ok_or("no jumper here, or it is not there yet")?.goes();
+    Ok(if part == ShipPart::Ramp { ramp } else { door })
+}
+
+/// The view turned a frame's worth to what is looked at: whether the use key acts on it now. (`k`: which of its places is tried; another once this one
+/// is in the middle of the view and something else is met there.)
+fn looks(p: &mut impl Drives, held: &mut Held, (thing, k): (Thing, &mut usize), dt: f64) -> Result<bool, String> {
+    let facing = p.facing()?;
+    let f = p.world()?;
+    let (eye, _) = crate::aboarding::looks(&f.at, &f.over.under.chart, f.over.radius());
+    let all: Vec<[f64; 3]> = Acts::of(f, thing).aims(eye).collect();
+    // (None from just here, as he comes to rest: where it is, till one is.)
+    let Some(at) = all.get(*k % all.len().max(1)) else { return Ok(false) };
+    let d = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]];
+    let to = [super::by_gate::aside([eye[0], eye[2]], f.at.yaw, [at[0], at[2]]).1, d[1].atan2(d[0].hypot(d[2])).to_degrees() - facing.way[1]];
+    if to[0].hypot(to[1]) < ON_IT {
+        if acts_now(f, thing) {
+            return Ok(true);
+        }
+        *k += 1;
+    }
+    held.hears(p, Input::Mouse(eased(to, facing.each, dt)));
+    Ok(false)
+}
+/// So much of the mouse, this frame, for the view to go on to `to` (degrees right and up): the nearer the slower, as one does.
+pub(super) fn eased(to: [f64; 2], each: [f64; 2], dt: f64) -> [f64; 2] {
+    let k = 1.0 - (-9.0 * dt).exp();
+    let by = to.map(|a| a * k + a.signum() * (0.05f64).min(a.abs()));
+    let most = TURNS * dt;
+    let long = by[0].hypot(by[1]);
+    let less = if long > most { most / long } else { 1.0 };
+    [0, 1].map(|i| by[i] * less / each[i])
+}
+/// Whether the use key would act on that very thing now.
+fn acts_now(f: &Flown, thing: Thing) -> bool {
+    match thing {
+        Thing::Part(part) => super::round::looked(f).is_some_and(|(p, off)| p == part && off <= REACH),
+        Thing::Dhd => super::round::use_key(f).is_some_and(|(_, does, _)| ["open the address book", "press the DHD's dome", "use the DHD"].contains(&does.as_str())),
+        Thing::Gate => true,
+    }
+}
+
+/// Standing on the ground, going nowhere.
+pub(super) fn still(f: &Flown) -> bool {
+    f.walking.goes().is_some_and(|v| v < 0.05)
+}
+
+/// The way to where a thing is used, as all is now, and what stands round it.
+pub(super) fn found(f: &mut Flown, thing: Thing) -> Result<(Vec<Stop>, End, Meets), String> {
+    let feet = f.walking.feet().ok_or("not on foot")?;
+    // (Where F acts from is asked apart from the world, whose ground is asked meanwhile.)
+    let acts = Acts::of(f, thing);
+    let to = acts.place().ok_or(format!("{} is not here", name(thing)))?;
+    let (meets, lie) = (Meets::of(f), lie(f));
+    let laid = meets.stands(f, |stands| way(&lie, feet, to, stands, &mut |at| acts.from(at)));
+    let (stops, end) = laid.ok_or("the ground here is not known yet: wait settled")?;
+    Ok((stops, end, meets))
+}
+/// How far one has to walk to the ramp and to the DHD, in a line, on foot near them; none: neither is near, or one is aboard.
+pub fn to_walk(f: &mut Flown) -> Option<String> {
+    if !f.walks || f.seated || f.trip.going() || super::round::room(f).is_some() || f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
+        return None;
+    }
+    let feet = f.walking.feet()?;
+    let one = |thing: Thing| {
+        let (stops, end, _) = found(f, thing).ok()?;
+        let far = stops.iter().fold((0.0, [feet[0], feet[2]]), |(l, a), s| (l + (s.at[0] - a[0]).hypot(s.at[1] - a[1]), s.at)).0;
+        match end {
+            End::There => Some(format!("{} {far:.1} m", name(thing))),
+            End::Nearest(..) => Some(format!("no way to {}", name(thing))),
+            End::Edge => None,
+        }
+    };
+    let all: Vec<String> = [Thing::Part(ShipPart::Ramp), Thing::Dhd].into_iter().filter_map(one).collect();
+    (!all.is_empty()).then(|| format!("to walk: {}", all.join(", ")))
+}

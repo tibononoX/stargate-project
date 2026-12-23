@@ -85,7 +85,7 @@ fn doing(f: &Flown) -> String {
             format!("sat in {}{}", seat(k), if flies_from(k) { "" } else { ", from which the jumper is not flown" })
         }
         _ if sitting.is_some() => format!("sitting down in {}", seat(sitting.unwrap_or(0))),
-        (_, true) => match aboard(f) {
+        (_, true) => match room(f) {
             Some(room) => format!("on foot, aboard the jumper, {room}"),
             None => "on foot".into(),
         },
@@ -105,7 +105,7 @@ pub fn seat(k: usize) -> String {
     }
 }
 /// Which part of the jumper one stands in, on foot.
-fn aboard(f: &Flown) -> Option<&'static str> {
+pub(super) fn room(f: &Flown) -> Option<&'static str> {
     let (b, feet) = (f.ship.as_ref()?.flying.ship, f.walking.feet()?);
     let p = parked_of(&b);
     if !aboard_at(&f.boarding.as_ref()?.now.floors, &p, feet) {
@@ -122,7 +122,8 @@ fn aboard(f: &Flown) -> Option<&'static str> {
 }
 /// How far one is from the jumper's hull, m, and on which side of it; none: no jumper here. 0: within it.
 fn off_ship(f: &Flown) -> Option<(f64, &'static str)> {
-    let p = parked_of(&f.ship.as_ref()?.flying.ship);
+    // (Far from the gate the chart is laid elsewhere: its place says nothing there.)
+    let p = parked_of(&f.ship.as_ref().filter(|_| f.over.under.chart.at_gate)?.flying.ship);
     let [x, z] = here(f);
     let [u, _, w] = into_ship(&p, [x, f.at.y, z], false);
     let (out, along) = ((u.abs() - WIDE / 2.0).max(0.0), (w.abs() - LONG / 2.0).max(0.0));

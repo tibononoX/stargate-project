@@ -107,6 +107,9 @@ A quarter to half an hour.
 - **`go` from 60 km up and higher** waited a minute for a ground never read from there, then stopped the rest: done now as the eye is there, and it says no ground was read.
 - `here` tells how far to walk with DG2, which finds the way.
 
+**Tried**: the jumper's old run again by today's keys, in a driven copy: from before the gate to 7 m up in five commands and some 30 s, thinking and all, steered by the words alone (190 s, 15 commands and 14
+pictures before). F was never pressed at nothing, the pilot's seat told from the co-pilot's before sitting. The ramp had to be jumped onto (ticket 99, the game's own).
+
 ### DG2. Walk, use, sit
 
 The grid and the way over it, `walk`, `use`, `sit`, `power`, `leave`, each waiting for its effect; `wait "the ramp" down` for the rest.
