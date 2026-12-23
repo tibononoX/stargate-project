@@ -1,4 +1,4 @@
-//! uses: bound, craters, fromHigh, made/blocks, made/cover, made/fire, made/globe, made/inputs, made/pieces, made/rivers, made/sky, relief, world
+//! uses: bound, craters, fromHigh, made/blocks, made/cover, made/fire, made/globe, gullies, made/inputs, made/pieces, made/rivers, made/sky, relief, world
 
 // The land baked for afar (draw/src/afar.rs; world/src/pieces/afar.rs, 9b y): a page of a square of the map's levels, `PAGE_` points a side, each point
 // the mean of `reads` x `reads` places of the land itself (rust-plan/13, step 3): a page is one of the land's own pieces (its frame this page's: `u_middle`,
@@ -96,6 +96,7 @@ fn pixels(@builtin(position) at: vec4f) -> Baked {
     // (From its piece's middle, where its noises are read from.)
     v_way = d;
     v_q = stepTo(x);
+    gullyUp_ = d;
     // (Its map read again, for its climate and its ponds; what fire laid there.)
     var w: vec4f;
     var m: vec4f = mapAt(d, &w);

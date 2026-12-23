@@ -75,6 +75,7 @@ impl Mapped {
             n.glaciers_ = 0.0;
             n.shallows_ = 0.0;
             n.meres_ = 0.0;
+            n.gullies_ = 0.0;
         }
         n
     }

@@ -212,6 +212,11 @@ const HIGH = [
   // (Under its sea the near land's pieces stand at its surface, the map's height is its floor's: its warmth by its own height there, as the far land's, or the
   // squares round one lay frozen over a deep sea, 26 degrees colder than its surface at 4 km deep.)
   ['    landHigh_ = v_at.y;\n', '    landHigh_ = farHigh(v_at.y, h, world_.spacing_ / exp2(v_depth));\n'],
+  // (Its gullies told the way up there: world/rules/gullies.wgsl.)
+  ['  formBy(lastMap.y, lastMap.z, year.y);\n', '  formBy(lastMap.y, lastMap.z, year.y);\n  gullyUp_ = d;\n'],
+  ['      reliefSlopes(v_q, up, px, 3.0 * px, g, g);\n', '      gullyUp_ = d_;\n      reliefSlopes(v_q, up, px, 3.0 * px, g, g);\n'],
+  ['    var h: f32 = reliefAt(v_q, vec2f(m_.w', '    gullyUp_ = d_;\n    var h: f32 = reliefAt(v_q, vec2f(m_.w'],
+  ['made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends,', 'made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends,'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

@@ -442,6 +442,7 @@ fn main_() {
       d_ = normalize(v_way);
       m_ = mapAt(d_, &w_);
     }
+    gullyUp_ = d_;
     var h: f32 = reliefAt(v_q, vec2f(m_.w * fr.u_land.y, ruggedAt(d_, m_)), px);
     // (Its coasts finer than the mesh.)
     h += overAt(d_, v_at.xz, m_, px);

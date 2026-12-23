@@ -31,8 +31,8 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
   if (n >= arrayLength(&points)) { return; }
   let p = points[n];
   let climate = vec3f(p.climate[0], p.climate[1], p.climate[2]);
-  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px);
-  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0);
+  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px, p.up);
+  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0, p.up);
   let c = cratersHere(p.q, p.up, p.over, p.px, 7);
   let f = freshHere(p.q, p.up, p.over, p.px);
   let t = sumsHere(climate.x, climate.y);
@@ -105,6 +105,7 @@ fn the_card_answers_as_the_processor() {
             let (mut world, lattices) = given(kind.split(' ').next().unwrap_or(kind));
             if kind.contains("ranges") {
                 world.ranges_ = world::numbers::RANGES as f32;
+                world.gullies_ = 1.0;
             }
             let mut all = points(&world, POINTS);
             all.iter_mut().for_each(|p| p.px = PX);
@@ -121,6 +122,8 @@ fn the_card_answers_as_the_processor() {
                     over[k] += usize::from(!(d <= APART[k].1 * looser(k)));
                 }
             }
+            // (Its gullies' slopes, some of them as steep as cliffs, to three times as far.)
+            let looser = |k: usize| looser(k) * if kind.contains("ranges") && (1..4).contains(&k) { 3.0 } else { 1.0 };
             for k in 0..10 {
                 let mean = (sum[k] / POINTS as f64) as f32;
                 println!("  {kind}, {by}, {}: {mean:.2e} on average, {:.2e} at most; {} over {:.0e}", APART[k].0, most[k], over[k], APART[k].1);

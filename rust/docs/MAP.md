@@ -62,7 +62,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | | Read |
 |---|---|
 | a sound: what is heard and from where; its level, its clip; echoes, muffling, the wind; speakers, headphones, loudness | [what is heard](systems/what-is-heard.md), [sounds made](systems/sounds-made.md), [the ways to the ear](systems/the-ways-to-the-ear.md), [the sound mixer](systems/the-sound-mixer.md) |
-| the land's shape: hills, craters | [relief](systems/relief.md), [a rule of land](recipes/a-rule-of-land.md) |
+| the land's shape: hills, craters, gullies | [relief](systems/relief.md), [the shapes water makes](systems/water-s-shapes.md), [a rule of land](recipes/a-rule-of-land.md) |
 | how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
 | a volcano's lava, its ash, its hot springs | [its plates and its sea](systems/plates-and-sea.md), State |
 | a world made, kept, let go; several at once | [worlds](systems/worlds.md) |
