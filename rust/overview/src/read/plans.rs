@@ -353,7 +353,53 @@ pub fn plans(index: &str, read: impl FnOnce(&[String]) -> Vec<String>) -> Vec<Pl
             let at = said.iter().filter(|(id, _)| *id == p.label).fold(p.at(), |a, (_, b)| more(a, *b));
             (p.closed, p.hand) = (at == At::Done, at == At::Now);
         }
-        Plan { name: l.name, line: l.line, said: l.said, phases: all }
+        Plan { name: l.name, line: l.line, said: l.said, phases: all, early: false }
     };
     listed.into_iter().map(one).collect()
+}
+
+/// The plans and whose they are, as a commit has them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Stand {
+    pub plans: Vec<Plan>,
+    pub hands: Vec<Hand>,
+}
+impl Stand {
+    /// What a branch not merged yet says that `base`, where it left the trunk, did not: its new plans, new phases, those further along. What it only
+    /// has as it was then says nothing: the trunk may have gone on.
+    pub fn early(&mut self, base: &Stand, own: &Stand) {
+        for p in &own.plans {
+            let was = base.plans.iter().find(|w| w.name == p.name);
+            let Some(ours) = self.plans.iter_mut().find(|o| o.name == p.name) else {
+                // (One there was before is gone from the trunk since.)
+                if was.is_none() {
+                    self.plans.push(Plan { early: true, ..p.clone() });
+                }
+                continue;
+            };
+            let mut after = 0;
+            for one in &p.phases {
+                let before = was.and_then(|w| w.phases.iter().find(|f| f.label == one.label)).map(Phase::at);
+                match ours.phases.iter().position(|f| f.label == one.label) {
+                    Some(k) => {
+                        let (at, new) = (ours.phases[k].at(), one.at());
+                        if before != Some(new) && more(at, new) != at {
+                            (ours.phases[k].closed, ours.phases[k].hand, ours.phases[k].early) = (new == At::Done, new == At::Now, true);
+                        }
+                        after = k + 1;
+                    }
+                    None if before.is_none() => {
+                        ours.phases.insert(after, Phase { early: true, ..one.clone() });
+                        after += 1;
+                    }
+                    None => {}
+                }
+            }
+        }
+        for h in &own.hands {
+            if !base.hands.contains(h) && !self.hands.contains(h) {
+                self.hands.push(h.clone());
+            }
+        }
+    }
 }

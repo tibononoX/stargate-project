@@ -58,8 +58,16 @@ impl What {
             What::Game => "",
             What::Editor => " -Program ascended",
         };
+        // (The owner's own game takes both turns, once what runs is done, until that window is closed: scripts/turn.mjs, `--play`.)
+        let turn = match (self, rust(repo).parent()) {
+            (What::Game, Some(tree)) => {
+                let script = quoted(&tree.join("scripts").join("turn.mjs").to_string_lossy().replace('/', "\\"));
+                format!("try {{ & node {script} --who=owner --play '--for=The game, {TRUNK}' ('--until=' + $PID) }} catch {{}}; ")
+            }
+            _ => String::new(),
+        };
         format!(
-            "$Host.UI.RawUI.WindowTitle = {}; Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue; try {{ & {}{which} -WithGame '--who={TRUNK}' }} \
+            "$Host.UI.RawUI.WindowTitle = {}; Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue; {turn}try {{ & {}{which} -WithGame '--who={TRUNK}' }} \
              catch {{ Write-Host $_ -ForegroundColor Red; Read-Host 'Enter to close' }}",
             quoted(&self.title()),
             tool("dev.ps1"),

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use egui::{Color32, Pos2, RawInput, Rect, vec2};
 use overview::clock::{Clock, HOUR, MINUTE};
 use overview::pages::{self, PAGES, Page, Shown};
-use overview::paint::{Painter, Sheet, cut_corners, glass, rgb};
+use overview::paint::{Kept, Painter, Sheet, cut_corners, glass, rgb};
 use overview::read::docs::{Bug, Mend};
 use overview::read::git::{Branch, Commit, Trunk};
 use overview::read::issues::{Issue, State};
@@ -189,6 +189,12 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     let v = all.view(NOW);
     assert!(v.next[0].timing && v.next[0].since == Some(NOW - MINUTE), "marked as one, its wait counted as it is drawn");
     assert_eq!(said(&all), "The timing is next: nothing else starts until it is done.");
+    assert_eq!(v.next[0].starts, None, "how long the one that runs takes is not known");
+    let ran = Ticket { started: Some(NOW - 5 * MINUTE), ..all.turns.running[0].clone() };
+    all.turns.done = vec![Done { ticket: ran, ended: NOW - MINUTE, good: true, load: None }];
+    let ends = all.turns.running[0].started.map(|s| s + 4 * MINUTE);
+    assert_eq!(all.view(NOW).next[0].starts, ends.map(|e| e.max(NOW - NOW.rem_euclid(MINUTE))), "as that one should end");
+    all.turns.done.clear();
     all.turns.gather = Some(NOW + 14 * MINUTE);
     assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
     all.turns.next[0].copies = vec!["sea-waves".into()];
@@ -219,6 +225,24 @@ fn a_finished_turn_says_what_the_computer_did_meanwhile() {
 fn turn(who: &str, asked: i64, started: i64, ended: i64) -> Past {
     let at = |minutes: i64| NOW - 30_000 - minutes * MINUTE;
     Past { who: who.into(), kind: "tests".into(), asked: at(asked), started: at(started), ended: at(ended), good: true, ..Past::default() }
+}
+
+/// The owner's own game: theirs by name, before all, with no guess of how long they play; its hours are no job's.
+#[test]
+fn the_owner_s_own_game_is_told_as_theirs() {
+    let mut all = All::made();
+    let play = |started| Ticket { id: "9".into(), who: "owner".into(), purpose: "The game, rust-conversion".into(), timing: true, play: true, kept: true, asked: NOW - MINUTE, started, ..Ticket::default() };
+    all.turns.next = vec![play(None)];
+    let v = all.view(NOW);
+    assert_eq!((v.next[0].who.as_str(), v.next[0].play), ("You", true));
+    assert!(v.gather.is_some_and(|g| g.starts_with("Your game opens once what runs is done")));
+    all.turns.next.clear();
+    all.turns.running = vec![play(Some(NOW))];
+    all.turns.past = Arc::new(vec![Past { play: true, timing: true, kind: String::new(), ..turn("owner", 60, 60, 1) }, turn("plants", 9, 9, 7)]);
+    let v = all.view(NOW);
+    assert_eq!((v.slots[0].who.as_str(), v.slots[0].play, v.slots[0].kept, v.slots[0].usual, v.free), ("You", true, false, None, 0));
+    let b = v.past.expect("asked for");
+    assert_eq!((b.tiles[0].figure.as_str(), b.kinds[0].name.as_str(), b.sessions[0].name.as_str()), ("1", "Your game", "You"));
 }
 
 /// Of an hour: one alone for 20 minutes, then a timing for 20, then nothing; what each waited stands where it was waited, and what was not read is not told.
@@ -388,6 +412,54 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
             assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
         }
     }
+}
+
+/// Painted only where it differs from the frame before, each picture is what it would be painted whole: the mouse going over it, a list scrolled, another
+/// page, figures that changed; and what changed little is little painted.
+#[test]
+fn what_is_painted_in_part_is_what_it_would_be_whole() {
+    let (ctx, mut painter, mut kept) = (egui::Context::default(), Painter::default(), Kept::default());
+    ui::look::set(&ctx);
+    ctx.all_styles_mut(|s| s.animation_time = 0.0);
+    let size = [1280, 720];
+    let ppp = ui::look::pixels_per_point(size.map(|s| s as u32));
+    let mut all = All::made();
+    let turns = |many: i64| Arc::new((0..many).map(|k| turn("plants", 50 + 7 * k, 40 + 7 * k, 20)).collect::<Vec<_>>());
+    all.turns.past = turns(30);
+    let mut views = vec![all.view(NOW)];
+    all.turns.past = turns(31);
+    views.push(all.view(NOW + 61_000));
+    let (mut shown, mut pixels) = (Shown::default(), vec![0; size[0] * size[1]]);
+    let mut shares = Vec::new();
+    for (k, page) in PAGES.iter().chain(&PAGES).enumerate() {
+        shown.page = page.0;
+        for step in 0..9 {
+            let at = Pos2::new(90.0 + 150.0 * (step % 4) as f32, 80.0 + 60.0 * step as f32) / ppp;
+            let mut events = vec![egui::Event::PointerMoved(at)];
+            if step > 4 {
+                let delta = vec2(0.0, if step % 2 == 0 { 60.0 } else { -90.0 });
+                events.push(egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta, phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::NONE });
+            }
+            let time = Some((k * 9 + step) as f64);
+            let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 720.0) / ppp)), events, time, focused: true, ..RawInput::default() };
+            raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
+            let out = ctx.run_ui(raw, |ui| pages::draw(ui, &views[usize::from(step > 2)], &mut shown, false));
+            painter.take(&out.textures_delta);
+            let fades = overview::parts::fades(&ctx);
+            kept.take(out.shapes.clone(), fades.clone(), size, [9.0, 30.0], ppp);
+            let parts = kept.paint(&painter, &ctx, &mut pixels, ppp);
+            let mut whole = vec![0; size[0] * size[1]];
+            glass(&mut Sheet { pixels: &mut whole, size }, 9.0, 30.0);
+            painter.paint(&mut Sheet { pixels: &mut whole, size }, &ctx.tessellate(out.shapes, ppp), &fades, ppp);
+            cut_corners(&mut Sheet { pixels: &mut whole, size }, 9.0);
+            let wrong: Vec<_> = (0..whole.len()).filter(|k| whole[*k] != pixels[*k]).map(|k| [k % size[0], k / size[0]]).collect();
+            assert!(wrong.is_empty(), "{}, step {step}: {} pixels, the first at {:?}, painted {parts:?}", page.1, wrong.len(), wrong[0]);
+            shares.push(parts.iter().map(|c| (c[2] - c[0]) * (c[3] - c[1])).sum::<i32>() as f32 / (size[0] * size[1]) as f32);
+        }
+    }
+    assert_eq!(shares[0], 1.0, "the first, whole");
+    shares.sort_by(f32::total_cmp);
+    assert!(shares[shares.len() / 2] < 0.3, "half of them over a third of the window: {shares:?}");
 }
 
 /// A list longer than its place fades into what is behind it where there is more, little by little; at its own end it stands whole.
@@ -672,6 +744,10 @@ fn what_is_opened_is_the_newest_finished_one_by_its_own_runner_and_known_when_op
     let repo = std::path::Path::new("Q:/it's/stargate-react");
     let game = What::Game.line(repo);
     assert!(game.contains(r"& 'Q:\it''s\stargate-react\.claude\worktrees\rust-conversion\rust\tools\dev.ps1' -WithGame '--who=rust-conversion'"), "{game}");
+    // (Its turn first, kept until that window is closed; the editor and the launcher open at once.)
+    let turn = r"& node 'Q:\it''s\stargate-react\.claude\worktrees\rust-conversion\scripts\turn.mjs' --who=owner --play '--for=The game, rust-conversion' ('--until=' + $PID)";
+    assert!(game.find(turn).is_some_and(|at| Some(at) < game.find("dev.ps1")), "{game}");
+    assert!([What::Editor, What::Launcher].iter().all(|w| !w.line(repo).contains("turn.mjs")));
     assert!(What::Editor.line(repo).contains(r"dev.ps1' -Program ascended -WithGame"));
     assert!(What::Launcher.line(repo).ends_with(r"tools\launcher.ps1'"));
     let of = |tree: &str, exe: &str| format!(r"Q:\it's\stargate-react\.claude\worktrees\{tree}\rust\target\{exe}");

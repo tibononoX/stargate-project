@@ -237,7 +237,8 @@ fn phase(ui: &mut Ui, one: &Phase, of: &Planned, on: bool) -> Response {
     let p = ui.painter();
     square(p, pos2(r.left() + 0.3 * UNIT, r.top() + 0.65 * UNIT), at);
     p.text(pos2(r.left() + 1.1 * UNIT, r.top()), Align2::LEFT_TOP, number(one), look::strong(1.0), look::SECOND);
-    let state = p.text(r.right_top(), Align2::RIGHT_TOP, ["Done", "In hand", "Ahead"][at as usize], look::strong(0.95), tone(at));
+    // (Done on a session's branch, and not in the game yet: said, or the owner would look for it there.)
+    let state = p.text(r.right_top(), Align2::RIGHT_TOP, if one.early && at == At::Done && !of.plan.early { "Done, to be merged" } else { ["Done", "In hand", "Ahead"][at as usize] }, look::strong(0.95), tone(at));
     let x = r.left() + 3.8 * UNIT;
     let name = laid(p, &one.name, look::strong(1.05), if at == At::Ahead { look::TEXT } else { look::WHITE }, state.left() - x - UNIT, 1);
     let from = x + name.size().x + 1.6 * UNIT;

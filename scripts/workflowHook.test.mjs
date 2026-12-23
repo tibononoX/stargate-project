@@ -2,8 +2,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { behind, commands, heavy, named, ours, shortName, untold } from './workflowHook.mjs';
+
+// (Each of these starts programs, and beside two builds a start takes seconds: the usual 5 s and 10 s are too short there.)
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const TURN = 'node F:/devWeb/stargate-react/scripts/turn.mjs --who=x';
 
@@ -23,6 +26,9 @@ test.each([
   'powershell -NoProfile -Command "cargo build"',
   '& "F:\\a\\target\\live\\desk.exe" --world=3000 --shot=a.rgba',
   'target/live/desk-n4a.exe --pops=3',
+  'target/live/desk.exe --world=3000 &',
+  'Start-Process -FilePath "F:\\a\\live\\ascended.exe"',
+  'cd desktop && npm run drive -- --who=x',
   'cd rust; ./target/live/desk --tour=20',
   'for p in a b; do cargo test -p $p; done',
   `${TURN} -- cargo build && cargo test`,
@@ -45,7 +51,7 @@ test.each([
   'npm run dev',
   'npm install',
   'node scripts/dev.mjs',
-  'target/live/desk.exe --drive --who=x',
+  'target/live/desk.exe --help',
   'target/live/tools.exe docs --check',
   `node tools/drive.mjs F:/b/drive 'wait settled' screen 'shot a.png'`,
   `${TURN} -- node tools/drive.mjs F:/b/drive --open=F:/b/desk.exe`,

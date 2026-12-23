@@ -1,0 +1,82 @@
+# 15. The new light: everything lit the same way, the colours set once at the end
+
+Part of [RUST_PLAN](../RUST_PLAN.md); phase 7 of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
+Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **Nothing is built.** Where each step stands is in the overview
+alone; this page and [part 03](15-the-new-light/03-the-steps.md) say what a step is and when it is done.
+
+## The owner's words
+
+- 2026-12-23, choosing this to be planned: "The new light"; of the choices below: "Yes, go with all the recommended choices".
+- The plan's law since 2026-12-17 ([RUST_PLAN](../RUST_PLAN.md), 7): one light, one scene in linear light, one tone at the end.
+- 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
+- 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
+  realistically, don't make a special rule for the night, just dim it overall".
+- The plan followed now ([14](14-finishing-the-game.md)): the light stays behind a switch until the owner's yes, today's look kept meanwhile.
+- What holds whatever is built: the game as it is now is the reference; a painterly look, warm light and cool tinted shade, crowns lit as one mass,
+  never a photograph ([LOOK_RULES](../LOOK_RULES.md)); light only from real sources.
+
+## The parts
+
+| Part | What it holds |
+|---|---|
+| [01-what-there-is.md](15-the-new-light/01-what-there-is.md) | The light as it is today: the eye, who tones where and what each mixes after its curve, the frame's pictures, the light that comes in and each material's answer, with files |
+| [02-the-design.md](15-the-new-light/02-the-design.md) | Six rules; the switch; the frame with it on; the eye and the curve kept; the smoothing in light; what glows; one light; lamps by squares; shade in the air; what is left ready for the suns, the weather, DLSS and HDR screens; what must hold |
+| [03-the-steps.md](15-the-new-light/03-the-steps.md) | The steps, what done means for each, hours; how a step is judged by numbers; the 16 views; risks and the way back; what must be asked of the game |
+| [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
+
+## What was found, in short
+
+1. **The game already has its light; what it lacks is one place to tone it.** Light is worked out in true amounts and exposed by an eye of its own; then
+   each program tones for itself (`asSeen`, on some 45 lines of 25 files) and writes 8 bits. The phase moves that last line into one pass. It invents no light.
+2. **The game's own curve stays.** Beside six published ones it keeps a bright colour's strength longest (a leaf green 4 stops over the mean keeps 0.76
+   of its colour; ACES 0.30, AgX 0.32, PBR Neutral 0.59), and none comes nearer than 19 of 255 to it on greys. A film's curve would be the largest change
+   of look this work could make, and is not proposed.
+3. **The picture moves only where things are mixed after the curve today**: the sun's glare and the aurora (today's way is worth 1.9 to 3.5 times their
+   own light), fades and panes, edges smoothed over frames, glows added on top. Each is a step of its own, shown before and after.
+4. **What glows is painted today**, as bright on the screen at noon as at midnight: the horizon, the kawoosh, a chevron's glow, the jumper's lamps. In
+   light they need a true amount, which the owner's dimming of 2026-12-20 already gave their cast light; drawn from the same number they are bright
+   to an eye open in the dark and faint at noon, with no rule for the night.
+5. **Today's look can be kept to the number while the work goes on**: the scene's picture turns to floats but holds the screen's numbers while the switch
+   is off. The cost of that picture is the first thing measured.
+6. **There is about 1 ms left on the card** at the gate at 2560 × 1440 (10 allowed, some 9 used). No cost here is taken from a published figure: eight
+   things are to be measured in the game itself ([section 16.4](../render-tricks/08-one-light-lamps-and-shade-in-the-air.md)).
+7. **The shade in the air will show little until the haze is back** (none on the planet since 2026-12-22, until the weather): its sure half is cheap and
+   worth building; its rays wait for a measure and a yes.
+
+## The steps
+
+In full, with what done means: [part 03](15-the-new-light/03-the-steps.md). 108 to 174 h guessed; some 30 to 50 at the pace of the phases before.
+
+| Step | In a line | Hours |
+|---|---|---|
+| p7-01. A tested point to go back to | 16 views kept with their figures, costs and stillness; a tag | 6 to 10 |
+| p7-02. Light in true amounts, the colours set once at the end | a. the scene in floats, the switch, the pass that tones; b. what is mixed, mixed in light; c. what glows gets a true amount; d. the smoothing in light; e. the bloom | 43 to 70 |
+| p7-03. The same light on land, trees, ships and people | a. one function for the light that comes in, the materials' answers moved; b. the gaps closed one by one; c. lamps by squares | 32 to 50 |
+| p5-05. Shade in the air between peaks | a. the far air asks the land's shadow; b. rays between peaks, decided once a. is measured | 18 to 30 |
+| p7-04. Before and after, for the owner's yes | the views side by side, the switch turned live, the costs; on the yes, the old way taken out | 9 to 14 |
+
+## The owner's choices
+
+Settled 2026-12-23 ("Yes, go with all the recommended choices"). Still the owner's: the rays between peaks, once the first half is measured (7), and
+the yes at p7-04 (8), where 2 and 4 are shown both ways. The steps begin in their turn, after the phases before, one at a time.
+
+| | The choice | Settled |
+|---|---|---|
+| 1 | **The curve**: the game's own, or a published one (ACES, AgX, PBR Neutral, Gran Turismo's) | The game's own, kept again once the owner had seen it beside five others on the game's pictures ("let's just keep our tonemapping then", 2026-12-23). Talked of the same day and not in this plan: a LUT after it, local exposure ([section 15.2](../render-tricks/07-light-in-true-amounts.md)) |
+| 2 | **The sun's glare and the aurora**: their true amount, which is weaker than today's picture by a half to two thirds, or today's strength kept by a number | The true amount, both shown at p7-04; one number brings today's back |
+| 3 | **The event horizon by day**: its glow alone (300 cd/m²: a dim screen in sunlight), or its glow and the sun and sky it reflects as water does | Glow and reflection: a lit pool at noon, glowing at night |
+| 4 | **A bloom at all**: the eye's glare round every lamp, chevron, lava and glint, or none as now | Yes, small, one share for all; shown with and without |
+| 5 | **Edges**: exactly today's (dearer) or a little lighter where a dark thing crosses a bright sky | Today's, if the measure gives it for some 0.1 ms; else the lighter |
+| 6 | **The HUD, the menus and the trip through the gate** stay painted, after the curve | Yes |
+| 7 | **Rays between peaks** (p5-05b): up to 1 ms at a low sun, for little until the haze is back | Build the sure half; measure; decide then, or leave the rays to the weather |
+| 8 | **When the switch becomes the game's own** | At p7-04, on the owner's yes, as the look from high up did |
+
+DLSS is not chosen here: it waits on NVIDIA's terms (the owner: "It'll wait"); this plan only leaves it what it needs.
+
+## What is still unsure
+
+- Every cost: nothing was run. The float picture's and the smoothing's decide two of the choices above.
+- Who is lit differently from the land was taken from the plan's part 03 and the web game's pages, not counted again in every program: p7-03 begins there.
+- Sources not opened: Hillaire's sky paper of 2020 and Frostbite's two talks (HDR, volumes), id's Doom talk, Persson's clustered shading, the two papers
+  behind Intel's rays, Uchimura's curve of 2017, Blender's pages on AgX. What rests on them is marked in RENDER_TRICKS.
+- How much the eye's glare should take of the light (the bloom's share) has no figure here: it is set by pictures, once.

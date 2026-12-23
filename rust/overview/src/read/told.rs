@@ -37,6 +37,8 @@ pub struct Phase {
     pub closed: bool,
     /// Said in hand as a whole.
     pub hand: bool,
+    /// Told so by a branch not merged yet.
+    pub early: bool,
     pub began: Option<i64>,
     pub ended: Option<i64>,
 }
@@ -66,6 +68,8 @@ pub struct Plan {
     pub line: String,
     pub said: String,
     pub phases: Vec<Phase>,
+    /// A new one, on a branch not merged yet.
+    pub early: bool,
 }
 impl Plan {
     /// How far along the whole, by its phases' steps, each phase weighing the hours guessed for it.

@@ -93,6 +93,22 @@ fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
     assert_eq!(ids(), ["tests", "load", "open"]);
     write("load", json!({"timing": true, "asked": now - GATHER_MS}));
     assert_eq!(ids(), ["load", "tests", "open"]);
+    // The owner's own game goes before them all.
+    write("play", json!({"timing": true, "play": true, "first": true, "asked": now}));
+    assert_eq!(ids(), ["play", "load", "tests", "open"]);
+}
+
+/// One copy is open at a time: the second is after all that may go meanwhile, and starts once the first should be closed.
+#[test]
+fn a_second_copy_waits_for_the_first_to_be_closed() {
+    let open = |id: &str, asked: i64, started: Option<i64>| Ticket { kind: "open".into(), started, ..ticket(id, id, asked) };
+    let ids = |all: &[Ticket]| queue(all, 9).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let tests = ticket("tests", "land", 5);
+    assert_eq!(ids(&[open("a", 1, Some(1)), open("b", 2, None), tests.clone()]), ["tests", "b"]);
+    assert_eq!(ids(&[open("b", 2, None), open("c", 3, None), tests.clone()]), ["b", "tests", "c"]);
+    let done = [Done { ticket: Ticket { kept: true, ..open("a", 0, Some(0)) }, ended: 100, good: true, load: None }];
+    assert_eq!(starts(&[open("a", 1, Some(10))], &[open("b", 2, None)], &done, 20), [Some(110)], "though a turn is free");
+    assert_eq!(starts(&[open("new", 1, Some(10))], &[open("b", 2, None), tests], &done, 20), [None, Some(20)]);
 }
 
 /// Its numbers are those of the script that gives the turns.
@@ -103,6 +119,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
     assert!(script.contains(&format!("export const PASSED_MS = {} * 60_000;", PASSED_MS / 60_000)));
     assert!(script.contains(&format!("const FIRST = '{MERGES}';")));
+    assert!(script.contains(&format!("const OWNER = '{}';", turns::OWNER)));
     let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
     assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
 }
@@ -132,6 +149,10 @@ fn how_long_a_turn_usually_takes_comes_from_those_before_it_or_is_not_told() {
     assert_eq!(usual(&tests, &kind(of("bash b.sh"), "build")), None);
     assert_eq!(usual(&tests, &Ticket { who: "sea".into(), ..kind(of("bash b.sh"), "tests") }), None);
     assert_eq!(usual(&tests, &Ticket { timing: true, ..of("bash b.sh") }), None);
+    // One that opens a copy, by those that kept their turn until theirs was closed, not by how long one took to open.
+    let opened = |ms, kept| Done { ticket: Ticket { kept, ..kind(of("node drive.mjs"), "open") }, ended: ms, good: true, load: None };
+    assert_eq!(usual(&[opened(900, true), opened(40, false)], &kind(of("node drive.mjs"), "open")), Some(900));
+    assert_eq!(usual(&[opened(40, false)], &kind(of("node drive.mjs"), "open")), None);
 }
 
 /// When those in line should start: as the turns before them end, a timing once all have, and none said past what is not known.
@@ -186,6 +207,10 @@ fn the_turns_of_a_month_are_kept_as_they_are_added() {
     assert_eq!((read.done.len(), kinds(read)), (3, vec!["tests".to_string(), "pictures".into()]));
     f.write("done.jsonl", &format!("{}\n", line(2, "bash x.sh")));
     assert_eq!(kinds(reading.read(&f.0, now)), [""]);
+    // More than one kind of work in one turn, whatever kind it was given; a copy driven and its pictures are one.
+    let of = |purpose: &str, kind: &str| Done { ticket: Ticket { purpose: purpose.into(), kind: kind.into(), what: "bash pictures.sh".into(), ..Ticket::default() }, ..Done::default() }.past().kind;
+    assert_eq!(["The bushes' tests, then six pictures", "Built, then one copy opened to be driven", "The game built and tested"].map(|p| of(p, "pictures")), ["several"; 3]);
+    assert_eq!([of("The bushes from six views", "pictures"), of("The bushes' tests", ""), of("One copy opened, two pictures", "open"), of("Why one load did not end", "")], ["pictures", "tests", "open", "pictures"]);
 }
 
 #[test]
@@ -336,6 +361,58 @@ fn a_plan_is_read_from_the_pages_its_row_links_each_phase_as_they_say_it_stands(
     let ids = |t: &str| stated(t).into_iter().map(|(id, _)| id).collect::<Vec<_>>().join(" ");
     assert_eq!((ids("Steps 0 to 3 are done").as_str(), ids("in 3 h, 2 done"), ids("Items 1, 4 and 6 done")), ("3 0 1 2", String::new(), "6 4 1".into()));
     assert_eq!((ids("once weather 3 is done, the wind"), ids("Once A1 is done")), (String::new(), String::new()), "what is only waited for");
+}
+
+/// What a session wrote of a plan on its own branch is there at the next look, before it is merged; what its branch only has as it was says nothing.
+#[test]
+fn a_plan_is_told_as_a_branch_has_it_before_it_is_merged() {
+    let f = Folder::new("early");
+    let repo = f.0.join("repo");
+    std::fs::create_dir_all(&repo).expect("a folder");
+    let git = |args: &[&str]| {
+        let own = ["-c", "user.name=a", "-c", "user.email=a@b.c", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"];
+        let out = std::process::Command::new("git").arg("-C").arg(&repo).args(own).args(args).output().expect("git");
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    };
+    let index = |more: &str| format!("| Plan | Plain | Its phases | How it stands |\n|---|---|---|---|\n| The sea | Waves | [steps](sea.md) | |\n{more}");
+    let sea = |one: &str, two: &str, more: &str| format!("| | Step | Ends when |\n|---|---|---|\n| 1 | The waves | {one} |\n| 2 | The tide | {two} |\n{more}");
+    let write = |index: &str, sea: &str| {
+        f.write("repo/docs/RUST_PLANS.md", index);
+        f.write("repo/docs/sea.md", sea);
+    };
+    let commit = |words: &str| {
+        git(&["add", "."]);
+        git(&["commit", "-q", "-m", words]);
+    };
+    git(&["init", "-q", "-b", "rust-conversion"]);
+    f.write("repo/rust/desk/Cargo.toml", "");
+    write(&index(""), &sea("seen", "seen", ""));
+    commit("The plan");
+    let mut reading = overview::read::git::Reading::default();
+    let mut said = || reading.read(&repo).plans.iter().flat_map(|p| p.phases.iter().map(|f| (p.name.clone(), f.label.clone(), f.at(), f.early)).collect::<Vec<_>>()).collect::<Vec<_>>();
+    let one = |plan: &str, label: &str, at, early| (plan.to_string(), label.to_string(), at, early);
+    assert_eq!(said(), [one("The sea", "1", At::Ahead, false), one("The sea", "2", At::Ahead, false)]);
+    // A step done, one more and a new plan, on a branch.
+    git(&["checkout", "-q", "-b", "claude/sea"]);
+    f.write("repo/docs/reef.md", "1. **The coral.** Its arms.\n2. **The fish.** In it.\n");
+    write(&index("| The reef | Coral | [steps](reef.md) | |\n"), &sea("**Done**", "seen", "| 3 | The foam | seen |\n"));
+    commit("The waves");
+    let early = [one("The sea", "1", At::Done, true), one("The sea", "2", At::Ahead, false), one("The sea", "3", At::Ahead, true)];
+    let reef = |early| [one("The reef", "1", At::Ahead, early), one("The reef", "2", At::Ahead, early)];
+    let told = said();
+    assert_eq!(told[..3], early);
+    assert_eq!(told[3..].iter().map(|t| (t.0.as_str(), t.1.as_str())).collect::<Vec<_>>(), [("The reef", "1"), ("The reef", "2")]);
+    assert!(overview::read::git::Reading::default().read(&repo).plans[1].early, "a new one, told as such");
+    // The trunk goes on meanwhile: the branch's old word for that step takes nothing back.
+    git(&["checkout", "-q", "rust-conversion"]);
+    write(&index(""), &sea("seen", "**Done**", ""));
+    commit("The tide");
+    let told = said();
+    assert_eq!(told[..3], [early[0].clone(), one("The sea", "2", At::Done, false), early[2].clone()]);
+    // Merged, all of it is the trunk's own.
+    git(&["merge", "-q", "-X", "theirs", "--no-edit", "claude/sea"]);
+    let told = said();
+    assert!(told.iter().all(|t| !t.3) && told[3..] == reef(false), "{told:?}");
 }
 
 /// The plans' own page and those it links, as they are in this checkout.
