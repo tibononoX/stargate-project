@@ -2,8 +2,10 @@
 //! trunks, the gate's feet and its DHD, the jumper as its ramp and door are now. Asked where one stands at a place, for a way to be found (`way.rs`).
 use std::sync::Arc;
 
+use forms::jumper::told::out_of_ship;
 use sim::foot::{BUMP, Ground, RADIUS, Solid};
 use sim::met::{RockHere, gate_built, rocks_top};
+use sim::ship::LONG;
 use world::moment::Chart;
 
 use super::way::Lie;
@@ -74,6 +76,19 @@ impl Meets {
                 (to.is_finite() && to > y - DOWN && g.fits(x, z, to, RADIUS + CLEAR)).then_some(to)
             })
         })
+    }
+    /// How high the foot of the jumper's lowered ramp hangs over the ground, m: down its middle, the farthest behind it that one stands on.
+    pub fn ramp_hangs(&self, f: &mut Flown) -> Option<f64> {
+        let p = parked_of(&f.ship.as_ref()?.flying.ship);
+        let behind = |k: i32| out_of_ship(&p, [0.0, 0.0, -LONG / 2.0 - 4.0 + 0.1 * f64::from(k)]);
+        self.on(f, |g| {
+            (0..50).find_map(|k| {
+                let [x, y, z] = behind(k);
+                // (Its floors reach from its foot to some way up it: over them its hull's top, under them the land.)
+                let (floor, land) = (g.surface_at(x, z, y + 1.5), (g.earth)(x, z));
+                (floor > land + 0.05).then_some(floor - land)
+            })
+        })?
     }
     /// What stands between a place and another, going straight, his feet at that height: the first of it.
     pub fn between(&self, f: &mut Flown, [x, y, z]: [f64; 3], to: [f64; 2]) -> Option<&'static str> {

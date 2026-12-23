@@ -257,9 +257,18 @@ impl Going {
             return Err(format!("walked {WALKS} times to {}, and F does not act on it from there", name(thing)));
         }
         // (Aboard, with its ramp up: said so, not what hull is in the way.)
-        let up = matches!(thing, Thing::Part(ShipPart::Door | ShipPart::Place(_))) && super::round::room(f).is_none() && goes(f, ShipPart::Ramp)?[0] < 0.99;
-        let walk = Walk::to(f, thing).map_err(|e| if up { format!("{e}: the ramp is up (sit lowers it by itself, or use \"the ramp\")") } else { e })?;
-        Ok(Then::Do(Step::Walk(Box::new(walk))))
+        let from_out = matches!(thing, Thing::Part(ShipPart::Door | ShipPart::Place(_))) && super::round::room(f).is_none();
+        let up = goes(f, ShipPart::Ramp).is_ok_and(|r| r[0] < 0.99);
+        match Walk::to(f, thing) {
+            Ok(walk) => Ok(Then::Do(Step::Walk(Box::new(walk)))),
+            Err(e) if from_out && up => Err(format!("{e}: the ramp is up (sit lowers it by itself, or use \"the ramp\")")),
+            // (On a slope it stands on the highest ground under it, its ramp in the air.)
+            Err(e) if from_out => Err(match Meets::of(f).ramp_hangs(f) {
+                Some(high) if high > JUMPS => format!("{e}: the ramp's foot hangs {high:.1} m over the ground, too high to jump onto: no one gets aboard here on foot"),
+                _ => e,
+            }),
+            Err(e) => Err(e),
+        }
     }
 
     /// On foot, standing: out of the seat, down from free flight; none: one does.
@@ -371,6 +380,8 @@ pub(super) fn still(f: &Flown) -> bool {
     f.walking.goes().is_some_and(|v| v < 0.05)
 }
 
+/// What is higher than this he does not jump onto, m (`way.rs`: what he steps up, and so much more).
+const JUMPS: f64 = 0.7;
 /// One stops this near the place he goes to, m.
 const SURE: f64 = 0.15;
 /// The way to where a thing is used, as all is now, and what stands round it.
