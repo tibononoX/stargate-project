@@ -210,6 +210,21 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   | the moor, 10 m up at 20 m/s | 10.8, 15.8 | 10.9, 14.3 |
 
   The picture: the same to the bit, on foot, at 25, 30 and 60 m up, and all six rings.
+- **The land's shape** (the same day): the pass `pack`, in every view. Its cost is what it writes, hardly what it draws: the half of the land behind one's back left out, the same time to a hundredth, so
+  that was not kept. Its fifth layer, how far each pixel is, had been read by nobody since the edges are smoothed over the frames (2026-12-20): gone, from the painter of the near ground too
+  ([the land](../../../rust/docs/systems/land.md)). World 3000, 2560x1440, ms a frame:
+
+  | | before | after |
+  |---|---|---|
+  | on foot, a moor | 2.3 | 1.7 |
+  | on foot, a savanna, half of it sky | 1.4 | 1.0 |
+  | 200 m up, wooded slopes | 2.7 | 1.8 |
+  | 400 m up, looking down | 2.1 | 1.2 |
+  | 12 km up | 3.1 | 2.2 |
+  | 900 km up | 3.7 | 2.3 |
+
+  The picture: the same to the bit in four of the six; the grass's own sway on foot, one value in a hundred thousand apart by 1 of 255 from 12 km. The four layers left could be three (48 bytes: 0.2 to 0.3 ms
+  more), each pixel's place worked out again from its depth: not made, that would move the grain of the ground by a hair.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from
