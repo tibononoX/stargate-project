@@ -29,6 +29,14 @@ fn the_server_serves_wasm_as_wasm_and_stays_in_its_folder() {
     assert!(s.contains("'127.0.0.1'"), "this computer alone");
 }
 
+/// (The owner, 2026-12-23: "make sure it leave just enough room for the CPU to not be overwhelmed".)
+#[test]
+fn a_page_s_shaders_leave_the_computer_room() {
+    let js = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../draw/src/apart.js")).expect("the shaders' way in a page");
+    assert!(js.contains("Math.max(1, threads - Math.max(1, threads >> 2) - 1 - jobs)"), "a quarter of its threads free, one for the page, the jobs' own counted");
+    assert!(js.contains("while (busy < atMost && waits.length)"), "no more than that at a time");
+}
+
 /// What a page has not, or has otherwise, by the words that ask for it: std's clock, a thread started or put to sleep, another program.
 const NOT_THERE: [&str; 6] = ["std::time::Instant", "std::time::SystemTime", "thread::spawn(", "thread::sleep(", "Command::new(", "process::id()"];
 /// Files where they may be: a page runs none of it, or does without.

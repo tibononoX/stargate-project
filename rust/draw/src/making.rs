@@ -30,7 +30,7 @@ mod apart {
     use wasm_bindgen::prelude::*;
     #[wasm_bindgen(module = "/src/apart.js")]
     extern "C" {
-        pub fn heard(device: &JsValue);
+        pub fn heard(device: &JsValue, jobs: usize);
         pub fn one() -> JsValue;
         pub fn during(o: &JsValue);
         pub fn came(o: &JsValue) -> bool;
@@ -45,9 +45,10 @@ pub(crate) struct Making {
 }
 #[cfg(target_arch = "wasm32")]
 impl Making {
-    pub fn of(order: Order, _: &Pool, _: Need, begun: Arc<OnceLock<Instant>>) -> Making {
+    /// So many at a time as leave the computer room, the pool's threads at work beside them (`apart.js`).
+    pub fn of(order: Order, pool: &Pool, _: Need, begun: Arc<OnceLock<Instant>>) -> Making {
         if let Some(d) = order.device().as_webgpu() {
-            apart::heard(d);
+            apart::heard(d, pool.threads());
         }
         let m = Making { order, one: apart::one(), from: *begun.get_or_init(Instant::now) };
         // (What is wrong with it is told by the browser, once it has read it.)

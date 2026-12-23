@@ -12,8 +12,12 @@
 //   'profile 10 a'      so many s through the browser's profiler: where the page's thread went, by function, in <out>/a.txt
 //   'shaders a.json'    all the shaders and pipelines it asked the browser for, as asked, in <out> (opened with --keep-shaders)
 //   'eval <js>'         asked of the page
+//   'busy'              how busy the computer's threads were since the last time it was asked, whoever kept them so
+// It holds itself, its browser with it, to half of the computer's threads and after all else on it (--threads=12: so many), the page told it has no more:
+// a page that loads would take them all, and whoever is at the computer waits (the owner, 2026-12-23).
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from '../../scripts/bench/browser.mjs';
@@ -28,6 +32,19 @@ mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const began = Date.now();
 const say = (text) => console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(7)} s  ${text}`);
+
+const threads = Number(option('threads', Math.max(2, cpus().length >> 1)));
+const holds = `$p = Get-Process -Id ${process.pid}; $p.ProcessorAffinity = [int64]$p.ProcessorAffinity -band ${2 ** threads - 1}; $p.PriorityClass = 'BelowNormal'`;
+if (process.platform === 'win32' && spawnSync('powershell.exe', ['-NoProfile', '-Command', holds], { windowsHide: true }).status !== 0) throw new Error('it could not be held to its threads');
+
+/** How busy the computer's threads are, a second at a time, in hundredths. */
+const spent = () => cpus().reduce(([idle, all], c) => [idle + c.times.idle, all + Object.values(c.times).reduce((a, b) => a + b, 0)], [0, 0]);
+let [was, seconds] = [spent(), []];
+setInterval(() => {
+  const now = spent();
+  seconds.push(100 * (1 - (now[0] - was[0]) / Math.max(now[1] - was[1], 1)));
+  was = now;
+}, 1000).unref();
 
 const server = spawn(process.execPath, [fileURLToPath(new URL('../site/page/serve.mjs', import.meta.url)), resolve(built), String(port)], { stdio: 'ignore' });
 process.on('exit', () => server.kill());
@@ -194,6 +211,12 @@ const does = {
     return join(out, `${name}.txt`);
   },
   async shaders(file) { writeFileSync(join(out, file), await evaluated('JSON.stringify(window.asked)')); return evaluated('Object.entries(window.asked).map(([k, v]) => `${v.length} ${k}`).join(", ")'); },
+  async busy() {
+    const all = seconds;
+    seconds = [];
+    const over = all.filter((v) => v > 90).length;
+    return `the computer's threads, whoever kept them so: ${(all.reduce((a, b) => a + b, 0) / Math.max(all.length, 1)).toFixed(0)} % busy over ${all.length} s, ${Math.max(0, ...all).toFixed(0)} at the most, over 90 for ${over} s; this holds itself to ${threads} of ${cpus().length}`;
+  },
   async reload() { [ready, navigated] = [0, Date.now()]; await ask('Page.reload'); },
   async trace(what, name) {
     if (what === 'on') {
@@ -214,6 +237,7 @@ try {
   for (const d of ['Page', 'Runtime', 'Inspector']) await ask(`${d}.enable`);
   await ask('Emulation.setDeviceMetricsOverride', { width: wide, height: tall, deviceScaleFactor: 1, mobile: false });
   await ask('Page.addScriptToEvaluateOnNewDocument', { source: args.includes('--keep-shaders') ? WATCH + KEEP : WATCH });
+  await ask('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: threads });
   await ask('Page.navigate', { url: address });
   say(address);
   for (const order of orders) {
