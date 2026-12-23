@@ -3,7 +3,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{lines, mark, text, whole, yes};
+use super::{lines, mark, text, texts, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
 pub const AT_ONCE: usize = 2;
@@ -11,8 +11,14 @@ pub const AT_ONCE: usize = 2;
 pub const MERGES: &str = "merging";
 const MERGED: [&str; 2] = ["stargate-game", "optimization"];
 pub const GATHER_MS: i64 = 15 * 60_000;
+/// How long a run of pictures lets others go before it while another one runs.
+pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
 const DEAD_MS: i64 = 100_000;
+const OPENS: &str = "open";
+fn plays(t: &Ticket) -> bool {
+    t.kind == "pictures" || t.kind == OPENS
+}
 /// How many of the last turns are kept.
 const KEPT: usize = 400;
 /// How many of the last notes to the session that merges.
@@ -23,6 +29,12 @@ pub struct Ticket {
     pub id: String,
     pub who: String,
     pub timing: bool,
+    /// Before all the others: a merge of this very app.
+    pub first: bool,
+    /// "pictures", "tests", "build", "open" (a copy to be driven), or nothing told.
+    pub kind: String,
+    /// Whose open copies a timing waits for.
+    pub copies: Vec<String>,
     pub what: String,
     pub purpose: String,
     pub root: String,
@@ -34,6 +46,22 @@ pub struct Done {
     pub ticket: Ticket,
     pub ended: i64,
     pub good: bool,
+    /// None for those before it was kept.
+    pub load: Option<Load>,
+}
+/// What the whole computer did while a turn ran (scripts/turnLoad.mjs): its processor, percent, and at its height; the least memory free, GB; its
+/// graphics card, percent; how long somebody waited with the processor little used, s.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Load {
+    pub cpu: i64,
+    pub high: i64,
+    pub free: i64,
+    pub card: Option<i64>,
+    pub room: i64,
+}
+fn load(v: &Value) -> Option<Load> {
+    let of = |key: &str| whole(v, key);
+    Some(Load { cpu: of("cpu")?, high: of("high")?, free: of("free")?, card: of("card"), room: of("room").unwrap_or(0) })
 }
 /// A note left to the session that merges: what is finished is handed over by one.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -61,6 +89,9 @@ fn ticket(v: &Value) -> Ticket {
         id: text(v, "id"),
         who: text(v, "who"),
         timing: yes(v, "timing"),
+        first: yes(v, "first"),
+        kind: text(v, "kind"),
+        copies: texts(v, "copies"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
@@ -69,30 +100,68 @@ fn ticket(v: &Value) -> Ticket {
     }
 }
 
-/// Whether the waiting timings hold back the heavy jobs that have not started.
-pub fn door_closed(tickets: &[Ticket], now: i64) -> bool {
-    let timings: Vec<i64> = tickets.iter().filter(|t| t.timing && t.started.is_none()).map(|t| t.asked).collect();
+/// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
+pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
+    let timings: Vec<i64> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).map(|t| t.asked).collect();
     let Some(first) = timings.iter().min() else { return false };
     timings.len() >= 2 || tickets.iter().all(|t| t.started.is_none()) || now - first >= GATHER_MS
 }
 
-/// Those that wait in the order they are to start: a session with a job running lets those with none go first.
+/// Those that wait in the order they are to start, as `line` of scripts/turn.mjs has it: each is chosen beside those before it.
 pub fn queue(tickets: &[Ticket], now: i64) -> Vec<Ticket> {
-    let of = |timing: bool| {
-        let mut waits: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_none() && t.timing == timing).cloned().collect();
-        waits.sort_by_key(|t| (tickets.iter().any(|r| r.started.is_some() && r.who == t.who), t.asked, t.id.clone()));
-        waits
-    };
-    let (timings, heavy) = (of(true), of(false));
-    if door_closed(tickets, now) { [timings, heavy].concat() } else { [heavy, timings].concat() }
+    let waits = |timing: bool| tickets.iter().filter(|t| t.started.is_none() && t.timing == timing).cloned().collect::<Vec<Ticket>>();
+    let (mut timings, mut left) = (waits(true), waits(false));
+    timings.sort_by_key(|t| (!t.copies.is_empty(), t.asked, t.id.clone()));
+    let held = if door_closed(tickets, now, true) { left.extract_if(.., |t| t.kind == OPENS).collect() } else { Vec::new() };
+    let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
+    let running = beside.len();
+    while !left.is_empty() {
+        let played = beside.iter().any(plays);
+        let late = |t: &Ticket| played && plays(t) && now - t.asked < PASSED_MS;
+        left.sort_by_key(|t| (!t.first, late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
+        beside.push(left.remove(0));
+    }
+    let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
+    if door_closed(tickets, now, false) { [first, timings, heavy, held].concat() } else { [first, heavy, timings, held].concat() }
 }
 
-/// How long such a turn took before: the middle one of the last seven like it by that session; none known, none.
+/// How long such a turn took before, the middle one of that session's last three: of the same command or for the same thing, else of the same kind; none
+/// known, none. (Tried on the 178 turns before 2026-12-23, 11 h: half of the first are off by less than a third, half of the others by less than twice.)
 pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
-    let same = done.iter().rev().filter(|d| d.good && d.ticket.who == t.who && plain(&d.ticket) == plain(t));
-    let mut took: Vec<i64> = same.take(7).map(|d| d.ended - d.ticket.started.unwrap_or(d.ended)).collect();
-    took.sort_unstable();
-    took.get(took.len() / 2).copied()
+    let middle = |like: &dyn Fn(&Ticket) -> bool| {
+        let same = done.iter().rev().filter(|d| d.good && d.ticket.who == t.who && d.ticket.timing == t.timing && like(&d.ticket));
+        let mut took: Vec<i64> = same.take(3).map(|d| d.ended - d.ticket.started.unwrap_or(d.ended)).collect();
+        took.sort_unstable();
+        took.get(took.len() / 2).copied()
+    };
+    middle(&|d| d.what == t.what || plain(d) == plain(t)).or_else(|| middle(&|d| t.timing || (!t.kind.is_empty() && d.kind == t.kind)))
+}
+
+/// When each of those that wait should start, by how long those before it usually take; none where that is not known. `now`, and those that run past
+/// their usual time, are taken as about to end.
+pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64) -> Vec<Option<i64>> {
+    let mut slots: Vec<Option<i64>> = running.iter().map(|t| usual(done, t).map(|u| (t.started.unwrap_or(now) + u).max(now))).collect();
+    if let Some(alone) = running.iter().position(|t| t.timing) {
+        slots = vec![slots[alone]; AT_ONCE];
+    }
+    slots.resize(slots.len().max(AT_ONCE), Some(now));
+    let one = |t: &Ticket| {
+        // (Until its copies are closed: nobody knows, and the others go on.)
+        if !t.copies.is_empty() {
+            return None;
+        }
+        let long = usual(done, t);
+        if t.timing {
+            let start = slots.iter().copied().collect::<Option<Vec<i64>>>().and_then(|all| all.into_iter().max());
+            slots.fill(start.zip(long).map(|(s, l)| s + l));
+            return start;
+        }
+        let k = (0..slots.len()).filter(|k| slots[*k].is_some()).min_by_key(|k| slots[*k])?;
+        let start = slots[k];
+        slots[k] = start.zip(long).map(|(s, l)| s + l);
+        start
+    };
+    next.iter().map(one).collect()
 }
 
 const PARTS: [(&str, &str); 11] = [
@@ -184,14 +253,14 @@ impl Reading {
             self.notes = told.map(|n| Note { at: whole(n, "at").unwrap_or(0), from: text(n, "from"), text: text(n, "text") }).collect();
             self.notes.drain(..self.notes.len().saturating_sub(NOTES));
             let done = all.iter().skip(all.len().saturating_sub(KEPT));
-            self.done = done.map(|v| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0) }).collect();
+            self.done = done.map(|v| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load) }).collect();
             self.names = self.done.iter().map(|d| d.ticket.who.clone()).chain(notes.iter().flat_map(|n| [text(n, "from"), text(n, "to")])).collect();
             self.names.sort();
             self.names.dedup();
         }
         let next = queue(&tickets, now);
         let timings = next.iter().filter(|t| t.timing).map(|t| t.asked).min();
-        let gather = timings.filter(|_| !door_closed(&tickets, now)).map(|t| t + GATHER_MS);
+        let gather = timings.filter(|_| !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
         Turns { running, next, gather, done: self.done.clone(), names: self.names.clone(), notes: self.notes.clone() }

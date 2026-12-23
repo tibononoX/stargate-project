@@ -12,6 +12,8 @@ tile 4 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet m
 tile 5 fires=no_fire made/fire=no_fire made/firePaint=no_fire made/pass_colour=made/near_kept
 tile 6 planet=no_planet made/pass_colour=made/near_kept
 tile 7 made/pass_colour=made/near_kept
+# Open sea and nothing else, near or far: none of the land's.
+tile 8 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=open_sea
 # program: its vertices, its pixels, by which kinds
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack

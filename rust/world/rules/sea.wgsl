@@ -14,6 +14,28 @@ const SEA_TIME_: f32 = 600.0;
 const SEA_WAVES_: i32 = 17;
 const SEA_HELD_: f32 = 0.55;
 const SEA_LONGEST_: f32 = 90.0;
+// Each wave: how many times it comes in the square, along its two ways, and in the time; two of each size, each its own way, up to some 60 degrees off the wind's,
+// by the golden ratio (0.7 + 2.1 (fract(0.618034 n + 0.31) - 0.5), n its number): alone, a size's crests ran on in lines as a fingerprint's; two that cross break
+// one another into short ones, as a sea's are. As fast as deep water has them, the longer the faster (the square root of 9.81 times its number a metre). Worked out
+// again at each pixel they were some 1.5 ms of a frame of sea: `the_waves_told_are_those_of_their_rule` holds them to it.
+const SEA_TOLD_: array<vec3f, 34> = array<vec3f, 34>(
+  vec3f(22.0, 7.0, 80.0), vec3f(-1.0, 23.0, 79.0),
+  vec3f(22.0, 23.0, 93.0), vec3f(32.0, 0.0, 94.0),
+  vec3f(13.0, 44.0, 112.0), vec3f(40.0, 21.0, 111.0),
+  vec3f(61.0, -20.0, 133.0), vec3f(36.0, 54.0, 133.0),
+  vec3f(89.0, 17.0, 158.0), vec3f(8.0, 91.0, 158.0),
+  vec3f(100.0, 81.0, 188.0), vec3f(128.0, -16.0, 188.0),
+  vec3f(70.0, 168.0, 223.0), vec3f(170.0, 66.0, 224.0),
+  vec3f(-26.0, 256.0, 266.0), vec3f(166.0, 197.0, 266.0),
+  vec3f(363.0, 24.0, 316.0), vec3f(74.0, 356.0, 316.0),
+  vec3f(436.0, 275.0, 376.0), vec3f(500.0, -122.0, 376.0),
+  vec3f(357.0, 635.0, 447.0), vec3f(704.0, 185.0, 447.0),
+  vec3f(17.0, 1030.0, 532.0), vec3f(752.0, 703.0, 532.0),
+  vec3f(1455.0, -73.0, 632.0), vec3f(462.0, 1381.0, 632.0),
+  vec3f(1858.0, 888.0, 752.0), vec3f(-354.0, 2029.0, 752.0),
+  vec3f(1715.0, 2355.0, 894.0), vec3f(2885.0, 404.0, 894.0),
+  vec3f(549.0, 4082.0, 1063.0), vec3f(3316.0, 2443.0, 1063.0),
+  vec3f(5744.0, -969.0, 1264.0), vec3f(2481.0, 5270.0, 1264.0));
 
 // The wind over it, m/s, by its belts: some 4 under the sun's path, 6 in the trades, 10 in the westerlies; a lake's is what its shores let through.
 fn windOver(d: vec3f, lake: f32) -> f32 {
@@ -56,20 +78,17 @@ fn wavesAt(p: vec2f, look: vec3f, px: f32, spread: f32, longest: f32) -> vec3f {
     if (i % 4 == 0 || risen < 1.0) {
       group = groupsAt(p, i32(round(SEA_SIDE_ / (2.0 * size))));
     }
-    // (Two of each size, each its own way, up to some 60 degrees off the wind's, by the golden ratio: alone, a size's crests ran on in lines as a fingerprint's;
-    // two that cross break one another into short ones, as a sea's are.)
     for (var j: i32 = 0; j < 2; j++) {
       let one_: f32 = f32(2 * i + j);
-      let way: f32 = 0.7 + 2.1 * (fract(one_ * 0.6180340 + 0.31) - 0.5);
-      let k: vec2f = round(vec2f(cos(way), sin(way)) * SEA_SIDE_ / size) * (6.2831853 / SEA_SIDE_);
+      let told: vec3f = SEA_TOLD_[2 * i + j];
+      let k: vec2f = told.xy * (6.2831853 / SEA_SIDE_);
       // (How much of a wave a pixel is wide, longer along the view as it is seen aslant.)
       let wide: f32 = px * length(vec2f(k.x * along.y - k.y * along.x, dot(k, along) / max(look.y, 0.01)));
       let keep: f32 = risen * (1.0 - smoothstep(0.6, 2.0, wide));
       if (keep <= 0.0) {
         continue;
       }
-      // (Deep water's: the longer the faster.)
-      let turns: f32 = round(sqrt(9.81 * length(k)) * SEA_TIME_ / 6.2831853) * (6.2831853 / SEA_TIME_);
+      let turns: f32 = told.z * (6.2831853 / SEA_TIME_);
       let late: f32 = 2.4 * one_ * one_ + (2.0 + f32(i % 4)) * select(group.x, group.y, j == 1);
       lean += keep * sqrt(2.0 * share) * (1.0 + 0.8 * select(group.y, -group.x, j == 1)) * normalize(k) * cos(dot(k, p) - turns * fr.u_seaWaves.z + late);
       left -= share * keep * keep;

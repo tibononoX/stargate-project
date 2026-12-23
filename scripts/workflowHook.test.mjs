@@ -27,6 +27,7 @@ test.each([
   'for p in a b; do cargo test -p $p; done',
   `${TURN} -- cargo build && cargo test`,
   'X=$(cargo build 2>&1)',
+  'cd rust && node tools/drive.mjs F:/b/drive --open=F:/b/desk.exe --world=3000',
   'cargo \\\n  build',
 ])('refused outside a turn: %s', (line) => expect(heavy(line)).toBeTruthy());
 
@@ -46,6 +47,8 @@ test.each([
   'node scripts/dev.mjs',
   'target/live/desk.exe --drive --who=x',
   'target/live/tools.exe docs --check',
+  `node tools/drive.mjs F:/b/drive 'wait settled' screen 'shot a.png'`,
+  `${TURN} -- node tools/drive.mjs F:/b/drive --open=F:/b/desk.exe`,
   '# cargo build',
   'timeout',
   'timeout $T sleep 5',
@@ -160,6 +163,7 @@ test('a build is refused with the command to run, in the session\'s own name', (
 test('the rules are given as a session starts', () => {
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('--who=moss');
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('A plan you work on is always up to date');
+  expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('"Who works on them", docs/RUST_PLANS.md');
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }, os.tmpdir())).toBe('');
 });
 

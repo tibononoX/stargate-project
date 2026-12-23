@@ -9,7 +9,7 @@ The owner, 2026-12-22: "Finish the HUD plan". As the second round's `display`, `
   them away: hover and flight THE LAND then SYSTEM, space ORBIT then SYSTEM. On foot, or with the power down, it is the address book's still. Its hint
   says what it brings next; the "?" of the controls' page says it.
 - **Out of the pillar** in three steps (the rail lit where it leaves, its tab and spine, its rows), hung 2.8 m up the glass, its spine along the pillar,
-  its words on one edge past it, its rows short of the figures beside the nose.
+  its words on one edge past it, its rows short of the figures (beside the nose then, in the sill's tab since [the polish](07-the-polish.md)).
 - **Rows** (`desk/src/hud_rows.rs`): ORBIT its apses (the periapsis amber, "under the ground"), how fast at the lowest, where it meets the ground and how
   soon; SYSTEM its bodies nearest first; THE LAND its places nearest, each with its fact (its own rows are phase 7's).
 - **F held** (use, which does nothing seated) frees the cursor while a display is out; a row under it is lit and its line runs on dashed to its place;

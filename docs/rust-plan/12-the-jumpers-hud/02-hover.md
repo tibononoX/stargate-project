@@ -1,6 +1,8 @@
 # 12, phase 3: hover, its hologram
 
-Part of [12. The jumper's HUD](../12-the-jumpers-hud.md): what phase 3 was built as (the relief, what stands on it in 3D, the trees by their own models), and how it was checked.
+Part of [12. The jumper's HUD](../12-the-jumpers-hud.md): what phase 3 was built as (the relief, what stands on it in 3D, the trees by their own models), and how it was checked. **Changed since**
+by the owner's notes ([part 7](07-the-polish.md)): every thing standing within 200 m is kept, not the tallest of each cell; the trees are drawn by their pictures, not their middle level, the small far ones
+left out; a tree before the jumper is drawn before it; ground where it may land is green; the zoom is eased.
 
 ## Phase 3
 

@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, GATHER_MS, doorClosed, mayStart, told, unread } from './turn.mjs';
+import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, told, unread } from './turn.mjs';
+import { summed } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
 
@@ -43,6 +44,73 @@ test('timings are gathered: heavy jobs go on until two wait, or one has waited l
   expect(mayStart(next, 'c', 10)).toBe(false);
 });
 
+test('two runs of pictures are kept apart while something else waits, for a while, and never leave a slot empty', () => {
+  const pictures = { kind: 'pictures' };
+  const all = [t('a', 'main', 1, { started: 1, ...pictures }), t('b', 'plants', 2, pictures), t('c', 'editor', 3, { kind: 'tests' })];
+  expect(mayStart(all, 'b', 10)).toBe(false);
+  expect(mayStart(all, 'c', 10)).toBe(true);
+  expect(mayStart(all, 'b', 2 + PASSED_MS)).toBe(true);
+  expect(mayStart(all.slice(0, 2), 'b', 10)).toBe(true);
+  // (Both slots free: the two that start together are not both of pictures.)
+  const none = [t('a', 'main', 1, pictures), ...all.slice(1)];
+  expect(['a', 'b', 'c'].filter((id) => mayStart(none, id, 10))).toEqual(['a', 'c']);
+});
+
+test('a merge of the overview goes before all that wait, timings too, and beside no timing that runs', () => {
+  const first = t('z', 'merging', 9, { first: true });
+  const all = [t('a', 'main', 1, { started: 1 }), t('b', 'plants', 2), t('c', 'load', 3, { timing: true }), t('d', 'sea', 4, { timing: true }), first];
+  expect(['b', 'c', 'd', 'z'].filter((id) => mayStart(all, id, 10))).toEqual(['z']);
+  expect(['b', 'c', 'd', 'z'].filter((id) => mayStart(all.slice(1), id, 10))).toEqual(['z']);
+  expect(mayStart([t('a', 'load', 1, { timing: true, started: 1 }), first], 'z', 10)).toBe(false);
+  expect(told(['--who=merging', '--first', '--', 'x']).first).toBe(true);
+  expect(() => told(['--who=plants', '--first', '--', 'x'])).toThrow();
+  expect(() => told(['--who=merging', '--first', '--timing', '--', 'x'])).toThrow();
+});
+
+test('a timing waits for the open copies, the others go on, and none more is opened', () => {
+  const timing = t('b', 'load', 2, { timing: true, copies: ['editor'] });
+  const late = 2 + GATHER_MS;
+  const all = [timing, t('c', 'plants', 3), t('d', 'sea', 4, { kind: 'open' }), t('e', 'main', 5)];
+  expect(['b', 'c', 'd', 'e'].filter((id) => mayStart(all, id, late))).toEqual(['c', 'e']);
+  // Closed: the timing holds the others back again, and goes.
+  const closed = [{ ...timing, copies: undefined }, ...all.slice(1)];
+  expect(['b', 'c', 'd', 'e'].filter((id) => mayStart(closed, id, late))).toEqual(['b']);
+  // One of another session, which has no copy to wait for, goes meanwhile.
+  expect(mayStart([timing, t('f', 'editor', 6, { timing: true })], 'f', 10)).toBe(true);
+  // A copy may be opened while a timing only gathers others.
+  expect(mayStart([t('a', 'main', 1, { started: 1 }), timing, all[2]], 'd', 10)).toBe(true);
+});
+
+test('a copy is told by who opened it, and forgotten once closed; its own checkout does not wait for it', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'copies-'));
+  const before = process.env.STARGATE_TURN;
+  try {
+    expect(copies(at, undefined, () => { throw new Error('nothing told, nothing asked'); })).toEqual([]);
+    process.env.STARGATE_TURN = 'editor';
+    copyOpened(7, at);
+    copyOpened(8, at);
+    const own = JSON.parse(readFileSync(path.join(at, '7.copy'), 'utf8')).root;
+    expect(copies(at, 'elsewhere', () => new Map([[7, 'desk.exe'], [8, 'desk.exe']]))).toEqual(['editor']);
+    expect(copies(at, own, () => new Map([[7, 'desk.exe']]))).toEqual([]);
+    expect(readdirSync(at)).toEqual(['7.copy']);
+  } finally {
+    if (before === undefined) delete process.env.STARGATE_TURN;
+    else process.env.STARGATE_TURN = before;
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('what a job is comes from its own word, else from what it is for, else from its command', () => {
+  expect(kindOf('Snow ridges: built, pictures before and after, then their own tests', 'bash x.sh')).toBe('pictures');
+  expect(kindOf("The bushes' tests, then clippy", 'bash look/pictures.sh')).toBe('tests');
+  expect(kindOf('The game built once', 'cargo build')).toBe('build');
+  expect(kindOf(undefined, 'target/live/desk.exe --shot=a.rgba')).toBe('pictures');
+  expect(kindOf('Pictures of the bushes', 'node tools/drive.mjs F:/x/drive --open=desk.exe --world=3000')).toBe('open');
+  expect(kindOf('Why one load did not end', 'bash ends.sh')).toBeUndefined();
+  expect(told(['--who=plants', '--kind=pictures', '--', 'x']).kind).toBe('pictures');
+  expect(() => told(['--who=plants', '--kind=big', '--', 'x'])).toThrow();
+});
+
 test('a note is shown once, to whom it is for, never to who wrote it', () => {
   const lines = [{ from: 'optimization', to: 'main', text: '1' }, { from: 'main', to: 'all', text: '2' }, { from: 'load', to: 'plants', text: '3' }].map((n) => JSON.stringify(n));
   expect(unread(lines, 'main', 0).map((n) => n.text)).toEqual(['1']);
@@ -54,6 +122,14 @@ test('the command after -- is kept as it is', () => {
   const o = told(['--who=plants', '--timing', '--', 'cargo', 'test', '--', '--nocapture', '--who=x']);
   expect(o).toMatchObject({ who: 'plants', timing: true, command: ['cargo', 'test', '--', '--nocapture', '--who=x'] });
   expect(() => told(['--who=../x'])).toThrow();
+});
+
+test('what a turn took is told in short: with others beside it, alone, and with room for one more', () => {
+  const look = (cpu, beside, waited, free = 30) => ({ cpu, beside, waited, free });
+  const looks = [look(40, 0, true), look(50, 0, false, 12.4), look(100, 1, true), look(90, 1, true)];
+  expect(summed(looks, [{ busy: 20, held: 9000 }, { busy: 41, held: 11000 }], 5000)).toEqual({ cpu: 70, high: 90, alone: 45, beside: 1, free: 12, card: 31, held: 11000, room: 5 });
+  expect(summed([look(30, 1, false)], [])).toEqual({ cpu: 30, high: 30, alone: undefined, beside: 1, free: 30, card: undefined, held: undefined, room: 0 });
+  expect(summed([], [])).toBeUndefined();
 });
 
 const dir = mkdtempSync(path.join(os.tmpdir(), 'turns-'));
@@ -79,6 +155,9 @@ test('for real: four at once are never more than two, exit codes pass through, n
   let most = 0;
   for (const c of readFileSync(log, 'utf8')) most = Math.max(most, (now += c === '+' ? 1 : -1));
   expect(most).toBe(2);
+  const done = readFileSync(path.join(dir, 'done.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  expect(done).toHaveLength(4);
+  for (const d of done) expect(d.load.cpu >= 0 && d.load.cpu <= 100 && d.load.free >= 0).toBe(true);
   expect(readdirSync(dir).filter((f) => f.endsWith('.ticket') || f === 'lock')).toEqual([]);
   expect((await run('list')).out).toContain('nothing runs');
 }, 60_000);

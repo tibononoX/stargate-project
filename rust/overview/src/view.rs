@@ -10,7 +10,7 @@ pub mod plans;
 pub mod runs;
 pub use branches::{Knot, Stand, Stem, Tree};
 
-use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span, took};
+use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
 use crate::read::git::Trunk;
 use crate::read::issues::{Issue, OWNER, State};
@@ -77,10 +77,12 @@ pub struct Person {
 pub struct Slot {
     pub who: String,
     pub doing: String,
-    pub command: String,
-    pub time: String,
-    /// How long such a one usually takes, and how much of that has gone, in segments.
-    pub usual: Option<(String, usize)>,
+    /// What it is for, whole, and what such a job does.
+    pub about: String,
+    /// Since when: how long is counted as it is drawn.
+    pub since: i64,
+    /// How long such a one usually takes, ms.
+    pub usual: Option<i64>,
     pub timing: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -93,6 +95,7 @@ pub enum Doing {
 /// A session at work.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Card {
+    pub id: String,
     pub title: String,
     pub doing: Doing,
     pub tag: String,
@@ -113,6 +116,12 @@ pub struct Row {
     pub who: String,
     pub text: String,
     pub end: String,
+    /// In the place of `end`: how long since then, counted as it is drawn.
+    pub since: Option<i64>,
+    /// Under it.
+    pub under: String,
+    /// A timing: it takes both turns, and stands out.
+    pub timing: bool,
     pub good: bool,
     pub whole: String,
 }
@@ -135,6 +144,7 @@ pub struct View {
     pub slots: Vec<Slot>,
     pub free: usize,
     pub next: Vec<Row>,
+    /// What a timing that waits means for the others.
     pub gather: Option<String>,
     pub done: Vec<Row>,
     pub cards: Vec<Card>,
@@ -189,20 +199,23 @@ pub struct Read<'a> {
 #[derive(Default)]
 pub struct Names(RefCell<BTreeMap<String, String>>);
 
-/// The session known by a short name: its title's, else that of the folder its turns are asked from, else the only one whose title begins so.
+/// The session known by a short name: the one that calls itself so in the turns, else its title's, else that of the folder its turns are asked from, else the only one whose title begins so.
 fn named<'a>(r: &Read<'a>, name: &str) -> Option<&'a Session> {
     let bare = name.strip_prefix("claude/").unwrap_or(name);
     let (tail, head) = (format!("/{bare}"), format!("{bare}-"));
-    let own = r.sessions.iter().find(|s| s.short == bare || s.trees.iter().any(|t| t.ends_with(&tail)));
+    let itself = r.sessions.iter().find(|s| s.called == bare);
+    let own = || r.sessions.iter().find(|s| s.short == bare || s.trees.iter().any(|t| t.ends_with(&tail)));
     let turns = || {
         let before = r.turns.done.iter().rev().map(|d| &d.ticket);
         r.turns.running.iter().chain(&r.turns.next).chain(before).filter(|t| t.who == bare && !t.root.is_empty()).find_map(|t| rooted(r, &t.root))
-    };
+    }
+    // (A folder has had more than one session, and one session asks from another's: the name of its own tells.)
+    .filter(|s| s.called.is_empty());
     let begins = || {
         let mut all = r.sessions.iter().filter(|s| s.short.starts_with(&head));
         all.next().filter(|_| all.next().is_none())
     };
-    own.or_else(turns).or_else(begins)
+    itself.or_else(own).or_else(turns).or_else(begins)
 }
 fn rooted<'a>(r: &Read<'a>, root: &str) -> Option<&'a Session> {
     r.sessions.iter().find(|s| s.trees.contains(&key(root)))
@@ -252,8 +265,7 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
         } else if rec.stopped && left(&rec.list) && now - s.last < TOLD_FOR && !busy(r, s) {
             let steps = rec.list.iter().filter(|p| p.at != At::Done).count();
             let first = rec.list.iter().find(|p| p.at != At::Done).map_or("", |p| p.text.as_str());
-            let held = s.report.to_lowercase().contains("on hold");
-            let text = format!("{}, {steps} step{} left. Next: {first}", if held { "On hold" } else { "Stopped" }, if steps == 1 { "" } else { "s" });
+            let text = format!("{}, {steps} step{} left. Next: {first}", if held(s) { "On hold" } else { "Stopped" }, if steps == 1 { "" } else { "s" });
             let wait = Wait {
                 id: format!("{}@{}", s.id, rec.listed),
                 kind: Kind::Stopped,
@@ -304,28 +316,45 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
     out.into_iter().map(|w| w.2).collect()
 }
 
+/// Whether a session last said that its work is on hold.
+fn held(s: &Session) -> bool {
+    s.report.to_lowercase().contains("on hold")
+}
+/// Whether one of these turns is a session's.
+fn has(r: &Read, list: &[turns::Ticket], s: &Session) -> bool {
+    list.iter().any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id))
+}
 /// Whether a session has a turn or waits for one.
 fn busy(r: &Read, s: &Session) -> bool {
-    r.turns.running.iter().chain(&r.turns.next).any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id))
+    has(r, &r.turns.running, s) || has(r, &r.turns.next, s)
+}
+/// What a session does now, and in words.
+fn doing(r: &Read, s: &Session, now: i64) -> (Doing, String) {
+    let idle = now - s.last;
+    if has(r, &r.turns.running, s) {
+        (Doing::Turn, "Has a turn".into())
+    } else if has(r, &r.turns.next, s) {
+        (Doing::Line, "Waits for a turn".into())
+    } else if !s.record.stopped && idle < FRESH {
+        (Doing::Work, "At work".into())
+    } else if s.record.stopped {
+        (Doing::Quiet, format!("Stopped {}", ago(idle)))
+    } else {
+        (Doing::Quiet, format!("No sign for {}", span(idle)))
+    }
+}
+/// The same of the session the docs name by its title.
+fn titled(r: &Read, title: &str, now: i64) -> (Doing, String) {
+    let Some(s) = r.sessions.iter().find(|s| s.title == title) else { return (Doing::Quiet, "No such session now".into()) };
+    let (doing, tag) = doing(r, s, now);
+    (doing, if doing == Doing::Quiet && held(s) { "On hold".into() } else { tag })
 }
 
 fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
-    let has = |list: &[turns::Ticket], s: &Session| list.iter().any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id));
     let (mut cards, mut quiet) = (Vec::new(), Vec::new());
     for s in r.sessions {
         let (rec, idle) = (&s.record, now - s.last);
-        let fresh = !rec.stopped && idle < FRESH;
-        let (doing, tag) = if has(&r.turns.running, s) {
-            (Doing::Turn, "Has a turn".to_string())
-        } else if has(&r.turns.next, s) {
-            (Doing::Line, "Waits for a turn".to_string())
-        } else if fresh {
-            (Doing::Work, "At work".to_string())
-        } else if rec.stopped {
-            (Doing::Quiet, format!("Stopped {}", ago(idle)))
-        } else {
-            (Doing::Quiet, format!("No sign for {}", span(idle)))
-        };
+        let (doing, tag) = doing(r, s, now);
         if doing == Doing::Quiet && !(left(&rec.list) && idle < AMONG) {
             quiet.push(Row { who: s.title.clone(), end: ago(idle), whole: s.report.clone(), good: true, ..Row::default() });
             continue;
@@ -333,6 +362,7 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
         let of = |at: At| rec.list.iter().filter(|p| p.at == at).map(|p| p.text.clone()).collect::<Vec<_>>();
         let turn = r.turns.running.iter().chain(&r.turns.next).find(|t| named(r, &t.who).is_some_and(|o| o.id == s.id)).map_or(String::new(), plain);
         cards.push(Card {
+            id: s.id.clone(),
             turn,
             title: s.title.clone(),
             doing,
@@ -349,9 +379,8 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
 }
 
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
-    let ran = now - t.started.unwrap_or(now);
-    let usual = usual(&r.turns.done, t).map(|u| (took(u), ((ran * SEGMENTS as i64) / u.max(1)).clamp(0, SEGMENTS as i64) as usize));
-    Slot { who: called(r, &t.who), doing: plain(t), command: t.what.clone(), time: span(ran), usual, timing: t.timing }
+    let usual = usual(&r.turns.done, t);
+    Slot { who: called(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -387,7 +416,28 @@ fn jobs(done: &[Done]) -> Vec<Row> {
 fn many(n: usize, one: &str) -> String {
     format!("{n} {one}{}", if n == 1 { "" } else { "s" })
 }
-/// The turns done today: how many, how many failed, how long they waited in all.
+/// What a job is for, as its session said it, and what one of its kind does: never its command, which is a script's name and says nothing.
+fn about(t: &turns::Ticket) -> String {
+    let does = match t.kind.as_str() {
+        _ if t.timing => "A timing: it takes both turns, or its figures would be wrong.",
+        "pictures" => "It runs the game to take pictures.",
+        "tests" => "It runs tests or checks.",
+        "build" => "It builds a program.",
+        "open" => "It opens a copy of the game or of the editor, for the session to drive.",
+        _ => return plain(t),
+    };
+    format!("{}\n\n{does}", plain(t))
+}
+fn waited(t: &turns::Ticket) -> String {
+    let long = t.started.unwrap_or(t.asked) - t.asked;
+    if long < 1000 { String::new() } else { format!("\n\nIt waited {} in line.", counted(long)) }
+}
+/// What the computer did while a turn ran, in words.
+fn meanwhile(l: &turns::Load) -> String {
+    let card = l.card.map_or(String::new(), |c| format!(", its graphics card at {c} %"));
+    format!("\n\nThe whole computer meanwhile: its processor at {} %, {} at its height{card}, {} GB of memory free at least.", l.cpu, l.high, l.free)
+}
+/// The turns done today: how many, how many failed, how long they waited in all, how long of it with the processor little used.
 fn today(r: &Read, clock: Clock, now: i64) -> String {
     let done: Vec<&Done> = r.turns.done.iter().filter(|d| d.ended >= clock.midnight(now)).collect();
     let failed = done.iter().filter(|d| !d.good).count();
@@ -398,6 +448,10 @@ fn today(r: &Read, clock: Clock, now: i64) -> String {
     }
     if waited >= MINUTE {
         out.push_str(&format!(", {} waited", span(waited)));
+    }
+    let room = 1000 * done.iter().filter_map(|d| d.load.as_ref()).map(|l| l.room).sum::<i64>();
+    if room >= MINUTE {
+        out.push_str(&format!(", {} to spare", span(room)));
     }
     out
 }
@@ -436,24 +490,31 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let when = |at: i64| clock.when(at, now);
     let alone = r.turns.running.iter().any(|t| t.timing);
     let line = |l: &crate::read::told::Line| Row { when: when(l.at), who: called(r, &l.who), text: l.text.clone(), whole: l.text.clone(), good: true, ..Row::default() };
-    let next = r.turns.next.iter().enumerate().map(|(k, t)| Row {
+    // (By the minute: the view stays as it is while nothing happens.)
+    let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE));
+    let next = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
         when: (k + 1).to_string(),
         who: called(r, &t.who),
-        text: format!("{}{}", plain(t), if t.timing { ", a timing, alone" } else { "" }),
-        end: span(now - t.asked),
+        text: plain(t),
+        timing: t.timing,
+        since: Some(t.asked),
+        under: start.map_or(String::new(), |s| format!("{} estimated", took((s - t.asked).max(0)))),
         good: true,
-        whole: t.what.clone(),
+        whole: about(t),
         ..Row::default()
     });
     let done = r.turns.done.iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
         who: called(r, &d.ticket.who),
         text: plain(&d.ticket),
-        end: format!("{}{}", if d.good { "" } else { "failed, " }, took(d.ended - d.ticket.started.unwrap_or(d.ended))),
+        timing: d.ticket.timing,
+        end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
-        whole: d.ticket.what.clone(),
+        whole: format!("{}{}{}", about(&d.ticket), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
         ..Row::default()
     });
+    // (Those that wait for no copy stand before those that do.)
+    let held: Vec<String> = r.turns.next.iter().find(|t| t.timing).map_or(Vec::new(), |t| t.copies.iter().map(|who| called(r, who)).collect());
     View {
         clock,
         day: clock.day(now),
@@ -462,14 +523,19 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next: next.collect(),
-        gather: r.turns.gather.map(|t| clock.hour(t)),
+        gather: match r.turns.gather {
+            _ if !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
+            Some(t) => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
+            None if !alone && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
+            None => None,
+        },
         done: done.collect(),
         cards,
         quiet,
         news: r.told.news.iter().map(line).collect(),
         tiles: tiles(r, &tree, clock, now),
         tree,
-        plans: plans::all(&r.told.plans, &r.trunk.plans, r.told.pinned.as_deref()),
+        plans: plans::all(&r.told.plans, &r.trunk.plans, r.told.pinned.as_deref(), &r.trunk.hands, |who| titled(r, who, now)),
         log: r.told.log.iter().map(line).collect(),
         told: r.told.clone(),
         tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),
@@ -525,7 +591,8 @@ fn people(r: &Read) -> Vec<Person> {
             short.entry(&s.id).or_insert(name);
         }
     }
-    r.sessions.iter().take(MOST).map(|s| Person { title: s.title.clone(), short: short.get(s.id.as_str()).map_or_else(|| s.short.clone(), |n| (*n).to_string()) }).collect()
+    let read_by = |s: &Session| short.get(s.id.as_str()).filter(|_| s.called.is_empty()).map_or_else(|| s.name().to_string(), |n| (*n).to_string());
+    r.sessions.iter().take(MOST).map(|s| Person { title: s.title.clone(), short: read_by(s) }).collect()
 }
 
 /// Whose build an open program is: the session of the worktree it was built in, else the folder of builds it lies in.

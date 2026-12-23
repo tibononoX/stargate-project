@@ -1,4 +1,4 @@
-//! uses: bound, world
+//! uses: bound, kit, made/blocks, made/pieces, world
 
 // The land's window sorted by tiles of eight pixels, each told what its colour needs: whether any of it is as the planet is from afar or is its sea, and
 // which volcanoes reach it; and whether any of it is near, where the ground has its textures.
@@ -9,7 +9,7 @@
 @group(3) @binding(33) var<storage, read_write> tiles: array<vec2u>;
 // How each kind's squares are drawn: their four corners, so many of them.
 struct Drawn { corners: u32, many: atomic<u32>, first: u32, from_: u32 }
-@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 8>;
+@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 9>;
 // Each tile's volcanoes, by its place in the window.
 @group(3) @binding(36) var<storage, read_write> burning: array<u32>;
 
@@ -17,6 +17,9 @@ const PLANET = 1u;
 const FIRES = 2u;
 const NEAR = 4u;
 const LAND = 8u;
+// Whether any of it is not open sea: a tile of none such is a kind of its own, the last (`open_sea.wgsl`).
+const OTHER = 16u;
+const SEA = 8u;
 
 var<workgroup> needs: atomic<u32>;
 var<workgroup> fires: atomic<u32>;
@@ -50,6 +53,13 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // (No more than as far again: a pixel at the horizon is kilometres wide, and tiles of it drawn as near, whose program sums the far air in few steps, stood
     // out as notches of sky.)
     if (distance(q + high * way, fr.u_lift) < fr.u_nearTo + min(2.0 * wide, fr.u_nearTo)) { mine |= NEAR; }
+    // (Open sea: so far under it that no shore, bank or reef comes out within the pixel; the map read for it, not its pages from afar, which hold coasts and all
+    // (`bakedGround`: none for a pixel under a point of the finest, narrowest at the cube's corners). None where a lamp falls on it, nor with the eye under it.)
+    let deep = waterFrom(textureLoad(u_g, p, 1, 0).y);
+    let at_ = vec3f(fr.u_eyeAt.xz + (q * fr.u_eyeFrame).xz, high);
+    let lamps = (torch_.torchAt_.w > 0.0 && distance(q + high * way, fr.u_lift) < torch_.torchTo_.w + wide) || (gate_.gateOn_.x >= 0.5 && length(at_) < 110.0 + wide);
+    let plain = fr.u_globe.w >= 1.5 && fr.u_globe.w < 8.0 && fr.u_albedo == 0.0 && fr.u_tintLevels <= 0.0;
+    if (!(waterKept() && plain && !drowned() && !lamps && deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4 && wide < 2.0e-5 * world_.R_)) { mine |= OTHER; }
     var burn = 0u;
     for (var n = 0; n < fr.u_fireCount; n++) {
       let A = fr.u_fires[21 * n];
@@ -66,8 +76,8 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   if (i != 0u) { return; }
   let all_ = atomicLoad(&needs);
   if ((all_ & LAND) == 0u) { return; }
-  let kind = all_ & 7u;
+  let kind = select(all_ & 7u, SEA, (all_ & OTHER) == 0u);
   burning[tile.y * ((textureDimensions(marks).x + 7u) / 8u) + tile.x] = atomicLoad(&fires);
   let n = atomicAdd(&drawn[kind].many, 1u);
-  tiles[kind * (arrayLength(&tiles) / 8u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
+  tiles[kind * (arrayLength(&tiles) / 9u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
 }

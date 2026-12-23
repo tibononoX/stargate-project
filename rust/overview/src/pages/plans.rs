@@ -1,6 +1,6 @@
 //! The plans: all of them in a list, each with a bar of its phases; the one opened with its phases, the phase opened with what it brings, its steps,
 //! what came of it, what is left.
-use egui::{Align2, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::openers::{self, SIDE, pin};
@@ -11,7 +11,7 @@ use crate::parts::{Shape, bar, clicked, columns, heading, laid, lit, none, row, 
 use crate::read::record::At;
 use crate::read::told::{Phase, Plan};
 use crate::view::View;
-use crate::view::plans::Planned;
+use crate::view::plans::{Hand, Planned};
 
 /// What stands among the plans by this name: what they brought a player.
 const NEWS: &str = "New for a player";
@@ -54,7 +54,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let Some(p) = v.plans.get(opened) else { return };
     let hand = p.plan.phases.iter().position(|p| p.at() == At::Now).or_else(|| p.plan.phases.iter().position(|p| p.at() == At::Ahead));
     let at = shown.phase.filter(|k| *k < p.plan.phases.len()).unwrap_or(hand.unwrap_or(0));
-    let list = whole(ui, middle, p);
+    let list = whole(ui, middle, p, shown);
     let pinned = Rect::from_min_size(pos2(middle.right() - (SIDE + 0.9) * UNIT, middle.top()), vec2(SIDE, SIDE) * UNIT);
     let name = if p.pinned { "Take it off the overview" } else { "Pin it to the overview" };
     if openers::clicked(ui, pinned, name, p.pinned, |g, pen| pin(g, pinned.center(), 0.38 * SIDE * UNIT, pen, p.pinned)) {
@@ -62,7 +62,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     }
     scrolled(ui, list, "phases", |ui| {
         for (k, one) in p.plan.phases.iter().enumerate() {
-            if phase(ui, one, k == at).clicked() {
+            if phase(ui, one, p, k == at).clicked() {
                 shown.phase = Some(k);
             }
         }
@@ -83,7 +83,7 @@ fn told(ui: &mut Ui, r: Rect, v: &View) {
             none(ui, "Nothing was told yet.");
         }
         for n in &v.news {
-            row(ui, n, Shape { when: 6.0, end: 0.0, rows: 4 }, false);
+            row(ui, n, Shape { when: 6.0, end: 0.0, rows: 4, pad: 0.0 }, false);
         }
     });
 }
@@ -95,10 +95,23 @@ fn beside(ui: &mut Ui, name: &str, many: usize, on: bool) -> Response {
     seen
 }
 
-/// A plan in the list: its name, how many of its phases are done, what is in hand or next, its bar.
+/// A session's mark: full while it is at work, a ring while it is not.
+fn dot(p: &Painter, middle: egui::Pos2, at_work: bool) {
+    if at_work {
+        p.circle_filled(middle, 0.26 * UNIT, look::CYAN);
+    } else {
+        p.circle_stroke(middle, 0.22 * UNIT, Stroke::new(1.0, look::SECOND));
+    }
+}
+fn lively(at_work: bool) -> Color32 {
+    if at_work { look::CYAN } else { look::SECOND }
+}
+
+/// A plan in the list: its name, how many of its phases are done, what is in hand or next, its sessions, its bar.
 fn listed(ui: &mut Ui, one: &Planned, on: bool) -> Response {
     let more = !one.next.is_empty();
-    let (r, seen) = clicked(ui, if more { 4.5 } else { 3.1 }, on);
+    let high = if more { 4.5 } else { 3.1 } + if one.hands.is_empty() { 0.0 } else { 1.45 };
+    let (r, seen) = clicked(ui, high, on);
     let p = ui.painter();
     let count = p.text(r.right_top(), Align2::RIGHT_TOP, &one.count, look::strong(0.95), tone(one.at));
     let name = laid(p, &one.plan.name, look::strong(1.15), look::WHITE, count.left() - r.left() - 2.6 * UNIT, 1);
@@ -111,6 +124,19 @@ fn listed(ui: &mut Ui, one: &Planned, on: bool) -> Response {
         let left = p.text(pos2(r.right(), y), Align2::RIGHT_TOP, &one.left, look::read(0.9), look::SECOND);
         let end = if one.left.is_empty() { r.right() } else { left.left() - UNIT };
         say(p, pos2(r.left(), y), laid(p, &one.next, look::read(0.9), look::TEXT, end - r.left(), 1));
+    }
+    let (mut x, y) = (r.left(), r.top() + if more { 2.95 } else { 1.55 } * UNIT);
+    for (k, h) in one.hands.iter().enumerate() {
+        // (As many as there is room for, those at work the first; how many more.)
+        if r.right() - x < 6.0 * UNIT {
+            p.text(pos2(r.right(), y), Align2::RIGHT_TOP, format!("+{}", one.hands.len() - k), look::read(0.9), look::SECOND);
+            break;
+        }
+        dot(p, pos2(x + 0.3 * UNIT, y + 0.62 * UNIT), h.at_work());
+        let name = laid(p, &h.who, look::read(0.9), lively(h.at_work()), r.right() - x - 3.0 * UNIT, 1);
+        let wide = name.size().x;
+        say(p, pos2(x + 0.9 * UNIT, y), name);
+        x += wide + 2.1 * UNIT;
     }
     pieces(p, Rect::from_min_max(pos2(r.left(), r.bottom() - 0.42 * UNIT), r.max), &one.plan);
     seen
@@ -132,8 +158,8 @@ pub fn pieces(p: &Painter, r: Rect, plan: &Plan) {
     }
 }
 
-/// The head of the plan opened: what it is, how far along; what is left under it.
-fn whole(ui: &Ui, r: Rect, one: &Planned) -> Rect {
+/// The head of the plan opened: what it is, how far along, the sessions it is given to; what is left under it.
+fn whole(ui: &Ui, r: Rect, one: &Planned, shown: &mut Shown) -> Rect {
     // (As wide as the phases under it, which leave their bar's room.)
     let (p, r) = (ui.painter(), r.with_max_x(r.right() - 0.9 * UNIT));
     let mut y = r.top();
@@ -154,7 +180,29 @@ fn whole(ui: &Ui, r: Rect, one: &Planned) -> Rect {
     p.text(pos2(r.right(), y), Align2::RIGHT_TOP, left, look::read(1.0), look::SECOND);
     y += 1.9 * UNIT;
     pieces(p, Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), 0.7 * UNIT)), &one.plan);
-    Rect::from_min_max(pos2(r.left(), y + 1.7 * UNIT), r.max + vec2(0.9 * UNIT, 0.0))
+    y += 1.5 * UNIT;
+    for h in &one.hands {
+        if hand(ui, Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), HAND * UNIT)), h).clicked() {
+            shown.page = Page::Sessions;
+        }
+        y += HAND * UNIT;
+    }
+    Rect::from_min_max(pos2(r.left(), y + if one.hands.is_empty() { 0.2 } else { 0.7 } * UNIT), r.max + vec2(0.9 * UNIT, 0.0))
+}
+/// A session the plan opened is given to, and what it does now; a click goes to the sessions.
+const HAND: f32 = 1.75;
+fn hand(ui: &Ui, r: Rect, h: &Hand) -> Response {
+    let seen = ui.interact(r, ui.scope_id().with(("hand", &h.who)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    if seen.hovered() {
+        p.rect_filled(r, 0.0, look::faded(look::LINE, 0.08));
+    }
+    let (y, colour) = (r.top() + 0.25 * UNIT, lively(h.at_work()));
+    dot(p, pos2(r.left() + 0.3 * UNIT, r.top() + 0.93 * UNIT), h.at_work());
+    let tag = p.text(pos2(r.right(), y), Align2::RIGHT_TOP, &h.tag, look::read(0.95), colour);
+    let name = if h.at_work() { look::WHITE } else { look::TEXT };
+    say(p, pos2(r.left() + 1.1 * UNIT, y), laid(p, &h.who, look::strong(1.0), name, tag.left() - r.left() - 2.1 * UNIT, 1));
+    seen
 }
 
 fn number(p: &Phase) -> String {
@@ -181,8 +229,8 @@ fn count(p: &Phase) -> String {
     }
 }
 
-/// A phase of the plan opened: its name and state; under them its steps and hours, where it has any.
-fn phase(ui: &mut Ui, one: &Phase, on: bool) -> Response {
+/// A phase of the plan opened: its name, whose it is and its state; under them its steps and hours, where it has any.
+fn phase(ui: &mut Ui, one: &Phase, of: &Planned, on: bool) -> Response {
     let (at, steps, hours) = (one.at(), count(one), hours(one));
     let more = !(steps.is_empty() && hours.is_empty());
     let (r, seen) = clicked(ui, if more { 3.9 } else { 2.3 }, on);
@@ -191,7 +239,20 @@ fn phase(ui: &mut Ui, one: &Phase, on: bool) -> Response {
     p.text(pos2(r.left() + 1.1 * UNIT, r.top()), Align2::LEFT_TOP, number(one), look::strong(1.0), look::SECOND);
     let state = p.text(r.right_top(), Align2::RIGHT_TOP, ["Done", "In hand", "Ahead"][at as usize], look::strong(0.95), tone(at));
     let x = r.left() + 3.8 * UNIT;
-    say(p, pos2(x, r.top()), laid(p, &one.name, look::strong(1.05), if at == At::Ahead { look::TEXT } else { look::WHITE }, state.left() - x - UNIT, 1));
+    let name = laid(p, &one.name, look::strong(1.05), if at == At::Ahead { look::TEXT } else { look::WHITE }, state.left() - x - UNIT, 1);
+    let from = x + name.size().x + 1.6 * UNIT;
+    say(p, pos2(x, r.top()), name);
+    // (What its name leaves room for.)
+    let mut end = state.left() - 1.2 * UNIT;
+    for (who, now) in of.of(one) {
+        if end - from < 6.0 * UNIT {
+            break;
+        }
+        let who = laid(p, who, look::read(0.9), lively(now), end - from, 1);
+        end -= who.size().x;
+        say(p, pos2(end, r.top() + 0.1 * UNIT), who);
+        end -= 1.2 * UNIT;
+    }
     let y = r.top() + 1.6 * UNIT;
     p.text(pos2(x, y), Align2::LEFT_TOP, &steps, look::read(0.9), look::SECOND);
     p.text(pos2(r.right(), y), Align2::RIGHT_TOP, hours, look::read(0.9), look::SECOND);

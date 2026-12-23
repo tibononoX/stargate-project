@@ -155,6 +155,9 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   At the bank all 4 ms came with the last of step 6's commits (`bbb77adb`), which also made the river water where it had been drawn as ice: its waves are 1.3 of them, some 0.7 is what the dry
   ground costs more everywhere, and **some 2 are not explained yet**. It was 10.8 at first: a river's covers are now worked out only as deep as wet ground reaches. The open sea alone is over the
   budget of 10 ms, before these steps too. Both for the speed pass.
+- **The speed pass on them** ([14](../14-finishing-the-game.md), phase 6; 2026-12-23): the open sea has a program of its own ([the sea](../../../rust/docs/systems/the-sea-seen.md)), 6.1 ms from 1 km up
+  where it was 24.5 just before, timed one after the other; at the same instant no pixel over 1 of 255 from the one before, in six views. The bank's 2 ms not explained are its covers, worked out
+  again near its water where a ring holds the ground already (2.0 of 9.7; its waves 2.5): next.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from
