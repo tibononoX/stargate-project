@@ -82,6 +82,19 @@ pub fn span(ms: i64) -> String {
 pub fn took(ms: i64) -> String {
     if ms < MINUTE { format!("{} s", (ms.max(0) + 500) / 1000) } else { span(ms + MINUTE / 2) }
 }
+/// How long, to the second: "42 s", "6 min 05 s", "1 h 02 min 05 s".
+pub fn counted(ms: i64) -> String {
+    let s = ms.max(0) / 1000;
+    match s {
+        0..60 => format!("{s} s"),
+        60..3600 => format!("{} min {:02} s", s / 60, s % 60),
+        _ => format!("{} h {:02} min {:02} s", s / 3600, s / 60 % 60, s % 60),
+    }
+}
+/// How long since, all of them passing to the next second together.
+pub fn since(at: i64, now: i64) -> String {
+    counted((now.div_euclid(1000) - at.div_euclid(1000)) * 1000)
+}
 pub fn ago(ms: i64) -> String {
     if ms < MINUTE { "just now".into() } else { format!("{} ago", span(ms)) }
 }
@@ -107,5 +120,7 @@ mod tests {
     fn how_long_is_said_by_the_minute() {
         assert_eq!([span(30_000), span(3 * MINUTE), span(125 * MINUTE), span(4 * DAY)], ["under a minute", "3 min", "2 h 05", "4 days"]);
         assert_eq!([took(12_400), took(90_000)], ["12 s", "2 min"]);
+        assert_eq!([counted(-5), counted(59_999), counted(365_000), counted(3_725_000)], ["0 s", "59 s", "6 min 05 s", "1 h 02 min 05 s"]);
+        assert_eq!([since(1_900, 3_000), since(1_100, 3_000), since(1_100, 3_999)], ["2 s", "2 s", "2 s"]);
     }
 }

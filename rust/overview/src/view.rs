@@ -10,7 +10,7 @@ pub mod plans;
 pub mod runs;
 pub use branches::{Knot, Stand, Stem, Tree};
 
-use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span, took};
+use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
 use crate::read::git::Trunk;
 use crate::read::issues::{Issue, OWNER, State};
@@ -77,10 +77,12 @@ pub struct Person {
 pub struct Slot {
     pub who: String,
     pub doing: String,
-    pub command: String,
-    pub time: String,
-    /// How long such a one usually takes, and how much of that has gone, in segments.
-    pub usual: Option<(String, usize)>,
+    /// What it is for, whole, and what such a job does.
+    pub about: String,
+    /// Since when: how long is counted as it is drawn.
+    pub since: i64,
+    /// How long such a one usually takes, ms.
+    pub usual: Option<i64>,
     pub timing: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -114,6 +116,12 @@ pub struct Row {
     pub who: String,
     pub text: String,
     pub end: String,
+    /// In the place of `end`: how long since then, counted as it is drawn.
+    pub since: Option<i64>,
+    /// Under it.
+    pub under: String,
+    /// A timing: it takes both turns, and stands out.
+    pub timing: bool,
     pub good: bool,
     pub whole: String,
 }
@@ -371,9 +379,8 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
 }
 
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
-    let ran = now - t.started.unwrap_or(now);
-    let usual = usual(&r.turns.done, t).map(|u| (took(u), ((ran * SEGMENTS as i64) / u.max(1)).clamp(0, SEGMENTS as i64) as usize));
-    Slot { who: called(r, &t.who), doing: plain(t), command: t.what.clone(), time: span(ran), usual, timing: t.timing }
+    let usual = usual(&r.turns.done, t);
+    Slot { who: called(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -408,6 +415,22 @@ fn jobs(done: &[Done]) -> Vec<Row> {
 
 fn many(n: usize, one: &str) -> String {
     format!("{n} {one}{}", if n == 1 { "" } else { "s" })
+}
+/// What a job is for, as its session said it, and what one of its kind does: never its command, which is a script's name and says nothing.
+fn about(t: &turns::Ticket) -> String {
+    let does = match t.kind.as_str() {
+        _ if t.timing => "A timing: it takes both turns, or its figures would be wrong.",
+        "pictures" => "It runs the game to take pictures.",
+        "tests" => "It runs tests or checks.",
+        "build" => "It builds a program.",
+        "open" => "It opens a copy of the game or of the editor, for the session to drive.",
+        _ => return plain(t),
+    };
+    format!("{}\n\n{does}", plain(t))
+}
+fn waited(t: &turns::Ticket) -> String {
+    let long = t.started.unwrap_or(t.asked) - t.asked;
+    if long < 1000 { String::new() } else { format!("\n\nIt waited {} in line.", counted(long)) }
 }
 /// What the computer did while a turn ran, in words.
 fn meanwhile(l: &turns::Load) -> String {
@@ -467,22 +490,27 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let when = |at: i64| clock.when(at, now);
     let alone = r.turns.running.iter().any(|t| t.timing);
     let line = |l: &crate::read::told::Line| Row { when: when(l.at), who: called(r, &l.who), text: l.text.clone(), whole: l.text.clone(), good: true, ..Row::default() };
-    let next = r.turns.next.iter().enumerate().map(|(k, t)| Row {
+    // (By the minute: the view stays as it is while nothing happens.)
+    let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE));
+    let next = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
         when: (k + 1).to_string(),
         who: called(r, &t.who),
-        text: format!("{}{}", plain(t), if t.timing { ", a timing, alone" } else { "" }),
-        end: span(now - t.asked),
+        text: plain(t),
+        timing: t.timing,
+        since: Some(t.asked),
+        under: start.map_or(String::new(), |s| format!("{} estimated", took((s - t.asked).max(0)))),
         good: true,
-        whole: t.what.clone(),
+        whole: about(t),
         ..Row::default()
     });
     let done = r.turns.done.iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
         who: called(r, &d.ticket.who),
         text: plain(&d.ticket),
-        end: format!("{}{}", if d.good { "" } else { "failed, " }, took(d.ended - d.ticket.started.unwrap_or(d.ended))),
+        timing: d.ticket.timing,
+        end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
-        whole: format!("{}{}", d.ticket.what, d.load.as_ref().map_or(String::new(), meanwhile)),
+        whole: format!("{}{}{}", about(&d.ticket), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
         ..Row::default()
     });
     // (Those that wait for no copy stand before those that do.)

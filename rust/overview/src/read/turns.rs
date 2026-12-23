@@ -125,12 +125,43 @@ pub fn queue(tickets: &[Ticket], now: i64) -> Vec<Ticket> {
     if door_closed(tickets, now, false) { [first, timings, heavy, held].concat() } else { [first, heavy, timings, held].concat() }
 }
 
-/// How long such a turn took before: the middle one of the last seven like it by that session; none known, none.
+/// How long such a turn took before, the middle one of that session's last three: of the same command or for the same thing, else of the same kind; none
+/// known, none. (Tried on the 178 turns before 2026-12-23, 11 h: half of the first are off by less than a third, half of the others by less than twice.)
 pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
-    let same = done.iter().rev().filter(|d| d.good && d.ticket.who == t.who && plain(&d.ticket) == plain(t));
-    let mut took: Vec<i64> = same.take(7).map(|d| d.ended - d.ticket.started.unwrap_or(d.ended)).collect();
-    took.sort_unstable();
-    took.get(took.len() / 2).copied()
+    let middle = |like: &dyn Fn(&Ticket) -> bool| {
+        let same = done.iter().rev().filter(|d| d.good && d.ticket.who == t.who && d.ticket.timing == t.timing && like(&d.ticket));
+        let mut took: Vec<i64> = same.take(3).map(|d| d.ended - d.ticket.started.unwrap_or(d.ended)).collect();
+        took.sort_unstable();
+        took.get(took.len() / 2).copied()
+    };
+    middle(&|d| d.what == t.what || plain(d) == plain(t)).or_else(|| middle(&|d| t.timing || (!t.kind.is_empty() && d.kind == t.kind)))
+}
+
+/// When each of those that wait should start, by how long those before it usually take; none where that is not known. `now`, and those that run past
+/// their usual time, are taken as about to end.
+pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64) -> Vec<Option<i64>> {
+    let mut slots: Vec<Option<i64>> = running.iter().map(|t| usual(done, t).map(|u| (t.started.unwrap_or(now) + u).max(now))).collect();
+    if let Some(alone) = running.iter().position(|t| t.timing) {
+        slots = vec![slots[alone]; AT_ONCE];
+    }
+    slots.resize(slots.len().max(AT_ONCE), Some(now));
+    let one = |t: &Ticket| {
+        // (Until its copies are closed: nobody knows, and the others go on.)
+        if !t.copies.is_empty() {
+            return None;
+        }
+        let long = usual(done, t);
+        if t.timing {
+            let start = slots.iter().copied().collect::<Option<Vec<i64>>>().and_then(|all| all.into_iter().max());
+            slots.fill(start.zip(long).map(|(s, l)| s + l));
+            return start;
+        }
+        let k = (0..slots.len()).filter(|k| slots[*k].is_some()).min_by_key(|k| slots[*k])?;
+        let start = slots[k];
+        slots[k] = start.zip(long).map(|(s, l)| s + l);
+        start
+    };
+    next.iter().map(one).collect()
 }
 
 const PARTS: [(&str, &str); 11] = [

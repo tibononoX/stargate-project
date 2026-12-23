@@ -4,10 +4,15 @@ use ui::look::{self, UNIT};
 
 use super::Shown;
 use crate::live::{Live, Point, SHOWN};
-use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, scrolled, tip, under};
-use crate::view::{SEGMENTS, Slot, View};
+use crate::clock::{now, since, took};
+use crate::parts::{BOTH, Shape, bar, columns, counting, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::view::{Slot, View};
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
+    // (Drawn again as the clock passes to the next second, while something counts.)
+    if !(v.slots.is_empty() && v.next.is_empty()) {
+        ui.request_repaint_after(std::time::Duration::from_millis(1010 - now().rem_euclid(1000) as u64));
+    }
     let [left, right] = columns(r, [46.0, 60.0], 4.4);
     ui.painter().vline(right.left() - 2.2 * UNIT, r.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     turns(ui, left, v);
@@ -22,7 +27,12 @@ fn lower(r: Rect, by: f32) -> Rect {
 fn turns(ui: &mut Ui, r: Rect, v: &View) {
     let mut rest = lower(heading(ui, r, "Turns at the computer"), 0.5);
     for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
-        let (one, below) = under(rest, if s.is_some() { 5.2 } else { 2.8 });
+        let (one, below) = under(rest, match s {
+            // (A timing takes the place of both.)
+            Some(s) if s.timing => 2.0 * 5.2 + 0.8,
+            Some(_) => 5.2,
+            None => 2.8,
+        });
         slot(ui, one, s);
         rest = lower(below, 0.8);
     }
@@ -34,7 +44,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) {
             none(ui, "Nobody waits.");
         }
         for n in &v.next {
-            row(ui, n, Shape { when: 1.8, end: 5.4, rows: 1 }, false);
+            row(ui, n, Shape { when: 1.8, end: 9.0, rows: 1 }, false);
         }
         if let Some(words) = &v.gather {
             ui.add_space(0.4 * UNIT);
@@ -47,7 +57,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) {
             none(ui, "Nothing yet.");
         }
         for d in &v.done {
-            row(ui, d, Shape { when: 3.8, end: 6.4, rows: 1 }, false);
+            row(ui, d, Shape { when: 3.8, end: 9.6, rows: 1 }, false);
         }
     });
 }
@@ -62,19 +72,24 @@ fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {
         p.text(inside.left_center(), Align2::LEFT_CENTER, "Free: the next heavy job starts at once", look::read(1.0), look::SECOND);
         return;
     };
-    let time = p.text(inside.right_top(), Align2::RIGHT_TOP, &s.time, look::strong(1.15), look::WHITE);
-    let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, time.left() - inside.left() - UNIT, 1);
+    let ran = now() - s.since;
+    counting(p, inside.right_top(), &since(s.since, now()), look::strong(1.15), look::WHITE);
+    // (The same room for the words whatever the time is, or they would move as it counts.)
+    let words = inside.width() - 10.0 * UNIT;
+    let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, 1);
     say(p, inside.min, doing);
     let second = inside.top() + 1.6 * UNIT;
-    let usual = s.usual.as_ref().map_or(String::new(), |(usual, _)| format!("usually {usual}"));
-    let said = p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, usual, look::read(0.95), look::SECOND);
-    let whose = if s.timing { format!("{}, a timing, alone", s.who) } else { s.who.clone() };
-    let who = laid(p, &whose, look::read(1.0), look::CYAN, said.left() - inside.left() - UNIT, 1);
+    let usual = s.usual.map_or(String::new(), |usual| format!("{} estimated", took(usual)));
+    p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, usual, look::read(0.95), look::SECOND);
+    let who = laid(p, &s.who, look::read(1.0), look::CYAN, words, 1);
     say(p, pos2(inside.left(), second), who);
-    if let Some((_, gone)) = &s.usual {
-        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), (*gone).min(SEGMENTS), look::AMBER);
+    if s.timing {
+        p.text(pos2(inside.left(), second + 1.9 * UNIT), Align2::LEFT_TOP, BOTH, look::strong(1.0), look::AMBER);
     }
-    ui.interact(r, ui.scope_id().with(("slot", &s.command)), Sense::hover()).on_hover_ui(|ui| tip(ui, &s.command));
+    if let Some(usual) = s.usual {
+        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), lit(ran as f32 / usual.max(1) as f32), look::AMBER);
+    }
+    ui.interact(r, ui.scope_id().with(("slot", &s.who, s.since)), Sense::hover()).on_hover_ui(|ui| tip(ui, &s.about));
 }
 
 /// One of the computer's four: its name, its figure, a word more, and its last two minutes.

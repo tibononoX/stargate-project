@@ -3,9 +3,10 @@
 use std::sync::Arc;
 
 use egui::text::{LayoutJob, TextWrapping};
-use egui::{Align2, Color32, FontId, Galley, Painter, Rect, Response, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, FontId, Galley, Painter, Pos2, Rect, Response, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use crate::clock::{now, since};
 use crate::read::record::At;
 use crate::view::{Row, SEGMENTS};
 
@@ -139,7 +140,21 @@ pub struct Shape {
     pub end: f32,
     pub rows: usize,
 }
-/// A row: when, whose over what, the last word at its right; a faint line under it. All of it shows as it is pointed at.
+/// A time that counts, its right end at `at`: each figure keeps the same room, so that nothing moves as it counts. Gives its left end.
+pub fn counting(p: &Painter, at: Pos2, text: &str, font: FontId, colour: Color32) -> f32 {
+    let wide = |c: char| p.layout_no_wrap(c.to_string(), font.clone(), colour).size().x;
+    let figure = ('0'..='9').map(wide).fold(0.0, f32::max);
+    let mut x = at.x;
+    for c in text.chars().rev() {
+        let room = if c.is_ascii_digit() { figure } else { wide(c) };
+        p.text(pos2(x - room / 2.0, at.y), Align2::CENTER_TOP, c, font.clone(), colour);
+        x -= room;
+    }
+    x
+}
+/// What is said beside a timing's session.
+pub const BOTH: &str = "Timing, takes both turns";
+/// A row: when, whose over what, the last word at its right and what goes under it; a faint line under it. All of it shows as it is pointed at.
 pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
     let width = ui.available_width() - 0.6 * UNIT;
     let words = width - (shape.when + shape.end + 0.6) * UNIT;
@@ -153,8 +168,27 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
         p.rect_filled(r, 0.0, look::faded(look::LINE, if chosen { 0.2 } else { 0.08 }));
     }
     let top = r.top() + 0.3 * UNIT;
-    p.text(pos2(r.left(), top), Align2::LEFT_TOP, &row.when, look::read(0.95), look::LIME);
-    p.text(pos2(r.right() - 0.2 * UNIT, top), Align2::RIGHT_TOP, &row.end, look::read(0.95), if row.good { look::SECOND } else { look::AMBER });
+    if row.timing {
+        p.rect_filled(r, 0.0, look::faded(look::AMBER, 0.1));
+        // (Beside the list, whose own edge would cut it.)
+        let beside = p.with_clip_rect(p.clip_rect().expand2(vec2(UNIT, 0.0)));
+        beside.rect_filled(Rect::from_min_max(r.min - vec2(0.55 * UNIT, 0.0), pos2(r.left() - 0.3 * UNIT, r.bottom())), 0.0, look::AMBER);
+        let name = who.as_ref().map_or(0.0, |g| g.size().x);
+        p.text(pos2(r.left() + shape.when * UNIT + name + 0.8 * UNIT, top), Align2::LEFT_TOP, BOTH, look::read(0.95), look::AMBER);
+    }
+    p.text(pos2(r.left(), top), Align2::LEFT_TOP, &row.when, look::read(0.95), if row.timing { look::AMBER } else { look::LIME });
+    let right = pos2(r.right() - 0.2 * UNIT, top);
+    match row.since {
+        Some(at) => {
+            counting(p, right, &since(at, now()), look::read(0.95), look::TEXT);
+        }
+        None => {
+            p.text(right, Align2::RIGHT_TOP, &row.end, look::read(0.95), if row.good { look::SECOND } else { look::AMBER });
+        }
+    }
+    if !row.under.is_empty() {
+        p.text(right + vec2(0.0, who.as_ref().map_or(1.4 * UNIT, |g| g.size().y)), Align2::RIGHT_TOP, &row.under, look::read(0.95), look::SECOND);
+    }
     let x = r.left() + shape.when * UNIT;
     let mut y = top;
     for g in [who, text].into_iter().flatten() {

@@ -158,10 +158,11 @@ fn what_stops_a_session_waits_first_then_questions_then_things_to_try_then_the_s
 
 #[test]
 fn a_session_is_at_work_in_line_or_quiet_by_what_it_does() {
-    let v = All::made().view(NOW);
+    let all = All::made();
+    let v = all.view(NOW);
     assert_eq!(v.cards.iter().map(|c| (c.title.as_str(), c.doing, c.done, c.of)).collect::<Vec<_>>(), [("Sea waves", Doing::Turn, 1, 3)]);
     assert_eq!(v.quiet.len(), 4);
-    assert_eq!((v.slots[0].who.as_str(), v.slots[0].doing.as_str(), v.slots[0].time.as_str(), v.free), ("Sea waves", "Tests of the land", "3 min", 1));
+    assert_eq!((v.slots[0].who.as_str(), v.slots[0].doing.as_str(), v.slots[0].since, v.free), ("Sea waves", "Tests of the land", all.turns.running[0].started.unwrap_or(0), 1));
     assert_eq!((v.open[0].text.as_str(), v.tree.knots[0].row.text.as_str(), v.tree.knots[0].row.who.as_str()), ("Plants", "The waves break (on the shore)", "Sea waves"));
 }
 
@@ -184,6 +185,8 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     let mut all = All::made();
     all.turns.next = vec![Ticket { id: "2".into(), who: "plants".into(), timing: true, asked: NOW - MINUTE, ..Ticket::default() }];
     let said = |all: &All| all.view(NOW).gather.unwrap_or_default();
+    let v = all.view(NOW);
+    assert!(v.next[0].timing && v.next[0].since == Some(NOW - MINUTE), "marked as one, its wait counted as it is drawn");
     assert_eq!(said(&all), "The timing is next: nothing else starts until it is done.");
     all.turns.gather = Some(NOW + 14 * MINUTE);
     assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
@@ -203,7 +206,10 @@ fn a_finished_turn_says_what_the_computer_did_meanwhile() {
     let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125 };
     all.turns.done = vec![Done { ticket: ticket.clone(), ended: NOW - 1000, good: true, load: Some(load) }, Done { ticket, ended: NOW, good: true, load: None }];
     let v = all.view(NOW);
-    assert_eq!(v.done[0].whole, "cargo test");
+    assert_eq!(v.done[0].whole, "Tests");
+    // (What it is for, whole; never the command, a script's path.)
+    all.turns.next = vec![Ticket { what: "bash C:/x/go.sh".into(), purpose: "The bushes up close, from one start".into(), kind: "pictures".into(), ..Ticket::default() }];
+    assert_eq!(all.view(NOW).next[0].whole, "The bushes up close, from one start\n\nIt runs the game to take pictures.");
     assert!(v.done[1].whole.ends_with("its processor at 52 %, 80 at its height, its graphics card at 9 %, 21 GB of memory free at least."), "{}", v.done[1].whole);
     assert!(v.today.ends_with(", 2 min to spare"), "{}", v.today);
 }
