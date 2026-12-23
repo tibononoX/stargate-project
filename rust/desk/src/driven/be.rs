@@ -1,0 +1,101 @@
+//! One put at once where one's work begins, with no walk: before the gate, or in a seat of the jumper, powered. What no player does: its answer says so,
+//! and who changed the walk, the ramp or the seats goes there on foot (docs/ascended-editor-plan/08).
+use std::task::Poll;
+
+use sim::aboard::ShipPart;
+use sim::seated::{flies_from, places};
+
+use super::round::seat;
+use super::things::{BEFORE, Thing, pick};
+use crate::flown::Flown;
+use crate::walking::EYES;
+
+/// The land by the gate, the jumper, its HUD waited for so many frames at the most.
+const COMES: u32 = 3600;
+const UP: u32 = 240;
+/// How it is told.
+const PUT: &str = "put there at once, as no player gets there";
+
+/// A frame of it, so many after its first.
+pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>> {
+    let to = match place(what) {
+        Ok(to) => to,
+        Err(e) => return Poll::Ready(Err(e)),
+    };
+    if f.loading().is_some() || f.trip.covers() {
+        return Poll::Ready(Err("a world is being loaded, or one is in the wormhole: wait settled".into()));
+    }
+    // (By the gate first, where one wants to be; for a seat, only if there is no jumper yet: it is parked as the land there comes.)
+    if frames == 0
+        && (to.is_none() || f.ship.is_none())
+        && let Err(e) = by_the_gate(f)
+    {
+        return Poll::Ready(Err(e));
+    }
+    let late = |what: &str| if frames > COMES { Poll::Ready(Err(format!("{what} never came"))) } else { Poll::Pending };
+    if f.landing.is_some() {
+        return late("the land by the gate");
+    }
+    if !f.walks {
+        f.walk();
+    }
+    let Some(k) = to else { return Poll::Ready(Ok(PUT.into())) };
+    if f.ship.is_none() || f.boarding.is_none() {
+        return late("the jumper");
+    }
+    if !f.seated || f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| s.place != k) {
+        crate::resume::sat_in(f, k);
+        if let Some(p) = f.ship.as_mut().filter(|p| flies_from(k) && !p.flying.ship.on) {
+            p.flying.ship = p.flying.ship.powered(true);
+        }
+        return Poll::Pending;
+    }
+    // (Its HUD comes up with its power.)
+    if flies_from(k) && f.chased.is_none() && f.hud_keys().is_none() && frames < UP {
+        return Poll::Pending;
+    }
+    Poll::Ready(Ok(PUT.into()))
+}
+/// Which seat; none: before the gate.
+fn place(what: &str) -> Result<Option<usize>, String> {
+    let what = what.trim();
+    let what = what.strip_prefix("in ").or(what.strip_prefix("before ")).unwrap_or(what);
+    let seats = (0..places().len()).map(|k| (seat(k), Thing::Part(ShipPart::Place(k))));
+    let all: Vec<(String, Thing)> = seats.chain([("the gate".into(), Thing::Gate)]).collect();
+    Ok(match pick(&all, what)? {
+        Thing::Part(ShipPart::Place(k)) => Some(k),
+        _ => None,
+    })
+}
+/// Over the ground before the gate, looking at it: stood there once that ground is read.
+fn by_the_gate(f: &mut Flown) -> Result<(), String> {
+    if f.over.place().mapped.facts.which.body != world::other_world::Body::Gate {
+        return Err("no gate on this world: `world 3000` opens one that has".into());
+    }
+    if f.seated {
+        (f.seated, f.chased) = (false, None);
+        if let Some(b) = &mut f.boarding {
+            b.sitting = None;
+        }
+    }
+    if f.walks {
+        f.walk();
+    }
+    f.put_by_gate(BEFORE, 0.0);
+    (f.at.y, f.at.pitch, f.landing) = (EYES, 0.0, Some(EYES));
+    f.over.follow(&mut f.at);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_place_to_be_put_is_a_seat_or_the_gate() {
+        let pilot = Ok(Some(sim::seated::pilot()));
+        assert_eq!((place("in the pilot's seat"), place("the pilot's seat"), place("pilot")), (pilot.clone(), pilot.clone(), pilot));
+        assert_eq!((place("the gate"), place("before the gate")), (Ok(None), Ok(None)));
+        assert!(place("rear seat").is_err_and(|e| e.contains("several")) && place("the moon").is_err_and(|e| e.contains("the gate")));
+    }
+}

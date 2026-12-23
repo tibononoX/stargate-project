@@ -3,7 +3,9 @@
 //! program by the door Windows' own events go through (`Drives::hears`), so what a hand could not reach an order does not either. The program so driven
 //! stays out of its owner's way: behind the other windows, taking neither the focus nor the mouse, deaf to all but its orders, a few frames a second
 //! while it has none. For who works on the game: built with `watch`, in no player's build.
+mod be;
 pub mod by_gate;
+mod dial;
 mod files;
 mod goals;
 mod hand;

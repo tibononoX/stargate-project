@@ -207,20 +207,26 @@ impl Resume {
 
 /// The jumper put where it was (the ground under it is not waited for); one sat in its pilot's seat, if one was.
 fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
-    use sim::seated::{Stood, pilot, places, seat_of};
     let mut p = crate::piloting::Piloting::parked(&j.chart, f.over.radius(), |_, _| 0.0);
     (p.up, p.chart) = (j.up, j.chart);
     let b = &mut p.flying.ship;
     (b.at, b.q, b.on, b.flies) = (j.at, j.q, j.on, j.flies);
     // (Made parked, it would stand on the ground: in flight mode it is aloft, high in space too, where only aloft does it go out of its world.)
     b.touching &= !j.flies;
+    (f.ship, f.seated) = (Some(p), false);
     if seated {
-        let seat = seat_of(&places()[pilot()], &crate::boarding::parked_of(b), sim::ship::STANDS, 1.0, [0.0; 2]);
-        let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };
-        let boarding = f.boarding.get_or_insert_with(Default::default);
-        boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place: pilot(), eye: None });
+        sat_in(f, sim::seated::pilot());
     }
-    (f.ship, f.seated) = (Some(p), seated);
+}
+/// One sat at once in that place of the jumper as it is now, set down already.
+pub(crate) fn sat_in(f: &mut Flown, place: usize) {
+    use sim::seated::{Stood, places, seat_of};
+    let Some(b) = f.ship.as_ref().map(|p| p.flying.ship) else { return };
+    let seat = seat_of(&places()[place], &crate::boarding::parked_of(&b), sim::ship::STANDS, 1.0, [0.0; 2]);
+    let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };
+    let boarding = f.boarding.get_or_insert_with(Default::default);
+    boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place, eye: None });
+    f.seated = true;
 }
 
 /// Where none is resumed: on foot, the camera, the screen open, as the command line asked (`--walk`, `--camera`, `--open`); on foot through

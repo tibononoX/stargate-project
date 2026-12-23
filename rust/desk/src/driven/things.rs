@@ -1,11 +1,13 @@
 //! What an order's goal names: each part of the jumper one uses, the DHD, the gate; where each is, from where the use key acts on it, what of it is
 //! looked at then. All of it asked of the game's own rules (`sim::aboard::used`, `dhd::place::at_dhd`), so that a place is right when F acts there.
+use forms::dhd::layout::{DhdKey, HEAD, KEY_HEIGHT, around, dial_height};
 use forms::dhd::place::{DhdPlace, at_dhd, to_world};
 use forms::jumper::solid::ShipSolid;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::told::{Parked, into_ship, out_of_ship};
 use sim::aboard::used::looked_within;
 use sim::aboard::{REACH, ShipPart, Spot, in_its_way, used_by};
+use sim::dhd_use::{Spot as Dial, part_on};
 use sim::seated::places;
 
 use super::round::named;
@@ -18,13 +20,17 @@ use crate::walking::EYES;
 pub enum Thing {
     Part(ShipPart),
     Dhd,
+    /// A symbol of the DHD, by its place in the layout, or its dome: what `dial` presses.
+    Dial(Dial),
     Gate,
 }
 /// Before the gate one stands so far off its ring, on its chart, m; near enough to there.
-const BEFORE: [f64; 2] = [0.0, 3.0];
+pub(super) const BEFORE: [f64; 2] = [0.0, 3.0];
 const NEAR: f64 = 0.4;
 /// Within so far of the DHD's foot, m, less than the game lets one: a step more or less leaves it in reach.
 const BY_DHD: f64 = 1.5;
+/// One is before its dial within so far round from its front, the cosine of it (80 degrees).
+const FACES: f64 = 0.17;
 
 /// All there is here, by its name.
 fn all(f: &Flown) -> Vec<(String, Thing)> {
@@ -47,7 +53,7 @@ pub fn middle(f: &Flown, what: &str) -> Result<[f64; 3], String> {
     let thing = named_thing(f, what)?;
     Acts::of(f, thing).middle().ok_or(format!("\"{what}\" is not here"))
 }
-fn pick(all: &[(String, Thing)], what: &str) -> Result<Thing, String> {
+pub(super) fn pick(all: &[(String, Thing)], what: &str) -> Result<Thing, String> {
     let bare = |s: &str| {
         let s = s.trim().to_lowercase();
         s.strip_prefix("the ").or(s.strip_prefix("its ")).unwrap_or(&s).to_string()
@@ -68,6 +74,8 @@ fn pick(all: &[(String, Thing)], what: &str) -> Result<Thing, String> {
 pub enum Acts {
     Part { part: ShipPart, spot: Spot, ship: Box<(ShipSolid, Now, Parked)>, by: Vec<[f64; 3]> },
     Dhd(DhdPlace),
+    /// The part, and where of it is looked at, on the chart, its middle first.
+    Dial { place: DhdPlace, keys: Vec<DhdKey>, part: Dial, by: Vec<[f64; 3]> },
     Gate,
     None,
 }
@@ -76,6 +84,10 @@ impl Acts {
         match thing {
             Thing::Gate => Acts::Gate,
             Thing::Dhd => f.gated.as_ref().and_then(|g| g.dhd_high).map_or(Acts::None, |high| Acts::Dhd(forms::dhd::told::place_at(high))),
+            Thing::Dial(part) => {
+                let Some((dhd, high)) = f.gated.as_ref().and_then(|g| Some((g.dhd.as_ref()?, g.dhd_high?))) else { return Acts::None };
+                Acts::dial(forms::dhd::told::place_at(high), &dhd.keys, part)
+            }
             Thing::Part(part) => {
                 let (Some(b), Some(s)) = (&f.boarding, &f.ship) else { return Acts::None };
                 let Some((_, spot)) = used_by(&b.solid).into_iter().find(|u| u.0 == part) else { return Acts::None };
@@ -83,10 +95,15 @@ impl Acts {
             }
         }
     }
+    fn dial(place: DhdPlace, keys: &[DhdKey], part: Dial) -> Acts {
+        let by = on_dial(keys, part).into_iter().map(|p| to_world(&place, p)).collect();
+        Acts::Dial { place, keys: keys.to_vec(), part, by }
+    }
     fn middle(&self) -> Option<[f64; 3]> {
         match self {
             Acts::Part { spot, ship, .. } => Some(out_of_ship(&ship.2, at(spot, [0.5; 3]))),
             Acts::Dhd(p) => Some(to_world(p, [0.0; 3])),
+            Acts::Dial { by, .. } => by.first().copied(),
             Acts::Gate => Some([0.0, forms::gate::told::centre_for(forms::gate::told::Footing::Buried), 0.0]),
             Acts::None => None,
         }
@@ -98,7 +115,7 @@ impl Acts {
                 let [x, _, z] = self.middle()?;
                 Some(([x, z], REACH + 0.5 * (spot.hi[0] - spot.lo[0]).hypot(spot.hi[2] - spot.lo[2])))
             }
-            Acts::Dhd(p) => Some(([p.x, p.z], BY_DHD)),
+            Acts::Dhd(p) | Acts::Dial { place: p, .. } => Some(([p.x, p.z], BY_DHD)),
             Acts::Gate => Some((BEFORE, NEAR)),
             Acts::None => None,
         }
@@ -113,7 +130,12 @@ impl Acts {
                 looked_within(&ship.0, &ship.1, &ship.2, (eye, d.map(|v| v / n), eye), REACH - 0.05).is_some_and(|(p, _)| p == part)
             })
         });
-        of_part.chain(self.middle().filter(|_| parts.is_none()))
+        let dial = if let Acts::Dial { place, keys, part, by } = self { Some((place, keys, *part, by)) } else { None };
+        // (A way to a place of it comes to that very part first: the dome hides none of those told.)
+        let of_dial = dial.into_iter().flat_map(move |(place, keys, part, by)| {
+            by.iter().copied().filter(move |to| part_on(eye, std::array::from_fn(|k| to[k] - eye[k]), place, keys) == Some(part))
+        });
+        of_part.chain(of_dial).chain(self.middle().filter(|_| parts.is_none() && dial.is_none()))
     }
     /// Whether one whose feet are there may use it: within reach of something of it, and not where it would close on him.
     pub fn from(&self, feet: [f64; 3]) -> bool {
@@ -125,10 +147,34 @@ impl Acts {
                 let off: [f64; 3] = std::array::from_fn(|k| (spot.lo[k] - e[k]).max(e[k] - spot.hi[k]).max(0.0));
                 off[0].hypot(off[1]).hypot(off[2]) < REACH && !in_its_way(*part, &ship.0, &ship.2, [feet[0], feet[2]]) && self.aims(eye).next().is_some()
             }
-            Acts::Dhd(p) => at_dhd(p, [feet[0], feet[1] - p.y, feet[2]]) && (feet[0] - p.x).hypot(feet[2] - p.z) < 1.2,
+            Acts::Dhd(p) => by_dhd(p, feet),
+            // (From before its dial: from behind it the dome hides some ten of its symbols.)
+            Acts::Dial { place: p, .. } => {
+                let [x, z] = [feet[0] - p.x, feet[2] - p.z];
+                by_dhd(p, feet) && x * p.turn.sin() + z * p.turn.cos() > FACES * x.hypot(z)
+            }
             Acts::Gate => (feet[0] - BEFORE[0]).hypot(feet[2] - BEFORE[1]) < NEAR,
             Acts::None => false,
         }
+    }
+}
+fn by_dhd(p: &DhdPlace, feet: [f64; 3]) -> bool {
+    at_dhd(p, [feet[0], feet[1] - p.y, feet[2]]) && (feet[0] - p.x).hypot(feet[2] - p.z) < 1.2
+}
+/// Places of a part of the DHD, in its head's own frame, its middle first.
+fn on_dial(keys: &[DhdKey], part: Dial) -> Vec<[f64; 3]> {
+    const SHARES: [[f64; 2]; 7] = [[0.5, 0.0], [0.5, -0.5], [0.5, 0.5], [0.8, 0.0], [0.2, 0.0], [0.8, -0.6], [0.8, 0.6]];
+    match part {
+        Dial::Dome => [0.02, 0.03, 0.01].into_iter().map(|up| [0.0, HEAD.inner.y0 + up, 0.0]).collect(),
+        Dial::Key(k) => keys.get(k).map_or(Vec::new(), |key| {
+            let ring = HEAD.of(key.ring);
+            let on = |[out, round]: [f64; 2]| {
+                let r = ring.r0 + (ring.r1 - ring.r0) * out;
+                let [x, z] = around(r, key.angle + key.half * round);
+                [x, dial_height(key.ring, r) + KEY_HEIGHT, z]
+            };
+            SHARES.into_iter().map(on).collect()
+        }),
     }
 }
 /// A place of a box, by its shares.
@@ -151,6 +197,26 @@ mod tests {
     fn here() -> Vec<(String, Thing)> {
         let parts = [ShipPart::Ramp, ShipPart::Door].into_iter().chain((0..places().len()).map(ShipPart::Place));
         parts.map(|p| (named(p), Thing::Part(p))).chain([("its DHD".into(), Thing::Dhd), ("the gate".into(), Thing::Gate)]).collect()
+    }
+
+    /// From wherever one dials, before the dial, every symbol and the dome has a place one can look at to press it; not from behind it.
+    #[test]
+    fn every_symbol_is_seen_from_wherever_one_dials() {
+        let mut from = 0;
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(forms::dhd::layout::OWN_ORIGIN, None));
+        let place = forms::dhd::told::place_at(0.0);
+        for (round, off) in (0..24).flat_map(|k| [0.75, 0.95, 1.15].map(|off| (f64::from(k) * std::f64::consts::TAU / 24.0, off))) {
+            let feet = [place.x + off * round.cos(), 0.0, place.z + off * round.sin()];
+            for part in (0..keys.len()).map(Dial::Key).chain([Dial::Dome]) {
+                let acts = Acts::dial(place, &keys, part);
+                if acts.from(feet) {
+                    from += 1;
+                    assert!(acts.aims([feet[0], EYES, feet[2]]).next().is_some(), "{part:?} from {:.0} degrees round, {off} m off", round.to_degrees());
+                }
+            }
+        }
+        // (Ten or eleven of the 24 ways round, by each part, at the two or three distances one reaches it from.)
+        assert!(from > 20 * keys.len() && from < 34 * (keys.len() + 1), "{from} of {}", 72 * (keys.len() + 1));
     }
 
     #[test]

@@ -4,9 +4,11 @@ use std::task::Poll;
 
 use sim::aboard::{REACH, ShipPart};
 use sim::binds;
+use sim::dhd_use::Spot;
 use sim::seated::flies_from;
 use winit::keyboard::KeyCode;
 
+use super::dial::{self, Next};
 use super::hand::Held;
 use super::meets::{Meets, lie};
 use super::round::{named, seat};
@@ -25,6 +27,10 @@ pub enum Goal {
     Sit(String),
     Power(bool),
     Leave,
+    /// The gate here opened to a world of its book.
+    Dial(String),
+    /// Into its open wormhole, and out of the gate there.
+    Through,
 }
 
 /// An effect is waited for so long at the most, s: what moves (the ramp takes 3), what is done at once.
@@ -32,6 +38,14 @@ const MOVES: f64 = 10.0;
 const AT_ONCE: f64 = 2.0;
 /// Pressed so many times with nothing coming of it: it is said.
 const PRESSES: u32 = 3;
+/// A dial takes nine at the most (what was on it let go of, its symbols, the dome), some of them again.
+const DIALS: u32 = 24;
+/// A key let go of is heard and acted on within so long, s.
+const HEARD: f64 = 0.05;
+/// The ride from gate to gate, as long as the world there takes to come; gone at the gate so long at the most, from so near before it, m.
+const RIDES: f64 = 240.0;
+const GOES_IN: f64 = 6.0;
+const BY_GATE: [f64; 3] = [1.2, 1.0, 5.0];
 /// Walked so many times for one goal, a little farther each, at the most.
 const WALKS: u32 = 12;
 /// The view turned no faster than this, degrees a second; so near what is looked at, degrees; looked for so long, s.
@@ -46,6 +60,8 @@ enum Step {
     Look(Thing, usize, f64),
     /// Held till then.
     Press(KeyCode, f64),
+    /// Straight on into the open gate, since then.
+    In(f64),
 }
 pub struct Going {
     goal: Goal,
@@ -56,6 +72,9 @@ pub struct Going {
     want: Option<f64>,
     walked: bool,
     walks: u32,
+    /// The planet dialled, once its name is known; whether the wormhole was gone into.
+    to: Option<u32>,
+    rode: bool,
     /// Each jump it took to get up something, how high, m: told, for who tries the walk itself.
     jumps: Vec<f64>,
     last: f64,
@@ -69,7 +88,7 @@ enum Then {
 
 impl Going {
     pub fn new(goal: Goal) -> Going {
-        Going { goal, step: Step::Think, since: None, pressed: 0, want: None, walked: false, walks: 0, jumps: Vec::new(), last: f64::NAN }
+        Going { goal, step: Step::Think, since: None, pressed: 0, want: None, walked: false, walks: 0, to: None, rode: false, jumps: Vec::new(), last: f64::NAN }
     }
     pub fn beat(&mut self, p: &mut impl Drives, held: &mut Held, now: f64) -> Poll<Result<String, String>> {
         let dt = if self.last.is_nan() { 1.0 / 60.0 } else { (now - self.last).clamp(1e-3, 0.1) };
@@ -148,11 +167,19 @@ impl Going {
                 }
             }
             Step::Press(key, till) if now >= *till => {
-                let code = *key;
-                held.hears(p, Input::Key { code, down: false, text: None });
-                (self.step, self.since) = (Step::Think, None);
+                if held.keys.contains(key) {
+                    held.hears(p, Input::Key { code: *key, down: false, text: None });
+                }
+                if now >= *till + HEARD {
+                    (self.step, self.since) = (Step::Think, None);
+                }
             }
             Step::Press(..) => {}
+            Step::In(since) => match goes_in(p, held, now - *since, dt) {
+                Err(e) => return Poll::Ready(Err(e)),
+                Ok(true) => (self.step, self.rode) = (Step::Think, true),
+                Ok(false) => {}
+            },
         }
         Poll::Pending
     }
@@ -160,7 +187,7 @@ impl Going {
     /// What to do next, by how all is now.
     fn next(&mut self, f: &mut Flown, now: f64) -> Result<Then, String> {
         let goal = self.goal.clone();
-        if self.pressed > PRESSES * 3 {
+        if self.pressed > if matches!(goal, Goal::Dial(_)) { DIALS } else { PRESSES * 3 } {
             return Err("its keys were pressed, and nothing came of it".into());
         }
         // (What one walks on in it is made by a thread as the world comes.)
@@ -172,6 +199,8 @@ impl Going {
             Goal::Leave if f.seated => self.left(f, now),
             Goal::Leave if self.pressed == 0 => Err("not seated".into()),
             Goal::Leave => Ok(Then::Done(String::new())),
+            Goal::Dial(what) => self.dials(f, what, now),
+            Goal::Through => self.through(f, now),
             Goal::Walk(what) => {
                 let thing = named_thing(f, what)?;
                 match self.on_foot(f, now)? {
@@ -184,11 +213,11 @@ impl Going {
                 let thing = named_thing(f, what)?;
                 match thing {
                     Thing::Part(ShipPart::Place(k)) => self.sits(f, k, now),
-                    Thing::Gate => Err("the gate is walked through, not used: its DHD dials it".into()),
+                    Thing::Gate => Err("the gate is not used: dial \"Chulak\" opens it, through goes into it".into()),
                     // (Its effect: the book open, if that is what it was pressed for; a symbol, the dome: pressed.)
                     Thing::Dhd if self.pressed > 0 && self.want.is_some() && super::round::book(f) == Some(false) => Ok(Then::Wait("waiting for the address book", AT_ONCE)),
                     Thing::Dhd if self.pressed > 0 => Ok(Then::Done(String::new())),
-                    Thing::Dhd => match self.on_foot(f, now)? {
+                    Thing::Dhd | Thing::Dial(_) => match self.on_foot(f, now)? {
                         Some(then) => Ok(then),
                         None => self.toward(f, thing, now),
                     },
@@ -204,6 +233,56 @@ impl Going {
                 other => Err(format!("{} is no seat", name(other))),
             },
         }
+    }
+
+    /// The gate opened to a world: walked to its DHD, each symbol of its address looked at and pressed, then the dome; done once its wormhole is calm.
+    fn dials(&mut self, f: &mut Flown, what: &str, now: f64) -> Result<Then, String> {
+        named_thing(f, "its DHD")?;
+        if f.still {
+            return Err("the clock is held (--now), and the gate with it: it takes no symbol".into());
+        }
+        let g = f.gated.as_ref().ok_or("no gate here")?;
+        let (Some(d), Some(dhd)) = (&g.dialled, &g.dhd) else { return Ok(Then::Wait("waiting for the gate", MOVES)) };
+        let to = match self.to {
+            Some(to) => to,
+            None => dial::named(&d.machine, d.here, what)?,
+        };
+        self.to = Some(to);
+        match dial::next(d, &dhd.keys, to)? {
+            Next::Open => Ok(Then::Done(if self.pressed == 0 { "it leads there already".into() } else { String::new() })),
+            Next::Wait(what, most) => Ok(Then::Wait(what, most)),
+            Next::Press(part) => match self.on_foot(f, now)? {
+                Some(then) => Ok(then),
+                // (Seen from behind him, the key would put the camera over the dial: through his own eyes it presses what he looks at.)
+                None if f.walking.behind() => Ok(Then::Do(Step::Press(code(&f.controls.own[1])?, now + 0.08))),
+                None => self.toward(f, Thing::Dial(part), now),
+            },
+        }
+    }
+    /// Into the open wormhole, on foot, and out by oneself before the gate there: done once one stands there.
+    fn through(&mut self, f: &mut Flown, now: f64) -> Result<Then, String> {
+        if f.trip.covers() {
+            self.rode = true;
+            return Ok(Then::Wait("in the wormhole", RIDES));
+        }
+        let d = f.gated.as_ref().and_then(|g| g.dialled.as_ref());
+        if self.rode {
+            let here = d.map_or(String::new(), |d| format!("out of the gate of {}", dial::name(&d.machine, d.here)));
+            return Ok(if still(f) { Then::Done(here) } else { Then::Wait("stepping out of the gate", MOVES) });
+        }
+        let (d, at) = (d.ok_or("no gate here")?, f.by_gate().ok_or("the gate is not near")?);
+        match d.leads() {
+            Some(l) if l.ready => {}
+            Some(_) => return Ok(Then::Wait("waiting for the wormhole to be calm", MOVES)),
+            None => return Err("no wormhole leads out of the gate: dial \"Chulak\" (any world of its book) opens one".into()),
+        }
+        if let Some(then) = self.on_foot(f, now)? {
+            return Ok(then);
+        }
+        if at[0].abs() < BY_GATE[0] && (BY_GATE[1]..BY_GATE[2]).contains(&at[1]) {
+            return Ok(Then::Do(Step::In(now)));
+        }
+        self.toward(f, Thing::Gate, now)
     }
 
     /// Sat down in a place: its ramp lowered, its door opened first, if one has to go by them.
@@ -329,6 +408,8 @@ pub fn name(t: Thing) -> String {
     match t {
         Thing::Part(p) => named(p),
         Thing::Dhd => "its DHD".into(),
+        Thing::Dial(Spot::Dome) => "the DHD's dome".into(),
+        Thing::Dial(Spot::Key(_)) => "a symbol of the DHD".into(),
         Thing::Gate => "the gate".into(),
     }
 }
@@ -343,17 +424,23 @@ fn goes(f: &Flown, part: ShipPart) -> Result<[f64; 2], String> {
 fn looks(p: &mut impl Drives, held: &mut Held, (thing, k): (Thing, &mut usize), dt: f64) -> Result<bool, String> {
     let facing = p.facing()?;
     let f = p.world()?;
-    let (eye, _) = crate::aboarding::looks(&f.at, &f.over.under.chart, f.over.radius());
+    // (The DHD's are pressed by the eye the frame is drawn from, as he breathes and leans.)
+    let from = if matches!(thing, Thing::Dial(_)) { f.eye_on_foot().unwrap_or(f.at) } else { f.at };
+    let (eye, _) = crate::aboarding::looks(&from, &f.over.under.chart, f.over.radius());
     let all: Vec<[f64; 3]> = Acts::of(f, thing).aims(eye).collect();
     // (None from just here, as he comes to rest: where it is, till one is.)
     let Some(at) = all.get(*k % all.len().max(1)) else { return Ok(false) };
     let d = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]];
     let to = [super::by_gate::aside([eye[0], eye[2]], f.at.yaw, [at[0], at[2]]).1, d[1].atan2(d[0].hypot(d[2])).to_degrees() - facing.way[1]];
     if to[0].hypot(to[1]) < ON_IT {
-        if acts_now(f, thing) {
+        let acts = acts_now(f, thing);
+        // (Looked at meanwhile, pressed once the symbol before it is taken: the gate hears none till then.)
+        if acts && !takes(f, thing) {
             return Ok(true);
         }
-        *k += 1;
+        if !acts {
+            *k += 1;
+        }
     }
     held.hears(p, Input::Mouse(eased(to, facing.each, dt)));
     Ok(false)
@@ -372,8 +459,35 @@ fn acts_now(f: &Flown, thing: Thing) -> bool {
     match thing {
         Thing::Part(part) => super::round::looked(f).is_some_and(|(p, off)| p == part && off <= REACH),
         Thing::Dhd => super::round::use_key(f).is_some_and(|(_, does, _)| ["open the address book", "press the DHD's dome", "use the DHD"].contains(&does.as_str())),
+        Thing::Dial(part) => super::round::aimed(f) == Some(Some(part)),
         Thing::Gate => true,
     }
+}
+/// Whether the gate still takes the symbol pressed before this one.
+fn takes(f: &Flown, thing: Thing) -> bool {
+    let encodes = |d: &crate::dialled::Dialled| d.machine.gate(d.here).is_some_and(|g| g.phase == rules::gate::GatePhase::Encoding);
+    matches!(thing, Thing::Dial(Spot::Key(_))) && f.gated.as_ref().and_then(|g| g.dialled.as_ref()).is_some_and(encodes)
+}
+/// A frame of going straight on into the open gate, `gone` s after the first: whether the wormhole has him.
+fn goes_in(p: &mut impl Drives, held: &mut Held, gone: f64, dt: f64) -> Result<bool, String> {
+    let f = p.world()?;
+    let forward = code(&f.controls.binds.foot.forward)?;
+    if f.trip.covers() {
+        super::walk::press(p, held, forward, false);
+        return Ok(true);
+    }
+    let [x, z] = f.by_gate().ok_or("the gate is not near")?;
+    if !f.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.leads()).is_some_and(|l| l.ready) {
+        return Err("the wormhole shut before he was in it".into());
+    }
+    if gone > GOES_IN {
+        return Err(format!("gone at the gate for {GOES_IN:.0} s, and it did not take him: {z:.1} m before it"));
+    }
+    let right = super::by_gate::aside([x, z], f.at.yaw, [0.5 * x, -3.0]).1;
+    let facing = p.facing()?;
+    held.hears(p, Input::Mouse(eased([right, -facing.way[1]], facing.each, dt)));
+    super::walk::press(p, held, forward, right.abs() < 10.0);
+    Ok(false)
 }
 
 /// Standing on the ground, going nowhere.
