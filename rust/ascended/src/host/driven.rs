@@ -33,6 +33,7 @@ struct Seen {
     main: Screen,
     screen: Screen,
     over: Over,
+    grounds: super::grounds::Grounds,
     began: Instant,
 }
 impl Driving {
@@ -41,7 +42,7 @@ impl Driving {
         let Some(folder) = &t.drive else { return Ok(None) };
         let driver = Driver::new(folder, t.who.as_deref())?;
         let folder = driver.folder().into();
-        let seen = Seen { folder, shooting: Shooting::default(), main: Screen::default(), screen: Screen::default(), over: Over::default(), began: Instant::now() };
+        let seen = Seen { folder, shooting: Shooting::default(), main: Screen::default(), screen: Screen::default(), over: Over::default(), grounds: Default::default(), began: Instant::now() };
         Ok(Some(Driving { driver, seen }))
     }
     /// A pass of the editor's window, as it was laid out.
@@ -172,8 +173,12 @@ impl Drives for Playing<'_> {
             return Err("the view waits for its world".into());
         }
         let v = views.seen();
-        let [l, t, w, h] = v.rect.ok_or("no view is shown: another tab is before it")?;
+        let [l, t, w, h] = views.rect().ok_or("no view is shown: another tab is before it")?;
         let middle = [f64::from(l) + 0.5 * f64::from(w), f64::from(t) + 0.5 * f64::from(h)];
+        if let Some(t) = views.ground() {
+            let (way, each) = t.look.eye.facing();
+            return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
+        }
         if let Some(o) = &v.orbit {
             let (way, each) = o.facing();
             return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
@@ -209,6 +214,9 @@ impl Drives for Playing<'_> {
     fn waits(&self) -> Option<String> {
         let p = &*self.program;
         let Some(views) = &p.views else { return Some(p.coming.as_ref().map_or(NOT_THERE.into(), |m| over::loads(&m.loading()))) };
+        if let Some(t) = views.ground().filter(|_| views.loading().is_none()) {
+            return (!t.settled()).then(|| "the ground to be drawn".to_string());
+        }
         let v = views.seen();
         let plants = || v.stood.waits().map(|_| "its plants to be stood".to_string());
         views.loading().map(|l| over::loads(&l)).or_else(|| over::waits(&v.flown)).or_else(plants)
@@ -217,6 +225,10 @@ impl Drives for Playing<'_> {
         let p = &mut *self.program;
         let Some(views) = &mut p.views else { return NOT_THERE.into() };
         let shown = format!("the view: {}; the tab in front: {}\n", views.shown.name(), p.layout.front.name());
+        if let Some(t) = views.ground() {
+            let wrong = t.faults().map(|(who, what)| format!("\n{who}: {what}")).collect::<String>();
+            return format!("{shown}{}: {}{wrong}", crate::textures::kinds::KINDS[t.look.kind].name, t.parts().join(", "));
+        }
         let v = views.seen();
         shown + &self.seen.over.told(&v.flown, p.caught.on, all)
     }
@@ -229,6 +241,16 @@ impl Drives for Playing<'_> {
             return Poll::Ready(p.stated(&self.seen.folder.join(file)));
         }
         let Some(views) = &mut p.views else { return Poll::Ready(Err(NOT_THERE.into())) };
+        if let (Order::Ground(words) | Order::Grounds(words, _), Some(s)) = (order, &p.screen) {
+            if first {
+                p.layout.dock.show(crate::tabs::Which::Textures);
+                p.layout.dock.show(crate::tabs::Which::View);
+            }
+            return match order {
+                Order::Grounds(_, to) => self.seen.grounds.sheet(views, (&s.card, &p.o.root), (words, self.seen.folder.join(to)), first),
+                _ => self.seen.grounds.shown(views, &p.o.root, words, first),
+            };
+        }
         let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
         if v.orbit.is_some() && matches!(order, Order::Go(..)) {
             return Poll::Ready(Err("this view's eye is turned round its spot: go is the World view's".into()));

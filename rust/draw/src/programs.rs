@@ -263,6 +263,10 @@ fn now_there<F: Future>(f: F) -> Option<F::Output> {
 const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(greater_equal)"];
 
 impl Order {
+    /// One that no frame's list has (`alone.rs`): it paints a picture as the ground's own layers are painted.
+    pub(crate) fn painter(device: &wgpu::Device, name: &'static str, texts: Texts, layout: wgpu::PipelineLayout, own: Arc<[Bind]>, trust: &Trust) -> Order {
+        Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
+    }
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn device(&self) -> &wgpu::Device {
         &self.device

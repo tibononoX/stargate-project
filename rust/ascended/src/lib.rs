@@ -14,6 +14,7 @@ pub mod orbit;
 pub mod outs;
 pub mod overlaid;
 pub mod planet;
+pub mod textures;
 pub mod saved;
 pub mod settings;
 pub mod state;

@@ -1,0 +1,274 @@
+//! The Texture Viewer (docs/ascended-editor-plan/09-the-texture-viewer.md): its piece of ground is the game's own ground, the same place by the same light;
+//! each of the eleven kinds is drawn; a proposition takes its kind's place, and nothing else's. A world opened once, for all of it.
+#![allow(clippy::unwrap_used)]
+use std::path::PathBuf;
+
+use ascended::orbit::Aim;
+use ascended::textures::cut::Files;
+use ascended::textures::kinds::{KINDS, WORLDS};
+use ascended::textures::laid::{Ground, Layers, begins, groups, own_of};
+use ascended::textures::look::{Eye, Look};
+use ascended::textures::proposed::Proposed;
+use ascended::view::View;
+use base::bytemuck;
+use base::jobs::Pool;
+use desk::card::Card;
+use desk::told::{By, Told};
+use draw::alone::layout;
+use wgpu::{BufferUsages as B, TextureFormat as F, TextureUsages as U};
+
+const SIZE: [u32; 2] = [480, 320];
+const WINDOW: &str = "@vertex fn corners(@builtin(vertex_index) k: u32) -> @builtin(position) vec4f { return vec4f(f32(k & 1u) * 4.0 - 1.0, f32(k >> 1u) * 4.0 - 1.0, 0.5, 1.0); }";
+
+struct Bench {
+    card: Card,
+    pool: Pool,
+    root: PathBuf,
+    view: View,
+    ground: Ground,
+}
+impl Bench {
+    fn new() -> Option<Bench> {
+        let (card, pool) = (Card::new(By::default()).ok()?, Pool::for_this_computer());
+        let root = desk::files::root().unwrap();
+        let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());
+        let told = Told::of(["--world=3000", "--quiet", "--hour=12", "--now=0", "--clear"].into_iter().map(String::from)).unwrap();
+        let at = Aim { at: [0.0, 0.0], high: 6.0, round: 0.0, lift: 0.2, far: 40.0 };
+        let mut view = View::open(&card, &pool, (&told, &root), ([320, 200], F::Rgba8Unorm), Some(at)).expect("a view");
+        view.rect = Some([0, 0, 320, 200]);
+        let frames = |view: &mut View, n: usize| {
+            for _ in 0..n {
+                let mut encoder = card.device.create_command_encoder(&Default::default());
+                view.frame((&card, &pool, &reports), &mut encoder).unwrap();
+                card.queue.submit([encoder.finish()]);
+                view.sent();
+            }
+        };
+        frames(&mut view, 20);
+        view.flown.settled(&card, &pool, &mut view.scene).ok();
+        for _ in 0..200 {
+            if view.flown.moment.frame.u_groundOn > 0.5 {
+                break;
+            }
+            frames(&mut view, 2);
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(view.flown.moment.frame.u_groundOn > 0.5, "its ground is painted");
+        let from = std::time::Instant::now();
+        let mut ground = Ground::default();
+        ground.read(&pool, &root);
+        while !ground.there() {
+            ground.beat(&card, &pool, &view.scene);
+            assert!(ground.wrong.is_none(), "{:?}", ground.wrong);
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        println!("its program made in {:.1} s", from.elapsed().as_secs_f64());
+        Some(Bench { card, pool, root, view, ground })
+    }
+    fn target(&self, format: F, layers: u32) -> wgpu::Texture {
+        self.card.device.create_texture(&wgpu::TextureDescriptor {
+            label: None,
+            size: wgpu::Extent3d { width: SIZE[0], height: SIZE[1], depth_or_array_layers: layers },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        })
+    }
+    fn viewed(&self, look: &Look, layers: Layers<'_>) -> Vec<u8> {
+        let t = self.target(F::Rgba8Unorm, 1);
+        let mut encoder = self.card.device.create_command_encoder(&Default::default());
+        let into = (&t.create_view(&Default::default()), SIZE);
+        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), look, into, &[layers]).unwrap();
+        self.card.queue.submit([encoder.finish()]);
+        self.shot(&t)
+    }
+    fn shot(&self, t: &wgpu::Texture) -> Vec<u8> {
+        draw::pictures::read(&self.card.device, &self.card.queue, t).unwrap()
+    }
+    fn block(&self, bytes: &[u8]) -> wgpu::Buffer {
+        let b = self.card.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: bytes.len() as u64, usage: B::UNIFORM | B::STORAGE | B::COPY_DST, mapped_at_creation: false });
+        self.card.queue.write_buffer(&b, 0, bytes);
+        b
+    }
+    /// A program of the test's own, a picture over a window into so many targets.
+    fn program(&self, text: &str, l: &wgpu::BindGroupLayout, targets: &[F]) -> wgpu::RenderPipeline {
+        let d = &self.card.device;
+        let module = |t: &str| d.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(t.to_string().into()) });
+        let shared = &self.view.scene.programs.shared;
+        let layout = d.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), Some(l)], immediate_size: 0 });
+        let targets: Vec<Option<wgpu::ColorTargetState>> = targets.iter().map(|f| Some((*f).into())).collect();
+        d.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: None,
+            layout: Some(&layout),
+            vertex: wgpu::VertexState { module: &module(WINDOW), entry_point: Some("corners"), compilation_options: Default::default(), buffers: &[] },
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            fragment: Some(wgpu::FragmentState { module: &module(text), entry_point: Some("pixels"), compilation_options: Default::default(), targets: &targets }),
+            multiview_mask: None,
+            cache: None,
+        })
+    }
+}
+
+/// The game's near pass, uncut, over the piece written as its land is; what the piece is written by.
+struct Games {
+    written: (wgpu::RenderPipeline, std::sync::Arc<[draw::bound::Bind]>, wgpu::BindGroupLayout),
+    drawn: (wgpu::RenderPipeline, std::sync::Arc<[draw::bound::Bind]>, wgpu::BindGroupLayout),
+}
+impl Games {
+    fn new(b: &Bench) -> Games {
+        let made = |name: &str, t: make::join::Joined, targets: &[F]| {
+            let own = own_of(name, &t).unwrap();
+            let l = layout(&b.card.device, name, &own);
+            (b.program(&t.text, &l, targets), own, l)
+        };
+        let files = || Files::read(&b.root).unwrap();
+        Games { written: made("written", files().written().unwrap(), &[F::Rgba32Uint; 4]), drawn: made("the game's", files().games().unwrap(), &[F::Rgba8Unorm]) }
+    }
+    fn picture(&self, b: &Bench, look: &Look) -> Vec<u8> {
+        let (d, scene) = (&b.card.device, &b.view.scene);
+        let (land, once, t) = (b.target(F::Rgba32Uint, 4), b.target(F::R32Uint, 1), b.target(F::Rgba8Unorm, 1));
+        let frame = b.block(bytemuck::bytes_of(&*look.frame(&b.view.flown.moment.frame, None)));
+        let told = b.block(bytemuck::cast_slice(&look.told([0.0, 0.0, SIZE[0] as f32, SIZE[1] as f32])));
+        // (No ring holds it, no rock lies on it, no fire burns in its tiles; its slopes once more, `once`, all zero: none.)
+        let none = b.block(&[0; 65536]);
+        let numbers = [("fr", &frame), ("pieceTold_", &told), ("rings", &none), ("mounds_", &none), ("burning", &none)];
+        let all = land.create_view(&Default::default());
+        let but = [("u_g", &all), ("u_onceN", &once.create_view(&Default::default()))];
+        let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
+        let mut encoder = d.create_command_encoder(&Default::default());
+        for ((program, own, l), into) in [(&self.written, (0..4).map(|k| (&land, k)).collect::<Vec<_>>()), (&self.drawn, vec![(&t, 0)])] {
+            let views: Vec<wgpu::TextureView> = into
+                .iter()
+                .map(|(t, k)| t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: *k, array_layer_count: Some(1), ..Default::default() }))
+                .collect();
+            let colours: Vec<_> = views.iter().map(|view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops })).collect();
+            // (What writes the land may not have it bound: its groups have none of it.)
+            let groups = groups((d, scene), (own, l), &numbers, if views.len() == 4 { &[] } else { &but }).unwrap();
+            let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: None, color_attachments: &colours, ..Default::default() });
+            p.set_pipeline(program);
+            for (g, group) in groups.iter().enumerate() {
+                p.set_bind_group(g as u32, group, if g == 3 { begins(own) } else { &[] });
+            }
+            p.draw(0..3, 0..1);
+        }
+        b.card.queue.submit([encoder.finish()]);
+        b.shot(&t)
+    }
+}
+
+/// Of the points of two pictures that are ground in both: how many there are, how many are more than a step of 255 apart, how far apart the worst are.
+fn apart(a: &[u8], b: &[u8]) -> (usize, usize, u8) {
+    let backdrop = [158u8, 166, 173];
+    let ground = |p: &[u8]| (0..3).any(|c| p[c].abs_diff(backdrop[c]) > 1);
+    let each = a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(p, _)| ground(p)).map(|(p, q)| (0..3).map(|c| p[c].abs_diff(q[c])).max().unwrap_or(0));
+    each.fold((0, 0, 0), |(n, off, worst), d| (n + 1, off + usize::from(d > 1), worst.max(d)))
+}
+/// How much a picture's brightness changes over it.
+fn varied(p: &[u8]) -> f64 {
+    let all: Vec<f64> = p.chunks_exact(4).map(|q| f64::from(q[1])).collect();
+    let mean = all.iter().sum::<f64>() / all.len() as f64;
+    (all.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / all.len() as f64).sqrt()
+}
+
+#[test]
+fn it_is_the_games_own_ground() {
+    let Some(mut b) = Bench::new() else { return };
+    let to = std::env::var("TEXTURES_SHOTS").ok().map(PathBuf::from);
+    let keep = |name: &str, p: &[u8]| {
+        if let Some(to) = &to {
+            std::fs::write(to.join(format!("{name}.rgba")), p).unwrap();
+        }
+    };
+    // As climates lay it, by the world's own light, flat and on a slope: the game's near pass over the same place, uncut.
+    let games = Games::new(&b);
+    let mut worst = 0.0f64;
+    for (name, climate) in [("a mild land", [18.0, 6.0, 0.7]), ("a desert", [32.0, 8.0, 0.08]), ("a cold one", [6.0, 14.0, 0.3]), ("a wet wood", [16.0, 4.0, 2.4]), ("ice", [-14.0, 10.0, 0.4])] {
+        for shape in [0, 1] {
+            let mut look = Look { climate: Some(climate), light: WORLDS, shape, eye: Eye::from(3.0, 40.0), ..Look::default() };
+            // (The eye over the piece's middle: the game tells places from under it.)
+            let [x, _, z] = look.eye.stands();
+            look.eye.at = [-x, -z];
+            let (ours, theirs) = (b.viewed(&look, None), games.picture(&b, &look));
+            let (n, off, most) = apart(&ours, &theirs);
+            let share = off as f64 / n.max(1) as f64;
+            println!("{name}, {}: {n} points, {:.3} % more than a step apart, {most} at the most; it varies by {:.1}", ["flat", "a slope"][shape], share * 100.0, varied(&ours));
+            keep(&format!("{name}-{shape}-ours"), &ours);
+            keep(&format!("{name}-{shape}-theirs"), &theirs);
+            assert!(n > 100_000, "{name}: it fills the picture");
+            worst = worst.max(share);
+        }
+    }
+    assert!(worst < 0.002, "the game's own ground to a step of 255: {:.3} % are more than one apart", worst * 100.0);
+
+    // (What there is to choose from of the lands' soils, to look at.)
+    if to.is_some() {
+        let all = ascended::textures::kinds::lands();
+        let tones = world::moment::gate_foot::tones_of(&b.view.flown.moment.frame);
+        all.iter().enumerate().for_each(|(c, n)| println!("{n}: plants {:.2?}, soil {:.2?}", tones[c * 3], tones[c * 3 + 2]));
+        for (kind, lands) in [(1, vec![2, 3, 4, 6, 7, 20, 21]), (7, vec![3, 4, 8, 20, 22]), (10, vec![8, 25, 26, 27]), (8, vec![6, 10, 13])] {
+            for c in lands {
+                let p = b.viewed(&Look { kind, land: Some(c), ..Look::default() }, None);
+                keep(&format!("{}-{c}", KINDS[kind].folder), &p);
+            }
+        }
+    }
+
+    // Each kind, by the good light: something is to be seen of it, no two the same.
+    let mut seen: Vec<Vec<u8>> = Vec::new();
+    for (k, kind) in KINDS.iter().enumerate() {
+        let p = b.viewed(&Look { kind: k, ..Look::default() }, None);
+        println!("{}: it varies by {:.1}", kind.name, varied(&p));
+        keep(kind.folder, &p);
+        assert!(varied(&p) > 0.8, "{}: nothing to be seen of it", kind.name);
+        assert!(seen.iter().all(|s| apart(s, &p).1 > 10_000), "{} is another's", kind.name);
+        seen.push(p);
+    }
+    propositions(&mut b, &seen);
+}
+
+/// One that paints what the game paints is the game's; another is not, its kind alone changed; one that is wrong says its line, what was painted kept.
+fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
+    let sand = 6;
+    let file = std::env::temp_dir().join(format!("ascended-proposition-{}", std::process::id())).join("a.wgsl");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let mut p = Proposed::at(sand, file.clone());
+    let painted = |b: &Bench, p: &mut Proposed, text: &str| {
+        std::fs::write(&file, text).unwrap();
+        let from = std::time::Instant::now();
+        for k in 0.. {
+            let mut encoder = b.card.device.create_command_encoder(&Default::default());
+            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed);
+            p.beat((&b.card, &b.pool, &b.root), &mut encoder, world, k == 0).unwrap();
+            b.card.queue.submit([encoder.finish()]);
+            b.card.device.poll(wgpu::PollType::Poll).ok();
+            if k > 0 && !p.waits() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            assert!(from.elapsed().as_secs() < 60, "it is painted");
+        }
+        println!("a proposition saved, read, made and painted: {:.2} s", from.elapsed().as_secs_f64());
+    };
+    painted(b, &mut p, "fn painted(uv: vec2f) -> vec2f { return paintedToday(uv); }\n");
+    assert_eq!(p.wrong, None);
+    let look = |kind| Look { kind, ..Look::default() };
+    let (n, off, most) = apart(&today[sand], &b.viewed(&look(sand), p.layers()));
+    println!("today's rule as a proposition: {off} of {n} more than a step apart, {most} at the most");
+    assert!((off as f64) < 0.001 * n as f64);
+    painted(b, &mut p, "fn painted(uv: vec2f) -> vec2f {\n  let w = 0.5 + 0.5 * sin(6.2831853 * 40.0 * uv.x);\n  return vec2f(w, w);\n}\n");
+    let another = b.viewed(&look(sand), p.layers());
+    assert!(apart(&today[sand], &another).1 > 50_000, "it is another sand");
+    assert!(apart(&today[3], &b.viewed(&look(3), p.layers())).1 < 200, "the rock is today's");
+    painted(b, &mut p, "fn painted(uv: vec2f) -> vec2f {\n  return uvv;\n}\n");
+    let wrong = p.wrong.clone().unwrap_or_default();
+    println!("a wrong one: {wrong}");
+    assert_eq!(wrong, "line 2: no definition in scope for identifier: `uvv`");
+    assert!(p.layers().is_some(), "as it last was");
+    std::fs::remove_dir_all(file.parent().unwrap()).ok();
+}
