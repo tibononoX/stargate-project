@@ -14,7 +14,6 @@ use crate::tab::{Group, Host, Tab};
 pub struct Models {
     pub shown: Shown,
     counted: Counted,
-    kinds: Vec<String>,
 }
 
 /// How it is shown, as kept: its model, its view, its kind, what is before it, its light.
@@ -52,7 +51,7 @@ impl Tab for Models {
                 name: "Model",
                 does: "The gate, its DHD, the puddle jumper, the man, or one of the rocks and small plants, as the game draws them by the gate of the world opened.",
             },
-            Part { name: "Kind", does: "Which rock or small plant: the 43 every world has; the rocks are of its own stone. Shown at the middle of its sizes in the game." },
+            Part { name: "Kind", does: "Which rock or small plant, of those the world opened has, by the name its number has in the rules of the land. Each is its world's own, at the middle of its sizes there. The Nature Viewer shows them by family, with their forms." },
             Part { name: "Seen", does: "Sides to see it from; some of the jumper's put out the part they show. Back to it: the eye there again." },
             Part { name: "Before", does: "Nothing, dark or pale, or the world round its gate, where all of them stand." },
             Part {
@@ -76,7 +75,7 @@ impl Tab for Models {
 
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Models {
         host.views.want_models();
-        let mut m = Models { kinds: kinds(), ..Default::default() };
+        let mut m = Models::default();
         if let Some(k) = kept {
             shown_as(&mut m.shown, k);
         }
@@ -101,9 +100,18 @@ impl Tab for Models {
             s.look(Model::ALL[k], 0);
         }
         if s.model == Model::Thing
-            && let Some(k) = pick(ui, ("models kind", "Kind"), &self.kinds, s.kind, Models::HELP.part("Kind"))
+            && let Some(view) = &host.views.models
         {
-            (s.kind, s.framing) = (k, true);
+            let all = kinds(view);
+            let words: Vec<String> = all.iter().map(|k| k.1.clone()).collect();
+            let at = all.iter().position(|k| k.0 == s.kind);
+            // (One this world has none of: its first in its place.)
+            if let Some(first) = all.first().filter(|_| at.is_none()) {
+                (s.kind, s.framing) = (first.0, true);
+            }
+            if let Some(k) = pick(ui, ("models kind", "Kind"), &words, at.unwrap_or(0), Models::HELP.part("Kind")) {
+                (s.kind, s.framing) = (all[k].0, true);
+            }
         }
         let views: Vec<String> = s.model.views().iter().map(|v| v.name.to_string()).collect();
         if let Some(k) = pick(ui, ("models seen", "Seen"), &views, s.view, Models::HELP.part("Seen")) {

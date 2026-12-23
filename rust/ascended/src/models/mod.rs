@@ -140,14 +140,15 @@ impl Model {
     }
 }
 
-/// The kinds of things that can be shown: today's, by `forms::things`; their names in plain words ("Rock 2", "Grey shrub").
-pub fn kinds() -> Vec<String> {
-    let plain = |name: &str| {
-        let mut out = crate::families::rows::words(name);
-        if let Some(k) = out.find(|c: char| c.is_ascii_digit()) {
-            out.insert(k, ' ');
-        }
-        out[..1].to_uppercase() + &out[1..]
-    };
-    (0..forms::things::MANY).map(|k| plain(forms::things::name(k))).collect()
+/// The kinds of things a world has, each its number and its name in plain words, as the land's rules call that number ("Rock 2", "Grey shrub"); none till
+/// they are made.
+pub fn kinds(view: &crate::view::View) -> Vec<(usize, String)> {
+    (0..forms::things::MANY).filter(|k| facts::Thing::of(view, *k).is_some()).map(|k| (k, plain(forms::things::name(k)))).collect()
+}
+pub fn plain(name: &str) -> String {
+    let mut out = crate::families::rows::words(name);
+    if let Some(k) = out.find(|c: char| c.is_ascii_digit()) {
+        out.insert(k, ' ');
+    }
+    out[..1].to_uppercase() + &out[1..]
 }

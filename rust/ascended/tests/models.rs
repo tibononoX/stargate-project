@@ -2,7 +2,7 @@
 //! where they are asked.
 #![allow(clippy::unwrap_used)]
 use ascended::models::shown::Shown;
-use ascended::models::{Model, kinds};
+use ascended::models::{Model, kinds, plain};
 use ascended::orbit::Aim;
 use ascended::tools::models::{kept_of, shown_as};
 use ascended::view::View;
@@ -60,7 +60,15 @@ impl Bench {
 #[test]
 fn every_model_is_drawn_alone_before_its_backdrop() {
     let Some(mut b) = Bench::new() else { return };
-    for model in Model::ALL {
+    let all = kinds(&b.view);
+    println!("its things: {all:?}");
+    assert!(all.iter().any(|k| k.0 == b.shown.kind) && all.iter().any(|k| forms::things::stone_of(k.0).is_none()), "{all:?}");
+    // (A stone, and a stump, which its view leaves out with all that grows but for the one asked for.)
+    let stump = world::numbers::remains::kind_of(forms::flora::remains::Form::Stump);
+    assert!(all.iter().any(|k| k.0 == stump), "{all:?}");
+    let first = b.shown.kind;
+    for (model, kind) in Model::ALL.map(|m| (m, first)).into_iter().chain([(Model::Thing, stump)]) {
+        b.shown.kind = kind;
         // (Its first view; of the jumper those that ask a part out too.)
         for (k, seen) in model.views().iter().enumerate() {
             if k > 0 && std::env::var("MODELS_SHOTS").is_err() && seen.asks == Default::default() {
@@ -97,8 +105,7 @@ fn how_a_model_is_shown_is_kept() {
     shown_as(&mut again, &serde_json::json!({ "model": "none such", "before": 99, "light": -1, "lamp": [900.0, -5.0] }));
     assert_eq!((again.model, again.before, again.lamp), (Model::Jumper, 2, [180.0, 5.0]));
     assert!(Model::ALL.iter().all(|m| m.views()[0].name == "Aslant"));
-    let names = kinds();
-    assert!(names.len() == forms::things::MANY && names[2] == "Rock 2" && names[24] == "Grey shrub", "{names:?}");
+    assert_eq!([2, 24].map(|k| plain(forms::things::name(k))), ["Rock 2", "Grey shrub"]);
 }
 
 /// The jumper's parts go where they are asked in their own time, and its views put out the part they show; its pods out, it is lifted off its

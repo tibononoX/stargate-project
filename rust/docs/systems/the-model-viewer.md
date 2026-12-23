@@ -15,7 +15,7 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "Port the 3D viewer model 
 
 **Door**: in the editor, Windows › Tools › Model Viewer: its tab, and "Models" over the View. In the crates: `desk::posed::Posed` in `Flown::posed` (none in the game), `Flown::ship_level`, `Flown::dhd_foot`; `ascended::models` (`Model`, `Seen`, `Asks`, `kinds`), `ascended::models::shown` (`Shown`, `Ship`, `Gate`, `Stands`, `BEFORE`, `LIGHTS`, `wide_for`), `ascended::models::facts` (`Counted`, `Things`, `of`, `thousands`), `ascended::tools::models` (`kept_of`, `shown_as`), `ascended::orbit::Alone`, `View::lit`, `View::backdrop`, `Views::want_models`.
 
-Door sum: `ff27794f`
+Door sum: `1ccf3f86`
 
 ## In and out
 

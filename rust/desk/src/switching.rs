@@ -36,6 +36,8 @@ pub struct Others {
     /// The sky's balls whose ground the card keeps, by their places on the system's map: the coarse one, the finer (`Skyward::tell`); so many
     /// pixels a radian of the view.
     pub(crate) balls: Vec<(u32, bool, bool)>,
+    /// Whether the ground of a body in the view of its sky is still being made (`Skyward`).
+    pub(crate) grounds_owed: bool,
     pub(crate) per_radian: f64,
     /// Those whose land is drawn beside one's own this beat, or would be in view, each the eye over it (`beside.rs`); which of those made, at
     /// what size, the scene was last told to lay in, each in its place, and which of its sky's planets each is.
@@ -104,6 +106,7 @@ impl Flown {
         }
         // (Or its pages may soon be wanted, `beside.rs`. What it lacks made on a job's thread, then put in its place: no frame of 66 ms.)
         for a in o.ahead.all_mut().filter(|a| a.wants_whole) {
+            a.grow(pool);
             if let Some((began, took)) = a.whole(card, pool)? {
                 self.parts.push((&crate::ahead::WHOLE, began, took));
             }
@@ -155,7 +158,7 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let Ahead { id, world, mut over, scene: mut next, .. } = ahead;
+        let Ahead { id, world, mut over, scene: mut next, forest, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
         over.land.whole_room();
@@ -163,7 +166,9 @@ impl Flown {
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
         // (The look from high up as it was told, today's kept with --old-look.)
-        let was_drawn = std::mem::replace(scene, next);
+        let mut was_drawn = std::mem::replace(scene, next);
+        // (A ride's tunnel goes on over the new one from this very frame.)
+        scene.trip_from(&mut was_drawn);
         self.look_from_high(old.light.sky.from_high, card, scene);
         self.tint_levels(old.light.sky.tinted);
         let galaxy = old.light.galaxy.clone();
@@ -198,14 +203,16 @@ impl Flown {
             self.made.let_go(left);
             self.others = Others { gone: self.others.gone, ..Default::default() };
         }
-        // (The scene that drew the world left, its pieces' lists copied to the one that draws it beside now: let go of.)
-        drop(was_drawn);
+        // (Its woods as far as they were grown ahead: `Ahead::grow`. The scene that drew the world left, its pieces' lists copied to the one that draws it
+        // beside now: let go of.)
+        // (On a job's thread, its woods with it: the frame does not wait for that.)
+        let new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
+        let was_woods = std::mem::replace(&mut self.forest, new_woods);
+        drop(pool.ask(Need::Ahead, move |_| drop((was_drawn, was_woods))));
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());
         }
-        let place = self.over.place().clone();
-        self.forest = crate::forest::Forest::new(&place, pool);
         self.walking.anew();
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();

@@ -12,7 +12,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowAttributes;
 
 use super::{App, Running};
-use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, round, windows_own};
+use crate::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, round, to_walk, windows_own};
 use crate::flown::Flown;
 use crate::told::Told;
 
@@ -56,7 +56,7 @@ impl Running {
     /// How long a frame takes at the least: the player's limit; driven, longer while no order is in hand and no world comes.
     pub(super) fn each(&self) -> Option<Duration> {
         let limit = self.screened.frame_time().map(Duration::from_secs_f64);
-        let rests = self.driven.as_ref().filter(|_| !self.screened.loads()).and_then(|d| d.driver.rests());
+        let rests = self.driven.as_ref().filter(|_| !self.screened.loads() && !self.screened.tunnel()).and_then(|d| d.driver.rests());
         rests.or(limit)
     }
 }
@@ -155,6 +155,9 @@ impl Drives for Playing<'_> {
     fn toward(&self, name: &str) -> Result<[f64; 2], String> {
         by_gate::toward(self.flown()?.1, name)
     }
+    fn world(&mut self) -> Result<&mut Flown, String> {
+        self.app.running.as_mut().and_then(|r| r.flown.as_mut()).ok_or("no world is flown over".into())
+    }
     fn catches(&self) -> Result<Option<[f64; 2]>, String> {
         let (r, f) = self.flown()?;
         if r.screened.loads() {
@@ -162,6 +165,9 @@ impl Drives for Playing<'_> {
         }
         if let Some(s) = r.screened.ui.shown.filter(|_| r.screened.ui.holds()) {
             return Err(format!("{s:?} is open and has the mouse: key Esc shuts it"));
+        }
+        if r.screened.tunnel() {
+            return Err("one is in the wormhole, and it takes nothing but Esc's menu: wait settled".into());
         }
         if f.gated.as_ref().is_some_and(|g| g.hand.frees_mouse()) {
             return Err("the DHD or its address book has the mouse: let go of F, key Esc shuts the book".into());
@@ -178,10 +184,11 @@ impl Drives for Playing<'_> {
         self.flown().ok().and_then(|(_, f)| over::waits(f))
     }
     fn here(&mut self, all: bool) -> String {
+        let walks = self.world().ok().and_then(to_walk).map_or(String::new(), |w| format!("\n{w}"));
         match self.flown() {
             Ok((r, f)) => {
                 let shown = r.screened.ui.shown.map_or(String::new(), |s| format!("\n{s:?} open"));
-                self.seen.over.told(f, r.caught.on, all) + &shown
+                self.seen.over.told(f, r.caught.on, all) + &walks + &shown
             }
             Err(e) => e,
         }
