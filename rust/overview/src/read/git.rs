@@ -12,6 +12,8 @@ use super::{mark, plans};
 pub const TRUNK: &str = "rust-conversion";
 /// Not of the Rust game: the web's branches, and the web version's (put off).
 const LEFT_OUT: [&str; 5] = ["main", "dev", "rebuild", "rust-web", "rust-pages"];
+/// A branch nobody has worked on for this long says nothing of the plans any more.
+const LEFT: i64 = 7 * crate::clock::DAY;
 /// How far back the trunk is read, commits; and how many of a branch's own.
 const COMMITS: &str = "-120";
 const OWN: &str = "-40";
@@ -103,6 +105,19 @@ pub fn held(told: &str, asked: usize) -> Vec<String> {
     (0..asked).map(|_| one()).collect()
 }
 
+/// The plans as a commit has them, and the pages they are read from.
+fn stand(repo: &Path, at: &str) -> plans::Stand {
+    let index = files(repo, at, &[plans::INDEX.to_string()]).pop().unwrap_or_default();
+    let read = |f: &[String]| files(repo, at, f);
+    plans::Stand { plans: plans::plans(&index, read), hands: plans::hands(&index, read) }
+}
+/// What a branch's commits changed in the plans, since where it left the trunk: as they stood there, as it has them. None, where it changed no page of docs.
+fn changed(repo: &Path, base: &str, own: &str) -> Option<(plans::Stand, plans::Stand)> {
+    let told = git(repo, &["diff", "--name-only", base, own, "--", "docs"])?;
+    let pages = told.lines().any(|f| f.ends_with(".md"));
+    pages.then(|| (stand(repo, base), stand(repo, own))).filter(|(was, is)| was != is)
+}
+
 /// `git log` with `LINE`, a line a commit.
 pub fn commits(told: &str) -> Vec<Commit> {
     let one = |l: &str| {
@@ -162,12 +177,17 @@ fn merging(tree: &Path) -> Option<PathBuf> {
     Some(Path::new(told.strip_prefix("gitdir:")?.trim()).join("MERGE_HEAD"))
 }
 
+/// What each branch changed in the plans: as they stood at its base and as it has them, by both commits.
+type Early = BTreeMap<(String, String), Option<(plans::Stand, plans::Stand)>>;
+
 /// What was read of git, read again only once a branch has moved.
 #[derive(Default)]
 pub struct Reading {
     marks: Vec<Option<(i64, u64)>>,
     merging: Option<PathBuf>,
     trunk: Trunk,
+    /// (Those read already are not read again.)
+    early: Early,
 }
 impl Reading {
     /// The same as before if no branch has moved and no merge begun: the folders of the branches are written as one is.
@@ -177,14 +197,14 @@ impl Reading {
         let looked = [heads.clone(), heads.join("claude"), heads.join(TRUNK), own.join("packed-refs"), own.join("worktrees")];
         let marks: Vec<_> = looked.iter().chain(&self.merging).map(|p| mark(p)).collect();
         if marks != self.marks {
-            self.trunk = Reading::whole(repo);
+            self.trunk = Reading::whole(repo, &mut self.early);
             self.merging = merging(&self.trunk.tree);
             self.marks = looked.iter().chain(&self.merging).map(|p| mark(p)).collect();
         }
         &self.trunk
     }
 
-    fn whole(repo: &Path) -> Trunk {
+    fn whole(repo: &Path, early: &mut Early) -> Trunk {
         let log = |args: &[&str]| commits(&git(repo, &[&["log", LINE], args, &["--"]].concat()).unwrap_or_default());
         let mut trunk = log(&["--first-parent", COMMITS, TRUNK]);
         let all = trunk.last().map_or(Vec::new(), |c| log(&[&format!("{}..{TRUNK}", c.id)]));
@@ -201,6 +221,8 @@ impl Reading {
         let held = asked(repo, &["cat-file", "--batch-check"], &asks).unwrap_or_default();
         let mut held = held.lines().map(|l| !l.ends_with(" missing"));
         both.retain(|_| held.next().unwrap_or(false));
+        let mut before = std::mem::take(early);
+        let mut ahead: Vec<(String, String)> = Vec::new();
         for b in &mut both {
             b.tree = trees.get(&b.name).cloned().unwrap_or_default();
             b.met = with.get(&b.id).copied();
@@ -211,6 +233,12 @@ impl Reading {
             b.behind = git(repo, &["rev-list", "--count", "--no-merges", &format!("{}..{TRUNK}", b.name)]).and_then(|n| n.trim().parse().ok()).unwrap_or(0);
             let base = git(repo, &["merge-base", TRUNK, &b.name]).unwrap_or_default();
             b.met = with.iter().find(|(id, _)| base.starts_with(id.as_str())).map(|(_, k)| *k);
+            if !b.own.is_empty() && !base.is_empty() && crate::clock::now() - b.at < LEFT {
+                let key = (base.trim().to_string(), b.id.clone());
+                let says = before.remove(&key).unwrap_or_else(|| changed(repo, &key.0, &key.1));
+                early.insert(key.clone(), says);
+                ahead.push(key);
+            }
             b.merging = merged.lines().any(|m| m.starts_with(&b.id) || b.own.iter().any(|c| m.starts_with(&c.id)));
         }
         let parts = git(repo, &["ls-tree", "--name-only", TRUNK, "docs/backlog/"]).unwrap_or_default();
@@ -219,7 +247,11 @@ impl Reading {
         let mut next = || pages.next().unwrap_or_default();
         let (bugs, budgets, index) = (next(), next(), next());
         let read = |f: &[String]| files(repo, TRUNK, f);
-        let (plans, hands) = (plans::plans(&index, read), plans::hands(&index, read));
+        let mut stand = plans::Stand { plans: plans::plans(&index, read), hands: plans::hands(&index, read) };
+        for (was, is) in ahead.iter().filter_map(|key| early.get(key)?.as_ref()) {
+            stand.early(was, is);
+        }
+        let plans::Stand { plans, hands } = stand;
         Trunk { tree, commits: trunk, branches: both, bugs, budgets, plans, hands, later: pages.collect() }
     }
 }
