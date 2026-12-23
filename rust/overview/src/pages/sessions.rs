@@ -2,7 +2,7 @@
 use egui::{Align2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, scrolled, step, tip};
+use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, scrolled, step, tip, under};
 use crate::read::record::At;
 use crate::view::{Card, Doing, View};
 
@@ -28,10 +28,21 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View) {
         }
         ui.allocate_rect(Rect::from_min_max(all.min, pos2(all.right(), down.into_iter().fold(all.top(), f32::max))), Sense::hover());
     });
-    let place = heading(ui, right, "Quiet");
+    let half = if v.log.is_empty() { right.height() } else { right.height() * 0.5 };
+    let (quiet, wrote) = under(right, half / UNIT);
+    let place = heading(ui, quiet, "Quiet");
     scrolled(ui, place, "quiet", |ui| {
         for q in &v.quiet {
             row(ui, q, Shape { when: 0.0, end: 6.4, rows: 1 }, false);
+        }
+    });
+    if v.log.is_empty() {
+        return;
+    }
+    let place = heading(ui, Rect::from_min_max(wrote.min + vec2(0.0, 1.2 * UNIT), wrote.max), "What they wrote");
+    scrolled(ui, place, "log", |ui| {
+        for l in &v.log {
+            row(ui, l, Shape { when: 4.8, end: 0.0, rows: 2 }, false);
         }
     });
 }

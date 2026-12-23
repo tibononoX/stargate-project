@@ -7,11 +7,15 @@ use super::{lines, mark, text, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
 pub const AT_ONCE: usize = 2;
+/// The session that merges every branch (scripts/workflowHook.mjs), by its short name.
+pub const MERGES: &str = "optimization";
 pub const GATHER_MS: i64 = 15 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
 const DEAD_MS: i64 = 100_000;
 /// How many of the last turns are kept.
 const KEPT: usize = 400;
+/// How many of the last notes to the session that merges.
+const NOTES: usize = 200;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Ticket {
@@ -30,6 +34,13 @@ pub struct Done {
     pub ended: i64,
     pub good: bool,
 }
+/// A note left to the session that merges: what is finished is handed over by one.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Note {
+    pub at: i64,
+    pub from: String,
+    pub text: String,
+}
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Turns {
     pub running: Vec<Ticket>,
@@ -40,6 +51,8 @@ pub struct Turns {
     pub done: Vec<Done>,
     /// The short names met in the turns and the notes: the sessions that work by them.
     pub names: Vec<String>,
+    /// From the oldest.
+    pub notes: Vec<Note>,
 }
 
 fn ticket(v: &Value) -> Ticket {
@@ -146,6 +159,7 @@ pub struct Reading {
     marks: [Option<(i64, u64)>; 2],
     done: Vec<Done>,
     names: Vec<String>,
+    notes: Vec<Note>,
 }
 impl Reading {
     pub fn read(&mut self, dir: &Path, now: i64) -> Turns {
@@ -164,10 +178,13 @@ impl Reading {
         let marks = [mark(&files[0]), mark(&files[1])];
         if marks != self.marks {
             self.marks = marks;
-            let all = lines(&files[0]);
+            let (all, notes) = (lines(&files[0]), lines(&files[1]));
+            let told = notes.iter().filter(|n| text(n, "to") == MERGES && text(n, "from") != MERGES);
+            self.notes = told.map(|n| Note { at: whole(n, "at").unwrap_or(0), from: text(n, "from"), text: text(n, "text") }).collect();
+            self.notes.drain(..self.notes.len().saturating_sub(NOTES));
             let done = all.iter().skip(all.len().saturating_sub(KEPT));
             self.done = done.map(|v| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0) }).collect();
-            self.names = self.done.iter().map(|d| d.ticket.who.clone()).chain(lines(&files[1]).iter().flat_map(|n| [text(n, "from"), text(n, "to")])).collect();
+            self.names = self.done.iter().map(|d| d.ticket.who.clone()).chain(notes.iter().flat_map(|n| [text(n, "from"), text(n, "to")])).collect();
             self.names.sort();
             self.names.dedup();
         }
@@ -176,6 +193,6 @@ impl Reading {
         let gather = timings.filter(|_| !door_closed(&tickets, now)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, gather, done: self.done.clone(), names: self.names.clone() }
+        Turns { running, next, gather, done: self.done.clone(), names: self.names.clone(), notes: self.notes.clone() }
     }
 }

@@ -1,5 +1,5 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
-mod came;
+pub mod branches;
 mod figures;
 mod home;
 pub mod issues;
@@ -27,7 +27,7 @@ pub enum Page {
     Sessions,
     Turns,
     Plan,
-    Came,
+    Branches,
     Issues,
     Figures,
 }
@@ -42,7 +42,7 @@ pub const PAGES: [(Page, &str, Key); 7] = [
     (Page::Sessions, "Sessions", Key::Num2),
     (Page::Turns, "Turns", Key::Num3),
     (Page::Plan, "The plan", Key::Num4),
-    (Page::Came, "What came in", Key::Num5),
+    (Page::Branches, "Branches", Key::Num5),
     (Page::Issues, "Issues", Key::Num6),
     (Page::Figures, "Figures", Key::Num7),
 ];
@@ -116,9 +116,8 @@ pub struct Shown {
     pub pictures: Pictures,
     /// Words are being written: the keys are theirs.
     pub typing: bool,
-    /// Which list of what came in.
-    pub came: usize,
-    pub commit: Option<usize>,
+    /// The branch, or the commit of the trunk's, opened: its name.
+    pub branch: Option<String>,
     /// The computer's last two minutes.
     pub live: Live,
     pub asked: Vec<Asked>,
@@ -140,7 +139,9 @@ the docs on the branch rust-conversion. Only the plan's steps, what is new for a
 questions sessions left open, the tickets to review, the things to try, and the sessions stopped with steps left. A click opens the Claude app at its sessions that wait. The cross takes one away from \
 here for good; it changes nothing for its session.\n\nThe gate: a chevron a phase of the plan, orange once done, amber while in hand. The hours are guesses, said only where someone \
 made one.\n\nThe game, Ascended \
-Editor: the newest finished ones, from the branch rust-conversion, built again first where they are behind. One that is open comes to the front.\n\nIssues: the tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told \
+Editor: the newest finished ones, from the branch rust-conversion, built again first where they are behind. One that is open comes to the front.\n\nBranches: the bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its ring, \
+how many commits. Handed over: its session left a note naming its last commit to the one that merges. A green foot is a branch that came in. The files being written are counted \
+only while the page is open. A click opens one, another closes it.\n\nIssues: the tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told \
 to the session you choose, or to the one that hands out the work; so is what you say of it. Its pictures, videos and logs are copied beside it, on this computer alone. \
 Either of you can close it, and open it again.\n\nThe rest only looks: it stops and deletes nothing.";
 
@@ -156,7 +157,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         Page::Sessions => sessions::draw(ui, body, v),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plan => plan::draw(ui, body, v, shown),
-        Page::Came => came::draw(ui, body, v, shown),
+        Page::Branches => branches::draw(ui, body, v, shown),
         Page::Issues => issues::draw(ui, body, v, shown),
         Page::Figures => figures::draw(ui, body, v, shown),
     }

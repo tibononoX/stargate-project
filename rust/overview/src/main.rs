@@ -1,5 +1,5 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
-//! `overview --shot=<file.ppm> [--page=sessions|turns|plan|came|issues|figures] [--size=2560x1440] [--all] [--dial=1] [--menu=1] [--ticket=4] [--new] [--point=x,y]`: the same drawn once into a picture,
+//! `overview --shot=<file.ppm> [--page=sessions|turns|plan|branches|issues|figures] [--size=2560x1440] [--all] [--dial=1] [--menu=1] [--ticket=4] [--new] [--branch=<name or commit>] [--point=x,y]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
 //! `overview --time [--size=…]`: how long a look and a picture take, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
@@ -35,14 +35,20 @@ fn main() {
         Some("sessions") => Page::Sessions,
         Some("turns") => Page::Turns,
         Some("plan") => Page::Plan,
-        Some("came") => Page::Came,
+        Some("branches") => Page::Branches,
         Some("issues") => Page::Issues,
         Some("figures") => Page::Figures,
         _ => Page::Home,
     };
     let menu: usize = told("menu").and_then(|m| m.parse().ok()).unwrap_or(0);
-    let mut shown =
-        Shown { page, all: args.iter().any(|a| a == "--all"), dial: told("dial").and_then(|d| d.parse().ok()).unwrap_or(0), which: menu, came: menu, ..Shown::default() };
+    let mut shown = Shown {
+        page,
+        all: args.iter().any(|a| a == "--all"),
+        dial: told("dial").and_then(|d| d.parse().ok()).unwrap_or(0),
+        which: menu,
+        branch: told("branch"),
+        ..Shown::default()
+    };
     let size = told("size").and_then(|s| s.split_once('x').and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))).unwrap_or([2560, 1440]);
     shown.issue = told("ticket").and_then(|n| n.parse().ok()).map(Picked::Ticket);
     if args.iter().any(|a| a == "--new") {
@@ -53,7 +59,10 @@ fn main() {
     }
     let Some(file) = told("shot") else { return window::run(place, shown) };
     let point = told("point").and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))));
-    let view = Reader::default().look(&place, now()).unwrap_or_default();
+    let folders = if page == Page::Branches { usize::MAX } else { 0 };
+    let mut reader = Reader::default();
+    reader.folders = folders;
+    let view = reader.look(&place, now()).unwrap_or_default();
     if page == Page::Turns {
         shown.live = overview::live::a_while(5);
     }

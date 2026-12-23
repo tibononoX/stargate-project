@@ -10,6 +10,7 @@ use crate::parts::{columns, dropdown, heading, laid, none, say, scrolled, square
 use crate::read::docs::{Bug, Mend};
 use crate::read::issues::{Draft, Issue, Kind, OWNER, State};
 use crate::read::record::At;
+use crate::read::turns::MERGES;
 use crate::view::{Ticket, View};
 
 /// Which of the list is opened: by what it is, since the list moves.
@@ -376,9 +377,6 @@ fn writing(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         shown.draft = Some(d);
     }
 }
-
-/// Whom a ticket for nobody in particular is told: the session that hands the work out (docs/WORKFLOW.md).
-const MERGES: &str = "optimization";
 
 fn label(ui: &mut Ui, words: &str) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.7 * UNIT), Sense::hover());

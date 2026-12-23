@@ -3,11 +3,12 @@ use std::io::Write;
 use std::path::PathBuf;
 
 use overview::read::docs::{Mend, budgets, bugs, later, short};
-use overview::read::git::{branches, commits};
+use overview::read::git::{branches, brought, commits, trees};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::told;
 use overview::read::turns::{AT_ONCE, Done, GATHER_MS, Ticket, plain, queue, usual};
+use overview::read::written::names;
 use serde_json::{Value, json};
 
 /// A folder of the test's own, gone with it.
@@ -200,6 +201,31 @@ fn git_tells_the_commits_and_the_branches_of_the_rust_game_alone() {
         "claude/plants\u{1f}5\u{1f}a\u{1f}x\nmain\u{1f}5\u{1f}a\u{1f}x\nrebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-web-two\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-plants\u{1f}5\u{1f}a\u{1f}x\n",
     );
     assert_eq!(b.iter().map(|b| b.name.as_str()).collect::<Vec<_>>(), ["claude/plants", "claude/rust-plants"]);
+}
+
+#[test]
+fn what_each_merge_brought_is_told_of_it_alone() {
+    // The trunk t0..t3; a branch a1, a2 merged by t1, then went on: it took t1 in (am), a3, merged by t3.
+    let line = |id: &str, at: i64, parents: &str| format!("{id}\u{1f}{at}\u{1f}{parents}\u{1f}{id} says\n");
+    let mut trunk = commits(&[line("t3", 9, "t2 a3"), line("t2", 6, "t1"), line("t1", 4, "t0 a2"), line("t0", 1, "z")].concat());
+    let all = commits(
+        &[line("t3", 9, "t2 a3"), line("a3", 8, "am"), line("am", 7, "a2 t1"), line("t2", 6, "t1"), line("t1", 4, "t0 a2"), line("a2", 3, "a1"), line("a1", 2, "t0")].concat(),
+    );
+    let with = brought(&mut trunk, &all);
+    let of = |k: usize| trunk[k].brought.iter().map(|c| c.id.as_str()).collect::<Vec<_>>();
+    assert_eq!([of(0), of(1), of(2), of(3)], [vec!["a3"], vec![], vec!["a2", "a1"], vec![]]);
+    assert_eq!(["am", "a1", "t2"].map(|id| with.get(id).copied()), [Some(0), Some(2), Some(1)]);
+}
+
+#[test]
+fn the_folder_of_each_branch_and_the_files_written_there_are_gits_own() {
+    let t =
+        trees("worktree Q:/repo\nHEAD ab\nbranch refs/heads/rebuild\n\nworktree Q:/trial\nHEAD cd\ndetached\n\nworktree Q:/repo/w/sea\nHEAD ef\nbranch refs/heads/claude/sea\n");
+    assert_eq!(
+        t.into_iter().map(|(b, p)| (b, p.to_string_lossy().into_owned())).collect::<Vec<_>>(),
+        [("claude/sea".to_string(), "Q:/repo/w/sea".to_string()), ("rebuild".to_string(), "Q:/repo".to_string())]
+    );
+    assert_eq!(names(" M rust/a.rs\nR  rust/b.rs -> rust/c.rs\n?? \"docs/d e.md\"\n"), ["rust/a.rs", "rust/c.rs", "docs/d e.md"]);
 }
 
 #[test]

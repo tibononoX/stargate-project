@@ -5,19 +5,19 @@ use ui::look::{self, UNIT};
 use super::Shown;
 use crate::clock::Clock;
 use crate::gate;
-use crate::parts::{bar, columns, dropdown, heading, laid, lit, none, say, scrolled, square, step, tone, under};
+use crate::parts::{Shape, bar, columns, dropdown, heading, laid, lit, none, row, say, scrolled, square, step, tone, under};
 use crate::read::record::At;
 use crate::read::told::{Dial, Phase};
 use crate::view::View;
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    let names: Vec<String> = v.told.dials.iter().map(|d| d.name.clone()).collect();
+    // (What the plan brought a player is a line more of its menu.)
+    let names: Vec<String> = v.told.dials.iter().map(|d| d.name.clone()).chain(["New for a player".to_string()]).collect();
     if shown.dial >= names.len() {
         shown.dial = 0;
     }
     let Some(d) = v.told.dials.get(shown.dial) else {
-        ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| none(ui, "No plan was told yet."));
-        return;
+        return news(ui, r, v, &names, shown);
     };
     let [left, middle, right] = columns(r, [40.0, 38.0, 38.0], 2.2);
     let (menu, list) = under(left, 2.8);
@@ -39,6 +39,21 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let Some(p) = d.phases.get(opened) else { return };
     about(ui, middle, p);
     came(ui, right, (p, opened), d, v.clock);
+}
+
+/// What is new for a player, in plain words, the newest first.
+fn news(ui: &mut Ui, r: Rect, v: &View, names: &[String], shown: &mut Shown) {
+    let (menu, list) = under(r, 2.8);
+    dropdown(ui, Rect::from_min_size(menu.min, vec2(16.0, 2.0) * UNIT), "dial", names, &mut shown.dial);
+    let [list, _] = columns(list, [76.0, 40.0], 2.2);
+    scrolled(ui, list, "news", |ui| {
+        if v.news.is_empty() {
+            none(ui, "Nothing was told yet.");
+        }
+        for n in &v.news {
+            row(ui, n, Shape { when: 6.0, end: 0.0, rows: 4 }, false);
+        }
+    });
 }
 
 fn number(p: &Phase) -> String {

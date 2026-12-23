@@ -13,7 +13,7 @@ use overview::handed::{self, Held};
 use overview::live::{self, Live, Watch};
 use overview::opens;
 use overview::pages::issues::{Picked, pick};
-use overview::pages::{self, Asked, Shown, Writing};
+use overview::pages::{self, Asked, Page, Shown, Writing};
 use overview::paint::{Painter, Sheet, glass};
 use overview::pictures::{self, Wanted};
 use overview::read::issues::{self, Draft, OWNER, State};
@@ -145,10 +145,12 @@ struct Program {
     drawn: Drawn,
     view: View,
     shown: Shown,
-    ask: Sender<()>,
+    ask: Sender<usize>,
     /// How closely the computer is looked at, and what it was last told.
     watch: Sender<Watch>,
     watched: Watch,
+    /// The page drawn last.
+    page: Page,
     window: Option<(Rc<Window>, Surface)>,
     events: Vec<Event>,
     modifiers: Modifiers,
@@ -195,6 +197,7 @@ pub fn run(place: Place, shown: Shown) {
         ask,
         watch,
         watched: Watch::Kept,
+        page: Page::Home,
         window: None,
         events: Vec::new(),
         modifiers: Modifiers::NONE,
@@ -237,6 +240,11 @@ impl Program {
         if let Some((w, _)) = &self.window {
             w.request_redraw();
         }
+    }
+
+    /// Has the reader look now.
+    fn look(&self) {
+        self.ask.send(usize::from(self.shown.page == Page::Branches)).ok();
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) {
@@ -282,6 +290,13 @@ impl Program {
         }
         for a in std::mem::take(&mut self.shown.asked) {
             self.asked(events, &window, a);
+        }
+        if self.page != self.shown.page {
+            // (The branches' folders are looked at only while they are shown: git goes through every file for it.)
+            if [self.page, self.shown.page].contains(&Page::Branches) {
+                self.look();
+            }
+            self.page = self.shown.page;
         }
         if self.watched != self.shown.page.watch() {
             self.watched = self.shown.page.watch();
@@ -337,7 +352,7 @@ impl Program {
                 let one = if closed && !new { self.shown.next.take() } else { Some(Picked::Ticket(n)) };
                 pick(&mut self.shown, one);
                 (self.shown.reply, self.shown.failed) = (Draft::default(), None);
-                self.ask.send(()).ok();
+                self.look();
             }
             Err(e) => self.shown.failed = Some(format!("It couldn't be written: {e}")),
         }
@@ -373,7 +388,7 @@ impl Program {
             Asked::Write(w) => self.write(w),
             Asked::Settle(id) => {
                 told::put_away(&self.place.told, &id).ok();
-                self.ask.send(()).ok();
+                self.look();
             }
         }
     }
@@ -439,7 +454,7 @@ impl ApplicationHandler<Come> for Program {
             WindowEvent::Focused(f) => {
                 // (Come back to: what is read is made fresh at once.)
                 if f {
-                    self.ask.send(()).ok();
+                    self.look();
                     self.watch.send(self.watched).ok();
                 }
                 self.modifiers = Modifiers::NONE;

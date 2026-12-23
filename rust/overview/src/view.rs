@@ -2,6 +2,10 @@
 //! moves by itself (a time that runs) is said by the minute.
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+pub mod branches;
+pub use branches::{Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
@@ -99,6 +103,8 @@ pub struct Card {
 /// A line of a list: when, whose, what, a last word, and all of it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Row {
+    /// Its day, where the list is cut by days: the hour is then all of `when`.
+    pub day: String,
     pub when: String,
     pub who: String,
     pub text: String,
@@ -130,8 +136,7 @@ pub struct View {
     pub cards: Vec<Card>,
     pub quiet: Vec<Row>,
     pub news: Vec<Row>,
-    pub commits: Vec<Row>,
-    pub branches: Vec<Row>,
+    pub tree: Tree,
     pub log: Vec<Row>,
     pub told: Told,
     pub tickets: Vec<Ticket>,
@@ -159,6 +164,8 @@ pub struct Read<'a> {
     pub turns: &'a Turns,
     pub sessions: &'a [Session],
     pub trunk: &'a Trunk,
+    /// The files being written in the branches' folders, those looked at.
+    pub written: &'a BTreeMap<PathBuf, Vec<String>>,
     pub issues: &'a [Issue],
     pub logs: &'a [Log],
     pub bugs: &'a [Bug],
@@ -380,13 +387,14 @@ fn today(r: &Read, clock: Clock, now: i64) -> String {
     out
 }
 
-fn tiles(r: &Read, clock: Clock, now: i64) -> Vec<Tile> {
+fn tiles(r: &Read, tree: &Tree, clock: Clock, now: i64) -> Vec<Tile> {
     let (running, next) = (r.turns.running.len(), r.turns.next.len());
     let line = if next == 0 { "nobody in line".to_string() } else { format!("{next} in line") };
     let came = r.trunk.commits.iter().filter(|c| c.at >= clock.midnight(now)).count();
     let bugs = |m: Mend| r.bugs.iter().filter(|b| b.mend == m && ticketed(r, b).is_none()).count();
     let tickets = |of: &[State]| r.issues.iter().filter(|i| of.contains(&i.state)).count();
     let review = tickets(&[State::Review]);
+    let to_merge = tree.stems.iter().filter(|s| s.stand <= Stand::Waits).count();
     let free = |name| r.machine.disks.iter().find(|d| d.name == name);
     let few = r.machine.disks.iter().any(|d| d.free < 30);
     let mut computer: Vec<String> = free('F').map(|d| format!("{} GB on F:", d.free)).into_iter().collect();
@@ -401,7 +409,7 @@ fn tiles(r: &Read, clock: Clock, now: i64) -> Vec<Tile> {
             under: format!("{} to review", bugs(Mend::ToConfirm) + review),
             marked: review > 0,
         },
-        Tile { name: "Came in today", figure: many(came, "commit"), under: r.trunk.commits.first().map(|c| words(&c.text)).unwrap_or_default(), marked: false },
+        Tile { name: "Branches", figure: format!("{to_merge} to merge"), under: format!("{} in the game today", many(came, "commit")), marked: false },
         Tile { name: "Free on the computer", figure: free('C').map_or_else(String::new, |d| format!("{} GB on C:", d.free)), under: computer.join(", "), marked: few },
     ]
 }
@@ -409,6 +417,7 @@ fn tiles(r: &Read, clock: Clock, now: i64) -> Vec<Tile> {
 /// All that is shown, at `now`.
 pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let (cards, quiet) = cards(r, now);
+    let tree = branches::tree(r, clock, now);
     let when = |at: i64| clock.when(at, now);
     let alone = r.turns.running.iter().any(|t| t.timing);
     let line = |l: &crate::read::told::Line| Row { when: when(l.at), who: called(r, &l.who), text: l.text.clone(), whole: l.text.clone(), good: true, ..Row::default() };
@@ -419,6 +428,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         end: span(now - t.asked),
         good: true,
         whole: t.what.clone(),
+        ..Row::default()
     });
     let done = r.turns.done.iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
@@ -427,22 +437,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         end: format!("{}{}", if d.good { "" } else { "failed, " }, took(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
         whole: d.ticket.what.clone(),
-    });
-    let commits = r.trunk.commits.iter().map(|c| Row {
-        when: format!("{} {}", clock.day(c.at), clock.hour(c.at)),
-        who: c.merged.as_deref().map(|b| called(r, b)).unwrap_or_default(),
-        text: words(&c.text),
-        end: c.id.clone(),
-        good: true,
-        whole: c.text.clone(),
-    });
-    let branches = r.trunk.branches.iter().map(|b| Row {
-        when: ago(now - b.at),
-        who: called(r, &b.name),
-        text: words(&b.text),
-        end: format!("{} commit{}", b.ahead, if b.ahead == 1 { "" } else { "s" }),
-        good: true,
-        whole: format!("{} at {}: {}", b.name, b.id, b.text),
+        ..Row::default()
     });
     View {
         clock,
@@ -457,8 +452,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         cards,
         quiet,
         news: r.told.news.iter().map(line).collect(),
-        commits: commits.collect(),
-        branches: branches.collect(),
+        tiles: tiles(r, &tree, clock, now),
+        tree,
         log: r.told.log.iter().map(line).collect(),
         told: r.told.clone(),
         tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),
@@ -476,7 +471,6 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         open: r.machine.open.iter().map(|o| Row { who: o.name.clone(), text: built_by(r, &o.path), whole: o.path.clone(), good: true, ..Row::default() }).collect(),
         jobs: jobs(&r.turns.done),
         today: today(r, clock, now),
-        tiles: tiles(r, clock, now),
     }
 }
 

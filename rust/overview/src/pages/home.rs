@@ -191,7 +191,7 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 
 fn tiles(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let places = columns(r, [1.0; 4], 1.6);
-    for (t, (r, page)) in v.tiles.iter().zip(places.into_iter().zip([Page::Turns, Page::Issues, Page::Came, Page::Turns])) {
+    for (t, (r, page)) in v.tiles.iter().zip(places.into_iter().zip([Page::Turns, Page::Issues, Page::Branches, Page::Turns])) {
         if tile(ui, r, t).clicked() {
             shown.page = page;
         }

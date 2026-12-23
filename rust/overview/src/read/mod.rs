@@ -10,6 +10,7 @@ pub mod record;
 pub mod sessions;
 pub mod told;
 pub mod turns;
+pub mod written;
 
 use serde_json::Value;
 

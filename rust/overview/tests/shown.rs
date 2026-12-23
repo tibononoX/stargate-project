@@ -1,17 +1,19 @@
 //! What the overview shows of what was read, and that it is drawn only when it changed.
+use std::collections::BTreeMap;
+
 use egui::{Color32, Pos2, RawInput, Rect, vec2};
 use overview::clock::{Clock, HOUR, MINUTE};
 use overview::pages::{self, PAGES, Shown};
 use overview::paint::{Painter, Sheet, glass, rgb};
 use overview::read::docs::{Bug, Mend};
-use overview::read::git::{Commit, Trunk};
+use overview::read::git::{Branch, Commit, Trunk};
 use overview::read::issues::{Issue, State};
 use overview::read::machine::{Disk, Machine, Open};
 use overview::read::record::{Ask, At, Followed, Step};
 use overview::read::sessions::{Session, slug};
 use overview::read::told::{Dial, Phase, Told, Wait};
-use overview::read::turns::{Ticket, Turns};
-use overview::view::{Doing, Kind, Names, Read, View, view};
+use overview::read::turns::{Note, Ticket, Turns};
+use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
 
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
@@ -28,6 +30,10 @@ fn steps(at: &[At]) -> Vec<Step> {
 }
 fn ask(at: i64, blocked: bool) -> Option<Ask> {
     Some(Ask { at, text: "Which?".into(), answers: vec!["This".into()], blocked })
+}
+
+fn own(id: &str, hours: i64) -> Commit {
+    Commit { id: id.into(), at: NOW - hours * HOUR, text: format!("Commit {id}"), ..Commit::default() }
 }
 
 struct All {
@@ -65,12 +71,31 @@ impl All {
             disks: vec![Disk { name: 'C', free: 12, whole: 500 }],
             open: vec![Open { name: "The game".into(), path: "x:/repo/.claude/worktrees/b/rust/target/live/desk.exe".into() }],
         };
-        let commit =
-            Commit { id: "abc".into(), at: NOW - HOUR, merged: Some("claude/a".into()), text: "Merge claude/a (def), into rust-conversion: the waves break (on the shore)".into() };
+        let commit = Commit {
+            id: "abc".into(),
+            at: NOW - HOUR,
+            merged: Some("claude/a".into()),
+            text: "Merge claude/a (def), into rust-conversion: the waves break (on the shore)".into(),
+            brought: vec![own("abf", 3)],
+            ..Commit::default()
+        };
+        let branches = vec![
+            Branch {
+                name: "claude/b".into(),
+                id: "cb2".into(),
+                at: NOW - HOUR,
+                tree: "x:/repo/.claude/worktrees/b".into(),
+                own: vec![own("cb2", 1), own("cb1", 2)],
+                behind: 3,
+                met: Some(0),
+                ..Branch::default()
+            },
+            Branch { name: "claude/a".into(), id: "abf".into(), at: NOW - 3 * HOUR, tree: "x:/repo/.claude/worktrees/a".into(), met: Some(0), ..Branch::default() },
+        ];
         All {
             turns: Turns { running: vec![running], ..Turns::default() },
             sessions,
-            trunk: Trunk { commits: vec![commit], ..Trunk::default() },
+            trunk: Trunk { commits: vec![commit], branches, ..Trunk::default() },
             told,
             machine,
             issues: Vec::new(),
@@ -82,6 +107,7 @@ impl All {
             turns: &self.turns,
             sessions: &self.sessions,
             trunk: &self.trunk,
+            written: &BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
             issues: &self.issues,
             logs: &[],
             bugs: &self.bugs,
@@ -115,7 +141,7 @@ fn a_session_is_at_work_in_line_or_quiet_by_what_it_does() {
     assert_eq!(v.cards.iter().map(|c| (c.title.as_str(), c.doing, c.done, c.of)).collect::<Vec<_>>(), [("Sea waves", Doing::Turn, 1, 3)]);
     assert_eq!(v.quiet.len(), 4);
     assert_eq!((v.slots[0].who.as_str(), v.slots[0].doing.as_str(), v.slots[0].time.as_str(), v.free), ("Sea waves", "Tests of the land", "3 min", 1));
-    assert_eq!((v.open[0].text.as_str(), v.commits[0].text.as_str(), v.commits[0].who.as_str()), ("Plants", "The waves break (on the shore)", "Sea waves"));
+    assert_eq!((v.open[0].text.as_str(), v.tree.knots[0].row.text.as_str(), v.tree.knots[0].row.who.as_str()), ("Plants", "The waves break (on the shore)", "Sea waves"));
 }
 
 /// The window is drawn again only for a view that differs: time alone must not make one, but by the minute.
@@ -124,6 +150,40 @@ fn nothing_changes_within_a_minute_when_nothing_was_done() {
     let all = All::made();
     assert_eq!(all.view(NOW), all.view(NOW + 20_000));
     assert_ne!(all.view(NOW), all.view(NOW + 2 * MINUTE));
+}
+
+/// A branch waits to be merged once its session has handed over its last commit, by its name in a note; a turn asked from its folder is its own.
+#[test]
+fn a_branch_stands_by_what_was_committed_handed_over_and_merged() {
+    let mut all = All::made();
+    let stands = |all: &All| all.view(NOW).tree.stems.iter().map(|s| (s.title.clone(), s.stand, s.commits.len(), s.turn.clone())).collect::<Vec<_>>();
+    let sea = ("Sea waves".to_string(), Stand::Written, 0, "Has a turn: Tests of the land".to_string());
+    assert_eq!(stands(&all), [("Plants".to_string(), Stand::Committed, 2, String::new()), sea.clone()]);
+    let mut say = |text: &str| all.turns.notes.push(Note { at: NOW - MINUTE, from: "plants".into(), text: text.into() });
+    say("take cb1 later, not a name here: cb2x");
+    all.trunk.branches[0].id = "cb2cb2cb".into();
+    all.trunk.branches[0].own[0].id = "cb2cb2cb".into();
+    all.trunk.branches[0].own[1].id = "cb1cb1cb".into();
+    assert_eq!(all.view(NOW).tree.stems[0].stand, Stand::Committed, "a name too short is none");
+    all.turns.notes.push(Note { at: NOW - MINUTE, from: "plants".into(), text: "The first piece, cb1cb1cb.".into() });
+    assert_eq!(all.view(NOW).tree.stems[0].tag, "Committed, 1 of 2 handed over");
+    all.turns.notes.push(Note { at: NOW - MINUTE, from: "plants".into(), text: "The plants are finished: cb2cb2c on claude/b".into() });
+    let v = all.view(NOW);
+    assert_eq!((v.tree.stems[0].stand, v.tree.stems[0].commits[1].end.as_str(), v.tiles[2].figure.as_str()), (Stand::Waits, "Handed over", "1 to merge"));
+    all.trunk.branches[0].merging = true;
+    assert_eq!((stands(&all)[0].1, all.view(NOW).tree.trunk.tag.as_str()), (Stand::Merging, "Merging Plants"));
+    // (Merged whole, its session at nothing: among those merged; the work of the other still goes on.)
+    (all.trunk.branches[0].merging, all.trunk.branches[0].own) = (false, Vec::new());
+    let v = all.view(NOW);
+    assert_eq!((stands(&all), v.tree.merged.iter().map(|m| m.who.as_str()).collect::<Vec<_>>()), (vec![sea], vec!["Plants"]));
+    assert_eq!((v.tree.stems[0].files.len(), v.tree.knots[0].row.end.as_str()), (1, "1 commit"));
+}
+
+#[test]
+fn no_branch_crosses_another_on_its_way_to_the_trunk() {
+    let of = |met: Option<usize>| Stem { met, ..Stem::default() };
+    // (The nearest line to the trunk is that of the one that met it last; one that met it before all that is shown, the furthest.)
+    assert_eq!(pages::branches::lanes(&[of(Some(7)), of(None), of(Some(0)), of(Some(7))]), [2, 4, 1, 3]);
 }
 
 fn bug(short: &str, mend: Mend) -> Bug {

@@ -13,8 +13,8 @@ use crate::read::place::Place;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::turns::Turns;
-use crate::read::{git, issues, logs, sessions, told, turns};
-use crate::view::{Names, Read, View, view};
+use crate::read::{git, issues, logs, sessions, told, turns, written};
+use crate::view::{Names, Read, View, branches, view};
 
 /// How often it looks, ms: whether the window is seen, with the turns and what was told; the sessions; git; the computer; all, unseen.
 const BEAT: i64 = 2000;
@@ -28,6 +28,9 @@ const WORDS: i64 = 10_000;
 /// Everything read, each kept until its own next look.
 #[derive(Default)]
 pub struct Reader {
+    /// How many of the branches' folders each look asks git of the files being written in: none but while they are shown.
+    pub folders: usize,
+    written: written::Reading,
     clock: Clock,
     looked: [i64; 3],
     /// When the words were last made.
@@ -81,6 +84,10 @@ impl Reader {
             new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }
         new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));
+        if self.folders > 0 {
+            let trees = branches::looked(&self.git.1, &self.sessions.1, now);
+            new |= self.written.read(&trees.iter().map(std::path::PathBuf::as_path).collect::<Vec<_>>(), now, self.folders);
+        }
         let told = self.told.0.read(&place.told);
         if *told != self.told.1 {
             self.told.1 = told.clone();
@@ -94,6 +101,7 @@ impl Reader {
             turns: &self.turns.1,
             sessions: &self.sessions.1,
             trunk: &self.git.1,
+            written: self.written.files(),
             issues: &self.issues.1,
             logs: &self.logs.1,
             bugs: &self.bugs,
@@ -107,8 +115,8 @@ impl Reader {
     }
 }
 
-/// Reads until the window is gone (`ask` hung up): what `ask` says, look now. `send` is given each view that differs from the last.
-pub fn run(place: &Place, ask: &Receiver<()>, mut send: impl FnMut(View)) {
+/// Reads until the window is gone (`ask` hung up): what `ask` says, look now, and at so many of the branches' folders from then on. `send` is given each view that differs from the last.
+pub fn run(place: &Place, ask: &Receiver<usize>, mut send: impl FnMut(View)) {
     let mut reader = Reader::default();
     let mut last: Option<View> = None;
     let mut looked = 0;
@@ -122,7 +130,7 @@ pub fn run(place: &Place, ask: &Receiver<()>, mut send: impl FnMut(View)) {
             }
         }
         match ask.recv_timeout(Duration::from_millis(BEAT as u64)) {
-            Ok(()) => looked = 0,
+            Ok(folders) => (reader.folders, looked) = (folders, 0),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
