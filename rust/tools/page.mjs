@@ -5,6 +5,8 @@
 // Orders, each in quotes, done in turn:
 //   'wait playing 300'  till it draws its first frames, so many s at most; 'wait ready 600' till its loading screen is over; 'wait 5' seconds
 //   'reload'            the page opened again in the same browser: a second visit; 'away 10' left for so many s first, all it held let go of
+//   'until <js>'        waited for, five minutes at most
+//   'beside'            another window of the same browser, drawing; asked again: its longest wait between two frames since
 //   'left'              the page left for an empty one: how long till the browser has let go of it, how much of that its card's process worked; 'back' to it
 //   'trace on', 'trace off a'  what the browser's own processes do between the two (its compiling of shaders): in <out>/a.txt, by name
 //   'trace on page'     the page's own threads with them (its Workers' start, its scripts, what it lets go of), each long one told by its time too
@@ -155,12 +157,14 @@ keep('createShaderModule', 'modules', (d) => text(d.code));
 keep('createRenderPipeline', 'render', (d) => ({ ...plain({ ...d, layout: undefined, vertex: undefined, fragment: undefined }), layout: layout(d.layout), vertex: stage(d.vertex), fragment: stage(d.fragment) }));
 keep('createComputePipeline', 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); })();`;
 
-// (What it has the card make, by kind: how many made, let go of by the browser since, destroyed by the game: --counted, in window.counted.)
-const COUNT = `window.counted = {}; (() => { const gone = new FinalizationRegistry((k) => { window.counted[k][1]++; });
+// (What it has the card make, by kind: how many made, let go of by the browser since, destroyed by the game: --counted, in window.counted.
+// Its shaders in window.compiled: the name, asked for and there at, ms.)
+const COUNT = `window.counted = {}; window.compiled = []; (() => { const gone = new FinalizationRegistry((k) => { window.counted[k][1]++; });
 const kinds = ['Buffer', 'Texture', 'BindGroup', 'BindGroupLayout', 'PipelineLayout', 'ShaderModule', 'RenderPipelineAsync', 'ComputePipelineAsync', 'CommandEncoder', 'QuerySet', 'Sampler'];
 for (const [of, names] of [[GPUDevice.prototype, kinds.map((k) => 'create' + k)], [GPUTexture.prototype, ['createView']]]) for (const n of names) {
   const [was, c] = [of[n], window.counted[n.slice(6)] = [0, 0, 0]];
-  of[n] = function (...a) { const made = was.apply(this, a); c[0]++; const see = (m) => gone.register(m, n.slice(6)); if (made instanceof Promise) made.then(see, () => {}); else see(made); return made; };
+  of[n] = function (...a) { const made = was.apply(this, a); c[0]++; const see = (m) => gone.register(m, n.slice(6));
+    if (made instanceof Promise) { const one = [a[0].label, Math.round(performance.now()), 0]; window.compiled.push(one); made.then((m) => { one[2] = Math.round(performance.now()); see(m); }, () => {}); } else see(made); return made; };
 }
 for (const [of, k] of [[GPUBuffer.prototype, 'Buffer'], [GPUTexture.prototype, 'Texture']]) { const was = of.destroy; of.destroy = function () { window.counted[k][2]++; return was.call(this); }; } })();`;
 
@@ -234,6 +238,8 @@ const KEYS = { Escape: 27, Space: 32, Tab: 9, Enter: 13, ShiftLeft: 16 };
 const key = (type, code) => ask('Input.dispatchKeyEvent', { type, code, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code === 'Space' ? ' ' : code, windowsVirtualKeyCode: KEYS[code] ?? code.charCodeAt(code.length - 1) });
 const mouse = (type, more = {}) => ask('Input.dispatchMouseEvent', { type, x: pointer[0], y: pointer[1], ...more });
 let pointer = [wide / 2, tall / 2];
+// (The window beside: 'beside'.)
+let other = null;
 const PLAYING = '(() => { const t = window.watched.titles.filter((t) => /frames a second/.test(t[1])); return t.length ? t[0][0] : 0; })()';
 
 const does = {
@@ -300,6 +306,26 @@ const does = {
   },
   async reload() { [ready, navigated] = [0, Date.now()]; await ask('Page.reload'); },
   async away(s) { await ask('Page.navigate', { url: 'about:blank' }); await sleep(Number(s) * 1000); [ready, navigated] = [0, Date.now()]; await ask('Page.navigate', { url: address }); },
+  async until(...js) {
+    for (const from = Date.now(); Date.now() - from < 300_000; await sleep(100)) if (await evaluated(js.join(' ')).catch(() => false)) return `after ${((Date.now() - from) / 1000).toFixed(1)} s`;
+    throw new Error('it did not come');
+  },
+  async beside() {
+    if (!other) {
+      const all = new WebSocket((await (await fetch(`http://127.0.0.1:${debug}/json/version`)).json()).webSocketDebuggerUrl);
+      await new Promise((r) => { all.onopen = r; });
+      let [n, told] = [0, new Map()];
+      all.onmessage = (m) => { const d = JSON.parse(m.data); told.get(d.id)?.(d.result); };
+      const tell = (method, params, sessionId) => new Promise((r) => { told.set(++n, r); all.send(JSON.stringify({ id: n, method, params, sessionId })); });
+      const { targetId } = await tell('Target.createTarget', { url: 'about:blank', newWindow: true });
+      const { sessionId } = await tell('Target.attachToTarget', { targetId, flatten: true });
+      other = async (expression) => (await tell('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+      await other(`document.body.innerHTML = '<canvas width=400 height=300>'; window.most = 0; { const c = document.querySelector('canvas').getContext('2d'); let was = performance.now();
+        const on = (t) => { window.most = Math.max(window.most, performance.now() - was); was = performance.now(); c.fillStyle = 'hsl(' + (t / 10) % 360 + ' 80% 50%)'; c.fillRect(0, 0, 400, 300); requestAnimationFrame(on); }; requestAnimationFrame(on); } 0`);
+      return 'open';
+    }
+    return `its longest wait between two frames: ${Math.round(await other('(() => { const m = window.most; window.most = 0; return m; })()'))} ms`;
+  },
   async left() {
     const [was, from] = [worked(), Date.now()];
     await ask('Page.navigate', { url: 'about:blank' });
