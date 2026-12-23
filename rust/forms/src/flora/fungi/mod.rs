@@ -433,7 +433,7 @@ impl Mushroom {
         self.tall = p.full.chunks_exact(STRIDE).fold(0f64, |t, c| t.max(f64::from(c[1])));
         self.scale = 1.0 / self.tall;
         self.sized = [0.66 * self.tall, 0.34 * self.tall];
-        self.ball = super::cacti::ball_from(&p.full, self.scale);
+        self.ball = super::cacti::ball_from(&[&p.full], self.scale);
         self.mean = mean_leaf(&p.full);
     }
 

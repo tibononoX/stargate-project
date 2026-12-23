@@ -467,7 +467,7 @@ impl Herb {
         self.tall = p.full.chunks_exact(STRIDE).fold(0f64, |t, c| t.max(f64::from(c[1])));
         self.scale = 1.0 / self.tall;
         self.sized = [0.7 * self.tall, 0.3 * self.tall];
-        self.ball = super::cacti::ball_from(&p.full, self.scale);
+        self.ball = super::cacti::ball_from(&[&p.full], self.scale);
         self.mean = if self.skinned() { mul(self.skin, 0.95) } else { mean_leaf(&p.full) };
     }
     /// Whether it is a skin alone, no leaves: moss, lichen, a cushion, an earth hummock, breathing roots.
