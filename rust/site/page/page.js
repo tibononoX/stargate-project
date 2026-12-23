@@ -1,6 +1,9 @@
 // The page round the game (docs/systems/the-page.md): Chromium alone, the game's code and its sound's clips fetched, then Play.
 // The page's own words in its address, not the game's: ?faults (see below), ?play (started at once, its sound silent till a click).
 const OWN = ['faults', 'play'];
+// Where the names of the worlds' packs are kept, the last played first; how many bytes of packs are read before the game starts: some two places.
+const PLAYED = 'stargate-galaxy/worlds';
+const READ = 160e6;
 // Each of its other threads' stack, bytes: as large as a computer's that makes a world.
 const STACK = 8 << 20;
 const $ = (id) => document.getElementById(id);
@@ -42,6 +45,27 @@ async function hands(site, many) {
   })));
 }
 
+// What was made of the worlds at the visits before, read while the page loads, then what is made at this one written (kept.js).
+const keeper = new Worker('kept.js', { type: 'module' });
+const played = () => { try { return JSON.parse(localStorage.getItem(PLAYED)) ?? []; } catch { return []; } };
+const had = new Promise((there) => {
+  keeper.onmessage = ({ data }) => {
+    if (data.wrong) console.info(`not kept: ${data.wrong}`);
+    there(data.had ?? []);
+  };
+  keeper.onerror = () => there([]);
+  keeper.postMessage({ does: 'read', order: played(), most: READ });
+});
+function keeps(site) {
+  const made = site.worlds_made();
+  if (made.length) localStorage.setItem(PLAYED, JSON.stringify([...new Set([...made.reverse(), ...played()])].slice(0, 40)));
+  const one = site.to_keep();
+  if (!one) return;
+  const [name, bytes] = [one.name(), one.bytes()];
+  window.game.kept = (window.game.kept ?? 0) + bytes.byteLength;
+  keeper.postMessage({ does: 'write', name, bytes }, [bytes.buffer]);
+}
+
 async function load() {
   const from = performance.now();
   const [site, clips] = await Promise.all([
@@ -62,12 +86,17 @@ async function load() {
     await new Promise((r) => setTimeout(r, 30));
     const starting = new site.Starting();
     for (const [name, mp3] of clips) starting.clip(name, mp3);
+    for (const { name, bytes } of (await had).splice(0)) {
+      window.game.had = (window.game.had ?? 0) + bytes.byteLength;
+      keeper.postMessage({ does: 'whole', name, at: starting.had(name, new Uint8Array(bytes)) });
+    }
     const args = [...new URLSearchParams(location.search)].filter(([k]) => !OWN.includes(k)).map(([k, v]) => (v ? `--${k}=${v}` : `--${k}`));
     const begun = performance.now();
     try {
       window.game.hands = starting.hands(navigator.hardwareConcurrency || 4);
       await hands(site, window.game.hands);
       await site.start(starting, args, $('game'));
+      setInterval(() => keeps(site), 500);
       window.started = { ms: Math.round(performance.now() - begun) };
       $('start').remove();
       $('game').focus();

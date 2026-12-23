@@ -1,9 +1,11 @@
 //! The game in a page (docs/systems/the-page.md): what the page gives the window in the place of a computer's (its canvas, its card already had, the
 //! sound's clips already fetched), where the settings are kept, how a fault is said.
 use std::cell::RefCell;
+use std::sync::OnceLock;
 
 use sound::clips::Clips;
 use wasm_bindgen::JsCast;
+use world::kept::Keeper;
 
 use crate::card::Card;
 
@@ -23,6 +25,9 @@ impl Page {
         crate::heard::Heard::of(self.clips.borrow_mut().take().unwrap_or_default())
     }
 }
+
+/// Who keeps what the worlds' rules take long to make, from one visit to the next (`packed.rs`): told by the page before the window opens.
+pub static KEEPER: OnceLock<Keeper> = OnceLock::new();
 
 /// Where a file of ours is kept in the browser: its storage, by its name.
 fn key(name: &str) -> String {

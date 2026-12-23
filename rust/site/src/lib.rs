@@ -5,11 +5,12 @@ mod memory;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use base::held::held;
 use base::jobs::{Life, Pool};
 use desk::card::Card;
+use desk::packed::Packs;
 use desk::reports::Reports;
 use desk::told::Told;
 use desk::web::{Page, said};
@@ -42,6 +43,35 @@ pub fn live() {
     }
 }
 
+/// What was made of the worlds, kept by the browser (`page/kept.js`).
+static PACKS: LazyLock<Arc<Packs>> = LazyLock::new(Arc::default);
+/// So many bytes written at a time at the most, but one larger.
+const WRITTEN: usize = 8 << 20;
+/// Something to be written at the end of a world's pack.
+#[wasm_bindgen]
+pub struct ToKeep {
+    name: String,
+    bytes: Vec<u8>,
+}
+#[wasm_bindgen]
+impl ToKeep {
+    pub fn name(&self) -> String {
+        self.name.clone()
+    }
+    pub fn bytes(self) -> Vec<u8> {
+        self.bytes
+    }
+}
+#[wasm_bindgen]
+pub fn to_keep() -> Option<ToKeep> {
+    PACKS.taken(WRITTEN).map(|(name, bytes)| ToKeep { name, bytes })
+}
+/// The packs of the worlds made since the last time, by name, the last one last.
+#[wasm_bindgen]
+pub fn worlds_made() -> Vec<String> {
+    PACKS.asked()
+}
+
 #[wasm_bindgen]
 impl Starting {
     #[wasm_bindgen(constructor)]
@@ -55,6 +85,10 @@ impl Starting {
             Ok((pcm, rate)) => self.clips.add(name, pcm, rate),
             Err(e) => said(&format!("sound: {name}: {e}")),
         }
+    }
+    /// A world's pack as it was kept: how much of it is whole, where what comes next is to be written.
+    pub fn had(&mut self, name: &str, bytes: Vec<u8>) -> usize {
+        PACKS.had(name, bytes)
     }
     /// Its jobs' threads, on a computer that runs so many at once: how many Workers are to call `live` before the game starts. None, if it was built
     /// without them (tools/web.ps1): its jobs are then done by the page's own thread.
@@ -88,6 +122,7 @@ pub async fn start(starting: Starting, mut args: Vec<String>, canvas: web_sys::H
         said(&format!("the game stopped: {p}"));
         was(p);
     }));
+    let _ = desk::web::KEEPER.set(PACKS.keeper());
     let card = Card::for_canvas(canvas.clone()).await?;
     let page = Page { canvas, card: RefCell::new(Some(card)), clips: RefCell::new(Some(starting.clips)) };
     let pool = starting.pool.unwrap_or_else(Pool::for_this_computer);
