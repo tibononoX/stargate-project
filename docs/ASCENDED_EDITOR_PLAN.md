@@ -15,6 +15,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | [05](ascended-editor-plan/05-the-planet-viewer.md) | **The Planet Viewer** (the owner, 2026-12-22): a planet step by step as the Rust map makes it, flat or a globe, what is under the pointer; its phases AV1 to AV3 | 56 |
 | [06](ascended-editor-plan/06-the-model-viewer.md) | **The Model Viewer** (the owner, 2026-12-22): the game's gate, DHD, jumper, man, rocks and small plants one at a time, turned round by hand, their states; what the web's page had and what waits | 34 |
 | [07](ascended-editor-plan/07-driven-while-open.md) | **Driven while open** (the owner, 2026-12-23): the editor and the game given orders in one open copy, by files (AD1); a page for Claude's browser (AD2) dropped | 50 |
+| [08](ascended-editor-plan/08-driving-by-goals.md) | **Driven by goals, not keys** (the owner, 2026-12-23): where the time goes when a session drives a copy, how others do it, one order for one thing a player does (walk to it, use it, sit, dial, fly), answers that say what F would do; its phases DG1 and DG2 to be built now, DG3 and DG4 waiting for the owner's OK | 124 |
 
 ## What the owner chose (2026-12-21)
 
