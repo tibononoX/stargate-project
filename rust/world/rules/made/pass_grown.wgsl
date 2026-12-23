@@ -562,7 +562,7 @@ fn main_() {
                         } else {
                           var t21_: u32;
                           if (u < cloud) {
-                            t21_ = select(16u, 17u, u / cloud < 0.8);
+                            t21_ = cloudTreeOf(u / cloud, q);
                           } else {
                             var t20_: u32;
                             if (r < firs) {

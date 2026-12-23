@@ -123,7 +123,7 @@ fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
 /// The block of a world, its planet's map made: its cells' covers read once, for its trees and its grass.
 pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     let covers = covers_of(map);
-    let forms = own_forms::forms_of(world.seed);
+    let forms = trees::forms_on(map, own_forms::forms_of(world.seed), &covers);
     let trees = trees_by_in(&roles_by(map, forms, &covers), (map, forms), world.seed, (world.env, world.system, world.body), world.saved);
     let grass = grass_for(map, &covers, world);
     let mut w = with(world, map, trees.as_ref(), grass.as_ref());
@@ -152,7 +152,7 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
     let locked = world.env.day.locked.is_some();
     let (bulge, look, shift) = bulges_of(world.seed);
     let (kit, c) = (&map.kit, &map.craters);
-    let forms = own_forms::forms_of(world.seed);
+    let forms = trees.map_or_else(|| own_forms::forms_of(world.seed), |t| t.forms);
     World_ {
         R_: radius as f32,
         twiceR_: (2.0 * radius) as f32,

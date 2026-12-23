@@ -4,7 +4,8 @@ use rules::system::{PlanetBody, StarSystem};
 use serde::Serialize;
 
 use super::covers::{Cover, cell_areas, covers_of, off_maps};
-use super::kinds::{KINDS, Kind, Spot};
+use super::kinds::{KINDS, Kind, Spot, cool_cloud, jungles};
+use super::own_forms::CLOUDED;
 use crate::map::GlobeMap;
 use crate::map::climate::edge_of;
 use crate::map::covers::QuickBiome as Q;
@@ -60,7 +61,7 @@ const ASKS: [(Kind, Want, Most); 30] = {
         (Kind::Mangrove, Want { tall: 0.5, stilts: Some(true), keeps: true, ..PLAIN }, Most::Any),
         // (The desert's column, ribbed, the plant maker's (docs/plant-maker-plan/04): grown only on a world with the cactus form, `RIBBED_ON`.)
         (Kind::ColumnCactus, Want::a(Sort::Ribbed), Most::Any),
-        // (The monsoon forest's bamboo, one of five forms, the plant maker's (docs/plant-maker-plan/03): its culms its own maker's.)
+        // (The monsoon forest's bamboo, or the cloud forest's, one of five forms, the plant maker's (docs/plant-maker-plan/03): its culms its own maker's.)
         (Kind::Bamboo, Want::a(Sort::Culms), Most::Any),
     ]
 };
@@ -92,7 +93,30 @@ struct Sum([f64; 7]);
 
 /// Every so many of the map's cells asked which kinds its rule grows there, and in the covers beside it that are on no map. In the order they are met.
 pub fn roles_of(map: &GlobeMap, forms: i32) -> Vec<(Kind, Role)> {
-    roles_by(map, forms, &covers_of(map))
+    let covers = covers_of(map);
+    roles_by(map, forms_on(map, forms, &covers), &covers)
+}
+/// How much cooler a cell's own mountains are than its mean, °C, by how high it stands, m: they rise over it about as much as it does over its sea, half a
+/// kilometre at most (6.5 °C a kilometre). A jungle's cloud forests stand there: hardly a cell is cool enough on the mean, while the card has each place at its
+/// own height (world/rules/ground.wgsl).
+pub fn cooler_up(high: f64) -> f64 {
+    0.0065 * high.clamp(0.0, 500.0)
+}
+/// A world's forms (`own_forms::forms_of`) with what its land says of them: `CLOUDED` where its jungles' mountains and its mild woods' are cloud forest more
+/// than its jungles' lowlands are monsoon forest. It has one bamboo (slot 18, every tree's slot taken): the mountains' there, the monsoon's elsewhere.
+pub fn forms_on(map: &GlobeMap, forms: i32, covers: &[Option<Q>]) -> i32 {
+    let areas = cell_areas(map.size);
+    let mut much = [0.0; 2];
+    for (c, on) in covers.iter().enumerate().filter(|(_, on)| matches!(on, Some(Q::Jungle | Q::Woods))) {
+        let at = |list: &[f32], k: usize| f64::from(list[4 * c + k]);
+        let (high, mean, rain, term) = (at(&map.cells, 0), at(&map.cells, 1), at(&map.cells, 2), at(&map.climate, 1));
+        let wets = rain / edge_of(mean, term);
+        let shares = if *on == Some(Q::Woods) { [cool_cloud(mean, at(&map.climate, 0), high), 0.0] } else { [jungles(mean - cooler_up(high), wets)[0], jungles(mean, wets)[1]] };
+        for (sum, share) in much.iter_mut().zip(shares) {
+            *sum += share * f64::from(areas[c % areas.len()]);
+        }
+    }
+    if much[0] > much[1] { forms | CLOUDED } else { forms & !CLOUDED }
 }
 /// The same, its cells' covers told.
 pub fn roles_by(map: &GlobeMap, forms: i32, covers: &[Option<Q>]) -> Vec<(Kind, Role)> {
@@ -122,7 +146,7 @@ pub fn roles_by(map: &GlobeMap, forms: i32, covers: &[Option<Q>]) -> Vec<(Kind, 
     };
     sums.into_iter().map(role).collect()
 }
-/// Ten of a cell's trees, half in its valleys, half on its ridges, two where the wood is thin at its limit.
+/// Ten of a cell's trees, half in its valleys, half on its ridges, two where the wood is thin at its limit; a jungle's ridges as cool as its mountains.
 fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &mut Vec<(Kind, Sum)>) {
     let at = |list: &[f32], k: usize| f64::from(list[4 * c + k]);
     let (high, mean, rain) = (at(&map.cells, 0), at(&map.cells, 1), at(&map.cells, 2));
@@ -134,11 +158,12 @@ fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &m
     };
     for k in 0..10 {
         let floor = f64::from(k % 2);
+        let warm = if cover == Cover::Map(Q::Jungle) && floor < 0.5 { mean - cooler_up(high) } else { mean };
         let spot = Spot {
             cover,
             firs,
-            warm: mean,
-            summer: mean + swing,
+            warm,
+            summer: warm + swing,
             wets: rain / edge_of(mean, term),
             grown: if k % 5 == 0 { 0.2 } else { 1.0 },
             wooded: 0.8,
@@ -154,7 +179,7 @@ fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &m
             sums.len() - 1
         });
         let w = weight / 10.0;
-        for (sum, v) in sums[i].1.0.iter_mut().zip([1.0, mean, swing, rain, term, least, cover.open()]) {
+        for (sum, v) in sums[i].1.0.iter_mut().zip([1.0, warm, swing, rain, term, least, cover.open()]) {
             *sum += w * v;
         }
     }
@@ -173,6 +198,8 @@ pub fn place_of(mean: f64, swing: f64, rain: f64, term: f64, least: f64, open: f
 #[derive(Clone, Debug)]
 pub struct WorldTrees {
     pub world: TreeWorld,
+    /// The forms it was asked with, its land's with them (`forms_on`): its block tells its rules the same.
+    pub forms: i32,
     pub species: Vec<(Kind, Species)>,
     /// Each of them whole, in the same order: all its trees are grown, meshed and coloured by.
     pub wholes: Vec<Whole>,
@@ -206,7 +233,9 @@ pub fn trees_of(map: &GlobeMap, forms: i32, seed: u32, env: &Environment, system
 }
 /// The same, its cacti's forms as the Ascended Editor saved them (`saved`).
 pub fn trees_of_in(map: &GlobeMap, forms: i32, seed: u32, (env, system, body): (&Environment, &StarSystem, &PlanetBody), saved: &Saved) -> Option<WorldTrees> {
-    trees_by_in(&roles_of(map, forms), (map, forms), seed, (env, system, body), saved)
+    let covers = covers_of(map);
+    let forms = forms_on(map, forms, &covers);
+    trees_by_in(&roles_by(map, forms, &covers), (map, forms), seed, (env, system, body), saved)
 }
 /// The same, by the kinds its covers grow (`roles_of`) and its own forms (`own_forms`).
 pub fn trees_by(roles: &[(Kind, Role)], (map, forms): (&GlobeMap, i32), seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
@@ -226,7 +255,7 @@ pub fn trees_by_in(
     let world = TreeWorld::of(env, system, body);
     let role = |kind: Kind| roles.iter().find(|(k, _)| *k == kind).map(|(_, role)| role);
     let none = [0f32; KINDS];
-    let mut t = WorldTrees { world, species: Vec::new(), wholes: Vec::new(), shares: Vec::new(), reach: none, foot: none, ancient: none, dead: none, low: Vec::new() };
+    let mut t = WorldTrees { world, forms, species: Vec::new(), wholes: Vec::new(), shares: Vec::new(), reach: none, foot: none, ancient: none, dead: none, low: Vec::new() };
     for (kind, want, most) in ASKS {
         let Some(role) = role(kind) else { continue };
         if kind == RIBBED_ON.0 && forms & RIBBED_ON.1 == 0 {
@@ -275,7 +304,7 @@ fn picked((kind, want, most): (Kind, Want, Most), seed: u32, role: &Role, t: &Wo
     // (A column cactus by its forms' ranges as saved: the code's where none are.)
     let made = |s: u32| match want.sort {
         Sort::Ribbed => super::cacti::column_whole(s, (&role.place, &t.world), want, saved),
-        Sort::Culms => super::bamboo::bamboo_whole(s, (&role.place, &t.world), want, saved),
+        Sort::Culms => super::bamboo::bamboo_whole(s, (&role.place, &t.world), want, t.forms & CLOUDED != 0, saved),
         _ => whole_of(s, &role.place, &t.world, want),
     };
     let wholes: Vec<Whole> = (0..among + SPARE).map(|k| made(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32))).collect();

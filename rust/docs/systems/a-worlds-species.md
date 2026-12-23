@@ -58,8 +58,10 @@ Rust's own (`world/tests/given/ours/trees.jsonl`), which differs from today's in
 A monsoon forest's bamboo (kind 18) leaves it too (the plant maker's slice 3, docs/plant-maker-plan/03-bamboo.md): today's Rust stood a reach and a
 thickness by hand and drew nothing. Now one of five forms by its seed and its place, a clump a tree, never old nor dead (`APART`), by its own maker
 (`forms::flora::culms`, `numbers::bamboo`); in tracts, not sown evenly (`world/rules/bamboo.wgsl`), one in five of the forest's trees over all as
-before, so that every other kind keeps its share. `the_plants_of_a_world_are_today_s` is held to the Rust's own copy, apart in kinds 12 and 18
-alone; `trees_and_stones_stand_where_today_s_do` passes as written (99 of 14,149 trees of another kind, all in monsoon forests).
+before, so that every other kind keeps its share. On a world with more cloud forest than monsoon forest it is the mountain form, among the cloud
+forest's trees, the jungle's and the mild woods' high ones alike (`cloudTreeOf`), and its monsoon forest has none (`own_forms::CLOUDED`, its land's and not its seed's: `trees::forms_on`). A jungle's ridges are asked at
+their own coolness, not their cell's mean (`trees::cooler_up`): its mossy trees, its tree ferns and that bamboo stand there.
+`the_plants_of_a_world_are_today_s` was held to the Rust's own copy, apart in kinds 12 and 18 alone (it fails since the climate's mending, ticket 46); `trees_and_stones_stand_where_today_s_do` passes as written (99 of 14,149 trees of another kind, all in monsoon forests).
 
 ## Cost
 
