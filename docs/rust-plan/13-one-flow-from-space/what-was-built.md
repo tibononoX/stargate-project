@@ -133,3 +133,6 @@ waits with the speed pass. Not timed yet: the whole step's cost.
 - **Rock ledges, the slopes of fallen stones under them, and fans** (N2, the same page): steep slopes have hard layers of rock, tilted and broken off, never a line round a hill; a gully that
   reaches flat ground goes on as a low fan. The rivers' beds, banks and bars were there already (9a). The relief's height and its slope are now one function's (`laid_`), where they were two
   written side by side. Against the reference at the same place: 0.61 to 2.30 by the parts' means, 1 to 100 km.
+- **The ground by what made it** (N3, and N6's wet by its water; [the ground](../../../rust/docs/systems/ground.md)): covers meet along the land's own hollows and rises down to a stride, not in
+  round patches with cut edges; steep slopes are stony, near and from afar alike; the patches underfoot crumble at their edges; the ground is wet and silted by its water. Materials were met by
+  their heights already. Against the reference at the same place: 0.44 to 2.32 by the parts' means, 1 to 100 km (10 km: 1.63 before, 0.44 now).

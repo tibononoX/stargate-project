@@ -1383,8 +1383,8 @@ function Start-Apart([string]$call, $with) {
 
 $script:freeing = $null   # what is being deleted: it goes on with the list closed, and is told again as it is opened
 $script:cached = $null    # the list open: what its thread found, its window's parts
-$CacheKinds = @('Everything', 'Builds', 'Compiled shaders', 'Graphics driver')
-$CacheKindOf = @('', 'builds', 'shaders', 'driver')
+$CacheKinds = @('Everything', 'Builds', 'Shared libraries', 'Compiled shaders', 'Graphics driver')
+$CacheKindOf = @('', 'builds', 'libraries', 'shaders', 'driver')
 $CacheAges = @(0, 1, 3, 7)
 
 # A row as it stands: what is said of it, and whether it may be deleted alone, and with all.
@@ -1397,8 +1397,8 @@ function Get-CacheState($r) {
     elseif ($r.Use) { $said = $r.Use; $tint = $C.Amber }
     elseif ($r.Git) { $said = 'a git checkout: not a cache' }
     elseif ($r.Bytes -ge 0) {
-        # (The driver's is every game's: by itself only, never with all.)
-        $alone = $true; $all = -not $r.Other.Count -and $r.Kind -ne 'driver'
+        # (The driver's is every game's, the libraries every session's: by themselves only, never with all.)
+        $alone = $true; $all = -not $r.Other.Count -and $r.Kind -notin 'driver', 'libraries'
         if ($r.Other.Count) {
             $n = $r.Other.Count
             $said = "holds other files`n" + (@($r.Other | Select-Object -First 3) -join ', ') + $(if ($n -gt 3) { ", $($n - 3) more" } else { '' })
@@ -1409,12 +1409,13 @@ function Get-CacheState($r) {
 }
 function Get-CacheName($r) {
     if ($r.Kind -eq 'driver') { return "$($r.Name)`nshared with your other games" }
+    if ($r.Kind -eq 'libraries') { return "$(Split-Path -Leaf $BuildRoot)\$($r.Name)`nused by every session's builds" }
     if ($r.Apart) { return "$(Split-Path -Leaf $BuildRoot)\$($r.Name)" }
     $of = $script:rows | Where-Object { $_.Dir -and $_.Dir -eq $r.Worktree } | Select-Object -First 1
     if ($of) { return $of.Name + $(if ($of.Session) { "`n" + $of.Session } else { '' }) }
     return $r.Name
 }
-function Get-CacheLoss([string]$kind) { switch ($kind) { 'shaders' { 'next start slower' } 'driver' { 'every game''s next start slower' } default { 'next build in full' } } }
+function Get-CacheLoss([string]$kind) { switch ($kind) { 'shaders' { 'next start slower' } 'driver' { 'every game''s next start slower' } 'libraries' { 'next first build slower' } default { 'next build in full' } } }
 
 # The rows the two dropdowns let through, the longest unused first once all are measured.
 function Get-CacheShown {
@@ -1514,8 +1515,9 @@ function Show-Caches {
     $help.Text = '?'; $help.Font = New-Font $read 10 'Bold'; $help.ForeColor = $C.Cyan; $help.AutoSize = $true; $help.Cursor = 'Hand'; $help.Location = New-Object Drawing.Point(104, 5)
     $help.Add_Click({
             $null = Show-Ask ("Compiled shaders: made again at the game's next start there, which is then slower.`nBuilds: made again by the next build there, in full, some minutes.`n" +
+                "Shared libraries: what every session's builds take ready made. Deleted only by its own button; made again as they build.`n" +
                 "Graphics driver: its own copy of every game's shaders, not ours alone. Deleted only by its own button; made again as each game starts.`n`n" +
-                "One in use cannot be deleted: a game, a tool or cargo runs from it, or its dev runner is open.`nOne that holds other files (pictures, copies of the game) is left out of Delete all.") '' $script:cached.Window 'WHAT IS LOST' 100
+                "One in use cannot be deleted: a game, a tool or cargo runs from it, or its dev runner is open.`nOne that holds other files (pictures, copies of the game) is left out of Delete all.") '' $script:cached.Window 'WHAT IS LOST' 130
         })
     foreach ($handle in $head, $h1, $words) { $handle.Add_MouseDown({ param($s, $e) if ($e.Button -eq 'Left') { $this.FindForm().Drag() } }) }
     $kindPick = New-Pick $CacheKinds 0 190 { Update-Caches }
@@ -1555,8 +1557,11 @@ function Show-Caches {
             if ($r.Kind -eq 'driver') {
                 $text = "Delete what the graphics driver keeps ($name), $(Get-CacheSize $r.Bytes)?`n`nIt is shared with your other games: the next start of this game, and of each of them, is slower while the driver compiles again. What a running program holds stays."
             }
+            if ($r.Kind -eq 'libraries') {
+                $text = "Delete the shared libraries ($name), $(Get-CacheSize $r.Bytes)?`n`nEvery session's builds take them from there: the next build from nothing, in any of them, is some minutes longer, once. Builds under way go on."
+            }
             if ($r.Other.Count) { $text += "`n`nWith them, for good, what is no cache: " + (@($r.Other | Select-Object -First 12) -join ', ') + $(if ($r.Other.Count -gt 12) { " and $($r.Other.Count - 12) more" } else { '' }) + '.' }
-            Invoke-Clear @($r) $text $(if ($r.Other.Count) { 60 } elseif ($r.Kind -eq 'driver') { 40 } else { 0 })
+            Invoke-Clear @($r) $text $(if ($r.Other.Count) { 60 } elseif ($r.Kind -in 'driver', 'libraries') { 40 } else { 0 })
         })
 
     $foot = New-Object Windows.Forms.Panel

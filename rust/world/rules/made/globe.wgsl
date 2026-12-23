@@ -444,6 +444,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let grass: vec3f = mix(tonesOf(32, 0), tonesOf(0, 0), north);
   let leaf: vec3f = mix(tonesOf(32, 1), tonesOf(0, 1), north);
   let soil0_: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);
+  stonyBy(n.y, steepOver(n.y, landHigh_), 0.0, farSteepW_);
   let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
   // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
   // much of its open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
@@ -453,7 +454,8 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // (Standing as its covers' trees stand, under one roof or in groves (biomeKit.ts stand); where it lies is too small to see from here.)
   let stood_: f32 = woodsBy(q, px, 0.03, standHere(0.0, 0.0, 0.0));
   let woods: f32 = crownsShown(stood_ * wooded, grazes_, 1e9);
-  let bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw19_ + cw25_ + cw27_ + cw30_;
+  var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw19_ + cw25_ + cw27_ + cw30_;
+  bareSoil = mix(bareSoil, 1.0, 0.8 * stony_);
   floor_ = floorShare(stood_ * wooded, bareSoil);
   let tundra_: f32 = 0.08 * cw2_;
   let dry: f32 = cw9_;
