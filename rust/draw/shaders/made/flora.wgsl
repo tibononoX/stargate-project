@@ -3133,6 +3133,7 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   if (mat == 33) {
     let q: vec3f = at * 9.0;
     let f: f32 = fbm3_plant(q);
+    *foliage = 1.0;
     return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant(q * 3.0)), smoothstep(0.3, 0.55, f) * 0.8 + 0.12);
   }
   // A cactus's skin: ribs (u: a crest at each whole number), pale stars of spines along their crests every few centimetres; a pad's, dotted

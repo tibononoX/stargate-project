@@ -385,7 +385,8 @@ fn hummock(k: &Herb, l: &mut Level) -> Mesh {
     let (steps, sides) = if l.mid { (3, 8) } else { (5, 14) };
     let up = |s: u32| f64::from(s) / f64::from(steps) * FRAC_PI_2;
     let profile: Vec<[f64; 2]> = (0..=steps).map(|s| [(half * cos(up(s))).max(0.002), -0.005 + high * sin(up(s))]).collect();
-    turned(&mut m, [0.0; 3], &profile, sides, k.skin, 33.0, (0.07, seed(k)));
+    // (Its turf in its own colour: 33, a mossy mound's, is painted the same green on every world.)
+    turned(&mut m, [0.0; 3], &profile, sides, k.skin, 44.0, (0.07, seed(k)));
     for _ in 0..if l.mid { 50 } else { 130 } {
         let d: [f64; 4] = core::array::from_fn(|_| r.share());
         let (a, out) = (d[0] * TAU, sqrt(d[1]) * 0.98);

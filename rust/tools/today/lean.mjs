@@ -247,6 +247,9 @@ const HIGH = [
   ['smoothstep(0.6, 0.68, vn3_plant(at * 55.0 + 3.1)) * min(1.0, tr.u_blooms[v_h].w * 2.0)', 'herbDots_(at) * min(1.0, tr.u_blooms[v_h].w * 2.0)'],
   ['smoothstep(0.6, 0.68, vn3_sprigged(at * 55.0 + 3.1)) * min(1.0, pn.u_bloom.w * 2.0)', 'herbDots_(at) * min(1.0, pn.u_bloom.w * 2.0)'],
   ['  if (mat == 33) {\n    let q: vec3f = at * 4.0;', '  if (mat == 33) {\n    let q: vec3f = at * 9.0;'],
+  // (A mossy mound's moss is a leaf's: in its world's own colour, as its plants are.)
+  ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant('],
+  ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged('],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
