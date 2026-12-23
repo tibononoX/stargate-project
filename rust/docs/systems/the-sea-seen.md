@@ -21,7 +21,7 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
 ## How it is built
 
 - Each wave is one thing at three sizes (after Bruneton, Neyret and Holzschuch, 2010, without their moved mesh): wider than a pixel it leans the surface; narrower, its slopes go into how rough the pixel is; from orbit all of them have. The light is the same at every height: only which half has it changes.
-- Seventeen sizes of waves half an octave apart from 90 m down, two a size, crossing; the longest as long as its wind can raise. They come in groups: where a size runs high, and how far its crests fall behind, are two soft fields (`groupsAt`). Without them the waves wove a regular cloth over the sea.
+- Seventeen sizes of waves half an octave apart from 90 m down, two a size, crossing; the longest as long as its wind can raise. They come in groups: where a size runs high, and how far its crests fall behind, are two soft fields (`groupsAt`; no whole number divided in it: a card does that so slowly that it was half of what the waves cost). Without them the waves wove a regular cloth over the sea.
 - The wind by its belts, 4, 6 and 10 m/s (`windOver`), a lake's 0.45 of it. How far its slopes spread by it as Cox and Munk measured in 1954: 0.003 + 0.00512 a m/s.
 - What is given back: the sky the surface leans to by a rough sea's own share (Fresnel's), the star's light spread over the slopes not told one by one.
 

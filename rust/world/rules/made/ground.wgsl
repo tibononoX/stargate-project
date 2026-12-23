@@ -80,6 +80,9 @@ fn sunnyOf(n: vec3f) -> f32 {
   return -sign(v_north.z) * smoothstep(0.05, 0.3, abs(v_north.z)) * dot(n.xz, v_north.xy);
 }
 
+// Whether the tones of its covers, their woods and their stands are asked too: not where a ring holds its ground.
+var<private> tonesToo_: bool = true;
+
 fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   nearWay_ = way;
   toneQ_ = q;
@@ -120,6 +123,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   }
   let north: f32 = smoothstep(-0.05, 0.05, v_north.z);
   north_ = north;
+  if (tonesToo_) {
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
   var top: i32 = 0;
   var most: f32 = cw0_;
@@ -273,6 +277,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   woodedC_ *= 0.20 + 0.80 * grown_;
   standC_ = standHere(v_shape.x, v_shape.y, sunnyOf(n));
   firsC_ = firShare(warm, field);
+  }
   // (Its season now: its winter's warmth at its year's coldest, the field making its snow's edge ragged.)
   let snowField_: f32 = field - 2.0 * farField(nearWay_, 0.0);
   seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;

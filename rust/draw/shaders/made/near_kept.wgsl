@@ -70,6 +70,7 @@ fn main_() {
     asks_ = pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0236);
   }
   if (asks_) {
+    tonesToo_ = ring_ < 0 || off > fr.u_nearGround.x;
     finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   }
