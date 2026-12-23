@@ -26,7 +26,7 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
   in the background while you write the next piece; Rust is built with `--profile live` only; each finished piece is committed on your own branch and handed to the one session
   that merges into `rust-conversion`; before each step you merge `rust-conversion` into your branch and settle the conflicts; a program is never started again to look at
   its next page.
-- One phase of a plan at a time; don't start the next one without an OK. Mark it done in its plan when it is.
+- One phase of a plan at a time; don't start the next one without an OK. The plan you work on is always up to date (the owner, 2026-12-23): a change asked for, a step begun or done, said in it at once (docs/WORKFLOW.md, 8).
 - **The worlds' land may change** while the game is in development, until the owner says otherwise: a change that moves every world's land (its heights, its rivers, where
   its gates stand) is free. Never hold one back, ask about it or count it as a drawback; make the stored copies again (`terrainStored.test.ts`) and say in the commit what moved.
 - Ask before adding any dependency (those agreed are in the package.json files).

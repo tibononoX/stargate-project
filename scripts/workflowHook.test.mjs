@@ -159,6 +159,7 @@ test('a build is refused with the command to run, in the session\'s own name', (
 
 test('the rules are given as a session starts', () => {
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('--who=moss');
+  expect(run({ hook_event_name: 'SessionStart', source: 'startup' }).additionalContext).toContain('A plan you work on is always up to date');
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }, os.tmpdir())).toBe('');
 });
 
