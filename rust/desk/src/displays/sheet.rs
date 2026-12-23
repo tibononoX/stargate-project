@@ -8,12 +8,12 @@ use crate::hud_edge::Rail;
 /// The mockup's picture, points; where the rail's corner is on it.
 pub const PICTURE: [f64; 2] = [1584.0, 861.0];
 const CORNER: [f64; 2] = [454.0, 647.0];
-/// The pilot's eye in the jumper as the mockup's pictures were taken (m), how far down it looks (radians).
+/// The pilot's eye in the jumper as he sits still, looking straight ahead (m).
 const EYE: [f64; 3] = [0.56, 1.499, 1.589];
-const DOWN: f64 = 0.15;
 
-/// The glass's edge along the near pillar, measured on the mockup's pictures (`mockup/glass.js`), points.
-const PILLAR: [[f64; 2]; 8] = [[68.0, 0.0], [100.0, 100.0], [140.0, 200.0], [191.0, 290.0], [249.0, 400.0], [322.0, 500.0], [391.0, 580.0], [450.0, 652.0]];
+/// The glass's edge along the near pillar as that eye sees it, its corner on the mockup's, points. (The mockup's own, measured on pictures of the browser's
+/// game, is up to 20 points further out: here the displays keep to the window's rim, as its lines do.)
+const PILLAR: [[f64; 2]; 8] = [[88.4, 0.0], [120.4, 100.0], [158.7, 200.0], [199.5, 290.0], [263.1, 400.0], [334.7, 500.0], [399.2, 580.0], CORNER];
 /// How far into the glass the list's spine is, points.
 const SPINE: f64 = 64.0;
 
@@ -51,12 +51,14 @@ const fn curves() -> Curves {
         y += 1;
     }
     // (The spine's at a height: the place of the pillar whose way in ends nearest it.)
-    let (mut spine, mut y, mut v) = ([0.0; 660], 0, 0.0);
+    let (mut spine, mut y, mut v) = ([0.0; 660], 0, 8.0);
     while y < spine.len() {
-        while v < 649.0 && (off(&pillar, v + 1.0, SPINE)[1] - y as f64).abs() < (off(&pillar, v, SPINE)[1] - y as f64).abs() {
+        while v < 645.0 && (off(&pillar, v + 1.0, SPINE)[1] - y as f64).abs() < (off(&pillar, v, SPINE)[1] - y as f64).abs() {
             v += 1.0;
         }
-        spine[y] = off(&pillar, v, SPINE)[0];
+        // (From there to its very height, by its lean there: no jump of a point.)
+        let (a, b) = (off(&pillar, v - 2.0, SPINE), off(&pillar, v + 2.0, SPINE));
+        spine[y] = off(&pillar, v, SPINE)[0] + (y as f64 - off(&pillar, v, SPINE)[1]) * (b[0] - a[0]) / (b[1] - a[1]);
         // (Past where one is so far in, on the way it went.)
         if y > 0 && spine[y] <= spine[y - 1] {
             spine[y] = spine[y - 1] + (spine[y - 1] - spine[y.saturating_sub(9)]) / 8.0;
@@ -93,7 +95,7 @@ pub fn go_spine(y: f64) -> f64 {
 }
 /// The jumper's, the pillar's slope turned about, up from the corner of the sill's shelf.
 pub fn ship_spine(y: f64) -> f64 {
-    1281.0 + (450.0 - pillar_x(y)) * 0.92
+    1281.0 + (pillar_x(652.0) - pillar_x(y)) * 0.92
 }
 
 /// The glass as the mockup's eye saw it, for a seat on one side of the jumper: back from its ways to the plane the rail is on, how far the mockup's
@@ -109,7 +111,7 @@ impl Rest {
     pub fn of([o, a, u]: [[f64; 3]; 3], rail: &Rail) -> Rest {
         let side = rail.side;
         let eye = [EYE[0] * side, EYE[1], EYE[2]];
-        let at = world::moment::At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch: DOWN, roll: 0.0 };
+        let at = world::moment::At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch: 0.0, roll: 0.0 };
         let lens = Lens::of(eye, &at, POINTS, PICTURE);
         let pane = Pane { origin: lens.turned([o[0] - eye[0], o[1] - eye[1], o[2] - eye[2]]), across: lens.turned(a), up: lens.turned(u) };
         let corner = lens.on_window(pane.at(rail.points[rail.corner])).unwrap_or(CORNER);
@@ -178,14 +180,19 @@ mod tests {
         for side in [1.0, -1.0] {
             let rail = Rail::of(&glass, side);
             let rest = Rest::of(plane_of_the_rail(), &rail);
-            let (lens, rim) = seated_at(side);
+            // (Sat still, looking straight ahead.)
+            let (tilted, _) = seated_at(side);
+            let ahead = world::moment::At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch: 0.0, roll: 0.0 };
+            let lens = Lens { axes: crate::dhd_hand::view_axes(&ahead), ..tilted };
+            let o = plane_of_the_rail();
+            let rim = Pane { origin: lens.turned([0, 1, 2].map(|k| o[0][k] - lens.eye[k])), across: lens.turned(o[1]), up: lens.turned(o[2]) };
             let s = Sheet::of(&rest, &lens, &rim);
             let far = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
             let corner = lens.on_window(rim.at(rail.points[rail.corner])).expect("its corner");
             assert!(far(s.on(CORNER).expect("on it"), corner) < 0.01, "side {side}");
             // (Its middle within some points of the window's: where the mockup has the way ahead.)
             assert!(far(s.on([792.0, 430.5]).expect("on it"), [792.0, 430.5]) < 40.0, "{:?}", s.on([792.0, 430.5]));
-            // (The rail as the game has it, against the pillar the mockup measured.)
+            // (The rail as the game has it, against the pillar the displays follow.)
             let mut most: f64 = 0.0;
             for k in 0..rail.corner {
                 let Some(w) = lens.on_window(rim.at(rail.points[k])) else { continue };
@@ -195,12 +202,11 @@ mod tests {
                     most = most.max((p[0] - pillar_x(p[1])).abs());
                 }
             }
-            println!("side {side}: the pillar is within {most:.1} points of the mockup's");
-            assert!(most < 14.0, "side {side}: {most}");
+            println!("side {side}: the pillar is within {most:.1} points of the glass's edge");
+            assert!(most < 4.0, "side {side}: {most}");
             // (One's head turned: with the glass.)
             let turned = world::moment::At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI + 0.3, pitch: 0.3, roll: 0.1 };
             let aside = Lens { axes: crate::dhd_hand::view_axes(&turned), ..lens };
-            let o = plane_of_the_rail();
             let pane = Pane { origin: aside.turned([0, 1, 2].map(|k| o[0][k] - aside.eye[k])), across: aside.turned(o[1]), up: aside.turned(o[2]) };
             let on = Sheet::of(&rest, &aside, &pane).on(CORNER).expect("still seen");
             assert!(far(on, aside.on_window(pane.at(rail.points[rail.corner])).expect("its corner")) < 0.01);
@@ -212,7 +218,8 @@ mod tests {
     fn the_spines_follow_the_pillar() {
         for y in 176..470 {
             let y = f64::from(y);
-            assert!(go_spine(y + 1.0) > go_spine(y) && ship_spine(y + 1.0) < ship_spine(y), "at {y}");
+            let step = go_spine(y + 1.0) - go_spine(y);
+            assert!((0.3..1.1).contains(&step) && ship_spine(y + 1.0) < ship_spine(y), "at {y}: {step}");
             assert!((55.0..95.0).contains(&(go_spine(y) - pillar_x(y))), "at {y}: {}", go_spine(y) - pillar_x(y));
         }
         assert!((ship_spine(652.0) - 1281.0).abs() < 1e-9);
