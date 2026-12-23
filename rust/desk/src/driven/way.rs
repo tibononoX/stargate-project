@@ -12,7 +12,9 @@ const UP: f64 = 1.5;
 const FLOOR: f64 = 0.25;
 /// What is too high to step up is jumped onto, as if he came to it from this much higher, m; which costs as much as so many metres of way: only
 /// where nothing goes round it.
-const LEAP: f64 = 0.45;
+const LEAP: f64 = 0.9;
+/// So high a thing he jumps onto at the most, m: as the game's own jump has it, its key held (`walk.rs`, its test).
+pub const HIGH: f64 = LEAP + sim::foot::BUMP;
 /// So many squares off at the most: before a step's edge he is kept off it by his own width, and only past it does he stand on it.
 const OVER: i32 = 3;
 /// He comes down running: with fewer squares than this to stand on ahead of him (a ramp come onto from its side), it costs twice as much.
@@ -265,7 +267,7 @@ mod tests {
     #[test]
     fn what_is_too_high_to_step_up_is_jumped_onto_and_said_so() {
         // (The same floor, its ramp's foot 40 cm over the ground, as the jumper's hangs over a dip, its edge keeping him off by his width; before it, or
-        // not, a wall he would have to jump through; 1 m up is too high to jump.)
+        // not, a wall he would have to jump through; 1.3 m up is too high to jump.)
         let ramp = |[x, z]: [f64; 2], y: f64, air: bool, wall: bool| {
             let over = |by: f64| (-1.0 - by..=1.0 + by).contains(&x) && (-by..=8.0 + by).contains(&z);
             let top = if over(0.0) { 0.4 + 0.6 * (z / 4.0).min(1.0) } else { 0.0 };
@@ -280,7 +282,7 @@ mod tests {
         assert!(end == End::There && stops.iter().all(|s| s.leap.is_none()), "down it again: {stops:?} {end:?}");
         let (_, end) = way(&LIE, [0.1, 0.0, -3.0], ([0.0, 6.0], 0.5), &mut |at, y, air| ramp(at, y, air, true), &mut |p| p[1] > 0.9);
         assert!(matches!(end, End::Nearest(..)), "through a wall: {end:?}");
-        let mut stands = |[_, z]: [f64; 2], y: f64, _: bool| Some(if z > 0.0 && y > 0.7 { 1.0 } else { 0.0 });
+        let mut stands = |[_, z]: [f64; 2], y: f64, _: bool| Some(if z > 0.0 && y > 1.0 { 1.3 } else { 0.0 });
         let (_, end) = way(&LIE, [0.0, 0.0, -3.0], ([0.0, 3.0], 0.5), &mut stands, &mut |p| p[1] > 0.9);
         assert!(matches!(end, End::Nearest(..)), "{end:?}");
     }

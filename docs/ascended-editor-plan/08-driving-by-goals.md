@@ -2,7 +2,7 @@
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 07](07-driven-while-open.md), whose orders all stay. Researched and written 2026-12-23
 by Doc - Research and plans; for Tool - Ascended Editor, which keeps the tool. DG1 and DG2 are to be built now (the owner, 2026-12-23,
-asked whether that session should build the first two steps: "Build them"); DG3 and DG4 wait for their OK. **DG1 done 2026-12-23; DG2 built and in use, steep slopes left.** Kept true from here on by
+asked whether that session should build the first two steps: "Build them"); DG3 and DG4 wait for their OK. **DG1 and DG2 done 2026-12-23.** Kept true from here on by
 Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-23)
@@ -122,16 +122,17 @@ itself is stopped by it), `walk.rs` (walked by the keys and the mouse). What the
 
 - **The squares lie along the jumper**, down its middle: its aisle and its door are hardly wider than one, and squares laid otherwise find no way in.
 - **What is too high to step up is jumped onto**, where nothing goes round it, and the answer says so: `he had to jump up 0.43 m, too high to step up`. World 3000's ramp hangs so over a dip (ticket 99, the game's own), and a
-  step's edge keeps one off it by one's own width: the jump goes over up to 75 cm, only where one fits in the air. So a ramp one cannot walk up is told, not hidden.
+  step's edge keeps one off it by one's own width: the jump goes over up to 75 cm, only where one fits in the air, and up to 1.2 m, which a test holds to the game's own jump.
+  So a ramp one cannot walk up is told, not hidden; one that hangs higher too, by how much.
 - **He slides on once W is let go**, some 35 cm from a run: let go in time before a sharp turn and near the end; from a jump or a fall he stands still first, then a new way from there.
 - **The ramp is waited for to the last hair**: till it rests it is walked onto nowhere.
 - `use "the DHD"` waits for its book, whose state is told as the rest (`the address book: open`). `face "the ramp"`, a seat too (UI - Jumper HUD: "the jumper" is not on the ramp's line).
 - `here` tells how far to walk to the ramp and to the DHD, or that there is no way.
 - The driven copy hands its world to the orders (`Drives::world`): a test drives one so with no window (`desk/tests/driven.rs`).
 
-**Tried in the open game**: world 3000, among its trees, from eight places 15 m round the jumper, its ramp up each time: eight of eight by one command, 11.7 to 14.6 s, a jump up the ramp's foot in each. The DHD's book opened by one order,
-2.8 s; shut in, no way out said at once. On slopes: aboard from two places of two at world 3031, its ramp's foot 0.74 m over the ground; at 3017 (1.2 m) and 3010 (2.8 m) it is refused, with how high the foot hangs.
-**Left**: one jumps up 1.2 m by the game's own sums, so 3017's refusal is wrong: the limit raised, then slopes tried again.
+**Tried in the open game**: world 3000, among its trees, from eight places 15 m round the jumper, its ramp up each time: eight of eight by one command, 11.7 to 14.6 s, a jump up the ramp's foot in each. On slopes, what
+the ramp's foot hangs over the ground being measured each time: world 3017 (1.15 m), eight of eight in 12.3 to 27.7 s, up to three jumps to get onto it; world 3031 (0.8 m), four of four in 10 to 14.4 s; world 3010 (2.77 m) refused
+in 6 s, with why: no jump gets up it (ticket 99, the game's own). The DHD's book opened by one order, 2.8 s. Shut in, no way out, said at once.
 
 **What it takes**: the same as was measured above, from before the gate, `sit "the pilot's seat"`, `power on`, `key Space 3`, `shot up.png`:
 
