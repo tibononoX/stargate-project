@@ -9,7 +9,7 @@
 @group(3) @binding(33) var<storage, read_write> tiles: array<vec2u>;
 // How each kind's squares are drawn: their four corners, so many of them.
 struct Drawn { corners: u32, many: atomic<u32>, first: u32, from_: u32 }
-@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 9>;
+@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 11>;
 // Each tile's volcanoes, by its place in the window.
 @group(3) @binding(36) var<storage, read_write> burning: array<u32>;
 
@@ -20,6 +20,9 @@ const LAND = 8u;
 // Whether any of it is neither open sea nor held whole by the pages baked for afar: a tile of none such is a kind of its own, the last (`open_sea.wgsl`).
 const OTHER = 16u;
 const SEA = 8u;
+// Whether any of it is at one's feet (`feet.wgsl`). A near tile of none such, no volcano reaching it, is of two kinds more, after the sea's: far colours in it or not.
+const FEET = 32u;
+const PAST = 9u;
 
 var<workgroup> needs: atomic<u32>;
 var<workgroup> fires: atomic<u32>;
@@ -67,6 +70,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // (No more than as far again: a pixel at the horizon is kilometres wide, and tiles of it drawn as near, whose program sums the far air in few steps, stood
     // out as notches of sky.)
     if (distance(q + high * way, fr.u_lift) < fr.u_nearTo + min(2.0 * wide, fr.u_nearTo)) { mine |= NEAR; }
+    if (distance(q + high * way, fr.u_lift) < 1.3 * fr.u_nearGround.y + min(2.0 * wide, fr.u_nearGround.y)) { mine |= FEET; }
     // (Open sea: so far under it that no shore, bank or reef comes out within the pixel; the map read for it, not its pages from afar, which hold coasts and all
     // (`bakedGround`: none for a pixel under a point of the finest, narrowest at the cube's corners). None where a lamp falls on it, nor with the eye under it.)
     let deep = waterFrom(textureLoad(u_g, p, 1, 0).y);
@@ -92,8 +96,13 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   if (i != 0u) { return; }
   let all_ = atomicLoad(&needs);
   if ((all_ & LAND) == 0u) { return; }
-  let kind = select(all_ & 7u, SEA, (all_ & OTHER) == 0u);
+  var kind = all_ & 7u;
+  if ((all_ & OTHER) == 0u) {
+    kind = SEA;
+  } else if ((all_ & (NEAR | FIRES | FEET)) == NEAR) {
+    kind = PAST + (all_ & PLANET);
+  }
   burning[tile.y * ((textureDimensions(marks).x + 7u) / 8u) + tile.x] = atomicLoad(&fires);
   let n = atomicAdd(&drawn[kind].many, 1u);
-  tiles[kind * (arrayLength(&tiles) / 9u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
+  tiles[kind * (arrayLength(&tiles) / 11u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
 }

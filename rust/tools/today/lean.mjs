@@ -423,6 +423,25 @@ const HIGH = [
   ['ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), gWet);', 'ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5 + 0.25 * gT.z);'],
   ['ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.0);', 'ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5);'],
   ['its colour (the root of half of it) and how wet; how its bumps tilt it (x and z, by four, about a half)', 'its colour (the root of half of it) and how its bumps tilt it up; how they tilt it along (x and z), by four, about a half'],
+  // (Past the near ground a tile's program has none of it: feet.wgsl, no_feet.wgsl. What it holds of its rings, its colours and its depth was carried unused by all
+  // the land beyond, 0.75 ms of 8.2 from 200 m up and 1.4 of 11.1 from 400 m at 2560x1440.)
+  ['//! uses: rings, bound, craters,', '//! uses: rings, bound, feet, craters,'],
+  ['  if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5', '  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5', 'feet, craters'],
+  ['    if (ring_ < 0 && off < fr.u_nearGround.y) {\n', '    if (atFeet() && ring_ < 0 && off < fr.u_nearGround.y) {\n', 'feet, craters'],
+  ['    if (off > fr.u_nearGround.x) {\n      let far_: f32 = smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off);\n', '    if (!atFeet() || off > fr.u_nearGround.x) {\n      let far_: f32 = pastFeet(off);\n', 'feet, craters'],
+  ['    let gNear: f32 = select(0.0, 1.0 - smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off), off < fr.u_nearGround.y);\n', '    let gNear: f32 = 1.0 - pastFeet(off);\n', 'feet, craters'],
+  ['    if (gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {\n', '    if (atFeet() && gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {\n', 'feet, craters'],
+  ['  let ground_: f32 = 1.0 - smoothstep(fr.u_nearGround.y, fr.u_nearGround.y * 1.25, off);\n', '  let ground_: f32 = select(0.0, 1.0 - smoothstep(fr.u_nearGround.y, fr.u_nearGround.y * 1.25, off), atFeet());\n', 'feet, craters'],
+  // (The near air is not worked out where the land is seen through the far air alone, from 4.5 km up: 0.6 ms of 9.7 from 12 km.)
+  ['  let v_air: vec4f = airAt(v_at, way, off, home, &through_);\n  let v_shine', '  var v_air: vec4f = vec4f(0.0);\n  if (fr.u_globe.x < 1.0) {\n    v_air = airAt(v_at, way, off, home, &through_);\n  }\n  let v_shine'],
+  ['  c = asSeen(c * v_shine.xyz + v_air.xyz);\n  if (fr.u_globe.x > 0.0) {', '  if (fr.u_globe.x < 1.0) {\n    c = asSeen(c * v_shine.xyz + v_air.xyz);\n  }\n  if (fr.u_globe.x > 0.0) {'],
+  // (No size of its woods is worked out that is lost in its pixel.)
+  ['  return mix(lookAt_(0, LOOK0_, q, 90), 0.5, fades(px, 420.0)) * 0.6 + mix(lookAt_(1, LOOK1_, q, 91), 0.5, fades(px, 150.0)) * 0.4;\n',
+   '  let ka: f32 = fades(px, 420.0);\n  let kb: f32 = fades(px, 150.0);\n  var a: f32 = 0.5;\n  var b: f32 = 0.5;\n  if (ka < 1.0) {\n    a = mix(lookAt_(0, LOOK0_, q, 90), 0.5, ka);\n  }\n  if (kb < 1.0) {\n    b = mix(lookAt_(1, LOOK1_, q, 91), 0.5, kb);\n  }\n  return a * 0.6 + b * 0.4;\n'],
+  ['    let close: f32 = lookAt_(2, LOOK2_, q, 5) * 0.75 + mix(lookAt_(3, LOOK3_, q, 6), 0.5, fades(px, 15.0)) * 0.25;\n    let share: f32 = mix(smoothstep(t - soft, t + soft, close), 1.0 - smoothstep(0.14, 0.86, t), fades(px, 38.0));\n',
+   '    let k38: f32 = fades(px, 38.0);\n    var share: f32 = 1.0 - smoothstep(0.14, 0.86, t);\n    if (k38 < 1.0) {\n      let k15: f32 = fades(px, 15.0);\n      var low: f32 = 0.5;\n      if (k15 < 1.0) {\n        low = mix(lookAt_(3, LOOK3_, q, 6), 0.5, k15);\n      }\n      share = mix(smoothstep(t - soft, t + soft, lookAt_(2, LOOK2_, q, 5) * 0.75 + low * 0.25), share, k38);\n    }\n'],
+  ['    let g: f32 = mix(0.5 * lookAt_(2, LOOK2_, q, 5) + 0.5 * lookAt_(3, LOOK3_, q, 6), 0.6 * lookAt_(3, LOOK3_, q, 6) + 0.4 * lookAt_(11, LOOK11_, q, 41), m.y);\n    closed = mix(1.0 - smoothstep(m.z - 0.02, m.z + 0.02, g), smoothstep(0.17, 0.83, m.z), fades(px, 20.0));\n',
+   '    let k20: f32 = fades(px, 20.0);\n    closed = smoothstep(0.17, 0.83, m.z);\n    if (k20 < 1.0) {\n      let low: f32 = lookAt_(3, LOOK3_, q, 6);\n      var g: f32 = 0.0;\n      if (m.y < 1.0) {\n        g = 0.5 * lookAt_(2, LOOK2_, q, 5) + 0.5 * low;\n      }\n      if (m.y > 0.0) {\n        g = mix(g, 0.6 * low + 0.4 * lookAt_(11, LOOK11_, q, 41), m.y);\n      }\n      closed = mix(1.0 - smoothstep(m.z - 0.02, m.z + 0.02, g), closed, k20);\n    }\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)

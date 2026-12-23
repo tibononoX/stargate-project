@@ -6,8 +6,9 @@ use crate::list::{FRAME, Pass, Res, life};
 
 pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32FloatStencil8;
 pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-/// Kinds of tiles, as the sorting numbers them: 1, far colours or sea in it; 2, a volcano's reach; 4, near land, with its ground's textures.
-pub const KINDS: u32 = 9;
+/// Kinds of tiles, as the sorting numbers them: 1, far colours or sea in it; 2, a volcano's reach; 4, near land, with its ground's textures. Then open sea's;
+/// and 4 and 5 where none of it is at one's feet.
+pub const KINDS: u32 = 11;
 
 /// What a thing made in a frame is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
