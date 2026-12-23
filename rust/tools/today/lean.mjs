@@ -361,7 +361,7 @@ const HIGH = [
   ['fn coversHere(',
    '// Whether the tones of its covers, their woods and their stands are asked too: not where a ring holds its ground.\nvar<private> tonesToo_: bool = true;\n// Whether rock or snow hides all of its covers there.\nvar<private> bareAll_: bool = false;\n\nfn coversHere('],
   ['  // (One cover a spot but at its borders: that one\'s tones alone; one hemisphere\'s but near the equator.)\n  var top: i32 = 0;',
-   '  if (tonesToo_) {\n  bareAll_ = max(max(lines_.x, lines_.y), max(cw0_, cw1_)) >= 1.0;\n  if (!bareAll_) {\n  // (One cover a spot but at its borders: that one\'s tones alone; one hemisphere\'s but near the equator.)\n  var top: i32 = 0;'],
+   '  if (tonesToo_) {\n  bareAll_ = max(max(lines_.x, lines_.y), max(cw0_, cw1_)) >= 1.0;\n  // (One cover a spot but at its borders: that one\'s tones alone; one hemisphere\'s but near the equator.)\n  var top: i32 = 0;'],
   ['  firsC_ = firShare(warm, field);\n',
    '  firsC_ = firShare(warm, field);\n  }\n'],
   ['    finerHere(v_q, px, mesh, n);\n',
@@ -404,9 +404,6 @@ const HIGH = [
    '// Whether snow hides all of its ground there, its grass and its rock with it.\nvar<private> hid_: bool = false;\n\n// off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock\'s bands lost into their mean as they grow too small to see.)\nfn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {\n  if (px < 9.0 && (cw2_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {\n    tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;\n  } else {\n    tops_ = 0.5;\n  }\n  // (How its woods stand there, read once for its grass and its crowns.)\n  if (woodedC_ > 0.0) {\n    standsC_ = woodsBy(q, px, 0.03, standC_);\n  } else {\n    standsC_ = 0.0;\n  }\n  hid_ = lines_.y >= 1.0 || (lines_.x <= 0.0 && (cw0_ >= 1.0 || (snowNow_ >= 1.0 && (crownsC_ <= 0.0 || (off > fr.u_nearGround.y && standsC_ <= 0.0)))));\n  bareAll_ = bareAll_ || hid_;\n  meadow_ = grassC_;\n  stone_ = fr.u_rock;\n  if (!bareAll_) {\n    var dry_: f32 = 0.5;\n    if (fades(px, 47.0) < 1.0) {\n      dry_ = mix(lookAt_(14, LOOK14_, q, 44), 0.5, fades(px, 47.0));\n    }\n    meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, dry_), 0.5);\n    // (Under its grass, where its tufts are drawn no more: as they melt into the same, grassCards.ts cardVs.)\n    let gone_: f32 = smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off);\n    if (gone_ > 0.0) {\n      meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);\n    }\n  }\n  if (!hid_) {\n    stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, fades(px, 190.0)));\n  }\n  soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));\n'],
   ['  if (woods > 0.0) {\n    c = among(open, crownsHere(',
    '  if (woods > 0.0 && !bareAll_) {\n    c = among(open, crownsHere('],
-  // (Where rock or snow hides all of its covers, their tones are not asked for: its lines told first, 2026-12-23.)
-  ['      soilC_ = mix(soilC_, tonesOf(o, 2), k);\n    }\n  }\n  woodedC_ = ',
-   '      soilC_ = mix(soilC_, tonesOf(o, 2), k);\n    }\n  }\n  }\n  woodedC_ = '],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)

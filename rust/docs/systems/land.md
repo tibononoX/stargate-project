@@ -56,7 +56,7 @@ So is **what [the pages baked for afar](the-land-baked-for-afar.md) hold whole**
 each pixel it asks and for the tile's corner beside it (`pagesHold`), so that no edge of what a page holds crosses a tile unseen; the light and the air go by the land's height there as they did.
 
 **What hides its ground whole** (2026-12-23): where bare rock or snow covers it all (`ground.wgsl` `bareAll_`: its lines of rock and of snow told first, its cover rock or ice, its season's snow
-with no crowns over it), its covers' tones, its meadow and its crowns' colours are not asked for; under snow, nor its rock's bands (`hid_`).
+with no crowns over it), its meadow and its crowns' colours are not asked for; under snow, nor its rock's bands (`hid_`). Its covers' tones are still: near, rock is part scree, tinted by the soil.
 
 ## What is modular
 

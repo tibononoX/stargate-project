@@ -132,7 +132,6 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   north_ = north;
   if (tonesToo_) {
   bareAll_ = max(max(lines_.x, lines_.y), max(cw0_, cw1_)) >= 1.0;
-  if (!bareAll_) {
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
   var top: i32 = 0;
   var most: f32 = cw0_;
@@ -276,7 +275,6 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
       leafC_ = mix(leafC_, tonesOf(o, 1), k);
       soilC_ = mix(soilC_, tonesOf(o, 2), k);
     }
-  }
   }
   woodedC_ = 1.00 * cw3_ + 1.00 * cw4_ + 0.25 * cw7_ + 1.00 * cw8_ + 0.10 * cw16_ + 1.00 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.00 * cw23_ + 0.50 * cw24_ + 0.70 * cw25_ + 0.12 * cw26_ + 1.00 * cw27_ + 0.60 * cw29_ + 0.40 * cw31_;
   // (Its woods thinning towards their limit as their trees do: land.ts woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
