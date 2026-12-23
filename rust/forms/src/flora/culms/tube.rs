@@ -305,6 +305,7 @@ pub(super) fn tree_of(g: &Culms, laid: &Laid, own: u32, age: Age, o: &Matter) ->
     let tree = Tree {
         full: narrow(full),
         mid: narrow(mid),
+        ends: [0; 2],
         // (A dead one's branches, which its culms' colour paints, straw with it.)
         bark: if age.dead() { mix(o.bark.col, STRAW, 0.85) } else { o.bark.col },
         // (A fountain's leaves hang round its box's sides: shaded from low in its middle up and out, or none of them would be inside.)
