@@ -18,6 +18,6 @@ Made from the code by `tools docs`, never by hand.
 | `site` |  | `base`, `desk`, `sound` | 7 | 420 |
 | `sound` | `base`, `rules` |  | 24 | 4465 |
 | `today` | `base` |  | 2 | 294 |
-| `tools` | `draw`, `make` |  | 93 | 10534 |
+| `tools` | `draw`, `make` |  | 93 | 10554 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 9061 |
 | `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 208 | 35897 |
