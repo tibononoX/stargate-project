@@ -172,7 +172,7 @@ impl Worlds {
             let Stage::Placed(p) = &w.stage else { continue };
             w.squares.beat(p, eyes.iter().filter(|e| e.0 == *id).map(|e| &e.1));
         }
-        while self.makers.free() {
+        while self.makers.free(pool) {
             let best = self.all.iter().filter_map(|id| Some((*id, self.table.get(*id)?.squares.most_wanted()?))).max_by(|a, b| a.1.total_cmp(&b.1));
             let Some(w) = best.and_then(|b| Some((b.0, self.table.get_mut(b.0)?))) else { break };
             let (id, World { squares, stage: Stage::Placed(p), .. }) = w else { break };

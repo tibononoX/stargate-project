@@ -2,6 +2,7 @@
 //! the trees and of one another, and the small ones (ferns, stones, tufts, flowers), on cells four times narrower. Each as its rule leaves it, read
 //! apart: where it is, which kind, how big, how its ground lies, its cover, its year's warmth.
 use std::f64::consts::PI;
+use std::sync::Arc;
 
 use crate::given::World_;
 use crate::map::ways::V3;
@@ -109,7 +110,7 @@ pub struct Strewn {
     cells: Vec<Cell>,
     held: Vec<(Tile, Vec<Lying>)>,
     /// The land's squares a tile is read from, and the lists of tiles let go: kept, so that a tile made asks for no memory once these are large enough.
-    squares: Vec<(TileKey, TileNumbers)>,
+    squares: Vec<(TileKey, Arc<TileNumbers>)>,
     spare: Vec<Vec<Lying>>,
     /// The tiles asked for last.
     near: Vec<Tile>,
@@ -209,15 +210,11 @@ impl Strewn {
     pub fn tile_into(&mut self, p: &Placed, t: Tile, lying: &mut Vec<Lying>) {
         lying.clear();
         p.lattice.reads(t, &mut self.keys);
-        for (k, key) in self.keys.iter().enumerate() {
-            if self.squares.len() <= k {
-                self.squares.push((*key, TileNumbers::default()));
-            }
-            self.squares[k].0 = *key;
-            p.mapped.tile(*key, &mut self.lists, &mut self.squares[k].1);
-        }
-        let squares = &self.squares[..self.keys.len()];
-        if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)) {
+        // (Those it read before let go first: their room is another's.)
+        self.squares.clear();
+        self.squares.extend(self.keys.iter().map(|key| (*key, p.mapped.square(*key, &mut self.lists))));
+        let squares = &self.squares;
+        if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &*s.1)) {
             return;
         }
         let wide = f64::from(TILE) / f64::from(t.what.fine());

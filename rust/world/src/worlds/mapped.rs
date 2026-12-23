@@ -87,6 +87,10 @@ impl Mapped {
     pub fn tile(&self, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
         make(&self.plan, &self.map, &self.planes, key, lists, out, self.facts.ranges);
     }
+    /// The same, made once for all who read it (`tiles::near`): what its trees and its things stand on, tile after tile.
+    pub fn square(&self, key: TileKey, lists: &mut Lists) -> Arc<TileNumbers> {
+        self.planes.near.square(key, |out| self.tile(key, lists, out))
+    }
 }
 /// Where one stands on a world: where its seed draws its gate; where one comes down (latitude and longitude, degrees); or where its gate is said to be (the
 /// way to it from its middle, how it faces, radians), as a comparison with today's game says where today's stood.

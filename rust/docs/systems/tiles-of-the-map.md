@@ -44,7 +44,8 @@ how much of it a river covers, its salt, its gravel, then the same room again fo
    - A mean counts a metre under 300 m of sea as a hundredth (`told`): the sea looks the same from there down, and a trench by the metre dragged the shelf beside it under.
    - The land's warmth and rain are worked out again at the height it ends with (`landHeld`); its water is its own rule's.
    - The heights of the coarser levels' tiles are kept (`Levels`: all 216 of the first, 256 each of the second and the third, some 11 MB at most a world), for the tiles under them. A tile asked for by several threads is made by one, the others wait; a level waits only for a coarser one.
-6. How many levels (`finest`): all four for any world of 300 km and more; a small moon's map holds its shape, which finer levels would only tell again, so it has those whose squares are wider than what a tile of what lies reads round it (3.3 km), four of them read at most: none for one of 12 km, two for one of 125 km.
+6. The finest squares trees and things read (`near.rs`, `Mapped::square`): each made once and shared by whichever threads read it, 32 kept a world. One is some 24 km wide on a planet, a tile of trees 358 m; until 2026-12-23 each tile made its own, twice, 17 ms of its 50.
+7. How many levels (`finest`): all four for any world of 300 km and more; a small moon's map holds its shape, which finer levels would only tell again, so it has those whose squares are wider than what a tile of what lies reads round it (3.3 km), four of them read at most: none for one of 12 km, two for one of 125 km.
 
 ## What is modular
 
@@ -57,6 +58,7 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 - The rule by itself, from today's own lists, by one and by eight, the same bits: `a_tile_is_today_s_by_one_and_by_eight`.
 - A level averaged is its parent, to 2 cm, over 24 tiles a level of four worlds: at the second and the third level all of them but 2 of 49,152 parents (1.3 m at most), at the finest all but 182 of 24,576, by rivers (27 m at most): `a_level_averaged_is_its_parent`.
 - A tile told from its kept heights is the tile first made, to the bit, and so is one made by a world that kept none: `a_tile_kept_is_the_tile_made`.
+- A finest square is made once, whoever asks: `a_square_is_made_once_whoever_asks`.
 - Every level's squares meet along their edges, their borders their neighbours' own to the bit, over world 3000's shelf: `the_squares_meet_along_their_edges`.
 - Across the cube's edges a border is off its neighbour's own by no more than half as much again as by its rule alone (0.4 m rms at the finest level, where a cell is 6 off the next): `a_level_goes_on_across_the_cube_s_edges`.
 
