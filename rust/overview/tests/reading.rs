@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use overview::read::docs::{Mend, budgets, bugs, later, short};
 use overview::read::git::{branches, brought, commits, held, trees};
-use overview::read::plans::{INDEX, phases, plans, stated};
+use overview::read::plans::{INDEX, hands, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::{self, told};
@@ -260,6 +260,58 @@ fn every_plan_named_in_the_docs_has_its_phases() {
         assert!(p.phases.len() > 2, "{}: {} phases read of its page: does its link name the section that lists them?", p.name, p.phases.len());
         assert!(p.phases.iter().all(|f| !f.name.is_empty()), "{}: a phase with no name", p.name);
     }
+}
+
+/// Whose each plan is: only the names written, and those written are of a plan there is.
+#[test]
+fn whose_a_plan_is_comes_from_the_docs_alone() {
+    let said = |index: &str, page: &str| {
+        hands(index, |files| {
+            assert_eq!(files, ["docs/a/now.md"]);
+            vec![page.into()]
+        })
+        .into_iter()
+        .map(|h| format!("{} / {} / {}", h.plan, h.phase, h.who))
+        .collect::<Vec<_>>()
+    };
+    let index = "| Plan | Its phases |\n|---|---|\n| The sea | [steps](a/sea.md) |\n\n## Who\n\n| Plan | Whose |\n|---|---|\n| Now | [by phase](a/now.md#them) |\n| The sea | Sea waves, World - Plants |\n| Reefs | |\n";
+    let page = "| Phase | Whose | What |\n|---|---|---|\n| 1. The land | Sea waves | hills |\n| 2. The **suns** | | light |\n\n| Phase | What |\n|---|---|\n| 3. No | Sea waves |\n";
+    assert_eq!(said(index, page), ["The sea /  / Sea waves", "The sea /  / World - Plants", "Now / The land / Sea waves"]);
+    assert_eq!(hands("No table.", |_| panic!("no page to read")), []);
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let page = |f: &str| std::fs::read_to_string(root.join(f)).unwrap_or_default().replace("\r\n", "\n");
+    let index = page(INDEX);
+    let ours = hands(&index, |files| files.iter().map(|f| page(f)).collect());
+    let named: Vec<String> = plans(&index, |files| files.iter().map(|f| page(f)).collect()).into_iter().map(|p| p.name).collect();
+    assert!(ours.iter().any(|h| !h.phase.is_empty()) && ours.iter().any(|h| h.phase.is_empty()), "{INDEX}: its table of whose they are is not read: {ours:?}");
+    // (The one told step by step is not in the table of plans: its phases are named on the page linked.)
+    for h in ours.iter().filter(|h| h.phase.is_empty()) {
+        assert!(named.contains(&h.plan), "{INDEX}: no plan is called {:?}", h.plan);
+    }
+}
+
+/// A session in a folder of the Rust game is one of its own; one elsewhere, only where the turns or the docs name it.
+#[test]
+fn a_session_elsewhere_is_told_of_once_it_is_named() {
+    use overview::read::place::Place;
+    let f = Folder::new("sessions");
+    let now = overview::clock::now();
+    let at = |name: &str| f.0.join(name).to_string_lossy().into_owned();
+    f.write("repo/trees/sea/rust/desk/Cargo.toml", "");
+    for (id, title, cwd) in [("1", "Sea waves", at("repo/trees/sea")), ("2", "Debug - Speed", at("repo")), ("3", "The web", at("repo"))] {
+        let said = json!({"sessionId": id, "title": title, "cwd": cwd, "lastActivityAt": now});
+        f.write(&format!("app/one/claude-code-sessions/a/b/local_{id}.json"), &said.to_string());
+    }
+    let place = Place { app: f.0.join("app"), records: f.0.join("records"), ..Place::of(&f.0.join("repo")) };
+    let told = |names: &[&str]| {
+        let names: Vec<String> = names.iter().map(|n| slug(n)).collect();
+        let mut all: Vec<String> = overview::read::sessions::Reading::default().read(&place, &names, now).into_iter().map(|s| s.title).collect();
+        all.sort();
+        all
+    };
+    assert_eq!(told(&[]), ["Sea waves"]);
+    assert_eq!(told(&["Debug - Speed"]), ["Debug - Speed", "Sea waves"]);
 }
 
 #[test]

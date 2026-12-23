@@ -160,7 +160,8 @@ front."
         }
         Page::Plans => {
             "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
-off.\n\nThe plan followed now is told step by step by the sessions; the others are read from their own pages, as they are on the game's branch. The hours are guesses, said only where someone made one."
+off.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not. A click on one, in the plan opened, goes to the sessions.\n\nThe plan followed now is told \
+step by step by the sessions; the others are read from their own pages, as they are on the game's branch. The hours are guesses, said only where someone made one."
         }
         Page::Branches => {
             "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \
@@ -249,7 +250,7 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
     for (page, name, _) in PAGES {
         let words = parts::laid(ui.painter(), name, look::strong(1.15), look::SECOND, r.width(), 1);
         let place = Rect::from_min_size(pos2(x, r.top()), vec2(words.size().x + 1.6 * UNIT, r.height()));
-        let seen = ui.interact(place, ui.scope_id().with(name), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let seen = ui.interact(place, ui.scope_id().with(("tab", name)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
         if seen.clicked() {
             (shown.page, shown.all) = (page, false);
         }

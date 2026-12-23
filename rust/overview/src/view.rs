@@ -252,8 +252,7 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
         } else if rec.stopped && left(&rec.list) && now - s.last < TOLD_FOR && !busy(r, s) {
             let steps = rec.list.iter().filter(|p| p.at != At::Done).count();
             let first = rec.list.iter().find(|p| p.at != At::Done).map_or("", |p| p.text.as_str());
-            let held = s.report.to_lowercase().contains("on hold");
-            let text = format!("{}, {steps} step{} left. Next: {first}", if held { "On hold" } else { "Stopped" }, if steps == 1 { "" } else { "s" });
+            let text = format!("{}, {steps} step{} left. Next: {first}", if held(s) { "On hold" } else { "Stopped" }, if steps == 1 { "" } else { "s" });
             let wait = Wait {
                 id: format!("{}@{}", s.id, rec.listed),
                 kind: Kind::Stopped,
@@ -304,28 +303,45 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
     out.into_iter().map(|w| w.2).collect()
 }
 
+/// Whether a session last said that its work is on hold.
+fn held(s: &Session) -> bool {
+    s.report.to_lowercase().contains("on hold")
+}
+/// Whether one of these turns is a session's.
+fn has(r: &Read, list: &[turns::Ticket], s: &Session) -> bool {
+    list.iter().any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id))
+}
 /// Whether a session has a turn or waits for one.
 fn busy(r: &Read, s: &Session) -> bool {
-    r.turns.running.iter().chain(&r.turns.next).any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id))
+    has(r, &r.turns.running, s) || has(r, &r.turns.next, s)
+}
+/// What a session does now, and in words.
+fn doing(r: &Read, s: &Session, now: i64) -> (Doing, String) {
+    let idle = now - s.last;
+    if has(r, &r.turns.running, s) {
+        (Doing::Turn, "Has a turn".into())
+    } else if has(r, &r.turns.next, s) {
+        (Doing::Line, "Waits for a turn".into())
+    } else if !s.record.stopped && idle < FRESH {
+        (Doing::Work, "At work".into())
+    } else if s.record.stopped {
+        (Doing::Quiet, format!("Stopped {}", ago(idle)))
+    } else {
+        (Doing::Quiet, format!("No sign for {}", span(idle)))
+    }
+}
+/// The same of the session the docs name by its title.
+fn titled(r: &Read, title: &str, now: i64) -> (Doing, String) {
+    let Some(s) = r.sessions.iter().find(|s| s.title == title) else { return (Doing::Quiet, "No such session now".into()) };
+    let (doing, tag) = doing(r, s, now);
+    (doing, if doing == Doing::Quiet && held(s) { "On hold".into() } else { tag })
 }
 
 fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
-    let has = |list: &[turns::Ticket], s: &Session| list.iter().any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id));
     let (mut cards, mut quiet) = (Vec::new(), Vec::new());
     for s in r.sessions {
         let (rec, idle) = (&s.record, now - s.last);
-        let fresh = !rec.stopped && idle < FRESH;
-        let (doing, tag) = if has(&r.turns.running, s) {
-            (Doing::Turn, "Has a turn".to_string())
-        } else if has(&r.turns.next, s) {
-            (Doing::Line, "Waits for a turn".to_string())
-        } else if fresh {
-            (Doing::Work, "At work".to_string())
-        } else if rec.stopped {
-            (Doing::Quiet, format!("Stopped {}", ago(idle)))
-        } else {
-            (Doing::Quiet, format!("No sign for {}", span(idle)))
-        };
+        let (doing, tag) = doing(r, s, now);
         if doing == Doing::Quiet && !(left(&rec.list) && idle < AMONG) {
             quiet.push(Row { who: s.title.clone(), end: ago(idle), whole: s.report.clone(), good: true, ..Row::default() });
             continue;
@@ -469,7 +485,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         news: r.told.news.iter().map(line).collect(),
         tiles: tiles(r, &tree, clock, now),
         tree,
-        plans: plans::all(&r.told.plans, &r.trunk.plans, r.told.pinned.as_deref()),
+        plans: plans::all(&r.told.plans, &r.trunk.plans, r.told.pinned.as_deref(), &r.trunk.hands, |who| titled(r, who, now)),
         log: r.told.log.iter().map(line).collect(),
         told: r.told.clone(),
         tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),

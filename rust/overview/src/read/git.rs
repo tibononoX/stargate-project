@@ -62,6 +62,8 @@ pub struct Trunk {
     pub later: Vec<String>,
     /// The Rust game's plans, by their own pages.
     pub plans: Vec<Plan>,
+    /// Whose each is.
+    pub hands: Vec<plans::Hand>,
 }
 
 pub fn git(repo: &Path, args: &[&str]) -> Option<String> {
@@ -216,6 +218,8 @@ impl Reading {
         let mut pages = files(repo, TRUNK, &asks).into_iter();
         let mut next = || pages.next().unwrap_or_default();
         let (bugs, budgets, index) = (next(), next(), next());
-        Trunk { tree, commits: trunk, branches: both, bugs, budgets, plans: plans::plans(&index, |f| files(repo, TRUNK, f)), later: pages.collect() }
+        let read = |f: &[String]| files(repo, TRUNK, f);
+        let (plans, hands) = (plans::plans(&index, read), plans::hands(&index, read));
+        Trunk { tree, commits: trunk, branches: both, bugs, budgets, plans, hands, later: pages.collect() }
     }
 }
