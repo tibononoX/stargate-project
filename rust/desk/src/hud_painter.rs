@@ -218,7 +218,12 @@ impl Painter {
                 let inside = 0.5 * (advance - by * f64::from(g.advance));
                 let corner = [x + inside + by * f64::from(g.from[0]), at[1] + by * f64::from(g.from[1])];
                 let size = g.size.map(|s| (by * f64::from(s)) as f32);
-                laid[n] = [[corner[0] as f32, corner[1] as f32, size[0], size[1]], [f32::from(g.at[0]), f32::from(g.at[1]), f32::from(g.size[0]), f32::from(g.size[1])], colour, [9.0, HALO, 0.0, 0.0]];
+                laid[n] = [
+                    [corner[0] as f32, corner[1] as f32, size[0], size[1]],
+                    [f32::from(g.at[0]), f32::from(g.at[1]), f32::from(g.size[0]), f32::from(g.size[1])],
+                    colour,
+                    [9.0, HALO, 0.0, 0.0],
+                ];
                 n += 1;
             }
             x += advance + spacing;
@@ -277,7 +282,12 @@ impl Painter {
     /// it follows a curve. The rest as a `pane_piece`'s, laid here, over what is laid already: a display's panes are laid before all its marks.
     pub fn pane_quad(&mut self, [a, b, c, d]: [[f64; 2]; 4], soft: f64, alpha: f32, (above, below, [left, right]): (f64, f64, [f64; 2])) {
         let f = |v: f64| v as f32;
-        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(d[0]), f(d[1])], [f(left), f(right), alpha.clamp(0.0, 1.0), 0.0], [10.0, f(soft * self.unit), f(above), f(below)]]);
+        self.push([
+            [f(a[0]), f(a[1]), f(b[0]), f(b[1])],
+            [f(c[0]), f(c[1]), f(d[0]), f(d[1])],
+            [f(left), f(right), alpha.clamp(0.0, 1.0), 0.0],
+            [10.0, f(soft * self.unit), f(above), f(below)],
+        ]);
     }
     /// The light a display throws on what is by it in the cabin, never on the view: about a place (px), so far across and up (px), of a colour, so strong.
     pub fn thrown(&mut self, at: [f64; 2], [across, up]: [f64; 2], colour: [f32; 3], strong: f32) {
@@ -291,6 +301,7 @@ impl Painter {
             if m[3][0] == 10.0 {
                 m[2][2] *= by;
             } else {
+                let by = if squared(m) { by.sqrt() } else { by };
                 m[2] = m[2].map(|v| v * by);
             }
         }
@@ -299,10 +310,16 @@ impl Painter {
     pub fn dimmed_by(&mut self, from: usize, by: &dyn Fn([f64; 2]) -> f64) {
         for k in from..self.marks.len() {
             let [x0, y0, x1, y1] = self.marks[k][0].map(f64::from);
-            let at = if self.marks[k][3][0] == 8.0 { [x0, y0] } else { [0.5 * (x0 + x1), 0.5 * (y0 + y1)] };
-            let by = by(at);
+            // (A ring is held by its middle, a letter by its corner and how large it is.)
+            let at = match self.marks[k][3][0] as u32 {
+                8 => [x0, y0],
+                1 | 9 => [x0 + 0.5 * x1, y0 + 0.5 * y1],
+                _ => [0.5 * (x0 + x1), 0.5 * (y0 + y1)],
+            };
+            let by = by(at) as f32;
             if by < 1.0 {
-                self.marks[k][2] = self.marks[k][2].map(|v| v * by as f32);
+                let by = if squared(&self.marks[k]) { by.sqrt() } else { by };
+                self.marks[k][2] = self.marks[k][2].map(|v| v * by);
             }
         }
     }
@@ -324,6 +341,11 @@ impl Painter {
 fn normal(a: [f64; 2], b: [f64; 2]) -> f64 {
     (b[0] - a[0]).atan2(-(b[1] - a[1]))
 }
+/// Whether a mark's light goes as the square of how much of it there is (`hud.wgsl`'s last lines: the edge's lines are made to that): a line, a letter, a triangle, a ring.
+fn squared(m: &Mark) -> bool {
+    matches!(m[3][0] as u32, 0..=2 | 8 | 9)
+}
+
 /// The way between two ways square to two lines that meet (their corner's mitre).
 fn joined(a: f64, b: f64) -> f64 {
     let (x, y) = (a.cos() + b.cos(), a.sin() + b.sin());
@@ -490,6 +512,19 @@ mod tests {
         assert_eq!(w.as_str(), "1,234,567");
     }
 
+    /// What is under a display is dimmed where it lies, a letter as a line: by its own place, not by its size.
+    #[test]
+    fn what_lies_there_alone_is_dimmed() {
+        let mut p = Painter { unit: 1.0, ..Painter::default() };
+        p.begin(1.0);
+        p.marks.push([[600.0, 100.0, 8.0, 10.0], [0.0; 4], [1.0; 4], [1.0, HALO, 0.0, 0.0]]);
+        p.line([600.0, 100.0], [610.0, 100.0], &Pen::of(BLUE, 1.0, 2.0));
+        p.line([100.0, 100.0], [110.0, 100.0], &Pen::of(BLUE, 1.0, 2.0));
+        p.dimmed_by(0, &|w| if w[0] > 500.0 { 0.25 } else { 1.0 });
+        assert_eq!([0, 1, 2].map(|k| p.marks[k][2][3]), [0.5, 0.5, 1.0]);
+        p.dimmed(2, 0.25);
+        assert_eq!(p.marks[2][2][3], 0.5);
+    }
     #[test]
     fn a_line_s_corners_are_mitred_so_its_pieces_meet() {
         let mut p = Painter { unit: 1.0, ..Painter::default() };

@@ -480,7 +480,7 @@ impl Displays {
         if let Some(p) = cursor.filter(|_| out(Icon::Ship).0 <= 0.3 && out(Icon::Under).0 <= 0.3) {
             self.land.lay(h, p, b.sea.unwrap_or(0.0));
         }
-        go::on_the_land(h, &self.go, n);
+        h.alpha(1.0 - FAINTER * ring, |h| go::on_the_land(h, &self.go, n));
         let its = out(Icon::Go);
         go::go(h, (&mut self.small, &mut self.heights), &mut self.go, its, &told, n);
         ship::ship(h, &mut self.small, &self.ship, out(Icon::Ship), &told);

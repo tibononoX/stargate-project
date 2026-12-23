@@ -20,6 +20,11 @@ pub fn soft(t: f64) -> f64 {
     k * k * (3.0 - 2.0 * k)
 }
 
+/// So much of a mark as the card is told it: its light goes as the square of that (`hud_painter`'s `squared`), and here half is half, as in the mockup.
+pub fn rooted(a: f64) -> f32 {
+    a.clamp(0.0, 1.0).sqrt() as f32
+}
+
 /// What a thing is, by its mark: the same on the glass, on its row and over the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -124,7 +129,7 @@ impl<'a> Hand<'a> {
         Some(o)
     }
     fn pen(&self, l: &Look) -> Pen {
-        Pen { colour: l.colour, alpha: (self.a * l.op).clamp(0.0, 1.0) as f32, width: l.width, edge: 1.2, glow: l.glow }
+        Pen { colour: l.colour, alpha: rooted(self.a * l.op), width: l.width, edge: 1.2, glow: l.glow }
     }
 
     pub fn line(&mut self, points: &[P2], l: &Look) {
@@ -141,8 +146,8 @@ impl<'a> Hand<'a> {
         }
         let pen = self.pen(l);
         match l.dash {
-            None if n == 2 => self.p.line(on[0], on[1], &pen.faded(fade(0) as f32)),
-            None => self.p.path_by(&on[..n], false, &|i| pen.faded(fade(i) as f32)),
+            None if n == 2 => self.p.line(on[0], on[1], &pen.faded(rooted(fade(0)))),
+            None => self.p.path_by(&on[..n], false, &|i| pen.faded(rooted(fade(i)))),
             Some((dash, moved)) => self.dashed(&on[..n], &pen, dash, moved),
         }
     }
@@ -190,11 +195,11 @@ impl<'a> Hand<'a> {
             let Some(w) = self.on(*p) else { return };
             *o = w;
         }
-        let a = (self.a * op) as f32;
+        let a = rooted(self.a * op);
         for k in 1..n.saturating_sub(1) {
             self.p.triangle([on[0], on[k], on[k + 1]], colour, a);
         }
-        self.p.path(&on[..n], &Pen { colour, alpha: a.clamp(0.0, 1.0), width: 0.5, edge: 0.6, glow }, true);
+        self.p.path(&on[..n], &Pen { colour, alpha: a, width: 0.5, edge: 0.6, glow }, true);
     }
     /// A piece that fades from one side to the other: its corners as they are laid out (its first side's two at 0 and 2, the other's at 1 and 3).
     pub fn fade(&mut self, corners: [P2; 4], colour: [f32; 3], [from, to]: [f64; 2]) {
@@ -225,7 +230,7 @@ impl<'a> Hand<'a> {
     pub fn word(&mut self, at: P2, word: &str, say: &Say) -> f64 {
         let Some(on) = self.on(at) else { return 0.0 };
         let to = if self.s.side > 0.0 { say.to } else { say.to.turned() };
-        let ink = Ink { size: 0, colour: say.colour, alpha: (self.a * say.op).clamp(0.0, 1.0) as f32, spacing: say.ls };
+        let ink = Ink { size: 0, colour: say.colour, alpha: rooted(self.a * say.op), spacing: say.ls };
         self.p.grown(on, word, say.size, &ink, to) / self.p.unit.max(1e-9)
     }
     /// Two words one after the other on a line, so far apart, read in that order from either seat.

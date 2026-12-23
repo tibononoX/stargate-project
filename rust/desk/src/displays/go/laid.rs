@@ -4,7 +4,7 @@ use core::fmt::Write;
 
 use sim::space::Which as Key;
 
-use super::super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
+use super::super::hand::{Hand, Kind, Look, P2, Say, mix, rooted, soft};
 use super::super::heights::{HALF, Heights, Round, SIDE};
 use super::super::sheet::{go_spine, pillar_x};
 use super::super::small::{self, Ball, Gate, Laid, ROUND, Room, Small, V3, View, World, spun};
@@ -310,7 +310,7 @@ fn arrow(h: &mut Hand<'_>, (at, dir): (P2, P2), colour: [f32; 3]) {
     let [dx, dy] = dir.map(|d| d * u);
     let p = |a: f64, b: f64| [at[0] + dx * a - dy * b, at[1] + dy * a + dx * b];
     let [tip, l, mid, r] = [p(9.0, 0.0), p(-5.0, 8.0), p(-2.0, 0.0), p(-5.0, -8.0)];
-    let a = h.a as f32;
+    let a = rooted(h.a);
     h.p.triangle([tip, l, mid], colour, a);
     h.p.triangle([tip, mid, r], colour, a);
 }

@@ -17,7 +17,7 @@ use super::small::{self, AHEAD, ASIDE, LAND, LONG, Laid, Room, Ship, Small, V3, 
 use super::{Told, come_all, said};
 use crate::hud_edge::Mode;
 use crate::hud_land::cover_name;
-use crate::hud_painter::{AMBER, Align, CYAN, GOLD, LIGHT, PALE, WHITE, Words};
+use crate::hud_painter::{AMBER, Align, CYAN, GOLD, LIGHT, PALE, WHITE, Words, height};
 use crate::hud_places::distance;
 use crate::hud_space::time;
 
@@ -263,7 +263,10 @@ pub fn tall(m: f64, w: &mut Words) {
         w.grouped(m);
         let _ = write!(w, " m");
     } else {
-        let _ = write!(w, "{:.1} km", m / 1000.0);
+        // (Far out, as the edge says it: by thousands, or how long light takes.)
+        let mut v = Words::default();
+        let unit = height(m, &mut v);
+        let _ = write!(w, "{} {unit}", v.as_str());
     }
 }
 /// What is told beside it: a name, two lines under it.

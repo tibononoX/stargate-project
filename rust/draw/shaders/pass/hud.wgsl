@@ -88,11 +88,11 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     // (How far past its ends, px: its soft ends fade there, its light a little further.)
     let past = max(-in.local.y, in.local.y - long);
     let soft = m1.w > 0.5;
-    let core = clamp(m1.x - d + 0.5, 0.0, 1.0);
     // (Its light round it: as far as its glow where it has one, else as its edge was, fading as the square of the way out.)
     let reach = max(m1.z, 2.0 * m1.y);
     // (Round its ends as along it: a small mark's sides cross past its corners, and would shine there as spikes.)
     let off = length(vec2f(d, max(past, 0.0)));
+    let core = clamp(m1.x - select(off, d, soft) + 0.5, 0.0, 1.0);
     let out = pow(clamp(1.0 - (off - m1.x) / max(reach, 1.0), 0.0, 1.0), 2.0);
     let strong = select(0.12, 0.4, m1.z > 0.0);
     cover = core * select(1.0, clamp(0.5 - past, 0.0, 1.0), soft);

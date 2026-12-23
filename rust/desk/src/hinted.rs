@@ -45,8 +45,8 @@ impl Hinted {
                 (verb, k, does)
             });
             let cursor = hud.and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
-            // (A display out, its own hints alone.)
-            let out = hud.is_some_and(|h| h.1 == Free::Shown);
+            // (A display out, or their ring, its own hints alone.)
+            let out = hud.is_some_and(|h| h.1 == Free::Shown || h.0.iter().flatten().any(|(with, _)| matches!(with, With::Push)));
             let flies = [(Verb::Press, key(&b[POWER]), "Power"), (Verb::Press, own(1), "Change the view")];
             [(Verb::Hold, key(&b[LEAVE]), "Leave the seat")]
                 .into_iter()

@@ -154,13 +154,10 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
             let points: [P2; N] = core::array::from_fn(|k| [ship_spine(y(k)), y(k)]);
             h.line_by(&points, &Look::of(BLUE, 1.8).op(if hand { 1.0 } else { 0.6 }), &|k| mix(0.45, 1.0, ((614.0 - y(k)) / 50.0).clamp(0.0, 1.0)));
         });
-        let view = {
-            let a = BEHIND + s.turn[0] + t.head[0] * 0.25;
-            // (Its ramp down reaches the first of its rows: all of it that much higher.)
-            View::of(Room::Ship, [21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], [0.0, 1.1 - 0.62 * t.parts.ramp[0], 0.1], 0.385, 0.0)
-        };
         let fly = t.mode != Mode::Hover;
         let model = model(s, t, fly);
+        let a = BEHIND + s.turn[0] + t.head[0] * 0.25;
+        let view = seen([21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], &model, t.parts.ramp[0]);
         picture(small, &view, &model, s, (form, hand, wrong, fly), t);
         h.alpha(all, |h| {
             small.lay(h, Room::Ship, AT);
@@ -175,6 +172,28 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
     });
 }
 
+/// How wide an angle it is seen in, at what height of it; the room its picture has over its rows, points down its corner.
+const SEEN: P2 = [0.385, 1.1];
+const FITS: P2 = [16.0, 170.0];
+/// From its eye: over its rows however steep it lies, its ramp down or not: seen from farther where it is taller than its room, and that much higher.
+fn seen(eye: V3, model: &super::small::M4, ramp: f64) -> View {
+    let of = |wide: f64, at: f64| View::of(Room::Ship, eye, [0.0, at, 0.1], wide, 0.0);
+    // (Its hull's corners, its pods', its ramp's end.)
+    let corners = [[1.9, 2.75, -4.1], [1.6, 2.75, 1.0], [1.6, 0.0, 4.5], [1.9, 0.0, -2.6], [3.1, 0.1, -2.9], [3.1, 0.1, 1.5], [1.1, mix(2.4, -0.4, ramp), mix(-4.1, -5.9, ramp)]];
+    let reaches = |v: &View| {
+        corners.iter().flat_map(|c| [*c, [-c[0], c[1], c[2]]]).fold([f64::INFINITY, f64::NEG_INFINITY], |r, c| {
+            let y = v.point(turns::put(model, c))[1];
+            [r[0].min(y), r[1].max(y)]
+        })
+    };
+    let [top, foot] = reaches(&of(SEEN[0], SEEN[1]));
+    let wide = SEEN[0] * ((foot - top) / (FITS[1] - FITS[0])).max(1.0);
+    // (How far a metre of it is there, points.)
+    let away = (eye[0] * eye[0] + eye[2] * eye[2]).sqrt().hypot(eye[1] - SEEN[1]);
+    let metre = 0.5 * Room::Ship.at()[3] / (away * (0.5 * wide).tan());
+    let past = (reaches(&of(wide, SEEN[1]))[1] - FITS[1]).max(0.0);
+    of(wide, SEEN[1] - past / metre)
+}
 /// How it lies: as it does against the land, its heading taken off, a slow sway of its own with it.
 fn model(s: &State, t: &Told<'_>, fly: bool) -> super::small::M4 {
     let idle = if fly { 0.012 } else { 0.02 };
@@ -288,4 +307,28 @@ fn pointed(h: &mut Hand<'_>, view: &View, model: &super::small::M4, s: &State, w
     h.ring(p, 4.0, &Look::of(colour, 1.4), 0.0);
     let bend = if i > 0 { (p[1] + 14.0).min(484.0) } else { (y - 20.0).min(p[1] - 0.14 * (x - p[0])) };
     h.line(&[[p[0] - 4.0, p[1] + 1.0], [x, bend], [x, y], [x + 10.0, y]], &Look::of(colour, 1.0).op(0.75).glow(2.0));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// However it lies and from wherever it is seen, its picture stays over its rows and under its title.
+    #[test]
+    fn it_never_lies_on_its_rows() {
+        for k in 0..36 {
+            for a in [0.0, BEHIND, 1.6, 3.0, -2.0] {
+                for ramp in [0.0, 1.0] {
+                    let model = turns::x(f64::from(k) * TAU / 36.0);
+                    let v = seen([21.4 * a.sin(), 7.6, -21.4 * a.cos()], &model, ramp);
+                    for c in [[1.9, 2.75, -4.1], [1.6, 0.0, 4.5], [3.1, 0.1, -2.9], [1.1, mix(2.4, -0.4, ramp), mix(-4.1, -5.9, ramp)]] {
+                        for x in [c[0], -c[0]] {
+                            let y = v.point(turns::put(&model, [x, c[1], c[2]]))[1];
+                            assert!(y < FITS[1] + 4.0 && y > FITS[0] - 14.0, "{k} {a} {ramp}: {y}");
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
