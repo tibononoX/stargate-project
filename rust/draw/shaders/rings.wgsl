@@ -59,6 +59,8 @@ fn ringShape(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
 fn ringMore(k: i32, p: vec2f) -> vec2f { return textureSampleLevel(u_ringMore, turned, ringUv(k, p), k, 0.0).xy; }
 // Its bumps' height alone, at a place: what its depth is stepped through.
 fn ringHigh(k: i32, p: vec2f) -> f32 { return textureSampleLevel(u_ringShape, turned, ringUv(k, p), k, 0.0).z; }
+// How deep its bumps go there, m.
+fn ringDeep(k: i32, p: vec2f) -> f32 { return 0.25 * textureSampleLevel(u_ringShape, turned, ringUv(k, p), k, 0.0).w; }
 // How much of the sky the ground at a place sees between its own bumps (rust-plan/13, N4: "in the crevices the rings' heights' own shade from the sky"), 0 to 1:
 // four ways from it, the highest of two places along each shuts out as much of the sky as it stands over it. depth: how deep its bumps go, m; px: a pixel
 // there, m, its shade gone before its bumps are too small to see. Over its mean, more shade the deeper the bumps (measured: 0.996 at 2 cm, 0.93 at 14), so
