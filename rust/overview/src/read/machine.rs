@@ -1,5 +1,4 @@
 //! The computer: what is left on its disks, the copies of the game open; and whether this window is seen at all.
-use winsafe::prelude::Handle;
 use winsafe::{self as w, co};
 
 use crate::clock::{Clock, MINUTE, now};
@@ -115,21 +114,6 @@ pub fn put_away() {
     if let Some(h) = mine() {
         h.ShowWindow(co::SW::MINIMIZE);
     }
-}
-
-/// The window's corners cut by `cut` pixels, what is behind it seen there; none cut, whole.
-pub fn cut_corners(size: Option<[i32; 2]>, cut: i32) -> w::SysResult<()> {
-    let Some(h) = mine() else { return Ok(()) };
-    let Some([width, height]) = size else { return h.SetWindowRgn(&w::HRGN::NULL, true) };
-    let row = |inset: i32, top: i32, bottom: i32| w::HRGN::CreateRectRgn(w::RECT { left: inset, top, right: width - inset, bottom });
-    let mut whole = row(0, cut, height - cut)?;
-    for k in 0..cut {
-        for one in [row(cut - k, k, k + 1)?, row(cut - k, height - k - 1, height - k)?] {
-            whole.CombineRgn(&whole, &one, co::RGN::OR)?;
-        }
-    }
-    // (Windows keeps the shape it is given: it is not ours to let go.)
-    h.SetWindowRgn(&whole.leak(), true)
 }
 
 /// Whether any of this program's window is seen: not put away, and not wholly under others.

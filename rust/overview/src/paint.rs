@@ -5,7 +5,8 @@ use egui::epaint::textures::TexturesDelta;
 use egui::epaint::{ClippedPrimitive, ImageData, Mesh, Primitive, TextureId, Vertex};
 use egui::{Color32, Pos2, Rect};
 
-/// A picture to draw in: a pixel four bytes, blue lowest, as Windows takes it.
+/// A picture to draw in: a pixel four bytes, blue lowest, as Windows takes it; the highest, how much it hides what is behind the window, is
+/// given last (`cut_corners`).
 pub struct Sheet<'a> {
     pub pixels: &'a mut [u32],
     pub size: [usize; 2],
@@ -287,7 +288,7 @@ pub fn glass(sheet: &mut Sheet, cut: f32, grid: f32) {
     for (y, row) in sheet.pixels.chunks_mut(w).enumerate().take(h) {
         let down = ((y as f32 / h as f32 - 0.25) / 0.95).powi(2);
         let ruled_row = ruled(y);
-        let off = (cut - y as f32).max(cut - (h - 1 - y) as f32).max(0.0) as usize;
+        let off = off(cut, y, h);
         for (x, p) in row.iter_mut().enumerate() {
             let k = (((across[x] + down) * (TONES - 1) as f32) as usize).min(TONES - 1);
             *p = tones[k][TURNS[y % 2][x % 2]];
@@ -300,6 +301,21 @@ pub fn glass(sheet: &mut Sheet, cut: f32, grid: f32) {
         }
         row[..off.min(w)].fill(ground);
         row[w - off.min(w)..].fill(ground);
+    }
+}
+
+/// How many pixels of a row are off, at each of its ends, where the corners are cut.
+fn off(cut: f32, y: usize, h: usize) -> usize {
+    (cut - y as f32).max(cut - (h - 1 - y) as f32).max(0.0) as usize
+}
+/// The sheet done: what is behind the window seen in its corners, cut by `cut` pixels, and nowhere else.
+pub fn cut_corners(sheet: &mut Sheet, cut: f32) {
+    let [w, h] = sheet.size;
+    for (y, row) in sheet.pixels.chunks_mut(w).enumerate().take(h) {
+        let off = off(cut, y, h).min(w);
+        row.iter_mut().for_each(|p| *p |= 0xff00_0000);
+        row[..off].fill(0);
+        row[w - off..].fill(0);
     }
 }
 

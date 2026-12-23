@@ -14,7 +14,7 @@ use overview::live::{self, Live, Watch};
 use overview::opens;
 use overview::pages::issues::{Picked, pick};
 use overview::pages::{self, Asked, Page, Shown, Writing};
-use overview::paint::{Painter, Sheet, glass};
+use overview::paint::{Painter, Sheet, cut_corners, glass};
 use overview::pictures::{self, Wanted};
 use overview::read::issues::{self, Draft, OWNER, State};
 use overview::read::place::Place;
@@ -85,6 +85,7 @@ impl Drawn {
         let ppp = look::pixels_per_point(sheet.size.map(|s| s as u32));
         glass(sheet, if full { 0.0 } else { CUT * look::UNIT * ppp }, 2.0 * look::UNIT * ppp);
         self.painter.paint(sheet, &self.ctx.tessellate(self.last.0.clone(), ppp), ppp);
+        cut_corners(sheet, if full { 0.0 } else { CUT * look::UNIT * ppp });
     }
 }
 
@@ -165,8 +166,6 @@ struct Program {
     failed: Option<String>,
     /// A picture asked for by ourselves: any other is Windows' own, which wants it painted whatever it holds.
     ours: bool,
-    /// The size its corners were last cut for: whole, none.
-    cut: Option<[u32; 2]>,
 }
 
 pub fn run(place: Place, shown: Shown) {
@@ -212,7 +211,6 @@ pub fn run(place: Place, shown: Shown) {
         last: now,
         failed: None,
         ours: false,
-        cut: None,
     };
     if let Err(e) = events.run_app(&mut program) {
         eprintln!("{e}");
@@ -229,7 +227,10 @@ fn opened(events: &ActiveEventLoop) -> Result<(Rc<Window>, Surface), String> {
         .with_min_inner_size(winit::dpi::LogicalSize::new(960.0, 560.0))
         .with_window_icon(Icon::from_rgba(crate::icon::rgba(32), 32, 32).ok())
         .with_taskbar_icon(Icon::from_rgba(crate::icon::rgba(64), 64, 64).ok())
-        .with_decorations(false);
+        .with_decorations(false)
+        // (Its corners are cut by what is painted, clear there. Given a shape of Windows' own, a region, it would no longer be the compositor's to
+        // frame: Windows itself would then draw its old grey frame over the page, at each new title and each change of the focus.)
+        .with_transparent(true);
     let window = Rc::new(events.create_window(wanted).map_err(|e| e.to_string())?);
     let context = softbuffer::Context::new(window.clone()).map_err(|e| e.to_string())?;
     let surface = Surface::new(&context, window.clone()).map_err(|e| e.to_string())?;
@@ -269,15 +270,7 @@ impl Program {
         let pixels = size.map(|s| s as usize);
         let laid = self.drawn.lay(pixels, raw, &self.view, &mut self.shown, full);
         let ours = std::mem::take(&mut self.ours);
-        // (Before it is painted: what is painted while the old shape holds is lost outside it.)
-        let cut = (!full).then_some(size);
-        let shaped = cut != self.cut;
-        if shaped {
-            // (Failed, it has square corners, dark.)
-            machine::cut_corners(cut.map(|s| s.map(|s| s as i32)), (CUT * look::UNIT * look::pixels_per_point(size)) as i32).ok();
-            self.cut = cut;
-        }
-        if laid.new || shaped || !ours {
+        if laid.new || !ours {
             if surface.resize(w, h).is_err() {
                 return;
             }

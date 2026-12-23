@@ -6,7 +6,7 @@ use std::sync::Arc;
 use egui::{Color32, Pos2, RawInput, Rect, vec2};
 use overview::clock::{Clock, HOUR, MINUTE};
 use overview::pages::{self, PAGES, Shown};
-use overview::paint::{Painter, Sheet, glass, rgb};
+use overview::paint::{Painter, Sheet, cut_corners, glass, rgb};
 use overview::read::docs::{Bug, Mend};
 use overview::read::git::{Branch, Commit, Trunk};
 use overview::read::issues::{Issue, State};
@@ -262,6 +262,33 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
             let changed = pixels.iter().zip(&before).filter(|(a, b)| a != b).count();
             assert!(changed > 2000, "{}: {changed} pixels drawn", page.1);
             assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
+        }
+    }
+}
+
+/// What is behind the window is seen in its cut corners alone. They are cut by what is painted: given a region, it has Windows' old grey frame drawn
+/// over it at each new title and each change of the focus.
+#[test]
+fn the_cut_corners_are_clear_and_the_window_is_never_given_a_region() {
+    let size = [40, 30];
+    let cut = |by: f32| {
+        let mut pixels = vec![0; size[0] * size[1]];
+        glass(&mut Sheet { pixels: &mut pixels, size }, by, 30.0);
+        cut_corners(&mut Sheet { pixels: &mut pixels, size }, by);
+        pixels
+    };
+    let three = cut(3.0);
+    assert_eq!([three[0], three[2], three[39], three[40 * 29], three[40 * 30 - 1]], [0; 5]);
+    let clear = |p: &[u32]| (p.iter().filter(|p| **p == 0).count(), p.iter().filter(|p| **p >> 24 == 255).count());
+    assert_eq!((clear(&three), clear(&cut(0.0))), ((24, 1176), (0, 1200)), "three pixels, two, one, at each corner; none in a window that fills the screen");
+    let mut folders = vec![std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))];
+    while let Some(folder) = folders.pop() {
+        for file in std::fs::read_dir(folder).expect("the sources").map(|e| e.expect("a file").path()) {
+            if file.is_dir() {
+                folders.push(file);
+            } else {
+                assert!(!std::fs::read_to_string(&file).expect("words").contains("SetWindowRgn"), "{}", file.display());
+            }
         }
     }
 }
