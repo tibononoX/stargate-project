@@ -11,6 +11,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/orders.rs`
 - `desk/src/driven/hand.rs`
 - `desk/src/driven/files.rs`
+- `desk/src/driven/in_a_page.rs` (in its place in a page: its orders by the browser's storage, [the page](the-page.md))
 - `desk/src/driven/over.rs`
 - `desk/src/driven/pictured.rs`
 - `desk/src/driven/sheet.rs`
@@ -33,7 +34,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 **Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order`, `HELP`, `Over`, `Shooting`, `behind`, `windows_own`), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
 
-Door sum: `0e203620`
+Door sum: `ec122d6a`
 
 ## In and out
 

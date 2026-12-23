@@ -10,6 +10,7 @@
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use base::bytemuck;
+use base::held::held;
 use base::num::{F8, M8, Wide};
 
 use super::lists::lay;
@@ -85,7 +86,7 @@ impl Levels {
     fn slot(&self, key: TileKey) -> MutexGuard<'_, Slot> {
         let [face, i, j] = [key.face, key.i, key.j].map(|v| v as usize);
         let k = if key.level == 1 { (face * 6 + j) * 6 + i } else { FIRST + (key.level as usize - 2) * LATER + ((face % 4) * 8 + j % 8) * 8 + i % 8 };
-        self.slots[k].lock().unwrap_or_else(PoisonError::into_inner)
+        held(&self.slots[k]).unwrap_or_else(PoisonError::into_inner)
     }
 }
 

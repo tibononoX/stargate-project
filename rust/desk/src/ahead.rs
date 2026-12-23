@@ -1,7 +1,8 @@
 //! Another world got ready to be gone over to, unseen: its sky and its land made on a job's thread, then its scene opened on the card, its
 //! programs compiled aside. Several held, made one at a time.
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Asked, Need, Pool, State};
 use base::table::Id;
@@ -55,7 +56,7 @@ impl Ahead {
             None => {
                 if let Some(asked) = self.scene.whole_asked() {
                     let device = card.device.clone();
-                    self.making_whole = Some(pool.ask(Need::Ahead, move |_| asked.make(&device)));
+                    self.making_whole = Some(crate::card::beside(pool, Need::Ahead, move || asked.make(&device)));
                     return Ok(None);
                 }
                 None

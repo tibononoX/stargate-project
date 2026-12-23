@@ -1,6 +1,6 @@
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use web_time::Instant;
 
 use base::jobs::Pool;
 use draw::dxil::Dxil;
@@ -22,15 +22,21 @@ pub fn trust(card: &Card, by: By, folder: &Path) -> Trust {
 /// A view with all its programs, waited for: how long each took is told.
 pub fn opened(card: &Card, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
     let mut scene = Scene::new(&card.device, &card.queue, pool, given, screen, trust)?;
-    waited_told(&mut scene, &mut |_| {})?;
+    waited_told(&mut scene, pool, &mut |_| {})?;
     whole(&mut scene, pool)?;
     Ok(scene)
 }
 /// A view's programs waited for, but those another draws for meanwhile (`Programs::more`): how long each took is told, and `told` again and again
 /// with the view while they are compiled (`Flown::new_told`: a loading screen's frame drawn, and all of its world made that needs none of them).
-pub fn waited_told(scene: &mut Scene, told: &mut dyn FnMut(&mut Scene)) -> Result<(), String> {
+pub fn waited_told(scene: &mut Scene, pool: &Pool, told: &mut dyn FnMut(&mut Scene)) -> Result<(), String> {
     let from = Instant::now();
-    while taken(scene, told)? {}
+    // (A page's browser gives none back while the page's thread is held: they are taken as they come, a frame after the other, behind the loading
+    // screen; `Flown::settling`.)
+    if cfg!(target_arch = "wasm32") {
+        told(scene);
+        return Ok(());
+    }
+    while taken(scene, pool, told)? {}
     println!("ready in {:.2} s", from.elapsed().as_secs_f64());
     for s in scene.programs.slots.iter().filter(|s| s.took > 0) {
         println!("  {:<18} {:>6.0} ms", s.program.name, s.took as f64 / 1e6);
@@ -39,19 +45,19 @@ pub fn waited_told(scene: &mut Scene, told: &mut dyn FnMut(&mut Scene)) -> Resul
 }
 
 /// Those asked for again (a file changed) waited for.
-pub fn waited(scene: &mut Scene) -> Result<(), String> {
-    while taken(scene, &mut |_| {})? {}
+pub fn waited(scene: &mut Scene, pool: &Pool) -> Result<(), String> {
+    while taken(scene, pool, &mut |_| {})? {}
     Ok(())
 }
 /// Those left for later waited for too: what is drawn is then drawn by each one's own (a picture, a measure).
 pub fn whole(scene: &mut Scene, pool: &Pool) -> Result<(), String> {
     while scene.programs.more(pool, usize::MAX) {
-        taken(scene, &mut |_| {})?;
+        taken(scene, pool, &mut |_| {})?;
     }
     Ok(())
 }
 /// Those that came taken in, and a moment waited if some are still being made: whether they are.
-fn taken(scene: &mut Scene, told: &mut dyn FnMut(&mut Scene)) -> Result<bool, String> {
+fn taken(scene: &mut Scene, pool: &Pool, told: &mut dyn FnMut(&mut Scene)) -> Result<bool, String> {
     told(scene);
     let (_, wrong) = scene.programs.take();
     if !wrong.is_empty() {
@@ -59,7 +65,7 @@ fn taken(scene: &mut Scene, told: &mut dyn FnMut(&mut Scene)) -> Result<bool, St
     }
     let waits = scene.programs.waiting();
     if waits {
-        std::thread::sleep(Duration::from_millis(2));
+        pool.rest(2);
     }
     Ok(waits)
 }

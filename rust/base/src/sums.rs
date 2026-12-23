@@ -15,6 +15,13 @@ pub fn smooth(lo: f64, hi: f64, x: f64) -> f64 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// How far apart two lie, one so far along each of two ways: by a plain square root. For what is worked out by the thousand in a frame, of things near one
+/// another: `hypot` holds for any numbers there are and to the last bit, and in a page, which has no instruction for what it is made of, took a fifth
+/// of the frame.
+pub fn far(x: f64, y: f64) -> f64 {
+    (x * x + y * y).sqrt()
+}
+
 /// The length of so many, to the bit as V8's `Math.hypot` makes it.
 pub fn length<const N: usize>(of: [f64; N]) -> f64 {
     let most = of.iter().fold(0f64, |most, v| most.max(v.abs()));

@@ -71,12 +71,12 @@ pub struct Kept {
     order: Vec<(f32, u32)>,
     again: Vec<Mark>,
     pub picture: Pictured,
-    zoom: Option<(f64, std::time::Instant)>,
+    zoom: Option<(f64, web_time::Instant)>,
 }
 impl Kept {
     /// The radius it shows now (m), eased toward the one its height asks (`to`), by as much of the way, in proportion, as `ZOOM` makes of the time
     /// since it was last laid (the owner, 2026-12-22: "Make the automatic zoom levels change smoothly instead of instant"); at once the first time.
-    pub fn zoomed(&mut self, to: f64, now: std::time::Instant) -> f64 {
+    pub fn zoomed(&mut self, to: f64, now: web_time::Instant) -> f64 {
         let r = match self.zoom {
             Some((r, then)) => {
                 let t = now.saturating_duration_since(then).as_secs_f64();
@@ -254,7 +254,7 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     let ln = n[0].hypot(n[1]).max(1e-9);
     let up = [n[0] / ln, n[1] / ln];
     let right = if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] };
-    let radius = kept.zoomed(RADII[of.2], std::time::Instant::now());
+    let radius = kept.zoomed(RADII[of.2], web_time::Instant::now());
     let view = View::of(radius, (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
     beam(p, (foot, right, up));
     if kept.depths.capacity() < MOST {
@@ -549,7 +549,7 @@ pub(crate) mod tests {
     #[test]
     fn its_zoom_eases_to_the_new_radius() {
         let mut k = Kept::default();
-        let t0 = std::time::Instant::now();
+        let t0 = web_time::Instant::now();
         assert_eq!(k.zoomed(25.0, t0), 25.0);
         let at = |s: f64| t0 + std::time::Duration::from_secs_f64(s);
         let r = k.zoomed(100.0, at(ZOOM));

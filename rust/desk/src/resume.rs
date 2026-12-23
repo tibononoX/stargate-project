@@ -3,7 +3,8 @@
 //! it, the camera, the screen open. Nothing of it is the player's: it is out of git, and a game that is not told `--resume` neither reads nor
 //! writes it.
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::report::said;
 use sim::clock::Pace;

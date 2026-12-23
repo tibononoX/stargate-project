@@ -1,7 +1,7 @@
 //! A run's two clocks. The world's moment (`When::time`, `sim::clock`): the real one, the same for every player, whatever world is gone to and however
 //! long a load took; another pace or a moment picked for who works on the game alone. And what is played (`When::played`): the gate's machine, its
 //! horizon and its sounds, the gusts in the grass, a real second a second whatever the worlds' clock does.
-use std::time::{SystemTime, UNIX_EPOCH};
+use web_time::{SystemTime, UNIX_EPOCH};
 
 pub use sim::clock::Pace;
 use sim::clock::day_ms;
