@@ -57,7 +57,7 @@ ship meets the ground by six points alone; the same grid lets it meet trees and 
 
 ## Network
 
-(Nothing of it is built, as meant: it comes after "Finishing the game".)
+(Nothing of it is built, as meant: it has no plan yet; the day it does, it joins "Finishing the game" as every plan, [14](14-finishing-the-game.md).)
 
 Today Play in 3D is played alone: it opens no socket. The server's messages for people are the 2D game's, round the gate only. So this is new work, after the move, but its shape is fixed now:
 
