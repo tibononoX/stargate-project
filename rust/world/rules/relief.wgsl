@@ -114,8 +114,8 @@ fn warped_(q: vec3f, land: vec2f, Q: ptr<function, array<vec4f, 7>>, px: f32, w:
   let w0: vec4f = softFrom_((*Q)[1], 3900.0, px);
   let w1: vec4f = softFrom_((*Q)[2], 3900.0, px);
   let w2: vec4f = softFrom_((*Q)[3], 3900.0, px);
-  // (Half as far aside as today where its mountains have spurs: by all of it, a crest curled back on itself.)
-  let far: f32 = select(2600.0, 1300.0, world_.spurs_ > 0.0);
+  // (Not as far aside as today where its mountains have spurs: by all of it, a crest curled back on itself.)
+  let far: f32 = select(2600.0, 2000.0, world_.spurs_ > 0.0);
   *w = q + far * (vec3f(w0.x, w1.x, w2.x) - 0.5);
   return whole + far * transpose(mat3x3f(w0.yzw, w1.yzw, w2.yzw));
 }
@@ -156,17 +156,9 @@ fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function
   (*z).sq += sq_(land.x * world_.ranges_, tG);
   let mx: f32 = land.x * roughBy_(G.x, land);
   let dmx: vec3f = select(vec3f(0.0), land.x * 0.85 * gG, world_.ranges_ > 0.0);
-  // (Its spurs down its ranges' sides, turning over a ridge within 1 km of it; and its crests' folds lower for them, half and three tenths, about the same mean.)
+  // (Where its mountains have spurs its crests' folds are three tenths higher, the finer ones three tenths of what they were, about the same mean.)
   let spurred: bool = world_.spurs_ > 0.0;
-  if (spurred) {
-    var on: vec3f = vec3f(0.0);
-    let cut: vec4f = spursOf(q, world_.ranges_ * smoothstep(0.0, 0.12, 1.0 - G.x) * tG, mx, px, &on);
-    (*z).h += cut.x;
-    (*z).g += cut.yzw + cut.x / max(mx, 1e-3) * dmx;
-    (*z).way += on;
-    (*z).sq += gulliesSq_;
-  }
-  let kC: f32 = select(1.0, 0.5, spurred);
+  let kC: f32 = select(1.0, 1.3, spurred);
   let kS: f32 = select(1.0, 0.3, spurred);
   let C: vec4f = crestFrom_((*W)[2], 5200.0, px, J);
   let r: f32 = C.x;
@@ -178,6 +170,15 @@ fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function
   (*z).way += mx * 2500.0 * 0.76 * kC * r * crestWide_ * tC;
   (*z).h += mx * 2500.0 * high;
   (*z).sq += sq_(mx * 2500.0 * 0.76 * kC * r, tC);
+  // (Its spurs and side valleys down both sides of those: gullies.wgsl.)
+  if (spurred) {
+    var way: vec3f = (*z).way;
+    let cut: vec4f = spursOf(q, mx, px, &way);
+    (*z).way = way;
+    (*z).h += cut.x;
+    (*z).g += cut.yzw + cut.x / max(mx, 1e-3) * dmx;
+    (*z).sq += gulliesSq_;
+  }
   let S: vec4f = crestFrom_((*W)[3], 2100.0, px, J);
   let tS: vec3f = Jt * S.yzw;
   let gS: vec3f = crestTop_ * tS;

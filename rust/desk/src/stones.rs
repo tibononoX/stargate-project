@@ -177,7 +177,12 @@ mod tests {
         let of = |i: u32, f, w| Stone::of(3000 + i, (f, w), &place, (i == 0, true));
         let own = vec![of(0, Family::Volcanic, Way::Field), of(1, Family::Gneiss, Way::Ice)];
         let made = made(&own);
-        let kinds = of_world(own).into_iter().zip(made).map(|((k, o), f)| (k, o, f.into_iter().map(|f| Arc::new(f.shape)).collect())).collect();
+        let kept = |f: Vec<Form>| f.into_iter().map(|f| (footing(&f.shape, f.buried), Arc::new(f.shape))).unzip();
+        let kinds = of_world(own).into_iter().zip(made).map(|((k, o), f)| {
+            let (footings, shapes) = kept(f);
+            (k, o, shapes, footings)
+        });
+        let kinds = kinds.collect();
         Stones { kinds, ..Default::default() }
     }
     /// One is drawn whole near, by its middle level farther, by both while the one gives way; always by the form it is met as. No other kind is a stone.

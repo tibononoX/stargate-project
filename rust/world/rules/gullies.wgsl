@@ -40,12 +40,12 @@ fn turnedBy_(t: vec4f) -> Turns_ {
   return Turns_(1.0 - 2.0 * s * s, 2.0 * s * c);
 }
 
-// The waves such cuts are made of, at a place q, so wide from trough to trough, on the lattice i: lines across the way `across`, along the ground, a metre long.
+// The waves such cuts are made of, at a place q, so wide from trough to trough, so many `turns` to a cell of the lattice i: lines across the way `across`, along the ground, a metre long.
 // How far up each is, from -1 to 1, and how that changes.
 struct Wave_ { up: f32, by: vec3f }
-fn waveOf_(i: i32, seed: i32, q: vec3f, across: vec3f, wide: f32) -> Wave_ {
+fn waveOf_(i: i32, seed: i32, q: vec3f, across: vec3f, wide: f32, turns: f32) -> Wave_ {
   let m: mat3x3f = R_ALL_[i];
-  let turn: vec3f = wide * GULLY_TURNS_ * GULLY_TURNS_ * (m * across);
+  let turn: vec3f = wide * turns * turns * (m * across);
   let p: vec3f = lattices.within[i].xyz + m * q;
   let cell: vec3f = floor(p);
   let c: vec3i = lattices.cell[i].xyz + vec3i(cell);
@@ -102,7 +102,7 @@ fn gulliesOf(k: i32, q: vec3f, g: vec3f, low: f32, px: f32) -> vec4f {
   if (much == 0.0) {
     return vec4f(0.0);
   }
-  let w: Wave_ = waveOf_(i, 3110 + k, q, cross(gullyUp_, g) / steep, wide);
+  let w: Wave_ = waveOf_(i, 3110 + k, q, cross(gullyUp_, g) / steep, wide, GULLY_TURNS_);
   // (A trough sharp at its foot, round between: water cuts down, the slope between creeps. Rounder where it is wet and its soil thick.)
   // (And as wide as what looks can hold: a mesh's points either side of a sharp foot drew it as a saw.)
   let foot: f32 = 0.035 + 0.003 * round_ + 100.0 * (px / wide) * (px / wide);
@@ -133,43 +133,33 @@ fn gulliesCut_(from_: i32, to_: i32, q: vec3f, low: f32, way: ptr<function, vec3
   return all_;
 }
 
-// Its mountains' spurs and the valleys between them (the owner, 2026-12-22, of the snow's ridges: "The ridges themselves looks kinda weird in the first
-// place"): their crests were the folds of a smooth noise, single curled lines on a sheet, which never meet nor branch, and no water or ice makes such.
-// Their valleys are cut down the sides of the ranges instead, 5.3 km from one to the next, then 2.2 km down the sides of those: the same waves as the
-// gullies', turned over, so that two sides meet in a sharp ridge and a valley's floor is round, as ice leaves them. A smaller one fades out where the
-// larger's side does, on its ridge and on its floor. As much of the land over its mean as under it. How deep each is, of `world_.spurs_`.
-const SPUR_LAT_: array<i32, 2> = array<i32, 2>(8, 9);
-const SPUR_DEEP_: array<f32, 2> = array<f32, 2>(1.0, 0.36);
+// Its mountains' spurs and the side valleys between them (the owner, 2026-12-22, of the snow's ridges: "The ridges themselves looks kinda weird in the first
+// place"): their crests are the folds of a smooth noise, single curled lines on a sheet, which never meet nor branch, and no water or ice makes such.
+// Down both sides of each run valleys now, 2.5 km from one to the next: the same waves as the gullies', turned over, so that two sides meet in a sharp
+// ridge and a valley's floor is round, as ice leaves them. As much of the land over its mean as under it. (One size of them alone, and none wider: a way
+// down that turns within a wave's width curls it, and at 5.3 km they stood in petals round each peak and as combs along each range, 2026-12-23.)
+const SPUR_TURNS_: f32 = 1.5;
 
-// What they all add, m, then their own slope, where the ranges go down by `ridge` and are so rough (`much`, 0 to 1); how steep, squared, one size at a time, in
-// gulliesSq_; what the finer ones run down is added to `way`.
-fn spursOf(q: vec3f, ridge: vec3f, much: f32, px: f32, way: ptr<function, vec3f>) -> vec4f {
+// What they add, m, then their own slope, on land that goes down by `way` and is so rough (`much`, 0 to 1); what the finer sizes run down is added to
+// `way`, not at once on a ridge but over its nearest 600 m, or their gullies notched it from both sides like a string of beads. How steep they are,
+// squared, in gulliesSq_: as steep on a ridge's top as on its sides, as a crest's is, or the finer sizes stood whole along it.
+fn spursOf(q: vec3f, much: f32, px: f32, way: ptr<function, vec3f>) -> vec4f {
   gulliesSq_ = 0.0;
-  var all_: vec4f = vec4f(0.0);
   if (much <= 0.0 || gullyUp_.y == 0.0) {
-    return all_;
+    return vec4f(0.0);
   }
-  var down: vec3f = along_(ridge);
-  var share: f32 = 1.0;
-  for (var k: i32 = 0; k < 2 + lattices.zero; k++) {
-    let i: i32 = SPUR_LAT_[k];
-    let wide: f32 = SIZE_ALL_[i] / GULLY_TURNS_;
-    let steep: f32 = sqrt(dot(down, down));
-    let deep: f32 = world_.spurs_ * SPUR_DEEP_[k] * much * share * smoothstep(0.004, 0.04, steep) * (1.0 - lost(px, wide));
-    if (deep <= 0.0) {
-      break;
-    }
-    let w: Wave_ = waveOf_(i, 3120 + k, q, cross(gullyUp_, down) / steep, wide);
-    let foot: f32 = 0.02 + 100.0 * (px / wide) * (px / wide);
-    let mean: f32 = sqrt(0.5 + foot) - 0.0705 / (1.0 + 7.0 * foot);
-    let r: f32 = sqrt(0.5 - 0.5 * w.up + foot);
-    let g: vec3f = deep / (4.0 * r) * w.by;
-    all_ += vec4f(deep * (mean - r), g);
-    gulliesSq_ += dot(g, g);
-    let on: vec3f = 0.4 * deep * w.by;
-    down += on;
-    *way += on;
-    share *= smoothstep(0.0, 0.7, sqrt(max(0.0, 1.0 - w.up * w.up)));
+  let down: vec3f = along_(*way);
+  let wide: f32 = SIZE_ALL_[9] / SPUR_TURNS_;
+  let steep: f32 = sqrt(dot(down, down));
+  let deep: f32 = world_.spurs_ * much * smoothstep(0.004, 0.25, steep) * (1.0 - lost(px, wide));
+  if (deep <= 0.0) {
+    return vec4f(0.0);
   }
-  return all_;
+  let w: Wave_ = waveOf_(9, 3120, q, cross(gullyUp_, down) / steep, wide, SPUR_TURNS_);
+  let foot: f32 = 0.04 + 100.0 * (px / wide) * (px / wide);
+  let mean: f32 = sqrt(0.5 + foot) - 0.0705 / (1.0 + 7.0 * foot);
+  let r: f32 = sqrt(0.5 - 0.5 * w.up + foot);
+  gulliesSq_ = 4.84 * (deep / wide) * (deep / wide);
+  *way += 0.4 * deep * smoothstep(0.0, 0.6, 1.0 - w.up) * w.by;
+  return vec4f(deep * (mean - r), deep / (4.0 * r) * w.by);
 }
