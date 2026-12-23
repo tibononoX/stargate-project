@@ -63,7 +63,7 @@ fn held(trees: &[Value], species: &HashMap<(u64, String), Whole>) -> Held {
         let mut ours = made(of, line["tree"].as_u64().unwrap() as u32, *age);
         h.took += began.elapsed().as_secs_f64();
         let ends = std::mem::take(&mut ours.tree.ends);
-        for (level, (many, most)) in [&mut ours.tree.full, &mut ours.tree.mid].into_iter().zip(ends.into_iter().zip([300, 90])) {
+        for (level, (many, most)) in [&mut ours.tree.full, &mut ours.tree.mid].into_iter().zip(ends.into_iter().zip([210, 120])) {
             let under = level.drain(..many * STRIDE).as_slice().chunks_exact(STRIDE).all(|c| c[1] < 0.0);
             assert!(under && (many == 0 || many == most), "{} {}: {many} corners of roots' ends, under the ground: {under}", line["world"], line["kind"]);
             h.rooted += u32::from(many > 0);

@@ -18,8 +18,8 @@ use crate::grow::{Lies, ROUND, Skeleton, V3, add, cross, mul, sub, unit};
 use crate::species::{Build, Matter, Whole};
 
 /// The most triangles a tree may have, whatever grew: young, half-grown, grown, old, ancient, dead, ancient dead, in full and at its middle level. Held to by
-/// its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing. Its roots' ends (`root_ends`), 100
-/// and 30 at the most, are over them.
+/// its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing. Its roots' ends (`root_ends`), 70
+/// and 40 at the most, are over them.
 pub const LIMITS: [[f64; 2]; 7] = [[3600.0, 1300.0], [7200.0, 2500.0], [12000.0, 4000.0], [15000.0, 5000.0], [15000.0, 5000.0], [5000.0, 1800.0], [7000.0, 2400.0]];
 const WOOD_SHARE: f64 = 0.34;
 
@@ -96,19 +96,16 @@ fn roots(segs: &mut Vec<Seg>, r0: f64, r: &mut Stream, lies: Option<(Lies, f64)>
     }
     run
 }
-/// How a standing tree's roots go on into the ground: from each one's very end, as thick, bent down and on outward, drawn to a point as deep as it lies far out,
-/// so that it meets the ground on a steep slope too, where a root's end was seen in the air (ticket 108). All under level ground, where nothing of it is seen.
+/// How a standing tree's roots go on into the ground: from each one's very end, as thick, nearly straight down, drawn to a point as deep as it lies far out, so
+/// that it meets the ground on a steep slope too, where a root's end was seen in the air (ticket 108). All under level ground, where nothing of it is seen.
+/// (One straight taper: with a knee in it, the knee came out of a steep slope beside the root. Its first ring is within the root's round end.)
 /// Laid apart from its wood, whose triangles, and the leaves that have the rest, stay as they are.
 fn root_ends(run: &[[f64; 2]], r0: f64, mid: bool) -> Mesh {
     let mut m = Mesh { out: Vec::new() };
     for [a, far] in run {
         let at = |out: f64, y: f64| [cos(*a) * out, y, sin(*a) * out];
-        let (from, bend, tip) = (at(*far, -(0.12f64.max(0.01 + 0.07 * r0))), at(far + 0.1 * r0, -0.12 - 0.22 * r0), at(1.4 * far, -0.12 - far));
-        if mid {
-            limb(&mut m, &[from, tip], &[0.15 * r0, 0.04 * r0], 3, mat::BARK);
-        } else {
-            limb(&mut m, &[from, bend, tip], &[0.155 * r0, 0.135 * r0, 0.04 * r0], 5, mat::BARK);
-        }
+        let (from, tip) = (at(*far, -(0.12f64.max(0.01 + 0.03 * r0))), at(1.15 * far, -0.12 - far));
+        limb(&mut m, &[from, tip], &[0.158 * r0, 0.04 * r0], if mid { 4 } else { 7 }, mat::BARK);
     }
     m
 }
