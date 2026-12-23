@@ -27,7 +27,7 @@ where it goes. Out: marks on the window each frame, through the HUD's painter.
 
 **Its places, once a world** (`Places::of`): its lakes from 100 km² ("Lake", "Salt lake", "Frozen lake", "Salt flat"; their area), its volcanoes from
 2,000 m or burning (active, dormant or extinct, and their height), its calderas, craters and basins from 15 km wide (how wide), its mountains (a map cell higher than the eight round it on its
-face, over 2,500 m and rugged; its height), its great rivers' mouths (where 5,000 m³/s or more reaches the sea; the flow). Each with its way, its height
+face, over 2,500 m and rugged; its height), its great rivers' mouths (where 5,000 m³/s or more reaches the sea; the flow). A volcano or a crater whose place is under the sea is none. Each with its way, its height
 (a lake's level, else the land's), its size; no names: the world names none. The bodies' names as the star map gives them: a real one's, else "Planet 4",
 a moon "Moon II", a planet's moon by its planet.
 
