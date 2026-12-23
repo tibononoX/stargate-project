@@ -65,7 +65,7 @@ Two or three that build. More only for what builds nothing: research, plans, wri
 ## 7. The owner's overview
 
 A program of the owner's own ("Stargate Galaxy Overview", on their desktop; [its page](../rust/docs/systems/the-overview.md)) shows the whole Rust project live. It reads by itself your
-turns (`--for`), your task list, your commits, your open question, `docs/BUGS.md` and `docs/BACKLOG.md`: nothing to do but keep those true. Tell it only what nothing else says, in one line each,
+turns (`--for`), your task list, your commits, your open question and `docs/BACKLOG.md`: nothing to do but keep those true. Tell it only what nothing else says, in one line each,
 when it happens:
 
     node F:/devWeb/stargate-react/scripts/tell.mjs --who=<you> --step=p1-05 --done        (or --now, --todo; `steps` lists them; --note="<what of it>")
@@ -74,3 +74,12 @@ when it happens:
     ... --new="<what a player now sees>"      --figure="<what>" --is=7.8 --unit=ms --was=11.9 --note="<how it was measured>"
 
 Plain words, as the owner reads them. Never a figure that wasn't measured, nor hours nobody guessed.
+
+**Tickets** (the owner, 2026-12-23: "Tickets can be reviewed and closed as fixed by me and you"): its page Issues. A note tells you of one meant for you; `list` shows those open. A bug you see and
+don't mend at once, or something mended the owner should look at, is one too:
+
+    node F:/devWeb/stargate-react/scripts/issue.mjs list        ... show 4        ... --who=<you> hand 4        (you are on it)
+    ... --who=<you> open --title="<in a line>" --text="<where, when, how>" --file=<picture, video or log>        (--review: for the owner to look at)
+    ... --who=<you> review 4 --text="<what was mended, and how to see it>" --file=<picture>        ... fixed 4 --text="<how it was checked>"
+
+The Rust game's bugs of docs/BUGS.md are tickets since that day: open new ones here, not there. `review` what is seen or felt in the game: the owner closes it. `fixed` by yourself only what a test or a figure proves. They lie on this computer, never in the repository.

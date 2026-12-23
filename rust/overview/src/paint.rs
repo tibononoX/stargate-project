@@ -16,9 +16,15 @@ struct Letters {
     size: [usize; 2],
     cover: Vec<u8>,
 }
+/// A picture in colours, a point as the sheet's.
+struct Picture {
+    size: [usize; 2],
+    points: Vec<u32>,
+}
 #[derive(Default)]
 pub struct Painter {
     letters: HashMap<TextureId, Letters>,
+    pictures: HashMap<TextureId, Picture>,
 }
 
 fn packed(c: Color32) -> u32 {
@@ -45,11 +51,15 @@ fn covered(c: Color32, by: u8) -> (u32, u32) {
 type Cut = [i32; 4];
 
 impl Painter {
-    /// egui's pictures as they change. Only its letters': nothing else is shown.
+    /// egui's pictures as they change: its letters', of which only how much they cover is kept, and those of tickets.
     pub fn take(&mut self, changes: &TexturesDelta) {
         for (id, deltas) in &changes.set {
             for d in deltas {
                 let ImageData::Color(image) = &d.image;
+                if *id != TextureId::default() {
+                    self.pictures.insert(*id, Picture { size: image.resolution(), points: image.pixels().iter().map(|c| packed(*c)).collect() });
+                    continue;
+                }
                 let ([w, h], cover) = (image.resolution(), image.pixels().iter().map(|c| c.a()));
                 match d.pos {
                     None => {
@@ -68,6 +78,7 @@ impl Painter {
         }
         for id in &changes.free {
             self.letters.remove(id);
+            self.pictures.remove(id);
         }
     }
 
@@ -83,6 +94,9 @@ impl Painter {
     }
 
     fn mesh(&self, sheet: &mut Sheet, mesh: &Mesh, cut: Cut, ppp: f32) {
+        if let Some(p) = self.pictures.get(&mesh.texture_id) {
+            return laid(sheet, Rect::from_points(&mesh.vertices.iter().map(|v| v.pos * ppp).collect::<Vec<_>>()), p, cut);
+        }
         let letters = self.letters.get(&mesh.texture_id);
         let at = |k: usize| {
             let v = mesh.vertices[mesh.indices[k] as usize];
@@ -101,6 +115,17 @@ impl Painter {
             }
             triangle(sheet, &three, letters, cut);
             k += 3;
+        }
+    }
+}
+
+/// A picture upright in its rectangle, each pixel the nearest of its points.
+fn laid(sheet: &mut Sheet, r: Rect, p: &Picture, cut: Cut) {
+    let near = |v: i32, from: f32, long: f32, points: usize| (((v as f32 + 0.5 - from) / long * points as f32) as usize).min(points - 1);
+    for y in first(r.min.y).max(cut[1])..first(r.max.y).min(cut[3]) {
+        let row = near(y, r.min.y, r.height(), p.size[1]) * p.size[0];
+        for x in first(r.min.x).max(cut[0])..first(r.max.x).min(cut[2]) {
+            sheet.pixels[y as usize * sheet.size[0] + x as usize] = p.points[row + near(x, r.min.x, r.width(), p.size[0])];
         }
     }
 }

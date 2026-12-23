@@ -3,7 +3,9 @@ use egui::{Color32, Pos2, RawInput, Rect, vec2};
 use overview::clock::{Clock, HOUR, MINUTE};
 use overview::pages::{self, PAGES, Shown};
 use overview::paint::{Painter, Sheet, glass, rgb};
+use overview::read::docs::{Bug, Mend};
 use overview::read::git::{Commit, Trunk};
+use overview::read::issues::{Issue, State};
 use overview::read::machine::{Disk, Machine, Open};
 use overview::read::record::{Ask, At, Followed, Step};
 use overview::read::sessions::{Session, slug};
@@ -34,6 +36,8 @@ struct All {
     trunk: Trunk,
     told: Told,
     machine: Machine,
+    issues: Vec<Issue>,
+    bugs: Vec<Bug>,
 }
 impl All {
     fn made() -> All {
@@ -63,14 +67,24 @@ impl All {
         };
         let commit =
             Commit { id: "abc".into(), at: NOW - HOUR, merged: Some("claude/a".into()), text: "Merge claude/a (def), into rust-conversion: the waves break (on the shore)".into() };
-        All { turns: Turns { running: vec![running], ..Turns::default() }, sessions, trunk: Trunk { commits: vec![commit], ..Trunk::default() }, told, machine }
+        All {
+            turns: Turns { running: vec![running], ..Turns::default() },
+            sessions,
+            trunk: Trunk { commits: vec![commit], ..Trunk::default() },
+            told,
+            machine,
+            issues: Vec::new(),
+            bugs: Vec::new(),
+        }
     }
     fn view(&self, now: i64) -> View {
         let read = Read {
             turns: &self.turns,
             sessions: &self.sessions,
             trunk: &self.trunk,
-            bugs: &[],
+            issues: &self.issues,
+            logs: &[],
+            bugs: &self.bugs,
             later: &[],
             budgets: &[],
             told: &self.told,
@@ -112,6 +126,30 @@ fn nothing_changes_within_a_minute_when_nothing_was_done() {
     assert_ne!(all.view(NOW), all.view(NOW + 2 * MINUTE));
 }
 
+fn bug(short: &str, mend: Mend) -> Bug {
+    Bug { mend, under: String::new(), short: short.into(), text: short.into(), seen: String::new() }
+}
+
+#[test]
+fn a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_from() {
+    let mut all = All::made();
+    let one =
+        Issue { n: 4, title: "Holes".into(), state: State::Review, moved: "sea-waves".into(), by: "owner".into(), last: NOW - HOUR, bug: "Holes in it".into(), ..Issue::default() };
+    all.bugs = vec![bug("Holes in it", Mend::ToConfirm), bug("Too dark", Mend::ToConfirm)];
+    all.issues = vec![one];
+    let v = all.view(NOW);
+    assert_eq!(v.waits.iter().map(|w| (w.kind, w.ticket)).collect::<Vec<_>>()[2], (Kind::Review, Some(4)), "after the questions, before what is to try");
+    assert_eq!((v.bugs.len(), v.tickets[0].by.as_str(), v.tiles[1].under.as_str(), v.tiles[1].marked), (1, "You", "2 to review", true));
+    let one = all.issues[0].clone();
+    all.issues.extend((5..9).map(|n| Issue { n, bug: String::new(), ..one.clone() }));
+    let many: Vec<_> = all.view(NOW).waits.into_iter().filter(|w| w.kind == Kind::Review).map(|w| w.text).collect();
+    assert_eq!(many, ["5 tickets to review"], "many are one line");
+    all.issues.truncate(1);
+    all.issues[0].moved = "owner".into();
+    assert!(all.view(NOW).waits.iter().all(|w| w.ticket.is_none()), "what the owner moved there waits for nobody");
+    assert_eq!(v.people[0].short, "sea-waves");
+}
+
 fn drawn(ctx: &egui::Context, painter: &mut Painter, size: [usize; 2], pixels: &mut [u32], ui: impl FnMut(&mut egui::Ui)) {
     let ppp = ui::look::pixels_per_point(size.map(|s| s as u32));
     let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32) / ppp)), ..RawInput::default() };
@@ -126,7 +164,10 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
     let (ctx, mut painter) = (egui::Context::default(), Painter::default());
     ui::look::set(&ctx);
     let size = [1280, 720];
-    for v in [View::default(), All::made().view(NOW)] {
+    let mut all = All::made();
+    all.issues = vec![Issue { n: 4, title: "Holes".into(), text: "There".into(), files: vec!["x.png".into(), "x.mp4".into(), "x.txt".into()], ..Issue::default() }];
+    all.bugs = vec![bug("Too dark", Mend::Open)];
+    for v in [View::default(), all.view(NOW)] {
         for page in PAGES {
             let mut pixels = vec![0; size[0] * size[1]];
             let mut shown = Shown { page: page.0, ..Shown::default() };

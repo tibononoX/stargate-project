@@ -12,6 +12,10 @@ Three games, three lists: a bug goes under the game it was seen in, and under bo
 
 # Stargate Galaxy, the Rust game
 
+**Its bugs are tickets since 2026-12-23** (the owner: "have current bug issues converted to tickets (rust only)"): the page Issues of the owner's overview, and for a session
+`node F:/devWeb/stargate-react/scripts/issue.mjs list` ([WORKFLOW](WORKFLOW.md), 8). A new one is opened there, not here. The lines below, but those done, were made tickets that
+day: they stay as they were, for the branches still at work on them, and are no longer kept.
+
 ## Not mended
 
 **Light and looks**

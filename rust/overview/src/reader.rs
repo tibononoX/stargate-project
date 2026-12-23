@@ -6,12 +6,14 @@ use std::time::Duration;
 use crate::clock::{Clock, now};
 use crate::read::docs::{self, Budget, Bug, Later};
 use crate::read::git::Trunk;
+use crate::read::issues::Issue;
+use crate::read::logs::Log;
 use crate::read::machine::{self, Machine};
 use crate::read::place::Place;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::turns::Turns;
-use crate::read::{git, sessions, told, turns};
+use crate::read::{git, issues, logs, sessions, told, turns};
 use crate::view::{Names, Read, View, view};
 
 /// How often it looks, ms: whether the window is seen, with the turns and what was told; the sessions; git; the computer; all, unseen.
@@ -34,6 +36,8 @@ pub struct Reader {
     sessions: (sessions::Reading, Vec<Session>),
     git: (git::Reading, Trunk),
     told: (told::Reading, Told),
+    issues: (issues::Reading, Vec<Issue>),
+    logs: (logs::Reading, Vec<Log>),
     bugs: Vec<Bug>,
     later: Vec<Later>,
     budgets: Vec<Budget>,
@@ -74,7 +78,9 @@ impl Reader {
         if machine {
             self.clock = machine::clock();
             new |= taken(&mut self.machine, machine::read());
+            new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }
+        new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));
         let told = self.told.0.read(&place.told);
         if *told != self.told.1 {
             self.told.1 = told.clone();
@@ -88,6 +94,8 @@ impl Reader {
             turns: &self.turns.1,
             sessions: &self.sessions.1,
             trunk: &self.git.1,
+            issues: &self.issues.1,
+            logs: &self.logs.1,
             bugs: &self.bugs,
             later: &self.later,
             budgets: &self.budgets,

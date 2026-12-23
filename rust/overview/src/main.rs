@@ -1,7 +1,8 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
-//! `overview --shot=<file.ppm> [--page=now|plan|came|bugs|figures] [--size=2560x1440] [--all] [--dial=1] [--menu=1] [--point=x,y]`: the same drawn once into a picture,
+//! `overview --shot=<file.ppm> [--page=sessions|turns|plan|came|issues|figures] [--size=2560x1440] [--all] [--dial=1] [--menu=1] [--ticket=4] [--new] [--point=x,y]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
 //! `overview --time [--size=…]`: how long a look and a picture take, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
+//! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
 //! `overview --icon=<file.ico>`: its shortcut's own picture.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod edges;
@@ -9,7 +10,10 @@ mod icon;
 mod window;
 
 use overview::clock::now;
+use overview::pages::issues::{Picked, begin};
 use overview::pages::{Page, Shown};
+use overview::read::docs;
+use overview::read::issues::{self, Draft};
 use overview::read::place::Place;
 use overview::reader::Reader;
 
@@ -22,22 +26,37 @@ fn main() {
     let Some(place) = told("repo").map(|r| Place::of(r.as_ref())).or_else(Place::found) else {
         return eprintln!("The repository was not found: --repo=<its folder>");
     };
+    if args.iter().any(|a| a == "--tickets") {
+        let mut git = overview::read::git::Reading::default();
+        let made = issues::convert(&place.issues, &docs::bugs(&git.read(&place.repo).bugs), &told("who").unwrap_or_else(|| "overview".into()), now());
+        return written("overview-tickets.txt", format!("{made:?}\n").as_bytes());
+    }
     let page = match told("page").as_deref() {
+        Some("sessions") => Page::Sessions,
+        Some("turns") => Page::Turns,
         Some("plan") => Page::Plan,
         Some("came") => Page::Came,
-        Some("bugs") => Page::Bugs,
+        Some("issues") => Page::Issues,
         Some("figures") => Page::Figures,
-        _ => Page::Now,
+        _ => Page::Home,
     };
     let menu: usize = told("menu").and_then(|m| m.parse().ok()).unwrap_or(0);
-    let shown = Shown { page, all: args.iter().any(|a| a == "--all"), dial: told("dial").and_then(|d| d.parse().ok()).unwrap_or(0), bugs: menu, came: menu, ..Shown::default() };
+    let mut shown =
+        Shown { page, all: args.iter().any(|a| a == "--all"), dial: told("dial").and_then(|d| d.parse().ok()).unwrap_or(0), which: menu, came: menu, ..Shown::default() };
     let size = told("size").and_then(|s| s.split_once('x').and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))).unwrap_or([2560, 1440]);
+    shown.issue = told("ticket").and_then(|n| n.parse().ok()).map(Picked::Ticket);
+    if args.iter().any(|a| a == "--new") {
+        begin(&mut shown, Draft::default());
+    }
     if args.iter().any(|a| a == "--time") {
         return written("overview-time.txt", timed(&place, &shown, size).as_bytes());
     }
     let Some(file) = told("shot") else { return window::run(place, shown) };
     let point = told("point").and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))));
     let view = Reader::default().look(&place, now()).unwrap_or_default();
+    if page == Page::Turns {
+        shown.live = overview::live::a_while(5);
+    }
     let mut bytes = format!("P6 {} {} 255\n", size[0], size[1]).into_bytes();
     bytes.extend(overview::paint::rgb(&window::still(&view, &shown, size, point)));
     written(&file, &bytes);
@@ -66,8 +85,9 @@ fn timed(place: &Place, shown: &Shown, size: [usize; 2]) -> String {
     let (turns, people, all) = (by(100), by(4000), by(60_000));
     let view = view.unwrap_or_default();
     let mut still = window::Still::new(size);
-    let opened = took(&mut || still.draw(&view, shown));
-    let again = middle(&mut || still.draw(&view, shown));
+    let mut shown = shown.clone();
+    let opened = took(&mut || still.draw(&view, &mut shown));
+    let again = middle(&mut || still.draw(&view, &mut shown));
     format!(
         "a look, ms: the first {first:.0}, the turns {turns:.2}, the sessions with them {people:.2}, all {all:.2}\na picture {size:?}, ms: the first {opened:.0}, again {again:.1}\n"
     )

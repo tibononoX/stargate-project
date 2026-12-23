@@ -6,12 +6,14 @@ use std::collections::BTreeMap;
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
 use crate::read::git::Trunk;
+use crate::read::issues::{Issue, OWNER, State};
+use crate::read::logs::Log;
 use crate::read::machine::Machine;
 use crate::read::place::key;
 use crate::read::record::{At, left};
 use crate::read::sessions::Session;
 use crate::read::told::{Figure, Told};
-use crate::read::turns::{AT_ONCE, Done, Ticket, Turns, plain, usual};
+use crate::read::turns::{self, AT_ONCE, Done, Turns, plain, usual};
 
 /// A bar's segments: a part of the whole is told by them.
 pub const SEGMENTS: usize = 40;
@@ -19,6 +21,8 @@ pub const SEGMENTS: usize = 40;
 const FRESH: i64 = 5 * MINUTE;
 /// A session stopped with steps left is told the owner for so long, and is among those at work a while.
 const TOLD_FOR: i64 = 4 * DAY;
+/// As many tickets to review as are told one by one.
+const APART: usize = 2;
 const AMONG: i64 = 2 * HOUR;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -26,6 +30,8 @@ pub enum Kind {
     /// A question its session's work stops for.
     Blocked,
     Question,
+    /// A ticket for them to review.
+    Review,
     Try,
     /// Stopped, or on hold, with steps left.
     Stopped,
@@ -40,6 +46,23 @@ pub struct Wait {
     pub more: String,
     pub answers: Vec<String>,
     pub since: String,
+    pub ticket: Option<u32>,
+}
+/// A ticket in words: whose it is, when.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ticket {
+    pub issue: Issue,
+    pub by: String,
+    pub hand: String,
+    pub opened: String,
+    pub since: String,
+    pub said: Vec<Row>,
+}
+/// A session a ticket can be given to: its title, the short name its notes are read by.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Person {
+    pub title: String,
+    pub short: String,
 }
 /// A turn at the computer, running.
 #[derive(Clone, Debug, PartialEq)]
@@ -69,6 +92,8 @@ pub struct Card {
     pub of: usize,
     pub now: Vec<String>,
     pub ahead: Vec<String>,
+    /// What its turn does, or waits for.
+    pub turn: String,
     pub report: String,
 }
 /// A line of a list: when, whose, what, a last word, and all of it.
@@ -81,11 +106,12 @@ pub struct Row {
     pub good: bool,
     pub whole: String,
 }
-/// A name and its figure, along the bottom.
+/// A name, its figure, and a line more under it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tile {
     pub name: &'static str,
     pub figure: String,
+    pub under: String,
     /// It is one to look at.
     pub marked: bool,
 }
@@ -108,6 +134,11 @@ pub struct View {
     pub branches: Vec<Row>,
     pub log: Vec<Row>,
     pub told: Told,
+    pub tickets: Vec<Ticket>,
+    pub people: Vec<Person>,
+    /// The games' logs: when, whose, what it says of itself, where it lies.
+    pub logs: Vec<Row>,
+    /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
     pub budgets: Vec<Budget>,
@@ -117,6 +148,9 @@ pub struct View {
     pub open: Vec<Row>,
     /// What jobs at the computer take, by what they are: how many, the middle one's time.
     pub jobs: Vec<Row>,
+    /// The turns done today, in words.
+    pub today: String,
+    /// The overview's four: the turns, the issues, what came in, the computer.
     pub tiles: Vec<Tile>,
 }
 
@@ -125,6 +159,8 @@ pub struct Read<'a> {
     pub turns: &'a Turns,
     pub sessions: &'a [Session],
     pub trunk: &'a Trunk,
+    pub issues: &'a [Issue],
+    pub logs: &'a [Log],
     pub bugs: &'a [Bug],
     pub later: &'a [Later],
     pub budgets: &'a [Budget],
@@ -180,21 +216,66 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
             out.push((
                 kind,
                 ask.at,
-                Wait { id: format!("{}@{}", s.id, ask.at), kind, who: s.title.clone(), text: ask.text.clone(), more, answers: ask.answers.clone(), since: since(ask.at) },
+                Wait {
+                    id: format!("{}@{}", s.id, ask.at),
+                    kind,
+                    who: s.title.clone(),
+                    text: ask.text.clone(),
+                    more,
+                    answers: ask.answers.clone(),
+                    since: since(ask.at),
+                    ticket: None,
+                },
             ));
         } else if rec.stopped && left(&rec.list) && now - s.last < TOLD_FOR && !busy(r, s) {
             let steps = rec.list.iter().filter(|p| p.at != At::Done).count();
             let first = rec.list.iter().find(|p| p.at != At::Done).map_or("", |p| p.text.as_str());
             let held = s.report.to_lowercase().contains("on hold");
             let text = format!("{}, {steps} step{} left. Next: {first}", if held { "On hold" } else { "Stopped" }, if steps == 1 { "" } else { "s" });
-            let wait =
-                Wait { id: format!("{}@{}", s.id, rec.listed), kind: Kind::Stopped, who: s.title.clone(), text, more: s.report.clone(), answers: Vec::new(), since: since(s.last) };
+            let wait = Wait {
+                id: format!("{}@{}", s.id, rec.listed),
+                kind: Kind::Stopped,
+                who: s.title.clone(),
+                text,
+                more: s.report.clone(),
+                answers: Vec::new(),
+                since: since(s.last),
+                ticket: None,
+            };
             out.push((Kind::Stopped, s.last, wait));
         }
     }
     for w in &r.told.waits {
         let kind = if w.to_try { Kind::Try } else { Kind::Question };
-        out.push((kind, w.at, Wait { id: w.id.clone(), kind, who: called(r, &w.who), text: w.text.clone(), more: String::new(), answers: Vec::new(), since: ago(now - w.at) }));
+        out.push((
+            kind,
+            w.at,
+            Wait { id: w.id.clone(), kind, who: called(r, &w.who), text: w.text.clone(), more: String::new(), answers: Vec::new(), since: ago(now - w.at), ticket: None },
+        ));
+    }
+    let review: Vec<&Issue> = r.issues.iter().filter(|i| i.state == State::Review && i.moved != OWNER).collect();
+    // (Many at once are one line: the page Issues has them.)
+    let many = review.len() > APART;
+    if many {
+        let (n, last) = (review.len(), review.iter().map(|i| i.last).max().unwrap_or(0));
+        let text = format!("{n} tickets to review");
+        let more = review.iter().take(8).map(|i| i.title.as_str()).collect::<Vec<_>>().join("\n");
+        let wait =
+            Wait { id: format!("tickets@{last}"), kind: Kind::Review, who: "Issues".into(), text, more, answers: Vec::new(), since: ago(now - last), ticket: Some(review[0].n) };
+        out.push((Kind::Review, last, wait));
+    }
+    for i in review.into_iter().filter(|_| !many) {
+        let wait = Wait {
+            id: format!("ticket{}@{}", i.n, i.last),
+            kind: Kind::Review,
+            who: called(r, &i.moved),
+            text: i.title.clone(),
+            more: i.said.last().map_or(String::new(), |s| s.text.clone()),
+            answers: Vec::new(),
+            since: ago(now - i.last),
+            ticket: Some(i.n),
+        };
+        out.push((Kind::Review, i.last, wait));
     }
     out.retain(|(_, _, w)| !r.told.away.contains(&w.id));
     out.sort_by_key(|(kind, at, _)| (*kind, -at));
@@ -207,7 +288,7 @@ fn busy(r: &Read, s: &Session) -> bool {
 }
 
 fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
-    let has = |list: &[Ticket], s: &Session| list.iter().any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id));
+    let has = |list: &[turns::Ticket], s: &Session| list.iter().any(|t| named(r, &t.who).is_some_and(|o| o.id == s.id));
     let (mut cards, mut quiet) = (Vec::new(), Vec::new());
     for s in r.sessions {
         let (rec, idle) = (&s.record, now - s.last);
@@ -228,13 +309,24 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
             continue;
         }
         let of = |at: At| rec.list.iter().filter(|p| p.at == at).map(|p| p.text.clone()).collect::<Vec<_>>();
-        cards.push(Card { title: s.title.clone(), doing, tag, done: of(At::Done).len(), of: rec.list.len(), now: of(At::Now), ahead: of(At::Ahead), report: s.report.clone() });
+        let turn = r.turns.running.iter().chain(&r.turns.next).find(|t| named(r, &t.who).is_some_and(|o| o.id == s.id)).map_or(String::new(), plain);
+        cards.push(Card {
+            turn,
+            title: s.title.clone(),
+            doing,
+            tag,
+            done: of(At::Done).len(),
+            of: rec.list.len(),
+            now: of(At::Now),
+            ahead: of(At::Ahead),
+            report: s.report.clone(),
+        });
     }
     cards.sort_by_key(|c| c.doing);
     (cards, quiet)
 }
 
-fn slot(r: &Read, t: &Ticket, now: i64) -> Slot {
+fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let ran = now - t.started.unwrap_or(now);
     let usual = usual(&r.turns.done, t).map(|u| (took(u), ((ran * SEGMENTS as i64) / u.max(1)).clamp(0, SEGMENTS as i64) as usize));
     Slot { who: called(r, &t.who), doing: plain(t), command: t.what.clone(), time: span(ran), usual, timing: t.timing }
@@ -254,7 +346,7 @@ fn words(text: &str) -> String {
 fn jobs(done: &[Done]) -> Vec<Row> {
     let mut by: BTreeMap<String, Vec<i64>> = BTreeMap::new();
     for d in done.iter().filter(|d| d.good) {
-        let what = plain(&Ticket { purpose: String::new(), ..d.ticket.clone() });
+        let what = plain(&turns::Ticket { purpose: String::new(), ..d.ticket.clone() });
         let what = if what.starts_with("A script of its own") { "The sessions' own scripts".into() } else { what };
         by.entry(what).or_default().push(d.ended - d.ticket.started.unwrap_or(d.ended));
     }
@@ -270,22 +362,48 @@ fn jobs(done: &[Done]) -> Vec<Row> {
     all.into_iter().map(|x| x.1).collect()
 }
 
-fn tiles(r: &Read, clock: Clock, now: i64, open: usize) -> Vec<Tile> {
-    let today: Vec<&Done> = r.turns.done.iter().filter(|d| d.ended >= clock.midnight(now)).collect();
-    let failed = today.iter().filter(|d| !d.good).count();
-    let waited = today.iter().map(|d| d.ticket.started.unwrap_or(d.ended) - d.ticket.asked).sum();
-    let mut out: Vec<Tile> = Vec::new();
-    let mut tile = |name, figure, marked| out.push(Tile { name, figure, marked });
-    tile("Turns today", today.len().to_string(), false);
-    tile("Of them failed", failed.to_string(), false);
-    tile("Waited in line today", if waited < MINUTE { "0 min".into() } else { span(waited) }, false);
-    tile("Bugs open", r.bugs.iter().filter(|b| b.mend == Mend::Open).count().to_string(), false);
-    tile("Mended, to confirm", r.bugs.iter().filter(|b| b.mend == Mend::ToConfirm).count().to_string(), false);
-    tile("Games and tools open", open.to_string(), open > 0);
-    for d in &r.machine.disks {
-        tile(if d.name == 'C' { "Free on C:" } else { "Free on F:" }, format!("{} GB", d.free), d.free < 30);
+fn many(n: usize, one: &str) -> String {
+    format!("{n} {one}{}", if n == 1 { "" } else { "s" })
+}
+/// The turns done today: how many, how many failed, how long they waited in all.
+fn today(r: &Read, clock: Clock, now: i64) -> String {
+    let done: Vec<&Done> = r.turns.done.iter().filter(|d| d.ended >= clock.midnight(now)).collect();
+    let failed = done.iter().filter(|d| !d.good).count();
+    let waited: i64 = done.iter().map(|d| d.ticket.started.unwrap_or(d.ended) - d.ticket.asked).sum();
+    let mut out = format!("{} today", done.len());
+    if failed > 0 {
+        out.push_str(&format!(", {failed} failed"));
+    }
+    if waited >= MINUTE {
+        out.push_str(&format!(", {} waited", span(waited)));
     }
     out
+}
+
+fn tiles(r: &Read, clock: Clock, now: i64) -> Vec<Tile> {
+    let (running, next) = (r.turns.running.len(), r.turns.next.len());
+    let line = if next == 0 { "nobody in line".to_string() } else { format!("{next} in line") };
+    let came = r.trunk.commits.iter().filter(|c| c.at >= clock.midnight(now)).count();
+    let bugs = |m: Mend| r.bugs.iter().filter(|b| b.mend == m && ticketed(r, b).is_none()).count();
+    let tickets = |of: &[State]| r.issues.iter().filter(|i| of.contains(&i.state)).count();
+    let review = tickets(&[State::Review]);
+    let free = |name| r.machine.disks.iter().find(|d| d.name == name);
+    let few = r.machine.disks.iter().any(|d| d.free < 30);
+    let mut computer: Vec<String> = free('F').map(|d| format!("{} GB on F:", d.free)).into_iter().collect();
+    if !r.machine.open.is_empty() {
+        computer.push(format!("{} open", many(r.machine.open.len(), "game")));
+    }
+    vec![
+        Tile { name: "Turns", figure: if running == 0 { "Free".into() } else { format!("{running} running") }, under: line, marked: false },
+        Tile {
+            name: "Issues",
+            figure: format!("{} open", bugs(Mend::Open) + tickets(&[State::Open, State::Hand])),
+            under: format!("{} to review", bugs(Mend::ToConfirm) + review),
+            marked: review > 0,
+        },
+        Tile { name: "Came in today", figure: many(came, "commit"), under: r.trunk.commits.first().map(|c| words(&c.text)).unwrap_or_default(), marked: false },
+        Tile { name: "Free on the computer", figure: free('C').map_or_else(String::new, |d| format!("{} GB on C:", d.free)), under: computer.join(", "), marked: few },
+    ]
 }
 
 /// All that is shown, at `now`.
@@ -343,15 +461,60 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         branches: branches.collect(),
         log: r.told.log.iter().map(line).collect(),
         told: r.told.clone(),
-        bugs: r.bugs.to_vec(),
+        tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),
+        people: people(r),
+        logs: r
+            .logs
+            .iter()
+            .map(|l| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() })
+            .collect(),
+        bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),
         figures: r.told.figures.clone(),
         machine: r.machine.clone(),
         open: r.machine.open.iter().map(|o| Row { who: o.name.clone(), text: built_by(r, &o.path), whole: o.path.clone(), good: true, ..Row::default() }).collect(),
         jobs: jobs(&r.turns.done),
-        tiles: tiles(r, clock, now, r.machine.open.len()),
+        today: today(r, clock, now),
+        tiles: tiles(r, clock, now),
     }
+}
+
+/// The ticket made from a bug of docs/BUGS.md, if there is one.
+fn ticketed<'a>(r: &Read<'a>, b: &Bug) -> Option<&'a Issue> {
+    r.issues.iter().find(|i| i.bug == b.short)
+}
+fn ticket(r: &Read, i: &Issue, clock: Clock, now: i64) -> Ticket {
+    let person = |who: &str| if who == OWNER { "You".to_string() } else { called(r, who) };
+    let does = |to: State| match to {
+        State::Open => "opened it again",
+        State::Hand => "has it in hand",
+        State::Review => "to review",
+        State::Fixed => "fixed",
+        State::Dropped => "dropped it",
+    };
+    let said = i.said.iter().map(|s| Row {
+        when: clock.when(s.at, now),
+        who: person(&s.who),
+        text: s.text.clone(),
+        end: s.to.map_or(String::new(), |t| does(t).into()),
+        good: true,
+        ..Row::default()
+    });
+    // (Those made from docs/BUGS.md were opened by nobody: that page is said.)
+    let by = if i.bug.is_empty() || i.by == OWNER { person(&i.by) } else { "docs/BUGS.md".into() };
+    Ticket { by, hand: person(&i.hand), opened: clock.when(i.at, now), since: ago(now - i.last), said: said.collect(), issue: i.clone() }
+}
+/// The sessions, the last at work first, each by the short name it is known by in the turns, else its title's.
+fn people(r: &Read) -> Vec<Person> {
+    const MOST: usize = 12;
+    let mut short: BTreeMap<&str, &str> = BTreeMap::new();
+    for name in &r.turns.names {
+        if let Some(s) = named(r, name) {
+            short.entry(&s.id).or_insert(name);
+        }
+    }
+    r.sessions.iter().take(MOST).map(|s| Person { title: s.title.clone(), short: short.get(s.id.as_str()).map_or_else(|| s.short.clone(), |n| (*n).to_string()) }).collect()
 }
 
 /// Whose build an open program is: the session of the worktree it was built in, else the folder of builds it lies in.

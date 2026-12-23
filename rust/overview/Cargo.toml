@@ -8,6 +8,7 @@ publish.workspace = true
 # graphics card, so it costs the game beside it nothing. Never shipped.
 [dependencies]
 egui = { version = "0.38", default-features = false }
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png"] }
 memchr = "2"
 serde_json.workspace = true
 softbuffer = { version = "0.4", default-features = false }
@@ -15,7 +16,9 @@ ui = { path = "../ui" }
 winit = "0.30"
 
 [target.'cfg(windows)'.dependencies]
-winsafe = { version = "0.0.29", features = ["gdi", "kernel", "user"] }
+nvml-wrapper = "0.13"
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+winsafe = { version = "0.0.29", features = ["gdi", "kernel", "shell", "user"] }
 
 [lints]
 workspace = true

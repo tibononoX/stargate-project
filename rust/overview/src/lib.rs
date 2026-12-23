@@ -3,10 +3,13 @@
 //! processor alone, only when something it shows has changed.
 pub mod clock;
 pub mod gate;
+pub mod handed;
+pub mod live;
 pub mod opens;
 pub mod pages;
 pub mod paint;
 pub mod parts;
+pub mod pictures;
 pub mod read;
 pub mod reader;
 pub mod view;

@@ -59,6 +59,17 @@ fn open() -> w::SysResult<Vec<Open>> {
     Ok(out)
 }
 
+/// What the processor has done since the computer started: its time idle, and in all.
+pub fn processor() -> Option<[u64; 2]> {
+    let of = |t: w::FILETIME| u64::from(t.dwHighDateTime) << 32 | u64::from(t.dwLowDateTime);
+    // (Windows counts the idle time in the kernel's too.)
+    w::GetSystemTimes().ok().map(|(idle, kernel, user)| [of(idle), of(kernel) + of(user)])
+}
+/// Its memory, bytes: taken, and in all.
+pub fn memory() -> [u64; 2] {
+    w::GlobalMemoryStatusEx().map_or([0; 2], |m| [m.ullTotalPhys - m.ullAvailPhys, m.ullTotalPhys])
+}
+
 /// Where the program of a process lies.
 fn path_of(process: u32) -> String {
     let path = w::HPROCESS::OpenProcess(co::PROCESS::QUERY_LIMITED_INFORMATION, false, process).and_then(|h| h.QueryFullProcessImageName(co::PROCESS_NAME::WIN32));
@@ -83,7 +94,7 @@ pub fn front(is: impl Fn(&str, &str) -> bool) -> bool {
 }
 
 /// This program's own window.
-fn mine() -> Option<w::HWND> {
+pub fn mine() -> Option<w::HWND> {
     let me = w::GetCurrentProcessId();
     let mut mine = None;
     // (An error is the listing ended as soon as ours is found.)

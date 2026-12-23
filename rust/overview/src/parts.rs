@@ -7,7 +7,7 @@ use egui::{Align2, Color32, FontId, Galley, Painter, Rect, Response, ScrollArea,
 use ui::look::{self, UNIT};
 
 use crate::read::record::At;
-use crate::view::{Row, SEGMENTS, Tile};
+use crate::view::{Row, SEGMENTS};
 
 /// A place's inside: a rectangle in units from its corner.
 pub fn within(r: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
@@ -106,20 +106,6 @@ pub fn bar(p: &Painter, r: Rect, lit: usize, colour: Color32) {
 }
 pub fn lit(part: f32) -> usize {
     (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize
-}
-
-/// The status strip: a name and its figure each.
-pub fn strip(ui: &mut Ui, r: Rect, tiles: &[Tile]) {
-    let gap = 0.5 * UNIT;
-    let wide = (r.width() - gap * (tiles.len().max(1) - 1) as f32) / tiles.len().max(1) as f32;
-    let p = ui.painter();
-    for (k, t) in tiles.iter().enumerate() {
-        let r = Rect::from_min_size(pos2(r.left() + k as f32 * (wide + gap), r.top()), vec2(wide, r.height()));
-        p.rect_filled(r, 0.0, look::DEEP);
-        p.rect_stroke(r, 0.0, Stroke::new(if t.marked { 2.0 } else { 1.0 }, if t.marked { look::AMBER } else { look::faded(look::LINE, 0.7) }), StrokeKind::Inside);
-        p.text(r.min + vec2(0.8, 0.35) * UNIT, Align2::LEFT_TOP, t.name, look::read(0.82), look::SECOND);
-        p.text(pos2(r.left() + 0.8 * UNIT, r.bottom() - 0.3 * UNIT), Align2::LEFT_BOTTOM, &t.figure, look::strong(1.35), look::WHITE);
-    }
 }
 
 /// How a list's rows are laid: the width of when and of the end, units; how many rows of words; whether whose it is is said.

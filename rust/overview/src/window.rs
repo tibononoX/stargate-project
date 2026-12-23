@@ -1,15 +1,22 @@
 //! The window: egui's frame drawn by the processor into the window's own picture (`paint`), only when what is shown changed or the owner did
 //! something. The reader (`reader`) is a thread beside it.
 use std::num::NonZeroU32;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
 use egui::epaint::ClippedShape;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
+use overview::clock::now;
+use overview::handed::{self, Held};
+use overview::live::{self, Live, Watch};
 use overview::opens;
-use overview::pages::{self, Asked, Shown};
+use overview::pages::issues::{Picked, pick};
+use overview::pages::{self, Asked, Shown, Writing};
 use overview::paint::{Painter, Sheet, glass};
+use overview::pictures::{self, Wanted};
+use overview::read::issues::{self, Draft, OWNER, State};
 use overview::read::place::Place;
 use overview::read::{machine, told};
 use overview::reader;
@@ -17,8 +24,8 @@ use overview::view::View;
 use ui::look;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, StartCause, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::PhysicalKey;
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
+use winit::keyboard::{Key, PhysicalKey};
 use winit::platform::windows::WindowAttributesExtWindows;
 use winit::window::{Icon, ResizeDirection, Window, WindowId};
 
@@ -39,6 +46,7 @@ struct Drawn {
 struct Laid {
     again: Duration,
     pointer: egui::CursorIcon,
+    copied: Option<String>,
     new: bool,
 }
 impl Drawn {
@@ -46,7 +54,10 @@ impl Drawn {
         let ctx = egui::Context::default();
         look::set(&ctx);
         // (Nothing fades in: each step of it would be a picture more.)
-        ctx.all_styles_mut(|s| s.animation_time = 0.0);
+        ctx.all_styles_mut(|s| {
+            s.animation_time = 0.0;
+            s.visuals.text_cursor.blink = false;
+        });
         Drawn { ctx, painter: Painter::default(), last: Default::default() }
     }
 
@@ -65,7 +76,8 @@ impl Drawn {
         let now = (std::mem::take(&mut out.shapes), size);
         let new = now != self.last;
         self.last = now;
-        Laid { again: out.viewport_output.get(&ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay), pointer: out.platform_output.cursor_icon, new }
+        let copied = out.platform_output.commands.iter().find_map(|c| if let egui::OutputCommand::CopyText(t) = c { Some(t.clone()) } else { None });
+        Laid { copied, again: out.viewport_output.get(&ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay), pointer: out.platform_output.cursor_icon, new }
     }
 
     fn paint(&self, sheet: &mut Sheet, full: bool) {
@@ -82,31 +94,61 @@ pub struct Still {
     size: [usize; 2],
     /// Where the mouse points, pixels.
     pub point: Option<(f32, f32)>,
+    /// Pictures so far, a second apart: a tip waits for the mouse to rest.
+    drawings: u32,
 }
 impl Still {
     pub fn new(size: [usize; 2]) -> Still {
-        Still { drawn: Drawn::new(), pixels: vec![0; size[0] * size[1]], size, point: None }
+        Still { drawn: Drawn::new(), pixels: vec![0; size[0] * size[1]], size, point: None, drawings: 0 }
     }
-    pub fn draw(&mut self, v: &View, shown: &Shown) {
+    pub fn draw(&mut self, v: &View, shown: &mut Shown) {
         let pointed = self.point.map(|(x, y)| Event::PointerMoved(pos2(x, y) / look::pixels_per_point(self.size.map(|s| s as u32))));
-        self.drawn.lay(self.size, RawInput { events: pointed.into_iter().collect(), ..RawInput::default() }, v, &mut shown.clone(), false);
+        self.drawings += 1;
+        let raw = RawInput { time: Some(f64::from(self.drawings)), events: pointed.into_iter().collect(), ..RawInput::default() };
+        self.drawn.lay(self.size, raw, v, shown, false);
+        for one in std::mem::take(&mut shown.pictures.wanted) {
+            let read = pictures::read(&one);
+            shown.pictures.come(&self.drawn.ctx, one, read);
+        }
         self.drawn.paint(&mut Sheet { pixels: &mut self.pixels, size: self.size }, false);
     }
 }
 pub fn still(v: &View, shown: &Shown, size: [usize; 2], point: Option<(f32, f32)>) -> Vec<u32> {
-    let mut s = Still { point, ..Still::new(size) };
-    // (Twice: egui knows how large some things are only once it has laid them.)
-    s.draw(v, shown);
-    s.draw(v, shown);
+    let (mut s, mut shown) = (Still { point, ..Still::new(size) }, shown.clone());
+    // (More than once: egui knows how large some things are only once it has laid them, and a tip comes to a mouse at rest.)
+    for _ in 0..if point.is_some() { 5 } else { 2 } {
+        s.draw(v, &mut shown);
+    }
     s.pixels
+}
+
+/// What the threads beside the window send it.
+enum Come {
+    View(Box<View>),
+    Live(Live),
+    Picture(Wanted, Option<egui::ColorImage>),
+    /// Files for a ticket: chosen, or a picture pasted, written down.
+    Files(Vec<PathBuf>),
+    /// A ticket written, or why it couldn't be.
+    Written(Result<Done, String>),
+}
+
+/// A ticket written: which, whether it was closed by it.
+struct Done {
+    n: u32,
+    closed: bool,
 }
 
 struct Program {
     place: Place,
+    send: EventLoopProxy<Come>,
     drawn: Drawn,
     view: View,
     shown: Shown,
     ask: Sender<()>,
+    /// How closely the computer is looked at, and what it was last told.
+    watch: Sender<Watch>,
+    watched: Watch,
     window: Option<(Rc<Window>, Surface)>,
     events: Vec<Event>,
     modifiers: Modifiers,
@@ -122,7 +164,7 @@ struct Program {
 }
 
 pub fn run(place: Place, shown: Shown) {
-    let events = match EventLoop::<View>::with_user_event().build() {
+    let events = match EventLoop::<Come>::with_user_event().build() {
         Ok(e) => e,
         Err(e) => return eprintln!("No window: {e}"),
     };
@@ -131,16 +173,28 @@ pub fn run(place: Place, shown: Shown) {
     let (send, from) = (events.create_proxy(), place.clone());
     std::thread::spawn(move || {
         reader::run(&from, &asked, |v| {
-            send.send_event(v).ok();
+            send.send_event(Come::View(Box::new(v))).ok();
         });
     });
+    let (watch, watched) = channel();
+    let send = events.create_proxy();
+    std::thread::spawn(move || {
+        live::run(&watched, |l| {
+            send.send_event(Come::Live(l)).ok();
+        });
+    });
+    let (send, pasted) = (events.create_proxy(), place.pasted.clone());
+    std::thread::spawn(move || handed::sweep(&pasted, now()));
     let now = Instant::now();
     let mut program = Program {
         place,
+        send,
         drawn: Drawn::new(),
         view: View::default(),
         shown,
         ask,
+        watch,
+        watched: Watch::Kept,
         window: None,
         events: Vec::new(),
         modifiers: Modifiers::NONE,
@@ -220,12 +274,85 @@ impl Program {
         window.set_cursor(self.edge.map_or_else(|| cursor(laid.pointer), crate::edges::pointer));
         self.last = Instant::now();
         let window = window.clone();
+        if let Some(words) = laid.copied {
+            handed::copy(&words);
+        }
+        for one in std::mem::take(&mut self.shown.pictures.wanted) {
+            self.beside(move || Some(Come::Picture(one.clone(), pictures::read(&one))));
+        }
         for a in std::mem::take(&mut self.shown.asked) {
             self.asked(events, &window, a);
+        }
+        if self.watched != self.shown.page.watch() {
+            self.watched = self.shown.page.watch();
+            self.watch.send(self.watched).ok();
         }
         // (A tip's delay, a menu opening: what egui itself asks. Never sooner than a picture's least time.)
         if laid.again < Duration::from_secs(60) {
             events.set_control_flow(ControlFlow::WaitUntil(self.last + laid.again.max(Duration::from_millis(LEAST))));
+        }
+    }
+
+    /// Something that takes a while, in a thread; what comes of it is sent back.
+    fn beside(&self, does: impl FnOnce() -> Option<Come> + Send + 'static) {
+        let send = self.send.clone();
+        std::thread::spawn(move || {
+            if let Some(come) = does() {
+                send.send_event(come).ok();
+            }
+        });
+    }
+
+    /// A ticket on the disk, its files copied (a video takes a while), its session told.
+    fn write(&mut self, w: Writing) {
+        self.shown.busy = true;
+        let place = self.place.clone();
+        self.beside(move || {
+            let written = match w.n {
+                None => issues::open(&place.issues, &w.draft, w.to.unwrap_or_default(), now()),
+                Some(n) => issues::more(&place.issues, n, &w.draft, w.to, now()).map(|()| n),
+            };
+            if let Ok(n) = written {
+                if !w.tell.is_empty() && w.tell != OWNER {
+                    opens::note(&place.repo, &w.tell, &w.note(n));
+                }
+                // (What was pasted is copied beside its ticket by now.)
+                for f in w.draft.files.iter().filter(|f| f.starts_with(&place.pasted)) {
+                    std::fs::remove_file(f).ok();
+                }
+            }
+            let closed = w.to.is_some_and(State::closed);
+            Some(Come::Written(written.map(|n| Done { n, closed }).map_err(|e| e.to_string())))
+        });
+    }
+    fn written(&mut self, w: Result<Done, String>) {
+        self.shown.busy = false;
+        match w {
+            Ok(Done { n, closed }) => {
+                let new = self.shown.draft.take().is_some();
+                if new {
+                    self.shown.which = 0;
+                }
+                // (One closed gives its place to the next: so many can be gone through.)
+                let one = if closed && !new { self.shown.next.take() } else { Some(Picked::Ticket(n)) };
+                pick(&mut self.shown, one);
+                (self.shown.reply, self.shown.failed) = (Draft::default(), None);
+                self.ask.send(()).ok();
+            }
+            Err(e) => self.shown.failed = Some(format!("It couldn't be written: {e}")),
+        }
+    }
+
+    /// What the clipboard holds: words where words are written, files and a picture to a ticket.
+    fn paste(&mut self) {
+        match handed::held() {
+            Held::Words(t) => self.events.push(Event::Paste(t)),
+            Held::Files(f) => self.shown.add(f),
+            Held::Picture(p) => {
+                let dir = self.place.pasted.clone();
+                self.beside(move || handed::picture(&p, &dir, now()).map(|f| Come::Files(vec![f])));
+            }
+            Held::Nothing => {}
         }
     }
 
@@ -241,6 +368,9 @@ impl Program {
             Asked::Close => events.exit(),
             Asked::Claude => opens::claude(),
             Asked::Open(what) => opens::open(&self.place.repo, what),
+            Asked::Show(file) => opens::show(&file),
+            Asked::Files => self.beside(|| handed::chosen().map(|f| Come::Files(vec![f]))),
+            Asked::Write(w) => self.write(w),
             Asked::Settle(id) => {
                 told::put_away(&self.place.told, &id).ok();
                 self.ask.send(()).ok();
@@ -249,7 +379,7 @@ impl Program {
     }
 }
 
-impl ApplicationHandler<View> for Program {
+impl ApplicationHandler<Come> for Program {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.window.is_some() {
             return;
@@ -270,7 +400,26 @@ impl ApplicationHandler<View> for Program {
     }
 
     /// What is read has changed.
-    fn user_event(&mut self, _: &ActiveEventLoop, v: View) {
+    fn user_event(&mut self, _: &ActiveEventLoop, come: Come) {
+        let v = match come {
+            Come::View(v) => *v,
+            Come::Live(l) => {
+                self.shown.live = l;
+                return self.again();
+            }
+            Come::Picture(one, picture) => {
+                self.shown.pictures.come(&self.drawn.ctx, one, picture);
+                return self.again();
+            }
+            Come::Files(f) => {
+                self.shown.add(f);
+                return self.again();
+            }
+            Come::Written(w) => {
+                self.written(w);
+                return self.again();
+            }
+        };
         if v.waits.len() != self.view.waits.len()
             && let Some((w, _)) = &self.window
         {
@@ -291,6 +440,7 @@ impl ApplicationHandler<View> for Program {
                 // (Come back to: what is read is made fresh at once.)
                 if f {
                     self.ask.send(()).ok();
+                    self.watch.send(self.watched).ok();
                 }
                 self.modifiers = Modifiers::NONE;
                 self.events.push(Event::ModifiersChanged(self.modifiers));
@@ -326,12 +476,31 @@ impl ApplicationHandler<View> for Program {
                 self.events.push(Event::MouseWheel { unit, delta, phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: self.modifiers });
             }
             WindowEvent::KeyboardInput { event, .. } => {
-                if let PhysicalKey::Code(code) = event.physical_key
-                    && let Some(key) = ui::input::key_of(&format!("{code:?}"))
+                let pressed = event.state == ElementState::Pressed;
+                // (A letter by what is written on it, wherever the keyboard has it; the rest by its place: a figure needs no Shift.)
+                let letter = if let Key::Character(c) = &event.logical_key { c.chars().next().filter(char::is_ascii_alphabetic) } else { None };
+                let placed = if let PhysicalKey::Code(code) = event.physical_key { ui::input::key_of(&format!("{code:?}")) } else { None };
+                let key = letter.and_then(|c| egui::Key::from_name(&c.to_ascii_uppercase().to_string())).or(placed);
+                let control = self.modifiers.ctrl && !self.modifiers.alt;
+                match (key, control && pressed) {
+                    (Some(egui::Key::V), true) => self.paste(),
+                    (Some(egui::Key::C), true) => self.events.push(Event::Copy),
+                    (Some(egui::Key::X), true) => self.events.push(Event::Cut),
+                    (Some(key), _) => self.events.push(Event::Key { key, physical_key: placed, pressed, repeat: event.repeat, modifiers: self.modifiers }),
+                    (None, _) => {}
+                }
+                if let (Some(t), true, false) = (&event.text, pressed, control)
+                    && !t.chars().any(char::is_control)
                 {
-                    self.events.push(Event::Key { key, physical_key: Some(key), pressed: event.state == ElementState::Pressed, repeat: event.repeat, modifiers: self.modifiers });
+                    self.events.push(Event::Text(t.to_string()));
                 }
             }
+            WindowEvent::ModifiersChanged(m) => {
+                let m = m.state();
+                self.modifiers = Modifiers { alt: m.alt_key(), ctrl: m.control_key(), shift: m.shift_key(), mac_cmd: false, command: m.control_key() };
+                self.events.push(Event::ModifiersChanged(self.modifiers));
+            }
+            WindowEvent::DroppedFile(f) => self.shown.add([f]),
             _ => return,
         }
         self.again();
@@ -341,6 +510,7 @@ impl ApplicationHandler<View> for Program {
 fn cursor(c: egui::CursorIcon) -> winit::window::CursorIcon {
     match c {
         egui::CursorIcon::PointingHand => winit::window::CursorIcon::Pointer,
+        egui::CursorIcon::Text => winit::window::CursorIcon::Text,
         _ => winit::window::CursorIcon::Default,
     }
 }

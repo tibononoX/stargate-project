@@ -2,8 +2,8 @@
 
 ## Job
 
-The owner's own window on the whole Rust project (the owner, 2026-12-23: "an actual dashboard app to track all this [...] must be very cheap to run. It'll be made for me to oversee and overview the whole project and what's going on right now, what's planned ahead"): what waits for them, first; what each session does and has ahead; who has a turn at the computer, who waits, what just finished; the plan's phases as the gate's chevrons; what came in, and what lies finished on a branch; the Rust game's bugs and what was put off; what was measured; the disks, the games open. From its heading, three icons open the newest finished game, the newest Ascended Editor and the launcher.
-**Not its job**: anything of the web version or the 2D game; doing anything to a session, a branch or a file: it reads, and its three icons start what the launcher starts.
+The owner's own window on the whole Rust project (the owner, 2026-12-23: "an actual dashboard app to track all this [...] must be very cheap to run. It'll be made for me to oversee and overview the whole project and what's going on right now, what's planned ahead"): a calm first page with what waits for them, a line a session at work, the plan as the gate and four figures; then a page each for the sessions with all they have ahead, the turns with the computer live beside them, the plan, what came in, the issues and the figures measured. The issues are tickets the owner and the sessions open, answer, review and close, with their pictures, videos and game logs, and the bugs of the docs that are none yet. From its heading, three icons open the newest finished game, the newest Ascended Editor and the launcher.
+**Not its job**: anything of the web version or the 2D game; doing anything to a session, a branch or a file of the project: it reads, writes the owner's tickets, leaves their session a note, and its three icons start what the launcher starts.
 
 ## Owns
 
@@ -16,6 +16,9 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 - `overview/src/reader.rs`
 - `overview/src/view.rs`
 - `overview/src/opens.rs`
+- `overview/src/live.rs`
+- `overview/src/handed.rs`
+- `overview/src/pictures.rs`
 - `overview/src/paint.rs`
 - `overview/src/parts.rs`
 - `overview/src/gate.rs`
@@ -23,25 +26,28 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 - `overview/src/pages/*`
 - `overview/tests/reading.rs`
 - `overview/tests/shown.rs`
+- `overview/tests/tickets.rs`
 
-**Door**: `overview`, the window. `tools/overview.ps1`, from `rust/`: builds it in a turn and copies it to `stargate-build/overview`, beside the repository, where it is opened from; `-Shortcut` puts its shortcut on the desktop, `-Open` opens it. `--shot=<file.ppm>` with `--page=now|plan|came|bugs|figures`, `--size=`, `--all`, `--dial=1`, `--menu=n`, `--point=x,y`: one page in a picture, no window opened. `--time`: how long a look and a picture take, in `overview-time.txt`. `--repo=<folder>`: another repository. What nothing else says is told by [scripts/tell.mjs](../../../scripts/tell.mjs) ([WORKFLOW](../../../docs/WORKFLOW.md), 7).
+**Door**: `overview`, the window. `tools/overview.ps1`, from `rust/`: builds it in a turn and copies it to `stargate-build/overview`, beside the repository, where it is opened from; `-Shortcut` puts its shortcut on the desktop, `-Open` opens it. `--shot=<file.ppm>` with `--page=sessions|turns|plan|came|issues|figures`, `--size=`, `--all`, `--dial=1`, `--menu=n`, `--ticket=n`, `--new`, `--point=x,y`: one page in a picture, no window opened. `--time`: how long a look and a picture take, in `overview-time.txt`. `--tickets --who=<short name>`: the bugs of the docs that are none yet, made tickets; one that is already is left as it is. `--repo=<folder>`: another repository. What nothing else says is told by [scripts/tell.mjs](../../../scripts/tell.mjs), and a session's tickets are written by [scripts/issue.mjs](../../../scripts/issue.mjs) ([WORKFLOW](../../../docs/WORKFLOW.md), 8).
 
 Door sum: `914c0ea3`
 
 ## In and out
 
-In, all of it kept already by others: the turns, those done and the notes' names (`stargate-build/turns`); the Claude app's list of sessions, each one's title, folder, dates and state; the end of each session's record, for its task list and an unanswered question; git, for the branch `rust-conversion` and those not merged into it; the docs as that branch has them ([BUGS](../../../docs/BUGS.md), [BACKLOG](../../../docs/BACKLOG.md), the plan's budgets); Windows, for the disks and the programs open. And from `stargate-build/overview`: `plan.json`, the two boards of before brought in once, and `told.jsonl`, a line each thing told since.
-Out: the window. The one file it writes is `away.json` there: what the owner took off the list of what waits. Nothing private is in the repository: titles, records and the plan stay on this computer.
+In, all of it kept already by others: the turns, those done and the notes' names (`stargate-build/turns`); the Claude app's list of sessions, each one's title, folder, dates and state; the end of each session's record, for its task list and an unanswered question; git, for the branch `rust-conversion` and those not merged into it; the docs as that branch has them ([BUGS](../../../docs/BUGS.md), [BACKLOG](../../../docs/BACKLOG.md), the plan's budgets); the logs the games left in each worktree's `rust/logs` ([crash reports](crash-reports.md)), by name, date and first line; Windows, for the disks, the programs open and what they take; the graphics card's driver, for its load, memory, heat and watts. And from `stargate-build/overview`: `plan.json`, the two boards of before brought in once, and `told.jsonl`, a line each thing told since, and `issues/`, the tickets.
+Out: the window; and there, `away.json`, what the owner took off the list of what waits, and the owner's lines in the tickets. A ticket is a folder, `issues/<number>/`: `ticket.jsonl`, a line for each thing that happened to it (opened, said, a file added, a state given: open, in hand, to review, fixed, dropped), only ever added to, and a copy of each file. The number is whose folder could be made, so the window and a session never take the same. A picture pasted waits in `pasted/` until its ticket is written. The session a ticket is given to, or who has it in hand, is left a note by the turns' own script; one for nobody in particular goes to the session that merges. Nothing private is in the repository: titles, records, tickets and the plan stay on this computer.
 
 ## How it is built
 
 **The processor draws it** (`paint.rs`). egui lays the page out with the game's own look (`ui::look`), and its triangles are filled here, a line at a time, into the window's own pixels (softbuffer). The graphics card is never opened: it is the game's and the timings'.
 
-**It draws only what changed** (`window.rs`). A thread (`reader.rs`) looks by slow beats: the turns every 2 s, the sessions 4, git 6, the computer 30, all of it once a minute when the window is put away or wholly covered (`machine::seen`). It sends what is shown only when its words differ. The window lays them out, and paints only if the shapes differ from those on the screen: a mouse that crosses it lays out, a millisecond, and paints nothing. Nothing moves by itself, nothing fades; a tip is there at once.
+**It draws only what changed** (`window.rs`). A thread (`reader.rs`) looks by slow beats: the turns every 2 s, the sessions 4, git 6, the computer 30, all of it once a minute when the window is put away or wholly covered (`machine::seen`). Another (`live.rs`) samples the computer: once a second while the turns' page is shown, every other second, without the programs, while another is, so that the last two minutes are there when it opens; not at all with the window unseen, the card's driver then let go. It sends what is shown only when its words differ. The window lays them out, and paints only if the shapes differ from those on the screen: a mouse that crosses it lays out, a millisecond, and paints nothing. Nothing moves by itself but the live figures, nothing fades, the letters' cursor doesn't blink; a tip is there at once.
 
 **A look costs little** (`read/`). A file is read again only when its date or its size moved (`read::mark`); the dates come with the folder's listing. A session's record, tens of MB, is read from its end to its last task list, then only what is added to it; one idle ten minutes is looked at once a minute. git is asked only when its own files moved.
 
 **What is said** (`view.rs`) is made from what was read by plain functions, with the hour given: the same reading always says the same. What waits is in the order that matters: a question that stops a session's work, other questions, things to try, sessions stopped with steps left.
+
+**What it is handed** (`handed.rs`): files dropped or copied, a picture copied (a screenshot), a file chosen in Windows' own window. They go to the ticket being written, else to the one opened, else begin a new one. A ticket is written, its files copied and its pictures read small (`pictures.rs`) in threads beside: a long video never holds the window. What was being written stays until it is on the disk.
 
 **What it opens** (`opens.rs`): the game and the Ascended Editor of `rust-conversion`, where every finished piece goes, by that branch's own `tools/dev.ps1`, as the launcher does and under the same names, so each knows what the other opened. It builds again first what is behind. One open already comes to the front.
 
@@ -50,6 +56,7 @@ Out: the window. The one file it writes is `away.json` there: what the owner too
 - **A page**: a file in `pages/`, a name in `PAGES`.
 - **Something read**: a file in `read/`, with its own `Reading` that keeps the marks of its files; its beat in `reader.rs`; its words in `view.rs`.
 - **Something told**: an option in [scripts/tell.mjs](../../../scripts/tell.mjs), its line read in `read/told.rs`.
+- **Something a ticket can be**: `State` and `Kind` in `read/issues.rs`, the same names in [scripts/issue.mjs](../../../scripts/issue.mjs), the buttons in `pages/issues.rs`.
 - **Something opened**: a line of `opens::ALL`, its icon in `pages/openers.rs`.
 
 ## What must hold
@@ -61,6 +68,9 @@ Out: the window. The one file it writes is `away.json` there: what the owner too
 - What stops a session waits first: `what_stops_a_session_waits_first_then_questions_then_things_to_try_then_the_stopped`; a session is at work, in line or quiet by what it does: `a_session_is_at_work_in_line_or_quiet_by_what_it_does`.
 - Nothing done, nothing changes on the screen within a minute: `nothing_changes_within_a_minute_when_nothing_was_done`.
 - What it opens is the newest finished one, by its own runner, and known when open: `what_is_opened_is_the_newest_finished_one_by_its_own_runner_and_known_when_open`.
+- A ticket keeps all that was said and handed, whoever writes it, and no number is given twice: `a_ticket_is_opened_with_its_files_answered_and_closed`, `numbers_go_up_and_what_cannot_be_copied_is_told`, `a_session_s_lines_are_read_as_ours`; those of the docs become some once, as they stand: `the_bugs_of_the_docs_become_tickets_once_each_as_it_stands`; one to review waits for the owner, many in one line, and stands for the bug it was made from: `a_ticket_to_review_waits_for_the_owner_and_stands_for_the_bug_it_was_made_from`; its session is told what the owner did: `a_session_is_told_what_the_owner_did`, `what_the_owner_does_is_told_to_whom_it_concerns`.
+- What is handed reaches the right ticket, whole: `what_is_dropped_goes_to_the_ticket_written_or_opened_else_begins_one`, `the_files_copied_are_read_as_windows_lists_them`, `a_picture_copied_becomes_a_file_with_its_colours`; the games' logs are listed by their checkout: `the_games_logs_are_listed_the_newest_first_each_by_its_checkout`.
+- What takes the most of the computer is told by program: `what_takes_the_most_is_told_by_program_the_busiest_first`.
 - Each page is drawn full or empty: `every_page_is_drawn_with_everything_or_with_nothing_to_show`; a rectangle fills its own pixels: `a_rectangle_fills_its_own_pixels_and_no_other`.
 - Texts are cut where their details begin: `a_long_text_is_cut_where_its_details_begin_never_inside_a_bracket`, `a_title_and_a_report_are_cut_to_plain_words`; hours are said as here: `a_time_is_said_as_it_is_here`, `how_long_is_said_by_the_minute`.
 - Its edges size it: `the_edges_and_the_cut_corners_size_the_window_and_its_middle_does_not`. Its shortcut's file holds each size: `the_file_says_where_each_size_is`.
@@ -68,7 +78,8 @@ Out: the window. The one file it writes is `away.json` there: what the owner too
 ## Why so
 
 The page it takes after, [scripts/turnBoard.mjs](../../../scripts/turnBoard.mjs) in a window of Edge's, was measured first, on the same screen: 8 to 16 processes, 431 to 564 MB of their own, 10 s of processor in its first 12 s and as much again in the next 30, and 101 MB more for its server. So a program of its own, in the Rust that is there already, with the game's own look and letters.
-winsafe (MIT) asks Windows what `std` has no word for, with no unsafe code of ours; softbuffer (MIT or Apache) shows the pixels; memchr (MIT or Unlicense) finds the lines that matter in a record. They are in no program that ships.
+winsafe (MIT) asks Windows what `std` has no word for, with no unsafe code of ours; softbuffer (MIT or Apache) shows the pixels; memchr (MIT or Unlicense) finds the lines that matter in a record; sysinfo (MIT) tells what each program takes, nvml-wrapper (MIT or Apache) asks the graphics card's driver, image (MIT or Apache) reads a ticket's pictures. They are in no program that ships.
+Tickets are files, not lines of [BUGS](../../../docs/BUGS.md): that page is in the repository, which is public, and a picture, a video or a log of the owner's is not to be. Those of that page became tickets on 2026-12-23 (the owner: "have current bug issues converted to tickets (rust only)"), each under its heading, mended ones to review; one written there since, by a branch from before, is shown beside them till it is one too.
 
 ## Cost
 

@@ -84,6 +84,16 @@ pub fn claude() {
     start("explorer.exe", &["claude://code/needs-input"], Path::new("."), NONE);
 }
 
+/// A file, in the program Windows opens it with.
+pub fn show(file: &Path) {
+    start("explorer.exe", &[&file.to_string_lossy()], Path::new("."), NONE);
+}
+/// A note left to a session, by its short name (scripts/turn.mjs).
+pub fn note(repo: &Path, to: &str, words: &str) {
+    let script = repo.join("scripts/turn.mjs");
+    start("node.exe", &[&script.to_string_lossy(), "--who=overview", &format!("--to={to}"), &format!("--say={words}")], repo, NONE);
+}
+
 /// Windows' words for a program started with no console, or with one of its own.
 const NONE: u32 = 0x0800_0000;
 const ITS_OWN: u32 = 0x10;

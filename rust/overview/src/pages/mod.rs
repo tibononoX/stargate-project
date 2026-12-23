@@ -1,33 +1,50 @@
-//! The pages, and what is round them: the heading that moves the window, the pages' names, the strip of figures, the keys.
-mod bugs;
+//! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
 mod came;
 mod figures;
-mod now;
+mod home;
+pub mod issues;
 pub mod openers;
 mod plan;
+mod sessions;
+mod turns;
+
+use std::path::PathBuf;
 
 use egui::{Align2, Key, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use crate::live::{Live, Watch};
 use crate::opens::What;
 use crate::parts;
+use crate::pictures::Pictures;
+use crate::read::issues::{Draft, State};
 use crate::view::View;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
     #[default]
-    Now,
+    Home,
+    Sessions,
+    Turns,
     Plan,
     Came,
-    Bugs,
+    Issues,
     Figures,
 }
-pub const PAGES: [(Page, &str, Key); 5] = [
-    (Page::Now, "Now", Key::Num1),
-    (Page::Plan, "The plan", Key::Num2),
-    (Page::Came, "What came in", Key::Num3),
-    (Page::Bugs, "Bugs", Key::Num4),
-    (Page::Figures, "Figures", Key::Num5),
+impl Page {
+    /// How closely the computer is looked at for it.
+    pub fn watch(self) -> Watch {
+        if self == Page::Turns { Watch::Shown } else { Watch::Kept }
+    }
+}
+pub const PAGES: [(Page, &str, Key); 7] = [
+    (Page::Home, "Overview", Key::Num1),
+    (Page::Sessions, "Sessions", Key::Num2),
+    (Page::Turns, "Turns", Key::Num3),
+    (Page::Plan, "The plan", Key::Num4),
+    (Page::Came, "What came in", Key::Num5),
+    (Page::Issues, "Issues", Key::Num6),
+    (Page::Figures, "Figures", Key::Num7),
 ];
 
 /// What the owner asked of the window by a click.
@@ -42,32 +59,90 @@ pub enum Asked {
     Open(What),
     /// One of those that wait, gone from here for good.
     Settle(String),
+    /// A file or a picture, in the program Windows opens it with.
+    Show(PathBuf),
+    /// Files to add to a ticket, chosen from the disk.
+    Files,
+    Write(Writing),
+}
+
+/// What the owner writes of a ticket: a new one, no number; a state it is given; the short name of the session told of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Writing {
+    pub n: Option<u32>,
+    pub title: String,
+    pub draft: Draft,
+    pub to: Option<State>,
+    pub tell: String,
+}
+impl Writing {
+    /// What the session is told, once it is ticket `n`.
+    pub fn note(&self, n: u32) -> String {
+        let what = match (self.n, self.to) {
+            (None, None) => "opened by the owner",
+            (None, Some(_)) => "the owner has seen it mended: tick it in docs/BUGS.md",
+            (_, Some(State::Fixed)) => "the owner says it is fixed, and has closed it",
+            (_, Some(State::Dropped)) => "dropped by the owner",
+            (_, Some(_)) => "not fixed, says the owner",
+            (_, None) => "the owner has said more",
+        };
+        let words = if self.n.is_some() && !self.draft.text.trim().is_empty() { format!(": {}", self.draft.text.trim()) } else { String::new() };
+        format!("Ticket {n}, \"{}\", {what}{words}. All of it: node F:/devWeb/stargate-react/scripts/issue.mjs show {n}", self.title.trim())
+    }
 }
 
 /// What is shown of each page.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Shown {
     pub page: Page,
     /// All that waits, over the page's rest.
     pub all: bool,
     pub dial: usize,
     pub phase: Option<usize>,
-    /// Which bugs, by their menu's line; the one opened.
-    pub bugs: usize,
-    pub bug: usize,
+    /// Which issues, by their menu's line; the one opened, what is being written to it.
+    pub which: usize,
+    pub issue: Option<issues::Picked>,
+    /// The one after it in the list: opened once it is closed.
+    pub next: Option<issues::Picked>,
+    pub reply: Draft,
+    /// A new ticket being written, and whose it is to be, by its menu's line.
+    pub draft: Option<Draft>,
+    pub whose: usize,
+    /// Its first box is to be written in at once.
+    pub focus: bool,
+    /// A ticket is being written on the disk; why it couldn't be.
+    pub busy: bool,
+    pub failed: Option<String>,
+    pub pictures: Pictures,
+    /// Words are being written: the keys are theirs.
+    pub typing: bool,
     /// Which list of what came in.
     pub came: usize,
     pub commit: Option<usize>,
+    /// The computer's last two minutes.
+    pub live: Live,
     pub asked: Vec<Asked>,
+}
+
+impl Shown {
+    /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
+    pub fn add(&mut self, files: impl IntoIterator<Item = PathBuf>) {
+        if self.draft.is_none() && !(self.page == Page::Issues && matches!(self.issue, Some(issues::Picked::Ticket(_)))) {
+            issues::begin(self, Draft::default());
+        }
+        self.page = Page::Issues;
+        self.draft.as_mut().unwrap_or(&mut self.reply).files.extend(files);
+    }
 }
 
 const HELP: &str = "Everything here is read from what is kept on this computer already: the turns, the Claude app's own list of sessions and the task list each keeps, git, and \
 the docs on the branch rust-conversion. Only the plan's steps, what is new for a player and the figures measured are told by the sessions, by one short command.\n\nWaits for you: the \
-questions sessions left open, the things to try, and the sessions stopped with steps left. A click opens the Claude app at its sessions that wait. The cross takes one away from \
+questions sessions left open, the tickets to review, the things to try, and the sessions stopped with steps left. A click opens the Claude app at its sessions that wait. The cross takes one away from \
 here for good; it changes nothing for its session.\n\nThe gate: a chevron a phase of the plan, orange once done, amber while in hand. The hours are guesses, said only where someone \
 made one.\n\nThe game, Ascended \
-Editor: the newest finished ones, from the branch rust-conversion, built again first where they are behind. One that is open comes to the front.\n\nThe rest only looks: it stops and \
-deletes nothing.";
+Editor: the newest finished ones, from the branch rust-conversion, built again first where they are behind. One that is open comes to the front.\n\nIssues: the tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told \
+to the session you choose, or to the one that hands out the work; so is what you say of it. Its pictures, videos and logs are copied beside it, on this computer alone. \
+Either of you can close it, and open it again.\n\nThe rest only looks: it stops and deletes nothing.";
 
 /// The whole window; `full`, whether it takes the whole screen.
 pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
@@ -75,20 +150,23 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     edge(ui.painter(), screen);
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
-    let inside = Rect::from_min_max(screen.min + vec2(2.4, 4.6) * UNIT, screen.max - vec2(2.4, 2.4) * UNIT);
-    let (body, strip) = parts::under(inside, inside.height() / UNIT - 3.4);
-    parts::strip(ui, strip, &v.tiles);
-    let body = Rect::from_min_max(body.min, body.max - vec2(0.0, 0.9 * UNIT));
+    let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
     match shown.page {
-        Page::Now => now::draw(ui, body, v, shown),
+        Page::Home => home::draw(ui, body, v, shown),
+        Page::Sessions => sessions::draw(ui, body, v),
+        Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plan => plan::draw(ui, body, v, shown),
         Page::Came => came::draw(ui, body, v, shown),
-        Page::Bugs => bugs::draw(ui, body, v, shown),
+        Page::Issues => issues::draw(ui, body, v, shown),
         Page::Figures => figures::draw(ui, body, v, shown),
     }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
     let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);
-    look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 5", "the pages", 0.85);
+    let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 7", "the pages", 0.85);
+    if shown.page == Page::Issues {
+        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
+    }
+    shown.typing = ui.ctx().text_edit_focused();
 }
 
 fn edge(p: &Painter, r: Rect) {
@@ -105,6 +183,10 @@ fn edge(p: &Painter, r: Rect) {
 }
 
 fn keys(ui: &Ui, shown: &mut Shown) {
+    // (Told of the picture before too: Escape has left the words by now.)
+    if shown.typing || ui.ctx().text_edit_focused() {
+        return;
+    }
     let menu = egui::Popup::is_any_open(ui.ctx());
     ui.input(|i| {
         for (page, _, key) in PAGES {

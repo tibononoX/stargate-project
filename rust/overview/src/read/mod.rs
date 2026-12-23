@@ -1,6 +1,9 @@
-//! What is read, each from where it is kept already. Nothing is asked of a session, nothing leaves the computer, nothing is changed.
+//! What is read, each from where it is kept already. Nothing is asked of a session, nothing leaves the computer, nothing is changed but
+//! the owner's own tickets (`issues`).
 pub mod docs;
 pub mod git;
+pub mod issues;
+pub mod logs;
 pub mod machine;
 pub mod place;
 pub mod record;

@@ -1,9 +1,9 @@
-//! The figures measured: each beside what it was, beside what is aimed at; what jobs at the computer take; its disks and what is open on it.
+//! The figures measured: each beside what it was, beside what is aimed at; what jobs at the computer take.
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::Shown;
-use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, scrolled, under};
+use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, scrolled};
 use crate::read::docs::Budget;
 use crate::read::told::Figure;
 use crate::view::View;
@@ -28,9 +28,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, _: &mut Shown) {
             budget(ui, b);
         }
     });
-    let (top, below) = under(right, right.height() / UNIT * 0.42);
-    computer(ui, top, v);
-    let place = heading(ui, below, "What a job at the computer takes");
+    let place = heading(ui, right, "What a job at the computer takes");
     scrolled(ui, place, "jobs", |ui| {
         if v.jobs.is_empty() {
             none(ui, "None done yet.");
@@ -94,33 +92,4 @@ fn budget(ui: &mut Ui, b: &Budget) {
     say(p, pos2(r.left() + half + 1.2 * UNIT, below), aim);
     p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
     seen.on_hover_ui(|ui| crate::parts::tip(ui, &format!("{}\n\nMeasured: {}\n\nAimed at: {}", b.name, b.measured, b.aim)));
-}
-
-fn computer(ui: &mut Ui, r: Rect, v: &View) {
-    let place = heading(ui, r, "The computer");
-    scrolled(ui, place, "computer", |ui| {
-        let width = ui.available_width() - 0.8 * UNIT;
-        for d in &v.machine.disks {
-            let (r, _) = ui.allocate_exact_size(vec2(width, 3.0 * UNIT), Sense::hover());
-            let p = ui.painter();
-            p.text(r.min + vec2(0.0, 0.3 * UNIT), Align2::LEFT_TOP, format!("{}: used", d.name), look::read(1.0), look::TEXT);
-            p.text(
-                pos2(r.right(), r.top() + 0.3 * UNIT),
-                Align2::RIGHT_TOP,
-                format!("{} GB free of {}", d.free, d.whole),
-                look::strong(1.0),
-                if d.free < 30 { look::AMBER } else { look::WHITE },
-            );
-            let used = 1.0 - d.free as f32 / d.whole.max(1) as f32;
-            bar(p, Rect::from_min_size(pos2(r.left(), r.top() + 1.8 * UNIT), vec2(width, 0.6 * UNIT)), lit(used), if d.free < 30 { look::AMBER } else { look::LINE });
-        }
-        ui.add_space(0.6 * UNIT);
-        look::heading(ui, "Games and tools open");
-        if v.machine.open.is_empty() {
-            none(ui, "None.");
-        }
-        for o in &v.open {
-            row(ui, o, Shape { when: 0.0, end: 0.0, rows: 1 }, false);
-        }
-    });
 }

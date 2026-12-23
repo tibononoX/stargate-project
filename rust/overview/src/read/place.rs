@@ -8,6 +8,9 @@ pub struct Place {
     pub turns: PathBuf,
     /// What was told the overview: the plan, what is new, questions (scripts/tell.mjs).
     pub told: PathBuf,
+    /// The tickets (scripts/issue.mjs), and the pictures pasted for one not written yet.
+    pub issues: PathBuf,
+    pub pasted: PathBuf,
     /// The Claude app's folder of data, and that of its records.
     pub app: PathBuf,
     pub records: PathBuf,
@@ -17,10 +20,13 @@ impl Place {
     pub fn of(repo: &Path) -> Place {
         let builds = repo.parent().unwrap_or(repo).join("stargate-build");
         let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
+        let told = var("STARGATE_OVERVIEW").unwrap_or_else(|| builds.join("overview"));
         Place {
             repo: repo.to_path_buf(),
             turns: var("STARGATE_TURNS").unwrap_or_else(|| builds.join("turns")),
-            told: var("STARGATE_OVERVIEW").unwrap_or_else(|| builds.join("overview")),
+            issues: told.join("issues"),
+            pasted: told.join("pasted"),
+            told,
             app: var("LOCALAPPDATA").unwrap_or_default().join("Claude-Data"),
             records: var("USERPROFILE").unwrap_or_default().join(".claude").join("projects"),
         }
