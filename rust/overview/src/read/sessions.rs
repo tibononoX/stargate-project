@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::place::{Place, key};
 use super::record::Followed;
-use super::{mark, mark_of, text, whole, yes};
+use super::{mark, mark_of, text, texts, whole, yes};
 use crate::clock::{DAY, MINUTE};
 
 /// A session not touched for this long is left out.
@@ -76,6 +76,8 @@ pub struct Reading {
     projects: Vec<PathBuf>,
     /// When every record was last looked at.
     all: i64,
+    /// The title of each of the repository's sessions, archived ones too, by the name of its record and of those it had before.
+    pub titles: BTreeMap<String, String>,
 }
 
 fn folders(dir: &Path) -> Vec<PathBuf> {
@@ -137,7 +139,13 @@ impl Reading {
     fn session(&mut self, v: &Value, place: &Place) -> Option<Session> {
         let of = |k: &str| Some(text(v, k)).filter(|t| !t.is_empty());
         let home = of("originCwd").or_else(|| of("cwd"))?;
-        if yes(v, "isArchived") || !key(&home).starts_with(&key(&place.repo.to_string_lossy())) {
+        if !key(&home).starts_with(&key(&place.repo.to_string_lossy())) {
+            return None;
+        }
+        for one in texts(v, "priorCliSessionIds").into_iter().chain(of("cliSessionId")) {
+            self.titles.insert(one, text(v, "title"));
+        }
+        if yes(v, "isArchived") {
             return None;
         }
         let trees: Vec<String> = [of("worktreePath"), of("cwd")].into_iter().flatten().map(|t| key(&t)).collect();
