@@ -123,8 +123,11 @@ fn the_card_answers_as_the_processor() {
                 for k in 0..10 {
                     let d = (o[k] - c[k]).abs() / if k == 6 { o[k].max(1.0) } else { 1.0 };
                     most[k] = most[k].max(d);
-                    sum[k] += f64::from(d);
-                    over[k] += usize::from(!(d <= APART[k].1 * looser(k)));
+                    // (Those too far apart are counted, not averaged: where one layer of rock meets the next the slope changes at once, by up to three
+                    // fifths of itself, its height running on (ledges.wgsl), and a point within a millimetre of there may lie on either.)
+                    let near = d <= APART[k].1 * looser(k);
+                    sum[k] += if near { f64::from(d) } else { 0.0 };
+                    over[k] += usize::from(!near);
                 }
             }
             for k in 0..10 {
