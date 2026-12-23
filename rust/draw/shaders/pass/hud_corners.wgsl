@@ -100,7 +100,7 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   let plate = vec2f(dot(off, hud.across.xyz), dot(off, hud.up.xyz));
   // (The pictures' first row is their lowest: `placed` in piece.wgsl.)
   let ndc = vec2f(px.x / hud.window.x * 2.0 - 1.0, px.y / hud.window.y * 2.0 - 1.0);
-  // (The light thrown on the cabin is over it: nothing is nearer than 6 cm.)
-  let deep = select(far, 0.06, m3.x > 10.5);
-  return HudSeen(vec4f(ndc * deep, 0.05, deep), local, plate, i, darker);
+  // (The light thrown on the cabin is over it: nothing is nearer than 6 cm. Its place on the glass's reckoning spreads as the glass's own does all the same.)
+  let near = select(0.05, far * 0.05 / 0.06, m3.x > 10.5);
+  return HudSeen(vec4f(ndc * far, near, far), local, plate, i, darker);
 }

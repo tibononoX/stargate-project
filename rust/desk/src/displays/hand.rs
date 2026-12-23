@@ -351,7 +351,8 @@ impl<'a> Hand<'a> {
         if alpha < 0.004 {
             return;
         }
-        let grow = 1.2 * blur;
+        // (A blur goes from a twentieth to nineteen of them over 3.3 of its own width: this over 4.5, half of it outside.)
+        let grow = 2.25 * blur;
         let (top, foot) = (top - grow, foot + grow);
         let mut on = [[[0.0; 2]; 2]; PIECES + 1];
         for (k, o) in on.iter_mut().enumerate() {

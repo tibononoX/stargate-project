@@ -105,6 +105,15 @@ pub struct Rest {
     back: [[f64; 3]; 3],
     off: [f64; 2],
     side: f64,
+    /// How far in from `PILLAR` the glass's edge is by that seat, points, at each `ROW` down it: its two sides are not each other's mirror.
+    bend: Bend,
+}
+type Bend = [f64; 19];
+const ROW: f64 = 38.0;
+/// How far a point is moved for that: as far as the edge by it, less and less past the list, none on the glass's far side.
+fn bent(bend: &Bend, [x, y]: [f64; 2]) -> f64 {
+    let t = ((x - 560.0) / 440.0).clamp(0.0, 1.0);
+    between(bend, y / ROW) * (1.0 - t * t * (3.0 - 2.0 * t))
 }
 impl Rest {
     /// Of the plane the rail is on (the jumper's own frame: where it begins, across it, up it) and the rail for a seat on that side.
@@ -116,7 +125,25 @@ impl Rest {
         let pane = Pane { origin: lens.turned([o[0] - eye[0], o[1] - eye[1], o[2] - eye[2]]), across: lens.turned(a), up: lens.turned(u) };
         let corner = lens.on_window(pane.at(rail.points[rail.corner])).unwrap_or(CORNER);
         let there = [if side > 0.0 { CORNER[0] } else { PICTURE[0] - CORNER[0] }, CORNER[1]];
-        Rest { back: inverse([pane.origin, pane.across, pane.up]), off: [corner[0] - there[0], corner[1] - there[1]], side }
+        let off = [corner[0] - there[0], corner[1] - there[1]];
+        let edge = |k: usize| {
+            let [x, y] = lens.on_window(pane.at(rail.points[k])).unwrap_or([f64::NAN; 2]);
+            [if side > 0.0 { x - off[0] } else { PICTURE[0] - x + off[0] }, y - off[1]]
+        };
+        let bend = core::array::from_fn(|r| {
+            let y = r as f64 * ROW;
+            // (Its corner is where the picture is held.)
+            if y > CORNER[1] - 2.0 {
+                return 0.0;
+            }
+            // (Down it, the first of its pieces that goes past that row; over its top and under its corner, as there.)
+            let k = (1..rail.corner).find(|k| edge(*k)[1] >= y).unwrap_or(rail.corner);
+            let (a, b) = (edge(k - 1), edge(k));
+            let t = ((y - a[1]) / (b[1] - a[1])).clamp(0.0, 1.0);
+            let far = a[0] + (b[0] - a[0]) * t - pillar_x(a[1] + (b[1] - a[1]) * t);
+            if far.is_finite() { far } else { 0.0 }
+        });
+        Rest { back: inverse([pane.origin, pane.across, pane.up]), off, side, bend }
     }
 }
 /// The sheet as a frame sees it.
@@ -128,12 +155,13 @@ pub struct Sheet<'a> {
     off: [f64; 2],
     /// 1 from the pilot's seat; -1 from the co-pilot's, where it is turned about.
     pub side: f64,
+    bend: Bend,
 }
 impl<'a> Sheet<'a> {
     pub fn of(rest: &Rest, lens: &'a Lens, rim: &Pane) -> Sheet<'a> {
         let now = [rim.origin, rim.across, rim.up];
         let to = [0, 1, 2].map(|c| [0, 1, 2].map(|r| (0..3).map(|k| now[k][r] * rest.back[c][k]).sum()));
-        Sheet { lens, to, off: rest.off, side: rest.side }
+        Sheet { lens, to, off: rest.off, side: rest.side, bend: rest.bend }
     }
     /// The window, px.
     pub fn size(&self) -> [f64; 2] {
@@ -141,6 +169,7 @@ impl<'a> Sheet<'a> {
     }
     /// Where a point of the mockup's picture is on the window, px; none, behind the eye.
     pub fn on(&self, [x, y]: [f64; 2]) -> Option<[f64; 2]> {
+        let x = x + bent(&self.bend, [x, y]);
         let x = if self.side > 0.0 { x } else { PICTURE[0] - x };
         let d = [(x + self.off[0] - 0.5 * PICTURE[0]) / POINTS, (0.5 * PICTURE[1] - y - self.off[1]) / POINTS, 1.0];
         self.lens.on_window([0, 1, 2].map(|r| (0..3).map(|c| self.to[c][r] * d[c]).sum()))
@@ -153,7 +182,10 @@ impl<'a> Sheet<'a> {
         let e: [f64; 3] = [0, 1, 2].map(|r| (0..3).map(|c| back[c][r] * d[c]).sum());
         (e[2] > 1e-6).then(|| {
             let [x, y] = [0.5 * PICTURE[0] + POINTS * e[0] / e[2] - self.off[0], 0.5 * PICTURE[1] - POINTS * e[1] / e[2] - self.off[1]];
-            [if self.side > 0.0 { x } else { PICTURE[0] - x }, y]
+            let to = if self.side > 0.0 { x } else { PICTURE[0] - x };
+            // (Back from where it was bent to: nearer each time, a seventh of the way off at the most left.)
+            let x = (0..12).fold(to, |x, _| to - bent(&self.bend, [x, y]));
+            [x, y]
         })
     }
 }

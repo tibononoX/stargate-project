@@ -156,7 +156,8 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
         });
         let view = {
             let a = BEHIND + s.turn[0] + t.head[0] * 0.25;
-            View::of(Room::Ship, [21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], [0.0, 1.1, 0.1], 0.385, 0.0)
+            // (Its ramp down reaches the first of its rows: all of it that much higher.)
+            View::of(Room::Ship, [21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], [0.0, 1.1 - 0.62 * t.parts.ramp[0], 0.1], 0.385, 0.0)
         };
         let fly = t.mode != Mode::Hover;
         let model = model(s, t, fly);
@@ -226,7 +227,9 @@ fn lights(h: &mut Hand<'_>, view: &View, model: &super::small::M4, s: &State, (f
     }
     if fly && t.body.pods.at * power > 0.5 && t.throttle > 0.02 {
         for x in [-2.75, 2.75] {
-            let far = -2.9 - 6.5 * t.throttle * (1.0 + 0.05 * (t.now * 31.0 + x).sin());
+            // (Past half its throttle it grows little: it would cross the spine and what is beyond.)
+            let push = t.throttle.min(0.5) + 0.12 * (t.throttle - 0.5).max(0.0);
+            let far = -2.9 - 6.5 * push * (1.0 + 0.05 * (t.now * 31.0 + x).sin());
             beam(h, [x, 1.0, -2.7], [x, 1.0, far], 0.24, CYAN, 0.85);
         }
     }

@@ -35,7 +35,7 @@ marks, in `rust/marks.txt`.
 ## How it is built
 
 **On the mockup's own sheet** (`sheet.rs`): its picture, 1,584 by 861 points, pinned to the plane of the rail as the mockup's eye saw it: what is drawn at a point of the mockup is there
-on the glass, and leans and turns with it; from the co-pilot's seat, turned about. All of them are drawn through `Hand`, whose lines, words, marks and icons are the mockup's (`hand.rs`).
+on the glass, and leans and turns with it; from the co-pilot's seat, turned about. Its pillar is the window's own edge as the pilot sees it; by the other seat, whose edge is no mirror of it, the sheet bends to that one (`Rest`'s `bend`). All of them are drawn through `Hand`, whose lines, words, marks and icons are the mockup's (`hand.rs`).
 
 **Called** (`called.rs`): each has one value, 0 to 1, that goes to where it is asked from where it is, 0.2 s all the way. Their key tapped puts all away or brings the last ones back, one that
 tells of something wrong first; held 0.2 s, the ring (`ring.rs`): pushed towards one (mouse, stick, arrows) it is out at once, let go it stays, back to the middle all is as it was. Two out at the
@@ -45,14 +45,14 @@ most. A binding of its own for each too, unset till the player sets it.
 (`Room`), then laid as a mark; formed by a line of light in 0.45 s, the words not waiting for it. The jumper is the game's own, cut down and its edges found (`lit.rs`).
 
 **Where to go** (`go.rs`): the Stargate, one's own marks, the 24 nearest of the land's places, the 32 nearest of the sky's bodies; eight rows shown, faded where there is more; the icons over it
-keep a part of them. The row in hand is large, its fact and its time there, and seen in small: the gate with its chevrons, a world, the land itself there (`heights.rs`, 96 by 96 heights). Picked,
+keep a part of them. No more than three of a kind of place where all is listed (`EACH`), and none whose top is under the sea. The row in hand is large, its fact and its time there, and seen in small: the gate with its chevrons, a world, the land itself there (`heights.rs`, 96 by 96 heights). Picked,
 it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room.
 
 **The jumper** (`ship.rs`): its power, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
 **What is under it** (`under.rs`): in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), the way across it,
 what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of. In space the
-world as a ball, its own land and seas, the path over it to scale (`globe.rs`). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it (`clear.rs`:
+world as a ball, its own land and seas, the path over it to scale (`globe.rs`). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it, what stands seen through while it is out (`hud_holo::THROUGH`) (`clear.rs`:
 40 of 361 tried a frame, by the landing's own rule), one taken and guided to.
 
 **Pointed at** (`point.rs`): flying, the cursor on the land: how far, how high, what covers it; a click marks it. The way is followed to the ground by a job, on the land's true heights.
@@ -68,7 +68,7 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
 - They are asked by their bindings, whatever these are, `the_displays_are_asked_by_their_bindings`, `a_way_held_goes_on_by_itself`, `the_ring_is_pushed_by_what_turns_it`; what is asked reaches the
   one in hand, `what_is_asked_reaches_the_one_in_hand`.
 - The mockup's points lie where it has them, from either seat, `the_mockup_s_points_lie_where_it_has_them_on_the_glass`.
-- The list holds still and shows the row in hand, `the_row_in_hand_is_always_shown`, `the_wheel_moves_the_list_under_the_cursor`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
+- The list holds still and shows the row in hand, no kind of place fills it, `the_row_in_hand_is_always_shown`, `a_kind_of_place_does_not_fill_the_list`, `the_wheel_moves_the_list_under_the_cursor`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
 - The ground ahead is met where the way goes, `the_ground_ahead_is_met_where_the_way_goes`; the land pointed at, where the cursor's way meets it, `the_land_is_met_where_the_way_goes`.
 - The clear places are where it may set down, `the_clear_places_are_the_nearest_and_apart`; one is guided to until let go, `one_is_guided_to_until_let_go`.
 - No frame of them asks for memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; seen from the seat in each mode, `it_shows_from_the_pilot_s_seat_in_each_mode`.
@@ -84,4 +84,4 @@ Room made once: the solids' picture (three corners, 4 samples), 131,072 heights 
 
 ## State
 
-Written on 2026-12-23. The mockup's soft glow of the whole HUD on itself is left out: each mark has its own light round it.
+Written on 2026-12-23, flown once that evening, mended after it. The mockup's soft glow of the whole HUD on itself is left out: each mark has its own light round it.

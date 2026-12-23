@@ -95,9 +95,13 @@ The mockup is what the game is held to: its places, its sizes, its words, its co
 | 7 | What is under it | written, 2026-12-23: in flight, hovering and in space |
 | 8 | The four gestures | written, 2026-12-23 |
 
-All of it is written; what is left is its trial: the quick tests, then the open copy, held side by side with the mockup's pictures. What the game does otherwise than the mockup, so far:
+All of it is written, and was flown a first time in an open copy the same evening, held side by side with the mockup's pictures: every display comes and answers as the mockup has it. What that flight showed wrong is mended and to be flown again:
+the corners of small marks shone as spikes; a volcano under the sea was listed as a place; the light on the pillar was cut askew on the glass; the panes' edges were too hard; the trees hid the clear places; the ramp, down, hid the first of the jumper's rows.
+What the game does otherwise than the mockup, so far:
 
 - **No soft glow of the whole HUD on itself**: each mark has its own light round it.
+- **The displays keep to the game's own window**: the mockup's pillar was measured on the browser game's pictures, up to 20 points off the rim the game has. From the co-pilot's seat the window's edge is not the pilot's mirrored, and they bend to that one.
+- **Three of a kind of place at the most in the list of all** (river mouths took nearly every row of it); "This world" lists every one.
 - **The land read is the game's**: the first time, a piece of land takes a moment to come; its place is there, and its light forms once it is.
 - **The key hints of a display out are alone at the bottom right** (leaving the seat, the power and the view come back as it goes): four at most, and the one for the cursor. In flight with none out, one more: hold the use key to point at the land.
 

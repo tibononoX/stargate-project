@@ -178,7 +178,7 @@ impl ByMode {
                 let clear = &mut shows.under.clear;
                 clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
                 (self.holo.wide, self.holo.word, self.holo.nearest) = (Some(wide), 1.0 - 2.0 * out, clear.nearest());
-                self.holo.view = None;
+                (self.holo.view, self.holo.through) = (None, out);
                 crate::hud_holo::holo(painter, (laid, edged.sign), (&self.relief, &shown), &mut self.holo);
                 if let Some(v) = &self.holo.view {
                     clear.lay(painter, v, &self.relief, out);

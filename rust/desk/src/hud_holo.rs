@@ -63,6 +63,9 @@ pub struct Shown {
     pub landing: Option<Landing>,
 }
 
+/// How much less of what stands is seen while the clear places among it are shown (the mockup's trees are clear bubbles).
+const THROUGH: f32 = 0.62;
+
 /// What is kept from frame to frame to lay its faces far first: each mark's depth, their order, and room to lay them again (made once); what its
 /// picture is told; the radius it shows (m) and when it was last laid.
 #[derive(Default)]
@@ -78,6 +81,8 @@ pub struct Kept {
     pub word: f64,
     pub nearest: Option<(f64, &'static str)>,
     pub view: Option<View>,
+    /// How far out the display that shows the clear places is, 0 to 1: what stands is seen through the more.
+    pub through: f64,
 }
 impl Kept {
     /// The radius it shows now (m), eased toward the one its height asks (`to`), by as much of the way, in proportion, as `ZOOM` makes of the time
@@ -271,7 +276,7 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     kept.depths.clear();
     let seen = trees_seen(shown.high);
     let ([thing, room_look], dim) = ([crate::hud_solids::THING, crate::hud_solids::IN_ROOM], seen as f32);
-    kept.picture.begin(&view, (light(), SHADE), ((thing.0, thing.1 * dim), (room_look.0, room_look.1 * dim)));
+    kept.picture.begin(&view, (light(), SHADE), ((thing.0, thing.1 * dim * (1.0 - THROUGH * kept.through as f32)), (room_look.0, room_look.1 * dim)));
     let room = Room { at: shown.at, ahead: shown.ahead };
     let from = p.marks.len();
     {

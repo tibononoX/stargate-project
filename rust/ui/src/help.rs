@@ -32,6 +32,8 @@ pub enum Verb {
     Press,
     Hold,
     Turn,
+    Push,
+    LetGo,
 }
 
 impl Verb {
@@ -40,6 +42,8 @@ impl Verb {
             Verb::Press => "Press",
             Verb::Hold => "Hold",
             Verb::Turn => "Turn",
+            Verb::Push => "Push",
+            Verb::LetGo => "Let go of",
         }
     }
 }

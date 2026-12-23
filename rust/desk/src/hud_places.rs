@@ -263,6 +263,10 @@ fn found(place: &Placed, under: &Under, list: &mut Vec<Place>) {
         if if crater || v.kind == Kind::Caldera { wide < BIG_CRATER } else { v.high < BIG_VOLCANO && v.state != State::Active } {
             continue;
         }
+        // (One whose top is under the sea is no place one goes to.)
+        if under.sea().is_some_and(|sea| under.coarse(place.globe.from_map(v.at)) < sea) {
+            continue;
+        }
         let mut fact = Words::default();
         if crater || v.kind == Kind::Caldera {
             grouped(&mut fact, wide);

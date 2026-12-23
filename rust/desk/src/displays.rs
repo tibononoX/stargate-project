@@ -544,8 +544,8 @@ impl Free {
     pub fn does(self) -> Option<&'static str> {
         match self {
             Free::No => None,
-            Free::Land => Some("Hold to point at the land"),
-            Free::Shown => Some("Hold for the cursor"),
+            Free::Land => Some("Point at the land"),
+            Free::Shown => Some("The cursor"),
         }
     }
 }

@@ -29,6 +29,8 @@ const SHOWN: usize = 8;
 const WIDE: f64 = 238.0;
 /// So many of the land's places, of the sky's bodies and of one's own marks at the most.
 const LANDS: usize = 24;
+/// So many of one kind of place at the most where all is listed: a coast's ten river mouths would hide its one volcano. This world alone listed: every one.
+const EACH: usize = 3;
 const SKIES: usize = 32;
 pub const MARKS: usize = 32;
 /// A row picked, the list goes by itself so long after, s.
@@ -318,7 +320,9 @@ impl State {
         if self.keep <= LAND_ONLY {
             let r = h.from.radius;
             let place = |k: usize| n.places.list[k].way.map(|v| v * (r + n.places.list[k].high));
-            let (near, many) = nearest::<LANDS>((0..n.places.list.len()).map(|k| (length(h.from.way(place(k))), k)));
+            let all = (0..n.places.list.len()).map(|k| (length(h.from.way(place(k))), k));
+            let few = Few::of(all.clone().map(|(far, k)| (far, n.places.list[k].what)));
+            let (near, many) = nearest::<LANDS>(all.filter(|(far, k)| self.keep != 0 || few.holds(*far, n.places.list[*k].what) || self.picked == Some(Of::Place(*k))));
             for (_, k) in &near[..many] {
                 let q = &n.places.list[*k];
                 self.rows.push(Row {
@@ -410,6 +414,27 @@ fn nearest<const N: usize>(all: impl Iterator<Item = (f64, usize)>) -> ([(f64, u
     }
     (near, many)
 }
+/// How far the nearest few of each kind of place are.
+struct Few([(&'static str, [f64; EACH]); 16]);
+impl Few {
+    fn of(all: impl Iterator<Item = (f64, &'static str)>) -> Few {
+        let mut few = Few([("", [f64::INFINITY; EACH]); 16]);
+        for (far, what) in all {
+            let Some(kind) = few.0.iter_mut().find(|k| k.0 == what || k.0.is_empty()) else { continue };
+            kind.0 = what;
+            let i = kind.1.partition_point(|f| *f <= far);
+            if i < EACH {
+                kind.1.copy_within(i..EACH - 1, i + 1);
+                kind.1[i] = far;
+            }
+        }
+        few
+    }
+    /// Whether one so far is among the nearest few of its kind (a kind too many: it is).
+    fn holds(&self, far: f64, what: &str) -> bool {
+        self.0.iter().find(|k| k.0 == what).is_none_or(|k| far <= k.1[EACH - 1])
+    }
+}
 /// What is said of a body: what it is of, its air, its pull or its moons.
 fn known(b: &SystemBody, name: &str) -> Known {
     let mut fact = Words::default();
@@ -463,6 +488,14 @@ mod tests {
         let (near, many) = of(&far);
         assert_eq!((many, near.map(|n| n.1)), (4, [1, 5, 3, 0]));
         assert_eq!(of(&far[..2]).1, 2);
+    }
+    /// Three of a kind at the most, the nearest of it.
+    #[test]
+    fn a_kind_of_place_does_not_fill_the_list() {
+        let what = ["River mouth", "River mouth", "Volcano", "River mouth", "River mouth", "Lake"];
+        let far = [1.0, 5.0, 9.0, 3.0, 2.0, 8.0];
+        let few = Few::of(far.into_iter().zip(what));
+        assert_eq!([0, 1, 2, 3, 4, 5].map(|k| few.holds(far[k], what[k])), [true, false, true, true, true, true]);
     }
     /// Going down a list of sixty, the row in hand is always shown, with one more after it until the last; back up the same.
     #[test]
