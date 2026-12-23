@@ -98,9 +98,12 @@ fn it_is_parked_as_today() {
     }
     let start = start_by(&parked);
     held.all(&[num(&t["start"][0]), num(&t["start"][1]), num(&t["down"])], &[start[0], start[1], down()]);
-    let solid = ship();
-    let lows: Vec<f64> = solid_now(&solid, down(), 1.0).boxes.iter().map(low_of).collect();
-    held.all(&t["lows"].as_array().unwrap().iter().map(num).collect::<Vec<_>>(), &lows);
+    // (The lows of what moves of it, the last of its boxes: its hull's are no longer today's, its pods' bays redone, d5c79452; what is in its rooms is
+    // held column by column in forms/tests/jumper_told.)
+    let now = solid_now(&ship(), down(), 1.0);
+    let lows: Vec<f64> = now.moving.iter().map(low_of).collect();
+    let theirs: Vec<f64> = t["lows"].as_array().unwrap().iter().map(num).collect();
+    held.all(&theirs[theirs.len() - lows.len()..], &lows);
     assert_eq!([t["square"][0].as_bool(), t["square"][1].as_bool()], [Some(is_square(&parked)), Some(is_square(&turned))]);
     held.told("where it is parked, where one starts, the lows of its boxes");
     assert_eq!(held.off, 0);
@@ -185,18 +188,37 @@ fn he_walks_aboard_as_today() {
             beat += 1;
         }
     }
+    walked_as(&theirs, &rows);
+}
+
+/// Each moment's 32 numbers, today's and ours: the same, but for what stands round him.
+fn walked_as(theirs: &[f64], rows: &[f64]) {
     let (mut held, mut first_wrong) = (Held::default(), None);
+    let (mut apart, mut cameras) = ([0usize; 32], 0);
     assert_eq!(theirs.len(), rows.len(), "so many moments");
     for (k, (a, b)) in theirs.chunks_exact(32).zip(rows.chunks_exact(32)).enumerate() {
-        held.all(a, b);
-        let exact = [10, 11, 12, 15, 17, 26, 27, 29, 30, 31];
-        let wrong = exact.iter().any(|&i| a[i] != b[i]) || a.iter().zip(b).any(|(x, y)| (x - y).abs() > 1e-9 * x.abs().max(1.0));
+        // (Not how many floors and boxes are round him nor their sums: its hull's sides are no longer today's, d5c79452. He walks as today's all the same.
+        // How far a camera goes back meets those sides at a moment or two.)
+        let near = |i: &usize| ![11, 12, 13, 14, 16].contains(i);
+        if (a[16] - b[16]).abs() > 1e-9 {
+            println!("moment {k}: a camera {:.2} m back, today's {:.2}", b[16], a[16]);
+            cameras += 1;
+        }
+        let exact = [10, 15, 17, 26, 27, 29, 30, 31];
+        let mut wrong = false;
+        for i in (0..32).filter(near) {
+            held.add(a[i], b[i]);
+            if (a[i] - b[i]).abs() > if exact.contains(&i) { 0.0 } else { 1e-9 * a[i].abs().max(1.0) } {
+                (apart[i], wrong) = (apart[i] + 1, true);
+            }
+        }
         if wrong && first_wrong.is_none() {
             first_wrong = Some((k, a.to_vec(), b.to_vec()));
         }
     }
     held.told(&format!("{} moments walked aboard", rows.len() / 32));
-    assert!(first_wrong.is_none(), "the first moment not today's: {first_wrong:?}");
+    assert!(cameras <= 3, "{cameras} moments a camera goes back otherwise");
+    assert!(first_wrong.is_none(), "how often each number is not today's: {apart:?}; the first moment: {first_wrong:?}");
 }
 
 /// Its lamps as they are drawn, dimmed by the light outside as today's glTrial.ts `dimmed` has them: full by day, a few hundredths at night,

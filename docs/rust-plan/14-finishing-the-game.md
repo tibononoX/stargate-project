@@ -13,23 +13,22 @@ remaining "phases" [...] minimum of 7 phase for the gate and maximum of 9". It w
 afternoon, once each kind of work had its own session (the owner, of the bugs: "That part is being taken care of already, can you reorgranize the "Finishing the game" plan with the new workflow we have
 currently?").
 
-## The nine phases, in order
-
-In "Ready to play", only the worlds' clock is given (2026-12-23), to Game - 3D design, who builds it now; the rest of that phase is still to be given.
+## The ten phases, in order
 
 One phase, one session: phases of different sessions go on side by side, those of the same session one after the other.
 
 | Phase | What it holds | Written in | Whose |
 |---|---|---|---|
-| 1. The land | One flow of detail from space to one's feet; where mountains stand, the planet's layout; then the owner's walk; its last details: the snow's ridges, mountains at every size, small stones, moss and soil round the rocks | [13](13-one-flow-from-space.md); [18](18-where-mountains-stand.md), steps 1 to 4; [06](06-the-phases.md), 9b and 9c's item x | Game - Rust conversion |
-| 2. Plants and stones | Each world its own kinds, a family at a time; the old models out; the wind in them | [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md) | World - Plant generator |
-| 3. Through the gate | A ride as long as the loading; woods and plants there as one steps out | [06](06-the-phases.md), 9c's items v and w | Game - Rust conversion |
-| 4. The jumper | The HUD's nine mends, then flying better: the outside camera, the feel of speed, the arrival, the displays, marks on the land | [12](12-the-jumpers-hud.md), its polish; [16](16-flying-better.md) | UI - Jumper HUD |
-| 5. Speed | Measured in every kind of view, the slowest first; the look unchanged | [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs | Debug - Optimization |
-| 6. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md) | |
-| 7. The suns | From planets, in space, from close; each kind of star | [06](06-the-phases.md), "To do after phase 9" | |
-| 8. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; quality levels; a lost card; DLSS; the installer; the worlds' clock at real time | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4; the clock: [04](04-the-living-parts.md), its first section | Game - 3D design |
-| 9. In the browser | The same game in a page of the site, then in Play in 3D's place | [17](17-in-the-browser.md) | Game - Browser version |
+| 1. The clock at real time | A day on Earth lasts 24 hours, every world's its own real length, the same moment for all players; holding, speeding or picking the hour for debugging alone | [04](04-the-living-parts.md), its first section | Game - 3D design |
+| 2. The land | One flow of detail from space to one's feet; where mountains stand, the planet's layout; then the owner's walk; its last details: the snow's ridges, mountains at every size, small stones, moss and soil round the rocks | [13](13-one-flow-from-space.md); [18](18-where-mountains-stand.md), steps 1 to 4; [06](06-the-phases.md), 9b and 9c's item x | Game - Rust conversion |
+| 3. Plants and stones | Each world its own kinds, a family at a time; the old models out; the wind in them | [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md) | World - Plant generator |
+| 4. Through the gate | A ride as long as the loading; woods and plants there as one steps out | [06](06-the-phases.md), 9c's items v and w | Game - Rust conversion |
+| 5. The jumper | The HUD's nine mends, then flying better: the outside camera, the feel of speed, the arrival, the displays, marks on the land | [12](12-the-jumpers-hud.md), its polish; [16](16-flying-better.md) | UI - Jumper HUD |
+| 6. Speed | Measured in every kind of view, the slowest first; the look unchanged | [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs | Debug - Optimization |
+| 7. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md) | |
+| 8. The suns | From planets, in space, from close; each kind of star | [06](06-the-phases.md), "To do after phase 9" | |
+| 9. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4 | |
+| 10. In the browser | The same game in a page of the site, then in Play in 3D's place | [17](17-in-the-browser.md) | Game - Browser version |
 
 It ends when the owner plays it in place of the web game, on their computer and in the browser. After it: [the weather](../RUST_WEATHER_PLAN.md).
 
@@ -43,6 +42,8 @@ Work with no end is no phase: it has a session that stays, and a page of the ove
 
 ## Why in this order
 
+- **The clock at real time is first** (the owner, 2026-12-23: "The realtime clock needs to be done", then "Can you move it as a priority feature? So that realtime is implemented soon?"): it needs nothing of the
+  other phases, and its session's turns go before the others' until it is merged ([WORKFLOW](../WORKFLOW.md), 1). A player no longer holds nor speeds it; the options' "The hour here" leaves their menu with it.
 - **The land is one phase**: "Space to the ground" had only the owner's walk left, and the last details are the same session's, on the same ground, to be walked over at once.
 - **The mountains' layout comes before the walk** (the owner, 2026-12-23: "Yes, before my walk"): it moves every world's land, so a walk before it would be to do again. The inside of a range (steps 5 to 7 of 18) is agreed too; when, the owner says after the walk.
 - **The jumper and the browser came in on 2026-12-23**, the day the owner agreed to the first ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one") and said what the second is for ("The browser version should replace completely the Play in 3D from the current rebuild branch").
@@ -52,8 +53,6 @@ Work with no end is no phase: it has a session that stays, and a page of the ove
 - **The browser is last for its end alone**: its first phases go on now, each on the owner's yes; taking Play in 3D's place waits for all the rest.
 - **The light and the suns stay behind a switch** until the owner's yes, today's look kept meanwhile.
 - **The wormhole's look and sound** are in Ready to play, not in Through the gate (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later").
-- **The clock at real time** came in on 2026-12-23 (the owner: "The realtime clock needs to be done"): before the game takes the web game's place, a player no longer holds nor speeds it. It needs nothing
-  of the other steps, so Game - 3D design builds it now. The options' "The hour here" leaves the player's menu with it.
 - **DLSS waits**: NVIDIA's terms are the owner's to accept ("It'll wait").
 
 ## Changing it

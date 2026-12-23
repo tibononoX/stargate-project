@@ -150,7 +150,7 @@ pixel over a band, through the smoothing, never in one frame.
   clouds' past is traced in full over the last hidden frames (the tunnel hides the loading, LOOK_RULES), so they never settle from noise in view. **No flicker
   flying through**: puffs crossed at 300 m/s would whiten and clear the whole view six times a second; the near cloud's veil is eased by the speed, so the whole
   view never swings faster than the flash rule allows.
-- **Seams with our renderer**: **8-bit toned colour until phase 10**: a sky of soft gradients shows bands, so the clouds wait for linear light, as all of the
+- **Seams with our renderer**: **8-bit toned colour until phase 10** ("The new light" today, [rust-plan 15](../rust-plan/15-the-new-light.md), which also gives the clouds' shade one seam in place of nine): a sky of soft gradients shows bands, so the clouds wait for linear light, as all of the
   weather does (the owner, 2026-12-22, [part 13](13-questions.md), 4). **No motion vectors**: the clouds rebuild their own history; the
   general smoothing is told which pixels are cloud. **wgpu**: one queue, so no work beside the frame's own as Red Dead did; noise in `rgba8unorm`, buffers in
   `rgba16float` (`rg11b10ufloat` cannot be written everywhere); mip levels made by compute [W116]; the game asks wgpu's default limits but three

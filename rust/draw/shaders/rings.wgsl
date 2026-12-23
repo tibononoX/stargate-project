@@ -13,14 +13,22 @@ struct Rings { held: array<vec4f, 6>, points: array<vec4f, 6> }
 
 const RING_SIDE_ = 2048.0;
 
+// A chance for each square of the chart, 0 to 1.
+fn ringChance(p: vec2f) -> f32 {
+  let c = vec2u(vec2i(floor(p)));
+  var h = (c.x * 374761393u) ^ (c.y * 668265263u);
+  h = (h ^ (h >> 13u)) * 1274126177u;
+  return f32((h ^ (h >> 16u)) & 0xffffu) / 65536.0;
+}
 // Which ring a place of the chart is read from, a pixel there `narrow` m across its narrow way: the finest painted one that holds it and whose points are
 // no finer than half of that (the sampler reads along the pixel's long way). -1: none: it is worked out there as it was before.
 fn ringFor(p: vec2f, narrow: f32) -> i32 {
   for (var k = 0; k < 6; k++) {
     let r = rings.held[k];
     let t = rings.points[k].x;
-    // (A few points in from its edge: what reads it reaches as far along the pixel's long way.)
-    let in_ = 24.0 * t;
+    // (A few points in from its edge: what reads it reaches as far along the pixel's long way. Then the next, coarser one takes over point by point across
+    // a hundred more, by chance, its bumps lower than the finer one's: where they met along a line, it was seen on snow, thin and straight, ticket 98.)
+    let in_ = select(24.0 + 104.0 * ringChance(p / max(4.0 * t, 1e-6)), 24.0, k == 5) * t;
     if (t > 0.0 && all(p > r.xy + in_) && all(p < r.zw - in_) && (2.0 * t >= narrow || k == 5)) { return k; }
   }
   return -1;

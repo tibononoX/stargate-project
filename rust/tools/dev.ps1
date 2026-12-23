@@ -86,8 +86,14 @@ function Test-Closed($game) {
 
 $game = $null
 try {
-    if (Invoke-Build) { $game = Start-Game $true }
-    $seen = Get-Newest
+    # (What is merged in while it builds makes it fail, or the game an old one: built again before anything opens, three times at most.)
+    foreach ($try in 1..3) {
+        $seen = Get-Newest
+        $good = Invoke-Build
+        if ((Get-Newest) -le $seen) { break }
+        Write-Host "[dev] its Rust changed meanwhile" -ForegroundColor Cyan
+    }
+    if ($good) { $game = Start-Game $true }
     Write-Host "[dev] watching the Rust of: $($crates -join ', '). Ctrl+C to stop (the game stays open)." -ForegroundColor Cyan
     while ($true) {
         Start-Sleep -Milliseconds 300

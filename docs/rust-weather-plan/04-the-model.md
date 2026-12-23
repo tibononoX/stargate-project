@@ -20,11 +20,11 @@ storm is the same seen from under it, from 300 km or from orbit. The tiles shape
 
 ## Two clocks
 
-- **The weather lives in the world's own time**, physical. **The shared moment is the live clock's** (`sim::clock::DayClock::live`): at 1x the real date, as the
-  owner asked on 2026-12-17 (rust-plan [04](../rust-plan/04-the-living-parts.md)); a front then takes a day to pass, as it does. Desk still runs the 2D game's pace
-  (its "1x" 60 times life, its 300x 18,000 times: a world-hour in 0.2 s); **weather 1 moves desk onto `DayClock`** if the Rust plan has not by then.
+- **The weather lives in the world's own time**, physical. **The shared moment is the live clock's** (`sim::clock::Pace::Live`): at 1x the real date, as the
+  owner asked on 2026-12-17 (rust-plan [04](../rust-plan/04-the-living-parts.md)); a front then takes a day to pass, as it does. Desk
+  runs on it since 2026-12-23, and holds a clock of real seconds beside it (`When::played`).
 - **No player changes the clock** (the owner, 2026-12-22, [part 13](13-questions.md), 12): 1x is true real time, the baseline, the game's Earth at the Earth's
-  own and every other world following; holding or speeding it is for debugging only ([the backlog](../backlog/03-the-3d-game.md)); the star system map's own time speed is a
+  own and every other world following; holding or speeding it is for debugging only (rust-plan [04](../rust-plan/04-the-living-parts.md)); the star system map's own time speed is a
   preview that never moves the world (which moment's weather its worlds show, if any, weather 4 settles). So every player sees the same weather at the same moment, together or apart.
 - **What one sees fall, flicker or gust goes by real seconds** (rust-plan 04: "what flies and falls always goes by real lengths"): drops at their real speed, a
   gust's rise and fall, a flash's light. Their slots are keyed by the wall clock's milliseconds since 1970, which at 1x is the shared moment: every player

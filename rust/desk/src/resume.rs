@@ -4,9 +4,10 @@
 //! writes it.
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use web_time::{Instant, SystemTime, UNIX_EPOCH};
+use web_time::Instant;
 
 use base::report::said;
+use sim::clock::Pace;
 use sim::rig::View;
 use ui::{MapLevel, Page, Shown};
 use world::moment::Chart;
@@ -47,8 +48,9 @@ pub struct Resume {
     pub gate: Option<[f64; 4]>,
     /// The way to the eye from its world's middle, how high, round and down, radians (as a report's).
     pub eye: [f64; 6],
-    /// Its clock, ms: so far ahead of the computer's; or held there.
-    pub ahead: f64,
+    /// Its clock, where who works on the game has put it off the real moment: where it was, ms, and so many times as fast as life; or held there
+    /// (`--now`). Neither: the real moment.
+    pub clock: Option<[f64; 2]>,
     pub held: Option<f64>,
     pub walks: bool,
     /// The camera on foot, of `View::ALL`.
@@ -60,11 +62,6 @@ pub struct Resume {
     pub shown: Option<Shown>,
     /// The developer's panel.
     pub panel: bool,
-}
-
-/// The computer's clock, ms.
-fn now_ms() -> f64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0)
 }
 
 /// A world as `--world` names it.
@@ -116,7 +113,10 @@ impl Resume {
             world: named(which),
             gate,
             eye: [at.up[0], at.up[1], at.up[2], at.y, at.yaw, at.pitch],
-            ahead: f.now() - now_ms(),
+            clock: match f.pace() {
+                Pace::Times(n) if !f.still => Some([f.now(), n]),
+                _ => None,
+            },
             held: f.still.then(|| f.now()),
             walks: f.walks,
             view: View::ALL.iter().position(|v| *v == f.walking.view).unwrap_or(0),
@@ -134,9 +134,10 @@ impl Resume {
         if let Some(g) = self.gate {
             text += &format!("gate: {}\n", numbers(&g));
         }
-        text += &match self.held {
-            Some(ms) => format!("held: {ms}\n"),
-            None => format!("ahead: {}\n", self.ahead),
+        text += &match (self.held, self.clock) {
+            (Some(ms), _) => format!("held: {ms}\n"),
+            (None, Some(c)) => format!("clock: {}\n", numbers(&c)),
+            (None, None) => String::new(),
         };
         text += &format!("walks: {}\nview: {}\nseated: {}\nchased: {}\npanel: {}\n", b(self.walks), self.view, b(self.seated), b(self.chased), b(self.panel));
         if let Some(j) = self.jumper {
@@ -168,7 +169,7 @@ impl Resume {
             world: said(text, "world")?.to_string(),
             gate: list("gate").and_then(|v| v.try_into().ok()),
             eye: list("eye")?.try_into().ok()?,
-            ahead: one("ahead").unwrap_or(0.0),
+            clock: list("clock").and_then(|v| v.try_into().ok()),
             held: one("held"),
             walks: yes("walks"),
             view: one("view").map_or(0, |v| v as usize).min(View::ALL.len() - 1),
@@ -186,7 +187,7 @@ impl Resume {
         (t.world, t.world_named) = (Some(which), Some(self.world.clone()));
         t.from.gate = self.gate.map_or(Stand::Drawn, |[x, y, z, facing]| Stand::At([x, y, z], facing));
         (t.from.at, t.from.hour) = (Some(self.eye), None);
-        (t.from.now, t.from.ahead) = (self.held, self.ahead);
+        (t.from.now, t.from.kept, t.from.pace) = (self.held, self.clock.map(|c| c[0]), self.clock.map(|c| c[1]));
         true
     }
 
@@ -302,7 +303,7 @@ mod tests {
             world: "3000,planet-3000-2-moon-1".into(),
             gate: Some([0.1, 0.9, 0.2, 4.7]),
             eye: [0.12, 0.98, -0.03, 6_371_123.25, 1.25, -0.125],
-            ahead: -12_345.5,
+            clock: Some([2.95e10, 0.0]),
             held: None,
             walks: true,
             view: 2,
@@ -318,8 +319,13 @@ mod tests {
     fn a_place_written_is_read_the_same() {
         let r = one();
         assert_eq!(Resume::read(&r.written()), Some(r.clone()));
-        let other = Resume { held: Some(1.765e12), ahead: 0.0, gate: None, jumper: None, shown: Some(Shown::Map(MapLevel::Galaxy)), ..r };
+        let other = Resume { held: Some(1.765e12), clock: None, gate: None, jumper: None, shown: Some(Shown::Map(MapLevel::Galaxy)), ..r };
         assert_eq!(Resume::read(&other.written()), Some(other));
+        // (One at the real moment says nothing of its clock, and the next shows the real one, whatever it was told.)
+        let live = Resume { clock: None, ..one() };
+        let mut t = Told::of(["--world=42", "--hour=10", "--pace=60"].into_iter().map(String::from)).expect("told");
+        assert!(live.told(&mut t) && t.from.pace() == Pace::Live && !live.written().contains("clock"));
+        assert!(one().told(&mut t) && t.from.kept == Some(2.95e10) && t.from.pace() == Pace::Times(0.0));
         assert_eq!(shown_of("options:Sound"), Some(Shown::Options(Page::Sound)));
         assert_eq!(shown_of("map:system"), Some(Shown::Map(MapLevel::System)));
         assert_eq!(shown_of("options:nowhere"), None);

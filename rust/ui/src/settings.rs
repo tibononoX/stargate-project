@@ -4,39 +4,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::stored::Stored;
 
-/// The worlds' clock: real life (one second a second), faster, or held.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Clock {
-    #[default]
-    Real,
-    Ten,
-    Sixty,
-    Hundreds,
-    Held,
-}
-impl Clock {
-    pub const ALL: [Clock; 5] = [Clock::Held, Clock::Real, Clock::Ten, Clock::Sixty, Clock::Hundreds];
-    /// How many of its seconds a second of ours.
-    pub fn pace(self) -> f64 {
-        match self {
-            Clock::Held => 0.0,
-            Clock::Real => 1.0,
-            Clock::Ten => 10.0,
-            Clock::Sixty => 60.0,
-            Clock::Hundreds => 300.0,
-        }
-    }
-    pub fn name(self) -> &'static str {
-        match self {
-            Clock::Held => "Held",
-            Clock::Real => "1x",
-            Clock::Ten => "10x",
-            Clock::Sixty => "60x",
-            Clock::Hundreds => "300x",
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Units {
     #[default]
@@ -47,7 +14,6 @@ pub enum Units {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Game {
-    pub clock: Clock,
     /// How wide the view is, from its left edge to its right, degrees.
     pub wide: f32,
     /// How much the view moves with what one does (the jumper's inertia, one's head with one's steps), 0 to 1; 1 as the game has it, 0 still.
@@ -60,7 +26,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { clock: Clock::Real, wide: WIDE, motion: 1.0, units: Units::Metres }
+        Game { wide: WIDE, motion: 1.0, units: Units::Metres }
     }
 }
 

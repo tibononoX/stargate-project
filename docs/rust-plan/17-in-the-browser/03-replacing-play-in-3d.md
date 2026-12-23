@@ -1,6 +1,7 @@
 # Replacing Play in 3D completely
 
 Part of [17. In the browser](../17-in-the-browser.md). The owner, 2026-12-23: **"The browser version should replace completely the Play in 3D from the current rebuild branch"**. So it is not one more tool beside it: once it is ready, the web's 3D game (TypeScript, WebGL2) goes.
+**In two steps** (the owner, later that day: "The two can cohabit for a while actually, since some tools relies on Play 3D, the old webgl play 3d wouldn't be playable tho"): first it is no longer played, its address giving the new game; its code stays, for the five tools below, and goes with them, later.
 Worked out from the code of `rebuild` at bc69f9eb, by its real imports; nothing removed.
 
 ## What goes, and what holds on to it
@@ -29,14 +30,14 @@ The server's rule for that address (its pages in a frame, for the wormhole) goes
 
 ## When it may take its place
 
-Play in 3D stays on the test site until all of this is so, each measured on the owner's computer:
+**At once, on the test site** (the owner, 2026-12-23: "it's okay if player loses stuff. No need for test site, the rebuild branch IS the test site"). What was to be so before is what is worked on after, each measured on the owner's computer:
 
 1. **As smooth**: no fewer frames a second than Play in 3D in the same views, both measured in the same browser, one after the other (not measured yet).
 2. **As quick to start**: no longer than Play in 3D's own, 49 s the first time and 12.7 s after on world 3000 (part [05](../05-fast-and-sound.md), from before the conversion: to be measured again).
 3. **All of a trip works**: on foot, the DHD, the gate, the jumper to space and down, the menus, the sound, a pad.
 4. **Nothing missing that the owner wants**: the list below, the owner to say of each.
 
-Then, in this order, each its own commit so that one alone can be undone: the address turned to the new page; the owner plays it there; the game's own 52 files and their tests removed; the five tools settled; CLAUDE.md, `docs/LAYOUT.md`, the backlog and the bugs that speak of Play in 3D put right.
+Then, in this order, each its own commit so that one alone can be undone: the address turned to the new page, the old game's start taken out of the site so that nothing opens it, the five tools opened once each; the owner plays it there. Later, whenever the owner wants it: the game's own 52 files and their tests removed; the five tools settled; CLAUDE.md, `docs/LAYOUT.md`, the backlog and the bugs that speak of Play in 3D put right.
 Git keeps the old game whole.
 
 ## What Play in 3D has that the Rust game has not
@@ -51,9 +52,9 @@ Read from the words of both games' menus and panels, and from the Rust game's ow
 | Any world by its number, typed in a panel | By the page's address (`?world=…`); in the game, by the address book and the DHD | to say |
 | Tuners in the game: how the person moves, how the jumper flies, saved as the game's defaults | Not in the game; whether the Ascended Editor has the like is to be looked at | to say |
 
-So far, clouds are the one thing a player would miss at once: either the page takes its place after the weather, or without clouds till then.
+So far, clouds are the one thing a player would miss at once: the page takes its place without them till the weather comes (the owner, 2026-12-23).
 
 ## For the owner to say, not needed to begin
 
-- **The five tools**: kept as they are with the code they need, or dropped where the Ascended Editor does their work (its Planet Viewer, its Model Viewer, its trees)? Advice: kept until the switch is made and played, then dropped one by one.
+- **The five tools**: kept as they are with the code they need, for a while (the owner, 2026-12-23). Dropped later, one by one, where the Ascended Editor does their work (its Planet Viewer, its Model Viewer, its trees)?
 - **The Electron app**, once `desk.exe` has its installer.

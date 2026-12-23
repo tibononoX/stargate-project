@@ -1,6 +1,6 @@
 use sim::binds::{Key, Press};
 use ui::controls::{self, Bound, Controls, Slot};
-use ui::settings::{Clock, Level, Settings};
+use ui::settings::{Level, Settings, Units};
 use ui::stored::Stored;
 use ui::{Here, Input, Page, Screens, Shown};
 
@@ -17,7 +17,7 @@ fn idle(s: &mut Screens, t: f64) -> (usize, ui::Asked) {
 #[test]
 fn settings_are_written_and_read_again() {
     let mut s = Settings::default();
-    s.game.clock = Clock::Sixty;
+    s.game.units = Units::Feet;
     s.graphics.at(Level::Low);
     s.sound.kinds[2] = 0.25;
     let mut c = s.controls.controls();
@@ -30,6 +30,10 @@ fn settings_are_written_and_read_again() {
     // (What a file cannot say is the default; what is out of bounds, brought in.)
     assert_eq!(Settings::read("not json"), Settings::default());
     assert_eq!(Settings::read(r#"{"game":{"wide":400}}"#).game.wide, ui::settings::WIDES[1]);
+    // (A file from when a player could hold the worlds' clock: that forgotten, the rest kept.)
+    let old = Settings::read(r#"{"game":{"clock":"Held","wide":70,"units":"Feet"},"sound":{"whole":0.5}}"#);
+    assert_eq!((old.game.wide, old.game.units, old.sound.whole), (70.0, Units::Feet, 0.5));
+    assert!(!old.written().contains("clock"));
 }
 
 #[test]
@@ -197,6 +201,31 @@ fn the_developer_s_panel_has_the_pointer_over_it_alone() {
     assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
 }
 
+/// The worlds' clock is the developer's alone: its pace and its hour in the panel of a development build, by a dropdown and a bar; nowhere in what a
+/// player opens, their options' Game page or the panel's own key in a game for players.
+#[test]
+fn the_worlds_clock_is_set_in_the_developer_s_panel_alone() {
+    use sim::clock::Pace;
+    let here = Here { dev: Some(Vec::new()), pace: Some(Pace::Live), hour: Some(14.0), ..Here::default() };
+    let shown = |s: &mut Screens| {
+        s.tells();
+        for k in 0..30 {
+            s.frame(&mut Input { size: [1920, 1080], time: f64::from(k) * 0.05, ..Input::default() }, &here);
+        }
+        let said = |c: &&ui::told::Control| c.what == "combobox" || c.what == "slider";
+        s.told.as_ref().expect("told").controls.iter().filter(said).map(|c| (c.name.clone(), c.value.clone())).collect::<Vec<_>>()
+    };
+    let mut dev = Screens::new(Settings::default(), true);
+    dev.dev.0 = true;
+    let clock = [("Its pace".to_string(), "The real moment".to_string()), ("The hour here".to_string(), "14:00".to_string())];
+    assert_eq!(shown(&mut dev), clock);
+    let mut player = Screens::new(Settings::default(), false);
+    pressed(&mut player, "F3", 0.0);
+    player.show(Some(Shown::Options(Page::Game)));
+    let game = shown(&mut player);
+    assert!(!player.dev.0 && !game.is_empty() && !game.iter().any(|c| clock.iter().any(|d| d.0 == c.0)), "{game:?}");
+}
+
 /// A world being opened: its loading screen drawn over all the view, its bar's pulse moving, nothing taken from the player, a menu left
 /// open shut and Esc opening none; gone once it is not told, play's keys its own again.
 #[test]
@@ -228,6 +257,51 @@ fn a_world_being_opened_has_its_loading_screen() {
     assert_eq!(s.shown, None, "shut as one is");
     let (_, asked) = idle(&mut s, 5.0);
     assert!(!asked.holds, "gone, play's keys its own");
+}
+
+/// The address book with every world there is stays on the screen and its list is scrolled by the wheel (ticket 107: its 183 addresses ran off the
+/// bottom); it fades to nothing where there is more past its end; a short one does not.
+#[test]
+fn a_long_address_book_stays_on_the_screen_and_fades_where_it_goes_on() {
+    use ui::book::{Book, Entry};
+    let entry = |id: u32| Entry { id, name: format!("World {id:03}"), address: "ABCDEF".into(), poo: 'z', ..Entry::default() };
+    let here = |many: u32| Here { book: Some(Book { here: entry(0), others: (1..=many).map(entry).collect(), lit: None }), ..Here::default() };
+    let mut s = Screens::new(Settings::default(), false);
+    s.tells();
+    let mut t = 0.0;
+    // (Some frames on: the book's lowest corner that is not cut away, px, the hint at the bottom right apart; the names seen; the faintest letter at the list's end, of 255.)
+    let mut seen = |here: &Here, wheel: f32| {
+        let mut out = (0.0_f32, Vec::new(), 255);
+        for k in 0..40 {
+            t += 0.03;
+            let mut i = Input { size: [1920, 1080], time: t, pointer: Some([300.0, 700.0]), wheel: if k == 5 { wheel } else { 0.0 }, ..Input::default() };
+            let (shapes, _) = s.frame(&mut i, here);
+            out = (0.0, Vec::new(), 255);
+            for r in &shapes.runs {
+                for at in &shapes.indices[r.first as usize..(r.first + r.count) as usize] {
+                    let [x, y] = [shapes.corners[*at as usize][0], shapes.corners[*at as usize][1]];
+                    if x < 960.0 {
+                        out.0 = out.0.max(y.min((r.cut[1] + r.cut[3]) as f32));
+                    }
+                }
+                if (r.cut[1] + r.cut[3]) > 900 && r.cut[3] < 20 {
+                    let most = shapes.indices[r.first as usize..(r.first + r.count) as usize].iter().map(|at| shapes.colours[*at as usize] >> 24).max();
+                    out.2 = out.2.min(most.unwrap_or(255));
+                }
+            }
+        }
+        let told = s.told.as_ref().expect("told");
+        out.1 = told.controls.iter().filter(|c| c.at.is_some() && c.name.starts_with("World")).map(|c| c.name.clone()).collect();
+        out
+    };
+    let (low, first, faint) = seen(&here(183), 0.0);
+    assert!((900.0..1000.0).contains(&low), "it ends at {low} px");
+    assert!(faint < 40, "its end fades: {faint} of 255");
+    let (low, later, _) = seen(&here(183), -30.0);
+    assert!((900.0..1000.0).contains(&low), "scrolled, it ends at {low} px");
+    assert_ne!(first, later, "the wheel scrolls it");
+    let (short, _, faint) = seen(&here(3), 0.0);
+    assert!(short < 700.0 && faint == 255, "a short one is as tall as its rows, whole: {short} px, {faint}");
 }
 
 /// In the wormhole between two gates (the owner, 2026-12-23): nothing of play's is drawn over it, the developer's panel and the build's word with the

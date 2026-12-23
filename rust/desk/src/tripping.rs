@@ -165,7 +165,7 @@ impl Flown {
             && steps_in(x, before, z, 1.0)
         {
             // (The gates' machine says what comes of it.)
-            let now = self.when.time;
+            let now = self.when.played;
             self.touch(x);
             let came = self.gated.as_mut().and_then(|g| g.dialled.as_mut()).map(|d| d.machine.act(&GateEvent::EnterWormhole { planet_id: d.here, behind: false, vortex: false }, now));
             if came == Some(Outcome::Travel { from: l.from, to: l.planet }) {
