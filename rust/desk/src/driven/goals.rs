@@ -427,7 +427,7 @@ fn looks(p: &mut impl Drives, held: &mut Held, (thing, k): (Thing, &mut usize), 
     let facing = p.facing()?;
     let f = p.world()?;
     // (The DHD's are pressed by the eye the frame is drawn from, as he breathes and leans.)
-    let from = if matches!(thing, Thing::Dial(_)) { f.eye_on_foot().unwrap_or(f.at) } else { f.at };
+    let from = if matches!(thing, Thing::Dial(_) | Thing::Dhd) { f.eye_on_foot().unwrap_or(f.at) } else { f.at };
     let (eye, _) = crate::aboarding::looks(&from, &f.over.under.chart, f.over.radius());
     let all: Vec<[f64; 3]> = Acts::of(f, thing).aims(eye).collect();
     // (None from just here, as he comes to rest: where it is, till one is.)

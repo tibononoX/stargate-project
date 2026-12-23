@@ -73,8 +73,7 @@ pub(super) fn pick(all: &[(String, Thing)], what: &str) -> Result<Thing, String>
 /// From where the use key acts on a thing, as all is now: kept apart from the world, whose ground is asked meanwhile.
 pub enum Acts {
     Part { part: ShipPart, spot: Spot, ship: Box<(ShipSolid, Now, Parked)>, by: Vec<[f64; 3]> },
-    Dhd(DhdPlace),
-    /// The part, and where of it is looked at, on the chart, its middle first.
+    /// A symbol of the DHD, or its dome: the part, and where of it is looked at, on the chart, its middle first.
     Dial { place: DhdPlace, keys: Vec<DhdKey>, part: Dial, by: Vec<[f64; 3]> },
     Gate,
     None,
@@ -83,8 +82,9 @@ impl Acts {
     pub fn of(f: &Flown, thing: Thing) -> Acts {
         match thing {
             Thing::Gate => Acts::Gate,
-            Thing::Dhd => f.gated.as_ref().and_then(|g| g.dhd_high).map_or(Acts::None, |high| Acts::Dhd(forms::dhd::told::place_at(high))),
-            Thing::Dial(part) => {
+            // (Used by its dome: that opens its book, or presses it.)
+            Thing::Dhd | Thing::Dial(_) => {
+                let part = if let Thing::Dial(part) = thing { part } else { Dial::Dome };
                 let Some((dhd, high)) = f.gated.as_ref().and_then(|g| Some((g.dhd.as_ref()?, g.dhd_high?))) else { return Acts::None };
                 Acts::dial(forms::dhd::told::place_at(high), &dhd.keys, part)
             }
@@ -102,7 +102,6 @@ impl Acts {
     fn middle(&self) -> Option<[f64; 3]> {
         match self {
             Acts::Part { spot, ship, .. } => Some(out_of_ship(&ship.2, at(spot, [0.5; 3]))),
-            Acts::Dhd(p) => Some(to_world(p, [0.0; 3])),
             Acts::Dial { by, .. } => by.first().copied(),
             Acts::Gate => Some([0.0, forms::gate::told::centre_for(forms::gate::told::Footing::Buried), 0.0]),
             Acts::None => None,
@@ -115,7 +114,7 @@ impl Acts {
                 let [x, _, z] = self.middle()?;
                 Some(([x, z], REACH + 0.5 * (spot.hi[0] - spot.lo[0]).hypot(spot.hi[2] - spot.lo[2])))
             }
-            Acts::Dhd(p) | Acts::Dial { place: p, .. } => Some(([p.x, p.z], BY_DHD)),
+            Acts::Dial { place: p, .. } => Some(([p.x, p.z], BY_DHD)),
             Acts::Gate => Some((BEFORE, NEAR)),
             Acts::None => None,
         }
@@ -147,11 +146,12 @@ impl Acts {
                 let off: [f64; 3] = std::array::from_fn(|k| (spot.lo[k] - e[k]).max(e[k] - spot.hi[k]).max(0.0));
                 off[0].hypot(off[1]).hypot(off[2]) < REACH && !in_its_way(*part, &ship.0, &ship.2, [feet[0], feet[2]]) && self.aims(eye).next().is_some()
             }
-            Acts::Dhd(p) => by_dhd(p, feet),
-            // (From before its dial: from behind it the dome hides some ten of its symbols.)
-            Acts::Dial { place: p, .. } => {
+            // (A symbol from before the dial: from behind it the dome hides some ten of them. And seen from there: from ground lower than the DHD's own a
+            // symbol may hide another, or the dome.)
+            Acts::Dial { place: p, part, .. } => {
                 let [x, z] = [feet[0] - p.x, feet[2] - p.z];
-                by_dhd(p, feet) && x * p.turn.sin() + z * p.turn.cos() > FACES * x.hypot(z)
+                let before = x * p.turn.sin() + z * p.turn.cos() > FACES * x.hypot(z);
+                by_dhd(p, feet) && (before || *part == Dial::Dome) && self.aims(eye).next().is_some()
             }
             Acts::Gate => (feet[0] - BEFORE[0]).hypot(feet[2] - BEFORE[1]) < NEAR,
             Acts::None => false,
@@ -199,24 +199,25 @@ mod tests {
         parts.map(|p| (named(p), Thing::Part(p))).chain([("its DHD".into(), Thing::Dhd), ("the gate".into(), Thing::Gate)]).collect()
     }
 
-    /// From wherever one dials, before the dial, every symbol and the dome has a place one can look at to press it; not from behind it.
+    /// On ground level with the DHD's or higher, every symbol and the dome is pressed from wherever one stands before the dial; from ground lower, as on a
+    /// slope, there is a place to press them all from. The dome from behind it too, on the level.
     #[test]
-    fn every_symbol_is_seen_from_wherever_one_dials() {
-        let mut from = 0;
+    fn every_symbol_is_pressed_from_level_ground_and_from_a_slope() {
         let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(forms::dhd::layout::OWN_ORIGIN, None));
         let place = forms::dhd::told::place_at(0.0);
-        for (round, off) in (0..24).flat_map(|k| [0.75, 0.95, 1.15].map(|off| (f64::from(k) * std::f64::consts::TAU / 24.0, off))) {
-            let feet = [place.x + off * round.cos(), 0.0, place.z + off * round.sin()];
-            for part in (0..keys.len()).map(Dial::Key).chain([Dial::Dome]) {
-                let acts = Acts::dial(place, &keys, part);
-                if acts.from(feet) {
-                    from += 1;
-                    assert!(acts.aims([feet[0], EYES, feet[2]]).next().is_some(), "{part:?} from {:.0} degrees round, {off} m off", round.to_degrees());
-                }
-            }
+        let parts: Vec<Acts> = (0..keys.len()).map(Dial::Key).chain([Dial::Dome]).map(|part| Acts::dial(place, &keys, part)).collect();
+        for high in [-0.4, -0.25, 0.0, 0.25, 0.5] {
+            // (Of the places he may stand at round it, how many parts are pressed from each.)
+            let from = |k: u8, off: f64| {
+                let round = f64::from(k) * std::f64::consts::TAU / 24.0;
+                let feet = [place.x + off * round.cos(), high, place.z + off * round.sin()];
+                parts.iter().filter(|p| p.from(feet)).count()
+            };
+            let all: Vec<usize> = (0..24).flat_map(|k| [0.75, 0.95, 1.15].map(|off| from(k, off))).collect();
+            let whole = all.iter().filter(|n| **n == parts.len()).count();
+            assert!(whole >= if high < 0.0 { 12 } else { 20 }, "{high} m: all of them from {whole} of 72 places: {all:?}");
+            assert!(high < 0.0 || all.iter().all(|n| [0, 1, parts.len()].contains(n)), "{high} m: {all:?}");
         }
-        // (Ten or eleven of the 24 ways round, by each part, at the two or three distances one reaches it from.)
-        assert!(from > 20 * keys.len() && from < 34 * (keys.len() + 1), "{from} of {}", 72 * (keys.len() + 1));
     }
 
     #[test]

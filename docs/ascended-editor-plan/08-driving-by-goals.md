@@ -152,7 +152,8 @@ the design above:
 
 - **No address book, no freed mouse**: through his own eyes the use key presses the symbol he looks at, so `dial` looks at each symbol of the address and presses it, then the dome, as one who knows the
   address does. The next symbol is looked for while the gate takes the last. He stands before the dial for it: from behind, the dome hides some ten of
-  the 39 symbols; a test looks at each from every place one dials from.
+  the 39 symbols; and on a slope, from ground lower than the DHD's, a symbol may hide
+  another, or the dome: he goes to where he sees what he is to press, by the game's own rule; a test looks at each from every place, five heights.
 - **What is to be pressed is asked of the gate each time**: symbols of another address on it are let go of by the dome, a gate open to elsewhere is shut first, a world whose gate is gone or that
   cannot be dialled from there is refused with why, before a step is taken.
 - **A world by its name, its beginning, its address or its number**; the answer names it: `the gate: open, ... to Chulak (world 1700000203), ready to go through`.
