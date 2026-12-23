@@ -46,6 +46,8 @@ Needed from the game, by whoever builds (none of it could be had from the docs):
 
 ## The owner's choices
 
+**All eleven taken as recommended on 2026-12-23** ("Yes, all of them"). The table is kept as it was asked.
+
 Few, each with what is recommended. Pictures that would help choose are named; none exists yet.
 
 | | Choice | Recommended | In words one can picture |
