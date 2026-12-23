@@ -49,9 +49,10 @@ A message sent to a session is read only when its turn ends, which can be hours.
 Each kind is a whole copy of some 330 libraries, 6 to 20 GB. Never two checkouts on one target folder. The launcher's Caches window (F2) lists and deletes the old ones.
 
 **Libraries are compiled once for every worktree** (sccache 0.22, the owner's yes, 2026-12-23): cargo reads `F:/devWeb/stargate-react/.cargo/config.toml` from any worktree
-under it, with nothing to do. What it keeps is in `stargate-build/sccache`, 15 GB at most, and may be deleted; the program is in `F:/devWeb/stargate-tools/sccache`, which may
-not. Both are this computer's own, not in the repository. Our own crates are built by parts as before, never from it. A build that behaves oddly: once with
-`RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to `optimization`.
+under it, with nothing to do. What it keeps is in `stargate-build/sccache`, 15 GB at most: deleted from the launcher's Caches window, which leaves its folders (without them it
+stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools/sccache`, must stay. Both are this computer's own, not in the repository. Our own crates are
+built by parts as before, never from it. A build that behaves oddly: once with `RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to
+`optimization`.
 
 ## 5. One open copy
 
