@@ -69,3 +69,11 @@ fact's mark) stay out of the repository.
 - W228 Feldstein (2000), the teleconnections' time scales, https://api.openalex.org/works/doi:10.1175/1520-0442(2000)013%3C4430:TTPSAC%3E2.0.CO;2; their shares of noise, https://pure.psu.edu/en/publications/the-timescale-power-spectra-and-climate-noise-properties-of-telec/ [S]
 - W229 CRU TS 4.10, https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.10/
 - W230 Beck et al. (2023) on figshare, https://api.figshare.com/v2/articles/21789074; GloH2O's Köppen page, https://www.gloh2o.org/koppen/
+
+## The check of 2026-12-23 (W231 to W233)
+
+Found by searches for [part 18](18-the-check-of-2026-12-23.md); none opened: **[S]** all three.
+
+- W231 Rudeva and Gulev (2007), "Climatology of cyclone size characteristics and their changes during the cyclone life cycle", Mon. Wea. Rev. 135, 2568-2587; its figures from a meeting's abstract, https://www.meetings.copernicus.org/www.cosis.net/abstracts/EGU2007/02747/EGU2007-J-02747.pdf
+- W232 Taylor and Lee (1984), "Simple guidelines for estimating wind speed variations due to small scale topographic features", Climatological Bulletin 18 (2), https://www.cmosarchives.ca/CB/cb1802.pdf; as told by Lubitz and White (2007), https://research.engineering.ucdavis.edu/wind/wp-content/uploads/sites/17/2014/03/lubitz-2007.pdf
+- W233 Schultz, Keyser and Bosart (1998), "The effect of large-scale flow on low-level frontal structure and evolution in midlatitude cyclones", 1998 (the journal from memory: Mon. Wea. Rev. 126 [M]; its copy at Penn State is gone); Doswell (1984), "A kinematic analysis of frontogenesis associated with a nondivergent vortex", J. Atmos. Sci. 41 [M]. Clouds since the plan: Olajos, Doggett and Goswami (HPG 2026), https://www.highperformancegraphics.org/2026/_assets/slides/environmental_volumetric_neural_shading_of_clouds_for_real-time_rendering.pdf; an Unreal cloud shader (2025), https://arxiv.org/abs/2502.08107. The page's 16-bit pictures: https://developer.chrome.com/blog/new-in-webgpu-142

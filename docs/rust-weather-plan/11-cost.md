@@ -8,7 +8,7 @@ the game's window** (2560 × 1440, an RTX 4060 Ti, Direct3D 12), one game at a t
 
 The aim is **10 ms on the card a frame**, the frame's thread 2 ms, sound 5 % of a core, the card's memory under 2.5 GB ([rust-plan 05](../rust-plan/05-fast-and-sound.md)).
 **The whole frame is near it already** (part 01): standing at world 3000's gate some 9 ms (the land 4.05, the trees' two drawings 3.6, what stands and the grass
-0.8, the sky 0.4, the rest 0.2), so **about 1 ms is left**; 1 km up some 2.7 ms left, before the far woods; 37 km up half a millisecond or less; in the woods
+0.8, the sky 0.4, the rest 0.2), so **about 1 ms is left** (**none since 2026-12-23**: a meadow 11.2 ms, a wood 18.4, a jungle 19.8, [timed](../plant-maker-plan/22-what-it-costs.md); the phase "Speed" has to win it back first; (the check of 2026-12-23, [part 18](18-the-check-of-2026-12-23.md))); 1 km up some 2.7 ms left, before the far woods; 37 km up half a millisecond or less; in the woods
 at night 9.3 to 10.4 ms, nothing left.
 
 ## The weather on the card, by case
