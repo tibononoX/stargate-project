@@ -163,7 +163,7 @@ fn the_spurs_slopes_are_near_their_heights_and_leave_the_land_as_high() {
 }
 
 /// A mesh draws no teeth on its mountains, its cliffs apart: how far the land is, at the middle of a mesh's cell, from what its four corners make of it, over a
-/// seventh of the cell's width in a few of ten thousand cells, whatever their size. (With spurs 2.2 km apart, their gullies whole on the crests, it was in fifty to a hundred,
+/// seventh of the cell's width in a few of ten thousand cells, whatever their size; its cliffs, in some tens more, once their faces are finer than its cells. (With spurs 2.2 km apart, their gullies whole on the crests, it was in fifty to a hundred,
 /// and a ridge seen from the ground stood as a saw, 2026-12-23.)
 #[test]
 fn a_mesh_draws_no_teeth_on_the_mountains() {
@@ -174,7 +174,7 @@ fn a_mesh_draws_no_teeth_on_the_mountains() {
     let all = common::points(&world, 20_000);
     let teeth = |w: &World_, cell: f32| {
         let mut s = State::new(w, &lattices);
-        let (mut over, mut seen) = (0, 0);
+        let (mut over, mut seen, mut whole) = (0, 0, 0);
         for (n, p) in all.iter().enumerate() {
             let land = V2::new(0.45 + 0.55 * (n as f32 * 0.618_034).fract(), 0.6 * (n as f32 * 0.414_214).fract());
             // (Two ways along the ground there.)
@@ -191,15 +191,16 @@ fn a_mesh_draws_no_teeth_on_the_mountains() {
             };
             let corners = 0.25 * (h(0.0, 0.0) + h(1.0, 0.0) + h(0.0, 1.0) + h(1.0, 1.0));
             let off = (h(0.5, 0.5) - corners).abs();
+            whole += i32::from(off > 0.15 * cell);
             if !cliff {
                 (over, seen) = (over + i32::from(off > 0.15 * cell), seen + 1);
             }
         }
-        (1e4 * f64::from(over) / f64::from(seen), seen)
+        (1e4 * f64::from(over) / f64::from(seen), seen, 1e4 * f64::from(whole) / all.len() as f64)
     };
     let told = [4.0, 16.0, 64.0].map(|cell| (cell, teeth(&world, cell), teeth(&none, cell)));
-    println!("cells of so many m, (teeth in ten thousand, cells) with its spurs, then without: {told:.1?}");
-    assert!(told.iter().all(|(_, with, _)| with.0 < 20.0 && with.1 > 5000), "{told:.1?}");
+    println!("cells of so many m, (teeth in ten thousand, cells, teeth with its cliffs) with its spurs, then without: {told:.1?}");
+    assert!(told.iter().all(|(_, with, _)| with.0 < 20.0 && with.1 > 5000 && with.2 < 70.0), "{told:.1?}");
 }
 
 /// Its gullies run down its slopes: along the way down, the land they cut rises and falls far less than across it; and they leave it as high on the whole.

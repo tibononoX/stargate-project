@@ -137,11 +137,11 @@ fn gulliesCut_(from_: i32, to_: i32, q: vec3f, low: f32, way: ptr<function, vec3
 
 // Its mountains' spurs and the side valleys between them (the owner, 2026-12-22, of the snow's ridges: "The ridges themselves looks kinda weird in the first
 // place"): their crests are the folds of a smooth noise, single curled lines on a sheet, which never meet nor branch, and no water or ice makes such.
-// Down both sides of each run valleys now, 3.5 km from one to the next: the same waves as the gullies', turned over, so that two sides meet in a sharp
+// Down both sides of each run valleys now, 2.6 km from one to the next: the same waves as the gullies', turned over, so that two sides meet in a sharp
 // ridge and a valley's floor is round, as ice leaves them. As much of the land over its mean as under it. (One size of them alone, and none wider: a way
 // down that turns within a wave's width curls it, and at 5.3 km they stood in petals round each peak and as combs along each range, 2026-12-23; and well under
-// one of them to a cell, whose corners are then near: at one and a half they stood in stars, and at 0.95 a mesh of 64 m drew teeth on two crests in three.)
-const SPUR_TURNS_: f32 = 0.6;
+// one of them to a cell, whose corners are then near: at one and a half they stood in stars, and at 0.95 a mesh of 64 m drew half as many teeth again; at 0.6 their sides were smooth domes.)
+const SPUR_TURNS_: f32 = 0.8;
 
 // How much of its gullies the land has there by its spurs: none on a spur's very ridge, where their way down swings from one side to the other within one's
 // width and they stood as thin fins along it, which a mesh drew as a row of teeth.
@@ -169,7 +169,7 @@ fn spursOf(q: vec3f, down_: vec3f, off: f32, much: f32, px: f32, way: ptr<functi
     return vec4f(0.0);
   }
   let w: Wave_ = waveOf_(11, 3120, q, cross(gullyUp_, down) / steep, wide, SPUR_TURNS_, true);
-  let foot: f32 = 0.04 + 100.0 * (px / wide) * (px / wide);
+  let foot: f32 = 0.04 + 200.0 * (px / wide) * (px / wide);
   let mean: f32 = sqrt(0.5 + foot) - 0.0705 / (1.0 + 7.0 * foot);
   let r: f32 = sqrt(0.5 - 0.5 * w.up + foot);
   gulliesSq_ = 4.84 * (deep / wide) * (deep / wide);
