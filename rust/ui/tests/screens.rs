@@ -259,7 +259,7 @@ fn a_long_address_book_stays_on_the_screen_and_fades_where_it_goes_on() {
                 }
             }
         }
-        let told = s.told().expect("told");
+        let told = s.told.as_ref().expect("told");
         out.1 = told.controls.iter().filter(|c| c.at.is_some() && c.name.starts_with("World")).map(|c| c.name.clone()).collect();
         out
     };

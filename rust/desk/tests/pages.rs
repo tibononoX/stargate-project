@@ -26,6 +26,13 @@ fn the_pages_come_in_by_pixels_not_by_tiles() {
         desk::bench::picture(&card, &mut scene).expect("a picture")
     };
     let (one, other) = (picture(1280), picture(1272));
+    let light = |p: &[u8]| p.chunks_exact(4).map(|c| (c[0], c[1], c[2])).collect::<std::collections::HashSet<_>>().len();
+    println!("{} colours, {} colours", light(&one), light(&other));
+    if let Ok(to) = std::env::var("PAGES_TO") {
+        std::fs::write(format!("{to}.1280.rgba"), &one).expect("written");
+        std::fs::write(format!("{to}.1272.rgba"), &other).expect("written");
+    }
+    assert!(light(&one) > 1000, "its land is there");
     let (mut apart, mut most) = (0usize, 0u8);
     for y in 0..720usize {
         for x in 0..1272usize {

@@ -74,8 +74,8 @@ fn shallowsOver(w: Water_, h: f32, map: vec4f, half_: f32, d: vec3f, gate: f32, 
   let gentle: f32 = (1.0 - smoothstep(5.0, 15.0, max(-shallowsLow_, abs(glacierDeep_)))) * (1.0 - smoothstep(0.1, 0.3, map.w * fr.u_land.y));
   // (Less of them the higher its land, none from 1.5 m over its sea, nor where its map has it 2 m over: whole up to 1.5 m and ended there at once, they left
   // a wall of up to 1.9 m along the shore, which the land's triangles cut into teeth, ticket 104.)
-  let flat: f32 = gentle * smoothstep(4.0, 10.0, cold) * (1.0 - smoothstep(3.0, 8.0, deep)) * smoothstep(-2.0, -0.5, deep) * off;
-  return mix(out, level - 0.4, flat * (1.0 - smoothstep(0.0, 1.5, out - level)));
+  let flat: f32 = gentle * smoothstep(4.0, 10.0, cold) * (1.0 - smoothstep(3.0, 8.0, deep)) * smoothstep(-2.0, -1.5, deep) * off;
+  return mix(out, level - 0.4, flat * (1.0 - smoothstep(0.7, 1.5, out - level)));
 }
 
 // The far land's sea, under: how far under its surface its floor lies there as its map has it (lakes: how much a lake's), less where its banks and its

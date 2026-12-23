@@ -188,6 +188,11 @@ fn he_walks_aboard_as_today() {
             beat += 1;
         }
     }
+    walked_as(&theirs, &rows);
+}
+
+/// Each moment's 32 numbers, today's and ours: the same, but for what stands round him.
+fn walked_as(theirs: &[f64], rows: &[f64]) {
     let (mut held, mut first_wrong) = (Held::default(), None);
     let (mut apart, mut cameras) = ([0usize; 32], 0);
     assert_eq!(theirs.len(), rows.len(), "so many moments");

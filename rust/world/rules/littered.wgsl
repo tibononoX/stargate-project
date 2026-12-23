@@ -93,16 +93,3 @@ fn mossed(p: vec2f, rain: f32, humus: f32, litter: f32, stones: f32, px: f32) ->
   let n: f32 = 0.6 * mix(same(p / 3.1, 96), 0.5, lost(px, 3.1)) + 0.4 * mix(same(p / 0.7, 97), 0.5, lost(px, 0.7));
   return 0.8 * on * smoothstep(0.62 - 0.30 * on, 0.74 - 0.30 * on, n);
 }
-
-// Where a gap in a wood's closed roof ends on its ground, added to how much of its noise is under the roof (turf.wgsl woodsBy's m.z, by which its trees stand:
-// they stay): that noise changes by some 0.06 a metre, so that its edge wanders by a metre and is broken down to a hand's width, the litter thinning out
-// into the grass. Its mean kept; none once too small to see, nor in today's look.
-fn gapEnds(p: vec2f, px: f32) -> f32 {
-  if (fr.u_globe.w < 1.5 || px > 1.4) {
-    return 0.0;
-  }
-  let wide: f32 = (same(p / 1.8, 98) - 0.5) * (1.0 - lost(px, 1.8));
-  let mid: f32 = (same(p / 0.55, 99) - 0.5) * (1.0 - lost(px, 0.55));
-  let fine: f32 = (same(p / 0.13, 100) - 0.5) * (1.0 - lost(px, 0.13));
-  return 0.10 * wide + 0.07 * mid + 0.06 * fine;
-}
