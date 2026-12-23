@@ -2,7 +2,8 @@
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 07](07-driven-while-open.md), whose orders all stay. Researched and written 2026-12-23
 by Doc - Research and plans; for Tool - Ascended Editor, which keeps the tool. DG1 and DG2 are to be built now (the owner, 2026-12-23,
-asked whether that session should build the first two steps: "Build them"); DG3 and DG4 wait for their OK.
+asked whether that session should build the first two steps: "Build them"); DG3 and DG4 wait for their OK. **DG1 done 2026-12-23; DG2 begun.** Kept true from here on by
+Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-23)
 
@@ -94,6 +95,17 @@ Each leaves every order of today working. Hours are of a session's own work, not
 `here` and `screen` cut to what is of use; what F would do, which seat, the ramp's and the door's state; the view caught by itself; `here` and a picture with every failure; `sheet`.
 **Done means**: the jumper's old run done again with today's keys never presses F at nothing nor sits in the wrong seat unknowingly; no session needs `grep`. Tests: what F would do, told from near, from too far and from behind; each seat by its name.
 A quarter to half an hour.
+
+**Built 2026-12-23**, in `desk/src/driven/round.rs` (what stands round one and how it is) and `sheet.rs`. What the code showed better than the design above:
+
+- **What an order changed is told by itself**: how all is (what one does, what F would do, the ramp, the door, the power, the gate, the screen open) is read before and after each
+  order, and only what differs is said: `key F  ->  F: raise the ramp; the ramp: going down`.
+- **F at nothing** says how far off what one looks at is, up to 12 m: `F: nothing: the ramp is too far, 2 m at the most (5.3 m)`.
+- **The jumper's distance is from its hull**, 0 within it, with the side one is on ("behind it", "ahead of its nose"), not from its middle: its middle is what sent `key W 5` against its side.
+- **`screen "Saved"`** gives the lines with that word alone: what `grep` was used for. `here all` and `screen all` have the rest.
+- **The picture of a failure** is `wrong.png`, beside the answers, one at a time; it is not put in the next sheet.
+- **`go` from 60 km up and higher** waited a minute for a ground never read from there, then stopped the rest: done now as the eye is there, and it says no ground was read.
+- `here` tells how far to walk with DG2, which finds the way.
 
 ### DG2. Walk, use, sit
 

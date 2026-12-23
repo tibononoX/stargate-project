@@ -1,4 +1,4 @@
-//! The window's picture taken as it is about to be shown, for the order that asked for it, and written as a PNG.
+//! The window's picture taken as it is about to be shown, for the order that asked for it, and written as a PNG; those since the last sheet in one.
 use std::path::{Path, PathBuf};
 use std::task::Poll;
 
@@ -10,10 +10,15 @@ use crate::card::Card;
 pub struct Shooting {
     wanted: Option<(PathBuf, bool)>,
     done: Option<Result<String, String>>,
+    kept: super::sheet::Kept,
 }
 impl Shooting {
     /// A picture's order, asked each frame till the frame's own hand has taken it (`taken`); none: another order. `folder`: the orders' own.
     pub fn does(&mut self, folder: &Path, order: &Order, first: bool) -> Option<Poll<Result<String, String>>> {
+        if let Order::Sheet(to) = order {
+            let Some((sheet, names)) = self.kept.sheet() else { return Some(Poll::Ready(Err("no picture taken since the last sheet".into()))) };
+            return Some(Poll::Ready(written(&sheet, &folder.join(to)).map(|w| format!("{w}: {names}"))));
+        }
         let Order::Shot(to, view) = order else { return None };
         if first {
             (self.wanted, self.done) = (Some((folder.join(to), *view)), None);
@@ -24,13 +29,19 @@ impl Shooting {
     /// width, height).
     pub fn taken(&mut self, card: &Card, picture: &wgpu::Texture, view: Option<[u32; 4]>) {
         if let Some((to, alone)) = self.wanted.take() {
-            self.done = Some(read(card, picture, view.filter(|_| alone)).and_then(|p| written(&p, &to)));
+            let name = to.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned());
+            self.done = Some(read(card, picture, view.filter(|_| alone)).and_then(|p| {
+                if name != super::WRONG {
+                    self.kept.keep(&name, &p);
+                }
+                written(&p, &to)
+            }));
         }
     }
 }
 
 /// How wide, how high, its bytes: red, green, blue.
-type Picture = (u32, u32, Vec<u8>);
+pub type Picture = (u32, u32, Vec<u8>);
 
 fn read(card: &Card, picture: &wgpu::Texture, part: Option<[u32; 4]>) -> Result<Picture, String> {
     if !picture.usage().contains(wgpu::TextureUsages::COPY_SRC) {

@@ -226,6 +226,11 @@ fn corner(ui: &mut Ui, r: Rect, g: &mut Ground, panned: bool) -> bool {
 const WIDE: f32 = 360.0;
 const BAND: f64 = 120.0;
 
+/// Where the compass's figures are, over the view.
+pub fn compass_at(screen: Rect) -> Rect {
+    Rect::from_min_size(pos2(screen.center().x - WIDE / 2.0 - 12.0, screen.top()), vec2(WIDE + 24.0, 50.0))
+}
+
 /// A bearing from where one looks, -180 to 180 degrees, right positive (mapLevels.ts `offHeading`).
 pub fn off_heading(bearing: f64, heading: f64) -> f64 {
     ((bearing - heading) % 360.0 + 540.0) % 360.0 - 180.0
