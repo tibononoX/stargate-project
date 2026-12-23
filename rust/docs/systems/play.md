@@ -4,7 +4,7 @@
 
 Play at a fixed beat: what is asked, the state it moves, the clock its worlds go by; the same state and the same asks give the same result, to the bit. Begun: the clock, walking, the beat, the binds, the puddle jumper's body, its space mode and the bodies it meets.
 
-**Not its job**: what a world's sky is at a moment ([sky](sky.md)); the window's keys ([window and devices](window-and-devices.md)); drawing.
+**Not its job**: what a world's sky is at a moment ([a sky at an hour](a-sky-at-an-hour.md)); the window's keys ([window and devices](window-and-devices.md)); drawing.
 
 ## Owns
 
