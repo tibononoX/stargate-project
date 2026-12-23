@@ -1,5 +1,5 @@
 // The game in a page, opened once in a browser of its own and given orders, then closed (rust/docs/systems/the-page.md): what `drive.mjs` is to desk.
-//   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] [--driven] orders...
+//   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] [--driven] [--pads] [--lock] orders...
 //   node tools/page.mjs --to=<out> orders...   more of them to one that is at its order 'more', answered here
 // In a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=pictures --for="..." -- node tools/page.mjs ...
 // Orders, each in quotes, done in turn:
@@ -130,6 +130,14 @@ const evaluated = async (js) => (await ask('Runtime.evaluate', { expression: js,
 const WATCH = `window.watched = { frames: [], titles: [] };
 (() => { let was = performance.now(); const on = (t) => { window.watched.frames.push([t, t - was]); if (window.watched.frames.length > 40000) window.watched.frames.shift(); was = t; requestAnimationFrame(on); }; requestAnimationFrame(on);
 addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.watched.titles.push([performance.now(), document.title])).observe(document.querySelector('title'), { childList: true })); })();`;
+
+// (The computer's own controllers reach a page with no window too, and turned its view: left out, unless --pads. And such a page is never given the mouse:
+// --lock has it answered as a browser does, held once asked for and let go of by 'eval document.exitPointerLock()', as Esc does in a window.)
+const APART = `${args.includes('--pads') ? '' : 'navigator.getGamepads = () => [];'}${args.includes('--lock') ? `(() => { let held = null;
+const told = () => setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')));
+Object.defineProperty(Document.prototype, 'pointerLockElement', { get: () => held });
+Element.prototype.requestPointerLock = function () { held = this; told(); return Promise.resolve(); };
+Document.prototype.exitPointerLock = function () { held = null; told(); }; })();` : ''}`;
 
 // (What it asks the browser to compile, kept as asked: --keep-shaders. Each thing by its place in its list; a text once.)
 const KEEP = `window.asked = { layouts: [], sets: [], texts: [], modules: [], render: [], compute: [] };
@@ -332,7 +340,7 @@ try {
   // (As a window in front has: a page without the focus may not hold the mouse.)
   await ask('Emulation.setFocusEmulationEnabled', { enabled: true });
   await ask('Emulation.setDeviceMetricsOverride', { width: wide, height: tall, deviceScaleFactor: 1, mobile: false });
-  await ask('Page.addScriptToEvaluateOnNewDocument', { source: args.includes('--keep-shaders') ? WATCH + KEEP : WATCH });
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: WATCH + APART + (args.includes('--keep-shaders') ? KEEP : '') });
   if (args.some((a) => a.startsWith('--threads='))) await ask('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: threads });
   await ask('Page.navigate', { url: address });
   say(address);
