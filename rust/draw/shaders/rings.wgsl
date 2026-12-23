@@ -2,8 +2,8 @@
 
 // The near ground as it is kept (draw/src/rings.rs): painted from straight above into rings round whoever walks, each twice as wide and half as fine as the
 // one inside it; each of its sixteen tiles at its own place of the chart, wrapped round, so that walking paints only what comes in. The part of each ring
-// that is painted, on the chart, m (its least x and z, its most); the width of one of its points, m (x), 0 where none is, less than 0 where the ring is not
-// painted for being too fine to be seen from so high.
+// that is painted, on the chart, m (its least x and z, its most); the width of one of its points, m (x), 0 where none is, less than 0 where the ring was
+// left unpainted for being too fine to be seen from so high, and is not whole again yet.
 struct Rings { held: array<vec4f, 6>, points: array<vec4f, 6> }
 @group(3) @binding(42) var<uniform> rings: Rings;
 // Its colour (the root of half of it), and how its bumps tilt it up, asked for on steep ground alone; how they tilt it along (x and z), how high they stand

@@ -87,8 +87,8 @@ impl Over {
 }
 
 /// What the shaders are told of the rings (`rings.wgsl`): the part of each that is painted, on the chart, m (its least x and z, its most); then the width
-/// of one of each one's points, m, 0 where nothing of it is painted; less than 0 where it is not painted for being too fine to be seen from so high: the
-/// little that stands up nearer the eye and asks for it, a cliff's top, is worked out where it is seen.
+/// of one of each one's points, m, 0 where nothing of it is painted; less than 0 where it was left unpainted for being too fine to be seen from so high, and
+/// till it is whole again as one comes down: what asks for it, a cliff's top nearer the eye, is worked out where it is seen.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -106,8 +106,14 @@ struct Ring {
     rough: [bool; (ACROSS * ACROSS) as usize],
     /// Its first tile, as it is wanted now.
     first: [i64; 2],
+    /// Left unpainted, from so high, and not painted whole again since: none of it is read, nor a coarser one in its place.
+    left: bool,
 }
 impl Ring {
+    /// A beat gone by, its tiles painted: whether it is still left, or left again.
+    fn stands(&mut self, too_fine: bool) {
+        self.left = too_fine || (self.left && !self.wanted().iter().all(|t| self.painted(*t)));
+    }
     fn slot(tile: [i64; 2]) -> usize {
         (tile[0].rem_euclid(i64::from(ACROSS)) + i64::from(ACROSS) * tile[1].rem_euclid(i64::from(ACROSS))) as usize
     }
@@ -220,7 +226,15 @@ impl Rings {
     /// `whole`: none of the land is waited for; a tile painted without that is painted again once it is. `clear`: how far round the eye the land they
     /// are painted from lies, m; a tile past it waits, its ground worked out where it is seen meanwhile (painted from none, it was blank, a grey patch
     /// before the gate till all the land had come: ticket 92).
-    pub fn beat(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, (eye, whole, clear): ([f64; 2], bool, f64), over: Over, under: &Under, pieces: impl Fn(&mut wgpu::RenderPass<'_>, &[Range<u32>])) {
+    pub fn beat(
+        &mut self,
+        by: &By<'_>,
+        encoder: &mut wgpu::CommandEncoder,
+        (eye, whole, clear): ([f64; 2], bool, f64),
+        over: Over,
+        under: &Under,
+        pieces: impl Fn(&mut wgpu::RenderPass<'_>, &[Range<u32>]),
+    ) {
         for (k, r) in self.each.iter_mut().enumerate().filter(|(k, _)| !over.too_fine(*k)) {
             let wide = f64::from(TILE) * point(k);
             // (Its first tile: the one that puts the eye nearest its middle; held a little, so that a step to and fro paints nothing.)
@@ -257,15 +271,16 @@ impl Rings {
             }
         }
         self.painted += slot;
-        let block = self.told(eye, over);
+        self.each.iter_mut().enumerate().for_each(|(k, r)| r.stands(over.too_fine(k)));
+        let block = self.told(eye);
         if let Some(b) = by.data.buffers.get("rings") {
             by.queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
         }
     }
-    fn told(&self, eye: [f64; 2], over: Over) -> Block {
+    fn told(&self, eye: [f64; 2]) -> Block {
         let mut b = Block::zeroed();
         for (k, r) in self.each.iter().enumerate() {
-            if over.too_fine(k) {
+            if r.left {
                 let h = half(k);
                 b.held[k] = [eye[0] - h, eye[1] - h, eye[0] + h, eye[1] + h].map(|v| v as f32);
                 b.points[k][0] = -point(k) as f32;
@@ -411,6 +426,25 @@ mod tests {
             let read = (0..RINGS).find(|k| 2.0 * point(*k) >= narrow || k + 1 == RINGS).unwrap_or(0);
             assert!(painted(high).contains(&read), "{high} m");
         }
+    }
+
+    /// A ring left unpainted from high up is read again only once it is whole: till then a coarser one stood in, the ground soft for some frames.
+    #[test]
+    fn a_ring_left_is_read_again_once_whole() {
+        let mut r = Ring::default();
+        r.stands(false);
+        assert!(!r.left, "one never left is read as it comes");
+        r.stands(true);
+        for t in r.wanted() {
+            r.stands(false);
+            assert!(r.left, "{t:?} not painted yet");
+            r.has[Ring::slot(t)] = Some(t);
+        }
+        r.stands(false);
+        assert!(!r.left);
+        r.stands(true);
+        r.stands(false);
+        assert!(!r.left, "gone up and down again over the same place, it is whole as it was");
     }
 
     #[test]

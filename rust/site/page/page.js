@@ -47,6 +47,7 @@ function keeper() {
   const had = new Promise((there) => {
     files.onmessage = ({ data }) => {
       if (data.wrong) console.info(`not kept: ${data.wrong}`);
+      if (data.when) window.packs = data.when.map((ms) => Math.round(ms - performance.timeOrigin));
       there(data.had ?? []);
     };
     files.onerror = () => there([]);
@@ -86,7 +87,9 @@ async function load() {
     await new Promise((r) => setTimeout(r, 30));
     const starting = new site.Starting();
     for (const [name, mp3] of clips) starting.clip(name, mp3);
-    for (const { name, bytes } of (await files.had).splice(0)) {
+    const packs = await files.had;
+    window.loaded.had = Math.round(performance.now());
+    for (const { name, bytes } of packs.splice(0)) {
       window.game.had = (window.game.had ?? 0) + bytes.byteLength;
       files.whole(name, starting.had(name, new Uint8Array(bytes)));
     }
@@ -99,7 +102,7 @@ async function load() {
       const making = starting.making();
       await site.start(starting, args, $('game'));
       setInterval(() => files.keep(making), 500);
-      window.started = { ms: Math.round(performance.now() - begun) };
+      window.started = { at: Math.round(begun), ms: Math.round(performance.now() - begun) };
       $('start').remove();
       $('game').focus();
     } catch (e) {

@@ -129,6 +129,10 @@ impl Shade {
                 (draws, if draws { !whole } else { !l.whole || moved })
             }
         };
+        // (What draws it is not there yet, nor its land: owed till then.)
+        if land.lacks {
+            (self.draws, self.owes) = (false, true);
+        }
         self.quarters.clear();
         if self.draws {
             let pole = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|v| g.to_map(v)[1]);

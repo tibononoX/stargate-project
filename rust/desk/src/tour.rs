@@ -41,7 +41,13 @@ pub fn level(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, [second
         let mut took = took.split_off(half);
         took.sort_by(f64::total_cmp);
         let at = |share: f64| took[((took.len() - 1) as f64 * share) as usize];
-        said += &format!("{name}, {high:.0} m up at {fast:.0} m/s: {:.2} ms a beat on the card, 90 % under {:.2}, 99 % {:.2}; {} tiles painted in {beats} beats\n", at(0.5), at(0.9), at(0.99), scene.tiles_painted() - painted);
+        said += &format!(
+            "{name}, {high:.0} m up at {fast:.0} m/s: {:.2} ms a beat on the card, 90 % under {:.2}, 99 % {:.2}; {} tiles painted in {beats} beats\n",
+            at(0.5),
+            at(0.9),
+            at(0.99),
+            scene.tiles_painted() - painted
+        );
     }
     Ok(said)
 }

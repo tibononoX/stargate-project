@@ -40,6 +40,8 @@ How busy the computer was meanwhile, all sessions together: 93 % over the first 
 
 - **Its own way to memory did what it was for** (`rust/base/src/memory.rs`): the jumper's solid 2.3 s in place of 30.3 (the desktop 1.2), its rocks 1.9 in place of 8.2 (1.2).
 - **Keeping what was made of a world hardly shortens the second visit**: the 58 MB kept are read back, and what stands on each tile comes at once (a tile of specks 21 ms in place of 230, a square of land 68 in place of 251). But 45 s still go to the shaders, which the browser compiled again, and the far tiles of trees, not kept, are three quarters of the jobs' work: 1360 of them, 304 ms each at the first, 217 at the second (the desktop 75).
+- **That evening** (21:05, world 3000, 10 h, another session's work beside it): a first visit 74 s, three more, one after the other in the same browser, 91, 96 and 91 s, of which 22 to 28 before the game begins: the Worker that reads back what was kept starts that late (the reading of its 50 MB takes some 40 ms). Left for 20 s before it is opened again, 66 s, 3 of them before the game. The page letting go of its threads, its card and its file as it is left: tried, nothing gained (95 and 93 s), taken out. The game's own part, 72 s then 65; the last shader is what it ends with, each time. The page before the last mends, alone on the computer: 84 s, and 72 on another try, so a difference of 10 s says little.
+- **Two faults it showed as it became faster, both mended that evening**: the world was there before the last shader, and the loading screen lifted on black (it now stays till a frame can be drawn); and pieces of the land asked for before the shaders that make them were held as made, the ground flat and white for good, in two loads of four (now asked for once they can be made: right in four of four).
 - **Two jobs were slow at the second visit alone**: the rocks 35.7 s, the jumper's solid 17.6. Why is not known.
 
 ## Thing by thing
@@ -47,10 +49,11 @@ How busy the computer was meanwhile, all sessions together: 93 % over the first 
 | | Where it stands |
 |---|---|
 | The world: land, woods, plants, stones, sky, air, water, light | **Works**: the same code and the same shaders |
-| The gate, the DHD, the jumper, on foot | Drawn, keys reach them; **not tried yet**: a trip through the gate, a flight |
+| The gate, the DHD, the jumper, on foot | **Work** (2026-12-23, by a driven copy's orders in the page: `tools/web.mjs --driven`, `page.mjs 'do …'`): from world 3000 to world 107 and back by the menu's way (12.5 and 20.5 s), the pilot's seat, power, 7.5 m up, 64 m forward at 12 m/s, 120 frames a second; then Alaris dialled on the DHD sign by sign, the gate stepped through, its trip, out on foot; no frame refused. Walked with real keys (W, V) too |
 | Its saves, its settings | Kept in the browser by its name; **not tried** |
 | The sound | Its mixer runs, on the page's own thread; **not heard yet**. A thread of its own once there are threads |
-| The mouse caught, a pad | Written; **not tried** |
+| The mouse caught | **Works** with a stand-in for the browser's hold of it: a click takes it, the view follows, the browser letting it go (its Esc) opens the pause, Resume takes it back. In a real window: not tried |
+| A pad | The controllers turn the view in a page; their buttons: **not tried** |
 | Threads for its work | **Work** ([part 2](02-threads.md)): 14 on a computer of 16 |
 | Its shaders | Side by side, none holds a frame; kept by the browser once closed, though not the largest reliably: 24 to 29 s in place of 56 to 65 for all of them, prepared apart ([part 5](05-what-makes-it-fast.md), 4) |
 | What was made of a world | Kept in the browser, 400 MB at most: **works**, though it is the least of a second load (above) |
