@@ -435,6 +435,8 @@ impl Running {
     /// What the screens asked put to work.
     fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Asked) {
         if a.quit {
+            #[cfg(target_arch = "wasm32")]
+            crate::web::left();
             events.exit();
         }
         if a.respawn {

@@ -166,9 +166,12 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
         "How the edges of what is drawn are smoothed: Off, sharp and stepped; Simple, each frame by itself; Several frames, the last frames' pictures joined, the smoothest (DLSS comes later).",
         |ui| choices(ui, &mut g.edges, &Edges::ALL.map(|e| (e, e.name()))),
     );
-    changed |= row(ui, "Graphics API", "How the game speaks to the graphics card: Direct3D 12 or Vulkan. Takes effect at the next start.", |ui| {
-        choices(ui, &mut g.api, &[(Api::Direct3D12, "Direct3D 12"), (Api::Vulkan, "Vulkan")])
-    });
+    // (A page has its browser's WebGPU: nothing to choose.)
+    if !cfg!(target_arch = "wasm32") {
+        changed |= row(ui, "Graphics API", "How the game speaks to the graphics card: Direct3D 12 or Vulkan. Takes effect at the next start.", |ui| {
+            choices(ui, &mut g.api, &[(Api::Direct3D12, "Direct3D 12"), (Api::Vulkan, "Vulkan")])
+        });
+    }
     changed
 }
 
