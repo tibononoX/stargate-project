@@ -20,4 +20,4 @@ Made from the code by `tools docs`, never by hand.
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 92 | 10326 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 8854 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 202 | 35157 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 202 | 35177 |
