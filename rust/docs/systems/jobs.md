@@ -9,13 +9,13 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 
 - `base/src/jobs.rs`
 
-**Door**: `Pool` (`ask`, `each`, `help`; `all_hands`, `at_work`, `hands`; `worked`, `worked_by`), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
+**Door**: `Pool` (`ask`, `each`, `help`, `lend`, `rest`; `all_hands`, `at_work`, `hands`; `worked`, `worked_by`), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
 
-Door sum: `5e727e78`
+Door sum: `6fd88202`
 
 ## In and out
 
-`ask` takes a need and a function, gives an `Asked` to look in each frame (`take`: waiting, done, failed). `each` runs a loop on the pool and the calling thread together. A `Hand` does one kind of work again and again in a room of its own: told in it (`ask`), its answer taken from it (`take`), no memory asked. Where there are no threads (a page), `help` does some jobs on the caller's.
+`ask` takes a need and a function, gives an `Asked` to look in each frame (`take`: waiting, done, failed). `each` runs a loop on the pool and the calling thread together. A `Hand` does one kind of work again and again in a room of its own: told in it (`ask`), its answer taken from it (`take`), no memory asked. Where there are no threads (a page), `help` does some jobs on the caller's, `lend` so many ms of them; `rest`, a moment given to them: slept where there are threads, spent on them where there are none.
 
 ## How it is built
 

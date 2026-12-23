@@ -1,6 +1,5 @@
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
 use web_time::Instant;
 
 use base::jobs::Pool;
@@ -60,26 +59,7 @@ fn taken(scene: &mut Scene, pool: &Pool, told: &mut dyn FnMut(&mut Scene)) -> Re
     }
     let waits = scene.programs.waiting();
     if waits {
-        rest(pool, 2);
+        pool.rest(2);
     }
     Ok(waits)
-}
-
-/// A moment given to what is made beside: slept, where the pool has its threads; in a page, which has none, spent making it.
-pub fn rest(pool: &Pool, ms: u64) {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let _ = pool;
-        std::thread::sleep(Duration::from_millis(ms));
-    }
-    #[cfg(target_arch = "wasm32")]
-    helped(pool, ms);
-}
-/// So many ms of the pool's jobs done by the one who asks, or fewer if there are none (a page, where it has no threads); none elsewhere.
-pub fn helped(pool: &Pool, ms: u64) {
-    if pool.threads() > 0 {
-        return;
-    }
-    let until = Instant::now() + Duration::from_millis(ms);
-    while Instant::now() < until && pool.help(1) > 0 {}
 }

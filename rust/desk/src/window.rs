@@ -333,7 +333,7 @@ impl Running {
         #[cfg(target_arch = "wasm32")]
         {
             let _help = self.profiler.span(Lane::Frame, &"the pool's jobs");
-            crate::open::helped(&o.pool, HELPED);
+            o.pool.lend(HELPED);
         }
         if let Some(scene) = &mut self.scene {
             let _open = self.profiler.span(Lane::Frame, &"files and programs");

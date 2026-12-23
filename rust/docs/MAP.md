@@ -56,8 +56,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 9. Plain values in lists; no call by a table of functions in a loop that runs per thing. (read)
 10. `unsafe` in `base`, `draw`, `desk` alone, each with its reason. (the compiler, the docs' check)
 11. Each file has one page; 800 lines a file, 100 a function; a system is used by its door. (the docs' check)
-
-No prose in the code: exact names, and a line of why where something would look like a mistake.
+12. No prose in the code: exact names, and a line of why where something would look like a mistake. (read)
 
 ## I want to change
 

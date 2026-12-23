@@ -34,8 +34,8 @@ const NOT_THERE: [&str; 6] = ["std::time::Instant", "std::time::SystemTime", "th
 /// Files where they may be: a page runs none of it, or does without.
 const APART: [&str; 19] = [
     "main.rs", "kept.rs", "stood.rs", "watch.rs", "tries.rs", "shot.rs", "weigh.rs", "views.rs", "pops.rs", "scales.rs", "reference.rs", "tour.rs", "live.rs", "render.rs",
-    // (Whoever waits for all of a world with no window; `open::rest`, whose page's half helps the pool; the reports' own thread; a file's age.)
-    "flown.rs", "boarding.rs", "open.rs", "reports.rs", "files.rs",
+    // (Whoever waits for all of a world with no window; `Pool::rest`, whose page's half does its jobs; the reports' own thread; a file's age.)
+    "flown.rs", "boarding.rs", "jobs.rs", "reports.rs", "files.rs",
 ];
 fn sources(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -67,5 +67,5 @@ fn nothing_a_page_lacks_is_asked_for_by_what_it_runs() {
         let met = code.lines().map(str::trim_start).filter(|l| !l.starts_with("//") && (clock(l) || NOT_THERE.iter().any(|w| l.contains(w))));
         wrong.extend(met.map(|l| format!("{}: {l}", f.display())));
     }
-    assert!(wrong.is_empty(), "a page has none of this (web_time's clock, open::rest; or its file told in APART):\n{}", wrong.join("\n"));
+    assert!(wrong.is_empty(), "a page has none of this (web_time's clock, Pool::rest; or its file told in APART):\n{}", wrong.join("\n"));
 }

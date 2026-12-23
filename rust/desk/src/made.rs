@@ -39,7 +39,7 @@ impl Made {
         while !worlds.get(id).is_some_and(World::ready) {
             told(usize::from(worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))));
             worlds.beat(&[], pool);
-            crate::open::rest(pool, 1);
+            pool.rest(1);
             if from.elapsed() > LONG {
                 return Err("its world is not made".into());
             }

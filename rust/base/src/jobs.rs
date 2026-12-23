@@ -352,6 +352,19 @@ impl Pool {
     pub fn help(&self, jobs: usize) -> usize {
         (0..jobs).map_while(|_| self.shared.pop(0, 4)).map(|(job, _)| Shared::run(job)).count()
     }
+    /// The same, for so many ms, or till none is left; nothing where it has threads.
+    pub fn lend(&self, ms: u64) {
+        let from = web_time::Instant::now();
+        while self.threads() == 0 && from.elapsed() < Duration::from_millis(ms) && self.help(1) > 0 {}
+    }
+    /// A moment given to what is made beside: slept, where threads make it; in a page, which has none, spent making it.
+    pub fn rest(&self, ms: u64) {
+        if cfg!(target_arch = "wasm32") {
+            self.lend(ms);
+        } else {
+            std::thread::sleep(Duration::from_millis(ms));
+        }
+    }
 }
 
 impl Drop for Pool {

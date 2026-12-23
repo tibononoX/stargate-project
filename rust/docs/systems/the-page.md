@@ -3,22 +3,26 @@
 ## Job
 
 The game in a Chromium browser, built to WebAssembly: the same `desk` window, its card had through WebGPU, its canvas filling the page; what desk reads from the computer given by the page or kept in the browser.
-**Not its job**: what is drawn or played (the rest of `desk`, unchanged); the site that will serve it (the plan's phase 11, still to come: the hub's server, its CSP, the image GitHub builds).
+**Not its job**: what is drawn or played (the rest of `desk`, unchanged); the site that will serve it, where it is to take the place of the web's Play in 3D: the plan, docs/rust-plan/17-in-the-browser.md at the root of the repository.
 
 ## Owns
 
 - `site/src/lib.rs`
+- `site/build.rs`
 - `site/page/page.js`
 - `site/page/serve.mjs`
 - `site/tests/page.rs`
+- `tools/page.mjs`
 
-Beside them: `site/page/index.html` and `page.css`; `tools/web.ps1`, which builds it and serves it with `serve.mjs`. What desk has for a page is the window's ([the window and the devices](window-and-devices.md)): `desk/src/web.rs`, `Card::for_canvas`, `open::rest`, `open::helped`, `files::text`, `files::keep`, `Heard::of`.
+Beside them: `site/page/index.html` and `page.css`; `tools/web.ps1`, which builds it and serves it with `serve.mjs`. What desk has for a page is the window's ([the window and the devices](window-and-devices.md)): `desk/src/web.rs`, `Card::for_canvas`, `window::Page`, `files::text`, `files::keep`, `Heard::of`.
 
 **Door**: `site::Starting` (`new`, `clip`), `site::start`.
 
 Door sum: `7389a2b1`
 
 ## In and out
+
+**Opened and measured**: `node tools/page.mjs <built page> <out> --address="world=3000&hour=10" 'wait ready 600' 'shot a.png' 'frames 10'`, in a turn: Edge opened once, given orders, closed (its first lines tell them all). Its sound is off.
 
 In: the page's address, as desk's command line (`?world=3000&hour=10` is `--world=3000 --hour=10`; no world named: 3000); the clips of `web/src/assets/sounds`, fetched by the page and handed over one by one (`Starting::clip`); the canvas. Out: the game on the canvas, its title line (frames a second, where one is) as the page's title, its settings in the browser's storage (`stargate-galaxy/settings.json`), a fault said over the canvas and in the console. The page's own words in its address: `?play` (started at once, its sound silent till a click), `?faults` (the card's first faults kept in `window.faults`).
 
@@ -27,9 +31,11 @@ In: the page's address, as desk's command line (`?world=3000&hour=10` is `--worl
 - **One build, cut where a computer and a page part**: `#[cfg(target_arch = "wasm32")]` in a few places of desk, the rest as it is. `site` is a cdylib calling `desk::window::open`, as `desk`'s `main` does.
 - **The card**: a page's is had only by waiting, which a window's start cannot do; the page asks for it first (`Card::for_canvas`, by WebGPU alone), then opens the window on that canvas with it (`Page`).
 - **The events are the browser's**: the loop is handed to it (`spawn_app`) and `start` returns at once.
-- **No threads yet**: the pool has none (`Pool::for_this_computer`), so its jobs are done by who waits for them (`open::rest`) and, while playing, 6 ms a frame (`open::helped`, `HELPED`). A job is never cut: one longer than that takes its frame with it.
+- **No threads yet**: the pool has none (`Pool::for_this_computer`), so its jobs are done by who waits for them (`Pool::rest`) and, each frame, 6 ms of them (`Pool::lend`, `HELPED`). A world's making, a thread's own on a computer, is done at once by the page's, its loading screen still meanwhile (`coming.rs`, `Hand`). A job is never cut: one longer than that takes its frame with it.
 - **The shaders** are given to the browser's compiler with `diagnostic(off, derivative_uniformity)`: Tint refuses a derivative after a branch on a pixel's own value, which naga and the computer's compilers take.
 - **Files**: the shaders and the rules are in the build already; the player's settings are kept in the browser; the clips come by fetch. The time is `web_time`'s: std's has none in a page.
+- **Its stack** is the desktop's main thread's, 8 MB (`site/build.rs`): the linker gives 1.
+- **Its loading screen** waits up to 15 minutes, not 2 (`opening.rs`, `LONGEST`), and what each part of the load took goes to the console.
 - **The sound**: cpal's Web Audio (its `wasm-bindgen` feature), fed on the page's thread. Chromium starts it on the click on Play.
 - **The pads**: gilrs's own for the web (the browser's Gamepad API). **The mouse**: caught by pointer lock (winit), as on a computer.
 
@@ -41,6 +47,7 @@ What desk reads from a file and a page must have otherwise: `files::text`, `file
 
 - Firefox is told the game runs in Chromium browsers for now (the owner, 2026-12-14), and loads nothing; a browser without WebGPU is told it has none: `firefox_and_a_browser_without_webgpu_are_told_so`.
 - The page's own words in its address are not given to the game, which would refuse them: `the_page_s_own_words_are_not_the_game_s`.
+- What it runs asks for nothing a page lacks (std's clock, a thread, another program): `nothing_a_page_lacks_is_asked_for_by_what_it_runs` reads the code for it, and names the files that may (`APART`).
 - The server on this computer serves the game as `application/wasm`, nothing out of its folder, to this computer alone: `the_server_serves_wasm_as_wasm_and_stays_in_its_folder`.
 
 ## Why so
@@ -65,12 +72,4 @@ Where the page's time goes (Chrome's profiler, 12 s): 91 % the pool's jobs (the 
 
 Begun 2026-12-21. Built for wasm32 by `tools/web.ps1 -Build`, checked by clippy for wasm32 and the computer alike; nothing builds it on GitHub yet. Seen in Edge by WebGPU: the world whole, its land, woods, grass and plants, sky and air; keys reach it (Space: up). Not tried: the mouse caught, a pad, the sound heard (its mixer runs), the settings kept (none changed). Left out: the live reload of files (`watch.rs`), dev mode, a lost card had again, threads, what writes files (reports, `--keep`, `--resume`).
 
-**Next, for its frame rate: threads** (put off by the owner, 2026-12-21: in docs/backlog/03, "The Rust game in a page"). A nightly compiler (the standard library built again with atomics: `-Z build-std`, `+atomics,+bulk-memory`), the pool's threads started as Workers on the same memory (`std::thread::spawn` has none in a page), the page's own thread never waiting on a lock (a page may not: `Atomics.wait` is refused there), and the page cross-origin isolated (below).
-
-**Deploying it on the test site** (written, not done; pushing waits for the owner):
-1. *Built by GitHub*: a Rust stage in the site's Dockerfile (Rust 1.98.1, wasm32, wasm-bindgen-cli 0.2.130) doing what `tools/web.ps1 -Build` does, its `target/web` copied into the image beside `web/dist`. Some minutes a build unless `rust.yml`'s cache is shared; the image 43 MB larger. The VPS still only downloads it (`rebuild-image`).
-2. *Served as a tool*: under `/tools/galaxy/`, its code under `/assets/tools/galaxy/` (`TOOL_CODE`), so the server's `guardTools` gives it to admins and the super admin alone; its line on the hub (`web/src/hub/tools.ts`, `ABOUT`; `hub.test.ts`).
-3. *Its CSP*: `script-src 'self' 'wasm-unsafe-eval'` for that path alone (as `WORLDS_CSP` is had for `/tools/camera`): Chromium compiles no WebAssembly without it. With threads: `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Opener-Policy: same-origin` on it, `worker-src 'self'`.
-4. *Its weight*: Express sends `.wasm` as `application/wasm` already, but compresses nothing; gzip or brotli made at build (`site_bg.wasm.br`, 11 MB or less) and sent with `Content-Encoding`, or `application/wasm` added to CapRover's nginx gzip. `Cache-Control` as tools' code has it (`private, no-cache`: asked again, 304 when unchanged).
-5. */legal*: what it keeps in the browser (`stargate-galaxy/settings.json`, `legal.test.ts`), and the Rust libraries it ships credited (wgpu, winit, egui, cpal, gilrs, nanomp3...).
-6. WebGPU needs HTTPS, which the test site has.
+**Next**: threads, what is kept between visits, the test site, then Play in 3D's place: the plan's own phases, none begun without the owner's yes.
