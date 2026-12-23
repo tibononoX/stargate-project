@@ -1,5 +1,5 @@
 //! The light on the land where an eye is: what comes one way, and what the whole sky sends down. As light off a white ground, as open as the eye is.
-use base::sums::{cos, length};
+use base::sums::{cos, length, smooth};
 use rules::light::air::{mist_at_eye, mist_veil, sun_on_land};
 use rules::light::atmosphere::DUST_ALBEDO;
 pub use rules::light::sky_light::SkyLight;
@@ -103,6 +103,10 @@ pub fn lays(c: Cover) -> Lays {
         Cover::Map(Q::Meadows | Q::Steppe | Q::Savanna | Q::Tundra | Q::Mediterranean | Q::HeathAndMoor) | Cover::Bog | Cover::SaltMarsh => Lays::Grass,
         _ => Lays::Soil,
     }
+}
+/// How much of the north's season a place has, 0 to 1, by its latitude's sine: as its covers do (`world/rules/ground.wgsl` `groundCovers`).
+pub fn north_of(sine: f32) -> f64 {
+    smooth(-0.05, 0.05, f64::from(sine))
 }
 /// What the land round a place reflects, by colour. `shares`: each cover's there; `north`: how much of the north's season it has; `wooded`: how whole its woods are.
 pub fn land_around(shares: &[f64; 32], north: f64, wooded: f64, tones: &Now, colors: &Colors) -> V3 {

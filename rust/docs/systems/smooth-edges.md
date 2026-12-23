@@ -10,6 +10,7 @@ One sample a pixel for everything, its edges smoothed: over several frames (the 
 - `draw/src/smooth.rs`
 - `draw/shaders/pass/smooth.wgsl`
 - `draw/shaders/pass/keep.wgsl`
+- `draw/shaders/swift.wgsl`
 
 **Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`, `as_with`: as far aside as another's; `ahead`: the next frame's shift told before it), `Block`; `Scene::smoothing`; `Scene::aside_as`: a scene drawn beside another, its frame seen as far aside as the other's next ([a world flown over](a-world-flown-over.md)); `Scene::shaken`: the shift for what draws by a view of its own (the jumper, 2026-12-21: drawn unshifted, its edges were never smoothed); `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window.
 
@@ -29,7 +30,7 @@ In: each frame, where the eye stands (`Stood`: its place and its right, up and b
 
 ## What is modular
 
-What moves by itself (leaves in the wind, ships, people, a gate) will say how it moved, with its depth: one more picture read by `smooth` in the place of the eye's own sum, as each comes (phases 4 to 6). Rain, sparks and glass are to be marked so that the new frame counts for more.
+What sways in the wind says how fast it goes along it, m/s, in the picture's fourth channel (`swift.wgsl`: eight bits, 0 and 255 what stays still, all the rest of the frame; from -1.5 to 1.5 m/s between, the finer the slower): `smooth` takes the way it went since the last frame off its place, by the wind's own clock (`Block`'s `later`; none when that clock was moved by hand). The grass does not say it yet. What else moves by itself (ships, people, a gate) will say how it moved, with its depth: one more picture read by `smooth` in the place of the eye's own sum, as each comes (phases 4 to 6). Rain, sparks and glass are to be marked so that the new frame counts for more.
 
 ## What must hold
 

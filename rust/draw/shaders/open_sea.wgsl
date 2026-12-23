@@ -39,7 +39,7 @@ fn main_() {
   if (near_ > 0.0) {
     open_ = mix(1.0, openAt(v_at, n), near_);
   }
-  open_ *= landOpen(v_rel, n);
+  open_ *= seaOpen(v_rel, normalize(d * fr.u_eyeFrame));
   mapWide_ = px;
   gullyUp_ = d;
   var w: vec4f;

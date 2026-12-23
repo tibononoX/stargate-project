@@ -29,6 +29,11 @@ a-tree-grown.md, a-tree-meshed.md, trees-drawn.md, plants-made.md, things-drawn.
 | **G, the grass** | 9 grasses, rows shared by 14 grassy covers (part 02) | `forms/src/grass.rs` (`GRASSES` l.24; 288 cards of 128 × 64) | blades to 32 m (`world/src/turf.rs`, `desk/src/turfed.rs`, `draw/src/grass.rs`) | cards to 750 m (`desk/src/meadowed.rs`, `draw/src/meadow.rs`), then the ground's paint | `turfed.rs`, `meadowed.rs` |
 | Rocks | 10 forms a world, 8 rocks and 2 stones, by its bedrock and seed | `forms/src/rocks/` (`style_of`, `mod.rs` l.84; `rocks_of`, `whole.rs` l.218) | as things | as specks | as things |
 
+**Gone since** (2026-12-23, step p3-12 of "Finishing the game"): row P and the old rocks. Every thing on the ground is its world's own by now (parts
+04, 05, 06, 09, 10, 19), so today's 32 plants, its grass tuft and its rocks' drawing left the Rust game with the seven programs' texts that drew them:
+`flora/kinds.rs`, `flora/more.rs`, ten makers of `makers.rs`, `desk/src/sprigs.rs`. Five makers stay, which some small plants are still made by. The 43
+numbers stay: the land's rules write them, and each names what its world has there. This page tells how it was before.
+
 ## Where a kind is chosen
 
 - **Where a tree or a thing stands, and as which kind**: the made rules, `world/rules/made/pass_grown.wgsl` (660 lines: one `main_` of 655 for
@@ -165,7 +170,7 @@ together. As read at 66fba77c, the same at eb507bd3 (every `Stream::new(` outsid
 | A species' seed (`forms/`: grown, meshed) | 7, 12 to 29, 31 (`makeGrown`'s variation), 41 to 46, 51 to 53 |
 | No salt of a world: fixed seeds, the same on every world | 5151 and 5152 (a patch's tufts and blades, `turfed.rs`), 5153 and 5154 (the grass's pictures, `grass.rs`), 5161 (the groups' trees, `groups.rs`), 77 (`things.rs`); 1, 7 and 17 elsewhere (the weather, a score, the gate) |
 
-**The plant maker's block: salts 6000 to 6159**, none drawn today (nor up to 6199): the grass 6000 to 6019, the cacti 6020 to 6039, bamboo 6040
+**The plant maker's block: salts 6000 to 6164**, none drawn today (nor up to 6199): the grass 6000 to 6019, the cacti 6020 to 6039, bamboo 6040
 to 6059, mushrooms 6060 to 6079, stones 6080 to 6099, bushes 6100 to 6119, small plants 6120 to 6139, vines and lianas 6140 to 6159 ~, with a
 world's seed or, for kinds 12 and 18 and the climbers on a tree, a species'. A salt is a rule's, never a kind's: kind k takes its own seed by
 `seed_in` (`forms/src/species.rs` l.209), as each tree kind's candidates do (`trees.rs` l.221): a kind more needs no salt more. A test (slice 1)

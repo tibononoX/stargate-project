@@ -22,6 +22,8 @@ const GB: f32 = (1u64 << 30) as f32;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Watch {
     Kept,
+    /// Its dials alone, without the programs: they cost the most to look at.
+    Dials,
     Shown,
 }
 /// One sample: each a part of the whole, from 0 to 1.
@@ -181,7 +183,7 @@ pub fn run(asked: &Receiver<Watch>, mut send: impl FnMut(Live)) {
         let wait = match watch {
             _ if !seen => 4000,
             Watch::Kept => 2000,
-            Watch::Shown => 1000,
+            Watch::Dials | Watch::Shown => 1000,
         };
         match asked.recv_timeout(Duration::from_millis(wait)) {
             Ok(w) => watch = w,
@@ -195,7 +197,7 @@ pub fn run(asked: &Receiver<Watch>, mut send: impl FnMut(Live)) {
             continue;
         }
         looked.get_or_insert_with(Looked::new).sample(&mut live, watch == Watch::Shown);
-        if watch == Watch::Shown {
+        if watch != Watch::Kept {
             send(live.clone());
         }
     }

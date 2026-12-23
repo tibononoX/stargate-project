@@ -172,4 +172,4 @@ the snow's; cliffs, inselbergs and tors over 5 m, the land's relief.
 - **Counted**, two to four places a cover: small 100 to 400 a hectare in woods, meadows and steppe, 700 to 1,760 in deserts, up to 2,490 on frozen
   ground; big 8 to 30 on soil, up to 136 under slopes, 250 in the stoniest deserts; the biggest 7.0 m.
 - **Not done**: the ground's own small stones in the colour and shape of its kinds, and the lip round each (the main Rust session's); stripes down
-  slopes; wet stones by the water. **Not timed.** A river's, a shore's and a volcano's seen apart only, not where they lie.
+  slopes; wet stones by the water. Timed: no more than the old ones ([part 22](22-what-it-costs.md)). A river's, a shore's and a volcano's seen apart only, not where they lie.

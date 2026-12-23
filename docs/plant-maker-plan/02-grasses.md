@@ -188,7 +188,7 @@ Timed as part 08 says, alone (`--who="Plant generator, timing"`): world 3000's m
 
 ## Not done here
 
-- **Wind** on the blades as today: a new sway must say how each blade moved (O11). **Shadows** of grass: none. Burnt ground, grazed paths: none.
+- **Wind** on the blades as today: a new sway must say how each blade moved (O11; what else grows sways and says so since 2026-12-23, [part 21](21-the-wind.md); the blades not yet). **Shadows** of grass: none. Burnt ground, grazed paths: none.
 - The grass-like things (13, 25, 29, 30, 31) and plume grass: slice 7 (part 10).
 
 ## For the owner

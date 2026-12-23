@@ -8,7 +8,7 @@ pub(super) fn turn(v: V3, k: V3, a: f64) -> V3 {
     add(add(mul(v, cos(a)), mul(cross(k, v), sin(a))), mul(k, dot(k, v) * (1.0 - cos(a))))
 }
 /// A way across `way`, the same for a tube along it.
-pub(super) fn side_of(way: V3) -> V3 {
+pub(in crate::flora) fn side_of(way: V3) -> V3 {
     unit(cross(way, if way[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] }))
 }
 /// A triangle of its skin, unless it has no area.
@@ -332,7 +332,8 @@ pub(super) fn globes(g: &LowCactus, l: &mut Level) -> Mesh {
     m
 }
 
-/// A pad: its middle, the way it runs (from where it grew to its tip), the way it faces, its half-length and half-width; whether it is a tip.
+/// A pad: its middle, the way it runs (from where it grew to its tip), the way it faces, its half-length and half-width; whether it is a tip;
+/// which it grew from, how old it is (0 green, 1 a trunk of cork).
 pub(super) struct Pad {
     c: V3,
     d: V3,
@@ -340,63 +341,76 @@ pub(super) struct Pad {
     a: f64,
     b: f64,
     tip: bool,
+    pub(super) from: usize,
+    old: f64,
 }
+/// Its pads at the most.
+pub(super) const PADS: usize = 90;
 impl Pad {
     fn across(&self) -> V3 {
         unit(cross(self.d, self.n))
     }
     /// A point of its rim: 0 its tip, a half turn its foot; widest towards its tip, narrow at its foot (obovate).
-    fn rim(&self, t: f64) -> V3 {
+    pub(super) fn rim(&self, t: f64) -> V3 {
         add(self.c, add(mul(self.d, self.a * cos(t)), mul(self.across(), self.b * sin(t) * (0.82 + 0.18 * cos(t)))))
     }
 }
-/// A prickly pear's pads: one to three from the ground, each next from the last one's rim (near its tip, aside if two), facing east and west
-/// with some twist, rising (the more the taller it grows), breadth first till its height or its pads are reached; laid out to its height.
+/// A prickly pear's pads: one to three from the ground, each next from the upper rim of the last, side by side if several, facing east and west with some
+/// twist; none hangs: a low one's creep out and turn up, a tall one's stand. As many on one as its pads need to last to its height, none within another;
+/// laid out to its height. What carries many is its old wood (`Pad::old`).
 pub(super) fn pads_of(g: &LowCactus) -> Vec<Pad> {
     let mut s = Stream::new(g.seed, MODEL);
     let up = [0.0, 1.0, 0.0];
-    let lift = 0.1 + 0.4 * clamp(g.long / 2.0);
-    let most = (g.parts as usize).min(42);
-    let mut out: Vec<Pad> = Vec::new();
-    let made = |at: V3, d: V3, n: V3, s: &mut Stream| -> Pad {
-        let n = unit(n);
+    let most = (g.parts as usize).min(PADS);
+    let stands = clamp(g.long / (5.0 * g.part));
+    let made = |at: V3, d: V3, n: V3, from: usize, s: &mut Stream| -> Pad {
         let d = unit(sub(d, mul(n, dot(d, n))));
         let a = 0.5 * g.part * s.between(0.85, 1.15);
-        Pad { c: add(at, mul(d, 0.92 * a)), d, n, a, b: a * g.shape, tip: true }
+        Pad { c: add(at, mul(d, 0.92 * a)), d, n, a, b: a * g.shape, tip: true, from, old: 0.0 }
     };
-    let bases = 1 + (s.share() * if g.long < 1.2 { 3.0 } else { 2.0 }) as usize;
+    let faces = |s: &mut Stream| turn([1.0, 0.0, 0.0], up, 1.7 * (s.share() - 0.5));
+    let bases = 1 + (s.share() * 3.0) as usize;
+    let bears = bears(bases, (g.long / (0.78 * g.part)).ceil() as usize, most);
+    let mut out: Vec<Pad> = Vec::new();
     let mut grow = VecDeque::new();
     for i in 0..bases {
-        let tw = 0.3 * (s.share() - 0.5) * 2.0;
-        let n = [cos(tw), 0.0, sin(tw)];
-        let lean = (s.between(0.2, 0.6) + 0.3 * (1.0 - lift)) * if i % 2 == 0 { 1.0 } else { -1.0 };
-        let d = turn(up, n, lean);
-        let at = [0.0, 0.0, 0.15 * g.part * (i as f64 - 0.5 * (bases - 1) as f64)];
-        out.push(made(at, d, n, &mut s));
-        grow.push_back(out.len() - 1);
+        let n = faces(&mut s);
+        let lean = s.between(0.1, 0.35) + 0.4 * (1.0 - stands);
+        let d = turn(up, n, if i % 2 == 0 { lean } else { -lean });
+        let at = [0.5 * g.part * (s.share() - 0.5), 0.0, 0.3 * g.part * (i as f64 - 0.5 * (bases - 1) as f64)];
+        out.push(made(at, d, n, usize::MAX, &mut s));
+        grow.push_back(i);
     }
     while let Some(from) = grow.pop_front() {
-        if out.len() >= most {
-            break;
-        }
-        let k = 1 + usize::from(s.share() < 0.35);
         let (c, d, n) = (out[from].c, out[from].d, out[from].n);
-        let top = c[1] + out[from].a * d[1].abs();
-        if top >= g.long * 0.95 {
+        if c[1] + out[from].a * d[1] >= g.long * 0.95 {
             continue;
         }
+        let k = ((bears + s.share()) as usize).clamp(1, 3);
         for i in 0..k {
             if out.len() >= most {
                 break;
             }
-            let t = if k == 1 { s.between(-0.6, 0.6) } else { s.between(0.35, 1.05) * if i == 0 { 1.0 } else { -1.0 } };
+            let t = if k == 1 { s.between(-0.55, 0.55) } else { (2.0 * i as f64 / (k - 1) as f64 - 1.0) * s.between(0.6, 1.0) };
             let at = add(mul(out[from].rim(t), 0.95), mul(c, 0.05));
-            let d2 = unit(add(turn(d, n, 0.9 * t), mul(up, lift)));
-            let n2 = turn(n, up, 0.35 * (s.share() - 0.5) * 2.0);
-            out.push(made(at, d2, n2, &mut s));
+            let way = unit(add(turn(d, n, 0.9 * t), mul(up, lerp(0.45, 0.9, stands))));
+            let way = [way[0], way[1].max(lerp(0.15, 0.45, stands)), way[2]];
+            let n = faces(&mut s);
+            let p = made(at, way, n, from, &mut s);
+            if out.iter().enumerate().any(|(o, q)| o != from && length(sub(q.c, p.c)) < 0.55 * (q.a + p.a)) {
+                continue;
+            }
+            out.push(p);
             out[from].tip = false;
             grow.push_back(out.len() - 1);
         }
+    }
+    let mut carries = vec![1.0f64; out.len()];
+    for i in (0..out.len()).rev().filter(|i| out[*i].from != usize::MAX).collect::<Vec<_>>() {
+        carries[out[i].from] += carries[i];
+    }
+    for (p, n) in out.iter_mut().zip(carries) {
+        p.old = clamp(1.7 * sqrt((n - 1.0) / most as f64) - 0.12);
     }
     let top = out.iter().map(|p| (0..16).map(|k| p.rim(TAU * f64::from(k) / 16.0)[1]).fold(0.0, f64::max)).fold(0.0, f64::max).max(1e-6);
     let k = g.long / top;
@@ -405,6 +419,18 @@ pub(super) fn pads_of(g: &LowCactus) -> Vec<Pad> {
     }
     out
 }
+/// How many a pad bears on the mean, for `most` of them to last so many one on another.
+fn bears(bases: usize, high: usize, most: usize) -> f64 {
+    let (mut lo, mut hi) = (1.0, 3.0);
+    for _ in 0..20 {
+        let r = 0.5 * (lo + hi);
+        let (all, _) = (0..high).fold((0.0, bases as f64), |(sum, n), _| (sum + n, n * r));
+        if all < most as f64 { lo = r } else { hi = r }
+    }
+    lo
+}
+/// Old pads turn to cork.
+const CORK: V3 = [0.4, 0.34, 0.25];
 /// A prickly pear: its pads each a lens, both faces a fan from its middle to its rim, painted dotted (uv metres on the pad); flowers then fruit on
 /// the rims of its last pads, two crossed cards (one at its middle level, every second pad).
 pub(super) fn pads(g: &LowCactus, l: &mut Level) -> Mesh {
@@ -414,7 +440,8 @@ pub(super) fn pads(g: &LowCactus, l: &mut Level) -> Mesh {
     let mut tips = 0;
     for p in &all {
         let across = p.across();
-        let thick = 0.09 * p.b;
+        let thick = (0.09 + 0.16 * p.old) * p.b;
+        let skin: V3 = core::array::from_fn(|i| lerp(g.skin[i], CORK[i], 0.8 * p.old));
         let pts: Vec<V3> = (0..=rim).map(|k| p.rim(TAU * f64::from(k) / f64::from(rim))).collect();
         let uv = |q: V3| [dot(sub(q, p.c), across), dot(sub(q, p.c), p.d)];
         for side in [1.0, -1.0] {
@@ -425,7 +452,7 @@ pub(super) fn pads(g: &LowCactus, l: &mut Level) -> Mesh {
                 let (na, nb) = (unit(add(mul(n, 0.6), mul(unit(sub(a, p.c)), 0.8))), unit(add(mul(n, 0.6), mul(unit(sub(b, p.c)), 0.8))));
                 let (q, r) = if side > 0.0 { (a, b) } else { (b, a) };
                 let (nq, nr) = if side > 0.0 { (na, nb) } else { (nb, na) };
-                face(&mut m, [mid, q, r], [uv(mid), uv(q), uv(r)], g.skin, mat::PADS, [n, nq, nr]);
+                face(&mut m, [mid, q, r], [uv(mid), uv(q), uv(r)], skin, mat::PADS, [n, nq, nr]);
             }
         }
         if p.tip {

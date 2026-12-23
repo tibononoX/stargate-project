@@ -55,7 +55,6 @@ pub struct Scene {
     /// What lies among the trees: the kinds' models, those lying this frame; their pictures, once made; those far off, by the tile.
     pub things: crate::strewn::Things,
     pub(crate) specks: Option<crate::specks::Specks>,
-    pub far_things: crate::specks::Tiles,
     /// Those of a world's own kinds far off, by the tile (`sown.rs`).
     pub sown_far: crate::specks::Tiles,
     /// Its own stones far off, by the tile (`stones.rs`).
@@ -84,6 +83,8 @@ pub struct Scene {
     pub(crate) suns: Option<crate::suns::Suns>,
     /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
     pub(crate) land_whole: bool,
+    /// How far round the eye the near ground may be painted, m (`world::pieces::Land::clear`).
+    pub(crate) land_clear: f64,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
@@ -158,7 +159,6 @@ impl Scene {
             suns: None,
             things: Default::default(),
             specks: None,
-            far_things: Default::default(),
             sown_far: Default::default(),
             stone_far: Default::default(),
             grass: Default::default(),
@@ -174,6 +174,7 @@ impl Scene {
             trip: Default::default(),
             covered: false,
             land_whole: true,
+            land_clear: f64::INFINITY,
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: [false; 2],
             hidden: crate::layers::Layers::ALL,
@@ -353,7 +354,7 @@ impl Scene {
         let tall = size[1] as f32 / size[0] as f32;
         let moved = moved(&self.arena, &self.given, &p.eye, tall, climbed, &mut frame);
         let stood = Stood { at: p.eye.at.map(f64::from), axes: eye::axes(&p.eye).map(|a| a.map(f64::from)), wide: [p.eye.wide, p.eye.wide * tall] };
-        self.aside.standing = Some(Standing { see: moved.see, way: bytemuck::cast(frame.u_way), sky: None, stood: Some(stood) });
+        self.aside.standing = Some(Standing { see: moved.see, way: bytemuck::cast(frame.u_way), sky: None, stood: Some(stood), clock: frame.u_wind.w });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&moved.see));
         if let Some(b) = self.data.buffers.get("fr") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));

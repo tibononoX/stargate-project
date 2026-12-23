@@ -50,7 +50,8 @@ fn onto(lying: &[world::strewn::Lying], p: &Placed, chart: &Chart, into: &mut On
 }
 
 /// A thing shown where it is asked (the Ascended Editor's): its kind, where it lies on the chart, its foot over the gate's ground, m, its size, its
-/// model's times this, its turn, radians; which of its kind's models it is (a stone's shapes, a bush's plants), none: each the next one's.
+/// model's times this, its turn, radians; which of its kind's models it is (a stone's shapes, a bush's plants), none: each the next one's; whether it
+/// has the south's seasons, as the world's own there have.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShownThing {
     pub kind: usize,
@@ -59,6 +60,14 @@ pub struct ShownThing {
     pub size: f64,
     pub turn: f64,
     pub model: Option<usize>,
+    pub south: bool,
+}
+impl ShownThing {
+    /// As the world's own are told the card: as if in a meadow, never cold, no snow on it.
+    fn lain(&self) -> Lain {
+        let south = if self.south { 32.0 } else { 0.0 };
+        Lain { place: [self.at[0] as f32, self.foot as f32, self.at[1] as f32, self.size as f32], how: [self.turn as f32, 1.0, 0.0, 0.0], own: [self.kind as f32, 5.0 + south, 20.0, 5.0] }
+    }
 }
 
 pub struct Lying {
@@ -72,7 +81,7 @@ pub struct Lying {
     /// itself, unless all are asked now.
     strewers: [(Hand<Strewing>, Option<Tile>, Vec<world::strewn::Lying>); 2],
     quarry: crate::quarry::Quarry,
-    /// Each kind's ball: today's, then the world's own kinds' once they are made.
+    /// Each kind's ball, once they are made.
     balls: Vec<Ball>,
     /// Those listed this beat, before they are sorted by kind: kept from beat to beat.
     lists: Vec<(usize, Lain)>,
@@ -94,6 +103,8 @@ pub struct Lying {
     sow: Option<Vec<crate::sown::Own>>,
     strew_shown: Option<Vec<crate::stones::Stone>>,
     shown_things: Vec<ShownThing>,
+    /// The earth torn up at the feet of the trees that lie near, told anew each beat by whoever lists them (`crate::lain::torn`).
+    pub torn: Vec<Lain>,
     /// Its beat's parts, timed (`Forest::parts`).
     pub parts: Vec<(&'static &'static str, std::time::Instant, std::time::Duration)>,
 }
@@ -120,7 +131,7 @@ fn told_by((model, adds): (usize, f32), l: Lain) -> (usize, Lain) {
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), parts: Vec::new() }
+        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
@@ -168,7 +179,7 @@ impl Lying {
     pub fn waits_grass(&self) -> bool {
         self.turf.waits() || self.meadow.waits()
     }
-    /// Its rocks, once made, onto the card, with their grain and the tuft; its own kinds' balls among today's.
+    /// Its rocks, once made, onto the card, with their grain; each kind's ball.
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
         let waited = self.quarry.waits();
         self.quarry.taken(card, scene);
@@ -204,20 +215,23 @@ impl Lying {
         let (sown, stones) = (self.quarry.sown.shown_kinds(), self.quarry.stones.shown_kinds());
         if stones.is_empty() { sown } else { stones }
     }
-    /// Things shown where they are asked, listed with the world's own each beat, culled as they are; those shown before let go.
+    /// Things shown where they are asked, listed with the world's own each beat, culled as they are; those shown before let go. One of the world's own
+    /// kinds may be asked, the first of them, though its sort is left out.
     pub fn show_things(&mut self, shown: &[ShownThing]) {
+        self.quarry.sown.ask(shown.iter().map(|s| s.kind).find(|k| *k < crate::sown::SHOWN));
         self.shown_things.clear();
         self.shown_things.extend_from_slice(shown);
     }
-    /// Those shown where asked, as the world's own are listed: each a lain thing, with its chance (a stone's form, a bush's plant by it).
+    /// Those shown where asked and the earth fallen trees tore up, as the world's own are listed: each a lain thing, with its chance (a stone's form, a
+    /// bush's plant by it; a raw mound is its kind's first).
     fn shown_lain(&self) -> impl Iterator<Item = (usize, f64, [f64; 3], Lain)> + '_ {
+        let torn = self.torn.iter().filter(|_| !self.left[Lies::Wood as usize]);
+        let torn = torn.map(|l| (l.own[0] as usize, 0.0, [l.place[0], l.place[1], l.place[2]].map(f64::from), *l));
         self.shown_things.iter().enumerate().map(|(i, s)| {
             let nth = s.model.unwrap_or_else(|| self.shown_things[..i].iter().filter(|o| o.kind == s.kind).count());
             let forms = self.quarry.stones.forms(s.kind).max(self.quarry.sown.stands(s.kind)).max(1);
-            // (As if in a meadow, never cold: no snow on them.)
-            let lain = Lain { place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32], how: [s.turn as f32, 1.0, 0.0, 0.0], own: [s.kind as f32, 5.0, 20.0, 5.0] };
-            (s.kind, ((nth % forms) as f64 + 0.5) / forms as f64, [s.at[0], s.foot, s.at[1]], lain)
-        })
+            (s.kind, ((nth % forms) as f64 + 0.5) / forms as f64, [s.at[0], s.foot, s.at[1]], s.lain())
+        }).chain(torn)
     }
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,
@@ -236,28 +250,25 @@ impl Lying {
         lap(&mut self.parts, &"what lies: the grass near");
         self.meadow.beat((card, scene), (p, squares), (grass, eye, high), sight, ((phase, painted), haste));
         lap(&mut self.parts, &"what lies: the meadow");
-        self.quarry.sprigs.looks(&card.queue, scene, (phase, later), window);
+        self.quarry.windowed(card, scene, window);
         self.quarry.sown.looks(&card.queue, scene, (phase, later));
         self.quarry.sown.blows(&card.queue, scene, world::bend::lee_on(p, chart, at.up));
-        self.quarry.paint(card, scene, if all { things::MANY } else { 2 });
-        lap(&mut self.parts, &"what lies: rocks, sprigs");
+        self.quarry.paint(card, scene, if all { crate::quarry::LAYERS } else { 2 });
+        lap(&mut self.parts, &"what lies: stones, plants");
         // (Those far off: none from higher than any of its kind is drawn.)
         self.far_tiles((card, scene, pool), p, (at, chart), high, (sight, all));
         if self.kept.is_some_and(|(_, r)| r <= 0.0) {
             self.shown.clear();
         }
-        let far = |sort: Lies| if self.left[sort as usize] { &[][..] } else { &self.shown[..] };
-        scene.far_things.show(far(Lies::Wood));
-        scene.sown_far.show(&self.shown);
-        scene.stone_far.show(far(Lies::Stones));
+        // (All its sorts left out, none of a kind shown alone is far off either.)
+        scene.sown_far.show(if self.left == [true; 6] { &[] } else { &self.shown });
+        scene.stone_far.show(if self.left[Lies::Stones as usize] { &[] } else { &self.shown });
         lap(&mut self.parts, &"what lies: far off");
         // (No farther than the widest of each may still be its model: the world's own low cacti among the big ones.)
         let reach = {
             let own = &self.quarry.sown;
-            let sown = own.kinds().map(|k| (k, own.small(k), own.sized(k)));
-            let kinds = (0..things::MANY).filter(|k| !draw::sown::ours(*k)).map(|k| (k, things::room(k).is_none(), things::sized(k))).chain(sown);
+            let kinds = own.kinds().map(|k| (k, own.small(k), own.sized(k)));
             let stones = &self.quarry.stones;
-            let kinds = kinds.filter(|k| things::stone_of(k.0).is_none());
             let widest = |small: bool| {
                 let stones = stones.kinds().map(|k| self.far(k, stones.widest(k, small), focal));
                 kinds.clone().filter(|k| k.1 == small).map(|(k, _, sized)| self.far(k, sized.iter().sum(), focal)).chain(stones).fold(0.0, f64::max)
@@ -441,6 +452,10 @@ impl Lying {
     pub fn big_tiles(&self) -> impl Iterator<Item = (Tile, &[world::strewn::Lying])> {
         self.big.tiles()
     }
+    /// How big a kind of its own is, m (its least, how much more at its most): none of a kind it has not, nor of a stone.
+    pub fn sized(&self, kind: usize) -> [f64; 2] {
+        self.quarry.sown.sized(kind)
+    }
     /// A kind's ball at its size 1 (where its middle is over its foot, how far it reaches): for the jumper's HUD.
     pub fn ball(&self, kind: usize) -> Option<&Ball> {
         self.balls.get(kind)
@@ -491,7 +506,19 @@ impl Lying {
     /// How far off a thing so big of its kind is still drawn as its model, m.
     fn far(&self, kind: usize, size: f64, focal: f64) -> f64 {
         // (What is thin is its model farther; what carpets the ground, or stands in closed beds, its picture sooner.)
-        let to = if draw::sown::ours(kind) { self.quarry.sown.reach(kind) } else { 22.0 };
-        2.0 * self.balls.get(kind).map_or(0.0, |b| b.radius) * size * focal / to
+        2.0 * self.balls.get(kind).map_or(0.0, |b| b.radius) * size * focal / self.quarry.sown.reach(kind)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One shown where it is asked keeps the seasons of the half of the planet it is said to stand in, as a world's own.
+    #[test]
+    fn one_shown_keeps_its_half_s_seasons() {
+        let shown = |south: bool| ShownThing { kind: 38, at: [3.0, 4.0], foot: 1.0, size: 2.0, turn: 0.5, model: None, south }.lain();
+        assert_eq!([false, true].map(|s| (shown(s).own[1] as u32 >> 5) & 1), [0, 1]);
+        assert!([false, true].iter().all(|s| shown(*s).own[1] as u32 & 31 == 5 && shown(*s).place == [3.0, 1.0, 4.0, 2.0]), "its cover, its place");
     }
 }

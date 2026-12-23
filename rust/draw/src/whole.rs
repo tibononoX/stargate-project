@@ -125,7 +125,7 @@ impl Scene {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }
         self.sun_laid = laid;
-        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood) });
+        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         self.climbed |= m.frame.u_farAir.w > 0.5;
@@ -148,7 +148,7 @@ impl Scene {
         {
             let (data, fine, triangles) = (&self.data, self.given.fine, (self.given.index.len() / 2) as u32);
             let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, data };
-            rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole), |p| {
+            rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole, self.land_clear), |p| {
                 p.set_vertex_buffer(0, data.grid.slice(..));
                 p.set_vertex_buffer(1, data.pieces.slice(..));
                 p.set_index_buffer(data.index.slice(..), wgpu::IndexFormat::Uint16);

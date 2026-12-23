@@ -156,8 +156,8 @@ fn mushroom(m: &mut Mesh, k: &Mushroom, one: &One, (mid, its): (bool, f64)) {
     let end = (high + meets).max(0.3 * high);
     let t_end = (end - foot[1]) / (high - foot[1]);
     let stem = Part { is: 0.0, how: f64::from(k.stem as u8), colour: k.foot, mat: its };
-    // (A cep's stout stem rounder, its cap in fewer sides for it.)
-    let (sides, round) = if k.form == Form::Bolete { (10, 8) } else { (12, 5) };
+    // (A cep's stout stem and cap the rounder.)
+    let (sides, round) = if k.form == Form::Bolete { (16, 12) } else { (14, 6) };
     let bulged = if matches!(k.form, Form::Agaric | Form::Parasol) { 0.22 } else { 0.5 };
     turned(m, &[(along(0.0), r * at_foot, 0.0), (along(bulged * t_end), r * middle, bulged), (along(t_end), r * neck, 1.0)], if mid { 4 } else { round }, stem);
     // (An ink cap blackens from its rim as it ages: its colour its age's.)
@@ -173,9 +173,16 @@ fn mushroom(m: &mut Mesh, k: &Mushroom, one: &One, (mid, its): (bool, f64)) {
     let hub = along(t_end);
     turned(m, &[(hub, r * neck, 0.0), (rim, rim_out, 1.0)], sides, gills);
     let part = Part { is: 1.0, how: f64::from(k.top as u8), colour, mat: its };
-    let mut rings = Vec::with_capacity(4);
-    for (i, p) in lines.iter().enumerate() {
-        let (c, out) = cap_at(p[0], p[1]);
+    let mut rings = Vec::with_capacity(6);
+    for i in 0..4 {
+        if i > 1 && !mid {
+            // (A ring more between two of its upper places, on the curve through them.)
+            let p = |j: usize| if j > 3 { [-lines[2][0], lines[2][1]] } else { lines[j] };
+            let on = |c: usize| (9.0 * (p(i - 1)[c] + p(i)[c]) - p(i - 2)[c] - p(i + 1)[c]) / 16.0;
+            let (c, out) = cap_at(on(0), on(1));
+            rings.push((c, out, (i as f64 - 0.5) / 3.0));
+        }
+        let (c, out) = cap_at(lines[i][0], lines[i][1]);
         rings.push((c, out, i as f64 / 3.0));
     }
     turned(m, &rings, sides, part);
@@ -187,7 +194,7 @@ fn puffball(m: &mut Mesh, k: &Mushroom, one: &One, (mid, its): (bool, f64)) {
     let high = k.high * one.cap;
     let c = |y: f64| [one.at[0] + one.lean[0] * y, y * high - 0.004, one.at[1] + one.lean[1] * y];
     let foot = Part { is: 0.0, how: f64::from(k.stem as u8), colour: k.foot, mat: its };
-    let sides = if mid { 6 } else { 10 };
+    let sides = if mid { 6 } else { 16 };
     turned(m, &[(c(-0.04), half * 1.1 * k.thick, 0.0), (c(0.24), half * 1.25 * k.thick, 1.0)], sides, foot);
     let skin = Part { is: 1.0, how: f64::from(k.top as u8), colour: k.colour, mat: its };
     turned(m, &[(c(0.24), half * 1.25 * k.thick, 0.0), (c(0.42), half * 0.9, 0.25), (c(0.64), half, 0.5), (c(0.87), half * 0.72, 0.78), (c(1.0), 0.0, 1.0)], sides, skin);

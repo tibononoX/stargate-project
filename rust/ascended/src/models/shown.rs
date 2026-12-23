@@ -9,7 +9,7 @@ use forms::jumper::{bulkhead, pods, ramp, weapons};
 use sim::ship::{STANDS, Way, way_on};
 use world::moment::gate_foot::GateFoot;
 
-use super::facts::Things;
+use super::facts::Thing;
 use super::{Asks, Model, Seen};
 use crate::editor::lit::{Lamped, Lit};
 use crate::orbit::{Aim, Alone};
@@ -77,7 +77,6 @@ pub struct Shown {
     up: f64,
     last: Instant,
     reader: Option<GateFoot>,
-    things: Things,
 }
 impl Default for Shown {
     fn default() -> Shown {
@@ -98,7 +97,6 @@ impl Default for Shown {
             up: 0.0,
             last: Instant::now(),
             reader: None,
-            things: Default::default(),
         }
     }
 }
@@ -181,8 +179,7 @@ impl Shown {
             }
             Model::Man => Stands { at: FRONT, foot: land(FRONT)?, up: 0.0, turn: 0.0 },
             Model::Thing => {
-                let foot = land(FRONT)?;
-                let [x, y, z] = self.things.middle(self.kind);
+                let (foot, Thing { middle: [x, y, z], .. }) = (land(FRONT)?, Thing::of(v, self.kind)?);
                 Stands { at: [FRONT[0] + x, FRONT[1] + z], foot, up: y, turn: 0.0 }
             }
         })
@@ -213,7 +210,8 @@ impl Shown {
         let stands = self.stands(v);
         self.posed(v, stands);
         let Some(stands) = stands else { return };
-        let size = if self.model == Model::Thing { self.things.radius(self.kind) } else { 1.0 };
+        let thing = Thing::of(v, self.kind).filter(|_| self.model == Model::Thing);
+        let size = thing.map_or(1.0, |t| t.radius);
         let Some(o) = &mut v.orbit else { return };
         o.alone = Some(Alone { far: self.model.reach(), lift: [-1.5, 1.5], foot: stands.foot, over: (!alone).then_some(OVER) });
         // (Its floor rises as it flies: the eye goes up with it.)
@@ -233,8 +231,9 @@ impl Shown {
         let gate = desk::gated::Doing { ring: g.ring, lock_top: top, lock_bottom: bottom, lit: g.lit.min(8) as i32, lock_lit: g.lit > 8 };
         let man = stands.filter(|_| self.model == Model::Man).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
         v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
-        let thing = stands.filter(|_| self.model == Model::Thing);
-        let shown = thing.map(|s| desk::lying::ShownThing { kind: self.kind, at: FRONT, foot: s.foot, size: Things::size(self.kind), turn: 0.0, model: None });
+        let thing = stands.filter(|_| self.model == Model::Thing).zip(Thing::of(v, self.kind));
+        let south = crate::stood::south(v.flown.over.place());
+        let shown = thing.map(|(s, t)| desk::lying::ShownThing { kind: self.kind, at: FRONT, foot: s.foot, size: t.size, turn: 0.0, model: None, south });
         v.flown.show_things(shown.as_slice());
     }
 }

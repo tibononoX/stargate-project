@@ -9,34 +9,50 @@ holds, why in this order, and where each phase's work is written.
 
 The evening of 2026-12-22 the owner asked "What's left of our plans?", then gave the order: "let it finish the space to ground plan, then once done make it continue and finish phase 9 of
 rust conversion"; "bugfixes and optimization pass"; "have it do phase 10 as well after optimization"; "And yes I'd add the rework of the suns"; the plants going on beside. Then "display the
-remaining "phases" [...] minimum of 7 phase for the gate and maximum of 9". It was put in better order the next day (the owner: "reorganize this plan and name it better").
+remaining "phases" [...] minimum of 7 phase for the gate and maximum of 9". It was put in better order the next day (the owner: "reorganize this plan and name it better"), and again that
+afternoon, once each kind of work had its own session (the owner, of the bugs: "That part is being taken care of already, can you reorgranize the "Finishing the game" plan with the new workflow we have
+currently?").
 
 ## The nine phases, in order
 
+One phase, one session: phases of different sessions go on side by side, those of the same session one after the other.
+
 | Phase | What it holds | Written in | Whose |
 |---|---|---|---|
-| 1. Space to the ground | One flow of detail from space to one's feet; ends with the owner's walk | [13](13-one-flow-from-space.md) | Game - Rust conversion |
-| 2. The land's last details | Snow's ridges, mountains at every size, coasts, frozen lakes, floes; the ground's small stones, moss and soil round the rocks | [06](06-the-phases.md), 9b and 9c's item x | Game - Rust conversion |
-| 3. Plants and stones | Each world its own kinds, a family at a time; beside the others, not after them | [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md) | World - Plant generator |
-| 4. Through the gate | A ride as long as the loading; woods and plants there as one steps out | [06](06-the-phases.md), 9c's items v and w | Game - Rust conversion |
-| 5. Bugs | The tickets, the worst seen first; the mended ones looked at; failing tests; what the phases forgot | The overview's page Issues; [06](06-the-phases.md), "Left for later" | Debug - Tickets |
-| 6. Speed | Measured in every kind of view, the slowest first; the look unchanged | [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs | Debug - Optimization |
-| 7. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md); before it, [06](06-the-phases.md), phase 10 | |
-| 8. The suns | From planets, in space, from close; each kind of star | [06](06-the-phases.md), "To do after phase 9" | |
-| 9. Ready to play | More grass, stones, saplings and dead wood; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c and phase 10; [09](09-edges-and-crash-reports.md), 4 | |
+| 1. The land | One flow of detail from space to one's feet, ending with the owner's walk; its last details: the snow's ridges, mountains at every size, small stones, moss and soil round the rocks | [13](13-one-flow-from-space.md); [06](06-the-phases.md), 9b and 9c's item x | Game - Rust conversion |
+| 2. Plants and stones | Each world its own kinds, a family at a time; the old models out; the wind in them | [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md) | World - Plant generator |
+| 3. Through the gate | A ride as long as the loading; woods and plants there as one steps out | [06](06-the-phases.md), 9c's items v and w | Game - Rust conversion |
+| 4. The jumper | The HUD's nine mends, then flying better: the outside camera, the feel of speed, the arrival, the displays, marks on the land | [12](12-the-jumpers-hud.md), its polish; [16](16-flying-better.md) | UI - Jumper HUD |
+| 5. Speed | Measured in every kind of view, the slowest first; the look unchanged | [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs | Debug - Optimization |
+| 6. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md) | |
+| 7. The suns | From planets, in space, from close; each kind of star | [06](06-the-phases.md), "To do after phase 9" | |
+| 8. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4 | |
+| 9. In the browser | The same game in a page of the site, then in Play in 3D's place | Its own plan, `17-in-the-browser.md`, on its session's branch until merged | Game - Browser version |
 
-It ends when the owner plays it in place of the web game. After it: [the weather](../RUST_WEATHER_PLAN.md).
+It ends when the owner plays it in place of the web game, on their computer and in the browser. After it: [the weather](../RUST_WEATHER_PLAN.md).
+
+## Beside them, all along
+
+Work with no end is no phase: it has a session that stays, and a page of the overview of its own.
+
+- **Bugs**: Debug - Tickets, from the page Issues. Each session closes the tickets it mended ([WORKFLOW](../WORKFLOW.md), 8). A failing test is a ticket too. Until 2026-12-23 this was phase 5, "Bugs": its first and
+  third steps are that page now; its two with an end, what the earlier phases left over and the older mended bugs looked at (the owner, that day, asked whether to do it then: "Not now"), are in Ready to play.
+- **Merging**: Tool - Merging. **What to look into or plan next**: Doc - Research and plans. A plan it writes comes in here once the owner agrees to it, never before (how mountains are placed is being looked into).
 
 ## Why in this order
 
-- **Bugs and speed are two phases**: each has a session that stays, and they go on beside the others. Measuring what costs most was asked twice; it is once, under Speed.
-- **Quality levels, DLSS and the installer come last**, moved from before the light: the light, the suns and the added grass and stones change what a frame costs, so levels set before
-  them would be set again.
+- **The land is one phase**: "Space to the ground" had only the owner's walk left, and the last details are the same session's, on the same ground, to be walked over at once.
+- **The jumper and the browser came in on 2026-12-23**, the day the owner agreed to the first ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one") and said what the second is for ("The browser version should replace completely the Play in 3D from the current rebuild branch").
+- **Speed stays a phase**, though its session stays too: its steps have an end, the views over their budget. What the light, the suns and the added plants cost is measured again with the quality levels.
+- **Quality levels, DLSS and the installer come late**: the light, the suns and the added grass and stones change what a frame costs, so levels set before them would be set again.
 - **More of everything comes after the plants**, whose new kinds it multiplies, and beside the quality levels, which say how much each card can bear.
+- **The browser is last for its end alone**: its first phases go on now, each on the owner's yes; taking Play in 3D's place waits for all the rest.
 - **The light and the suns stay behind a switch** until the owner's yes, today's look kept meanwhile.
+- **The wormhole's look and sound** are in Ready to play, not in Through the gate (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later").
 - **DLSS waits**: NVIDIA's terms are the owner's to accept ("It'll wait").
 
 ## Changing it
 
-A step begun, done or added: `scripts/tell.mjs`. A phase moved, renamed, or its work given to another: the table above, in the same day. A step keeps its name there (`p6-03`) when it moves to another
-phase, so the figure in it is not always its phase's. The plan before 2026-12-23 is kept beside the overview's files (`plan-2026-12-23-before.json`).
+A step begun, done or added: `scripts/tell.mjs`. A phase moved, renamed, or its work given to another: the table above, in the same day. Another page names a phase by its name, never by its number, which moves.
+A step keeps its own name there (`p6-03`) when it moves to another phase, so the figure in it is not its phase's. Hours are guesses, those of the pages linked; Ready to play has half of what was guessed for Bugs, with half of its steps. The plans
+of before are kept beside the overview's files (`plan-2026-12-23-before.json`, `plan-2026-12-23-morning.json`).

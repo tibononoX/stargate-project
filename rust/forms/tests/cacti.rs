@@ -4,7 +4,7 @@
 use std::time::Instant;
 
 use forms::flora::STRIDE;
-use forms::flora::cacti::{CHOLLA_MOST, FULL_MOST, HABITS, LOW_FORMS, LowCactus, LowForm, MID_MOST, RANGES, low_cacti, pull};
+use forms::flora::cacti::{CHOLLA_MOST, FULL_MOST, HABITS, LOW_FORMS, LowCactus, LowForm, MID_MOST, PADS_MOST, RANGES, low_cacti, pull};
 use forms::place::{TreePlace, TreeWorld};
 
 const SEEDS: u32 = 200;
@@ -32,7 +32,11 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
     let f = k.form.ranges();
     let g = pull(w.gravity);
     let plants = k.plants();
-    let most = if k.form == LowForm::Cholla { CHOLLA_MOST } else { [FULL_MOST, MID_MOST] };
+    let most = match k.form {
+        LowForm::Cholla => CHOLLA_MOST,
+        LowForm::Pads => PADS_MOST,
+        _ => [FULL_MOST, MID_MOST],
+    };
     assert_eq!(plants.len(), k.stands(), "{what}: {}", k.name());
     for p in &plants {
         let (full, mid) = (triangles(&p.full), triangles(&p.mid));
@@ -49,9 +53,10 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
     match k.form {
         LowForm::Barrel => {
             assert!((f.ribs[0]..=f.ribs[1]).contains(&k.ribs), "{what}: barrel's {} ribs", k.ribs);
-            // (An old barrel 2 to 6 times as tall along its axis as it is wide; its upper fifth over its lower fifth to the sun's side, +z.)
+            // (A barrel a little to 6 times as tall along its axis as it is wide; its upper fifth over its lower fifth to the sun's side, +z; aside, no more than its ribs
+            // begin on, the wider it is the more.)
             let ratio = k.long / k.part;
-            assert!((2.0..=6.0).contains(&ratio), "{what}: a barrel {ratio} times as tall as wide");
+            assert!((1.25..=6.0).contains(&ratio), "{what}: a barrel {ratio} times as tall as wide");
             let mean = |lo: f64, hi: f64| {
                 let (mut sum, mut n) = ([0f64; 3], 0.0);
                 for c in p.full.chunks_exact(STRIDE).filter(|c| (lo..hi).contains(&(f64::from(c[1]) / k.tall)) && c[9] != 34.0) {
@@ -61,7 +66,7 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
             };
             let (low, high) = (mean(0.0, 0.2), mean(0.8, 1.01));
             let (dz, dx, dy) = (high[2] - low[2], high[0] - low[0], high[1] - low[1]);
-            assert!(dz > 0.5 * (0.12f64).tan() * dy && dx.abs() < 0.02 * dy, "{what}: its top {dz} m to the sun's side, {dx} m aside, over {dy} m");
+            assert!(dz > 0.5 * (0.12f64).tan() * dy && dx.abs() < 0.02 * (dy + k.part), "{what}: its top {dz} m to the sun's side, {dx} m aside, over {dy} m");
             assert!(k.lean >= f.lean[0] && k.lean <= f.lean[1], "{what}: leaning {}", k.lean);
         }
         LowForm::Globes => {
@@ -80,6 +85,10 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
         LowForm::Cholla | LowForm::Pads => {
             assert!(k.part >= f.part[0] * g * 0.999 && k.part <= f.part[1] * g * 1.001, "{what}: its part {} m", k.part);
             joints_hold(k, what);
+            // (No pad of a prickly pear hangs, as the real ones' never do: each rises from the ground or from an older one.)
+            for (i, (foot, tip, from)) in k.pads().iter().enumerate() {
+                assert!(tip[1] > foot[1] && from.is_none_or(|f| f < i), "{what}: pad {i} from {foot:?} to {tip:?}");
+            }
             assert!(k.parts as f64 >= f.parts[0] && k.parts as f64 <= f.parts[1], "{what}: {} parts", k.parts);
         }
     }
@@ -132,27 +141,34 @@ fn joints_hold(k: &LowCactus, what: &str) {
 /// Each way of growing, by its name: its four plants hold at a hundred seeds, a bitter place asks only the hardy; no two of its plants alike.
 #[test]
 fn a_cholla_grows_five_ways() {
-    let w = earth(1.0);
-    for (way, h) in HABITS.iter().enumerate() {
-        let (mut most, mut sizes, mut wide) = ([0usize; 2], [f64::INFINITY, 0.0], [f64::INFINITY, 0.0]);
-        for seed in 1..=100 {
-            let k = LowCactus::cholla_of(way, seed, &places()[0].1, &w, &RANGES[2]);
-            assert_eq!(k.cholla.as_ref().map(|c| c.habit), Some(way));
-            holds(&k, &w, h.name);
-            for (nth, p) in k.plants().iter().enumerate() {
-                (most[0], most[1]) = (most[0].max(triangles(&p.full)), most[1].max(triangles(&p.mid)));
-                assert!((0..nth).all(|o| k.joints(o) != k.joints(nth)), "{} {seed}: two plants alike", h.name);
-            }
-            (sizes[0], sizes[1]) = (k.tall.min(sizes[0]), k.tall.max(sizes[1]));
-            (wide[0], wide[1]) = (wide[0].min(k.wide / k.tall), wide[1].max(k.wide / k.tall));
+    // (Each way on a thread of its own: five hundred kinds grown whole, a minute and a half one after the other.)
+    std::thread::scope(|all| {
+        for way in 0..HABITS.len() {
+            all.spawn(move || a_way_holds(way));
         }
-        println!("{}: {:.2} to {:.2} m, {:.2} to {:.2} as wide; at most {} triangles in full, {} at its middle level", h.name, sizes[0], sizes[1], wide[0], wide[1], most[0], most[1]);
-        // (A place each lives in, by its cold: the kinds drawn there live through it.)
-        for (what, place) in places().into_iter().take(3) {
-            let frost = place.coldest() - forms::flora::cacti::FROST;
-            for k in (1..=60).map(|seed| LowCactus::of(LowForm::Cholla, seed, &place, &w)) {
-                assert!(k.cholla.as_ref().is_some_and(|c| c.habit().cold <= frost), "{what}: {:?} at {frost:.0} °C", k.cholla.map(|c| c.habit().name));
-            }
+    });
+}
+/// A way of growing over a hundred seeds: each its form's, its plants unlike one another; and none where its cold would kill it.
+fn a_way_holds(way: usize) {
+    let (w, h) = (earth(1.0), &HABITS[way]);
+    let (mut most, mut sizes, mut wide) = ([0usize; 2], [f64::INFINITY, 0.0], [f64::INFINITY, 0.0]);
+    for seed in 1..=100 {
+        let k = LowCactus::cholla_of(way, seed, &places()[0].1, &w, &RANGES[2]);
+        assert_eq!(k.cholla.as_ref().map(|c| c.habit), Some(way));
+        holds(&k, &w, h.name);
+        for (nth, p) in k.plants().iter().enumerate() {
+            (most[0], most[1]) = (most[0].max(triangles(&p.full)), most[1].max(triangles(&p.mid)));
+            assert!((0..nth).all(|o| k.joints(o) != k.joints(nth)), "{} {seed}: two plants alike", h.name);
+        }
+        (sizes[0], sizes[1]) = (k.tall.min(sizes[0]), k.tall.max(sizes[1]));
+        (wide[0], wide[1]) = (wide[0].min(k.wide / k.tall), wide[1].max(k.wide / k.tall));
+    }
+    println!("{}: {:.2} to {:.2} m, {:.2} to {:.2} as wide; at most {} triangles in full, {} at its middle level", h.name, sizes[0], sizes[1], wide[0], wide[1], most[0], most[1]);
+    // (A place each lives in, by its cold: the kinds drawn there live through it.)
+    for (what, place) in places().into_iter().take(3) {
+        let frost = place.coldest() - forms::flora::cacti::FROST;
+        for k in (1..=60).map(|seed| LowCactus::of(LowForm::Cholla, seed, &place, &w)) {
+            assert!(k.cholla.as_ref().is_some_and(|c| c.habit().cold <= frost), "{what}: {:?} at {frost:.0} °C", k.cholla.map(|c| c.habit().name));
         }
     }
 }
