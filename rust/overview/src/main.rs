@@ -16,7 +16,7 @@ use overview::pages::{Page, Shown};
 use overview::read::docs;
 use overview::read::issues::{self, Draft};
 use overview::read::place::Place;
-use overview::reader::{Reader, Want};
+use overview::reader::Reader;
 use overview::renew;
 
 fn main() {
@@ -45,7 +45,7 @@ fn main() {
     let Some(file) = told("shot") else { return window::run(place, shown, renew::stands(&args)) };
     let point = told("point").and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))));
     let mut reader = Reader::default();
-    reader.ask(Want { folders: if page == Page::Branches { usize::MAX } else { 0 }, runs: (page == Page::Telemetry).then_some(shown.span) });
+    reader.ask(shown.want(usize::MAX));
     let view = reader.look(&place, now()).unwrap_or_default();
     if let Some(run) = told("run") {
         let of = view.runs.iter().flat_map(|r| &r.each).map(|r| r.run.path.to_string_lossy().into_owned()).find(|p| p.contains(&run));
