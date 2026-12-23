@@ -5,13 +5,13 @@ use egui::text::{LayoutJob, TextFormat};
 use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::{Shown, figures, together, trends};
-use crate::parts::{Shape, bar, clicked, columns, dropdown, heading, laid, lit, none, row, say, scrolled, under};
+use super::{Shown, figures, jobs, together, trends};
+use crate::parts::{Shape, bar, clicked, columns, dropdown, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::read::kept::MARKS;
 use crate::read::paces::STEPS;
 use crate::read::runs::{Point, Run};
-use crate::view::View;
-use crate::view::runs::{Ran, SPANS, named};
+use crate::view::runs::{Ran, SPANS, by, named};
+use crate::view::{Job, View};
 
 /// What stands among the runs by these names.
 const MEASURED: &str = "Measured, and what is aimed at";
@@ -38,7 +38,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let opened = shown.run.as_ref().and_then(|n| each.iter().position(|r| r.run.path.to_string_lossy() == *n));
     scrolled(ui, list, "runs", |ui| {
         if let Some(r) = runs.filter(|r| !r.each.is_empty())
-            && line(ui, "All of them together", r.all.rates(), &counted(each.len()), &r.long, beside.is_none() && opened.is_none()).clicked()
+            && line(ui, "All of them together", None, r.all.rates(), &counted(each.len()), &r.long, beside.is_none() && opened.is_none()).clicked()
         {
             shown.run = None;
         }
@@ -54,7 +54,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
                 look::heading(ui, if r.going { "Running now" } else { "One by one" });
                 part = Some(r.going);
             }
-            if line(ui, &r.place, r.run.rates(), &r.who, &format!("{}, {}", r.when, r.long), opened == Some(k)).clicked() {
+            if line(ui, &r.place, Some(r.job), r.run.rates(), &r.who, &format!("{}, {}", r.when, r.long), opened == Some(k)).clicked() {
                 shown.run = Some(r.run.path.to_string_lossy().into_owned());
             }
         }
@@ -76,7 +76,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     match beside.as_deref() {
         Some(TRENDS) => return if let Some(r) = runs { trends::draw(ui, right, &r.trend, shown) },
         Some(MEASURED) => return figures::draw(ui, right, v),
-        Some(_) => return jobs(ui, right, v),
+        Some(_) => return took(ui, right, v),
         None => {}
     }
     match (opened.and_then(|k| each.get(k)), runs) {
@@ -89,7 +89,7 @@ pub fn counted(runs: usize) -> String {
     if runs == 1 { "1 run".into() } else { format!("{runs} runs") }
 }
 
-fn jobs(ui: &mut Ui, r: Rect, v: &View) {
+fn took(ui: &mut Ui, r: Rect, v: &View) {
     let place = heading(ui, r.with_max_x(r.left() + 52.0 * UNIT), JOBS);
     scrolled(ui, place, "jobs", |ui| {
         if v.jobs.is_empty() {
@@ -101,20 +101,32 @@ fn jobs(ui: &mut Ui, r: Rect, v: &View) {
     });
 }
 
-/// A line of the list: a run, or all of them: its name, its frames a second, whose, when and how long.
-fn line(ui: &mut Ui, name: &str, of: [Option<f32>; 3], who: &str, when: &str, on: bool) -> Response {
+/// A line of the list: a run, or all of them: its name, its frames a second, whose, when and how long; one played by the owner stands out (the owner,
+/// 2026-12-23: "flag it as such and highlight it visually too to differentiate from a session player by human, test etc").
+fn line(ui: &mut Ui, name: &str, job: Option<Job>, of: [Option<f32>; 3], who: &str, when: &str, on: bool) -> Response {
     let (r, seen) = clicked(ui, 3.7, on);
     // (Up to a thousand of them: those out of the list's view are not written.)
     if !ui.is_rect_visible(r) {
         return seen;
     }
-    let p = ui.painter();
+    let (p, yours, mut r) = (ui.painter(), job == Some(Job::Yours), r);
+    if yours {
+        p.rect_filled(seen.rect, 0.0, look::faded(look::AMBER, 0.1));
+        p.rect_filled(seen.rect.with_max_x(seen.rect.left() + 0.25 * UNIT), 0.0, look::AMBER);
+    }
+    if let Some(job) = job {
+        jobs::before(p, job, r.min, 2.7 * UNIT, false);
+        r.min.x += jobs::ROOM * UNIT;
+    }
     let count = rates(p, r.right_top(), Align2::RIGHT_TOP, of, 0.95);
     say(p, r.min, laid(p, name, look::strong(1.1), look::WHITE, count.left() - r.left() - UNIT, 1));
     let y = r.top() + 1.45 * UNIT;
     let when = p.text(pos2(r.right(), y), Align2::RIGHT_TOP, when, look::read(0.9), look::SECOND);
-    say(p, pos2(r.left(), y), laid(p, who, look::read(0.9), look::CYAN, when.left() - r.left() - UNIT, 1));
-    seen
+    say(p, pos2(r.left(), y), laid(p, who, look::read(0.9), if yours { look::AMBER } else { look::CYAN }, when.left() - r.left() - UNIT, 1));
+    match job {
+        Some(job) => seen.on_hover_ui(|ui| tip(ui, by(job))),
+        None => seen,
+    }
 }
 
 /// The frames a second, "56fps/23fps/4fps": the average, the slowest hundredth, the slowest thousandth (the owner, 2026-12-23: "a quick view of
@@ -170,7 +182,11 @@ fn run(ui: &mut Ui, r: Rect, one: &Ran) {
     let p = ui.painter();
     let count = p.text(r.right_top(), Align2::RIGHT_TOP, if one.going { "Running now" } else { one.end }, look::strong(1.0), if one.going { look::GREEN } else { look::AMBER });
     let below = r.top() + say(p, r.min, laid(p, &one.place, look::titled(1.3), look::WHITE, count.left() - r.left() - UNIT, 1)) + 0.4 * UNIT;
-    let mut told = vec![one.who.clone(), format!("{}, for {}", one.when, one.long)];
+    let mut told = vec![by(one.job).to_string()];
+    if one.job != Job::Yours {
+        told.push(one.who.clone());
+    }
+    told.push(format!("{}, {} counted", one.when, one.long));
     if run.size[0] > 0 {
         told.push(format!("{} x {}", run.size[0], run.size[1]));
     }

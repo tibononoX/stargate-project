@@ -432,7 +432,8 @@ fn every_plan_named_in_the_docs_has_its_phases() {
         for f in &p.phases {
             println!("{} | {} {:?} {:?} {} | {} | {}", p.name, f.label, f.at(), f.hours, f.name, f.plain, f.ends);
         }
-        assert!(p.phases.len() > 2, "{}: {} phases read of its page: does its link name the section that lists them?", p.name, p.phases.len());
+        // (The clock is one step.)
+        assert!(!p.phases.is_empty(), "{}: no phase read of its page: does its link name the section that lists them?", p.name);
         assert!(p.phases.iter().all(|f| !f.name.is_empty()), "{}: a phase with no name", p.name);
     }
 }
@@ -459,8 +460,7 @@ fn whose_a_plan_is_comes_from_the_docs_alone() {
     let index = page(INDEX);
     let ours = hands(&index, |files| files.iter().map(|f| page(f)).collect());
     let named: Vec<String> = plans(&index, |files| files.iter().map(|f| page(f)).collect()).into_iter().map(|p| p.name).collect();
-    assert!(ours.iter().any(|h| !h.phase.is_empty()) && ours.iter().any(|h| h.phase.is_empty()), "{INDEX}: its table of whose they are is not read: {ours:?}");
-    // (The one told step by step is not in the table of plans: its phases are named on the page linked.)
+    assert!(ours.iter().any(|h| h.phase.is_empty()), "{INDEX}: its table of whose they are is not read: {ours:?}");
     for h in ours.iter().filter(|h| h.phase.is_empty()) {
         assert!(named.contains(&h.plan), "{INDEX}: no plan is called {:?}", h.plan);
     }
@@ -544,29 +544,23 @@ fn the_folder_of_each_branch_and_the_files_written_there_are_gits_own() {
 }
 
 #[test]
-fn what_is_told_changes_the_plan_as_brought() {
-    let plan = json!({"dials": [{"name": "Now", "phases": [
-        {"n": 1, "name": "Land", "lo": 2, "hi": 4, "steps": [{"id": "p1-01", "name": "one", "state": "done"}, {"id": "p1-02", "name": "two", "state": "todo"}]},
-        {"n": 2, "name": "Sea", "steps": []}]}],
+fn what_is_told_is_added_to_what_was_brought() {
+    let plan = json!({"dials": [{"name": "Finishing the game", "phases": []}, {"name": "The first plan", "phases": [
+        {"n": 1, "name": "Land", "lo": 2, "hi": 4, "steps": [{"id": "p1-01", "name": "one", "state": "done"}, {"id": "p1-02", "name": "two", "state": "todo"}]}]}],
         "waits": [{"id": "w1", "at": 1, "who": "sea", "text": "Look at it"}], "figures": [{"name": "A frame", "is": 9.0, "was": 12.0, "unit": "ms"}]});
     let since = [
         json!({"at": 10, "who": "sea", "step": "p1-02", "state": "now", "note": "half"}),
-        json!({"at": 11, "who": "sea", "phase": 2, "add": "waves", "id": "p2-t1"}),
-        json!({"at": 12, "who": "sea", "phase": 2, "lo": 3, "hi": 5}),
         json!({"at": 13, "who": "sea", "ask": "Which blue?", "id": "t1"}),
         json!({"at": 14, "who": "sea", "settled": "w1"}),
         json!({"at": 15, "who": "sea", "figure": "A frame", "is": 7.5, "unit": "ms"}),
         json!({"at": 16, "who": "sea", "new": "The sea moves"}),
     ];
     let t = told(&plan, &since);
-    let [land, sea] = &t.plans[0].phases[..] else { panic!("two phases") };
-    assert_eq!((land.at(), land.part(), land.steps[1].note.as_str(), land.began), (At::Now, 0.5, "half", Some(10)));
-    assert_eq!((sea.at(), sea.hours, sea.steps[0].name.as_str()), (At::Ahead, Some((3, 5)), "waves"));
+    let land = &t.plans[0].phases[0];
+    assert_eq!((t.plans.len(), t.plans[0].name.as_str(), land.part(), land.steps[1].at), (1, "The first plan", 0.5, At::Ahead), "steps are told no more; the sum is made of the plans");
     assert_eq!(t.waits.iter().map(|w| (w.id.as_str(), w.to_try)).collect::<Vec<_>>(), [("t1", false)]);
     assert_eq!((t.figures.len(), t.figures[0].is, t.figures[0].was), (1, 7.5, Some(9.0)));
     assert_eq!(t.news[0].text, "The sea moves");
-    let done = told(&plan, &[json!({"at": 20, "step": "p1-02", "state": "done"})]);
-    assert_eq!((done.plans[0].phases[0].at(), done.plans[0].phases[0].ended), (At::Done, Some(20)));
 }
 
 #[test]
@@ -589,15 +583,18 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
         "times": [[10.0, frames - 1], [20.0 + t * 10.0, 1]], "card": [["sky", sky], ["the land", 3.0]], "work": 2.5, "wait": 1.0, "cpu": [["drawn", 4.0]], "ram": [2 * GB, 32 * GB], "vram": [GB, 8 * GB]})
         )
     };
-    let head = format!("{}\n{}\n", json!({"at": at, "t": 1.0, "who": "a trial", "size": [1600, 900], "facts": {"world": "3000", "card": "one"}}), json!({"t": 4.5, "first": true}));
+    let head = format!("{}\n{}\n", json!({"at": at, "t": 1.0, "who": "a trial", "size": [1600, 900], "facts": {"world": "3000", "card": "one"}}), json!({"t": 4.5, "first": true}))
+        + &stretch(6.5, 4, 90.0)
+        + &format!("{}\n", json!({"t": 6.6, "late": 900.0, "of": [["pages", 890.0]]}))
+        + &stretch(12.5, 60, 30.0);
     let name = ".claude/worktrees/sea/rust/logs/runs/1.jsonl";
-    let last = stretch(8.5, 40, 3.0);
+    let last = stretch(18.5, 40, 3.0);
     let (whole, cut) = last.split_at(30);
-    f.write(name, &(head.clone() + &stretch(6.5, 120, 1.0) + whole));
+    f.write(name, &(head.clone() + &stretch(16.5, 120, 1.0) + whole));
     f.write(
         ".claude/worktrees/old/rust/logs/fault-1.txt",
         "Stargate Galaxy, a fault\nfault: the run did not end\nafter: 40.0 s\nworld: 7\ncard: two\nlog:\n      \
-2.500 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n      3.000 s  60 frames a second, the land 4.0 ms, 2.5 km up\n      3.100 s  the card was lost\n",
+2.100 s  3 frames a second, the land 80.0 ms, 1.7 m up, on foot\n      12.000 s  9 frames a second, the land 80.0 ms, 1.7 m up, on foot\n      12.500 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n      13.000 s  60 frames a second, the land 4.0 ms, 2.5 km up\n      13.100 s  the card was lost\n",
     );
     f.write(".claude/worktrees/old/rust/logs/fault-2.txt", "Stargate Galaxy, a fault\nfault: one\nafter: 1.0 s\nlog:\n");
     let mut r = Reading::default();
@@ -609,20 +606,20 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
     assert_eq!(
         (sea.points.len(), sea.first, sea.at, sea.world.as_str(), sea.size, sea.end),
         (1, Some(4.5), at - 1000, "3000", [1600, 900], End::None),
-        "a line cut short waits for its end"
+        "a line cut short waits for its end; what came before the world was settled counts for nothing"
     );
     assert_eq!((sea.points[0].rate, sea.points[0].card, sea.points[0].ram, sea.points[0].vram), (60.0, 4.0, 2.0, 1.0));
     let old = all.iter().find(|r| r.tree == "old").expect("its report");
     assert_eq!((old.old, old.points.len(), old.rate(), old.points[1].high, old.points[0].foot, old.said.len()), (true, 2, 45.0, 2500.0, true, 1));
 
-    let late = json!({"t": 9.0, "late": 312.0, "of": [["pages", 250.0]]});
-    f.write(name, &(head + &stretch(6.5, 120, 1.0) + whole + cut + &format!("{late}\n{}\n", json!({"t": 9.5, "end": true}))));
+    let late = json!({"t": 19.0, "late": 312.0, "of": [["pages", 250.0]]});
+    f.write(name, &(head + &stretch(16.5, 120, 1.0) + whole + cut + &format!("{late}\n{}\n", json!({"t": 19.5, "end": true}))));
     let all = r.read(&f.0, &kept, false, now).to_vec();
     let sea = all.iter().find(|r| r.tree == "sea").expect("its run");
     assert_eq!((sea.points.len(), sea.rate(), sea.longest, sea.end), (2, 40.0, 312.0, End::Well));
     assert_eq!(sea.card, [("the land".to_string(), 3.0), ("sky".to_string(), 1.5)], "a mean over its frames, the greatest first");
     assert_eq!((sea.late[0].took, sea.late[0].of[0].0.as_str(), sea.lates()), (312.0, "pages", 1));
-    assert_eq!(sea.rates().map(|r| r.map(f32::round)), [Some(40.0), Some(11.0), Some(10.0)], "its frames' own times, both stretches of them");
+    assert_eq!(sea.rates().map(|r| r.map(f32::round)), [Some(40.0), Some(5.0), Some(5.0)], "its frames' own times, both stretches of them");
 
     // Over, it is kept: its checkout may go. It is told the same, by this reading and by one begun anew.
     assert!(!kept.exists(), "none is over yet");
@@ -651,16 +648,16 @@ fn the_runs_kept_are_the_newest_and_each_once() {
     let f = Folder::new("many");
     let now = overview::clock::now();
     let kept = f.0.join("runs.jsonl");
-    let line = |k: usize| json!({"path": format!("Q:/{k}.jsonl"), "at": k, "last": k + 1, "points": [[1.0, 60.0, 60.0]]}).to_string() + "\n";
+    let line = |k: usize| json!({"path": format!("Q:/{k}.jsonl"), "at": k, "last": k + 1, "from": 0.0, "points": [[1.0, 60.0, 60.0]]}).to_string() + "\n";
     f.write("runs.jsonl", &(0..MANY).map(line).collect::<String>());
-    let report = |after: &str, more: &str| format!("Stargate Galaxy, a fault\nfault: one\nafter: {after} s\nworld: 7\nlog:\n      1.000 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n{more}");
+    let report = |after: &str, more: &str| format!("Stargate Galaxy, a fault\nfault: one\nafter: {after} s\nworld: 7\nlog:\n      1.000 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n      12.000 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n{more}");
     f.write(".claude/worktrees/old/rust/logs/fault-1.txt", &report("1.0", ""));
-    f.write(".claude/worktrees/old/rust/logs/fault-2.txt", &report("1.0", "      2.000 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n"));
+    f.write(".claude/worktrees/old/rust/logs/fault-2.txt", &report("1.0", "      13.000 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n"));
     let mut r = Reading::default();
     let all = r.read(&f.0, &kept, true, now).to_vec();
     assert_eq!((all.len(), all.iter().filter(|r| r.old).map(|r| r.points.len()).collect::<Vec<_>>()), (MOST + 1, vec![2]), "the longer of the two");
     for k in 0..MANY - MOST {
-        f.write(&format!(".claude/worktrees/sea/rust/logs/runs/{k}.jsonl"), &format!("{}\n{}\n", json!({"at": now, "t": 0.0}), json!({"t": 2.0, "for": 2.0, "frames": 100})));
+        f.write(&format!(".claude/worktrees/sea/rust/logs/runs/{k}.jsonl"), &format!("{}\n{}\n", json!({"at": now, "t": 0.0, "first": true}), json!({"t": 14.0, "for": 2.0, "frames": 100})));
     }
     r.read(&f.0, &kept, true, now + 60_000);
     let lines = |f: &std::path::Path| std::fs::read_to_string(f).expect("kept").lines().count();

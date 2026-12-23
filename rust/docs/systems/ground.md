@@ -17,7 +17,7 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 - `world/src/patch/fires.rs`
 - `world/src/patch/held.rs`
 
-**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What it is made of, for its rules and its paint: `raggedAt`, `stonyBy`, `crumbled`, `seepAt` (`soils.wgsl`); its small stones and its moss: `littered`, `litterOver`, `litterLaid`, `mossed` (`littered.wgsl`). What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`.
+**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What it is made of, for its rules and its paint: `raggedAt`, `stonyBy`, `crumbled`, `coverEnds`, `endsWide`, `seepAt` (`soils.wgsl`); its small stones and its moss: `littered`, `litterOver`, `litterLaid`, `mossed` (`littered.wgsl`). What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`.
 
 Door sum: `50371393`
 
@@ -33,7 +33,7 @@ In: a place as a tile of the trees' lattice and so many cells from its middle; t
 - **What lies on it too small to be a thing** (`littered.wgsl`, rust-plan/06, 9c x): its small stones, 1 to 12 cm across their half (a stone of 0.3 m and more is a thing of its own: [things drawn](things-drawn.md)), two sizes, one at most to a cell and wholly in it, so that one cell is read for each; few on any ground, more on gravel, under bare rock and where a slope is too stony for soil, none on snow, ice, sand or mud. They stand out by the ground's relief in depth, as the lips of soil do, up to 3.5 cm, sunk and flat, never by its mesh. Its moss, in cushions some 0.7 m wide in patches of 3, where the climate is damp (over 0.7 m of rain a year), on humus and litter most. Told once a pixel (`littered`), none once a pixel is over 6 cm wide; the moss keeps its mean from afar.
 - What it is made of goes by what made it (`soils.wgsl`; rust-plan/13, N3 and N6): each cover's border follows the land's own bumps of 47, 13 and 3 m, the wetter
   cover further along the hollows (they were smooth lines, the land in round patches); loose stones lie where a slope is too steep for soil and not yet rock, none
-  where it lies flat, the same from afar; the patches of humus, gravel and crust crumble at their edges; within 1.8 m over its water the ground is wet and silted.
+  where it lies flat, the same from afar; the patches of humus, gravel and crust crumble at their edges; up close, in the paint alone, a cover's border is broken up from 1.1 m down to 13 cm and is some half a metre wide, both mixed leaf by leaf (`coverEnds`, `endsWide`; ticket 105: an island of grass in a wood was a smooth disc); within 1.8 m over its water the ground is wet and silted.
 - `Reader` holds eight of the map's squares, copied beside one another, for one who reads alone: a thread of the pool, the feet. Where a cover begins is judged by the big forms, not by the bumps underfoot.
 
 ## What is modular

@@ -614,7 +614,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         news: r.told.news.iter().map(line).collect(),
         counts: counts(r, clock, now),
         tree,
-        plans: plans::all(&r.told.plans, &r.trunk.plans, r.told.pinned.as_deref(), &r.trunk.hands, |who| titled(r, who, now)),
+        plans: plans::all(&plans::Of { told: &r.told.plans, read: &r.trunk.plans, categories: &r.trunk.categories, hands: &r.trunk.hands }, r.told.pinned.as_deref(), |who| titled(r, who, now)),
         log: r.told.log.iter().map(line).collect(),
         told: r.told.clone(),
         tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),
