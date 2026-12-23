@@ -50,8 +50,8 @@ Guesses. AS1 is what the sound's steps wait for; AS2 is needed before the first 
 
 - **The sound's own pieces are there**: scenes are already rendered to a file by the tests, with their level, a band's level, the longest gap and the worst
   click (`rust/sound/src/render.rs`); the mixer, the table and the land's ring are a crate of their own (`rust/sound`).
-- **An output in the editor.** The game plays through cpal; the editor has no sound today (`rust/ascended` does not use the sound crate). The same library,
-  already agreed for the game, used by one more program: to be said to the owner as such.
+- **An output in the editor: there already.** Its world's view is heard as the game is, by the game's own door (`desk::heard::Heard`, opened in `ascended/src/view.rs`). The tuner's part is a place and an hour of its own in it.
+  No library is added.
 - **A door for propositions**: a sound's maker or a cover's line read from a file when the editor asks, as the Texture Viewer does for a layer's paint.
 - **A land the sound can ask**: the small lands of the 32 covers want the answers of the sound's step S2 (the cover, the water and the trees at a place).
   Until S2, the tuner plays each cover through today's one biome, which is itself worth hearing once.
