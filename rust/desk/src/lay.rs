@@ -1,0 +1,216 @@
+//! The lay of the land round the ear, for what is heard (docs/systems/what-is-heard.md): at each place the sound asks (`sound::beds`: sixteen ways, seven
+//! distances, and underfoot), its cover, its water with what a river carries, the ground the boots meet, all asked of the world's own map by the rule the
+//! land is drawn by. A few places a frame, those the ear has moved the most from first; none while it stands still.
+use rules::light::V3;
+use sound::beds::{BARE, DIRS, DISTS, Of, Patch, Ring, Water, asked, dir_of};
+use sound::covers::COVERS as HEARD;
+use sound::foley;
+use world::moment::Chart;
+use world::numbers::covers::{COVERS, Cover};
+use world::other_world::Which;
+use world::worlds::{Ground, Here, Placed, River, Squares};
+
+/// Places asked a frame; and while some of them never were (one has just come).
+const A_FRAME: usize = 2;
+const AT_FIRST: usize = 8;
+/// A place is asked again once the ear has moved so much of how far it is from it, at least `STEP` m.
+const MOVED: f64 = 0.25;
+const STEP: f64 = 1.0;
+/// A place whose map is not at hand yet is asked again after so many frames.
+const AGAIN: u32 = 40;
+/// A river counts at a place if it runs within so much of how far the place is: as far as halfway to the places asked beside it, so that no stream, however
+/// narrow, slips between them; under the ear within so many m.
+const REACH: f32 = 0.4;
+const UNDERFOOT: f32 = 2.0;
+/// m³/s: what a river carries at which it is heard as the least there is, and as the most.
+const FLOWS: [f32; 2] = [0.1, 500.0];
+/// Water so deep splashes underfoot, m; so much bare rock, or loose stone, is walked on as that.
+const SPLASHES: f64 = 0.03;
+const MOSTLY: f32 = 0.5;
+
+/// A cover's number, as the land's rules have it and as `sound::covers` does.
+pub fn number(c: Cover) -> u8 {
+    COVERS.iter().position(|o| *o == c).unwrap_or(0) as u8
+}
+/// How much a river carries, to the ear: 0 a brook one steps over, 1 a great one.
+pub fn carried(r: &River) -> f32 {
+    ((r.flow() / FLOWS[0]).ln() / (FLOWS[1] / FLOWS[0]).ln()).clamp(0.0, 1.0)
+}
+/// What the sound is told of a place, `reach` m of it standing for all the ground near: its cover, its water.
+pub fn patch(h: &Here, reach: f32) -> Patch {
+    let of = number(h.cover);
+    let c = &HEARD[usize::from(of)];
+    let river = h.river.filter(|r| r.away() <= reach);
+    match river {
+        // (Its banks' trees and grass are heard with it: only a river as wide as what the place stands for is water alone.)
+        Some(r) => {
+            let land = 1.0 - (2.0 * r.half / (2.0 * reach).max(1.0)).min(1.0);
+            Patch { water: Water::River(carried(&r)), trees: c.trees * land, grass: c.grass * land, of: Of::Cover(of) }
+        }
+        None if h.water > 0.0 => Patch { water: if h.sea { Water::Sea } else { Water::Lake }, of: Of::Cover(of), ..BARE },
+        None => Patch { water: Water::Dry, trees: c.trees, grass: c.grass, of: Of::Cover(of) },
+    }
+}
+/// What the boots meet there: its water, its bare rock or its loose stones where they lie, else what its cover has.
+pub fn underfoot(h: &Here) -> foley::Ground {
+    if h.water > SPLASHES {
+        foley::Ground::Water
+    } else if h.cliff.max(h.stony) > MOSTLY {
+        foley::Ground::Rock
+    } else if h.scree.max(h.gravel) > MOSTLY {
+        foley::Ground::Gravel
+    } else {
+        HEARD[usize::from(number(h.cover))].ground
+    }
+}
+
+/// One place asked: what it was, where the ear was then; or since when its map is waited for.
+#[derive(Clone, Copy, Debug)]
+struct Place {
+    patch: Patch,
+    from: Option<V3>,
+    waits: u32,
+}
+const NEVER: Place = Place { patch: Patch { of: Of::Unknown, ..BARE }, from: None, waits: 0 };
+const PLACES: usize = 1 + DIRS * DISTS.len();
+
+pub struct Lay {
+    /// One's own reader of the ground, once a world is there.
+    reader: Option<Ground>,
+    of: Option<Which>,
+    places: [Place; PLACES],
+    ground: Option<foley::Ground>,
+}
+impl Default for Lay {
+    fn default() -> Lay {
+        Lay { reader: None, of: None, places: [NEVER; PLACES], ground: None }
+    }
+}
+/// How far a place is from the ear, and east and north of it, m.
+fn off(i: usize) -> (f32, [f32; 2]) {
+    if i == 0 {
+        return (0.0, [0.0; 2]);
+    }
+    let (k, j) = ((i - 1) / DISTS.len(), (i - 1) % DISTS.len());
+    let d = dir_of(k);
+    (DISTS[j], [d.x * DISTS[j], d.z * DISTS[j]])
+}
+impl Lay {
+    /// A frame: the ear over `way`, `high` m over its ground; a few of its places asked again where it has moved.
+    pub fn beat(&mut self, p: &Placed, squares: &Squares, chart: &Chart, way: V3, high: f64) {
+        let which = p.mapped.facts.which;
+        if self.of.replace(which) != Some(which) {
+            (self.places, self.ground) = ([NEVER; PLACES], None);
+        }
+        let r = p.globe.radius;
+        let [x, z] = chart.flat(way, r);
+        for _ in 0..if self.places.iter().any(|p| p.from.is_none() && p.waits == 0) { AT_FIRST } else { A_FRAME } {
+            let Some(i) = self.stalest(way, r, high) else { break };
+            let (far, [east, north]) = off(i);
+            let at = chart.way([x + f64::from(east), z - f64::from(north)], r);
+            let reader = self.reader.get_or_insert_with(|| Ground::new(p.mapped.map.size));
+            if !reader.hold(p, at, |k| squares.get(k)) {
+                self.places[i].waits = AGAIN;
+                continue;
+            }
+            let here = reader.here(p, at);
+            if i == 0 {
+                self.ground = Some(underfoot(&here));
+            }
+            self.places[i] = Place { patch: patch(&here, (REACH * far).max(UNDERFOOT)), from: Some(way), waits: 0 };
+        }
+        self.places.iter_mut().for_each(|p| p.waits = p.waits.saturating_sub(1));
+    }
+    /// The place the ear has moved the most from, for how far it is; none: all are fresh. From high up all are as far as the ground is.
+    fn stalest(&self, way: V3, r: f64, high: f64) -> Option<usize> {
+        let stale = |(i, p): (usize, &Place)| {
+            let Some(from) = p.from else { return (p.waits == 0).then_some((i, f64::INFINITY)) };
+            let moved = r * way.iter().zip(from).map(|(a, b)| (a - b) * (a - b)).sum::<f64>().sqrt();
+            let far = f64::from(off(i).0).max(0.5 * high);
+            Some((i, moved / (MOVED * far).max(STEP))).filter(|s| s.1 > 1.0)
+        };
+        // (The nearest first of those never asked.)
+        let near = |i: usize| -off(i).0;
+        self.places.iter().enumerate().filter_map(stale).max_by(|a, b| a.1.total_cmp(&b.1).then(near(a.0).total_cmp(&near(b.0)))).map(|s| s.0)
+    }
+    /// What lies so far east and north of the ear, as last asked nearest there; none: not known yet.
+    pub fn at(&self, east: f32, north: f32) -> Option<Patch> {
+        let p = &self.places[asked(east, north).map_or(0, |(k, j)| 1 + k * DISTS.len() + j)];
+        (p.patch.of != Of::Unknown).then_some(p.patch)
+    }
+    /// All of it, as the sound asks it; what is not known yet, bare.
+    pub fn ring(&self) -> Ring {
+        Ring { here: self.places[0].patch, out: core::array::from_fn(|k| core::array::from_fn(|j| self.places[1 + k * DISTS.len() + j].patch)) }
+    }
+    /// The ground under the boots; none: not known yet.
+    pub fn underfoot(&self) -> Option<foley::Ground> {
+        self.ground
+    }
+    /// Whether every place has been asked where the ear is.
+    pub fn whole(&self) -> bool {
+        self.places.iter().all(|p| p.from.is_some())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use world::map::covers::QuickBiome as Q;
+
+    /// What a place is told as, a river so far off its middle and half so wide beside it.
+    fn here(cover: Cover, water: f64, river: Option<River>) -> Here {
+        Here { bed: 0.0, water, salt: 0.0, gravel: 0.0, sea: false, summer: 18.0, rain: 0.8, half: 8.0, north: 0.7, term: 0.0, cover, slope: 0.0, stony: 0.0, cliff: 0.0, scree: 0.0, river }
+    }
+
+    #[test]
+    fn the_sound_has_the_land_s_covers_in_the_land_s_order() {
+        let names: Vec<String> = COVERS.iter().map(|c| crate::hud_land::cover_name(*c).to_lowercase()).collect();
+        for (land, heard) in names.iter().zip(HEARD) {
+            assert_eq!(*land, heard.name.to_lowercase());
+        }
+        // (Trees are heard where trees stand, and nowhere else.)
+        for (c, heard) in COVERS.iter().zip(HEARD) {
+            assert_eq!(c.wooded() > 0.0, heard.trees > 0.0, "{}", heard.name);
+        }
+    }
+
+    #[test]
+    fn a_stream_however_narrow_is_met_from_wherever_it_runs() {
+        // (A brook 4 m wide, straight, so far north of the ear, over a wood.)
+        for north in [3.0f32, 8.0, 11.0, 20.0, 24.0, 50.0, 55.0, 100.0, 120.0, 250.0, 300.0, 600.0] {
+            let met = (0..PLACES).filter(|i| {
+                let (far, [_, n]) = off(*i);
+                let river = Some(River { off: (n - north).abs(), half: 2.0 });
+                matches!(patch(&here(Cover::Map(Q::Woods), -3.0, river), (REACH * far).max(UNDERFOOT)).water, Water::River(_))
+            });
+            assert!(met.count() >= 3, "{north} m north");
+        }
+    }
+
+    #[test]
+    fn what_a_place_is_told_as() {
+        let wood = Cover::Map(Q::Woods);
+        let dry = patch(&here(wood, -5.0, None), 10.0);
+        assert!(dry.water == Water::Dry && dry.trees > 0.5 && dry.of == Of::Cover(number(wood)));
+        let brook = patch(&here(wood, -1.0, Some(River { off: 6.0, half: 2.0 })), 10.0);
+        assert!(matches!(brook.water, Water::River(f) if f < 0.3) && brook.trees > 0.4, "{brook:?}");
+        let great = patch(&here(wood, 4.0, Some(River { off: 6.0, half: 100.0 })), 10.0);
+        assert!(matches!(great.water, Water::River(f) if f > 0.8) && great.trees == 0.0, "{great:?}");
+        assert_eq!(patch(&here(wood, 2.0, None), 10.0).water, Water::Lake);
+        assert_eq!(patch(&Here { sea: true, ..here(wood, 2.0, None) }, 10.0).water, Water::Sea);
+        assert_eq!(patch(&here(wood, -1.0, Some(River { off: 60.0, half: 2.0 })), 10.0).water, Water::Dry);
+        use foley::Ground as G;
+        let meadow = here(Cover::Map(Q::Meadows), -3.0, None);
+        for (h, g) in [
+            (meadow, G::Grass),
+            (Here { stony: 0.8, ..meadow }, G::Rock),
+            (Here { cliff: 1.0, ..meadow }, G::Rock),
+            (Here { scree: 0.9, ..meadow }, G::Gravel),
+            (Here { water: 0.2, ..meadow }, G::Water),
+            (here(Cover::Map(Q::BareRock), -3.0, None), G::Rock),
+            (here(Cover::Bog, -0.2, None), G::Mud),
+        ] {
+            assert_eq!(underfoot(&h), g);
+        }
+    }
+}

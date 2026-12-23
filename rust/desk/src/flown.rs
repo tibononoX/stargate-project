@@ -97,6 +97,8 @@ pub struct Flown {
     pub(crate) forest: crate::forest::Forest,
     /// What the eye sees this beat: asked by all that is drawn into the view (`sight.rs`).
     pub(crate) sight: crate::sight::Sight,
+    /// How its land lies round the ear, for what is heard: asked of it a few places a frame (`lay.rs`).
+    pub lay: crate::lay::Lay,
     /// Its gate, once it is first seen on its own world.
     pub gated: Option<crate::gated::Gated>,
     /// The first world of the book dialled so long ago, ms (`--dialled`).
@@ -215,7 +217,7 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let (when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -405,6 +407,12 @@ impl Flown {
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
+        if let Some(squares) = self.made.squares() {
+            let part = (&"the land asked for what is heard", Instant::now());
+            let under = &self.over.under;
+            self.lay.beat(&under.place, squares, &under.chart, self.at.up, (self.at.y - under.high).max(0.0));
+            self.parts.push((part.0, part.1, part.1.elapsed()));
+        }
         // (A page's programs come one by one behind the loading screen: a frame that lacks one is not drawn, whatever else of it is there. Its world
         // came sooner than they did, and it was black till the last: 2026-12-23.)
         self.drawn = matches!(there, Ok(true)) && !scene.lacks(true);

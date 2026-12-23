@@ -20,8 +20,19 @@ pub struct Patch {
     /// 0 to 1.
     pub trees: f32,
     pub grass: f32,
+    pub of: Of,
 }
-pub const BARE: Patch = Patch { water: Water::Dry, trees: 0.0, grass: 0.0 };
+/// What a place is, to those that live there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Of {
+    /// Its land does not say: as its world's biome has it, the same everywhere.
+    Biome,
+    /// One of the land's covers (`covers::COVERS`, by its number).
+    Cover(u8),
+    /// Not known yet: nothing is heard to live there.
+    Unknown,
+}
+pub const BARE: Patch = Patch { water: Water::Dry, trees: 0.0, grass: 0.0, of: Of::Biome };
 /// The land, asked along the ground: at so many metres east (x) and north (z) of the ear.
 pub trait Land {
     fn at(&self, east: f32, north: f32) -> Patch;
@@ -37,6 +48,47 @@ pub struct Ring {
 pub fn dir_of(k: usize) -> Vec3 {
     let a = k as f32 / DIRS as f32 * std::f32::consts::TAU;
     Vec3::new(a.sin(), 0.0, a.cos())
+}
+impl Ring {
+    /// The place asked nearest one so far east and north.
+    pub fn nearest(&self, east: f32, north: f32) -> &Patch {
+        asked(east, north).map_or(&self.here, |(k, j)| &self.out[k][j])
+    }
+    /// All the places asked, the one under the ear first, each with how far it is, m.
+    pub fn all(&self) -> impl Iterator<Item = (&Patch, f32)> {
+        core::iter::once((&self.here, 0.0)).chain(self.out.iter().flat_map(|row| row.iter().zip(DISTS)))
+    }
+    /// How much the rivers near carry, 0 to 1, the nearest first; none near.
+    pub fn flow(&self) -> Option<f32> {
+        let (mut sum, mut of) = (0.0f32, 0.0f32);
+        for (p, far) in self.all() {
+            if let Water::River(f) = p.water {
+                let w = 1.0 / (far + 3.0).powi(2);
+                sum += w * f;
+                of += w;
+            }
+        }
+        (of > 0.0).then(|| sum / of)
+    }
+    /// How much of the ground near is trees, and low growth (0 to 1 each), as far as the wind on the ear feels it: some tens of metres, the nearest most.
+    pub fn stands(&self) -> (f32, f32) {
+        let (mut trees, mut grass, mut of) = (0.0f32, 0.0f32, 0.0f32);
+        for (p, far) in self.all().filter(|p| p.1 <= 40.0 && p.0.of != Of::Unknown) {
+            let w = if far == 0.0 { 6.0 } else { (-far / 20.0).exp() };
+            (trees, grass, of) = (trees + w * p.trees, grass + w * p.grass, of + w);
+        }
+        if of > 0.0 { (trees / of, grass / of) } else { (0.0, 0.0) }
+    }
+}
+/// Which of the sixteen ways and seven distances a place asked by `ring` is, or the one nearest it; none: under the ear.
+pub fn asked(east: f32, north: f32) -> Option<(usize, usize)> {
+    let far = east.hypot(north);
+    if far < 0.5 * DISTS[0] {
+        return None;
+    }
+    let k = (east.atan2(north) / std::f32::consts::TAU * DIRS as f32).round().rem_euclid(DIRS as f32) as usize % DIRS;
+    let j = (0..DISTS.len()).min_by(|a, b| (DISTS[*a] / far).ln().abs().total_cmp(&(DISTS[*b] / far).ln().abs())).unwrap_or(0);
+    Some((k, j))
 }
 pub fn ring(land: &dyn Land) -> Ring {
     let mut out = [[BARE; DISTS.len()]; DIRS];
@@ -67,38 +119,47 @@ pub enum Spread {
 }
 /// One wide sound from the ring; `above`: its share straight over the ear, heard from above.
 pub fn heard(r: &Ring, spread: Spread) -> Heard {
-    let mut power = [0.0f32; DIRS];
-    let mut above = 0.0;
-    let mut far = 0.0;
     match spread {
-        Spread::Area(f, hush, over) => {
-            above = f(&r.here) * over;
-            for (k, row) in r.out.iter().enumerate() {
-                for (j, p) in row.iter().enumerate() {
-                    let w = f(p) * (-DISTS[j] / hush).exp() / DIRS as f32 * 0.4;
-                    power[k] += w;
-                    far += w * DISTS[j];
-                }
-            }
-        }
-        Spread::Line(f) => {
-            for (k, row) in r.out.iter().enumerate() {
-                let here = f(&r.here);
-                if let Some(j) = (0..DISTS.len()).find(|j| f(&row[*j]) > 0.0) {
-                    let d = if here > 0.0 { 1.0 } else if j == 0 { DISTS[0] * 0.5 } else { (DISTS[j - 1] * DISTS[j]).sqrt() };
-                    let w = f(&row[j]) * std::f32::consts::TAU / DIRS as f32 / (2.0 * d) * (-d / 3000.0).exp();
-                    power[k] += w;
-                    far += w * d;
-                }
-            }
+        Spread::Area(f, hush, over) => over_area(r, f, hush, over),
+        Spread::Line(f) => along_line(r, f),
+    }
+}
+/// `Spread::Area` of any share.
+pub fn over_area(r: &Ring, f: impl Fn(&Patch) -> f32, hush: f32, over: f32) -> Heard {
+    let mut power = [0.0f32; DIRS];
+    let above = f(&r.here) * over;
+    let mut far = 0.0;
+    for (k, row) in r.out.iter().enumerate() {
+        for (j, p) in row.iter().enumerate() {
+            let w = f(p) * (-DISTS[j] / hush).exp() / DIRS as f32 * 0.4;
+            power[k] += w;
+            far += w * DISTS[j];
         }
     }
+    gathered(&power, above, far)
+}
+/// `Spread::Line` of any share.
+pub fn along_line(r: &Ring, f: impl Fn(&Patch) -> f32) -> Heard {
+    let mut power = [0.0f32; DIRS];
+    let mut far = 0.0;
+    let here = f(&r.here);
+    for (k, row) in r.out.iter().enumerate() {
+        if let Some(j) = (0..DISTS.len()).find(|j| f(&row[*j]) > 0.0) {
+            let d = if here > 0.0 { 1.0 } else if j == 0 { DISTS[0] * 0.5 } else { (DISTS[j - 1] * DISTS[j]).sqrt() };
+            let w = f(&row[j]) * std::f32::consts::TAU / DIRS as f32 / (2.0 * d) * (-d / 3000.0).exp();
+            power[k] += w;
+            far += w * d;
+        }
+    }
+    gathered(&power, 0.0, far)
+}
+fn gathered(power: &[f32; DIRS], above: f32, far: f32) -> Heard {
     let all = power.iter().sum::<f32>() + above;
     if all <= 1e-9 {
         return NONE;
     }
     let mut h = Heard { db: 10.0 * all.log10(), far: far / all, ..NONE };
-    sides(&power, above, &mut h);
+    sides(power, above, &mut h);
     h
 }
 /// Sixteen directions into four sides: centred on the strongest, each its directions' mean way and their share; what is above, up.

@@ -29,6 +29,7 @@ pub mod lips;
 pub mod live;
 pub mod bent;
 pub mod lain;
+pub mod lay;
 pub mod lying;
 pub mod dhded;
 pub mod dhd_hand;

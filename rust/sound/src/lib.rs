@@ -4,6 +4,7 @@
 pub mod beds;
 pub mod calls;
 pub mod clips;
+pub mod covers;
 pub mod dsp;
 pub mod ears;
 pub mod echoes;
@@ -12,6 +13,7 @@ pub mod foley;
 pub mod frame;
 pub mod layers;
 pub mod life;
+pub mod living;
 pub mod loudness;
 pub mod made;
 pub mod meter;

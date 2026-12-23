@@ -1,8 +1,10 @@
-//! What is round the ear in a world flown over, for what is heard (docs/systems/what-is-heard.md): its land asked east and north of the ear (its sea,
-//! its cover by the biome), what a ray meets of its ground, its air, where the wind is asked; the ground underfoot.
+//! What is round the ear in a world flown over, for what is heard (docs/systems/what-is-heard.md): its land as `lay` has asked it (its covers, its waters,
+//! the ground underfoot), what a ray meets of its ground, its air, where the wind is asked. A world heard by its biome alone, as the game was until its
+//! land was asked: `cover`, `ground_of`, `spot_over` (the Ascended Editor's Audio Tuner has it beside the land's own).
 use base::glam::Vec3;
 use rules::environment::Biome;
-use sound::beds::{BARE, Land, Patch, Water};
+use sound::beds::{BARE, Land, Of, Patch, Water};
+use sound::covers::COVERS;
 use sound::foley::Ground;
 use sound::life::Moment;
 use sound::place::{Air, Around, Met, NO_AIR, Stuff};
@@ -11,8 +13,9 @@ use sound::wind::{BREEZE, Spot, rough_of};
 use world::moment::{Chart, Under};
 
 use crate::flown::Flown;
+use crate::lay::Lay;
 
-/// The ground underfoot by the biome, till the land's own cover is read.
+/// The ground underfoot by the biome alone, where the land is not asked.
 pub fn ground_of(b: Biome) -> Ground {
     match b {
         Biome::Desert | Biome::Saltflat => Ground::Sand,
@@ -24,7 +27,7 @@ pub fn ground_of(b: Biome) -> Ground {
         _ => Ground::Grass,
     }
 }
-/// Trees and grass, 0 to 1, by the biome.
+/// Trees and grass, 0 to 1, by the biome alone.
 pub fn cover(b: Biome) -> (f32, f32) {
     match b {
         Biome::Forest | Biome::Jungle | Biome::Taiga => (0.7, 0.4),
@@ -35,11 +38,14 @@ pub fn cover(b: Biome) -> (f32, f32) {
 }
 /// Where the wind is asked over a biome's ground: the ear `high` over it, m, the ground's roughness by its cover, a world's way of the breeze, by its seed.
 pub fn spot_over(b: Biome, high: f32, seed: u32) -> Spot {
-    let (trees, grass) = cover(b);
+    spot_on(cover(b), matches!(b, Biome::Ice | Biome::Tundra), high, seed)
+}
+/// The same over ground with so much of it trees and low growth, or ice.
+pub fn spot_on((trees, grass): (f32, f32), icy: bool, high: f32, seed: u32) -> Spot {
     let a = f64::from(seed % 360).to_radians();
     // (The chart's x is east, its z south.)
     let from = Vec3::new(a.sin() as f32, 0.0, -a.cos() as f32);
-    Spot { breeze: BREEZE, high, rough: rough_of(trees, grass, matches!(b, Biome::Ice | Biome::Tundra)), rise: 0.0, from }
+    Spot { breeze: BREEZE, high, rough: rough_of(trees, grass, icy), rise: 0.0, from }
 }
 /// The air at an ear, by the world's pressure (the Earth's 1) and warmth; none in the void; or the ear under its sea.
 pub fn air_of(airless: bool, pressure: f64, celsius: f32, water: bool) -> Air {
@@ -62,29 +68,36 @@ pub fn met((from, dir, far): (Vec3, Vec3, f32), ear: f64, sea: Option<f64>, high
     }
     None
 }
-/// The land round the ear, read from the world's map: its sea, its cover by the biome; and what a ray meets of its ground.
+/// The land round the ear: as its lay was asked; what a ray meets of its ground, by its map's coarse heights.
 pub struct Round<'a> {
     pub under: &'a Under,
+    pub lay: &'a Lay,
     pub chart: Chart,
     pub r: f64,
     pub ear: [f64; 3],
     pub sea: Option<f64>,
-    pub biome: Biome,
+    /// How far the ground under the ear stands over its map's coarse height there, m: the hills between two of the map's cells.
+    lift: f64,
 }
+/// m from the ear at which the map's own heights are as good as what is known of the ground under it.
+const KNOWN: f64 = 400.0;
 impl Round<'_> {
-    /// The ground's height so far east and north of the ear.
+    /// The ground's height so far east and north of the ear: its map's, lifted as it is under the ear (by the map alone an ear on a hill was some metres in the
+    /// air, and one in a hollow under the ground, all it heard hidden from it).
     pub fn high(&self, east: f64, north: f64) -> f64 {
+        self.coarse(east, north) + self.lift * (-base::sums::length([east, north]) / KNOWN).exp()
+    }
+    fn coarse(&self, east: f64, north: f64) -> f64 {
         self.under.coarse(self.chart.way([self.ear[0] + east, self.ear[2] - north], self.r))
     }
 }
 impl Land for Round<'_> {
     fn at(&self, east: f32, north: f32) -> Patch {
-        let h = self.high(f64::from(east), f64::from(north));
-        if self.sea.is_some_and(|s| h < s) {
-            return Patch { water: Water::Sea, ..BARE };
-        }
-        let (trees, grass) = cover(self.biome);
-        Patch { trees, grass, ..BARE }
+        // (Not at hand yet, from high up and at speed: its sea alone, by its map.)
+        self.lay.at(east, north).unwrap_or_else(|| {
+            let sea = self.sea.is_some_and(|s| self.coarse(f64::from(east), f64::from(north)) < s);
+            Patch { water: if sea { Water::Sea } else { Water::Dry }, of: Of::Unknown, ..BARE }
+        })
     }
 }
 impl Around for Round<'_> {
@@ -101,6 +114,8 @@ pub struct There<'a> {
     pub world: World,
     /// The ground's height under the ear, m, as the ear's own.
     pub ground: f64,
+    /// What the boots meet there.
+    pub underfoot: Ground,
     /// Its gate's middle, where one stands.
     pub gate: Option<[f64; 3]>,
     /// Its sun over the horizon, degrees; whether it goes round.
@@ -118,14 +133,18 @@ impl There<'_> {
         let ear = [ex, f.at.y, ez];
         let look = f.at.in_sky();
         let celsius = place.gate.place.warmth as f32;
-        let land = Round { under, chart, r, ear, sea: under.sea(), biome: env.biome };
+        let mut land = Round { under, lay: &f.lay, chart, r, ear, sea: under.sea(), lift: 0.0 };
+        // (Over its sea the ground read is its top: none of it is a hill; nor is one known where its map is not at hand.)
+        land.lift = if f.lay.at(0.0, 0.0).is_none() || land.sea.is_some_and(|s| under.high <= s) { 0.0 } else { under.high - land.coarse(0.0, 0.0) };
         let ground = land.high(0.0, 0.0);
+        let icy = matches!(land.at(0.0, 0.0).of, Of::Cover(c) if COVERS[usize::from(c)].ground == Ground::Snow);
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, land.sea.is_some_and(|w| ear[1] < w));
         There {
             listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air },
-            spot: spot_over(env.biome, (ear[1] - ground).max(0.0) as f32, facts.seed),
+            spot: spot_on(f.lay.ring().stands(), icy, (ear[1] - ground).max(0.0) as f32, facts.seed),
             world: World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed: facts.seed },
             ground,
+            underfoot: f.lay.underfoot().unwrap_or_else(|| ground_of(env.biome)),
             gate: f.gated.as_ref().map(|g| [0.0, g.horizon.centre(), 0.0]),
             sun: f.over.light.hour.sun.at[1].clamp(-1.0, 1.0).asin().to_degrees(),
             turns: place.gate.place.locked.is_none(),
