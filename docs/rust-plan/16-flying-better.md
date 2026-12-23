@@ -11,7 +11,7 @@ current HUD, should information be directly overlayed on land for example?"; the
 | [03-the-outside-camera.md](16-flying-better/03-the-outside-camera.md) | Phase 1 step by step: what there is to build on, five steps, what must hold |
 | [04-the-feel-of-speed.md](16-flying-better/04-the-feel-of-speed.md) | Phase 2 step by step: one set of numbers for speed; the view, the seat, the air, the sound, space |
 | [05-speed-read-and-the-arrival.md](16-flying-better/05-speed-read-and-the-arrival.md) | Phase 3 step by step: a true time left, the quicker way in, one bar, the jumper that brings itself in |
-| [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring |
+| [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring; how they are organised, drawn to be tried ([mockup](16-flying-better/displays/mockup.html)), waiting for the owner's look |
 | [07-on-the-land.md](16-flying-better/07-on-the-land.md) | Phase 5 step by step: where to set down, the way, seeing in the dark, names, the sweep |
 
 ## In short

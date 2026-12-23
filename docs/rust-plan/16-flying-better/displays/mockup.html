@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The jumper's displays: a place each</title>
+<!-- The jumper's displays organised anew (docs/rust-plan/16-flying-better/06-the-displays.md), a mockup to try with the keys, 2026-12-23. Drawn over pictures of
+     the web game from the pilot's seat (docs/jumper-plan/14-hud/pictures), in the Rust HUD's colours and sizes. The places, their distances, the ground ahead
+     and the orbit are samples. `#still=<name>` draws one moment (`STILLS`), for the pictures beside it. Illustrations only: nothing of it is in the game. -->
+<style>
+  @font-face { font-family: 'Chakra Petch'; font-weight: 600; src: url('../../../../rust/ui/src/fonts/ChakraPetch-SemiBold.ttf'); }
+  @font-face { font-family: 'Chakra Petch'; font-weight: 500; src: url('../../../../rust/ui/src/fonts/ChakraPetch-Medium.ttf'); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #01070d; color: #d3f4ff; font: 500 14px/1.45 'Chakra Petch', 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 1640px; margin: 0 auto; padding: 14px 20px 28px; }
+  .bar { display: flex; gap: 18px; align-items: center; margin: 0 0 10px; flex-wrap: wrap; }
+  h1 { font: 600 16px/1.2 'Chakra Petch', sans-serif; letter-spacing: .04em; color: #16d8ff; margin: 0 auto 0 0; }
+  label { color: #9fe0ff; display: flex; gap: 8px; align-items: center; }
+  select { background: #041421; color: #fff; border: 1px solid #1c5c86; font: inherit; padding: 4px 8px; }
+  canvas { display: block; width: 100%; aspect-ratio: 1584 / 861; outline: none; cursor: default; }
+  canvas:focus-visible { outline: 1px solid #1c5c86; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>The jumper's displays</h1>
+    <label>Seen in <select id="scene"><option value="flight">flight</option><option value="hover">hover</option><option value="space">space</option></select></label>
+    <label>Speed <select id="slow"><option value="1">as in the game</option><option value="5">five times slower</option></select></label>
+  </div>
+  <canvas id="view" tabindex="0" aria-label="The view from the pilot's seat, its displays called with the keys"></canvas>
+</main>
+<script>
+const W = 1584, H = 861;
+const PICTURES = { flight: '../../../jumper-plan/14-hud/pictures/flight.jpg', hover: '../../../jumper-plan/14-hud/pictures/ground.jpg', space: '../../../jumper-plan/14-hud/pictures/space.jpg' };
+// The HUD's own colours (rust/desk/src/hud_painter.rs).
+const GOLD = '#ffbe2e', PALE = '#9fe0ff', CYAN = '#16d8ff', BLUE = '#2a7dff', LIGHT = '#7cc4ff', DANGER = '#ff5a36', WHITE = '#ffffff';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+
+// ---------- The glass's edge, measured on the pictures ----------
+const PILLAR = [[68, 0], [100, 100], [140, 200], [191, 290], [249, 400], [322, 500], [391, 580], [450, 652]];
+const SILL = [[450, 652], [559, 681], [962, 682], [1008, 703], [1140, 703], [1281, 672], [1552, 672], [1560, 686], [1584, 686]];
+const smooth = (p, n) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+  for (let k = 0; k < n; k++) { const u = k / n, u2 = u * u, u3 = u2 * u; o.push([0, 1].map((j) => 0.5 * (2 * b[j] + (-a[j] + c[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u2 + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * u3))); } } return o; };
+const PILLAR_LINE = [...smooth(PILLAR, 12), PILLAR[7]];
+const pillarX = (y) => { for (let i = 1; i < PILLAR_LINE.length; i++) { const a = PILLAR_LINE[i - 1], b = PILLAR_LINE[i]; if (b[1] >= y) return mix(a[0], b[0], (y - a[1]) / ((b[1] - a[1]) || 1)); } return 450; };
+const normalAt = (y) => { const dx = pillarX(y + 4) - pillarX(y - 4), l = Math.hypot(dx, 8); return [8 / l, -dx / l]; };
+// So far into the glass off the pillar, by how high on the window.
+const offPillar = (y, d) => { const [nx, ny] = normalAt(y); return [pillarX(y) + nx * d, y + ny * d]; };
+const GO_IN = 64;
+const goSpine = (y) => { let best = 1e9, x = 0; for (let v = y; v < y + 70 && v < 650; v += 1) { const p = offPillar(v, GO_IN); if (Math.abs(p[1] - y) < best) { best = Math.abs(p[1] - y); x = p[0]; } } return x; };
+// The jumper's spine: the pillar's own slope turned about, up from the corner of the sill's shelf (the far pillar is out of the view: 59 degrees to the right).
+const SHELF = [1281, 667];
+const shipSpine = (y) => SHELF[0] + (450 - pillarX(clamp(y, 0, 652))) * 0.92;
+
+// ---------- Drawing ----------
+const canvas = document.getElementById('view');
+let g = canvas.getContext('2d');
+let A = 1; // how strong what is drawn now is
+const alpha = (a, f) => { const was = A; A *= a; if (A > 0.004) f(); A = was; };
+const line = (pts, c, w = 1.6, { op = 1, glow = 4, dash } = {}) => { if (pts.length < 2) return; g.save(); g.globalAlpha = A * op; g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.shadowColor = c; g.shadowBlur = glow * SCALE; if (dash) g.setLineDash(dash);
+  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); g.restore(); };
+// A line that fades down the window: how strong it is at each height, one stroke in all.
+const faded = (pts, c, w, stops, glow = 4) => { if (pts.length < 2) return; const y0 = stops[0][0], y1 = stops[stops.length - 1][0], f = g.createLinearGradient(0, y0, 0, y1), hex = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  for (const [y, a] of stops) f.addColorStop(clamp((y - y0) / (y1 - y0)), `rgba(${hex},${a})`); g.save(); g.globalAlpha = A; g.strokeStyle = f; g.lineWidth = w; g.lineJoin = 'round'; g.shadowColor = c; g.shadowBlur = glow * SCALE; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); g.restore(); };
+const shape = (pts, c, { op = 1, glow = 4 } = {}) => { g.save(); g.globalAlpha = A * op; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = glow * SCALE; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); g.restore(); };
+const ring = (x, y, r, c, w = 1.5, { op = 1, glow = 4, fill = 0, from = 0, to = Math.PI * 2 } = {}) => { g.save(); g.globalAlpha = A * op; g.strokeStyle = c; g.fillStyle = c; g.lineWidth = w; g.shadowColor = c; g.shadowBlur = glow * SCALE; g.beginPath(); g.arc(x, y, r, from, to);
+  if (w) g.stroke(); if (fill) { g.globalAlpha = A * op * fill; g.fill(); } g.restore(); };
+const font = (size, weight = 600) => `${weight} ${size}px 'Chakra Petch', 'Segoe UI', sans-serif`;
+const wide = (s, size, ls = 0) => { g.save(); g.font = font(size); g.letterSpacing = `${ls}px`; const w = g.measureText(s).width; g.restore(); return w; };
+const word = (x, y, s, { size = 11.5, c = WHITE, op = 1, to = 'left', ls = 0, glow = 1.6 } = {}) => { g.save(); g.globalAlpha = A * op; g.font = font(size); g.letterSpacing = `${ls}px`; g.textAlign = to; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = glow * SCALE; g.fillText(s, x, y); const w = g.measureText(s).width; g.restore(); return w; };
+// A display's pane: soft edges, faint over sky, darker over land.
+const pane = (pts, strong, soft = 13) => { g.save(); g.globalAlpha = A * strong; g.fillStyle = '#030a16'; g.filter = `blur(${soft * SCALE}px)`; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); g.restore(); };
+
+// What a row's node is: the same mark as on the glass and as the two icons over the list.
+const mark = (x, y, kind, c, k = 1, on = true) => { const o = { op: on ? 1 : 0.4 };
+  if (kind === 'gate') { ring(x, y, 5.2 * k, c, 1.7 * k, o); for (const a of [-90, 30, 150]) { const r = a * Math.PI / 180; shape([[x + 7.4 * k * Math.cos(r), y + 7.4 * k * Math.sin(r)], [x + 4.6 * k * Math.cos(r - 0.42), y + 4.6 * k * Math.sin(r - 0.42)], [x + 4.6 * k * Math.cos(r + 0.42), y + 4.6 * k * Math.sin(r + 0.42)]], c, o); } }
+  else if (kind === 'place') line([[x, y - 5 * k], [x + 5 * k, y], [x, y + 5 * k], [x - 5 * k, y], [x, y - 5 * k]], c, 1.5 * k, o);
+  else if (kind === 'planet') { ring(x, y, 3.6 * k, c, 0, { ...o, fill: 1 }); line([[x - 8 * k, y + 2.6 * k], [x - 4.4 * k, y + 1.5 * k]], c, 1.2 * k, o); line([[x + 4.4 * k, y - 1.5 * k], [x + 8 * k, y - 2.6 * k]], c, 1.2 * k, o); }
+  else if (kind === 'moon') ring(x, y, 3 * k, c, 1.5 * k, { ...o, fill: 0.35 }); };
+
+// ---------- The three displays' icons: bare, the place they come from their only frame ----------
+const ICONS = {
+  go: (x, y, c, k) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) line([[x + a * 12 * k, y + b * 6 * k], [x + a * 12 * k, y + b * 12 * k], [x + a * 6 * k, y + b * 12 * k]], c, 1.8 * k); shape([[x, y - 4 * k], [x + 4 * k, y], [x, y + 4 * k], [x - 4 * k, y]], c); },
+  ship: (x, y, c, k) => { const p = (a, b) => [x + a * k, y + b * k]; line([p(-15, -8), p(6, -8), p(16, 3), p(12, 7), p(-12, 7), p(-15, -8)], c, 1.8 * k); line([p(6, -8), p(8, 2), p(16, 3)], c, 1.3 * k, { op: 0.8 }); },
+  under: (x, y, c, k) => { const p = (a, b) => [x + a * k, y + b * k]; line([p(-15, 5), p(-8, 1), p(-3, 3), p(4, -7), p(9, 0), p(15, 2)], c, 1.8 * k); line([p(-15, 10), p(15, 10)], c, 1.3 * k, { op: 0.7 }); },
+};
+const NAMES = { go: 'Where to go', ship: 'The jumper', under: 'What is under it' };
+const WAYS = { go: [-1, 0], ship: [1, 0], under: [0, 1] };
+
+// ---------- What the samples say ----------
+// Nearest first; the Stargate always the first. `at`: where on the glass; or `dock`: at its edge, and which way it points.
+const LAND = [
+  { n: 'Stargate', kind: 'gate', f: '', d: '2.6 km', t: '1 min 25 s', dock: [1134, 686, 90] },
+  { n: 'River', kind: 'place', f: 'flows NE', d: '5 km', t: '2 min 45 s', at: [1004, 470] },
+  { n: 'Ridge', kind: 'place', f: 'granite · 1,620 m', d: '14 km', t: '7 min 40 s', at: [1336, 384] },
+  { n: 'Waterfall', kind: 'place', f: '64 m', d: '31 km', t: '2 min 10 s', dock: [1134, 686, 90] },
+  { n: 'Lake', kind: 'place', f: '18 km long', d: '46 km', t: '2 min 20 s', at: [640, 340] },
+  { n: 'Coast', kind: 'place', f: '', d: '112 km', t: '2 min 40 s', at: [1490, 318] },
+  { n: 'Crater', kind: 'place', f: '41 km wide', d: '390 km', t: '3 min', dock: [196, 306, 200] },
+  { n: 'Volcano', kind: 'place', f: 'active · 3,141 m', d: '1,189 km', t: '3 min 50 s', at: [1180, 306] },
+  { n: 'Basin', kind: 'place', f: '620 km wide', d: '1,840 km', t: '4 min', dock: [160, 246, 200] },
+];
+const SKY = [
+  { n: 'Moon I', kind: 'moon', f: '', d: '99,301 km', t: '4 min', at: [1010, 92] },
+  { n: 'Moon II', kind: 'moon', f: '', d: '198,107 km', t: '4 min 10 s', dock: [208, 318, 200] },
+  { n: 'Moon III', kind: 'moon', f: '', d: '244,170 km', t: '4 min 15 s', dock: [330, 508, 170] },
+  { n: 'Planet 3', kind: 'planet', f: 'ice', d: '406 ls', t: '5 min 20 s', at: [1262, 60] },
+  { n: 'Planet 3 I', kind: 'moon', f: '', d: '406 ls', t: '5 min 20 s', at: [1276, 72] },
+  { n: 'Planet 1', kind: 'planet', f: 'rock', d: '510 ls', t: '5 min 35 s', at: [620, 48] },
+  { n: 'Planet 4', kind: 'planet', f: 'gas', d: '1,204 ls', t: '6 min 10 s', dock: [792, 26, -90] },
+  { n: 'Planet 5', kind: 'planet', f: 'gas', d: '2,360 ls', t: '6 min 40 s', dock: [1450, 640, 60] },
+];
+const GATE_FAR = { flight: ['2.6 km', '1 min 25 s'], hover: ['11 m', ''], space: ['398 km', '3 min 5 s'] };
+const AHEAD = [0.3, 0.32, 0.34, 0.4, 0.42, 0.38, 0.45, 0.52, 0.6, 0.58, 0.56, 0.5, 0.47, 0.55, 0.66, 0.74, 0.7, 0.6, 0.52, 0.47, 0.44, 0.4, 0.37, 0.35, 0.36, 0.33];
+
+// ---------- What is so: which display is out and how far, the row in hand, what is picked ----------
+const S = {
+  scene: 'flight', out: { go: { v: 0, to: 0 }, ship: { v: 0, to: 0 }, under: { v: 0, to: 0 } }, last: ['go'], hand: 'go',
+  sel: 0, pos: 0, keep: 'all', picked: null, pickedAt: -1, ship: { power: 1, lights: 0, ramp: 0 }, shipSel: 0, shipPos: 0, parts: { power: 1, lights: 0, ramp: 0 }, refuse: 0,
+  ring: { v: 0, to: 0, way: null, push: [0, 0] }, now: 0, by: 'keys', over: null, landed: 0,
+};
+const rows = () => { const near = { ...LAND[0], d: GATE_FAR[S.scene][0], t: GATE_FAR[S.scene][1], ...(S.scene === 'hover' ? { dock: [313, 486, 190] } : {}) };
+  const land = [near, ...LAND.slice(1)]; return S.keep === 'land' ? land : S.keep === 'sky' ? SKY : [...land, ...SKY]; };
+const SHIP = [['power', 'Power', 'U', ['off', 'on']], ['lights', 'Lights', 'T', ['off', 'on']], ['ramp', 'Ramp', 'K', ['closed', 'open']]];
+const isOut = (k) => S.out[k].to > 0;
+const call = (k, show = true) => { for (const o in S.out) if (!show && o === k) S.out[o].to = 0;
+  if (show) { S.out[k].to = 1; S.last = [k, ...S.last.filter((o) => o !== k)]; if (k !== 'under') S.hand = k; const out = S.last.filter(isOut); if (out.length > 2) S.out[out[2]].to = 0; }
+  else if (S.hand === k) S.hand = isOut('go') ? 'go' : isOut('ship') ? 'ship' : S.hand; };
+const tapped = () => { const any = Object.keys(S.out).filter(isOut); if (any.length) { S.back = any; for (const k of any) S.out[k].to = 0; } else for (const k of [...(S.back || ['go'])].reverse()) call(k); };
+const pick = () => { const r = rows()[S.sel]; if (!r) return; if (S.picked === r.n) { S.picked = null; return; } S.picked = r.n; S.pickedAt = S.now; S.out.go.to = 1; setTimeout(() => { if (S.picked === r.n) call('go', false); }, 420 * SLOW); };
+const flip = (to) => { const k = SHIP[S.shipSel][0]; S.ship[k] = to ?? 1 - S.ship[k]; };
+
+// ---------- One frame ----------
+const loaded = {};
+let SCALE = 1, SLOW = 1;
+const still = new URLSearchParams(location.hash.slice(1)).get('still');
+// How dark a pane: over sky the owner's 22 %, over land 2.3 times that (the ninth mend).
+const PANE_OF = { flight: 0.28, hover: 0.52, space: 0.34 };
+
+const glass = () => { g.beginPath(); PILLAR_LINE.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); SILL.slice(1).forEach((p) => g.lineTo(p[0], p[1])); g.lineTo(W, 0); g.closePath(); };
+
+const background = () => { const img = loaded[S.scene]; if (!img) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; } g.drawImage(img, 0, 0, W, H);
+  // (The web game's heading tape and its hints, covered with the picture's own.)
+  const [dx, dy] = S.scene === 'hover' ? [0, -52] : [-400, 0];
+  g.drawImage(tape(img, dx, dy), 580, 0, 424, 62); };
+const tapes = {};
+const tape = (img, dx, dy) => { const k = S.scene; if (tapes[k]) return tapes[k]; const c = document.createElement('canvas'); c.width = 424; c.height = 62; const q = c.getContext('2d'); const f = img.naturalWidth / W;
+  q.drawImage(img, (580 + dx) * f, -dy * f, 424 * f, 62 * f, 0, 0, 424, 62); q.globalCompositeOperation = 'destination-in'; for (const [x0, y0, x1, y1] of [[0, 0, 60, 0], [424, 0, 364, 0], [0, 62, 0, 44]]) { const l = q.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(1, '#000'); q.fillStyle = l; q.fillRect(0, 0, 424, 62); }
+  return (tapes[k] = c); };
+
+// The rail, its two tabs, as they are now.
+const rail = () => {
+  const out = []; for (let y = 30; y < 640; y += 6) out.push(offPillar(y, 5));
+  const tabs = [[454, 647], [553, 673], [572, 655], [730, 655], [742, 676], [774, 676], [780, 669], [804, 669], [810, 676], [813, 676], [819, 655], [1104, 655], [1126, 698], [1139, 698], [1280, 667], [1551, 667], [1559, 681], [1584, 681]];
+  faded([...out, ...tabs], BLUE, 1.8, [[60, 0], [390, 0.82], [690, 0.85]]);
+  line([[458, 640], [548, 664]], LIGHT, 1, { op: 0.5, glow: 1 }); line([[1140, 690], [1281, 660], [1548, 660]], LIGHT, 1, { op: 0.45, glow: 1 });
+  const inner = []; for (let y = 150; y < 638; y += 8) inner.push(offPillar(y, 12)); const hide = 1 - 0.7 * ease(S.out.go.v); faded(inner, LIGHT, 1, [[150, 0], [440, 0.45 * hide], [480, 0.5], [640, 0.5]], 1);
+  shape([[453, 640], [459, 646], [453, 652], [447, 646]], LIGHT, { glow: 6 });
+  // The mode and the throttle; speed and height.
+  pane([[576, 658], [728, 658], [728, 676], [576, 676]], 0.3, 6); pane([[824, 658], [1100, 658], [1100, 676], [824, 676]], 0.3, 6);
+  const F = { flight: ['FLIGHT', '30', '30.4', 'm/s', '', '2,394', 'm', 'R 616 m'], hover: ['HOVER', '0', '0.0', 'm/s', 'R', '3.6', 'm', 'alt 576 m'], space: ['SPACE', '100', '4.90', 'km/s', '', '390.2', 'km', 'AP 663.5 km'] }[S.scene];
+  word(586, 671, F[0], { c: LIGHT, ls: 2.6 }); let x = 718; x -= word(x, 671, '%', { size: 11, c: PALE, to: 'right' }) + 4; x -= word(x, 671, F[1], { size: 12, c: GOLD, to: 'right' }) + 5; word(x, 671, 'THR', { size: 11, c: PALE, to: 'right' });
+  x = 832; x += word(x, 671, F[2], { size: 17, c: GOLD }) + 4; word(x, 671, F[3], { size: 12, c: PALE });
+  x = 914; if (F[4]) x += word(x, 671, F[4], { size: 12, c: CYAN }) + 4; x += word(x, 671, F[5], { size: 17, c: GOLD }) + 4; x += word(x, 671, F[6], { size: 12, c: PALE }) + 12; word(x, 671, F[7], { size: 11, c: CYAN, op: 0.85 });
+};
+// (Drawn once and kept: it changes with the scene, and as the list comes out.)
+const kept = { of: '', on: null };
+const railKept = () => { const of = `${S.scene} ${S.out.go.v.toFixed(1)} ${SCALE} ${canvas.width}`; if (kept.of !== of) { kept.on ??= document.createElement('canvas'); kept.on.width = canvas.width; kept.on.height = canvas.height; const was = [g, A]; g = kept.on.getContext('2d'); A = 1; g.setTransform(SCALE, 0, 0, SCALE, 0, 0); rail(); [g, A] = was; kept.of = of; }
+  g.save(); g.globalAlpha = A; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(kept.on, 0, 0); g.restore(); };
+// The light along the rail where a display leaves it: with the words, not before them.
+const lit = (k, v) => { const t = clamp(v); if (t <= 0) return; const o = { op: 0.35 + 0.65 * Math.sin(Math.PI * clamp(t * 1.05)), glow: 7 };
+  if (k === 'go') { const half = mix(4, 60, ease(t)); const p = []; for (let y = 176 - half; y <= 176 + half; y += 6) p.push(offPillar(y, 5)); line(p, LIGHT, 2.8, o); }
+  if (k === 'ship') { const half = mix(4, 78, ease(t)); line([[1281, 667], [1281 + half, 667]], LIGHT, 2.8, o); line([[1281, 667], [1281 - half * 0.6, 667 + half * 0.6 * 0.22]], LIGHT, 2.8, o); }
+  if (k === 'under') { line([[774, 676], [780, 669], [804, 669], [810, 676]], LIGHT, 2.8, o); } };
+
+// Where a display leaves from says its title: a small tab, underlined gold.
+const title = (x, y, s, v, to = 1) => { const w = wide(s, 11.5, 2) + 20; const a = to > 0 ? x : x - w - 20; line([[a, y], [a + 10, y - 11], [a + 10 + w, y - 11], [a + 20 + w, y]], BLUE, 1.8, { op: v }); word(a + 20, y, s, { c: WHITE, ls: 2, op: v }); line([[a + 14, y + 5], [a + 14 + w, y + 5]], GOLD, 1, { op: 0.6 * v, glow: 2 }); return [a, a + 20 + w]; };
+
+// ---------- Left: where to go. One list along the pillar, the row in hand always at the same height, the others sliding past it ----------
+const PITCH = 27, GO_WIDE = 272;
+// (Its far side follows the pillar as its near one does: the owner, 2026-12-22, "have it follow the curves, and the text too".)
+const goFar = (y) => goSpine(y) + GO_WIDE;
+// (It rests at its top, and at its end, with no empty rows: the row in hand moves there, and the list under it everywhere between.)
+const YTOP = 212, HELD = 3;
+const goPlace = (d) => { const n = rows().length, first = clamp(S.pos - HELD, 0, Math.max(0, n - 2 * HELD - 1)), i = S.pos + d; return YTOP + (i - first) * PITCH + 10 * (clamp(i - S.pos + 1) + clamp(i - S.pos)); };
+const going = () => { const o = S.out.go; if (o.v <= 0.01) return; const v = ease(o.v), words = ease(o.v * 1.7), hand = S.hand === 'go'; const list = rows();
+  alpha(words * (hand ? 1 : 0.8), () => {
+    const top = 200, foot = Math.min(440, goPlace(list.length - 1 - S.pos) + 12);
+    const near = [], far = []; for (let y = top; y <= foot; y += 12) { near.push([goSpine(y) + 16, y]); far.unshift([goFar(y) + 8, y]); } pane([...near, ...far], PANE_OF[S.scene], 17); });
+  const slide = (1 - v) * -22;
+  g.save(); g.translate(slide, 0);
+  alpha(v, () => { const [, x1] = title(pillarX(176) + 8, 176, 'WHERE TO GO', 1);
+    // Two icons: this world's, the sky's. Both lit, all is in the list.
+    const ix = x1 + 34; for (const [i, k] of ['land', 'sky'].entries()) { const on = S.keep === 'all' || S.keep === k; const x = ix + i * 30; mark(x, 169, k === 'land' ? 'place' : 'planet', on ? CYAN : LIGHT, 1.45, on); if (S.over === k) word(ix + 56, 173, k === 'land' ? 'This world' : 'The sky', { size: 11, c: PALE }); if (S.keep === k) line([[x - 9, 182], [x + 9, 182]], GOLD, 1, { op: 0.7, glow: 2 }); }
+    const sp = []; const end = Math.min(456, goPlace(list.length - 1 - S.pos) + 14); for (let y = 180; y <= mix(180, end, v); y += 6) sp.push([goSpine(y), y]); const o1 = hand ? 1 : 0.6; faded(sp, BLUE, 1.8, [[180, o1], [end - 34, o1], [end + 6, 0]]); });
+  alpha(words, () => list.forEach((r, i) => { const d = i - S.pos; const y = goPlace(d); if (y < 186 || y > 452) return; const near = clamp(1 - Math.abs(d)), n = list.length, more = S.pos > HELD + 0.02 && n > 2 * HELD + 1, less = S.pos < n - 1 - HELD - 0.02 && n > 2 * HELD + 1, up = clamp((y - 192) / (more ? 34 : 4)), low = clamp((446 - y) / (less ? 40 : 4)), seen = Math.min(up, low); if (seen <= 0) return;
+    const x = goSpine(y), end = goFar(y), chosen = S.picked === r.n, c = chosen ? GOLD : CYAN;
+    alpha(seen * mix(0.78, 1, near) * (hand ? 1 : 0.75), () => {
+      pane([[x - 7, y - 6], [x + 7, y - 6], [x + 7, y + 6], [x - 7, y + 6]], 0.35 * near, 3);
+      mark(x, y, r.kind, near > 0.5 && hand ? (chosen ? GOLD : WHITE) : c, mix(0.9, 1.25, near));
+      word(x + 26, y + 4 - near * 3, r.n, { size: mix(11.5, 15, near), c: chosen ? GOLD : WHITE });
+      word(end, y + 4 - near * 3, r.d, { size: mix(11, 12, near), c: CYAN, to: 'right' });
+      if (near > 0.05) alpha(near, () => { word(x + 27, y + 15, r.f, { size: 11, c: PALE }); word(end, y + 15, r.t, { size: 11, c: PALE, to: 'right' }); }); }); }));
+  g.restore();
+  // The row in hand runs on to its place on the glass.
+  const r = list[S.sel]; if (r && hand) alpha(ease(o.v * 1.4 - 0.4) * clamp(1 - Math.abs(S.sel - S.pos) * 1.6), () => { const c = S.picked === r.n ? GOLD : CYAN;
+    if (r.at) { const [x, y] = r.at, from = [goFar(goPlace(0)) + 12, goPlace(0) + 1], far = Math.hypot(x - from[0], y - from[1]) || 1, p = [];
+      for (let i = 0; i <= 40; i++) { const t = i / 40; p.push([mix(from[0], x, t), mix(from[1], y, ease(t))]); }
+      const cut = p.filter((q) => Math.hypot(q[0] - x, q[1] - y) > 19); if (far > 40) { let run = []; for (const q of cut) { if (Math.hypot(q[0] - 792, q[1] - VECTOR[S.scene]) < 44) { line(run, c, 1.3, { op: 0.65, dash: [5, 6], glow: 2 }); run = []; } else run.push(q); } line(run, c, 1.3, { op: 0.65, dash: [5, 6], glow: 2 }); }
+      brackets(x, y, 13, c); }
+    else dockOf(r, c, true); }); };
+const VECTOR = { flight: 300, hover: 430, space: 330 };
+const brackets = (x, y, r, c) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) line([[x + a * r, y + b * (r - 6)], [x + a * r, y + b * r], [x + a * (r - 6), y + b * r]], c, 1.7); };
+const dockOf = (r, c, only) => { const [x, y, deg] = r.dock, dx = Math.cos(deg * Math.PI / 180), dy = Math.sin(deg * Math.PI / 180); shape([[x + dx * 9, y + dy * 9], [x - dx * 5 - dy * 8, y - dy * 5 + dx * 8], [x - dx * 2, y - dy * 2], [x - dx * 5 + dy * 8, y - dy * 5 - dx * 8]], c, { glow: only ? 9 : 4 }); };
+
+// ---------- Right: the jumper itself, drawn, its parts lit as they are; under it what can be turned on or off ----------
+const SHIP_NEAR = 190;
+const shipRow = (i) => 446 + i * 30;
+const jumper = (x, y, k) => { const p = (a, b) => [x + a * k, y + b * k], P = S.parts, bad = S.refuse > 0 ? DANGER : null;
+  const hull = P.power > 0.5 ? CYAN : LIGHT;
+  const pod = P.power * ({ flight: 1, hover: 0, space: 1 }[S.scene]);
+  line([p(-70, -22), p(28, -22), p(72, 9), p(56, 24), p(-60, 24), p(-70, -22)], hull, 1.6, { op: 0.5 + 0.5 * P.power });
+  line([p(28, -22), p(38, 6), p(72, 9)], hull, 1.2, { op: 0.75 * (0.5 + 0.5 * P.power) }); line([p(-66, -4), p(33, -4)], hull, 1, { op: 0.35 }); line([p(16, -22), p(20, 24)], hull, 1, { op: 0.35 });
+  // Its pods, let down and lit in flight; tucked in its side as it hovers.
+  const py = mix(8, 21, pod); line([p(-46, py), p(12, py), p(20, py + 6), p(12, py + 12), p(-46, py + 12), p(-46, py)], pod > 0.5 ? GOLD : hull, 1.4, { op: mix(0.4, 1, pod) }); if (pod > 0.05) shape([p(-46, py + 2), p(-60, py + 6), p(-46, py + 10)], GOLD, { op: 0.8 * pod, glow: 8 });
+  // Its ramp: down, amber if it must be shut.
+  const a = P.ramp * 1.02, rx = -60, ry = 24, l = 47; const up = Math.atan2(-46, -10), an = up - a * 1.55; line([p(rx, ry), p(rx + l * Math.cos(an), ry + l * Math.sin(an))], bad || (P.ramp > 0.05 ? GOLD : hull), P.ramp > 0.05 ? 2.2 : 1.4, { op: P.ramp > 0.05 ? 1 : 0.5 });
+  if (P.lights > 0.02) for (const d of [-8, 0, 8]) line([p(77, 8 + d * 0.35), p(77 + 24, 10 + d)], GOLD, 1.3, { op: 0.9 * P.lights, glow: 6 }); };
+const shipOut = () => { const o = S.out.ship; if (o.v <= 0.01) return; const v = ease(o.v), words = ease(o.v * 1.7), hand = S.hand === 'ship', top = 352;
+  alpha(words * (hand ? 1 : 0.8), () => pane([[shipSpine(top) - SHIP_NEAR + 4, top], [shipSpine(top) - 14, top], [shipSpine(518) - 14, 518], [shipSpine(518) - SHIP_NEAR + 4, 518]], PANE_OF[S.scene], 17));
+  g.save(); g.translate(0, (1 - v) * 16);
+  alpha(v, () => { title(shipSpine(334) + 6, 334, 'THE JUMPER', 1, -1);
+    const sp = []; for (let y = 660; y >= mix(660, 338, v); y -= 6) sp.push([shipSpine(y), y]); const o1 = hand ? 1 : 0.6; faded(sp, BLUE, 1.8, [[338, o1], [520, o1], [566, 0.45], [660, 0.45]]); });
+  alpha(words, () => { jumper(shipSpine(386) - 104, 384, 0.92);
+    SHIP.forEach(([k, name, , said], i) => { const y = shipRow(i), x = shipSpine(y), on = S.ship[k], near = hand ? clamp(1 - Math.abs(i - S.shipPos)) : 0, bad = k === 'ramp' && S.refuse > 0;
+      const c = bad ? DANGER : on ? GOLD : LIGHT; ring(x, y, 4.6, c, 1.5, { fill: on ? 1 : 0.12, glow: on ? 8 : 3 }); if (near > 0.02) ring(x, y, 8.6, WHITE, 1.2, { op: near });
+      word(x - SHIP_NEAR, y + 4, name, { size: mix(11.5, 15, near), c: WHITE, op: mix(0.85, 1, near) }); word(x - 20, y + 4, said[on], { size: 12, c: bad ? DANGER : on ? GOLD : PALE, to: 'right' });
+      if (near > 0.02) line([[x - SHIP_NEAR, y + 11], [x - 12, y + 11]], CYAN, 1, { op: 0.45 * near, glow: 2 }); }); });
+  g.restore(); };
+
+// ---------- Under the way ahead: what is under it. Hover, the ground's relief (as now); flight, the same block cut along its way; space, its path round the world ----------
+const BOX = [648, 936, 640];
+const underWords = (x, y, name, two, c = WHITE) => { word(x, y, name, { size: 15, c }); two.forEach(([s, col], i) => word(x, y + 18 + i * 16, s, { size: 11.5, c: col || CYAN })); };
+const relief = () => { const cx = 792, fy = 632, depth = 100, rx = 146; const h = (u, v) => 0.5 * Math.exp(-((u + 0.6) ** 2 + (v - 0.8) ** 2) / 0.08) - 0.2 * Math.exp(-((u - 0.5) ** 2 + (v - 0.4) ** 2) / 0.06); const P = (u, v) => [cx + u * rx * (1 - 0.24 * v), fy - v * depth - h(u, v) * 40];
+  shape([P(-1, 0), P(1, 0), P(1, 1), P(-1, 1)], '#0a4a63', { op: 0.42, glow: 0 });
+  for (let i = 0; i <= 8; i++) { const v = i / 8, p = []; for (let k = 0; k <= 24; k++) p.push(P(-1 + k / 12, v)); line(p, CYAN, i % 8 ? 0.8 : 1.6, { op: i % 8 ? 0.45 : 0.95, glow: i % 8 ? 1 : 4 }); }
+  for (let i = 0; i <= 10; i++) { const u = -1 + i / 5, p = []; for (let k = 0; k <= 12; k++) p.push(P(u, k / 12)); line(p, CYAN, i % 10 ? 0.8 : 1.6, { op: i % 10 ? 0.45 : 0.95, glow: i % 10 ? 1 : 4 }); }
+  for (const [u, v] of [[0.1, 0.3], [0.3, 0.3], [0.1, 0.55], [0.3, 0.55]]) shape([P(u - 0.1, v - 0.1), P(u + 0.1, v - 0.1), P(u + 0.1, v + 0.12), P(u - 0.1, v + 0.12)], '#2fe07a', { op: 0.35, glow: 0 });
+  const [qx, qy] = P(-0.4, 0.62); ring(qx, qy - 9, 9, GOLD, 1.7); const [jx, jy] = P(0, 0.5); shape([[jx - 11, jy - 13], [jx + 9, jy - 13], [jx + 13, jy - 8], [jx + 9, jy - 4], [jx - 11, jy - 4]], GOLD, { op: 0.9 }); line([[jx, jy - 3], [jx, jy + 6]], GOLD, 1.2, { dash: [2, 2] }); };
+const slice = (v) => { const [x0, x1, y0] = BOX, high = 92, n = AHEAD.length, at = (i) => [x0 + (x1 - x0) * i / (n - 1), y0 - AHEAD[i] * high * ease(clamp(v * 1.6 - i / n * 0.6))]; const p = AHEAD.map((_, i) => at(i));
+  g.save(); g.globalAlpha = A * 0.55; const f = g.createLinearGradient(0, y0 - high, 0, y0); f.addColorStop(0, 'rgba(22,216,255,.75)'); f.addColorStop(1, 'rgba(10,74,99,.25)'); g.fillStyle = f; g.beginPath(); g.moveTo(x0, y0); p.forEach((q) => g.lineTo(q[0], q[1])); g.lineTo(x1, y0); g.closePath(); g.fill(); g.restore();
+  line(p, CYAN, 1.7); line([[x0, y0], [x1, y0]], CYAN, 1.4, { op: 0.8 }); for (let i = 1; i < 4; i++) line([[x0 + (x1 - x0) * i / 4, y0], [x0 + (x1 - x0) * i / 4, y0 - 5]], CYAN, 1, { op: 0.8, glow: 1 });
+  const j = y0 - high * 1.09; line([[x0 + 18, j], [x1, j]], GOLD, 1.3, { dash: [5, 5], op: 0.85, glow: 2 }); shape([[x0 - 2, j - 5], [x0 + 9, j - 5], [x0 + 15, j], [x0 + 9, j + 4], [x0 - 2, j + 4]], GOLD);
+  const [hx, hy] = p[15]; line([[hx, hy - 3], [hx, hy - 9]], CYAN, 1.1); word(hx, hy - 12, '1,620 m', { size: 10.5, c: PALE, to: 'center' }); word(x1, y0 - 5, '20 km', { size: 10.5, c: PALE, to: 'right' }); };
+// The world's curve under it and its path over it, both to one scale (390 km up, its highest 663.5 km, a world of 6,371 km), ahead to the right as the slice is.
+const orbit = (v) => { const [x0, x1, y0] = BOX, R = 330, cx = 792, cy = 612 + R, p = (deg, km) => { const r = R + km / 6371 * R, w = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(w), cy + r * Math.sin(w)]; };
+  const land = []; for (let d = -25; d <= 25; d++) land.push(p(d, 0)); g.save(); g.globalAlpha = A * 0.5; const f = g.createLinearGradient(0, 606, 0, 648); f.addColorStop(0, 'rgba(22,216,255,.7)'); f.addColorStop(1, 'rgba(10,74,99,.1)'); g.fillStyle = f; g.beginPath(); g.moveTo(x0, y0 + 6); land.forEach((q) => g.lineTo(q[0], q[1])); g.lineTo(x1, y0 + 6); g.closePath(); g.fill(); g.restore(); line(land, CYAN, 1.7);
+  const km = (d) => 663.5 * (1 - ((d + 3) / 23.5) ** 2), from = -18.2, way = []; for (let i = 0; i <= 60; i++) { const d = mix(from, 20.5, i / 60); way.push(p(d, Math.max(0, km(d)))); } line(way.slice(0, 1 + Math.ceil(60 * ease(v))), GOLD, 1.7);
+  const [hx, hy] = way[60]; if (v > 0.5) for (const s of [-1, 1]) line([[hx - 5, hy - 5 * s], [hx + 5, hy + 5 * s]], DANGER, 2.2);
+  const [ax, ay] = p(-3, 663.5); mark(ax, ay, 'place', CYAN, 0.8); word(ax, ay - 9, 'AP', { size: 10.5, c: PALE, to: 'center' }); const [jx, jy] = way[0]; shape([[jx - 8, jy - 5], [jx + 3, jy - 5], [jx + 9, jy], [jx + 3, jy + 4], [jx - 8, jy + 4]], GOLD, { glow: 6 }); };
+const under = () => { const o = S.out.under, v = ease(o.v), words = ease(o.v * 1.7);
+  if (S.scene === 'hover') { relief(); word(960, 638, 'CLEAR TO LAND', { c: CYAN, ls: 1.6, size: 11 }); }
+  if (o.v <= 0.01) return;
+  const x = 962, y = S.scene === 'hover' ? 552 : 572;
+  alpha(words, () => pane(S.scene === 'hover' ? [[x, y - 8], [x + 160, y - 8], [x + 160, y + 36], [x, y + 36]] : [[BOX[0] + 6, 546], [BOX[1], 546], [BOX[1] + 30, 558], [x + 150, 558], [x + 150, 612], [BOX[1] + 30, 612], [BOX[1], 634], [BOX[0] + 6, 634]], PANE_OF[S.scene], 17));
+  if (S.scene !== 'hover') alpha(v, () => { line([[780, 668], [770, 644]], CYAN, 1, { op: 0.4 }); line([[804, 668], [814, 644]], CYAN, 1, { op: 0.4 }); (S.scene === 'flight' ? slice : orbit)(o.v); });
+  g.save(); g.translate(0, (1 - v) * 10);
+  alpha(words, () => { if (S.scene === 'space') { word(x, y + 2, 'meets the ground', { size: 15, c: DANGER }); word(x, y + 20, 'in 13 min 11 s · 6.02 km/s', { c: PALE }); }
+    else underWords(x, y, S.scene === 'hover' ? 'Jungle' : 'Temperate forest', S.scene === 'hover' ? [['947 hPa · 1.14 g · light haze'], ['limestone · rain 2.2 m · 30 °C', PALE]] : [['741 hPa · 1.1 g · light haze'], ['granite · rain 1.4 m · 12 °C', PALE]]); });
+  g.restore(); };
+
+// ---------- What the world has on it: where it goes, its places, the target ----------
+const world = () => { const vy = VECTOR[S.scene];
+  if (S.scene === 'flight') { for (const [a, b] of [[560, 700], [884, 1584]]) line([[a, 300], [b, 300]], CYAN, 1.2, { op: 0.55, glow: 2 }); const lowest = S.out.under.v > 0.2 ? 520 : 640; for (const [y, w, n] of [[406, 14], [434, 19], [466, 24], [506, 31, '1 min · 1.8 km'], [566, 42]]) if (y < lowest) { line([[792 - w, y], [792 + w, y]], CYAN, n ? 1.8 : 1.3, { op: n ? 0.9 : 0.55, glow: 2 }); if (n) word(792 + w + 10, y + 4, n, { size: 10.5, c: PALE }); } word(792, 330, '130', { size: 11, c: PALE, to: 'center' }); }
+  if (S.scene === 'space') { const low = S.out.under.v > 0.2 ? 520 : 676; line([[792, vy + 12], [792, low]], GOLD, 2, { op: 0.75 }); for (let y = vy + 60; y < low - 10; y += 66) line([[785, y - 6], [792, y], [799, y - 6]], GOLD, 1.7); }
+  ring(792, vy, 1.6, GOLD, 1.8, { fill: 1 }); for (const s of [-1, 1]) line([[792 + s * 5, vy - 4.5], [792 + s * 8.5, vy], [792 + s * 5, vy + 4.5]], GOLD, 1.3);
+  const all = S.keep === 'all' ? rows() : [...LAND, ...SKY]; const quiet = S.out.go.v > 0.3 || S.out.ship.v > 0.3;
+  for (const r of all) { const chosen = S.picked === r.n, inHand = S.out.go.v > 0.4 && S.hand === 'go' && rows()[S.sel]?.n === r.n; const space = S.scene === 'space', here = space ? r.kind !== 'place' : S.scene === 'flight' ? r.kind !== 'moon' && r.kind !== 'planet' : r.kind === 'gate';
+    if (r.at && (here || chosen || inHand)) { const [x, y] = r.at; mark(x, y, r.kind, chosen ? GOLD : CYAN, 0.95, true); const named = chosen || inHand || (!quiet && (r.n === 'River' || r.n === 'Ridge' || r.n === 'Moon I')) || (quiet && (r.n === 'River' || r.n === 'Ridge' || r.n === 'Moon I')); if (chosen) brackets(x, y, 13, GOLD);
+      if (named) { word(x + 18, y - 4, r.n, { size: 11.5, c: chosen ? GOLD : WHITE }); if (chosen) word(x + 18, y + 11, `${r.d} · ${r.t}`, { size: 11, c: PALE }); } }
+    if (r.dock && (r.kind === 'gate' || chosen)) { const [x, y] = r.dock; const low = y > 600, far = chosen && r.t ? `${r.d} · ${r.t}` : r.d; dockOf(r, GOLD); if (low) { const w = word(1150, 663, r.n, { size: 11.5, c: GOLD }); word(1150 + w + 7, 663, far, { size: 11, c: PALE }); } else { word(x + 18, y + 2, r.n, { size: 11.5, c: GOLD }); word(x + 18, y + 17, far, { size: 11, c: PALE }); } } } };
+
+// ---------- H held: the ring. Pushed left it comes on the left, right on the right, down under the way ahead ----------
+const RING = [792, 420], RING_R = 62;
+const ringOut = () => { const r = S.ring; if (r.v <= 0.01) return; const v = ease(r.v), [x, y] = RING, R = mix(44, RING_R, v);
+  alpha(v, () => { g.save(); g.globalAlpha = A * 0.34; const f = g.createRadialGradient(x, y, 10, x, y, 150); f.addColorStop(0, '#030a16'); f.addColorStop(0.55, 'rgba(3,10,22,.8)'); f.addColorStop(1, 'rgba(3,10,22,0)'); g.fillStyle = f; g.fillRect(x - 150, y - 150, 300, 300); g.restore();
+    for (const k in WAYS) { const [a, b] = WAYS[k], on = r.way === k, mid = Math.atan2(b, a), px = x + a * (R + 34), py = y + b * (R + 32); ring(x, y, R, on ? WHITE : BLUE, on ? 2.6 : 1.7, { from: mid - 0.62, to: mid + 0.62, op: on ? 1 : 0.8, glow: on ? 9 : 4 }); ICONS[k](px, py, on ? WHITE : isOut(k) ? GOLD : CYAN, on ? 1.18 : 1);
+      if (on) { const s = NAMES[k]; if (k === 'under') word(px, py + 34, s, { size: 12, to: 'center' }); else word(px + a * 28, py + 4, s, { size: 12, to: a < 0 ? 'right' : 'left' }); lit(k, 0.55); } }
+    const p = r.push, l = Math.hypot(p[0], p[1]) || 1, m = Math.min(l, 44); ring(x + p[0] / l * m, y + p[1] / l * m, 3.2, GOLD, 0, { fill: 1, glow: 8 }); if (m > 6) line([[x, y], [x + p[0] / l * (m - 5), y + p[1] / l * (m - 5)]], GOLD, 1.2, { op: 0.5 }); }); };
+
+// ---------- The game's hints, bottom right ----------
+const hintsNow = () => { if (S.ring.to) return [['Push', '↔', 'towards one, let go']]; const out = Object.keys(S.out).filter(isOut), l = [];
+  if (isOut('go') && S.hand === 'go') l.push(['Press', '↑ ↓', 'Another place'], ['Press', '← →', 'This world, the sky'], ['Press', 'Enter', 'Go there']);
+  if (isOut('ship') && S.hand === 'ship') l.push(['Press', '↑ ↓', 'Another'], ['Press', 'Enter', 'Turn on or off']);
+  if (out.length) l.push(['Press', 'H', 'Put away']); else l.push(['Press', 'H', 'Where to go'], ['Hold', 'H', 'The displays']); return l; };
+const hints = () => { const base = { flight: '#0a0c12', hover: '#1a1a1a', space: '#07080b' }[S.scene]; const l = g.createLinearGradient(1300, 0, 1420, 0); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(1, base); g.save(); g.globalAlpha = 0.86; g.fillStyle = l; g.fillRect(1300, 742, 284, 119); g.restore();
+  const list = hintsNow(); list.forEach(([verb, key, what], i) => { const y = H - 18 - (list.length - 1 - i) * 26; g.save(); g.font = font(14, 500); g.textAlign = 'right'; g.fillStyle = '#eef6fb'; g.shadowColor = '#000'; g.shadowBlur = 4 * SCALE; g.fillText(what, W - 22, y); const a = g.measureText(what).width; g.font = font(12.5); const kw = Math.max(19, g.measureText(key).width + 12), kx = W - 22 - a - 8 - kw; g.shadowBlur = 0; g.fillStyle = '#7fe9ff'; g.fillRect(kx, y - 15, kw, 19); g.fillStyle = '#02131c'; g.textAlign = 'center'; g.fillText(key, kx + kw / 2, y - 1); g.font = font(14, 500); g.textAlign = 'right'; g.fillStyle = '#8fb9cc'; g.shadowBlur = 4 * SCALE; g.fillText(verb, kx - 7, y); g.restore(); }); };
+
+const draw = () => { g.setTransform(SCALE, 0, 0, SCALE, 0, 0); A = 1; background(); g.save(); glass(); g.clip();
+  alpha(1 - 0.65 * ease(S.ring.v), () => { world(); railKept(); for (const k in S.out) if (S.out[k].v < 0.999 || S.out[k].to) lit(k, S.out[k].v); under(); going(); shipOut(); });
+  ringOut(); g.restore(); hints(); };
+
+// ---------- The clock: each display's one value, from 0 to 1, goes to where it is asked from where it is, 0.2 s all the way ----------
+const step = (dt) => { S.now += dt; const go = (o, s) => { o.v += clamp(o.to - o.v, -dt / s, dt / s); }; for (const k in S.out) go(S.out[k], 0.2); go(S.ring, 0.12); const near = 1 - Math.exp(-dt / 0.05); S.pos += (S.sel - S.pos) * near; S.shipPos += (S.shipSel - S.shipPos) * near; for (const k in S.parts) S.parts[k] += (S.ship[k] - S.parts[k]) * (1 - Math.exp(-dt / (k === 'ramp' ? 0.35 : 0.08))); };
+
+const fit = () => { const w = still ? W : canvas.clientWidth; SCALE = still ? 1 : Math.min(2, w * (devicePixelRatio || 1) / W); canvas.width = Math.round(W * SCALE); canvas.height = Math.round(H * SCALE); };
+const STILLS = {
+  rest: { scene: 'flight' },
+  go: { scene: 'flight', go: 1, sel: 2 },
+  sky: { scene: 'flight', go: 1, keep: 'sky', sel: 3 },
+  picked: { scene: 'flight', picked: 'Ridge' },
+  under: { scene: 'flight', under: 1 },
+  hover: { scene: 'hover', ship: 1, go: 1, hand: 'ship', shipSel: 2, sel: 0, set: { lights: 1, ramp: 0 } },
+  ramp: { scene: 'hover', ship: 1, under: 1, hand: 'ship', shipSel: 2, set: { lights: 0, ramp: 1 }, refuse: 1 },
+  space: { scene: 'space', go: 1, under: 1, sel: 9 },
+  ring: { scene: 'flight', ring: 'go', push: [-40, 3] },
+  half: { scene: 'flight', go: 0.4, sel: 2 },
+};
+const take = (n) => { const q = STILLS[n]; S.scene = q.scene; for (const k in S.out) { S.out[k].v = q[k] || 0; S.out[k].to = q[k] ? 1 : 0; } S.keep = q.keep || 'all'; S.sel = S.pos = q.sel || 0; S.hand = q.hand || 'go'; S.shipSel = S.shipPos = q.shipSel || 0; Object.assign(S.ship, { power: 1, lights: 0, ramp: 0 }, q.set); Object.assign(S.parts, S.ship); S.refuse = q.refuse || 0; S.picked = q.picked || null; S.ring.v = S.ring.to = q.ring ? 1 : 0; S.ring.way = q.ring || null; S.ring.push = q.push || [0, 0]; };
+
+// ---------- The hands: keys, then the mouse ----------
+let heldAt = 0, timer = 0, from = null;
+const ringOn = () => { S.ring.to = 1; S.ring.way = null; S.ring.push = [0, 0]; from = null; };
+const push = (x, y) => { S.ring.push = [x, y]; const l = Math.hypot(x, y); S.ring.way = l < 20 ? null : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'go' : 'ship') : y > 0 ? 'under' : null; };
+const letGo = () => { clearTimeout(timer); if (S.ring.to) { S.ring.to = 0; const k = S.ring.way; if (k) call(k, !(isOut(k) && (S.hand === k || k === 'under'))); } else if (performance.now() - heldAt < 250 * Math.max(1, SLOW / 2)) tapped(); heldAt = 0; };
+const move = (by) => { if (S.hand === 'go' && isOut('go')) S.sel = clamp(S.sel + by, 0, rows().length - 1); else if (isOut('ship')) S.shipSel = clamp(S.shipSel + by, 0, SHIP.length - 1); };
+const keepOnly = (k) => { const name = rows()[S.sel]?.n; S.keep = S.keep === k ? 'all' : k; const i = rows().findIndex((r) => r.n === name); S.sel = Math.max(0, i); S.pos = S.sel; };
+addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; const k = e.key; const ours = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'h', 'H', 'x', 'X']; if (!ours.includes(k)) return; e.preventDefault();
+  if (k === 'h' || k === 'H') { if (e.repeat || heldAt) return; heldAt = performance.now(); timer = setTimeout(ringOn, 250); return; }
+  if (S.ring.to) { const w = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowDown: [0, 40], ArrowUp: [0, 0] }[k]; if (w) push(...w); return; }
+  if (k === 'x' || k === 'X') { if (!e.repeat) go({ flight: 'hover', hover: 'space', space: 'flight' }[S.scene]); return; }
+  if (k === 'ArrowUp') move(-1); if (k === 'ArrowDown') move(1);
+  if (S.hand === 'go' && isOut('go')) { if (k === 'ArrowLeft') keepOnly('land'); if (k === 'ArrowRight') keepOnly('sky'); if (k === 'Enter' && !e.repeat) pick(); }
+  else if (isOut('ship')) { if (k === 'ArrowLeft') flip(0); if (k === 'ArrowRight') flip(1); if (k === 'Enter' && !e.repeat) flip(); } });
+addEventListener('keyup', (e) => { if (e.key === 'h' || e.key === 'H') letGo(); });
+addEventListener('blur', () => { clearTimeout(timer); S.ring.to = 0; heldAt = 0; });
+const spot = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
+const iconUnder = (p) => { const x = pillarX(176) + 8 + wide('WHERE TO GO', 11.5, 2) + 40 + 34; return isOut('go') && Math.abs(p[1] - 170) < 16 ? (Math.abs(p[0] - x) < 15 ? 'land' : Math.abs(p[0] - x - 30) < 15 ? 'sky' : null) : null; };
+const rowUnder = ([x, y]) => { if (isOut('go') && y > 186 && y < 458 && x > goSpine(y) - 12 && x < goFar(y) + 14) { let best = 1e9, at = -1; rows().forEach((_, i) => { const d = Math.abs(goPlace(i - S.pos) - y); if (d < best) { best = d; at = i; } }); return best < 20 ? ['go', at] : null; }
+  if (isOut('ship')) for (let i = 0; i < SHIP.length; i++) { const ry = shipRow(i); if (Math.abs(y - ry) < 15 && x > shipSpine(ry) - SHIP_NEAR - 10 && x < shipSpine(ry) + 14) return ['ship', i]; } return null; };
+canvas.addEventListener('mousemove', (e) => { const p = spot(e); if (S.ring.to) { from ??= p; push(p[0] - from[0], p[1] - from[1]); return; } S.over = iconUnder(p); const r = rowUnder(p); canvas.style.cursor = r || S.over ? 'pointer' : 'default'; if (r && r[0] === 'ship') { S.hand = 'ship'; S.shipSel = r[1]; } });
+canvas.addEventListener('click', (e) => { canvas.focus(); const p = spot(e), icon = iconUnder(p); if (icon) return keepOnly(icon);
+  const r = rowUnder(p); if (!r) return; S.hand = r[0]; if (r[0] === 'ship') { S.shipSel = r[1]; flip(); } else if (S.sel === r[1]) pick(); else S.sel = r[1]; });
+canvas.addEventListener('wheel', (e) => { if (isOut('go') || isOut('ship')) { e.preventDefault(); move(Math.sign(e.deltaY)); } }, { passive: false });
+const pickScene = document.getElementById('scene');
+const go = (s) => { S.scene = s; pickScene.value = s; S.picked = null; };
+pickScene.onchange = () => { go(pickScene.value); canvas.focus(); };
+document.getElementById('slow').onchange = (e) => { SLOW = +e.target.value; canvas.focus(); };
+
+const start = async () => { await Promise.all([document.fonts.load("600 12px 'Chakra Petch'"), document.fonts.load("500 12px 'Chakra Petch'"), ...Object.entries(PICTURES).map(([k, src]) => new Promise((ok) => { const i = new Image(); i.onload = () => { loaded[k] = i; ok(); }; i.onerror = ok; i.src = src; }))]);
+  fit(); addEventListener('resize', fit);
+  if (still) { take(still); draw(); return; }
+  canvas.focus(); let was = performance.now(); const beat = (t) => { step(Math.min(0.1, (t - was) / 1000) / SLOW); was = t; draw(); requestAnimationFrame(beat); }; requestAnimationFrame(beat); };
+window.ready = start();
+window.takeSheet = (names, k = 0.5) => { const s = document.createElement('canvas'), n = Math.ceil(names.length / 2); s.width = W * k * 2; s.height = H * k * n; const q = s.getContext('2d'); return Promise.all(names.map((m, i) => new Promise((ok) => { const im = new Image(); im.onload = () => { q.drawImage(im, (i % 2) * W * k, Math.floor(i / 2) * H * k, W * k, H * k); ok(); }; im.src = takeStill(m); }))).then(() => s.toDataURL('image/jpeg', 0.9)); };
+window.takeStill = (n) => { take(n); const s = SCALE; canvas.width = W; canvas.height = H; SCALE = 1; draw(); const u = canvas.toDataURL('image/jpeg', 0.92); SCALE = s; fit(); return u; };
+</script>
+</body>
+</html>
