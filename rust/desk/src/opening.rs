@@ -34,6 +34,8 @@ struct Settling {
     since: Instant,
     quiet: u32,
     shown: Forward,
+    /// In a page, how far its shaders have come while they are still being made: nothing is drawn, nor made by the card, till they are in.
+    shaders: Option<f64>,
     #[cfg(target_arch = "wasm32")]
     told: crate::web::Waits,
 }
@@ -82,6 +84,9 @@ impl Flown {
             return Some(Loading { which, step, within });
         }
         let s = self.opening.settling.as_ref()?;
+        if let Some(within) = s.shaders {
+            return Some(Loading { which: s.which, step: ROUND - 1, within });
+        }
         Some(Loading { which: s.which, step: s.shown.step, within: s.shown.within })
     }
     /// Its world just made (opened anew rather than in place: `Flown::new`): what round the eye waits for told as a world opened in place's.
@@ -92,6 +97,7 @@ impl Flown {
             since: Instant::now(),
             quiet: 0,
             shown: Forward::default(),
+            shaders: None,
             #[cfg(target_arch = "wasm32")]
             told: Default::default(),
         });
@@ -124,9 +130,12 @@ impl Flown {
         ]
     }
     /// A beat of what round the eye is waited for: settled once nothing waited for `QUIET` beats, or after `LONGEST`.
-    fn settling(&mut self, pool: &Pool) {
+    fn settling(&mut self, pool: &Pool, scene: &Scene) {
         if !self.settles() {
             return;
+        }
+        if let Some(s) = &mut self.opening.settling {
+            s.shaders = (cfg!(target_arch = "wasm32") && !self.drawn && scene.programs.waiting()).then(|| scene.programs.come());
         }
         let waits = self.waited();
         for (_, name, _) in waits.into_iter().filter(|w| w.0) {
@@ -172,7 +181,7 @@ impl Flown {
 
     /// A beat of it: the world asked for got ready, then gone over to; the eye at its start, flying.
     pub(crate) fn opened(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
-        self.settling(pool);
+        self.settling(pool, scene);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
         if !self.opening.ahead.has(ID) {

@@ -30,6 +30,12 @@ pub fn opened(card: &Card, pool: &Pool, given: Given, screen: wgpu::TextureForma
 /// with the view while they are compiled (`Flown::new_told`: a loading screen's frame drawn, and all of its world made that needs none of them).
 pub fn waited_told(scene: &mut Scene, pool: &Pool, told: &mut dyn FnMut(&mut Scene)) -> Result<(), String> {
     let from = Instant::now();
+    // (A page's browser gives none back while the page's thread is held: they are taken as they come, a frame after the other, behind the loading
+    // screen; `Flown::settling`.)
+    if cfg!(target_arch = "wasm32") {
+        told(scene);
+        return Ok(());
+    }
     while taken(scene, pool, told)? {}
     println!("ready in {:.2} s", from.elapsed().as_secs_f64());
     for s in scene.programs.slots.iter().filter(|s| s.took > 0) {

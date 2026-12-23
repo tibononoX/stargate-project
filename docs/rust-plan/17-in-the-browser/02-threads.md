@@ -9,7 +9,7 @@ On a computer the game makes its world on its other threads: 6 while one plays, 
 | Need | How it stands |
 |---|---|
 | **Rust's own library built again for shared memory** (`-Z build-std`, `+atomics`) | Only the nightly compiler does it. No date is given for the stable one |
-| **A nightly compiler, pinned to a date**, beside today's 1.98.1, for the page alone | The desktop game, its tests and the other sessions keep 1.98.1 |
+| **A nightly compiler, pinned to a date**, beside today's 1.98.1, for the page alone | **There since 2026-12-23** (the owner: "yes, install it for the browser version only"): nightly-2026-12-20 (1.103.0), 670 MB, in a folder of its own, F:\devWeb\stargate-build\browser\rustup, found by `RUSTUP_HOME` alone. The desktop game, its tests and the other sessions keep 1.98.1: it would bring them nothing they lack, but perhaps shorter builds (not measured) |
 | **One memory for all threads**, told to the linker | Since 2026 it must be asked for by name (`--shared-memory --import-memory --max-memory=…` and five exports): left out, the build passes and has no threads \[W1\]. So a check of the made file goes with the build |
 | **Each thread a Worker of the browser** on that memory | `std::thread::spawn` has none to give. A short piece of our own, or one of two small libraries (`wasm_safe_thread`, MIT or Apache \[W2\]; `wasm-bindgen-spawn` \[W3\]) |
 | **The page apart from all others** (two headers) | `serve.mjs` sends them already; the test site would for that one path |

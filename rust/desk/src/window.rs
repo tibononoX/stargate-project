@@ -342,7 +342,10 @@ impl Running {
                 f.saved_anew(saved);
             }
             #[cfg(not(feature = "watch"))]
-            scene.programs.take();
+            for _wrong in scene.programs.take().1 {
+                #[cfg(target_arch = "wasm32")]
+                crate::web::said(&_wrong.1);
+            }
         }
         if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
             let _heard = self.profiler.span(Lane::Frame, &"what is heard");
