@@ -7,9 +7,9 @@ use base::stream::Stream;
 use base::sums::{cos, sin, sqrt};
 
 use super::super::makers::{Domes, Palm, Tuft, domes, palm, tuft};
-use super::super::more::{Beads, Lilies, Pencils, Stalks, beads, lilies, pencils, stalks};
+use super::super::more::{Lilies, Pencils, Stalks, lilies, pencils, stalks};
 use super::super::parts::{Rosette, card, limb, turned};
-use super::{End, Form, Head, Herb, MODEL};
+use super::{End, Form, Head, Herb, MODEL, bursts};
 use crate::flora::{Level, Mesh, V3, add, mat, mix, mul, unit};
 use crate::mesh::mat::{FROND, HEAD, STEM, WHORL};
 use crate::place::lerp;
@@ -46,12 +46,10 @@ pub(super) fn grown(k: &Herb, l: &mut Level) -> Mesh {
         Form::Lichen | Form::Cushion | Form::Moss => heaps(k, l),
         Form::Hummock => hummock(k, l),
         Form::Paddles | Form::Hearts => big_leaves(k, l),
-        Form::Reed | Form::Plume | Form::Clubs | Form::Mops | Form::Rushes => in_water(k, l),
+        Form::Reed | Form::Plume | Form::Clubs | Form::Rushes => in_water(k, l),
         Form::Pads => lilies(seed(k), &Lilies { pads: f64::from(k.many), size: k.leaf, spread: 0.5 * k.wide, flowers: f64::from(k.stems), cols: k.cols }, l),
-        Form::Candles => {
-            let slim = k.slim * k.high;
-            beads(seed(k), &Beads { candles: f64::from(k.many), joints: f64::from(k.leaves), high: k.high, r: slim, patch: k.wide * k.high, cols: k.cols }, l)
-        }
+        Form::Candles => bursts::glassworts(k, l),
+        Form::Mops => bursts::papyrus(k, l),
         Form::Pencils => pencils(seed(k), &Pencils { n: f64::from(k.many), high: k.high / 1.1, inner: 0.15 * k.wide, outer: 0.5 * k.wide, bark: k.skin }, l),
         Form::Knees => knees(k, l),
         Form::Tuft | Form::Tussock | Form::Cotton | Form::Feather => of_grass(k, l),
@@ -60,11 +58,11 @@ pub(super) fn grown(k: &Herb, l: &mut Level) -> Mesh {
 fn seed(k: &Herb) -> f64 {
     f64::from(k.seed ^ MODEL)
 }
-fn stream(k: &Herb) -> Stream {
+pub(super) fn stream(k: &Herb) -> Stream {
     Stream::new(k.seed, MODEL)
 }
 /// A place in its patch: the first in its middle, each its own.
-fn foot(k: &Herb, r: &mut Stream, i: u32) -> V3 {
+pub(super) fn foot(k: &Herb, r: &mut Stream, i: u32) -> V3 {
     let (a, d) = (r.share() * TAU, r.share());
     let d = if i == 0 { 0.0 } else { sqrt(d) * 0.5 * k.wide * k.high };
     [cos(a) * d, -0.005, sin(a) * d]
@@ -87,14 +85,14 @@ fn blade(k: &Herb, (m, l): (&mut Mesh, &mut Level), (from, az, lift, long): (V3,
     card(m, &pts, |_| half * long, face, col, own, |_| unit(add(mul(out, 0.5), [0.0, 1.1, 0.0])));
 }
 /// A stem or a stalk between places, its colour its year's: it dies back or stands dead with its leaves.
-fn stem(m: &mut Mesh, l: &mut Level, pts: &[V3], thick: (f64, f64)) {
+pub(super) fn stem(m: &mut Mesh, l: &mut Level, pts: &[V3], thick: (f64, f64)) {
     let own = l.own(STEM);
     limb(m, pts, thick, 3, own);
 }
-fn mesh(k: &Herb) -> Mesh {
+pub(super) fn mesh(k: &Herb) -> Mesh {
     Mesh { out: Vec::new(), bark: k.skin }
 }
-fn tone(k: &Herb, t: f64) -> V3 {
+pub(super) fn tone(k: &Herb, t: f64) -> V3 {
     mix(k.cols[1], k.cols[0], t)
 }
 
@@ -441,7 +439,7 @@ fn big_leaves(k: &Herb, l: &mut Level) -> Mesh {
     let crown = Rosette { n: f64::from(k.leaves), up: k.lift[0], low: k.lift[1], bend: k.ranges.droop, long, wide: k.slim * long, segs: 3.0, mat: 50.0, cols: k.cols, stalk: Some(0.6), thick: Some(0.013 * k.high), hang: Some(0.65), stiff: false };
     palm(seed(k), &Palm { tall: 0.04 * k.high, r0: 0.05 * k.high, r1: 0.05 * k.high, bark: mul(k.skin, 0.8), crown, ..Palm::default() }, l)
 }
-/// What stands in water or by it: reeds, a great plumed tuft, cattails, mops, rushes.
+/// What stands in water or by it: reeds, a great plumed tuft, cattails, rushes.
 fn in_water(k: &Herb, l: &mut Level) -> Mesh {
     let n = f64::from(k.many);
     let straw = match k.ranges.end {
@@ -476,7 +474,6 @@ fn in_water(k: &Herb, l: &mut Level) -> Mesh {
         }
         Form::Reed => stalks(seed(k), &Stalks { leaves: f64::from(k.leaves), leaf_long: k.leaf * k.high, head: Some(mat::SPIKE), head_long: Some(size), head_wide: Some(0.25), ..o }, l),
         Form::Clubs => stalks(seed(k), &Stalks { blades: Some(2.0 * n), every: Some(3.0), club: Some([0.3, 0.19, 0.11]), head_long: Some(size), high: 0.86 * k.high, ..o }, l),
-        Form::Mops => stalks(seed(k), &Stalks { mop: Some(16.0), high: 0.93 * k.high, straw: None, ..o }, l),
         _ => stalks(seed(k), &Stalks { every: Some(2.0), head: Some(mat::SPIKE), head_long: Some(size), head_wide: Some(0.4), straw: Some(mul(k.cols[0], 0.95)), ..o }, l),
     }
 }
@@ -502,17 +499,13 @@ fn of_grass(k: &Herb, l: &mut Level) -> Mesh {
     };
     let high = k.leaf * k.high;
     let head = match k.form {
-        Form::Cotton => Some(mat::GLOBE),
         Form::Feather => Some(mat::SPIKE),
         _ => None,
     };
     let foot = 0.5 * k.wide * k.high * 0.24;
     let grass = Tuft { blades: f64::from(k.leaves), high, foot, spread: k.lift[0], arch: k.ranges.droop, wide: k.slim * high, cols: k.cols, dead_col: Some(straw), ..Tuft::default() };
-    let mut m = if head == Some(mat::GLOBE) {
-        tuft(seed(k), &Tuft { dead: Some(0.14), stems: Some(f64::from(k.stems)), stem_high: Some(k.high), head, head_long: Some(k.head[0]), head_wide: Some(0.45), ..grass }, l)
-    } else {
-        tuft(seed(k), &grass, l)
-    };
+    let cotton = k.form == Form::Cotton;
+    let mut m = tuft(seed(k), &Tuft { dead: cotton.then_some(0.14), ..grass }, l);
     // (What is dead lies over round its foot in arches, the most round a tussock.)
     let mut r = stream(k);
     let dead = match k.form {
@@ -526,20 +519,24 @@ fn of_grass(k: &Herb, l: &mut Level) -> Mesh {
         let w = k.slim * high * 0.7;
         arch(&mut m, l, ([cos(a) * foot, 0.0, sin(a) * foot], a + 0.6 * (d[1] - 0.5), 0.8 + 0.4 * d[2], high * (0.5 + 0.3 * d[3])), 2.3, |t| w * (1.0 - 0.55 * t), (mul(straw, 0.8 + 0.3 * d[2]), mat::BLADE));
     }
-    if head != Some(mat::GLOBE) {
-        // (Its culms, a feather grass's each ending in long silver awns, all combed to one side by the wind.)
-        let wind = r.share() * TAU;
-        for _ in 0..if l.mid { k.stems / 2 } else { k.stems } {
-            let d: [f64; 4] = core::array::from_fn(|_| r.share());
-            let (a, tall) = (d[0] * TAU, k.high * (0.8 + 0.2 * d[1]));
-            let from = [cos(a) * 0.6 * foot, -0.01, sin(a) * 0.6 * foot];
-            let top = add(from, [cos(a) * tall * 0.22, tall, sin(a) * tall * 0.22]);
-            limb(&mut m, &[from, add(mix(from, top, 0.55), [0.0, 0.03 * tall, 0.0]), top], (0.0035, 0.002), 3, mat::SMOOTH_BARK);
-            if let Some(head) = head {
-                for j in 0..if l.mid { 1 } else { 2 } {
-                    let long = k.head[0] * (0.8 + 0.4 * d[2]);
-                    arch(&mut m, l, (top, wind + 0.9 * (d[3] - 0.5) + 0.35 * f64::from(j), 1.1 - 0.35 * f64::from(j), long), 1.5, |_| 0.055 * long, ([1.0; 3], head));
-                }
+    // (Its culms, a feather grass's each ending in long silver awns, all combed to one side by the wind, a cotton grass's in white tufts.)
+    let wind = r.share() * TAU;
+    for _ in 0..if l.mid { k.stems / 2 } else { k.stems } {
+        let d: [f64; 4] = core::array::from_fn(|_| r.share());
+        let (a, tall) = (d[0] * TAU, k.high * (0.8 + 0.2 * d[1]));
+        let from = [cos(a) * 0.6 * foot, -0.01, sin(a) * 0.6 * foot];
+        let top = add(from, [cos(a) * tall * 0.22, tall, sin(a) * tall * 0.22]);
+        let culm = [from, add(mix(from, top, 0.55), [0.0, 0.03 * tall, 0.0]), top];
+        if cotton {
+            stem(&mut m, l, &culm, (0.0028, 0.0014));
+            bursts::cotton(k, (&mut m, l), top, (wind + 6.0 * d[3], d[2]));
+            continue;
+        }
+        limb(&mut m, &culm, (0.0035, 0.002), 3, mat::SMOOTH_BARK);
+        if let Some(head) = head {
+            for j in 0..if l.mid { 1 } else { 2 } {
+                let long = k.head[0] * (0.8 + 0.4 * d[2]);
+                arch(&mut m, l, (top, wind + 0.9 * (d[3] - 0.5) + 0.35 * f64::from(j), 1.1 - 0.35 * f64::from(j), long), 1.5, |_| 0.055 * long, ([1.0; 3], head));
             }
         }
     }

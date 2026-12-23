@@ -4,7 +4,7 @@
 use std::time::Instant;
 
 use forms::flora::STRIDE;
-use forms::flora::cacti::{CHOLLA_MOST, FULL_MOST, HABITS, LOW_FORMS, LowCactus, LowForm, MID_MOST, RANGES, low_cacti, pull};
+use forms::flora::cacti::{CHOLLA_MOST, FULL_MOST, HABITS, LOW_FORMS, LowCactus, LowForm, MID_MOST, PADS_MOST, RANGES, low_cacti, pull};
 use forms::place::{TreePlace, TreeWorld};
 
 const SEEDS: u32 = 200;
@@ -32,7 +32,11 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
     let f = k.form.ranges();
     let g = pull(w.gravity);
     let plants = k.plants();
-    let most = if k.form == LowForm::Cholla { CHOLLA_MOST } else { [FULL_MOST, MID_MOST] };
+    let most = match k.form {
+        LowForm::Cholla => CHOLLA_MOST,
+        LowForm::Pads => PADS_MOST,
+        _ => [FULL_MOST, MID_MOST],
+    };
     assert_eq!(plants.len(), k.stands(), "{what}: {}", k.name());
     for p in &plants {
         let (full, mid) = (triangles(&p.full), triangles(&p.mid));
@@ -49,9 +53,10 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
     match k.form {
         LowForm::Barrel => {
             assert!((f.ribs[0]..=f.ribs[1]).contains(&k.ribs), "{what}: barrel's {} ribs", k.ribs);
-            // (An old barrel 2 to 6 times as tall along its axis as it is wide; its upper fifth over its lower fifth to the sun's side, +z.)
+            // (A barrel a little to 6 times as tall along its axis as it is wide; its upper fifth over its lower fifth to the sun's side, +z; aside, no more than its ribs
+            // begin on, the wider it is the more.)
             let ratio = k.long / k.part;
-            assert!((2.0..=6.0).contains(&ratio), "{what}: a barrel {ratio} times as tall as wide");
+            assert!((1.25..=6.0).contains(&ratio), "{what}: a barrel {ratio} times as tall as wide");
             let mean = |lo: f64, hi: f64| {
                 let (mut sum, mut n) = ([0f64; 3], 0.0);
                 for c in p.full.chunks_exact(STRIDE).filter(|c| (lo..hi).contains(&(f64::from(c[1]) / k.tall)) && c[9] != 34.0) {
@@ -61,7 +66,7 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
             };
             let (low, high) = (mean(0.0, 0.2), mean(0.8, 1.01));
             let (dz, dx, dy) = (high[2] - low[2], high[0] - low[0], high[1] - low[1]);
-            assert!(dz > 0.5 * (0.12f64).tan() * dy && dx.abs() < 0.02 * dy, "{what}: its top {dz} m to the sun's side, {dx} m aside, over {dy} m");
+            assert!(dz > 0.5 * (0.12f64).tan() * dy && dx.abs() < 0.02 * (dy + k.part), "{what}: its top {dz} m to the sun's side, {dx} m aside, over {dy} m");
             assert!(k.lean >= f.lean[0] && k.lean <= f.lean[1], "{what}: leaning {}", k.lean);
         }
         LowForm::Globes => {
@@ -80,6 +85,10 @@ fn holds(k: &LowCactus, w: &TreeWorld, what: &str) {
         LowForm::Cholla | LowForm::Pads => {
             assert!(k.part >= f.part[0] * g * 0.999 && k.part <= f.part[1] * g * 1.001, "{what}: its part {} m", k.part);
             joints_hold(k, what);
+            // (No pad of a prickly pear hangs, as the real ones' never do: each rises from the ground or from an older one.)
+            for (i, (foot, tip, from)) in k.pads().iter().enumerate() {
+                assert!(tip[1] > foot[1] && from.is_none_or(|f| f < i), "{what}: pad {i} from {foot:?} to {tip:?}");
+            }
             assert!(k.parts as f64 >= f.parts[0] && k.parts as f64 <= f.parts[1], "{what}: {} parts", k.parts);
         }
     }

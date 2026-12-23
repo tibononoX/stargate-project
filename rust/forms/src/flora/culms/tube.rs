@@ -177,6 +177,8 @@ fn sprays(m: &mut Mesh, g: &Culms, o: &Matter, (culm, on): (&Culm, &[Branch]), r
     let sum = whip + on.iter().map(|b| long_of(b)).sum::<f64>();
     let size = spray_long(g, culm, f64::from(many));
     let tone = r.share();
+    // (The middle of what it stands in: its clump, or itself in a grove.)
+    let whole = if g.apart > 0.0 { [rings[0].at[0], 0.35 * culm.long, rings[0].at[2]] } else { [0.0, 0.35 * culm.long, 0.0] };
     let (mut pick, mut till) = (0, on.first().map_or(0.0, |b| long_of(b)));
     for n in 0..many {
         let want = (f64::from(n) + r.share()) / f64::from(many) * sum;
@@ -217,8 +219,11 @@ fn sprays(m: &mut Mesh, g: &Culms, o: &Matter, (culm, on): (&Culm, &[Branch]), r
         // (Dark under and within, light on the plume's back.)
         let light = (0.42 + 0.5 * unit(from)[1] + 0.12 * (length(from) / size).min(2.0)).clamp(0.0, 1.0);
         let t = 0.6 * tone + 0.4 * shade;
-        let col = mul(add(mul(o.cols[0], t), mul(o.cols[1], 1.0 - t)), 0.62 + 0.46 * light);
-        let look = |q: V3| unit(add(add(mul(unit(sub(q, sub(heart, mul(UP, 0.7 * size)))), 0.8), mul(UP, 0.25)), mul(normal, 0.2)));
+        // (And under and within its whole clump: from afar, where a plume is a point or two of its picture, all that rounds it.)
+        let out = sub(middle, whole);
+        let held = (out[0].hypot(out[2]) / (0.5 * culm.long)).hypot(out[1] / (0.6 * culm.long)).min(1.0) * lerp(0.6, 1.0, (middle[1] / (0.55 * culm.long)).clamp(0.0, 1.0));
+        let col = mul(add(mul(o.cols[0], t), mul(o.cols[1], 1.0 - t)), (0.62 + 0.46 * light) * lerp(0.5, 1.06, held));
+        let look = |q: V3| unit(add(add(mul(unit(sub(q, sub(heart, mul(UP, 0.7 * size)))), 0.5), mul(unit(sub(q, whole)), 0.55)), add(mul(UP, 0.1), mul(normal, 0.2))));
         card(m, [a, tip], spray.half * long, normal, col, level.own_leaf(mat::SPRAY), look);
     }
 }
@@ -302,8 +307,9 @@ pub(super) fn tree_of(g: &Culms, laid: &Laid, own: u32, age: Age, o: &Matter) ->
         mid: narrow(mid),
         // (A dead one's branches, which its culms' colour paints, straw with it.)
         bark: if age.dead() { mix(o.bark.col, STRAW, 0.85) } else { o.bark.col },
-        crown: mul(add(in_lo, in_hi), 0.5),
-        crown_size: mul(sub(in_hi, in_lo), 0.5),
+        // (A fountain's leaves hang round its box's sides: shaded from low in its middle up and out, or none of them would be inside.)
+        crown: [0.5 * (in_lo[0] + in_hi[0]), in_lo[1] + 0.2 * (in_hi[1] - in_lo[1]), 0.5 * (in_lo[2] + in_hi[2])],
+        crown_size: [0.6 * (in_hi[0] - in_lo[0]), 0.85 * (in_hi[1] - in_lo[1]), 0.6 * (in_hi[2] - in_lo[2])],
         centre,
         radius,
         leaf: o.leaf.numbers(&spray, nominal),

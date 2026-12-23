@@ -146,7 +146,8 @@ pub fn roles_by(map: &GlobeMap, forms: i32, covers: &[Option<Q>]) -> Vec<(Kind, 
     };
     sums.into_iter().map(role).collect()
 }
-/// Ten of a cell's trees, half in its valleys, half on its ridges, two where the wood is thin at its limit; a jungle's ridges as cool as its mountains.
+/// Ten of a cell's trees, half in its valleys, half on its ridges, two where the wood is thin at its limit. A jungle's ridges are asked again as cool as its
+/// mountains, for what only its cloud forests grow: its lowland's trees keep the climate they had.
 fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &mut Vec<(Kind, Sum)>) {
     let at = |list: &[f32], k: usize| f64::from(list[4 * c + k]);
     let (high, mean, rain) = (at(&map.cells, 0), at(&map.cells, 1), at(&map.cells, 2));
@@ -158,8 +159,7 @@ fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &m
     };
     for k in 0..10 {
         let floor = f64::from(k % 2);
-        let warm = if cover == Cover::Map(Q::Jungle) && floor < 0.5 { mean - cooler_up(high) } else { mean };
-        let spot = Spot {
+        let spot = |warm: f64| Spot {
             cover,
             firs,
             warm,
@@ -173,14 +173,24 @@ fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &m
             forms,
         };
         let giant = if cover == Cover::Map(Q::Jungle) && k == 0 { 0.0 } else { 1.0 };
-        let kind = spot.kind((f64::from(k) + 0.5) / 10.0, giant);
-        let i = sums.iter().position(|(had, _)| *had == kind).unwrap_or_else(|| {
-            sums.push((kind, Sum::default()));
-            sums.len() - 1
-        });
-        let w = weight / 10.0;
-        for (sum, v) in sums[i].1.0.iter_mut().zip([1.0, warm, swing, rain, term, least, cover.open()]) {
-            *sum += w * v;
+        let u = (f64::from(k) + 0.5) / 10.0;
+        let mut add = |kind: Kind, warm: f64| {
+            let i = sums.iter().position(|(had, _)| *had == kind).unwrap_or_else(|| {
+                sums.push((kind, Sum::default()));
+                sums.len() - 1
+            });
+            let w = weight / 10.0;
+            for (sum, v) in sums[i].1.0.iter_mut().zip([1.0, warm, swing, rain, term, least, cover.open()]) {
+                *sum += w * v;
+            }
+        };
+        add(spot(mean).kind(u, giant), mean);
+        if cover == Cover::Map(Q::Jungle) && floor < 0.5 {
+            let cool = mean - cooler_up(high);
+            let clouds = [mean, cool].map(|warm| jungles(warm, rain / edge_of(mean, term))[0]);
+            if (clouds[0]..clouds[1]).contains(&u) {
+                add(spot(cool).kind(u, 1.0), cool);
+            }
         }
     }
 }
