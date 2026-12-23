@@ -32,7 +32,7 @@ try {
     wasm-bindgen --target web --no-typescript --out-dir $out --out-name site (Join-Path $target 'wasm32-unknown-unknown\live\site.wasm')
     if ($LASTEXITCODE -ne 0) { throw 'wasm-bindgen failed: cargo install wasm-bindgen-cli --version 0.2.130' }
     if ($Threads -and -not (Select-String -Quiet -Path (Join-Path $out 'site.js') -Pattern 'shared: *true')) { throw 'it was built without its threads'' memory' }
-    Copy-Item (Join-Path $root 'site\page\index.html'), (Join-Path $root 'site\page\page.js'), (Join-Path $root 'site\page\hand.js'), (Join-Path $root 'site\page\page.css') $out -Force
+    Copy-Item (Join-Path $root 'site\page\index.html'), (Join-Path $root 'site\page\page.js'), (Join-Path $root 'site\page\hand.js'), (Join-Path $root 'site\page\kept.js'), (Join-Path $root 'site\page\page.css') $out -Force
     $fonts = Join-Path $out 'fonts'
     New-Item -ItemType Directory -Force $fonts | Out-Null
     Copy-Item (Join-Path $root 'ui\src\fonts\Michroma-Regular.ttf'), (Join-Path $root 'ui\src\fonts\ChakraPetch-Medium.ttf') $fonts -Force

@@ -45,29 +45,34 @@ async function hands(site, many) {
   })));
 }
 
-// What was made of the worlds at the visits before, read while the page loads, then what is made at this one written (kept.js).
-const keeper = new Worker('kept.js', { type: 'module' });
+// What was made of the worlds at the visits before, read while the page loads; then what is made at this one, written (kept.js).
 const played = () => { try { return JSON.parse(localStorage.getItem(PLAYED)) ?? []; } catch { return []; } };
-const had = new Promise((there) => {
-  keeper.onmessage = ({ data }) => {
-    if (data.wrong) console.info(`not kept: ${data.wrong}`);
-    there(data.had ?? []);
+function keeper() {
+  const files = new Worker('kept.js', { type: 'module' });
+  const had = new Promise((there) => {
+    files.onmessage = ({ data }) => {
+      if (data.wrong) console.info(`not kept: ${data.wrong}`);
+      there(data.had ?? []);
+    };
+    files.onerror = () => there([]);
+    files.postMessage({ does: 'read', order: played(), most: READ });
+  });
+  const whole = (name, at) => files.postMessage({ does: 'whole', name, at });
+  const keep = (site) => {
+    const made = site.worlds_made();
+    if (made.length) localStorage.setItem(PLAYED, JSON.stringify([...new Set([...made.reverse(), ...played()])].slice(0, 40)));
+    const one = site.to_keep();
+    if (!one) return;
+    const [name, bytes] = [one.name(), one.bytes()];
+    window.game.kept = (window.game.kept ?? 0) + bytes.byteLength;
+    files.postMessage({ does: 'write', name, bytes }, [bytes.buffer]);
   };
-  keeper.onerror = () => there([]);
-  keeper.postMessage({ does: 'read', order: played(), most: READ });
-});
-function keeps(site) {
-  const made = site.worlds_made();
-  if (made.length) localStorage.setItem(PLAYED, JSON.stringify([...new Set([...made.reverse(), ...played()])].slice(0, 40)));
-  const one = site.to_keep();
-  if (!one) return;
-  const [name, bytes] = [one.name(), one.bytes()];
-  window.game.kept = (window.game.kept ?? 0) + bytes.byteLength;
-  keeper.postMessage({ does: 'write', name, bytes }, [bytes.buffer]);
+  return { had, whole, keep };
 }
 
 async function load() {
   const from = performance.now();
+  const files = keeper();
   const [site, clips] = await Promise.all([
     // (Its memory left where whoever measures it finds it.)
     import('./site.js').then(async (m) => { window.game = { memory: (await m.default({ module_or_path: 'site_bg.wasm' })).memory }; return m; }),
@@ -86,9 +91,9 @@ async function load() {
     await new Promise((r) => setTimeout(r, 30));
     const starting = new site.Starting();
     for (const [name, mp3] of clips) starting.clip(name, mp3);
-    for (const { name, bytes } of (await had).splice(0)) {
+    for (const { name, bytes } of (await files.had).splice(0)) {
       window.game.had = (window.game.had ?? 0) + bytes.byteLength;
-      keeper.postMessage({ does: 'whole', name, at: starting.had(name, new Uint8Array(bytes)) });
+      files.whole(name, starting.had(name, new Uint8Array(bytes)));
     }
     const args = [...new URLSearchParams(location.search)].filter(([k]) => !OWN.includes(k)).map(([k, v]) => (v ? `--${k}=${v}` : `--${k}`));
     const begun = performance.now();
@@ -96,7 +101,7 @@ async function load() {
       window.game.hands = starting.hands(navigator.hardwareConcurrency || 4);
       await hands(site, window.game.hands);
       await site.start(starting, args, $('game'));
-      setInterval(() => keeps(site), 500);
+      setInterval(() => files.keep(site), 500);
       window.started = { ms: Math.round(performance.now() - begun) };
       $('start').remove();
       $('game').focus();
