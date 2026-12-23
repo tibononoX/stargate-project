@@ -1,6 +1,6 @@
 # 16. Flying better: the jumper's speeds, feel, outside camera, displays, and what lies on the land
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Agreed by the owner on 2026-12-23, the whole of it, the outside camera first: given to "UI - Jumper HUD", which begins it once the HUD's own plan ([12](12-the-jumpers-hud.md)) is done. Nothing is built.** The owner: "Let's brainstorm a plan to improve the feeling and speeds of the jumper's flights, its UX and how we
+Part of [RUST_PLAN](../RUST_PLAN.md). **Agreed by the owner on 2026-12-23, the whole of it, the outside camera first: given to "UI - Jumper HUD", which begins it once the HUD's own plan ([12](12-the-jumpers-hud.md)) is done. Its displays (phase 4) are being built first, 2026-12-23: "Build them in the game, and respect closely the mockups"; the rest is not begun.** The owner: "Let's brainstorm a plan to improve the feeling and speeds of the jumper's flights, its UX and how we
 can bring it on par with modern space games (like Elite and its menus's fluidity, layout etc, and how supercruise speeds scales up or down smoothly etc ...), ideas, how could we improve its
 current HUD, should information be directly overlayed on land for example?"; then: "Oh and add "better external camera" to your reserarch too, it really needs improvements".
 
@@ -11,7 +11,7 @@ current HUD, should information be directly overlayed on land for example?"; the
 | [03-the-outside-camera.md](16-flying-better/03-the-outside-camera.md) | Phase 1 step by step: what there is to build on, five steps, what must hold |
 | [04-the-feel-of-speed.md](16-flying-better/04-the-feel-of-speed.md) | Phase 2 step by step: one set of numbers for speed; the view, the seat, the air, the sound, space |
 | [05-speed-read-and-the-arrival.md](16-flying-better/05-speed-read-and-the-arrival.md) | Phase 3 step by step: a true time left, the quicker way in, one bar, the jumper that brings itself in |
-| [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring; how they are organised, drawn three times, to be flown and tried ([mockup](16-flying-better/displays/mockup.html)), its third round waiting for the owner's look |
+| [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring; how they are organised, drawn three times ([mockup](16-flying-better/displays/mockup.html)); its third round agreed and being built, 2026-12-23 |
 | [07-on-the-land.md](16-flying-better/07-on-the-land.md) | Phase 5 step by step: where to set down, the way, seeing in the dark, names, the sweep |
 
 ## In short

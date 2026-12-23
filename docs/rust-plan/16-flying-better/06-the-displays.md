@@ -1,6 +1,6 @@
 # 16, part 6: displays as quick as Elite's, step by step
 
-Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arrival](05-speed-read-and-the-arrival.md). Its layout is drawn, 2026-12-23 (the owner: "Start planning and doing mockups of how you'll organize the new displays while you wait"), and liked, with more asked of it the same day: "I like the new layouts you came up with, but I want you to keep improving it, visually, and in functionalities". Its second round was shown the same evening: "I like this direction, keep improving I want to see how far you can push it". **The third is drawn, 2026-12-23, and waits for their look**; nothing of it is built in the game. The ideas: [part 2](02-the-ideas.md#the-displays). Every figure is a first guess.
+Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arrival](05-speed-read-and-the-arrival.md). Its layout is drawn, 2026-12-23 (the owner: "Start planning and doing mockups of how you'll organize the new displays while you wait"), and liked, with more asked of it the same day: "I like the new layouts you came up with, but I want you to keep improving it, visually, and in functionalities". Its second round was shown the same evening: "I like this direction, keep improving I want to see how far you can push it". The third is drawn, 2026-12-23, and agreed: **"Build them in the game, and respect closely the mockups"** (the owner, the same day). **Being built since then**, step by step: [where it is](#where-it-is). The ideas: [part 2](02-the-ideas.md#the-displays). Every figure is a first guess.
 
 ## What there is to build on
 
@@ -10,7 +10,7 @@ Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arr
 - The edge has both pillars and the sill; the displays use the near pillar alone. The docks (`hud_dock.rs`) keep out of a display's place (one of the nine mends).
 - F held frees the cursor; nothing moves the camera then. The words' box of each row is known, so the cursor's row is too.
 
-## How they are organised (the third round, 2026-12-23, for the owner's look)
+## How they are organised (the third round, 2026-12-23, as they are built)
 
 [The mockup](displays/mockup.html) flies: W, S, A, D, space and C move the jumper over a land drawn live, or slide it as it hovers, or push it along its orbit; H tapped, H held and an arrow, the arrows, enter, the
 wheel and the mouse are the displays'; U, T, K and X as in the game. Over it: something wrong, the gate dialled, five times slower, and a "?" with the keys. Its pictures: [where to go](displays/pictures/go.jpg),
@@ -74,6 +74,17 @@ What differs from the steps as first written, and why:
 
 In all some 15 to 18 h (6 to 7 as first drawn, 11 to 13 at the second round). The arrows, enter and the wheel fly nothing as the keys are set at first (`rust/sim/src/binds.rs`): they are the list's while a display is out, unless the player has bound them to the flight. From outside the wheel is the
 camera's. **The mouse flies the jumper**: while the ring is out it is the ring's, as it is the cursor's with F held, and the jumper holds the turn it had come back to the middle.
+
+## Where it is
+
+The mockup is what the game is held to: its places, its sizes, its words, its colours, how long each thing takes, its keys. What the game must do otherwise is said here, with why.
+
+| | Step | State |
+|---|---|---|
+| 1 | Quick, and never waited for | begun, 2026-12-23 |
+| 2 | A place each | begun, 2026-12-23 |
+| 3 | The jumper's own display | begun, 2026-12-23 (its solids in light first, which 4 and 7 use too) |
+| 4 to 8 | One list; keys alone; the ring; what is under it; the four gestures | to come |
 
 ## What must hold
 
