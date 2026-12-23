@@ -1,7 +1,7 @@
 //! What lies among a world's trees in its view (its rocks are made by `quarry.rs`): each beat, the things lying near enough to be drawn by their corners listed from the processor's own tiles, by lots of a kind.
 use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
-use draw::strewn::{Lain, Lot};
+use draw::strewn::{LOTS, Lain, Lot};
 use forms::things::{self, Ball};
 use world::moment::{At, Chart};
 use world::patch::trees::{Tile, What};
@@ -117,7 +117,7 @@ fn told_by((model, adds): (usize, f32), l: Lain) -> (usize, Lain) {
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), parts: Vec::new() }
+        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
