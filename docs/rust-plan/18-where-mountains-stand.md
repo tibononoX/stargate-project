@@ -1,6 +1,7 @@
 # 18. Where mountains stand: ranges laid out as a planet's own, from orbit down to a valley
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Nothing is agreed, nothing is built: a research with a plan, for the owner to choose from.** The owner,
+Part of [RUST_PLAN](../RUST_PLAN.md). **Option A was agreed by the owner on 2026-12-23 ("Option A is good"), the planet's layout
+first (steps 1 to 4), then a range's inside (5 and 6). Nothing is built, and no session has it yet.** The owner,
 2026-12-23: "start a high intensity research about how to improve our mountain generation patterns, because I think those look too repetitive
 and clearly noisy (altho i could be wrong)"; then: "It's about the way mountains are distributed on the planets actually, so the planet
 generator itself could need an upgrade".
@@ -32,7 +33,7 @@ generator itself could need an upgrade".
 ## The steps of option A
 
 One at a time, each measured by the same script before and after, and shown from the same eyes. In full, with the other two options:
-[part 02](18-where-mountains-stand/02-the-steps.md). Steps 2 to 4 are the planet's layout, 5 and 6 a range's inside: either group can go first.
+[part 02](18-where-mountains-stand/02-the-steps.md). Steps 2 to 4 are the planet's layout, 5 and 6 a range's inside: the layout goes first (agreed 2026-12-23).
 
 | | Step | What the player sees | Time |
 |---|---|---|---|
@@ -52,15 +53,15 @@ its try at land cut by streams are outside the repository, at `F:\devWeb\stargat
 
 ## For the owner to say
 
-1. **Which option.** Recommended: A, whole. The least that answers "repetitive and clearly noisy": steps 1, 2, 3 and 5 (38 to 65 h).
-2. **Which group first**: the planet's layout (2 to 4), as the owner's second sentence asks, or a range's inside (5 and 6), which is what the
-   picture of 2026-12-23 shows. Recommended: the layout first; 5 comes after the mountains' spurs in hand today (p2-02), in the same files.
-3. **Whether the layer of ranges chosen on 2026-12-21 may change its work** ("New layer of relief", [06](06-the-phases.md), 9b, i): step 5
+1. **Which option: settled, A** (the owner, 2026-12-23: "Option A is good"). B is looked at again only on A's pictures (step 7).
+2. **Which group first: settled, the planet's layout** (2 to 4), as asked with A, and what the owner's second sentence is about. The mountains'
+   spurs that 5 had to wait for (p2-02, p2-03) are done.
+3. *To ask before step 5.* **Whether the layer of ranges chosen on 2026-12-21 may change its work** ("New layer of relief", [06](06-the-phases.md), 9b, i): step 5
    makes it roughen the land between streams in place of raising crests of its own. Its reason, ranges with a lit and a shaded side from orbit, is kept as
    the step's own test.
-4. **Where it goes in "Finishing the game"** ([14](14-finishing-the-game.md)). Recommended: inside its phase 1, "The land", before the
+4. *Asked now, with who builds it.* **Where it goes in "Finishing the game"** ([14](14-finishing-the-game.md)). Recommended: inside its phase 1, "The land", before the
    owner's walk, since it moves every world's land and all that stands on it.
-5. **A yes to fetch six windows of the Earth's relief at one arc minute** (public data of NOAA's, some tens of MB, kept out of the repository):
+5. *To ask before step 5.* **A yes to fetch six windows of the Earth's relief at one arc minute** (public data of NOAA's, some tens of MB, kept out of the repository):
    without it the Earth has no figure at a range's own scale, and steps 5 and 6 are judged against land cut by rivers in a try, not against
    real ranges.
 

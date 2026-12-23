@@ -37,7 +37,7 @@ Work with no end is no phase: it has a session that stays, and a page of the ove
 
 - **Bugs**: Debug - Tickets, from the page Issues. Each session closes the tickets it mended ([WORKFLOW](../WORKFLOW.md), 8). A failing test is a ticket too. Until 2026-12-23 this was phase 5, "Bugs": its first and
   third steps are that page now; its two with an end, what the earlier phases left over and the older mended bugs looked at (the owner, that day, asked whether to do it then: "Not now"), are in Ready to play.
-- **Merging**: Tool - Merging. **What to look into or plan next**: Doc - Research and plans. A plan it writes comes in here once the owner agrees to it, never before (how mountains are placed is being looked into).
+- **Merging**: Tool - Merging. **What to look into or plan next**: Doc - Research and plans. A plan it writes comes in here once the owner agrees to it, never before (how mountains are placed, [18](18-where-mountains-stand.md), was agreed on 2026-12-23: its place here is still to be said).
 
 ## Why in this order
 
