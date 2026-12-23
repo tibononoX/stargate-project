@@ -240,7 +240,7 @@ fn a_long_address_book_stays_on_the_screen_and_fades_where_it_goes_on() {
     let mut s = Screens::new(Settings::default(), false);
     s.tells();
     let mut t = 0.0;
-    // (Some frames on: the lowest corner drawn that is not cut away, px; the names seen; the faintest letter at the list's end, of 255.)
+    // (Some frames on: the book's lowest corner that is not cut away, px, the hint at the bottom right apart; the names seen; the faintest letter at the list's end, of 255.)
     let mut seen = |here: &Here, wheel: f32| {
         let mut out = (0.0_f32, Vec::new(), 255);
         for k in 0..40 {
@@ -250,8 +250,10 @@ fn a_long_address_book_stays_on_the_screen_and_fades_where_it_goes_on() {
             out = (0.0, Vec::new(), 255);
             for r in &shapes.runs {
                 for at in &shapes.indices[r.first as usize..(r.first + r.count) as usize] {
-                    let low = shapes.corners[*at as usize][1].min((r.cut[1] + r.cut[3]) as f32);
-                    out.0 = out.0.max(low);
+                    let [x, y] = [shapes.corners[*at as usize][0], shapes.corners[*at as usize][1]];
+                    if x < 960.0 {
+                        out.0 = out.0.max(y.min((r.cut[1] + r.cut[3]) as f32));
+                    }
                 }
                 if (r.cut[1] + r.cut[3]) > 900 && r.cut[3] < 20 {
                     let most = shapes.indices[r.first as usize..(r.first + r.count) as usize].iter().map(|at| shapes.colours[*at as usize] >> 24).max();
@@ -264,10 +266,10 @@ fn a_long_address_book_stays_on_the_screen_and_fades_where_it_goes_on() {
         out
     };
     let (low, first, faint) = seen(&here(183), 0.0);
-    assert!(low < 1080.0, "it ends at {low} px");
+    assert!((900.0..1000.0).contains(&low), "it ends at {low} px");
     assert!(faint < 40, "its end fades: {faint} of 255");
     let (low, later, _) = seen(&here(183), -30.0);
-    assert!(low < 1080.0, "scrolled, it ends at {low} px");
+    assert!((900.0..1000.0).contains(&low), "scrolled, it ends at {low} px");
     assert_ne!(first, later, "the wheel scrolls it");
     let (short, _, faint) = seen(&here(3), 0.0);
     assert!(short < 700.0 && faint == 255, "a short one is as tall as its rows, whole: {short} px, {faint}");
