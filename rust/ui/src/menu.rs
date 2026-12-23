@@ -16,10 +16,11 @@ fn inside(ui: &mut Ui, r: Rect, words: f32, add: impl FnOnce(&mut Ui)) {
     });
 }
 
-pub fn paused(ui: &mut Ui, screen: Rect, open: f32, words: f32, asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
+pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel): (f32, f32, bool), asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
     // (At the left, halfway down, as the mockup the owner saw.)
-    // (Four buttons: as high again as three needed, by one button and its gap.)
-    let r = Rect::from_min_size(pos2(screen.left() + 5.0 * UNIT, screen.center().y - 12.0 * UNIT), vec2(27.0 * UNIT, 24.0 * UNIT));
+    // (Four buttons: as high again as three needed, by one button and its gap. Between two gates (`tunnel`), three: there is nowhere to go back to.)
+    let high = if tunnel { 20.0 } else { 24.0 };
+    let r = Rect::from_min_size(pos2(screen.left() + 5.0 * UNIT, screen.center().y - 0.5 * high * UNIT), vec2(27.0 * UNIT, high * UNIT));
     look::frame(ui, r, open);
     if words <= 0.0 {
         return;
@@ -27,7 +28,7 @@ pub fn paused(ui: &mut Ui, screen: Rect, open: f32, words: f32, asked: &mut Aske
     inside(ui, r.shrink2(vec2(2.0 * UNIT, 2.2 * UNIT)), words, |ui| {
         ui.label(egui::RichText::new("PAUSED").font(look::titled(1.9)).color(look::WHITE));
         ui.add_space(1.4 * UNIT);
-        for (name, does) in [("Resume", 0), ("Respawn", 3), ("Options", 1), ("Quit", 2)] {
+        for (name, does) in [("Resume", 0), ("Respawn", 3), ("Options", 1), ("Quit", 2)].into_iter().filter(|b| !(tunnel && b.1 == 3)) {
             if look::big(ui, name, does == 0).clicked() {
                 match does {
                     0 => *shown = None,
