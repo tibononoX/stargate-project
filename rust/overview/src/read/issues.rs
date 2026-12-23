@@ -12,6 +12,8 @@ use super::{lines, mark, text, whole};
 
 /// The owner's name in a ticket.
 pub const OWNER: &str = "owner";
+/// The session that looks after the tickets, by its short name (docs/WORKFLOW.md, 6): it is told of those that are nobody's.
+pub const TICKETS: &str = "tickets";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum State {

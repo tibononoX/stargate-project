@@ -7,9 +7,9 @@ use super::{lines, mark, text, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
 pub const AT_ONCE: usize = 2;
-/// The session that merges every branch (scripts/workflowHook.mjs), by its short name; the one that did before it.
-pub const MERGES: &str = "stargate-game";
-const MERGED: &str = "optimization";
+/// The session that merges every branch (scripts/workflowHook.mjs), by its short name; those that did before it, whose notes still stand.
+pub const MERGES: &str = "merging";
+const MERGED: [&str; 2] = ["stargate-game", "optimization"];
 pub const GATHER_MS: i64 = 15 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
 const DEAD_MS: i64 = 100_000;
@@ -180,7 +180,7 @@ impl Reading {
         if marks != self.marks {
             self.marks = marks;
             let (all, notes) = (lines(&files[0]), lines(&files[1]));
-            let told = notes.iter().filter(|n| [MERGES, MERGED].contains(&text(n, "to").as_str()) && text(n, "from") != MERGES);
+            let told = notes.iter().filter(|n| (text(n, "to") == MERGES || MERGED.contains(&text(n, "to").as_str())) && text(n, "from") != MERGES);
             self.notes = told.map(|n| Note { at: whole(n, "at").unwrap_or(0), from: text(n, "from"), text: text(n, "text") }).collect();
             self.notes.drain(..self.notes.len().saturating_sub(NOTES));
             let done = all.iter().skip(all.len().saturating_sub(KEPT));
