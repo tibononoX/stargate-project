@@ -15,6 +15,8 @@ const FLOOR: f64 = 0.25;
 const LEAP: f64 = 0.45;
 /// So many squares off at the most: before a step's edge he is kept off it by his own width, and only past it does he stand on it.
 const OVER: i32 = 3;
+/// He comes down running: with fewer squares than this to stand on ahead of him (a ramp come onto from its side), it costs twice as much.
+const RUNS_OUT: i32 = 7;
 const LEAPS: f64 = 12.0;
 
 /// Where one stands at a place of the chart, coming to it from a height: the height there; none: he does not fit there. In the air (true): that very
@@ -124,12 +126,12 @@ pub fn way(lie: &Lie, feet: [f64; 3], (to, within): ([f64; 2], f64), stands: &mu
         let open: [Option<f64>; 8] = std::array::from_fn(|k| stood([s[0] + ROUND[k][0], s[1] + ROUND[k][1]], y, false));
         let tight = open.iter().any(Option::is_none);
         seen.entry(node).and_modify(|n| n.tight = tight);
-        let mut goes = |by: [i32; 2], high: f64, leap: Option<f64>| {
+        let mut goes = |by: [i32; 2], high: f64, leap: Option<(f64, f64)>| {
             let to = ([s[0] + by[0], s[1] + by[1]], floor(high));
             let long = SQUARE * f64::from(by[0]).hypot(f64::from(by[1]));
-            let cost = cost + long * if tight { 1.0 + BESIDE } else { 1.0 } + UP * (high - y).max(0.0) + if leap.is_some() { LEAPS } else { 0.0 };
+            let cost = cost + long * if tight { 1.0 + BESIDE } else { 1.0 } + UP * (high - y).max(0.0) + leap.map_or(0.0, |l| l.1);
             if seen.get(&to).is_none_or(|n| !n.done && cost < n.cost) {
-                seen.insert(to, Seen { y: high, cost, from: Some(node), done: false, tight: false, leap });
+                seen.insert(to, Seen { y: high, cost, from: Some(node), done: false, tight: false, leap: leap.map(|l| l.0) });
                 next.push(Next(cost + left(lie.place(to.0)), to));
             }
         };
@@ -142,10 +144,16 @@ pub fn way(lie: &Lie, feet: [f64; 3], (to, within): ([f64; 2], f64), stands: &mu
         for k in 0..4 {
             let by = |n: i32| [ROUND[k][0] * n, ROUND[k][1] * n];
             let most = if open[k].is_none() { OVER } else { 1 };
+            // (And down over such an edge, which he drops past.)
+            let off = (2..=most).find_map(|n| Some((n, stood([s[0] + by(n)[0], s[1] + by(n)[1]], y, false)?)));
+            if let Some((n, low)) = off.filter(|(n, low)| *low < y && (1..*n).all(|i| stood([s[0] + by(i)[0], s[1] + by(i)[1]], y, true).is_some())) {
+                goes(by(n), low, None);
+            }
             let onto = (1..=most).find_map(|n| Some((n, stood([s[0] + by(n)[0], s[1] + by(n)[1]], y + LEAP, false).filter(|h| *h > y + FLOOR)?)));
             let Some((n, high)) = onto.filter(|(_, high)| open[k].is_none_or(|o| *high > o + FLOOR)) else { continue };
             if (1..n).all(|i| stood([s[0] + by(i)[0], s[1] + by(i)[1]], high, true).is_some()) {
-                goes(by(n), high, Some(high - y));
+                let runs = (n + 1..=n + RUNS_OUT).try_fold(high, |y, i| stood([s[0] + by(i)[0], s[1] + by(i)[1]], y, false).filter(|to| (to - y).abs() < FLOOR)).is_some();
+                goes(by(n), high, Some((high - y, LEAPS * if runs { 1.0 } else { 2.0 })));
             }
         }
     }
@@ -268,6 +276,8 @@ mod tests {
         let (stops, end) = way(&LIE, [0.1, 0.0, -3.0], ([0.0, 6.0], 0.5), &mut stands, &mut |p| p[1] > 0.9);
         let leaps: Vec<f64> = stops.iter().filter_map(|s| s.leap).collect();
         assert!(end == End::There && leaps.len() == 1 && (0.35..0.75).contains(&leaps[0]), "{stops:?}");
+        let (stops, end) = way(&LIE, [0.0, 1.0, 6.0], ([0.0, -3.0], 0.3), &mut |at, y, air| ramp(at, y, air, false), &mut |p| p[1] < 0.1);
+        assert!(end == End::There && stops.iter().all(|s| s.leap.is_none()), "down it again: {stops:?} {end:?}");
         let (_, end) = way(&LIE, [0.1, 0.0, -3.0], ([0.0, 6.0], 0.5), &mut |at, y, air| ramp(at, y, air, true), &mut |p| p[1] > 0.9);
         assert!(matches!(end, End::Nearest(..)), "through a wall: {end:?}");
         let mut stands = |[_, z]: [f64; 2], y: f64, _: bool| Some(if z > 0.0 && y > 0.7 { 1.0 } else { 0.0 });

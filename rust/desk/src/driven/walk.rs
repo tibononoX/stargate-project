@@ -16,8 +16,12 @@ use crate::flown::Flown;
 const COME: [f64; 2] = [0.12, 0.45];
 const ENDS: f64 = 0.15;
 const SLOWS: f64 = 30.0;
+const LATE: f64 = 0.05;
 /// A turn is sharp when its cosine is under this (30 degrees).
 const SHARP: f64 = 0.866;
+/// Off the ground this long without a jump, s (a step down over an edge is less), he fell off the way: a new one from where he comes down; so many falls for one way.
+const FELL: f64 = 0.4;
+const FALLS: usize = 3;
 /// Forward only while he looks this near his way, degrees: with something close by, and in the open. Faster over what is longer than this, m.
 const AHEAD: [f64; 2] = [5.0, 25.0];
 const LONG: f64 = 5.0;
@@ -42,6 +46,10 @@ pub struct Walk {
     /// In a jump: since when, whether he left the ground; each jump up something: how high, m.
     jumping: Option<(f64, bool)>,
     pub jumps: Vec<f64>,
+    /// Off the ground without a jump since then; how often he fell so; down again from either, not yet standing still.
+    falls: Option<f64>,
+    fell: usize,
+    lands: bool,
 }
 impl Walk {
     pub fn to(f: &mut Flown, thing: Thing) -> Result<Walk, String> {
@@ -51,12 +59,12 @@ impl Walk {
             let by = meets.between(f, at, to).map_or(String::new(), |w| format!(", {w} between"));
             return Err(format!("no way to {}: {off:.1} m from it at the nearest{by}", name(thing)));
         }
-        Ok(Walk { thing, stops, end, meets, k: 0, gained: None, held_up: 0, jumping: None, jumps: Vec::new() })
+        Ok(Walk { thing, stops, end, meets, k: 0, gained: None, held_up: 0, jumping: None, jumps: Vec::new(), falls: None, fell: 0, lands: false })
     }
     /// The way laid anew from where he is.
     fn anew(&mut self, f: &mut Flown, held_up: u32) -> Result<(), String> {
         let jumps = std::mem::take(&mut self.jumps);
-        *self = Walk { held_up, jumps, ..Walk::to(f, self.thing)? };
+        *self = Walk { held_up, jumps, fell: self.fell, ..Walk::to(f, self.thing)? };
         Ok(())
     }
     /// A frame of it.
@@ -74,14 +82,31 @@ impl Walk {
         let feet = f.walking.feet().ok_or("not on foot")?;
         let (at, yaw) = ([feet[0], feet[2]], f.at.yaw);
         // (He goes on so far once the key is let go of.)
-        let goes_on = f.walking.goes().map_or(0.0, |v| v * v / SLOWS);
-        let ends = ENDS.max(goes_on);
+        let goes_on = f.walking.goes().map_or(0.0, |v| v * LATE + v * v / SLOWS);
         let off = |s: &Stop| (s.at[0] - at[0]).hypot(s.at[1] - at[1]);
+        // (Come down from a jump or a fall, wherever that is: once he stands, the way anew from there.)
+        if self.lands {
+            if still(f) {
+                self.anew(f, self.held_up)?;
+            }
+            keys.iter().for_each(|k| lets(p, held, *k));
+            return Ok(false);
+        }
+        if self.jumping.is_none() {
+            self.falls = if f.walking.goes().is_none() { self.falls.or(Some(now)) } else { None };
+            if self.falls.is_some_and(|since| now - since > FELL) {
+                (self.lands, self.fell) = (true, self.fell + 1);
+                if self.fell > FALLS {
+                    return Err(format!("fell {FALLS} times on the way to {}", name(self.thing)));
+                }
+                return Ok(false);
+            }
+        }
         // (On to the next place once he is by this one; the last is come to as near as one stops.)
         while let Some(s) = self.stops.get(self.k) {
             let last = self.k + 1 == self.stops.len() && self.end == End::There;
             // (Jumped onto: come to by the jump alone.)
-            if s.leap.is_some() || off(s) > if last { ends } else { COME[usize::from(!s.tight)] } {
+            if s.leap.is_some() || off(s) > if last { ENDS } else { COME[usize::from(!s.tight)] } {
                 break;
             }
             (self.k, self.gained) = (self.k + 1, None);
@@ -100,10 +125,8 @@ impl Walk {
         let right = super::by_gate::aside(at, yaw, stop.at).1;
         if let Some((since, left)) = self.jumping {
             let flies = f.walking.goes().is_none();
-            // (Down again, wherever that is: the way anew from there.)
             if left && !flies || now - since > JUMPS[1] {
-                self.anew(f, self.held_up)?;
-                press(p, held, keys[2], false);
+                self.lands = true;
                 return Ok(false);
             }
             self.jumping = Some((since, left || flies));
@@ -131,11 +154,11 @@ impl Walk {
             return Ok(false);
         }
         held.hears(p, Input::Mouse(eased([right, LOOKS - facing.way[1]], facing.each, dt)));
-        // (Before a sharp turn he lets go in time, not to run past it.)
+        // (Before a sharp turn, and near where he ends, he lets go in time, not to run past it.)
         let turns = self.stops.get(self.k + 1).is_some_and(|next| {
             let (a, b) = ([stop.at[0] - at[0], stop.at[1] - at[1]], [next.at[0] - stop.at[0], next.at[1] - stop.at[1]]);
             a[0] * b[0] + a[1] * b[1] < SHARP * a[0].hypot(a[1]) * b[0].hypot(b[1])
-        });
+        }) || self.k + 1 == self.stops.len() && self.end == End::There;
         let ahead = stop.leap.is_none() && !(turns && far < goes_on) && right.abs() < AHEAD[usize::from(!stop.tight)];
         press(p, held, keys[0], ahead);
         press(p, held, keys[1], ahead && !stop.tight && far > LONG);

@@ -365,6 +365,8 @@ pub(super) fn still(f: &Flown) -> bool {
     f.walking.goes().is_some_and(|v| v < 0.05)
 }
 
+/// One stops this near the place he goes to, m.
+const SURE: f64 = 0.15;
 /// The way to where a thing is used, as all is now, and what stands round it.
 pub(super) fn found(f: &mut Flown, thing: Thing) -> Result<(Vec<Stop>, End, Meets), String> {
     let feet = f.walking.feet().ok_or("not on foot")?;
@@ -372,7 +374,12 @@ pub(super) fn found(f: &mut Flown, thing: Thing) -> Result<(Vec<Stop>, End, Meet
     let acts = Acts::of(f, thing);
     let to = acts.place().ok_or(format!("{} is not here", name(thing)))?;
     let (meets, lie) = (Meets::of(f), lie(f));
-    let laid = meets.stands(f, |stands| way(&lie, feet, to, stands, &mut |at| acts.from(at)));
+    // (From a little all round it too, for one never stops to the hair; only else where it is from that very place.)
+    let mut sure = |[x, y, z]: [f64; 3]| [[0.0, 0.0], [SURE, 0.0], [-SURE, 0.0], [0.0, SURE], [0.0, -SURE]].iter().all(|d| acts.from([x + d[0], y, z + d[1]]));
+    let laid = meets.stands(f, |stands| match way(&lie, feet, to, stands, &mut sure) {
+        (_, End::Nearest(..)) => way(&lie, feet, to, stands, &mut |at| acts.from(at)),
+        laid => laid,
+    });
     let (stops, end) = laid.ok_or("the ground here is not known yet: wait settled")?;
     Ok((stops, end, meets))
 }
