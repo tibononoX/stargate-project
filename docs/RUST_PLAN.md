@@ -31,6 +31,7 @@ Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or
 | [12-the-jumpers-hud.md](rust-plan/12-the-jumpers-hud.md) | The jumper's HUD built into its glass (phase 8's HUD): how it is drawn, its seven phases, built, and the polish, begun, a page each |
 | [13-one-flow-from-space.md](rust-plan/13-one-flow-from-space.md) | One flow of detail from space to the ground (the owner, 2026-12-22): how realistic games and papers do it, why ours shifts, a design and its steps (0 to 4 built; what was built, with its figures: [13-one-flow-from-space/what-was-built.md](rust-plan/13-one-flow-from-space/what-was-built.md)) |
 | [14-finishing-the-game.md](rust-plan/14-finishing-the-game.md) | **All that is left**, in its order, before the game takes the web game's place: nine phases, why in this order, where each one's work is written |
+| [15-the-new-light.md](rust-plan/15-the-new-light.md) | **The new light** (phase 7 of "Finishing the game"; researched 2026-12-23, nothing built): the light as it is today, the design (one picture of light in floats, one pass that tones with the game's own curve, one function for the light that comes in, lamps by squares, shade in the air), its steps behind a switch, the owner's choices; its parts in [15-the-new-light/](rust-plan/15-the-new-light/) |
 | [RUST_WEATHER_PLAN](RUST_WEATHER_PLAN.md) | The weather, a plan of its own (2026-12-22, nothing built): seeded by place, the same for all, drawn from the ground to orbit and heard; its phases "weather 1" to "weather 14" |
 
 **In short**
