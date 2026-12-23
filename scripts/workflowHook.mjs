@@ -4,10 +4,11 @@
 //   SessionStart   the rules in short, as a session starts, goes on or was summed up
 //   PreToolUse     a build, a test run or a run of pictures outside a turn is refused, with the command to run in its place; a branch that lacks
 //                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date")
-//   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note
+//   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note, once they are finished as far as can
+//                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes")
 // A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -152,6 +153,32 @@ export function behind(commits, conflicts) {
   return `${TRUNK}, the game as it is now, has ${commits.length} commit${commits.length > 1 ? 's' : ''} your branch lacks, the last: "${commits[0].slice(0, 160)}". Before your next step, not in the middle of one (docs/WORKFLOW.md, 3): commit what you have, git merge ${TRUNK}, settle what conflicts, build once. ${files}`;
 }
 
+/** Whether a commit's title says that its piece is not finished: "Work in hand: ...", "Begun, ...", "Not built yet", "not looked at in the game yet". */
+export const unfinished = (title) => /\bwork in hand\b|\bWIP\b|^begun\b|\b(not|nor|never) (yet )?(built|tested|tried|looked at|checked|finished|run)\b[^.;:()]*\byet\b|\bnot yet (built|tested|tried|looked at|checked|finished|run)\b/i.test(title);
+
+/** Whether a session has a turn running or waiting: its asker still there (it touches its ticket as it waits: one left ten minutes is dead), or a copy it opened. (Read here, not by turn.mjs: this file runs before every
+ * command of every session, alone.) */
+export function hasTurn(turns, who) {
+  const runs = (pid) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (e) {
+      return e.code === 'EPERM';
+    }
+  };
+  if (!who || !existsSync(turns)) return false;
+  return readdirSync(turns).filter((f) => f.endsWith('.ticket')).some((f) => {
+    try {
+      const file = path.join(turns, f);
+      const t = JSON.parse(readFileSync(file, 'utf8'));
+      return t.who === who && Date.now() - statSync(file).mtimeMs < 10 * 60_000 && [t.pid, ...(t.kept ?? [])].some((p) => Number.isInteger(p) && runs(p));
+    } catch {
+      return false;
+    }
+  });
+}
+
 /** The note for commits nobody was told of, or undefined: `commits` are the branch's past the trunk, newest first, as "<short hash> <title>". */
 export function untold(branch, commits, notes, who) {
   if (!commits.length || SHARED.includes(branch)) return undefined;
@@ -223,6 +250,8 @@ export function answer(event, repo, turns) {
     const commits = git('log', '--no-merges', '--format=%h %s', '--abbrev=8', `${TRUNK}..HEAD`).split('\n').filter(Boolean);
     const file = path.join(turns, 'notes.jsonl');
     const who = name();
+    // (Nothing is lost by it: what is held back is still untold, so told at the first end where neither holds, a new commit or none.)
+    if (!commits.length || unfinished(commits[0].slice(commits[0].indexOf(' ') + 1)) || hasTurn(turns, who)) return undefined;
     const text = untold(on, commits, jsonl(file), who ?? on);
     if (text) {
       mkdirSync(turns, { recursive: true });
