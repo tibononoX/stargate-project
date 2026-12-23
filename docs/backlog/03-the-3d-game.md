@@ -110,10 +110,10 @@ planet that has none, a teal disc of light over its night side, its terminator a
 What the land of every world is to become and the 3D world doesn't do yet:
 - **the atlas**: a page on the hub showing many worlds' facts and maps at once, to judge the model on hundreds of seeds (step 3);
 - **the names**: section 6's looks and biomes in the shared lists (step 4): planned, docs/BIOMES_PLAN.md phase 0;
-- **the land**: craters' leftovers (2.9: docs/CRATER_PLAN.md, each phase's "Not done"), flood basalts, small vents, maars, tuyas, geysers, mud volcanoes, ash (2.12), the supercontinent phase (2.6), the rock
+- **the land**: craters' leftovers (2.9: docs/CRATER_PLAN.md, each phase's "Not done"), flood basalts, small vents, maars, tuyas, mud volcanoes (2.12; ash and geysers drawn since 2026-12-16), the supercontinent phase (2.6), the rock
   of each province (2.10, also the land up close's phase 8), regolith and weathering (2.11), dunes (3.4), karst (3.5), caves by their province (3.6),
   frost polygons (3.3), fold belts and stretched crust (3.8);
-- **the climate**: a locked world's rings (4.5), the day's swing (4.7 pass 3), the ice line's jump to a frozen world, the clouds for the 3D sky;
+- **the climate**: the day's swing (4.7 pass 3), the ice line's jump to a frozen world, the clouds for the 3D sky;
 - **biomes and colours**: 5.3's alien niches; section 7's colours by rock, weathering and oxygen (step 10): planned, docs/BIOMES_PLAN.md phases 1 and 10;
 - **the game's own worlds made the same way** (section 0, step 7): `seededPlanet` still draws the biome first, `yearOf` still raises a seasonal
   biome's tilt to 12°, `weather.ts` takes its averages from the biome, not the gate's cell; the rare gates, the hand-set and canon worlds placed on a

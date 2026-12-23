@@ -7,7 +7,7 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 | What | Where |
 |---|---|
 | **What is wrong in the game**, mended or not | [BUGS](../BUGS.md) |
-| **What waits**, not started or put off, and why | [BACKLOG](../BACKLOG.md): [before the cutover](../backlog/01-before-the-cutover.md), [the worlds](../backlog/02-the-worlds.md), [the 3D game](../backlog/03-the-3d-game.md) |
+| **What waits**, not started or put off, and why | [BACKLOG](../BACKLOG.md): [before the cutover](../backlog/01-before-the-cutover.md), [the worlds](../backlog/02-the-worlds.md), [the 3D game](../backlog/03-the-3d-game.md), [what the older sessions left, and what the owner was asked and never answered](../backlog/04-from-the-older-sessions.md) |
 | The rebuild's phases, what must match the old app | [rebuild-plan/02](../rebuild-plan/02-3-phases.md) |
 | **Every plan of the Rust game**, a row each, with where its phases are (the owner's overview reads it) | [RUST_PLANS](../RUST_PLANS.md) |
 | Where a plan stands | its own index (`docs/NAME_PLAN.md`), then its phases' "Done" |
