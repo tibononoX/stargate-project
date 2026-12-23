@@ -4,6 +4,8 @@
 
 use std::f64::consts::PI;
 
+use base::sums::far;
+
 /// The ways round the eye: twice today's, so that a wood or a rise of ground 90 m wide hides in a way of its own 3 km off.
 pub const WAYS: usize = 512;
 const TURN: f64 = WAYS as f64 / (2.0 * PI);
@@ -36,12 +38,12 @@ impl Skyline {
     }
     /// What is (x, z) off the eye, nowhere under `high` m over the eye within `half` m of that: it hides what is farther, in the ways it fills wholly.
     pub fn stands(&mut self, x: f64, z: f64, half: f64, high: f64) {
-        let off = x.hypot(z);
+        let off = far(x, z);
         if off <= half * 1.01 {
             return;
         }
         // (Where each way through it passes its middle: never farther than that.)
-        let steep = high / if high > 0.0 { off.hypot(half) } else { off };
+        let steep = high / if high > 0.0 { far(off, half) } else { off };
         let (at, wide) = (z.atan2(x) * TURN, (half / off).atan() * TURN);
         for k in (at - wide).ceil() as i64..=(at + wide).floor() as i64 - 1 {
             let w = way(k);
@@ -55,7 +57,7 @@ impl Skyline {
     }
     /// Whether what is (x, z) off the eye, `round` m round that at most, its top `top` m over the eye, is wholly under what was put in nearer than it.
     pub fn behind(&self, x: f64, z: f64, round: f64, top: f64) -> bool {
-        let off = x.hypot(z);
+        let off = far(x, z);
         if off <= round * 1.01 {
             return false;
         }
@@ -74,7 +76,7 @@ impl Skyline {
     }
     /// The same, of what has all that was put in nearer than it: whatever was put in, as high as it rose in each way (today's `hides`).
     pub fn hides(&self, x: f64, z: f64, round: f64, top: f64) -> bool {
-        let off = x.hypot(z);
+        let off = far(x, z);
         if off <= round * 1.01 {
             return false;
         }

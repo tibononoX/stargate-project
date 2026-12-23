@@ -156,7 +156,7 @@ fn stand_afar(afar: &mut Vec<Stood>, (cleared, kept): (Option<([f64; 2], f64)>, 
 /// Whether a tile (its middle on the chart now, how far round) lies across the rim of the patch its trees are kept to; none, all past it.
 fn across(kept: Option<([f64; 2], f64)>, middle: [f64; 3], radius: f64) -> Option<bool> {
     let Some(([x, z], r)) = kept else { return Some(false) };
-    let d = (middle[0] - x).hypot(middle[2] - z);
+    let d = base::sums::far(middle[0] - x, middle[2] - z);
     (r > 0.0 && d - radius <= r).then_some(d + radius > r)
 }
 /// A tile's copy trimmed to the patch: its number on the card and its chances, made the first time.
