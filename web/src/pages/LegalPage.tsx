@@ -113,6 +113,17 @@ export function LegalPage() {
             <External href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0 Unported licence</External>.
             They were changed: put on his own skeleton, adjusted to fit him, and some of their strides made to repeat.
           </p>
+          <h3>Stargate Galaxy&apos;s libraries</h3>
+          <p>
+            Stargate Galaxy, the 3D game, is written in <External href="https://www.rust-lang.org">Rust</External> with some
+            150 open source libraries, among them <External href="https://wgpu.rs">wgpu</External>,{' '}
+            <External href="https://github.com/rust-windowing/winit">winit</External>,{' '}
+            <External href="https://github.com/emilk/egui">egui</External> and{' '}
+            <External href="https://github.com/RustAudio/cpal">cpal</External>, under the MIT, Apache 2.0 and like licences.
+            Its text is set in Michroma and Chakra Petch, under the <External href={OFL}>SIL Open Font License 1.1</External>.
+            All of their names and licences come with the game, in{' '}
+            <External href="/assets/tools/galaxy/licences.txt">one file</External>.
+          </p>
           <h3>The text font</h3>
           <p>
             The website&apos;s text is set in <External href="https://github.com/googlefonts/Exo-2.0">Exo 2</External>,
@@ -192,6 +203,11 @@ export function LegalPage() {
               character and the gate&apos;s textures are set to, and the cameras fitted in the camera match, by the names of the pictures they
               were fitted on (the pictures themselves are not kept)): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
+            </li>
+            <li>
+              <strong>What Stargate Galaxy keeps</strong>, the 3D game: its settings, and what it worked out of the last worlds
+              you went to (what grows and lies where, their heights), up to 400 MB, so that they open faster the next time.
+              Stored in your own browser, never sent to the server; emptying this website&apos;s data there removes it.
             </li>
             <li>
               <strong>A performance log</strong>, off unless you turn it on (Settings &gt; Display), to find what slows the

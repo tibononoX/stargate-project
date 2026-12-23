@@ -62,6 +62,26 @@ for (const n of names) {
 }
 writeFileSync(join(sounds, 'list.json'), JSON.stringify(names));
 
+// The licences of all it is made with, which most of them ask to go with it: each library by its name, then each text once (/legal sends to it).
+{
+  const { stdout } = spawnSync('cargo', ['metadata', '--format-version=1', '--locked', '--offline', '--filter-platform', 'wasm32-unknown-unknown'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 30 });
+  const { packages, resolve: { nodes } } = JSON.parse(stdout);
+  const [byId, uses] = [new Map(packages.map((p) => [p.id, p])), new Map(nodes.map((n) => [n.id, n.deps.filter((d) => d.dep_kinds.some((k) => k.kind === null)).map((d) => d.pkg)]))];
+  const met = new Set();
+  const go = (id) => { if (!met.has(id)) { met.add(id); uses.get(id).forEach(go); } };
+  go(packages.find((p) => p.name === 'site').id);
+  const texts = new Map();
+  const add = (text, who) => texts.set(text, [...(texts.get(text) ?? []), who]);
+  const lines = [...met].map((id) => byId.get(id)).filter((p) => p.source).sort((a, b) => a.name.localeCompare(b.name)).map((p) => {
+    const folder = dirname(p.manifest_path);
+    for (const f of readdirSync(folder).filter((f) => /^(licen[cs]e|copying|notice|unlicense)/i.test(f) && statSync(join(folder, f)).isFile())) add(readFileSync(join(folder, f), 'utf8').replaceAll('\r\n', '\n').trim(), p.name);
+    return `${p.name} ${p.version}: ${p.license ?? 'see its text'}${p.authors.length ? `, ${p.authors.map((a) => a.replace(/ *<[^>]*>/, '')).join(', ')}` : ''}${p.repository ? `, ${p.repository}` : ''}`;
+  });
+  for (const f of ['OFL-Michroma.txt', 'OFL-ChakraPetch.txt']) add(readFileSync(from('ui', 'src', 'fonts', f), 'utf8').replaceAll('\r\n', '\n').trim(), `the font ${f.slice(4, -4)}`);
+  const all = [...texts].map(([text, who]) => `${'='.repeat(100)}\n${who.join(', ')}\n\n${text}`);
+  writeFileSync(join(out, 'licences.txt'), `Stargate Galaxy is made with these libraries, and with Rust's own (MIT OR Apache-2.0, https://www.rust-lang.org):\n\n${lines.join('\n')}\n\n${all.join('\n\n')}\n`);
+}
+
 const mb = (f) => (statSync(join(out, f)).size / 1e6).toFixed(1);
 for (const f of ['site_bg.wasm', 'site.js']) {
   if (existsSync(join(out, `${f}.br`))) rmSync(join(out, `${f}.br`));

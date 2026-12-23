@@ -25,18 +25,22 @@ World 3000 by its gate, 10 h, 1600 x 900, an RTX 4060 Ti, Edge without a window,
 
 **A frame's time** (the processor's, 8 s once loaded): it waits 22 % of it. The most goes to the woods' lists, what hides behind what in them first (some 17 %) and to two sums that WebAssembly has no instruction for and works out step by step: a product and a sum rounded once (`fma`, 11 %) and a distance (`hypot`, 7 %, which seems to be what calls the first). Plain square roots in their place in the woods' lists would spare most of that.
 
-## With its own threads: the first load
+## With its own threads: the load
 
-The same world and view, 2026-12-23, by the page of the branch `claude/browser-threads`, **held to half of the computer** (8 threads of 16, after all else on it; the owner, that day), so told by the browser that it has 8: two Workers while shaders are compiled, five after, three shaders at a time.
+The same world and view, by the browser branch, 2026-12-23, 17:13: **one thread of 16 left free**, after all else on the computer (the owner, that day: "like leave 5% or something"), another session's work beside it, so no timing. 14 Workers, 8 shaders at a time while one is waited for.
 
-| | With threads, held to half | Without, not held |
-|---|---|---|
-| Ready to play | **3 min 8 s** | 4 min 12 s |
-| The world drawn, behind the loading screen | 2 min 20 s: the shaders, three at a time in place of fifteen | 25 s |
-| Then, frames a second | 108; half under 8.3 ms, 99 in a hundred under 17, one of 83 in 8 s | 91 |
+| | First visit | Second | That morning, held to 8 threads | Without threads |
+|---|---|---|---|---|
+| Ready to play | **87 s** | 84 s | 3 min 8 s | 4 min 12 s |
+| The world drawn, behind the loading screen | 43 s | 47 s | 2 min 20 s | 25 s (15 shaders at a time) |
+| Then, frames a second | 117; half under 8.3 ms, 99 in a hundred under 17, one of 67 in 8 s | 114 | 108, some of them refused | 91 |
+| Frames the card refused | none | none | those with the sun in sight | |
 
-- **The jobs are slow there, some of them far too slow**: a far tile of trees 187 ms (the desktop 75), of specks 272 (90), a square of land 237 (109); but the jumper's solid 30.3 s (1.2), what lies underfoot 255 ms (9). Those two ask for many small pieces of memory, and in a page the standard library has one lock for all of it, at which the threads that wait spin. Its own way to memory is written (`rust/site/src/memory.rs`, that branch), not measured yet.
-- **The frames with the sun in sight were refused by the card**: what the sun's disc is counted with was left out by the card's library. Mended (`rust/draw/src/counted.js`), not seen in a page yet. The frames a second above were counted with that fault, so they are to be measured again.
+How busy the computer was meanwhile, all sessions together: 93 % over the first load, 100 at the most; 70 % over the second; 37 % once it plays. Memory: the page 2.4 GB, the browser's drawing 4.4, 3.1 of the card's.
+
+- **Its own way to memory did what it was for** (`rust/base/src/memory.rs`): the jumper's solid 2.3 s in place of 30.3 (the desktop 1.2), its rocks 1.9 in place of 8.2 (1.2).
+- **Keeping what was made of a world hardly shortens the second visit**: the 58 MB kept are read back, and what stands on each tile comes at once (a tile of specks 21 ms in place of 230, a square of land 68 in place of 251). But 45 s still go to the shaders, which the browser compiled again, and the far tiles of trees, not kept, are three quarters of the jobs' work: 1360 of them, 304 ms each at the first, 217 at the second (the desktop 75).
+- **Two jobs were slow at the second visit alone**: the rocks 35.7 s, the jumper's solid 17.6. Why is not known.
 
 ## Thing by thing
 
@@ -47,9 +51,9 @@ The same world and view, 2026-12-23, by the page of the branch `claude/browser-t
 | Its saves, its settings | Kept in the browser by its name; **not tried** |
 | The sound | Its mixer runs, on the page's own thread; **not heard yet**. A thread of its own once there are threads |
 | The mouse caught, a pad | Written; **not tried** |
-| Threads for its work | [In hand](02-threads.md): measured apart at 5 times faster with 6, 7 with 14 |
+| Threads for its work | **Work** ([part 2](02-threads.md)): 14 on a computer of 16 |
 | Its shaders | Side by side, none holds a frame; kept by the browser once closed, though not the largest reliably: 24 to 29 s in place of 56 to 65 for all of them, prepared apart ([part 5](05-what-makes-it-fast.md), 4) |
-| What was made of a world | Made again at each visit; to be kept in the browser |
+| What was made of a world | Kept in the browser, 400 MB at most: **works**, though it is the least of a second load (above) |
 | A lost card | The page says to load it again; on a computer the game asks for another. To be done |
 | Its memory | 4 GB at most for a page; 1.9 used. To be watched when a world is made beside another |
 | DLSS, and what else speaks to the card's own maker | **Cannot**: a browser gives no way to it |

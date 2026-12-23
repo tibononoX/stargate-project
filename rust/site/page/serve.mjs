@@ -6,7 +6,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 
 const [dir, port = '8090'] = process.argv.slice(2);
 const root = resolve(dir);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg', '.ttf': 'font/ttf' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
 
 createServer(async (req, res) => {
   // (Its files by the address they have on the site too.)
