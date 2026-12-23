@@ -1,0 +1,173 @@
+# The rules of tools/caches.ps1 tried on folders made for the purpose in a throwaway place, never on a real cache.
+# From rust/:  powershell -NoProfile -File tools\caches.tests.ps1      (some seconds, one core; it says each rule, and fails with the count of those broken)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2
+. (Join-Path $PSScriptRoot 'caches.ps1')
+
+$script:failed = 0
+function Test-That([string]$what, [scriptblock]$holds) {
+    $ok = $false
+    try { $ok = [bool](& $holds) } catch { $ok = $false; $what += " (threw: $($_.Exception.Message))" }
+    if ($ok) { Write-Host "ok    $what" -ForegroundColor Green } else { Write-Host "FAIL  $what" -ForegroundColor Red; $script:failed++ }
+}
+function Test-Throws([string]$what, [string]$says, [scriptblock]$does) {
+    $msg = ''
+    try { & $does; $msg = '(nothing thrown)' } catch { $msg = $_.Exception.Message }
+    if ($msg -like "*$says*") { Write-Host "ok    $what" -ForegroundColor Green } else { Write-Host "FAIL  $what ($msg)" -ForegroundColor Red; $script:failed++ }
+}
+function New-File([string]$path, [int]$bytes = 100) {
+    $null = New-Item -ItemType Directory -Force (Split-Path -Parent $path)
+    [IO.File]::WriteAllBytes($path, (New-Object byte[] $bytes))
+}
+
+$root = Join-Path ([IO.Path]::GetTempPath()) ('caches-tests-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+$wt = Join-Path $root 'wt'
+$builds = Join-Path $root 'builds'
+$precious = Join-Path $root 'precious'
+$copy = $null
+try {
+    # A worktree's builds and shaders, plainly cargo's and the game's; a folder outside them, reached by a junction inside its build.
+    $target = Join-Path $wt 'rust\target'
+    New-File "$target\CACHEDIR.TAG"; New-File "$target\.rustc_info.json"
+    New-File "$target\debug\.fingerprint\x\a" 300; New-File "$target\debug\deps\a.rlib" 1000; New-File "$target\debug\desk.exe" 2000; New-File "$target\debug\.cargo-build-lock" 0
+    New-File "$target\wasm32-unknown-unknown\release\deps\b.wasm" 500
+    New-File "$target\dev-run\desk-1.exe" 700
+    $cache = Join-Path $wt 'rust\cache'
+    New-File "$cache\dxil\0a.dxil" 50; New-File "$cache\dxil\0a.hlsl" 50
+    New-File "$precious\keep.txt" 10
+    $null = cmd /c mklink /J "$target\debug\link" "$precious" 2>&1
+    # Builds apart: one plain, one with pictures and a game copy beside, one a git checkout.
+    New-File "$builds\plain\CACHEDIR.TAG"; New-File "$builds\plain\release\.fingerprint\f" 10; New-File "$builds\plain\release\x.exe" 10
+    New-File "$builds\mixed\target\release\deps\c.rlib" 10; New-File "$builds\mixed\pic.png" 10; New-File "$builds\mixed\desk-g1.exe" 10
+    New-File "$builds\checkout\.git\HEAD" 10; New-File "$builds\checkout\rust\Cargo.toml" 10
+    New-File "$builds\nested\src\deep\.git\HEAD" 10
+    $null = git init -q $wt
+    $trees = @($wt)
+    # (Only what this test runs: another session's game must not decide how it goes.)
+    $ours = { Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.ProcessId -eq $PID -or ([string]$_.ExecutablePath).StartsWith($root, 'OrdinalIgnoreCase') } }
+
+    Write-Host "The shapes allowed"
+    Test-That 'a worktree''s rust\target is builds' { (Get-CachePlace $target $trees $builds).Kind -eq 'builds' }
+    Test-That 'a worktree''s rust\cache is shaders' { (Get-CachePlace $cache $trees $builds).Kind -eq 'shaders' }
+    Test-That 'one left half deleted is its kind, left' { $p = Get-CachePlace "$target.deleting-20261223010203" $trees $builds; $p.Kind -eq 'builds' -and $p.Left }
+    Test-That 'a folder of the build root is builds apart' { $p = Get-CachePlace "$builds\plain" $trees $builds; $p.Kind -eq 'builds' -and $p.Apart }
+    Test-That 'a trailing \ is the same place' { (Get-CachePlace "$target\" $trees $builds).Path -eq $target }
+    Test-That 'every one is found' { @(Get-CachePlaces $trees $builds).Count -eq 6 }
+
+    Write-Host "The shapes refused"
+    foreach ($bad in @(
+            @('its rust folder', (Join-Path $wt 'rust')),
+            @('a folder inside a build', "$target\debug"),
+            @('a path with ..', "$wt\rust\debug\..\target"),
+            @('a relative path', 'rust\target'),
+            @('forward slashes', ($target -replace '\\', '/')),
+            @('the build root itself', $builds),
+            @('a folder two deep in the build root', "$builds\plain\release"),
+            @('a target of a folder that is no worktree', (Join-Path $root 'elsewhere\rust\target')),
+            @('the worktree itself', $wt),
+            @('another name beside them', (Join-Path $wt 'rust\targets')),
+            @('a half-deleted name not made by it', "$target.deleting-x"),
+            @('nothing', ''))) {
+        Test-That "refused: $($bad[0])" { $null -eq (Get-CachePlace $bad[1] $trees $builds) }
+    }
+    $linked = Join-Path $root 'wt2'
+    $null = New-Item -ItemType Directory -Force (Join-Path $linked 'rust')
+    $null = cmd /c mklink /J (Join-Path $linked 'rust\target') "$precious" 2>&1
+    Test-That 'refused: a target that is a junction' { $null -eq (Get-CachePlace (Join-Path $linked 'rust\target') @($linked) $builds) }
+
+    Write-Host "What they hold"
+    Test-That 'a plain target holds nothing else' { @((Get-CacheOther (Get-CachePlace $target $trees $builds)).Other).Count -eq 0 }
+    Test-That 'plain shaders hold nothing else' { (Get-CacheOther (Get-CachePlace $cache $trees $builds)).Other.Count -eq 0 }
+    Test-That 'a plain build apart holds nothing else' { (Get-CacheOther (Get-CachePlace "$builds\plain" $trees $builds)).Other.Count -eq 0 }
+    Test-That 'pictures and game copies beside a build are told' { $o = (Get-CacheOther (Get-CachePlace "$builds\mixed" $trees $builds)).Other; ($o -contains 'pic.png') -and ($o -contains 'desk-g1.exe') -and $o.Count -eq 2 }
+    Test-That 'a picture left in a profile is told' { New-File "$target\release\.fingerprint\f" 1; New-File "$target\release\shot.png" 5; $o = (Get-CacheOther (Get-CachePlace $target $trees $builds)).Other; Remove-Item -Recurse "$target\release"; $o -contains 'release\shot.png' }
+    Test-That 'a git checkout is told' { (Get-CacheOther (Get-CachePlace "$builds\checkout" $trees $builds)).Git }
+
+    Write-Host "In use"
+    $procs = @(& $ours)
+    Test-That 'nothing holds the target at first' { (Get-CacheUse (Get-CachePlace $target $trees $builds) $procs) -eq '' }
+    $lock = New-Object IO.FileStream("$target\debug\.cargo-build-lock", 'Open', 'ReadWrite', 'ReadWrite')
+    $lock.Lock(0, 1000)
+    Test-That 'a lock cargo holds: in use' { (Get-CacheUse (Get-CachePlace $target $trees $builds) $procs) -like '*cargo is building*' }
+    Test-Throws 'a held lock: not deleted' 'cargo is building' { Remove-Cache $target $trees $builds -Running $ours }
+    $lock.Unlock(0, 1000); $lock.Dispose()
+    # (A program run from inside: a copy of Windows' ping, waiting.)
+    Copy-Item "$env:SystemRoot\System32\PING.EXE" "$target\debug\ping-copy.exe"
+    $copy = Start-Process "$target\debug\ping-copy.exe" -ArgumentList '-n', '60', '127.0.0.1' -WindowStyle Hidden -PassThru
+    Start-Sleep -Milliseconds 500
+    $procs = @(& $ours)
+    Test-That 'a program run from inside the target: in use' { (Get-CacheUse (Get-CachePlace $target $trees $builds) $procs) -like '*runs from it*' }
+    Test-That 'a program run from inside the worktree: its shaders in use' { (Get-CacheUse (Get-CachePlace $cache $trees $builds) $procs) -like '*runs from it*' }
+    Test-Throws 'a program running from it: not deleted' 'in use' { Remove-Cache $target $trees $builds -Running $ours }
+    Test-That 'and nothing of it was deleted' { (Test-Path "$target\debug\deps\a.rlib") -and (Test-Path $target) }
+    Stop-Process -Id $copy.Id -Force; $copy.WaitForExit(); $copy = $null
+    Remove-Item "$target\debug\ping-copy.exe"
+
+    $told = { param($name, $exe, $line) , @([pscustomobject]@{ ProcessId = 1; Name = $name; ExecutablePath = $exe; CommandLine = $line }) }
+    Test-That 'rustc told of the target: in use' { (Get-CacheUse (Get-CachePlace $target $trees $builds) (& $told 'rustc.exe' 'C:\r\rustc.exe' "rustc --out-dir $target\debug\deps")) -like '*works in it*' }
+    Test-That 'its dev runner open: in use' { (Get-CacheUse (Get-CachePlace $target $trees $builds) (& $told 'powershell.exe' 'C:\p.exe' "powershell & '$wt\rust\tools\dev.ps1'")) -like '*dev runner*' }
+    Test-That 'a game copy from elsewhere: any shaders may be its' { (Get-CacheUse (Get-CachePlace $cache $trees $builds) (& $told 'desk-g1.exe' 'F:\x\desk-g1.exe' 'desk-g1.exe')) -like '*perhaps*' }
+    Test-That 'a neighbour whose name begins the same is not it' { (Get-CacheUse (Get-CachePlace "$builds\plain" $trees $builds) (& $told 'desk.exe' "$builds\plain-2\desk.exe" 'desk.exe')) -eq '' }
+    Test-Throws 'no list of the programs running: not deleted' 'could not be listed' { Remove-Cache $target $trees $builds -Running { } }
+
+    New-File "$wt\rust\out\dev-build.txt"; [IO.File]::WriteAllText("$wt\rust\out\dev-build.txt", 'building')
+    Test-That 'its dev runner says it builds: in use' { (Get-CacheUse (Get-CachePlace $target $trees $builds) @()) -like '*runner is building' }
+    (Get-Item "$wt\rust\out\dev-build.txt").LastWriteTime = (Get-Date).AddHours(-13)
+    Test-That 'a word left behind by a runner stopped short: not in use' { (Get-CacheUse (Get-CachePlace $target $trees $builds) @()) -eq '' }
+    New-File "$cache\dxil\4f0c54854229de4b.17184-ThreadId5.part" 0
+    Test-That 'a shader half written is the shaders'' own' { (Get-CacheOther (Get-CachePlace $cache $trees $builds)).Other.Count -eq 0 }
+
+    Write-Host "Deleting"
+    Test-Throws 'other files: not deleted unless said' 'holds other files' { Remove-Cache "$builds\mixed" $trees $builds -Running $ours }
+    Test-That 'other files: deleted when said' { (Remove-Cache "$builds\mixed" $trees $builds -Running $ours -Other) -eq 30 -and -not (Test-Path "$builds\mixed") }
+    Test-Throws 'a git checkout: never deleted' 'git checkout' { Remove-Cache "$builds\checkout" $trees $builds -Running $ours -Other }
+    Test-Throws 'a git checkout deeper in it: never deleted' 'git checkout inside' { Remove-Cache "$builds\nested" $trees $builds -Running $ours -Other }
+    Test-Throws 'a file held open: not deleted' 'a file in it is open' {
+        $h = [IO.File]::Open("$target\debug\desk.exe", 'Open', 'Read', 'None')
+        try { Remove-Cache $target $trees $builds -Running $ours } finally { $h.Dispose() }
+    }
+    Test-Throws 'a place not allowed: never deleted' 'not a cache' { Remove-Cache "$target\debug" $trees $builds -Running $ours }
+    Test-That 'the target deleted, what it freed told' { (Remove-Cache $target $trees $builds -Running $ours) -eq (100 + 100 + 300 + 1000 + 2000 + 0 + 500 + 700) -and -not (Test-Path $target) }
+    Test-That 'the junction''s folder kept whole' { (Test-Path "$precious\keep.txt") -and (Get-Item "$precious\keep.txt").Length -eq 10 }
+    Test-That 'nothing left half deleted beside it' { @(Get-ChildItem (Join-Path $wt 'rust') -Filter 'target*').Count -eq 0 }
+    Test-That 'the shaders deleted' { (Remove-Cache $cache $trees $builds -Running $ours) -eq 100 -and -not (Test-Path $cache) }
+    New-File "$target.deleting-20261223010203\debug\deps\z.rlib" 40
+    Test-That 'one left half deleted, deleted' { (Remove-Cache "$target.deleting-20261223010203" $trees $builds -Running $ours) -eq 40 }
+
+    New-File "$target\debug\deps\big.exe" 2097152
+    $null = New-Item -ItemType HardLink -Path "$target\debug\big.exe" -Value "$target\debug\deps\big.exe"
+    Test-That 'a program of two names weighed once' { [Builds.Disk]::Measure($target).Bytes -eq 2097152 }
+    Test-That 'and freed once' { (Remove-Cache $target $trees $builds -Running $ours) -eq 2097152 }
+
+    Write-Host "Apart from the window"
+    New-File "$target\debug\deps\a.rlib" 3000; New-File "$builds\second\release\deps\a.rlib" 400; New-File "$builds\second\note.txt" 4
+    $shared = [hashtable]::Synchronized(@{ Rows = $null; Measured = $false; Stop = $false; Error = '' })
+    $watch = [powershell]::Create()
+    $null = $watch.AddScript('param($Shared, $Rules, $Repo, $Root) $ErrorActionPreference = "Stop"; . $Rules; try { Watch-Caches $Shared $Repo $Root } catch { $Shared.Error = $_.Exception.Message }').AddArgument($shared).AddArgument((Join-Path $PSScriptRoot 'caches.ps1')).AddArgument($wt).AddArgument($builds)
+    $going = $watch.BeginInvoke()
+    $until = (Get-Date).AddSeconds(30)
+    while (-not $shared.Measured -and -not $shared.Error -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 100 }
+    $shared.Stop = $true
+    Test-That "the list found and measured $($shared.Error)" { $shared.Measured -and @($shared.Rows).Count -eq 5 }
+    Test-That 'its sizes right' { (@($shared.Rows | Where-Object { $_.Path -eq $target })[0].Bytes -eq 3000) -and (@($shared.Rows | Where-Object { $_.Name -eq 'second' })[0].Bytes -eq 404) }
+    Test-That 'the other files of one told' { @($shared.Rows | Where-Object { $_.Name -eq 'second' })[0].Other -contains 'note.txt' }
+    Test-That 'it ends when told to' { $going.AsyncWaitHandle.WaitOne(5000) }
+    $watch.Dispose()
+    $doing = [hashtable]::Synchronized(@{ States = [hashtable]::Synchronized(@{}); Freed = [long]0; Count = 0; Refused = 0; Done = $false; Error = '' })
+    Clear-Caches $doing @{ $target = $false; "$builds\second" = $false; "$builds\checkout" = $true } $wt $builds
+    Test-That 'one deleted, two refused, each said' { $doing.Done -and $doing.Count -eq 1 -and $doing.Refused -eq 2 -and $doing.Freed -eq 3000 -and $doing.States[$target] -like 'freed*' -and $doing.States["$builds\second"] -like '*holds other files' -and $doing.States["$builds\checkout"] -like '*git checkout' }
+    Test-That 'those refused still there' { (Test-Path "$builds\second\note.txt") -and (Test-Path "$builds\checkout\.git\HEAD") -and -not (Test-Path $target) }
+
+    # A worktree where git keeps a file in rust\target: never deleted.
+    $kept = Join-Path $root 'kept'
+    New-File "$kept\rust\target\kept.txt" 3
+    $null = git -C $kept init -q 2>&1; $null = git -C $kept add -f 'rust/target/kept.txt' 2>&1
+    Test-Throws 'a file git keeps: never deleted' 'git keeps' { Remove-Cache "$kept\rust\target" @($kept) $builds -Running $ours }
+} finally {
+    if ($copy -and -not $copy.HasExited) { Stop-Process -Id $copy.Id -Force; $copy.WaitForExit() }
+    # (The junctions taken away first, as links: the throwaway folder then removed whole.)
+    foreach ($j in @(Get-ChildItem -Recurse -Force -Attributes ReparsePoint $root -ErrorAction SilentlyContinue)) { [IO.Directory]::Delete($j.FullName, $false) }
+    Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
+}
+Write-Host $(if ($script:failed) { "$($script:failed) failed" } else { 'all hold' })
+exit $script:failed

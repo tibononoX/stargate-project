@@ -47,7 +47,7 @@ the launcher"): its menu's Quit or its window's cross ends its runner, whose win
 (a `dev.ps1` since this one) ends itself as its game closes; an older one is ended by the launcher, once its game is gone and is not being opened again rebuilt (5 s at most). A game that
 failed (its exit code not nought) leaves its runner open, showing why. Windows gives the launcher the front when the game had it; if the owner was in another program by then, it stays there.
 
-It never writes in another worktree, nor switches a branch: it reads git with `--no-optional-locks`, reads file times and the processes running, and starts the worktree's own runner, which
+It never writes in another worktree, nor switches a branch (what it deletes there is their caches alone, asked first: below): it reads git with `--no-optional-locks`, reads file times and the processes running, and starts the worktree's own runner, which
 builds into that worktree's `target` and `out/`.
 
 ## Its tools
@@ -59,6 +59,29 @@ The owner, 2026-12-22: "add shortcuts in the Launcher to start the tools like Fr
 is building and when it is open; its window is brought to the front as it opens, the launcher's when it closes (its runner gone with it). A build that fails leaves its runner open, showing
 why. Its copies are among those open at the bottom, and a copy timing is asked about first, as for the game. Frame tiles' first build in a worktree whose game was built: 2 min 37 s; after,
 1 s from the button to its window.
+
+## Its caches
+
+The owner, 2026-12-23: "does our rust luncher or builds keep a cache? If so add an option to delete it on the launcher". Caches, at the right of the tools' line (F2), lists what the
+game and its builds keep, with whose it is, when it was last written and its real size (a program cargo gives two names is weighed once), the longest unused first; two dropdowns choose
+the kind and the age. Delete frees one; Delete all, those shown that can go; each is asked first, with its size, and what was freed is said after. The launcher itself keeps only its
+window's place.
+
+- **Compiled shaders**: `rust/cache` of each worktree. Made again at the game's next start there, which is then slower.
+- **Builds**: `rust/target` of each worktree, and each folder of `stargate-build` beside the repository (the sessions' `CARGO_TARGET_DIR`). Made again by the next build, in full, some minutes.
+
+The rules are in `tools/caches.ps1`, and all looked at again right before a deletion:
+
+- **Only those folders**, by full path. A link or a junction inside one is taken away itself, what it leads to never touched; none is followed on the way to it. Nothing git tracks, no git checkout.
+- **Never one in use**: a program run from it or told of it (a game, a tool, a test, rustc), a lock cargo holds in it, its dev runner open. A game copy run from elsewhere may read any
+  worktree's shaders: while one is open, none can go. Not seen: a dev runner started by its short path with no game open; its next build is then in full, no more.
+- **What is not plainly cargo's or the shaders'** (pictures, copies of the game, a site built there) is told as "holds other files", left out of Delete all, and named in the question when
+  it is deleted alone.
+- A folder is renamed (`target.deleting-<time>`) before it is emptied: Windows refuses while a file in it is open, and a build started meanwhile makes its own. One left so by a launcher
+  closed midway is listed, to be deleted.
+
+Looking and measuring go on a thread of their own, at the lowest priority: 39 folders listed in 2 s, their 257 GB measured in some 25 s (2026-12-23, beside three sessions' builds).
+A change to the rules is tried by `powershell -NoProfile -File tools\caches.tests.ps1`, on folders it makes itself in a throwaway place.
 
 ## Cost
 
