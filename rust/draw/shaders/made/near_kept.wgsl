@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: rings, bound, craters, fires, kit, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/rivers, made/turf, planet, relief, world
+//! uses: rings, bound, feet, craters, fires, kit, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/rivers, made/turf, planet, relief, world
 
 var<private> v_at: vec3f;
 
@@ -55,7 +55,7 @@ fn main_() {
   let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
   let kTop: f32 = groundPlanes(mesh).x;
-  if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz) && !(drowned() && pieceWater_.x > 0.0)) {
+  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz) && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
     if (ring_ >= 0 && kTop <= 0.9 && ringDeep(ring_, v_at.xz) > 0.09) {
       ring_ = -1;
@@ -117,7 +117,7 @@ fn main_() {
   // land's bands, what is finer (its slopes near, the relief a pixel sees far) softly over them, as steep as the bands are on the whole: nothing
   // switches as one nears it. Before, the ground within some 300 m had a light of its own, plain, crossfaded into the bands. Its shadows the
   // sun's maps' near and its own far, its sky dimmed under the trees near: ground_, as before.)
-  let ground_: f32 = 1.0 - smoothstep(fr.u_nearGround.y, fr.u_nearGround.y * 1.25, off);
+  let ground_: f32 = select(0.0, 1.0 - smoothstep(fr.u_nearGround.y, fr.u_nearGround.y * 1.25, off), atFeet());
   // (By its star's way there, not the eye's: on a small moon 400 km off it stands 12 degrees higher or lower, and the country round the eye was lit past the
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
@@ -139,11 +139,11 @@ fn main_() {
     if (ring_ >= 0) {
       wood = ringMore(ring_, v_at.xz).y;
     }
-    if (ring_ < 0 && off < fr.u_nearGround.y) {
+    if (atFeet() && ring_ < 0 && off < fr.u_nearGround.y) {
       c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, lines_, &wood);
     }
-    if (off > fr.u_nearGround.x) {
-      let far_: f32 = smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off);
+    if (!atFeet() || off > fr.u_nearGround.x) {
+      let far_: f32 = pastFeet(off);
       c = mix(c, farLand(q_, off, clamp(dot(nrm, look_), 0.0, 1.0)), far_);
       canopy_ *= far_;
       floor_ *= far_;
@@ -223,7 +223,7 @@ fn main_() {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, n), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }
   } else if (fr.u_groundOn > 0.5 && px < 2.58) {
-    let gNear: f32 = select(0.0, 1.0 - smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off), off < fr.u_nearGround.y);
+    let gNear: f32 = 1.0 - pastFeet(off);
     // (In the order its colours are laid, farLand: its cover's rock, its cover's snow and the season's, then its lines, the bare rock's over the
     // snow. The snow's first, as it was, a plateau of bare rock had the snow's texture, 2026-12-12.)
     let gSnow: f32 = mix((1.0 - (1.0 - cw0_) * (1.0 - snowNow_)) * (1.0 - lines_.x), 1.0, lines_.y);
@@ -317,7 +317,7 @@ fn main_() {
     var gShadow: f32 = 0.0;
     let gDeep: f32 = select(0.0, 1.0 - smoothstep(0.6 * fr.u_parallax, fr.u_parallax, off), fr.u_parallax > 0.0);
     let gDown: f32 = -dot(way, n);
-    if (gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {
+    if (atFeet() && gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {
       var gbS: f32 = select(0.0, gWb, gWb > 0.30);
       let gaS: f32 = gWa / max(gWa + gbS, 1e-6);
       gbS = 1.0 - gaS;
@@ -586,7 +586,10 @@ fn main_() {
   c += fireGlow_ * (1.0 - planet);
   // (The mist of its valleys is the gate country's, not the sea's.)
   var through_: vec3f;
-  let v_air: vec4f = airAt(v_at, way, off, home, &through_);
+  var v_air: vec4f = vec4f(0.0);
+  if (fr.u_globe.x < 1.0) {
+    v_air = airAt(v_at, way, off, home, &through_);
+  }
   let v_shine: vec4f = vec4f(through_, 1.0);
   let lin_: vec3f = c;
   if (fr.u_albedo < -0.5) {
@@ -594,7 +597,9 @@ fn main_() {
     return;
   }
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
-  c = asSeen(c * v_shine.xyz + v_air.xyz);
+  if (fr.u_globe.x < 1.0) {
+    c = asSeen(c * v_shine.xyz + v_air.xyz);
+  }
   if (fr.u_globe.x > 0.0) {
     var through: vec3f;
     var inAir: vec3f;
