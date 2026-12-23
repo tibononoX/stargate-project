@@ -443,6 +443,7 @@ mod tests {
             (Mode::Space, 1.0, 888_000.0, (None, 8.888e7), Some(("AP", 8.888e7))),
             (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some(("AP", f64::INFINITY))),
         ];
+        let mut faults = Vec::new();
         for side in [1.0, -1.0] {
             let (lens, rim) = crate::hud::seated_at(side);
             let rail = Rail::of(&glass, side);
@@ -455,13 +456,12 @@ mod tests {
                 let letters: Vec<[f64; 4]> = p.marks.iter().filter(|m| m[3][0] == 1.0).map(letter).collect();
                 let lines: Vec<_> = p.marks.iter().filter(|m| m[3][0] == 0.0 && m[1][0] > 0.0).collect();
                 assert!(letters.len() > 20 && lines.len() > 40, "{what}: {} letters, {} lines", letters.len(), lines.len());
-                for b in &letters {
-                    assert!(!lines.iter().any(|m| crosses(m, *b)), "{what}: a line through the letter at {b:?}");
-                }
                 for (i, a) in letters.iter().enumerate() {
-                    for b in &letters[..i] {
-                        let apart = a[0] >= b[2] - 1.0 || b[0] >= a[2] - 1.0;
-                        assert!(apart, "{what}: two letters on each other, {a:?} and {b:?}");
+                    if lines.iter().any(|m| crosses(m, *a)) {
+                        faults.push(format!("{what}: a line through the letter at {a:?}"));
+                    }
+                    if let Some(b) = letters[..i].iter().find(|b| a[0] < b[2] - 1.0 && b[0] < a[2] - 1.0) {
+                        faults.push(format!("{what}: two letters on each other, {a:?} and {b:?}"));
                     }
                 }
                 // (The mode's letters are laid first, the throttle's after them.)
@@ -471,12 +471,14 @@ mod tests {
                 };
                 let ends = letters[..mode_of].iter().fold(0.0f64, |v, b| v.max(b[2]));
                 let begins = letters[mode_of..].iter().map(|b| b[0]).fold(f64::INFINITY, f64::min);
-                assert!(begins - ends > 8.0, "{what}: {:.1} points from its mode to its throttle", begins - ends);
                 let last = letters.iter().fold(0.0f64, |v, b| v.max(b[2]));
                 let tab = edged.figures.expect("its figures' box");
                 println!("{what}: {:.1} from mode to throttle, its last word {:.1} from its tab's end", begins - ends, tab[2] - last);
-                assert!(tab[2] - last > 1.0, "{what}: its last word ends at {last:.1}, its tab at {:.1}", tab[2]);
+                if begins - ends < 8.0 || tab[2] - last < 2.0 {
+                    faults.push(format!("{what}: {:.1} points from its mode to its throttle, {:.1} from its last word to its tab's end", begins - ends, tab[2] - last));
+                }
             }
         }
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
     }
 }

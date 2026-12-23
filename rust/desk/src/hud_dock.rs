@@ -28,6 +28,8 @@ pub struct Glass<'a> {
 /// So many docks a frame are kept apart; so far apart (points).
 const TAKEN: usize = 16;
 const APART: f64 = 130.0;
+/// A dock is turned about the view's middle so many times at most till it is clear: half round either way.
+const TURNS: i32 = 74;
 /// Where a way is marked on the window (px): where it is seen through the glass; or docked on its edge, and the way it points there (a unit).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Marked {
@@ -116,15 +118,25 @@ impl<'a> Glass<'a> {
         // (Where another dock already is, or the display out, turned a little either way about the middle till it is clear.)
         let mut taken = self.taken.borrow_mut();
         let (laid, count) = &mut *taken;
-        let free = |at: [f64; 2]| laid[..*count].iter().all(|t| (t[0] - at[0]).hypot(t[1] - at[1]) > APART * unit) && !self.kept([at[0], at[1], at[0], at[1]], 12.0 * unit);
-        let mut at = out(dir);
-        for k in 1..48 {
+        let on_kept = |at: [f64; 2]| self.kept([at[0], at[1], at[0], at[1]], 12.0 * unit);
+        let free = |at: [f64; 2]| laid[..*count].iter().all(|t| (t[0] - at[0]).hypot(t[1] - at[1]) > APART * unit) && !on_kept(at);
+        // (By small steps near its own way, by longer ones past them, all round; none clear: the first at least off what is kept, else its own.)
+        let own = out(dir);
+        let (mut at, mut off) = (own, None);
+        for k in 1..TURNS {
             if free(at) {
                 break;
             }
-            let a = 0.06 * f64::from((k + 1) / 2) * if k % 2 == 0 { -1.0 } else { 1.0 };
+            if off.is_none() && !on_kept(at) {
+                off = Some(at);
+            }
+            let step = f64::from((k + 1) / 2);
+            let a = (0.06 * step + 0.08 * (step - 24.0).max(0.0)) * if k % 2 == 0 { -1.0 } else { 1.0 };
             let (s, co) = a.sin_cos();
             at = out([dir[0] * co - dir[1] * s, dir[0] * s + dir[1] * co]);
+        }
+        if !free(at) {
+            at = off.unwrap_or(own);
         }
         if *count < TAKEN {
             laid[*count] = at;
@@ -322,7 +334,7 @@ mod tests {
         // (A display as it hangs on the pillar, its box; and none.)
         let display = [0.0, 190.0, 560.0, 420.0];
         let ways: Vec<_> = round().into_iter().filter(|e| !matches!(Glass::new(&lens, &rim, &outline, 1.0).marked(*e), Some(Marked::Seen(_)))).collect();
-        let mut docks = 0;
+        let (mut docks, mut faults) = (0, Vec::new());
         for out in [None, Some(display)] {
             for (i, _) in ways.iter().enumerate().step_by(7) {
                 let glass = Glass::new(&lens, &rim, &outline, 1.0);
@@ -344,16 +356,22 @@ mod tests {
                             let (x, y) = (ax + t * (bx - ax), ay + t * (by - ay));
                             x > b[0] && x < b[2] && y > b[1] && y < b[3]
                         });
-                        assert!(!through, "docked at {at:?} pointing {dir:?}, display {out:?}: the rail goes through its words, {b:?}");
+                        if through {
+                            faults.push(format!("docked at {at:?} pointing {dir:?}, display {out:?}: the rail goes through its words, {b:?}"));
+                            break;
+                        }
                     }
                     for o in &before {
-                        assert!(b[0] >= o[2] || b[2] <= o[0] || b[1] >= o[3] || b[3] <= o[1], "docked at {at:?} pointing {dir:?}: its words, {b:?}, on {o:?}");
+                        if b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1] {
+                            faults.push(format!("docked at {at:?} pointing {dir:?}, display {out:?}: its words, {b:?}, on {o:?}"));
+                        }
                     }
                     before.push(b);
                     docks += 1;
                 }
             }
         }
-        println!("{docks} docks' words, all clear");
+        println!("{docks} docks' words, {} not clear", faults.len());
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
     }
 }
