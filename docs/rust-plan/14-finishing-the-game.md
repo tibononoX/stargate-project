@@ -30,7 +30,7 @@ One phase, one session: phases of different sessions go on side by side, those o
 | 9. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4 | |
 | 10. In the browser | The same game in a page of the site, then in Play in 3D's place | Its own plan, `17-in-the-browser.md`, on its session's branch until merged | Game - Browser version |
 
-It ends when the owner plays it in place of the web game, on their computer and in the browser. After it: [the weather](../RUST_WEATHER_PLAN.md).
+It ends when the owner plays it in place of the web game, on their computer and in the browser. After it: [the weather](../RUST_WEATHER_PLAN.md). Its place was said anew on 2026-12-23 (the owner): nothing of it that one can see before "The new light" and "The suns"; its calculations change nothing in the game and could start earlier; each of its phases begins on its own OK, and none has one ([its order](../rust-weather-plan/12-phases.md#the-order)).
 
 ## Beside them, all along
 

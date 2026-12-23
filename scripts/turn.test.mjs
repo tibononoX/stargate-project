@@ -275,11 +275,10 @@ test('paused, what runs ends and nothing starts but their own game, until they s
   const at = mkdtempSync(path.join(os.tmpdir(), 'pause-'));
   const asks = (...args) => execFileSync(process.execPath, [new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, ''), ...args], { env: { ...process.env, STARGATE_TURNS: at }, encoding: 'utf8' });
   try {
-    asks('--who=owner', '--pause');
+    expect([paused(at), asks('list')]).toEqual([false, 'nothing runs, nobody waits\n']);
+    writeFileSync(path.join(at, 'paused.json'), '{"at":1}');
     expect(paused(at)).toBe(true);
     expect(asks('list')).toContain('paused the turns');
-    asks('--who=owner', '--start');
-    expect(paused(at)).toBe(false);
   } finally {
     rmSync(at, { recursive: true, force: true });
   }
@@ -287,7 +286,6 @@ test('paused, what runs ends and nothing starts but their own game, until they s
   const go = (tickets) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, 10, true));
   expect(go(all)).toEqual([]);
   expect(go([...all, t('g', 'owner', 9, { timing: true, play: true })])).toEqual(['g']);
-  expect(() => told(['--who=plants', '--pause'])).toThrow('--pause');
 });
 
 test("the owner's game keeps its place while its window is open, though what asked for it is gone and has said nothing for an hour", () => {

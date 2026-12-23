@@ -93,6 +93,8 @@ fn fetch_u_fineRivers(p: vec2i, lod: i32) -> vec4u { return making[makingAt_(p, 
 // Pieces' finer slopes, a quarter a page, its half sizes their own; how fresh its craters are there, on a world without air.
 @group(3) @binding(17) var u_pages: texture_2d_array<f32>;
 @group(3) @binding(18) var u_fresh: texture_2d_array<f32>;
+// And how much higher they stand than their mesh, m.
+@group(3) @binding(20) var u_rises: texture_2d_array<f32>;
 // Which pages each quarter drawn reads: its own, its parent's (world::pieces::round::Pages).
 @group(3) @binding(19) var<storage, read> pagesOf: array<vec2u>;
 // So many of a page's points to a pixel it is seen by, each way: read between its points, it is blurred less.
@@ -106,6 +108,11 @@ fn slopesKept_(page: u32, at: vec2f, wide: f32) -> vec2f {
   if (page == 0u) { return vec2f(0.0); }
   let p: vec3f = pagedAt_(page, at, wide);
   return textureSampleLevel(u_pages, held, p.xy, i32(page & 4095u) - 1, p.z).xy;
+}
+fn riseKept_(page: u32, at: vec2f, wide: f32) -> f32 {
+  if (page == 0u) { return 0.0; }
+  let p: vec3f = pagedAt_(page, at, wide);
+  return textureSampleLevel(u_rises, held, p.xy, i32(page & 4095u) - 1, p.z).x;
 }
 fn freshKept_(page: u32, at: vec2f, wide: f32) -> f32 {
   if (page == 0u || textureNumLayers(u_fresh) == 1u) { return 0.0; }

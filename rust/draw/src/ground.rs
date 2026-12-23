@@ -142,7 +142,7 @@ impl Scene {
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
         Ok(())
     }
-    /// Its land made whole, if it was drawn only beside another's (`new_beside`): all its pages (some 361 MB on a world with air, 453 without:
+    /// Its land made whole, if it was drawn only beside another's (`new_beside`): all its pages (some 542 MB on a world with air, 634 without:
     /// 1,024 layers of 256 x 256 points and their half sizes), its grass's lists (some 43 MB), room for all its pieces (`ROOM`, its land's
     /// grown with it: `Land::whole_room`). Before its relief's pages are wanted (`Land::pages_soon`) or its frame takes the jumper, so that none
     /// of it is made later than in a scene that had it all from the start.
@@ -245,7 +245,7 @@ pub struct WholeAsked {
 }
 /// That, made (`Scene::whole_given`).
 pub struct WholeMade {
-    pages: Option<(Pages, [wgpu::TextureView; 2])>,
+    pages: Option<(Pages, [wgpu::TextureView; crate::pages::KINDS])>,
     grass: Vec<(&'static str, wgpu::Buffer, u64)>,
 }
 impl WholeAsked {
