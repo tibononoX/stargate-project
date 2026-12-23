@@ -303,6 +303,30 @@ test("the owner's game keeps its place while its window is open, though what ask
   }
 });
 
+test('a turn is waited for though nobody can read what it says any more', { timeout: 40_000 }, async () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'mute-'));
+  const script = new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, '');
+  const runs = ['1', '2'].map((id) => path.join(at, `${id}.ticket`));
+  const shut = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
+  try {
+    runs.forEach((f, k) => writeFileSync(f, JSON.stringify({ id: `${k + 1}`, who: `sea${k}`, kind: 'build', pid: process.pid, purpose: 'A build', asked: 1, started: Date.now() })));
+    const game = spawn(process.execPath, [script, '--who=owner', '--play', '--for=The game', `--until=${shut.pid}`], { env: { ...process.env, STARGATE_TURNS: at }, stdio: ['ignore', 'pipe', 'ignore'] });
+    game.stdout.destroy();
+    const over = new Promise((r) => game.on('exit', r));
+    const still = () => Promise.race([over.then((code) => `over, ${code}`), new Promise((r) => setTimeout(() => r('waits'), 3000))]); // Not an animation: a test's own wait.
+    expect(await still()).toBe('waits');
+    // (It speaks again as one of the two ends: the word it fell at.)
+    rmSync(runs[0]);
+    expect(await still()).toBe('waits');
+    rmSync(runs[1]);
+    expect(await over).toBe(0);
+  } finally {
+    shut.kill();
+    await new Promise((r) => setTimeout(r, 3500)); // Not an animation: its keeper lets go of the folder.
+    rmSync(at, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+});
+
 test("only the owner's own game is asked for so", () => {
   expect(told(['--who=owner', '--play', '--until=7'])).toMatchObject({ who: 'owner', play: true, timing: true, until: 7 });
   expect(() => told(['--who=plants', '--play', '--until=7'])).toThrow('--play');
