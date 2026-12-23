@@ -139,6 +139,8 @@ pub struct Shape {
     pub when: f32,
     pub end: f32,
     pub rows: usize,
+    /// The room left at both ends, units; over and under, half as much more than there always is.
+    pub pad: f32,
 }
 /// A time that counts, its right end at `at`: each figure keeps the same room, so that nothing moves as it counts. Gives its left end.
 pub fn counting(p: &Painter, at: Pos2, text: &str, font: FontId, colour: Color32) -> f32 {
@@ -157,27 +159,26 @@ pub const BOTH: &str = "Timing, takes both turns";
 /// A row: when, whose over what, the last word at its right and what goes under it; a faint line under it. All of it shows as it is pointed at.
 pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
     let width = ui.available_width() - 0.6 * UNIT;
-    let words = width - (shape.when + shape.end + 0.6) * UNIT;
+    let words = width - (shape.when + shape.end + 0.6 + 2.0 * shape.pad) * UNIT;
     let p = ui.painter();
     let who = (!row.who.is_empty()).then(|| laid(p, &row.who, look::strong(0.95), look::CYAN, words, 1));
     let text = (!row.text.is_empty()).then(|| laid(p, &row.text, look::read(0.95), look::TEXT, words, shape.rows));
     let high = |g: &Option<Arc<Galley>>| g.as_ref().map_or(0.0, |g| g.size().y);
-    let (r, seen) = ui.allocate_exact_size(vec2(width, high(&who) + high(&text) + 0.7 * UNIT), Sense::click());
+    let (r, seen) = ui.allocate_exact_size(vec2(width, high(&who) + high(&text) + (0.7 + shape.pad) * UNIT), Sense::click());
     let p = ui.painter();
     if chosen || seen.hovered() {
         p.rect_filled(r, 0.0, look::faded(look::LINE, if chosen { 0.2 } else { 0.08 }));
     }
-    let top = r.top() + 0.3 * UNIT;
+    let top = r.top() + (0.3 + 0.5 * shape.pad) * UNIT;
+    let left = r.left() + shape.pad * UNIT;
     if row.timing {
         p.rect_filled(r, 0.0, look::faded(look::AMBER, 0.1));
-        // (Beside the list, whose own edge would cut it.)
-        let beside = p.with_clip_rect(p.clip_rect().expand2(vec2(UNIT, 0.0)));
-        beside.rect_filled(Rect::from_min_max(r.min - vec2(0.55 * UNIT, 0.0), pos2(r.left() - 0.3 * UNIT, r.bottom())), 0.0, look::AMBER);
+        p.rect_filled(Rect::from_min_max(r.min, pos2(r.left() + 0.25 * UNIT, r.bottom())), 0.0, look::AMBER);
         let name = who.as_ref().map_or(0.0, |g| g.size().x);
-        p.text(pos2(r.left() + shape.when * UNIT + name + 0.8 * UNIT, top), Align2::LEFT_TOP, BOTH, look::read(0.95), look::AMBER);
+        p.text(pos2(left + shape.when * UNIT + name + 0.8 * UNIT, top), Align2::LEFT_TOP, BOTH, look::read(0.95), look::AMBER);
     }
-    p.text(pos2(r.left(), top), Align2::LEFT_TOP, &row.when, look::read(0.95), if row.timing { look::AMBER } else { look::LIME });
-    let right = pos2(r.right() - 0.2 * UNIT, top);
+    p.text(pos2(left, top), Align2::LEFT_TOP, &row.when, look::read(0.95), if row.timing { look::AMBER } else { look::LIME });
+    let right = pos2(r.right() - (0.2 + shape.pad) * UNIT, top);
     match row.since {
         Some(at) => {
             counting(p, right, &since(at, now()), look::read(0.95), look::TEXT);
@@ -189,7 +190,7 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
     if !row.under.is_empty() {
         p.text(right + vec2(0.0, who.as_ref().map_or(1.4 * UNIT, |g| g.size().y)), Align2::RIGHT_TOP, &row.under, look::read(0.95), look::SECOND);
     }
-    let x = r.left() + shape.when * UNIT;
+    let x = left + shape.when * UNIT;
     let mut y = top;
     for g in [who, text].into_iter().flatten() {
         y += say(p, pos2(x, y), g);

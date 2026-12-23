@@ -89,7 +89,7 @@ fn jobs(ui: &mut Ui, r: Rect, v: &View) {
             none(ui, "None done yet.");
         }
         for j in &v.jobs {
-            row(ui, j, Shape { when: 3.6, end: 5.6, rows: 2 }, false);
+            row(ui, j, Shape { when: 3.6, end: 5.6, rows: 2, pad: 0.0 }, false);
         }
     });
 }
@@ -189,7 +189,7 @@ fn run(ui: &mut Ui, r: Rect, one: &Ran) {
         for l in run.late.iter().rev() {
             let of: Vec<String> = l.of.iter().map(|(n, ms)| format!("{ms:.1} ms  {}", named(n))).collect();
             let line = crate::view::Row { when: clock(l.t), text: capital(named(l.cause())), end: ms(l.took), whole: of.join("\n"), ..Default::default() };
-            row(ui, &line, Shape { when: 3.6, end: 5.0, rows: 1 }, false);
+            row(ui, &line, Shape { when: 3.6, end: 5.0, rows: 1, pad: 0.0 }, false);
         }
         ui.add_space(1.0 * UNIT);
         look::heading(ui, "What it ran with");

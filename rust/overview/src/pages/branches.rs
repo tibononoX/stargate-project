@@ -205,7 +205,7 @@ fn standing(ui: &mut Ui, r: Rect, t: &Tree) {
             none(ui, "None lately.");
         }
         for m in &t.merged {
-            row(ui, m, Shape { when: 0.0, end: 7.4, rows: 1 }, false);
+            row(ui, m, Shape { when: 0.0, end: 7.4, rows: 1, pad: 0.0 }, false);
         }
         if t.older > 0 {
             ui.add_space(0.5 * UNIT);
@@ -221,7 +221,7 @@ fn list(ui: &mut Ui, name: &str, rows: &[Row], end: f32) {
     ui.add_space(1.1 * UNIT);
     look::heading(ui, name);
     for c in rows {
-        row(ui, c, Shape { when: 6.0, end, rows: 3 }, false);
+        row(ui, c, Shape { when: 6.0, end, rows: 3, pad: 0.0 }, false);
     }
 }
 fn text(ui: &mut Ui, words: &str, size: f32, colour: Color32, rows: usize) {

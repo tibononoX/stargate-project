@@ -8,6 +8,9 @@ use crate::clock::{now, since, took};
 use crate::parts::{BOTH, Shape, bar, columns, counting, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::view::{Slot, View};
 
+/// The room left round the words of a turn's row, units.
+const PAD: f32 = 0.8;
+
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     // (Drawn again as the clock passes to the next second, while something counts.)
     if !(v.slots.is_empty() && v.next.is_empty()) {
@@ -36,7 +39,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) {
         slot(ui, one, s);
         rest = lower(below, 0.8);
     }
-    let high = 2.4 + if v.next.is_empty() { 1.8 } else { 4.0 * v.next.len().min(4) as f32 + if v.gather.is_some() { 1.8 } else { 0.0 } };
+    let high = 2.4 + if v.next.is_empty() { 1.8 } else { 4.1 * v.next.len().min(4) as f32 + if v.gather.is_some() { 1.8 } else { 0.0 } };
     let (next, below) = under(lower(rest, 0.8), high);
     let place = lower(heading(ui, next, "Next in line"), 0.3);
     scrolled(ui, place, "next", |ui| {
@@ -44,7 +47,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) {
             none(ui, "Nobody waits.");
         }
         for n in &v.next {
-            row(ui, n, Shape { when: 1.8, end: 9.0, rows: 1 }, false);
+            row(ui, n, Shape { when: 1.8, end: 9.0, rows: 1, pad: PAD }, false);
         }
         if let Some(words) = &v.gather {
             ui.add_space(0.4 * UNIT);
@@ -57,7 +60,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) {
             none(ui, "Nothing yet.");
         }
         for d in &v.done {
-            row(ui, d, Shape { when: 3.8, end: 9.6, rows: 1 }, false);
+            row(ui, d, Shape { when: 3.8, end: 9.6, rows: 1, pad: PAD }, false);
         }
     });
 }
@@ -191,7 +194,7 @@ fn holding(ui: &mut Ui, r: Rect, v: &View, live: &Live) {
             none(ui, "None.");
         }
         for o in &v.open {
-            row(ui, o, Shape { when: 0.0, end: 0.0, rows: 1 }, false);
+            row(ui, o, Shape { when: 0.0, end: 0.0, rows: 1, pad: 0.0 }, false);
         }
     });
 }
