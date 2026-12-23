@@ -16,6 +16,7 @@ use packet::{Eye, Packet};
 const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 fn main() {
+    let began = Instant::now();
     let told = Told::of(std::env::args().skip(1)).and_then(|t| Ok((root()?, t)));
     let (root, t) = match told {
         Ok(told) if told.1.help => return println!("{HELP}"),
@@ -26,7 +27,7 @@ fn main() {
         }
     };
     let reports = Reports::start(&t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from), &t);
-    match run(t, root, &reports) {
+    match run(t, root, &reports, began) {
         Ok(()) => reports.ended(),
         Err(e) => {
             reports.failed(&e);
@@ -36,8 +37,11 @@ fn main() {
     }
 }
 
-fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>) -> Result<(), String> {
+fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Result<(), String> {
     desk::resume::started(&mut t, &root);
+    if t.warm && t.world.is_some() {
+        return shot::warmed(&t, &root, reports);
+    }
     if t.world.is_some() && !t.window() {
         return shot::whole(&t, &root, PLAIN, reports);
     }
@@ -47,7 +51,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>) -> Result<(), String>
     }
     let pool = Pool::for_this_computer();
     if t.window() {
-        return window::open(window::Opened { told: t, root, folder, pool, reports: reports.clone() });
+        return window::open(window::Opened { told: t, root, folder, pool, reports: reports.clone(), began });
     }
     let card = Card::new(t.by)?;
     println!("{}", card.name);

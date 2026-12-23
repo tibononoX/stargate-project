@@ -271,7 +271,11 @@ function Get-CacheOther($place) {
             if ($e.PSIsContainer -and $e.Name -eq 'dxil') {
                 $odd = @(Get-ChildItem -LiteralPath $e.FullName -Force -ErrorAction Stop | Where-Object { $_.PSIsContainer -or ($_.Extension -notin '.dxil', '.hlsl' -and $_.Name -notmatch '^[0-9a-f]{16}\.\d+-ThreadId\d+\.part$') })
                 foreach ($o in $odd) { $other.Add("dxil\$($o.Name)") }
-            } else { $other.Add($e.Name) }
+            } elseif ($e.PSIsContainer -and $e.Name -eq 'worlds') {
+                # (What stands on the worlds last opened, kept from one start to the next: rust/desk/src/stood.rs.)
+                $odd = @(Get-ChildItem -LiteralPath $e.FullName -Force -ErrorAction Stop | Where-Object { $_.PSIsContainer -or $_.Name -notmatch '^[0-9a-f]{16}-(trees|lies|heights)(-\d+)+(\.\d+-ThreadId\d+\.part)?$' })
+                foreach ($o in $odd) { $other.Add("worlds\$($o.Name)") }
+            } elseif ($e.PSIsContainer -or $e.Name -ne 'took.txt') { $other.Add($e.Name) }
         }
         return [pscustomobject]@{ Git = $false; Other = $other.ToArray() }
     }
@@ -284,7 +288,12 @@ function Get-CacheOther($place) {
             }
             if ($e.Name -eq 'tmp') { continue }
             if ($e.Name -eq 'dev-run') {
-                foreach ($f in @(Get-ChildItem -LiteralPath $e.FullName -Force -ErrorAction Stop)) { if ($f.PSIsContainer -or $f.Name -notmatch '^\w+-\d+\.(exe|pdb)$') { $other.Add("dev-run\$($f.Name)") } }
+                foreach ($f in @(Get-ChildItem -LiteralPath $e.FullName -Force -ErrorAction Stop)) {
+                    # (Its two copies in turn, each in a folder of its own since 2026-12-23; those of before, side by side.)
+                    if ($f.PSIsContainer -and $f.Name -match '^[01]$') {
+                        foreach ($g in @(Get-ChildItem -LiteralPath $f.FullName -Force -ErrorAction Stop)) { if ($g.PSIsContainer -or $g.Name -notmatch '^\w+\.(exe|pdb)$') { $other.Add("dev-run\$($f.Name)\$($g.Name)") } }
+                    } elseif ($f.PSIsContainer -or $f.Name -notmatch '^\w+-\d+\.(exe|pdb)$') { $other.Add("dev-run\$($f.Name)") }
+                }
                 continue
             }
             if (Test-Profile $e) {

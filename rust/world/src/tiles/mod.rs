@@ -4,6 +4,7 @@ pub mod finest;
 pub mod laid;
 pub mod levels;
 pub mod lists;
+mod near;
 mod twigs;
 
 use core::f64::consts::PI;
@@ -78,7 +79,9 @@ pub struct Planes {
     pub(crate) ponds: bool,
     standing: Vec<Standing>,
     /// Its coarser tiles' heights, kept for the levels under them.
-    pub(crate) levels: levels::Levels,
+    pub levels: levels::Levels,
+    /// Its finest tiles round whoever stands on it, for its trees and its things.
+    pub(crate) near: near::Near,
 }
 impl Planes {
     pub fn new(map: &GlobeMap, plan: &MapPlan, crew: Crew<'_>) -> Planes {
@@ -94,7 +97,15 @@ impl Planes {
         // (A lid's small shields are too many to keep and ask nothing of the map: each tile draws its own.)
         let kept = Lattice::of(plan.ground.land.regime).iter().filter(|l| **l != Lattice::Shields);
         let standing = kept.map(|l| Standing::new(*l, &small_facts(plan), crew)).collect();
-        Planes { cells, wander: chords::wanders(&grid, crew), grid, ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0), standing, levels: levels::Levels::new() }
+        Planes {
+            cells,
+            wander: chords::wanders(&grid, crew),
+            grid,
+            ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0),
+            standing,
+            levels: levels::Levels::new(),
+            near: near::Near::new(),
+        }
     }
     /// Its small volcanoes within `reach` radians of a way, those a level shows whose cells are so wide.
     fn small(&self, plan: &MapPlan, middle: V3, reach: f64, cell_km: f64, mut put: impl FnMut(&Volcano)) {

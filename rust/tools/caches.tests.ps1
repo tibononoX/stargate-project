@@ -31,7 +31,7 @@ try {
     New-File "$target\CACHEDIR.TAG"; New-File "$target\.rustc_info.json"
     New-File "$target\debug\.fingerprint\x\a" 300; New-File "$target\debug\deps\a.rlib" 1000; New-File "$target\debug\desk.exe" 2000; New-File "$target\debug\.cargo-build-lock" 0
     New-File "$target\wasm32-unknown-unknown\release\deps\b.wasm" 500
-    New-File "$target\dev-run\desk-1.exe" 700
+    New-File "$target\dev-run\desk-1.exe" 400; New-File "$target\dev-run\0\desk.exe" 300
     $cache = Join-Path $wt 'rust\cache'
     New-File "$cache\dxil\0a.dxil" 50; New-File "$cache\dxil\0a.hlsl" 50
     New-File "$precious\keep.txt" 10
@@ -142,6 +142,12 @@ try {
     (Get-Item "$wt\rust\out\dev-build.txt").LastWriteTime = (Get-Date).AddHours(-13)
     Test-That 'a word left behind by a runner stopped short: not in use' { (Get-CacheUse (Get-CachePlace $target $trees $builds) @()) -eq '' }
     New-File "$cache\dxil\4f0c54854229de4b.17184-ThreadId5.part" 0
+    New-File "$cache\worlds\0f0c54854229de4b-trees-2-15-7" 0; New-File "$cache\worlds\0f0c54854229de4b-lies-1-2-15-7.17184-ThreadId5.part" 0; New-File "$cache\took.txt" 0
+    Test-That 'what stands on the worlds last opened is the game''s own' { (Get-CacheOther (Get-CachePlace $cache $trees $builds)).Other.Count -eq 0 }
+    New-File "$cache\worlds\notes.txt" 0; New-File "$target\dev-run\0\pic.png" 0
+    Test-That 'a file among them that is not is told' { (Get-CacheOther (Get-CachePlace $cache $trees $builds)).Other -join ' ' -eq 'worlds\notes.txt' }
+    Test-That 'and one beside the runner''s copy' { (Get-CacheOther (Get-CachePlace $target $trees $builds)).Other -join ' ' -eq 'dev-run\0\pic.png' }
+    Remove-Item "$cache\worlds\notes.txt", "$target\dev-run\0\pic.png"
     Test-That 'a shader half written is the shaders'' own' { (Get-CacheOther (Get-CachePlace $cache $trees $builds)).Other.Count -eq 0 }
 
     $theirs = Get-CachePlace $dx $trees $builds $local

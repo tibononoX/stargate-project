@@ -21,6 +21,9 @@ impl Chunk {
         Chunk { at: NonNull::new(at).unwrap_or_else(|| std::alloc::handle_alloc_error(Chunk::layout(size))), size }
     }
 }
+// SAFETY: its memory is its own, given back by whoever has it last; an arena cannot pass to another thread while a list of it is lent. (A world is made on
+// one thread, played on another: `desk::coming`.)
+unsafe impl Send for Chunk {}
 impl Drop for Chunk {
     fn drop(&mut self) {
         // SAFETY: asked for with this very layout, and given back once.

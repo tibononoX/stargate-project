@@ -477,7 +477,7 @@ fn viewer(views: &mut Views, which: world::worlds::Which, (s, o): (&Screen, &Ope
     let told = desk::told::Told { world: Some(which), resumed: None, ..o.told.clone() };
     match View::open(&s.card, &o.pool, (&told, &o.root), (size, s.config.format), Some(at)) {
         Ok(mut v) => {
-            v.flown.settle_anew();
+            v.flown.settle_anew(&o.pool);
             Some(v)
         }
         Err(e) => {
@@ -576,7 +576,7 @@ impl ApplicationHandler<egui::ViewportId> for Program {
                 |(w, s)| {
                     let size = [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8];
                     let mut v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
-                    v.flown.settle_anew();
+                    v.flown.settle_anew(&self.o.pool);
                     self.o.reports.card(&s.card);
                     Ok((w, s, v))
                 },

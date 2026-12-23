@@ -80,7 +80,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | the hills' shadow | [the land's shadow](systems/the-lands-shadow.md) |
 | where one is over a world, what the shaders are told | [a moment](systems/a-moment.md) |
 | the northern lights, the ground's textures, an air's tables | [a world on the card](systems/a-world-on-the-card.md) |
-| flying over a world, walking on it, `--world` | [a world flown over](systems/a-world-flown-over.md) |
+| flying over a world, walking on it, `--world`; how long a world takes to load, what of it is kept on disk | [a world flown over](systems/a-world-flown-over.md); [a world's load](systems/a-worlds-load.md) |
 | the sky, the air | [sky and air](systems/sky-and-air.md) |
 | a number, a table of tones | [a number](recipes/a-number.md) |
 | a shader, a program, what compiles slowly | [programs and shaders](systems/programs-and-shaders.md), [a shader module](recipes/a-shader-module.md) |

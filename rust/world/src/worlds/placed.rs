@@ -1,5 +1,5 @@
 //! A world with its gate placed: the last of its stages.
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use base::bytemuck;
 use base::num::V4;
@@ -7,6 +7,7 @@ use base::num::V4;
 use super::ground::Ground;
 use super::mapped::{Gate, Mapped, Stand};
 use crate::given::World_;
+use crate::kept::Kept;
 use crate::map::crew::Crew;
 use crate::map::ways::{V3, aside, map_at};
 use crate::patch::trees::{Lattice, tile_at};
@@ -26,6 +27,8 @@ pub struct Placed {
     pub around: Vec<TileKey>,
     /// Those made to place it, till they are taken.
     pub(super) first: Vec<(TileKey, TileNumbers)>,
+    /// Where what stands on it is kept (`crate::kept`), told as it is placed, if at all.
+    pub kept: OnceLock<Kept>,
 }
 impl Placed {
     /// Its gate drawn where one can stand; or where `at` says.
@@ -48,7 +51,7 @@ impl Placed {
         }
         let fours = |v: &[f32]| bytemuck::cast_slice(v).to_vec();
         let (cells, climate) = (fours(&m.map.cells), fours(&m.map.climate));
-        let mut p = Placed { gate, globe, numbers: m.numbers(), lattice, cells, climate, around, first, mapped: mapped.clone() };
+        let mut p = Placed { gate, globe, numbers: m.numbers(), lattice, cells, climate, around, first, kept: OnceLock::new(), mapped: mapped.clone() };
         // Its sea as far under the gate as the gate's own ground is over it: the gate stands where its land is, nothing made for it.
         let mut ground = Ground::new(p.mapped.map.size);
         if ground.hold(&p, UP, |k| p.first.iter().find(|t| t.0 == k).map(|t| &t.1)) {
