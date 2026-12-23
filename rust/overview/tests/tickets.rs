@@ -139,10 +139,11 @@ fn the_games_logs_are_listed_the_newest_first_each_by_its_checkout() {
     f.file(".claude/worktrees/sea/rust/logs/fault-1.txt", "Stargate Galaxy, a fault\nfault: the run did not end\nafter: 5 s\n");
     f.file(".claude/worktrees/sea/rust/logs/fault-1.json", "{}");
     f.file(".claude/worktrees/land/rust/logs/ascended/running.txt", "now: 0\n");
+    f.file(".claude/worktrees/land/rust/logs/runs/1.jsonl", "{}\n");
     let all = logs::Reading::default().read(&f.0);
     let mut seen: Vec<_> = all.iter().map(|l| (l.tree.as_str(), l.words.as_str())).collect();
     seen.sort_unstable();
-    assert_eq!(seen, [("land", "the last run"), ("sea", "the run did not end")]);
+    assert_eq!(seen, [("land", "a run, what its frames took"), ("land", "the last run"), ("sea", "the run did not end")]);
 }
 
 #[test]

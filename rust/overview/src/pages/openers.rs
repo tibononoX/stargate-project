@@ -1,4 +1,5 @@
-//! The heading's three that open a program, each an icon in a frame, its name said where it is pointed at: the game, a gate with a play arrow; the
+//! The heading's three that open a program, each an icon alone, no square round it (the owner, 2026-12-23), its name said where it is
+//! pointed at: the game, a gate with a play arrow; the
 //! Ascended Editor, a pencil; the launcher, a rocket.
 use egui::{Painter, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 use ui::look::{self, UNIT};
@@ -6,25 +7,52 @@ use ui::look::{self, UNIT};
 use crate::opens::{ALL, What};
 use crate::parts;
 
+/// An icon's room, units.
+pub const SIDE: f32 = 2.35;
+
 /// Laid leftwards from `right`, their right edge's middle; the one clicked.
 pub fn draw(ui: &mut Ui, right: Pos2) -> Option<What> {
-    let mut clicked = None;
-    let side = 2.35 * UNIT;
+    let mut asked = None;
+    let side = SIDE * UNIT;
     for (k, (what, name)) in ALL.into_iter().rev().enumerate() {
         let r = Rect::from_center_size(pos2(right.x - side / 2.0 - k as f32 * (side + 0.55 * UNIT), right.y), Vec2::splat(side));
-        let seen = ui.interact(r, ui.scope_id().with(name), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-        let lit = seen.hovered();
-        let (fill, pen) = if lit { (look::GLASS[1], look::CYAN) } else { (look::GLASS[0], look::LINE) };
-        ui.painter().rect(r, 0.0, fill, Stroke::new(1.0, pen), StrokeKind::Inside);
-        icon(ui.painter(), what, r.center(), 0.4 * side, Stroke::new(1.4, if lit { look::WHITE } else { look::CYAN }));
-        if lit {
-            said(ui, r, name);
-        }
-        if seen.clicked() {
-            clicked = Some(what);
+        if clicked(ui, r, name, false, |p, pen| icon(p, what, r.center(), 0.44 * side, pen)) {
+            asked = Some(what);
         }
     }
-    clicked
+    asked
+}
+
+/// An icon that does something, lit and its name under it where it is pointed at; `on`, it is as it says. Whether it was clicked.
+pub fn clicked(ui: &mut Ui, r: Rect, name: &str, on: bool, icon: impl FnOnce(&Painter, Stroke)) -> bool {
+    let seen = ui.interact(r, ui.scope_id().with(name), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let lit = seen.hovered();
+    let line = match (lit, on) {
+        (true, _) => look::WHITE,
+        (_, true) => look::AMBER,
+        _ => look::CYAN,
+    };
+    icon(ui.painter(), Stroke::new(if lit { 1.9 } else { 1.5 }, line));
+    if lit {
+        said(ui, r, name);
+    }
+    seen.clicked()
+}
+
+/// A pin, leant as one stuck in a board; `size` from its middle to its end.
+pub fn pin(p: &Painter, c: Pos2, size: f32, pen: Stroke, full: bool) {
+    let (s, k) = 0.6f32.sin_cos();
+    let at = |x: f32, y: f32| c + size * vec2(x * k - y * s, x * s + y * k);
+    let body = [[-0.5, -1.0], [0.5, -1.0], [0.3, -0.72], [0.3, -0.12], [0.62, 0.2], [-0.62, 0.2], [-0.3, -0.12], [-0.3, -0.72]].map(|[x, y]| at(x, y));
+    if full {
+        // (By its three parts, each convex: the whole is not.)
+        for q in [[7, 0, 1, 2], [6, 7, 2, 3], [5, 6, 3, 4]] {
+            p.add(Shape::convex_polygon(q.map(|n| body[n]).to_vec(), pen.color, Stroke::NONE));
+        }
+    } else {
+        p.add(Shape::closed_line(body.to_vec(), pen));
+    }
+    p.line_segment([at(0.0, 0.2), at(0.0, 1.05)], pen);
 }
 
 /// The name under the icon, over all else: at once, with no wait and no fading.

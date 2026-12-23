@@ -6,6 +6,7 @@ pub mod issues;
 pub mod openers;
 mod plans;
 mod sessions;
+mod telemetry;
 mod turns;
 
 use std::path::PathBuf;
@@ -29,7 +30,7 @@ pub enum Page {
     Plans,
     Branches,
     Issues,
-    Figures,
+    Telemetry,
 }
 impl Page {
     /// How closely the computer is looked at for it.
@@ -44,7 +45,7 @@ pub const PAGES: [(Page, &str, Key); 7] = [
     (Page::Plans, "Plans", Key::Num4),
     (Page::Branches, "Branches", Key::Num5),
     (Page::Issues, "Issues", Key::Num6),
-    (Page::Figures, "Figures", Key::Num7),
+    (Page::Telemetry, "Telemetry", Key::Num7),
 ];
 
 /// What the owner asked of the window by a click.
@@ -59,6 +60,8 @@ pub enum Asked {
     Open(What),
     /// One of those that wait, gone from here for good.
     Settle(String),
+    /// The one plan the first page shows; none, the one followed now.
+    Pin(Option<String>),
     /// A file or a picture, in the program Windows opens it with.
     Show(PathBuf),
     /// Files to add to a ticket, chosen from the disk.
@@ -119,6 +122,8 @@ pub struct Shown {
     pub typing: bool,
     /// The branch, or the commit of the trunk's, opened: its name.
     pub branch: Option<String>,
+    /// The game's run opened, by its file, or what stands beside them, by its name; none, the first.
+    pub run: Option<String>,
     /// The computer's last two minutes.
     pub live: Live,
     pub asked: Vec<Asked>,
@@ -138,14 +143,16 @@ impl Shown {
 const HELP: &str = "Everything here is read from what is kept on this computer already: the turns, the Claude app's own list of sessions and the task list each keeps, git, and \
 the docs on the branch rust-conversion. Only the plan's steps, what is new for a player and the figures measured are told by the sessions, by one short command.\n\nWaits for you: the \
 questions sessions left open, the tickets to review, the things to try, and the sessions stopped with steps left. A click opens the Claude app at its sessions that wait. The cross takes one away from \
-here for good; it changes nothing for its session.\n\nThe gate: a chevron a phase of the plan, orange once done, amber while in hand. The hours are guesses, said only where someone \
-made one.\n\nPlans: every plan of the Rust game, by docs/RUST_PLANS.md. In its bar, a piece a phase: green once done, amber while in hand. The plan followed now \
+here for good; it changes nothing for its session.\n\nThe gate: a chevron a phase of the plan, orange once done, amber while in hand; where the plan has not nine phases, its nine chevrons are the share of them that is done. The plan shown \
+is the one followed now, or the one you pin on the page Plans. The hours are guesses, said only where someone \
+made one.\n\nPlans: every plan of the Rust game, by docs/RUST_PLANS.md. The pin puts one on the first page, another click takes it off. In its bar, a piece a phase: green once done, amber while in hand. The plan followed now \
 is told step by step by the sessions; the others are read from their own pages, as they are on the game's branch.\n\nThe game, Ascended \
 Editor: the newest finished ones, from the branch rust-conversion, built again first where they are behind. One that is open comes to the front.\n\nBranches: the bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its ring, \
 how many commits. Handed over: its session left a note naming its last commit to the one that merges. A green foot is a branch that came in. The files being written are counted \
 only while the page is open. A click opens one, another closes it.\n\nIssues: the tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told \
 to the session you choose, or to the one that hands out the work; so is what you say of it. Its pictures, videos and logs are copied beside it, on this computer alone. \
-Either of you can close it, and open it again.\n\nThe rest only looks: it stops and deletes nothing.";
+Either of you can close it, and open it again.\n\nTelemetry: what each run of the game writes in its own log every two seconds, read as it is written. The green line is what is aimed at, 60 frames a \
+second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods hold the shade of their trees. A run without a log of its own is told from its report: its frames and the land alone. Nothing of it leaves this computer.\n\nThe rest only looks: it stops and deletes nothing.";
 
 /// The whole window; `full`, whether it takes the whole screen.
 pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
@@ -161,7 +168,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         Page::Plans => plans::draw(ui, body, v, shown),
         Page::Branches => branches::draw(ui, body, v, shown),
         Page::Issues => issues::draw(ui, body, v, shown),
-        Page::Figures => figures::draw(ui, body, v, shown),
+        Page::Telemetry => telemetry::draw(ui, body, v, shown),
     }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
     let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);

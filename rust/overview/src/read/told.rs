@@ -111,6 +111,8 @@ pub struct Told {
     pub figures: Vec<Figure>,
     /// What the owner has put away here.
     pub away: Vec<String>,
+    /// The plan the owner pinned to the first page, by its name.
+    pub pinned: Option<String>,
 }
 
 fn at(state: &str) -> At {
@@ -160,7 +162,7 @@ pub fn told(plan: &Value, since: &[Value]) -> Told {
         log: list(plan, "log").map(|n| line(n, "text")).collect(),
         waits: list(plan, "waits").map(|w| wait(w, "text", !super::yes(w, "ask"))).collect(),
         figures: list(plan, "figures").map(|f| figure(f, text(f, "name"))).collect(),
-        away: Vec::new(),
+        ..Told::default()
     };
     for v in since {
         out.take(v);
@@ -232,18 +234,19 @@ impl Told {
 /// What was read of it, kept from one look to the next.
 #[derive(Default)]
 pub struct Reading {
-    marks: [Option<(i64, u64)>; 3],
+    marks: [Option<(i64, u64)>; 4],
     told: Told,
 }
 impl Reading {
     pub fn read(&mut self, dir: &Path) -> &Told {
-        let files = ["plan.json", "told.jsonl", "away.json"].map(|f| dir.join(f));
-        let marks = [mark(&files[0]), mark(&files[1]), mark(&files[2])];
+        let files = ["plan.json", "told.jsonl", "away.json", "pinned.json"].map(|f| dir.join(f));
+        let marks = [0, 1, 2, 3].map(|k| mark(&files[k]));
         if marks != self.marks {
             self.marks = marks;
             let whole = |f: &Path| std::fs::read_to_string(f).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
             self.told = told(&whole(&files[0]), &lines(&files[1]));
             self.told.away = away(&whole(&files[2]));
+            self.told.pinned = whole(&files[3]).as_str().map(String::from);
         }
         &self.told
     }
@@ -251,7 +254,12 @@ impl Reading {
 fn away(v: &Value) -> Vec<String> {
     v.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
-/// What the owner puts away here is kept, so it does not come back: the one thing the overview writes.
+/// The one plan pinned to the first page, in the place of any before it; none, it is let go.
+pub fn pin(dir: &Path, plan: Option<&str>) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join("pinned.json"), Value::from(plan).to_string())
+}
+/// What the owner puts away here is kept, so it does not come back.
 pub fn put_away(dir: &Path, id: &str) -> std::io::Result<()> {
     let file = dir.join("away.json");
     let mut all = away(&std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null));

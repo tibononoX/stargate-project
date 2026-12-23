@@ -1,5 +1,6 @@
 //! What the overview shows of what was read, and that it is drawn only when it changed.
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use egui::{Color32, Pos2, RawInput, Rect, vec2};
 use overview::clock::{Clock, HOUR, MINUTE};
@@ -10,9 +11,11 @@ use overview::read::git::{Branch, Commit, Trunk};
 use overview::read::issues::{Issue, State};
 use overview::read::machine::{Disk, Machine, Open};
 use overview::read::record::{Ask, At, Followed, Step};
+use overview::read::runs::{End, Late, Point, Run};
 use overview::read::sessions::{Session, slug};
 use overview::read::told::{Phase, Plan, Told, Wait};
 use overview::read::turns::{Note, Ticket, Turns};
+use overview::view::runs::{cause, named};
 use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
 
 const NOW: i64 = 1_800_000_000_000 + 30_000;
@@ -35,6 +38,10 @@ fn ask(at: i64, blocked: bool) -> Option<Ask> {
 fn own(id: &str, hours: i64) -> Commit {
     Commit { id: id.into(), at: NOW - hours * HOUR, text: format!("Commit {id}"), ..Commit::default() }
 }
+fn phase(n: i64, at: &[At]) -> Phase {
+    let step = |at: &At| overview::read::told::Step { id: String::new(), name: "a step".into(), at: *at, note: String::new(), since: None };
+    Phase { n, name: format!("Phase {n}"), steps: at.iter().map(step).collect(), hours: Some((2, 4)), ..Phase::default() }
+}
 
 struct All {
     turns: Turns,
@@ -44,6 +51,7 @@ struct All {
     machine: Machine,
     issues: Vec<Issue>,
     bugs: Vec<Bug>,
+    runs: Vec<Arc<Run>>,
 }
 impl All {
     fn made() -> All {
@@ -55,13 +63,6 @@ impl All {
             session("e", "All done", NOW - 3 * HOUR, record(steps(&[At::Done]), None, true)),
         ];
         let running = Ticket { id: "1".into(), who: "sea-waves".into(), what: "cargo test -p world".into(), started: Some(NOW - 3 * MINUTE), ..Ticket::default() };
-        let phase = |n, at: &[At]| Phase {
-            n,
-            name: format!("Phase {n}"),
-            steps: at.iter().map(|at| overview::read::told::Step { id: String::new(), name: "a step".into(), at: *at, note: String::new(), since: None }).collect(),
-            hours: Some((2, 4)),
-            ..Phase::default()
-        };
         let told = Told {
             plans: vec![Plan { name: "Now".into(), phases: vec![phase(1, &[At::Done]), phase(2, &[At::Now, At::Ahead]), phase(3, &[])], ..Plan::default() }],
             waits: vec![Wait { id: "t1".into(), at: NOW - 5, who: "sea-waves".into(), text: "Try the sea".into(), to_try: true }],
@@ -100,6 +101,7 @@ impl All {
             machine,
             issues: Vec::new(),
             bugs: Vec::new(),
+            runs: Vec::new(),
         }
     }
     fn view(&self, now: i64) -> View {
@@ -110,6 +112,7 @@ impl All {
             written: &BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
             issues: &self.issues,
             logs: &[],
+            runs: &self.runs,
             bugs: &self.bugs,
             later: &[],
             budgets: &[],
@@ -227,6 +230,8 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
     let mut all = All::made();
     all.issues = vec![Issue { n: 4, title: "Holes".into(), text: "There".into(), files: vec!["x.png".into(), "x.mp4".into(), "x.txt".into()], ..Issue::default() }];
     all.bugs = vec![bug("Too dark", Mend::Open)];
+    let points = (0..400).map(|k| Point { t: k as f32, rate: 60.0, longest: 18.0, card: 6.0, ..Point::default() }).collect();
+    all.runs = vec![Arc::new(Run { world: "7".into(), tree: "a".into(), at: NOW - HOUR, points, card: vec![("sky".into(), 2.0)], frames: 24000.0, time: 400.0, ..Run::default() })];
     for v in [View::default(), all.view(NOW)] {
         for page in PAGES {
             let mut pixels = vec![0; size[0] * size[1]];
@@ -241,6 +246,61 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
             assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
         }
     }
+}
+
+#[test]
+fn a_run_goes_on_until_it_says_nothing_more() {
+    let run = |ago: i64, end: End| {
+        Arc::new(Run { world: "7".into(), tree: "a".into(), at: NOW - HOUR, last: NOW - ago, end, points: vec![Point { foot: true, ..Point::default() }], ..Run::default() })
+    };
+    let mut all = All::made();
+    all.runs = vec![run(1000, End::Well), run(60_000, End::None), run(1000, End::None), Arc::new(Run::default())];
+    let v = all.view(NOW);
+    assert_eq!(
+        v.runs.iter().map(|r| (r.going, r.end)).collect::<Vec<_>>(),
+        [(true, ""), (false, ""), (false, "Stopped from outside")],
+        "one that goes on first, one that told of no frame left out"
+    );
+    assert_eq!((v.runs[0].place.as_str(), v.runs[0].who.as_str()), ("World 7, on foot", v.cards.iter().find(|c| c.title == v.runs[0].who).map_or("", |c| c.title.as_str())));
+}
+
+/// A pass added to the game's frame needs its words here.
+#[test]
+fn every_pass_of_a_frame_has_plain_words() {
+    let list = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../draw/src/list.rs")).expect("the game's passes").replace("\r\n", "\n");
+    let frame = list.split_once("FRAME: &[Pass]").and_then(|l| l.1.split_once("\n];")).expect("its frame").0;
+    let names: Vec<&str> =
+        frame.lines().filter(|l| !l.trim().starts_with("//")).filter_map(|l| l.split_once("drawn(\"").or_else(|| l.split_once("name: \""))?.1.split('"').next()).collect();
+    assert!(names.len() >= 19, "{names:?}");
+    let without: Vec<&&str> = names.iter().filter(|n| named(n) == **n).collect();
+    assert!(without.is_empty(), "no words for {without:?}: view/runs.rs, PASSES");
+}
+
+#[test]
+fn a_late_frame_is_told_by_the_part_that_made_it() {
+    let late = |took: f32, of: &[(&str, f32)]| Late { t: 0.0, took, of: of.iter().map(|(n, ms)| (n.to_string(), *ms)).collect() };
+    let (deep, wide) = (
+        late(150.0, &[("drawn", 140.0), ("the woods", 130.0), ("the meadow", 120.0), ("the pads", 1.0)]),
+        late(130.0, &[("drawn", 67.0), ("the screen's picture", 60.0), ("the woods", 50.0)]),
+    );
+    assert_eq!((cause(&deep), cause(&wide)), ("the meadow", "the screen's picture"));
+}
+
+#[test]
+fn the_first_page_shows_the_plan_pinned_else_the_one_followed() {
+    use overview::view::plans::first;
+    let mut all = All::made();
+    all.trunk.plans = vec![Plan { name: "Reefs".into(), phases: vec![phase(1, &[At::Done]), phase(2, &[At::Now]), phase(3, &[At::Ahead])], ..Plan::default() }];
+    let name = |all: &All| first(&all.view(NOW).plans).map(|p| p.plan.name.clone());
+    assert_eq!(name(&all).as_deref(), Some("Now"));
+    all.told.pinned = Some("Reefs".into());
+    assert_eq!(name(&all).as_deref(), Some("Reefs"));
+    let v = all.view(NOW);
+    assert_eq!(v.plans.iter().filter(|p| p.pinned).count(), 1);
+    let at = first(&v.plans).expect("one").chevrons();
+    assert_eq!((at.len(), at.iter().filter(|a| **a == At::Done).count(), at[3]), (9, 3, At::Now), "a third of its phases, a third of the chevrons");
+    all.told.pinned = Some("Gone".into());
+    assert_eq!(name(&all).as_deref(), Some("Now"), "one that is no more leaves its place");
 }
 
 #[test]

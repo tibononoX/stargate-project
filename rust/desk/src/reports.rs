@@ -62,6 +62,10 @@ impl Reports {
         });
         r
     }
+    /// Where its files are written.
+    pub fn folder(&self) -> &Path {
+        &self.folder
+    }
     /// A run before this one that did not end: where the report it wrote is; if it wrote none, what it last knew becomes one.
     fn before(&self) {
         let running = self.folder.join(RUNNING);
@@ -164,9 +168,13 @@ impl Reports {
     }
 }
 
-/// The moment, ms, as a name that sorts by time.
-fn stamp() -> String {
-    format!("{:014}", SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis()))
+/// The moment, ms.
+pub fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+/// The same, as a name that sorts by time.
+pub fn stamp() -> String {
+    format!("{:014}", now())
 }
 
 /// What a report tells of where it was: its world as it is named, its gate if one was said, its eye, its world's time, ms.

@@ -8,6 +8,7 @@ pub mod machine;
 pub mod place;
 pub mod plans;
 pub mod record;
+pub mod runs;
 pub mod sessions;
 pub mod told;
 pub mod turns;

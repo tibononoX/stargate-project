@@ -1,5 +1,5 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
-//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|branches|issues|figures] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4] [--new] [--branch=<name or commit>] [--point=x,y]`: the same drawn once into a picture,
+//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|branches|issues|telemetry] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4] [--new] [--branch=<name or commit>] [--run=<part of its file's way>] [--point=x,y]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
 //! `overview --time [--size=…]`: how long a look and a picture take, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
@@ -15,7 +15,7 @@ use overview::pages::{Page, Shown};
 use overview::read::docs;
 use overview::read::issues::{self, Draft};
 use overview::read::place::Place;
-use overview::reader::Reader;
+use overview::reader::{Reader, Want};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -37,7 +37,7 @@ fn main() {
         Some("plans") => Page::Plans,
         Some("branches") => Page::Branches,
         Some("issues") => Page::Issues,
-        Some("figures") => Page::Figures,
+        Some("telemetry") => Page::Telemetry,
         _ => Page::Home,
     };
     let menu: usize = told("menu").and_then(|m| m.parse().ok()).unwrap_or(0);
@@ -60,10 +60,13 @@ fn main() {
     }
     let Some(file) = told("shot") else { return window::run(place, shown) };
     let point = told("point").and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))));
-    let folders = if page == Page::Branches { usize::MAX } else { 0 };
     let mut reader = Reader::default();
-    reader.folders = folders;
+    reader.want = Want { folders: if page == Page::Branches { usize::MAX } else { 0 }, runs: page == Page::Telemetry };
     let view = reader.look(&place, now()).unwrap_or_default();
+    if let Some(run) = told("run") {
+        let of = view.runs.iter().map(|r| r.run.path.to_string_lossy().into_owned()).find(|p| p.contains(&run));
+        shown.run = of.or(Some(run.replace('_', " ")));
+    }
     if page == Page::Turns {
         shown.live = overview::live::a_while(5);
     }

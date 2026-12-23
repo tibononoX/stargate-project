@@ -3,9 +3,11 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 pub mod branches;
 pub mod plans;
+pub mod runs;
 pub use branches::{Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span, took};
@@ -16,6 +18,7 @@ use crate::read::logs::Log;
 use crate::read::machine::Machine;
 use crate::read::place::key;
 use crate::read::record::{At, left};
+use crate::read::runs::Run;
 use crate::read::sessions::Session;
 use crate::read::told::{Figure, Told};
 use crate::read::turns::{self, AT_ONCE, Done, Turns, plain, usual};
@@ -145,6 +148,7 @@ pub struct View {
     pub people: Vec<Person>,
     /// The games' logs: when, whose, what it says of itself, where it lies.
     pub logs: Vec<Row>,
+    pub runs: Vec<runs::Ran>,
     /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
@@ -170,6 +174,7 @@ pub struct Read<'a> {
     pub written: &'a BTreeMap<PathBuf, Vec<String>>,
     pub issues: &'a [Issue],
     pub logs: &'a [Log],
+    pub runs: &'a [Arc<Run>],
     pub bugs: &'a [Bug],
     pub later: &'a [Later],
     pub budgets: &'a [Budget],
@@ -456,7 +461,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         news: r.told.news.iter().map(line).collect(),
         tiles: tiles(r, &tree, clock, now),
         tree,
-        plans: plans::all(&r.told.plans, &r.trunk.plans),
+        plans: plans::all(&r.told.plans, &r.trunk.plans, r.told.pinned.as_deref()),
         log: r.told.log.iter().map(line).collect(),
         told: r.told.clone(),
         tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),
@@ -466,6 +471,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             .iter()
             .map(|l| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() })
             .collect(),
+        runs: runs::all(r, clock, now),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),

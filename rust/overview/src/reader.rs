@@ -13,7 +13,7 @@ use crate::read::place::Place;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::turns::Turns;
-use crate::read::{git, issues, logs, sessions, told, turns, written};
+use crate::read::{git, issues, logs, runs, sessions, told, turns, written};
 use crate::view::{Names, Read, View, branches, view};
 
 /// How often it looks, ms: whether the window is seen, with the turns and what was told; the sessions; git; the computer; all, unseen.
@@ -25,11 +25,19 @@ const UNSEEN: i64 = 60_000;
 /// How often the words are made again with nothing new read: a time in them may have moved.
 const WORDS: i64 = 10_000;
 
+/// What is looked at only while its page is shown.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Want {
+    /// How many of the branches' folders each look asks git of the files being written in.
+    pub folders: usize,
+    /// The game's runs.
+    pub runs: bool,
+}
+
 /// Everything read, each kept until its own next look.
 #[derive(Default)]
 pub struct Reader {
-    /// How many of the branches' folders each look asks git of the files being written in: none but while they are shown.
-    pub folders: usize,
+    pub want: Want,
     written: written::Reading,
     clock: Clock,
     looked: [i64; 3],
@@ -41,6 +49,8 @@ pub struct Reader {
     told: (told::Reading, Told),
     issues: (issues::Reading, Vec<Issue>),
     logs: (logs::Reading, Vec<Log>),
+    /// The game's runs, and when their folders were last looked through.
+    runs: (runs::Reading, Vec<std::sync::Arc<runs::Run>>, i64),
     bugs: Vec<Bug>,
     later: Vec<Later>,
     budgets: Vec<Budget>,
@@ -84,9 +94,16 @@ impl Reader {
             new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }
         new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));
-        if self.folders > 0 {
+        if self.want.runs {
+            let again = now - self.runs.2 >= MACHINE;
+            if again {
+                self.runs.2 = now;
+            }
+            new |= taken(&mut self.runs.1, self.runs.0.read(&place.repo, again, now).to_vec());
+        }
+        if self.want.folders > 0 {
             let trees = branches::looked(&self.git.1, &self.sessions.1, now);
-            new |= self.written.read(&trees.iter().map(std::path::PathBuf::as_path).collect::<Vec<_>>(), now, self.folders);
+            new |= self.written.read(&trees.iter().map(std::path::PathBuf::as_path).collect::<Vec<_>>(), now, self.want.folders);
         }
         let told = self.told.0.read(&place.told);
         if *told != self.told.1 {
@@ -104,6 +121,7 @@ impl Reader {
             written: self.written.files(),
             issues: &self.issues.1,
             logs: &self.logs.1,
+            runs: &self.runs.1,
             bugs: &self.bugs,
             later: &self.later,
             budgets: &self.budgets,
@@ -115,8 +133,8 @@ impl Reader {
     }
 }
 
-/// Reads until the window is gone (`ask` hung up): what `ask` says, look now, and at so many of the branches' folders from then on. `send` is given each view that differs from the last.
-pub fn run(place: &Place, ask: &Receiver<usize>, mut send: impl FnMut(View)) {
+/// Reads until the window is gone (`ask` hung up): what `ask` says, look now, and at what is wanted from then on. `send` is given each view that differs from the last.
+pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
     let mut reader = Reader::default();
     let mut last: Option<View> = None;
     let mut looked = 0;
@@ -130,7 +148,7 @@ pub fn run(place: &Place, ask: &Receiver<usize>, mut send: impl FnMut(View)) {
             }
         }
         match ask.recv_timeout(Duration::from_millis(BEAT as u64)) {
-            Ok(folders) => (reader.folders, looked) = (folders, 0),
+            Ok(want) => (reader.want, looked) = (want, 0),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }

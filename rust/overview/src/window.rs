@@ -145,7 +145,7 @@ struct Program {
     drawn: Drawn,
     view: View,
     shown: Shown,
-    ask: Sender<usize>,
+    ask: Sender<reader::Want>,
     /// How closely the computer is looked at, and what it was last told.
     watch: Sender<Watch>,
     watched: Watch,
@@ -244,7 +244,8 @@ impl Program {
 
     /// Has the reader look now.
     fn look(&self) {
-        self.ask.send(usize::from(self.shown.page == Page::Branches)).ok();
+        let page = self.shown.page;
+        self.ask.send(reader::Want { folders: usize::from(page == Page::Branches), runs: page == Page::Telemetry }).ok();
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) {
@@ -292,11 +293,11 @@ impl Program {
             self.asked(events, &window, a);
         }
         if self.page != self.shown.page {
-            // (The branches' folders are looked at only while they are shown: git goes through every file for it.)
-            if [self.page, self.shown.page].contains(&Page::Branches) {
+            // (The branches' folders and the game's runs are looked at only while they are shown.)
+            let was = std::mem::replace(&mut self.page, self.shown.page);
+            if [was, self.page].iter().any(|p| [Page::Branches, Page::Telemetry].contains(p)) {
                 self.look();
             }
-            self.page = self.shown.page;
         }
         if self.watched != self.shown.page.watch() {
             self.watched = self.shown.page.watch();
@@ -386,6 +387,10 @@ impl Program {
             Asked::Show(file) => opens::show(&file),
             Asked::Files => self.beside(|| handed::chosen().map(|f| Come::Files(vec![f]))),
             Asked::Write(w) => self.write(w),
+            Asked::Pin(plan) => {
+                told::pin(&self.place.told, plan.as_deref()).ok();
+                self.look();
+            }
             Asked::Settle(id) => {
                 told::put_away(&self.place.told, &id).ok();
                 self.look();

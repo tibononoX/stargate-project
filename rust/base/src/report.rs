@@ -76,6 +76,13 @@ impl Black {
             None => facts.push((name, is)),
         }
     }
+    /// The facts said so far, and how long it has run.
+    pub fn facts(&self) -> Vec<(&'static str, String)> {
+        self.facts.lock().map(|f| f.clone()).unwrap_or_default()
+    }
+    pub fn ran(&self) -> core::time::Duration {
+        self.began.elapsed()
+    }
     /// The frame's passes, in the order they are drawn: `pass` then tells one by its number.
     pub fn passes(&self, names: impl IntoIterator<Item = impl Into<String>>) {
         if let Ok(mut passes) = self.passes.lock() {

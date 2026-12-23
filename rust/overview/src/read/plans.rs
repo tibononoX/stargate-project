@@ -254,7 +254,13 @@ fn row(id: &str, rest: &str, c: &[&str], head: &[String]) -> Phase {
     let mut plain = Vec::new();
     if first == 1 {
         // (The whole cell: a name cut from it alone says too little.)
-        plain.push(if words.starts_with("**") { after_name(words) } else if bare(words).trim_end_matches('.') == p.name { String::new() } else { joined(words) });
+        plain.push(if words.starts_with("**") {
+            after_name(words)
+        } else if bare(words).trim_end_matches('.') == p.name {
+            String::new()
+        } else {
+            joined(words)
+        });
     }
     for (k, cell) in c.iter().enumerate().skip(first + 1) {
         at = more(at, stands(cell, false));

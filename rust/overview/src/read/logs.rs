@@ -1,4 +1,5 @@
-//! The games' logs (docs/systems/crash-reports.md): what a run left in its worktree's `rust/logs` when it failed, and that of the run going on.
+//! The games' logs (docs/systems/crash-reports.md): what a run left in its worktree's `rust/logs` when it failed, and that of the run going on;
+//! what each run in a window told of its frames (docs/systems/profiler.md).
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -18,6 +19,9 @@ const MOST: usize = 24;
 
 /// What a log says of itself: its `fault:`, else that it goes on.
 pub fn words(name: &str, head: &str) -> String {
+    if name.ends_with(".jsonl") {
+        return "a run, what its frames took".into();
+    }
     let fault = head.lines().find_map(|l| l.strip_prefix("fault: ")).unwrap_or("").trim();
     match (name, fault) {
         ("running.txt", _) => "the last run".into(),
@@ -35,10 +39,10 @@ impl Reading {
         for tree in trees.chain([repo.to_path_buf()]) {
             let logs = tree.join("rust/logs");
             // (The editor's own lie in a folder of theirs.)
-            for dir in [logs.join("ascended"), logs] {
+            for (dir, end) in [(logs.join("ascended"), "txt"), (logs.join("runs"), "jsonl"), (logs, "txt")] {
                 for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
                     let path = e.path();
-                    if let (true, Some(m)) = (path.extension().is_some_and(|e| e == "txt"), mark(&path)) {
+                    if let (true, Some(m)) = (path.extension().is_some_and(|e| e == end), mark(&path)) {
                         all.push((path, tree.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()), m));
                     }
                 }

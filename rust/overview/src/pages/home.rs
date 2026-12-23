@@ -1,14 +1,16 @@
-//! The overview itself, calm: what waits for the owner, a line a session at work, the plan as the gate, and four large tiles that open their pages.
+//! The overview itself, calm: what waits for the owner, a line a session at work, a plan as the gate, and four large tiles that open their pages.
 //! All that is known of each is on its own page.
 use egui::{Align2, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::issues::Picked;
+use super::openers::pin;
+use super::plans::pieces;
 use super::{Asked, Page, Shown};
 use crate::gate;
 use crate::parts::{bar, columns, heading, laid, lit, none, say, scrolled, tip, under};
 use crate::read::record::At;
-use crate::view::{Card, Doing, Kind, Tile, View, Wait};
+use crate::view::{Card, Doing, Kind, Tile, View, Wait, plans};
 
 /// How many that wait stand here, and how high a line is, units.
 const WAITS: usize = 3;
@@ -162,30 +164,40 @@ fn line(ui: &mut Ui, c: &Card) -> Response {
     seen
 }
 
+/// The plan followed now, or the one pinned: as the gate, its name under it, what is in hand of it.
 fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    let Some(d) = v.told.plans.first() else { return };
-    let hand: Vec<_> = d.phases.iter().filter(|p| p.at() == At::Now).collect();
-    let foot = 2.3 * hand.len().min(4) as f32 + 2.0;
+    let Some(d) = plans::first(&v.plans) else { return };
+    let hand: Vec<_> = d.plan.phases.iter().filter(|p| p.at() == At::Now).take(4).collect();
+    let foot = 2.3 * hand.len().max(1) as f32 + 6.4;
     let side = r.width().min(r.height() - foot * UNIT);
     let round = Rect::from_center_size(pos2(r.center().x, r.top() + side / 2.0), vec2(side, side));
     let seen = ui.interact(r, ui.scope_id().with("dial"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     if seen.clicked() {
-        (shown.page, shown.plan, shown.phase) = (Page::Plans, None, None);
+        (shown.page, shown.plan, shown.phase) = (Page::Plans, Some(d.plan.name.clone()), None);
     }
-    let phases: Vec<At> = d.phases.iter().map(|p| p.at()).collect();
-    gate::draw(ui.painter(), round.center(), side / 2.0, &phases, None);
+    gate::draw(ui.painter(), round.center(), side / 2.0, &d.chevrons(), None);
     let (p, c, deep) = (ui.painter(), round.center(), side / UNIT / 34.0);
-    let (steps, done) = d.phases.iter().flat_map(|p| &p.steps).fold((0, 0), |(a, b), s| (a + 1, b + usize::from(s.at == At::Done)));
-    p.text(c - vec2(0.0, 3.4 * deep * UNIT), Align2::CENTER_CENTER, "THE PLAN", look::titled(0.95 * deep), look::HEADING);
-    p.text(c, Align2::CENTER_CENTER, format!("{:.0}%", 100.0 * d.part()), look::titled(3.6 * deep), look::WHITE);
-    p.text(c + vec2(0.0, 3.6 * deep * UNIT), Align2::CENTER_CENTER, format!("{done} of {steps} steps done"), look::read(1.2 * deep), look::TEXT);
-    let mut y = round.bottom() + 1.4 * UNIT;
-    for h in hand.iter().take(4) {
-        let of =
-            p.text(pos2(r.right(), y), Align2::RIGHT_TOP, format!("{} of {}", h.steps.iter().filter(|s| s.at == At::Done).count(), h.steps.len()), look::strong(1.05), look::AMBER);
-        let words = laid(p, &format!("{}. {}", h.n, h.name), look::strong(1.15), look::WHITE, of.left() - r.left() - UNIT, 1);
+    p.text(c - vec2(0.0, 0.6 * deep * UNIT), Align2::CENTER_CENTER, format!("{:.0}%", 100.0 * d.plan.part()), look::titled(3.6 * deep), look::WHITE);
+    p.text(c + vec2(0.0, 3.0 * deep * UNIT), Align2::CENTER_CENTER, format!("{} done", d.count), look::read(1.2 * deep), look::TEXT);
+    let mut y = round.bottom() + 1.2 * UNIT;
+    let name = laid(p, &d.plan.name, look::titled(1.3), look::WHITE, r.width() - 2.6 * UNIT, 1);
+    if d.pinned {
+        pin(p, pos2(r.left() + name.size().x + 1.4 * UNIT, y + 0.9 * UNIT), 0.7 * UNIT, Stroke::new(1.4, look::AMBER), true);
+    }
+    y += say(p, pos2(r.left(), y), name) + 0.7 * UNIT;
+    pieces(p, Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), 0.55 * UNIT)), &d.plan);
+    y += 1.5 * UNIT;
+    for h in &hand {
+        let of = if h.steps.is_empty() { "In hand".into() } else { format!("{} of {}", h.steps.iter().filter(|s| s.at == At::Done).count(), h.steps.len()) };
+        let of = p.text(pos2(r.right(), y), Align2::RIGHT_TOP, of, look::strong(1.05), look::AMBER);
+        let label = if h.label.is_empty() { h.n.to_string() } else { h.label.clone() };
+        let words = laid(p, &format!("{label}. {}", h.name), look::strong(1.15), look::WHITE, of.left() - r.left() - UNIT, 1);
         say(p, pos2(r.left(), y), words);
         y += 2.3 * UNIT;
+    }
+    if hand.is_empty() {
+        let words = if d.next.is_empty() { "All of it is done." } else { &d.next };
+        say(p, pos2(r.left(), y), laid(p, words, look::strong(1.15), look::TEXT, r.width(), 1));
     }
 }
 

@@ -3,10 +3,11 @@
 use egui::{Align2, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::{Page, Shown, issues};
+use super::openers::{self, SIDE, pin};
+use super::{Asked, Page, Shown, issues};
 use crate::clock::Clock;
 use crate::gate;
-use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, scrolled, square, step, tone};
+use crate::parts::{Shape, bar, clicked, columns, heading, laid, lit, none, row, say, scrolled, square, step, tone};
 use crate::read::record::At;
 use crate::read::told::{Phase, Plan};
 use crate::view::View;
@@ -54,6 +55,11 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let hand = p.plan.phases.iter().position(|p| p.at() == At::Now).or_else(|| p.plan.phases.iter().position(|p| p.at() == At::Ahead));
     let at = shown.phase.filter(|k| *k < p.plan.phases.len()).unwrap_or(hand.unwrap_or(0));
     let list = whole(ui, middle, p);
+    let pinned = Rect::from_min_size(pos2(middle.right() - (SIDE + 0.9) * UNIT, middle.top()), vec2(SIDE, SIDE) * UNIT);
+    let name = if p.pinned { "Take it off the overview" } else { "Pin it to the overview" };
+    if openers::clicked(ui, pinned, name, p.pinned, |g, pen| pin(g, pinned.center(), 0.38 * SIDE * UNIT, pen, p.pinned)) {
+        shown.asked.push(Asked::Pin((!p.pinned).then(|| p.plan.name.clone())));
+    }
     scrolled(ui, list, "phases", |ui| {
         for (k, one) in p.plan.phases.iter().enumerate() {
             if phase(ui, one, k == at).clicked() {
@@ -82,20 +88,6 @@ fn told(ui: &mut Ui, r: Rect, v: &View) {
     });
 }
 
-/// A row one clicks: lit where pointed at, marked once chosen; where its words begin.
-fn clicked(ui: &mut Ui, high: f32, on: bool) -> (Rect, Response) {
-    let (r, seen) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, high * UNIT), Sense::click());
-    let seen = seen.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let p = ui.painter();
-    if on || seen.hovered() {
-        p.rect_filled(r, 0.0, look::faded(look::LINE, if on { 0.2 } else { 0.08 }));
-    }
-    if on {
-        p.rect_filled(Rect::from_min_size(r.min, vec2(0.25 * UNIT, r.height())), 0.0, look::CYAN);
-    }
-    p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
-    (Rect::from_min_max(r.min + vec2(0.9, 0.55) * UNIT, r.max - vec2(0.6, 0.55) * UNIT), seen)
-}
 fn beside(ui: &mut Ui, name: &str, many: usize, on: bool) -> Response {
     let (r, seen) = clicked(ui, 2.3, on);
     ui.painter().text(r.min, Align2::LEFT_TOP, name, look::strong(1.0), look::TEXT);
@@ -109,7 +101,11 @@ fn listed(ui: &mut Ui, one: &Planned, on: bool) -> Response {
     let (r, seen) = clicked(ui, if more { 4.5 } else { 3.1 }, on);
     let p = ui.painter();
     let count = p.text(r.right_top(), Align2::RIGHT_TOP, &one.count, look::strong(0.95), tone(one.at));
-    say(p, r.min, laid(p, &one.plan.name, look::strong(1.15), look::WHITE, count.left() - r.left() - UNIT, 1));
+    let name = laid(p, &one.plan.name, look::strong(1.15), look::WHITE, count.left() - r.left() - 2.6 * UNIT, 1);
+    if one.pinned {
+        pin(p, r.min + vec2(name.size().x + 1.1 * UNIT, 0.75 * UNIT), 0.6 * UNIT, Stroke::new(1.2, look::AMBER), true);
+    }
+    say(p, r.min, name);
     if more {
         let y = r.top() + 1.5 * UNIT;
         let left = p.text(pos2(r.right(), y), Align2::RIGHT_TOP, &one.left, look::read(0.9), look::SECOND);
@@ -121,7 +117,7 @@ fn listed(ui: &mut Ui, one: &Planned, on: bool) -> Response {
 }
 
 /// A plan's bar, a piece a phase: full once done; in hand, lit by its steps done, or edged where it has none.
-fn pieces(p: &Painter, r: Rect, plan: &Plan) {
+pub fn pieces(p: &Painter, r: Rect, plan: &Plan) {
     let n = plan.phases.len().max(1) as f32;
     let gap = (0.22 * UNIT).min(r.width() / n * 0.3);
     let wide = (r.width() - gap * (n - 1.0)) / n;
@@ -141,9 +137,11 @@ fn whole(ui: &Ui, r: Rect, one: &Planned) -> Rect {
     // (As wide as the phases under it, which leave their bar's room.)
     let (p, r) = (ui.painter(), r.with_max_x(r.right() - 0.9 * UNIT));
     let mut y = r.top();
+    // (Its pin's room left beside it.)
+    let wide = r.width() - (SIDE + 1.0) * UNIT;
     let mut put = |text: &str, font, colour, rows, gap: f32| {
         if !text.is_empty() {
-            y += say(p, pos2(r.left(), y), laid(p, text, font, colour, r.width(), rows)) + gap * UNIT;
+            y += say(p, pos2(r.left(), y), laid(p, text, font, colour, wide, rows)) + gap * UNIT;
         }
     };
     put(&one.plan.name, look::titled(1.35), look::WHITE, 2, 0.4);

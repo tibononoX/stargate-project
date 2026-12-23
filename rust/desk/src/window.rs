@@ -80,6 +80,7 @@ struct Running {
     watch: crate::watch::Watch,
     /// `--resume`: where it is, kept.
     keeper: Option<crate::resume::Keeper>,
+    telemetry: crate::telemetry::Telemetry,
     profiler: Profiler,
     fly: Fly,
     /// What is held, as play is told it.
@@ -207,6 +208,7 @@ impl Running {
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
+        let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
         Ok(Running {
             heard,
             window,
@@ -219,6 +221,7 @@ impl Running {
             #[cfg(feature = "watch")]
             watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
             keeper: o.told.resume.map(|_| crate::resume::Keeper::new(&o.root)),
+            telemetry,
             profiler: Profiler::new(4096),
             told: Instant::now(),
             began: 0,
@@ -255,6 +258,7 @@ impl Running {
         self.screened.lost();
         self.scene.iter_mut().for_each(|s| o.reports.watch(s));
         o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
+        self.telemetry.said(&format!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
         println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
         Ok(())
     }
@@ -263,6 +267,7 @@ impl Running {
         let began = self.profiler.now();
         if self.began > 0 && began - self.began > LATE {
             println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
+            self.telemetry.late(began - self.began, &self.profiler.since(self.began));
         }
         // (The last frame's times on the processor, for the developer's panel while it is open.)
         if self.began > 0 && self.screened.ui.dev.0 {
@@ -360,6 +365,7 @@ impl Running {
         }
         self.frames += 1;
         let ended = Instant::now();
+        self.telemetry.frame(ended - self.longest.1);
         self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
     }
@@ -450,6 +456,12 @@ impl Running {
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
+        let flown = self.flown.as_ref();
+        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.last[..]), &self.profiler, || crate::telemetry::Place {
+            world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
+            high,
+            foot: flown.is_some_and(|f| f.walks),
+        });
         if self.screened.ui.dev.0 {
             let s = &self.screen;
             self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.last[..]), (frames, self.longest.0));

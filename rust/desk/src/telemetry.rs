@@ -1,0 +1,244 @@
+//! A run's telemetry (docs/systems/profiler.md; the owner, 2026-12-23: "fed directly by the game logs if possible, showing performances details"): what
+//! its frames took, on the card and on the processor, what it held in memory, its late frames and what ran in them: a line every two seconds in a
+//! file on the player's own computer, `logs/runs/`. Nothing is sent anywhere.
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+use base::profile::{Lane, Profiler, Span};
+use serde_json::{Value, json};
+
+use crate::reports::Reports;
+
+/// So many runs are kept, the oldest going.
+const KEPT: usize = 20;
+/// How often a line is written.
+const EACH: Duration = Duration::from_secs(2);
+/// How many of a late frame's stretches are told, the longest.
+const MOST: usize = 12;
+
+/// How a stretch of a frame counts in the processor's work: `drawn` holds `shown`, which only waits for the screen.
+pub fn works(name: &str) -> i64 {
+    match name {
+        "drawn" | "what is heard" | "files and programs" => 1,
+        "shown" => -1,
+        _ => 0,
+    }
+}
+/// Whether it is the processor waiting for the screen.
+pub fn waits(name: &str) -> bool {
+    matches!(name, "the screen's picture" | "shown")
+}
+
+/// Where one is, as each line says it: the world, how high, whether on foot.
+#[derive(Default)]
+pub struct Place {
+    pub world: String,
+    pub high: f64,
+    pub foot: bool,
+}
+
+/// Sums by name, in the order they came.
+type Sums = Vec<(&'static str, f64)>;
+fn add(to: &mut Sums, name: &'static str, ms: f64) {
+    match to.iter_mut().find(|s| s.0 == name) {
+        Some(s) => s.1 += ms,
+        None => to.push((name, ms)),
+    }
+}
+fn means(of: &Sums, by: f64) -> Value {
+    of.iter().map(|(name, ms)| json!([name, thousandth(ms / by.max(1.0))])).collect()
+}
+fn thousandth(v: f64) -> f64 {
+    (v * 1000.0).round() / 1000.0
+}
+
+pub struct Telemetry {
+    /// Lines on their way to the file: a thread of its own writes them, so that no frame waits for the disk.
+    lines: Option<Sender<Value>>,
+    thread: Option<JoinHandle<()>>,
+    began: Instant,
+    /// Since the last line: when it was, its frames, the longest, ms; the card's frames read and the processor's frames told, each part summed, ms.
+    since: Instant,
+    frames: u32,
+    longest: f64,
+    card: (u32, Sums),
+    cpu: (u32, Sums),
+    /// Up to when the profiler was read.
+    read: u64,
+    first: bool,
+}
+
+impl Telemetry {
+    /// A run's file in the reports' folder, its first line what the run is; `card`, the graphics card's name; `size`, the picture's.
+    pub fn open(reports: &Reports, who: Option<&str>, card: &str, size: [u32; 2]) -> Telemetry {
+        let folder = reports.folder().join("runs");
+        let facts: serde_json::Map<String, Value> = reports.black.facts().into_iter().map(|(n, v)| (n.to_string(), v.into())).collect();
+        let head = json!({ "at": crate::reports::now(), "t": seconds(reports.black.ran()), "who": who, "size": size, "facts": facts });
+        let (lines, taken) = channel();
+        let card = card.to_string();
+        let to = folder.join(format!("{}.jsonl", crate::reports::stamp()));
+        let thread = std::thread::Builder::new().name("telemetry".into()).spawn(move || written(&to, &head, &card, &taken)).ok();
+        let now = Instant::now();
+        let began = now.checked_sub(reports.black.ran()).unwrap_or(now);
+        Telemetry { lines: Some(lines), thread, began, since: now, frames: 0, longest: 0.0, card: Default::default(), cpu: Default::default(), read: 0, first: true }
+    }
+    fn tell(&self, mut line: Value) {
+        line["t"] = seconds(self.began.elapsed()).into();
+        if let Some(to) = &self.lines {
+            let _ = to.send(line);
+        }
+    }
+    /// A frame drawn, since the one before it. (It asks for no memory, but for the first.)
+    pub fn frame(&mut self, took: Duration) {
+        if std::mem::take(&mut self.first) {
+            self.tell(json!({ "first": true }));
+            self.since = Instant::now();
+            return;
+        }
+        self.frames += 1;
+        self.longest = self.longest.max(took.as_secs_f64() * 1000.0);
+    }
+    /// A frame that took too long, and what ran in it.
+    pub fn late(&self, took: u64, spans: &[Span]) {
+        let mut of: Vec<&Span> = spans.iter().collect();
+        of.sort_by_key(|s| std::cmp::Reverse(s.took));
+        let of: Value = of.iter().take(MOST).map(|s| json!([s.name, thousandth(ms(s.took))])).collect();
+        self.tell(json!({ "late": thousandth(ms(took)), "of": of }));
+    }
+    /// Something that happened (a lost card met).
+    pub fn said(&self, what: &str) {
+        self.tell(json!({ "said": what }));
+    }
+    /// Every so often, outside of what a frame is timed by: the card's last frame read, the processor's stretches since it was last told; a line once it
+    /// is time.
+    pub fn told(&mut self, card: Option<&[(&'static str, f64)]>, profiler: &Profiler, place: impl FnOnce() -> Place) {
+        if let Some(passes) = card.filter(|p| !p.is_empty()) {
+            self.card.0 += 1;
+            for (name, ms) in passes {
+                add(&mut self.card.1, name, *ms);
+            }
+        }
+        let (now, spans) = (profiler.now(), profiler.since(self.read));
+        for s in spans.iter().filter(|s| s.lane == Lane::Frame) {
+            // (Its frames counted by what each has once: where more ran than the profiler keeps, the means are of those it kept.)
+            self.cpu.0 += u32::from(s.name == "drawn");
+            add(&mut self.cpu.1, s.name, ms(s.took));
+        }
+        self.read = now;
+        let since = self.since.elapsed();
+        if since < EACH || self.frames == 0 {
+            return;
+        }
+        let frames = f64::from(self.cpu.0.max(1));
+        let of = |by: &dyn Fn(&str) -> f64| thousandth(self.cpu.1.iter().map(|(n, ms)| by(n) * ms).sum::<f64>().max(0.0) / frames);
+        let Place { world, high, foot } = place();
+        self.tell(json!({
+            "for": seconds(since), "frames": self.frames, "longest": thousandth(self.longest),
+            "world": world, "high": thousandth(high), "foot": foot,
+            "card": means(&self.card.1, f64::from(self.card.0)),
+            "work": of(&|n| works(n) as f64), "wait": of(&|n| f64::from(u8::from(waits(n)))),
+            "cpu": means(&self.cpu.1, frames),
+        }));
+        (self.since, self.frames, self.longest) = (Instant::now(), 0, 0.0);
+        self.card.0 = 0;
+        self.card.1.clear();
+        self.cpu.0 = 0;
+        self.cpu.1.clear();
+    }
+}
+/// It ends well: said, and the file waited for.
+impl Drop for Telemetry {
+    fn drop(&mut self) {
+        self.tell(json!({ "end": true }));
+        self.lines = None;
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
+fn ms(ns: u64) -> f64 {
+    ns as f64 / 1e6
+}
+fn seconds(d: Duration) -> f64 {
+    thousandth(d.as_secs_f64())
+}
+
+/// The lines as they come, each with the memory held as it is written; no file, none.
+fn written(to: &Path, head: &Value, card: &str, lines: &Receiver<Value>) {
+    let folder = to.parent().unwrap_or(to);
+    let _ = std::fs::create_dir_all(folder);
+    fewer(folder);
+    let Ok(mut file) = std::fs::File::create(to) else { return };
+    let _ = writeln!(file, "{head}");
+    let mut memory = crate::memory::Memory::default();
+    for mut line in lines {
+        if line.get("frames").is_some() {
+            let held = memory.held(card);
+            line["ram"] = json!(held.ram);
+            line["vram"] = json!(held.vram);
+        }
+        let _ = file.write_all(format!("{line}\n").as_bytes());
+    }
+}
+/// The oldest go, but for the last ones and the one to come.
+fn fewer(folder: &Path) {
+    let mut all: Vec<PathBuf> = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "jsonl")).collect();
+    all.sort();
+    for old in &all[..all.len().saturating_sub(KEPT - 1)] {
+        let _ = std::fs::remove_file(old);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::told::Told;
+
+    fn runs(folder: &Path) -> Vec<PathBuf> {
+        let mut all: Vec<PathBuf> = std::fs::read_dir(folder.join("runs")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+        all.sort();
+        all
+    }
+
+    #[test]
+    fn a_run_leaves_what_its_frames_took() -> Result<(), Box<dyn std::error::Error>> {
+        let folder = std::env::temp_dir().join(format!("desk-telemetry-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("runs"))?;
+        for k in 0..30 {
+            std::fs::write(folder.join("runs").join(format!("{k:014}.jsonl")), "old")?;
+        }
+        let reports = Reports::start(&folder, &Told::default());
+        reports.black.fact("world", "3000");
+        let profiler = Profiler::new(64);
+        let mut t = Telemetry::open(&reports, Some("a trial"), "a card", [320, 180]);
+        t.frame(Duration::ZERO);
+        let read = profiler.now();
+        for took in [16, 40] {
+            let from = profiler.now();
+            profiler.note(&"drawn", Lane::Frame, from, 4_000_000);
+            profiler.note(&"shown", Lane::Frame, from, 1_000_000);
+            t.frame(Duration::from_millis(took));
+        }
+        t.late(120_000_000, &profiler.since(0));
+        t.since = Instant::now().checked_sub(EACH).ok_or("too soon after the computer's start")?;
+        t.read = read;
+        t.told(Some(&[("sky", 0.5), ("the land", 2.0)]), &profiler, || Place { world: "3000".into(), high: 1.7, foot: true });
+        drop(t);
+        let all = runs(&folder);
+        assert_eq!(all.len(), KEPT);
+        let text = std::fs::read_to_string(all.last().ok_or("no file")?)?;
+        std::fs::remove_dir_all(&folder)?;
+        let lines: Vec<Value> = text.lines().map(serde_json::from_str).collect::<Result<_, _>>()?;
+        assert_eq!((&lines[0]["facts"]["world"], &lines[0]["who"], &lines[0]["size"]), (&json!("3000"), &json!("a trial"), &json!([320, 180])));
+        assert_eq!((&lines[1]["first"], &lines[2]["late"], &lines[2]["of"][0]), (&json!(true), &json!(120.0), &json!(["drawn", 4.0])));
+        let l = &lines[3];
+        assert_eq!((&l["frames"], &l["longest"], &l["foot"], &l["card"]), (&json!(2), &json!(40.0), &json!(true), &json!([["sky", 0.5], ["the land", 2.0]])));
+        assert_eq!((&l["work"], &l["wait"], &l["cpu"][0]), (&json!(3.0), &json!(1.0), &json!(["drawn", 4.0])));
+        assert_eq!(lines[4]["end"], json!(true));
+        Ok(())
+    }
+}

@@ -2,32 +2,36 @@
 
 ## Job
 
-What took time, where and when: always kept, told when a frame is late or on a key.
+What took time, where and when: always kept, told when a frame is late or on a key; and what a run's frames took all along it, left in a log of its own.
 **Not its job**: the card's passes, which tell their own times ([the frame list](frame-list.md)); benches ([benches and pictures](benches-and-pictures.md)).
 
 ## Owns
 
 - `base/src/profile.rs`
+- `desk/src/telemetry.rs`
 
-**Door**: `Profiler` (`span`, `note`, `told`, `since`, `turn`), `Lane`, `Span`.
+**Door**: `base::profile`: `Profiler` (`span`, `note`, `told`, `since`, `turn`), `Lane`, `Span`; `desk::telemetry`: `Telemetry` (`open`, `frame`, `late`, `said`, `told`), `Place`, `works`, `waits`.
 
-Door sum: `652eb984`
+Door sum: `e40bc9ed`
 
 ## In and out
 
 `span` opens a stretch, closed as it goes out of use; `note` takes one measured elsewhere. `told`: a late frame's, the longest first. Any thread writes, none waits.
 
+**A run's telemetry** (the owner, 2026-12-23: "fed directly by the game logs if possible, showing performances details"): `logs/runs/<ms>.jsonl`, in the reports' folder ([crash reports](crash-reports.md)), a line of JSON for each thing, `t` its second. First what the run is (`facts`: its build, world, settings, card, driver; `size`; `who`); `first`, its first picture of the world; then every two seconds its `frames`, `for` how long, the `longest`, where one is (`world`, `high`, `foot`), each pass of the `card` and each stretch of the processor's (`cpu`) in the mean frame, ms, what the processor works and waits in it (`work`, `wait`), the memory held of how much, bytes (`ram`, `vram`); as they happen, a `late` frame and what ran in it, a card lost (`said`); `end`, where it ends well. The last twenty are kept. It stays on the player's computer. The owner's overview shows them ([the overview](the-overview.md)). Of the window's runs alone.
+
 ## How it is built
 
-A ring of so many, each entry four words written apart; a reader may see one half written, never a wrong name (a name is one word). Off, a span costs a look at a flag.
+A ring of so many, each entry four words written apart; a reader may see one half written, never a wrong name (a name is one word). Off, a span costs a look at a flag. The telemetry sums what the profiler and the card tell each half second, where the title is told; its lines are written by a thread of its own, which asks Windows for the memory held: no frame waits for the disk.
 
 ## What is modular
 
-A stretch to time: one line, its name written in place.
+A stretch to time: one line, its name written in place; the telemetry has it by itself.
 
 ## What must hold
 
 - The last things are kept, and off it keeps nothing: `the_last_things_are_kept_and_off_costs_nothing`.
+- A run leaves what its frames took, the oldest runs going: `a_run_leaves_what_its_frames_took`.
 
 ## Why so
 
@@ -35,7 +39,7 @@ Ours, 100 lines, in place of Tracy: no program apart to open, and it ships. web-
 
 ## Cost
 
-Some 50 ns a stretch, on.
+Some 50 ns a stretch, on. The telemetry: a line of some 1 KB every two seconds.
 
 ## State
 

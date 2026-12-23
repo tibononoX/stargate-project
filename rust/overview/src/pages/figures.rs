@@ -1,15 +1,14 @@
-//! The figures measured: each beside what it was, beside what is aimed at; what jobs at the computer take.
+//! The figures measured: each beside what it was, beside what is aimed at.
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::Shown;
-use crate::parts::{Shape, bar, columns, heading, laid, lit, none, row, say, scrolled};
+use crate::parts::{bar, columns, heading, laid, lit, none, say, scrolled};
 use crate::read::docs::Budget;
 use crate::read::told::Figure;
 use crate::view::View;
 
-pub fn draw(ui: &mut Ui, r: Rect, v: &View, _: &mut Shown) {
-    let [left, middle, right] = columns(r, [40.0, 44.0, 32.0], 2.2);
+pub fn draw(ui: &mut Ui, r: Rect, v: &View) {
+    let [left, middle] = columns(r, [48.0, 56.0], 3.2);
     let place = heading(ui, left, "Measured: before, and now in Rust");
     scrolled(ui, place, "measured", |ui| {
         if v.figures.is_empty() {
@@ -26,15 +25,6 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, _: &mut Shown) {
         }
         for b in &v.budgets {
             budget(ui, b);
-        }
-    });
-    let place = heading(ui, right, "What a job at the computer takes");
-    scrolled(ui, place, "jobs", |ui| {
-        if v.jobs.is_empty() {
-            none(ui, "None done yet.");
-        }
-        for j in &v.jobs {
-            row(ui, j, Shape { when: 3.6, end: 5.6, rows: 2 }, false);
         }
     });
 }

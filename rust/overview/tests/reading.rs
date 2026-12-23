@@ -7,7 +7,7 @@ use overview::read::git::{branches, brought, commits, held, trees};
 use overview::read::plans::{INDEX, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
-use overview::read::told::told;
+use overview::read::told::{self, told};
 use overview::read::turns::{AT_ONCE, Done, GATHER_MS, Ticket, plain, queue, usual};
 use overview::read::written::names;
 use serde_json::{Value, json};
@@ -216,10 +216,10 @@ fn a_plan_is_read_from_the_pages_its_row_links_each_phase_as_they_say_it_stands(
     assert_eq!(all[0].phases.iter().skip(1).map(|p| p.hours).collect::<Vec<_>>(), [Some((3, 3)), Some((0, 1)), None]);
     assert_eq!(said(1), [("A1", "The program", At::Ahead), ("A2", "Grass", At::Done), ("A3", "Cacti", At::Done), ("A4", "Stones", At::Ahead), ("AT", "The tiles", At::Done)]);
     let list = phases("One at a time.\n\n1. **The maker.** Its grower,\n   in leaf. **Built** in May.\n2. **A world's own.** By its star.\n\nThen:\n3. No.\n");
-    assert_eq!(list.iter().map(|p| (p.name.as_str(), p.plain.as_str(), p.at())).collect::<Vec<_>>(), [
-        ("The maker", "Its grower, in leaf. Built in May.", At::Done),
-        ("A world's own", "By its star.", At::Ahead)
-    ]);
+    assert_eq!(
+        list.iter().map(|p| (p.name.as_str(), p.plain.as_str(), p.at())).collect::<Vec<_>>(),
+        [("The maker", "Its grower, in leaf. Built in May.", At::Done), ("A world's own", "By its star.", At::Ahead)]
+    );
     assert_eq!((all[1].phases[0].plain.as_str(), all[1].phases[0].ends.as_str()), ("Its window.\n1. Not a phase", "It opens."));
     let table = phases("| | What | When | Ends when |\n|---|---|---|---|\n| 1 | The reef | spring | it is seen |\n");
     assert_eq!((table[0].plain.as_str(), table[0].ends.as_str()), ("When: spring", "It is seen"));
@@ -319,4 +319,64 @@ fn what_is_told_changes_the_plan_as_brought() {
 fn a_title_and_a_report_are_cut_to_plain_words() {
     assert_eq!(slug("Load time: 2nd try"), "load-time-2nd-try");
     assert_eq!(bare("**Done**: see [the page](docs/a.md) and `x`. \u{23ce} More."), "Done: see the page and x.");
+}
+
+/// A run's own log, two seconds a line, read on as it is written; and the log of a report from before there was one.
+#[test]
+fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
+    use overview::read::runs::{End, Reading};
+    const GB: u64 = 1 << 30;
+    let at = overview::clock::now() - 60_000;
+    let f = Folder::new("runs");
+    let stretch = |t: f64, frames: u32, sky: f64| {
+        format!(
+            "{}\n",
+            json!({"t": t, "for": 2.0, "frames": frames, "longest": 20.0 + t, "world": "3000", "high": 1.7, "foot": true,
+        "card": [["sky", sky], ["the land", 3.0]], "work": 2.5, "wait": 1.0, "cpu": [["drawn", 4.0]], "ram": [2 * GB, 32 * GB], "vram": [GB, 8 * GB]})
+        )
+    };
+    let head = format!("{}\n{}\n", json!({"at": at, "t": 1.0, "who": "a trial", "size": [1600, 900], "facts": {"world": "3000", "card": "one"}}), json!({"t": 4.5, "first": true}));
+    let name = ".claude/worktrees/sea/rust/logs/runs/1.jsonl";
+    let last = stretch(8.5, 40, 3.0);
+    let (whole, cut) = last.split_at(30);
+    f.write(name, &(head.clone() + &stretch(6.5, 120, 1.0) + whole));
+    f.write(
+        ".claude/worktrees/old/rust/logs/fault-1.txt",
+        "Stargate Galaxy, a fault\nfault: the run did not end\nafter: 40.0 s\nworld: 7\ncard: two\nlog:\n      \
+2.500 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n      3.000 s  60 frames a second, the land 4.0 ms, 2.5 km up\n      3.100 s  the card was lost\n",
+    );
+    f.write(".claude/worktrees/old/rust/logs/fault-2.txt", "Stargate Galaxy, a fault\nfault: one\nafter: 1.0 s\nlog:\n");
+    let mut r = Reading::default();
+    let now = overview::clock::now();
+    let all = r.read(&f.0, true, now).to_vec();
+    assert_eq!(all.len(), 2, "one that tells of no frame is left out");
+    let sea = all.iter().find(|r| r.tree == "sea").expect("its run");
+    assert_eq!(
+        (sea.points.len(), sea.first, sea.at, sea.world.as_str(), sea.size, sea.end),
+        (1, Some(4.5), at - 1000, "3000", [1600, 900], End::None),
+        "a line cut short waits for its end"
+    );
+    assert_eq!((sea.points[0].rate, sea.points[0].card, sea.points[0].ram, sea.points[0].vram), (60.0, 4.0, 2.0, 1.0));
+    let old = all.iter().find(|r| r.tree == "old").expect("its report");
+    assert_eq!((old.old, old.points.len(), old.rate(), old.points[1].high, old.points[0].foot, old.said.len()), (true, 2, 45.0, 2500.0, true, 1));
+
+    let late = json!({"t": 9.0, "late": 312.0, "of": [["pages", 250.0]]});
+    f.write(name, &(head + &stretch(6.5, 120, 1.0) + whole + cut + &format!("{late}\n{}\n", json!({"t": 9.5, "end": true}))));
+    let all = r.read(&f.0, false, now).to_vec();
+    let sea = all.iter().find(|r| r.tree == "sea").expect("its run");
+    assert_eq!((sea.points.len(), sea.rate(), sea.longest, sea.end), (2, 40.0, 312.0, End::Well));
+    assert_eq!(sea.card, [("the land".to_string(), 3.0), ("sky".to_string(), 1.5)], "a mean over its frames, the greatest first");
+    assert_eq!((sea.late[0].took, sea.late[0].of[0].0.as_str()), (312.0, "pages"));
+}
+
+/// One plan is pinned at a time, and let go.
+#[test]
+fn one_plan_is_pinned_at_a_time() {
+    let f = Folder::new("pinned");
+    let mut r = told::Reading::default();
+    assert_eq!(r.read(&f.0).pinned, None);
+    for plan in [Some("The tide"), Some("Reefs"), None] {
+        told::pin(&f.0, plan).expect("written");
+        assert_eq!(r.read(&f.0).pinned.as_deref(), plan);
+    }
 }

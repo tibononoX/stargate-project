@@ -108,6 +108,20 @@ pub fn lit(part: f32) -> usize {
     (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize
 }
 
+/// A row one clicks: lit where pointed at, marked once chosen; where its words begin.
+pub fn clicked(ui: &mut Ui, high: f32, on: bool) -> (Rect, Response) {
+    let (r, seen) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, high * UNIT), Sense::click());
+    let seen = seen.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    if on || seen.hovered() {
+        p.rect_filled(r, 0.0, look::faded(look::LINE, if on { 0.2 } else { 0.08 }));
+    }
+    if on {
+        p.rect_filled(Rect::from_min_size(r.min, vec2(0.25 * UNIT, r.height())), 0.0, look::CYAN);
+    }
+    p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+    (Rect::from_min_max(r.min + vec2(0.9, 0.55) * UNIT, r.max - vec2(0.6, 0.55) * UNIT), seen)
+}
 /// How a list's rows are laid: the width of when and of the end, units; how many rows of words; whether whose it is is said.
 #[derive(Clone, Copy)]
 pub struct Shape {
