@@ -5,6 +5,7 @@
 // Orders, each in quotes, done in turn:
 //   'wait playing 300'  till it draws its first frames, so many s at most; 'wait ready 600' till its loading screen is over; 'wait 5' seconds
 //   'reload'            the page opened again in the same browser: a second visit; 'away 10' left for so many s first, all it held let go of
+//   'left'              the page left for an empty one: how long till the browser has let go of it, how much of that its card's process worked; 'back' to it
 //   'trace on', 'trace off a'  what the browser's own processes do between the two (its compiling of shaders): in <out>/a.txt, by name
 //   'trace on page'     the page's own threads with them (its Workers' start, its scripts, what it lets go of), each long one told by its time too
 //   'key KeyW 3'        a key held so many s (a KeyboardEvent's code); 'tap Escape'; 'click 800 450'; 'move 200 0' the mouse, by so many pixels
@@ -154,6 +155,22 @@ keep('createShaderModule', 'modules', (d) => text(d.code));
 keep('createRenderPipeline', 'render', (d) => ({ ...plain({ ...d, layout: undefined, vertex: undefined, fragment: undefined }), layout: layout(d.layout), vertex: stage(d.vertex), fragment: stage(d.fragment) }));
 keep('createComputePipeline', 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); })();`;
 
+// (What it has the card make, by kind: how many made, let go of by the browser since, destroyed by the game: --counted, in window.counted.)
+const COUNT = `window.counted = {}; (() => { const gone = new FinalizationRegistry((k) => { window.counted[k][1]++; });
+const kinds = ['Buffer', 'Texture', 'BindGroup', 'BindGroupLayout', 'PipelineLayout', 'ShaderModule', 'RenderPipelineAsync', 'ComputePipelineAsync', 'CommandEncoder', 'QuerySet', 'Sampler'];
+for (const [of, names] of [[GPUDevice.prototype, kinds.map((k) => 'create' + k)], [GPUTexture.prototype, ['createView']]]) for (const n of names) {
+  const [was, c] = [of[n], window.counted[n.slice(6)] = [0, 0, 0]];
+  of[n] = function (...a) { const made = was.apply(this, a); c[0]++; const see = (m) => gone.register(m, n.slice(6)); if (made instanceof Promise) made.then(see, () => {}); else see(made); return made; };
+}
+for (const [of, k] of [[GPUBuffer.prototype, 'Buffer'], [GPUTexture.prototype, 'Texture']]) { const was = of.destroy; of.destroy = function () { window.counted[k][2]++; return was.call(this); }; } })();`;
+
+/** How long the card's own process of the browser has worked since it began, s. */
+function worked() {
+  const script = `$all = Get-CimInstance Win32_Process; $mine = @(${browser.pid}); do { $n = $mine.Count; $mine = @($all | Where-Object { $mine -contains $_.ProcessId -or $mine -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) } while ($mine.Count -gt $n)
+$all | Where-Object { $mine -contains $_.ProcessId -and $_.CommandLine -match '--type=gpu-process' } | ForEach-Object { [int](1000 * (Get-Process -Id $_.ProcessId).CPU) }`;
+  return Number(spawnSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8', windowsHide: true }).stdout.trim()) / 1000;
+}
+
 /** The memory of each of the browser's processes, and the graphics card's each has, MB (Windows' own counters). */
 function memory() {
   const script = `$all = Get-CimInstance Win32_Process; $mine = @(${browser.pid}); do { $n = $mine.Count; $mine = @($all | Where-Object { $mine -contains $_.ProcessId -or $mine -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) } while ($mine.Count -gt $n);
@@ -283,6 +300,14 @@ const does = {
   },
   async reload() { [ready, navigated] = [0, Date.now()]; await ask('Page.reload'); },
   async away(s) { await ask('Page.navigate', { url: 'about:blank' }); await sleep(Number(s) * 1000); [ready, navigated] = [0, Date.now()]; await ask('Page.navigate', { url: address }); },
+  async left() {
+    const [was, from] = [worked(), Date.now()];
+    await ask('Page.navigate', { url: 'about:blank' });
+    while ((await evaluated('location.href').catch(() => '')) !== 'about:blank') await sleep(50);
+    const s = (Date.now() - from) / 1000;
+    return `the browser has let go of it after ${s.toFixed(1)} s, its card's process having worked ${(worked() - was).toFixed(1)} s`;
+  },
+  async back() { [ready, navigated] = [0, Date.now()]; await ask('Page.navigate', { url: address }); },
   async trace(what, name) {
     if (what === 'on') {
       traced.length = 0;
@@ -346,7 +371,7 @@ try {
   // (As a window in front has: a page without the focus may not hold the mouse.)
   await ask('Emulation.setFocusEmulationEnabled', { enabled: true });
   await ask('Emulation.setDeviceMetricsOverride', { width: wide, height: tall, deviceScaleFactor: 1, mobile: false });
-  await ask('Page.addScriptToEvaluateOnNewDocument', { source: WATCH + APART + (args.includes('--keep-shaders') ? KEEP : '') });
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: WATCH + APART + (args.includes('--counted') ? COUNT : '') + (args.includes('--keep-shaders') ? KEEP : '') });
   if (args.some((a) => a.startsWith('--threads='))) await ask('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: threads });
   await ask('Page.navigate', { url: address });
   say(address);
