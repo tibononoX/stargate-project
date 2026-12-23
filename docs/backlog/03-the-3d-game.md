@@ -46,7 +46,7 @@ they are only heard, lib/ambience life.ts). Kept plausible (the owner's rule: th
 blueprint for rules, never a copy), on what is there: the flora's makers and three ages (docs/FLORA.md), a world's own forms (the biomes plan's B12),
 the alien families (its phase 10). To find out: how No Man's Sky, Spore and others do it and where it fails (worlds alike, creatures that could not
 live); what our makers can vary and what it costs; what discovering gives the player (kinds seen and named, a record). Waits on: the owner's OK,
-after the biomes plan's phases 2 and 3. Its plants looked into 2026-12-16: [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md) (trees, then all that grows), waiting on the owner's choices.
+after the biomes plan's phases 2 and 3. Its trees and plants are in the Rust game since 2026-12-23 ([SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md), [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md)); left: the animals, and what discovering gives the player.
 
 ### Scanning what lives (the owner, 2026-12-16: "for a later scanning/exploration feature")
 Aim at a tree or a plant in Play in 3D and scan it: its species' name, scientific and plain, its height, its age, and why it is as it is on this world ("low and corky: this air burns
@@ -178,9 +178,18 @@ the actual world"). Today: Play in 3D already runs live at real time (`tuner/cam
 runs on `sim::clock::DayClock` (docs/rust-plan/04-the-living-parts.md, put right the same day). Both star maps already run a
 preview clock of their own, up to a hundred years a second each way, the world's moment untouched (`tuner/camera/maps/mapSpeeds.ts`, `rust/ui/src/map/clock.rs`).
 How the pictures and the tests fix a moment (Play in 3D's `?hour=`, `?day=`, `?now=`, the Rust game's own) is settled when the work starts. The 2D game keeps
-its own clock. Asked while answering the Rust weather plan's questions (docs/rust-weather-plan/13-questions.md, 12). Waits on: the Rust game on `DayClock`.
+its own clock. Asked while answering the Rust weather plan's questions (docs/rust-weather-plan/13-questions.md, 12). Waits on nothing for the Rust game: a step of "Ready to play" since 2026-12-23 ([Finishing the game](../rust-plan/14-finishing-the-game.md)).
 
 ### Water one is truly in (the owner, 2026-12-23: "have the player walk through the water for now")
 
 The Rust game lets one walk through any water, onto its bed, and shows the bed from under it (rust-plan/13, what was built). "For now": left are swimming and its movements, drag and breath;
 sounds and steps under water; the surface seen from below with its waves; light playing on the bed; what grows and lives there; the legs seen through the surface from over it; a floor below 250 m.
+
+### What the Rust game's plans left in no phase (found on 2026-12-23, every plan held against the code)
+
+- **Trees that glow at night** ([seeded trees](../SEEDED_TREES_PLAN.md), phase 5; [how](../seeded-trees-plan/03-colours-glow-and-names.md)): flowers, fruit, lures, rotting wood, on few worlds, near and far. After the new light, which gives what glows a true amount.
+- **Erosion over a whole planet** ([better land](../rust-plan/08-better-land.md), 9): soil carried down into valleys, fans and deltas, slopes that slide, ice that widens valleys. The valleys inside mountains are [where mountains stand](../rust-plan/18-where-mountains-stand.md)'s, steps 5 to 7: looked at again after them.
+- **Things that last** (the same, 12): tracks, landing marks, burnt or trodden ground, kept by place. Only the grass one walks through stays pushed aside, for a while.
+- **Caves and overhangs** (the same, 13): a plan of its own, research first. The game asks the ground by place and height already, which is the door for them.
+
+Waits on: the owner.
