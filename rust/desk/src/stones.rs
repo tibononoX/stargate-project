@@ -215,10 +215,9 @@ mod tests {
                 assert_eq!(b.rows[kind * ROWS + 4][0], k.1.turned as u8 as f32);
             }
         }
-        let mut balls = forms::things::balls();
-        let tuft = balls[13];
-        balls.resize(MANY, Ball { centre: [0.0; 3], radius: 0.0 });
+        let mut balls = vec![Ball::NONE; MANY];
+        balls[13].radius = 0.4;
         s.balls_into(&mut balls);
-        assert!(balls[13] == tuft && balls[1].radius > 0.0 && balls[3].radius == 0.0 && balls[50].radius == 0.0);
+        assert!(balls[13].radius == 0.4 && balls[1].radius > 0.0 && balls[3].radius == 0.0 && balls[50].radius == 0.0);
     }
 }

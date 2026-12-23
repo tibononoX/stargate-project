@@ -27,6 +27,8 @@ pub struct Skyward {
     pub wanted: Vec<ui::Want>,
     /// Its system's map, made once a system.
     bodies: Option<(u32, Arc<SystemBodies>)>,
+    /// Whether one the sky asked for at the last frame is still to come.
+    owes: bool,
 }
 impl Skyward {
     /// A frame, its moment told: the sky's places filled as it told them, then what the map and the sky ask for made (`across`: the view's px).
@@ -36,9 +38,11 @@ impl Skyward {
         scene.sky_grounds(device, encoder, &places, near)?;
         let focal = f64::from(across) / (2.0 * f64::from(f.wide()));
         let mut asks: Vec<Ask> = self.wanted.iter().filter_map(|w| which_of(*w)).map(|w| (w, SMALL)).collect();
-        asks.extend(self.asked(&afar, f, focal));
+        let sky = self.asked(&afar, f, focal);
+        asks.extend_from_slice(&sky);
         self.afar = afar;
         self.afar.beat((device, queue), pool, scene, &asks, f.when.time);
+        self.owes = sky.iter().any(|a| self.afar.owes(*a));
         Ok(())
     }
     /// The world a body of the sky is: a planet or a moon of its system, or the world itself from far out.
@@ -80,6 +84,7 @@ impl Skyward {
         g.means.extend((0..bodies.bodies.len()).filter_map(|b| Some((Some(b), mean(Which::of_map(own.seed, &bodies, b)?)?))));
         g.means.extend(mean(own).map(|m| (None, m)));
         f.over.light.sky.tell_grounds(g);
+        f.others.grounds_owed = self.owes;
         // (And the worlds beside: which of them a ball could stand for, its grounds there.)
         let balls = &mut f.others.balls;
         if balls.capacity() == 0 {

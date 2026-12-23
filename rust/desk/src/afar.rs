@@ -51,13 +51,15 @@ pub struct Afar {
     worlds: Option<Worlds>,
     making: Option<Making>,
     pub kept: Vec<Kept>,
+    /// Those that cannot be made (no such world, or no land came of it): not asked again.
+    never: Vec<Ask>,
     /// The next number to name one by (0 is the world one is on's own); beats.
     key: i32,
     beats: u64,
 }
 impl Default for Afar {
     fn default() -> Afar {
-        Afar { worlds: None, making: None, kept: Vec::new(), key: 1, beats: 0 }
+        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), key: 1, beats: 0 }
     }
 }
 
@@ -117,7 +119,7 @@ impl Afar {
             k.read();
         }
         if self.making.is_none()
-            && let Some(w) = wanted.iter().rev().find(|w| !self.kept.iter().any(|k| k.ask == **w))
+            && let Some(w) = wanted.iter().rev().find(|w| !self.kept.iter().any(|k| k.ask == **w) && !self.never.contains(w))
         {
             self.ask(*w, pool);
         }
@@ -130,12 +132,18 @@ impl Afar {
                     Making::Over(w, place, pool.ask(Need::Ahead, move |_| Over::new(p.clone(), Land::new(&p, Detail::default()))))
                 }),
                 Some(_) => Some(Making::Mapped(w)),
-                None => None,
+                None => {
+                    self.never.push(w);
+                    None
+                }
             },
             Some(Making::Over(w, place, mut job)) => match job.take() {
                 State::Waiting => Some(Making::Over(w, place, job)),
                 State::Done(Some(over)) => Some(Making::Made(w, place, Box::new(over))),
-                _ => None,
+                _ => {
+                    self.never.push(w);
+                    None
+                }
             },
             Some(Making::Made(w, place, mut over)) => (!self.baked((device, queue), scene, (w, &place, &mut over), time)).then_some(Making::Made(w, place, over)),
             None => None,
@@ -153,6 +161,10 @@ impl Afar {
     fn ask(&mut self, w: Ask, pool: &Pool) {
         let worlds = self.worlds.get_or_insert_with(|| Worlds::new(1, ROOM, pool.threads()));
         self.making = worlds.ask(w.0, Need::Ahead, pool).map(|_| Making::Mapped(w));
+        // (Its one room free, there is no such world to stand on.)
+        if self.making.is_none() && worlds.ids().next().is_none() {
+            self.never.push(w);
+        }
     }
     /// Its ground baked and kept, its moment told as at its gate, far over it; false, the program not there yet.
     fn baked(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, (w, place, over): (Ask, &Arc<Placed>, &mut Over), time: f64) -> bool {
@@ -182,6 +194,11 @@ impl Afar {
     }
     pub fn cubes(&self) -> impl Iterator<Item = (i32, &wgpu::TextureView)> {
         self.kept.iter().filter(|k| k.ask.1 == SMALL).map(|k| (k.key, &k.view))
+    }
+    /// Whether one asked for is still to come: not kept, but it can be made, and there is room for it among the finer ones.
+    pub fn owes(&self, ask: Ask) -> bool {
+        let room = ask.1 <= SMALL || self.kept.iter().filter(|k| k.ask.1 > SMALL).count() < MOST_FINE;
+        room && self.of(ask).is_none() && !self.never.contains(&ask)
     }
     /// One world's, so fine, if it is kept.
     pub fn of(&self, ask: Ask) -> Option<&Kept> {

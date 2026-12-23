@@ -34,6 +34,8 @@ struct Leafed {
   @location(9) v_air: vec4f,
   @location(10) v_shine: vec4f,
   @location(11) @interpolate(flat) which: u32,
+  // (How fast it goes along the wind, m/s: sway.wgsl.)
+  @location(12) v_swift: f32,
 }
 
 // A point of a tree as it grew bent (docs/seeded-trees-plan/10, the Rust game's own; draw::trees `BEND`): `foot` where it stands, `b` its tip's

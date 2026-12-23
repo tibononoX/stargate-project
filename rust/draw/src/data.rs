@@ -91,6 +91,8 @@ impl Data {
         // (The grass's lists: `grass`, where its grass may be drawn.)
         // (The pool's trees' own numbers: none till a world's are grown, `Trees`.)
         buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));
+        // (How supple each of them and of the things' kinds is: still till it is told, `Scene::supple_told`.)
+        buffers.insert(crate::sway::LIST.into(), buffer(crate::sway::LIST, &vec![0; crate::sway::BYTES], wgpu::BufferUsages::UNIFORM));
         buffers.insert(crate::pages::WHICH.into(), buffer(crate::pages::WHICH, &vec![0; 8 * g.pieces.len()], wgpu::BufferUsages::STORAGE));
         let pieces = buffer("the pieces", bytemuck::cast_slice(&g.pieces), wgpu::BufferUsages::VERTEX);
         let grid = buffer("the grid's corners", &g.grid, wgpu::BufferUsages::VERTEX);

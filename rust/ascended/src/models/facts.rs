@@ -32,29 +32,22 @@ impl Counted {
     }
 }
 
-/// The rocks and the small plants, as big as they are shown: the middle of their sizes in the game.
-#[derive(Default)]
-pub struct Things {
-    balls: Vec<forms::things::Ball>,
+/// A rock or a small plant as it is shown: its world's own, at the middle of its sizes there. Its size; its middle from its foot and how far it reaches
+/// round that, m. None: its world has none of that number, or it is not made yet.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Thing {
+    pub size: f64,
+    pub middle: [f64; 3],
+    pub radius: f64,
 }
-impl Things {
-    pub fn size(kind: usize) -> f64 {
-        let [least, more] = forms::things::sized(kind);
-        least + more / 2.0
-    }
-    fn ball(&mut self, kind: usize) -> forms::things::Ball {
-        if self.balls.is_empty() {
-            self.balls = forms::things::balls();
-        }
-        self.balls[kind]
-    }
-    /// Its middle from its foot, m.
-    pub fn middle(&mut self, kind: usize) -> [f64; 3] {
-        self.ball(kind).centre.map(|c| c * Things::size(kind))
-    }
-    /// How far it reaches round its middle, m.
-    pub fn radius(&mut self, kind: usize) -> f64 {
-        self.ball(kind).radius * Things::size(kind)
+impl Thing {
+    pub fn of(view: &View, kind: usize) -> Option<Thing> {
+        let lying = view.flown.forest().things();
+        let ball = lying.ball(kind).filter(|b| b.radius > 0.0)?;
+        let [least, more] = lying.sized(kind);
+        // (A stone's are by its world's law, not by its kind's: a metre, its ball's own.)
+        let size = if least + more > 0.0 { least + more / 2.0 } else { 1.0 };
+        Some(Thing { size, middle: ball.centre.map(|c| c * size), radius: ball.radius * size })
     }
 }
 
@@ -91,8 +84,8 @@ pub fn of(model: Model, view: &View, (counted, kind): (&Counted, usize)) -> Vec<
             all
         }
         Model::Thing => {
-            let [least, more] = forms::things::sized(kind);
-            vec![("Size in the game", format!("{least:.2} to {:.2} m", least + more))]
+            let [least, more] = view.flown.forest().things().sized(kind);
+            vec![("Size in the game", if least + more > 0.0 { format!("{least:.2} to {:.2} m", least + more) } else { "by its world's law of stones".into() })]
         }
     }
 }
