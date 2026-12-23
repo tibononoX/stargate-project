@@ -7,7 +7,7 @@ use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked};
-use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
+use sim::aboard::lamps::{LAMPS_ALL, LAMPS_DARK, Lamps, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, does_to, looked_at, looked_within};
 use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
 use sim::foot::Solid;
@@ -111,7 +111,9 @@ impl Boarding {
     pub fn beat(&mut self, b: &Body, feet: [f64; 3], seated: bool, dt: f64) {
         self.ramp.0 = way_on(self.ramp.0, self.ramp.1, dt, [SECONDS, EASE]);
         self.door.0 = way_on(self.door.0, self.door.1, dt, forms::jumper::bulkhead::DOORS);
-        self.kept = lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt);
+        // (Its power on, all lit wherever one's feet are, its dashboard with its pilot, as today's: they went out a moment after it took off, one's feet
+        // still where one had stood, ticket 97.)
+        self.kept = if b.on { LampsKept { lamps: Lamps { dash: seated, ..LAMPS_ALL }, away: 0.0 } } else { lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt) };
         self.lamps = lamps_on(self.lamps, self.kept.lamps, dt);
         // (Made anew only as its ramp or its door moves.)
         let at = [down() * self.ramp.0.at, self.door.0.at];

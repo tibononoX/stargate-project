@@ -3,7 +3,7 @@
 use draw::scene::Scene;
 use forms::jumper::told::{Look, Parked, WorldLight};
 use sim::ship::{STANDS, matrix_of};
-use sim::aboard::lamps::{InCabin, SpaceLit, cabin_for, lamps_dimmed, outside_lux, space_lit};
+use sim::aboard::lamps::{InCabin, SpaceLit, cabin_for, lamps_dimmed, outside_lux, outside_seen, space_lit};
 
 use crate::card::Card;
 use crate::shipped::Seen;
@@ -21,15 +21,17 @@ impl crate::flown::Flown {
         let lit = space_lit(light.sky.star, [sun.light, fl.sun], f64::from(f.u_eye), [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
         Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
     }
-    /// The light outside where the eye is, lux on level ground (out of the air, on a face turned to the sun), as the frame before was told it.
+    /// The light outside where the eye is, lux on level ground (out of the air, on a face turned to the sun), as the frame before was told it; high up
+    /// no less than what is in view there closes the eye for.
     fn outside(&self) -> f64 {
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
         let cd = if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 };
-        if let Some((lit, _)) = self.in_space() {
-            return outside_lux(lit.direct, [0.0; 3], 1.0, cd);
-        }
-        outside_lux(three(f.u_direct), three(f.u_ambient), f64::from(f.u_sunTo.y), cd)
+        let outside = match self.in_space() {
+            Some((lit, _)) => outside_lux(lit.direct, [0.0; 3], 1.0, cd),
+            None => outside_lux(three(f.u_direct), three(f.u_ambient), f64::from(f.u_sunTo.y), cd),
+        };
+        outside_seen(outside, f64::from(f.u_adapted.x), self.high())
     }
     /// The jumper's cabin as a room the eye is in, its lamps as they are about to be, and whether they are on their way up: the eye metered by
     /// their light as much as it sees of it (today's glTrial.ts `sky.room`, from jumperHere.ts `cabinFor`). None: no jumper here.
