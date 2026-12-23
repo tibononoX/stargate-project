@@ -26,9 +26,9 @@ How a world's land stands before any rain: its plates and continents, what they 
 - `world/tests/mountains.rs`
 - `world/examples/heights.rs`: worlds' heights written out, no game opened, for measuring where their mountains stand ([how it is run](../../../docs/rust-plan/18-where-mountains-stand/03-what-was-built.md#the-measure))
 
-**Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `belts::Belts` (`of`, `met`, `wanting`), `Edge`, `Pair`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`; `rock::RockShape` (`height`, `base_of`, `own`), `ROCK_UNDER`.
+**Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `belts::Belts` (`of`, `met`, `wanting`, `olds`), `Edge`, `Pair`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`; `rock::RockShape` (`height`, `base_of`, `own`), `ROCK_UNDER`.
 
-Door sum: `6b07a94c`
+Door sum: `93adaec9`
 
 ## In and out
 
@@ -40,7 +40,9 @@ In: a world's regime, size, heat, age, its share of sea. Out: each cell's height
 - Each belt of mountains is its own (`Belt`: a pair of plates): its age, its height, its width, how flat and how wide the high land behind it, which plate rides over. Drawn from a salt and each plate's own draw, taken again until no two belts of the world are alike and there are a young one, a worn one, a wide plateau and a narrow one (`Belts::settle`).
 - Across a belt (`Belts::across`): its foothills and its crest, ranges and basins behind, the rim of its high land; a plain bent down before it (two continents) or behind it (a coast's range). Along it, by how far one is along the edge (`Edge::along`): knots and saddles, wider and narrower places, a line that wanders. Never a noise's level line, so nothing closes into a ring.
 - The three nearest plates make three edges, each as much of the land as it is the nearest (`Pair::three`): no step where one takes over. How far an edge is counts the angle between the two plates' middles (`Edge::of`): plates close together have edges as wide as others.
+- Its old belts: a second, older set of plates (`Belts::olds`, some eleven on a world as big as the Earth), still, whose edges that had met are low worn ranges across the continents, cut off at their coasts, two in three of them; behind a live collision and along it they are raised again, basins beside them (`edges::Place::old`).
 - The card's rule (`tileBelts.wgsl`, `tilePlates.wgsl`) says the same again in 32 bits: a number changed in one is changed in the other.
+- Away from its belts a continent is low (`inland`): platforms and plains some 50 to 300 m over its sea, wide swells over them; lowest along a coast no plate dives under, where its crust thins out.
 - A continent's crust is its plate's, a noise over all, thinned towards an ocean's plate; they spread until its water fills what is left. An ocean's floor sinks with its age from its ridge.
 - A world without plates: one crust, broad swells, its volcanoes by its regime.
 - A small moon (under `ROCK_UNDER`, 300 km of radius): its shape alone (`RockShape`, today's `rock.ts`), three axes and eight broad lumps, the rounder the bigger, where a world has its swells; no volcanoes. Its craters on its map are its own (`RockShape::craters`, today's list: from 0.07 of its sphere's radius at its lowest to nine tenths of its own, 260 at most), drawn by its stream on after its lumps and laid by its world's crater rule (`CraterWorld`: its rate, its age, how deep as worn, ice); finer, its land's lattices'. Told as its heights over its sphere, so that its map, its tiles and its land read it as any world's; its heights over its lowest place, as a dry world's, and its map's sphere there (`GlobeMap::radius_km`, its own less that), so that its ground stands where its shape has it.
@@ -50,7 +52,7 @@ In: a world's regime, size, heat, age, its share of sea. Out: each cell's height
 
 ## What is modular
 
-A regime: its volcanoes in `big_volcanoes`, its lattices in `Lattice::of`, its ages in `crater_world`. What plates make where they meet: `edges::Place` (`together`, `apart`), and `Meet`; a belt across: `Belts::across`.
+A regime: its volcanoes in `big_volcanoes`, its lattices in `Lattice::of`, its ages in `crater_world`. What plates make where they meet: `edges::Place` (`together`, `apart`, `old`), and `Meet`; a belt across: `Belts::across`.
 
 ## What must hold
 

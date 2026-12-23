@@ -7,6 +7,7 @@ use egui::{Align2, Color32, Context, FontId, Galley, Id, Painter, Pos2, Rect, Re
 use ui::look::{self, UNIT};
 
 use crate::clock::{left as left_till, now, since};
+use crate::pages::jobs;
 use crate::paint::{FADES, Fade};
 use crate::read::record::At;
 use crate::view::{Row, SEGMENTS, Tile};
@@ -204,12 +205,14 @@ pub const OPEN: &str = "Its copy of the game or the editor is open: the turn is 
 /// A row: when, whose over what, the last word at its right and what goes under it; a faint line under it. All of it shows as it is pointed at.
 pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
     let width = ui.available_width() - 0.6 * UNIT;
-    let words = width - (shape.when + shape.end + 0.6 + 2.0 * shape.pad) * UNIT;
+    let icon = if row.job.is_some() { jobs::ROOM * UNIT } else { 0.0 };
+    let words = width - (shape.when + shape.end + 0.6 + 2.0 * shape.pad) * UNIT - icon;
     let p = ui.painter();
     let who = (!row.who.is_empty()).then(|| laid(p, &row.who, look::strong(0.95), look::CYAN, words, 1));
     let text = (!row.text.is_empty()).then(|| laid(p, &row.text, look::read(0.95), look::TEXT, words, shape.rows));
     let high = |g: &Option<Arc<Galley>>| g.as_ref().map_or(0.0, |g| g.size().y);
-    let (r, seen) = ui.allocate_exact_size(vec2(width, high(&who) + high(&text) + (0.7 + shape.pad) * UNIT), Sense::click());
+    let tall = high(&who) + high(&text);
+    let (r, seen) = ui.allocate_exact_size(vec2(width, tall + (0.7 + shape.pad) * UNIT), Sense::click());
     let p = ui.painter();
     if chosen || seen.hovered() {
         p.rect_filled(r, 0.0, look::faded(look::LINE, if chosen { 0.2 } else { 0.08 }));
@@ -220,7 +223,7 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
         p.rect_filled(r, 0.0, look::faded(look::AMBER, 0.1));
         p.rect_filled(Rect::from_min_max(r.min, pos2(r.left() + 0.25 * UNIT, r.bottom())), 0.0, look::AMBER);
         let name = who.as_ref().map_or(0.0, |g| g.size().x);
-        p.text(pos2(left + shape.when * UNIT + name + 0.8 * UNIT, top), Align2::LEFT_TOP, if row.play { YOURS } else { BOTH }, look::read(0.95), look::AMBER);
+        p.text(pos2(left + shape.when * UNIT + icon + name + 0.8 * UNIT, top), Align2::LEFT_TOP, if row.play { YOURS } else { BOTH }, look::read(0.95), look::AMBER);
     }
     p.text(pos2(left, top), Align2::LEFT_TOP, &row.when, look::read(0.95), if row.timing { look::AMBER } else { look::LIME });
     let right = pos2(r.right() - (0.2 + shape.pad) * UNIT, top);
@@ -235,7 +238,11 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
     if let Some(at) = row.starts {
         p.text(right + vec2(0.0, who.as_ref().map_or(1.4 * UNIT, |g| g.size().y)), Align2::RIGHT_TOP, left_till(at - now()), look::read(0.95), look::SECOND);
     }
-    let x = left + shape.when * UNIT;
+    let x = left + shape.when * UNIT + icon;
+    if let Some(job) = row.job {
+        // (Over, once it has no time that counts.)
+        jobs::before(p, job, pos2(x - icon, top), tall, row.since.is_none());
+    }
     let mut y = top;
     for g in [who, text].into_iter().flatten() {
         y += say(p, pos2(x, y), g);
