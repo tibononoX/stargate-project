@@ -362,6 +362,9 @@ const HIGH = [
   ['  let field: f32 = choiceAt(q, px) + farField(nearWay_, 0.0);\n',
    '  told_ = false;\n  toldRough_ = roughOf(nearWay_);\n  toldChoice_ = choiceAt(q, px);\n  told_ = true;\n  let field: f32 = toldChoice_ + farField(nearWay_, 0.0);\n'],
   ['    c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n', '    if (ring_ < 0) {\n      c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n    }\n', 'var<private> ring_: i32'],
+  // (How much higher the land stands than its mesh, read from its page through G, its way north told by one number in place of two.)
+  ['  v_north = vec3f(unpack2x16float(d.y), zs.x);\n',
+   '  let ns: vec2f = unpack2x16float(d.y);\n  v_north = vec3f(northFrom_(ns.x), zs.x);\n  finerKept_ = ns.y;\n'],
   // (And what cannot show there is not worked out: treetops where no wood stands and no tundra lies, or once a pixel is as wide as they are; its woods where
   // it has none; its meadow's and its rock's patches once lost in a pixel; the patches of a bare ground it has none of; what its water wets, far from any.)
   ['  tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;\n',

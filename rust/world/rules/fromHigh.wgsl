@@ -629,7 +629,15 @@ fn bandsOver(big: f32, level: f32, px: f32) -> f32 {
 var<private> finerLie_: vec3f = vec3f(0.0);
 var<private> finerOn_: bool = false;
 var<private> finerRise_: f32 = 0.0;
+// The same as its page keeps it (draw's finer.wgsl), told where G is read: 6e4, not kept.
+var<private> finerKept_: f32 = 6e4;
 var<private> finerN_: vec3f = vec3f(0.0, 1.0, 0.0);
+
+// A way of length one by how far round a square it is, 0 along x, from -2 to 2 (draw's packs.wgsl northTo_).
+fn northFrom_(a: f32) -> vec2f {
+  let t: f32 = 1.0 - abs(a);
+  return normalize(vec2f(t, select(1.0, -1.0, a < 0.0) * (1.0 - abs(t))));
+}
 
 fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   finerRise_ = 0.0;
@@ -643,11 +651,16 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   if (fade <= 0.0 || fr.u_finer < 0.5) {
     return;
   }
+  finerN_ = normalize(mix(mesh, n, fade));
+  // (Kept in its page: read there, not worked out again.)
+  if (finerKept_ < 5e4) {
+    finerRise_ = finerKept_;
+    return;
+  }
   let was: f32 = byShore_;
   byShore_ = hilled(finerLie_.z);
   gullyUp_ = normalize(v_way);
   // (What the pixel sees over what the mesh holds, as pass_relief tells its slopes: its points 0.44 of their spacing apart in its slopes' reads.)
   finerRise_ = fade * reliefRise(q, finerLie_.xy, px, 0.44 * spacing);
   byShore_ = was;
-  finerN_ = normalize(mix(mesh, n, fade));
 }

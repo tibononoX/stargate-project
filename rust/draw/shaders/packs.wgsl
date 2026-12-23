@@ -28,8 +28,14 @@ fn ownOf_(in: Packed) {
   v_north = in.v_north;
   main_();
 }
-// With its finer relief.
-fn withFiner_(slopes: vec2f, fresh: f32) -> Buffer {
+// Its way north on the chart, one number for two: how far round a square it is, 0 along x, from -2 to 2 (fromHigh.wgsl northFrom_ reads it).
+fn northTo_(n: vec2f) -> f32 {
+  let t: f32 = n.x / max(abs(n.x) + abs(n.y), 1e-6);
+  return select(1.0 - t, t - 1.0, n.y < 0.0);
+}
+// With its finer relief: its slopes, how much higher it stands (6e4: not kept, worked out where it is read), how fresh its craters are.
+fn withFiner_(slopes: vec2f, rise: f32, fresh: f32) -> Buffer {
+  g3.y = pack2x16float(vec2f(northTo_(v_north.xy), rise));
   g3.x = octOf(normalize(octTo(g3.x) + vec3f(slopes.x, 0.0, slopes.y)));
   if (!waterKept()) { g1.y = bitcast<u32>(fresh); }
   return Buffer(g0, g1, g2, g3, gw);

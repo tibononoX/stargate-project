@@ -245,7 +245,7 @@ pub struct WholeAsked {
 }
 /// That, made (`Scene::whole_given`).
 pub struct WholeMade {
-    pages: Option<(Pages, [wgpu::TextureView; 2])>,
+    pages: Option<(Pages, [wgpu::TextureView; crate::pages::KINDS])>,
     grass: Vec<(&'static str, wgpu::Buffer, u64)>,
 }
 impl WholeAsked {
