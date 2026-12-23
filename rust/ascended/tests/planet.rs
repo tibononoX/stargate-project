@@ -184,7 +184,7 @@ fn near_it_is_drawn_from_its_finer_tiles() {
 }
 
 /// Its map level by level (rust-plan/13, step 1): over a coast, what each level adds comes to nothing over each of its parent's cells, but for some by
-/// rivers; as much of the view is land, shallows and shelves at each; under the pointer, its height at each.
+/// rivers, and in mountains, whose streams' valleys have it only near its parent (rust-plan/18, A5); as much of the view is land, shallows and shelves at each; under the pointer, its height at each.
 #[test]
 fn its_levels_are_one_land() {
     use ascended::planet::drawn::Look;
@@ -209,14 +209,17 @@ fn its_levels_are_one_land() {
     assert!(added.tiles.is_empty(), "its tiles kept from the one before");
     assert!(added.rgba != coast.rgba && added.rgba.chunks_exact(4).any(|p| p[..3] != added.rgba[..3]));
     // (Over a parent's cell, its sixteen's.)
-    let key = *tiles.keys().find(|k| k.level == 3).expect("a tile of its third level");
+    let mounts = |k: &TileKey| tiles[k].land.chunks_exact(4).map(|c| f64::from(c[3])).sum::<f64>();
+    let least = |a: &&TileKey, b: &&TileKey| mounts(a).total_cmp(&mounts(b)).then((a.face, a.i, a.j).cmp(&(b.face, b.i, b.j)));
+    let key = *tiles.keys().filter(|k| k.level == 3).min_by(least).expect("a tile of its third level");
     let up = TileKey { level: 2, i: key.i / 4, j: key.j / 4, ..key };
-    let at = |k: TileKey, x: u32, y: u32| f64::from(tiles[&k].land[4 * ((y + 1) as usize * SIDE + x as usize + 1)]);
+    let told_at = |k: TileKey, x: u32, y: u32, what: usize| f64::from(tiles[&k].land[4 * ((y + 1) as usize * SIDE + x as usize + 1) + what]);
+    let at = |k: TileKey, x: u32, y: u32| told_at(k, x, y, 0);
     let mut off = 0;
     for (x, y) in (0..TILE / 4).flat_map(|y| (0..TILE / 4).map(move |x| (x, y))) {
         let parent = at(up, key.i % 4 * 16 + x, key.j % 4 * 16 + y);
         let mean = (0..16).map(|k| at(key, 4 * x + k % 4, 4 * y + k / 4)).sum::<f64>() / 16.0;
-        off += usize::from(parent > 0.0 && (mean - parent).abs() > 1.0);
+        off += usize::from(parent > 0.0 && (mean - parent).abs() > 1.0 && told_at(up, key.i % 4 * 16 + x, key.j % 4 * 16 + y, 3) < 0.01);
     }
     assert!(off < 8, "{off} of its third level's land cells' means are off their parents");
     let lines = told(&m, &tiles, world::other_world::way_on_planet(3000, 0.31318, 41.00841));
