@@ -168,4 +168,18 @@ fn a_picture_opens_in_the_page_s_place() {
         shown.large.map(|l| (l.all.len(), shown.asked.len()))
     });
     assert_eq!(opened.next(), Some((2, 0)), "here, and in no other program");
+    // The turns' button, clicked where it stands: it asks for the pause, then for its end.
+    for paused in [false, true] {
+        let v = View { paused, ..all.view(NOW) };
+        let mut asked = (0..60).flat_map(|k| (0..4).map(move |j| Pos2::new(400.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
+            let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+            let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
+                let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+                painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
+            }
+            shown.asked.iter().find_map(|a| if let pages::Asked::Pause(on) = a { Some(*on) } else { None })
+        });
+        assert_eq!(asked.next(), Some(!paused));
+    }
 }

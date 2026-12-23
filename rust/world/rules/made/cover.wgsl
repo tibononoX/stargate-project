@@ -270,6 +270,9 @@ fn growingWarmth(mean: f32, half_: f32) -> f32 {
 // The choosing field at q (cover.ts choiceAt; look.ts, read from the eye).
 // (Its finest size, 190 m, its mean where a pixel there is wider than a fifth of it: none of it seen, nothing grows by it so far off.)
 fn choiceAt(q: vec3f, px: f32) -> f32 {
+  if (told_) {
+    return toldChoice_;
+  }
   let k: f32 = smoothstep(40.0, 120.0, px);
   var t1_: f32;
   if (k < 1.0) {
