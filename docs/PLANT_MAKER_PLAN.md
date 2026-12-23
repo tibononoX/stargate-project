@@ -89,7 +89,7 @@ family of things; stones change every world's look; bushes bring the run small p
 
 ## What is left
 
-Phase 3 of [Finishing the game](rust-plan/14-finishing-the-game.md), in this order, each its own commit:
+The phase "Plants and stones" of [Finishing the game](rust-plan/14-finishing-the-game.md), in this order, each its own commit:
 
 | Step | What | State |
 |---|---|---|
