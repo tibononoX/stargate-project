@@ -205,6 +205,12 @@ impl crate::scene::Scene {
             queue.write_buffer(buffer, 0, bytemuck::cast_slice(numbers));
         }
     }
+    /// The lips of soil round the rocks near (`Mounds_`; `desk::lips`), told when they change.
+    pub fn lips_told(&self, queue: &wgpu::Queue, block: &made::Mounds_) {
+        if let Some(buffer) = self.data.buffers.get("mounds_") {
+            queue.write_buffer(buffer, 0, bytemuck::bytes_of(block));
+        }
+    }
     /// This frame's gate: `Gate::tell`.
     pub fn gate_told(&mut self, queue: &wgpu::Queue, now: Option<(&Told, Cuts)>, seen: bool) {
         self.gate.tell(queue, &self.data, now, seen);

@@ -5,15 +5,15 @@
 // hold nothing else (`pass/sort.wgsl`, `draw/shaders/open_sea.wgsl`), which so have the same sea to the last number, without its land.
 
 // Its colour and how much of it is ice: raw how far its floor lies under its surface (under 0), summer and now how warm its water is at the height of summer
-// and today, country the soft noise its ice begins sooner or later by, edge how wide that ice's border is, degC, lakes how much of a lake's, salt how salt.
-fn seaLies(raw: f32, summer: f32, now: f32, country: f32, edge: f32, lakes: f32, salt: f32, px: f32, m: vec4f, k: vec4f, w: vec4f, d: vec3f) -> vec4f {
+// and today, country the soft noise its ice begins sooner or later by, q its flat place, edge how wide that ice's border is, degC, lakes how much of a lake's, salt how salt.
+fn seaLies(raw: f32, summer: f32, now: f32, country: f32, edge: f32, lakes: f32, salt: f32, px: f32, m: vec4f, k: vec4f, w: vec4f, d: vec3f, q: vec3f) -> vec4f {
   let under: f32 = shallowsUnder(raw, m, k, w, d, lakes);
   let water: vec3f = mix(seaSeen(raw, under, px, m, k, w, d, lakes), vec3f(0.2, 0.46, 0.48), 0.7 * salt);
   // (Its ice where its water's summer stays under freezing (the map's warmth over water is its surface's: never colder for its depth), its shallows a little sooner.)
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
-  let floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, px);
+  let floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, q, px);
   // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
-  return vec4f(water, max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, px)));
+  return vec4f(water, max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, q, px)));
 }
 
 // How far its floor may stand over or under what its map has there (over, m: under 0), at the most: `shored`, its long swells and the hills, crests and gullies
@@ -56,6 +56,6 @@ fn openSea(d: vec3f, q: vec3f, px: f32, up: f32, m: vec4f, w: vec4f) -> vec4f {
   farRoughWide(q);
   farLinesBy(px);
   let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), linesRise(0.03 + 0.12 * m.w, px, mountains)), 90.0 * lost(px, 900.0))) + farRoughLost(px);
-  let lies: vec4f = seaLies(raw, warm + k.x, warm + season, country, linesWide(0.3 + 0.004 * soft), lakes, salt, px, m, k, w, d);
+  let lies: vec4f = seaLies(raw, warm + k.x, warm + season, country, linesWide(0.3 + 0.004 * soft), lakes, salt, px, m, k, w, d, q);
   return vec4f(mix(lies.xyz, fr.u_snow, lies.w), 1.0 - lies.w);
 }

@@ -106,6 +106,7 @@ fn the_card_answers_as_the_processor() {
             if kind.contains("ranges") {
                 world.ranges_ = world::numbers::RANGES as f32;
                 world.gullies_ = 1.0;
+                world.spurs_ = world::numbers::SPURS as f32;
             }
             let mut all = points(&world, POINTS);
             all.iter_mut().for_each(|p| p.px = PX);
@@ -114,14 +115,19 @@ fn the_card_answers_as_the_processor() {
             // (The card's own sums are held to ten times less, its angles to a hundred; what the rules make of them, to the same.)
             // (Its gullies' and its ledges' slopes, some of them cliffs that begin within a metre of height, to five times as far.)
             let sharp = |k: usize| if kind.contains("ranges") && (1..4).contains(&k) { 5.0 } else { 1.0 };
-            let looser = |k: usize| sharp(k) * if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
+            // (Their land with its spurs some three times as steep: its height and its slopes twice as far, the same millimetre aside being more of them.)
+            let steep = |k: usize| if kind.contains("ranges") && k < 4 { 2.0 } else { 1.0 };
+            let looser = |k: usize| sharp(k) * steep(k) * if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
             for (p, c) in all.iter().zip(&card) {
                 let o = one(&world, &lattices, p, PX);
                 for k in 0..10 {
                     let d = (o[k] - c[k]).abs() / if k == 6 { o[k].max(1.0) } else { 1.0 };
                     most[k] = most[k].max(d);
-                    sum[k] += f64::from(d);
-                    over[k] += usize::from(!(d <= APART[k].1 * looser(k)));
+                    // (Those too far apart are counted, not averaged: where one layer of rock meets the next the slope changes at once, by up to three
+                    // fifths of itself, its height running on (ledges.wgsl), and a point within a millimetre of there may lie on either.)
+                    let near = d <= APART[k].1 * looser(k);
+                    sum[k] += if near { f64::from(d) } else { 0.0 };
+                    over[k] += usize::from(!near);
                 }
             }
             for k in 0..10 {

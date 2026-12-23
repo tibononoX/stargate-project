@@ -103,7 +103,7 @@ fn waterOver(c_in: vec3f, q: vec3f, high: f32, px: f32) -> vec3f {
   own = mix(own, vec3f(0.100, 0.100, 0.070), (1.0 - riverK_ * step(w.x, 0.0)) * (1.0 - smoothstep(0.7, 1.9, deep)) * clamp(0.9 * (cw25_ + cw26_) + 0.5 * cw24_, 0.0, 1.0));
   own = mix(c, own, max(1.0 - exp(-1.6 * deep), shareK_ / max(waterK_, 1e-3)));
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
-  let ice: f32 = max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3));
+  let ice: f32 = iceNear(max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3)), own_.x - fr.u_land.z * high, seasonC_ - 1.5 * fieldC_, deep, high + w.x - fr.u_land.x, q, px);
   iceK_ = waterK_ * ice;
   if (ice > 0.0) {
     let blown: f32 = mix(0.5 * lookAt_(13, LOOK13_, q, 43) + 0.5 * lookAt_(11, LOOK11_, q, 41), 0.5, smoothstep(8.0, 60.0, px));

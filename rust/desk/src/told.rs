@@ -50,6 +50,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     the gate, the same view drawn again 4 x 4 as fine from its map's finest level everywhere, no page baked; ΔE part by part, a line a
                     height (rust-plan/13, step 0); with --shot=out/ref, each height's two pictures; with --again too, its references read from
                     there, as they were written before, not drawn again (minutes each)
+  --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
+                    place: over the gate), written to --shot's name, -<the view's> and .rgba
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
@@ -116,6 +118,8 @@ pub struct Told {
     pub pops_finer: Option<usize>,
     /// The heights (km) the ground's detail is measured from, by its size (`scales.rs`).
     pub scales: Option<Vec<f64>>,
+    /// `--views`: the list of the views to take one after another (`views.rs`).
+    pub views: Option<String>,
     /// `--reference`: straight down at so many heights (km), each view as drawn against its reference (`reference.rs`).
     pub reference: Option<Vec<f64>>,
     /// `--again`: its references read from where `--shot` wrote them before.
@@ -211,6 +215,7 @@ impl Told {
                 "--pops-finer" => t.pops_finer = Some(value.parse().map_err(|_| wrong())?),
                 "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
+                "--views" => t.views = Some(value.into()),
                 "--again" => t.again = true,
                 "--before-air" => t.before_air = true,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
@@ -242,8 +247,7 @@ impl Told {
                 }
                 "--at" => {
                     let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
-                    t.from.on = Some(all.try_into().map_err(|_| wrong())?);
-                    t.fly = true;
+                    (t.from.on, t.fly) = (Some(all.try_into().map_err(|_| wrong())?), true);
                 }
                 "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
@@ -261,7 +265,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        !self.warm && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.weigh.is_none()
+        !self.warm && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.views.is_none() && self.weigh.is_none()
     }
 }
 
@@ -293,6 +297,7 @@ mod tests {
         assert!(of("--world=3000 --pops-finer=31 --at=-75,10").is_ok_and(|t| t.pops_finer == Some(31) && t.from.on == Some([-75.0, 10.0]) && !t.window()));
         assert!(of("--pops=30 --at=-75").is_err());
         assert!(of("--world=3000 --scales=150,400 --at=-75,10").is_ok_and(|t| t.scales == Some(vec![150.0, 400.0]) && !t.window()));
+        assert!(of("--world=3000 --views=out/list.txt --shot=out/v").is_ok_and(|t| t.views.is_some() && !t.window()));
         assert!(of("--world=3000 --reference=250,1100 --at=0.71,41.05").is_ok_and(|t| t.reference == Some(vec![250.0, 1100.0]) && !t.window()));
     }
 }
