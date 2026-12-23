@@ -14,6 +14,9 @@ So one game, two ways to play it: `desk.exe` on a computer, and the same code in
 | [04-serving-and-keeping-it-alive.md](17-in-the-browser/04-serving-and-keeping-it-alive.md) | The test site: its build, its headers, its download; how the other sessions keep from breaking it |
 | [05-what-makes-it-fast.md](17-in-the-browser/05-what-makes-it-fast.md) | How GTA V and Unreal were made to run in a page, and what we can do, the greatest gain first |
 
+**It leaves the computer room** (the owner, 2026-12-23, while the page was being tried: "When you run it it hangs the computer quite a lot, make sure it leave just enough room for the CPU to not be overwhelmed"): a quarter of its threads are left free whatever the page does, its shaders, its jobs and its frames counted together. A phase that would load faster by taking them all does not.
+So are our own trials of it: held to half of the threads, after all else on the computer (`rust/tools/page.mjs`).
+
 ## The phases
 
 The first five are what makes it fast, one after the other, the greatest gain first; hours are guesses. **Asked of the owner first all the same**: anything to install (phase 3), anything put on the site (7), Play in 3D's code removed (8).

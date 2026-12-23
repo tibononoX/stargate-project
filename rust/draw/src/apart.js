@@ -3,9 +3,24 @@
 // given what came (making.rs).
 let now = null;
 
-export function heard(device) {
+// How many at a time: the browser would take a thread of the computer for each, all of them at once, and nothing else on it would move (the owner,
+// 2026-12-23: "make sure it leave just enough room for the CPU to not be overwhelmed"). A quarter of its threads left free, one for the page, `jobs`
+// for the game's own.
+const most = (threads, jobs) => Math.max(1, threads - Math.max(1, threads >> 2) - 1 - jobs);
+
+export function heard(device, jobs) {
   if (device.apart) return;
   device.apart = true;
+  const atMost = most(navigator.hardwareConcurrency || 4, jobs);
+  const waits = [];
+  let busy = 0;
+  // (In the order they were asked: the longest first, `Programs`.)
+  const next = () => {
+    while (busy < atMost && waits.length) {
+      busy++;
+      waits.shift()().finally(() => { busy--; next(); });
+    }
+  };
   const text = device.createShaderModule.bind(device);
   // (Of one that has come, nothing is compiled again: its texts neither.)
   device.createShaderModule = (d) => (now?.made ? {} : text(d));
@@ -15,7 +30,10 @@ export function heard(device) {
     device[`create${kind}Pipeline`] = (d) => {
       const one = now;
       if (!one) return atOnce(d);
-      if (!one.made) apart(d).then((p) => { one.made = p; }, (e) => { one.wrong = `${d.label}: ${e?.message || 'refused'}`; });
+      if (!one.made) {
+        waits.push(() => apart(d).then((p) => { one.made = p; }, (e) => { one.wrong = `${d.label}: ${e?.message || 'refused'}`; }));
+        next();
+      }
       return one.made ?? {};
     };
   }
