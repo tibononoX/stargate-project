@@ -6,7 +6,7 @@ use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
 
 use crate::pick::Pick;
-use crate::settings::{Api, Clock, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Units, WIDES};
+use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
@@ -44,9 +44,13 @@ pub(crate) fn choices<T: Copy + PartialEq>(ui: &mut Ui, now: &mut T, each: &[(T,
 }
 
 /// A bar cut in segments, set by pointing along it; its figure beside it.
-pub(crate) fn bar(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], said: impl Fn(f32) -> String) -> bool {
+pub(crate) fn bar(ui: &mut Ui, v: &mut f32, range: [f32; 3], said: impl Fn(f32) -> String) -> bool {
+    bar_sized(ui, v, range, (vec2(14.0 * UNIT, 1.1 * UNIT), look::read(1.0)), said)
+}
+/// The same, so big, its figure in that font.
+pub(crate) fn bar_sized(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], (size, font): (egui::Vec2, egui::FontId), said: impl Fn(f32) -> String) -> bool {
     const SEGMENTS: usize = 24;
-    let (r, response) = ui.allocate_exact_size(vec2(14.0 * UNIT, 1.1 * UNIT), Sense::click_and_drag());
+    let (r, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let was = *v;
     response.widget_info(|| egui::WidgetInfo::slider(true, f64::from(was), ""));
     if let Some(p) = response.interact_pointer_pos().filter(|_| response.dragged() || response.clicked()) {
@@ -61,7 +65,7 @@ pub(crate) fn bar(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], said: impl
         let c = if on { if response.hovered() { CYAN } else { look::faded(CYAN, 0.85) } } else { look::faded(LINE, 0.25) };
         ui.painter().rect_filled(s, 0.0, c);
     }
-    ui.label(egui::RichText::new(said(*v)).font(look::read(1.0)).color(TEXT));
+    ui.label(egui::RichText::new(said(*v)).font(font).color(TEXT));
     *v != was
 }
 
@@ -76,10 +80,10 @@ pub fn reset(page: Page, s: &mut Settings) {
     }
 }
 
-/// A page; true if a setting changed. `hour`: the hour where one is, and the one asked for if it is set here.
-pub fn page(ui: &mut Ui, page: Page, s: &mut Settings, pick: &mut Pick, hour: (Option<f64>, &mut Option<f64>)) -> bool {
+/// A page; true if a setting changed.
+pub fn page(ui: &mut Ui, page: Page, s: &mut Settings, pick: &mut Pick) -> bool {
     match page {
-        Page::Game => game(ui, &mut s.game, hour),
+        Page::Game => game(ui, &mut s.game),
         Page::Graphics => graphics(ui, &mut s.graphics),
         Page::Sound => sound(ui, &mut s.sound),
         Page::Controls => crate::controls_page::page(ui, &mut s.controls, pick),
@@ -100,26 +104,8 @@ fn interface(ui: &mut Ui, i: &mut Interface) -> bool {
     changed
 }
 
-fn game(ui: &mut Ui, g: &mut Game, (hour, asked): (Option<f64>, &mut Option<f64>)) -> bool {
+fn game(ui: &mut Ui, g: &mut Game) -> bool {
     let mut changed = false;
-    look::heading(ui, "Time");
-    changed |= row(
-        ui,
-        "The worlds' clock",
-        "How fast the worlds' days go: 1x is real life, a second a second (their days are their own lengths); 10x, 60x and 300x faster; Held stops it where it is.",
-        |ui| choices(ui, &mut g.clock, &Clock::ALL.map(|c| (c, c.name()))),
-    );
-    if let Some(h) = hour {
-        row(ui, "The hour here", "Sets the hour of the world one is on, where one is; its clock goes on from there.", |ui| {
-            let mut v = h.rem_euclid(24.0) as f32;
-            if bar(ui, &mut v, [0.0, 23.75, 0.25], |v| {
-                let m = (v * 60.0) as u32;
-                format!("{:02}:{:02}", m / 60, m % 60)
-            }) {
-                *asked = Some(f64::from(v));
-            }
-        });
-    }
     look::heading(ui, "The view");
     changed |= row(ui, "Width of the view", "How wide the view is, from its left edge to its right: on foot, through one's eyes and flying alike.", |ui| {
         bar(ui, &mut g.wide, [WIDES[0], WIDES[1], 0.5], |v| format!("{v:.0}°"))

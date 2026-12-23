@@ -1,5 +1,6 @@
 //! Where one is, for the screens: the world, its hour, the coordinates or in space; for the star map, its planet's chart, its system's seed and
 //! the body whose pull holds one, the scene's moment, the level that fits; the developer's lines.
+use sim::clock::{day_hours, day_ms, day_words};
 use world::other_world::{Body, Which, lat_lon_on_planet};
 
 use crate::flown::Flown;
@@ -32,7 +33,7 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
     here_is.on = (!in_space).then_some([here[0], here[1], f.high()]);
     let chart = ui::Chart {
         radius: f.over.radius() / 1000.0,
-        day: facts.env.day.minutes / 60.0,
+        day: day_hours(facts.env.day.minutes),
         gravity: facts.body.mass / (facts.body.radius * facts.body.radius),
         gate: Some(gate),
         here: (!in_space).then_some(here),
@@ -176,7 +177,9 @@ fn dev_lines(f: &Flown, w: &mut Watch, (here, gate): ([f64; 2], [f64; 2])) -> Ve
     out.push(Head("WORLD"));
     out.push(Row("World", format!("{}, {:?}", facts.seed, facts.which.body)));
     out.push(Row("Where", format!("{:.3}° {:.3}°", here[0], here[1])));
-    out.push(Row("Clock", format!("{:.0} s, hour {:.2} at the gate", f.now() / 1000.0, f.over.light.hour.heavens.hour)));
+    let day = day_ms(facts.env.day.minutes);
+    let lasts = day_words(f.pace().speed(day), day).map_or(String::new(), |d| format!(", a day in {d}"));
+    out.push(Row("Clock", format!("hour {:.2} at the gate{lasts}", f.over.light.hour.heavens.hour)));
     if facts.which.body == Body::Gate {
         let [a, b] = [here, gate].map(|p| p.map(f64::to_radians));
         let cos = a[0].sin() * b[0].sin() + a[0].cos() * b[0].cos() * (a[1] - b[1]).cos();

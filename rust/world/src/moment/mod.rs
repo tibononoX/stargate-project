@@ -143,7 +143,7 @@ impl Over {
         let here = (&self.under.here(at.up), self.under.high - self.place().globe.land[0]);
         let (light, seen) = self.light.give(&eye, look, here, &self.back, when, f);
         self.under.wet(here.0, at.y);
-        self.under.time = when.time / 1000.0;
+        self.under.time = when.played / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
         if let Some(means) = &self.back.ground {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);

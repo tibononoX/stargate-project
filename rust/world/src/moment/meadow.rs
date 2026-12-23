@@ -32,7 +32,7 @@ impl Meadow {
             self.at = Some(middle);
         }
     }
-    /// `now`: the world's own time, s; `by`: how far the grass's places are moved from its own chart onto the chart now (`Under::grass`).
+    /// `now`: what is played, s (`When::played`); `by`: how far the grass's places are moved from its own chart onto the chart now (`Under::grass`).
     pub fn give(&self, place: &Placed, now: f64, by: [f64; 2], f: &mut Frame) {
         let [summer, rain, dry, half] = self.climate.unwrap_or([20.0, 1.2, 0.54, 10.0]);
         f.u_here = V4::new(summer, rain, place.globe.land[2] as f32, dry);
