@@ -162,6 +162,12 @@ test('for real: four at once are never more than two, exit codes pass through, n
   expect((await run('list')).out).toContain('nothing runs');
 }, 60_000);
 
+test('for real: a timing runs, its exit code passes through', async () => {
+  const { code, out } = await run('--who=load', '--timing', '--', process.execPath, '-e', "console.log('timed'); process.exitCode = 4");
+  expect(out).toContain('timed');
+  expect(code).toBe(4);
+}, 60_000);
+
 test('a session that waits for a note is woken by one to its name, not by one to all', async () => {
   let ended = false;
   const waits = run('--who=merging', '--wait').then((r) => ((ended = true), r));
