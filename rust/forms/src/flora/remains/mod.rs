@@ -176,7 +176,8 @@ impl Remains {
             bark: tone(wood.bark, 0.92),
             wood: bare,
             earth: tone(ground.earth, light),
-            green: tone(ground.green, 0.8),
+            // (Moss is duller than the grass it is told by, and glows as leaves do.)
+            green: tone(core::array::from_fn(|i| lerp(ground.green[i], ground.green.iter().sum::<f64>() / 3.0, 0.25)), 0.62),
             sized,
             scale: 1.0 / (sized[0] + 0.5 * sized[1]),
             ball: Ball { centre: [0.0; 3], radius: 0.0 },
@@ -242,7 +243,7 @@ impl Remains {
 /// nothing rusts.
 pub fn earth_of(mean: f64, oxygen: bool) -> V3 {
     const COOL: V3 = [0.3, 0.235, 0.175];
-    const RED: V3 = [0.5, 0.27, 0.16];
+    const RED: V3 = [0.45, 0.285, 0.19];
     const UNRUSTED: V3 = [0.36, 0.34, 0.31];
     let hot = 1.0 / (1.0 + exp(-(mean - 19.0) / 2.5));
     core::array::from_fn(|i| if oxygen { lerp(COOL[i], RED[i], hot) } else { UNRUSTED[i] })

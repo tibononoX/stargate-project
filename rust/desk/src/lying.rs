@@ -206,8 +206,10 @@ impl Lying {
         let (sown, stones) = (self.quarry.sown.shown_kinds(), self.quarry.stones.shown_kinds());
         if stones.is_empty() { sown } else { stones }
     }
-    /// Things shown where they are asked, listed with the world's own each beat, culled as they are; those shown before let go.
+    /// Things shown where they are asked, listed with the world's own each beat, culled as they are; those shown before let go. One of the world's own
+    /// kinds may be asked, the first of them, though its sort is left out.
     pub fn show_things(&mut self, shown: &[ShownThing]) {
+        self.quarry.sown.ask(shown.iter().map(|s| s.kind).find(|k| *k < crate::sown::SHOWN));
         self.shown_things.clear();
         self.shown_things.extend_from_slice(shown);
     }
@@ -253,7 +255,8 @@ impl Lying {
         }
         let far = |sort: Lies| if self.left[sort as usize] { &[][..] } else { &self.shown[..] };
         scene.far_things.show(far(Lies::Wood));
-        scene.sown_far.show(&self.shown);
+        // (All its sorts left out, none of a kind shown alone is far off either.)
+        scene.sown_far.show(if self.left == [true; 6] { &[] } else { &self.shown });
         scene.stone_far.show(far(Lies::Stones));
         lap(&mut self.parts, &"what lies: far off");
         // (No farther than the widest of each may still be its model: the world's own low cacti among the big ones.)

@@ -124,7 +124,7 @@ pub(super) fn cotton(k: &Herb, (m, l): (&mut Mesh, &mut Level), top: V3, (az, of
         }
     }
 }
-/// A cattail's club, ripe.
+/// A cattail's club, ripe; its skin a mushroom's, the one that keeps its corners' colour and is cut by no shape.
 const CLUB: V3 = [0.3, 0.17, 0.09];
 /// Reeds: straight stems, a long leaf from each joint nearly to the top, on two sides of it in turn, all blown round to one side of the clump; a plume
 /// nodding the same way.
@@ -153,7 +153,9 @@ pub(super) fn reeds(k: &Herb, l: &mut Level) -> Mesh {
             let from = mix(at, top, t);
             let bend = add(from, add(mul(out, 0.36 * long), [0.0, 0.32 * long, 0.0]));
             let tip = add(bend, add(mul(out, 0.5 * long), [0.0, -0.08 * long, 0.0]));
-            let (own, face) = (l.own(mat::BLADE), unit(add(UP, mul(out, -0.6))));
+            // (Banked to one side or the other, as a blade twists: laid flat, all those at the eye's height would be seen by their edges alone.)
+            let bank = (0.55 + 0.5 * d[((j + 1) % 5) as usize]) * if j / 2 % 2 == 0 { 1.0 } else { -1.0 };
+            let (own, face) = (l.own(mat::BLADE), unit(add(add(mul(UP, 0.55), mul(out, -0.35)), mul([-out[2], 0.0, out[0]], bank))));
             card(&mut m, &[from, bend, tip], |u| (0.007 + 0.0035 * k.high) * (1.0 - 0.8 * u * u), face, tone(k, d[((j + 2) % 5) as usize]), own, |_| unit(add(out, UP)));
         }
         plume(&mut m, l, (top, lee), k.head[0] * (0.8 + 0.3 * d[2]), 0.2);
@@ -203,7 +205,7 @@ pub(super) fn cattails(k: &Herb, l: &mut Level) -> Mesh {
         let top = add(at, [0.06 * (d[3] - 0.5) * high, k.high * (0.8 + 0.2 * d[4]) - 1.5 * size, 0.06 * (d[5] - 0.5) * high]);
         stem(&mut m, l, &[at, top], (0.0055, 0.004));
         let club = [[0.004, 0.0], [wide, 0.07 * size], [1.06 * wide, 0.5 * size], [wide, 0.92 * size], [0.004, size]];
-        turned(&mut m, top, &club, if mid { 5 } else { 8 }, CLUB, mat::TWIG, (0.0, 1.0));
+        turned(&mut m, top, &club, if mid { 5 } else { 8 }, CLUB, mat::FUNGUS, (0.0, 1.0));
         limb(&mut m, &[add(top, [0.0, size, 0.0]), add(top, [0.0, 1.5 * size, 0.0])], (0.0035, 0.0012), 3, mat::SMOOTH_BARK);
     }
     m

@@ -15,6 +15,9 @@ from one or two paces in full daylight and held against the real plant. No new r
 | barrel cacti | all of them tall columns | from a squat ball to a column, squat ones the most |
 | prickly pears | pads in thin arching chains, some hanging | pads on the upper rims of others, side by side; the oldest a trunk of cork |
 | chollas | one shape for all | five ways of growing (part 04, "The chollas made again") |
+| reed | bare over its lower half: a bed is drawn by the middle level, whose few leaves stood low down | leaves up the whole cane, in two rows, all blown to one side |
+| cattail (`clubs`) | clubs as pale as straw | brown clubs, their spike over them, among upright blades |
+| rushes | thick round stems, their flowers at the tip | thin stems, the flowers in a tuft on one side, under the tip |
 | bamboo, from some 25 m on | one flat green shape: its leaves were lit plume by plume, a point or two each in its picture | a round clump, lit from above, dark under and within |
 
 ## Good as they are

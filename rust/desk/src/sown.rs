@@ -310,11 +310,13 @@ pub struct Sown {
     block: Box<Kinds>,
     told: Option<f64>,
     left: Left,
+    /// The one of the world's own kinds shown where it is asked, whatever is left out.
+    asked: Option<usize>,
 }
 impl Sown {
     /// Its world's flowers' colours given.
     pub fn new(blooms: Blooms) -> Sown {
-        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6] }
+        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6], asked: None }
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
@@ -333,10 +335,18 @@ impl Sown {
         self.left = left;
         self.laid_out();
     }
+    /// One of the world's own kinds shown where it is asked (the Ascended Editor's Model Viewer; none: none is): it keeps its ball though its sort is left out.
+    pub fn ask(&mut self, kind: Option<usize>) {
+        let kind = kind.filter(|k| self.lies(*k).is_some());
+        if self.asked != kind {
+            self.asked = kind;
+            self.laid_out();
+        }
+    }
     /// Their block made again, but for the way the wind blows, which is the world's; told with the next beat.
     fn laid_out(&mut self) {
         let lee = self.block.lee;
-        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown), self.left) };
+        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown), (self.left, self.asked)) };
         self.told = None;
     }
     fn get(&self, kind: usize) -> Option<&Own> {
@@ -493,12 +503,12 @@ fn measured(kinds: Vec<(usize, Own)>, made: &[Made]) -> Vec<(usize, Own)> {
 
 /// Their block, but for their looks: each one's ball, its scale, how it is turned and by how much it strays, how many stand all year
 /// (none told for one shown apart: it is always there). A world's own kind left out has no ball, as one its world has not: none of it is drawn.
-fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, left: Left) -> Kinds {
+fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked): (Left, Option<usize>)) -> Kinds {
     let mut b = Kinds::zeroed();
     for (kind, k) in kinds.filter(|k| k.0 < MANY) {
         let (turned, spread) = k.turned();
         let (c, t) = (k.ball().centre, k.tint());
-        let out = *kind < SHOWN && left[k.lies() as usize];
+        let out = *kind < SHOWN && left[k.lies() as usize] && asked != Some(*kind);
         b.balls[*kind] = [c[0], c[1], c[2], if out { 0.0 } else { k.ball().radius }].map(|v| v as f32);
         b.own[*kind] = [k.scale() as f32, f32::from(turned as u8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { 0.0 }];
         b.ways[*kind] = [k.reach() as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), 0.0];
@@ -673,6 +683,11 @@ mod tests {
             }
             assert!(apart.clone().all(|k| s.block.balls[k] == whole[k] && s.lies(k).is_none()), "those shown apart");
         }
+        // (All left out, the one asked for is there alone.)
+        s.leave_out([true; 6]);
+        s.ask(Some(at[0]));
+        assert!(at.iter().all(|k| (s.block.balls[*k] == whole[*k]) == (*k == at[0])), "the one asked for, alone");
+        s.ask(None);
         s.leave_out([false; 6]);
         assert!(s.block.balls == whole && s.block.lee == [0.6, 0.8, 0.0, 0.0], "the wind blows as it did");
     }
