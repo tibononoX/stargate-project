@@ -293,6 +293,16 @@ function Get-OpenOf($row, $open) {
     return [pscustomobject]@{ Copies = $copies; Runners = $runners }
 }
 
+# Whether a runner waits for its turn (scripts/turn.mjs, --play): its ticket, not begun.
+function Test-Waits($runners) {
+    $turns = Join-Path (Split-Path -Parent $Repo) 'stargate-build\turns'
+    foreach ($f in @(Get-ChildItem $turns -Filter *.ticket -ErrorAction SilentlyContinue)) {
+        try { $t = [IO.File]::ReadAllText($f.FullName) | ConvertFrom-Json } catch { continue }
+        if ($t.play -and -not $t.started -and @($runners | Where-Object { $t.kept -contains $_.Id }).Count) { return $true }
+    }
+    return $false
+}
+
 function Get-OpenText($row, $mine) {
     if ($mine.Copies.Count) {
         $whos = @($mine.Copies | ForEach-Object { if ($_.Who) { $_.Who } else { 'nobody named' } }) -join ', '
@@ -301,6 +311,7 @@ function Get-OpenText($row, $mine) {
     if ($mine.Runners.Count) {
         if ($row.Said -eq 'building') { return 'building...' }
         if ($row.Said -eq 'failed') { return 'build failed: see its runner' }
+        if (Test-Waits $mine.Runners) { return 'waits for the sessions'' turns' }
         return 'runner open, no game'
     }
     return ''
@@ -347,7 +358,9 @@ function Start-Build($row, $open, [string]$options, [bool]$fresh) {
     foreach ($o in ($options -split '\s+' | Where-Object { $_ })) { $parts += (& $q $o) }
     if ($row.KnowsWho) { $parts += (& $q "--who=$whoTold") }
     # (Its own window, titled; a build dir another shell set is not this worktree's: dev.ps1 runs what is in its own target.)
-    $cmd = '$Host.UI.RawUI.WindowTitle = ' + (& $q "Dev runner: $who") + '; Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue; ' +
+    # (First its turn: what the sessions run is waited for, then nothing of theirs starts until this window is closed. docs/WORKFLOW.md, 1.)
+    $turn = 'try { & node ' + (& $q (Join-Path (Split-Path -Parent $Here) 'scripts\turn.mjs')) + ' --who=owner --play ' + (& $q "--for=The game, $who") + ' (''--until='' + $PID) } catch {}; '
+    $cmd = '$Host.UI.RawUI.WindowTitle = ' + (& $q "Dev runner: $who") + '; Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue; ' + $turn +
         'try { & ' + (& $q $dev) + ' ' + ($parts -join ' ') + ' } catch { Write-Host $_ -ForegroundColor Red; Read-Host ''Enter to close'' }'
     $p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-Command', $cmd) -WorkingDirectory $rust -PassThru
     # (Whether it ends with its game, as it was started: its dev.ps1 may learn -WithGame while it runs.)
