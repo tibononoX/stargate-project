@@ -1,16 +1,16 @@
 # 15, part 03. The steps, how each is judged, the risks and the way back
 
-A part of [15, the new light](../15-the-new-light.md). The design they build: [part 02](02-the-design.md). The overview's steps keep their names
-(p7-01, p7-02, p7-03, p5-05, p7-04); the letters cut them into pieces that each leave the game whole. **One at a time, each begun with the owner's OK**
+A part of [15, the new light](../15-the-new-light.md). The design they build: [part 02](02-the-design.md). Its steps are L1 to L5 (p7-01 to p7-03, p5-05 and p7-04 in
+older pages); the letters cut them into pieces that each leave the game whole. **One at a time, each begun with the owner's OK**
 (CLAUDE.md). Nothing is begun: this page says so step by step as it is.
 
 **Hours** are Claude's own, guessed now, the time between sessions not in them. The Rust plan's first phases took 28 % of their guessed hours
 ([part 06](../06-the-phases.md)): at that pace these **108 to 174 h** would take some 30 to 50. **Each step is judged by numbers and by a few aimed
-pictures of Claude's own**; the owner's eyes are asked once, at p7-04, and whenever they choose to look before.
+pictures of Claude's own**; the owner's eyes are asked once, at L5, and whenever they choose to look before.
 
 ## How a step is judged
 
-- **The views** (p7-01 makes them): the same seed, place, clock and window (2560 × 1440), the smoothing settled, taken in one open copy driven by
+- **The views** (L1 makes them): the same seed, place, clock and window (2560 × 1440), the smoothing settled, taken in one open copy driven by
   orders ([the recipe](../../../rust/docs/recipes/driving-an-open-copy.md)) or by `desk --shot`; kept out of git, their figures in this plan.
 - **Against today's**: `tools/today/compare.mjs`, picture against picture: the mean and the worst difference of 255, the share of pixels more than 2
   apart, and a picture of the difference. Switch off: within 1 at worst, at every step. Switch on: the step says what may move and by how much, from
@@ -22,22 +22,22 @@ pictures of Claude's own**; the owner's eyes are asked once, at p7-04, and whene
 
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
-| **p7-01. A tested point to go back to** | The commit named here and tagged by the session that merges; the 16 views below, their pictures and figures; each pass's time in each; the stillness of each; `compare.mjs` telling all of the above in one run | The table of views is filled in this plan, and a second run of the same commit gives the same figures (worst 0 or 1) | 6 to 10 |
-| **p7-02a. The scene in floats, the switch, the pass that tones** | `Colour` in 16-bit floats; `--new-light` and its number; the list's second end (`smooth` in light by weight, `tone`); `asSeen` cut in curve and encoding; every program that only lights (the land, things, stones, the person, grass, trees, the ship, the sky's own light) ending in light with the switch on; the others by `lightOf` | Off: within 1 of 255 in all views. On: the views with nothing mixed (the wood at noon, the land from high up) within 2. Measured: the float picture, the curve gone from the programs, `tone` alone (16.4's items 1 to 3) | 10 to 16 |
-| **p7-02b. What is mixed, mixed in light** | The land's fade between two airs; the sky's glare and aurora added, and the aurora over the land; the worlds beside; the far trees' dots; the gate's lines; the jumper's glass | Each before and after in this plan with its figures; the glare weaker by what 15.3 says and nothing else; no "screen" left in a shader's text | 8 to 12 |
-| **p7-02c. What glows gets a true amount** | Chevrons and keys; the horizon, its foam, the kawoosh; the jumper's lamps and glows | The gate by day, at dusk and at night shown; what is drawn and what is cast from one number (a test); nothing added after the curve; the horizon by day glows and reflects, as the owner settled | 12 to 20 |
-| **p7-02d. The smoothing in light** | Its two sums measured, one kept; the kept picture corrected by the exposure; the sea's depth in `tone`; the ceiling | Stillness no worse than p7-01's in any view; twigs before a bright sky within the figure the kept sum promises; walking out of a cave leaves no trail; measured (item 4) | 5 to 8 |
-| **p7-02e. The bloom** | The glow's passes; its share and width set once, the eye's; the sun's own glare kept as its sum | Lamps, chevrons, lava, the horizon and glints each with a halo and no flicker (stillness); measured from half and from a quarter of the size (item 5); shown with and without at p7-04 | 8 to 14 |
-| **p7-03a. The same light on land, trees, ships and people** | `falls`; each material's answer moved to read it; the copies gone | Both ends of the switch within 1 of 255 of what they were; the test that only `falls` reads the lights; the jumper out of the air lit through `falls` by where it is (ticket 97's mend moved in, view 10 unchanged by it) | 14 to 22 |
-| **p7-03b. The gaps closed** | Shadows on the ship; its lamps on its pilot; the DHD lit as the gate; near sea ice lit by its mesh's slope, if ticket 91 proves to be that and is still open; any other the count at 03a's start finds. Switch on only | Each shown before and after, one at a time | 6 to 10 |
-| **p7-03c. Lamps by squares** | The lamps' one list, given out to boxes each frame; the fixed limits ended; the eye told of the lamps near | The same picture where lamps are under today's limits; a camp of thirty fires all lighting; measured against today's lists in three views (item 6) | 12 to 18 |
-| **p5-05a. Shade in the air: the far air asks the land's shadow** | The sun's share of the far air's light cut where the land shades it. Switch on only | Mountains at a low sun: the valleys' air darker than the ridges', by a figure; the plain at noon unchanged; measured (item 7) | 8 to 14 |
-| **p5-05b. Rays between peaks** | The rays at a pixel, at half size, only at a low sun | A ray seen from a peak out of view; stillness; measured by its steps; **begun only if 05a's cost and the owner say so** | 10 to 16 |
-| **p7-04. Before and after, for the owner's yes** | The 16 views side by side, the switch turned in one open copy, the costs before and after, what moved and why in a page | The owner's yes or a list of what to change. On the yes: the switch on by default, then the old lines, `lightOf` and the list's old end taken out, the tests of part 02 holding (4 to 6 h of the hours) | 9 to 14 |
+| **L1. A tested point to go back to** | The commit named here and tagged by the session that merges; the 16 views below, their pictures and figures; each pass's time in each; the stillness of each; `compare.mjs` telling all of the above in one run | The table of views is filled in this plan, and a second run of the same commit gives the same figures (worst 0 or 1) | 6 to 10 |
+| **L2a. The scene in floats, the switch, the pass that tones** | `Colour` in 16-bit floats; `--new-light` and its number; the list's second end (`smooth` in light by weight, `tone`); `asSeen` cut in curve and encoding; every program that only lights (the land, things, stones, the person, grass, trees, the ship, the sky's own light) ending in light with the switch on; the others by `lightOf` | Off: within 1 of 255 in all views. On: the views with nothing mixed (the wood at noon, the land from high up) within 2. Measured: the float picture, the curve gone from the programs, `tone` alone (16.4's items 1 to 3) | 10 to 16 |
+| **L2b. What is mixed, mixed in light** | The land's fade between two airs; the sky's glare and aurora added, and the aurora over the land; the worlds beside; the far trees' dots; the gate's lines; the jumper's glass | Each before and after in this plan with its figures; the glare weaker by what 15.3 says and nothing else; no "screen" left in a shader's text | 8 to 12 |
+| **L2c. What glows gets a true amount** | Chevrons and keys; the horizon, its foam, the kawoosh; the jumper's lamps and glows | The gate by day, at dusk and at night shown; what is drawn and what is cast from one number (a test); nothing added after the curve; the horizon by day glows and reflects, as the owner settled | 12 to 20 |
+| **L2d. The smoothing in light** | Its two sums measured, one kept; the kept picture corrected by the exposure; the sea's depth in `tone`; the ceiling | Stillness no worse than L1's in any view; twigs before a bright sky within the figure the kept sum promises; walking out of a cave leaves no trail; measured (item 4) | 5 to 8 |
+| **L2e. The bloom** | The glow's passes; its share and width set once, the eye's; the sun's own glare kept as its sum | Lamps, chevrons, lava, the horizon and glints each with a halo and no flicker (stillness); measured from half and from a quarter of the size (item 5); shown with and without at L5 | 8 to 14 |
+| **L3a. The same light on land, trees, ships and people** | `falls`; each material's answer moved to read it; the copies gone | Both ends of the switch within 1 of 255 of what they were; the test that only `falls` reads the lights; the jumper out of the air lit through `falls` by where it is (ticket 97's mend moved in, view 10 unchanged by it) | 14 to 22 |
+| **L3b. The gaps closed** | Shadows on the ship; its lamps on its pilot; the DHD lit as the gate; near sea ice lit by its mesh's slope, if ticket 91 proves to be that and is still open; any other the count at L3a's start finds. Switch on only | Each shown before and after, one at a time | 6 to 10 |
+| **L3c. Lamps by squares** | The lamps' one list, given out to boxes each frame; the fixed limits ended; the eye told of the lamps near | The same picture where lamps are under today's limits; a camp of thirty fires all lighting; measured against today's lists in three views (item 6) | 12 to 18 |
+| **L4a. Shade in the air: the far air asks the land's shadow** | The sun's share of the far air's light cut where the land shades it. Switch on only | Mountains at a low sun: the valleys' air darker than the ridges', by a figure; the plain at noon unchanged; measured (item 7) | 8 to 14 |
+| **L4b. Rays between peaks** | The rays at a pixel, at half size, only at a low sun | A ray seen from a peak out of view; stillness; measured by its steps; **only if L4a's cost and the owner say so** | 10 to 16 |
+| **L5. Before and after, for the owner's yes** | The 16 views side by side, the switch turned in one open copy, the costs before and after, what moved and why in a page | The owner's yes or a list of what to change. On the yes: the switch on by default, then the old lines, `lightOf` and the list's old end taken out, the tests of part 02 holding (4 to 6 h of the hours) | 9 to 14 |
 
-A map of the horizon for shade beyond the land's shadow picture (40 km) is a step more, 8 to 12 h, only if 05a shows the reach too short.
+A map of the horizon for shade beyond the land's shadow picture (40 km) is a step more, 8 to 12 h, only if L4a shows the reach too short.
 
-## The 16 views of p7-01
+## The 16 views of L1
 
 World 3000 unless said; its hours as the gate's page uses them.
 
@@ -64,16 +64,16 @@ World 3000 unless said; its hours as the gate's page uses them.
 
 | Risk | What answers it |
 |---|---|
-| The float picture costs the default game time before the owner has said yes | Measured first, in p7-02a. If over some 0.3 ms: the old end keeps its 8-bit picture and the programs that draw into the scene get a second pipeline, at the price of their compiling |
+| The float picture costs the default game time before the owner has said yes | Measured first, in L2a. If over some 0.3 ms: the old end keeps its 8-bit picture and the programs that draw into the scene get a second pipeline, at the price of their compiling |
 | A number past the ceiling or below 0 spreads through the bloom and the kept picture as black or white squares | The one function every program ends with; a test; the bloom's first halving weighted |
 | Edges and twigs change weight | The smoothing through today's own numbers, if its time allows; view 7 |
 | What glows is too dim by day or too bright at night | Its amounts are the owner's own of 2026-12-20, in one place; the horizon lit as water; views 5, 6 and 15 |
 | The made shaders are written again by the translator over a change | Every change to a made text goes in by `lean.mjs` or the module leaves `made/`; never by hand in it |
-| Another session adds a program meanwhile that tones by itself | The rule in the shaders' page from p7-02a on: a new program ends in the one function; the text test |
-| The budget: 1 ms was left at the gate, none is since 2026-12-23 ([timed](../../plant-maker-plan/22-what-it-costs.md)), and the weather wants some | "Speed" done first, p7-01's figures taken after it; The curve taken out of every program gives some back; the bloom from a quarter; the rays only at a low sun and only if agreed. If the sum is still over, the session of [the phase "Speed"](../14-finishing-the-game.md) is told before p7-04, not after |
+| Another session adds a program meanwhile that tones by itself | The rule in the shaders' page from L2a on: a new program ends in the one function; the text test |
+| The budget: 1 ms was left at the gate, none is since 2026-12-23 ([timed](../../plant-maker-plan/22-what-it-costs.md)), and the weather wants some | "Speed" done first, L1's figures taken after it; The curve taken out of every program gives some back; the bloom from a quarter; the rays only at a low sun and only if agreed. If the sum is still over, the session of [the phase "Speed"](../14-finishing-the-game.md) is told before L5, not after |
 | The bloom softens the whole picture | No threshold but a small share; shown with and without; one number |
 
-**The way back**: the tag of p7-01; the switch, off by default until the yes and kept as `--old-light` after it; each lettered step its own commits,
+**The way back**: the tag of L1; the switch, off by default until the yes and kept as `--old-light` after it; each lettered step its own commits,
 so that one can be undone without the others.
 
 ## Needed from the game, by whoever builds

@@ -45,7 +45,7 @@ Six steps and a showing. Steps 2 to 4 are the planet's layout, 5 and 6 a range's
 - A5 and A6 are in the files the mountains' spurs were worked in (p2-02, done). The spurs made
   there sit on the crests' lines; with A5 they sit on the streams' divides, so part of that work is laid again on a new base.
 - A2 to A4 change what the climate, the rivers and the biomes read (heights, where rain falls): each world's weather and woods move with them.
-  That is free, and is why these steps belong before the owner's walk, not after.
+  That is free while the game is in development.
 - **No waves**: A2's knots and A6's stretched lattice are the places where a marbled or contour-like pattern could come back (the owner's
   rule): knots by distance along a real edge, never a noise's level line; folds straight for five times their width and more.
 

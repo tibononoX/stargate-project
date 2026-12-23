@@ -96,7 +96,7 @@ beside it, the place's total kept.
 
 Dry ground gets a roughness by kind (matte but for rock's and gravel's faces, ice, wet snow); wet ground gets shinier by its card; standing water is water:
 flat, the sky's light mirrored by direction, the star's glint, the sea's smallest waves by the wind, rings in rain within some 30 m. It is built **after the new
-light's step that gives every material one light** ([15, the steps](../15-the-new-light/03-the-steps.md), p7-03a), not before: built on today's light it would
+light's step that gives every material one light** ([15, the steps](../15-the-new-light/03-the-steps.md), L3a), not before: built on today's light it would
 be built twice. Two guards against shimmer, both from [section 19.5](../../render-tricks/11-the-grounds-textures.md): a table of what each layer's bumps lose
 at each half size, made when the layers are painted, and the glint widened by how fast the surface turns from one pixel to the next.
 
