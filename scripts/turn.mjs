@@ -22,8 +22,9 @@ export const THREADS = 4;
 export const GATHER_MS = 15 * 60_000;
 /** A run of pictures lets others go before it, while another one runs, for this long at most. */
 export const PASSED_MS = 5 * 60_000;
-/** The one session that may ask to go first, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"). */
-const FIRST = 'merging';
+/** Who may ask to go first: `merging`, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"); and a session whose feature the owner
+ *  puts before the rest, until that is merged: `3d-design`, the worlds' clock at real time (the same day: "Can you move it as a priority feature?"). */
+const FIRST = ['merging', '3d-design'];
 /** Who plays: their game goes before all, waits for what runs, then has both turns until it is closed (the owner, 2026-12-23: "it should wait for current turn to end
  *  and then open the game for me, keeping both slots frozen until I close it"). To the rest it is a timing: nothing beside it. */
 const OWNER = 'owner';
@@ -136,7 +137,7 @@ export function told(args) {
   const kind = get('kind');
   if (kind !== undefined && !KINDS.includes(kind)) throw new Error(`--kind: ${KINDS.join(', ')}`);
   const first = own.includes('--first');
-  if (first && who !== FIRST) throw new Error(`--first: for ${FIRST} alone, when it merges the owner's overview`);
+  if (first && !FIRST.includes(who)) throw new Error(`--first: for ${FIRST.join(' and ')} alone, for what the owner puts first (docs/WORKFLOW.md, 1)`);
   if (first && own.includes('--timing')) throw new Error('--first: not for a timing');
   return { who, kind, first, play, until: Number(until), to: get('to'), say: get('say'), purpose: get('for'), timing: play || own.includes('--timing'), list: own.includes('list'), wait: own.includes('--wait'), keep: get('keep'), command: cut < 0 ? [] : args.slice(cut + 1) };
 }

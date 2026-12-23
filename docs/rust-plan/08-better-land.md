@@ -1,7 +1,21 @@
 # 08. Better land and details: how, and when
 
 Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner, 2026-12-17: how each improvement to the land fits the new architecture, and whether it comes **during** the conversion or **after** it ("instead of writing old code might just be better to
-upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 6 included. Nothing here is built yet; hours are guesses.
+upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 6 included. Hours are guesses; the table below says what was meant then.
+
+**Where it stands** (2026-12-23):
+
+| | |
+|---|---|
+| 1, 3, 4, 7 | Built during the conversion |
+| 2 | Measured, and not worth building then: the kept ground (3) had taken what was to be gained |
+| 5 | The new light's (lamps by squares: [15](15-the-new-light.md), p7-03); till then the ten nearest fires |
+| 6 | The look it was for is met another way, by a finer mesh ([13](13-one-flow-from-space.md), step 4). The mesh split by its error is not made: it would give speed only, and is offered to "Speed" |
+| 8 | Built: [13](13-one-flow-from-space.md), step 6, on all land with air |
+| 9 | Not built. The valleys of mountains are asked for by [18](18-where-mountains-stand.md), steps 5 to 7; the rest in [the backlog](../backlog/03-the-3d-game.md) |
+| 10 | In part: moss, small stones, litter and wet hollows |
+| 11 | "Ready to play" ([14](14-finishing-the-game.md)), with no two neighbouring trees alike |
+| 12, 13 | Not built: [the backlog](../backlog/03-the-3d-game.md) |
 
 ## The answer
 
