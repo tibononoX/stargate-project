@@ -56,9 +56,9 @@ Quicker everywhere, the look unchanged. Where the time goes: [13, what was built
 
 | Step | What it brings | How it stands | Hours |
 |---|---|---|---|
-| V1 | **A much shorter first load** | **Done**, 2026-12-23 | |
-| V2 | **The open sea and the river banks**, the slowest views | **Done**, 2026-12-23 | |
-| V3 | **What costs most, measured in every kind of view** | **Begun**, 2026-12-23 | 1 to 2 |
+| V1 | **A much shorter first load** | **Done**, 2026-12-23: a world loads in a few seconds, its window answering all the while (5f18b324) | |
+| V2 | **The open sea and the river banks**, the slowest views | **Done**, 2026-12-23 (e66d0d08): the open sea from 1 km up 24.4 to 5.7 ms, a coast from 400 km up 22.2 to 4.5, a river's bank 9.8 to 8.6 | |
+| V3 | **What costs most, measured in every kind of view** | **Begun**, 2026-12-23: steep snow and round rocks done, a moor among rocks 59 to 85 frames a second; steep scree's faster look is the owner's to choose | 1 to 2 |
 | V4 | **Near worlds lighter on the graphics card** | | 1 to 4 |
 | V5 | **The rest made quicker**, the slowest first | | 3 to 6 |
 
@@ -66,7 +66,7 @@ Quicker everywhere, the look unchanged. Where the time goes: [13, what was built
 
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
-| F1 | **What the first plan's phases left over** ([06](06-the-phases.md), "Left for later, by phase", and 9b's f) | Each done, or in the backlog on the owner's word | 1 to 3 |
+| F1 | **What the first plan's phases left over** ([06](06-the-phases.md), "Left for later, by phase", and 9b's f); on hold, by the owner | Each done, or in the backlog on the owner's word | 1 to 3 |
 | F2 | **The older mended bugs looked at**, and closed (the owner, 2026-12-23, asked whether to do it then: "Not now") | None left on the page Issues | 1 to 2 |
 | F3 | **Quality levels**, set from measurements, weaker cards too | Each kind of card holds its frames | 1 to 3 |
 | F4 | **A lost graphics card** met in the whole game | It goes on after one, wherever it comes | 1 to 2 |
