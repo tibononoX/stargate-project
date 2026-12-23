@@ -94,7 +94,12 @@ pub fn title(l: &Look, f: &Figures) -> [String; 2] {
     let (sun, wind) = (f.sun, f.wind);
     let when = if l.cover.is_some() { format!("{}, ", hour(l.hour)) } else { String::new() };
     let sun = format!("the sun {:.0}° {}, {}", sun.0.abs(), if sun.0 < 0.0 { "under the horizon" } else { "up" }, if sun.1 { "rising" } else { "going down" });
-    [format!("{place}, heard as {}", words(&format!("{:?}", f.biome)).to_lowercase()), format!("{when}{sun}; wind {wind:.1} m/s at the ear")]
+    let by = match f.biome {
+        Some(b) => format!("as {}", words(&format!("{b:?}")).to_lowercase()),
+        None if l.cover.is_some() => "by its cover".into(),
+        None => "by its land".into(),
+    };
+    [format!("{place}, heard {by}"), format!("{when}{sun}; wind {wind:.1} m/s at the ear")]
 }
 
 /// Where the map is and how much of the land it shows: from ways of the head to places of the window.
@@ -245,10 +250,10 @@ impl Sounds {
             p.add(Shape::mesh(m));
         }
         // (The brook, narrower than between two of the land's own points.)
-        if self.look.cover.is_some() && self.look.brook && seen.reach > BROOK {
+        if let Some(small) = self.land.filter(|s| self.look.cover.is_some() && s.brook && seen.reach > BROOK) {
             let half = (seen.reach * seen.reach - BROOK * BROOK).sqrt() * 0.999;
             let ends = [-half, half].map(|e| seen.at(Vec3::new(e, 0.0, BROOK)).0);
-            p.line_segment(ends, Stroke::new((3.0 * seen.radius / seen.reach).max(1.5), land(&Patch { water: Water::Lake, ..sound::beds::BARE })));
+            p.line_segment(ends, Stroke::new((3.0 * seen.radius / seen.reach).max(1.5), land(&small.bed())));
         }
         let faint = Stroke::new(1.0, look::faded(look::LINE, 0.28));
         for k in 1..=3 {

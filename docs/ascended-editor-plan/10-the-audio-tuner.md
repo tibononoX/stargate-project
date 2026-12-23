@@ -14,7 +14,7 @@
 
 | | What it offers |
 |---|---|
-| **The place** | A dropdown: the 32 covers, each on a small flat land of its own; a shore, a brook and a pond by it, a box each; or the world opened, where its view's eye is. What the game plays there today is said beside it (its one biome a world), another of its biomes picked in its place. An edge with a neighbour comes with the walk (AS2) |
+| **The place** | A dropdown: the 32 covers, each on a small flat land of its own; a shore, a brook and a pond by it, a box each; or the world opened, where its view's eye is. Heard by its own cover; or as a biome, the one the game took for its whole world marked "as before". An edge with a neighbour comes with the walk (AS2) |
 | **The hour, the season** | The hour by a slider; dawn, noon, dusk and midnight by a key each; the season by its name, or none, as the game tells its sound today |
 | **The weather** | Still; a breeze (the game's, 6 m/s everywhere), a wind, a gale; the warmth; then rain, snow, a storm as the weather's plan brings them |
 | **The world** | Its richness of life, none at all, its air (none, thin, ours, thick), its seed: another seed deals other voices |
@@ -49,7 +49,7 @@ Guesses. AS1 is what the sound's steps wait for; AS2 is needed before the first 
 
 Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tuner.md). Opened from Windows › Tools › Audio Tuner; the map is "Sound" over the View.
 
-- **There**: the place (32 covers, or the world opened), another biome's life in it, a shore, a brook, a pond; the hour by a bar and four keys, the season, the wind, the warmth, the
+- **There**: the place (32 covers, or the world opened), heard by its own cover or as a biome, a shore, a brook, a pond; the hour by a bar and four keys, the season, the wind, the warmth, the
   richness of life, the air, other voices dealt; one layer alone or any silenced, by the tab or a click on its level; one's steps, a gate open, a jumper running; any recording
   of the game's played alone; the ears, the range, the volume; the map, the land under it, what is pointed at said with its distance and what hides it.
 - **By order**, silent, for a session: `sound "Woods" "Dawn" "only Birds"` puts the ear there and says what is heard, each sound with its level, its distance and its side.
@@ -64,21 +64,25 @@ Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tun
 - **An output in the editor: there already.** Its world's view is heard as the game is, by the game's own door (`desk::heard::Heard`, over `desk::aloud::Aloud`, which the tuner opens for itself). The tuner's part is a place and an hour of its own in it.
   No library is added.
 - **A door for propositions**: a sound's maker or a cover's line read from a file when the editor asks, as the Texture Viewer does for a layer's paint.
-- **A land the sound can ask**: the small lands answer what the sound asks today (trees, grass, water at a place), with today's numbers for the biome. Once the
-  sound's step S2 has it read the cover itself, they answer that.
+- **A land the sound can ask: there** (2026-12-24, with the sound's step S2). The small lands answer what the sound asks, by the rule the game's own land answers
+  it: each cover's trees, grass, water, life and ground underfoot. A biome picked answers as before.
 - **Loudness in LUFS** is a filter and a sum (the rule is public: ITU-R BS.1770); no library is needed.
 
 ## What the code says of today's sound
 
-Read in the code as AS1 was begun (2026-12-23), for whoever judges what is heard there:
+Read in the code as AS1 was begun (2026-12-23), for whoever judges what is heard there. **The first three are what the sound's step S2 mends**
+([what it does](../rust-plan/21-the-sound/06-the-steps.md#what-s2-does); held for the owner's ear): with it, a cover is heard by its own line. How it was before is still
+to be had: under "Heard as", the biome marked "as before"; by order, `sound "Woods" "as Forest"` beside `sound "Woods"`.
 
 - **Thirteen of the 25 lists of life are ever played.** The game takes a world's biome from the cover at its gate (`world/src/map/covers.rs`
   `game_biome`): never a swamp, never the strange ones (fungal, lantern, floaters, spires). The eight covers on no map (marsh, swamp forest, bog, mangrove, salt
-  marsh, green ribbon, fresh and old lava) sound as the land they lie beside. The tuner says which it is, and lets another be picked: the swamp's list for a marsh.
-- **No frogs but by the sea.** Frogs are heard from water alone, and the only water the sound is told of is the sea. A box puts a pond by the ear, and they are there.
-- **No season, no brook, one wind**: 6 m/s at 10 m everywhere, less by the ground and the trees. The tuner starts so; the rest is a box or a dropdown away.
+  marsh, green ribbon, fresh and old lava) sound as the land they lie beside. With S2 each of the 32 has its own.
+- **No frogs but by the sea.** Frogs are heard from water alone, and the only water the sound is told of is the sea. With S2: at every fresh water, and on
+  a marsh's or a bog's own wet ground.
+- **No season, no brook, one wind**: 6 m/s at 10 m everywhere, less by the ground and the trees. The tuner starts so; the rest is a box or a dropdown away. With S2 the brooks are
+  there, and ice and snow with the cold; the wind is still one.
 - **A brook narrower than the sound's looks is missed**: the land is asked at 112 places, 6 to 900 m off, and a stream of 4 m lies between them. The tuner's brook
-  answers for the patch each place stands for; the game's step S2 has to ask its map so too.
+  answers for the patch each place stands for, and so does S2.
 - **All that sings calls at once as a world is entered**, then each at its own times: every bird's first call is dealt for the first instant (`score.rs`). Heard in the tuner at each
   place taken.
 - **Its figures, as the tuner gives them, for the calm of a place**: a wood at dawn 20 dB of wind and leaves, its birds 50 to 58; a savanna at noon 72 dB of grasshoppers and bees,

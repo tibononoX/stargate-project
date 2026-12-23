@@ -40,21 +40,24 @@ pub fn number(c: Cover) -> u8 {
 pub fn carried(r: &River) -> f32 {
     ((r.flow() / FLOWS[0]).ln() / (FLOWS[1] / FLOWS[0]).ln()).clamp(0.0, 1.0)
 }
-/// What the sound is told of a place, `reach` m of it standing for all the ground near: its cover, its water; ice is silent, and grass under snow.
+/// What the sound is told of a place, `reach` m of it standing for all the ground near: its cover, its water.
 pub fn patch(h: &Here, reach: f32, year: Year) -> Patch {
-    let of = number(h.cover);
+    let still = if h.water <= 0.0 { Water::Dry } else if h.sea { Water::Sea } else { Water::Lake };
+    let river = h.river.filter(|r| r.away() <= reach).map(|r| (carried(&r), r.half));
+    told(number(h.cover), (river, still), (snowed(h, year), iced(h, h.water, year)), reach)
+}
+/// The same of a cover by its number, the river that runs there (how much it carries, half its width, m), its standing water, whether snow lies and its water is ice: ice is silent, and grass under
+/// snow. (The Ascended Editor's places are told by it too.)
+pub fn told(of: u8, (river, still): (Option<(f32, f32)>, Water), (snow, ice): (bool, bool), reach: f32) -> Patch {
     let c = &HEARD[usize::from(of)];
-    let grass = if snowed(h, year) { 0.0 } else { c.grass };
-    let (river, ice) = (h.river.filter(|r| r.away() <= reach), iced(h, h.water, year));
-    let runs = |f: f32| if ice { Water::Dry } else { Water::River(f) };
+    let grass = if snow { 0.0 } else { c.grass };
     match river {
         // (Its banks' trees and grass are heard with it: only a river as wide as what the place stands for is water alone.)
-        Some(r) => {
-            let land = 1.0 - (2.0 * r.half / (2.0 * reach).max(1.0)).min(1.0);
-            Patch { water: runs(carried(&r)), trees: c.trees * land, grass: grass * land, of: Of::Cover(of) }
+        Some((carries, half)) => {
+            let land = 1.0 - (2.0 * half / (2.0 * reach).max(1.0)).min(1.0);
+            Patch { water: if ice { Water::Dry } else { Water::River(carries) }, trees: c.trees * land, grass: grass * land, of: Of::Cover(of) }
         }
-        None if h.water > 0.0 && ice => Patch { of: Of::Cover(of), ..BARE },
-        None if h.water > 0.0 => Patch { water: if h.sea { Water::Sea } else { Water::Lake }, of: Of::Cover(of), ..BARE },
+        None if still != Water::Dry => Patch { water: if ice { Water::Dry } else { still }, of: Of::Cover(of), ..BARE },
         None => Patch { water: Water::Dry, trees: c.trees, grass, of: Of::Cover(of) },
     }
 }

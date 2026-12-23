@@ -72,11 +72,11 @@ impl Tab for Sounds {
             Part { name: "Place", does: "One of the game's 32 covers, flat ground all round and one's ear 1.7 m over it; or the world opened, where its view's eye was left, by its own hour and air." },
             Part {
                 name: "Heard as",
-                does: "What lives in a place, and how much of it are trees and grass, the game takes from the biome of its gate, not from the cover one stands on: 13 biomes for the 32 covers. To begin with, the one it gives a gate on this cover; any other can be tried.",
+                does: "Its own cover: what stands, grows, lives and lies underfoot there is that cover's own, as the game asks it of its land. A biome: all of the place is heard as that one. The one \"as before\" is what the game took from a gate on this cover, for its whole world, until its sound was told the land: 13 biomes for the 32 covers.",
             },
-            Part { name: "Water", does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 25 m to the north, a pond to the south-west. The game itself hears the sea alone today." },
+            Part { name: "Water", does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 25 m to the north, a pond to the south-west. Heard by its cover, they are ice and silent in the cold, as in the game: the fresh ones under 0.5 °C, the sea under -1.7. Heard as a biome they never freeze." },
             Part { name: "Time of day", does: "Dawn is the sun 2° up, when most birds sing; dusk, 1° under the horizon. Any other hour by the bar under it. The place lies 45° north." },
-            Part { name: "Season", does: "The game tells its living things no season today: every one of them calls all year. Another can be tried." },
+            Part { name: "Season", does: "The game tells its living things no season, only how warm it is there now: insects and frogs call while it is mild, birds but in a hard frost. A season can be tried." },
             Part { name: "Wind", does: "Over open ground, 10 m up. The game's is 6 m/s everywhere, always. What reaches the ear is less, much less under trees." },
             Part { name: "Life", does: "How habitable its world is: how many kinds call, and how often. None: a world with nothing that calls." },
             Part { name: "Air", does: "The denser, the louder and the farther everything is heard; without any, only what comes through one's own body." },
@@ -163,7 +163,10 @@ fn place(ui: &mut Ui, l: &mut Look, looks: [f64; 3]) {
     if let Some(k) = l.cover {
         let own = biome_of(world::numbers::covers::COVERS[k]);
         let mut heard: Vec<String> = biomes().map(|b| words(&format!("{b:?}"))).collect();
-        heard.insert(0, format!("As the game: {}", words(&format!("{own:?}")).to_lowercase()));
+        if let Some(k) = biomes().position(|b| b == own) {
+            heard[k] += ", as before";
+        }
+        heard.insert(0, "Its own cover".into());
         let at = l.biome.and_then(|b| biomes().position(|o| o == b)).map_or(0, |k| k + 1);
         if let Some(k) = pick(ui, ("sounds biome", "Heard as"), &heard, at, help("Heard as")) {
             l.biome = k.checked_sub(1).and_then(|k| biomes().nth(k));

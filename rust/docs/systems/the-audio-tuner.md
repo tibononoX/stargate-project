@@ -14,10 +14,11 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "that'll bring the audio t
 - `ascended/src/sounds/asked.rs`
 - `ascended/src/tools/sounds.rs`
 - `ascended/tests/sounds.rs`
+- `ascended/examples/two_ways.rs`: how loud each cover is, by its cover and as it was heard before, layer by layer
 
-**Door**: in the editor, Windows › Tools › Audio Tuner: its tab, and "Sound" over the View; by orders, `sound` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_sounds`, `Views::place`; `ascended::sounds::Sounds` (`frame`, `beat`, `ui`, `ask`, `said`, `settled`, `unplayed`), `sounds::look` (`Look`, `Mark`, `Figures`, `LAYERS`), `sounds::places` (`Small`, `Set`, `set`, `of`, `biome_of`, `sun`, `hour_of`, its lists), `sounds::map` (`Seen`, `in_head`, `lean`, `side`).
+**Door**: in the editor, Windows › Tools › Audio Tuner: its tab, and "Sound" over the View; by orders, `sound` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_sounds`, `Views::place`; `ascended::sounds::Sounds` (`frame`, `beat`, `ui`, `ask`, `said`, `settled`, `unplayed`), `sounds::look` (`Look`, `Mark`, `Figures`, `LAYERS`), `sounds::places` (`By`, `Small`, `Set`, `set`, `of`, `biome_of`, `sun`, `hour_of`, its lists), `sounds::map` (`Seen`, `in_head`, `lean`, `side`).
 
-Door sum: `96c2a065`
+Door sum: `8a30cd45`
 
 ## In and out
 
@@ -25,7 +26,7 @@ In: what is asked (`Look`: by its tab, by orders, by the mouse and the keys over
 
 ## How it is built
 
-**A place** (`places.rs`) is told to the game's `Hearing` as desk tells it a world, by desk's own rules (`desk::round`: `cover`, `spot_over`, `air_of`, `met`): flat land, the ear 1.7 m over it, trees and grass by its biome, a sea, a brook, a pond where they are asked. Its biome is the one the game gives a gate there (`game_biome`; a cover on no map: that of the first cover it lies beside), or another picked. The sun by the hour at 45° north, with the season's tilt. The world opened is told as desk tells it (`round::There`), its ear where its view's eye was left.
+**A place** (`places.rs`) is told to the game's `Hearing` as desk tells it a world, by desk's own rules: flat land, the ear 1.7 m over it, a sea, a brook, a pond where they are asked. It is heard one of two ways (`By`). **By its cover**, as the game asks its land (`desk::lay::told`, `round::spot_in`, `round::boots`, `cold::Frost`): all it holds, its waters too, is that cover's, its trees and grass, its life, its ground underfoot; under -1 °C its snow lies, under 0.5 its fresh water is ice and silent, under -1.7 its sea. **By a biome** picked (`round`: `cover`, `spot_over`, `ground_of`), all of it, as the game heard a world before its land was asked: by the one of its gate (`biome_of`, from `game_biome`; a cover on no map: that of the first cover it lies beside), marked "as before" in its list; no ice there. The sun by the hour at 45° north, with the season's tilt. The world opened is told as desk tells it (`round::There`), its ear where its view's eye was left.
 
 **Heard** (`mod.rs`): desk's `Aloud`, a second one beside the world's: a hearing, its mixer, the device. The world's own is silenced while its view is not shown, and the tuner's while it is not (`Hearing::silence`): each waits where it was. As a place is taken the ear is used to it at once, in the game it takes 1.2 s up and 12 down. A copy given orders opens no device: all is worked out, nothing played.
 
@@ -40,7 +41,7 @@ In: what is asked (`Look`: by its tab, by orders, by the mouse and the keys over
 
 ## What must hold
 
-- Every cover at each named hour is heard, as the biome the game gives it: `every_cover_is_heard_at_each_hour_as_the_game_would`; a wood wakes at dawn, nothing calls on the ice: `a_wood_wakes_at_dawn_and_nothing_calls_on_the_ice`.
+- Every cover at each named hour is heard, by its cover and as the biome its gate gave it: `every_cover_is_heard_at_each_hour_as_the_game_would`; the two are two places: `a_cover_and_the_biome_it_was_heard_as_are_told_apart`; by its cover it is told as the game's own land is: `a_place_heard_by_its_cover_is_told_as_the_land_is`, `its_ground_and_its_brook_are_the_lands`; a wood wakes at dawn, nothing calls on the ice: `a_wood_wakes_at_dawn_and_nothing_calls_on_the_ice`.
 - What is heard at the left is drawn at the left, by the mixer's own ears: `what_is_heard_at_the_left_is_drawn_at_the_left`.
 - One layer alone is the only one played, as loud as among the others: `one_layer_alone_is_the_only_one_played` and [what is heard](what-is-heard.md)'s own.
 - A water is heard where it lies, however narrow: `a_water_is_heard_where_it_lies`.
@@ -56,4 +57,4 @@ Nothing in the game or in a player's build. In the editor: nothing until it is o
 
 ## State
 
-AS1 is all there (2026-12-23): what is left of it is the owner's ear on today's sound. It tells what the game does today, its gaps too: 13 lists of life for 32 covers, no season, one wind, no water but the sea; a brook, a pond, a season and any other biome can be put in to hear what they would give.
+AS1 is all there (2026-12-23): what is left of it is the owner's ear on today's sound. 2026-12-24, with the sound that reads the land ([the plan's S2](../../../docs/rust-plan/21-the-sound/06-the-steps.md#what-s2-does), held for the owner's ear): a cover is heard by its own line, the way before it by the biome marked "as before". The two are not brought to one loudness (AS2): a difference of level is part of what is heard. Still one wind, and no season but the one asked.

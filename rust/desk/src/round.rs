@@ -3,7 +3,7 @@
 //! land was asked: `cover`, `ground_of`, `spot_over` (the Ascended Editor's Audio Tuner has it beside the land's own).
 use base::glam::Vec3;
 use rules::environment::Biome;
-use sound::beds::{BARE, Land, Of, Patch, Water};
+use sound::beds::{BARE, Land, Of, Patch, Ring, Water};
 use sound::covers::COVERS;
 use sound::foley::Ground;
 use sound::life::Moment;
@@ -27,6 +27,14 @@ pub fn ground_of(b: Biome) -> Ground {
         _ => Ground::Grass,
     }
 }
+/// The ground underfoot on a flat dry place that has nothing but its cover, or its biome where none is told, and whether snow lies there.
+pub fn boots(of: Of, snow: bool, b: Biome) -> Ground {
+    match of {
+        Of::Cover(_) if snow => Ground::Snow,
+        Of::Cover(k) => COVERS[usize::from(k)].ground,
+        _ => ground_of(b),
+    }
+}
 /// Trees and grass, 0 to 1, by the biome alone.
 pub fn cover(b: Biome) -> (f32, f32) {
     match b {
@@ -46,6 +54,11 @@ pub fn spot_on((trees, grass): (f32, f32), icy: bool, high: f32, seed: u32) -> S
     // (The chart's x is east, its z south.)
     let from = Vec3::new(a.sin() as f32, 0.0, -a.cos() as f32);
     Spot { breeze: BREEZE, high, rough: rough_of(trees, grass, icy), rise: 0.0, from }
+}
+/// The same by the land round the ear: as its trees and low growth stand near, smoother over ice.
+pub fn spot_in(ring: &Ring, high: f32, seed: u32) -> Spot {
+    let icy = matches!(ring.here.of, Of::Cover(c) if COVERS[usize::from(c)].ground == Ground::Snow);
+    spot_on(ring.stands(), icy, high, seed)
 }
 /// The air at an ear, by the world's pressure (the Earth's 1) and warmth; none in the void; or the ear under its sea.
 pub fn air_of(airless: bool, pressure: f64, celsius: f32, water: bool) -> Air {
@@ -89,10 +102,9 @@ impl<'a> Round<'a> {
         land.lift = if lay.at(0.0, 0.0).is_none() || land.sea.is_some_and(|s| under.high <= s) { 0.0 } else { under.high - land.coarse(0.0, 0.0) };
         land
     }
-    /// Where the wind is asked, so high over the ground: as its trees and low growth stand near, smoother over ice.
+    /// Where the wind is asked, so high over the ground.
     pub fn spot(&self, high: f32, seed: u32) -> Spot {
-        let icy = matches!(self.at(0.0, 0.0).of, Of::Cover(c) if COVERS[usize::from(c)].ground == Ground::Snow);
-        spot_on(self.lay.ring().stands(), icy, high, seed)
+        spot_in(&self.lay.ring(), high, seed)
     }
     /// The ground's height so far east and north of the ear: its map's, lifted as it is under the ear (by the map alone an ear on a hill was some metres in the
     /// air, and one in a hollow under the ground, all it heard hidden from it).

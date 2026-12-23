@@ -34,8 +34,24 @@ pub fn warmth(h: &Here, year: Year) -> f64 {
 pub fn snowed(h: &Here, year: Year) -> bool {
     year.snows && warmth(h, year) < SNOWS
 }
+/// How much sooner than snow lies water so deep, m, is ice, °C.
+fn sooner(deep: f64, sea: bool) -> f64 {
+    SOONER * smooth(-DEEP, 0.0, -deep.max(0.0)) - if sea { SALT } else { 0.0 }
+}
 /// Whether water so deep is ice there now, m: all year where its summer stays cold.
 pub fn iced(h: &Here, deep: f64, year: Year) -> bool {
-    let sooner = SOONER * smooth(-DEEP, 0.0, -deep.max(0.0)) - if h.sea { SALT } else { 0.0 };
+    let sooner = sooner(deep, h.sea);
     f64::from(h.summer) - sooner < NEVER_THAWS || warmth(h, year) - sooner < SNOWS
+}
+/// What the cold does to a place that has nothing but a warmth (the Ascended Editor's): whether its snow lies, its shallow fresh water and its sea are ice.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Frost {
+    pub snow: bool,
+    pub fresh: bool,
+    pub salt: bool,
+}
+impl Frost {
+    pub fn at(celsius: f64) -> Frost {
+        Frost { snow: celsius < SNOWS, fresh: celsius - sooner(0.0, false) < SNOWS, salt: celsius - sooner(0.0, true) < SNOWS }
+    }
 }

@@ -8,11 +8,13 @@ use std::time::Instant;
 use base::jobs::{Asked, Need, Pool, State};
 use desk::aloud::{Aloud, recordings};
 use desk::flown::Flown;
-use desk::round::{There, ground_of};
+use desk::round::{There, boots};
+use rules::environment::Biome;
 use sound::beds::Land;
 use sound::clips::Clips;
 use sound::ears::HEADS;
 use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
+use sound::foley::Ground;
 use sound::layers::Place;
 use sound::life::Moment;
 use sound::loudness::{QUIET, sum};
@@ -51,7 +53,7 @@ pub struct Sounds {
     now: f64,
     beaten: Option<Instant>,
     /// What is heard now, and since when.
-    of: Option<(Option<usize>, World)>,
+    of: Option<(Option<usize>, Option<Biome>, World)>,
     /// (The land's own, by which the ear is used to it at once.)
     land: Option<Small>,
     since: f64,
@@ -157,8 +159,8 @@ impl Sounds {
                 let listener = Listener { ahead: ahead(l.turned), ..t.listener };
                 let moment = Moment { season, ..t.moment(rises, a.hearing.wind.speed) };
                 let world = World { seed: l.seed.unwrap_or(t.world.seed), ..t.world };
-                self.heard(dt, (&world, &listener, &Spot { breeze: l.wind, ..t.spot }, &moment), &t.land, (t.ground, t.gate));
-                self.told(&world, (t.sun, rises));
+                self.heard(dt, (&world, &listener, &Spot { breeze: l.wind, ..t.spot }, &moment), &t.land, (t.ground, t.underfoot, t.gate));
+                self.told(None, (t.sun, rises));
             }
             (Some(_), _) => {
                 let s = places::of(&l, world.map_or(1, |(f, _)| f.over.place().mapped.facts.seed));
@@ -166,18 +168,18 @@ impl Sounds {
                 if self.land.replace(s.land) != Some(s.land) {
                     self.since = 0.0;
                 }
-                self.heard(dt, (&s.world, &s.listener, &s.spot, &moment), &s.land, (0.0, None));
-                self.told(&s.world, s.sun);
+                self.heard(dt, (&s.world, &s.listener, &s.spot, &moment), &s.land, (0.0, boots(s.land.of, s.land.frost.snow, s.world.biome), None));
+                self.told(l.biome, s.sun);
             }
             // (The world opened not there yet.)
             _ => {}
         }
     }
-    /// The game's own hearing told of the place, and of what one does in it: `high` the ground's height, the gate where the world has one.
-    fn heard<L: Land + Around>(&mut self, dt: f64, (world, l, spot, moment): (&World, &Listener, &Spot, &Moment), land: &L, (high, gate): (f64, Option<[f64; 3]>)) {
+    /// The game's own hearing told of the place, and of what one does in it: `high` the ground's height, what the boots meet, the gate where the world has one.
+    fn heard<L: Land + Around>(&mut self, dt: f64, (world, l, spot, moment): (&World, &Listener, &Spot, &Moment), land: &L, (high, ground, gate): (f64, Ground, Option<[f64; 3]>)) {
         let Some(a) = &mut self.aloud else { return };
         let h = &mut a.hearing;
-        let of = (self.look.cover, *world);
+        let of = (self.look.cover, self.look.biome, *world);
         if self.of.replace(of) != Some(of) {
             self.gate.stop(h);
             self.jumper.set(h, &JumperNow { running: false, aboard: false, at: l.at, throttle: 0.0, speed: 0.0 }, 0);
@@ -197,7 +199,7 @@ impl Sounds {
         self.walked.0 += dt;
         if self.look.steps && self.walked.0 > STEP {
             self.walked = (0.0, self.walked.1.wrapping_add(1));
-            events::body(h, Body::Step, ground_of(world.biome), 0.6, 0.0, None, self.walked.1);
+            events::body(h, Body::Step, ground, 0.6, 0.0, None, self.walked.1);
         }
         if let Some(Row { name, src: Src::Clip(path), .. }) = self.asks.take() {
             let at = match *name {
@@ -226,10 +228,10 @@ impl Sounds {
             *level = now.max(*level - FALLS * dt as f32);
         }
     }
-    fn told(&mut self, world: &World, sun: (f64, bool)) {
+    fn told(&mut self, biome: Option<Biome>, sun: (f64, bool)) {
         let Some(h) = self.aloud.as_ref().map(|a| &a.hearing) else { return };
         let from = f64::from(h.wind.from.x).atan2(f64::from(h.wind.from.z)).to_degrees().rem_euclid(360.0);
-        self.figures = Some(Figures { biome: world.biome, lasting: h.lasting, used: h.ear.used, wind: h.wind.speed, from, sun, unplayed: h.unplayed });
+        self.figures = Some(Figures { biome, lasting: h.lasting, used: h.ear.used, wind: h.wind.speed, from, sun, unplayed: h.unplayed });
     }
     /// The game's own hearing, as it is told the place.
     pub fn hearing(&mut self) -> Option<&mut Hearing> {

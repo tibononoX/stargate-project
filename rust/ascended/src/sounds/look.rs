@@ -33,7 +33,7 @@ pub const WARM: [f64; 2] = [-40.0, 50.0];
 pub struct Look {
     /// A cover by its number in `COVERS`; none: the world opened, where its view's eye is.
     pub cover: Option<usize>,
-    /// Another biome than the game would have it heard as.
+    /// All of it heard as this biome, as the game was before its land was asked; none: by its cover, as the game is.
     pub biome: Option<Biome>,
     pub shore: bool,
     pub brook: bool,
@@ -97,7 +97,7 @@ impl Default for Look {
     }
 }
 impl Look {
-    /// On another cover, as the game hears it: its own biome, a shore if it lies by the sea, its warmth.
+    /// On another cover, as the game hears it: by that cover, a shore if it lies by the sea, its warmth.
     pub fn placed(&mut self, cover: usize) {
         let c = COVERS[cover];
         (self.cover, self.biome, self.shore, self.brook, self.pond, self.celsius) = (Some(cover), None, coast(c), false, false, warmth(c));
@@ -118,8 +118,8 @@ pub struct Mark {
 /// The place as it is now, in figures.
 #[derive(Clone, Copy, Debug)]
 pub struct Figures {
-    /// What the place is heard as.
-    pub biome: Biome,
+    /// What the place is heard as; none: by its own land, each cover its own.
+    pub biome: Option<Biome>,
     /// What lasts at the ear, and what the ear is used to, dB SPL.
     pub lasting: f32,
     pub used: f32,
