@@ -23,6 +23,8 @@ if (Test-Path $Exe) {
     Move-Item $Exe $old
 }
 Copy-Item (Join-Path $Rust 'target\live\overview.exe') $Exe
+# (Those moved aside go once nothing runs from them.)
+Get-ChildItem $To -Filter '*.old' | ForEach-Object { try { Remove-Item $_.FullName -Force -ErrorAction Stop } catch { } }
 Write-Host "Ready: $Exe"
 if ($Shortcut) {
     $icon = Join-Path $To 'overview.ico'
