@@ -1,15 +1,18 @@
-//! The rocks of a world, made by code as rocks are made (today's `rocks/make.ts`): cracks cut a block out of its bedrock, flat sides nearly square to
-//! one another; its corners and its edges break off; then weather rounds it. Each bedrock breaks its own way, and each world has its own of them, by
-//! its seed: ten forms, four worn round, four as they broke, two of stones. Held to today's to the last place: `tests/rocks.rs`.
+//! The rocks and stones of a world, made by code as rocks are made: cracks cut a block out of its bedrock, flat sides nearly square to one another; its
+//! corners and its edges break off; then weather, water, ice or wind rounds it. Each world has its own kinds of them, by its seed, its rocks and its
+//! grounds (`kinds.rs`; docs/plant-maker-plan/06-stones.md), each kind a few forms.
 pub mod breaks;
+pub mod families;
 pub mod grain;
+pub mod kinds;
+pub mod laws;
 pub mod skin;
 pub mod shape;
 pub mod solid;
+pub mod ways;
 pub mod whole;
 
 use base::sums::{cos, length, sin};
-use rules::environment::Rock;
 
 pub type V3 = [f64; 3];
 pub(crate) fn add(a: V3, b: V3) -> V3 {
@@ -44,51 +47,5 @@ pub(crate) fn smooth(a: f64, b: f64, v: f64) -> f64 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// The forms each world has of its own: worn round by weather, then as they broke (the last of these its bedrock showing); its stones, worn and broken.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Form {
-    Rock,
-    Rock2,
-    Rock3,
-    Rock4,
-    Rock5,
-    Rock6,
-    Rock7,
-    Rock8,
-    Stone,
-    Stone2,
-}
-pub const FORMS: [Form; 10] = [Form::Rock, Form::Rock2, Form::Rock3, Form::Rock4, Form::Rock5, Form::Rock6, Form::Rock7, Form::Rock8, Form::Stone, Form::Stone2];
-/// Those that are stones: the last of the forms.
-pub const STONES: usize = 2;
-/// The ball each form fills, over its ground, whatever its bedrock and its world: its middle's height, its radius (a model some metre big).
-pub const BALLS: [(f64, f64); 10] = [(0.27, 0.62), (0.4, 0.6), (0.17, 0.72), (0.25, 0.7), (0.27, 0.6), (0.2, 0.68), (0.26, 0.72), (0.34, 0.74), (0.1, 0.62), (0.1, 0.62)];
 /// How deep under its ground a rock goes on, of its model: what is lower is left out.
 pub(crate) const SUNK: f64 = 0.22;
-
-/// How a bedrock breaks and wears. `wide`, `thick`: its blocks' other two lengths for the longest; `askew`: how far off square its cracks run, radians;
-/// `bed`: how thick its beds are, of its blocks' length (0: none to see); `rim`: how wide the soft rim of its broken edges is; `chips`, `corners`: how
-/// many of its edges and corners broke off; `wear`: how round weather makes it; `rough`: how uneven it then is.
-#[derive(Clone, Copy, Debug)]
-pub struct Style {
-    pub wide: f64,
-    pub thick: f64,
-    pub askew: f64,
-    pub bed: f64,
-    pub rim: f64,
-    pub chips: u32,
-    pub corners: u32,
-    pub wear: u32,
-    pub rough: f64,
-}
-pub fn style_of(rock: Rock) -> Style {
-    let s = |wide, thick, askew, bed, rim, chips, corners, wear, rough| Style { wide, thick, askew, bed, rim, chips, corners, wear, rough };
-    match rock {
-        Rock::Granite => s(0.82, 0.68, 0.2, 0.0, 0.03, 8, 6, 6, 0.05),
-        Rock::Basalt => s(0.86, 0.74, 0.14, 0.0, 0.026, 6, 4, 4, 0.035),
-        Rock::Sandstone => s(0.76, 0.44, 0.14, 0.14, 0.034, 5, 4, 5, 0.04),
-        Rock::Limestone => s(0.74, 0.52, 0.17, 0.24, 0.036, 8, 5, 5, 0.07),
-        Rock::Slate => s(0.62, 0.2, 0.26, 0.085, 0.014, 5, 4, 1, 0.015),
-        Rock::Quartz => s(0.74, 0.6, 0.36, 0.0, 0.02, 7, 6, 2, 0.025),
-    }
-}

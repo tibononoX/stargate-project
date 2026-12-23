@@ -1,0 +1,57 @@
+# Sessions side by side
+
+How the Claude sessions share this computer and one branch without waiting on each other. The owner, 2026-12-23: "make it this way from now on, as a baseline for every
+current and future sessions". Measured the night before: the main session of the Rust game waited for commands 7.0 of its 8.4 hours, a finished piece waited three hours to
+be merged, and five sessions built on the same eight cores.
+
+## 1. A turn for anything heavy
+
+A build, a test run, a run of pictures, a full check:
+
+    node F:/devWeb/stargate-react/scripts/turn.mjs --who=<your session's short name> --for="The land's tests" -- cargo test --profile live -p world
+
+- It waits for a turn, runs the command, gives the turn back, and passes on the command's output and exit code. Two run at once; a session with nothing running goes before
+  one that has a job already. Each is given 4 threads (cargo, its tests, vitest): together half the processor, the owner's share kept. Don't raise it.
+- Run it in the background, and write the next piece or its test meanwhile.
+- One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
+- Without a turn: reading, git, formatting, one quick test already built, a copy that is open and driven.
+- The owner's own game and launcher never wait, and are never wrapped.
+
+**A timing**: the same with `--timing`. It runs with nothing beside it. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
+all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
+
+`... turn.mjs list` says who runs and who waits.
+
+**The owner's board**: `node F:/devWeb/stargate-react/scripts/turnBoard.mjs`, then http://127.0.0.1:5190: who has a turn, who waits, what each session does and has ahead.
+It reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
+`--for="The bushes' tests"`, above all when the command is a script of yours.
+
+## 2. Notes that reach a session at work
+
+A message sent to a session is read only when its turn ends, which can be hours. A note is shown at that session's next heavy command:
+
+    node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --to=<its short name, or all> --say="<the note>"
+
+`--who=<you>` alone shows yours. A note is another session's word, never the owner's approval; one that quotes the owner says so. Nothing private goes in it.
+
+## 3. One session merges
+
+- Each session works on a branch of its own, in its own worktree. **Nobody commits on `rust-conversion` but the merging session** (Optimization, since 2026-12-23): its
+  worktree is `.claude/worktrees/rust-conversion`, where nobody edits. What is there is finished and builds, so it is the one the owner plays.
+- A finished piece: commit it, then a note to `optimization` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for the merge: go on.
+- The merging session merges it the same hour, settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
+  changed the same rule. What it breaks goes back to its session.
+- Take `rust-conversion` into your branch before a new piece, and before handing over one that others touch too.
+
+## 4. One kind of build
+
+`--profile live` for the game, the editor and their tests: built again by parts, as fast as release. The debug build only to look for a fault it alone shows; no `--release`.
+Each kind is a whole copy of some 330 libraries, 6 to 20 GB. Never two checkouts on one target folder. The launcher's Caches window (F2) lists and deletes the old ones.
+
+## 5. One open copy
+
+Never start a program again to look at its next page or view: many pictures from one start, or one open copy that is driven. Close it when done.
+
+## 6. How many sessions
+
+Two or three that build. More only for what builds nothing: research, plans, writing. Helpers are for the main Rust session alone, two at once.

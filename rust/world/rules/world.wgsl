@@ -60,5 +60,33 @@ struct World_ {
   // small one), 1 big or 0 small, how far it leans to the sun's side, radians.
   lowMany_: f32,
   lowKinds_: array<vec4f, 8>,
+  // Its mushrooms (the plant maker's slice 4, docs/plant-maker-plan/05-mushrooms.md): how many kinds it grows (0 in today's game, whose blocks end
+  // before it: today's one), the things' kinds 17, 47, 48, 49 in their order; two rows a kind (world/src/numbers/fungi.rs `laid`): its size's least,
+  // m, how much more at its most, the covers it grows on, a bit each (the first sixteen, the rest); how many of the cells there it takes against
+  // the others, 1 in woods or 0 in meadows, how many of the squares a ring may stand in have one of it.
+  fungiMany_: f32,
+  fungiKinds_: array<vec4f, 8>,
+  // Its stones (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md): how many kinds it has (0 in today's game, whose blocks end before it:
+  // today's rocks), the things' kinds 1 to 8, 11, 12, 50 to 55 in their order; the most of them there may be a square metre, on the small cells, then
+  // on the big ones: those in stony patches, the rest, a crater's, a river's; five rows a kind (world/src/numbers/stones.rs `laid`): its least size, m,
+  // how many times that its most, how many a square metre on the small cells and on the big ones; the sizes 0.4, 0.7, 0.9 and 0.98 of them are
+  // under, on the small cells, then on the big ones, and from which to which on each (a share of the way from its least to its most, by its
+  // logarithm); the covers it lies on, a bit each (the first sixteen, the rest), its pattern, the room it takes round it, times its size.
+  stoneMany_: f32,
+  stoneTop_: array<vec4f, 2>,
+  stoneKinds_: array<vec4f, 80>,
+  // Its bushes (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md): how many kinds it grows (0 in today's game, whose blocks end before it:
+  // today's six), the things' kinds 0, 18, 22, 24, 34, 35, 56, 57 in their order; two rows a kind (world/src/numbers/bushes.rs `laid`): its size's
+  // least, m, how much more at its most, the covers it grows on, a bit each (the first sixteen, the rest); how thick it stands there (0 to 1), how
+  // much of that under trees, the room it takes round it, times its size (0: a low one, on the small cells).
+  bushMany_: f32,
+  bushKinds_: array<vec4f, 16>,
+  // Its small plants (the plant maker's slice 7, docs/plant-maker-plan/10-small-plants.md): how many kinds it grows (0 in today's game, whose blocks end
+  // before it: today's 22), the things' kinds 10, 13 to 16, 19 to 21, 25 to 27, 29 to 31, 33, 36 to 42 in their order; two rows a kind
+  // (world/src/numbers/herbs.rs `laid`): its size's least, m, how much more at its most, the room it takes round it, times its size (0: a small one,
+  // on the small cells), how thick it stands; its law (herbPlaces.wgsl `herbKept_`). Then for each cover the kind of each part, 0 none, four to a row.
+  herbMany_: f32,
+  herbKinds_: array<vec4f, 44>,
+  herbHere_: array<vec4f, 176>,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

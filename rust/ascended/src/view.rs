@@ -30,16 +30,22 @@ const SETTLE: Duration = Duration::from_millis(300);
 /// The patches a viewer's forest is kept to: its trees', its things'.
 type Kept = (Option<([f64; 3], f64)>, Option<([f64; 3], f64)>);
 
-/// Which of the world's own grow in a viewer's patch: its trees, its grass, its things (today's rocks and small plants).
+/// Which of the world's own grow in a viewer's patch: its trees, its grass, what lies among them by its sort
+/// (`desk::sown::Lies`, in its order).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Grown {
     pub trees: bool,
     pub grass: bool,
-    pub things: bool,
+    pub things: [bool; 6],
 }
 impl Grown {
-    pub const ALL: Grown = Grown { trees: true, grass: true, things: true };
-    pub const NONE: Grown = Grown { trees: false, grass: false, things: false };
+    pub const ALL: Grown = Grown { trees: true, grass: true, things: [true; 6] };
+    pub const NONE: Grown = Grown { trees: false, grass: false, things: [false; 6] };
+    /// Its boxes in a line, as a layout keeps them.
+    pub fn told(&self) -> [bool; 8] {
+        let [a, b, c, d, e, f] = self.things;
+        [self.trees, self.grass, a, b, c, d, e, f]
+    }
 }
 
 pub struct View {
@@ -107,8 +113,12 @@ impl View {
     pub fn cleared(&mut self) {
         self.stood.stand(&[]);
         self.stood.clear_round(0.0);
+        self.stood.turned(false);
         self.flown.show_things(&[]);
         self.sown.alone(None);
+        if let Some(o) = &mut self.orbit {
+            o.close = false;
+        }
     }
     /// A world of `told` opened on `card`, its scene at `size`, flying over it (the game's free camera, even when it resumes); a viewer's,
     /// `orbit`: silent, its eye turned round a spot.
@@ -261,7 +271,7 @@ impl View {
         let radius = self.flown.over.place().globe.radius;
         let Some(way) = self.orbit.as_ref().map(|o| o.middle_way(radius)) else { return };
         let within = |on: bool| if on { self.reach.map(|r| (way, r)) } else { Some((way, 0.0)) };
-        let now = (within(self.grown.trees), within(self.grown.things));
+        let now = (within(self.grown.trees), within(self.grown.things.contains(&true)));
         let moved = |a: Option<([f64; 3], f64)>, b: Option<([f64; 3], f64)>| match (a, b) {
             (Some((a, r)), Some((b, s))) => r != s || (r > 0.0 && (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt() * radius > 1.0),
             (a, b) => a.is_some() != b.is_some(),
@@ -271,6 +281,7 @@ impl View {
             self.flown.keep_within(now);
         }
         self.flown.grass_shown(self.grown.grass);
+        self.flown.leave_out(self.grown.things.map(|on| !on));
         self.flown.trees_at(self.level);
     }
 

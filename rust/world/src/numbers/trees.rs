@@ -8,6 +8,7 @@ use super::kinds::{KINDS, Kind, Spot};
 use crate::map::GlobeMap;
 use crate::map::climate::edge_of;
 use crate::map::covers::QuickBiome as Q;
+use ::forms::climbers::{Host, climbers_in};
 use ::forms::flora::cacti::LowCactus;
 
 use crate::saved::Saved;
@@ -188,6 +189,17 @@ pub struct WorldTrees {
 /// The things' kind of a world's first low cactus: its others follow (`things::MANY` is today's 43).
 pub const LOW_AT: usize = 43;
 
+/// What a kind of tree is to what climbs (`forms::climbers`): none for palms, tree ferns, a savanna's or a dry hill's trees, those of the tide, cacti.
+pub fn host_of(kind: Kind) -> Option<Host> {
+    Some(match kind {
+        Kind::Giant => Host::Giant,
+        Kind::MossyTree | Kind::MossMaple | Kind::GiantFir => Host::Mossy,
+        Kind::SwampCypress => Host::Swamp,
+        Kind::Spruce | Kind::Larch | Kind::Pine => Host::Needles,
+        Kind::Beech | Kind::Oak | Kind::Birch | Kind::CanopyTree | Kind::Laurel | Kind::Gum | Kind::Willow | Kind::Poplar => Host::Broad,
+        _ => return None,
+    })
+}
 /// None where nothing grows.
 pub fn trees_of(map: &GlobeMap, forms: i32, seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
     trees_of_in(map, forms, seed, (env, system, body), &crate::saved::CODE)
@@ -220,7 +232,8 @@ pub fn trees_by_in(
         if kind == RIBBED_ON.0 && forms & RIBBED_ON.1 == 0 {
             continue;
         }
-        let own = picked((kind, want, most), seed, role, &t, saved);
+        let mut own = picked((kind, want, most), seed, role, &t, saved);
+        own.matter.climbers = host_of(kind).and_then(|host| climbers_in(seed, (&role.place, &world), host, kind as u32, &saved.climbers));
         t.species.push((kind, own.told()));
         t.wholes.push(own);
         t.shares.push((kind, role.share));

@@ -3,44 +3,113 @@
 //! vegetation? Aren't they redundant?", then "Yes, one place"). A page shows what the world has in the viewer's own view, and under it the
 //! numbers of the form chosen with their Saved (`recipes`); the trees' only shows (W12: "the tree viewer should only be a viewer").
 use serde_json::{Map, Value, json};
-use ui::help::Page;
+use ui::help;
 use world::saved::rows_of;
 
+use crate::families::bamboo::Bamboo;
 use crate::families::cacti::Cacti;
+use crate::families::climbers::Climbing;
 use crate::families::grass::Grasses;
+use crate::families::herbs::SmallPlants;
+use crate::families::mushrooms::Mushrooms;
 use crate::families::nature_help::HELP;
 use crate::families::recipes::Recipes;
 use crate::families::rows::{buttons, pick};
+use crate::families::small::Small;
+use crate::families::stones::Stones;
 use crate::families::trees::Trees;
 use crate::tab::{Group, Host, Tab};
 
-/// The pages, one a family.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Side {
-    Trees,
-    Grass,
-    Cacti,
-}
-impl Side {
-    pub const ALL: [Side; 3] = [Side::Trees, Side::Grass, Side::Cacti];
-    pub fn name(self) -> &'static str {
-        match self {
-            Side::Trees => "Trees",
-            Side::Grass => "Grass",
-            Side::Cacti => "Cacti",
-        }
-    }
+/// A family's page.
+pub trait Page: Sized {
+    /// The first time it is shown, from what it kept.
+    fn opened(host: &Host<'_>, kept: Option<&Value>) -> Self;
+    fn kept(&self) -> Value;
+    /// Come back to from another page: what it stood is stood again, the eye with it.
+    fn come(&mut self, host: &mut Host<'_>);
+    fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, recipes: &mut Recipes);
 }
 
-/// The families' tabs there were till 2026-12-22, each its things' family: what was tried in them is the recipes' now.
-const TABS: [(&str, &str); 3] = [("Grass", "grass"), ("Column cacti", "column-cacti"), ("Low cacti", "low-cacti")];
+/// The pages but the trees', a line each: which one, its name, where it is kept (its key in the state file), what it is.
+macro_rules! pages {
+    ($($side:ident $name:literal $at:ident $of:ty;)+) => {
+        /// The pages, one a family.
+        #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+        pub enum Side {
+            Trees,
+            $($side,)+
+        }
+        impl Side {
+            pub const ALL: &[Side] = &[Side::Trees, $(Side::$side),+];
+            pub fn name(self) -> &'static str {
+                match self {
+                    Side::Trees => "Trees",
+                    $(Side::$side => $name,)+
+                }
+            }
+        }
+        /// Each made the first time it is shown, from what it kept.
+        struct Pages {
+            $($at: Result<$of, Option<Value>>,)+
+        }
+        impl Pages {
+            fn opened(kept: Option<&Value>) -> Pages {
+                Pages { $($at: Err(kept.and_then(|v| v.get(stringify!($at))).cloned()),)+ }
+            }
+            fn kept(&self, all: &mut Map<String, Value>) {
+                $(all.insert(stringify!($at).into(), self.$at.as_ref().map_or_else(|k| json!(k), Page::kept));)+
+            }
+            /// Turned to: one not shown yet frames its own once it is made.
+            fn come(&mut self, side: Side, host: &mut Host<'_>) {
+                match side {
+                    Side::Trees => {}
+                    $(Side::$side => if let Ok(p) = &mut self.$at { p.come(host) },)+
+                }
+            }
+            fn ui(&mut self, side: Side, ui: &mut egui::Ui, host: &mut Host<'_>, recipes: &mut Recipes) {
+                match side {
+                    Side::Trees => {}
+                    $(Side::$side => {
+                        if let Err(kept) = &self.$at {
+                            self.$at = Ok(Page::opened(host, kept.as_ref()));
+                        }
+                        if let Ok(p) = &mut self.$at {
+                            p.ui(ui, host, recipes);
+                        }
+                    })+
+                }
+            }
+        }
+    };
+}
+pages! {
+    Grass "Grass" grass Grasses;
+    Cacti "Cacti" cacti Cacti;
+    Bamboo "Bamboo" bamboo Bamboo;
+    Herbs "Small plants" herbs Small<SmallPlants>;
+    Mushrooms "Mushrooms" mushrooms Small<Mushrooms>;
+    Climbers "Climbers" climbers Climbing;
+    Stones "Stones" stones Small<Stones>;
+}
+
+/// The families by name, in `world::saved::FAMILIES`' order.
+const ROWS: [(&str, &str); 8] = [
+    ("Grass", "grass"),
+    ("Column cacti", "column-cacti"),
+    ("Low cacti", "low-cacti"),
+    ("Bamboo", "bamboo"),
+    ("Mushrooms", "mushrooms"),
+    ("Small plants", "small-plants"),
+    ("Stones", "stones"),
+    ("Climbers", "climbers"),
+];
+/// Those that had a tab of their own till 2026-12-22: what was tried in them is the recipes' now.
+const TABS: [(&str, &str); 3] = [ROWS[0], ROWS[1], ROWS[2]];
 
 pub struct Nature {
     page: Side,
     trees: Trees,
-    /// Its other pages, each made the first time it is shown, from what it kept.
-    grass: Result<Grasses, Option<Value>>,
-    cacti: Result<Cacti, Option<Value>>,
+    pages: Pages,
     recipes: Recipes,
 }
 
@@ -64,22 +133,21 @@ impl Tab for Nature {
     const NAME: &'static str = "Nature Viewer";
     const WAS: &'static [&'static str] = &["Tree viewer", TABS[0].0, TABS[1].0, TABS[2].0];
     const GROUP: Group = Group::Families;
-    const HELP: Page = HELP;
+    const HELP: help::Page = HELP;
 
     fn rows() -> Vec<(&'static str, &'static [world::saved::Row])> {
-        TABS.iter().map(|(name, family)| (*name, rows_of(family))).collect()
+        ROWS.iter().map(|(name, family)| (*name, rows_of(family))).collect()
     }
 
     fn opened(host: &mut Host<'_>, kept: Option<&Value>) -> Nature {
         host.views.want_trees();
-        let of = |k: &str| kept.and_then(|v| v.get(k)).cloned();
-        let page = of("page");
+        let of = |k: &str| kept.and_then(|v| v.get(k));
+        let page = of("page").and_then(Value::as_str);
         Nature {
-            page: Side::ALL.into_iter().find(|p| page.as_ref().and_then(Value::as_str) == Some(p.name())).unwrap_or(Side::Trees),
+            page: Side::ALL.iter().copied().find(|p| page == Some(p.name())).unwrap_or(Side::Trees),
             trees: Trees::opened(host, kept),
-            grass: Err(of("grass")),
-            cacti: Err(of("cacti")),
-            recipes: Recipes::opened(host.root, of("recipes").as_ref()),
+            pages: Pages::opened(kept),
+            recipes: Recipes::opened(host.root, of("recipes")),
         }
     }
 
@@ -87,8 +155,7 @@ impl Tab for Nature {
         let mut kept = self.trees.kept();
         if let Some(k) = kept.as_object_mut() {
             k.insert("page".into(), json!(self.page.name()));
-            k.insert("grass".into(), self.grass.as_ref().map_or_else(|k| json!(k), Grasses::kept));
-            k.insert("cacti".into(), self.cacti.as_ref().map_or_else(|k| json!(k), Cacti::kept));
+            self.pages.kept(k);
             k.insert("recipes".into(), self.recipes.kept());
         }
         Some(kept)
@@ -112,24 +179,10 @@ impl Tab for Nature {
                 }
             });
         }
-        match self.page {
-            Side::Trees => self.trees.ui(ui, host),
-            Side::Grass => {
-                if let Err(kept) = &self.grass {
-                    self.grass = Ok(Grasses::opened(host, kept.as_ref()));
-                }
-                if let Ok(g) = &mut self.grass {
-                    g.ui(ui, host, &mut self.recipes);
-                }
-            }
-            Side::Cacti => {
-                if let Err(kept) = &self.cacti {
-                    self.cacti = Ok(Cacti::opened(host, kept.as_ref()));
-                }
-                if let Ok(c) = &mut self.cacti {
-                    c.ui(ui, host, &mut self.recipes);
-                }
-            }
+        if self.page == Side::Trees {
+            self.trees.ui(ui, host);
+        } else {
+            self.pages.ui(self.page, ui, host, &mut self.recipes);
         }
     }
 }
@@ -141,11 +194,10 @@ impl Nature {
         if let Some(view) = &mut host.views.trees {
             view.cleared();
         }
-        match (to, &mut self.grass, &mut self.cacti) {
-            (Side::Trees, ..) => self.trees.moved(),
-            (Side::Grass, Ok(g), _) => g.come(host),
-            (Side::Cacti, _, Ok(c)) => c.moved(),
-            _ => {}
+        if to == Side::Trees {
+            self.trees.moved();
+        } else {
+            self.pages.come(to, host);
         }
     }
 }

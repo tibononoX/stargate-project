@@ -11,6 +11,7 @@ use super::leaves::{Leafing, card_for, spray_of};
 use super::wood::Wood;
 use super::{Level, Mesh, STRIDE, limb, mat};
 use crate::age::Age;
+use crate::climbers::lay::{SHARE, lay as climb};
 use crate::grow::aged::whole;
 use crate::grow::one::grown_in;
 use crate::grow::{Lies, ROUND, Skeleton, V3, add, cross, mul, sub, unit};
@@ -268,6 +269,9 @@ impl Meshing<'_> {
             }
         }
         self.woody(&mut m, &laid, mid, (share - thin).max(if mid { 60.0 } else { 180.0 }));
+        if let Some(c) = &o.climbers {
+            climb(&mut m, t, c, (whole(self.seed), self.age), mid, limit * SHARE);
+        }
         match &o.frond {
             Some(frond) => fronds(&mut m, t, frond, &o.cols, self.seed, &mut level, limit),
             None => {
@@ -322,7 +326,9 @@ pub fn tree_from(t: &Skeleton, o: &Matter, seed: f64, age: Age) -> Tree {
     // (Its foot at the ground: nothing under it is seen.)
     all_lo[1] = all_lo[1].max(0.0);
     let centre = mul(add(all_lo, all_hi), 0.5);
-    let radius = full.out.chunks_exact(STRIDE).filter(|c| c[1] >= 0.0).fold(0f64, |r, c| r.max(length([c[0] - centre[0], c[1] - centre[1], c[2] - centre[2]])));
+    // (With what climbs it at its middle level, laid by itself there: a dead tree's ivy passed the full one's ball by a twentieth.)
+    let climbs = mid.out.chunks_exact(STRIDE).filter(|c| round(c[9]) >= mat::ROPE);
+    let radius = full.out.chunks_exact(STRIDE).chain(climbs).filter(|c| c[1] >= 0.0).fold(0f64, |r, c| r.max(length([c[0] - centre[0], c[1] - centre[1], c[2] - centre[2]])));
     let narrow = |m: Mesh| m.out.iter().map(|v| *v as f32).collect();
     let leaf = o.frond.as_ref().map_or_else(|| o.leaf.numbers(&spray_of(t, o), card_for(t, o)), |f| f.numbers());
     Tree { full: narrow(full), mid: narrow(mid), bark: o.bark.col, crown: mul(add(lo, hi), 0.5), crown_size: mul(sub(hi, lo), 0.5), centre, radius, leaf, barks: o.bark.numbers() }

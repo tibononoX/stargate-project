@@ -1,6 +1,6 @@
 //! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, sown/kinds
 
-// A thing of a world's own kind lying far, seen by its pictures (their layer its kind, after today's), as today's plants are (made/pass_specks_corners):
+// A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
 // its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, never a rock's, wearing no snow.
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -37,7 +37,7 @@ fn main_() {
   }
   let own: vec3f = vec3f(a_how.x, a_how.y, a_more.x);
   let foot: vec3f = a_place.xyz;
-  let to: mat3x3f = sownLaid(i, own.x);
+  let to: mat3x3f = sownLaid(i, own.x, false);
   let centre: vec3f = foot + to * ball.xyz * size;
   var toward: vec3f = fr.u_eyeAt - centre;
   let off: f32 = length(toward);
@@ -45,7 +45,7 @@ fn main_() {
   let px: f32 = 2.0 * r * fr.u_focal / max(off, 0.01);
   // Its share of the dither: from where its model gives way; as its block came; gone as it is too small to be seen, and by how far they are drawn, each a little its own.
   let gone: f32 = clamp((px - 0.9) / 0.5, 0.0, 1.0) * (1.0 - clamp((off / a_more.z - 0.8 - 0.14 * own.z) / 0.06, 0.0, 1.0));
-  let shown: f32 = min(givenWay(kind, px), 1.0 * gone);
+  let shown: f32 = min(sownGiven(i, px), 1.0 * gone);
   let clip: vec4f = dr.u_see * vec4f(centre - fr.u_eyeAt, 1.0);
   let edge: vec2f = clip.w + 2.0 * px / sp.u_window * clip.w;
   let where_: i32 = i32(a_own.y + 0.5);
@@ -55,7 +55,7 @@ fn main_() {
   let snow: f32 = snowOn(cover, now, (where_ >> 6u));
   let look_: vec4f = sownKinds.looks[i * 2 + i32(south)];
   let chance_: f32 = clamp((own.y - 0.82) / 0.34, 0.0, 0.999);
-  if (shown <= 0.0 || clip.w <= 0.0 || any((abs(clip.xy) > edge)) || !thereNow(kind, snow, now, chance_) || chance_ >= look_.w) {
+  if (shown <= 0.0 || clip.w <= 0.0 || any((abs(clip.xy) > edge)) || !thereNow(sownAs(i), snow, now, chance_) || !sownNow(i, south, a_own.w, now, snow, chance_)) {
     return;
   }
   // (As near as its ball's near side: its own ground never hides its foot.)
@@ -77,7 +77,7 @@ fn main_() {
   v_centre = centre;
   // (Its radius; how soft its light's edges are, the smaller the softer; how much of a pixel it fills where it is less than one; how thick its wood is there.)
   v_ball = vec4f(r, mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), a_more.y);
-  v_tintA = look_.xyz * fr.u_leaves[12] * own.y;
+  v_tintA = look_.xyz * own.y;
   v_tintB = vec3f(0.0);
   // (A plant's model wears no snow, as the trees' don't.)
   v_snow = 0.0;

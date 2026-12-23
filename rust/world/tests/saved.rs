@@ -116,16 +116,20 @@ fn a_world_s_cacti_are_made_from_their_forms() {
 /// thing Saved untouched writes the code's numbers as they are.
 #[test]
 fn each_family_s_rows_are_its_things_numbers() {
+    let mut off = Vec::new();
     for (family, things) in FAMILIES {
         let rows = rows_of(family);
         for thing in things {
             let numbers = CODE.of(family, thing).unwrap();
             assert_eq!(numbers.iter().map(|(n, _)| *n).collect::<Vec<_>>(), rows.iter().map(|r| r.key).collect::<Vec<_>>(), "{family} {thing}");
             for (row, (_, v)) in rows.iter().zip(&numbers) {
-                assert!(row.holds(v), "{family} {thing}: {} {v:?} not within {:?} on {}", row.key, row.ends, row.step);
+                if !row.holds(v) {
+                    off.push(format!("{family} {thing}: {} {v:?} not within {:?} on {}", row.key, row.ends, row.step));
+                }
             }
         }
     }
+    assert!(off.is_empty(), "{}", off.join("\n"));
     let r = rows_of("grass")[0];
     assert_eq!((r.snapped(0.1 + 0.2), r.snapped(-1.0), r.snapped(9.0)), (0.3, r.ends[0], r.ends[1]));
     assert!(!r.holds(&[0.3]) && !r.holds(&[0.5, 0.3]) && !r.holds(&[0.3, 0.3001]));

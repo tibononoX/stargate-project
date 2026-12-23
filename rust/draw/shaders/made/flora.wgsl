@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, culms, dhd, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, trip, world
+//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, climbers, trip, world
 
 var<private> p_at: vec4f;
 
@@ -573,7 +573,7 @@ fn leafy(m: i32) -> bool {
 
 // A flower's head: a cup, a spike, an umbel, a globe (make.ts, flower), a bud of its form.
 fn head(m: i32) -> bool {
-  return m == 40 || m == 41 || m == 42 || m == 43;
+  return m == 40 || m == 41 || m == 42 || m == 43 || m == 61;
 }
 
 // What its year_trees makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -774,6 +774,9 @@ fn offBlade(m: i32, uv: vec2f) -> bool {
 fn cutFlora(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
+  }
+  if (m >= 64) {
+    return climbCut_(m, uv, v_k_trees, tr.u_shares[v_h].x);
   }
   if (head(m)) {
     return offHead(m, uv, is);
@@ -1034,6 +1037,9 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
     *foliage = 1.0;
     let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
     return year_trees(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+  }
+  if (mat >= 64) {
+    return climbPaint_(mat, uv, colour, k, year_trees(vec3f(1.0), uv, k, is), foliage);
   }
   if (mat == 18 || mat == 19) {
     *foliage = 1.0;
@@ -1747,6 +1753,9 @@ fn cutFlora_bake(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
   }
+  if (m >= 64) {
+    return climbCutFar_(m, uv, v_k_bake, tr.u_shares[v_h].x);
+  }
   if (head(m)) {
     return offHead(m, uv, is);
   }
@@ -2006,6 +2015,9 @@ fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, 
     *foliage = 1.0;
     let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
     return year_bake(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+  }
+  if (mat >= 64) {
+    return climbPaint_(mat, uv, colour, k, year_bake(vec3f(1.0), uv, k, is), foliage);
   }
   if (mat == 18 || mat == 19) {
     *foliage = 1.0;
@@ -2489,6 +2501,9 @@ fn cutFlora_shady(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
   }
+  if (m >= 64) {
+    return climbCut_(m, uv, v_k_shady, tr.u_shares[v_h].x);
+  }
   if (head(m)) {
     return offHead(m, uv, is);
   }
@@ -2854,7 +2869,7 @@ fn painted_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: p
 }
 
 fn leafy_plant(m: i32) -> bool {
-  return m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
+  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
 }
 
 // What its year_plant makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -2981,6 +2996,9 @@ fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
   }
+  if (m >= 60) {
+    return offHerb_(m, uv, is);
+  }
   if (head(m)) {
     return offHead(m, uv, is);
   }
@@ -2993,6 +3011,9 @@ fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {
   }
   if (is == 2) {
     return uv.x < 0.12 || heads_plant(uv, vec2f(7.0, 2.5), 0.22);
+  }
+  if (m == 55) {
+    return offSpray_(uv);
   }
   if (smallLeaves(m)) {
     return leafOf_plant(m, uv) < 0;
@@ -3077,6 +3098,24 @@ fn year_plant(col: vec3f, uv: vec2f, k: f32, is: i32) -> vec3f {
 // As painted_plant(), with the flora's barks (small scales; a pine's grey plates below, thin orange flakes above), twigs and needles, and the year_plant.
 fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {
   *foliage = 0.0;
+  if (mat == 46) {
+    return fungusPaint(uv, colour, k);
+  }
+  if (mat == 56) {
+    return grownBark(at, colour, sun, n);
+  }
+  if (mat == 55) {
+    *foliage = 1.0;
+    let tone: f32 = sprayTone_(uv);
+    if (tone < 0.0) {
+      return colour * -tone;
+    }
+    return year_plant(colour * tone, uv, k, is);
+  }
+  if (mat >= 60) {
+    *foliage = 1.0;
+    return herbHead_(mat, uv, year_plant(herbTone_(mat, uv, colour), uv, k, is), is);
+  }
   if (mat == 30 || mat == 31) {
     let n0: vec3f = (*n);
     let A: vec3f = normalize(colour);
@@ -3107,8 +3146,9 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
     return tr.u_bark * (0.92 + 0.14 * fbm_plant(vec2f(uv.x * 3.0, uv.y * 0.6))) * (1.0 - 0.35 * smoothstep(0.43, 0.5, d));
   }
   if (mat == 33) {
-    let q: vec3f = at * 4.0;
+    let q: vec3f = at * 9.0;
     let f: f32 = fbm3_plant(q);
+    *foliage = 1.0;
     return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant(q * 3.0)), smoothstep(0.3, 0.55, f) * 0.8 + 0.12);
   }
   // A cactus's skin: ribs (u: a crest at each whole number), pale stars of spines along their crests every few centimetres; a pad's, dotted
@@ -3141,7 +3181,7 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
     var c: vec3f = tr.u_bark * (0.78 + 0.32 * vn3_plant(at * 70.0)) * (0.9 + 0.15 * fbm3_plant(at * 12.0));
     var t1_: vec3f;
     if (tr.u_blooms[v_h].w > 0.0) {
-      t1_ = mix(c, tr.u_blooms[v_h].xyz, smoothstep(0.6, 0.68, vn3_plant(at * 55.0 + 3.1)) * min(1.0, tr.u_blooms[v_h].w * 2.0));
+      t1_ = mix(c, tr.u_blooms[v_h].xyz, herbDots_(at) * min(1.0, tr.u_blooms[v_h].w * 2.0));
     } else {
       t1_ = c;
     }
@@ -3344,7 +3384,7 @@ fn cut_plantshade(m: i32, uv: vec2f) -> bool {
 }
 
 fn leafy_plantshade(m: i32) -> bool {
-  return m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
+  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
 }
 
 // What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -3471,6 +3511,9 @@ fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
   }
+  if (m >= 60) {
+    return offHerb_(m, uv, is);
+  }
   if (head(m)) {
     return offHead(m, uv, is);
   }
@@ -3483,6 +3526,9 @@ fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {
   }
   if (is == 2) {
     return uv.x < 0.12 || heads_plantshade(uv, vec2f(7.0, 2.5), 0.22);
+  }
+  if (m == 55) {
+    return offSprayShade_(uv);
   }
   if (smallLeaves(m)) {
     return leafOf_plantshade(m, uv) < 0;

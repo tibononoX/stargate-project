@@ -15,6 +15,7 @@ use world::numbers::covers::{COVERS, Cover, covers_of};
 use world::numbers::grass::{FORMS, Forms, NAMES, WorldGrass, grass_with, where_grows};
 use world::worlds::Placed;
 
+use crate::families::nature::Page;
 use crate::families::nature_help::HELP;
 use crate::families::recipes::Recipes;
 use crate::families::rows::{REACHES, buttons, fact, pick, words};
@@ -99,8 +100,8 @@ pub struct Grasses {
     open: [bool; 2],
 }
 
-impl Grasses {
-    pub fn opened(host: &Host<'_>, kept: Option<&serde_json::Value>) -> Grasses {
+impl Page for Grasses {
+    fn opened(host: &Host<'_>, kept: Option<&serde_json::Value>) -> Grasses {
         let of = |k: &str| kept.and_then(|v| v.get(k));
         Grasses {
             of: host.views.world.flown.which(),
@@ -121,9 +122,44 @@ impl Grasses {
             open: of("sections").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or([true, false]),
         }
     }
-    pub fn kept(&self) -> serde_json::Value {
+    fn kept(&self) -> serde_json::Value {
         serde_json::json!({ "form": self.form.map(|f| NAMES[f]), "only": self.only, "reach": self.reach, "sections": self.open })
     }
+    /// Its kind alone again if it was, the view where it grows.
+    fn come(&mut self, host: &mut Host<'_>) {
+        self.alone(host);
+        self.go(host);
+    }
+    /// The world's grass; the kind chosen, its form, its facts, where it grows, its pictures; its form's recipe under them.
+    fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, recipes: &mut Recipes) {
+        self.beat(host, recipes.rested());
+        look::heading(ui, "The world");
+        let name = host.views.world.here().world;
+        match &self.made {
+            None => fact(ui, "World", &format!("{name}: making its grass…"), look::SECOND),
+            Some(None) => fact(ui, "World", &format!("{name}: no grass, nothing grows here"), look::SECOND),
+            Some(Some(g)) => fact(ui, "World", &format!("{name}, {} kinds of grass", g.kinds.len()), look::TEXT),
+        }
+        if self.made.is_none() {
+            return;
+        }
+        self.choice(ui, host, recipes);
+        let form = self.form.unwrap_or(0);
+        if self.kind.is_some() {
+            self.in_view(ui, host);
+            self.facts(ui);
+            self.pictures(ui);
+        } else if look::section(ui, "About it", &mut self.open[0]) {
+            let (f, listed) = (&FORMS[form], |v: Vec<String>| v.join(", ").to_lowercase());
+            fact(ui, "Family", &words(&format!("{:?}", f.family)), look::TEXT);
+            fact(ui, "Habits", &listed(f.habits.iter().map(|h| words(&format!("{h:?}"))).collect()), look::TEXT);
+            fact(ui, "Blades", &listed(f.sections.iter().map(|s| words(&format!("{s:?}"))).collect()), look::TEXT);
+            fact(ui, "Seed heads", &listed(f.forms.iter().map(|h| words(&format!("{h:?}"))).collect()), look::TEXT);
+        }
+        recipes.ui(ui, host, ("grass", form), &HELP);
+    }
+}
+impl Grasses {
     fn place(host: &Host<'_>) -> Arc<Placed> {
         host.views.world.flown.over.place().clone()
     }
@@ -146,11 +182,6 @@ impl Grasses {
         if let Some(v) = &mut host.views.trees {
             v.sown.alone(self.kind.filter(|_| self.only));
         }
-    }
-    /// Its page come back to: its kind alone again if it was, the view where it grows.
-    pub fn come(&mut self, host: &mut Host<'_>) {
-        self.alone(host);
-        self.go(host);
     }
 
     /// Each frame: answers taken, the view told; never waits. `tried`: every form as tried, once it rests.
@@ -228,36 +259,8 @@ impl Grasses {
     }
 }
 
-/// The page: the world's grass; the kind chosen, its form, its facts, where it grows, its pictures; its form's recipe under them.
+/// The page's parts: the kind chosen, its form, its facts, where it grows, its pictures.
 impl Grasses {
-    pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, recipes: &mut Recipes) {
-        self.beat(host, recipes.rested());
-        look::heading(ui, "The world");
-        let name = host.views.world.here().world;
-        match &self.made {
-            None => fact(ui, "World", &format!("{name}: making its grass…"), look::SECOND),
-            Some(None) => fact(ui, "World", &format!("{name}: no grass, nothing grows here"), look::SECOND),
-            Some(Some(g)) => fact(ui, "World", &format!("{name}, {} kinds of grass", g.kinds.len()), look::TEXT),
-        }
-        if self.made.is_none() {
-            return;
-        }
-        self.choice(ui, host, recipes);
-        let form = self.form.unwrap_or(0);
-        if self.kind.is_some() {
-            self.in_view(ui, host);
-            self.facts(ui);
-            self.pictures(ui);
-        } else if look::section(ui, "About it", &mut self.open[0]) {
-            let (f, listed) = (&FORMS[form], |v: Vec<String>| v.join(", ").to_lowercase());
-            fact(ui, "Family", &words(&format!("{:?}", f.family)), look::TEXT);
-            fact(ui, "Habits", &listed(f.habits.iter().map(|h| words(&format!("{h:?}"))).collect()), look::TEXT);
-            fact(ui, "Blades", &listed(f.sections.iter().map(|s| words(&format!("{s:?}"))).collect()), look::TEXT);
-            fact(ui, "Seed heads", &listed(f.forms.iter().map(|h| words(&format!("{h:?}"))).collect()), look::TEXT);
-        }
-        recipes.ui(ui, host, ("grass", form), &HELP);
-    }
-
     /// Which of the world's kinds; or which form, the world's kinds of it counted, one it has none of too: its numbers are every world's.
     fn choice(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, recipes: &Recipes) {
         look::heading(ui, "The kind");

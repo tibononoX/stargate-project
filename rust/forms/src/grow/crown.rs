@@ -9,6 +9,8 @@ use base::sums::{atan2, cos, length, power, round, sin};
 use super::{At, Node, ROUND, Skeleton, V3, add, aside, cross, dot, finished, joint, mul, or_one, outline_at, rot, sub, unit};
 use crate::species::Genes;
 
+pub mod shrub;
+
 const GOLDEN: f64 = 2.39996;
 /// The most a shoot turns from one joint to the next, radians: a bough bends, it doesn't loop.
 const TURN: f64 = 0.42;
@@ -93,6 +95,10 @@ struct Crown<'a> {
     led: bool,
     stems: u32,
     turn: f64,
+    /// No shoot goes lower, m.
+    floor: f64,
+    /// The most joints a bud grows in a year.
+    spurt: f64,
     n: Vec<Node>,
     room: Room,
 }
@@ -102,7 +108,7 @@ pub(crate) fn grow(seed: u32, g: &Genes) -> Skeleton {
     // (Its shoots end some way past the last room they reached, its leaves past them.)
     let (high, half, y0) = (g.tall - step, (step * 1.5).max(g.wide / 2.0 - 1.6 * step), g.tall * g.base);
     let room = Room { cell: 4.0 * step, cells: Cells::default(), at: Vec::new(), taken: 0 };
-    let mut c = Crown { g, r: Stream::new(seed, 7), step, high, half, y0, led: g.lead > 0.52, stems: 1, turn: 0.0, n: Vec::new(), room };
+    let mut c = Crown { g, r: Stream::new(seed, 7), step, high, half, y0, led: g.lead > 0.52, stems: 1, turn: 0.0, floor: 0.6f64.min(high * 0.1), spurt: if g.lead > 0.52 { 2.0 } else { 5.0 }, n: Vec::new(), room };
     c.fill();
     c.stem();
     // (Several trunks share what one would have: some years more, to reach as high.)
@@ -222,7 +228,7 @@ impl Crown<'_> {
     /// How much room there is for all that stands on each joint, down to the foot; then the vigour back up, more to the leader: which buds grow, by how
     /// many joints.
     fn shared(&mut self, buds: &[Bud]) -> Vec<(usize, u32)> {
-        let (g, led) = (self.g, self.led);
+        let (g, led, most) = (self.g, self.led, self.spurt);
         let n = &mut self.n;
         let mut own: Vec<Vec<usize>> = vec![Vec::new(); n.len()];
         for node in n.iter_mut() {
@@ -240,7 +246,6 @@ impl Crown<'_> {
         }
         let mut v = vec![0.0; n.len()];
         v[0] = g.vigour * n[0].q;
-        let most: f64 = if led { 2.0 } else { 5.0 };
         let mut grown = Vec::new();
         for i in 0..n.len() {
             let node = &n[i];
@@ -307,7 +312,7 @@ impl Crown<'_> {
                 way = unit(add(mul(was, cos(TURN)), mul(unit(sub(way, mul(was, c))), sin(TURN))));
             }
             let p = add(self.n[on].p, mul(way, step));
-            if p[1] < 0.6f64.min(self.high * 0.1) {
+            if p[1] < self.floor {
                 break;
             }
             let i = joint(&mut self.n, p, way, on as At, order, year + 1);

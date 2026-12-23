@@ -8,8 +8,9 @@ use desk::card::Card;
 use desk::told::{By, Told};
 
 /// Each page turned to shows its own in the one view, wherever the last one had sent the eye: the grass, laid in whole, the eye down where it
-/// grows, far from the gate; the four low cacti by the gate, on the card; the trees' row, dressed; the grass again where it was. What was tried
-/// on a page is still tried after the others.
+/// grows, far from the gate; the four low cacti by the gate, on the card; the trees' row, dressed; a mushroom from near, the eye down by it, the world's
+/// grass out of its way; the stones' five; a climber's twelve trees, each turned its own way; the bamboo; the grass again where it was. What was tried on a page is
+/// still tried after the others.
 #[test]
 fn a_page_turned_to_shows_its_own() {
     let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
@@ -32,7 +33,7 @@ fn a_page_turned_to_shows_its_own() {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                 let mut host = Host { views: &mut *views, pool: &pool, toast: &mut toast, keyed: true, ctx: &ctx, root: &root, front: ascended::tabs::Which::Nature };
                 let kept = serde_json::json!({
-                    "page": "Grass", "shows": "Its ages", "cacti": { "form": 7, "shown": 2 },
+                    "page": "Grass", "shows": "Its ages", "cacti": { "form": 7, "shown": 2 }, "stones": { "form": 0, "shown": 3 }, "climbers": { "shown": 2 },
                     "recipes": { "tried": { "low-cacti": { "cholla": { "parts": [30.0, 50.0] } } } },
                 });
                 let n = nature.get_or_insert_with(|| Nature::opened(&mut host, Some(&kept)));
@@ -63,5 +64,13 @@ fn a_page_turned_to_shows_its_own() {
     until(&mut views, "the cacti by the gate", Some(Side::Cacti), &cacti);
     let trees = |v: &View| !eye(v).0 && v.stood.told(0).is_some() && v.stood.waits().is_none();
     until(&mut views, "the trees' row", Some(Side::Trees), &trees);
+    // (What is small: five kinds on the card, the eye let within a metre of it and of its ground, no grass over it.)
+    let small = |v: &View| !eye(v).0 && v.flown.shown_kinds().len() == 5 && v.orbit.as_ref().is_some_and(|o| o.close) && v.stood.waits().is_none();
+    let near = |v: &View| small(v) && eye(v).1 < 1.5 && !v.grown.grass && v.flown.high() < 1.0;
+    until(&mut views, "a mushroom from near", Some(Side::Mushrooms), &near);
+    until(&mut views, "the stones", Some(Side::Stones), &|v: &View| small(v) && eye(v).1 > 1.5);
+    let stood = |n: usize| move |v: &View| !v.orbit.as_ref().is_some_and(|o| o.close) && (0..n).all(|k| v.stood.told(k).is_some()) && v.stood.waits().is_none();
+    until(&mut views, "a climber's twelve trees", Some(Side::Climbers), &stood(12));
+    until(&mut views, "the bamboo", Some(Side::Bamboo), &stood(1));
     until(&mut views, "the grass again", Some(Side::Grass), &grass);
 }

@@ -157,7 +157,7 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
     for l in things.big_tiles().filter(|(t, _)| near.holds(*t)).flat_map(|(_, lying)| lying.iter().skip(near.share).step_by(SHARES)) {
         let (Some(at), Some(ball)) = (near.on(l.face, l.cell), things.ball(l.kind)) else { continue };
         let what = match model_of(l.kind) {
-            Model::Rock(_) => "ROCKS",
+            Model::Stone(_) => "ROCKS",
             Model::Plant(_) => "BUSHES",
             Model::Tuft => continue,
         };

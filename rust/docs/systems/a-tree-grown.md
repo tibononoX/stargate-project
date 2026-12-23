@@ -10,6 +10,7 @@ One tree of a species, by its own number, at an age: its wood, joint by joint (w
 - `forms/src/grow/mod.rs`
 - `forms/src/grow/one.rs`
 - `forms/src/grow/crown.rs`
+- `forms/src/grow/crown/shrub.rs`
 - `forms/src/grow/spire.rs`
 - `forms/src/grow/plume.rs`
 - `forms/src/grow/aged.rs`
@@ -19,9 +20,9 @@ One tree of a species, by its own number, at an age: its wood, joint by joint (w
 - `forms/tests/grown.rs`
 - `forms/tests/sag.rs`
 
-**Door**: `grow::one`: `grown`, `grown_in`, `Grown`; `grow::sag`: `sagged`; `grow`: `Skeleton`, `Joint`, `Props`, `Lies`, `At`, `V3` and its sums (`add`, `sub`, `mul`, `dot`, `cross`, `unit`, `rot`), `outline_at`; `grow::breaks`: `Cut` (`at`, `far`).
+**Door**: `grow::one`: `grown`, `grown_in`, `Grown`; `grow::sag`: `sagged`; `grow`: `Skeleton`, `Joint`, `Props`, `Lies`, `At`, `V3` and its sums (`add`, `sub`, `mul`, `dot`, `cross`, `unit`, `rot`), `outline_at`; `grow::breaks`: `Cut` (`at`, `far`); `grow::shrub`: `Bush` (how one shrub grows), `grow`.
 
-Door sum: `685dc9dd`
+Door sum: `c732485d`
 
 ## In and out
 
@@ -32,6 +33,7 @@ In: a species whole (`Whole`), the tree's number in it (0: the species as it is 
 `one::grown`: the species' numbers at that age, then this tree's own (so much taller, broader, more bent, by its seed); grown by its build, checked (`stands`), grown again with other draws when the check finds a fault, six times at most; then aged.
 
 - **A crown** (`crown.rs`, Palubicki's way, 2009): its free room is some thousands of points in its outline, kept in cells. Its bare stem first. Then year after year: the room near last year's wood is taken; each bud is given the free points it sees nearest; how much each joint has over it is summed down to the foot, and the tree's vigour shared back up, more to the leader; buds with enough grow by one to five joints, turning to their room, up, and a little at random; each shoot's end shades a widening pyramid under it, and boughs left in the dark fall. In the end boughs alone low on the trunk, and long ones all but bare, go.
+- **A shrub** (`crown/shrub.rs`, the Rust game's alone: [a world's bushes](plants-made.md)): a crown's own room, buds, shared vigour and shade, but from the foot and of any size, a mat's as a hazel's: its joints are as long as its room asks, some 500 a shrub. Its stems, one to forty, sprout by the golden angle round its foot over the years, each going its own way (up, out in a vase, arched over, along the ground) till it is in its crown's room, then a bud among the others; some die, lose their tops and stay bare, most live. So many of a year's shoots end, in a flower mostly, and those beside them go on (`forks`): a manzanita's crooks, an elder's forks. Shorn to a slope and leaning to its lee, or bitten level but for the leader that got away. Its skeleton's first joint is nothing, each stem's foot a joint without a parent.
 - **A spire** (`spire.rs`): a straight stem, rings of boughs as long as its outline asks there, sagging, their ends turned up, twigs to both sides.
 - **A palm, a tree fern** (`plume.rs`): a stem as thick all along, its tuft's place at its end; a **forked tree**: each end divides in two or three, again and again.
 - `finished` (`mod.rs`): the living joints alone, their lines eased, each as thick as what it bears asks (the pipe model), a swollen trunk's own shape; what the check reads.
@@ -60,4 +62,4 @@ Some 50 ms a crown on one thread (measured over the test's 2,891), nearly all of
 
 ## State
 
-Written on 2026-12-20. Meshed by [a tree meshed](a-tree-meshed.md); not yet called by the game.
+Written on 2026-12-20; the shrubs on 2026-12-23. Meshed by [a tree meshed](a-tree-meshed.md); not yet called by the game.

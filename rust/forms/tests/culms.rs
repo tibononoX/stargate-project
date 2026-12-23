@@ -200,7 +200,8 @@ fn each_form_within_its_sizes() {
         // (Its leaf long and narrow, whole; its nodes' numbers shares.)
         let l = &w.matter.leaf;
         assert!((0.04..=0.4).contains(&l.long) && (0.005..=0.08).contains(&(l.long * l.ratio)) && l.lobes == 0.0 && l.teeth == 0.0, "{at}: {l:?}");
-        assert!(m.tree.barks.iter().all(|b| (0.0..=1.0).contains(b)), "{at}: {:?}", m.tree.barks);
+        // (The last tells its paint is its own: `culms.wgsl`.)
+        assert!(m.tree.barks[..11].iter().all(|b| (0.0..=1.0).contains(b)) && m.tree.barks[11] == -1.0, "{at}: {:?}", m.tree.barks);
         // (Its culms 15 % round their middle, its internodes' mean some decimetres.)
         let culms = laid(&g, w.seed, 0, Age::Grown).culms;
         for c in culms.iter().filter(|c| !c.shoot()) {

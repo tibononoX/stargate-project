@@ -1,9 +1,9 @@
-//! The Nature Viewer's Helpbook page and its "?"s (`families::nature`, its tab; its pages: `trees`, `grass`, `cacti`; the numbers under them:
-//! `recipes`): what each of its parts does, and its keys.
+//! The Nature Viewer's Helpbook page and its "?"s (`families::nature`, its tab, and its pages; the numbers under them: `recipes`): what each of its
+//! parts does, and its keys.
 use ui::help::{Key, Page, Part, Verb};
 
 pub const HELP: Page = Page {
-    about: "What grows on the world, as the Rust game makes it, a page a family, in a view of its own; under the grass and the cacti, their forms' numbers, tried and Saved.",
+    about: "What grows on the world, as the Rust game makes it, a page a family, in a view of its own; under every page but the trees', its forms' numbers, tried and Saved.",
     parts: &[
         Part { name: "The world", does: "The world the view runs; its species, one a kind it fills (oak, spruce, palm...), as its numbers choose them." },
         Part { name: "Species", does: "Which of the world's species: its kind, its seed." },
@@ -15,7 +15,7 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "Grown in it",
-            does: "In a patch of forest or of a biome, which of the world's own grow in the view: its trees, its grass, today's rocks and small plants (to be replaced). Those to come, faint, as each family is made.",
+            does: "In a patch of forest or of a biome, which of the world's own grow in the view, each by its box: its trees (its bamboos, its tall cacti and what climbs them with them), its bushes, its grass, its small plants, its mushrooms, its low cacti, its stones, and its dead wood, driftwood and termites' mounds.",
         },
         Part {
             name: "Round them",
@@ -49,7 +49,7 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "Page",
-            does: "Its trees, its grass or its cacti, in the same view. Each page: what this world has, then the numbers of the form chosen, for every world, with their Saved. The trees are only looked at: their numbers are tried, never saved.",
+            does: "Which family: its trees, its grass, its cacti, its bamboo, its small plants, its mushrooms, what climbs its trees, its stones, in the same view. Each page: what this world has, then the numbers of the form chosen, for every world, with their Saved. The trees are only looked at: their numbers are tried, never saved.",
         },
         Part {
             name: "Patch size",
@@ -87,6 +87,48 @@ pub const HELP: Page = Page {
         Part {
             name: "Cacti: seed",
             does: "Which of a low form, by its seed: 1 is the world's own where it has that form; each other number another of it, made on the same place.",
+        },
+        Part {
+            name: "Bamboo: the form",
+            does: "One of the five bamboos (thicket, giant, thorned, grove, mountain), grown on the world as it grows its own in its monsoon forests, or as it would there. Here: the world's own.",
+        },
+        Part {
+            name: "Bamboo: shown",
+            does: "One clump (or a grove's culms), its seven ages, or twelve of its form, in rows 60 m south of the gate, the world's own trees and things cleared 30 m round them.",
+        },
+        Part {
+            name: "Small plants: the form",
+            does: "One of the 36 forms: ferns, flowers, creepers, moss, cushions, big leaves, what is like grass, what stands in water. Here: one the world grows (22 kinds at most, by its nine sorts of places), shown as it grows it; any other, as it would grow where it is at home.",
+        },
+        Part {
+            name: "Mushrooms: the form",
+            does: "One of the seven forms, each a group of its caps. Here: one the world has in its woods or its moist meadows (four at most), shown as it has it; any other, as it would grow there.",
+        },
+        Part { name: "Stones: the rock", does: "One of the nine rocks. Here: one the world's stones are of (its bedrock, and what else its crust makes), shown as it lies there." },
+        Part {
+            name: "Stones: how it came",
+            does: "What broke it and brought it: fallen from a cliff, carried by ice, rolled by a river or the sea, weathered where it lies... Its size, its wear and how deep it sits are by this. Here: one of this rock's on this world.",
+        },
+        Part {
+            name: "Small: shown",
+            does: "One; twelve, from the least it stands at in the world to the most; five of its form, each by the next seed; a stone's own shapes, a kind having up to four. By the gate, the world's own cleared round them; the eye comes as near as 25 cm.",
+        },
+        Part { name: "Small: seed", does: "Which of the form, by its seed: 1 is the world's own where it has that form; each other number another of it, made on the same place." },
+        Part {
+            name: "Small: round",
+            does: "The world's own grass, bushes, small plants and stones among them, as they stand in it; or left out, to see them whole. Its trees stand 30 m off either way.",
+        },
+        Part {
+            name: "Climbers: the form",
+            does: "One of the nine that climb a tree or hang from it: lianas, twiners, ivy, shingle climbers, beard lichens, hanging moss, perched rosettes, shelf fungi, aerial roots. Here: one that grows on some of this world's trees.",
+        },
+        Part {
+            name: "Climbers: on",
+            does: "Which of the world's trees it is shown on, that one only looked at. Carries it: the world grows it there. On any other, it is made for the place that tree stands in.",
+        },
+        Part {
+            name: "Climbers: shown",
+            does: "One tree, or its seven ages, with all that can grow on it; twelve trees, each with its own share of it, as they stand in the world; or the nine forms, each alone on a tree of its own.",
         },
     ],
     keys: &[

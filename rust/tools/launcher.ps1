@@ -4,7 +4,8 @@
 # worktree's target, opens the game, rebuilds it on save and opens it again where it was).
 #
 # It only reads the other worktrees (git with --no-optional-locks, their files' times, the processes running) and starts their own
-# dev.ps1, which builds into their own target; it never switches a branch nor writes in their folders.
+# dev.ps1, which builds into their own target; it never switches a branch nor writes in their folders. What it deletes there is asked first, and
+# only their caches (tools/caches.ps1: rust/cache, rust/target).
 #
 # From rust/:  .\tools\launcher.ps1            the window
 #              .\tools\launcher.ps1 -List      the same, printed
@@ -228,6 +229,12 @@ function Get-Tree([string]$dir, [string]$branch, $commit, $sessions) {
 
 }
 . $Data
+$Rules = Join-Path $PSScriptRoot 'caches.ps1'
+. $Rules
+# The folder of builds beside the repository, one folder a session (CARGO_TARGET_DIR).
+$BuildRoot = Join-Path (Split-Path -Parent $Repo) 'stargate-build'
+# Where the graphics driver keeps every program's shaders.
+$LocalData = Get-LocalData
 
 # ---- What is open: the game's copies, the dev runners, Stargate 3D Dev ----
 
@@ -541,6 +548,14 @@ namespace Builds {
             SetForegroundWindow(w);
         }
     }
+    /// <summary>A dropdown's list, drawn flat in the colours given.</summary>
+    public class Flat : ToolStripProfessionalRenderer {
+        Color back, lit, edge;
+        public Flat(Color back, Color lit, Color edge) { this.back = back; this.lit = lit; this.edge = edge; RoundedEdges = false; }
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) { using (var b = new SolidBrush(back)) e.Graphics.FillRectangle(b, e.AffectedBounds); }
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) { using (var p = new Pen(edge)) e.Graphics.DrawRectangle(p, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1); }
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) { using (var b = new SolidBrush(e.Item.Selected ? lit : back)) e.Graphics.FillRectangle(b, new Rectangle(1, 0, e.Item.Width - 2, e.Item.Height)); }
+    }
     public class Frame : Form {
         public int Grip = 8;
         public bool Full;
@@ -796,6 +811,22 @@ foreach ($col in @(@('Play', 100), @('Close', 84))) {
     $null = $grid.Columns.Add($column)
 }
 $cut = 7
+function Show-CellButton($e, [string]$text, [bool]$main, [bool]$chosen) {
+    $b = $e.CellBounds
+    $x = $b.Left + 8; $y = $b.Top + 9; $w = $b.Width - 16; $h = $b.Height - 18
+    $pts = [Drawing.Point[]]@(
+        (New-Object Drawing.Point(($x + $cut), $y)), (New-Object Drawing.Point(($x + $w), $y)), (New-Object Drawing.Point(($x + $w), ($y + $h - $cut))),
+        (New-Object Drawing.Point(($x + $w - $cut), ($y + $h))), (New-Object Drawing.Point($x, ($y + $h))), (New-Object Drawing.Point($x, ($y + $cut))))
+    $e.Graphics.SmoothingMode = 'AntiAlias'
+    $box = New-Object Drawing.Rectangle($x, $y, $w, $h)
+    if ($main) {
+        $e.Graphics.FillPolygon((New-Object Drawing.SolidBrush($(if ($chosen) { [Drawing.Color]::White } else { $C.Cyan }))), $pts)
+        [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $text, $script:buttonFont, $box, $C.Ground, 'HorizontalCenter, VerticalCenter')
+    } else {
+        $e.Graphics.DrawPolygon((New-Object Drawing.Pen($C.Frame)), $pts)
+        [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $text, $form.Font, $box, $(if ($chosen) { $C.Text } else { $C.Second }), 'HorizontalCenter, VerticalCenter')
+    }
+}
 $grid.Add_CellPainting({
         param($s, $e)
         if ($e.RowIndex -lt 0) { return }
@@ -839,30 +870,8 @@ $grid.Add_CellPainting({
         $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($back)), $e.CellBounds)
         $e.Graphics.DrawLine((New-Object Drawing.Pen($C.Line)), $e.CellBounds.Left, $e.CellBounds.Bottom - 1, $e.CellBounds.Right, $e.CellBounds.Bottom - 1)
         $text = [string]$e.Value
-        if ($text) {
-            $b = $e.CellBounds
-            $x = $b.Left + 8; $y = $b.Top + 9; $w = $b.Width - 16; $h = $b.Height - 18
-            $pts = [Drawing.Point[]]@(
-                (New-Object Drawing.Point(($x + $cut), $y)), (New-Object Drawing.Point(($x + $w), $y)), (New-Object Drawing.Point(($x + $w), ($y + $h - $cut))),
-                (New-Object Drawing.Point(($x + $w - $cut), ($y + $h))), (New-Object Drawing.Point($x, ($y + $h))), (New-Object Drawing.Point($x, ($y + $cut))))
-            $e.Graphics.SmoothingMode = 'AntiAlias'
-            $box = New-Object Drawing.Rectangle($x, $y, $w, $h)
-            if ($name -eq 'Play' -and $text -ne 'Switch') {
-                $e.Graphics.FillPolygon((New-Object Drawing.SolidBrush($(if ($chosen) { [Drawing.Color]::White } else { $C.Cyan }))), $pts)
-                [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $text, $script:buttonFont, $box, $C.Ground, 'HorizontalCenter, VerticalCenter')
-            } else {
-                $e.Graphics.DrawPolygon((New-Object Drawing.Pen($C.Frame)), $pts)
-                [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $text, $grid.DefaultCellStyle.Font, $box, $(if ($chosen) { $C.Text } else { $C.Second }), 'HorizontalCenter, VerticalCenter')
-            }
-        }
+        if ($text) { Show-CellButton $e $text ($name -eq 'Play' -and $text -ne 'Switch') $chosen }
         $e.Handled = $true
-    })
-$grid.Add_MouseWheel({
-        param($s, $e)
-        if (-not $grid.Rows.Count) { return }
-        $i = $grid.FirstDisplayedScrollingRowIndex - [Math]::Sign($e.Delta)
-        $grid.FirstDisplayedScrollingRowIndex = [Math]::Max(0, [Math]::Min($grid.Rows.Count - 1, $i))
-        if ($bar) { $bar.Invalidate() }
     })
 $grid.Add_CellMouseEnter({ param($s, $e) if ($e.RowIndex -ge 0 -and $grid.Columns[$e.ColumnIndex].Name -in 'Play', 'Close' -and $grid.Rows[$e.RowIndex].Cells[$e.ColumnIndex].Value) { $grid.Cursor = 'Hand' } else { $grid.Cursor = 'Default' } })
 
@@ -889,65 +898,76 @@ Add-Hint 'Del' 'close it'
 Add-Hint 'F5' 'look again'
 Add-Hint 'F1' "the game's options"
 Add-Hint 'Ctrl+1-9' 'its tools'
+Add-Hint 'F2' 'caches'
 # (The tools of the row one is on, a line of their own over the keys: built from its folder, as its game is.)
 $toolsBar = New-Object Windows.Forms.FlowLayoutPanel
-$toolsBar.Dock = 'Top'; $toolsBar.Height = 36; $toolsBar.WrapContents = $false; $toolsBar.Padding = New-Object Windows.Forms.Padding(0, 2, 0, 0)
+$toolsBar.Dock = 'Fill'; $toolsBar.WrapContents = $false; $toolsBar.Padding = New-Object Windows.Forms.Padding(0, 2, 0, 0)
 $toolsLabel = New-Object Windows.Forms.Label
 $toolsLabel.Font = New-Font $titled 7.5; $toolsLabel.ForeColor = $C.Head; $toolsLabel.AutoSize = $true; $toolsLabel.Margin = New-Object Windows.Forms.Padding(0, 9, 6, 0)
 $toolsBar.Controls.Add($toolsLabel)
-$bottom.Controls.AddRange(@($hints, $toolsBar, $copies))
+$toolsRow = New-Object Windows.Forms.Panel
+$toolsRow.Dock = 'Top'; $toolsRow.Height = 36
+$toolsRow.Controls.Add($toolsBar)
+$bottom.Controls.AddRange(@($hints, $toolsRow, $copies))
 
-# The list's scroll bar, ours (none of Windows'): a thin track and its thumb, dragged, or a click above or below it a page; drawn only when the rows
-# are more than the window shows. The wheel moves them too.
-$bar = New-Object Windows.Forms.Panel
-$bar.Dock = 'Right'; $bar.Width = 14; $bar.Tag = @{ Grab = -1; Lit = $false }
-$bar.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'NonPublic,Instance').SetValue($bar, $true, $null)
-function Get-Scroll {
-    $total = $grid.Rows.GetRowCount('Visible')
-    $shown = [Math]::Max(1, $grid.DisplayedRowCount($false))
-    $top = $grid.ColumnHeadersHeight + 2
-    $track = [Math]::Max(1, $bar.ClientSize.Height - $top - 2)
+# A list's scroll bar, ours (none of Windows'): a thin track and its thumb, dragged, or a click above or below it a page; drawn only when the rows
+# are more than the list shows. The wheel moves them too.
+function Get-Scroll($b) {
+    $l = $b.Tag.List
+    $total = $l.Rows.GetRowCount('Visible')
+    $shown = [Math]::Max(1, $l.DisplayedRowCount($false))
+    $top = $l.ColumnHeadersHeight + 2
+    $track = [Math]::Max(1, $b.ClientSize.Height - $top - 2)
     $max = $total - $shown
     $thumb = if ($total) { [Math]::Max(28, [int]($track * $shown / $total)) } else { $track }
-    $first = [Math]::Max(0, $grid.FirstDisplayedScrollingRowIndex)
+    $first = [Math]::Max(0, $l.FirstDisplayedScrollingRowIndex)
     $y = $top + $(if ($max -gt 0) { [int](($track - $thumb) * [Math]::Min($first, $max) / $max) } else { 0 })
     return [pscustomobject]@{ Max = $max; Top = $top; Track = $track; Thumb = $thumb; Y = $y; Shown = $shown; First = $first }
 }
-function Set-Scroll([int]$first) {
-    $sc = Get-Scroll
+function Set-Scroll($b, [int]$first) {
+    $sc = Get-Scroll $b
     if ($sc.Max -le 0) { return }
-    $grid.FirstDisplayedScrollingRowIndex = [Math]::Max(0, [Math]::Min($sc.Max, $first))
-    $bar.Invalidate()
+    $b.Tag.List.FirstDisplayedScrollingRowIndex = [Math]::Max(0, [Math]::Min($sc.Max, $first))
+    $b.Invalidate()
 }
-$bar.Add_Paint({
-        param($s, $e)
-        $sc = Get-Scroll
-        if ($sc.Max -le 0) { return }
-        $x = [int](($s.Width - 4) / 2)
-        $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Line)), $x + 1, $sc.Top, 2, $sc.Track)
-        $lit = $s.Tag.Lit -or $s.Tag.Grab -ge 0
-        $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($(if ($lit) { $C.Cyan } else { $C.Frame }))), $x, $sc.Y, 4, $sc.Thumb)
-    })
-$bar.Add_MouseDown({
-        param($s, $e)
-        $sc = Get-Scroll
-        if ($sc.Max -le 0) { return }
-        if ($e.Y -ge $sc.Y -and $e.Y -lt $sc.Y + $sc.Thumb) { $s.Tag.Grab = $e.Y - $sc.Y; $s.Capture = $true }
-        elseif ($e.Y -lt $sc.Y) { Set-Scroll ($sc.First - $sc.Shown) }
-        else { Set-Scroll ($sc.First + $sc.Shown) }
-    })
-$bar.Add_MouseMove({
-        param($s, $e)
-        if ($s.Tag.Grab -lt 0) { return }
-        $sc = Get-Scroll
-        if ($sc.Track -le $sc.Thumb) { return }
-        Set-Scroll ([int][Math]::Round(($e.Y - $s.Tag.Grab - $sc.Top) * $sc.Max / ($sc.Track - $sc.Thumb)))
-    })
-$bar.Add_MouseUp({ param($s, $e) $s.Tag.Grab = -1; $s.Capture = $false; $s.Invalidate() })
-$bar.Add_MouseEnter({ $this.Tag.Lit = $true; $this.Invalidate() })
-$bar.Add_MouseLeave({ $this.Tag.Lit = $false; $this.Invalidate() })
-$grid.Add_Scroll({ $bar.Invalidate() })
-$grid.Add_Resize({ $bar.Invalidate() })
+function New-Bar($list) {
+    $b = New-Object Windows.Forms.Panel
+    $b.Dock = 'Right'; $b.Width = 14; $b.Tag = @{ Grab = -1; Lit = $false; List = $list }
+    $b.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'NonPublic,Instance').SetValue($b, $true, $null)
+    $b.Add_Paint({
+            param($s, $e)
+            $sc = Get-Scroll $s
+            if ($sc.Max -le 0) { return }
+            $x = [int](($s.Width - 4) / 2)
+            $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Line)), $x + 1, $sc.Top, 2, $sc.Track)
+            $lit = $s.Tag.Lit -or $s.Tag.Grab -ge 0
+            $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($(if ($lit) { $C.Cyan } else { $C.Frame }))), $x, $sc.Y, 4, $sc.Thumb)
+        })
+    $b.Add_MouseDown({
+            param($s, $e)
+            $sc = Get-Scroll $s
+            if ($sc.Max -le 0) { return }
+            if ($e.Y -ge $sc.Y -and $e.Y -lt $sc.Y + $sc.Thumb) { $s.Tag.Grab = $e.Y - $sc.Y; $s.Capture = $true }
+            elseif ($e.Y -lt $sc.Y) { Set-Scroll $s ($sc.First - $sc.Shown) }
+            else { Set-Scroll $s ($sc.First + $sc.Shown) }
+        })
+    $b.Add_MouseMove({
+            param($s, $e)
+            if ($s.Tag.Grab -lt 0) { return }
+            $sc = Get-Scroll $s
+            if ($sc.Track -le $sc.Thumb) { return }
+            Set-Scroll $s ([int][Math]::Round(($e.Y - $s.Tag.Grab - $sc.Top) * $sc.Max / ($sc.Track - $sc.Thumb)))
+        })
+    $b.Add_MouseUp({ param($s, $e) $s.Tag.Grab = -1; $s.Capture = $false; $s.Invalidate() })
+    $b.Add_MouseEnter({ $this.Tag.Lit = $true; $this.Invalidate() })
+    $b.Add_MouseLeave({ $this.Tag.Lit = $false; $this.Invalidate() })
+    $list.Tag = $b
+    $list.Add_Scroll({ $this.Tag.Invalidate() })
+    $list.Add_Resize({ $this.Tag.Invalidate() })
+    $list.Add_MouseWheel({ param($s, $e) Set-Scroll $s.Tag ($s.FirstDisplayedScrollingRowIndex - [Math]::Sign($e.Delta)) })
+    return $b
+}
+$bar = New-Bar $grid
 
 $form.Controls.AddRange(@($grid, $bar, $bottom, $top))
 
@@ -982,32 +1002,40 @@ function New-Button([string]$text, [bool]$main, [scriptblock]$does) {
 $browse = New-Button 'Browse' $false { Show-Options }
 $browse.Size = New-Object Drawing.Size(92, 28)
 $top.Controls.Add($browse)
+# At the right of the tools' line: what the game and its builds keep, to be deleted (F2).
+$keeps = New-Button 'Caches' $false { Show-Caches }
+$keeps.Dock = 'Right'; $keeps.Width = 92
+$keepsIn = New-Object Windows.Forms.Panel
+$keepsIn.Dock = 'Right'; $keepsIn.Width = 92; $keepsIn.Padding = New-Object Windows.Forms.Padding(0, 2, 0, 4)
+$keepsIn.Controls.Add($keeps)
+$toolsRow.Controls.Add($keepsIn)
 & $place
 
 # A question, in a window of ours as the rest (none of Windows' message boxes). Esc or Enter: no.
-function Show-Ask([string]$text, [string]$yes) {
+function Show-Ask([string]$text, [string]$yes, $over = $form, [string]$heading = 'BEFORE IT GOES ON', [int]$more = 0) {
     $d = New-Object Builds.Frame
     $d.Text = $Title
     Set-Framed $d
     $d.Font = $form.Font
-    $d.ClientSize = New-Object Drawing.Size(600, 200)
+    $d.ClientSize = New-Object Drawing.Size(600, (200 + $more))
     $d.StartPosition = 'CenterParent'
     $d.ShowInTaskbar = $false
     $d.KeyPreview = $true
     $d.Tag = $false
     $head = New-Object Windows.Forms.Label
-    $head.Text = 'BEFORE IT GOES ON'; $head.Font = New-Font $titled 8.5; $head.ForeColor = $C.Head; $head.AutoSize = $true
+    $head.Text = $heading; $head.Font = New-Font $titled 8.5; $head.ForeColor = $C.Head; $head.AutoSize = $true
     $head.Location = New-Object Drawing.Point(30, 24)
     $words = New-Object Windows.Forms.Label
     $words.Text = $text; $words.ForeColor = $C.Text; $words.AutoSize = $false
-    $words.Location = New-Object Drawing.Point(30, 52); $words.Size = New-Object Drawing.Size(540, 70)
-    $no = New-Button 'No' $false { $this.FindForm().Close() }
+    $words.Location = New-Object Drawing.Point(30, 52); $words.Size = New-Object Drawing.Size(540, (70 + $more))
+    $no = New-Button $(if ($yes) { 'No' } else { 'Close' }) $false { $this.FindForm().Close() }
     $ok = New-Button $yes $true { $f = $this.FindForm(); $f.Tag = $true; $f.Close() }
-    $no.Location = New-Object Drawing.Point((600 - 30 - $no.Width), 140)
-    $ok.Location = New-Object Drawing.Point(($no.Left - 14 - $ok.Width), 140)
+    $no.Location = New-Object Drawing.Point((600 - 30 - $no.Width), (140 + $more))
+    $ok.Location = New-Object Drawing.Point(($no.Left - 14 - $ok.Width), (140 + $more))
+    $ok.Visible = [bool]$yes
     $d.Controls.AddRange(@($head, $words, $ok, $no))
     $d.Add_KeyDown({ param($s, $e) if ($e.KeyCode -in 'Escape', 'Enter') { $s.Close() } })
-    $null = $d.ShowDialog($form)
+    $null = $d.ShowDialog($over)
     $answer = [bool]$d.Tag
     $d.Dispose()
     return $answer
@@ -1309,6 +1337,272 @@ function Show-Options {
     }
 }
 
+# ---- What the game and its builds keep, to be deleted ----
+
+# One of many, as a dropdown: its box, the words of the one picked, and a list that opens under it.
+function New-Pick([string[]]$words, [int]$at, [int]$width, [scriptblock]$does) {
+    $p = New-Object Windows.Forms.Panel
+    $p.Size = New-Object Drawing.Size($width, 28); $p.Cursor = 'Hand'
+    $menu = New-Object Windows.Forms.ContextMenuStrip
+    $menu.ShowImageMargin = $false; $menu.BackColor = $C.Glass; $menu.ForeColor = $C.Text; $menu.Font = $form.Font
+    $menu.Renderer = New-Object Builds.Flat($C.Glass, $C.Frame, $C.Frame)
+    $p.Tag = @{ Words = $words; At = $at; Menu = $menu; Does = $does; Lit = $false }
+    for ($n = 0; $n -lt $words.Count; $n++) {
+        $item = New-Object Windows.Forms.ToolStripMenuItem($words[$n])
+        $item.ForeColor = $C.Text; $item.AutoSize = $false; $item.Size = New-Object Drawing.Size(($width - 2), 28); $item.Tag = @{ Of = $p; At = $n }
+        $item.Add_Click({ $of = $this.Tag.Of; $of.Tag.At = $this.Tag.At; $of.Invalidate(); & $of.Tag.Does })
+        $null = $menu.Items.Add($item)
+    }
+    $p.Add_MouseEnter({ $this.Tag.Lit = $true; $this.Invalidate() })
+    $p.Add_MouseLeave({ $this.Tag.Lit = $false; $this.Invalidate() })
+    $p.Add_Click({ $this.Tag.Menu.Show($this, 0, $this.Height) })
+    $p.Add_Paint({
+            param($s, $e)
+            $g = $e.Graphics
+            $g.Clear($C.Glass)
+            $edge = if ($s.Tag.Lit) { $C.Cyan } else { $C.Frame }
+            $g.DrawRectangle((New-Object Drawing.Pen($edge)), 0, 0, $s.Width - 1, $s.Height - 1)
+            [Windows.Forms.TextRenderer]::DrawText($g, $s.Tag.Words[$s.Tag.At], $form.Font, (New-Object Drawing.Rectangle(8, 0, ($s.Width - 32), $s.Height)), $C.Text, 'VerticalCenter, EndEllipsis')
+            $g.SmoothingMode = 'AntiAlias'
+            $x = $s.Width - 20; $y = [int]($s.Height / 2) - 2
+            $g.DrawLines((New-Object Drawing.Pen($C.Cyan, 1.6)), [Drawing.Point[]]@((New-Object Drawing.Point($x, $y)), (New-Object Drawing.Point(($x + 5), ($y + 5))), (New-Object Drawing.Point(($x + 10), $y))))
+        })
+    return $p
+}
+
+# Work of tools/caches.ps1 run apart from the window, on a thread of its own.
+function Start-Apart([string]$call, $with) {
+    $rs = [runspacefactory]::CreateRunspace()
+    $rs.Open()
+    foreach ($k in $with.Keys) { $rs.SessionStateProxy.SetVariable($k, $with[$k]) }
+    $ps = [powershell]::Create()
+    $ps.Runspace = $rs
+    $null = $ps.AddScript("`$ErrorActionPreference = 'Stop'; Set-StrictMode -Version 2; . '$($Rules -replace "'", "''")'; try { $call } catch { `$Shared.Error = `$_.Exception.Message }")
+    return @{ Ps = $ps; Rs = $rs; Async = $ps.BeginInvoke() }
+}
+
+$script:freeing = $null   # what is being deleted: it goes on with the list closed, and is told again as it is opened
+$script:cached = $null    # the list open: what its thread found, its window's parts
+$CacheKinds = @('Everything', 'Builds', 'Compiled shaders', 'Graphics driver')
+$CacheKindOf = @('', 'builds', 'shaders', 'driver')
+$CacheAges = @(0, 1, 3, 7)
+
+# A row as it stands: what is said of it, and whether it may be deleted alone, and with all.
+function Get-CacheState($r) {
+    $doing = if ($script:freeing -and $script:freeing.States.ContainsKey($r.Path)) { [string]$script:freeing.States[$r.Path] } else { '' }
+    $said = $doing; $alone = $false; $all = $false; $tint = $C.Second
+    if ($doing -like 'freed*') { $tint = $C.Green }
+    elseif ($doing -in 'waiting', 'deleting...') { $tint = $C.Cyan }
+    elseif ($r.Left -and $script:freeing -and -not $script:freeing.Done) { $said = 'being deleted'; $tint = $C.Cyan }
+    elseif ($r.Use) { $said = $r.Use; $tint = $C.Amber }
+    elseif ($r.Git) { $said = 'a git checkout: not a cache' }
+    elseif ($r.Bytes -ge 0) {
+        # (The driver's is every game's: by itself only, never with all.)
+        $alone = $true; $all = -not $r.Other.Count -and $r.Kind -ne 'driver'
+        if ($r.Other.Count) {
+            $n = $r.Other.Count
+            $said = "holds other files`n" + (@($r.Other | Select-Object -First 3) -join ', ') + $(if ($n -gt 3) { ", $($n - 3) more" } else { '' })
+        } elseif ($r.Left) { $said = 'left half deleted' }
+        if ($doing) { $said = $doing; $tint = $C.Amber }
+    }
+    return [pscustomobject]@{ Said = $said; Alone = $alone; All = $all; Tint = $tint }
+}
+function Get-CacheName($r) {
+    if ($r.Kind -eq 'driver') { return "$($r.Name)`nshared with your other games" }
+    if ($r.Apart) { return "$(Split-Path -Leaf $BuildRoot)\$($r.Name)" }
+    $of = $script:rows | Where-Object { $_.Dir -and $_.Dir -eq $r.Worktree } | Select-Object -First 1
+    if ($of) { return $of.Name + $(if ($of.Session) { "`n" + $of.Session } else { '' }) }
+    return $r.Name
+}
+function Get-CacheLoss([string]$kind) { switch ($kind) { 'shaders' { 'next start slower' } 'driver' { 'every game''s next start slower' } default { 'next build in full' } } }
+
+# The rows the two dropdowns let through, the longest unused first once all are measured.
+function Get-CacheShown {
+    $u = $script:cached
+    $kind = $u.Kind.Tag.At; $days = $CacheAges[$u.Age.Tag.At]
+    $rows = @(@(if ($u.Shared.Rows) { $u.Shared.Rows }) | Where-Object {
+            ($kind -eq 0 -or $_.Kind -eq $CacheKindOf[$kind]) -and
+            ($days -eq 0 -or ($_.Bytes -ge 0 -and $_.Newest -lt [DateTime]::UtcNow.AddDays(-$days))) })
+    if ($u.Shared.Measured) { $rows = @($rows | Sort-Object Newest) }
+    return $rows
+}
+
+function Update-Caches([switch]$Again) {
+    $u = $script:cached
+    if (-not $u) { return }
+    $l = $u.List
+    $rows = @(Get-CacheShown)
+    # (Filled again only when the rows are others or in another order; else each cell put right where it is.)
+    $key = @($rows | ForEach-Object { $_.Path }) -join '|'
+    if ($Again -or $key -ne $u.Key) {
+        $u.Key = $key
+        $l.Rows.Clear()
+        foreach ($r in $rows) {
+            $n = $l.Rows.Add($CacheKinds[$CacheKindOf.IndexOf($r.Kind)], (Get-CacheName $r), '', '', (Get-CacheLoss $r.Kind), '', '')
+            $l.Rows[$n].Tag = $r
+        }
+        $l.ClearSelection()
+        $l.Tag.Invalidate()
+    }
+    $sum = [long]0; $count = 0; $total = [long]0; $waits = 0; $here = 0
+    foreach ($g in $l.Rows) {
+        $r = $g.Tag
+        $st = Get-CacheState $r
+        $gone = $st.Said -like 'freed*'
+        if (-not $gone) { $here++ }
+        if ($r.Bytes -lt 0) { $waits++ } elseif (-not $gone) { $total += $r.Bytes }
+        if ($st.All) { $sum += $r.Bytes; $count++ }
+        $cells = @{
+            Used = $(if ($r.Bytes -lt 0) { '' } elseif ($r.Newest -eq [DateTime]::MinValue) { 'empty' } else { Get-Ago $r.Newest.ToLocalTime() })
+            Size = $(if ($gone) { '' } elseif ($r.Bytes -lt 0) { 'measuring...' } else { Get-CacheSize $r.Bytes })
+            State = $st.Said; Delete = $(if ($st.Alone) { 'Delete' } else { '' })
+        }
+        foreach ($k in $cells.Keys) { if ([string]$g.Cells[$k].Value -ne $cells[$k]) { $g.Cells[$k].Value = $cells[$k] } }
+        if ($g.Cells['State'].Style.ForeColor -ne $st.Tint) { $g.Cells['State'].Style.ForeColor = $st.Tint }
+    }
+    $f = $script:freeing
+    $busy = $f -and -not $f.Done
+    $words = if ($u.Shared.Error) { 'LOOKING FAILED: ' + $u.Shared.Error }
+    elseif (-not $u.Shared.Rows) { 'LOOKING FOR THEM...' }
+    else { "$here $(if ($here -eq 1) { 'FOLDER' } else { 'FOLDERS' }), $(Get-CacheSize $total)" + $(if ($waits) { ", $waits STILL MEASURED" } else { '' }) }
+    if ($u.Words.Text -ne $words) { $u.Words.Text = $words }
+    $done = ''
+    if ($f) {
+        $done = $(if ($busy) { 'Deleting: ' } else { '' }) + "freed $(Get-CacheSize $f.Freed) in $($f.Count) $(if ($f.Count -eq 1) { 'folder' } else { 'folders' })" + $(if ($f.Refused) { ", $($f.Refused) not deleted" } else { '' })
+        if ($f.Error) { $done = 'Deleting stopped: ' + $f.Error }
+    }
+    if ($u.Done.Text -ne $done) { $u.Done.Text = $done }
+    $u.Sum = $sum; $u.Count = $count
+    $u.All.Visible = $count -gt 0 -and -not $waits -and -not $busy
+    $text = "Delete all $count, $(Get-CacheSize $sum)"
+    if ($u.All.Tag.Text -ne $text) { $u.All.Tag.Text = $text; $u.All.Invalidate() }
+}
+
+# Those rows deleted, after the question.
+function Invoke-Clear($rows, [string]$text, [int]$more = 0) {
+    if ($script:freeing -and -not $script:freeing.Done) { return }
+    if (-not (Show-Ask $text 'Delete' $script:cached.Window 'DELETED FOR GOOD' $more)) { return }
+    $asked = @{}
+    $states = [hashtable]::Synchronized(@{})
+    # (Those freed before stay said so while the list is open.)
+    if ($script:freeing) { foreach ($path in @($script:freeing.States.Keys)) { if ($script:freeing.States[$path] -like 'freed*') { $states[$path] = $script:freeing.States[$path] } } }
+    foreach ($r in $rows) { $asked[$r.Path] = $(if ($r.Kind -eq 'driver') { 'driver' } elseif ($r.Other.Count) { 'other' } else { '' }); $states[$r.Path] = 'waiting' }
+    $shared = [hashtable]::Synchronized(@{ States = $states; Freed = [long]0; Count = 0; Refused = 0; Done = $false; Error = '' })
+    $script:freeing = $shared
+    $script:freeingJob = Start-Apart 'Clear-Caches $Shared $Asked $Repo $BuildRoot $LocalData' @{ Shared = $shared; Asked = $asked; Repo = $Repo; BuildRoot = $BuildRoot; LocalData = $LocalData }
+    Update-Caches
+}
+
+function Show-Caches {
+    $d = New-Object Builds.Frame
+    $d.Text = $Title
+    Set-Framed $d
+    $d.Font = $form.Font
+    $d.ClientSize = New-Object Drawing.Size(1240, 680)
+    $d.MinimumSize = New-Object Drawing.Size(1000, 360)
+    $d.StartPosition = 'CenterParent'
+    $d.ShowInTaskbar = $false
+    $d.KeyPreview = $true
+    $d.Padding = New-Object Windows.Forms.Padding(26, 18, 18, 16)
+    $head = New-Object Windows.Forms.Panel
+    $head.Dock = 'Top'; $head.Height = 74
+    $h1 = New-Object Windows.Forms.Label
+    $h1.Text = 'CACHES'; $h1.Font = New-Font $titled 11; $h1.ForeColor = $C.Cyan; $h1.AutoSize = $true; $h1.Location = New-Object Drawing.Point(0, 4)
+    $words = New-Object Windows.Forms.Label
+    $words.Font = New-Font $titled 7.5; $words.ForeColor = $C.Head; $words.AutoSize = $true; $words.Location = New-Object Drawing.Point(0, 38)
+    $help = New-Object Windows.Forms.Label
+    $help.Text = '?'; $help.Font = New-Font $read 10 'Bold'; $help.ForeColor = $C.Cyan; $help.AutoSize = $true; $help.Cursor = 'Hand'; $help.Location = New-Object Drawing.Point(104, 5)
+    $help.Add_Click({
+            $null = Show-Ask ("Compiled shaders: made again at the game's next start there, which is then slower.`nBuilds: made again by the next build there, in full, some minutes.`n" +
+                "Graphics driver: its own copy of every game's shaders, not ours alone. Deleted only by its own button; made again as each game starts.`n`n" +
+                "One in use cannot be deleted: a game, a tool or cargo runs from it, or its dev runner is open.`nOne that holds other files (pictures, copies of the game) is left out of Delete all.") '' $script:cached.Window 'WHAT IS LOST' 100
+        })
+    foreach ($handle in $head, $h1, $words) { $handle.Add_MouseDown({ param($s, $e) if ($e.Button -eq 'Left') { $this.FindForm().Drag() } }) }
+    $kindPick = New-Pick $CacheKinds 0 190 { Update-Caches }
+    $agePick = New-Pick @('Of any age', 'Unused for a day', 'Unused for 3 days', 'Unused for a week') 0 190 { Update-Caches }
+    $head.Controls.AddRange(@($h1, $words, $help, $kindPick, $agePick))
+    $head.Add_Resize({ $a = $this.Controls[4]; $a.Location = New-Object Drawing.Point(($this.ClientSize.Width - $a.Width - 8), 2); $k = $this.Controls[3]; $k.Location = New-Object Drawing.Point(($a.Left - $k.Width - 12), 2) })
+
+    $list = New-Object Windows.Forms.DataGridView
+    $list.Dock = 'Fill'
+    Set-GridLook $list
+    foreach ($col in @(@('Kind', 'KIND', 140), @('Whose', 'WHOSE', 300), @('Used', 'LAST USED', 110), @('Size', 'SIZE', 110), @('Loss', 'WHAT IS LOST', 200), @('State', '', 220), @('Delete', '', 100))) {
+        $column = New-Object Windows.Forms.DataGridViewTextBoxColumn
+        $column.Name = $col[0]; $column.HeaderText = $col[1]; $column.Width = $col[2]; $column.SortMode = 'NotSortable'
+        $null = $list.Columns.Add($column)
+    }
+    $list.Columns['State'].AutoSizeMode = 'Fill'
+    $list.Columns['Kind'].DefaultCellStyle.ForeColor = $C.Second
+    $list.Columns['Used'].DefaultCellStyle.ForeColor = $C.Cyan
+    $list.Columns['Loss'].DefaultCellStyle.ForeColor = $C.Second
+    $list.Add_CellPainting({
+            param($s, $e)
+            if ($e.RowIndex -lt 0 -or $s.Columns[$e.ColumnIndex].Name -ne 'Delete') { return }
+            $chosen = ($e.State -band [Windows.Forms.DataGridViewElementStates]::Selected) -ne 0
+            $e.PaintBackground($e.CellBounds, $true)
+            if ($e.Value) { Show-CellButton $e ([string]$e.Value) $false $chosen }
+            $e.Handled = $true
+        })
+    $list.Add_CellMouseEnter({ param($s, $e) if ($e.RowIndex -ge 0 -and $s.Columns[$e.ColumnIndex].Name -eq 'Delete' -and $s.Rows[$e.RowIndex].Cells['Delete'].Value) { $s.Cursor = 'Hand' } else { $s.Cursor = 'Default' } })
+    $list.Add_CellClick({
+            param($s, $e)
+            if ($e.RowIndex -lt 0 -or $s.Columns[$e.ColumnIndex].Name -ne 'Delete') { return }
+            $r = $s.Rows[$e.RowIndex].Tag
+            if (-not (Get-CacheState $r).Alone) { return }
+            $name = (Get-CacheName $r) -split "`n" | Select-Object -First 1
+            $what = if ($r.Kind -eq 'shaders') { 'the compiled shaders' } else { 'the builds' }
+            $text = "Delete $what of $name, $(Get-CacheSize $r.Bytes)?  $(if ($r.Kind -eq 'shaders') { 'Its next start is slower.' } else { 'Its next build is in full.' })"
+            if ($r.Kind -eq 'driver') {
+                $text = "Delete what the graphics driver keeps ($name), $(Get-CacheSize $r.Bytes)?`n`nIt is shared with your other games: the next start of this game, and of each of them, is slower while the driver compiles again. What a running program holds stays."
+            }
+            if ($r.Other.Count) { $text += "`n`nWith them, for good, what is no cache: " + (@($r.Other | Select-Object -First 12) -join ', ') + $(if ($r.Other.Count -gt 12) { " and $($r.Other.Count - 12) more" } else { '' }) + '.' }
+            Invoke-Clear @($r) $text $(if ($r.Other.Count) { 60 } elseif ($r.Kind -eq 'driver') { 40 } else { 0 })
+        })
+
+    $foot = New-Object Windows.Forms.Panel
+    $foot.Dock = 'Bottom'; $foot.Height = 46
+    $freed = New-Object Windows.Forms.Label
+    $freed.ForeColor = $C.Green; $freed.AutoSize = $true; $freed.Location = New-Object Drawing.Point(0, 18)
+    $allButton = New-Button 'Delete all' $true {
+        $u = $script:cached
+        $rows = @(Get-CacheShown | Where-Object { (Get-CacheState $_).All })
+        if (-not $rows.Count) { return }
+        $sum = [long]($rows | Measure-Object Bytes -Sum).Sum
+        $nb = @($rows | Where-Object { $_.Kind -eq 'builds' }).Count; $ns = $rows.Count - $nb
+        $what = @($(if ($nb) { "$nb folders of builds" }), $(if ($ns) { "$ns of compiled shaders" }) | Where-Object { $_ }) -join ' and '
+        # (Those of work under way: the sessions there would wait for it.)
+        $new = @($rows | Where-Object { $_.Newest -gt [DateTime]::UtcNow.AddDays(-1) }).Count
+        Invoke-Clear $rows "Delete $what, $(Get-CacheSize $sum) in all?  $(if ($new) { "$new of them used in the last day.  " })$(if ($nb) { 'The next build of each is in full, some minutes.' } else { 'The next start of each is slower.' })`nThose in use and those that hold other files stay."
+    }
+    $allButton.Size = New-Object Drawing.Size(230, 32); $allButton.Visible = $false
+    $close = New-Button 'Close' $false { $this.FindForm().Close() }
+    $close.Size = New-Object Drawing.Size(100, 32)
+    $foot.Controls.AddRange(@($freed, $allButton, $close))
+    $foot.Add_Resize({ $b = $this.Controls[2]; $b.Location = New-Object Drawing.Point(($this.ClientSize.Width - $b.Width - 8), 12); $a = $this.Controls[1]; $a.Location = New-Object Drawing.Point(($b.Left - $a.Width - 12), 12) })
+    $scroll = New-Bar $list
+    $d.Controls.AddRange(@($list, $scroll, $foot, $head))
+    $d.Add_KeyDown({ param($s, $e) if ($e.KeyCode -eq 'Escape') { $s.Close(); $e.Handled = $true } })
+
+    # (What was deleted before is told no more once all of it is done.)
+    if ($script:freeing -and $script:freeing.Done) { $script:freeing = $null }
+    [Builds.Disk]::Stop = $false
+    $shared = [hashtable]::Synchronized(@{ Rows = $null; Measured = $false; Stop = $false; Error = '' })
+    $script:cached = @{ Shared = $shared; Window = $d; List = $list; Kind = $kindPick; Age = $agePick; Words = $words; Done = $freed; All = $allButton; Key = ''; Sum = 0; Count = 0 }
+    $job = Start-Apart 'Watch-Caches $Shared $Repo $BuildRoot $LocalData' @{ Shared = $shared; Repo = $Repo; BuildRoot = $BuildRoot; LocalData = $LocalData }
+    $beat = New-Object Windows.Forms.Timer
+    $beat.Interval = 400
+    $beat.Add_Tick({ Update-Caches })
+    $beat.Start()
+    Update-Caches
+    $null = $d.ShowDialog($form)
+    $beat.Dispose()
+    # (Its thread told to end, and let go once it has.)
+    $shared.Stop = $true; [Builds.Disk]::Stop = $true
+    $null = $job.Ps.BeginStop($null, $null)
+    $script:cached = $null
+    $d.Dispose()
+}
+
 # ---- The chosen row's tools, as buttons ----
 
 $script:toolsOf = $null
@@ -1513,6 +1807,7 @@ $form.Add_KeyDown({
         elseif ($e.KeyCode -eq 'Delete' -and $grid.CurrentRow) { Invoke-Close $grid.CurrentRow.Index; $e.Handled = $true }
         elseif ($e.KeyCode -eq 'F5') { Start-Looking; $e.Handled = $true }
         elseif ($e.KeyCode -eq 'F1') { Show-Options; $e.Handled = $true }
+        elseif ($e.KeyCode -eq 'F2') { Show-Caches; $e.Handled = $true }
     })
 
 # What is open, every 3 s; the rest (git, the builds) every 30 s and at F5.

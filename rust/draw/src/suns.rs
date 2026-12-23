@@ -15,8 +15,9 @@ use crate::trees::{Run, Stood, Trees};
 /// The maps as the shaders name them: the near one, the far one, one's own (none drawn into it yet).
 pub const NAMES: [&str; 3] = ["u_sunMap", "u_sunMap2", "u_sunMap3"];
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
-/// The programs what lies among the trees is drawn into a map by: the rocks', the plants', those of a world's own kinds (`sown.rs`).
-const STREWN: [&str; 3] = ["rockshade", "plantshade", "sownShade"];
+/// The programs what lies among the trees is drawn into a map by: the tuft's, the plants', those of a world's own kinds (`sown.rs`), its
+/// stones' (`stones.rs`).
+const STREWN: [&str; 4] = ["rockshade", "plantshade", "sownShade", "stoneShade"];
 
 pub struct Suns {
     pub(crate) maps: [wgpu::TextureView; 2],
@@ -27,7 +28,7 @@ pub struct Suns {
     /// The near trees standing in the first map, by runs: kept from beat to beat.
     places: Option<wgpu::Buffer>,
     /// What lies among them in each map: each of its programs' own group (`STREWN`), and the list of those lying in it.
-    strewn: [[wgpu::BindGroup; 3]; 2],
+    strewn: [[wgpu::BindGroup; 4]; 2],
     lain: [Option<wgpu::Buffer>; 2],
     /// Their own times on the card, once asked where it tells them (none where it does not).
     clock: Option<Option<Clock>>,
@@ -120,7 +121,7 @@ impl Suns {
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
         let group = |k: usize, name: &'static str| Source { data, pictures: None, draws: Some(&sees[k]), own: None, numbers: &[], but: &but }.group(device, name, &programs.own[name], own(name)?);
         let groups = [group(0, "shady")?, group(1, "shadow")?];
-        let strewn = [[group(0, STREWN[0])?, group(0, STREWN[1])?, group(0, STREWN[2])?], [group(1, STREWN[0])?, group(1, STREWN[1])?, group(1, STREWN[2])?]];
+        let strewn = [[group(0, STREWN[0])?, group(0, STREWN[1])?, group(0, STREWN[2])?, group(0, STREWN[3])?], [group(1, STREWN[0])?, group(1, STREWN[1])?, group(1, STREWN[2])?, group(1, STREWN[3])?]];
         for (name, map) in NAMES.iter().zip(&maps) {
             data.pictures.insert((*name).to_string(), map.clone());
         }

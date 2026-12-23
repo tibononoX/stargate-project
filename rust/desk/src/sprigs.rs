@@ -101,8 +101,8 @@ impl Sprigs {
     pub fn blooms(&self) -> Blooms {
         self.blooms
     }
-    /// A kind's own numbers as its pictures are painted: a plant's, in the look of its year's most in flower (else its summer's); a rock's, a
-    /// stone's or the tuft's, the two of the world's colours it is painted in and how wide a pixel of its picture is.
+    /// A kind's own numbers as its pictures are painted: a plant's, in the look of its year's most in flower (else its summer's); the
+    /// tuft's, the two of the world's colours it is painted in and how wide a pixel of its picture is.
     pub fn painted(&self, kind: usize) -> Painted {
         let mut n = Painted::zeroed();
         n.which = kind as u32;
@@ -115,9 +115,8 @@ impl Sprigs {
                 (n.u_toneA, n.u_toneB, n.u_leaves) = (three(l.tone[0]), three(l.tone[1]), l.leaves as f32);
                 (n.u_bloom, n.u_fruit, n.u_buds) = (bit(l.bloom), bit(l.fruit), f32::from(u8::from(l.on_buds)));
             }
-            model => {
-                let rock = matches!(model, Model::Rock(_));
-                (n.u_pair, n.u_rocky) = (if rock { V2::new(2, 4) } else { V2::new(3, 1) }, f32::from(u8::from(rock)));
+            _ => {
+                n.u_pair = V2::new(3, 1);
                 n.u_wide = (2.0 * self.balls[kind].radius / f64::from(draw::specks::PX)) as f32;
             }
         }
@@ -127,9 +126,9 @@ impl Sprigs {
     pub fn ball(&self, kind: usize) -> ([f64; 3], f64) {
         (self.balls[kind].centre, self.balls[kind].radius)
     }
-    /// Their models onto the card.
+    /// Their models onto the card, but for the kinds a maker has taken over (`draw::sown::TAKEN`).
     pub fn put(&mut self, card: &Card, scene: &mut Scene, made: &[Sprig]) {
-        for kind in 0..things::MANY {
+        for kind in (0..things::MANY).filter(|k| !draw::sown::ours(*k)) {
             if let Some(s) = Some(things::model_of(kind)).and_then(|m| if let Model::Plant(i) = m { made.get(i) } else { None }) {
                 scene.things.put(&card.device, kind, &s.corners, Triangles::Wide(&s.triangles), Drawn::Plants);
             }
@@ -147,7 +146,7 @@ impl Sprigs {
         self.told = Some((phase, window));
         self.specks.u_plantLooks = [V4::new(1.0, 1.0, 1.0, 1.0); 86];
         (self.specks.u_window, self.specks.u_smooth) = (V2::new(window[0], window[1]), 0.0);
-        for kind in 0..things::MANY {
+        for kind in (0..things::MANY).filter(|k| !draw::sown::ours(*k)) {
             let Model::Plant(i) = things::model_of(kind) else { continue };
             let (Some(of), Some(n)) = (self.kinds.get(i), self.numbers.get_mut(i)) else { continue };
             for (h, at) in [phase, phase + later].into_iter().enumerate() {

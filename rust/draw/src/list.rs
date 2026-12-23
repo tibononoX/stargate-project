@@ -95,11 +95,12 @@ pub const FRAME: &[Pass] = &[
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
     drawn("colour", &["colour"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
     // (What lies among the trees, by its model's corners, on the land's colour.)
-    drawn("things", &["gate", "gateLines", "dhd", "person", "ship", "things", "plant", "sown", "specks", "sownFar", "blades", "cards"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    drawn("things", &["gate", "gateLines", "dhd", "person", "ship", "things", "stones", "plant", "specks", "sownFar", "stoneFar", "blades", "cards"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (The trees by their corners, on the land's colour: where they are the nearest.)
     // (Their depth alone first, then lit where theirs is the nearest: each pixel once, however many leaves lie behind it.)
-    drawn("early", &["trees_early"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On))),
-    drawn("trees", &["trees"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
+    // (A world's own things the same, its bushes' leaves as thick.)
+    drawn("early", &["trees_early", "sown_early"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On))),
+    drawn("trees", &["trees", "sown"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Those farther, by their pictures from all sides: each pixel at the depth its picture has there.)
     drawn("afar", &["afar"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (Those farther still, each a dot as wide as it is seen, off its small pictures; groups of them in one farther yet.)

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 pub use crate::bark::BarkSort;
 use crate::bark::{Bark, V3, mix, times};
+use crate::climbers::Climbers;
 use crate::builds::{Conifer, Forked, Frond, Plume, Spire, Tuft};
 use crate::flora::culms::Culms;
 use crate::flora::ribbed::Ribbed;
@@ -171,6 +172,9 @@ pub struct Matter {
     pub leaf: Leaf,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frond: Option<Frond>,
+    /// What climbs them and hangs from them (`climbers`): none in today's game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub climbers: Option<Climbers>,
 }
 /// A species whole: all its trees are grown, meshed and coloured by. `young`: how much stouter than the grown its young stand; `most`: the tallest any could be
 /// there, m; `early`: its own pace, -1 to 1, some weeks before others or after.
@@ -301,6 +305,7 @@ pub fn whole_of(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want) -> Whole {
         twig_col: mix(if bark.kind == BarkSort::Paper { bark.under } else { bark.col }, [0.4, 0.35, 0.29], 0.5),
         leaf: if shape.weeps { Leaf { hang: 0.6f64.max(leaf.hang), ..leaf } } else { leaf },
         frond: d.tuft.as_ref().map(|t| t.frond),
+        climbers: None,
     };
     let form = match (&d.tuft, &d.cone) {
         (Some(t), _) => t.form,

@@ -66,6 +66,26 @@ impl Mapped {
         let f = &self.facts;
         numbers::grass(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map)
     }
+    /// Its own mushrooms (none where neither woods nor moist meadows are).
+    pub fn mushrooms(&self) -> Vec<numbers::fungi::Mushroom> {
+        let f = &self.facts;
+        numbers::fungi::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved })
+    }
+    /// Its own bushes (none where nothing grows).
+    pub fn bushes(&self) -> Vec<numbers::bushes::Shrub> {
+        let f = &self.facts;
+        numbers::bushes::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved })
+    }
+    /// Its own small plants, each with the things' kind it is (none where nothing grows).
+    pub fn herbs(&self) -> Vec<(usize, numbers::herbs::Herb)> {
+        let f = &self.facts;
+        numbers::herbs::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved })
+    }
+    /// Its own stones (its bedrock's, a river's, those of its ice, of its wind...).
+    pub fn stones(&self) -> Vec<numbers::stones::Stone> {
+        let f = &self.facts;
+        numbers::stones::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved })
+    }
     /// What its rules are told of it.
     pub fn numbers(&self) -> World_ {
         let f = &self.facts;

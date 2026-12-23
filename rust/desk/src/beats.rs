@@ -105,7 +105,7 @@ impl Flown {
             && let Some(ground) = self.over.under.floor(self.at.up, squares)
         {
             // (On foot on it; flying never in it, but round what a viewer shows, from under it too.)
-            self.at.y = self.at.y.max(ground + crate::walking::EYES);
+            self.at.y = self.at.y.max(ground + self.lowest);
         }
     }
     /// A part of a beat, timed for the developer's panel.

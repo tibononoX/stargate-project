@@ -169,7 +169,7 @@ pub fn whole_in(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want, asked: Opti
     let colours = Colours::of([green_of(0.16 + 0.14 * hue), green_of(0.06 + 0.1 * hue)], w, p, Habit::Keeps, &mut Stream::new(seed, SALTS[5]));
     let bark = Bark { kind: BarkSort::Smooth, col, under: times(col, 0.6), furrow: 0.0, wide: 0.04, long: 8.0, peel: 0.0, dashes: 0.0, moss: 0.0, lichen: 0.0, rings: None };
     let leaf = leaf_of(seed, &forms[culms.form as usize], p, w, culms.tall);
-    let matter = Matter { kept: true, bark, cols: colours.cols, twig_col: mix(col, [0.5, 0.44, 0.3], 0.4), leaf, frond: None };
+    let matter = Matter { kept: true, bark, cols: colours.cols, twig_col: mix(col, [0.5, 0.44, 0.3], 0.4), leaf, frond: None, climbers: None };
     let genes = Genes {
         tall: culms.tall,
         wide: 0.0,
