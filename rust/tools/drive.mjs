@@ -103,6 +103,8 @@ async function opened(folder, exe, options, most) {
   if (who) return { code: 1, answer: `${who} is timing now, and a copy open beside it spoils its figures: open yours once it is over (turn.mjs list)\n` };
   const there = driven(folder);
   if (there) return { code: 1, answer: `one is driven from ${folder} already (process ${there}): drive it, or close it\n` };
+  const others = turn.copies?.(turn.folder()) ?? [];
+  if (others.length) return { code: 1, answer: `a copy is open already (${others.join(', ')}), and one is at a time: ask for yours in a turn of --kind=open, which waits for it to be closed (docs/WORKFLOW.md, 1)\n` };
   mkdirSync(folder, { recursive: true });
   const file = path.join(folder, 'log.txt');
   const log = openSync(file, 'w');

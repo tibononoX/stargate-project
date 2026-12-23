@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use super::runs::Span;
 use super::{Read, Tile, many, turned};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, span, took};
-use crate::read::turns::{AT_ONCE, Past, Turns};
+use crate::read::turns::{AT_ONCE, Past, SEVERAL, Turns};
 
 /// The times they are looked at over, by the menu's line.
 pub const OVER: [(Span, &str); 5] =
@@ -89,6 +89,7 @@ fn kind(t: &Past) -> &'static str {
     match t.kind.as_str() {
         _ if t.play => "Your game",
         _ if t.timing => "Timings",
+        SEVERAL => "Several in one",
         "pictures" => "Pictures",
         "tests" => "Tests and checks",
         "build" => "Builds",

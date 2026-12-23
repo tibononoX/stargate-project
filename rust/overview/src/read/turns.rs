@@ -19,7 +19,8 @@ pub const GATHER_MS: i64 = 15 * 60_000;
 pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
 const DEAD_MS: i64 = 100_000;
-const OPENS: &str = "open";
+/// A copy opened to be driven.
+pub const OPENS: &str = "open";
 fn plays(t: &Ticket) -> bool {
     t.kind == "pictures" || t.kind == OPENS
 }
@@ -88,27 +89,35 @@ pub struct Past {
 impl Done {
     pub fn past(&self) -> Past {
         let t = &self.ticket;
-        let kind = if t.kind.is_empty() && !t.timing { guessed(t).into() } else { t.kind.clone() };
+        let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
         let started = t.started.unwrap_or(self.ended);
         Past { who: t.who.clone(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone() }
     }
 }
-/// The kind of a turn from before it was kept, by the words scripts/turn.mjs goes by (`kindOf`).
+/// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.
+pub const SEVERAL: &str = "several";
+/// The kinds of work a text names, by the words scripts/turn.mjs goes by (`kindOf`), in its order.
+fn kinds(text: &str) -> [bool; 3] {
+    let text = text.to_lowercase();
+    let word = |these: &[&str]| text.split(|c: char| !c.is_alphanumeric()).any(|w| these.contains(&w));
+    [
+        text.contains("pictur") || word(&["views"]) || text.contains("--shot") || text.contains("--pops"),
+        word(&["test", "tests", "tested", "testing", "clippy", "lint", "linted", "check", "checks", "checked", "checking"]) || text.contains("vitest"),
+        word(&["build", "built", "building"]),
+    ]
+}
+/// Its kind, for one from before it was kept.
 fn guessed(t: &Ticket) -> &'static str {
-    let of = |text: &str| {
-        let text = text.to_lowercase();
-        let word = |begins: &[&str]| text.split(|c: char| !c.is_alphanumeric()).any(|w| begins.contains(&w));
-        if text.contains("pictur") || word(&["views"]) || text.contains("--shot") || text.contains("--pops") {
-            "pictures"
-        } else if word(&["test", "tests", "clippy", "lint", "check", "checks", "checked", "checking"]) || text.contains("vitest") {
-            "tests"
-        } else if word(&["build", "built", "building"]) {
-            "build"
-        } else {
-            ""
-        }
-    };
-    if of(&t.purpose).is_empty() { of(&t.what) } else { of(&t.purpose) }
+    let of = |text: &str| kinds(text).iter().zip(["pictures", "tests", "build"]).find(|k| *k.0).map(|k| k.1);
+    of(&t.purpose).or_else(|| of(&t.what)).unwrap_or("")
+}
+/// Whether it names more than one kind of work: a copy driven and pictures are one, the game run. By what it is for; its command, where that names none.
+fn several(t: &Ticket) -> bool {
+    let named = kinds(&t.purpose);
+    let [pictures, tests, build] = if named.contains(&true) { named } else { kinds(&t.what) };
+    let purpose = t.purpose.to_lowercase();
+    let driven = t.kind == OPENS || ["driven copy", "copy opened", "opened once"].iter().any(|w| purpose.contains(w));
+    [pictures || driven, tests, build].iter().filter(|k| **k).count() > 1
 }
 /// A note left to the session that merges: what is finished is handed over by one.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -164,15 +173,22 @@ pub fn queue(tickets: &[Ticket], now: i64) -> Vec<Ticket> {
     let (mut timings, mut left) = (waits(true), waits(false));
     timings.sort_by_key(|t| (!t.copies.is_empty(), t.asked, t.id.clone()));
     let played: Vec<Ticket> = timings.extract_if(.., |t| t.play).collect();
-    let held = if door_closed(tickets, now, true) { left.extract_if(.., |t| t.kind == OPENS).collect() } else { Vec::new() };
+    // (One copy is open at a time: the others wait, whatever is free.)
+    let copy = tickets.iter().any(|t| t.started.is_some() && t.kind == OPENS && !t.play);
+    let mut held: Vec<Ticket> = if copy || door_closed(tickets, now, true) { left.extract_if(.., |t| t.kind == OPENS).collect() } else { Vec::new() };
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
     let running = beside.len();
     while !left.is_empty() {
         let played = beside.iter().any(plays);
         let late = |t: &Ticket| played && plays(t) && now - t.asked < PASSED_MS;
         left.sort_by_key(|t| (!t.first, late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
-        beside.push(left.remove(0));
+        let next = left.remove(0);
+        if next.kind == OPENS {
+            held.extend(left.extract_if(.., |t| t.kind == OPENS));
+        }
+        beside.push(next);
     }
+    held.sort_by_key(|t| (t.asked, t.id.clone()));
     let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
     if door_closed(tickets, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() }
 }
@@ -201,6 +217,8 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64) -> V
         slots = vec![slots[alone]; AT_ONCE];
     }
     slots.resize(slots.len().max(AT_ONCE), Some(now));
+    // When the copy that is open should be closed: another is opened after it only.
+    let mut copy = running.iter().filter(|t| t.kind == OPENS && !t.play).map(|t| usual(done, t).map(|u| (t.started.unwrap_or(now) + u).max(now))).next().unwrap_or(Some(now));
     let one = |t: &Ticket| {
         // (Until its copies are closed: nobody knows, and the others go on.)
         if !t.copies.is_empty() {
@@ -213,8 +231,12 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64) -> V
             return start;
         }
         let k = (0..slots.len()).filter(|k| slots[*k].is_some()).min_by_key(|k| slots[*k])?;
-        let start = slots[k];
+        let opens = t.kind == OPENS;
+        let start = if opens { Some(slots[k]?.max(copy?)) } else { slots[k] };
         slots[k] = start.zip(long).map(|(s, l)| s + l);
+        if opens {
+            copy = slots[k];
+        }
         start
     };
     next.iter().map(one).collect()

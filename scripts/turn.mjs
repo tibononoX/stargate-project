@@ -30,7 +30,7 @@ const OWNER = 'owner';
 /** A game that fell leaves its window open: with no game open nor built for this long, nobody plays. */
 const NOBODY_MS = 60_000;
 /** What a heavy job is: a run of the game for pictures takes the graphics card as well, so two of them are kept apart. */
-// (`open`: a copy opened to be driven, which keeps its turn until it is closed: the owner, 2026-12-23, "a game run or AE run needs a slot until it's done".)
+// (`open`: a copy opened to be driven, which keeps its turn until it is closed: the owner, 2026-12-23, "a game run or AE run needs a slot until it's done". One of them at a time: a build or a test always has the other turn.)
 const KINDS = ['pictures', 'tests', 'build', 'open'];
 const plays = (t) => t.kind === 'pictures' || t.kind === 'open';
 /** A turn not touched for this long is a dead one's (each is touched every beat). */
@@ -52,9 +52,25 @@ export function doorClosed(tickets, now, opening = false) {
   return timings.length >= 2 || !tickets.some((t) => t.started) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
 }
 
+/** Whether a session's copy is open, or being opened: no other is meanwhile (the owner's yes, 2026-12-23). Their own game is not one. */
+const copyHeld = (tickets) => tickets.some((t) => t.started && t.kind === 'open' && !t.play);
+
+/** Whether a command opens a copy to be driven: by its words, or those of the script it runs. */
+export function opens(command) {
+  const says = (text) => /\bdrive\.mjs\b.*\s--open=/s.test(text);
+  if (says(command.join(' '))) return true;
+  return command.flatMap((w) => w.split(/[\s;&|()'"]+/)).filter((w) => /\.(sh|ps1|mjs)$/i.test(w) && !/(^|[\\/])(drive|turn)\.mjs$/.test(w)).some((w) => {
+    try {
+      return says(readFileSync(w, 'utf8'));
+    } catch {
+      return false; // (Not to be found from here.)
+    }
+  });
+}
+
 /** The kind of a job that did not say: from what it is for, else from its command; undefined, told by neither. */
 export function kindOf(purpose, command) {
-  const words = [['pictures', /pictur|\bviews\b|--shot|--pops/i], ['tests', /\btests?\b|clippy|\blint\b|vitest|\bcheck(ed|ing|s)?\b/i], ['build', /\bbuil[dt]|\bbuilding\b/i]];
+  const words = [['pictures', /pictur|\bviews\b|--shot|--pops/i], ['tests', /\btest(s|ed|ing)?\b|clippy|\blint(ed)?\b|vitest|\bcheck(ed|ing|s)?\b/i], ['build', /\bbuil[dt]|\bbuilding\b/i]];
   if (/\bdrive\.mjs\b.*\s--open=/s.test(command ?? '')) return 'open';
   for (const text of [purpose, command]) for (const [kind, says] of words) if (says.test(text ?? '')) return kind;
   return undefined;
@@ -88,16 +104,17 @@ export function mayStart(tickets, id, now) {
   const first = tickets.some((t) => t.first && waiting(t));
   if (me.timing) return !running.length && !first && !me.copies?.length && tickets.filter((t) => t.timing && waiting(t) && !t.copies?.length).sort(byAsked)[0].id === id;
   if (running.some((t) => t.timing) || (!me.first && doorClosed(tickets, now, me.kind === 'open'))) return false;
-  const goes = (t) => !t.timing && waiting(t) && !(t.kind === 'open' && doorClosed(tickets, now, true));
+  if (me.kind === 'open' && copyHeld(tickets)) return false;
+  const goes = (t) => !t.timing && waiting(t) && !(t.kind === 'open' && (copyHeld(tickets) || doorClosed(tickets, now, true)));
   return line(tickets.filter(goes), running, now).findIndex((t) => t.id === id) < AT_ONCE - running.length;
 }
 
-/** Whether what waits by `id` would wait for its own session's open copy without end: those hold every turn, or it is a timing, which needs them all. */
+/** Whether what waits by `id` would wait for its own session's open copy without end: those hold every turn, or it is a timing, which needs them all, or another copy. */
 export function stuck(tickets, id) {
   const me = tickets.find((t) => t.id === id);
   if (!me || me.started || me.play) return false;
   const running = tickets.filter((t) => t.started);
-  return running.some((t) => t.kept && t.who === me.who) && (me.timing || (running.length >= AT_ONCE && running.every((t) => t.kept)));
+  return running.some((t) => t.kept && t.who === me.who) && (me.timing || me.kind === 'open' || (running.length >= AT_ONCE && running.every((t) => t.kept)));
 }
 
 /** The notes for `who` it has not been shown: `lines` are the file's, `seen` how many it has read. */
@@ -374,7 +391,7 @@ async function main() {
     return 0;
   }
   if (!t.who) throw new Error('--who=<the session\'s short name>');
-  const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
+  const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : opens(t.command) ? 'open' : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));
   let over = true;
@@ -407,7 +424,7 @@ async function main() {
       }
     });
     if (own) {
-      console.error(`[turn] NOT RUN: ${t.timing ? 'your own open copy holds a turn, and a timing needs both' : 'open copies hold both turns, and one is yours'}. Close it, then ask again.`);
+      console.error(`[turn] NOT RUN: ${t.timing ? 'your own open copy holds a turn, and a timing needs both' : me.kind === 'open' ? 'your own copy is open, and one is open at a time' : 'open copies hold both turns, and one is yours'}. Close it, then ask again.`);
       return 1;
     }
     if (!me.started) await wait(BEAT_MS);

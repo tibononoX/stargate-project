@@ -24,8 +24,9 @@ A build, a test run, a run of pictures, a full check:
 - Without a turn: reading, git, formatting, one quick test already built, the orders to a copy that is open.
 - **A copy of the game or of the editor holds a turn until it is closed** (the owner, 2026-12-23: "a game run or AE run needs a slot until it's done"), since it loads again at each change of world or place:
   `-- node tools/drive.mjs <folder> --open=...`, which comes back once its world is in, the turn kept by itself. Have all your orders ready, and close it as soon as they are done:
-  open for ten minutes with others in line, a note reminds you. With open copies in both
-  turns, one of them yours, a job of yours is not run and says so: close yours first. So is a timing of yours beside your own copy. While a timing is about to start, none is opened.
+  open for ten minutes with others in line, a note reminds you. **One copy is open at a time** (the owner's yes, the same day), so that a build or a test always has the other turn: a second waits, even
+  beside a free turn. A script that opens a copy inside says `--kind=open` (seen by itself where the turn runs that script); without it `drive.mjs` refuses to open a second. Asked for beside your own
+  open copy, another one or a timing is not run and says so: close yours first. While a timing is about to start, none is opened.
 - **The owner's own game goes before everything** (the owner, 2026-12-23: "it should wait for current turn to end and then open the game for me, keeping both slots frozen until I close it").
   Started from the launcher or the overview, it asks for its turn by itself (`--play`, never yours to use): nothing starts any more, what runs ends, the game opens, and nothing of the sessions'
   runs until it is closed. Enter, in its window, opens it at once. An open copy of yours keeps the owner waiting: a note and each answer to your orders tell you, close it then and there.

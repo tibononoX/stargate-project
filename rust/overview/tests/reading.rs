@@ -98,6 +98,19 @@ fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
     assert_eq!(ids(), ["play", "load", "tests", "open"]);
 }
 
+/// One copy is open at a time: the second is after all that may go meanwhile, and starts once the first should be closed.
+#[test]
+fn a_second_copy_waits_for_the_first_to_be_closed() {
+    let open = |id: &str, asked: i64, started: Option<i64>| Ticket { kind: "open".into(), started, ..ticket(id, id, asked) };
+    let ids = |all: &[Ticket]| queue(all, 9).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let tests = ticket("tests", "land", 5);
+    assert_eq!(ids(&[open("a", 1, Some(1)), open("b", 2, None), tests.clone()]), ["tests", "b"]);
+    assert_eq!(ids(&[open("b", 2, None), open("c", 3, None), tests.clone()]), ["b", "tests", "c"]);
+    let done = [Done { ticket: Ticket { kept: true, ..open("a", 0, Some(0)) }, ended: 100, good: true, load: None }];
+    assert_eq!(starts(&[open("a", 1, Some(10))], &[open("b", 2, None)], &done, 20), [Some(110)], "though a turn is free");
+    assert_eq!(starts(&[open("new", 1, Some(10))], &[open("b", 2, None), tests], &done, 20), [None, Some(20)]);
+}
+
 /// Its numbers are those of the script that gives the turns.
 #[test]
 fn the_rules_of_the_turns_are_the_scripts_own() {
@@ -194,6 +207,10 @@ fn the_turns_of_a_month_are_kept_as_they_are_added() {
     assert_eq!((read.done.len(), kinds(read)), (3, vec!["tests".to_string(), "pictures".into()]));
     f.write("done.jsonl", &format!("{}\n", line(2, "bash x.sh")));
     assert_eq!(kinds(reading.read(&f.0, now)), [""]);
+    // More than one kind of work in one turn, whatever kind it was given; a copy driven and its pictures are one.
+    let of = |purpose: &str, kind: &str| Done { ticket: Ticket { purpose: purpose.into(), kind: kind.into(), what: "bash pictures.sh".into(), ..Ticket::default() }, ..Done::default() }.past().kind;
+    assert_eq!(["The bushes' tests, then six pictures", "Built, then one copy opened to be driven", "The game built and tested"].map(|p| of(p, "pictures")), ["several"; 3]);
+    assert_eq!([of("The bushes from six views", "pictures"), of("The bushes' tests", ""), of("One copy opened, two pictures", "open"), of("Why one load did not end", "")], ["pictures", "tests", "open", "pictures"]);
 }
 
 #[test]

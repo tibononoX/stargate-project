@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, stuck, told, unread } from './turn.mjs';
+import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, opens, stuck, told, unread } from './turn.mjs';
 import { joined, summed } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
@@ -185,6 +185,30 @@ test('nobody waits for its own open copy: a timing beside it, or a job when open
   expect(stuck([mine, t('b', 'sea', 2, kept), job], 'c')).toBe(true);
   expect(stuck([t('b', 'sea', 2, kept), t('d', 'editor', 2, kept), job], 'c')).toBe(false);
   expect(stuck([mine, { ...job, timing: true }], 'c')).toBe(true);
+});
+
+test('one copy is open at a time: a second waits even beside a free turn, the others go on', () => {
+  const copy = { kind: 'open' };
+  const all = [t('a', 'plants', 1, { started: 1, ...copy }), t('b', 'sea', 2, copy), t('c', 'land', 3, { kind: 'tests' })];
+  expect(['b', 'c'].filter((id) => mayStart(all, id, 10))).toEqual(['c']);
+  expect(mayStart(all.slice(0, 2), 'b', 10)).toBe(false);
+  expect(['b', 'c'].filter((id) => mayStart(all.slice(1), id, 10))).toEqual(['b', 'c']);
+  // One's own second would wait for the first without end.
+  expect(stuck([{ ...all[0], kept: [7] }, t('d', 'plants', 4, copy)], 'd')).toBe(true);
+  expect(stuck([{ ...all[0], kept: [7] }, all[1]], 'b')).toBe(false);
+});
+
+test('a script that opens a copy is known as one by what it holds', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'opens-'));
+  try {
+    const script = path.join(at, 'look.sh').replaceAll('\\', '/');
+    writeFileSync(script, 'cargo build\nnode tools/drive.mjs F:/x \\\n  --open=desk.exe\n');
+    expect([opens(['bash', script]), opens(['bash', '-c', `cd rust && bash ${script}`]), opens(['node', 'tools/drive.mjs', 'F:/x', '--open=a.exe'])]).toEqual([true, true, true]);
+    writeFileSync(script, 'cargo build && node tools/drive.mjs F:/x close\n');
+    expect([opens(['bash', script]), opens(['bash', 'nowhere.sh']), opens(['cargo', 'test'])]).toEqual([false, false, false]);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
 });
 
 test('two stretches of a turn are told as one, each by how long it was', () => {

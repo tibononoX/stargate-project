@@ -534,6 +534,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         whole: format!("{}{}{}", about(&d.ticket), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
         ..Row::default()
     });
+    let opening = |t: &turns::Ticket| t.kind == turns::OPENS && !t.play;
+    let held_copy = r.turns.running.iter().any(opening) && r.turns.next.iter().any(opening);
     // (Those that wait for no copy stand before those that do.)
     let held: Vec<String> = r.turns.next.iter().find(|t| t.timing).map_or(Vec::new(), |t| t.copies.iter().map(|who| called(r, who)).collect());
     View {
@@ -549,6 +551,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             _ if !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
             Some(t) => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
             None if !alone && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
+            None if !alone && held_copy => Some("A session's copy of the game waits for the one open to be closed: one at a time. Others go on.".into()),
             None => None,
         },
         done: done.collect(),
