@@ -87,7 +87,10 @@ impl Flown {
                 return;
             }
         }
-        (self.at.yaw, self.at.pitch) = (a.yaw, a.pitch);
+        // (Over the world there, under the tunnel: one's back to its gate till one is out of it, or one stepped straight back in.)
+        if !self.trip.there() {
+            (self.at.yaw, self.at.pitch) = (a.yaw, a.pitch);
+        }
         if self.walks {
             if !moves {
                 return;
@@ -170,12 +173,12 @@ impl Flown {
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
         let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
-        // (Between two gates nothing of one's own moves; out of the one there, forward by oneself till right in front of it.)
-        if self.trip.going() {
+        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, forward by oneself till right in front of it.)
+        if self.trip.going() && !self.trip.there() {
             return;
         }
         let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
-        let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
+        let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else if self.trip.there() { &Asked { foot: [0.0; 2], pace: 0, jump: false, crouch: false, ..*a } } else { a };
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));

@@ -51,11 +51,16 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
         let from = std::time::Instant::now();
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         if f.trip.going() {
-            frames.push(from.elapsed().as_secs_f64() * 1000.0);
+            frames.push((from.elapsed().as_secs_f64() * 1000.0, going, f.parts.iter().map(|p| (*p.0, p.2.as_secs_f64() * 1000.0)).filter(|p| p.1 > 8.0).collect::<Vec<_>>()));
         }
         if arrived.is_none() && f.over.place().mapped.facts.which.seed != 3000 {
             assert!(f.trip.going(), "gone over to under the tunnel");
             arrived = Some(going);
+        }
+        f.parts.clear();
+        // (Stood before the gate there from the next frames on, one's back to it, whichever way one turns: what is made is made round that place.)
+        if arrived.is_some_and(|a| going > a + 5) && f.trip.going() {
+            assert!(f.at.y.abs() < 50.0 && (f.at.yaw - std::f64::consts::PI).abs() < 1e-9, "{} m up, turned {}", f.at.y, f.at.yaw);
         }
         f.trip.holds = going < 1200;
         if f.trip.going() {
@@ -73,8 +78,11 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     assert!(going > 1200 && going < 1200 + 60 * 20, "it ended once let go of, not before: {going} frames");
     let waits: Vec<&str> = f.waited().into_iter().filter(|w| w.0).map(|w| w.1).collect();
     assert!(waits.is_empty(), "all of it in as one comes out: {waits:?}");
-    frames.sort_by(f64::total_cmp);
-    println!("there in {:.1} s; gone over to at frame {arrived:?} of {going}; a frame of the ride {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most", began.elapsed().as_secs_f64(), frames[frames.len() / 2], frames[frames.len() * 99 / 100], frames[frames.len() - 1]);
+    frames.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for f in frames.iter().rev().take(8) {
+        println!("frame {}: {:.1} ms, its parts over 8 ms: {:.1?}", f.1, f.0, f.2);
+    }
+    println!("there in {:.1} s; gone over to at frame {arrived:?} of {going}; a frame of the ride {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most", began.elapsed().as_secs_f64(), frames[frames.len() / 2].0, frames[frames.len() * 99 / 100].0, frames[frames.len() - 1].0);
     let arrived = white(&seen(&card, &mut scene, "there-0"));
     assert!(arrived > 0.99, "all white as one arrives: {arrived:.3}");
     // (One's back to it: the view as the arrival left it.)

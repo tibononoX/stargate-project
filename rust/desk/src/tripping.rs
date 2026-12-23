@@ -69,6 +69,10 @@ impl Trip {
     pub fn going(&self) -> bool {
         self.going.is_some()
     }
+    /// Whether one is over the world there already, unseen, the tunnel still all one sees.
+    pub fn there(&self) -> bool {
+        self.going.as_ref().is_some_and(|g| g.there.is_some())
+    }
     /// Whether one still steps out of the gate by oneself, `s` seconds on: `out`, how far before it; `asks`: whether the player asks to go
     /// anywhere.
     pub fn steps_out(&mut self, out: f64, s: f64, asks: bool) -> bool {
@@ -106,7 +110,7 @@ impl Flown {
         // (Whatever the gate here leads to: the one come out of leads nowhere.)
         self.whitens(card, scene)?;
         // (Over the world there already, under the tunnel: nothing to dial, to step into or to make.)
-        if self.trip.going.as_ref().is_some_and(|g| g.there.is_some()) {
+        if self.trip.there() {
             return self.rides(card, pool, scene);
         }
         let here = self.over.place().mapped.facts.which.seed;
@@ -127,6 +131,12 @@ impl Flown {
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }
         self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
+        // (Its land made whole aside as soon as it is made, as a ship's is: some 400 MB of the card's, or the tunnel stood still for them.)
+        if let Some(a) = self.trip.ahead.ready(ID)
+            && let Some((began, took)) = a.whole(card, pool)?
+        {
+            self.parts.push((&crate::ahead::WHOLE, began, took));
+        }
         // Stepped in: on foot, into a wormhole that takes one.
         if let (None, Some([x, z]), Some(before), Some(l)) = (&self.trip.going, at, before, leads.filter(|l| l.ready))
             && steps_in(x, before, z, 1.0)
@@ -153,6 +163,7 @@ impl Flown {
     fn rides(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let Some(going) = &self.trip.going else { return Ok(()) };
         if going.there.is_none()
+            && self.trip.ahead.get(ID).is_some_and(|a| a.whole)
             && let Some(ahead) = self.trip.ahead.take(ID)
         {
             self.arrives(card, pool, scene, ahead)?;
