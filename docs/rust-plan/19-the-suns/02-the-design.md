@@ -53,7 +53,7 @@ Sun [M]).
 - **The glare** keeps its law. Fine streaks out from the brightest suns are added to it ([18.3](../../render-tricks/10-how-suns-are-drawn.md)),
   by their brightness, so a hot star's point cuts and a red dwarf's disc does not. How strong: a slider of 0 to 100 % in the comfort settings.
 - **Its light on the land**: `falls` loops over the suns that light the days, each with its colour, its amount for the eye and its place.
-  **Shadows**: the first sun's as today. A second sun casts its own only when it gives more than a share of the day's light (a tenth is my guess),
+  **Each lights from its own side**, which today only the strongest does. **Shadows**: the strongest sun's as today. A second sun casts its own only when it gives more than a share of the day's light (a tenth is my guess),
   and from the near picture alone; under that it lights without shadows of things, as today. Then shadows are coloured by themselves: each sun's
   shade holds the other's light. What a second picture costs is to be measured first; if it is too dear, the second sun's shadows wait for "Speed".
 - **The eye's own white**: the three numbers the new light kept. The eye takes its sun's light part of the way to white: under a red dwarf the

@@ -34,7 +34,7 @@ a face of its own: the two do not agree. Near a sun nothing happens.
 | **Its width by kind** | A neutron star, a pulsar, a magnetar: none (drawn 0.7 of a pixel wide). A black hole with a disc: 1.6 times the Sun's width from the Earth, whatever its distance; without: none. All others: radius over distance | `rules/src/sky.rs` `star_size` |
 | **Other suns** | Two more at most (`SUNS`), each a disc or a point in its own light, one passing before the other | The same lines |
 | **Its glare** | 10 / θ³ + 0.6 / θ² (θ in degrees from it, 0.3 at least) in its colour, by how wide the eye is open; less by what hides the disc, by mist, by cloud, by an eclipse; in space only when it is within some 60° of where one looks | `world/rules/made/sky.wgsl` `glareAt`; `draw/shaders/pass/shafts.wgsl` |
-| **Its light on the land** | Its colour through the air, times the lie of the ground; the other suns, the moons and the giant added each from its place (six bodies). **Shadows of things from the first sun alone** (to be checked by whoever builds: read in the new light's design, not in the shadows' code) | `world/src/sky/eye.rs` `land_light`; [the air's light](../../../rust/docs/systems/the-airs-light.md) |
+| **Its light on the land** | Its colour through the air, times the lie of the ground; the other suns, the moons and the giant added each from its place (six bodies). **One light alone falls from a side and casts shadows: the strongest at that moment** (two within 3° of each other count as one). A weaker sun's is spread as if it came from the whole sky: it lights a slope turned away from it as well (read in the code by Doc - Research and plans, 2026-12-23) | `world/src/sky/light.rs` `land_light`; [the air's light](../../../rust/docs/systems/the-airs-light.md) |
 | **From space** | The same disc, as wide and as bright as from where the eye is: it grows to fill the view. The eye meters it and closes | `world/src/sky/hour.rs` `seen_from_space` |
 | **Its kind** | **Not read at all**: no file of `world`, `draw`, `desk` or `sim` names `StellarKind` | A search of the four crates |
 
@@ -78,6 +78,6 @@ as a plain sun, "still open". **In Rust it is a plain sun too**, and no pulsar f
 | Red dwarfs a little too red | Orange, and all of one orange | Small |
 | A black hole with a disc is a round sun | A thin bright disc, edge on or face on | Great for those worlds (1 % of seeds, and P3W-451) |
 | A pulsar is a faint point as any | A piercing blue-white point; steady to an eye | Small |
-| Only the first sun casts shadows | Each sun its shadow, coloured by the other | Middle, for a fifth of seeds; its cost unknown |
+| Only the strongest sun lights from its side and casts shadows; as the other grows the stronger, the shadows change over at once | Each sun lights from where it is, with its shadow, coloured by the other | Middle, for a fifth of seeds; its cost unknown |
 | The map and the sky disagree | One star, one face | Middle: a mending, not a look |
 | Nothing near a sun | A surface, an edge, heat | The owner's "from close"; least seen by players |
