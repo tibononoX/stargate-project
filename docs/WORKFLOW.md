@@ -31,8 +31,10 @@ A build, a test run, a run of pictures, a full check:
   open copy, another one or a timing is not run and says so: close yours first. While a timing is about to start, none is opened.
 - **The owner's own game goes before everything** (the owner, 2026-12-23: "it should wait for current turn to end and then open the game for me, keeping both slots frozen until I close it").
   Started from the launcher or the overview, it asks for its turn by itself (`--play`, never yours to use): nothing starts any more, what runs ends, the game opens, and nothing of the sessions'
-  runs until it is closed. Enter, in its window, opens it at once. An open copy of yours keeps the owner waiting: a note and each answer to your orders tell you, close it then and there.
-  Never stop a turn to make room, nor go round one with `NO_TURN` while the owner plays. The launcher itself and the owner's Ascended Editor open at once.
+  runs until its window is closed, whatever fails meanwhile, a build too (after ten minutes with no game open nor built, the turns go on). Enter, in its window, opens it at once. An open copy of yours keeps the owner waiting: a note and each answer to your orders tell you, close it then and there.
+  Never stop a turn to make room, nor go round one with `NO_TURN` while the owner plays or has paused the turns. The launcher itself and the owner's Ascended Editor open at once.
+- **The owner may pause the turns** (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"), by a button of their overview: what runs ends, everything else waits in line, a merge and
+  a timing too, until they press Start. Your waiting command says so and keeps its place: leave it there, write on meanwhile. The pause is theirs alone (`paused.json`, beside the turns): never write it nor take it away.
 
 **A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
 tests go on meanwhile. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
