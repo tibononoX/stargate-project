@@ -30,8 +30,8 @@ header{grid-area:h;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;b
 .bar{grid-column:1/-1;height:9px;margin-top:8px;background:repeating-linear-gradient(90deg,#0b4056 0 8px,transparent 8px 11px);position:relative}
 .bar i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--amber) 0 8px,transparent 8px 11px)}
 #m{grid-area:m}#r{grid-area:r;border-left:2px solid var(--line);padding-left:20px;display:flex;flex-direction:column;gap:20px}
-#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;align-items:start}
-.card{border:1px solid var(--line);background:#07233ad9;padding:11px 13px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+#cards{columns:330px;column-gap:12px}
+.card{break-inside:avoid;margin-bottom:12px;border:1px solid var(--line);background:#07233ad9;padding:11px 13px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
 .card .top{display:flex;gap:10px;align-items:flex-start}.card .mi{font-size:13px;line-height:1.4;color:#fff;flex:1}
 .tag{font-size:12.5px;font-weight:600;white-space:nowrap;color:var(--cyan)}
 .card.turn{border:2px solid var(--amber)}.card.turn .tag,.card.wait .tag{color:var(--amber)}.card.quiet{border-color:var(--faint)}.card.quiet .tag{color:var(--dim)}

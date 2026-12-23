@@ -22,6 +22,8 @@ export function plain({ what = '', purpose }) {
   if (/vitest/.test(what)) return 'Tests of the web code';
   if (/--(shot|rings|reference)\b/.test(what)) return 'Pictures';
   if (/--(time|tour|pops)\b/.test(what)) return 'A flight, measured';
+  const script = /^(?:bash|sh|node|powershell\S*)(?: -\S+)* \S*?([^/\\\s]+\.(?:sh|m?js|ps1))\b/.exec(what)?.[1];
+  if (script) return `A script of its own, ${script}`;
   return what.length > 70 ? `${what.slice(0, 68)}…` : what;
 }
 

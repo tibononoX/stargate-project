@@ -8,7 +8,7 @@ test('a command is told in plain words, the session\'s own first', () => {
   expect(plain({ what: 'bash -c time cargo build --profile live -p desk -p tools 2>&1' })).toBe('Building the game, the docs tool');
   expect(plain({ what: 'target/live/desk.exe --world=3000 --shot=out/a.rgba' })).toBe('Pictures');
   expect(plain({ what: 'npm run check' })).toBe('The full check');
-  expect(plain({ what: 'bash q/a.sh' })).toBe('bash q/a.sh');
+  expect(plain({ what: 'bash C:/Users/x/q/a.sh n3i' })).toBe('A script of its own, a.sh');
 });
 
 test('the line is shown in the order it is to start', () => {
