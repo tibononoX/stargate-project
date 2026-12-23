@@ -98,7 +98,9 @@ Two or three that build. More only for what builds nothing: research, plans, wri
   session names it so. A name the owner gave is theirs.
 - **Those that stay** (the owner, 2026-12-23: "Yes set it up"), as their work never ends: **Stargate Galaxy** (`stargate-game`), the one the owner talks to, which passes on their
   decisions and keeps no long job of its own; **Tool - Merging** (`merging`); **Debug - Optimization** (`optimization`), speed, memory, load times, builds; **Debug - Tickets** (`tickets`),
-  the bugs, from the ticket to its mending or to the session whose part it is. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
+  the bugs, from the ticket to its mending or to the session whose part it is. And two tools the owner comes back to (the same day: "make Ascended editor and Overviewer tools sessions
+  persistent, I'll refer to them when needed"): **Tool - Ascended Editor** (`ascended-editor`), the editor and the orders that drive an open copy; **Tool - Overview app** (`overview`), the owner's
+  overview. Once their work in hand is done these two rest, and begin nothing new until the owner, or a note about their tool, asks. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
   takes its place and its short name. All others last as long as their goal.
 - **Its end** (the same day: "when a sub-session's work is completed and checked, have it deleted to save space and declutter"): once its work is merged and checked, the merging
   session tells Stargate Galaxy, which has it deleted, its folder and its branch with it. It cannot be undone, so the merging session first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does
