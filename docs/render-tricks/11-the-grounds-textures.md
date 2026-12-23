@@ -51,7 +51,9 @@ weight, and only what stands within a band of the higher one is kept (Mishkinis'
 | Trick | What it does | Cost | Suits us? |
 |---|---|---|---|
 | **Several sizes of one picture** | The same material laid small and large, turned: no one size's repeat shows | A read a size | **Ours**: 1.7, 7.3 and 31 m, each turned |
-| **Tiling by hexagons** (Mikkelsen, 2022 [F: the journal's page came back empty; M]) | Each hexagon reads the picture from its own random place; three are mixed near their borders | Up to three reads | **Ours**, the weights sharpened so that most of a hexagon is one read, the higher of two shapes over the lower |
+| **Tiling by hexagons** (Mikkelsen, 2022 [R, the same day, later]) | Each hexagon reads the picture from its own random place; three are mixed near their borders. **Each may be turned too**: else a shape one knows is met again always pointing the same way (its figure 6); the slopes are turned back before they are mixed | Up to three reads; the turn a few sums | **Ours**, the weights sharpened so that most of a hexagon is one read, the higher of two shapes over the lower; **not turned yet**: [the ground, part 9](../rust-plan/20-the-ground/09-making-the-textures.md) |
+| **Copies strewn** (Quilez [R]) | Each point mixes nine copies of the picture, each moved and turned | Nine reads | No |
+| **What stands out laid by the place** | The picture itself holds nothing one could know again; the larger stone or the run of cracks is drawn from the world's seed at its place | None where the ground is kept (the rings) | Our small stones are; the rest to come (part 9) |
 | **Mixing that keeps the contrast** (Heitz and Neyret, 2018 [A]; Deliot and Heitz, 2019 [A]; Burley, 2019 [F]) | Plain mixing of random tiles dulls the contrast, softens edges, ghosts and makes colours that were not there. The picture's values are made bell-shaped by a table, mixed so as to keep their spread, then turned back; a table a mip for the colours | Two tables a picture, made once | **No**: ours mixes over a narrow rim and by height, which keeps whole shapes. Worth a look only if rims are seen dull |
 | **Variation painted over it** | Broad, soft changes of tone and warmth, damper and drier patches | A few noises | **Ours**: 2.6, 11 and 29 m, 16 % of tone |
 | **More than one picture a material** | Two variants, chosen by place | The reads stay; memory doubles | Ours has the two, but **chosen by size, not by place** (the middle size reads the second): they do not make two places differ. See the plan |
@@ -109,7 +111,7 @@ the finest ring is already 3.9 mm.
 ## Sources
 
 - Lagarde's and Hill's pages, the chapter of GPU Gems 3, learnopengl's page, Mishkinis's article, Unreal's documentation and Wikipedia's pages, each named where
-  it is used: read on 2026-12-23. The journal's pages of Mikkelsen's and Burley's papers came back empty; Olano's page did not answer; no copy was looked for.
+  it is used: read on 2026-12-23. Mikkelsen's paper was read later that day (jcgt.org/published/0011/03/05); the page of Burley's came back empty; Olano's page did not answer; no copy was looked for.
 - GPU Gems 3, chapter 18: developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-18-relaxed-cone-stepping-relief-mapping
 - Hill, "Specular showdown in the wild west" (2011): blog.selfshadow.com/2011/07/22/specular-showdown/
 - Mishkinis, "Advanced terrain texture splatting": gamedeveloper.com/programming/advanced-terrain-texture-splatting
