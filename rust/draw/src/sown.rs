@@ -1,6 +1,6 @@
 //! The things of a world's own kinds on the card (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms, its bushes, its small plants): kinds 43 to 63 of a
 //! thing's word, after today's, and today's that a maker has taken over (`ours`), drawn by programs of their own (`sown`, `sownFar`, `sownShade`, draw/shaders/sown): their models as the things' are
-//! (`Things`, by `Drawn::Sown`), their pictures in the things' own, each its kind's layer, those far off by the tile (`Scene::sown_far`); each kind's
+//! (`Things`, by `Drawn::Sown`; a kind of a few forms, each at two levels, as the stones' are: `stones::slot`), their pictures in the things' own, each its kind's layer, those far off by the tile (`Scene::sown_far`); each kind's
 //! numbers in a block its world fills (`Kinds`), its year's in the trees' list after today's plants' (`trees::PLANTS_AT` + its kind).
 use base::bytemuck;
 
@@ -21,7 +21,7 @@ pub const BLOCK: &str = "sownKinds";
 /// its world has not; what its model is drawn times, how it is turned (`TURNED`), by how much it strays from that (radians, one standard
 /// deviation); how many of it
 /// stand all year where there is no winter (none: every one, always); how many pixels wide its model is still drawn, as which of today's kinds the snow and the cold hide it; its look far off now, the north's then the south's (its colour, how many stand
-/// now where there is one). By its kind.
+/// now where there is one). By its kind. Then the way the wind always blows to where the eye is, on the chart (x and z, a unit long; nothing: none).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -30,7 +30,13 @@ pub struct Kinds {
     pub own: [[f32; 4]; MANY],
     pub ways: [[f32; 4]; MANY],
     pub looks: [[f32; 4]; 2 * MANY],
+    pub lee: [f32; 4],
 }
+/// What one's middle level adds to the kind it is told by, and one the wind has shaped, turned to its lee.
+pub const MIDDLE: f32 = 64.0;
+pub const BLOWN: f32 = 128.0;
+/// Between so many pixels across, the whole model of a kind that has levels gives way to its middle one (draw/shaders/sown/kinds.wgsl `sownShown`).
+pub const LEVELS: [f64; 2] = [120.0, 150.0];
 /// How a kind is turned: any way; its tip to the sun's side (a barrel); its faces east and west (a prickly pear).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Turned {
@@ -63,10 +69,12 @@ mod tests {
     fn the_block_is_the_shaders() {
         const { assert!(MANY == 64 && crate::trees::PLANTS_AT + MANY <= crate::trees::MOST) };
         let text = include_str!("../shaders/sown/kinds.wgsl");
-        assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}> }}", 2 * MANY)));
+        assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, lee: vec4f }}", 2 * MANY)));
+        assert!(text.contains(&format!("clamp(({:.1} - px) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
+        assert!(MIDDLE as usize == MANY && BLOWN as usize == 2 * MANY);
         assert!(text.contains(&format!("var<uniform> {BLOCK}: SownKinds;")));
         assert!(text.contains(&format!("clamp(kind, 0, {})", MANY - 1)));
-        assert_eq!(size_of::<Kinds>(), 16 * 5 * MANY);
+        assert_eq!(size_of::<Kinds>(), 16 * (5 * MANY + 1));
     }
 
     /// Their programs are drawn as today's plants and specks are, from the same corners and lists, each drawing only its own (`Drawn`); each binds

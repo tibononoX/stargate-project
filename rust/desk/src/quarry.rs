@@ -75,7 +75,7 @@ impl Quarry {
                 let by = if matches!(things::model_of(kind), Model::Plant(_)) { Paints::Plant } else { Paints::Tuft };
                 (kind, by, self.sprigs.painted(kind), self.sprigs.ball(kind))
             } else {
-                (kind, Paints::Plant, self.sown.painted(kind), self.sown.ball(kind))
+                (self.sown.pictured(kind), Paints::Plant, self.sown.painted(kind), self.sown.ball(kind))
             };
             if !scene.thing_pictured((&card.device, &card.queue), (kind, slot, by), LAYERS as u32, &of, ball) {
                 break;

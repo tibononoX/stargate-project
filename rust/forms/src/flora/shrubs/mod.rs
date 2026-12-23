@@ -1,16 +1,18 @@
-//! The bushes (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md): a world's own kinds, eight at most, each of one of nineteen forms, as its
-//! eight sorts of places call for (`Home`: mild woods' edges, cold lands, wet ground, savannas, deserts, summer-dry hills, heaths, jungle floors): a
+//! The bushes (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md): a world's own kinds, eight at most, each of one of forty forms, as
+//! its eight sorts of places call for (`Home`: mild woods' edges, cold lands, wet ground, savannas, deserts, summer-dry hills, heaths, jungle floors): a
 //! tall one and a low one a place, no two of a form. A kind's genes are drawn by its own seed within its form's ranges (one table, `table::RANGES`),
-//! its leaf, its bark, its greens and its year by its place and its world, as the trees' are. Its model is at its true size in metres, stems from its
-//! foot and sprays of its own leaf (`shapes`), painted by the trees' painter from its row of their list.
+//! its leaf, its bark, its greens and its year by its place and its world, as the trees' are. Each kind is four plants (`STANDS`: young, grown, grown as
+//! its place marks it, old), each grown bud by bud from its foot (`grow::shrub`) and dressed (`dress`) at its true size in metres, painted by the trees'
+//! painter from its row of their list.
 use base::stream::Stream;
-use base::sums::{cos, exp, log, pow, round};
+use base::sums::{cos, exp, length, log, pow, round};
 use std::f64::consts::TAU;
 
 use super::year::{BARE_TWIGS, Look, LookNow};
 use super::{Plant, STRIDE, V3, mat, mix, mul, plant_of};
 use crate::age::look_of;
 use crate::bark::{Bark, BarkSort};
+use crate::grow::shrub::{self, Bush};
 use crate::leaf::{Leaf, LeafPlace, NeedleMake, Needles, Spray};
 use crate::pigment::{Colours, green_of};
 use crate::place::{Mark, TreePlace, TreeWorld, clamp, lerp, within};
@@ -18,8 +20,10 @@ use crate::species::seed_in;
 use crate::things::Ball;
 use crate::year::{Asks, Habit, LeafYear, YearHere};
 
-mod shapes;
+mod dress;
+mod homes;
 mod table;
+pub use homes::{Grounds, HOMES, Home};
 pub use table::{FORMS, RANGES};
 
 /// The plant maker's salts for the bushes (docs/plant-maker-plan/01: 6100 to 6119): the world's choice of forms; a kind's sizes, its leaf, its bark, its
@@ -37,8 +41,12 @@ const NTH: u32 = 6107;
 /// The most kinds a world has (plan 09, "Cost and cap").
 pub const MOST: usize = 8;
 /// Triangles a kind's model at most, in full and at its middle level.
-pub const FULL_MOST: usize = 2200;
-pub const MID_MOST: usize = 800;
+pub const FULL_MOST: usize = 4000;
+pub const MID_MOST: usize = 1000;
+/// How many plants a kind is: one lying is one of them, by its own chance.
+pub const STANDS: usize = 4;
+/// The one its pictures are painted from, as high as its kind: grown.
+pub const GROWN: usize = 1;
 
 /// A bush's form (plan 09, "What a shrub is", "The kinds").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -47,40 +55,82 @@ pub enum Form {
     Stool,
     /// After the hawthorn and the blackthorn: a dense round head, thorns.
     Hedge,
-    /// After the bramble and the wild rose: canes arched back to the ground.
+    /// After the bramble: canes arched over, their tips back on the ground.
     Canes,
+    /// After the dog rose: high arching stems, red hips along them.
+    Briar,
+    /// After the elder: a few stems arched outward, broad leaves of leaflets, flat plates of flowers.
+    Elder,
     /// After the holly: one short trunk, leaves kept, dark and shining, red fruit.
     Holly,
-    /// After the dogwood and the grey willow: a wide clump of many stems, its twigs coloured in winter.
+    /// After the rhododendron: long leaves kept, in rosettes at its shoots' ends, a round head of flowers in each.
+    Rosebay,
+    /// After the grey willow and the green alder: a wide clump of many stems.
     Thicket,
+    /// After the red-osier dogwood: a thicket of runners, its twigs coloured in winter.
+    Osier,
+    /// After the mountain pine: stems lying out from its foot, then up, brushes of needles.
+    DwarfPine,
+    /// After the common juniper: a column or a spire of needles down to the ground.
+    Juniper,
+    /// After the dwarf birch: a low open shrub, small round leaves.
+    DwarfBirch,
     /// After the bilberry: a low patch of small leaves that turn, dark fruit.
     Bilberry,
     /// After the heather: a low patch of upright needled shoots, each ending in flowers.
     Heather,
-    /// After the lavender: a low grey tuft, its spikes over it.
-    Lavender,
     /// After the dwarf willow and the creeping juniper: a mat on the ground, no higher than a hand.
     Mat,
-    /// After the savanna's thorns: a cage of bare thorny twigs, small leaves, wide at its top.
+    /// A spruce or a fir at its tree line: a needled mat blown to its lee.
+    Krummholz,
+    /// After the savanna's thorns: a cage of bare thorny twigs, small leaves.
     ThornBush,
+    /// After the umbrella thorn as a bush: a few stems, all its leaves in one flat top.
+    Umbrella,
+    /// After the raisin bushes: many slender stems, no thorn, soft leaves.
+    Raisin,
     /// After the sagebrush and the saltbush: a small rounded shrub, silver grey.
     GreyShrub,
+    /// After the creosote bush: slender stems in a vase, open, tiny shining leaves at their ends.
+    Creosote,
+    /// After the ocotillo: unbranched thorny wands, a flower's flame at each one's tip.
+    Wands,
+    /// After the saxaul: a gnarled foot, thin green shoots without leaves, hanging.
+    Saxaul,
+    /// After the tamarisk: long wands of scales, feathery, pink with flowers.
+    Tamarisk,
     /// After the hedgehog broom: a spiny dome, low and tight.
     Cushion,
     /// After the maquis's and the chaparral's: a dense mound of small hard leaves.
     Mound,
     /// After the mallees: bare smooth stems from one swelling, leaves at their tops.
     Mallee,
+    /// After the manzanita: crooked red smooth limbs, upright grey-green leaves.
+    Manzanita,
+    /// After the sugarbush: stout stems, leaves pointing up, a great head at each one's end.
+    Sugarbush,
     /// After the brooms: green whips almost without leaves.
     Broom,
+    /// After the rock roses: a low round shrub, wide papery flowers.
+    RockRose,
+    /// After the rosemary: upright needled shoots, blue flowers along them.
+    Rosemary,
+    /// After the lavender: a low grey tuft, its spikes over it.
+    Lavender,
     /// After the gorse: a dark green heap of spines, yellow with flowers.
     Gorse,
     /// After the tree heath: feathery plumes on upright stems, white with bells.
     TreeHeath,
+    /// After the shrubby veronicas: a neat dome of small leaves packed in rows.
+    Hebe,
     /// After the jungle floor's *Piper* and *Psychotria*: few stems, large level leaves in one layer.
     Understorey,
-    /// A spruce or a fir at its tree line: a needled mat and a few leaders over it, bare on one side.
-    Krummholz,
+    /// After the melastomes: large leaves in pairs, purple flowers.
+    Melastome,
+    /// After the *Cordyline* and the *Dracaena*: a few canes, a tuft of long leaves on each.
+    Tufts,
+    /// After the hibiscus: a dense leafy shrub of the jungle's edges, wide flowers.
+    Hibiscus,
 }
 impl Form {
     pub fn name(self) -> &'static str {
@@ -88,39 +138,6 @@ impl Form {
     }
     pub fn ranges(self) -> &'static Ranges {
         &RANGES[self as usize]
-    }
-}
-
-/// The sorts of places bushes grow in, each its covers' (world/src/numbers/bushes.rs `covers`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Home {
-    Mild,
-    Cold,
-    Wet,
-    Savanna,
-    Desert,
-    DrySummer,
-    Heath,
-    Jungle,
-}
-pub const HOMES: [Home; 8] = [Home::Mild, Home::Cold, Home::Wet, Home::Savanna, Home::Desert, Home::DrySummer, Home::Heath, Home::Jungle];
-impl Home {
-    /// The tall forms it calls for, and the low ones.
-    pub fn forms(self) -> [&'static [Form]; 2] {
-        match self {
-            Home::Mild => [&[Form::Stool, Form::Hedge, Form::Canes, Form::Holly], &[Form::Bilberry]],
-            Home::Cold => [&[Form::Thicket], &[Form::Bilberry, Form::Mat, Form::Heather]],
-            Home::Wet => [&[Form::Thicket, Form::Stool], &[Form::Heather, Form::Bilberry]],
-            Home::Savanna => [&[Form::ThornBush], &[]],
-            Home::Desert => [&[Form::GreyShrub], &[Form::Cushion]],
-            Home::DrySummer => [&[Form::Mound, Form::Mallee, Form::Broom, Form::TreeHeath], &[Form::Lavender, Form::Cushion]],
-            Home::Heath => [&[Form::Gorse, Form::Broom, Form::TreeHeath], &[Form::Heather]],
-            Home::Jungle => [&[Form::Understorey], &[]],
-        }
-    }
-    /// Which of the two it has first: a heath and a cold land are their low ones'.
-    fn first(self) -> usize {
-        usize::from(matches!(self, Home::Cold | Home::Heath))
     }
 }
 
@@ -132,60 +149,104 @@ pub enum Blade {
     Needles { make: NeedleMake, needle: [f64; 2], thick: f64 },
     Whips,
 }
-/// How it bears its flowers: what heads (`flora::mat`), how many on its model, how long each, m; the colours they come in; when of its year they are at
-/// their most (0 its spring's equinox), how many are open then.
+/// How its leaves lie on its shoots: fanned round them, turned to the light; in one near level plane; along them, hugging them (needles, scales); in a
+/// rosette at their ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lay {
+    Fanned,
+    Level,
+    Along,
+    Whorled,
+}
+/// Where it bears its flowers: on its shoots' ends; along its wood; hung from it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Where {
+    Ends,
+    Along,
+    Hung,
+}
+/// How it bears its flowers: what heads (`flora::mat`), where, how many on its model, how long each, m; the colours they come in; when of its year they
+/// are at their most (0 its spring's equinox), how many are open then.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Flowers {
     pub head: f64,
+    pub on: Where,
     pub many: u32,
     pub long: f64,
     pub hues: &'static [V3],
     pub at: f64,
     pub share: f64,
 }
-/// A form's ranges: its height, m; its width over that; its stems; how far out their feet stand, a share of its half width; how far its outline falls
-/// from its middle to its rim (0 as high, 1 to the ground); how far its stems arch over their straight way, of its height; how far up them no leaf
-/// grows; its side shoots a stem and how long, of its height; its stems' thickness at their foot, of its height; its dead ones, a share; its sprays,
-/// how many and how long, of its height; its leaf; whether it always keeps it; how level its leaves lie; how much straw and how much silver in its
-/// green; its thorns, m; its winter twigs' colours; its flowers; its fruit's share; how thick it stands (0 to 1 of its places' cells), how much of
-/// that under trees; the room it takes round it, of its height (none: a low one, on the small cells); leaders over it.
+/// How its place marks its third plant: nothing but its own chance; blown and shorn to its lee, by how much; bitten level at a share of its height.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Marked {
+    No,
+    Blown(f64),
+    Bitten(f64),
+}
+/// How a form grows (`grow::shrub::Bush`, whose numbers these are, a range where its kinds differ): its outline; the share of its height no shoot leaves
+/// under; its stems, how far out their feet stand, how far they lean, its middle's and its rim's, and how much more their tips turn, degrees; how long
+/// they go, times its height (0: to its outline), how much of that before they fork; how its shoots leave, degrees, in pairs or alone; how much its
+/// leaders have, how its shoots turn up, how they wander, how often they fork, how many of them end each year (in a flower, mostly), how dark one may
+/// be; how fine its joints are; its years.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Grows {
+    pub outline: [f64; 4],
+    pub base: [f64; 2],
+    pub stems: [f64; 2],
+    pub feet: f64,
+    pub lean: [f64; 2],
+    pub bend: f64,
+    pub long: f64,
+    pub reach: f64,
+    pub angle: f64,
+    pub pairs: bool,
+    pub lead: f64,
+    pub rise: f64,
+    pub wander: f64,
+    pub orders: u32,
+    pub forks: f64,
+    pub shed: f64,
+    pub fine: f64,
+    pub years: u32,
+}
+/// A form's ranges: its height, m; its width over that; how it grows; its stems' thickness at their foot (its radius, of its height); its dead ones, a
+/// share; its leaves' cards, how many on its grown one and how long, of its height; how they lie, on how many of a shoot's last joints; its leaf;
+/// whether it always keeps it; how much straw and how much silver in its green; its thorns, m; its winter twigs' colours, how much of that its stems'
+/// bark has; its flowers; its fruit's share, its colours (none: its place's, dark and red); how thick it stands (0 to 1 of its places' cells), how much
+/// of that under trees; the room it takes round it, of its height (none: a low one, on the small cells); how its place marks it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ranges {
     pub tall: [f64; 2],
     pub wide: [f64; 2],
-    pub stems: [f64; 2],
-    pub foot: f64,
-    pub drop: [f64; 2],
-    pub arch: f64,
-    pub bare: [f64; 2],
-    pub shoots: u32,
-    pub shoot: f64,
+    pub grows: Grows,
     pub thick: f64,
     pub dead: [f64; 2],
-    pub sprays: u32,
+    pub leaves: u32,
     pub spray: f64,
+    pub lay: Lay,
+    pub leafy: u32,
     pub blade: Blade,
     pub keeps: bool,
-    pub level: f64,
     pub straw: [f64; 2],
     pub silver: [f64; 2],
     pub thorn: f64,
     pub twigs: &'static [V3],
+    pub rind: f64,
     pub flowers: Flowers,
     pub fruit: f64,
+    pub berries: &'static [V3],
     pub stands: f64,
     pub shade: f64,
     pub room: Option<f64>,
-    pub leaders: u32,
+    pub marked: Marked,
 }
 /// A table of the forms' ranges, in `FORMS`' order: the code's (`RANGES`), or as the Ascended Editor saved them.
 pub type Shrubs = [Ranges; FORMS.len()];
 
-/// Where a world's bushes may grow: each sort of place it has, by its number in `HOMES`, and how much of its land that is.
-pub type Grounds = [Option<(TreePlace, f64)>; HOMES.len()];
-
-/// A kind of a world's bushes: its genes; what its model is (its height, m; how many times smaller it is drawn for a model a metre high; its stands'
-/// sizes, least and how much more; its ball for a model a metre high); its leaf and how a card bears it, its bark, its colours, its year.
+/// A kind of a world's bushes: its genes (`high`: its grown one's height, m); its leaf and how a card bears it, its bark, its colours, its year; what its
+/// models are: their height, what brings that to a metre (`scale`), its stands' sizes, least and how much more, its ball for a model a metre high and its
+/// leaves' mean colour, once made (`Made`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shrub {
     pub form: Form,
@@ -195,8 +256,7 @@ pub struct Shrub {
     pub high: f64,
     pub wide: f64,
     pub stems: u32,
-    pub drop: f64,
-    pub bare: f64,
+    pub base: f64,
     pub dead: f64,
     pub leaf: Leaf,
     pub spray: Spray,
@@ -253,6 +313,13 @@ pub fn shrubs_in(seed: u32, grounds: &Grounds, world: &TreeWorld, table: &Shrubs
     chosen.into_iter().filter_map(made).collect()
 }
 
+/// A kind's plants made (`STANDS`): each in full and at its middle level; the ball round them all for a model a metre high; their leaves' mean colour.
+pub struct Made {
+    pub plants: Vec<Plant>,
+    pub ball: Ball,
+    pub mean: V3,
+}
+
 const SILVER: V3 = [0.6, 0.62, 0.55];
 const BLACK_FRUIT: V3 = [0.07, 0.06, 0.12];
 const RED_FRUIT: V3 = [0.62, 0.07, 0.05];
@@ -276,7 +343,7 @@ impl Shrub {
         let high = exp(lerp(log(f.tall[0]), log(f.tall[1]), at));
         let high = within(high * within(pow(w.gravity.max(0.01), -1.0 / 3.0), 0.7, 1.35), f.tall[0], f.tall[1]);
         let mut one = |r: [f64; 2]| s.between(r[0], r[1]);
-        let (wide, stems, drop, bare, dead) = (one(f.wide), round(one(f.stems)) as u32, one(f.drop), one(f.bare), one(f.dead));
+        let (wide, stems, base, dead) = (one(f.wide), round(one(f.grows.stems)) as u32, one(f.grows.base), one(f.dead));
         let (straw, silver) = (one(f.straw), one(f.silver));
         let year = YearHere::of(place);
         let habit = if f.keeps { Habit::Keeps } else { Asks::of(place).habit(s.share()) };
@@ -288,8 +355,8 @@ impl Shrub {
         let hue = greens.share();
         let shiny = if habit == Habit::Keeps { 0.88 } else { 1.0 };
         let grey = |c: V3| mix(c, SILVER, silver);
-        let base = [grey(mul(green_of(straw + 0.1 * hue), shiny)), grey(mul(green_of(0.45 * straw + 0.06 * hue), 0.92 * shiny))];
-        let mut colours = Colours::of(base, w, place, habit, &mut greens);
+        let greens_of = [grey(mul(green_of(straw + 0.1 * hue), shiny)), grey(mul(green_of(0.45 * straw + 0.06 * hue), 0.92 * shiny))];
+        let mut colours = Colours::of(greens_of, w, place, habit, &mut greens);
         // (Forty times a leaf's cost to shed: what is always kept holds no dead ones.)
         if f.keeps {
             colours.held = 0.0;
@@ -306,16 +373,24 @@ impl Shrub {
         // (Mostly black and red, red the more the colder, more colours where it is hot: F209.)
         let (red, hot) = (clamp(0.6 - 0.025 * place.mean()), 0.3 * clamp((place.mean() - 16.0) / 8.0));
         let which = h.share();
-        let fruit = if form == Form::Holly || which < red { RED_FRUIT } else if which < red + hot { HOT_FRUIT[(h.share() * 3.0) as usize % 3] } else { BLACK_FRUIT };
-        let mut k = Shrub {
+        let own = h.share();
+        let fruit = if !f.berries.is_empty() {
+            f.berries[(own * f.berries.len() as f64) as usize % f.berries.len()]
+        } else if which < red {
+            RED_FRUIT
+        } else if which < red + hot {
+            HOT_FRUIT[(own * 3.0) as usize % 3]
+        } else {
+            BLACK_FRUIT
+        };
+        Shrub {
             form,
             homes,
             seed,
             high,
             wide,
             stems,
-            drop,
-            bare,
+            base,
             dead,
             leaf,
             spray,
@@ -327,22 +402,13 @@ impl Shrub {
             bloom,
             fruit,
             ranges: *f,
-            tall: 0.0,
-            scale: 1.0,
-            sized: [0.0; 2],
-            ball: Ball { centre: [0.0; 3], radius: 0.0 },
-            mean: [0.0; 3],
-        };
-        k.measure(&k.made());
-        k
-    }
-    /// Its height from its model, its scale, its stands' sizes (from three fifths of it up to it), its ball, its leaves' mean colour.
-    fn measure(&mut self, p: &Plant) {
-        self.tall = p.full.chunks_exact(STRIDE).fold(0f64, |t, c| t.max(f64::from(c[1])));
-        self.scale = 1.0 / self.tall;
-        self.sized = [0.6 * self.tall, 0.4 * self.tall];
-        self.ball = super::cacti::ball_from(&p.full, self.scale);
-        self.mean = mean_of(&p.full, self.leaves_mat());
+            tall: high,
+            scale: 1.0 / high,
+            // (Its plants differ in height already: so much less for its place.)
+            sized: [0.75 * high, 0.25 * high],
+            ball: Ball { centre: [0.0, 0.5, 0.0], radius: 0.5 * wide.hypot(1.0) },
+            mean: [0.3, 0.36, 0.2],
+        }
     }
     /// The material its sprays are drawn in: its own leaf's, or its green whips'.
     fn leaves_mat(&self) -> f64 {
@@ -357,9 +423,96 @@ impl Shrub {
     pub fn low(&self) -> bool {
         self.ranges.room.is_none()
     }
-    /// Its model, in full and at its middle level, as a plant of the flora's is.
-    pub fn made(&self) -> Plant {
-        plant_of(|l| shapes::grown(self, l))
+    /// How one of its plants grows (`STANDS`): its young one, half as high, few stems, none dead; its grown one; one its place has marked, or another
+    /// grown; its old one, wide and open, its stems leaning out, its middle emptied, more of them dead. Then how much of its leaves it bears.
+    fn stand(&self, nth: usize) -> (Bush, f64) {
+        let g = &self.ranges.grows;
+        let mut r = Stream::new(self.seed, MODEL ^ (nth as u32 * 0x1000));
+        let own = r.between(0.88, 1.12);
+        let rad = |d: f64| d.to_radians();
+        let grown = Bush {
+            high: self.high,
+            wide: self.wide * self.high,
+            outline: g.outline,
+            base: self.base,
+            stems: self.stems,
+            feet: g.feet,
+            hollow: 0.0,
+            lean: g.lean.map(rad),
+            bend: rad(g.bend),
+            long: g.long,
+            reach: g.reach,
+            angle: rad(g.angle),
+            pairs: g.pairs,
+            lead: g.lead,
+            rise: g.rise,
+            wander: g.wander,
+            orders: g.orders,
+            forks: g.forks,
+            shed: g.shed,
+            fine: g.fine,
+            years: g.years,
+            dead: self.dead,
+            thick: self.ranges.thick,
+            wind: 0.0,
+            cut: 1.0,
+        };
+        let few = |n: f64| (f64::from(self.stems) * n).ceil() as u32;
+        match nth {
+            0 => {
+                let high = 0.58 * own * self.high;
+                let young = Bush { high, wide: 0.85 * self.wide * high, stems: few(0.5), lean: grown.lean.map(|a| 0.8 * a), dead: 0.0, fine: 0.55 * g.fine, years: (g.years * 7).div_ceil(10), ..grown };
+                (young, 0.6)
+            }
+            2 => match self.ranges.marked {
+                Marked::No => (Bush { high: 0.86 * own * self.high, wide: grown.wide * own, stems: few(0.85), dead: 0.5 * self.dead, ..grown }, 0.95),
+                Marked::Blown(by) => (Bush { high: 0.88 * self.high, wind: by, ..grown }, 0.95),
+                Marked::Bitten(at) => (Bush { cut: at, wide: 1.05 * grown.wide, ..grown }, 0.9),
+            },
+            3 => {
+                let old = Bush {
+                    high: 0.96 * self.high,
+                    wide: 1.14 * grown.wide,
+                    hollow: if self.stems > 4 { 0.42 } else { 0.0 },
+                    lean: grown.lean.map(|a| a + rad(6.0)),
+                    dead: (2.0 * self.dead + 0.08).min(0.45),
+                    shed: g.shed + 0.08,
+                    base: (self.base + 0.06).min(0.7),
+                    ..grown
+                };
+                (old, 0.8)
+            }
+            _ => (grown, 1.0),
+        }
+    }
+    /// Its plants made, each in full and at its middle level, as a plant of the flora's is: its grown one just as high as its kind is.
+    pub fn made(&self) -> Made {
+        let mut plants: Vec<Plant> = (0..STANDS)
+            .map(|nth| {
+                let (bush, leafy) = self.stand(nth);
+                let seed = seed_in(self.seed ^ MODEL, nth as u32);
+                let t = shrub::grow(seed, &bush);
+                plant_of(|l| dress::Dressing { t: &t, k: self, seed, leafy }.mesh(l))
+            })
+            .collect();
+        let tall = |p: &Plant| p.full.chunks_exact(STRIDE).fold(0f64, |t, c| t.max(f64::from(c[1])));
+        let k = self.high / tall(&plants[GROWN]);
+        let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+        for p in &mut plants {
+            for c in p.full.chunks_exact_mut(STRIDE).chain(p.mid.chunks_exact_mut(STRIDE)) {
+                for (q, v) in c.iter_mut().take(3).enumerate() {
+                    *v = (f64::from(*v) * k) as f32;
+                    (lo[q], hi[q]) = (lo[q].min(f64::from(*v)), hi[q].max(f64::from(*v)));
+                }
+            }
+            (p.crown, p.crown_size, p.centre, p.radius) = (mul(p.crown, k), mul(p.crown_size, k), mul(p.centre, k), p.radius * k);
+        }
+        // (One ball a kind, round every one of them, however it is turned.)
+        let y = 0.5 * (lo[1].max(0.0) + hi[1]);
+        let corners = plants.iter().flat_map(|p| p.full.chunks_exact(STRIDE).chain(p.mid.chunks_exact(STRIDE)));
+        let radius = corners.fold(0f64, |r, c| r.max(length([f64::from(c[0]), f64::from(c[1]) - y, f64::from(c[2])])));
+        let mean = mean_of(&plants[GROWN].full, self.leaves_mat());
+        Made { plants, ball: Ball { centre: [0.0, y * self.scale, 0.0], radius: radius * self.scale }, mean }
     }
     /// The numbers its leaf is cut by and its bark painted by (`draw::trees`' `u_leafA` to `C`, `u_barkA` to `C`).
     pub fn painted(&self) -> ([f64; 12], [f64; 12]) {
@@ -393,12 +546,18 @@ impl Shrub {
     pub fn picture_look(&self) -> Look {
         Look { tone: [[1.0; 3]; 2], leaves: 1.0, bloom: None, fruit: None, on_buds: true }
     }
+    /// How much of its outline its flowers cover when all are open: their heads' faces over its own.
+    fn flowered(&self) -> f64 {
+        let (f, half) = (&self.ranges.flowers, 0.5 * self.wide * self.high);
+        let over = std::f64::consts::PI * half * (half + 0.6 * self.high);
+        (0.45 * f64::from(f.many) * f.long * f.long / over.max(1e-4)).min(1.0)
+    }
     /// Its colour far off now: its leaves in their tones, its twigs where they have fallen, its flowers over both.
     pub fn far(&self, now: &LookNow) -> V3 {
         let twigs = mix(BARE_TWIGS, self.twig, 0.5);
         let leaves: V3 = core::array::from_fn(|k| self.mean[k] * 0.5 * (now.tone_a[k] + now.tone_b[k]));
         let own = mix(twigs, leaves, if self.ranges.blade == Blade::Whips { 1.0 } else { now.leaves });
-        mix(own, self.bloom, within(shapes::flowered(self) * now.bloom[3], 0.0, 0.7))
+        mix(own, self.bloom, within(self.flowered() * now.bloom[3], 0.0, 0.7))
     }
 }
 
@@ -423,8 +582,10 @@ fn leaf_of(f: &Ranges, (p, w): (&TreePlace, &TreeWorld), habit: Habit, seed: u32
 fn bark_of(f: &Ranges, (p, w): (&TreePlace, &TreeWorld), (high, colours, twig): (f64, &Colours, V3), seed: u32) -> Bark {
     let own = Bark::of(p, &Mark::of(w, p), &mut Stream::new(seed, RIND));
     let thick = f.thick * high;
-    let slim = Bark { wide: own.wide.min((0.8 * thick).max(0.004)), furrow: own.furrow * clamp(thick / 0.05), dashes: 0.0, moss: 0.5 * own.moss, rings: None, col: mix(own.col, twig, 0.35), ..own };
-    if f.blade == Blade::Whips {
+    let slim = Bark { wide: own.wide.min((0.8 * thick).max(0.004)), furrow: own.furrow * clamp(thick / 0.05), dashes: 0.0, moss: 0.5 * own.moss, rings: None, col: mix(own.col, twig, f.rind), ..own };
+    let slim = if f.rind > 0.8 { Bark { kind: BarkSort::Smooth, furrow: 0.0, lichen: 0.2 * slim.lichen, under: mul(slim.col, 0.8), ..slim } } else { slim };
+    // (A broom's stems are its whips' own green; a saxaul's trunk is wood.)
+    if f.blade == Blade::Whips && f.rind < 0.8 {
         let green = mul(colours.cols[1], 0.9);
         return Bark { kind: BarkSort::Smooth, col: green, under: mul(green, 0.8), furrow: 0.0, peel: 0.0, lichen: 0.0, moss: 0.0, ..slim };
     }
