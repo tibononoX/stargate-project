@@ -33,17 +33,15 @@ pub struct Far {
 /// So many tiles' things at the most, at the first: none asked for as they come and go.
 const TILES: usize = 2048;
 
-/// What paints a kind's pictures: the tuft's program, a plant's, a stone's.
+/// What paints a kind's pictures: a plant's program, a stone's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Paints {
-    Tuft = 0,
-    Plant = 1,
-    Stone = 2,
+    Plant = 0,
+    Stone = 1,
 }
 impl Paints {
     const fn program(self) -> &'static str {
         match self {
-            Paints::Tuft => "painter",
             Paints::Plant => "sprigged",
             Paints::Stone => "stonePainter",
         }
@@ -56,7 +54,7 @@ pub struct Specks {
     fine: [wgpu::Texture; 2],
     deep: wgpu::TextureView,
     /// The painting's own groups, by `Paints` (its list; the grain or its kinds' numbers), and the first mean's (the fine pictures).
-    lists: [wgpu::BindGroup; 3],
+    lists: [wgpu::BindGroup; 2],
     first: wgpu::BindGroup,
 }
 /// The things far off, by the tile: each tile's, kept; the tiles shown this frame.
@@ -136,7 +134,7 @@ impl Specks {
         let deep = picture("a thing's depth", drawn, 1, 1, wgpu::TextureFormat::Depth32Float, U::RENDER_ATTACHMENT).create_view(&Default::default());
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
         let of = |name: &str| Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a thing's sides", &programs.own[name], own(name)?);
-        let lists = [of(Paints::Tuft.program())?, of(Paints::Plant.program())?, of(Paints::Stone.program())?];
+        let lists = [of(Paints::Plant.program())?, of(Paints::Stone.program())?];
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
         let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
         let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a thing drawn fine", &programs.own["mean4"], own("mean4")?)?;
@@ -216,10 +214,12 @@ impl crate::scene::Scene {
         card.1.submit([encoder.finish()]);
         true
     }
-    /// What the things seen by their pictures are told of their own.
-    pub fn things_specks(&self, queue: &wgpu::Queue, numbers: &made::Specks) {
+    /// What the things seen by their pictures are told of the window: its size, px.
+    pub fn things_specks(&self, queue: &wgpu::Queue, window: [f32; 2]) {
         if let Some(b) = self.data.buffers.get(OWN) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(numbers));
+            let mut n = made::Specks::zeroed();
+            n.u_window = base::num::V2::new(window[0], window[1]);
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&n));
         }
     }
     /// The things' pictures, once some are made: their colours, their ways.

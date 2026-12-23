@@ -58,7 +58,7 @@ things-drawn.md.
 - Krummholz and the other forms of the tree line grow in cold lands' covers: no cover is the tree line's band.
 - **Past their pictures** (3 km the tall, 250 m the low) the ground does not take their colour yet: a heath seen from the air is its ground's.
 - **Not there**: a snow's depth on their stems; one bush among its suckers as one clone; rings (an old hazel's, a creosote's).
-- Today's six stay in `kinds.rs` and its tests, as the mushroom does: drawn on no world but one held to today's; they go with the last of today's.
+- Today's six stayed in `kinds.rs` and its tests, as the mushroom did, drawn on no world; gone with the last of today's, 2026-12-23 (part 01, "Gone since").
 
 ## Found on the way
 

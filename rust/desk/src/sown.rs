@@ -1,8 +1,10 @@
 //! The things of a world's own kinds (the plant maker's, docs/plant-maker-plan/08: its low cacti, `forms::flora::cacti`; its mushrooms,
 //! `forms::flora::fungi`; its bushes, `forms::flora::shrubs`; its small plants, `forms::flora::herbs`), made with its rocks on the jobs' threads
 //! (`quarry.rs`): each kind's model (a bush's, one a plant: `Own::plants`), its corners told once, put on the card as the kind its rules write it by
-//! (`draw::sown::ours`), drawn by their own programs (`draw::sown`); their numbers in their block (each one's ball, scale, how it is turned, its look far
-//! off now) and their years in the trees' list after today's plants', told again as the season goes on.
+//! (`draw::sown`), drawn by their own programs (`draw::sown`); their numbers in their block (each one's ball, scale, how it is turned, its look far
+//! off now) and their years in the trees' list, told again as the season goes on.
+use std::collections::HashMap;
+
 use base::bytemuck::Zeroable;
 use base::num::{Pad, V2, V3, V4};
 use draw::bound::made::{Painted, Tree};
@@ -20,9 +22,7 @@ use forms::flora::year::{Blooms, Look, LookNow};
 use forms::flora::remains::Nest;
 use forms::flora::shrubs::{GROWN, Marked, STANDS};
 use forms::flora::{Plant, STRIDE};
-use forms::things::Ball;
-
-use crate::sprigs::{four, three, told_once, year_told};
+use forms::things::{Ball, stone_of};
 
 /// The first of the things' kinds shown apart, the Ascended Editor's (`Sown::show`): past any world's own.
 pub const SHOWN: usize = AT + 16;
@@ -399,8 +399,8 @@ impl Sown {
     }
     /// Each one's ball into those of all the things, by its kind; none of a kind of theirs neither its world nor what is shown has.
     pub fn balls_into(&self, balls: &mut Vec<Ball>) {
-        balls.resize(MANY, Ball { centre: [0.0; 3], radius: 0.0 });
-        for (kind, ball) in balls.iter_mut().enumerate().filter(|b| draw::sown::ours(b.0)) {
+        balls.resize(MANY, Ball::NONE);
+        for (kind, ball) in balls.iter_mut().enumerate().filter(|b| stone_of(b.0).is_none()) {
             let (centre, radius) = self.ball(kind);
             *ball = Ball { centre, radius };
         }
@@ -517,7 +517,34 @@ fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked): (L
     }
     b
 }
-/// A kind's picture's look far off (as `forms::flora::year::speck` a plant's): its colour now, how many stand.
+fn three(v: [f64; 3]) -> V3<f32> {
+    V3::from(v.map(|c| c as f32))
+}
+fn four(v: [f64; 4]) -> V4<f32> {
+    V4::new(v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32)
+}
+/// A model's corners (`STRIDE` numbers each), each told once, and which makes each corner of each triangle.
+fn told_once(mesh: &[f32]) -> (Vec<f32>, Vec<u32>) {
+    let (mut corners, mut triangles, mut seen) = (Vec::new(), Vec::with_capacity(mesh.len() / STRIDE), HashMap::new());
+    for c in mesh.chunks_exact(STRIDE) {
+        let key: [u32; STRIDE] = core::array::from_fn(|k| c[k].to_bits());
+        let next = (corners.len() / STRIDE) as u32;
+        triangles.push(*seen.entry(key).or_insert_with(|| {
+            corners.extend_from_slice(c);
+            next
+        }));
+    }
+    (corners, triangles)
+}
+/// A plant's look now in one half of the planet (`h`), as the trees' list holds it.
+fn year_told(n: &mut Tree, h: usize, look: &LookNow) {
+    n.u_toneAs[h] = Pad { v: three(look.tone_a), pad: 0.0 };
+    n.u_toneBs[h] = Pad { v: three(look.tone_b), pad: 0.0 };
+    n.u_shares[h] = V4::new(look.leaves as f32, 0.0, 0.0, 0.0);
+    (n.u_blooms[h], n.u_fruits[h]) = (four(look.bloom), four(look.fruit));
+    n.u_budsOf[h] = V4::new(look.buds as f32, 0.0, 0.0, 0.0);
+}
+/// A kind's picture's look far off: its colour now, how many stand.
 fn speck(c: [f64; 3], standing: f64) -> [f32; 4] {
     [c[0] as f32, c[1] as f32, c[2] as f32, standing as f32]
 }
@@ -532,6 +559,16 @@ mod tests {
     const EARTH: TreeWorld = TreeWorld { gravity: 1.0, pressure: 1.0, mass: 29.0, oxygen: 0.21, co2: 420.0, star: 5778.0, sun: 1.0, harsh: 0.0 };
     const DESERT: TreePlace = TreePlace { warmth: [32.0, 24.0, 13.0, 22.0], rain: [0.2, 0.1, 0.15, 0.05], drying: 2.2, wind: 3.0, open: 0.9 };
     const WOOD: TreePlace = TreePlace { warmth: [17.0, 9.0, 1.0, 9.0], rain: [0.8, 0.8, 0.8, 0.8], drying: 0.6, wind: 3.0, open: 0.25 };
+
+    /// Every number a rule writes for a thing is a stone's or one of a maker's: none left with nothing to draw it.
+    #[test]
+    fn every_number_is_a_stone_s_or_a_maker_s() {
+        use world::numbers::{bushes, fungi, herbs, remains, trees};
+        let left = forms::flora::remains::FORMS.map(|(_, f)| remains::kind_of(f));
+        let plants: std::collections::BTreeSet<usize> = [&fungi::KINDS[..], &bushes::KINDS[..], &herbs::KINDS[..], &left[..]].concat().into_iter().collect();
+        assert_eq!((trees::LOW_AT, forms::things::MANY), (draw::sown::AT, draw::sown::AT));
+        assert!((0..draw::sown::AT).all(|k| plants.contains(&k) != forms::things::stone_of(k).is_some()), "{plants:?}");
+    }
 
     /// A world's four low cacti, one of each form, as a hot desert's (forms/tests/cacti.rs); four of its mushrooms.
     fn four_low() -> Vec<LowCactus> {
@@ -570,7 +607,7 @@ mod tests {
     fn a_world_s_own_kinds_are_put_as_its_rules_write_them() {
         let kinds = of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), four_left());
         assert_eq!(kinds.iter().map(|k| k.0).collect::<Vec<_>>(), [43, 44, 45, 46, 17, 47, 48, 49, 0, 18, 22, 24, 34, 35, 56, 57, 10, 14, 38, 33, 9, 28, 32, 23]);
-        assert!(kinds.iter().all(|k| draw::sown::ours(k.0) && k.0 < crate::quarry::LAYERS && k.0 < SHOWN));
+        assert!(kinds.iter().all(|k| stone_of(k.0).is_none() && k.0 < crate::quarry::LAYERS && k.0 < SHOWN));
         let made = made(kinds.iter().map(|k| &k.1));
         let mut s = sown();
         s.take(kinds.clone(), &made);
@@ -607,12 +644,12 @@ mod tests {
         }
         let has = |i: usize| kinds.iter().any(|k| k.0 == i);
         assert!((0..MANY).all(|i| has(i) == (s.block.balls[i][3] > 0.0)), "none of a kind it has not");
-        // (A world with none: its block empty, today's mushroom not drawn in its place.)
+        // (A world with none: its block empty, nothing drawn in their place.)
         s.take(Vec::new(), &[]);
         assert_eq!(*s.block, Kinds::zeroed());
-        let mut balls = forms::things::balls();
+        let mut balls = vec![Ball { centre: [0.0; 3], radius: 1.0 }; 3];
         s.balls_into(&mut balls);
-        assert!(balls.len() == MANY && balls[17].radius == 0.0 && balls[16].radius == 0.0 && balls[23].radius == 0.0, "nor today's mounds");
+        assert!(balls.len() == MANY && balls[0].radius == 0.0 && balls[1].radius == 1.0 && balls[23].radius == 0.0, "its own emptied, a stone's left");
     }
 
     /// A bush lying is drawn by one of its kind's plants, by its own chance: whole near, its middle level farther, both while the one gives way to the

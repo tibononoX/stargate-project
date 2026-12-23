@@ -97,7 +97,7 @@ Phase 3 of [Finishing the game](rust-plan/14-finishing-the-game.md), in this ord
 | p3-09 | Mountain bamboo in cloud forests | done, 2026-12-23: part 03, "In cloud forests too" |
 | p3-10 | Every plant looked at up close, the worst mended | done, 2026-12-23: part 20 |
 | p3-11 | Stumps, driftwood, termite mounds, uprooted mounds, each world's own | done, 2026-12-23: part 19; seen in the open game on worlds 3000 and 53 |
-| p3-12 | The old plant and stone models out of the Rust game | to do, once p3-11 stands |
+| p3-12 | The old plant and stone models out of the Rust game | done, 2026-12-23: part 01, "Gone since"; one commit, which can be undone alone |
 | p3-13 | Everything timed against the game before the plants | to do, last |
 
 ## Costs and risks

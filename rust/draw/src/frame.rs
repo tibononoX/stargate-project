@@ -212,7 +212,7 @@ impl Scene {
                     self.trees.draw(p);
                 }
             }
-            "things" | "stones" | "plant" | "sown" | "sown_early" => {
+            "stones" | "sown" | "sown_early" => {
                 if self.with(p, base, None).is_some() {
                     self.things.draw(p, crate::strewn::Drawn::of(base));
                 }
@@ -258,7 +258,7 @@ impl Scene {
                     self.grass.draw(p, &self.data);
                 }
             }
-            "specks" | "sownFar" | "stoneFar" => {
+            "sownFar" | "stoneFar" => {
                 if self.with(p, base, None).is_some() {
                     self.far_by(base).draw(p);
                 }
@@ -293,7 +293,6 @@ impl Scene {
     /// The things far off a program draws, by their pictures.
     fn far_by(&self, base: &str) -> &crate::specks::Tiles {
         match base {
-            "specks" => &self.far_things,
             "sownFar" => &self.sown_far,
             _ => &self.stone_far,
         }
