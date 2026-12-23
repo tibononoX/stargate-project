@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, stonePlaces, sums, treePlaces, world
+//! uses: bound, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
 
 fn main_() {
   o = vec4u(0u);
@@ -305,6 +305,7 @@ fn main_() {
   // (On dry land, but what stands in a wet cover's water: treePlaces.ts grownIn, thingPlaces.ts lainIn.)
   let wet_: bool = top >= 24 && top <= 29;
   if (fr.u_what > 0) {
+    stonyBy(upBig_, steepOver(upBig_, y), shape0.y, 0.0);
     kind_ = stoneHere_(kind_, top, c, (vec2f(in_) + 0.5) / 256.0, vec2f(upBig_, abs(dot(normalize(cross(own3[1] - own3[0], own3[2] - own3[0])), d))), water0.w, seaOver_);
     if (kind_ < 0) {
       return;

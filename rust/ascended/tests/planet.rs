@@ -155,7 +155,12 @@ fn near_it_is_drawn_from_its_finer_tiles() {
     let level = ascended::planet::near::level_for(look, r, m.map.radius_km);
     assert!(level >= 1, "six times nearer, a finer level: {level}");
     let from = std::time::Instant::now();
-    let made = near(Asked { step: Step::Sea, look, rect: r, when: None, level, wanted: level, rivers: false, star: ascended::planet::lit::STAR }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
+    let made = near(
+        Asked { step: Step::Sea, look, rect: r, when: None, level, wanted: level, rivers: false, star: ascended::planet::lit::STAR },
+        &m,
+        &std::collections::HashMap::new(),
+        world::map::crew::Crew(None),
+    );
     println!("level {} of {level} asked, {} tiles, made in {:.2} s", made.asked.level, made.tiles.len(), from.elapsed().as_secs_f64());
     assert!(made.tiles.len() <= MOST && !made.tiles.is_empty());
     assert_eq!(made.rgba.len(), made.size[0] * made.size[1] * 4);
@@ -168,8 +173,12 @@ fn near_it_is_drawn_from_its_finer_tiles() {
     let sea = |rgba: &[u8], blue: fn(&[u8]) -> bool| {
         rgba.chunks_exact(4).filter(|p| p[3] > 0 && blue(p)).count() as f64 / rgba.chunks_exact(4).filter(|p| p[3] > 0).count().max(1) as f64
     };
-    let coarse =
-        near(Asked { step: Step::Sea, look, rect: r, when: None, level: 1, wanted: 1, rivers: false, star: ascended::planet::lit::STAR }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
+    let coarse = near(
+        Asked { step: Step::Sea, look, rect: r, when: None, level: 1, wanted: 1, rivers: false, star: ascended::planet::lit::STAR },
+        &m,
+        &std::collections::HashMap::new(),
+        world::map::crew::Crew(None),
+    );
     let (fine, rough) = (sea(&made.rgba, |p| p[2] > p[1] && p[2] > p[0]), sea(&coarse.rgba, |p| p[2] > p[1] && p[2] > p[0]));
     assert!((fine - rough).abs() < 0.15, "its sea {fine:.2} of it, at level 1 {rough:.2}");
 }
@@ -307,4 +316,28 @@ fn its_relief_is_lit_by_its_star() {
     assert!(shaded > west.len() / 200 && shaded < west.len() / 2, "{shaded} of {} in the shade", west.len());
     assert!(facing > west.len() / 50, "{facing} of {} facing it", west.len());
     assert!(both < shaded / 2, "{both} of {shaded} in the shade from both sides");
+}
+
+/// Its ground underfoot (rust-plan/13, step 6), read by the rule one walks on: in world 3000's mountains its slopes are cut and stony, its gentle ground
+/// is not; each way of seeing it is a picture of its own; the same place read twice, the same.
+#[test]
+fn its_ground_underfoot_is_the_ground_one_walks_on() {
+    use ascended::planet::underfoot::{SIDE, Seen, Square};
+    let pool = base::jobs::Pool::for_this_computer();
+    let crew = world::map::crew::Crew(Some(&pool));
+    let placed = world::worlds::Placed::new(std::sync::Arc::new(mapped(3000, &pool)), world::worlds::Stand::Landing([22.72, 40.955]), crew);
+    let from = std::time::Instant::now();
+    let square = Square::read(&placed, placed.globe.to_map([0.0, 1.0, 0.0]), 5.0);
+    println!("read in {:.2} s: {:?}", from.elapsed().as_secs_f64(), square.told());
+    // (Its middle is the place landed on, by its own height.)
+    let middle = &square.points[SIDE * SIDE / 2 + SIDE / 2];
+    assert!(middle.bed.abs() < 30.0, "{} m over where one stands", middle.bed);
+    let stony = |steep: bool| {
+        let of: Vec<f64> = square.points.iter().filter(|h| if steep { h.slope > 0.55 && h.slope < 0.7 } else { h.slope < 0.14 }).map(|h| f64::from(h.stony)).collect();
+        assert!(of.len() > 100, "{} places {} here", of.len(), if steep { "steep" } else { "gentle" });
+        of.iter().sum::<f64>() / of.len() as f64
+    };
+    assert!(stony(true) > 0.4 && stony(false) < 0.05, "stony where steep {:.2}, where gentle {:.2}", stony(true), stony(false));
+    let seen = Seen::ALL.map(|s| square.painted(s, ascended::planet::lit::STAR));
+    assert!(seen.iter().all(|p| p.len() == SIDE * SIDE * 4) && seen[0] != seen[1] && seen[1] != seen[2]);
 }

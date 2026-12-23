@@ -70,8 +70,8 @@ impl Scene {
         }
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
-    pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32) -> Result<Vec<u8>, String> {
-        self.whole.as_ref().and_then(|w| w.rings.as_ref()).filter(|r| r.whole()).ok_or("its rings are not painted")?.read(device, queue, ring)
+    pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
+        self.whole.as_ref().and_then(|w| w.rings.as_ref()).filter(|r| r.whole()).ok_or("its rings are not painted")?.read(device, queue, ring, which)
     }
     /// The near ground to be painted again, all of it.
     pub fn ground_anew(&mut self) {
