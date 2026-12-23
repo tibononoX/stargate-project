@@ -15,9 +15,10 @@ pub enum Shown {
     Planet,
     Models,
     Textures,
+    Sounds,
 }
 impl Shown {
-    pub const ALL: [Shown; 5] = [Shown::World, Shown::Nature, Shown::Planet, Shown::Models, Shown::Textures];
+    pub const ALL: [Shown; 6] = [Shown::World, Shown::Nature, Shown::Planet, Shown::Models, Shown::Textures, Shown::Sounds];
     /// The viewers with a view of their own, another copy of the world.
     pub const OWN: [Shown; 2] = [Shown::Nature, Shown::Models];
     pub fn name(self) -> &'static str {
@@ -27,6 +28,7 @@ impl Shown {
             Shown::Planet => "Planet",
             Shown::Models => "Models",
             Shown::Textures => "Textures",
+            Shown::Sounds => "Sound",
         }
     }
 }
@@ -48,6 +50,8 @@ pub struct Views {
     pub planet: Option<crate::planet::viewed::Viewed>,
     /// The Texture Viewer's piece of ground, once it is asked for: no world's either.
     pub textures: Option<Box<crate::textures::Textures>>,
+    /// The Audio Tuner's place, once it is asked for: heard, and drawn from above.
+    pub sounds: Option<Box<crate::sounds::Sounds>>,
     /// How they are lit, which of their layers drawn (the Light and layers tab): told to each every frame.
     pub lit: crate::editor::lit::Lit,
 }
@@ -65,6 +69,7 @@ impl Views {
             models_coming: None,
             planet: None,
             textures: None,
+            sounds: None,
             lit: Default::default(),
         }
     }
@@ -89,13 +94,18 @@ impl Views {
     pub fn making(&self) -> bool {
         matches!((self.shown, &self.trees, &self.models), (Shown::Nature, None, _) | (Shown::Models, _, None))
     }
+    /// Whether what is shown is no world's view: that one hears nothing then.
+    pub fn apart(&self) -> bool {
+        matches!(self.shown, Shown::Planet | Shown::Textures | Shown::Sounds)
+    }
     /// Which can be chosen: the world's, the others once asked for.
     pub fn choices(&self) -> impl Iterator<Item = Shown> + use<> {
-        let (trees, planet, models, textures) = (
+        let (trees, planet, models, textures, sounds) = (
             self.trees.is_some() || self.wanted || self.trees_coming.is_some(),
             self.planet.is_some(),
             self.models.is_some() || self.models_wanted || self.models_coming.is_some(),
             self.textures.is_some(),
+            self.sounds.is_some(),
         );
         Shown::ALL.into_iter().filter(move |s| match s {
             Shown::World => true,
@@ -103,6 +113,7 @@ impl Views {
             Shown::Planet => planet,
             Shown::Models => models,
             Shown::Textures => textures,
+            Shown::Sounds => sounds,
         })
     }
     /// The world a viewer's view is a copy of: the Nature Viewer's, the one the world's view runs now, which the seed's corner or the Worlds tab may
@@ -150,6 +161,8 @@ impl Views {
         let world = self.world.flown.loading();
         let (view, coming) = match self.shown {
             Shown::World | Shown::Textures => return world,
+            // (A place of the tuner's own needs no world.)
+            Shown::Sounds => return world.filter(|_| self.sounds.as_ref().is_some_and(|s| s.look.cover.is_none())),
             Shown::Planet => return None,
             Shown::Nature => (&self.trees, &self.trees_coming),
             Shown::Models => (&self.models, &self.models_coming),
@@ -170,20 +183,32 @@ impl Views {
         self.shown = Shown::Textures;
         self.textures.get_or_insert_with(Default::default)
     }
-    /// It drawn, while it is shown, by the numbers of the world's view, and lent to the painter.
+    /// The Audio Tuner's place asked for, and shown.
+    pub fn want_sounds(&mut self) -> &mut crate::sounds::Sounds {
+        self.shown = Shown::Sounds;
+        self.sounds.get_or_insert_with(Default::default)
+    }
+    /// It drawn, while it is shown, by the numbers of the world's view, and lent to the painter; the Audio Tuner's place heard on.
     pub fn grounds(&mut self, (card, pool, root): (&desk::card::Card, &base::jobs::Pool, &std::path::Path), encoder: &mut wgpu::CommandEncoder, painter: &mut draw::screens::Screens) {
         if let Some(t) = &mut self.textures {
             t.frame((card, pool, root), &self.world, encoder);
             t.lend(painter, &card.device);
+        }
+        if let Some(s) = &mut self.sounds {
+            s.frame(&self.world, (pool, root));
         }
     }
     /// The Texture Viewer's piece of ground, while it is what is shown.
     pub fn ground(&self) -> Option<&crate::textures::Textures> {
         self.textures.as_deref().filter(|_| self.shown == Shown::Textures)
     }
+    /// The Audio Tuner's place, while it is what is shown.
+    pub fn place(&self) -> Option<&crate::sounds::Sounds> {
+        self.sounds.as_deref().filter(|_| self.shown == Shown::Sounds)
+    }
     /// Where the view shown is in the window, px.
     pub fn rect(&self) -> Option<[u32; 4]> {
-        if let Some(t) = self.ground() { t.rect } else { self.seen().rect }
+        self.ground().map(|t| t.rect).or(self.place().map(|s| s.rect)).unwrap_or(self.seen().rect)
     }
     /// The Model Viewer's view asked for, and shown.
     pub fn want_models(&mut self) {

@@ -34,7 +34,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 **Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order`, `HELP`, `Over`, `Shooting`, `behind`, `windows_own`), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
 
-Door sum: `0368d7d3`
+Door sum: `da2de925`
 
 ## In and out
 

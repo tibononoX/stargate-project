@@ -16,6 +16,8 @@ pub const POINTS: usize = 24;
 /// So many wide sounds, each of up to `STREAMS` sides.
 pub const BEDS: usize = 16;
 pub const STREAMS: usize = 4;
+/// s all of it takes to be silenced, or to be heard again.
+pub const HUSHED: f32 = 0.03;
 /// s a point may be late by its way (longer ones start late instead).
 pub const LATEST: f32 = 1.0;
 
@@ -46,6 +48,8 @@ pub struct Sides {
 #[derive(Clone, Debug)]
 pub enum Order {
     Ears(Ears),
+    /// All that comes out times this, 0 to 1: at none nothing is worked out, and all goes on from there once it is heard again.
+    Out(f32),
     /// From the world's frame to the head's.
     Head(Quat),
     Room(Room),
@@ -94,6 +98,8 @@ pub struct Mixer {
     body: [f32; BLOCK],
     lfe_lp: [Biquad; 2],
     body_lp: OnePole,
+    /// How much of it all comes out: now, and where it goes.
+    whole: (f32, f32),
     /// Samples that had to be held under the top.
     pub held: u64,
 }
@@ -147,6 +153,7 @@ impl Mixer {
             body: [0.0; BLOCK],
             lfe_lp: [Biquad::new(Kind::Low, 100.0, 0.707, rate); 2],
             body_lp: OnePole::new(900.0, rate),
+            whole: (1.0, 1.0),
             held: 0,
         }
     }
@@ -170,6 +177,7 @@ impl Mixer {
                 }
                 self.ears = e;
             }
+            Order::Out(by) => self.whole.1 = by.clamp(0.0, 1.0),
             Order::Head(q) => self.head = q,
             Order::Room(r) => self.echoes.room(&r),
             Order::Start(i, source, at) => {
@@ -231,6 +239,10 @@ impl Mixer {
     }
     /// One block, the channels one after another per sample (as a device takes them).
     pub fn block(&mut self, out: &mut [f32]) {
+        if self.whole == (0.0, 0.0) {
+            out.fill(0.0);
+            return;
+        }
         for c in &mut self.out {
             c.fill(0.0);
         }
@@ -372,7 +384,11 @@ impl Mixer {
             Ears::Speakers(l) => (l.speakers(), l.lfe()),
         };
         let spread = 1.0 / (mains.len() as f32).sqrt();
+        let by = BLOCK as f32 / (HUSHED * self.rate);
+        let (w0, w1) = (self.whole.0, self.whole.0 + (self.whole.1 - self.whole.0).clamp(-by, by));
+        self.whole.0 = w1;
         for k in 0..BLOCK {
+            let whole = w0 + (w1 - w0) * (k + 1) as f32 / BLOCK as f32;
             let first = self.lfe_lp[0].run(self.lfe[k]);
             let low = self.lfe_lp[1].run(first);
             let body = self.body_lp.low(self.body[k]);
@@ -384,7 +400,7 @@ impl Mixer {
                 self.out[c][k] += low;
             }
             for c in 0..ch {
-                let x = self.out[c][k];
+                let x = self.out[c][k] * whole;
                 out[k * ch + c] = if x.abs() <= 0.9 {
                     x
                 } else {

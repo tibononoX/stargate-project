@@ -14,11 +14,11 @@ How a sound reaches the ear from where it is: its level by how far and how wide,
 
 **Door**: `Air` (`carries`, `impedance_db`, `speed`, `absorbs`, `keeps`), `EARTH`, `NO_AIR`, `THINNEST`; `Stuff` (`acts`), `Met`, `Around` (`ray`), `Nothing`; `Way`, `UNHEARD`, `way`; `RAYS`, `FARTHEST`, `rays`, `room`; `Frame` (`at`, `local`, `turn`, `planet`, `planet_way`, `head`), `KEPT`; `Spot`, `Wind`, `wind`, `rough_of`, `BREEZE`, `BREEZE_AT`.
 
-Door sum: `6f4fc912`
+Door sum: `7bc60498`
 
 ## In and out
 
-`way` takes where a sound is from the ear (m), its level at a metre, how wide, the air and what is round (`Around`: the first thing a ray meets within so far), and gives its level at the ear, the way it comes from, the highs kept, how late, how hidden. `room` gives the place's echoes from 64 rays out of the ear. `Frame::at` takes a place on the planet and its up: metres east, up and north of it. `wind` takes a spot (how high, how rough the ground, how far it stands over the land round it, the planet's way of the wind there) and an hour.
+`way` takes where a sound is from the ear (m), its level at a metre, how wide, the air and what is round (`Around`: the first thing a ray meets within so far), and gives its level at the ear, the way it comes from, the highs kept, how late, how hidden. `room` gives the place's echoes from 64 rays out of the ear. `Frame::at` takes a place on the planet and its up: metres east, up and north of it. `wind` takes a spot (how hard it blows over open ground, 6 m/s in the game till the weather says; how high, how rough the ground, how far it stands over the land round it, the planet's way of the wind there) and an hour.
 
 ## How it is built
 
@@ -41,7 +41,7 @@ Rays, not a model of the room: the world is open land and woods, and rays ask on
 
 ## Cost
 
-Not timed in a world. The room: 64 rays, each up to some 25 looks at the ground in desk's (`heard.rs`), once a second.
+Not timed in a world. The room: 64 rays, each up to some 25 looks at the ground in desk's (`round.rs`), once a second.
 
 ## State
 

@@ -144,10 +144,18 @@ impl Drives for Playing<'_> {
                 self.event(WindowEvent::MouseInput { device_id, state: if down { ElementState::Pressed } else { ElementState::Released }, button });
             }
             Input::Key { code, down, text } => self.key(code, down, text.as_deref()),
-            Input::Mouse([x, y]) => self.program.moved(x, y),
+            Input::Mouse([x, y]) => match self.program.views.as_ref().is_some_and(Views::apart) {
+                // (No world's view: what is drawn there is dragged by the pointer.)
+                true => {
+                    let ppp = f64::from(self.program.ctx.pixels_per_point());
+                    let at = self.program.ctx.pointer_latest_pos().unwrap_or_default();
+                    self.event(WindowEvent::CursorMoved { device_id, position: PhysicalPosition::new(f64::from(at.x) * ppp + x, f64::from(at.y) * ppp + y) });
+                }
+                false => self.program.moved(x, y),
+            },
             Input::Text(t) => {
                 let fields = self.program.ctx.egui_wants_keyboard_input();
-                match self.program.views.as_mut().filter(|vs| !fields && vs.seen().keyed) {
+                match self.program.views.as_mut().filter(|vs| !fields && vs.seen().keyed && !vs.apart()) {
                     Some(vs) => _ = vs.hears().map(|v| v.screened.input.text.push_str(&t)),
                     None => self.program.events.push(Event::Text(t)),
                 }
@@ -179,6 +187,9 @@ impl Drives for Playing<'_> {
             let (way, each) = t.look.eye.facing();
             return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
         }
+        if let Some(s) = views.place() {
+            return Ok(Facing { way: [s.look.turned, 0.0], each: [crate::sounds::map::TURN, 1.0], by: Some((Button::Left, middle)) });
+        }
         if let Some(o) = &v.orbit {
             let (way, each) = o.facing();
             return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
@@ -200,9 +211,9 @@ impl Drives for Playing<'_> {
     fn catches(&self) -> Result<Option<[f64; 2]>, String> {
         let views = self.program.views.as_ref().ok_or(NOT_THERE)?;
         let v = views.seen();
-        let [l, t, w, h] = v.rect.ok_or("no view is shown: another tab is before it")?;
-        // (Turned by a button held, once the view has the keys; one turned round its spot, always.)
-        Ok((v.orbit.is_none() && !v.keyed && !views.waits()).then(|| [f64::from(l) + 0.5 * f64::from(w), f64::from(t) + 0.5 * f64::from(h)]))
+        let [l, t, w, h] = views.rect().ok_or("no view is shown: another tab is before it")?;
+        // (Turned by a button held, once the view has the keys; one turned round its spot, or with no world's view, always.)
+        Ok((!views.apart() && v.orbit.is_none() && !v.keyed && !views.waits()).then(|| [f64::from(l) + 0.5 * f64::from(w), f64::from(t) + 0.5 * f64::from(h)]))
     }
     fn states(&self) -> Vec<State> {
         let Some(views) = &self.program.views else { return Vec::new() };
@@ -217,6 +228,9 @@ impl Drives for Playing<'_> {
         if let Some(t) = views.ground().filter(|_| views.loading().is_none()) {
             return (!t.settled()).then(|| "the ground to be drawn".to_string());
         }
+        if let Some(s) = views.place().filter(|_| views.loading().is_none()) {
+            return (!s.settled()).then(|| "the place to be heard a while".to_string());
+        }
         let v = views.seen();
         let plants = || v.stood.waits().map(|_| "its plants to be stood".to_string());
         views.loading().map(|l| over::loads(&l)).or_else(|| over::waits(&v.flown)).or_else(plants)
@@ -228,6 +242,9 @@ impl Drives for Playing<'_> {
         if let Some(t) = views.ground() {
             let wrong = t.faults().map(|(who, what)| format!("\n{who}: {what}")).collect::<String>();
             return format!("{shown}{}: {}{wrong}", crate::textures::kinds::KINDS[t.look.kind].name, t.parts().join(", "));
+        }
+        if let Some(s) = views.place() {
+            return shown + &s.said();
         }
         let v = views.seen();
         shown + &self.seen.over.told(&v.flown, p.caught.on, all)
@@ -250,6 +267,13 @@ impl Drives for Playing<'_> {
                 Order::Grounds(_, to) => self.seen.grounds.sheet(views, (&s.card, &p.o.root), (words, self.seen.folder.join(to)), first),
                 _ => self.seen.grounds.shown(views, &p.o.root, words, first),
             };
+        }
+        if let Order::Sound(words) = order {
+            if first {
+                p.layout.dock.show(crate::tabs::Which::Sounds);
+                p.layout.dock.show(crate::tabs::Which::View);
+            }
+            return self.seen.grounds.heard(views, words, first);
         }
         let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
         if v.orbit.is_some() && matches!(order, Order::Go(..)) {
