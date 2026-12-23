@@ -5,7 +5,9 @@
 //! while it has none. For who works on the game: built with `watch`, in no player's build.
 pub mod by_gate;
 mod files;
+mod goals;
 mod hand;
+mod meets;
 pub mod orders;
 pub mod over;
 mod pictured;
@@ -13,6 +15,9 @@ pub mod round;
 mod sheet;
 #[cfg(test)]
 mod tests;
+mod things;
+mod walk;
+mod way;
 
 use std::collections::VecDeque;
 use std::path::Path;
@@ -24,8 +29,10 @@ use winit::event::WindowEvent;
 use winit::keyboard::KeyCode;
 use winit::window::{WindowAttributes, WindowLevel};
 
+use crate::flown::Flown;
 use files::Files;
 use hand::{Hand, Held};
+pub use goals::{Goal, to_walk};
 pub use orders::{Button, HELP, Order};
 pub use over::Over;
 pub use pictured::Shooting;
@@ -79,6 +86,10 @@ pub trait Drives {
     /// How far right and up, degrees, the view turns to look at what stands in the world by that name.
     fn toward(&self, _name: &str) -> Result<[f64; 2], String> {
         Err("nothing is faced here".into())
+    }
+    /// The world one plays in, for the orders by goal: what stands there is asked of it, never changed.
+    fn world(&mut self) -> Result<&mut Flown, String> {
+        Err("in the game alone".into())
     }
     /// Where a click in the view has the mouse turn it, px; none: it does already; or why it cannot now (a menu has it).
     fn catches(&self) -> Result<Option<[f64; 2]>, String>;

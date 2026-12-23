@@ -97,6 +97,10 @@ impl Walking {
     pub fn feet(&self) -> Option<[f64; 3]> {
         self.walker.map(|m| [m.x, m.y, m.z])
     }
+    /// How fast he goes over the ground, m/s; none: not on it, in the air.
+    pub fn goes(&self) -> Option<f64> {
+        self.walker.filter(|m| m.grounded).map(|m| m.vx.hypot(m.vz))
+    }
     /// Which way he faces (radians: his way `[sin, cos]` on the chart).
     pub fn facing(&self) -> Option<f64> {
         self.walker.map(|m| m.facing)
