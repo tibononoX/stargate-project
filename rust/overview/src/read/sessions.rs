@@ -1,5 +1,5 @@
 //! The Claude app's sessions on the Rust game: its own list of them (read only), each with its record.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -93,6 +93,7 @@ impl Reading {
         }
         self.folders = folders(&place.app).iter().flat_map(|d| folders(&d.join("claude-code-sessions"))).flat_map(|d| folders(&d)).collect();
         self.projects = folders(&place.records);
+        let mut met = BTreeSet::new();
         for dir in std::mem::take(&mut self.folders) {
             for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
                 let file = e.path();
@@ -101,9 +102,12 @@ impl Reading {
                     // (Its date from the folder's own list: no file opened.)
                     let Some(m) = e.metadata().ok().and_then(|m| mark_of(&m)) else { continue };
                     self.look(&file, m, place, (now, all));
+                    met.insert(file);
                 }
             }
         }
+        // (One deleted in the app is gone from here too; its title stays, for what it used.)
+        self.known.retain(|f, _| met.contains(f) || f.is_file());
         let mut out: Vec<Session> = self.known.values().filter_map(|k| k.session.clone()).collect();
         out.retain(|s| now - s.last < FORGOTTEN && (s.trees.iter().any(|t| self.rust.get(Path::new(t)) == Some(&true)) || !s.called.is_empty() || names.contains(&s.short)));
         out.sort_by_key(|s| -s.last);
@@ -119,12 +123,15 @@ impl Reading {
             if let Some(v) = v {
                 let id = text(&v, "cliSessionId");
                 known.called = place.turns.join("names").join(&id);
-                known.record = self.projects.iter().map(|p| p.join(format!("{id}.jsonl"))).find(|p| p.is_file());
+                known.record = self.record(&id);
                 known.session = self.session(&v, place).map(|s| Session { record: old.filter(|o| o.id == s.id).map(|o| o.record).unwrap_or_default(), ..s });
             }
             self.known.insert(file.to_path_buf(), known);
         }
+        // (Its record is begun a little after the app tells of it.)
+        let begun = self.known.get(file).filter(|k| all && k.record.is_none() && k.session.is_some()).and_then(|k| self.record(&k.called.file_name()?.to_string_lossy()));
         let Some(k) = self.known.get_mut(file) else { return };
+        k.record = k.record.take().or(begun);
         if let Some(s) = k.session.as_mut().filter(|s| all || s.called.is_empty()) {
             s.called = std::fs::read_to_string(&k.called).map(|t| t.trim().to_string()).unwrap_or_default();
         }
@@ -134,6 +141,10 @@ impl Reading {
             s.record.follow(r);
             s.last = s.last.max(mark(r).map_or(0, |m| m.0));
         }
+    }
+
+    fn record(&self, id: &str) -> Option<PathBuf> {
+        self.projects.iter().map(|p| p.join(format!("{id}.jsonl"))).find(|p| p.is_file())
     }
 
     fn session(&mut self, v: &Value, place: &Place) -> Option<Session> {
