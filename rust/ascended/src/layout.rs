@@ -5,8 +5,9 @@ use egui::{Align2, Rect, pos2, vec2};
 use ui::look;
 
 use crate::dock::Dock;
-use crate::tab::{Group, Host};
+use crate::tab::{Group, Host, Over};
 use crate::tabs::{Open, Which};
+use crate::views::{Shown, Views};
 
 /// The strip's height; between the frame and what it holds, at its sides and its foot (past its cut corners), units.
 const STRIP: f32 = 2.2;
@@ -99,13 +100,13 @@ impl Layout {
     }
 
     /// A window out's own pass, over `ui`, in our frame (`full`: it takes the whole screen); what its frame was asked for.
-    pub fn ui_out(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, which: Which, full: bool) -> Option<ui::chrome::Asked> {
-        host.front = self.front;
-        host.keyed = true;
+    pub fn ui_out<'h, 'a: 'h>(&mut self, ui: &mut egui::Ui, over: impl Into<Over<'h, 'a>>, which: Which, full: bool) -> Option<ui::chrome::Asked> {
+        let mut over = over.into();
+        over.told(self.front, true);
         let Layout { front, open, kept, made, .. } = self;
         ui::chrome::window(ui, (&which.name().to_uppercase(), full, SIDES), |ui, part| {
             if part == ui::chrome::Part::Body {
-                pane(ui, which, (open, kept, made), host);
+                pane(ui, which, (open, kept, made), &mut over);
                 if which != Which::Helpbook && ui.input(|i| i.pointer.any_pressed()) && ui.rect_contains_pointer(ui.max_rect()) {
                     *front = which;
                 }
@@ -114,34 +115,34 @@ impl Layout {
     }
 
     /// The whole window laid out over `ui`, in our own frame (`full`: it takes the whole screen); what the frame was asked for.
-    pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, full: bool) -> Option<ui::chrome::Asked> {
+    pub fn ui<'h, 'a: 'h>(&mut self, ui: &mut egui::Ui, over: impl Into<Over<'h, 'a>>, full: bool) -> Option<ui::chrome::Asked> {
+        let mut over = over.into();
         // (Each window out declared to egui in this pass, or it forgets it: their passes are run by the host, one after another.)
         for o in &self.out {
             ui.ctx().show_viewport_deferred(o.viewport(), egui::ViewportBuilder::default().with_title(o.which.name()), |_, _| {});
         }
         ui::chrome::window(ui, ("ASCENDED EDITOR", full, SIDES), |ui, part| match part {
-            ui::chrome::Part::Heading => self.menu(ui, host),
-            ui::chrome::Part::Body => self.body(ui, host),
+            ui::chrome::Part::Heading => self.menu(ui, over.views()),
+            ui::chrome::Part::Body => self.body(ui, &mut over),
         })
     }
 
     /// The tabs docked, the strip under them.
-    fn body(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+    fn body(&mut self, ui: &mut egui::Ui, over: &mut Over<'_, '_>) {
         let all = ui.max_rect();
         let strip = Rect::from_min_max(pos2(all.left(), all.bottom() - STRIP * look::UNIT), all.max);
         let docked = Rect::from_min_max(all.min, pos2(all.right(), strip.top()));
         let titles: Vec<(Which, String)> = self.open.iter().map(|o| (o.which(), o.unsaved())).filter(|t| t.1 > 0).map(|(w, n)| (w, format!("{} ({n})", w.name()))).collect();
         // (A view not laid out this frame, its tab behind another's or shut, is neither beaten nor drawn.)
-        for v in host.views.each() {
+        for v in over.views().into_iter().flat_map(Views::each) {
             v.rect = None;
         }
         let Layout { front, dock, open, kept, made, .. } = self;
-        host.front = *front;
         let mut pressed = None;
         let done = child(ui, docked, "dock", |ui| {
             dock.ui(ui, &titles, |ui, which| {
-                host.keyed = which == *front;
-                pane(ui, which, (open, kept, made), host);
+                over.told(*front, which == *front);
+                pane(ui, which, (open, kept, made), over);
                 if ui.rect_contains_pointer(ui.max_rect()) && ui.input(|i| i.pointer.any_pressed()) {
                     pressed = Some(which);
                 }
@@ -151,16 +152,16 @@ impl Layout {
             *front = w;
         }
         for w in done.shut {
-            self.shut(w, host);
+            self.shut(w, over.views());
         }
         if let Some(w) = done.taken {
             self.take_out(w);
         }
-        crate::strip::ui(ui, strip, host.views.seen());
+        crate::strip::ui(ui, strip, over.views().map(|vs| vs.seen()));
     }
 
     /// A tab shut: what it keeps kept, all it made let go of; a viewer's own view with it.
-    fn shut(&mut self, which: Which, host: &mut Host<'_>) {
+    fn shut(&mut self, which: Which, views: Option<&mut Views>) {
         if let Some(k) = self.open.iter().position(|o| o.which() == which) {
             let o = self.open.swap_remove(k);
             if let Some(kept) = o.kept() {
@@ -169,11 +170,10 @@ impl Layout {
                 which.was().iter().for_each(|w| _ = self.kept.remove(*w));
             }
         }
-        if which == Which::Nature {
-            (host.views.trees, host.views.wanted, host.views.shown) = (None, false, crate::views::Shown::World);
-        }
-        if which == Which::Models {
-            (host.views.models, host.views.models_wanted, host.views.shown) = (None, false, crate::views::Shown::World);
+        match (which, views) {
+            (Which::Nature, Some(vs)) => vs.shut(Shown::Nature),
+            (Which::Models, Some(vs)) => vs.shut(Shown::Models),
+            _ => {}
         }
         if self.front == which {
             self.front = Which::View;
@@ -181,7 +181,7 @@ impl Layout {
     }
 
     /// The Windows menus, one by group, each a dropdown of its tabs; a group with no tab yet is not listed. The View is always there.
-    fn menu(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+    fn menu(&mut self, ui: &mut egui::Ui, mut views: Option<&mut Views>) {
         ui.horizontal_centered(|ui| {
             ui.label(egui::RichText::new("WINDOWS").font(look::titled(0.62)).color(look::HEADING));
             for g in Group::ALL {
@@ -207,11 +207,10 @@ impl Layout {
                                 self.front = w;
                             }
                             // (The Nature Viewer's own view comes with it.)
-                            if w == Which::Nature {
-                                host.views.want_trees();
-                            }
-                            if w == Which::Models {
-                                host.views.want_models();
+                            match (w, &mut views) {
+                                (Which::Nature, Some(vs)) => vs.want_trees(),
+                                (Which::Models, Some(vs)) => vs.want_models(),
+                                _ => {}
                             }
                             ui.close();
                         }
@@ -250,33 +249,48 @@ impl Layout {
 }
 
 /// A tab's body over `ui`'s rectangle, opened if it is not: the View under its views' tabs (once there are two); the others on the glass, in
-/// a column that scrolls.
-fn pane(ui: &mut egui::Ui, which: Which, (open, kept, made): (&mut Vec<Open>, &serde_json::Map<String, serde_json::Value>, &mut u32), host: &mut Host<'_>) {
-    let k = match open.iter().position(|o| o.which() == which) {
-        Some(k) => k,
-        None => {
+/// a column that scrolls. Before there is a world, one that needs it says so.
+fn pane(ui: &mut egui::Ui, which: Which, (open, kept, made): (&mut Vec<Open>, &serde_json::Map<String, serde_json::Value>, &mut u32), over: &mut Over<'_, '_>) {
+    let mut at = open.iter().position(|o| o.which() == which);
+    if at.is_none() {
+        // (Kept under its name, or under one it had before: `Tab::WAS`.)
+        let had = std::iter::once(which.name()).chain(which.was().iter().copied()).find_map(|n| kept.get(n));
+        let new = match over {
+            Over::World(host) => Some(which.open(host, had)),
+            Over::Coming(bare) => which.bare(bare),
+        };
+        if let Some(o) = new {
             *made += 1;
-            // (Kept under its name, or under one it had before: `Tab::WAS`.)
-            let had = std::iter::once(which.name()).chain(which.was().iter().copied()).find_map(|n| kept.get(n));
-            open.push(which.open(host, had));
-            open.len() - 1
+            open.push(o);
+            at = Some(open.len() - 1);
         }
-    };
+    }
     let r = ui.max_rect();
     let u = look::UNIT;
+    let mut laid = |ui: &mut egui::Ui, over: &mut Over<'_, '_>| match (at, over) {
+        (Some(k), Over::World(host)) => open[k].ui(ui, host),
+        (Some(k), Over::Coming(bare)) => open[k].ui_bare(ui, bare),
+        (None, _) => {}
+    };
     if which == Which::View {
         let mut seen = r;
-        if host.views.choices().count() > 1 {
+        if let Over::World(host) = over
+            && host.views.choices().count() > 1
+        {
             let bar = Rect::from_min_max(r.min, pos2(r.right(), r.top() + VIEWS * u));
             child(ui, bar.shrink2(vec2(0.6 * u, 0.3 * u)), "views", |ui| views_tabs(ui, host));
             seen.min.y = bar.bottom();
         }
-        child(ui, seen, "view", |ui| open[k].ui(ui, host));
+        child(ui, seen, "view", |ui| laid(ui, over));
         return;
     }
     ui.painter().rect_filled(r, 0.0, look::GLASS[0]);
+    if at.is_none() {
+        ui.painter_at(r).text(r.center(), Align2::CENTER_CENTER, "WAITING FOR THE WORLD…", look::titled(0.7), look::SECOND);
+        return;
+    }
     child(ui, r.shrink(0.8 * u), which.name(), |ui| {
-        egui::ScrollArea::vertical().id_salt(which.name()).show(ui, |ui| open[k].ui(ui, host));
+        egui::ScrollArea::vertical().id_salt(which.name()).show(ui, |ui| laid(ui, over));
     });
 }
 

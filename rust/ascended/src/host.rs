@@ -1,6 +1,7 @@
 //! The editor's window (docs/ascended-editor-plan/02-the-program.md §5): the game's card and a surface, one egui context in the gate room's
 //! look, one painter (`draw::screens`). A frame: egui's layout first (it gives the view's rectangle), then the world's frame into the view's
-//! pictures, lent to the painter, then the painter over the window; a lost card met. The world runs only while the window has the focus.
+//! pictures, lent to the painter, then the painter over the window; a lost card met. The world runs only while the window has the focus. Its
+//! thread makes no world: each is made beside it (`crate::coming`), so that it answers Windows all the while.
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -8,16 +9,18 @@ use std::time::{Duration, Instant};
 use base::jobs::Pool;
 use desk::card::Card;
 use desk::reports::Reports;
+use desk::window::Maker;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
 use packet::screens::Shapes;
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
-use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowId};
 
+use crate::aim::keyed;
+use crate::coming::{With, viewers};
 use crate::layout::Layout;
-use crate::tab::Host;
+use crate::tab::{Bare, Host, Over};
 use crate::view::View;
 use crate::views::{Shown, Views};
 
@@ -29,7 +32,8 @@ pub struct Opened {
     pub root: PathBuf,
     /// `--state`: the state file (`state::file` if none); a run for `--shot` reads it, never writes it.
     pub state: PathBuf,
-    pub pool: Pool,
+    /// (Held by the worlds being made too.)
+    pub pool: Arc<Pool>,
     pub reports: Arc<Reports>,
     /// `--shot`: the window's picture written there once the world has settled, then it shuts.
     pub shot: Option<PathBuf>,
@@ -39,6 +43,12 @@ pub struct Opened {
     pub size: Option<[u32; 2]>,
     /// Wakes the loop with the viewport a repaint was asked for (`outs::redraws`).
     pub proxy: winit::event_loop::EventLoopProxy<egui::ViewportId>,
+}
+impl Opened {
+    /// What its worlds are made with, on the card of `s`.
+    fn with<'a>(&'a self, s: &'a Screen) -> With<'a> {
+        With { pool: &self.pool, card: &s.card, format: s.config.format, told: &self.told, root: &self.root }
+    }
 }
 
 struct Screen {
@@ -68,6 +78,8 @@ pub struct Program {
     o: Opened,
     window: Option<Arc<Window>>,
     screen: Option<Screen>,
+    /// The first world while it is made; the views once it is there.
+    coming: Option<Maker>,
     views: Option<Views>,
     layout: Layout,
     /// Where its window stands, kept between runs (`state::Placed`).
@@ -88,6 +100,8 @@ pub struct Program {
     start: Instant,
     out: Shapes,
     paced: Instant,
+    /// How long a frame is to take at the least, as the player's settings have it (none: no limit).
+    each: Option<Duration>,
     again: Option<Instant>,
     /// Frames drawn since the view shown was, for `--shot`; which it was.
     shown: (u32, Shown),
@@ -112,10 +126,13 @@ impl Program {
     pub fn new(o: Opened) -> Program {
         let state = crate::state::read(&o.state);
         let ctx = context(&o.proxy);
+        let each = desk::screened::Screened::reading(&o.root.join(desk::screened::FILE)).frame_time().map(Duration::from_secs_f64);
         Program {
             o,
+            each,
             window: None,
             screen: None,
+            coming: None,
             views: None,
             layout: Layout::new(state.front, state.kept, (state.dock.as_ref(), &state.out)).set(state.settings),
             placed: state.window,
@@ -188,10 +205,14 @@ impl Program {
         let Some(window) = &self.window else { return Ok(()) };
         self.screen = None;
         let screen = Screen::new(self.o.told.by, window)?;
+        if self.coming.is_some() {
+            self.coming = Some(self.o.with(&screen).first(first_size(&screen))?);
+        }
         if let Some(vs) = &mut self.views {
             for v in vs.each() {
                 v.again(&screen.card, &self.o.pool, &self.o.root, self.o.told.by, screen.config.format)?;
             }
+            vs.begun_again();
         }
         self.o.reports.card(&screen.card);
         self.outs.again(&screen.card, screen.config.format)?;
@@ -202,6 +223,24 @@ impl Program {
         Ok(())
     }
 
+    /// The first world taken in once it is made: its view opened, the tabs that waited for a world with the next pass.
+    fn arrived(&mut self) -> Result<(), String> {
+        let (Some(s), Some(made)) = (&self.screen, self.coming.take_if(|m| m.there())) else { return Ok(()) };
+        let mut v = self.o.with(s).view(made, None)?;
+        v.focus(self.focused());
+        self.views = Some(Views::new(v));
+        Ok(())
+    }
+    /// Whether one of the editor's windows has the focus. (A `--shot` run keeps beating its world without: the desktop's owner may be at work in
+    /// another window meanwhile.)
+    fn focused(&self) -> bool {
+        self.main_focused || self.outs.focused() || self.o.shot.is_some()
+    }
+    /// Whether what is shown waits for its world, its loading screen up.
+    fn waits(&self) -> bool {
+        self.views.as_ref().is_none_or(|vs| vs.loading().is_some())
+    }
+
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
         if std::mem::take(&mut self.placing) {
             self.place();
@@ -209,14 +248,21 @@ impl Program {
         if self.screen.as_ref().is_some_and(|s| s.card.lost()) {
             self.lost()?;
         }
+        self.arrived()?;
         self.synced(events)?;
         // (The interface's size, once its bar is let go: `settings`.)
         if self.layout.settings.taken(self.ctx.input(|i| i.pointer.any_down())) {
             self.window.as_ref().inspect(|w| w.request_redraw());
         }
         let interface = self.layout.settings.interface;
-        let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
-        viewers(views, s, &self.o);
+        let (focused, waits) = (self.focused(), self.waits());
+        let (Some(window), Some(s)) = (&self.window, &mut self.screen) else { return Ok(()) };
+        if let Some(vs) = &mut self.views {
+            viewers(vs, &self.o.with(s), &self.o.reports);
+            vs.hushed();
+        }
+        // (The computer's other half at work too while a loading screen is up.)
+        self.o.pool.all_hands(waits);
         use wgpu::CurrentSurfaceTexture as T;
         let frame = match s.surface.get_current_texture() {
             T::Success(t) | T::Suboptimal(t) => t,
@@ -236,26 +282,22 @@ impl Program {
         raw.viewport_id = ViewportId::ROOT;
         raw.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
         raw.time = Some(self.start.elapsed().as_secs_f64());
-        raw.focused = views.world.focused;
+        raw.focused = focused;
         raw.events = std::mem::take(&mut self.events);
         let time = self.start.elapsed().as_secs_f64();
-        for v in views.each() {
+        for v in self.views.iter_mut().flat_map(Views::each) {
             v.screened.input.time = time;
         }
-        let (layout, pool, root, toast) = (&mut self.layout, &self.o.pool, &self.o.root, &mut self.toast);
-        let ctx = self.ctx.clone();
         let whole = window.is_maximized();
+        let mut pass = Pass { views: self.views.as_mut(), coming: self.coming.as_ref(), o: &self.o, toast: &mut self.toast, ctx: &self.ctx };
         let mut asked = None;
-        let mut full = ctx.run_ui(raw, |ui| {
-            let mut host = Host { views, pool, toast, keyed: true, ctx: &ctx, root, front: layout.front };
-            asked = layout.ui(ui, &mut host, whole);
-        });
+        let mut full = self.ctx.run_ui(raw, |ui| asked = pass.laid(ui, &mut self.layout, None, whole));
         let prims = self.ctx.tessellate(std::mem::take(&mut full.shapes), full.pixels_per_point);
         self.out.clear();
         ui::shapes::fill(&mut self.out, &prims, &full.textures_delta, full.pixels_per_point);
         full.textures_delta.clear();
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
-        for v in views.each() {
+        for v in self.views.iter_mut().flat_map(Views::each) {
             v.flown.over.light.clear_air = !self.layout.settings.haze;
             v.frame((&s.card, &self.o.pool, &self.o.reports), &mut encoder)?;
             v.lend(&mut s.painter, &s.card.device);
@@ -266,9 +308,7 @@ impl Program {
         let shot = self.o.shot.clone().filter(|_| self.shown.0 > SHOT_AFTER);
         let picture = shot.as_ref().map(|_| offscreen(s, &mut encoder, size, &self.out));
         s.card.queue.submit([encoder.finish()]);
-        for v in views.each() {
-            v.sent();
-        }
+        self.views.iter_mut().flat_map(Views::each).for_each(View::sent);
         s.card.queue.present(frame);
         window.set_cursor(cursor(self.edge.map_or(full.platform_output.cursor_icon, ui::chrome::sizing)));
         if self.framed(asked, whole) {
@@ -277,8 +317,7 @@ impl Program {
             return Ok(());
         }
         let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
-        let view = views.shown();
-        self.caught.wanted = view.catches();
+        self.caught.wanted = views.hears().is_some_and(View::catches);
         self.caught.keep(window, false);
         counted(&mut self.shown, views, (&mut self.o.open, &self.o.pool));
         // (`--shot`: some frames after the world is shown, its edges smoothed and its land in.)
@@ -307,18 +346,13 @@ impl Program {
 
     /// A window out's pass: its tab laid out in our frame, drawn on its surface by the painter.
     fn draw_out(&mut self, id: WindowId) -> Result<(), String> {
-        let (Some(s), Some(views)) = (&mut self.screen, &mut self.views) else { return Ok(()) };
-        let Some(w) = self.outs.find(id) else { return Ok(()) };
+        let (Some(s), Some(w)) = (&mut self.screen, self.outs.find(id)) else { return Ok(()) };
         let raw = w.input(&s.card.device, scale(&w.window) * self.layout.settings.interface, self.start.elapsed().as_secs_f64());
         let (which, full) = (w.which, w.window.is_maximized());
-        let (layout, pool, root, toast) = (&mut self.layout, &self.o.pool, &self.o.root, &mut self.toast);
-        let ctx = self.ctx.clone();
+        let mut pass = Pass { views: self.views.as_mut(), coming: self.coming.as_ref(), o: &self.o, toast: &mut self.toast, ctx: &self.ctx };
         let mut asked = None;
-        let mut out = ctx.run_ui(raw, |ui| {
-            let mut host = Host { views, pool, toast, keyed: true, ctx: &ctx, root, front: layout.front };
-            asked = layout.ui_out(ui, &mut host, which, full);
-        });
-        let prims = ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
+        let mut out = self.ctx.run_ui(raw, |ui| asked = pass.laid(ui, &mut self.layout, Some(which), full));
+        let prims = self.ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
         self.out.clear();
         ui::shapes::fill(&mut self.out, &prims, &out.textures_delta, out.pixels_per_point);
         out.textures_delta.clear();
@@ -351,9 +385,9 @@ impl Program {
         if w.event(event, (scale(&w.window) * interface, self.modifiers), &mut self.layout) {
             w.window.request_redraw();
         }
-        if let (WindowEvent::Focused(_), Some(vs)) = (event, &mut self.views) {
-            let on = self.main_focused || self.outs.focused() || self.o.shot.is_some();
-            vs.each().for_each(|v| v.focus(on));
+        if matches!(event, WindowEvent::Focused(_)) {
+            let on = self.focused();
+            self.views.iter_mut().flat_map(Views::each).for_each(|v| v.focus(on));
         }
         // (One shut: the editor's window drops it and puts its tab back.)
         if let (WindowEvent::CloseRequested, Some(main)) = (event, &self.window) {
@@ -438,54 +472,33 @@ fn pictured(s: &mut Screen, shapes: &Shapes, size: [u32; 2], to: &std::path::Pat
     Ok(())
 }
 
-/// A key, to the view while it has the keys and no field types; else to egui.
-fn keyed(view: &mut View, (events, modifiers): (&mut Vec<Event>, Modifiers), wants_keys: bool, event: winit::event::KeyEvent) {
-    let down = event.state == ElementState::Pressed;
-    let PhysicalKey::Code(code) = event.physical_key else { return };
-    if view.keyed && !wants_keys {
-        if !event.repeat || !down {
-            view.key(code, down, event.text.as_deref());
+/// What a pass of one of the editor's windows is laid out with: the views, or the first world while it is made.
+struct Pass<'a> {
+    views: Option<&'a mut Views>,
+    coming: Option<&'a Maker>,
+    o: &'a Opened,
+    toast: &'a mut Option<ui::Toast>,
+    ctx: &'a egui::Context,
+}
+impl Pass<'_> {
+    /// The editor's window laid out, or a tab's window out (`out`), in our frame (`full`: it takes the whole screen); what the frame was asked for.
+    fn laid(&mut self, ui: &mut egui::Ui, layout: &mut Layout, out: Option<crate::tabs::Which>, full: bool) -> Option<ui::chrome::Asked> {
+        let (o, ctx, front) = (self.o, self.ctx, layout.front);
+        let mut laid = |over: Over<'_, '_>| match out {
+            Some(which) => layout.ui_out(ui, over, which, full),
+            None => layout.ui(ui, over, full),
+        };
+        match (&mut self.views, self.coming) {
+            (Some(views), _) => laid(Over::World(&mut Host { views, pool: &o.pool, toast: self.toast, keyed: true, ctx, root: &o.root, front })),
+            (None, Some(m)) => laid(Over::Coming(&mut Bare { loading: m.loading(), keyed: true, ctx, front })),
+            (None, None) => None,
         }
-        return;
-    }
-    if let Some(key) = ui::input::key_of(&format!("{code:?}")) {
-        events.push(Event::Key { key, physical_key: Some(key), pressed: down, repeat: event.repeat, modifiers });
-    }
-    if let Some(text) = event.text.filter(|t| down && !modifiers.ctrl && t.chars().all(|c| !c.is_control())) {
-        events.push(Event::Text(text.to_string()));
     }
 }
 
-/// A viewer's view, asked for: a second copy of the world, opened before the frame; a while, once. Of the world the view runs now,
-/// which the seed's corner or the Worlds tab may have opened in place; its land, its trees and its light waited for behind the loading
-/// screen, as a world opened in place's.
-fn viewers(views: &mut Views, s: &Screen, o: &Opened) {
-    use world::worlds::Which;
-    if std::mem::take(&mut views.wanted) {
-        views.trees = viewer(views, views.world.flown.which(), (s, o));
-    }
-    if std::mem::take(&mut views.models_wanted) {
-        // (What it shows stands by the gate: its system's gate's world.)
-        views.models = viewer(views, Which::gate(views.world.flown.which().seed), (s, o)).map(|mut v| {
-            v.ids = crate::view::MODELS;
-            v
-        });
-    }
-}
-fn viewer(views: &mut Views, which: world::worlds::Which, (s, o): (&Screen, &Opened)) -> Option<View> {
-    let (size, at) = (views.world.scene.size(), crate::orbit::Aim { at: [0.0, 0.0], high: 6.0, round: 0.0, lift: 0.2, far: 40.0 });
-    let told = desk::told::Told { world: Some(which), resumed: None, ..o.told.clone() };
-    match View::open(&s.card, &o.pool, (&told, &o.root), (size, s.config.format), Some(at)) {
-        Ok(mut v) => {
-            v.flown.settle_anew(&o.pool);
-            Some(v)
-        }
-        Err(e) => {
-            o.reports.failed(&format!("a viewer's view: {e}"));
-            views.shown = Shown::World;
-            None
-        }
-    }
+/// The first world's scene's size before its view is laid out: about what the view gets of the window.
+fn first_size(s: &Screen) -> [u32; 2] {
+    [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8]
 }
 
 /// The frames drawn since the view shown was, for `--shot`: counted while it is drawn, or while no view is laid out (its tab behind
@@ -571,21 +584,18 @@ impl ApplicationHandler<egui::ViewportId> for Program {
         }
         let title = self.o.told.who.as_ref().map_or_else(|| "Ascended Editor".into(), |w| format!("Ascended Editor ({w})"));
         let screens: Vec<_> = events.available_monitors().map(|m| ([m.position().x, m.position().y], [m.size().width, m.size().height])).collect();
-        let made =
-            events.create_window(self.attributes(title, &screens)).map_err(|e| e.to_string()).map(Arc::new).and_then(|w| Screen::new(self.o.told.by, &w).map(|s| (w, s))).and_then(
-                |(w, s)| {
-                    let size = [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8];
-                    let mut v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
-                    v.flown.settle_anew(&self.o.pool);
-                    self.o.reports.card(&s.card);
-                    Ok((w, s, v))
-                },
-            );
+        let window = events.create_window(self.attributes(title, &screens)).map_err(|e| e.to_string()).map(Arc::new);
+        let made = window.and_then(|w| {
+            let s = Screen::new(self.o.told.by, &w)?;
+            self.o.reports.card(&s.card);
+            let coming = self.o.with(&s).first(first_size(&s))?;
+            Ok((w, s, coming))
+        });
         match made {
-            Ok((w, s, v)) => {
+            Ok((w, s, coming)) => {
                 // (Maximised once it stands where it stood: so made, Windows would leave it small, winit taking it for maximised.)
                 w.set_maximized(self.o.size.is_none() && self.placed.is_some_and(|p| p.whole));
-                (self.window, self.screen, self.views) = (Some(w), Some(s), Some(Views::new(v)));
+                (self.window, self.screen, self.coming) = (Some(w), Some(s), Some(coming));
             }
             Err(e) => {
                 self.failed = Some(e);
@@ -627,14 +637,13 @@ impl ApplicationHandler<egui::ViewportId> for Program {
         }
         let ppp = self.ppp();
         let wants_keys = self.ctx.egui_wants_keyboard_input();
-        let Some(views) = &mut self.views else { return };
-        // (A `--shot` run keeps beating its world without the focus: the desktop's owner may be at work in another window meanwhile.)
         if let WindowEvent::Focused(on) = event {
             self.main_focused = on;
-            let on = on || self.outs.focused() || self.o.shot.is_some();
-            views.each().for_each(|v| v.focus(on));
+            let on = self.focused();
+            self.views.iter_mut().flat_map(Views::each).for_each(|v| v.focus(on));
         }
-        let view = views.shown();
+        // (The view hears nothing while its loading screen is up: `Views::hears`; the editor's own, its tabs, its menus and its window, hear all of it.)
+        let mut views = self.views.as_mut();
         match event {
             WindowEvent::Resized(size) => self.resized(size),
             WindowEvent::Moved(_) => self.placing = true,
@@ -642,12 +651,12 @@ impl ApplicationHandler<egui::ViewportId> for Program {
             WindowEvent::CursorMoved { position, .. } => {
                 self.at = Some([position.x, position.y]);
                 self.edge = sizing_edge((self.window.as_deref(), self.layout.settings.interface), self.screen.as_ref(), [position.x, position.y]);
-                view.pointed(self.at);
+                views.map(|vs| vs.pointed(self.at));
                 self.events.push(Event::PointerMoved(pos2(position.x as f32 / ppp, position.y as f32 / ppp)));
             }
             WindowEvent::CursorLeft { .. } => {
                 (self.at, self.edge) = (None, None);
-                view.pointed(None);
+                views.map(|vs| vs.pointed(None));
                 self.events.push(Event::PointerGone);
             }
             WindowEvent::MouseInput { state, button, .. } => {
@@ -657,15 +666,8 @@ impl ApplicationHandler<egui::ViewportId> for Program {
                     w.drag_resize_window(resize(e)).ok();
                     return;
                 }
-                let over = view.pointed(self.at);
-                if over || !down {
-                    if matches!(button, MouseButton::Left | MouseButton::Right) {
-                        view.clicked(button == MouseButton::Left, down);
-                    }
-                } else if button == MouseButton::Left {
-                    // (A click out of the view: the keys are the column's.)
-                    view.keyed = false;
-                    view.let_go();
+                if let Some(vs) = &mut views {
+                    vs.clicked(self.at, matches!(button, MouseButton::Left | MouseButton::Right).then_some(button == MouseButton::Left), down);
                 }
                 let button = match button {
                     MouseButton::Right => PointerButton::Secondary,
@@ -680,9 +682,7 @@ impl ApplicationHandler<egui::ViewportId> for Program {
                     MouseScrollDelta::LineDelta(x, y) => (egui::MouseWheelUnit::Line, vec2(x, y)),
                     MouseScrollDelta::PixelDelta(p) => (egui::MouseWheelUnit::Point, vec2(p.x as f32, p.y as f32) / ppp),
                 };
-                if view.pointed(self.at) {
-                    view.wheel(if unit == egui::MouseWheelUnit::Line { d.y } else { d.y / 40.0 });
-                } else {
+                if !views.is_some_and(|vs| vs.wheel(self.at, if unit == egui::MouseWheelUnit::Line { d.y } else { d.y / 40.0 })) {
                     self.events.push(Event::MouseWheel { unit, delta: d, phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: self.modifiers });
                 }
             }
@@ -691,7 +691,7 @@ impl ApplicationHandler<egui::ViewportId> for Program {
                 self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
                 self.events.push(Event::ModifiersChanged(self.modifiers));
             }
-            WindowEvent::KeyboardInput { event, .. } => keyed(view, (&mut self.events, self.modifiers), wants_keys, event),
+            WindowEvent::KeyboardInput { event, .. } => keyed(views, (&mut self.events, self.modifiers), wants_keys, event),
             WindowEvent::DroppedFile(path) => {
                 self.layout.dropped(&path);
             }
@@ -705,8 +705,9 @@ impl ApplicationHandler<egui::ViewportId> for Program {
     fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
         if let (Some(vs), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.views, event)
             && self.caught.on
+            && let Some(v) = vs.hears()
         {
-            vs.shown().moved(x, y);
+            v.moved(x, y);
         }
     }
 
@@ -716,13 +717,14 @@ impl ApplicationHandler<egui::ViewportId> for Program {
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         self.outs.due();
-        let (Some(w), Some(v)) = (&self.window, self.views.as_ref().map(|vs| &vs.world)) else { return };
-        if !v.focused && self.o.shot.is_none() {
+        let Some(w) = &self.window else { return };
+        // (A loading screen moves whether the window is looked at or not.)
+        if !self.focused() && !self.waits() {
             events.set_control_flow(self.outs.next().map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
             return;
         }
         // (The player's frame limit, as the game keeps it.)
-        if let Some(each) = v.screened.frame_time().map(Duration::from_secs_f64) {
+        if let Some(each) = self.each {
             let (now, next) = (Instant::now(), self.paced + each);
             if now < next {
                 events.set_control_flow(ControlFlow::WaitUntil(next));

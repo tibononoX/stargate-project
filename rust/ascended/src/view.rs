@@ -101,8 +101,10 @@ pub struct View {
     /// On foot, the mouse caught by a click in the view, freed by Esc.
     pub(crate) caught: bool,
     pub(crate) pointer: Option<[f32; 2]>,
-    /// The window has the focus: else the world is not beaten and is silent.
+    /// The window has the focus: else the world is not beaten (but while it loads) and is silent.
     pub focused: bool,
+    /// Its last frame was beaten: what it sent is read back.
+    ran: bool,
     /// Frames drawn since the last count, and when it began; frames a second.
     frames: (u32, Instant),
     pub rate: f64,
@@ -120,8 +122,7 @@ impl View {
             o.close = false;
         }
     }
-    /// A world of `told` opened on `card`, its scene at `size`, flying over it (the game's free camera, even when it resumes); a viewer's,
-    /// `orbit`: silent, its eye turned round a spot.
+    /// A world of `told` opened on `card`, its scene at `size`, waited for here (the editor's window never does: `crate::coming`).
     pub fn open(
         card: &Card,
         pool: &Pool,
@@ -132,8 +133,13 @@ impl View {
         let which = told.world.ok_or("no world to open (--world=3000)")?;
         let trust = desk::open::trust(card, told.by, &root.join("cache"));
         let start = desk::start::From { cache: Some(root.join("cache")), ..told.from.clone() };
-        let (mut flown, mut scene) = Flown::new(card, pool, which, &start, (size, format), trust)?;
+        View::of(card, (told, root), Flown::new(card, pool, which, &start, (size, format), trust)?, orbit)
+    }
+    /// A view of a world made and its scene, flying over it (the game's free camera, even when it resumes); a viewer's, `orbit`: silent, its eye
+    /// turned round a spot.
+    pub fn of(card: &Card, (told, root): (&desk::told::Told, &Path), (mut flown, mut scene): (Flown, Scene), orbit: Option<crate::orbit::Aim>) -> Result<View, String> {
         flown.look_from_high(!told.old_look, card, &scene);
+        let size = scene.size();
         scene.resize(&card.device, &card.queue, size)?;
         let mut screened = Screened::reading(&root.join(desk::screened::FILE));
         screened.applied(Some(&mut flown), Some(&mut scene));
@@ -182,6 +188,7 @@ impl View {
             caught: false,
             pointer: None,
             focused: true,
+            ran: false,
             frames: (0, Instant::now()),
             rate: 0.0,
         })
@@ -221,8 +228,11 @@ impl View {
     /// One frame of the world into `encoder`: its beat by the game's door, its scene drawn into its picture, the game's overlays into theirs.
     pub fn frame(&mut self, (card, pool, reports): (&Card, &Pool, &Reports), encoder: &mut wgpu::CommandEncoder) -> Result<(), String> {
         self.paged.beat(card, &self.scene, &self.flown.over.land.afar);
-        // (One not shown beats while a world is opened in it, or it would never come: the seed changed with the Nature Viewer in front.)
-        if (self.rect.is_none() && self.flown.loading().is_none()) || !self.focused {
+        // (One that loads beats whether shown or not, the window looked at or not, or its world would never come: the seed changed with the Nature
+        // Viewer in front, another window worked in meanwhile.)
+        let loads = self.flown.loading().is_some();
+        self.ran = loads || (self.rect.is_some() && self.focused);
+        if !self.ran {
             return Ok(());
         }
         self.sized(card)?;
@@ -232,8 +242,12 @@ impl View {
         }
         self.pads.read(&mut self.screened.input.pad);
         self.pads.shown(&mut self.screened.input.pads);
-        // (The controllers only while the editor has the focus and the view the keys: gilrs reads them whatever window has it; a viewer's none.)
-        if self.keyed && self.orbit.is_none() {
+        // (The controllers only while the editor has the focus and the view the keys: gilrs reads them whatever window has it; a viewer's none, nor
+        // one that loads.)
+        if loads {
+            self.screened.input.pad.clear();
+        }
+        if self.keyed && self.orbit.is_none() && !loads {
             self.held.pads.clone_from(&self.pads.list);
         } else {
             self.held.pads.clear();
@@ -297,7 +311,7 @@ impl View {
 
     /// The scene sent to the card: what it read back is taken.
     pub fn sent(&mut self) {
-        if self.rect.is_some() && self.focused {
+        if self.ran {
             self.flown.sent(&mut self.scene);
         }
     }
