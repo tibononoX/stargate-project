@@ -13,6 +13,9 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   walk \"the ramp\"   to where F acts on it, round what stands in the way; \"the DHD\", \"the gate\" (3 m before it)
   power on, power off   the jumper's, from its pilot's seat
   leave             up from the seat
+  dial \"Chulak\"     the DHD walked to, each symbol of that world's address looked at and pressed, then its dome: done once its wormhole
+                    is open and calm; a world by its name, its address or its number; open to elsewhere, the gate is shut first
+  through           into the open gate, on foot, and out of the one there: done once one stands before it, all of that world in
   wait \"the ramp\" down [10]   till it is so, by the names and the words here and the orders' answers use
  by hand
   key W             pressed and let go of; key W+Shift 3: held 3 s, together
@@ -35,6 +38,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   frames [5]        how many frames a second, and the longest, over so many seconds
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
+  be \"the pilot's seat\"   put there at once, not walked: seated, the power on, its HUD up; any seat; \"the gate\": on foot before it, from
+                    wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
   close             the program closed";
@@ -104,6 +109,8 @@ pub enum Order {
     World(Which),
     /// Latitude, longitude, degrees; how high, m.
     Go([f64; 2], f64),
+    /// Put at once in a seat, or before the gate.
+    Be(String),
     Hour(f64),
     State(PathBuf),
     Close,
@@ -215,6 +222,9 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             (on, _) => Order::Goal(Goal::Power(on)),
         },
         "leave" => Order::Goal(Goal::Leave),
+        "dial" => Order::Goal(Goal::Dial(w.text("which world")?)),
+        "through" => Order::Goal(Goal::Through),
+        "be" => Order::Be(w.text("where")?),
         "hold" => Order::Hold(w.keys()?),
         "release" => Order::Release(if w.all.peek().is_some() { w.keys()? } else { Vec::new() }),
         "type" => Order::Type(w.text("what")?),
@@ -426,6 +436,10 @@ mod tests {
             ("power on", Order::Goal(Goal::Power(true))),
             ("power off", Order::Goal(Goal::Power(false))),
             ("leave", Order::Goal(Goal::Leave)),
+            ("dial \"Chulak\"", Order::Goal(Goal::Dial("Chulak".into()))),
+            ("dial 3001", Order::Goal(Goal::Dial("3001".into()))),
+            ("through", Order::Goal(Goal::Through)),
+            ("be \"the pilot's seat\"", Order::Be("the pilot's seat".into())),
             ("screen", Order::Screen(false, None)),
             ("screen all", Order::Screen(true, None)),
             ("screen \"Page\"", Order::Screen(false, Some("Page".into()))),
@@ -457,6 +471,8 @@ mod tests {
             ("wait", "for what"),
             ("power", "on, or off"),
             ("sit", "in which seat"),
+            ("dial", "which world"),
+            ("be", "where"),
             ("turn 40", "how far up"),
             ("go north", "a latitude"),
             ("world Abydos", "no world"),
@@ -481,7 +497,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "sit", "use", "walk", "power", "leave", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "hour",
+            "sit", "use", "walk", "power", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "hour",
             "state", "close",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

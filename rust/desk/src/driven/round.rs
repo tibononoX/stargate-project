@@ -171,7 +171,7 @@ fn gate(f: &Flown) -> Option<String> {
         let lit = if g.dialed.is_empty() && g.chevrons == 0 { String::new() } else { format!(", {} symbols, {} chevrons lit", g.dialed.len(), g.chevrons) };
         format!("{:?}{lit}", g.phase).to_lowercase()
     });
-    Some(phase + &d.leads().map_or(String::new(), |l| format!(", to world {}{}", l.seed, if l.ready { ", ready to go through" } else { "" })))
+    Some(phase + &d.leads().map_or(String::new(), |l| format!(", to {}{}", super::dial::name(&d.machine, l.planet), if l.ready { ", ready to go through" } else { "" })))
 }
 
 /// The use key by its name, what it would do now, on foot, and how far off that is, m. None: not on foot.
@@ -209,8 +209,8 @@ fn acts(f: &Flown, part: ShipPart) -> String {
         part => does_to(part, goes).to_lowercase(),
     }
 }
-/// What it does at the DHD, one within its reach.
-fn dhd(f: &Flown) -> Option<String> {
+/// What of the DHD is in the middle of his view, one within its reach (none of it: none); none: he is not.
+pub(super) fn aimed(f: &Flown) -> Option<Option<Spot>> {
     let g = f.gated.as_ref().filter(|_| f.over.under.chart.at_gate)?;
     let (dhd, high, [x, y, z]) = (g.dhd.as_ref()?, g.dhd_high?, f.walking.feet()?);
     let place = forms::dhd::told::place_at(high);
@@ -219,7 +219,13 @@ fn dhd(f: &Flown) -> Option<String> {
     let at = f.eye_on_foot().unwrap_or(f.at);
     let [ex, ez] = f.over.under.chart.flat(at.up, f.over.radius());
     let eye = Eye { x: ex, y: at.y, z: ez, pitch: at.pitch, yaw: at.yaw, level: 0.5, roll: at.roll };
-    let aimed = part_on([eye.x, eye.y, eye.z], way_at(&eye, 1.0, Size { w: 2.0, h: 2.0 }, 1.0, 1.0), &place, &dhd.keys);
+    Some(part_on([eye.x, eye.y, eye.z], way_at(&eye, 1.0, Size { w: 2.0, h: 2.0 }, 1.0, 1.0), &place, &dhd.keys))
+}
+/// What it does at the DHD, one within its reach.
+fn dhd(f: &Flown) -> Option<String> {
+    let aimed = aimed(f)?;
+    let g = f.gated.as_ref()?;
+    let dhd = g.dhd.as_ref()?;
     let free = g.dialled.as_ref().is_none_or(|d| idle(d.machine.gate(d.here).as_ref()));
     Some(match dhd_hint(!f.walking.behind(), free, aimed).what {
         What::UseDhd => "use the DHD".into(),
