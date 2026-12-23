@@ -134,6 +134,10 @@ impl Orbit {
     pub fn middle_way(&self, radius: f64) -> [f64; 3] {
         self.chart.way(self.middle, radius)
     }
+    /// Where it is asked to look, degrees to the right and up, and how much a pixel of the mouse, right and down, turns each.
+    pub fn facing(&self) -> ([f64; 2], [f64; 2]) {
+        ([-self.asked.round, -self.asked.lift].map(f64::to_degrees), [TURN, -TURN].map(f64::to_degrees))
+    }
     pub fn turn(&mut self, [x, y]: [f64; 2]) {
         self.asked.round -= x * TURN;
         self.asked.lift = self.lifted(y * TURN);

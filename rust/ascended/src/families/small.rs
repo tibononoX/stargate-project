@@ -54,6 +54,10 @@ pub trait Family: 'static {
     /// What is told of one, in words; its triangles in full and at its middle level, its model made for them (on the pool).
     fn facts(kind: &Self::Kind) -> Vec<(&'static str, String)>;
     fn triangles(kind: &Self::Kind) -> [usize; 2];
+    /// What its time of year does to one so far that nothing else on the page says it (`phase`: 0 its spring's equinox).
+    fn now(_: &Self::Kind, _phase: f64) -> Option<&'static str> {
+        None
+    }
     /// The most its maker keeps the game's own under.
     const MOST: [usize; 2];
 }
@@ -146,7 +150,8 @@ impl<F: Family> Page for Small<F> {
         fact(ui, "World", &if own.is_empty() { format!("{name}: {}", F::NONE) } else { format!("{name}, {} kinds of {}", own.len(), F::WHAT) }, look::TEXT);
         let own: Vec<Which> = own.iter().map(F::which).collect();
         self.choices(ui, (&own, which), recipes);
-        self.measured(ui, own.contains(&which));
+        let phase = host.views.trees.as_ref().map(crate::view::View::year);
+        self.measured(ui, own.contains(&which), phase.zip(self.stand.kinds.first()).and_then(|(phase, k)| F::now(k, phase)));
         recipes.ui(ui, host, (F::FAMILY, self.which.unwrap_or(which).0), &HELP);
     }
 }
@@ -228,8 +233,11 @@ impl<F: Family> Small<F> {
         }
         ticks(ui, "Round them", &mut [("What the world grows there", Some(&mut self.round))], HELP.part("Small: round"));
     }
-    fn measured(&self, ui: &mut Ui, own: bool) {
+    fn measured(&self, ui: &mut Ui, own: bool, now: Option<&str>) {
         look::heading(ui, "Measured");
+        if let Some(now) = now {
+            fact(ui, "Now", now, look::AMBER);
+        }
         fact(ui, "Of", if own && self.seed == 0 { "this world's own" } else { "made on this world" }, look::TEXT);
         for (name, value) in &self.facts {
             fact(ui, name, value, look::TEXT);

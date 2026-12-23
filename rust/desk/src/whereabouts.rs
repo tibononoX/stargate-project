@@ -207,7 +207,7 @@ fn dev_lines(f: &Flown, w: &mut Watch, (here, gate): ([f64; 2], [f64; 2])) -> Ve
         }
     }
     out.push(Head("CAMERA"));
-    out.push(Row("Facing", format!("{:.0}°, {:.0}° {}", (-f.at.yaw.to_degrees()).rem_euclid(360.0), f.at.pitch.to_degrees().abs(), if f.at.pitch > 0.0 { "up" } else { "down" })));
+    out.push(Row("Facing", format!("{:.0}°, {:.0}° {}", (-f.at.yaw.to_degrees()).rem_euclid(360.0), f.at.pitch.to_degrees().abs(), if f.at.pitch > 0.0 { "down" } else { "up" })));
     out.push(Row("Width", format!("{:.0}°", 2.0 * f64::from(f.wide()).atan().to_degrees())));
     out
 }

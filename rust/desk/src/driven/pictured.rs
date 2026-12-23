@@ -1,0 +1,76 @@
+//! The window's picture taken as it is about to be shown, for the order that asked for it, and written as a PNG.
+use std::path::{Path, PathBuf};
+use std::task::Poll;
+
+use super::Order;
+use crate::card::Card;
+
+/// A picture asked for by an order: where it is written, the view's part of the window alone or all of it; then how it went.
+#[derive(Default)]
+pub struct Shooting {
+    wanted: Option<(PathBuf, bool)>,
+    done: Option<Result<String, String>>,
+}
+impl Shooting {
+    /// A picture's order, asked each frame till the frame's own hand has taken it (`taken`); none: another order. `folder`: the orders' own.
+    pub fn does(&mut self, folder: &Path, order: &Order, first: bool) -> Option<Poll<Result<String, String>>> {
+        let Order::Shot(to, view) = order else { return None };
+        if first {
+            (self.wanted, self.done) = (Some((folder.join(to), *view)), None);
+        }
+        Some(self.done.take().map_or(Poll::Pending, Poll::Ready))
+    }
+    /// A frame about to be shown, all of it sent to the card: its picture written if it was asked for. `view`: where the view is in it, px (left, top,
+    /// width, height).
+    pub fn taken(&mut self, card: &Card, picture: &wgpu::Texture, view: Option<[u32; 4]>) {
+        if let Some((to, alone)) = self.wanted.take() {
+            self.done = Some(read(card, picture, view.filter(|_| alone)).and_then(|p| written(&p, &to)));
+        }
+    }
+}
+
+/// How wide, how high, its bytes: red, green, blue.
+type Picture = (u32, u32, Vec<u8>);
+
+fn read(card: &Card, picture: &wgpu::Texture, part: Option<[u32; 4]>) -> Result<Picture, String> {
+    if !picture.usage().contains(wgpu::TextureUsages::COPY_SRC) {
+        return Err("this card does not give its window's picture back".into());
+    }
+    let all = draw::pictures::read(&card.device, &card.queue, picture)?;
+    let blue_first = matches!(picture.format().remove_srgb_suffix(), wgpu::TextureFormat::Bgra8Unorm);
+    Ok(cut(&all, [picture.width(), picture.height()], part, blue_first))
+}
+fn written((w, h, rgb): &Picture, to: &Path) -> Result<String, String> {
+    if let Some(folder) = to.parent() {
+        std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+    }
+    image::save_buffer_with_format(to, rgb, *w, *h, image::ExtendedColorType::Rgb8, image::ImageFormat::Png).map_err(|e| format!("{}: {e}", to.display()))?;
+    Ok(format!("{}, {w} x {h}", to.display()))
+}
+/// The part asked of a picture of four bytes a pixel (all of it: none), as red, green and blue.
+fn cut(all: &[u8], [wide, high]: [u32; 2], part: Option<[u32; 4]>, blue_first: bool) -> Picture {
+    let [l, t, w, h] = part.unwrap_or([0, 0, wide, high]);
+    let (l, t) = (l.min(wide), t.min(high));
+    let (w, h) = (w.min(wide - l), h.min(high - t));
+    let mut rgb = Vec::with_capacity(w as usize * h as usize * 3);
+    for row in all.chunks_exact(wide as usize * 4).skip(t as usize).take(h as usize) {
+        for p in row[l as usize * 4..(l + w) as usize * 4].chunks_exact(4) {
+            rgb.extend(if blue_first { [p[2], p[1], p[0]] } else { [p[0], p[1], p[2]] });
+        }
+    }
+    (w, h, rgb)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_part_of_a_picture_is_cut_out_its_colours_in_order() {
+        let all: Vec<u8> = (0..4 * 3).flat_map(|k| [k, 100 + k, 200 + k, 255]).collect();
+        let (w, h, rgb) = cut(&all, [4, 3], Some([1, 1, 2, 9]), true);
+        assert_eq!((w, h), (2, 2), "never past its edges");
+        assert_eq!(rgb, [205, 105, 5, 206, 106, 6, 209, 109, 9, 210, 110, 10]);
+        assert_eq!(cut(&all, [4, 3], None, false).2.len(), 4 * 3 * 3);
+    }
+}

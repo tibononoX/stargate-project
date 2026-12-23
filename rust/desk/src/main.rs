@@ -19,7 +19,12 @@ fn main() {
     let began = Instant::now();
     let told = Told::of(std::env::args().skip(1)).and_then(|t| Ok((root()?, t)));
     let (root, t) = match told {
-        Ok(told) if told.1.help => return println!("{HELP}"),
+        Ok(told) if told.1.help => {
+            println!("{HELP}");
+            #[cfg(feature = "watch")]
+            println!("\nOrders (--drive), {}", desk::driven::HELP);
+            return;
+        }
         Ok(told) => told,
         Err(e) => {
             eprintln!("{e}");

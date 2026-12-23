@@ -88,6 +88,9 @@ impl Family for SmallPlants {
         let f = FORMS[form].1;
         Herb::of_in(f, seed, &r.ground(f), &r.world, &table[form])
     }
+    fn now(k: &Herb, phase: f64) -> Option<&'static str> {
+        (k.look(phase).leaves < 0.1).then_some("died back at this time of its year: next to nothing of it stands")
+    }
     fn triangles(k: &Herb) -> [usize; 2] {
         let p = k.made();
         [&p.full, &p.mid].map(|l| l.len() / (3 * STRIDE))

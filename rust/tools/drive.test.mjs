@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { asked, driven, held, sent, timing } from './drive.mjs';
+
+/** A folder, with a program that takes its orders and answers `says` to each file of them. */
+function copy(t, says) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'drive-'));
+  writeFileSync(path.join(folder, 'ready'), `pid: ${process.pid}\nprogram: desk\nwho: a test\n`);
+  const taken = [];
+  const looks = setInterval(() => {
+    for (const f of readdirSync(folder).filter((n) => n.endsWith('.orders'))) {
+      const at = path.join(folder, f.slice(0, -'.orders'.length));
+      renameSync(`${at}.orders`, `${at}.taken`);
+      taken.push(readFileSync(`${at}.taken`, 'utf8'));
+      if (says) writeFileSync(`${at}.answer`, says);
+    }
+  }, 5);
+  t.after(() => {
+    clearInterval(looks);
+    rmSync(folder, { recursive: true, force: true });
+  });
+  return { folder, taken };
+}
+
+test('what is asked: orders, or a program opened with its own options', () => {
+  const a = asked(['out', 'key W 2', 'screen', '--most=30']);
+  assert.deepEqual([a.orders, a.most, a.open, path.isAbsolute(a.folder)], [['key W 2', 'screen'], 30, undefined, true]);
+  const o = asked(['out', '--open=desk.exe', '--world=3000', '--who=me']);
+  assert.deepEqual([o.open, o.options, o.orders], ['desk.exe', ['--world=3000', '--who=me'], []]);
+  assert.throws(() => asked(['--open=desk.exe']));
+});
+test('another session timing is known, one\'s own is not in the way', () => {
+  const t = { who: 'a', timing: true, started: 1, root: 'F:/other' };
+  assert.equal(timing([{ who: 'b', timing: false, started: 1 }, t], 'F:/here'), 'a');
+  assert.equal(timing([{ ...t, started: undefined }], 'F:/here'), undefined);
+  assert.equal(timing([t], 'F:/other'), undefined);
+});
+test('a timing that waits for the open copies is known, one that waits for its turn is not one', () => {
+  const t = { who: 'a', timing: true, copies: ['b'], root: 'F:/other' };
+  assert.equal(held([t], 'F:/here'), 'a');
+  assert.deepEqual([{ ...t, copies: [] }, { ...t, copies: undefined }, { ...t, started: 1 }, { ...t, timing: false }].map((x) => held([x], 'F:/here')), Array(4).fill(undefined));
+  assert.equal(held([t], 'F:/other'), undefined);
+});
+test('its orders are given whole, its answer read, nothing left behind', async (t) => {
+  const { folder, taken } = copy(t, 'done 2 of 2\nok      0.10 s  key W\n');
+  const { code, answer } = await sent(folder, ['key W', 'screen'], { runs: () => true });
+  assert.deepEqual([code, taken, answer.startsWith('done 2')], [0, ['key W\nscreen\n'], true]);
+  assert.deepEqual(readdirSync(folder), ['ready']);
+});
+test('an order that could not be done, one too long, no program there: told apart', async (t) => {
+  assert.equal((await sent(copy(t, 'stopped at 1 of 2\n').folder, ['click "No such"', 'screen'], { runs: () => true })).code, 1);
+  assert.equal((await sent(copy(t, '').folder, ['wait 100'], { most: 0.1, runs: () => true })).code, 3);
+  const { folder } = copy(t, 'done');
+  assert.equal(driven(folder, () => false), null);
+  // (Its number is a running program's, but none holds the folder: Windows gives a number again.)
+  if (process.platform === 'win32') assert.equal(driven(folder), null);
+  assert.equal((await sent(folder, ['screen'], { runs: () => false })).code, 2);
+  assert.equal((await sent(path.join(folder, 'nowhere'), ['screen'])).code, 2);
+});
