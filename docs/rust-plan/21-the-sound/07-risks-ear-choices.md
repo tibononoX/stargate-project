@@ -19,8 +19,9 @@ Part of [the sound, held against today's games](../21-the-sound.md).
 
 ## What is needed from the game
 
-1. The sound's thread timed alone on the machine: a point, a bed, a full scene (S1). The 6 % was taken on a busy machine.
-2. The game's loudness over a half hour of play, in LUFS, with its true peak, in each of the three ranges (S1).
+1. The sound's thread timed alone on the machine: a point, a bed, a full scene (S1). The 6 % was taken on a busy machine. **Done**: 4.8 %
+   through headphones ([what S1 measured](06-the-steps.md#what-s1-measured)).
+2. The game's loudness over a half hour of play, in LUFS, with its true peak, in each of the three ranges (S1). **Done**, the same page.
 3. Whether a thing flying past changes pitch by itself (the delay line), heard with a jumper.
 4. What the world can answer in a call, and how fast: the cover, the water and the trees within 40 m of a place.
 5. Whether a world has a tide.
@@ -66,7 +67,7 @@ and licence, before any is fetched; and their ear, before any new sound goes in 
 ## Seen on the way, not this plan's
 
 - `rust/desk/src/round.rs`, `cover`: the Mediterranean and the savanna are given the same trees and grass as the swamp; lava and deserts none. It goes with S2.
-- The mixer's cost test fails until it is measured alone ([the-sound-mixer](../../../rust/docs/systems/the-sound-mixer.md)): S1.
+- The mixer's cost test fails on a busy machine and passes alone, 4.8 % for its aim of 5 ([the-sound-mixer](../../../rust/docs/systems/the-sound-mixer.md)): measured by S1.
 - The gate's recorded travels are silent for their first 0.15 to 0.22 s ([backlog/04](../../backlog/04-from-the-older-sessions.md), "The sound"): not this plan's.
 
 ## Sources
