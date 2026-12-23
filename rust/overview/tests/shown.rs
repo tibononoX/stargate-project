@@ -248,6 +248,15 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
     }
 }
 
+/// The "?" is a tip: it must hold on the screen, whole.
+#[test]
+fn what_a_page_says_of_itself_is_short() {
+    for (page, name, _) in PAGES {
+        let words = pages::help(page);
+        assert!((60..900).contains(&words.len()), "{name}: {} letters", words.len());
+    }
+}
+
 #[test]
 fn a_run_goes_on_until_it_says_nothing_more() {
     let run = |ago: i64, end: End| {

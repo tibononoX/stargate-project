@@ -4,6 +4,7 @@
 pub mod clock;
 pub mod gate;
 pub mod handed;
+pub mod lines;
 pub mod live;
 pub mod opens;
 pub mod pages;

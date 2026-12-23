@@ -102,7 +102,8 @@ impl Still {
         Still { drawn: Drawn::new(), pixels: vec![0; size[0] * size[1]], size, point: None, drawings: 0 }
     }
     pub fn draw(&mut self, v: &View, shown: &mut Shown) {
-        let pointed = self.point.map(|(x, y)| Event::PointerMoved(pos2(x, y) / look::pixels_per_point(self.size.map(|s| s as u32))));
+        // (Said once: moved again, even to where it is, it would not be at rest.)
+        let pointed = self.point.filter(|_| self.drawings == 0).map(|(x, y)| Event::PointerMoved(pos2(x, y) / look::pixels_per_point(self.size.map(|s| s as u32))));
         self.drawings += 1;
         let raw = RawInput { time: Some(f64::from(self.drawings)), events: pointed.into_iter().collect(), ..RawInput::default() };
         self.drawn.lay(self.size, raw, v, shown, false);

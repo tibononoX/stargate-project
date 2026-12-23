@@ -369,6 +369,20 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
     assert_eq!((sea.late[0].took, sea.late[0].of[0].0.as_str()), (312.0, "pages"));
 }
 
+/// What the owner's page is told leaves this computer: no path in it, no address, and the same line while nothing happens.
+#[test]
+fn what_leaves_the_computer_holds_no_path_nor_address() {
+    use overview::lines::{clean, turns};
+    use overview::read::turns::{Ticket, Turns};
+    assert_eq!(clean("Built from C:/a/b, F:\\c and /d for a@b.c and/or 2 h"), "Built from … … and … for … and/or 2 h");
+    let one = Ticket { id: "1".into(), who: "sea".into(), what: "bash C:/Users/x/t.sh".into(), root: "C:/Users/x".into(), asked: 5, started: Some(7), ..Ticket::default() };
+    let t = Turns { running: vec![one.clone()], next: vec![Ticket { purpose: "Its tests".into(), started: None, ..one }], ..Turns::default() };
+    let told = turns(&t);
+    assert!(!told.to_string().contains("Users"), "{told}");
+    assert_eq!((&told["running"][0]["since"], &told["next"][0]["since"], &told["next"][0]["what"]), (&json!(7), &json!(5), &json!("Its tests")));
+    assert_eq!(told, turns(&t));
+}
+
 /// One plan is pinned at a time, and let go.
 #[test]
 fn one_plan_is_pinned_at_a_time() {

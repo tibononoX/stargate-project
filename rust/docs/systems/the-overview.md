@@ -20,6 +20,7 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 - `overview/src/view/runs.rs`
 - `overview/src/opens.rs`
 - `overview/src/live.rs`
+- `overview/src/lines.rs`
 - `overview/src/handed.rs`
 - `overview/src/pictures.rs`
 - `overview/src/paint.rs`
@@ -58,6 +59,8 @@ Out: the window; and there, `away.json`, what the owner took off the list of wha
 
 **What it is handed** (`handed.rs`): files dropped or copied, a picture copied (a screenshot), a file chosen in Windows' own window. They go to the ticket being written, else to the one opened, else begin a new one. A ticket is written, its files copied and its pictures read small (`pictures.rs`) in threads beside: a long video never holds the window. What was being written stays until it is on the disk.
 
+**What another program is told** (`lines.rs`, `--lines`): no window; the turns, a line of JSON on its output each time they change, until its input is closed. It is for the owner's page on their phone: a word that holds a path or an address is left out, and its times are moments, so that nothing is said again while nothing happens.
+
 **What it opens** (`opens.rs`): the game and the Ascended Editor of `rust-conversion`, where every finished piece goes, by that branch's own `tools/dev.ps1`, as the launcher does and under the same names, so each knows what the other opened. It builds again first what is behind. One open already comes to the front.
 
 ## What is modular
@@ -75,6 +78,7 @@ Out: the window; and there, `away.json`, what the owner took off the list of wha
 - Bugs, branches and commits are the Rust game's alone: `the_bugs_are_the_rust_games_own_with_where_each_stands`, `git_tells_the_commits_and_the_branches_of_the_rust_game_alone`; what was put off and what is aimed at come from their pages: `what_was_put_off_and_what_is_aimed_at_are_read_from_their_pages`.
 - A branch stands by what was committed, handed over and merged: `a_branch_stands_by_what_was_committed_handed_over_and_merged`; what a merge brought is told of it alone: `what_each_merge_brought_is_told_of_it_alone`; folders and files as git says them: `the_folder_of_each_branch_and_the_files_written_there_are_gits_own`; no line crosses another: `no_branch_crosses_another_on_its_way_to_the_trunk`.
 - A plan is what its pages say, phase by phase: `a_plan_is_read_from_the_pages_its_row_links_each_phase_as_they_say_it_stands`; each one named has its phases on the page it links: `every_plan_named_in_the_docs_has_its_phases`; `files_asked_of_git_together_come_apart_by_their_lengths`.
+- The "?" says what concerns the page shown, short enough to hold in a tip: `what_a_page_says_of_itself_is_short`.
 - A run is read as it is written, a line cut short waiting for its end: `a_run_of_the_game_is_read_from_its_log_as_it_is_written`; one goes on until it says nothing more: `a_run_goes_on_until_it_says_nothing_more`; a late frame is told by the part that made it: `a_late_frame_is_told_by_the_part_that_made_it`; a pass added to the game's frame needs its words here: `every_pass_of_a_frame_has_plain_words`.
 - One plan is pinned at a time: `one_plan_is_pinned_at_a_time`; the first page shows it, else the one followed: `the_first_page_shows_the_plan_pinned_else_the_one_followed`.
 - What is told changes the plan as it was brought: `what_is_told_changes_the_plan_as_brought`.

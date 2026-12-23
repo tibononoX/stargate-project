@@ -140,19 +140,39 @@ impl Shown {
     }
 }
 
-const HELP: &str = "Everything here is read from what is kept on this computer already: the turns, the Claude app's own list of sessions and the task list each keeps, git, and \
-the docs on the branch rust-conversion. Only the plan's steps, what is new for a player and the figures measured are told by the sessions, by one short command.\n\nWaits for you: the \
-questions sessions left open, the tickets to review, the things to try, and the sessions stopped with steps left. A click opens the Claude app at its sessions that wait. The cross takes one away from \
-here for good; it changes nothing for its session.\n\nThe gate: a chevron a phase of the plan, orange once done, amber while in hand; where the plan has not nine phases, its nine chevrons are the share of them that is done. The plan shown \
-is the one followed now, or the one you pin on the page Plans. The hours are guesses, said only where someone \
-made one.\n\nPlans: every plan of the Rust game, by docs/RUST_PLANS.md. The pin puts one on the first page, another click takes it off. In its bar, a piece a phase: green once done, amber while in hand. The plan followed now \
-is told step by step by the sessions; the others are read from their own pages, as they are on the game's branch.\n\nThe game, Ascended \
-Editor: the newest finished ones, from the branch rust-conversion, built again first where they are behind. One that is open comes to the front.\n\nBranches: the bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its ring, \
-how many commits. Handed over: its session left a note naming its last commit to the one that merges. A green foot is a branch that came in. The files being written are counted \
-only while the page is open. A click opens one, another closes it.\n\nIssues: the tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told \
-to the session you choose, or to the one that hands out the work; so is what you say of it. Its pictures, videos and logs are copied beside it, on this computer alone. \
-Either of you can close it, and open it again.\n\nTelemetry: what each run of the game writes in its own log every two seconds, read as it is written. The green line is what is aimed at, 60 frames a \
-second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods hold the shade of their trees. A run without a log of its own is told from its report: its frames and the land alone. Nothing of it leaves this computer.\n\nThe rest only looks: it stops and deletes nothing.";
+/// What the "?" says of the page shown.
+pub fn help(page: Page) -> &'static str {
+    match page {
+        Page::Home => {
+            "Read from what is on this computer already: the turns, the sessions and their task lists, git, the docs of the branch rust-conversion. It only looks: it stops and \
+deletes nothing.\n\nWaits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. A click opens the Claude app at them. The cross takes one away from here \
+and changes nothing for its session.\n\nThe gate: the plan followed now, or the one you pinned on the page Plans. A chevron a phase, orange once done, amber in hand; where it has not nine phases, \
+its nine chevrons are the share of them done.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the \
+front."
+        }
+        Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps.",
+        Page::Turns => {
+            "Two heavy jobs run at once, a timing alone; the others wait in line. The computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
+        }
+        Page::Plans => {
+            "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
+off.\n\nThe plan followed now is told step by step by the sessions; the others are read from their own pages, as they are on the game's branch. The hours are guesses, said only where someone made one."
+        }
+        Page::Branches => {
+            "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \
+ring, how many commits. A green foot is a branch that came in.\n\nHanded over: its session left a note naming its last commit to the one that merges. A click opens one, another closes it."
+        }
+        Page::Issues => {
+            "The tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told to the session you choose, or to the one that hands out the work; so is \
+what you say of it. Either of you can close it, and open it again.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
+        }
+        Page::Telemetry => {
+            "What each run of the game writes in its own log every two seconds, read as it is written. Nothing of it leaves this computer.\n\nThe green line is what is aimed at: 60 \
+frames a second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods hold the shade of their trees.\n\nA run without a log of its own is told from its report: its frames and \
+the land alone."
+        }
+    }
+}
 
 /// The whole window; `full`, whether it takes the whole screen.
 pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
@@ -255,9 +275,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
             shown.asked.push(does);
         }
     }
-    let help = Rect::from_center_size(pos2(right - 1.2 * UNIT, r.center().y), vec2(1.3, 1.3) * UNIT);
-    ui.scope_builder(egui::UiBuilder::new().max_rect(help), |ui| look::help(ui, HELP));
-    let hour = ui.painter().text(pos2(help.left() - 1.0 * UNIT, r.center().y), Align2::RIGHT_CENTER, format!("{}  {}", v.day, v.hour), look::strong(1.15), look::LIME);
+    let mark = Rect::from_center_size(pos2(right - 1.2 * UNIT, r.center().y), vec2(1.3, 1.3) * UNIT);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(mark), |ui| look::help(ui, help(shown.page)));
+    let hour = ui.painter().text(pos2(mark.left() - 1.0 * UNIT, r.center().y), Align2::RIGHT_CENTER, format!("{}  {}", v.day, v.hour), look::strong(1.15), look::LIME);
     if let Some(what) = openers::draw(ui, pos2(hour.left() - 1.6 * UNIT, r.center().y)) {
         shown.asked.push(Asked::Open(what));
     }
