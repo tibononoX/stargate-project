@@ -1,6 +1,7 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
 //! `overview --shot=<file.ppm> [--page=sessions|turns|plans|branches|issues|telemetry] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4] [--new] [--branch=<name or commit>] [--run=<part of its file's way>] [--span=<its place in the menu>] [--point=x,y]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
+//! `overview --renews=<x,y,wide,high,full,keys>`: opened by an older one, in its place (`renew`).
 //! `overview --time [--size=…]`: how long a look and a picture take, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
 //! `overview --icon=<file.ico>`: its shortcut's own picture.
@@ -10,13 +11,13 @@ mod icon;
 mod window;
 
 use overview::clock::now;
-use overview::pages::issues::{Picked, begin};
+use overview::pages::issues::begin;
 use overview::pages::{Page, Shown};
 use overview::read::docs;
 use overview::read::issues::{self, Draft};
 use overview::read::place::Place;
 use overview::reader::{Reader, Want};
-use overview::view::runs::SPANS;
+use overview::renew;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -32,35 +33,16 @@ fn main() {
         let made = issues::convert(&place.issues, &docs::bugs(&git.read(&place.repo).bugs), &told("who").unwrap_or_else(|| "overview".into()), now());
         return written("overview-tickets.txt", format!("{made:?}\n").as_bytes());
     }
-    let page = match told("page").as_deref() {
-        Some("sessions") => Page::Sessions,
-        Some("turns") => Page::Turns,
-        Some("plans") => Page::Plans,
-        Some("branches") => Page::Branches,
-        Some("issues") => Page::Issues,
-        Some("telemetry") => Page::Telemetry,
-        _ => Page::Home,
-    };
-    let menu: usize = told("menu").and_then(|m| m.parse().ok()).unwrap_or(0);
-    let mut shown = Shown {
-        page,
-        all: args.iter().any(|a| a == "--all"),
-        plan: told("plan").map(|p| p.replace('_', " ")),
-        phase: told("phase").and_then(|p| p.parse().ok()),
-        which: menu,
-        branch: told("branch"),
-        span: told("span").and_then(|k| SPANS.get(k.parse::<usize>().ok()?)).map(|s| s.0).unwrap_or_default(),
-        ..Shown::default()
-    };
+    let mut shown = renew::shown(&args);
+    let page = shown.page;
     let size = told("size").and_then(|s| s.split_once('x').and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))).unwrap_or([2560, 1440]);
-    shown.issue = told("ticket").and_then(|n| n.parse().ok()).map(Picked::Ticket);
     if args.iter().any(|a| a == "--new") {
         begin(&mut shown, Draft::default());
     }
     if args.iter().any(|a| a == "--time") {
         return written("overview-time.txt", timed(&place, &shown, size).as_bytes());
     }
-    let Some(file) = told("shot") else { return window::run(place, shown) };
+    let Some(file) = told("shot") else { return window::run(place, shown, renew::stands(&args)) };
     let point = told("point").and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))));
     let mut reader = Reader::default();
     reader.ask(Want { folders: if page == Page::Branches { usize::MAX } else { 0 }, runs: (page == Page::Telemetry).then_some(shown.span) });

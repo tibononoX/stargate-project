@@ -12,4 +12,5 @@ pub mod parts;
 pub mod pictures;
 pub mod read;
 pub mod reader;
+pub mod renew;
 pub mod view;

@@ -83,7 +83,7 @@ export function heavy(line) {
     const isHeavy =
       name === 'cargo' ? CARGO.test(plain[0] ?? '') && !rest.includes('--help')
       : /^(npm|pnpm|yarn)$/.test(name) ? plain[0] === 'test' || plain[0] === 't' || (/^run(-script)?$/.test(plain[0] ?? '') && RUNS.test(plain[1] ?? ''))
-      : /^(npx|vitest|vite|node)$/.test(name) ? [w[0], ...rest].some((x) => /(^|[\\/])vitest(\.mjs)?$/.test(x)) || (/^(npx|vite)$/.test(name) && [w[0], ...plain].join(' ').includes('vite build')) || (name === 'node' && rest[0] === '--test')
+      : /^(npx|vitest|vite|node)$/.test(name) ? [w[0], ...rest].some((x) => /(^|[\\/])vitest(\.mjs)?$/.test(x)) || (/^(npx|vite)$/.test(name) && [w[0], ...plain].join(' ').includes('vite build')) || (name === 'node' && (rest[0] === '--test' || (rest.some((x) => /(^|[\\/])drive\.mjs$/.test(x)) && rest.some((x) => x.startsWith('--open=')))))
       : /^(desk|ascended|stargate 3d dev)/.test(name) && rest.some((x) => PICTURES.test(x));
     if (isHeavy) return command.length > 160 ? `${command.slice(0, 157)}...` : command;
   }

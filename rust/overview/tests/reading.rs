@@ -8,7 +8,7 @@ use overview::read::plans::{INDEX, hands, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::{self, told};
-use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, PASSED_MS, Ticket, plain, queue, usual};
+use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, PASSED_MS, Ticket, plain, queue, starts, usual};
 use overview::read::written::names;
 use serde_json::{Value, json};
 
@@ -76,6 +76,25 @@ fn pictures_are_spread_and_the_overview_s_merge_goes_first() {
     assert_eq!(ids(&all, 4 + GATHER_MS), ["z", "d", "b", "c"]);
 }
 
+/// A timing that waits for open copies holds back only the opening of one more, as in scripts/turn.test.mjs.
+#[test]
+fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
+    let f = Folder::new("copies");
+    let now = overview::clock::now();
+    let write = |id: &str, more: Value| {
+        let mut t = json!({"id": id, "who": id, "asked": now});
+        t.as_object_mut().expect("a ticket").extend(more.as_object().expect("more").clone());
+        f.write(&format!("{id}.ticket"), &t.to_string());
+    };
+    let ids = || turns::Reading::default().read(&f.0, now).next.into_iter().map(|t| t.id).collect::<Vec<_>>();
+    write("load", json!({"timing": true, "copies": ["editor"], "asked": now - GATHER_MS}));
+    write("open", json!({"kind": "open", "asked": now - 5}));
+    write("tests", json!({"kind": "tests"}));
+    assert_eq!(ids(), ["tests", "load", "open"]);
+    write("load", json!({"timing": true, "asked": now - GATHER_MS}));
+    assert_eq!(ids(), ["load", "tests", "open"]);
+}
+
 /// Its numbers are those of the script that gives the turns.
 #[test]
 fn the_rules_of_the_turns_are_the_scripts_own() {
@@ -106,6 +125,30 @@ fn how_long_a_turn_usually_takes_comes_from_those_before_it_or_is_not_told() {
     let t = of("cargo test -p world --test sea");
     assert_eq!(usual(&[done(10, true), done(30, true), done(20, true), done(1, false)], &t), Some(20));
     assert_eq!(usual(&[], &t), None);
+    // By another command: by the kind, of the same session; timings by timings.
+    let kind = |t: Ticket, kind: &str| Ticket { kind: kind.into(), ..t };
+    let tests = [Done { ticket: kind(of("bash a.sh"), "tests"), ended: 70, good: true, load: None }];
+    assert_eq!(usual(&tests, &kind(of("bash b.sh"), "tests")), Some(70));
+    assert_eq!(usual(&tests, &kind(of("bash b.sh"), "build")), None);
+    assert_eq!(usual(&tests, &Ticket { who: "sea".into(), ..kind(of("bash b.sh"), "tests") }), None);
+    assert_eq!(usual(&tests, &Ticket { timing: true, ..of("bash b.sh") }), None);
+}
+
+/// When those in line should start: as the turns before them end, a timing once all have, and none said past what is not known.
+#[test]
+fn those_in_line_should_start_as_those_before_them_end() {
+    let of = |who: &str, started: Option<i64>| Ticket { what: who.into(), started, ..ticket(who, who, 0) };
+    let done: Vec<Done> = [("a", 100), ("b", 40), ("c", 30), ("t", 20)]
+        .map(|(who, long)| Done { ticket: Ticket { timing: who == "t", ..of(who, Some(0)) }, ended: long, good: true, load: None })
+        .into();
+    let timing = || Ticket { timing: true, ..of("t", None) };
+    // a ends at 100, b at 40: c from 40 to 70, the timing alone at 100, till 120.
+    let running = [of("a", Some(0)), of("b", Some(0))];
+    assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10), [Some(40), Some(100), Some(120)]);
+    assert_eq!(starts(&running, &[of("c", None)], &done, 60), [Some(60)], "past its time: about to end");
+    assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10), [Some(100), None], "one of which nothing is known");
+    assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10), [None, Some(40)]);
+    assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10), [Some(10), Some(10), Some(50)]);
 }
 
 /// What the computer did meanwhile is told of the turns that kept it; those before say nothing.

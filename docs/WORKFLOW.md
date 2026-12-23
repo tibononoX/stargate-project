@@ -22,9 +22,12 @@ A build, a test run, a run of pictures, a full check:
 - Run it in the background, and write the next piece or its test meanwhile.
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
 - Without a turn: reading, git, formatting, one quick test already built, a copy that is open and driven.
+- **Opening a copy to drive takes a turn** (the owner, 2026-12-23), over once its world is in: `-- node tools/drive.mjs <folder> --open=...` (its kind, `open`, is seen by itself). Loading a
+  world is as heavy as a build. While a timing is about to start, none is opened.
 - The owner's own game and launcher never wait, and are never wrapped.
 
-**A timing**: the same with `--timing`. It runs with nothing beside it. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
+**A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed (never the owner's own game); builds and
+tests go on meanwhile. So close yours as soon as you have done with it. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
 all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
 
 `... turn.mjs list` says who runs and who waits.
