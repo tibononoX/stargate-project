@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
+use super::git::TRUNK;
 use super::paces::Times;
 use super::{kept, mark, text, whole, yes};
 
@@ -35,8 +36,14 @@ pub struct Late {
 impl Late {
     /// What made it late: the least of its stretches that took half of it, since the longer ones hold it; else the longest but the whole.
     pub fn cause(&self) -> &str {
-        let of = || self.of.iter().filter(|p| p.0 != "drawn");
-        of().rfind(|p| p.1 * 2.0 >= self.took).or_else(|| of().next()).map_or("", |p| &p.0)
+        self.held().or_else(|| self.of.iter().find(|p| p.0 != "drawn")).map_or("", |p| &p.0)
+    }
+    /// The least of its stretches that took half of it; none, where nothing the game did takes up its time: it waited.
+    fn held(&self) -> Option<&(String, f32)> {
+        self.of.iter().filter(|p| p.0 != "drawn").rfind(|p| p.1 * 2.0 >= self.took)
+    }
+    fn waited(&self) -> bool {
+        self.of.iter().all(|p| p.1 * 2.0 < self.took)
     }
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -80,6 +87,10 @@ pub struct Run {
     pub longest: f32,
     /// How long each of its frames took, where it tells it.
     pub times: Times,
+    /// From when its world is settled, s: what came before counts nowhere.
+    pub from: Option<f32>,
+    /// Its late frames since the last stretch: counted with it, or not.
+    pub waiting: Vec<Late>,
 }
 /// (A log is only ever added to: the same length is the same run.)
 impl PartialEq for Run {
@@ -88,6 +99,14 @@ impl PartialEq for Run {
         self.path == o.path && of(self) == of(o) && self.frames == o.frames
     }
 }
+/// How long after a world's first picture its frames begin to count, s (the owner, 2026-12-23: "only once the world has been loaded and settled a
+/// little, we don't want spikes from initial load to read in our telemetry stats"): over the 87 runs of that day, 21 frames a second just after it, 42
+/// by the eighth second, some 45 from the tenth on; the same after another world was gone to.
+pub const SETTLE: f32 = 10.0;
+/// A driven copy with no order in hand draws a frame each 100 ms (`desk/src/driven`), told as this long, ms, from and to.
+const STILL: (f32, f32) = (90.0, 116.0);
+/// The longest a frame's time is told as, ms (`desk/src/telemetry.rs`, `Times`).
+const MOST: f32 = 2000.0;
 /// How many late frames are kept, the last ones.
 pub const LATES: usize = 60;
 impl Run {
@@ -149,6 +168,39 @@ impl Run {
         one
     }
 
+    /// Opened by nobody else than the owner, as far as its log tells: its name is the game's branch, or none.
+    fn own(&self) -> bool {
+        self.who.is_empty() || self.who == TRUNK
+    }
+    /// The late frames told since the last stretch, once it counts; those of a session's copy that only waited left out.
+    fn lates_in(&mut self) {
+        let (from, own) = (self.from.unwrap_or(f32::MAX), self.own());
+        for late in std::mem::take(&mut self.waiting).into_iter().filter(|l| l.t >= from && (own || !l.waited())) {
+            self.longest = self.longest.max(late.took);
+            caused(&mut self.causes, late.cause(), 1);
+            if self.late.len() == LATES {
+                self.late.remove(0);
+            }
+            self.late.push(late);
+        }
+    }
+    /// One kept from before the load was left out, its own log gone: what can be told apart since is; how long each frame took cannot.
+    pub fn settled(mut self) -> Run {
+        let from = self.first.or(self.points.first().map(|p| p.t)).unwrap_or(0.0) + SETTLE;
+        self.from = Some(from);
+        self.points.retain(|p| p.t >= from);
+        self.late.retain(|l| l.t >= from);
+        self.causes.clear();
+        for l in &self.late {
+            caused(&mut self.causes, l.cause(), 1);
+        }
+        self.frames = self.points.iter().map(|p| p.frames).sum();
+        self.time = self.points.iter().map(|p| p.frames / p.rate.max(0.001)).sum();
+        self.longest = self.points.iter().map(|p| p.longest).chain(self.late.iter().map(|l| l.took)).fold(0.0, f32::max);
+        self.times = Times::default();
+        self
+    }
+
     fn line(&mut self, v: &Value) {
         let n = |key: &str| v.get(key).and_then(Value::as_f64).unwrap_or(0.0) as f32;
         let gb = |key: &str| v.get(key).and_then(|h| h.get(0)?.as_f64()).unwrap_or(0.0) as f32 / (1u64 << 30) as f32;
@@ -162,35 +214,55 @@ impl Run {
                 .collect();
             self.size = [0, 1].map(|k| v.get("size").and_then(|s| s.get(k)?.as_i64()).unwrap_or(0));
         } else if yes(v, "first") {
-            self.first = Some(t);
+            (self.first, self.from) = (Some(t), Some(t + SETTLE));
         } else if v.get("late").is_some() {
-            let late = Late { t, took: n("late"), of: parts(v, "of") };
-            self.longest = self.longest.max(late.took);
-            caused(&mut self.causes, late.cause(), 1);
-            if self.late.len() == LATES {
-                self.late.remove(0);
-            }
-            self.late.push(late);
+            self.waiting.push(Late { t, took: n("late"), of: parts(v, "of") });
         } else if v.get("said").is_some() {
             self.said.push((t, text(v, "said")));
         } else if yes(v, "end") {
             self.end = End::Well;
+            self.lates_in();
         } else if v.get("frames").is_some() {
             let (frames, time) = (n("frames"), n("for").max(0.001));
+            let world = text(v, "world");
+            if !world.is_empty() && world != self.world {
+                self.world = world;
+                self.from = Some(t - time + SETTLE);
+            }
+            if t - time < *self.from.get_or_insert(t - time + SETTLE) {
+                self.waiting.clear();
+                return;
+            }
+            // (A session's copy waits: some ten frames a second between two orders, one for as long as an order or a picture takes. Not play.)
+            let (mut times, mut out) = (Times::of(v.get("times")), (0, 0.0));
+            let card = parts(v, "card").iter().map(|p| p.1).sum();
+            if !self.own() {
+                for l in self.waiting.iter().filter(|l| l.waited() && l.took > STILL.1) {
+                    // (The game counts all those over 2 s together.)
+                    let near = l.took.min(MOST);
+                    let n = times.taken(near * 0.97 - 2.0, near * 1.03 + 2.0, 1).0;
+                    out = (out.0 + n, out.1 + n as f32 * l.took);
+                }
+                if n("work") + card < STILL.0 / 2.0 && times.within(STILL.0, STILL.1) >= 5 {
+                    let still = times.taken(STILL.0, STILL.1, u32::MAX);
+                    out = (out.0 + still.0, out.1 + still.1);
+                }
+            }
+            self.lates_in();
+            let longest = if out.0 > 0 { times.longest().unwrap_or(0.0) } else { n("longest") };
+            let (frames, time) = (frames - out.0 as f32, time - out.1 / 1000.0);
+            if frames < 1.0 || (out.0 > 0 && time < 0.2) {
+                return;
+            }
             for (to, key) in [(&mut self.card, "card"), (&mut self.cpu, "cpu")] {
                 blended(to, &parts(v, key), self.frames, frames);
             }
-            let card = parts(v, "card").iter().map(|p| p.1).sum();
-            let world = text(v, "world");
-            if !world.is_empty() {
-                self.world = world;
-            }
-            self.times.add(&Times::of(v.get("times")));
+            self.times.add(&times);
             self.points.push(Point {
                 t,
                 frames,
                 rate: frames / time,
-                longest: n("longest"),
+                longest,
                 card,
                 work: n("work"),
                 wait: n("wait"),
@@ -199,7 +271,7 @@ impl Run {
                 high: n("high"),
                 foot: yes(v, "foot"),
             });
-            self.longest = self.longest.max(n("longest"));
+            self.longest = self.longest.max(longest);
             self.frames += frames;
             self.time += time;
         }
@@ -231,7 +303,8 @@ fn blended(to: &mut Vec<(String, f32)>, new: &[(String, f32)], had: f32, more: f
     to.sort_by(|a, b| b.1.total_cmp(&a.1));
 }
 
-/// A report's log as a run: "12.345 s  58 frames a second, the land 14.5 ms, 1.7 m up, on foot". None, where it tells of no frame.
+/// A report's log as a run: "12.345 s  58 frames a second, the land 14.5 ms, 1.7 m up, on foot"; none, where it tells of no frame. (It does not say
+/// when its first picture was: its frames count from the first one told.)
 pub fn reported(page: &str, last: i64) -> Option<Run> {
     let (head, log) = page.split_once("\nlog:\n")?;
     let said = |key: &str| head.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(": ")).unwrap_or("").trim().to_string();
@@ -259,12 +332,15 @@ pub fn reported(page: &str, last: i64) -> Option<Run> {
             Some(n.parse::<f32>().ok()? * if unit == "km" { 1000.0 } else { 1.0 })
         });
         let time = (t - before.unwrap_or(t - 0.5)).max(0.01);
+        before = Some(t);
+        if t < *run.from.get_or_insert(t + SETTLE) {
+            continue;
+        }
         run.points.push(Point { t, frames: rate * time, rate, card: land.parse().unwrap_or(0.0), high: high.unwrap_or(0.0), foot: rest.ends_with("on foot"), ..Point::default() });
         run.frames += rate * time;
         run.time += time;
-        before = Some(t);
     }
-    (!run.points.is_empty()).then_some(run)
+    run.from.map(|_| run)
 }
 
 /// One said nothing for so long is over, ms.

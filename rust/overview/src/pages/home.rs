@@ -108,7 +108,8 @@ fn row(ui: &mut Ui, when: &str, who: &str, what: &str, end: f32) -> (Rect, Respo
     if !who.is_empty() {
         // (Its name whole where there is room for both; else half of it at least.)
         let what = laid(p, what, look::read(0.95), look::TEXT, 0.5 * all, 1).size().x;
-        let who = laid(p, who, look::strong(0.95), look::CYAN, (all - what - UNIT).max(UNIT), 1);
+        // (The owner's own runs of the game stand out, here too.)
+        let who = laid(p, who, look::strong(0.95), if who == "You" { look::AMBER } else { look::CYAN }, (all - what - UNIT).max(UNIT), 1);
         let wide = who.size().x;
         say(p, pos2(x, r.top()), who);
         x += wide + 0.8 * UNIT;
@@ -386,8 +387,12 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         block(ui, r, "Plans", "", Page::Plans, shown);
         return;
     };
-    let others = v.plans.iter().filter(|o| o.at == At::Now && o.plan.name != d.plan.name).count();
-    let words = if others == 0 { String::new() } else { format!("{others} more in hand") };
+    let others = v.plans.iter().filter(|o| o.at == At::Now && !o.sums() && o.plan.name != d.plan.name).count();
+    let words = match others {
+        0 => String::new(),
+        _ if d.sums() => format!("{others} of them in hand"),
+        _ => format!("{others} more in hand"),
+    };
     let place = block(ui, r, "Plans", &words, Page::Plans, shown);
     let (top, rest) = under(place, 14.0);
     let round = Rect::from_min_size(top.min, vec2(top.height(), top.height()));

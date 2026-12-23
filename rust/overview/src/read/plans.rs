@@ -2,26 +2,60 @@
 //! what its own row or heading says there, or a sentence of those pages ("Step 3, done").
 use super::record::At;
 use super::sessions::bare;
-use super::told::{Phase, Plan};
+use super::told::{Gone, Phase, Plan, Under};
 
 /// The page that names them.
 pub const INDEX: &str = "docs/RUST_PLANS.md";
+
+/// One of those "Finishing the game" is cut in, a chevron each: a heading there, "## 1. The land", and the line under it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Category {
+    pub n: i64,
+    pub name: String,
+    pub line: String,
+}
+/// What a heading of that page holds the plans of; none, where it is no heading of its second rank.
+fn holds(line: &str) -> Option<(Under, &str)> {
+    let text = line.strip_prefix("## ")?.trim();
+    let numbered = text.split_once(". ").and_then(|(n, name)| Some((Under::Category(n.parse().ok()?), name)));
+    Some(numbered.unwrap_or((if text.starts_with("Finished before") { Under::Before } else { Under::Nothing }, text)))
+}
+pub fn categories(index: &str) -> Vec<Category> {
+    let mut out: Vec<Category> = Vec::new();
+    let mut open = false;
+    for l in index.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        if let Some((under, name)) = holds(l) {
+            open = matches!(under, Under::Category(_));
+            if let Under::Category(n) = under {
+                out.push(Category { n, name: bare(name), line: String::new() });
+            }
+        } else if std::mem::take(&mut open) && !l.starts_with(['|', '#']) {
+            out.last_mut().expect("just added").line = bare(l);
+        }
+    }
+    out
+}
 
 /// A plan as its row there names it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Listed {
     pub name: String,
+    pub under: Under,
     pub line: String,
     /// The pages of its phases by their path, each with the section that lists them; no section, the whole page.
     pub pages: Vec<(String, String)>,
     pub said: String,
 }
 pub fn listed(index: &str) -> Vec<Listed> {
-    let rows = index.lines().filter_map(cells).filter(|c| c.len() == 4 && c[2].contains("]("));
-    rows.map(|c| {
+    let mut under = Under::Nothing;
+    let rows = index.lines().filter_map(|l| {
+        under = holds(l).map_or(under, |h| h.0);
+        Some((under, cells(l).filter(|c| c.len() == 4 && c[2].contains("]("))?))
+    });
+    rows.map(|(under, c)| {
         let links = c[2].split("](").skip(1).filter_map(|l| l.split(')').next());
         let pages = links.map(|l| l.split_once('#').unwrap_or((l, ""))).map(|(file, at)| (format!("docs/{file}"), at.to_string())).collect();
-        Listed { name: bare(c[0]), line: bare(c[1]), pages, said: bare(c[3]) }
+        Listed { name: bare(c[0]), under, line: bare(c[1]), pages, said: bare(c[3]) }
     })
     .collect()
 }
@@ -115,8 +149,8 @@ fn called(text: &str) -> Option<(&str, &str)> {
     (rest.is_empty() || rest.starts_with(['.', ',', ':', '*'])).then_some((id, rest))
 }
 
-const DONE: [&str; 2] = ["done", "built"];
-const NOW: [&str; 2] = ["begun", "at work"];
+const STANDS: [(&str, At); 5] = [("done", At::Done), ("built", At::Done), ("begun", At::Now), ("at work", At::Now), ("in hand", At::Now)];
+const GONE: [(&str, Gone); 2] = [("moved", Gone::Moved), ("dropped", Gone::Dropped)];
 fn more(a: At, b: At) -> At {
     let far = |at| match at {
         At::Done => 2,
@@ -125,10 +159,9 @@ fn more(a: At, b: At) -> At {
     };
     if far(b) > far(a) { b } else { a }
 }
-/// Every word of a text that says how something stands: its place, what it says. "Done when" says nothing yet.
-fn words(low: &str) -> impl Iterator<Item = (usize, At)> {
-    let of = |all: [&'static str; 2], at: At| all.into_iter().map(move |w| (w, at));
-    of(DONE, At::Done).chain(of(NOW, At::Now)).flat_map(move |(w, at)| {
+/// Every word of a text that says how something stands, of those of a table: its place, what it says. "Done when" says nothing yet.
+fn words<T: Copy>(low: &str, table: &'static [(&'static str, T)]) -> impl Iterator<Item = (usize, T)> {
+    table.iter().flat_map(move |&(w, at)| {
         let whole = move |n: usize| {
             let round = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
             round(low[..n].chars().next_back()) && round(low[n + w.len()..].chars().next()) && !low[n + w.len()..].starts_with(" when")
@@ -136,22 +169,41 @@ fn words(low: &str) -> impl Iterator<Item = (usize, At)> {
         low.match_indices(w).map(|(n, _)| n).filter(move |n| whole(*n)).map(move |n| (n, at))
     })
 }
-/// How a phase stands by its own row or section: said in bold, or, in its `name`, after a comma or a colon.
-fn stands(text: &str, name: bool) -> At {
+/// What a phase's own row or section says of it: in bold, or, in its `name`, after a comma or a colon.
+fn own<T: Copy>(text: &str, name: bool, table: &'static [(&'static str, T)]) -> Vec<T> {
     // (As many bytes as it had: only its plain letters are made small.)
     let low = text.to_ascii_lowercase();
     let said = |n: usize| low[..n].ends_with("**") || (name && (low[..n].ends_with(", ") || low[..n].ends_with(": ")));
-    words(&low).filter(|(n, _)| said(*n)).fold(At::Ahead, |a, (_, b)| more(a, b))
+    words(&low, table).filter(|(n, _)| said(*n)).map(|w| w.1).collect()
+}
+fn stands(text: &str, name: bool) -> At {
+    own(text, name, &STANDS).into_iter().fold(At::Ahead, more)
+}
+/// Whether another plan has it now, or it was given up.
+fn gone(text: &str, name: bool) -> Option<Gone> {
+    own(text, name, &GONE).first().copied()
 }
 
 /// What the sentences of a page say of phases by what they are called by: "Steps 0 to 5 are done", "A7, A8 and A9 built", "Step 6, at work".
 pub fn stated(page: &str) -> Vec<(String, At)> {
+    sentences(page, &STANDS).into_iter().map(|(id, at, _)| (id, at)).collect()
+}
+/// The same, of those that count no more: "Item 5 moved: ...", "Item 2 dropped." Not "Step 3 moved the sea": the word ends what is said of it.
+pub fn left_out(page: &str) -> Vec<(String, Gone)> {
+    let ends = |n: usize| {
+        let rest = page[n..].trim_start_matches(|c: char| c.is_ascii_alphabetic());
+        rest.is_empty() || rest.starts_with([':', '.', ',', ';', ')', '*', '\n']) || rest.starts_with(" to ") || rest.starts_with(" (")
+    };
+    sentences(page, &GONE).into_iter().filter(|s| ends(s.2)).map(|(id, gone, _)| (id, gone)).collect()
+}
+/// Each phase a sentence names, what it says of it, and where that word stands.
+fn sentences<T: Copy>(page: &str, table: &'static [(&'static str, T)]) -> Vec<(String, T, usize)> {
     const NOUNS: [&str; 7] = ["step", "phase", "slice", "item", "part", "stage", "weather"];
     /// "Once step 3 is done" says nothing of today.
     const IF: [&str; 7] = ["once", "when", "until", "till", "after", "if", "as"];
     let low = page.to_ascii_lowercase();
     let mut out = Vec::new();
-    for (n, at) in words(&low) {
+    for (n, at) in words(&low, table) {
         // (Back from the word: the ids, till what they are of.)
         let (mut ids, mut to, mut noun): (Vec<String>, bool, bool) = (Vec::new(), false, false);
         let mut back = page[..n].split_whitespace().rev().enumerate();
@@ -174,7 +226,7 @@ pub fn stated(page: &str) -> Vec<(String, At)> {
                 break;
             }
         }
-        out.extend(ids.into_iter().filter(|id| noun || id.starts_with(|c: char| c.is_ascii_uppercase()) && id.len() > 1).map(|id| (id, at)));
+        out.extend(ids.into_iter().filter(|id| noun || id.starts_with(|c: char| c.is_ascii_uppercase()) && id.len() > 1).map(|id| (id, at, n)));
     }
     out
 }
@@ -241,6 +293,7 @@ pub fn phases(part: &str) -> Vec<Phase> {
                     plain += &format!("\n{n}. {}", name(&text));
                 }
                 let mut p = phase(id, name(rest.trim_start_matches(['.', ' '])), plain, at);
+                p.gone = gone(rest, true).or_else(|| gone(body, false));
                 p.ends = parts.iter().find_map(|t| t.strip_prefix("**Done when**")).map_or(String::new(), |t| capital(&joined(t)));
                 out.push(p);
             }
@@ -257,7 +310,7 @@ pub fn phases(part: &str) -> Vec<Phase> {
         place = after;
     }
     if out.is_empty() {
-        out = list(part).into_iter().map(|(id, t)| phase(id, name(&t), after_name(&t), stands(&t, false))).collect();
+        out = list(part).into_iter().map(|(id, t)| Phase { gone: gone(&t, false), ..phase(id, name(&t), after_name(&t), stands(&t, false)) }).collect();
     }
     out
 }
@@ -323,6 +376,7 @@ fn row(id: &str, rest: &str, c: &[&str], head: &[String]) -> Phase {
     at = more(at, stands(words, false));
     p.plain = plain.into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n");
     (p.closed, p.hand) = (at == At::Done, at == At::Now);
+    p.gone = c.iter().enumerate().find_map(|(k, cell)| gone(cell, k == 0));
     p
 }
 
@@ -336,9 +390,10 @@ pub fn plans(index: &str, read: impl FnOnce(&[String]) -> Vec<String>) -> Vec<Pl
     let page = |file: &str| files.iter().position(|f| f == file).and_then(|k| pages.get(k)).map_or("", String::as_str);
     let one = |l: Listed| {
         let mut all: Vec<Phase> = Vec::new();
-        let mut said = stated(&l.said);
+        let (mut said, mut out) = (stated(&l.said), left_out(&l.said));
         for (file, at) in &l.pages {
             said.extend(stated(page(file)));
+            out.extend(left_out(page(file)));
             // (A page linked whole only says how those before it went, once the phases are known.)
             if at.is_empty() && !all.is_empty() {
                 continue;
@@ -352,15 +407,19 @@ pub fn plans(index: &str, read: impl FnOnce(&[String]) -> Vec<String>) -> Vec<Pl
         for p in &mut all {
             let at = said.iter().filter(|(id, _)| *id == p.label).fold(p.at(), |a, (_, b)| more(a, *b));
             (p.closed, p.hand) = (at == At::Done, at == At::Now);
+            p.gone = p.gone.or_else(|| out.iter().find(|(id, _)| *id == p.label).map(|o| o.1));
         }
-        Plan { name: l.name, line: l.line, said: l.said, phases: all, early: false }
+        // (Those count nowhere: only the plan's own list still names them.)
+        let (gone, phases) = all.into_iter().partition(|p| p.gone.is_some());
+        Plan { name: l.name, line: l.line, said: l.said, under: l.under, phases, gone, early: false }
     };
     listed.into_iter().map(one).collect()
 }
 
-/// The plans and whose they are, as a commit has them.
+/// The plans, what they are sorted under and whose they are, as a commit has them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Stand {
+    pub categories: Vec<Category>,
     pub plans: Vec<Plan>,
     pub hands: Vec<Hand>,
 }
@@ -388,7 +447,7 @@ impl Stand {
                         }
                         after = k + 1;
                     }
-                    None if before.is_none() => {
+                    None if before.is_none() && !ours.gone.iter().any(|f| f.label == one.label) => {
                         ours.phases.insert(after, Phase { early: true, ..one.clone() });
                         after += 1;
                     }

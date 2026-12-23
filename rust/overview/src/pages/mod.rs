@@ -203,9 +203,9 @@ Statistics, further down: a timing counts for both turns; several in one: a turn
 The computer is read every second while seen."
         }
         Page::Plans => {
-            "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
-off.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not. A click on one, in the plan opened, goes to the sessions.\n\nThe plan followed now is told \
-step by step by the sessions; the others are read from their own pages, a few seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet. The hours are guesses, said only where someone made one."
+            "Finishing the game is the sum of every plan left, in nine categories, a chevron of the gate each: green once all its plans are done, amber while one is in hand. A new plan joins its \
+category by itself. Its bar and share go by hours; a step nobody guessed counts as the mean of its plan's.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first \
+page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }
         Page::Branches => {
             "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \
@@ -216,10 +216,10 @@ ring, how many commits. A green foot is a branch that came in.\n\nHanded over: i
 what you say of it. Either of you can close it, and open it again.\n\nTo review: what no session could check itself, with why at its top. The number by the page's name: those you have not opened yet.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
         }
         Page::Telemetry => {
-            "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: that \
-run did not write it.\n\nTrends: each place's later runs against its earlier ones, the same world, picture size, on foot or not. Green, more frames; red, fewer; under 3 % is steady. Runs under 20 s are left out. \
-Heavy jobs beside a run slow it too: one alone proves little.\n\nThe green line: 60 frames a second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods their trees' shade. \
-A run without a log of its own is told from its report: its frames and the land alone.\n\nAll of it is read from the logs the game writes on this computer, and stays here."
+            "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\nPlay alone counts: \
+a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\nAmber, with your icon: played by you. The others are the sessions': a copy driven, a timing, pictures, tests.\n\nTrends: each place's later \
+runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\nThe green line: 60 frames a second. A part of a frame \
+can hold those under it. All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
             "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\nWritten: what the model wrote, its thinking with it. New to the \
