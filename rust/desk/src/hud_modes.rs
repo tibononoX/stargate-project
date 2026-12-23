@@ -1,7 +1,6 @@
-//! What the HUD's modes lay past its edge (rust/docs/systems/the-jumpers-hud.md): in flight its horizon and its track on the land (`hud_flight.rs`,
-//! `hud_track.rs`), in hover its relief under it (`hud_relief.rs`, `hud_holo.rs`) and what stands there (`hud_stands.rs`); what they keep from frame
-//! to frame, and their one reader of the land.
-use sim::ship::{Body, matrix_of, out_of};
+//! What the HUD's modes lay past its edge (rust/docs/systems/the-jumpers-hud.md): in flight its horizon (`hud_flight.rs`), in hover its
+//! relief under it (`hud_relief.rs`, `hud_holo.rs`) and what stands there (`hud_stands.rs`); what they keep from frame to frame.
+use sim::ship::Body;
 use sim::views::ways_in;
 use world::moment::At;
 use world::worlds::Ground;
@@ -11,27 +10,23 @@ use crate::hud_dock::Glass;
 use crate::hud_edge::{Edged, Flight, Laid, Mode};
 use crate::hud_flight::{Seen, compass};
 use crate::hud_holo::Shown;
-use crate::hud_orbit::{POINTS, Path};
+use crate::hud_orbit::Path;
 use crate::hud_painter::Painter;
 use crate::hud_relief::{KEPT, RADII, Relief};
+use crate::hud_space::Land;
 use crate::hud_stands::{Near, Room, around};
-use crate::hud_track::{Land, Track};
 
 /// How high the gate's middle stands over its ground, m: where it is marked.
 const GATE_HIGH: f64 = 3.3;
 
-/// What the modes keep from frame to frame: the track on the land, the relief under it, and one reader of the land for both (made the first time
-/// either reads it, some 6 MB).
+/// What the modes keep from frame to frame: the relief under it and its reader of the land (made the first time it reads it, some 6 MB).
 #[derive(Default)]
 pub struct ByMode {
-    pub track: Track,
     pub relief: Relief,
     /// The jumper's room on the ground, as last laid in hover; the hologram's lists, kept.
     pub room: Room,
     holo: crate::hud_holo::Kept,
     ground: Option<Ground>,
-    /// A line's points on the window, kept.
-    line: Vec<[f64; 2]>,
     /// Its path in space this frame (`hud_orbit.rs`), and the way to where it last met the ground (its height there read for the next).
     pub path: Option<Path>,
     meet: Option<[f64; 3]>,
@@ -43,7 +38,7 @@ pub struct ByMode {
 }
 impl ByMode {
     /// What the mode lays past the edge this frame (the edge laid: `laid`, `edged`; the flight it tells of), on the land under the eye `at`, of the
-    /// jumper's body and its radio height: in flight the horizon and the track on the land, north on the chart at the eye (the planet's pole, its map's
+    /// jumper's body and its radio height: in flight the horizon, north on the chart at the eye (the planet's pole, its map's
     /// up); in hover the relief under it, as wide as its height asks, what stands on it (of the forest round: its trees, what lies among them), the
     /// gate on it, whether it may set down.
     pub fn lay(
@@ -56,9 +51,6 @@ impl ByMode {
     ) {
         let under = &over.under;
         self.holo.picture.laid = false;
-        if self.line.capacity() < POINTS + 2 {
-            self.line.reserve(POINTS + 2);
-        }
         let glass = &Glass::new(laid.lens, laid.rim, outline, painter.unit);
         if let Some(tabs) = edged.tabs {
             glass.keep_tabs(tabs);
@@ -102,23 +94,16 @@ impl ByMode {
             crate::hud_land::Now { place: land.place, under, up, going, high: b.at[1], air: pilot.air(), gravity: pilot.gravity() }
         });
         self.displays(painter, (laid, edged), (&here, flight.mode), now.as_ref());
-        if flight.mode == Mode::Space {
-            if let Some(path) = self.path.as_ref() {
-                crate::hud_space::space(painter, glass, (&from, flight.going), path, &mut self.line);
-            }
-            return;
-        }
-        let Some(squares) = land.squares else { return };
         let place = land.place;
-        let reader = self.ground.get_or_insert_with(|| Ground::new(place.mapped.map.size));
         match flight.mode {
             Mode::Flight => {
                 let (north, east) = compass(place.globe.from_map([0.0, 1.0, 0.0]), land.chart.frame(at.up), at.up);
-                self.track.beat((land, reader), at, (b.at, b.v, out_of(&matrix_of(b.q), b.w)[1]));
-                let seen = Seen { north, east, going: flight.going, track: &self.track.marks, figures: edged.figures };
+                let seen = Seen { north, east, going: flight.going, figures: edged.figures };
                 crate::hud_flight::flight(painter, laid, edged.sign, &seen);
             }
             Mode::Hover => {
+                let Some(squares) = land.squares else { return };
+                let reader = self.ground.get_or_insert_with(|| Ground::new(place.mapped.map.size));
                 let (chart, radius, sea) = (land.chart, land.radius, land.sea);
                 // (Its ground's height there, raised to the sea, and whether it is the sea.)
                 let mut read = |c: [f64; 2]| {

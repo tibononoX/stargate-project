@@ -65,10 +65,6 @@ impl<'a> Glass<'a> {
         let p = [(oa * uu - ou * au) / det, (ou * aa - oa * au) / det];
         inside(self.outline, p)
     }
-    /// The same, and so far from its edge every way (px).
-    pub fn within(&self, w: [f64; 2], far: f64) -> bool {
-        self.through(w) && [[far, 0.0], [-far, 0.0], [0.0, far], [0.0, -far]].iter().all(|d| self.through([w[0] + d[0], w[1] + d[1]]))
-    }
     /// Whether a place (px) is on the window so far in from its edge (points), and seen through the glass.
     fn on(&self, w: [f64; 2], inset: f64) -> bool {
         let (i, size) = (inset * self.unit, self.lens.size);

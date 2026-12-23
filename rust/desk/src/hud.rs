@@ -13,7 +13,7 @@ use crate::card::Card;
 use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
 use crate::hud_modes::ByMode;
 use crate::hud_painter::Painter;
-use crate::hud_track::Land;
+use crate::hud_space::Land;
 
 /// The second round's pictures' pixels a radian (1,584 px wide at 91.5°): a point of theirs, so much of a radian here.
 pub const POINTS: f64 = 771.0;
@@ -119,7 +119,6 @@ impl crate::flown::Flown {
         let Some(p) = self.ship.as_ref().filter(|p| shown && p.flying.ship.drive > 0.002) else {
             self.hud.painter.marks.clear();
             self.hud.up = false;
-            self.hud.modes.track.marks = Default::default();
             self.hud.took = started.elapsed();
             scene.hud_told(&card.queue, &Block::default(), &[]);
             return Ok(());
@@ -156,7 +155,6 @@ impl crate::flown::Flown {
         h.painter.begin(unit);
         let mut laid = Laid { lens: &lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
         let edged = edge(&mut h.painter, &mut laid, &flight);
-        h.modes.track.marks = Default::default();
         let under = &self.over.under;
         let land = Land {
             place: &under.place,
@@ -164,7 +162,6 @@ impl crate::flown::Flown {
             squares: self.made.squares(),
             radius: self.over.radius(),
             sea: under.sea(),
-            sight: (!self.bare).then_some(&self.sight),
         };
         h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, &self.over));
         // (The hologram's own picture, drawn first in the frame: its pass's.)
@@ -194,10 +191,9 @@ impl crate::flown::Flown {
     pub fn hud_marks(&self) -> usize {
         self.hud.painter.marks.len()
     }
-    /// How many marks of its track on the land it found this frame (before they are chosen), at how many places of it the land's height is held, and how
-    /// long its HUD took to lay.
-    pub fn hud_track(&self) -> (usize, usize, std::time::Duration) {
-        (self.hud.modes.track.marks.iter().flatten().count(), self.hud.modes.track.held(), self.hud.took)
+    /// How long its HUD took to lay this frame.
+    pub fn hud_took(&self) -> std::time::Duration {
+        self.hud.took
     }
     /// At how many points of its relief in hover the land's height is read.
     pub fn hud_relief(&self) -> usize {

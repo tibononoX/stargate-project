@@ -71,9 +71,9 @@ The phase stays open till the owner closes it.
 **Tried in the open game, 2026-12-23**, by its own session, driven by orders, on the owner's go (world 3000, from 14:00 to dusk): walked aboard, sat, power (U), hover from 0 to 20 m with its
 hologram, flight (X) to 500 m/s, up to space, the displays in turn (H) and gone by themselves after 10 s, a target picked with F held and let go, the outside view (V). All answer as
 planned. Not tried: landing, the co-pilot's seat, the orbit's display out by itself, a place picked on the ground, a pad.
-**What it showed**, to be put right (the owner, the same day: "Fix all nine"), 2 and 9 shown to the owner before they are handed over; **begun**: all nine are
-written on this branch. Their trial in the game waited for the driving tool's update, its orders by goal (the owner, the same day: "Wait for the Driver update"), in since 15:03: it is
-at work, the docks' and the tabs' tests run again before it (both failed at their first run, mended since):
+**What it showed**, to be put right (the owner, the same day: "Fix all nine"), 2 and 9 shown to the owner before they are handed over; **begun**: all nine were
+written on this branch. Their trial in the game waited for the driving tool's update (the owner, the same day: "Wait for the Driver
+update"), in since 15:03. The docks' test passes, the tabs' holds from the pilot's seat (it measured the co-pilot's wrongly: put right); the build with the path taken off is in line, to be flown in one open copy:
 1. At 100 %, "FLIGHT" runs into "THR" in the first tab.
 2. The second tab's line cuts the unit after the height; the small second height hangs outside the tab. To make: a tab long enough for both.
 3. A docked mark's words crossed by the rail's line, on the pillar and on the sill. To make: the words farther in.
@@ -84,4 +84,8 @@ at work, the docks' and the tabs' tests run again before it (both failed at thei
 7. The path's line runs past the glass, down over the window's frame. To make: ended at the glass's edge.
 8. Leaving for good, the lowest point is still said in red, "under the ground", though it lies behind. To make: the red for a path that meets the ground alone.
 9. Over sunlit leaves the display's figures are hard to read; over sky they hold. To make: its pane darker there.
+
+**"You can get rid of the orbital path display as is, same as the calculated ground direction/until line"** (the owner, 2026-12-23): written the same day. In space the path is no more on
+the glass (its gold line, its chevrons, its highest and lowest, its X); in flight the lines on the ground every 15 s are gone ("1 min · 1.8 km"). `hud_track.rs` is no more. Kept: where it goes, the horizon
+and its heading, the rail's warning before it meets the ground, ORBIT's figures until the new displays take them ([16, part 6](../16-flying-better/06-the-displays.md)). Points 6 and 7 go with the line: seven are left to try.
 Not the HUD's, tickets: the pilot's view left turned after looking round from another seat; the cabin pitch black in space at night.

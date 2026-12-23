@@ -398,7 +398,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
         x += (end[0] - 5.0 * u - wide - x).clamp(6.0 * u, 12.0 * u);
         x += p.word([x, line], what, &small, Align::Start) + gap;
         x += p.word([x, line], words.as_str(), &small, Align::Start) + gap;
-        x += p.word([x, line], said, &small, Align::Start);
+        p.word([x, line], said, &small, Align::Start);
     }
     Some([start[0], line - p.cap(FIGURE) - 6.0 * u, end[0], line + 6.0 * u])
 }
@@ -466,15 +466,17 @@ mod tests {
                         faults.push(format!("{what}: two letters on each other, {a:?} and {b:?}"));
                     }
                 }
-                // (The mode's letters are laid first, the throttle's after them.)
+                // (The mode's letters are laid first, the throttle's after them in the same tab; the figures' tab is past the nose, on the other side of it
+                // from the co-pilot's seat.)
                 let mode_of = match mode {
                     Mode::Flight => 6,
                     _ => 5,
                 };
-                let ends = letters[..mode_of].iter().fold(0.0f64, |v, b| v.max(b[2]));
-                let begins = letters[mode_of..].iter().map(|b| b[0]).fold(f64::INFINITY, f64::min);
-                let last = letters.iter().fold(0.0f64, |v, b| v.max(b[2]));
                 let tab = edged.figures.expect("its figures' box");
+                let in_figures = |b: &[f64; 4]| (tab[0] - 30.0..tab[2] + 30.0).contains(&(0.5 * (b[0] + b[2])));
+                let ends = letters[..mode_of].iter().fold(0.0f64, |v, b| v.max(b[2]));
+                let begins = letters[mode_of..].iter().filter(|b| !in_figures(b)).map(|b| b[0]).fold(f64::INFINITY, f64::min);
+                let last = letters.iter().filter(|b| in_figures(b)).fold(0.0f64, |v, b| v.max(b[2]));
                 println!("{what}: {:.1} from mode to throttle, its last word {:.1} from its tab's end", begins - ends, tab[2] - last);
                 if begins - ends < 8.0 || tab[2] - last < 2.0 {
                     faults.push(format!("{what}: {:.1} points from its mode to its throttle, {:.1} from its last word to its tab's end", begins - ends, tab[2] - last));
