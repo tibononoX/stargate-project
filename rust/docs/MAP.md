@@ -25,6 +25,7 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 | `frames` | the frame tiles: a program of its own, a video's frames as tiles, decoded by ffmpeg (for the kit of tools to come) | `packet`, `draw`, `ui` |
 | `ascended` | the Ascended Editor: a program of its own that runs the game inside, its windows, tabs and tools; never shipped | `base`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `desk`, `frames` |
+| `overview` | the overview: the owner's own window on the project, what goes on, what waits, what is ahead; never shipped | `ui` |
 
 ## A frame, from key to picture
 
@@ -93,10 +94,9 @@ No prose in the code: exact names, and a line of why where something would look 
 | what a seed is: its biome, air, year, rock, history | [a seed's world](systems/a-seeds-world.md) |
 | the sky's, the light's and the seasons' numbers, how the eye opens | [a sky at an hour](systems/a-sky-at-an-hour.md) |
 | how light goes through an air, an aurora | [the air's light](systems/the-airs-light.md) |
-| where a sky's bodies are, from any world | [the bodies of a sky](systems/the-bodies-of-a-sky.md) |
 | the night's stars, the Milky Way | [the galaxy's sky](systems/the-galaxys-sky.md) |
 | another planet of a system, a moon, as a world | [other worlds](systems/other-worlds.md) |
-| stars, planets, moons, where they are, an eclipse | [star systems](systems/star-systems.md) |
+| stars, planets, moons, where they are, an eclipse; where a sky's bodies are, from any world | [star systems](systems/star-systems.md); [the bodies of a sky](systems/the-bodies-of-a-sky.md) |
 | the weather, the wind, lightning, wet ground | [weather and wet ground](systems/weather-and-ground.md) |
 | what a gate does, a glyph, an address | [the gates' engine](systems/the-gates-engine.md) |
 | the colour of a world's plants, rock and soil | [the land's colours](systems/the-lands-colours.md) |
@@ -110,7 +110,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | the gate's shape, the DHD's, a ring's signs; the gate and the DHD drawn; how the wormhole opens and closes | [the gate and its DHD made](systems/the-gate-made.md); [the gate drawn](systems/the-gate-drawn.md); [the DHD drawn](systems/the-dhd-drawn.md); [the wormhole opening and closing](systems/the-wormhole-opening.md); [the gate dialled](systems/the-gate-dialled.md); [the event horizon drawn](systems/the-horizon-drawn.md); [the kawoosh drawn](systems/the-kawoosh-drawn.md); [the trip through the gate](systems/the-trip-through.md); [the tunnel between two gates](systems/the-tunnel.md); [the person](systems/the-person.md); [the jumper](systems/the-jumper.md) |
 | the person one plays and the cameras on foot; the jumper drawn, walked aboard, its seats, its lamps; its HUD | [the person](systems/the-person.md); [the jumper](systems/the-jumper.md); [play](systems/play.md) (`rig`, `bob`, `aboard`, `seated`); [the jumper's HUD](systems/the-jumpers-hud.md), [in space](systems/the-jumpers-hud-space.md), [places](systems/the-jumpers-hud-places.md) |
 | these docs, a limit, a new system or library; a test of the card | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md); [a test against the card](recipes/a-test-against-the-card.md) |
-| the frame tiles: a video's frames as tiles, to find a shot of the show; the Ascended Editor, the owner's editor running the game inside; its Planet Viewer, a planet step by step as its map is made; its Model Viewer, the game's models one at a time; its families, tried and Saved a thing at a time | [the frame tiles](systems/frame-tiles.md); [the Ascended Editor](systems/the-ascended-editor.md); [the Planet Viewer](systems/the-planet-viewer.md); [the Model Viewer](systems/the-model-viewer.md); [its families](systems/ae-families.md) |
+| the owner's overview of the project; the frame tiles: a video's frames as tiles, to find a shot of the show; the Ascended Editor, the owner's editor running the game inside; its Planet Viewer, a planet step by step as its map is made; its Model Viewer, the game's models one at a time; its families, tried and Saved a thing at a time | [the overview](systems/the-overview.md); [the frame tiles](systems/frame-tiles.md); [the Ascended Editor](systems/the-ascended-editor.md); [the Planet Viewer](systems/the-planet-viewer.md); [the Model Viewer](systems/the-model-viewer.md); [its families](systems/ae-families.md) |
 
 ## To run
 

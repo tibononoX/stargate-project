@@ -17,6 +17,7 @@ scripts/earth/        the real Earth and Mars for the climate map's check (docs/
                       the repository, each checked by its SHA-256; coarse.mjs makes from them rust/world/tests/given/earth and given/mars;
                       read.mjs reads netCDF, GeoTIFF and netCDF-4 with Node alone.
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
+scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a step of the plan passed, a question, a thing to try; its test beside it
 scripts/turnBoard.mjs the page that shows them live on this computer (turnBoard.html, http://127.0.0.1:5190), with each session's task list; its test beside it
 scripts/bench/        the benches and shots run in a browser of their own; browser.mjs starts every such browser (`launchBrowser`, or
                       `throwawayProfile` alone), the repo's scripts and one-off ones alike: a throwaway profile in the temp folder, taken

@@ -61,3 +61,16 @@ Never start a program again to look at its next page or view: many pictures from
 ## 6. How many sessions
 
 Two or three that build. More only for what builds nothing: research, plans, writing. Helpers are for the main Rust session alone, two at once.
+
+## 7. The owner's overview
+
+A program of the owner's own ("Stargate Galaxy Overview", on their desktop; [its page](../rust/docs/systems/the-overview.md)) shows the whole Rust project live. It reads by itself your
+turns (`--for`), your task list, your commits, your open question, `docs/BUGS.md` and `docs/BACKLOG.md`: nothing to do but keep those true. Tell it only what nothing else says, in one line each,
+when it happens:
+
+    node F:/devWeb/stargate-react/scripts/tell.mjs --who=<you> --step=p1-05 --done        (or --now, --todo; `steps` lists them; --note="<what of it>")
+    ... --phase=1 --add="<a new step>"        --phase=1 --result="<what came of it>"        --phase=1 --hours=4-8
+    ... --ask="<a question to the owner>"     --try="<what to try, and where>"        both print an id; once answered: --settled=<id>
+    ... --new="<what a player now sees>"      --figure="<what>" --is=7.8 --unit=ms --was=11.9 --note="<how it was measured>"
+
+Plain words, as the owner reads them. Never a figure that wasn't measured, nor hours nobody guessed.
