@@ -2,7 +2,7 @@
 //! phase 3): each thing told as its foot and one of three forms. Its sources are all here, in `around`: a thing of a new kind (a building, a ruin) is
 //! told there the same way, and the relief shows it and counts it.
 use core::f64::consts::PI;
-use forms::things::{Model, model_of};
+use forms::things::stone_of;
 use world::map::ways::{V3, dot};
 use world::moment::Chart;
 use world::patch::trees::{CELL, TILE, Tile};
@@ -156,11 +156,7 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
     let things = forest.things();
     for l in things.big_tiles().filter(|(t, _)| near.holds(*t)).flat_map(|(_, lying)| lying.iter().skip(near.share).step_by(SHARES)) {
         let (Some(at), Some(ball)) = (near.on(l.face, l.cell), things.ball(l.kind)) else { continue };
-        let what = match model_of(l.kind) {
-            Model::Stone(_) => "ROCKS",
-            Model::Plant(_) => "BUSHES",
-            Model::Tuft => continue,
-        };
+        let what = if stone_of(l.kind).is_some() { "ROCKS" } else { "BUSHES" };
         let form = Form::Round { wide: ball.radius * l.size, high: (ball.centre[1] + ball.radius) * l.size };
         out(Stands { at, foot: l.foot, form, what, drawn: true, tree: None });
     }

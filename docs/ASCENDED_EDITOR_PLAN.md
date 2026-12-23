@@ -70,7 +70,16 @@ The first draft's questions, answered in the session's chat, word for word; unde
 Relayed the same day: the frame tiles tool is to be part of AE, its place left in it, each session in its own files; the plant families come into AE each in the
 slice that builds it in the game, the trees first.
 
-## Where we stand
+## Where it stands (2026-12-23)
+
+Built: the program, its view and its tabs (A1 to A4), the families' pages (A5 to A12), the frame tiles, the Planet Viewer, the Model Viewer, driven while open and by goals (DG1, DG2). Left:
+
+- a world opened from the address book; a tab taken out by a drag, or from one window onto another (A3);
+- the owner seeing a thing Saved in its world (A5 to A12);
+- the gate's iris, the woman and the keyboard, when the game has them (AM1);
+- DG3 and DG4, the owner's to say (DG1 and DG2 are done: where the jumper's ramp hangs too high on steep ground, the game is to mend it, ticket 99); a planet edited (AP), when the owner asks.
+
+## Where we stood before (2026-12-21)
 
 - **No editor in Rust, but its pieces**: `desk`'s modules are all public, and its own tests make a world, fly it, walk it, seat one in the jumper and draw it with no
   screen into `Scene::picture()`; egui in the gate room's look (`ui::look`), drawn by `draw::screens`; the pool, the caches; the makers (`forms`).

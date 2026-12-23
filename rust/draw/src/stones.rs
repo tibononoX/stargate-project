@@ -58,8 +58,8 @@ mod tests {
     #[test]
     fn its_programs_read_as_the_things_do() {
         use crate::strewn::Drawn;
-        for (ours, today, by) in [("stones", "things", Drawn::Stones), ("stoneShade", "rockshade", Drawn::Stones), ("stoneFar", "specks", Drawn::Things), ("stonePainter", "painter", Drawn::Things)] {
-            assert_eq!(format!("{:?}", crate::laid::of(ours)), format!("{:?}", crate::laid::of(today)), "{ours}");
+        for (ours, by) in [("stones", Drawn::Stones), ("stoneShade", Drawn::Stones), ("stonePainter", Drawn::Sown), ("stoneFar", Drawn::Sown)] {
+            // (Those made with no list, the pictures' and the far ones, are drawn by no kind's model.)
             assert_eq!(Drawn::of(ours), by, "{ours}");
             let program = crate::bound::made::PROGRAMS.iter().find(|p| p.name.split('.').next() == Some(ours)).unwrap_or_else(|| panic!("{ours}: no program"));
             assert!(program.own.iter().any(|b| b.name == BLOCK), "{ours}: its block");

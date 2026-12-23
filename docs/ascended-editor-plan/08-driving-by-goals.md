@@ -130,7 +130,9 @@ itself is stopped by it), `walk.rs` (walked by the keys and the mouse). What the
 - `here` tells how far to walk to the ramp and to the DHD, or that there is no way.
 - The driven copy hands its world to the orders (`Drives::world`): a test drives one so with no window (`desk/tests/driven.rs`).
 
-**Tried in the open game**: world 3000, among its trees, from eight places 15 m round the jumper, its ramp up each time: eight of eight by one command, 11.7 to 14.6 s, a jump up the ramp's foot in each. SLOPE
+**Tried in the open game**: world 3000, among its trees, from eight places 15 m round the jumper, its ramp up each time: eight of eight by one command, 11.7 to 14.6 s, a jump up the ramp's foot in each. On slopes, what
+the ramp's foot hangs over the ground being measured each time: world 3017 (1.15 m), eight of eight in 12.3 to 27.7 s, up to three jumps to get onto it; world 3031 (0.8 m), four of four in 10 to 14.4 s; world 3010 (2.77 m) refused
+in 6 s, with why: no jump gets up it (ticket 99, the game's own). The DHD's book opened by one order, 2.8 s. Shut in, no way out, said at once.
 
 **What it takes**: the same as was measured above, from before the gate, `sit "the pilot's seat"`, `power on`, `key Space 3`, `shot up.png`:
 

@@ -34,6 +34,9 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 2.12 | [2.12-volcanoes.md](terrain/2.12-volcanoes.md) | Volcanoes in depth: Earth's counts, where each kind stands and how many, shapes by kind and gravity, ages and wear, placing them | 134 |
 | 2.13 | [2.13-land-over-the-sea.md](terrain/2.13-land-over-the-sea.md) | How high the land stands over its sea: continents worn down towards it as the Earth's are, plateaus and lowlands, ranges kept; its low shores up close; what it gives beside the Earth | 87 |
 | 2.14 | [2.14-coasts.md](terrain/2.14-coasts.md) | Coasts, each from what its plates do there: a continent's thinned edge, the shelf its land's mud builds on it, its brink; the sea's floor by its age, its water held; low plains, beaches, the sea's colours | 96 |
+| 2.15 | [2.15-where-mountains-stand.md](terrain/2.15-where-mountains-stand.md) | Where mountains stand on a planet: the Earth's relief measured (how much land is mountains, belts' length and width, plateaus, plains, direction, peaks), and the eleven rules it gives for laying ranges out | 96 |
+| 2.16 | [2.16-our-mountains-measured.md](terrain/2.16-our-mountains-measured.md) | Our own mountains measured the same way, on seventeen worlds and in windows of ground; which part of the code makes each fault | 149 |
+| 2.17 | [2.17-how-others-lay-mountains.md](terrain/2.17-how-others-lay-mountains.md) | How others lay mountains out: noise alone, plates that stand still, plates moved through time, uplift cut by rivers, rivers first; what each gives, lacks and costs; what suits us | 122 |
 | 3.1 to 3.7 | [3-surface.md](terrain/3-surface.md) | Water, ice, frozen ground, wind and dunes, karst, caves, slopes and hillsides | 72 |
 | 3.8 | [3.8-ranges.md](terrain/3.8-ranges.md) | Mountain ranges as wedges: their steep side, valleys' spacing, threshold slopes, the snow line's cap, kinds, wear | 55 |
 | 3.9 | [3.9-deep-time.md](terrain/3.9-deep-time.md) | Ice ages, sea level's swings, drowned coasts, dried seas and canyons, megafloods, old shorelines, loess, weathering | 82 |
@@ -53,4 +56,4 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 148 |
 | 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 74 |
 | 15 | [15-found-not-used.md](terrain/15-found-not-used.md) | Findings no rule uses yet, with their sources; the figures of ours less sure than they look | 34 |
-| S1 to S248 | [sources.md](terrain/sources.md) | Every source cited | 532 |
+| S1 to S270 | [sources.md](terrain/sources.md) | Every source cited | 591 |

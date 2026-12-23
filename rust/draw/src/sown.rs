@@ -7,14 +7,6 @@ use base::bytemuck;
 /// The first of them past today's 43, and how many a thing's kind may be (its six bits).
 pub const AT: usize = 43;
 pub const MANY: usize = 64;
-/// Today's kinds a maker of the world's own has taken over: its bushes (`world::numbers::bushes`), its mushroom (the world's
-/// first, `world::numbers::fungi`), its small plants (`world::numbers::herbs`), what is left on its ground
-/// (`world::numbers::remains`: stumps, driftwood, uprooted and termites' mounds): all of them.
-pub const TAKEN: [usize; 33] = [0, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42];
-/// Whether a thing's kind is one of its world's own, drawn by these programs, or one of today's.
-pub fn ours(kind: usize) -> bool {
-    kind >= AT || TAKEN.contains(&kind)
-}
 /// The block, as the shaders name it.
 pub const BLOCK: &str = "sownKinds";
 
@@ -78,18 +70,17 @@ mod tests {
         assert_eq!(size_of::<Kinds>(), 16 * (5 * MANY + 1));
     }
 
-    /// Their programs are drawn as today's plants and specks are, from the same corners and lists, each drawing only its own (`Drawn`); each binds
-    /// their block, and the far one their pictures, after today's.
+    /// Their programs read the same corners and lists, each drawing only its own (`Drawn`); each binds their block, and the far one their pictures.
     #[test]
-    fn its_programs_are_today_s_plants_and_specks() {
+    fn its_programs_bind_its_block() {
         use crate::strewn::Drawn;
-        for (ours, today, by) in [("sown", "plant", Drawn::Sown), ("sown_early", "plant", Drawn::Sown), ("sownShade", "plantshade", Drawn::Sown), ("sownFar", "specks", Drawn::Things)] {
-            assert_eq!(format!("{:?}", crate::laid::of(ours)), format!("{:?}", crate::laid::of(today)), "{ours}");
-            assert_eq!(Drawn::of(ours), by, "{ours}");
+        let laid = |name: &str| format!("{:?}", crate::laid::of(name));
+        assert!(laid("sown") == laid("sown_early") && laid("sown") == laid("sownShade") && laid("sownFar") == laid("stoneFar") && laid("sown") != laid("stones"));
+        for ours in ["sown", "sown_early", "sownShade", "sownFar"] {
+            assert_eq!(Drawn::of(ours), Drawn::Sown, "{ours}");
             let program = crate::bound::made::PROGRAMS.iter().find(|p| p.name.split('.').next() == Some(ours)).unwrap_or_else(|| panic!("{ours}: no program"));
             assert!(program.own.iter().any(|b| b.name == BLOCK), "{ours}: its block");
         }
-        assert_eq!((Drawn::of("plant"), Drawn::of("plantshade"), Drawn::of("things"), Drawn::of("rockshade")), (Drawn::Plants, Drawn::Plants, Drawn::Things, Drawn::Things));
         let far = crate::bound::made::PROGRAMS.iter().find(|p| p.name.starts_with("sownFar")).map(|p| p.own).unwrap_or_default();
         assert!(crate::specks::NAMES.iter().all(|n| far.iter().any(|b| b.name == *n)), "the things' pictures");
     }

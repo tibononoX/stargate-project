@@ -1,4 +1,4 @@
-//! uses: bound, trees, made/pass_trees
+//! uses: swift, bound, trees, made/pass_trees
 
 var<private> gl_FragCoord: vec4f;
 // The second of a tree's two passes: lit, where its depth is the nearest.
@@ -20,5 +20,6 @@ fn pixels(in: Leafed) -> @location(0) vec4f {
   v_shine_trees = in.v_shine;
   tr = treesOf[in.which];
   main_();
-  return o;
+  // (Told how fast it goes along the wind: swift.wgsl.)
+  return vec4f(o.xyz, swiftTold_(in.v_swift));
 }

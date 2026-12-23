@@ -22,6 +22,9 @@ Each is held by the compiler, a lint or a test, named in part 05; a law nothing 
 
 In `rust/`. The trial's `draw` and `desk` grow into the two of those names. Each line may use only those above it.
 
+The table is the plan's; **what is there now** is [MAP](../../rust/docs/MAP.md)'s (looked at on 2026-12-23): all but `net` (playing together waits), `game` (its loop is in `desk`)
+and `site` (the browser's session). Beside them came `today` (today's answers, for tests), `frames`, `ascended` and `overview` (programs of the owner's own).
+
 | Crate | Holds | Knows nothing of |
 |---|---|---|
 | `base` | Vectors, the sums with fixed bits, hashes and streams, frames and positions, ids, tables, arenas, caches, the job pool, the profiler | the game |
