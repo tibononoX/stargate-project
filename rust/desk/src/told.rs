@@ -39,6 +39,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the rules' clock's time, held still; time going so many times as fast as life (60: an
                     Earth's day in 24 minutes); none of them: the real moment, a day on Earth lasting a day
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
+  --level=10,60,40  level over the land for 10 s, 60 m over its ground, at 40 m/s: what a beat takes the card, standing still there and then flying, no window
   --pops=30         the flight that tells pops: straight down from 3,000 km to standing in so many seconds, and back up, each frame against the one before (30,2000: level at 2000 m instead, ahead for 30 s); with --shot=out/pop, the pictures before and after the worst, or of the frames --pops-see=1068,1102 names
   --pops-finer=24   the second measure: down the same flight, at so many heights, the view drawn as it is and again with its land twice as fine (its
                     pieces, and its map's levels from twice as high), part by part: what the land lacks there, where the first measure sees nothing come
@@ -114,6 +115,8 @@ pub struct Told {
     pub play: Option<std::path::PathBuf>,
     pub lights: Option<[f64; 2]>,
     pub tour: Option<f64>,
+    /// `--level`: so many seconds level over the land, so high, so fast.
+    pub level: Option<[f64; 3]>,
     pub pops: Option<(f64, Option<f64>)>,
     pub pops_see: Vec<usize>,
     pub pops_finer: Option<usize>,
@@ -163,6 +166,11 @@ pub fn which(named: &str) -> Option<Which> {
     }
 }
 
+/// So many numbers, a comma between them.
+fn numbers<const N: usize>(value: &str) -> Option<[f64; N]> {
+    value.split(',').map(|v| v.parse().ok()).collect::<Option<Vec<f64>>>()?.try_into().ok()
+}
+
 impl Told {
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
@@ -207,12 +215,12 @@ impl Told {
                     }
                 }
                 "--gate" => {
-                    let v: Vec<f64> = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?;
-                    let [x, y, z, facing] = v[..] else { return Err(wrong()) };
+                    let [x, y, z, facing] = numbers(value).ok_or_else(wrong)?;
                     t.from.gate = Stand::At([x, y, z], facing);
                 }
                 "--crowns" => t.crowns = Some(value.into()),
                 "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
+                "--level" => t.level = Some(numbers(value).ok_or_else(wrong)?),
                 "--pops-finer" => t.pops_finer = Some(value.parse().map_err(|_| wrong())?),
                 "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
@@ -228,10 +236,7 @@ impl Told {
                 "--suns-timed" => t.suns_timed = true,
                 "--keep" => t.keep = Some(value.into()),
                 "--play" => t.play = Some(value.into()),
-                "--lights" => {
-                    let (a, b) = value.split_once(',').ok_or_else(wrong)?;
-                    t.lights = Some([a.parse().map_err(|_| wrong())?, b.parse().map_err(|_| wrong())?]);
-                }
+                "--lights" => t.lights = Some(numbers(value).ok_or_else(wrong)?),
                 "--clear" => t.from.clear = true,
                 "--levels" => t.levels = true,
                 "--bare" => t.bare = true,
@@ -242,14 +247,8 @@ impl Told {
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
                 "--pace" => t.from.pace = Some(value.parse().map_err(|_| wrong())?),
                 "--wide" => t.from.wide = Some(value.parse().map_err(|_| wrong())?),
-                "--from" => {
-                    let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
-                    (t.from.place, t.fly) = (all.try_into().map_err(|_| wrong())?, true);
-                }
-                "--at" => {
-                    let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
-                    (t.from.on, t.fly) = (Some(all.try_into().map_err(|_| wrong())?), true);
-                }
+                "--from" => (t.from.place, t.fly) = (numbers(value).ok_or_else(wrong)?, true),
+                "--at" => (t.from.on, t.fly) = (Some(numbers(value).ok_or_else(wrong)?), true),
                 "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
                 "--size" => {
@@ -266,7 +265,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        !self.warm && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.views.is_none() && self.weigh.is_none()
+        !self.warm && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.level.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.views.is_none() && self.weigh.is_none()
     }
 }
 

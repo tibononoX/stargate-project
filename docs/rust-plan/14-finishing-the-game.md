@@ -58,7 +58,7 @@ Quicker everywhere, the look unchanged. Where the time goes: [13, what was built
 |---|---|---|---|
 | V1 | **A much shorter first load** | **Done**, 2026-12-23: a world loads in a few seconds, its window answering all the while (5f18b324) | |
 | V2 | **The open sea and the river banks**, the slowest views | **Done**, 2026-12-23 (e66d0d08): the open sea from 1 km up 24.4 to 5.7 ms, a coast from 400 km up 22.2 to 4.5, a river's bank 9.8 to 8.6 | |
-| V3 | **What costs most, measured in every kind of view** | **Begun**, 2026-12-23: steep snow and round rocks done, a moor among rocks 59 to 85 frames a second; steep scree's faster look is the owner's to choose | 1 to 2 |
+| V3 | **What costs most, measured in every kind of view** | **Begun**, 2026-12-23: steep snow and round rocks done, a moor among rocks 59 to 85 frames a second; flying low, 60 m up over a moor, 19.7 to 12.7 ms a frame; next, the pass that draws the land's shape; steep scree's faster look is the owner's to choose | 1 to 2 |
 | V4 | **Near worlds lighter on the graphics card** | | 1 to 4 |
 | V5 | **The rest made quicker**, the slowest first | | 3 to 6 |
 

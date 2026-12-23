@@ -1,6 +1,6 @@
 # 20, part 6: the steps
 
-Part of [the ground](../20-the-ground.md). Nothing of this plan has been started. Each step is a whole, seen or timed by itself; the hours and the costs are
+Part of [the ground](../20-the-ground.md). G1 is done (2026-12-23), G2 left out by what it found; nothing else is started. Each step is a whole, seen or timed by itself; the hours and the costs are
 guesses until the first step's timings. The order begins with what gives time back; where the plan comes among the game's other work is the owner's, proposed
 at the foot.
 
@@ -20,8 +20,8 @@ The owner, 2026-12-23: a Texture Viewer in the Ascended Editor and pictures of p
 
 | Step | What it brings | What a player sees | Done when | Cost in a frame (a guess) | Hours |
 |---|---|---|---|---|---|
-| **G1. What each part costs** | The ground's parts switched off one at a time in the speed pass's views: the parallax's steps, its shade from the sun, the crevices' sky, small stones and moss, the three planes on steep ground, the band past 130 m | Nothing | A table of ms a part a view in [part 1](01-what-there-is.md); the 15.4 ms of a steep snow slope told part by part; G2's worth known | None | 2 to 3 |
-| **G2. Kept, not worked out again** | The crevices' sky painted into the rings; the bumps' shade painted in, and again as the sun turns; whatever else G1 points at | Nothing: the same picture | The 16 views within a step of 255 of what they were; timed in each | **Gives back** 0.5 to 2 ms on foot. Left out if G1 finds under 0.3 ms to win | 4 to 6 |
+| **G1. What each part costs** (**Done**, 2026-12-23) | The ground's parts switched off one at a time in the speed pass's views: the parallax's steps, its shade from the sun, the crevices' sky, small stones and moss, the three planes on steep ground, the band past 130 m | Nothing | A table of ms a part a view in [part 1](01-what-there-is.md); the 15.4 ms of a steep snow slope told part by part; G2's worth known | None | 2 to 3 |
+| **G2. Kept, not worked out again** (**Dropped**, 2026-12-23: 0.35 ms to win at the most, on a flat desert, nothing elsewhere) | The crevices' sky painted into the rings; the bumps' shade painted in, and again as the sun turns; whatever else G1 points at | Nothing: the same picture | The 16 views within a step of 255 of what they were; timed in each | **Gives back** 0.5 to 2 ms on foot. Left out if G1 finds under 0.3 ms to win | 4 to 6 |
 | **G3. A kind's card** | The table of [part 4](04-the-design.md), section 1, in the rules; the paint reads its numbers; today's look kept by numbers that give today's | Nothing | Every kind has every number (a test); the pictures unchanged; the 2D game's lists untouched | None | 2 to 3 |
 | **G4. Two faces by place** | Each hexagon reads the face its place asks; (the faces themselves are made in T2 and T3); drought, shade and the wind's reach taken from the climate until the weather gives them | A dry plain cracked and a damp one not; needles under conifers; moss where it is damp and dark; rippled sand in the wind, smooth in the lee | Each kind's two faces pictured side by side; no line where they change; no more reads (counted in the shader) | None | 3 to 5 |
 | **G5. Where each kind lies** | The measure of hollow and rise at two sizes; fines low, stones high, sand in the lee, scree sorted, frost's rings and stripes; the soil's colour bent by drainage; jungle's, badlands' and the deserts' shares put right | From 10 to 100 m the ground follows the land: paler stony rises, darker fine hollows | A slope pictured from 50 m, before and after; the same patch from 5 m and from 300 m (a test of means); timed | Near: none (in the rings' paint). Far: under 0.1 ms | 5 to 8 |
@@ -59,7 +59,7 @@ Some 14 to 21 hours. G14 leans on nothing else of this plan.
 |---|---|---|
 | **G10. A finer size near** | A fourth size, grains under a boot ([land 16](../../land-up-close-plan/16-the-ground-in-relief.md), its phase 6) | It only costs; first dropped. After G2, if time is left |
 | **G11. Prints and tracks** | A boot's and a ship's marks, by each kind's card, as dents in the ground's relief ([part 8](08-what-stands-and-what-crosses.md) says what they take and what must be saved) | The owner placed it after the game is finished ([better land, 12](../08-better-land.md)) |
-| **G12. The ground kept to 1 km** | Two or three rings more | Speed alone, some 40 MB a ring; only if G1 shows the band past 130 m is where the time goes |
+| **G12. The ground kept to 1 km** | Two or three rings more | Speed alone, some 40 MB a ring; only if G1 shows the band past 130 m is where the time goes: 1.3 ms of 8.1 from 200 m over wooded slopes, 0.4 on foot. **Put off**, 2026-12-23: the band as a whole takes 5 ms of 8 there, but trees stand on nine tenths of it, and a paint seen from above cannot keep them (their crowns hide the floor by the slant); it would serve deserts and savannas alone (48 and 24 % of the picture from 200 and 300 m up) |
 | **G13. What a flood leaves** | Silt, one amount more | With floods, the water's work |
 
 ## What is dropped if it does not pay

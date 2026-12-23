@@ -55,7 +55,7 @@ Humus, gravel and crust come in patches 6.5, 8 and 9.5 m wide with crumbled edge
 
 ## How it is kept
 
-- **Near**: six rings round the walker, 2,048 points a side, from 3.9 mm a point (4 m each way) to 12.5 cm (128 m), painted from above, four tiles a frame.
+- **Near**: six rings round the walker, 2,048 points a side, from 3.9 mm a point (4 m each way) to 12.5 cm (128 m), painted from above, two to four tiles a frame, those too fine to be seen from so high left out.
   Three pictures a ring: its colour; its bumps' tilt, height and depth; how wet it is and how much of a wood stands over it. Some 320 MB with their tiles. Where
   a ring is read, nothing of the covers or the materials is worked out ([a world on the card](../../../rust/docs/systems/a-world-on-the-card.md)).
 - **From 130 m**: worked out in each pixel, each frame.
@@ -96,8 +96,28 @@ The land's colour, ms a frame at 2560 x 1440 on a GeForce RTX 4060 Ti, 2026-12-2
 
 The whole frame ran at 44 to 84 a second in those views. That morning the same pass had taken 1.8 to 6.5 ms more than the day before, with the ground's own
 work ([plant maker 22](../../plant-maker-plan/22-what-it-costs.md)); the speed pass took most of it back by not working out ground hidden under what stands on
-it. **What each part of the ground costs is not measured**: the parallax's steps (6 to 14 a pixel, fewer where the shift is small), its shade (up to 6 more, towards the sun), the crevices (nine reads a pixel), the small stones and moss. The
-plan's first step is to time them. Memory: 31 MB of layers, 320 of rings, 134 of pages for afar, beside 361 of the land's own pages.
+it. What each part costs is in the table below (the plan's first step). Memory: 31 MB of layers, 320 of rings, 134 of pages for afar, beside 361 of the land's own pages.
+
+### Part by part (G1, 2026-12-23)
+
+Each part taken out alone, in one start of the game (`desk --tries`), the land's colour in ms at 2560 x 1440, world 3000 but the desert (world 66); what is under 0.1 ms is within what the same version gives twice.
+
+| | Savanna, on foot | Wood, on foot | Moor, on foot | Desert flat, on foot | Steep scree, on foot | Wooded slopes, from 200 m |
+|---|---|---|---|---|---|---|
+| **The land's colour** | 1.5 | 5.5 | 5.0 | 3.0 | 14.3 | 8.1 |
+| Kept ground: its depth, the sun's shade in it | 0 | 0.15 | 0 | **0.4** | 0 | 0 |
+| of which the sun's shade | 0 | 0 | 0 | 0.25 | 0 | 0 |
+| Kept ground: the crevices' sky | 0 | 0 | 0 | 0.1 | 0 | 0 |
+| Painted anew: its depth, the sun's shade in it | not timed | 0.1 | 0 | 0 | **4.4** | 0 |
+| of which the sun's shade | not timed | 0 | 0 | 0 | 1.9 | 0 |
+| Painted anew: small stones | not timed | 0 | 0 | 0 | 1.2 | 0 |
+| Painted anew: the three planes | not timed | 0.2 | 0 | 0 | 0.5 | 0 |
+| The materials past 130 m | 0.15 | 0.4 | 0.4 | 0 | 0.2 | **1.3** |
+| All that is painted anew | 0.15 | 0.5 | 0.3 | 0 | **7.0** | 1.5 |
+
+So the kept ground's shades are worth 0.35 ms at the very most, on a flat desert that runs at 155 frames a second, and nothing elsewhere: **G2 is not worth its work**. What costs is ground painted anew: steep scree, whose
+answer is to read it from the kept paint (a look the owner chooses, [what was built](../13-one-flow-from-space/what-was-built.md)), and the materials past the last ring seen from a little up. (The steep snow slope of
+15.4 ms went with the mountains' move; read from the kept paint it took 4.1.)
 
 ## What binds any change
 
