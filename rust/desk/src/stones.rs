@@ -16,6 +16,8 @@ use forms::rocks::whole::{Form, form_of};
 use forms::things::Ball;
 use sim::met::Lies;
 
+use crate::lips::{Footing, footing};
+
 /// Between so many pixels across, a stone's whole model gives way to its middle level (draw/shaders/stones/kinds.wgsl `stoneLess_`).
 const LEVELS: [f64; 2] = [105.0, 130.0];
 /// From what size on, m, a stone of the small cells throws a shadow, and one meets it.
@@ -32,8 +34,8 @@ pub fn of_world(all: Vec<Stone>) -> Vec<(usize, Stone)> {
     world::numbers::stones::KINDS.into_iter().zip(all).collect()
 }
 
-/// A kind kept: its number, itself, its forms' shapes.
-type Kept = (usize, Stone, Vec<Arc<Shape>>);
+/// A kind kept: its number, itself, its forms' shapes, what each covers of its ground.
+type Kept = (usize, Stone, Vec<Arc<Shape>>, Vec<Footing>);
 /// A world's own stones on the card; those shown apart (the Ascended Editor's).
 pub struct Stones {
     kinds: Vec<Kept>,
@@ -112,6 +114,11 @@ impl Stones {
         let k = self.get(kind)?;
         Some((k.2.get(Stones::form(k, chance))?, Lies { turned: k.1.turned, lean: k.1.lean }))
     }
+    /// What one covers of its ground, how it came to rest.
+    pub fn footing(&self, kind: usize, chance: f64) -> Option<(&Footing, Lies)> {
+        let k = self.get(kind)?;
+        Some((k.3.get(Stones::form(k, chance))?, Lies { turned: k.1.turned, lean: k.1.lean }))
+    }
     /// A kind's own numbers as its pictures are painted, of its first form; its ball.
     pub fn painted(&self, kind: usize) -> Option<(Painted, ([f64; 3], f64))> {
         let ball = self.get(kind)?.1.ball;
@@ -124,14 +131,15 @@ impl Stones {
 fn put(device: &wgpu::Device, scene: &mut Scene, kinds: Vec<(usize, Stone)>, made: Vec<Vec<Form>>) -> Vec<Kept> {
     let mut out = Vec::with_capacity(kinds.len());
     for ((kind, stone), forms) in kinds.into_iter().zip(made) {
-        let mut shapes = Vec::with_capacity(forms.len());
+        let (mut shapes, mut footings) = (Vec::with_capacity(forms.len()), Vec::with_capacity(forms.len()));
         for (n, f) in forms.into_iter().enumerate() {
             for (level, m) in [(Level::Full, &f.full), (Level::Middle, &f.middle), (Level::Rough, &f.rough)] {
                 scene.things.put(device, slot(kind, n, level), &m.corners, Triangles::Narrow(&m.triangles), Drawn::Stones);
             }
+            footings.push(footing(&f.shape, f.buried));
             shapes.push(Arc::new(f.shape));
         }
-        out.push((kind, stone, shapes));
+        out.push((kind, stone, shapes, footings));
     }
     out
 }

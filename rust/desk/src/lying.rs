@@ -87,6 +87,8 @@ pub struct Lying {
     meadow: crate::meadowed::Meadowed,
     /// The big things' tiles' places and the small ones'.
     placed: [Places; 2],
+    /// The soil against the rocks near, as the land's pixels see it.
+    lips: crate::lips::Lips,
     /// Kinds to be shown apart, once on the card (`Sown::show`); the things shown where they are asked.
     sow: Option<Vec<crate::sown::Own>>,
     strew_shown: Option<Vec<crate::stones::Stone>>,
@@ -117,7 +119,7 @@ fn told_by((model, adds): (usize, f32), l: Lain) -> (usize, Lain) {
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), parts: Vec::new() }
+        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
@@ -144,6 +146,7 @@ impl Lying {
             Some(f) => self.meadow.regrow(p, pool, f),
             None => self.meadow.again(p, pool),
         }
+        self.lips = Default::default();
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -275,6 +278,7 @@ impl Lying {
             self.strew(pool, p, (at.up, chart), reach);
         }
         self.place(p, chart);
+        self.lipped(card, scene, p, (chart, eye, high));
         lap(&mut self.parts, &"what lies: tiles near");
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
@@ -314,6 +318,27 @@ impl Lying {
         lap(&mut self.parts, &"what lies: near listed");
         scene.things.lie(&card.device, &card.queue, &self.lain, &self.lots);
         lap(&mut self.parts, &"what lies: near told the card");
+    }
+    /// The lips of soil round the rocks near, told to the card when they change: none from high up, nor where its stones are left out, nor on bare rock
+    /// and lava, which have no soil.
+    fn lipped(&mut self, card: &Card, scene: &Scene, p: &Placed, (chart, eye, high): (&Chart, [f64; 3], f64)) {
+        let (at, of) = ([eye[0], eye[2]], [&self.big, &self.small]);
+        let on = high < crate::lips::HIGH && !self.left[Lies::Stones as usize];
+        let tiles = of.into_iter().flat_map(|s| s.tiles().map(|t| t.0));
+        let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
+        let (placed, stones) = (&self.placed, &self.quarry.stones);
+        let told = self.lips.beat(on.then_some((tiles, chart, at)), |out, reach| {
+            for (t, ([x, z], lean)) in laid(&placed[0], of[0], p, chart).chain(laid(&placed[1], of[1], p, chart)) {
+                if (x - at[0]).abs().max((z - at[1]).abs()) > reach || crate::forest::outside(kept, [x, z]) || !crate::lips::soil(t.cover) {
+                    continue;
+                }
+                let Some((foot, lies)) = stones.footing(t.kind, t.chance) else { continue };
+                crate::lips::lips(foot, ([x, z], t.size), &sim::met::laid(lies, t.turn, [-lean[0], 1.0, -lean[1]])).for_each(&mut *out);
+            }
+        });
+        if let Some(block) = told {
+            scene.lips_told(&card.queue, block);
+        }
     }
     /// Whether what draws a kind is on the card.
     fn has(&self, scene: &Scene, kind: usize) -> bool {

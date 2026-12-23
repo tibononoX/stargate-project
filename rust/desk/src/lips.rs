@@ -1,0 +1,265 @@
+//! The lips of soil round the rocks sunk in their ground (phase 9, x; today's `mounds.ts`): the ground pushed up a little against each, highest at the
+//! rock, as high as it lies deep, so that it looks as if it had been there a long time. Seen in depth by the land's own pixels near the eye
+//! (`draw/shaders/made/bulges.wgsl` `moundAt`), its mesh never moved. The nearest go in a block of numbers (`Mounds_`), binned in a grid round the
+//! eye so that a pixel looks at the few beside it alone; told again only when the rocks near or the eye's cell change.
+use base::bytemuck::Zeroable;
+use base::num::V4;
+use draw::bound::made::Mounds_;
+use forms::rocks::shape::{SIDE, Shape};
+use world::map::covers::QuickBiome as Q;
+use world::moment::Chart;
+use world::numbers::covers::{COVERS, Cover};
+use world::patch::trees::Tile;
+
+/// How many lips the block holds; its grid's cells a side, how many of them a cell keeps; how far round the eye it reaches, m.
+const MOST: usize = 96;
+const GRID: usize = 16;
+const SLOTS: usize = 4;
+const HALF: f64 = 16.0;
+/// A cell's side, m.
+const CELL: f64 = 2.0 * HALF / GRID as f64;
+/// The least lip that counts and the highest, m; how high one is, of how deep its rock lies and of how wide it is.
+const LEAST: f64 = 0.004;
+const TOP: f64 = 0.1;
+const SUNK: f64 = 0.35;
+const BY: f64 = 0.025;
+/// Where a lip starts, of the way from its rock's middle to its edge: under it. How wide it is, of that, and a little more, m (the shader's).
+const INSET: f64 = 0.8;
+const WIDE: f64 = 0.5625;
+const PLUS: f64 = 0.03;
+/// How far sideways the land's pixels look for one at the most, m.
+const SIDEWAYS: f64 = 0.3;
+/// How high over its ground the eye may be for them to be told at all, m: the land's relief in depth ends 10 m from it.
+pub const HIGH: f64 = 12.0;
+
+/// Whether a cover (`numbers::covers`) has soil for a lip: not bare rock, nor lava still bare.
+pub fn soil(cover: u8) -> bool {
+    !matches!(COVERS.get(usize::from(cover)), Some(Cover::Map(Q::BareRock | Q::LavaPlain) | Cover::FreshLava))
+}
+
+/// What a form covers of its ground, of a stone 1 m across, in its own frame: its middle, the way it is longest, half its length and half its width;
+/// how deep it goes under its ground.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Footing {
+    middle: [f64; 2],
+    along: [f64; 2],
+    half: [f64; 2],
+    under: f64,
+}
+/// A form's, from how high its top is over each place (`Shape::heights`) and what share of its height is buried.
+pub fn footing(shape: &Shape, buried: f64) -> Footing {
+    let cell = 2.0 * shape.half / SIDE as f64;
+    let on = |k: usize| [((k % SIDE) as f64 + 0.5) * cell - shape.half, ((k / SIDE) as f64 + 0.5) * cell - shape.half];
+    let covered = || shape.heights.iter().enumerate().filter(|h| *h.1 > 0.0).map(|h| on(h.0));
+    let many = covered().count();
+    if many == 0 {
+        return Footing::default();
+    }
+    let n = many as f64;
+    let middle = covered().fold([0.0; 2], |s, p| [s[0] + p[0] / n, s[1] + p[1] / n]);
+    // (As an ellipse as spread out as it is: a quarter of its half length squared is its spread that way.)
+    let [xx, xz, zz] = covered().fold([0.0; 3], |s, p| {
+        let [x, z] = [p[0] - middle[0], p[1] - middle[1]];
+        [s[0] + x * x / n, s[1] + x * z / n, s[2] + z * z / n]
+    });
+    let (mean, off) = (0.5 * (xx + zz), (0.5 * (xx - zz)).hypot(xz));
+    let turned = 0.5 * (2.0 * xz).atan2(xx - zz);
+    let top = shape.heights.iter().copied().fold(0.0, f32::max);
+    Footing {
+        middle,
+        along: [turned.cos(), turned.sin()],
+        half: [2.0 * (mean + off).sqrt(), 2.0 * (mean - off).max(0.0).sqrt()],
+        under: f64::from(top) * buried / (1.0 - buried).max(0.1),
+    }
+}
+
+/// A lip: its middle on the chart, where it starts round it, how high it is, m.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Lip {
+    at: [f64; 2],
+    from: f64,
+    high: f64,
+}
+/// How wide a lip is by where it starts, m.
+fn wide(from: f64) -> f64 {
+    WIDE * from + PLUS
+}
+/// A rock's lips, where it lies: `at` on the chart, its size, `to` from its own frame to the world's (`sim::met::laid`). One round it if it is as wide as
+/// it is long; two or three along it, else it would show past its flanks. None if too low to count.
+pub fn lips(foot: &Footing, (at, size): ([f64; 2], f64), to: &[f64; 9]) -> impl Iterator<Item = Lip> + use<> {
+    let on = |[x, z]: [f64; 2]| [to[0] * x + to[6] * z, to[2] * x + to[8] * z];
+    let (middle, along) = (on(foot.middle), on(foot.along));
+    let [long, across] = foot.half.map(|h| h * size);
+    let high = TOP.min(SUNK * foot.under * size + BY * 0.5 * (long + across));
+    let many = if high < LEAST || across <= 0.0 {
+        0
+    } else if long < 1.3 * across {
+        1
+    } else if long < 2.2 * across {
+        2
+    } else {
+        3
+    };
+    let from = INSET * if many == 1 { (long * across).sqrt() } else { across };
+    let out = INSET * (long - across);
+    (0..many).map(move |k| {
+        let by = if many == 1 { 0.0 } else { out * (2.0 * k as f64 / (many - 1) as f64 - 1.0) };
+        Lip { at: [at[0] + middle[0] * size + along[0] * by, at[1] + middle[1] * size + along[1] * by], from, high }
+    })
+}
+
+/// The corner of the grid round the eye, on whole cells: the same cells while it moves within one.
+fn corner(eye: [f64; 2]) -> [f64; 2] {
+    eye.map(|e| (e / CELL).floor() * CELL - HALF)
+}
+/// The block's numbers, of the nearest of some lips (sorted by it, the farthest let go).
+fn block(all: &mut Vec<Lip>, eye: [f64; 2], out: &mut Mounds_) {
+    let off = |l: &Lip| (l.at[0] - eye[0]).hypot(l.at[1] - eye[1]) - l.from;
+    all.retain(|l| off(l) < HALF);
+    all.sort_unstable_by(|a, b| off(a).total_cmp(&off(b)));
+    all.truncate(MOST);
+    *out = Mounds_::zeroed();
+    let from = corner(eye);
+    out.moundsAt_ = V4::new(from[0] as f32, from[1] as f32, CELL as f32, all.len() as f32);
+    for (k, l) in all.iter().enumerate() {
+        out.mound_[k] = V4::new(l.at[0] as f32, l.at[1] as f32, l.from as f32, l.high as f32);
+        // (In each cell it reaches, the land's pixels looking so far sideways: over its lowest, if the cell is full.)
+        let reach = l.from + 3.0 * wide(l.from) + SIDEWAYS;
+        let cells = |a: usize| {
+            let on = |v: f64| ((v - from[a]) / CELL).floor().clamp(0.0, GRID as f64 - 1.0) as usize;
+            on(l.at[a] - reach)..=on(l.at[a] + reach)
+        };
+        for j in cells(1) {
+            for i in cells(0) {
+                let cell = &mut out.moundCell_[j * GRID + i];
+                let mut slots = [cell.x, cell.y, cell.z, cell.w];
+                let high = |s: i32| if s == 0 { -1.0 } else { all[s as usize - 1].high };
+                let low = (0..SLOTS).min_by(|a, b| high(slots[*a]).total_cmp(&high(slots[*b]))).unwrap_or(0);
+                if high(slots[low]) < l.high {
+                    slots[low] = k as i32 + 1;
+                    *cell = V4::new(slots[0], slots[1], slots[2], slots[3]);
+                }
+            }
+        }
+    }
+}
+
+/// The block as it was told last: from which tiles, which chart, which cell.
+pub struct Lips {
+    told: Option<(Chart, [f64; 2], Vec<Tile>)>,
+    all: Vec<Lip>,
+    block: Box<Mounds_>,
+}
+impl Default for Lips {
+    fn default() -> Lips {
+        Lips { told: None, all: Vec::with_capacity(4 * MOST), block: Box::new(Mounds_::zeroed()) }
+    }
+}
+impl Lips {
+    /// This beat's, none (`None`) where no rock is near: the tiles there are, the chart, the eye on it, and what gathers the lips of the rocks within so
+    /// many m of it. Gives the block to be told to the card, if it changed.
+    pub fn beat<'a>(&mut self, near: Option<(impl Iterator<Item = Tile> + Clone, &Chart, [f64; 2])>, gather: impl FnOnce(&mut dyn FnMut(Lip), f64) + 'a) -> Option<&Mounds_> {
+        let Some((tiles, chart, eye)) = near else {
+            self.told.take()?;
+            *self.block = Mounds_::zeroed();
+            return Some(&self.block);
+        };
+        let from = corner(eye);
+        if self.told.as_ref().is_some_and(|(c, f, t)| c == chart && *f == from && t.iter().copied().eq(tiles.clone())) {
+            return None;
+        }
+        let mut kept = self.told.take().map_or_else(Vec::new, |t| t.2);
+        kept.clear();
+        kept.extend(tiles);
+        self.told = Some((*chart, from, kept));
+        self.all.clear();
+        let all = &mut self.all;
+        gather(&mut |l| all.push(l), HALF + 4.0);
+        block(&mut self.all, eye, &mut self.block);
+        Some(&self.block)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the shader works out at a place of the chart (`moundAt` of its cell's).
+    fn high_at(b: &Mounds_, p: [f64; 2]) -> f64 {
+        let g = [0, 1].map(|a| (p[a] - f64::from([b.moundsAt_.x, b.moundsAt_.y][a])) / f64::from(b.moundsAt_.z));
+        if b.moundsAt_.w < 0.5 || g.iter().any(|v| *v < 0.0 || *v >= GRID as f64) {
+            return 0.0;
+        }
+        let c = b.moundCell_[g[1] as usize * GRID + g[0] as usize];
+        [c.x, c.y, c.z, c.w].iter().filter(|k| **k > 0).fold(0.0, |most: f64, k| {
+            let m = b.mound_[*k as usize - 1];
+            let d = ((p[0] - f64::from(m.x)).hypot(p[1] - f64::from(m.y)) - f64::from(m.z)).max(0.0);
+            most.max(f64::from(m.w) * (-(d / wide(f64::from(m.z))).powi(2)).exp())
+        })
+    }
+    /// A slab twice as long as it is wide, its long side along x, a third of it buried.
+    fn slab() -> Footing {
+        let half = 0.6;
+        let cell = 2.0 * half / SIDE as f64;
+        let heights = (0..SIDE * SIDE).map(|k| {
+            let [x, z] = [((k % SIDE) as f64 + 0.5) * cell - half, ((k / SIDE) as f64 + 0.5) * cell - half];
+            if (x / 0.5).powi(2) + (z / 0.25).powi(2) < 1.0 { 0.2 } else { -1.0 }
+        });
+        footing(&Shape { pieces: Vec::new(), heights: heights.collect(), half }, 1.0 / 3.0)
+    }
+    const LEVEL: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+
+    #[test]
+    fn a_form_s_footing_is_as_long_as_wide_and_as_deep_as_it_lies() {
+        let f = slab();
+        assert!((f.half[0] - 0.5).abs() < 0.03 && (f.half[1] - 0.25).abs() < 0.03, "{f:?}");
+        assert!(f.along[0].abs() > 0.999 && f.middle.iter().all(|m| m.abs() < 1e-6), "{f:?}");
+        assert!((f.under - 0.1).abs() < 1e-6, "as much again of its height under as a third of it: {f:?}");
+    }
+    #[test]
+    fn soil_stands_against_a_rock_and_falls_away_from_it() {
+        let mut all: Vec<Lip> = lips(&slab(), ([3.0, -2.0], 1.5), &LEVEL).collect();
+        assert_eq!(all.len(), 2, "two along a slab twice as long as wide");
+        let mut b = Mounds_::zeroed();
+        block(&mut all, [0.0, 0.0], &mut b);
+        let top = SUNK * 0.1 * 1.5 + BY * 0.5 * 1.5 * 0.75;
+        // (At its flank and at its end, as high; a step away, lower; three metres away, none.)
+        for (way, edge) in [([1.0, 0.0], 0.75), ([0.0, 1.0], 0.375)] {
+            let at = |d: f64| high_at(&b, [3.0 + way[0] * (edge + d), -2.0 + way[1] * (edge + d)]);
+            assert!(at(0.0) > 0.6 * top && at(0.0) <= 1.05 * top, "{way:?}: {} of {top}", at(0.0));
+            assert!(at(0.2) < at(0.0) && at(0.4) < at(0.2) && at(3.0) == 0.0, "{way:?}");
+        }
+    }
+    #[test]
+    fn a_crowd_keeps_its_nearest_and_every_lip_shows_across_its_cells() {
+        // (As many as four a cell hold, a metre and a half apart, more than the block's.)
+        let mut all: Vec<Lip> = (0..400).map(|k| Lip { at: [f64::from(k % 20) * 1.5 - 15.0, f64::from(k / 20) * 1.5 - 15.0], from: 0.1, high: 0.01 + 1e-5 * f64::from(k) }).collect();
+        let eye = [0.7, -0.3];
+        let mut b = Mounds_::zeroed();
+        block(&mut all, eye, &mut b);
+        assert_eq!(all.len(), MOST);
+        assert!(all.windows(2).all(|w| (w[0].at[0] - eye[0]).hypot(w[0].at[1] - eye[1]) <= (w[1].at[0] - eye[0]).hypot(w[1].at[1] - eye[1])));
+        let kept = b.moundCell_.iter().flat_map(|c| [c.x, c.y, c.z, c.w]).all(|k| (0..=MOST as i32).contains(&k));
+        assert!(kept);
+        // (One alone, by the edge of its cell, is there from the next cell too: no step where two meet.)
+        let mut one = vec![Lip { at: [1.98, 0.5], from: 0.3, high: 0.05 }];
+        block(&mut one, [0.5, 0.5], &mut b);
+        let (this, next) = (high_at(&b, [1.999, 1.0]), high_at(&b, [2.001, 1.0]));
+        assert!(this > 0.01 && (this - next).abs() < 1e-3, "{this} {next}");
+    }
+    #[test]
+    fn the_block_is_told_again_only_when_the_eye_s_cell_or_the_tiles_change() {
+        let tile = |i: i32| Tile { face: 0, i, j: 0, what: world::patch::trees::What::Big };
+        let mut l = Lips::default();
+        let chart = Chart::default();
+        let mut gathered = 0;
+        let mut beat = |l: &mut Lips, tiles: &[Tile], eye: [f64; 2]| l.beat(Some((tiles.iter().copied(), &chart, eye)), |_, _| gathered += 1).is_some();
+        assert!(beat(&mut l, &[tile(1)], [0.5, 0.5]));
+        assert!(!beat(&mut l, &[tile(1)], [1.5, 0.5]));
+        assert!(beat(&mut l, &[tile(1)], [2.5, 0.5]));
+        assert!(beat(&mut l, &[tile(1), tile(2)], [2.5, 0.5]));
+        let none: Option<(core::iter::Empty<Tile>, &Chart, [f64; 2])> = None;
+        assert!(l.beat(none.clone(), |_, _| ()).is_some() && l.beat(none, |_, _| ()).is_none(), "let go once");
+        assert_eq!(gathered, 3);
+    }
+}
