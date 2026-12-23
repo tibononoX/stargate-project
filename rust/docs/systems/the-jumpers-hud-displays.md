@@ -31,9 +31,11 @@ window. Out: marks; the target kept, marked gold as a destination ([places](the-
 the mode does not call is put away. **Coming out**: the rail lit where it leaves (0.25 s), its tab and spine (to 0.5 s), its rows. Its tab is raised
 off the rail 2.8 m up the glass (its reckoning), its name underlined gold, what the key brings next faintly after it; its spine runs along the pillar
 64 points in; each row's words begin 34 points past the spine where it is, following it down, its arrows 200 points past where it is farthest in;
-under them a faint pane, its near side along the spine, its edges soft (`Painter::pane_piece`, in pieces 16 points high).
+under them a faint pane, its near side along the spine, its edges soft and past their words (`Painter::pane_piece`, in pieces 16 points high): 22 % over
+sky (the owner: "more faint, more subtle"), up to 2.3 times that as what is behind it is land, sunlit leaves being bright and busy; one answer for the
+whole pane, asked of the frame's depth at 96 places (`landBehind_`, `hud_corners.wgsl`). Where it was laid is kept (`took`): no dock goes under it.
 
-**Rows** (`hud_rows.rs`): ORBIT its apoapsis and periapsis (amber, "under the ground", where it is), how fast at the lowest it comes (as the stars see
+**Rows** (`hud_rows.rs`): ORBIT its apoapsis and periapsis (amber, "under the ground", where its path comes down to it; not as it leaves for good), how fast at the lowest it comes (as the stars see
 it), and where it meets the ground and how soon, to pick; SYSTEM the system's bodies nearest first, six at most; THE LAND its places nearest the jumper
 within 2,000 km, three, each with its fact; with its own rows first (`hud_land.rs`, phase 7): what covers the ground under it (the cover that has
 the most of it, or the sea), its air there (hPa at that ground, the pull in g, its haze), its rock and climate (rain a year, summers' warmth), the
@@ -54,7 +56,8 @@ Another display: a `Shown`, its place in `calls`, its rows in `hud_rows::rows`.
 
 - The key brings each display in turn, `the_key_brings_each_display_in_turn`; the orbit's comes by itself once the rail warned, not again till the path
   changed, `the_orbit_s_comes_by_itself_when_the_ground_is_near`; a row let go over is kept, again no longer, `a_row_let_go_over_is_kept_as_the_target`;
-  not looked at, put away, `a_display_not_looked_at_is_put_away`.
+  not looked at, put away, `a_display_not_looked_at_is_put_away`; it warns of the ground only where the path meets it,
+  `it_warns_of_the_ground_only_where_it_comes_to_it`.
 - From the seat: the land's display called in flight, its rows; the orbit's out by itself in space: `it_shows_from_the_pilot_s_seat_in_each_mode`.
 
 ## Why so

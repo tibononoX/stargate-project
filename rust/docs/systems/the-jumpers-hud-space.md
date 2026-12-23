@@ -33,13 +33,16 @@ high as the land was where it last met it (`Under::coarse`), or the sea. Its hig
 (`Flying::far`) or where a moon carries it: their pulls rule there.
 
 **Drawn** (`hud_space::space`): each place as the frame draws it (from the planet's middle, on the chart's axes at the eye: `hud_track::seen_from`'s
-rule), none behind the planet nor within 200 m of the eye; a gold line in runs, fading to half as it goes, a chevron every eighth place pointing its way;
+rule), none behind the planet nor within 200 m of the eye; a gold line in runs, each cut at the glass's edge (`part`), fading to half as it goes, a chevron
+every eighth place pointing its way, none within 30 points of the last, of the mark of where it goes or of the X (seen end on, they would pile up);
 its highest and lowest a diamond and "AP"/"PE" with the height; where it meets the ground an amber X, "meets the ground", how soon ("in 1 min 45 s"), and
 "PE" under the ground; rings round the X within 3 min. Not seen through the glass, the X is docked.
 
 **Docked** (`hud_dock`): a place of the window is seen through the glass where its way from the eye meets the frame's face inside the glass's outline
-(`Glass::through`). What is not, or off the window, is docked where its way from the view's middle leaves what is seen through the glass, 34 points in
-from the window's edge: an arrow pointing its way, its name and how far beside it, inside, turned off the sill's tabs and the words of what is seen.
+(`Glass::through`). What is not, or is less than 34 points in from the window's edge, is docked where its way from the view's middle leaves what is seen:
+one rule for all that is marked (`Glass::marked`: seen, or docked; the glass goes on past the window's edge, and a target there was neither till
+2026-12-23). An arrow pointing its way, turned off the sill's tabs, the words of what is seen and the display out (`Glass::keep`); its name and how far
+beside it, moved in from the edge till they are clear of the rail (18 points) and of all that is kept.
 Where it goes (gold, "going") is docked so in every mode.
 
 ## What is modular
@@ -51,7 +54,9 @@ Another path's look: `hud_space::space`; another thing docked: `hud_dock::dock` 
 - A round orbit keeps its height and takes its period, `a_round_orbit_keeps_its_height`; a path into the ground meets it where a fine step-by-step flight
   falls (within 2 km and 2 s), `a_path_into_the_ground_meets_it_where_it_falls`; where it meets is on the turning land,
   `where_it_meets_is_on_the_turning_land`; its highest then lowest in turn, `its_highest_and_lowest_come_in_turn`; one that leaves has no highest,
-  `a_path_that_leaves_has_no_highest`; a time said in its units, `a_time_is_said_in_its_units`.
+  `a_path_that_leaves_has_no_highest`; its line ends at the glass's edge, `a_line_ends_at_the_glass_s_edge`; a time said in its units, `a_time_is_said_in_its_units`.
+- Whichever way a place lies it is marked, `a_place_is_marked_whichever_way_it_lies`; a dock's words are on no line of the rail, no tab, no display and no
+  other's words, `a_dock_s_words_are_clear`.
 - In space mode, climbing out of world 3000 on a path that falls back, where it meets the ground is marked while it is still high:
   `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).
 

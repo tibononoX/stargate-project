@@ -20,7 +20,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 **Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`,
 `CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
 `Scene::holo_sized`, `holo_size`, `holo_told`. `desk::hud`: `Lens` (`turned`, `on_window`, `way`), `Pane` (`at`), `Hud`, `POINTS`, `SIZES`;
-`Flown::hud_marks`, `hud_track`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, the pilot's seat for tests. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
+`Flown::hud_marks`, `hud_track`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, `seated_at`, the seats for tests. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
 `Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`,
 `chosen`. `desk::hud_modes`: `ByMode` (`lay`, `pictured`, `path`: its path in space, [in space](the-jumpers-hud-space.md); `places`). `desk::hud_track`: `Mark`, `Land`, `Track` (`beat`, `held`), `MARKS`, `EVERY`, `seen_from`,
 `bent`. `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `stands_round`,
@@ -45,8 +45,8 @@ each frame; hovering, the hologram's own picture; the letters' picture, once a w
 ## How it is built
 
 **On the CPU, each frame** (`Flown::hud_beat`): from either pilot's seat, its power on (its brightness the power's ramp), from the frame's own eye. The
-rail (`Rail`: the near pillar, then the sill) is the glass's outline seen in the face's plane, laid a few pixels inward, notched at the mode's tab, the axis
-and up the pillar (`hud_edge.rs`); speed and height in a second tab past the axis, tabs and displays over faint soft panes. Where it goes (gold, in
+rail (`Rail`: the near pillar, then the sill) is the glass's outline seen in the face's plane, laid a few pixels inward, notched at the axis and up the
+pillar (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each level on the highest of the sill under it though that steps: the mode and the throttle, speed and both heights past the axis; tabs and displays over faint soft panes. Where it goes (gold, in
 brackets; the nose unmarked) is a way at infinity (level part grown by `(R + h)/R`); figures written on the stack (`Words`); 771 px a radian.
 
 **In flight** (`hud_flight.rs`, `hud_track.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the
@@ -81,7 +81,7 @@ drawn by `hud_solids::stands` as a solid of its form.
 ## What must hold
 
 - What marks the world is where the frame's own matrix puts its way, `a_way_at_infinity_falls_where_the_frame_puts_it`; from either seat, looking
-  anywhere, the edge lies on the glass, `the_edge_lies_on_the_glass`.
+  anywhere, the edge lies on the glass, `the_edge_lies_on_the_glass`, and no line of it goes through a word of its tabs, `the_tabs_hold_their_words`.
 - Speed and height are said as the second round shows them, `figures_are_said_as_the_second_round_shows_them`; its pass reads no land,
   `every_renderer_asks_the_sight`; a path's pieces meet, `a_line_s_corners_are_mitred_so_its_pieces_meet`; each letter is drawn,
   `every_letter_asked_is_drawn`.

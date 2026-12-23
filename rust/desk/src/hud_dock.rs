@@ -215,10 +215,12 @@ pub fn dock(p: &mut Painter, g: &Glass<'_>, (at, dir): ([f64; 2], [f64; 2]), col
     let wide = p.wide(name, &named).max(far.map_or(0.0, |f| p.wide(f, &under)));
     let (left, top, high) = (if align == Align::End { x - wide } else { x }, y - p.cap(2), p.cap(2) + if far.is_some() { 20.0 * u } else { 3.0 * u });
     let n = g.inward(at);
-    let moved = |k: usize| [n[0] * IN * u * k as f64, n[1] * IN * u * k as f64];
+    // (Straight in, or half way to either side: by a corner of the glass, straight in may run along the sill.)
+    let ways = [n, turned(n, 1.0), turned(n, -1.0)];
+    let moved = |k: usize| ways.map(|w| [w[0] * IN * u * k as f64, w[1] * IN * u * k as f64]);
     let taken = |[dx, dy]: [f64; 2]| [left + dx, top + dy, left + dx + wide, top + dy + high];
     // (None clear: as they were.)
-    let by = (0..STEPS).map(moved).find(|d| g.clear(taken(*d))).unwrap_or_default();
+    let by = (0..STEPS).flat_map(moved).find(|d| g.clear(taken(*d))).unwrap_or_default();
     g.keep(taken(by));
     let (x, y) = (x + by[0], y + by[1]);
     p.word([x, y], name, &named, align);
@@ -227,6 +229,11 @@ pub fn dock(p: &mut Painter, g: &Glass<'_>, (at, dir): ([f64; 2], [f64; 2]), col
     }
 }
 
+/// A way turned an eighth of a turn, to one side or the other.
+fn turned(n: [f64; 2], side: f64) -> [f64; 2] {
+    let k = core::f64::consts::FRAC_1_SQRT_2;
+    [k * (n[0] - side * n[1]), k * (n[1] + side * n[0])]
+}
 /// Whether a place lies inside an outline.
 fn inside(outline: &[[f32; 2]], p: [f64; 2]) -> bool {
     let mut inside = false;

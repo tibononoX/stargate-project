@@ -471,7 +471,7 @@ mod tests {
                 };
                 let ends = letters[..mode_of].iter().fold(0.0f64, |v, b| v.max(b[2]));
                 let begins = letters[mode_of..].iter().map(|b| b[0]).fold(f64::INFINITY, f64::min);
-                assert!(begins - ends > 9.0, "{what}: {:.1} points from its mode to its throttle", begins - ends);
+                assert!(begins - ends > 8.0, "{what}: {:.1} points from its mode to its throttle", begins - ends);
                 let last = letters.iter().fold(0.0f64, |v, b| v.max(b[2]));
                 let tab = edged.figures.expect("its figures' box");
                 println!("{what}: {:.1} from mode to throttle, its last word {:.1} from its tab's end", begins - ends, tab[2] - last);

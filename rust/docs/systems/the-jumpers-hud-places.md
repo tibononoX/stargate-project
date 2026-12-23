@@ -35,7 +35,8 @@ a moon "Moon II", a planet's moon by its planet.
 behind the planet, seen through the glass; the 24 nearest the view's middle kept (a list kept); within 12° of it, three at most open (not over the
 figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode; in space its world's moons and
 the giant always, the system's planets where seen: bracketed as wide as they are seen, the name gold, how far to its ground and, closing on it within an
-hour, how soon; else docked, the same said. Docks are kept 130 points apart, turned about the middle till clear.
+hour, how soon; else docked, the same said. Docks are kept 130 points apart and off the display out,
+turned about the middle till clear ([docked](the-jumpers-hud-space.md)).
 
 **Its units** (the owner, 2026-12-22: "The units should be ly, ls, km, m"): m, km, then light-seconds and light-years (`hud_painter::light`); speeds in c
 past 1,000 km/s.
