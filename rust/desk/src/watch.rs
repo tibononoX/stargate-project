@@ -112,7 +112,7 @@ impl Watch {
                 for r in refused {
                     eprintln!("saved, left out: {r}");
                 }
-                println!("what the Ascended Editor saved, read again: the grass made again");
+                println!("what the Ascended Editor saved, read again");
                 Some(Arc::new(saved))
             }
         }

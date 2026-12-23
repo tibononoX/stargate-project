@@ -2,6 +2,8 @@
 //! (`world::numbers::family_rows`, laid by `world::saved`): each family's makers given them as values.
 #![allow(clippy::unwrap_used)]
 
+use std::sync::Arc;
+
 use forms::climbers::{Climber, Climbers};
 use forms::flora::culms::{BAMBOO_FORMS, whole_in};
 use forms::flora::herbs::{Ground, Herb};
@@ -16,9 +18,11 @@ use forms::species::{Sort, Want, whole_of};
 use rules::environment::seeded_planet;
 use rules::system::star_system;
 use world::map::{gate_orbit, globe_plan};
-use world::numbers::family_rows::{CLIMBER_NAMES, moot};
+use world::map::crew::Crew;
+use world::numbers::family_rows::{BUSH_NAMES, CLIMBER_NAMES, moot};
 use world::numbers::trees::place_of;
 use world::saved::{CODE, FAMILIES, Saved, rows_of};
+use world::worlds::{Facts, Mapped, Which};
 
 const SEED: u32 = 3000;
 /// The Earth to what grows.
@@ -177,4 +181,29 @@ fn each_bush_s_number_at_its_ends_makes_it_and_changes_it() {
         all.into_iter().flat_map(|h| h.join().unwrap()).collect()
     });
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A running copy makes a world again for what was saved only where something of it, its grass apart, grows by it: a bush it has made half as high
+/// again, never one it has not; nothing saved, or its grass alone, never.
+#[test]
+fn a_world_tells_whether_it_would_grow_the_same() {
+    let m = Mapped::sized(Arc::new(Facts::new(Which::gate(SEED)).unwrap()), 64, Crew(None));
+    let higher = |family: &str, things: &[&str]| {
+        let mut s = CODE.clone();
+        for thing in things {
+            let tall: Vec<f64> = s.of(family, thing).unwrap().into_iter().find(|n| n.0 == "tall").unwrap().1.iter().map(|v| 1.5 * v).collect();
+            assert_eq!(s.lay(family, thing, &[("tall".into(), tall)]), Vec::<String>::new());
+        }
+        s
+    };
+    assert!(m.grows_the_same(&CODE), "nothing saved");
+    assert!(m.grows_the_same(&higher("grass", &world::numbers::grass::NAMES)), "its grass is made again by itself");
+    let its: Vec<_> = m.bushes().iter().map(|b| b.form).collect();
+    let mut told = [0; 2];
+    for (name, (_, form)) in BUSH_NAMES.iter().zip(shrubs::FORMS) {
+        let grown = its.contains(&form);
+        assert_eq!(m.grows_the_same(&higher("bushes", &[name])), !grown, "{name}, one of its own: {grown}");
+        told[usize::from(grown)] += 1;
+    }
+    assert!(told[0] > 0 && told[1] > 0, "bushes it has and bushes it has not: {told:?}");
 }

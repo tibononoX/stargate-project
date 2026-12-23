@@ -51,6 +51,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - Keys held as long as asked and let go of, a tap seen by a beat: `keys_are_held_as_long_as_asked_and_let_go_of`.
 - A control by its name; a wrong order stops the rest and says so: `a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest`; what leans away from the pointer pressed where it comes to rest: `what_leans_away_from_the_pointer_is_pressed_where_it_comes_to_rest`.
 - A turn exact: `the_view_turned_ends_where_it_was_asked`; a thing of the world faced: `a_thing_of_the_world_is_faced_by_its_name`; a bar set by its figure: `a_bar_is_moved_till_its_figure_is_the_one_asked`.
+- Silent, the game and the editor (the owner's word), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 

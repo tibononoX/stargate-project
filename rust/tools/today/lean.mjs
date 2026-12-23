@@ -345,6 +345,15 @@ const HIGH = [
   ['  let g: vec4f = farGround(d, q, high, n, px, home, m, w);\n  if (fr.u_albedo > 0.5) {\n    return g.xyz;\n  }\n',
    '  return litBy(farGround(d, q, high, n, px, home, m, w), d, high, n, px, look, m, open_);\n}\n\n// What is told of the ground or the sea there (g: its colour, how much of it is open water), lit: look, the way to the eye as its ground has its axes.\nfn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: vec4f, open_: f32) -> vec3f {\n  var n = n_in;\n  if (fr.u_albedo > 0.5) {\n    return g.xyz;\n  }\n'],
   ['moundsNear(v_at.xz).x <= 0) {\n    ring_ = ringFor(v_at.xz, kNarrow);', 'moundsNear(v_at.xz).x <= 0 && !(drowned() && pieceWater_.x > 0.0)) {\n    ring_ = ringFor(v_at.xz, kNarrow);'],
+  // (Where a ring holds the ground, of its covers only its season, its snow and its wet ground's are asked: near its water, all their tones were mixed for nothing.)
+  ['fn coversHere(',
+   '// Whether the tones of its covers, their woods and their stands are asked too: not where a ring holds its ground.\nvar<private> tonesToo_: bool = true;\n\nfn coversHere('],
+  ['  // (One cover a spot but at its borders: that one\'s tones alone; one hemisphere\'s but near the equator.)\n  var top: i32 = 0;',
+   '  if (tonesToo_) {\n  // (One cover a spot but at its borders: that one\'s tones alone; one hemisphere\'s but near the equator.)\n  var top: i32 = 0;'],
+  ['  firsC_ = firShare(warm, field);\n',
+   '  firsC_ = firShare(warm, field);\n  }\n'],
+  ['    finerHere(v_q, px, mesh, n);\n',
+   '    tonesToo_ = ring_ < 0 || off > fr.u_nearGround.x;\n    finerHere(v_q, px, mesh, n);\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)

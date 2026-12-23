@@ -29,6 +29,11 @@ fn season_turned(was: Option<f64>, now: f64) -> bool {
         d.min(1.0 - d) > SEASON_STEP
     })
 }
+/// Whether the near ground kept lies on another chart than this one, `kept` the last it was told of: a jump lays it anew, and what is kept by its place on
+/// it would be shown at the new place, the last one's (cobbles, sand and grass in squares round the eye, 2026-12-23).
+fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
+    kept.replace(chart).is_some_and(|c| c != chart)
+}
 /// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
 /// seasons), needs to be done"). Whether it turned: what else is made again with it.
 fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
@@ -111,6 +116,7 @@ pub struct Flown {
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
     kept_season: Option<f64>,
+    kept_on: Option<Chart>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
     /// Drawn as the reference (rust-plan/13, step 0; `reference.rs`): every level of its map read wherever it is held, its squares pinned, no page
@@ -124,6 +130,8 @@ pub struct Flown {
     pub(crate) hud: crate::hud::Hud,
     /// A world being opened in place (the Ascended Editor's: `opening.rs`).
     pub(crate) opening: crate::opening::Opening,
+    /// Itself, being made again from what was saved (`remade.rs`).
+    pub remade: crate::remade::Remade,
     /// Put somewhere by `--at`: so high over its own ground, once that is read there (the eye's `y` is over the gate's ground, which a place
     /// thousands of km off may be kilometres over or under); none once it stands there.
     pub(crate) landing: Option<f64>,
@@ -218,7 +226,7 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, &mut |scene| {
@@ -244,15 +252,8 @@ impl Flown {
         }
         // (What a running copy read again of the Ascended Editor's Saved, laid over again: the new card's block has the world's as it was built.)
         self.forest.regrow(self.over.place(), pool, None);
+        self.remade_anew();
         Ok(scene)
-    }
-    /// What the Ascended Editor saved, read again by a running copy (`Watch`; docs/ascended-editor-plan/03-tabs.md §4): every world made from now
-    /// has it laid over the code's, and the grass here is made again from it, on this card and on another.
-    pub fn saved_anew(&mut self, saved: crate::made::Saved, pool: &Pool) {
-        let forms = saved.grass;
-        self.made.saved_anew(saved);
-        let place = self.over.place().clone();
-        self.forest.regrow(&place, pool, Some(forms));
     }
     /// The look from high up as the plan's part 11 has it, or today's (`--old-look`): its air's tables told again for it.
     pub fn look_from_high(&mut self, on: bool, card: &Card, scene: &Scene) {
@@ -396,6 +397,7 @@ impl Flown {
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;
         self.opened(card, pool, scene)?;
+        self.made_again(card, pool, scene)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
         let body = self.at;
@@ -469,6 +471,9 @@ impl Flown {
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         scene.ground_rings(&card.device, self.high())?;
+        if chart_laid(&mut self.kept_on, self.over.under.chart) {
+            scene.ground_anew();
+        }
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
@@ -620,5 +625,15 @@ mod tests {
         assert!(season_turned(Some(0.3), 0.2985));
         assert!(!season_turned(Some(0.9998), 0.0003));
         assert!(season_turned(Some(0.9995), 0.0010));
+    }
+    /// Begun again on another chart, once; not on the same one, nor the first time.
+    #[test]
+    fn the_ground_kept_is_painted_again_on_another_chart() {
+        let (gate, radius) = (Chart::default(), 6.0e6);
+        let mut there = gate;
+        assert!(there.follow(&mut At { up: [0.6, 0.8, 0.0], y: 2.0, yaw: 0.0, pitch: 0.0, roll: 0.0 }, radius));
+        let mut kept = None;
+        assert!(!chart_laid(&mut kept, gate) && !chart_laid(&mut kept, gate));
+        assert!(chart_laid(&mut kept, there) && !chart_laid(&mut kept, there));
     }
 }

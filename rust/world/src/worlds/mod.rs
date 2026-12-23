@@ -130,6 +130,19 @@ impl Worlds {
         if let Some(id) = self.all.iter().find(|id| self.table.get(**id).is_some_and(|w| w.which == which)) {
             return Some(*id);
         }
+        self.added(which, land, need, pool)
+    }
+    /// One there is made again beside itself, stood on where it is, what the Ascended Editor saved as it is now laid over it: none where there is no
+    /// room for one more. Till the first is let go of, it is the first that `ask` gives.
+    pub fn again(&mut self, id: Id<World>, need: Need, pool: &Pool) -> Option<Id<World>> {
+        let w = self.table.get(id)?;
+        self.added(w.which, w.land, need, pool)
+    }
+    /// Whether they are held to today's game (`as_today`).
+    pub fn today_s(&self) -> bool {
+        self.today_s
+    }
+    fn added(&mut self, which: Which, land: Stand, need: Need, pool: &Pool) -> Option<Id<World>> {
         let mut facts = Facts::new(which)?;
         facts.ranges = !self.today_s;
         if self.today_s {

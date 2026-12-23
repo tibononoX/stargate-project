@@ -95,6 +95,9 @@ pub fn waits(f: &Flown) -> Option<String> {
     if f.trip.going() {
         return Some("the trip through the gate".into());
     }
+    if f.remade.waits() {
+        return Some("this world, made again from what was saved".into());
+    }
     let all: Vec<&str> = f.waited().iter().filter(|w| w.0).map(|w| w.1).collect();
     (!all.is_empty()).then(|| all.join("; "))
 }

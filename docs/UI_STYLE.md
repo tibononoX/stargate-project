@@ -49,6 +49,7 @@ A control room's screen, made to be read from across the room. Black glass lit b
 | Panel | no box: a heading, then rows parted by faint lines. Columns part by space, a side bar by one bright line |
 | Tile | a filled teal rectangle, thin border: a name, its figure under it; its own fill can be its progress; amber border when it is the one in hand, green when done |
 | Row with a state | a small square: empty, half, amber (breathing), green; then the words; then the state said, to the right |
+| List longer than its place | fades to nothing over its last 2 units where there is more past them, at its top as at its bottom, little by little as it is scrolled; never cut through a row (the owner, 2026-12-23: "Make lists fade transparent when reaching their viewport limit instead of cutting them abruptly"). In a page: `mask-image`. In the overview: `parts::scrolled` does it |
 | Bar | cut in segments like a level meter; two, one over the other, to compare |
 | Button | cyan, dark letters, two corners cut; a lesser one is faint text that lights when pointed at |
 | Shortcut, one that opens a program or a tool | an icon alone, in the drawings' thin lines: no words, and no square nor frame round it; pointed at, it lights and its name is said under it (the owner, 2026-12-23: "Have icons rather than plain words", "don't put those icons in squares") |

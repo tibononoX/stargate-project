@@ -11,6 +11,8 @@ Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). One copy, opened onc
 - On the page, once the orders worked: "If you can run them by order like this you might not need to make it a browser for claude then, as it already works as is".
 - Told to go on, the same day: "And let the sessions pick up and finish their work".
 
+What comes next, orders by goal in place of keys: [part 08](08-driving-by-goals.md).
+
 ## The design in short
 
 **One door** (`desk/src/driven/`, used by the game's window and the editor's): an order is read, done over as many frames as it takes, and answered. What a hand would do
@@ -23,8 +25,8 @@ degrees while the mouse is caught; what is typed. **What it is told**: a page's 
 **What it answers**: a picture of the window or of the view; the screen as text (each control: what it is, its name, its value, where; the words drawn; where one is, how high,
 on foot, flying or in the jumper, the hour, the gate, what is still waited for).
 
-**It stays out of the owner's way**: its window opens behind the others and never takes the focus, the mouse nor the keyboard; the controllers are not read; no sound unless
-asked; with no order in hand it draws a few frames a second.
+**It stays out of the owner's way**: its window opens behind the others and never takes the focus, the mouse nor the keyboard; the controllers are not read; no sound, ever
+(the owner, 2026-12-23: "Sound should be disabled in a driven copy"); with no order in hand it draws a few frames a second.
 
 **No new library**: the controls come from AccessKit, which egui 0.38 holds already; pictures are written by `image`, already in the build for the overview.
 

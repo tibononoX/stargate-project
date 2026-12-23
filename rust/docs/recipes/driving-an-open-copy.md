@@ -1,6 +1,6 @@
 # Driving an open copy
 
-One copy of the game or of the Ascended Editor, opened once and given orders: its pages turned, its world walked, pictures of each step, with no new start between them. What it is made of: [a copy driven](../systems/a-copy-driven.md).
+One copy of the game or of the Ascended Editor, opened once and given orders: its pages turned, its world walked, pictures of each step, with no new start between them. What it is made of: [a copy driven](../systems/a-copy-driven.md). It is how every check in the game is made (the owner, 2026-12-23; [the workflow](../../../docs/WORKFLOW.md), 5).
 
 1. Build it, in a turn (docs/WORKFLOW.md): `cargo build --profile live -p desk` (or `-p ascended`), in your own `CARGO_TARGET_DIR`.
 2. Open it, in a turn, from `rust/`: `node ../scripts/turn.mjs --who=<short name> --for="<what for>" -- node tools/drive.mjs <folder> --open=<its .exe> --world=3000 --who="<your session>"`, any of its options after. The turn is over once its world is in; the copy stays open. The folder is yours, one a copy; what the copy prints is in its `log.txt`. It opens none while another session times something. Its window stands behind the others and hears no hand but yours: the owner goes on working.
@@ -16,5 +16,13 @@ The orders, all of them: `--help` of either program ends with them (`desk/src/dr
 - **Dialling**: within 1.3 m of the DHD, `face "DHD"`; a tap of F on its dome opens the address book, a world picked there (`click "Alaris"`) lights the next key to press. Then `hold F` (the mouse freed, the view leaning after it: the pointer is kept on what it was sent to), `click "next"` once a sign, `click "DHD dome"`, `release F`. Any key by its sign: `click "DHD a"`, `click "DHD A"`.
 - **Aboard the jumper**: from behind it, `face "jumper"`, F on its ramp (2 to 3 m off), up it, F with a seat in the middle of the view; seated, its keys are the hints told by `screen` (`key U`, power; `key Space 5`, up).
 - **Pictures**: `shot a.png`, or `shot a.png view` for the view alone, in the folder.
+- **In the editor**: a tab first, from the menu it is in (`click "Families"`, `wait 0.4`, `click "Nature Viewer"`), then what is on it (`pick "Page" "Cacti"`, `pick "Form" "Cholla"`): a control of a tab behind another is not on the screen. A name's beginning is enough where only one thing begins so.
+- **A thing Saved**, or a file under `rust/saved/`, while it is open: `wait settled` waits for the world made again from it.
 
-Not for a timing: a driven copy rests at ten frames a second between orders (`frames 5` counts them while an order runs). Not heard: its sound, off. Not reached: the editor's tabs taken out of its window.
+A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disabled in a driven copy"): nothing turns its sound on.
+
+Not for a timing: a driven copy rests at ten frames a second between orders (`frames 5` counts them while an order runs), and what goes by the clock, a load, takes longer in it than in the game played. What it cannot do yet, a note to `ascended-editor`:
+
+- a controller: neither its sticks nor its buttons are read;
+- the editor's tabs taken out of its window;
+- `--resume`: it starts over the gate of `--world`, or where `--at` says; from there `go`, `face`, the keys.
