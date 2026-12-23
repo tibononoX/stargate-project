@@ -55,7 +55,7 @@ const NAMES: [(&str, f32); 8] = [("height, m", 1.0), ("warmth", 0.15), ("rain", 
 fn a_tile_is_today_s_by_one_and_by_eight() {
     let Some(folder) = today::folder() else { return println!("today's answers are not here") };
     let (mut took, mut tiles, mut over, mut most, mut sum) = ([0.0; 2], 0, [0usize; 8], [0f32; 8], [0f64; 8]);
-    let mut beside = [0usize; 3];
+    let (mut beside, mut held) = ([0usize; 3], 0);
     for seed in [3000, 114, 41, 6, 86, 161, 107, 66] {
         let planes: Vec<V4<f32>> = list::<[f32; 4]>(&format!("maps/{seed}/planes.f32")).unwrap().iter().map(|v| four(v)).collect();
         let summers: Vec<f32> = list(&format!("maps/{seed}/plan.summers.f32")).unwrap();
@@ -74,6 +74,11 @@ fn a_tile_is_today_s_by_one_and_by_eight() {
             took[1] += from.elapsed().as_secs_f64();
             tiles += 1;
             assert!(a.iter().flatten().flatten().map(|v| v.to_bits()).eq(b.iter().flatten().flatten().map(|v| v.to_bits())), "{at}: eight are not as one");
+            // (On worlds of plates no more is held: their mountains left today's on purpose, docs/rust-plan/18.)
+            if [3000, 114, 66].contains(&seed) {
+                continue;
+            }
+            held += 1;
             let mut here = [0usize; 8];
             for c in 0..CELLS {
                 for k in 0..8 {
@@ -99,8 +104,8 @@ fn a_tile_is_today_s_by_one_and_by_eight() {
             }
         }
     }
-    let cells = (tiles * CELLS) as f64;
-    println!("{tiles} tiles; a tile by one {:.1} ms, by eight {:.1} ms", took[0] * 1000.0 / tiles as f64, took[1] * 1000.0 / tiles as f64);
+    let cells = (held * CELLS) as f64;
+    println!("{tiles} tiles, {held} held to today's; a tile by one {:.1} ms, by eight {:.1} ms", took[0] * 1000.0 / tiles as f64, took[1] * 1000.0 / tiles as f64);
     for (k, (name, little)) in NAMES.iter().enumerate() {
         println!("  {name}: {:.1e} on average, {:.1e} at most, {:.3} % over {little}", sum[k] / cells, most[k], 100.0 * over[k] as f64 / cells);
     }

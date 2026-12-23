@@ -17,7 +17,7 @@ struct Tile_ {
   // Each river level's rectangles of cells: face, i0, j0, w; then h, where its entries begin.
   rects: array<vec4i, 12>,
   rectsAt: array<vec4i, 12>,
-  // How many sizes finer each noise goes: warp, crust, interior, floor, worn, swell, rough, rift.
+  // How many sizes finer each noise goes: warp, crust, interior, floor, rift, swell, rough.
   finer: array<vec4i, 8>,
   districtG: vec4i,
   volcanoes: vec2i,
@@ -53,6 +53,10 @@ struct Tile_ {
   beltSalt: i32,
   beltLean: f32,
   plateDraw: array<vec4i, 32>,
+  // Its older plates, whose edges that met are its old belts: as its plates.
+  oldAt: array<vec4f, 16>,
+  oldSpin: array<vec4f, 16>,
+  olds: i32,
 }
 @group(1) @binding(0) var<uniform> tile_: Tile_;
 // The first level, six planes of its cells: CELLS_...

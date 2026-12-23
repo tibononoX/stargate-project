@@ -12,7 +12,7 @@ use rules::system::star_system;
 use today::{Value, lines, value};
 use world::given::{Frame, Lattices};
 use world::map::{gate_orbit, globe_plan};
-use world::patch::Globe;
+use world::patch::{Carved, Globe};
 use world::patch::trees::{Tile, What, give};
 
 fn reals(v: &Value) -> Vec<f64> {
@@ -37,12 +37,13 @@ fn a_tile_is_given_what_today_s_is() {
     }
     let pool = Pool::for_this_computer();
     let (mut apart, mut took, mut tiles) = (BTreeMap::<String, (usize, f64)>::new(), 0.0, 0);
-    for seed in [3000, 114, 41, 6, 86, 161, 107, 66] {
+    // (Not on worlds of plates, 3000, 114 and 66: their mountains left today's on purpose, docs/rust-plan/18.)
+    for seed in [41, 6, 86, 161, 107] {
         let head = lines(&format!("places/{seed}.jsonl")).unwrap().swap_remove(0);
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let map = globe_plan(&env, seed, &system.planet, system.star.age, 96, &gate_orbit(&env, seed), Some(&pool)).0;
-        let globe = Globe::new(&map, reals(&head["turn"]).try_into().unwrap(), head["sea"].as_f64().unwrap());
+        let globe = Globe::new(&map, reals(&head["turn"]).try_into().unwrap(), head["sea"].as_f64().unwrap(), Carved::default());
         for k in 1..12 {
             for (what, name) in [(What::Trees, "trees"), (What::Big, "big"), (What::Small, "small")] {
                 let v = value(&format!("places/{seed}/{k}.{name}.numbers.json")).unwrap();

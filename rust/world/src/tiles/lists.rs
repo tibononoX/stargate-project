@@ -115,6 +115,11 @@ fn numbers(plan: &MapPlan, map: &GlobeMap, key: TileKey) -> Tile_ {
     for (k, draw) in ground.belts.draws.iter().enumerate() {
         t.plateDraw[k].x = *draw;
     }
+    for (k, p) in ground.belts.olds.iter().enumerate() {
+        t.oldAt[k] = texel([p.at[0], p.at[1], p.at[2], p.weight]);
+        t.oldSpin[k] = texel([p.spin[0], p.spin[1], p.spin[2], 0.0]);
+    }
+    t.olds = ground.belts.olds.len() as i32;
     if let Some(r) = &ground.rock {
         t.rock = texel([r.axes[0], r.axes[1], r.axes[2], r.radius]);
         t.rockMeridian = texel([r.meridian[0], r.meridian[1], 0.0, 0.0]);
@@ -124,7 +129,7 @@ fn numbers(plan: &MapPlan, map: &GlobeMap, key: TileKey) -> Tile_ {
         t.lumpsHigh = core::array::from_fn(|j| texel(core::array::from_fn(|i| r.lumps[4 * j + i].high)));
     }
     let f = finer_for(km, ground.radius_km);
-    for (k, n) in [f.warp, f.crust, f.interior, f.floor, f.worn, f.swell, f.rough, f.rift].into_iter().enumerate() {
+    for (k, n) in [f.warp, f.crust, f.interior, f.floor, f.rift, f.swell, f.rough].into_iter().enumerate() {
         t.finer[k].x = n as i32;
     }
     let side = (PI / 2.0) * ground.radius_km * 1000.0;
