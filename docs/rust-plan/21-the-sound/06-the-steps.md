@@ -11,9 +11,8 @@ and the costs are guesses until the first step has measured the mixer alone. Whe
 3. **The owner chooses**, a family at a time: one of them, a mix, or again.
 4. **Only then the game**: a sound goes in once it was heard and chosen.
 
-**This order is the reading of the session that asked for this plan, not the owner's word for sound.** It is what the owner asked for the ground's textures
-the same day ([the ground, part 9](../20-the-ground/09-making-the-textures.md)), and their words for sound name the tuner ("that'll bring the audio tuner tool
-to the AE too"). It is the first of [the owner's choices](07-risks-ear-choices.md#the-owners-choices). S1 changes nothing one can hear and does not wait.
+**Agreed by the owner on 2026-12-23**, with the rest of [their choices](07-risks-ear-choices.md#the-owners-choices), as for the ground's textures
+([the ground, part 9](../20-the-ground/09-making-the-textures.md)). S1 changes nothing one can hear and does not wait.
 S2 makes no new sound, it puts today's where the land has them: it is heard in the tuner's walk first, which costs it nothing.
 
 ## How a step is judged
@@ -79,7 +78,9 @@ All of it runs but two things ([17](../17-in-the-browser.md)): **the recordings 
 game has begun, the made sounds standing in until they arrive), and **points cost the picture** while the mixer is on the page's own thread, so the browser
 keeps to 24. The tuner is the editor's and is not a page.
 
-## Where it could come
+## Where it comes
+
+**A phase of its own in [Finishing the game](../14-finishing-the-game.md), "The sound"**, side by side with the others: the tuner right after the Texture Viewer, then S1 and S2, then a family at a time (told to the owner so, 2026-12-23).
 
 The tuner needs nothing of the game but its sound as it is, and can be built beside the Texture Viewer. S1 and S2 need no listening and can go beside any
 phase. The propositions (S3 to S7) ask hours of the owner's ear and are best taken one family a sitting. S7's wet and frozen and S3's gusts wait for the
