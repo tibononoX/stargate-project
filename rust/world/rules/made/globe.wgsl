@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth
+//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth, openSea
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -547,17 +547,12 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
   c = mix(c, vec3f(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
   // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
-  let under: f32 = shallowsUnder(mix(high - surface, m.x - w.x, lakes), m, k, w, d, lakes);
-  var water: vec3f = seaSeen(mix(high - surface, m.x - w.x, lakes), under, px, m, k, w, d, lakes);
-  water = mix(water, vec3f(0.2, 0.46, 0.48), 0.7 * salt);
+  let seaHas_: vec4f = seaLies(mix(high - surface, m.x - w.x, lakes), summer, now, country, edge, lakes, salt, px, m, k, w, d);
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
   let river: f32 = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
-  let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
-  var floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, px);
-  // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
-  floes = max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, px));
-  let still: vec3f = mix(water, fr.u_snow, floes);
+  let floes: f32 = seaHas_.w;
+  let still: vec3f = mix(seaHas_.xyz, fr.u_snow, floes);
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
   canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
   c = farMosaic(c, d, px, woods);
@@ -575,7 +570,12 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   // (Its grass and its crowns by how steeply one looks down on them there.)
   crownUp_ = clamp(look.y, 0.0, 1.0);
   grazes_ = clamp(dot(n, look), 0.0, 1.0);
-  let g: vec4f = farGround(d, q, high, n, px, home, m, w);
+  return litBy(farGround(d, q, high, n, px, home, m, w), d, high, n, px, look, m, open_);
+}
+
+// What is told of the ground or the sea there (g: its colour, how much of it is open water), lit: look, the way to the eye as its ground has its axes.
+fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: vec4f, open_: f32) -> vec3f {
+  var n = n_in;
   if (fr.u_albedo > 0.5) {
     return g.xyz;
   }

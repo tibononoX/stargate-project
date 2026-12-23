@@ -84,9 +84,9 @@ pub struct Trust {
 
 /// The kind of tile whose program draws another kind's until that one's own is made: the same ground, told besides of what none of it has (no volcano,
 /// nothing far or sea), so the same picture, for more of the card's work. Six of the eight largest programs there are, two thirds of all their
-/// compilers' time, are so waited for by no first view (the owner, 2026-12-23: "it became SUPER long").
+/// compilers' time, are so waited for by no first view (the owner, 2026-12-23: "it became SUPER long"). Open sea's, the last, is small: waited for.
 fn stand_in(base: &str, tile: Option<u32>) -> Option<u32> {
-    tile.filter(|k| base == "colour" && k % 4 != 3).map(|k| k | 3)
+    tile.filter(|k| base == "colour" && *k < 8 && k % 4 != 3).map(|k| k | 3)
 }
 
 struct Order {
