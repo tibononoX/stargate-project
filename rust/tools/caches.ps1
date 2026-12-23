@@ -2,6 +2,9 @@
 # the compiled shaders of each worktree (rust/cache: made again at the game's next start, which is then slower) and the builds (rust/target, and
 # the build folders beside the repository, stargate-build\<name>: made again by the next build, in full, some minutes).
 #
+# Of those beside the repository, two are no builds: sccache, the libraries every session's builds take ready made (docs/WORKFLOW.md, 4), emptied file
+# by file with its folders kept, as sccache writes nothing without them until it starts again; and turns, the sessions' turns at work, never offered.
+#
 # And one place outside the project's folders, the only one: what the graphics driver keeps of every program's shaders, ours and the other games'
 # (NVIDIA's, under this user's LocalAppData): never deleted with the others, and emptied file by file, those a program holds left.
 #
@@ -78,23 +81,26 @@ namespace Builds {
         [DllImport("kernel32.dll", SetLastError = true)]
         static extern bool SetFileInformationByHandle(SafeFileHandle h, int what, ref byte info, uint size);
 
-        /// <summary>The driver's cache emptied file by file, its folders kept. The driver keeps its files in sets (an index and what it leads to): a set
+        /// <summary>A cache emptied file by file, its folders kept: the files whose names are its own (the pattern, whose group "set" tells those that go
+        /// together). The driver keeps its files in sets (an index and what it leads to): a set
         /// goes whole, or stays whole if a program holds any of it. Each file is had alone first, and deleted by that same hold, so none can take it
-        /// in between. A file whose name is not the driver's is left, and a link never followed.</summary>
-        public static Emptied Empty(string dir) {
+        /// in between. A file of any other name is left, and a link never followed.</summary>
+        public static Emptied Empty(string dir, string own) {
             var done = new Emptied();
-            EmptyIn(new DirectoryInfo(dir), done);
+            EmptyIn(new DirectoryInfo(dir), done, new System.Text.RegularExpressions.Regex(own));
             return done;
         }
-        static void EmptyIn(DirectoryInfo d, Emptied done) {
+        static void EmptyIn(DirectoryInfo d, Emptied done, System.Text.RegularExpressions.Regex own) {
             var sets = new Dictionary<string, List<FileInfo>>(StringComparer.OrdinalIgnoreCase);
             foreach (var e in d.GetFileSystemInfos()) {
                 if (Linked(e)) { done.Others++; continue; }
                 var f = e as FileInfo;
-                if (f == null) { EmptyIn((DirectoryInfo)e, done); continue; }
-                var m = System.Text.RegularExpressions.Regex.Match(f.Name, @"^([0-9a-f]{4}([0-9a-f]{12})\.nvph|([0-9a-f]{16})\.(bin|toc))$");
+                if (f == null) { EmptyIn((DirectoryInfo)e, done, own); continue; }
+                // (The mark that says a folder is a cache stays with it.)
+                if (f.Name == "CACHEDIR.TAG") continue;
+                var m = own.Match(f.Name);
                 if (!m.Success) { done.Others++; continue; }
-                string set = m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value;
+                string set = m.Groups["set"].Value;
                 if (!sets.ContainsKey(set)) sets[set] = new List<FileInfo>();
                 sets[set].Add(f);
             }
@@ -173,8 +179,14 @@ function Test-Linked([string]$path) {
     return $i -and (($i.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)
 }
 
+# The names of the files kept by those emptied file by file: a file of any other name is left.
+$OwnFiles = @{
+    driver    = '^(?:[0-9a-f]{4}(?<set>[0-9a-f]{12})\.nvph|(?<set>[0-9a-f]{16})\.(?:bin|toc))$'
+    libraries = '^(?<set>[0-9a-f]{64})$'
+}
 # A cache's place, if the path is one of the shapes allowed, else $null: <worktree>\rust\cache (compiled shaders), <worktree>\rust\target (builds),
-# either left half deleted (<name>.deleting-<n>), or <build root>\<name> (builds apart). A full path as given, no "..", no link on the way from the
+# either left half deleted (<name>.deleting-<n>), or <build root>\<name> (builds apart; sccache, the
+# shared libraries; never turns). A full path as given, no "..", no link on the way from the
 # worktree or the build root to it. And the driver's two, <this user's LocalAppData>\NVIDIA\DXCache and GLCache ($local: the tests' own).
 $DriverCaches = @{ DXCache = 'NVIDIA, Direct3D'; GLCache = 'NVIDIA, OpenGL and Vulkan' }
 function Get-LocalData { return [Environment]::GetFolderPath('LocalApplicationData') }
@@ -206,6 +218,9 @@ function Get-CachePlace([string]$path, [string[]]$worktrees, [string]$buildRoot,
         $root = $buildRoot.TrimEnd('\')
         if ((Split-Path -Parent $path) -eq $root -and (Split-Path -Leaf $path) -match '^[^.\\][^\\]*$') {
             if ((Test-Linked $root) -or (Test-Linked $path)) { return $null }
+            # (Who has a turn at work and who waits, not a cache: deleted, every session would start at once.)
+            if ((Split-Path -Leaf $path) -eq 'turns') { return $null }
+            if ((Split-Path -Leaf $path) -eq 'sccache') { return [pscustomobject]@{ Path = $path; Kind = 'libraries'; Worktree = ''; Name = 'sccache'; Apart = $true; Left = $false } }
             return [pscustomobject]@{ Path = $path; Kind = 'builds'; Worktree = ''; Name = (Split-Path -Leaf $path); Apart = $true; Left = $false }
         }
     }
@@ -246,8 +261,8 @@ function Test-Profile([IO.DirectoryInfo]$d) {
     return $false
 }
 function Get-CacheOther($place) {
-    # (The driver's: what is not its own is left there as it is emptied.)
-    if ($place.Kind -eq 'driver') { return [pscustomobject]@{ Git = $false; Other = @() } }
+    # (The driver's and the libraries': what is not their own is left there as they are emptied.)
+    if ($OwnFiles.ContainsKey($place.Kind)) { return [pscustomobject]@{ Git = $false; Other = @() } }
     $other = New-Object System.Collections.Generic.List[string]
     $top = @(Get-ChildItem -LiteralPath $place.Path -Force -ErrorAction Stop)
     if (@($top | Where-Object { $_.Name -eq '.git' }).Count) { return [pscustomobject]@{ Git = $true; Other = @('.git') } }
@@ -301,6 +316,8 @@ function Get-CacheUse($place, $procs) {
         }
         return ''
     }
+    # (The libraries' may go at any time: a build under way compiles what it no longer finds.)
+    if ($place.Kind -eq 'libraries') { return '' }
     $inside = $place.Path + '\'
     $where = if ($place.Kind -eq 'shaders') { (Join-Path $place.Worktree 'rust') + '\' } else { $inside }
     foreach ($p in $procs) {
@@ -346,7 +363,7 @@ function Test-CacheTracked($place) {
 
 # Deleted, after every rule is looked at again: its place, git, what runs, and a rename that fails if anything holds a file of it. What it freed.
 # ($running: what lists the programs running; the tests give their own. A listing that fails throws: nothing is deleted unseen.)
-# The driver's goes only when it is asked by name (-Driver), and gives what was freed, what a program holds and so was left (Builds.Emptied).
+# The driver's goes only when it is asked by name (-Driver); it and the libraries' give what was freed, what a program holds and so was left (Builds.Emptied).
 function Remove-Cache([string]$path, [string[]]$worktrees, [string]$buildRoot, [switch]$Other, [switch]$Driver, [string]$local = (Get-LocalData),
     [scriptblock]$Running = { Get-CimInstance Win32_Process -ErrorAction Stop }) {
     $place = Get-CachePlace $path $worktrees $buildRoot $local
@@ -361,7 +378,7 @@ function Remove-Cache([string]$path, [string[]]$worktrees, [string]$buildRoot, [
     if (-not $procs.Count) { throw "the programs running could not be listed: $path" }
     $use = Get-CacheUse $place $procs
     if ($use) { throw "$use`: $path" }
-    if ($place.Kind -eq 'driver') { return [Builds.Disk]::Empty($path) }
+    if ($OwnFiles.ContainsKey($place.Kind)) { return [Builds.Disk]::Empty($path, $OwnFiles[$place.Kind]) }
     $away = $path
     if (-not $place.Left) {
         $away = $path + $CacheDeleting + [DateTime]::UtcNow.ToString('yyyyMMddHHmmss')

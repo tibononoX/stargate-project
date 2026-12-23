@@ -48,6 +48,10 @@ try {
     New-File "$gl\cc75\27a0\c001c2919bd6acac.bin" 80; New-File "$gl\cc75\27a0\c001c2919bd6acac.toc" 8
     New-File "$local\NVIDIA\OptixCache\a.db" 5; New-File "$local\OtherGame\DXCache\0000a939668f4bb8.nvph" 5
     New-File "$builds\nested\src\deep\.git\HEAD" 10
+    # The libraries every build takes ready made, and the sessions' turns, beside the builds.
+    $libs = "$builds\sccache"; $lib = '0123456789abcdef' * 4
+    New-File "$libs\cache\0\1\$lib" 900; New-File "$libs\cache\a\b\$($lib -replace '^0', 'a')" 90; New-File "$libs\cache\CACHEDIR.TAG" 5; New-File "$libs\cache\notes.txt" 3
+    New-File "$builds\turns\1.ticket" 7
     $null = git init -q $wt
     $trees = @($wt)
     # (Only what this test runs: another session's game must not decide how it goes.)
@@ -57,9 +61,11 @@ try {
     Test-That 'a worktree''s rust\target is builds' { (Get-CachePlace $target $trees $builds).Kind -eq 'builds' }
     Test-That 'a worktree''s rust\cache is shaders' { (Get-CachePlace $cache $trees $builds).Kind -eq 'shaders' }
     Test-That 'one left half deleted is its kind, left' { $p = Get-CachePlace "$target.deleting-20261223010203" $trees $builds; $p.Kind -eq 'builds' -and $p.Left }
+    Test-That 'sccache there is the shared libraries' { (Get-CachePlace $libs $trees $builds).Kind -eq 'libraries' }
+    Test-That 'the sessions'' turns are no cache' { $null -eq (Get-CachePlace "$builds\turns" $trees $builds) }
     Test-That 'a folder of the build root is builds apart' { $p = Get-CachePlace "$builds\plain" $trees $builds; $p.Kind -eq 'builds' -and $p.Apart }
     Test-That 'a trailing \ is the same place' { (Get-CachePlace "$target\" $trees $builds).Path -eq $target }
-    Test-That 'every one is found' { @(Get-CachePlaces $trees $builds $local).Count -eq 8 }
+    Test-That 'every one is found' { @(Get-CachePlaces $trees $builds $local).Count -eq 9 }
 
     Write-Host "The shapes refused"
     foreach ($bad in @(
@@ -183,6 +189,15 @@ try {
     [IO.Directory]::Delete("$dx\link", $false)
     New-File "$dx\0000a939668f4bb8.nvph" 5000
 
+    Write-Host "Emptying the shared libraries"
+    Test-Throws 'the sessions'' turns: never deleted' 'not a cache' { Remove-Cache "$builds\turns" $trees $builds -Running $ours -Other }
+    Test-That 'never in use, nor said to hold other files' { -not (Get-CacheUse (Get-CachePlace $libs $trees $builds) @(& $ours)) -and -not (Get-CacheOther (Get-CachePlace $libs $trees $builds)).Other.Count }
+    $h = [IO.File]::Open("$libs\cache\0\1\$lib", 'Open', 'Read', 'ReadWrite, Delete')
+    try { $e = Remove-Cache $libs $trees $builds -Running $ours } finally { $h.Dispose() }
+    Test-That 'freed but for the one being read' { $e.Freed -eq 90 -and $e.Left -eq 900 -and $e.Files -eq 1 }
+    Test-That 'a file not its own left, the mark not told as one' { $e.Others -eq 1 -and (Test-Path "$libs\cache\notes.txt") -and (Test-Path "$libs\cache\CACHEDIR.TAG") }
+    Test-That 'let go, it goes; its folders kept' { (Remove-Cache $libs $trees $builds -Running $ours).Freed -eq 900 -and (Test-Path "$libs\cache\0\1") -and (Test-Path "$libs\cache\a\b") }
+
     Write-Host "Apart from the window"
     New-File "$target\debug\deps\a.rlib" 3000; New-File "$builds\second\release\deps\a.rlib" 400; New-File "$builds\second\note.txt" 4
     $shared = [hashtable]::Synchronized(@{ Rows = $null; Measured = $false; Stop = $false; Error = '' })
@@ -192,7 +207,7 @@ try {
     $until = (Get-Date).AddSeconds(30)
     while (-not $shared.Measured -and -not $shared.Error -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 100 }
     $shared.Stop = $true
-    Test-That "the list found and measured $($shared.Error)" { $shared.Measured -and @($shared.Rows).Count -eq 7 }
+    Test-That "the list found and measured $($shared.Error)" { $shared.Measured -and @($shared.Rows).Count -eq 8 }
     Test-That 'its sizes right' { (@($shared.Rows | Where-Object { $_.Path -eq $target })[0].Bytes -eq 3000) -and (@($shared.Rows | Where-Object { $_.Name -eq 'second' })[0].Bytes -eq 404) }
     Test-That 'the other files of one told' { @($shared.Rows | Where-Object { $_.Name -eq 'second' })[0].Other -contains 'note.txt' }
     Test-That 'it ends when told to' { $going.AsyncWaitHandle.WaitOne(5000) }

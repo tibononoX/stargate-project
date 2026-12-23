@@ -69,6 +69,8 @@ window's place.
 
 - **Compiled shaders**: `rust/cache` of each worktree. Made again at the game's next start there, which is then slower.
 - **Builds**: `rust/target` of each worktree, and each folder of `stargate-build` beside the repository (the sessions' `CARGO_TARGET_DIR`). Made again by the next build, in full, some minutes.
+- **Shared libraries**: `stargate-build\sccache`, what every session's builds take ready made (docs/WORKFLOW.md, 4; the owner, 2026-12-23: "Have it listed in the cache manager in the
+  launcher"). Never in Delete all, only by its own button. Made again as the sessions build: the next build from nothing is some minutes longer, once.
 - **Graphics driver**: NVIDIA's own copy of every program's compiled shaders, ours and the other games' (the owner, 2026-12-23, asked whether to offer it with that said: "Yes, add it"):
   DXCache (Direct3D, 37.5 GB that day) and GLCache (OpenGL and Vulkan, 0.8 GB), in `%LOCALAPPDATA%\NVIDIA`. Made again as each game starts, each slower once. Our own cache emptied, a
   start still finds the driver's: it is not a cold one. (Another, for programs of low rights such as browsers, is in `AppData\LocalLow\NVIDIA`: 4.3 GB, not offered.)
@@ -80,6 +82,9 @@ The rules are in `tools/caches.ps1`, and all looked at again right before a dele
   worktree's shaders: while one is open, none can go. Not seen: a dev runner started by its short path with no game open; its next build is then in full, no more.
 - **What is not plainly cargo's or the shaders'** (pictures, copies of the game, a site built there) is told as "holds other files", left out of Delete all, and named in the question when
   it is deleted alone.
+- **The shared libraries** are emptied file by file, their folders kept, at any time: a build under way compiles what it no longer finds. Tried on a throwaway cache, 2026-12-23: with the
+  whole folder gone, sccache stores nothing more until it starts again; with its folders left, it fills at once.
+- **`stargate-build\turns`** (who has a turn at work: docs/WORKFLOW.md) is no cache: neither listed nor deleted.
 - A folder is renamed (`target.deleting-<time>`) before it is emptied: Windows refuses while a file in it is open, and a build started meanwhile makes its own. One left so by a launcher
   closed midway is listed, to be deleted.
 - **The driver's**: the one place outside the project's folders, those two by their full name under this user's LocalAppData. Never in Delete all, only by its own button; never while a copy
