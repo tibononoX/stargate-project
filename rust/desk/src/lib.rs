@@ -97,6 +97,8 @@ pub mod walking;
 pub mod whereabouts;
 pub mod tour;
 #[cfg(feature = "watch")]
+pub mod tries;
+#[cfg(feature = "watch")]
 pub mod watch;
 pub mod weigh;
 pub mod window;

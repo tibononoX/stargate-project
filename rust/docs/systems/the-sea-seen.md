@@ -8,8 +8,9 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 ## Owns
 
 - `world/rules/sea.wgsl`
+- `world/rules/openSea.wgsl`
 
-**Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litGround` for the sea and by the near land's shaders for lakes and rivers.
+**Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `openSea` (a way, its place, a pixel's width, its map and its water there; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two.
 
 Door sum: `4fd0bfc1`
 
@@ -31,14 +32,18 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
   water's own light added; its surface from below is the sky in a round window 41 degrees off the level and steeper, the water's own dark beside it. The star's glare is left out there.
 - With the old look (`--old-look`) none of it: the glint as it was.
 
+- **By itself where nothing else shows** (`openSea`, drawn by [the land's](land.md) tiles of open sea): its floor's relief, the dearest part, is worked out only where it is seen or could tell of
+  ice: neither from a kilometre down in warm water.
+
 ## What is modular
 
-A wind: `windOver`. More or fewer sizes of waves: `SEA_WAVES_`, `SEA_LONGEST_`, how much of the slopes they hold `SEA_HELD_`.
+A wind: `windOver`. More or fewer sizes of waves: `SEA_WAVES_`, `SEA_LONGEST_`, their table `SEA_TOLD_`, how much of the slopes they hold `SEA_HELD_`.
 
 ## What must hold
 
 - Warm water is open at one's feet, where the ground is read from its rings, as further off: `a_warm_river_is_no_ice_at_one_s_feet`.
 - The eye's place and the clock come round where the waves do: `the_sea_s_waves_come_round_where_the_eye_does`.
+- The table of its waves is their rule's: `the_waves_told_are_those_of_their_rule`.
 - From 40 m, 4 km and 20 km up the star's path lies on it and the sea beside is the sky's, never black: `the_open_sea_gives_back_its_star_and_its_sky`.
 
 No weave, no rings, no contour lines in its waves at any height, and frozen water left as ice: looked at, no test.

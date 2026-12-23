@@ -8,6 +8,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 ## Owns
 
 - `desk/src/bench.rs`
+- `desk/src/tries.rs`
 - `tools/today/game.mjs`
 - `tools/today/inPage.js`
 - `tools/today/writeOut.mjs`
@@ -20,6 +21,8 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/png.mjs`
 - `tools/today/timeGame.mjs`
 - `tools/today/compileGame.mjs`
+- `tools/today/tries.mjs`
+- `tools/today/tries.test.mjs`
 
 **Door**: `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
 
@@ -40,6 +43,11 @@ so many frames, two on their way at once, the middle time of each pass.
 
 **The reference drawing** (`desk --reference=250,400,1100`: `desk/src/reference.rs`; rust-plan/13, step 0, the owner, 2026-12-22: "start the plan"): straight down at so many heights (km) over the place `--at` names (or by the gate), the view as the game draws it against the same view drawn 4 x 4 as fine (`TIMES`), its mesh too, and averaged back in linear light, lit as the window's own pixels are (`bandsOver`), both once its land's shadow owes nothing more, every pixel of it from its map's finest level as if one stood there (each level read wherever it is held, as the bake reads its own: `every_level`), no page baked shown (`Afar::off`). Its finest squares are far more than the room's 128: the window is drawn a part at a time, halved till each part's squares (found under its pixels every 8, between 4 km under its ground and 9 over) fit in what may be pinned (`Made::pin`), the rest of each picture left. Compared in 144 parts by CIELAB's ΔE (1976): of each part's mean colour (as seen from afar) and the mean of its points' (as seen up close); the aim, under 3 (`AIM`). With `--shot=out/ref`, each height's two pictures, `-drawn.rgba` and `-reference.rgba`, the window's size; with `--again` too, the references read from there as they were written before, not drawn again (minutes each): only against one taken at the same `--now` and `--hour`, the light not being the same otherwise. With `--bare` a view from high up settles in seconds (its trees too small to see). With `--levels` the reference is all red (the finest level): its check. What is finer than a pixel of the reference is as the land's rules give it at that size: the game's own land four times as fine, not a truth finer than that.
 
+**One view with several versions of its shaders** (`desk --tries=<folder>`, 2026-12-23): what a change costs, or a part taken out, from one start of the game in place of a build and a world's
+loading each. `node tools/today/tries.mjs <folder> <versions.mjs>` lays the versions out (each a list of changes over the shaders as they are, or a commit); with `--time=100` each is timed, with
+`--shot=out/x` each one's picture is written, those built in first and last. Not for a new binding or table (told so), nor for what is painted once and kept (the ground's rings, the pages baked for
+afar): that stays as it was painted. Run it once for the pictures first: its shaders are then compiled, and the timing after takes a minute.
+
 **`whole.mjs`** is the one to use: each view made wholly by us, from its seed, its place and its hour, and compared; `told.mjs` then says which of the numbers told differ from today's. Only the woods' colours are borrowed from the view (phase 4).
 
 ## What is modular
@@ -49,6 +57,7 @@ A view: [its recipe](../recipes/a-view-of-today.md). The 30 views of phase 9 beg
 ## What must hold
 
 - How far apart two pictures are is told right: `how far two pictures are apart`.
+- A version of the shaders has its changes, each told once and once only: `a version has its changes, its line ends as they were, and none that is not there once`.
 - A PNG is written whole: `a picture begins and ends as a PNG does`.
 - A picture shows the hour asked, its world's clock held while all of it is waited for: `a_picture_shows_the_hour_asked_however_long_it_waited`.
 

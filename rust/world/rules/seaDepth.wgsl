@@ -63,12 +63,16 @@ fn seaBed(d: vec3f, px: f32, down: f32, warm: f32, reef: f32, mountains: f32) ->
   var bed: vec3f = reflects(mix(BED_SAND_COLD_, BED_SAND_WARM_, warm) * (1.0 + 0.25 * drift));
   // (Sea grass in meadows of some 200 m to 2 km, a third of the floor where light enough reaches it: some 15 m down in a clear sea, 6 in a cold one.)
   let lit: f32 = (1.0 - smoothstep(mix(6.0, 15.0, warm), mix(9.0, 22.0, warm), down)) * smoothstep(0.3, 1.0, down);
-  bed = mix(bed, reflects(BED_GRASS_), bedShare(0.15 * p + 0.7, 7312, px, 2000.0, 0.56, 0.32) * lit);
+  if (lit > 0.0) {
+    bed = mix(bed, reflects(BED_GRASS_), bedShare(0.15 * p + 0.7, 7312, px, 2000.0, 0.56, 0.32) * lit);
+  }
   // (Coral where its reefs grow, patch reefs of some 50 to 300 m in the sand, a quarter of it, as blobs (a field cut near its mean drew a lace),
   // their heads of some 40 m.)
-  let patches: f32 = bedShare(p + 0.2, 7320, px, 300.0, 0.6, 0.25);
-  let heads: f32 = patches * mix(0.55 + 0.45 * smoothstep(0.3, 0.6, farNoise(7.0 * p + 0.4, 7326)), 0.8, lost(px, 80.0));
-  bed = mix(bed, reflects(BED_CORAL_), clamp(reef, 0.0, 1.0) * heads);
+  if (reef > 0.0) {
+    let patches: f32 = bedShare(p + 0.2, 7320, px, 300.0, 0.6, 0.25);
+    let heads: f32 = patches * mix(0.55 + 0.45 * smoothstep(0.3, 0.6, farNoise(7.0 * p + 0.4, 7326)), 0.8, lost(px, 80.0));
+    bed = mix(bed, reflects(BED_CORAL_), clamp(reef, 0.0, 1.0) * heads);
+  }
   // (Rock off mountainous coasts, under weed in a cold sea.)
   let rock: f32 = smoothstep(0.25, 0.6, mountains) * (1.0 - smoothstep(0.0, 0.5, reef));
   return mix(bed, reflects(mix(BED_ROCK_ * 0.6, BED_ROCK_, warm)), rock);
@@ -86,9 +90,12 @@ fn seaOver(down: f32, bed: vec3f, warm: f32) -> vec3f {
 // d its way, lakes how much of it a lake's.
 fn seaSeen(raw: f32, under: f32, px: f32, m: vec4f, k: vec4f, w: vec4f, d: vec3f, lakes: f32) -> vec3f {
   let mountains: f32 = m.w * fr.u_land.y;
-  let today: vec3f = shallowsFar(seaBy(under, px, mountains, lakes, d), m, k, w, d, px, lakes);
-  if (fr.u_globe.w < 1.5 || lakes >= 1.0) {
-    return today;
+  var today: vec3f;
+  if (fr.u_globe.w < 1.5 || lakes > 0.0) {
+    today = shallowsFar(seaBy(under, px, mountains, lakes, d), m, k, w, d, px, lakes);
+    if (fr.u_globe.w < 1.5 || lakes >= 1.0) {
+      return today;
+    }
   }
   let cold: f32 = m.y - k.x;
   let warm: f32 = shallowsWarm(cold);
@@ -100,11 +107,18 @@ fn seaSeen(raw: f32, under: f32, px: f32, m: vec4f, k: vec4f, w: vec4f, d: vec3f
   // (Its reefs where they grow, as shallowsFar has them, before a pixel.)
   let along: f32 = (deep - shallowsFringe(d)) / 3.0;
   let reef: f32 = select(shallowsWarm(cold) * shallowsPatchy(d) * exp(-along * along), 0.0, world_.shallows_ <= 0.0);
-  let bed: vec3f = seaBed(d, px, down, warm, reef * (1.0 - smoothstep(4.0, 8.0, down)), mountains);
   // (The heights within a pixel too wide to show them, seaBy's.)
   let s: f32 = (15.0 + 150.0 * mountains) * hiddenForms(px);
-  var l: vec3f = 0.25 * (seaOver(down + 1.27 * s, bed, warm) + seaOver(down + 0.32 * s, bed, warm) + seaOver(max(0.0, down - 0.32 * s), bed, warm)
-    + seaOver(max(0.0, down - 1.27 * s), bed, warm));
+  // (Its floor only where any of its light comes back: from 160 m down, e^-10 of the blue, the last to go.)
+  var bed: vec3f;
+  if (down - 1.27 * s < 160.0) {
+    bed = seaBed(d, px, down, warm, reef * (1.0 - smoothstep(4.0, 8.0, down)), mountains);
+  }
+  var l: vec3f = seaOver(down, bed, warm);
+  if (s > 0.0) {
+    l = 0.25 * (seaOver(down + 1.27 * s, bed, warm) + seaOver(down + 0.32 * s, bed, warm) + seaOver(max(0.0, down - 0.32 * s), bed, warm)
+      + seaOver(max(0.0, down - 1.27 * s), bed, warm));
+  }
   // (Its reefs narrower than a pixel, their crests a metre under: shallowsFar's share.)
   if (px >= 300.0 && world_.shallows_ > 0.0) {
     let share: f32 = reef * (1.0 - lakes) * min(1.0, 300.0 / px) * smoothstep(300.0, 600.0, px);
