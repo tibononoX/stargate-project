@@ -26,7 +26,7 @@ One phase, one session: phases of different sessions go on side by side, those o
 | 5. The jumper | The HUD's nine mends, then flying better: the outside camera, the feel of speed, the arrival, the displays, marks on the land | [12](12-the-jumpers-hud.md), its polish; [16](16-flying-better.md) | UI - Jumper HUD |
 | 6. Speed | Measured in every kind of view, the slowest first; the look unchanged | [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs | Debug - Optimization |
 | 7. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md) | |
-| 8. The suns | From planets, in space, from close; each kind of star | [19](19-the-suns.md) (planned 2026-12-23, its choices open); [06](06-the-phases.md), "To do after phase 9" | |
+| 8. The suns | From planets, in space, from close; each kind of star | [19](19-the-suns.md) (planned 2026-12-23, its choices taken); [06](06-the-phases.md), "To do after phase 9" | |
 | 9. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4 | |
 | 10. In the browser | The same game in a page of the site, then in Play in 3D's place | Its own plan, `17-in-the-browser.md`, on its session's branch until merged | Game - Browser version |
 
