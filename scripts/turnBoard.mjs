@@ -76,6 +76,11 @@ export function call(text) {
   }
 }
 
+/** Whether the end of a session's record is the end of its turn: it does nothing until it is spoken to, or a job of its own wakes it. */
+export function stopped(tail) {
+  return tail.lastIndexOf('"subtype":"stop_hook_summary"') > Math.max(tail.lastIndexOf('"type":"assistant"'), tail.lastIndexOf('"type":"user"'));
+}
+
 // Each record is read from its end, once, then only what is added to it (they are hundreds of MB).
 const records = new Map();
 const CHUNK = 48 << 20;
@@ -105,6 +110,7 @@ function follow(file) {
       at = end;
     }
   };
+  const grown = !r || size !== r.read;
   if (!r || size < r.read) {
     r = { read: size, calls: [], rest: Buffer.alloc(0) };
     for (let to = size, tries = 0; to > 0 && tries < 4; tries++) {
@@ -125,9 +131,10 @@ function follow(file) {
     r.rest = Buffer.from(buf.subarray(end));
     r.read = size;
   }
+  if (grown) r.stopped = stopped(slice(Math.max(0, size - (1 << 20)), size).toString('utf8'));
   const first = r.calls.findLastIndex((c) => Array.isArray(c.input.items));
   if (first > 0) r.calls.splice(0, first);
-  return { plan: r.calls.reduce((p, c) => stepped(p, c.input), []), at: r.calls.at(-1)?.at };
+  return { plan: r.calls.reduce((p, c) => stepped(p, c.input), []), at: r.calls.at(-1)?.at, stopped: r.stopped };
 }
 
 const json = (f) => {
@@ -180,7 +187,7 @@ export function state(dir, repo, now = Date.now()) {
     gather: timings.length && !doorClosed(tickets, now) ? Math.min(...timings.map((t) => t.asked)) + GATHER_MS : undefined,
     done: done.slice(-40).reverse().map((d) => ({ ...show(d), usual: undefined, ended: d.ended, ok: d.code === 0 })),
     today: { turns: today.length, failed: today.filter((d) => d.code !== 0).length, waited: today.reduce((n, d) => n + d.started - d.asked, 0), worked: today.reduce((n, d) => n + d.ended - d.started, 0) },
-    sessions: people.sort((a, b) => b.last - a.last).map((s) => ({ id: s.id, title: s.title, last: s.last, listAt: s.at, plan: s.plan })),
+    sessions: people.sort((a, b) => b.last - a.last).map((s) => ({ id: s.id, title: s.title, last: s.last, listAt: s.at, stopped: s.stopped, plan: s.plan })),
   };
 }
 
