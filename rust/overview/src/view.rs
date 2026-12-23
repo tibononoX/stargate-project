@@ -10,6 +10,7 @@ pub mod plans;
 pub mod past;
 pub mod runs;
 pub mod tokens;
+pub mod trend;
 pub use branches::{Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};

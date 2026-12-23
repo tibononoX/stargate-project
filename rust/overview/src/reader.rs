@@ -130,8 +130,7 @@ impl Reader {
             new = true;
         }
         if people {
-            let names = self.sessions.1.iter().filter(|s| !s.told_as.is_empty()).map(|s| (s.told_as.clone(), s.title.clone()));
-            let read = self.tokens.0.read(place, names, now);
+            let read = self.tokens.0.read(place, &self.sessions.0.titles, now);
             if *read != self.tokens.1 {
                 self.tokens.1 = read.clone();
                 new = true;

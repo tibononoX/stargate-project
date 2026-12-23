@@ -10,6 +10,7 @@ mod sessions;
 pub mod telemetry;
 mod together;
 mod tokens;
+mod trends;
 mod turns;
 
 use std::path::PathBuf;
@@ -136,6 +137,8 @@ pub struct Shown {
     pub branch: Option<String>,
     /// The game's run opened, by its file, or what stands beside them, by its name; none, all of them together.
     pub run: Option<String>,
+    /// Among the trends, the place whose runs are shown one by one; none, the most run.
+    pub place: Option<String>,
     /// The time they are looked at over.
     pub span: Span,
     /// The time the turns are looked back on over, by its menu's line; how far down their page is, units, and how far it is to be taken.
@@ -206,9 +209,9 @@ what you say of it. Either of you can close it, and open it again.\n\nIts pictur
         }
         Page::Telemetry => {
             "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: that \
-run did not write how long each frame took.\n\nWhat each run of the game writes in its own log every two seconds, read as it is written. Nothing of it leaves this computer.\n\nThe green line is \
-what is aimed at: 60 frames a second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods hold the shade of their trees. A run without a log of its own is told from its \
-report: its frames and the land alone."
+run did not write it.\n\nTrends: each place's later runs against its earlier ones, the same world, picture size, on foot or not. Green, more frames; red, fewer; under 3 % is steady. Runs under 20 s are left out. \
+Heavy jobs beside a run slow it too: one alone proves little.\n\nThe green line: 60 frames a second, 16.7 ms a frame. A part of a frame can hold those under it, as the woods their trees' shade. \
+A run without a log of its own is told from its report: its frames and the land alone.\n\nAll of it is read from the logs the game writes on this computer, and stays here."
         }
         Page::Tokens => {
             "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\nWritten: what the model wrote, its thinking with it. New to the \

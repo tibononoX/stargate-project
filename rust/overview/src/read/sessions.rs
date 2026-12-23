@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::place::{Place, key};
 use super::record::Followed;
-use super::{mark, mark_of, text, whole, yes};
+use super::{mark, mark_of, text, texts, whole, yes};
 use crate::clock::{DAY, MINUTE};
 
 /// A session not touched for this long is left out.
@@ -17,8 +17,6 @@ const IDLE: i64 = 10 * MINUTE;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Session {
     pub id: String,
-    /// Its record's name.
-    pub told_as: String,
     pub title: String,
     /// Its title as a short name.
     pub short: String,
@@ -78,6 +76,8 @@ pub struct Reading {
     projects: Vec<PathBuf>,
     /// When every record was last looked at.
     all: i64,
+    /// The title of each of the app's sessions, archived ones too, by the name of its record and of those it had before.
+    pub titles: BTreeMap<String, String>,
 }
 
 fn folders(dir: &Path) -> Vec<PathBuf> {
@@ -118,6 +118,9 @@ impl Reading {
             let mut known = Known { mark: m, session: None, record: None, called: PathBuf::new() };
             if let Some(v) = v {
                 let id = text(&v, "cliSessionId");
+                for one in texts(&v, "priorCliSessionIds").into_iter().chain([id.clone()]).filter(|i| !i.is_empty()) {
+                    self.titles.insert(one, text(&v, "title"));
+                }
                 known.called = place.turns.join("names").join(&id);
                 known.record = self.projects.iter().map(|p| p.join(format!("{id}.jsonl"))).find(|p| p.is_file());
                 known.session = self.session(&v, place).map(|s| Session { record: old.filter(|o| o.id == s.id).map(|o| o.record).unwrap_or_default(), ..s });
@@ -150,7 +153,6 @@ impl Reading {
         }
         Some(Session {
             id: text(v, "sessionId"),
-            told_as: text(v, "cliSessionId"),
             short: slug(&text(v, "title")),
             called: String::new(),
             title: text(v, "title"),

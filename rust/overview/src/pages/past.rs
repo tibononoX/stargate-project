@@ -51,7 +51,7 @@ fn nice(most: i64) -> i64 {
     [2 * MINUTE, 10 * MINUTE, 20 * MINUTE, 30 * MINUTE, HOUR, 2 * HOUR, 4 * HOUR, 6 * HOUR, 12 * HOUR, DAY].into_iter().find(|m| *m >= most).unwrap_or((most / (2 * DAY) + 1) * 2 * DAY)
 }
 
-/// What a stretch of time held, a mark each.
+/// What a stretch of time held, or a run, a mark each. Drawn, it gives where its marks stand.
 pub(super) struct Curve<'a, T> {
     pub name: &'a str,
     /// What its top line stands for, and the one half way.
@@ -62,7 +62,7 @@ pub(super) struct Curve<'a, T> {
     /// When one was, and all of it in words.
     pub says: fn(&T) -> [String; 2],
 }
-pub(super) fn curve<T>(ui: &mut Ui, r: Rect, c: &Curve<T>, all: &[T]) {
+pub(super) fn curve<T>(ui: &mut Ui, r: Rect, c: &Curve<T>, all: &[T]) -> Rect {
     let seen = ui.interact(r, ui.scope_id().with(c.name), Sense::hover());
     let p = ui.painter();
     p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.4));
@@ -78,7 +78,7 @@ pub(super) fn curve<T>(ui: &mut Ui, r: Rect, c: &Curve<T>, all: &[T]) {
     }
     if all.iter().all(|s| (c.of)(s).is_none()) {
         p.text(g.center(), Align2::CENTER_CENTER, "Not read in that time.", look::read(1.0), look::SECOND);
-        return;
+        return g;
     }
     let each = g.width() / all.len() as f32;
     let at = seen.hover_pos().filter(|m| g.x_range().contains(m.x)).map(|m| (((m.x - g.left()) / each) as usize).min(all.len() - 1));
@@ -111,6 +111,7 @@ pub(super) fn curve<T>(ui: &mut Ui, r: Rect, c: &Curve<T>, all: &[T]) {
     if let Some(k) = at {
         seen.on_hover_ui_at_pointer(|ui| tip(ui, &(c.says)(&all[k])[1]));
     }
+    g
 }
 
 /// The columns of a table, from its right edge: what each is called, how far its end is.

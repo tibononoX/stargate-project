@@ -718,14 +718,14 @@ fn an_answer_s_tokens_are_counted_once_and_kept() {
         let of = |helper: bool| t.by.iter().filter(|(o, _)| o.helper == helper).map(|(_, s)| s.written).sum::<i64>();
         (of(false), of(true), t.by.values().map(|s| (s.new, s.again, s.answers)).fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2)))
     };
-    let names = || [("one".to_string(), "Sea waves".to_string())].into_iter();
+    let names = std::collections::BTreeMap::from([("one".to_string(), "Sea waves".to_string())]);
     let mut reading = Reading::default();
-    assert_eq!(sums(reading.read(&place, names(), now)), (23, 100, (40, 200, 4)));
+    assert_eq!(sums(reading.read(&place, &names, now)), (23, 100, (40, 200, 4)));
     f.write(&one, &(first + &line("m6", 2, false)));
-    assert_eq!(sums(reading.read(&place, names(), now + 5 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
+    assert_eq!(sums(reading.read(&place, &names, now + 5 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
     std::fs::remove_dir_all(&place.records).expect("gone");
     let mut again = Reading::default();
-    let told = again.read(&place, std::iter::empty(), now);
+    let told = again.read(&place, &std::collections::BTreeMap::new(), now);
     assert_eq!((sums(told), told.names["one"].as_str()), ((25, 100, (50, 250, 5)), "Sea waves"));
 }
 
@@ -741,7 +741,7 @@ fn every_record_of_this_computer_is_read() {
     let (mut reading, mut now, mut longest, begun) = (Reading::default(), overview::clock::now(), 0, std::time::Instant::now());
     for look in 1.. {
         let at = std::time::Instant::now();
-        let read = reading.read(&place, std::iter::empty(), now);
+        let read = reading.read(&place, &std::collections::BTreeMap::new(), now);
         longest = longest.max(at.elapsed().as_millis());
         now += overview::clock::MINUTE;
         if read.part.is_none() && look > 3 {

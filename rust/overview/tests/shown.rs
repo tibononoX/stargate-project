@@ -25,7 +25,7 @@ use serde_json::json;
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
 fn session(id: &str, title: &str, last: i64, record: Followed) -> Session {
-    Session { id: id.into(), told_as: format!("kept-{id}"), title: title.into(), short: slug(title), called: String::new(), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
+    Session { id: id.into(), title: title.into(), short: slug(title), called: String::new(), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
 }
 fn record(list: Vec<Step>, ask: Option<Ask>, stopped: bool) -> Followed {
     let mut f = Followed::default();
@@ -783,8 +783,33 @@ fn tokens_are_told_by_the_hour_the_session_and_the_model() {
     all.tokens.names.insert("a".into(), "Sea waves".into());
     let u = all.view(NOW).tokens;
     let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers)).collect::<Vec<_>>();
-    assert_eq!(said(&u.sessions), ["Sessions deleted since 900 0", "Sea waves 400 100"]);
+    assert_eq!(said(&u.sessions), ["Sessions deleted, or long idle 900 0", "Sea waves 400 100"]);
     assert_eq!(said(&u.models), ["Opus 5.6 1200 0", "Haiku 5.5 100 100"]);
     assert_eq!((u.all.again, u.all.answers, u.helpers, u.stretches.len()), (3000, 6, 100, 2));
     assert_eq!([count(850), count(12_400), count(999_960), count(3_440_000), count(1_204_000_000)], ["850", "12.4 k", "1.0 M", "3.4 M", "1.20 billion"]);
+}
+
+/// A trend is told like for like: the same world, size and way of going; a place run once, a short run and one that goes on count for nothing.
+#[test]
+fn a_trend_is_each_place_s_later_runs_against_its_earlier_ones() {
+    use overview::view::trend::{changes, trend};
+    let run = |ago: i64, world: &str, wide: i64, rate: f32, woods: f32| {
+        let (time, frames) = (100.0, 100.0 * rate);
+        let points = vec![Point { frames, rate, card: woods, ..Point::default() }];
+        let times = Times::of(Some(&json!([[1000.0 / f64::from(rate), frames as u64]])));
+        let (at, last) = (NOW - ago * HOUR, NOW - ago * HOUR + MINUTE);
+        Arc::new(Run { world: world.into(), size: [wide, 720], at, last, end: End::Well, points, frames, time, times, card: vec![("woods".into(), woods)], ..Run::default() })
+    };
+    let mut all = All::made();
+    let short = Arc::new(Run { time: 5.0, ..(*run(1, "7", 1280, 5.0, 90.0)).clone() });
+    // (World 9, run once, and World 7 larger, once: slow both, and compared with nothing.)
+    all.runs = vec![run(1, "9", 1280, 10.0, 50.0), run(2, "7", 1920, 10.0, 50.0), run(3, "7", 1280, 50.0, 4.0), run(8, "7", 1280, 40.0, 6.0), short];
+    let v = all.view(NOW);
+    let t = &v.runs.as_ref().expect("asked for").trend;
+    assert_eq!((t.runs, t.places.len(), t.places[0].name.as_str(), t.places[0].earlier), (2, 1, "World 7, 1280 x 720", 1));
+    let by = changes(t.before, t.after).map(|c| c.map(|c| (100.0 * c).round()));
+    assert_eq!(by, [Some(25.0); 3], "40 to 50 a second");
+    let woods = &t.parts[0][0];
+    assert!((woods.before - 6.0).abs() < 0.01 && (woods.after - 4.0).abs() < 0.01, "{woods:?}");
+    assert_eq!(trend(&[]).places.len(), 0);
 }

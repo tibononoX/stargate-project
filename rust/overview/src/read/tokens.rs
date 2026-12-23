@@ -110,15 +110,15 @@ pub struct Reading {
 }
 impl Reading {
     /// What is known now, `names` the sessions' titles by their records. Reads some of what is new.
-    pub fn read(&mut self, place: &Place, names: impl Iterator<Item = (String, String)>, now: i64) -> &Tokens {
+    pub fn read(&mut self, place: &Place, names: &BTreeMap<String, String>, now: i64) -> &Tokens {
         let file = place.told.join("tokens.json");
         if !self.begun {
             (self.begun, self.kept) = (true, now);
             self.back(&file);
         }
         for (id, title) in names {
-            if self.told.names.get(&id) != Some(&title) {
-                self.told.names.insert(id, title);
+            if self.told.names.get(id) != Some(title) {
+                self.told.names.insert(id.clone(), title.clone());
                 self.changed = true;
             }
         }

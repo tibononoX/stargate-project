@@ -61,7 +61,7 @@ pub fn used(r: &Read, over: Span, clock: Clock, now: i64) -> Used {
     let of: Vec<(&Of, &Spent)> = r.tokens.by.iter().filter(|(o, _)| o.hour > from - HOUR).collect();
     let mut out = Used { part: r.tokens.part, ..Used::default() };
     let (mut sessions, mut models): (BTreeMap<String, Part>, BTreeMap<String, Part>) = Default::default();
-    let gone = "Sessions deleted since".to_string();
+    let gone = "Sessions deleted, or long idle".to_string();
     for (o, s) in &of {
         out.all += **s;
         let helped = if o.helper { s.written } else { 0 };

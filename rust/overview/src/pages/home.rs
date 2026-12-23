@@ -7,7 +7,7 @@ use super::issues::Picked;
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
-use super::{Asked, Page, Shown, turns};
+use super::{Asked, Page, Shown, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
@@ -16,6 +16,7 @@ use crate::read::issues::State;
 use crate::read::record::At;
 use crate::view::runs::Span;
 use crate::view::tokens::count;
+use crate::view::trend::changes;
 use crate::view::{Card, Doing, Kind, Slot, View, Wait, plans};
 
 /// How many that wait stand here; how high one is, here and where all are shown; a session's line, any other: units.
@@ -339,6 +340,30 @@ fn telemetry(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let (top, rest) = under(place, 2.5);
     let all = rates(ui.painter(), top.min, Align2::LEFT_TOP, runs.all.rates(), 1.5);
     ui.painter().text(pos2(all.right() + 1.2 * UNIT, all.bottom() - 0.2 * UNIT), Align2::LEFT_BOTTOM, "all together", look::read(0.95), look::SECOND);
+    // Its trend: each place's later runs against its earlier ones; a click opens it whole.
+    let (place, rest) = under(rest, 4.2);
+    let seen = ui.interact(place, ui.scope_id().with("trend"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    p.rect_filled(place.with_max_y(place.bottom() - 0.4 * UNIT), 0.0, look::faded(look::DEEP, if seen.hovered() { 1.0 } else { 0.55 }));
+    let inside = place.shrink2(vec2(0.9, 0.35) * UNIT);
+    let t = &runs.trend;
+    if t.places.is_empty() {
+        p.text(inside.min + vec2(0.0, 0.9 * UNIT), Align2::LEFT_TOP, "No trend yet: no place run twice alike today", look::read(0.95), look::SECOND);
+    } else {
+        let mut k = 0;
+        figures(
+            p,
+            inside,
+            changes(t.before, t.after).map(|c| {
+                let (words, colour) = trends::words(c);
+                k += 1;
+                (words, ["Average, today's trend", "1% low", "0.1% low"][k - 1], colour)
+            }),
+        );
+    }
+    if seen.clicked() {
+        (shown.page, shown.span, shown.run, shown.place) = (Page::Telemetry, Span::Today, Some(super::telemetry::TRENDS.into()), None);
+    }
     rows(ui, rest, |ui| {
         for one in runs.each.iter().take(room(rest)) {
             let (r, seen) = row(ui, if one.going { "Now" } else { &one.when }, &one.who, &one.place, 11.6);
