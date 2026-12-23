@@ -37,6 +37,8 @@ pub(crate) struct Standing {
     pub way: [f32; 12],
     pub sky: Option<[f32; 12]>,
     pub stood: Option<Stood>,
+    /// The wind's clock, s.
+    pub clock: f32,
 }
 /// How its edges are smoothed, and from where its last frame was drawn.
 #[derive(Default)]
@@ -62,6 +64,7 @@ impl Scene {
     }
     fn aside(&mut self, queue: &wgpu::Queue) {
         let Some(s) = self.aside.standing else { return };
+        self.aside.smooth.clock = s.clock;
         let (by, block) = self.aside.smooth.step(s.stood, self.pictures.size);
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);
@@ -322,6 +325,15 @@ impl Scene {
         p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
         p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these);
     }
+}
+
+/// What a program writes of the picture: its fourth channel, how fast what sways goes (`swift.wgsl`), is the swaying programs' and the land's, which
+/// clears what was said; every other leaves it as it is.
+pub fn kept_swift(base: &str, colours: &[(Res, bool)], mut targets: Vec<Option<wgpu::ColorTargetState>>) -> Vec<Option<wgpu::ColorTargetState>> {
+    if colours.iter().any(|(r, _)| *r == Res::Colour) && !matches!(base, "colour" | "trees" | "sown") {
+        targets.iter_mut().flatten().for_each(|t| t.write_mask &= wgpu::ColorWrites::COLOR);
+    }
+    targets
 }
 
 fn depth_ops(d: Deep, store: wgpu::StoreOp) -> Option<wgpu::Operations<f32>> {

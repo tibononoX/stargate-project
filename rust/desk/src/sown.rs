@@ -21,6 +21,7 @@ pub use forms::flora::shrubs::Shrub;
 use forms::flora::year::{Blooms, Look, LookNow};
 use forms::flora::remains::Nest;
 use forms::flora::shrubs::{GROWN, Marked, STANDS};
+use forms::flora::supple::{STILL, Supple};
 use forms::flora::{Plant, STRIDE};
 use forms::things::{Ball, stone_of};
 
@@ -359,6 +360,7 @@ impl Sown {
             put(device, scene, kind, m);
         }
         scene.sown_told(queue, &self.block);
+        self.sway(queue, scene);
     }
     /// The kinds kept with their numbers, their block made.
     fn take(&mut self, kinds: Vec<(usize, Own)>, made: &[Made]) {
@@ -373,6 +375,23 @@ impl Sown {
             put(device, scene, kind, m);
         }
         scene.sown_told(queue, &self.block);
+        self.sway(queue, scene);
+    }
+    /// How each kind gives way to the wind, told; a number of none, or what never moves: still.
+    fn sway(&self, queue: &wgpu::Queue, scene: &Scene) {
+        for kind in (0..MANY).filter(|k| stone_of(*k).is_none()) {
+            scene.supple_told(queue, draw::trees::PLANTS_AT + kind, self.supple(kind));
+        }
+    }
+    /// How supple a kind is, one of its middling size.
+    pub fn supple(&self, kind: usize) -> Supple {
+        let ((centre, radius), [least, more]) = (self.ball(kind), self.sized(kind));
+        let high = (centre[1] + radius) * (least + 0.5 * more);
+        match self.get(kind) {
+            Some(Own::Bush(k)) => k.form.supple(high),
+            Some(Own::Herb(k)) => k.form.supple(high),
+            _ => STILL,
+        }
     }
     /// Those shown apart kept with their numbers, their block made again: the things' kinds they are put on the card as.
     fn keep_shown(&mut self, kinds: Vec<Own>, made: &[Made]) -> core::ops::Range<usize> {

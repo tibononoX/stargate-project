@@ -197,4 +197,4 @@ big things' depth in the sun's maps ≤ + 0.1 ms ~. Timed once, alone, `--who="P
 
 ## Not done here
 
-- Wind (the index, O11); dwarf mangroves; bushes shaped by grazing beasts one can see; burnt bushes after a fire.
+- Wind: done, 2026-12-23, [part 21](21-the-wind.md). Dwarf mangroves; bushes shaped by grazing beasts one can see; burnt bushes after a fire.

@@ -52,6 +52,6 @@ rust/docs/systems/a-tree-meshed.md (made), trees-drawn.md (drawn), a-worlds-spec
 
 ## Not done
 
-- Veils on edge trees, stranglers, rattans, dry vines, climbers on cliffs and ruins; spans between trees (O19); wind (O11).
+- Veils on edge trees, stranglers, rattans, dry vines, climbers on cliffs and ruins; spans between trees (O19).
 - Climbers on palms (0.16 of them carry lianas in the wild).
 - A Nature Viewer page for them, the Ascended Editor's: `forms::climbers::{FORMS, Climber::of}`.

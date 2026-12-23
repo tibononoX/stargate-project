@@ -10,6 +10,7 @@ pub mod parts;
 pub mod remains;
 pub mod ribbed;
 pub mod shrubs;
+pub mod supple;
 pub mod year;
 
 use base::sums::length;

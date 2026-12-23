@@ -362,6 +362,7 @@ impl Order {
             base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, self.screen)).unwrap_or_default(),
             _ => targets(colours, self.screen),
         };
+        let targets = crate::frame::kept_swift(self.base, colours, targets);
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
         let samples = if matches!(self.base, "puffs0" | "puffs1") { crate::horizon::PLUME_SAMPLES } else { samples };
         let next = (!pixels.is_empty()).then_some(&*pixels);

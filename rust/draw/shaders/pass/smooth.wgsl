@@ -1,4 +1,4 @@
-//! uses: bound, piece
+//! uses: bound, piece, swift
 
 // Edges smoothed. Over several frames: this frame, seen a hair aside from the last, is laid over the picture before, read where each thing was then
 // (from the eye alone: the land and the sky do not move); what the past shows that no neighbour here does is not taken, which keeps trails away.
@@ -14,6 +14,8 @@ struct Smoothing {
   was: vec2f,
   // The way up, as the eye has its right, up and back.
   up: vec3f,
+  // How long since the last frame, s, by the world's own clock: how far what sways has gone since.
+  later: f32,
 }
 @group(3) @binding(40) var<uniform> smoothing: Smoothing;
 // The picture before, smoothed: kept from frame to frame.
@@ -21,6 +23,9 @@ struct Smoothing {
 
 // How much of the past a frame keeps.
 const KEPT_ = 0.9;
+
+// Its four neighbours.
+const ROUND_ = array<vec2i, 4>(vec2i(0, -1), vec2i(0, 1), vec2i(-1, 0), vec2i(1, 0));
 
 struct Smoothed { @location(0) view: vec4f, @location(1) kept: vec4f }
 
@@ -118,12 +123,27 @@ fn smoothed(at: vec4f) -> Smoothed {
   let lo = min(min(min(c, n), min(s, w)), min(min(e, nw), min(min(ne, sw), se)));
   let hi = max(max(max(c, n), max(s, w)), max(max(e, nw), max(max(ne, sw), se)));
   // Where it was: by the nearest of it and its four neighbours, so that an edge is carried with what stands in front.
-  let d = max(max(deep(p, last), deep(p + vec2i(0, -1), last)), max(max(deep(p + vec2i(0, 1), last), deep(p + vec2i(-1, 0), last)), deep(p + vec2i(1, 0), last)));
+  var nearest = p;
+  var d = deep(p, last);
+  for (var k = 0; k < 4; k++) {
+    let q = p + ROUND_[k];
+    let its = deep(q, last);
+    if (its > d) {
+      d = its;
+      nearest = q;
+    }
+  }
   // (The window from -1 to 1, its rows from the lowest: piece.wgsl `placed`.)
   let g = 2.0 * at.xy / vec2f(size) - 1.0;
   let far = d <= 0.0;
   let ahead = select(NEAREST_ / max(d, 1e-30), 1.0, far);
-  let from_eye = vec3f(g * smoothing.wide * ahead, -ahead);
+  var from_eye = vec3f(g * smoothing.wide * ahead, -ahead);
+  // (What sways in the wind says how fast it goes along it, in the picture's fourth channel: where it was a frame ago. swift.wgsl.)
+  let swift = select(swiftOf_(textureLoad(u_onceColor, clamp(nearest, vec2i(0), last), 0).a), 0.0, far);
+  if (swift != 0.0 && smoothing.later > 0.0) {
+    let way = dr.u_see * vec4f(fr.u_wind.x, 0.0, fr.u_wind.y, 0.0);
+    from_eye -= vec3f(way.xy * smoothing.wide, -way.w) * (swift * smoothing.later);
+  }
   var then = smoothing.turn * from_eye;
   if (!far) { then += smoothing.went; }
   var keeps = 0.0;

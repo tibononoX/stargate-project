@@ -49,6 +49,7 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [18](plant-maker-plan/18-climbers-as-built.md) | **Vines and lianas, as built** (slice 8): the nine forms, which trees have them and how each tree carries its own share; what differs from part 11 (no overlay, no laden runs, the ball counts them); what is not done | 57 |
 | [19](plant-maker-plan/19-what-is-left.md) | **What is left on the ground** (p3-11 of "Finishing the game"): old stumps, driftwood of a world's own trees, uprooted mounds, six ways termites build; what is real, what is ours | 27 |
 | [20](plant-maker-plan/20-every-plant-up-close.md) | **Every plant looked at up close** (p3-10): what was wrong at one or two paces and what it is now, what is good as it is, what was seen on the way |
+| [21](plant-maker-plan/21-the-wind.md) | **The wind**: what sways, how much, what never does; how it is drawn, and what is told to the smoothing; what is left |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 
@@ -98,6 +99,7 @@ Phase 3 of [Finishing the game](rust-plan/14-finishing-the-game.md), in this ord
 | p3-10 | Every plant looked at up close, the worst mended | done, 2026-12-23: part 20 |
 | p3-11 | Stumps, driftwood, termite mounds, uprooted mounds, each world's own | done, 2026-12-23: part 19; seen in the open game on worlds 3000 and 53 |
 | p3-12 | The old plant and stone models out of the Rust game | done, 2026-12-23: part 01, "Gone since"; one commit, which can be undone alone |
+| after p3-12 | What grows moves in the wind (the owner, 2026-12-23) | done, 2026-12-23: part 21; its cost with p3-13 |
 | p3-13 | Everything timed against the game before the plants | to do, last |
 
 ## Costs and risks
@@ -121,7 +123,7 @@ Nothing is left open for the owner before slice 1; each slice's pictures and fig
 
 **Closed**: O2, cacti a world (the rework: one column form a world, up to four low kinds); O3, a 32nd tree slot (a fact: none, a family's forms
 vary within its slot); O4, O11 and O19, later work the owner may ask for, named in their parts' "Not done here": bamboo outside the monsoon
-forest (in cloud forests since 2026-12-23, part 03) and dead clumps and columns (parts 03, 04), wind (02, 03, 09 to 11), lianas between trees (11); O5, plume grass (the owner's rule,
+forest (in cloud forests since 2026-12-23, part 03) and dead clumps and columns (parts 03, 04), wind (asked for since, 2026-12-23: part 21), lianas between trees (11); O5, plume grass (the owner's rule,
 LOOK_RULES l.180: over one's head only as reeds, by warm rivers in slice 7: part 10); O6, a world's own grass (the rework: its own kinds, no
 rows); O7, cut-outs (a step, not a question: both measured in slices 1 and 6, one kept, its pictures shown with the slice); O8, culling by the card's depth (the design's, a-world-flown-over.md l.64); O9, "a hand at most" (read as caps to 25 cm, the
 parasol's; skirts painted; glow in a phase of its own); O12 (in O1); O14, the sight's guard (mended at 5e65aea6; `lean.mjs` the main Rust

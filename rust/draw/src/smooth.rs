@@ -24,7 +24,8 @@ pub struct Block {
     was: [f32; 2],
     /// The way up, by the same three: what is seen from under water goes by it (`throughWater`).
     up: [f32; 3],
-    pad: f32,
+    /// How long since the last frame, s, by the world's own clock: what sways in the wind has gone so far since (`sway`).
+    later: f32,
 }
 
 /// So many places within a pixel, one a frame, round and round.
@@ -52,6 +53,9 @@ pub struct Smooth {
     frame: u32,
     /// Where the last frame was drawn from, on a window so large, smoothed so.
     last: Option<(Stood, [u32; 2], Edges)>,
+    /// The wind's clock now, s (`u_wind`'s last), and at the last frame.
+    pub(crate) clock: f32,
+    was: f32,
 }
 impl Smooth {
     /// The next way of smoothing, as a key goes through them; its name.
@@ -84,6 +88,9 @@ impl Smooth {
     /// A frame more: by how much of the window's half width and height it is seen aside, and what its pass is told.
     pub fn step(&mut self, now: Option<Stood>, size: [u32; 2]) -> ([f32; 2], Block) {
         let mut b = Block::zeroed();
+        // (A clock moved by hand, or run faster than a player sees: nothing said of it.)
+        b.later = Some(self.clock - self.was).filter(|t| (0.0..0.25).contains(t)).unwrap_or(0.0);
+        self.was = self.clock;
         (b.turn[0][0], b.turn[1][1], b.turn[2][2]) = (1.0, 1.0, 1.0);
         if let Some(s) = &now {
             let high = dot(s.at, s.at).sqrt().max(1e-9);
@@ -148,6 +155,11 @@ mod tests {
         // (A point 5 m ahead of the new eye: at -5 along its back, which is the old right: 5 m to the old eye's right, and the 2 m gone.)
         let carried: Vec<f32> = (0..3).map(|r| b.turn[2][r] * -5.0 + b.went[r]).collect();
         assert!((carried[0] - -3.0).abs() < 1e-6 && carried[1].abs() < 1e-6 && carried[2].abs() < 1e-6, "{carried:?}");
+        // (What sways has gone on by the wind's clock, not by one moved by hand.)
+        for (clock, later) in [(100.0, 0.0), (100.0625, 0.0625), (100.0625, 0.0), (90.0, 0.0), (90.125, 0.125)] {
+            s.clock = clock;
+            assert_eq!(s.step(Some(now), [200, 100]).1.later, later, "{clock}");
+        }
         // Another size, or not smoothed so: no frame before.
         assert_eq!(s.step(Some(now), [100, 100]).1.mode, 3.0);
         s.edges = Edges::Simple;
