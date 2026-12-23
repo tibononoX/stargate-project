@@ -129,6 +129,7 @@ struct Rise_ { h: f32, g: vec3f, sq: f32, way: vec3f, mx: f32, dmx: vec3f, s: f3
 fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function, array<vec4f, 5>>, z: ptr<function, Rise_>) {
   let Jt: mat3x3f = transpose(J);
   spurred_ = 1.0;
+  calm_ = 1.0;
   if (land.y > 0.0) {
     let a: vec4f = crestFrom_((*W)[0], 9000.0, px, J);
     let ta: vec3f = Jt * a.yzw;
@@ -189,6 +190,9 @@ fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function
   (*z).h += mx * 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK;
   (*z).g += mx * 2500.0 * 0.25 * (0.7 * sK * gC + (0.3 + 0.7 * r) * k * gS) + 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK * dmx;
   (*z).way += mx * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k * crestWide_ * tS;
+  if (spurred) {
+    calm_ = 1.0 - smoothstep(0.0, 0.3, mx) * (1.0 - off * crestWide_);
+  }
   (*z).sq += sq_(mx * 2500.0 * 0.25 * 0.7 * sK, tC) + sq_(mx * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k, tS);
   (*z).mx = mx;
   (*z).dmx = dmx;
@@ -231,6 +235,9 @@ fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, G0: vec4f, Q: p
     z.h += mx * 2500.0 * 0.14 * by * tK;
     z.g += mx * 2500.0 * 0.14 * (0.8 * tK * z.gS + by * k * crestTop_ * tB) + 2500.0 * 0.14 * by * tK * z.dmx;
     z.way += mx * 2500.0 * 0.14 * by * k * crestWide_ * tB;
+    if (world_.spurs_ > 0.0) {
+      calm_ *= 1.0 - smoothstep(0.0, 0.3, mx) * (1.0 - crestWide_);
+    }
     z.sq += sq_(mx * 2500.0 * 0.14 * 0.8 * tK, z.tS) + sq_(mx * 2500.0 * 0.14 * by * k, tB);
     fineRise_ += mx * 2500.0 * 0.14 * by * k * (B.x - 0.648);
   }

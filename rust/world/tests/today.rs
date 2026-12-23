@@ -146,20 +146,60 @@ fn the_spurs_slopes_are_near_their_heights_and_leave_the_land_as_high() {
     let ((half, most, whole), (.., was)) = (slopes_off(&world, &lattices), slopes_off(&none, &lattices));
     println!("with its spurs, off at the half {half:.3}, at nine tenths {most:.3}, on the whole {whole:.3}; without {was:.3}");
     assert!(half < 0.32 && whole < 0.52, "{half} {whole}");
-    // (Where all is mountains: how high on the whole, how far apart 1.2 km across, half from one spur to the next.)
+    // (Where all is mountains: how high on the whole, how far apart 1.7 km across, half from one spur to the next.)
     let measure = |w: &World_| {
         let mut s = State::new(w, &lattices);
         let (mut apart, mut high, mut n) = (0.0, 0.0, 0.0);
         for p in common::points(w, 3000) {
             let h = |s: &mut State, dx: f32, dz: f32| f64::from(s.reliefHere(V3::new(p.q.x + dx, p.q.y, p.q.z + dz), V2::new(0.8, 0.0), 3000.0, p.climate, 60.0, 180.0, p.up));
             let a = h(&mut s, 0.0, 0.0);
-            (apart, high, n) = (apart + 0.5 * ((a - h(&mut s, 1200.0, 0.0)).abs() + (a - h(&mut s, 0.0, 1200.0)).abs()), high + a, n + 1.0);
+            (apart, high, n) = (apart + 0.5 * ((a - h(&mut s, 1700.0, 0.0)).abs() + (a - h(&mut s, 0.0, 1700.0)).abs()), high + a, n + 1.0);
         }
         (apart / n, high / n)
     };
     let ((with, high), (without, low)) = (measure(&world), measure(&none));
-    println!("1.2 km apart: {with:.0} m with its spurs, {without:.0} without; on the whole {high:.0} m, {low:.0}");
+    println!("1.7 km apart: {with:.0} m with its spurs, {without:.0} without; on the whole {high:.0} m, {low:.0}");
     assert!(with > 1.1 * without && (high - low).abs() < 0.06 * low, "{with:.0} {without:.0} {high:.0} {low:.0}");
+}
+
+/// A mesh draws no teeth on its mountains, its cliffs apart: how far the land is, at the middle of a mesh's cell, from what its four corners make of it, over a
+/// seventh of the cell's width in a few of ten thousand cells, whatever their size. (With spurs 2.2 km apart, their gullies whole on the crests, it was in fifty to a hundred,
+/// and a ridge seen from the ground stood as a saw, 2026-12-23.)
+#[test]
+fn a_mesh_draws_no_teeth_on_the_mountains() {
+    let (mut none, lattices) = ranged();
+    none.gullies_ = 1.0;
+    let mut world = none;
+    world.spurs_ = world::numbers::SPURS as f32;
+    let all = common::points(&world, 20_000);
+    let teeth = |w: &World_, cell: f32| {
+        let mut s = State::new(w, &lattices);
+        let (mut over, mut seen) = (0, 0);
+        for (n, p) in all.iter().enumerate() {
+            let land = V2::new(0.45 + 0.55 * (n as f32 * 0.618_034).fract(), 0.6 * (n as f32 * 0.414_214).fract());
+            // (Two ways along the ground there.)
+            let u = p.up;
+            let l = (u.x * u.x + u.z * u.z).sqrt().max(1e-6);
+            let (a, b) = ((u.z / l, 0.0, -u.x / l), (-u.x * u.y / l, l, -u.z * u.y / l));
+            let mut cliff = false;
+            let mut h = |i: f32, j: f32| {
+                let (i, j) = (i * cell, j * cell);
+                let q = V3::new(p.q.x + i * a.0 + j * b.0, p.q.y + i * a.1 + j * b.1, p.q.z + i * a.2 + j * b.2);
+                let h = s.reliefHere(q, land, 3000.0, p.climate, cell, 3.0 * cell, u);
+                cliff |= s.cliff_ + s.scree_ > 0.0;
+                h
+            };
+            let corners = 0.25 * (h(0.0, 0.0) + h(1.0, 0.0) + h(0.0, 1.0) + h(1.0, 1.0));
+            let off = (h(0.5, 0.5) - corners).abs();
+            if !cliff {
+                (over, seen) = (over + i32::from(off > 0.15 * cell), seen + 1);
+            }
+        }
+        (1e4 * f64::from(over) / f64::from(seen), seen)
+    };
+    let told = [4.0, 16.0, 64.0].map(|cell| (cell, teeth(&world, cell), teeth(&none, cell)));
+    println!("cells of so many m, (teeth in ten thousand, cells) with its spurs, then without: {told:.1?}");
+    assert!(told.iter().all(|(_, with, _)| with.0 < 20.0 && with.1 > 5000), "{told:.1?}");
 }
 
 /// Its gullies run down its slopes: along the way down, the land they cut rises and falls far less than across it; and they leave it as high on the whole.
