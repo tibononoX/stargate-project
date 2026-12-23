@@ -1,6 +1,6 @@
 # 16. Flying better: the jumper's speeds, feel, outside camera, displays, and what lies on the land
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Phase 1, the outside camera, chosen by the owner on 2026-12-23; the rest are ideas. Nothing is built.** The owner: "Let's brainstorm a plan to improve the feeling and speeds of the jumper's flights, its UX and how we
+Part of [RUST_PLAN](../RUST_PLAN.md). **Agreed by the owner on 2026-12-23, the whole of it, the outside camera first: given to "UI - Jumper HUD", which begins it once the HUD's own plan ([12](12-the-jumpers-hud.md)) is done. Nothing is built.** The owner: "Let's brainstorm a plan to improve the feeling and speeds of the jumper's flights, its UX and how we
 can bring it on par with modern space games (like Elite and its menus's fluidity, layout etc, and how supercruise speeds scales up or down smoothly etc ...), ideas, how could we improve its
 current HUD, should information be directly overlayed on land for example?"; then: "Oh and add "better external camera" to your reserarch too, it really needs improvements".
 
@@ -29,10 +29,10 @@ One at a time, each tried in the open game by orders, then the owner's eyes. Hou
 | 5 | **On the land** ([ideas](16-flying-better/02-the-ideas.md#on-the-land)) | at night, from 20 km, down onto a spot chosen by the marks on the ground | 5 to 8 h |
 
 Before them, the nine faults of the HUD found on 2026-12-23 ([12, part 7](12-the-jumpers-hud/07-the-polish.md)), the owner to say which: they are the HUD plan's own.
-Phases 4 and 5 are drawn with the HUD's painter, so by whoever holds that plan. Phase 3 changes the flight's rules (`sim`), today the same as the web game's to the last figure: its comparisons with today's
+Phases 2 to 5 have their steps written, as the camera's are, before each begins. Phase 3 changes the flight's rules (`sim`), today the same as the web game's to the last figure: its comparisons with today's
 (`today/`) are let go where it does, knowingly.
 
 ## For the owner to say
 
 1. Which phase first. **Settled, 2026-12-23: "The outside camera".**
-2. Which comes after it. Advised: the feel of speed.
+2. Whether the rest is to be built. **Settled, the same day: "Have [UI - Jumper HUD] work on that whole plan when it's done with its current one".** In the table's order. The figures in part 2 are first guesses, for the owner's eyes at each phase's end.
