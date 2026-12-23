@@ -30,7 +30,7 @@ fn ledgesOf(h: f32, sq: f32, along: vec2f, px: f32) -> vec2f {
     let f: f32 = x - layer;
     let own: vec3i = vec3i(i32(layer), k, 0);
     let there: f32 = abs(2.0 * fract((4.0 - 1.5 * f32(k)) * select(along.y, along.x, k == 0) + one3(own, 3120)) - 1.0);
-    let hard: f32 = steep * smoothstep(0.3, 0.8, there) * smoothstep(0.55, 0.85, one3(own, 3121)) * (1.0 - lost(px, 0.5 * L));
+    let hard: f32 = steep * smoothstep(0.3, 0.8, there) * smoothstep(0.55, 0.85, one3(own, 3121)) * (1.0 - lost(px, 0.3 * L));
     if (hard <= 0.0) {
       continue;
     }

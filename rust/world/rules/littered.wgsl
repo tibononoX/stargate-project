@@ -1,9 +1,9 @@
-//! uses: lattice, made/blocks, made/turf, soils
+//! uses: lattice, made/blocks, made/turf
 
 // What lies on the ground too small to be a thing of its own (rust-plan/06, 9c x; the plant maker's plan draws no stone under 0.3 m): its small stones, and
 // the moss of its damp ground. Both are the ground's paint: its stones stand up by its parallax as the lips of soil do, never by its mesh.
 
-// Its small stones: two sizes, a stone at most to a cell of 42 cm, 2 to 12 cm across its half, and to one of 15 cm, 1 to 4: each wholly within its own cell,
+// Its small stones: two sizes, a stone at most to a cell of 42 cm, 2 to 9 cm across its half, and to one of 15 cm, 1 to 3: each wholly within its own cell,
 // so that one cell is read for each. How many cells have one: `litter_`, told once a pixel (littered).
 var<private> litter_: f32 = 0.0;
 const LITTER_CELL_: f32 = 0.42;
@@ -17,8 +17,7 @@ fn litterHash_(c: vec2i, n: i32) -> vec4f {
   return vec4f(f32(h & 0xffffu), f32(h >> 16u), f32(k & 0xffffu), f32(k >> 16u)) / 65536.0;
 }
 
-// How many small stones lie there: few on any bare or grown ground, more on gravel, by bare rock and where its slope is too stony for soil (soils.wgsl
-// stony_); none on snow, ice, sand or mud, nor once they are too small to see. How high over its soil the highest reaches: they lie sunk in it, flat, so
+// How many small stones lie there: hardly one in the grass, which hides them, more on bare gravel and by bare rock; none on snow, ice, sand or mud, nor once they are too small to see. How high over its soil the highest reaches: they lie sunk in it, flat, so
 // that the ground's relief under its surface goes hardly deeper for them (what stands on it would float).
 var<private> litterTop_: f32 = 0.0;
 
@@ -28,7 +27,7 @@ fn littered(gravel: f32, rocks: f32, clean: f32, px: f32) {
   if (fr.u_globe.w < 1.5 || px > 0.06) {
     return;
   }
-  litter_ = clamp(0.05 + 0.30 * gravel + 0.45 * stony_ + 0.30 * rocks, 0.0, 0.7) * (1.0 - clamp(clean, 0.0, 1.0));
+  litter_ = clamp(0.015 + 0.40 * gravel + 0.20 * rocks, 0.0, 0.5) * (1.0 - clamp(clean, 0.0, 1.0));
   litterTop_ = 0.035 * smoothstep(0.0, 0.04, litter_) * (1.0 - smoothstep(0.03, 0.06, px));
 }
 
@@ -43,13 +42,14 @@ fn litterAt(p: vec2f) -> vec2f {
       continue;
     }
     // (Small ones many, large ones few.)
-    let r: f32 = cell * mix(0.06, 0.29, a.y * a.y);
-    let at: vec2f = (vec2f(c) + 0.5) * cell + (a.zw - 0.5) * (cell - 2.0 * r);
+    let r: f32 = cell * mix(0.05, 0.22, a.y * a.y * a.y);
+    let at: vec2f = (vec2f(c) + 0.5) * cell + (a.zw - 0.5) * (cell - 2.6 * r);
     let turn: f32 = 6.2832 * fract(a.x * 97.0 + a.y * 13.0);
     let e: vec2f = p - at;
     let q: vec2f = vec2f(dot(e, vec2f(cos(turn), sin(turn))), 1.35 * dot(e, vec2f(-sin(turn), cos(turn)))) / r;
-    // (Broken, not round: its corners cut, its top flat and leaning.)
-    let d: f32 = max(length(q), 0.80 * (abs(q.x) + 0.7 * abs(q.y)));
+    // (Broken, not round: six uneven sides, no two stones' alike, hardly worn at their corners; its top flat and leaning.)
+    let k6: vec3f = 0.25 * (fract(a.w * vec3f(7.0, 31.0, 113.0)) - 0.5);
+    let d: f32 = mix(length(q), max(abs(q.x + k6.x) + 0.3 * q.y, max(abs(1.1 * q.y - k6.y * q.x), 0.78 * abs(q.x) + (0.82 + k6.z) * abs(q.y))), 0.75);
     let high: f32 = 8.0 * r * min(1.25 * sqrt(max(0.0, 1.0 - d * d)), 0.85 + 0.12 * q.x);
     if (high > top.x) {
       top = vec2f(high, a.w);

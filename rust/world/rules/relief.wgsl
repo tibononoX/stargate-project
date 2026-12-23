@@ -191,7 +191,7 @@ fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function
   (*z).g += mx * 2500.0 * 0.25 * (0.7 * sK * gC + (0.3 + 0.7 * r) * k * gS) + 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK * dmx;
   (*z).way += mx * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k * crestWide_ * tS;
   if (spurred) {
-    calm_ = 1.0 - smoothstep(0.0, 0.3, mx) * (1.0 - off * crestWide_);
+    calm_ = 1.0 - smoothstep(0.0, 0.3, mx) * (1.0 - off * (0.5 + 0.5 * crestWide_));
   }
   (*z).sq += sq_(mx * 2500.0 * 0.25 * 0.7 * sK, tC) + sq_(mx * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k, tS);
   (*z).mx = mx;
@@ -236,7 +236,7 @@ fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, G0: vec4f, Q: p
     z.g += mx * 2500.0 * 0.14 * (0.8 * tK * z.gS + by * k * crestTop_ * tB) + 2500.0 * 0.14 * by * tK * z.dmx;
     z.way += mx * 2500.0 * 0.14 * by * k * crestWide_ * tB;
     if (world_.spurs_ > 0.0) {
-      calm_ *= 1.0 - smoothstep(0.0, 0.3, mx) * (1.0 - crestWide_);
+      calm_ *= 1.0 - 0.5 * smoothstep(0.0, 0.3, mx) * (1.0 - crestWide_);
     }
     z.sq += sq_(mx * 2500.0 * 0.14 * 0.8 * tK, z.tS) + sq_(mx * 2500.0 * 0.14 * by * k, tB);
     fineRise_ += mx * 2500.0 * 0.14 * by * k * (B.x - 0.648);
