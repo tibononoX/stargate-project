@@ -27,6 +27,7 @@ test.each([
   'for p in a b; do cargo test -p $p; done',
   `${TURN} -- cargo build && cargo test`,
   'X=$(cargo build 2>&1)',
+  'cd rust && node tools/drive.mjs F:/b/drive --open=F:/b/desk.exe --world=3000',
   'cargo \\\n  build',
 ])('refused outside a turn: %s', (line) => expect(heavy(line)).toBeTruthy());
 
@@ -46,6 +47,8 @@ test.each([
   'node scripts/dev.mjs',
   'target/live/desk.exe --drive --who=x',
   'target/live/tools.exe docs --check',
+  `node tools/drive.mjs F:/b/drive 'wait settled' screen 'shot a.png'`,
+  `${TURN} -- node tools/drive.mjs F:/b/drive --open=F:/b/desk.exe`,
   '# cargo build',
   'timeout',
   'timeout $T sleep 5',

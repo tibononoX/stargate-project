@@ -160,7 +160,8 @@ front."
 sorted again, those at work first, each time it is opened.",
         Page::Turns => {
             "Two heavy jobs run at once, a timing alone; the others wait in line. A merge of this overview goes before all. Two runs of pictures are kept apart, for 5 minutes at most, while a \
-test or a build waits.\n\nA timing lets others start for 15 minutes at most, or until a second one waits.\n\nFinished: put the mouse on one to read what the computer did meanwhile, where it was \
+test or a build waits.\n\nA timing lets others start for 15 minutes at most, or until a second one waits. It also waits until the copies of the game the sessions drive are closed; never for one of yours.\n\nEstimated: how long such a job took before, by the same session; for one in line, how long it should have waited when it starts. Rough: \
+often off by a third, at times by twice; nothing is said where nothing is known.\n\nFinished: put the mouse on one to read what the computer did meanwhile, where it was \
 kept. To spare: how long somebody waited while the processor was under 60 %.\n\nThe computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
         }
         Page::Plans => {

@@ -83,7 +83,7 @@ fn told(ui: &mut Ui, r: Rect, v: &View) {
             none(ui, "Nothing was told yet.");
         }
         for n in &v.news {
-            row(ui, n, Shape { when: 6.0, end: 0.0, rows: 4 }, false);
+            row(ui, n, Shape { when: 6.0, end: 0.0, rows: 4, pad: 0.0 }, false);
         }
     });
 }

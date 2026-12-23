@@ -211,6 +211,7 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
             end: if c.brought.is_empty() { String::new() } else { many(c.brought.len(), "commit") },
             good: true,
             whole: c.text.clone(),
+            ..Row::default()
         },
         brought: c.brought.iter().map(|c| line(c, clock, now)).collect(),
     });

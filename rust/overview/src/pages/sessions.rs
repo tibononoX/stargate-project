@@ -91,7 +91,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, laid: &mut Laid) {
     let place = heading(ui, quiet, "Quiet");
     scrolled(ui, place, "quiet", |ui| {
         for q in &v.quiet {
-            row(ui, q, Shape { when: 0.0, end: 6.4, rows: 1 }, false);
+            row(ui, q, Shape { when: 0.0, end: 6.4, rows: 1, pad: 0.0 }, false);
         }
     });
     if v.log.is_empty() {
@@ -100,7 +100,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, laid: &mut Laid) {
     let place = heading(ui, Rect::from_min_max(wrote.min + vec2(0.0, 1.2 * UNIT), wrote.max), "What they wrote");
     scrolled(ui, place, "log", |ui| {
         for l in &v.log {
-            row(ui, l, Shape { when: 4.8, end: 0.0, rows: 2 }, false);
+            row(ui, l, Shape { when: 4.8, end: 0.0, rows: 2, pad: 0.0 }, false);
         }
     });
 }
