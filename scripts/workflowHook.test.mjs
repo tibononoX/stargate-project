@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { commands, heavy, named, ours, shortName, untold } from './workflowHook.mjs';
+import { behind, commands, heavy, named, ours, shortName, untold } from './workflowHook.mjs';
 
 const TURN = 'node F:/devWeb/stargate-react/scripts/turn.mjs --who=x';
 
@@ -99,6 +99,12 @@ test('commits are told once, and not when the session told them itself', () => {
   expect(untold('claude/moss', [], [], 'moss')).toBeUndefined();
 });
 
+test('a branch that lacks the trunk\'s commits is told how many, and where it will conflict', () => {
+  expect(behind([], [])).toBeUndefined();
+  expect(behind(['1a2b3c4d The river'], [])).toMatch(/1 commit your branch lacks.*The river.*merges by itself/);
+  expect(behind(['a', 'b'], ['rust/desk/src/flown.rs'])).toMatch(/2 commits.*conflict in rust\/desk\/src\/flown\.rs\./);
+});
+
 test('a long line full of quotes is read at once', () => {
   const from = performance.now();
   heavy(`echo ${'"a\'b '.repeat(20_000)}`);
@@ -170,6 +176,24 @@ test('commits left untold are told as the turn ends, once', () => {
   expect(notes()[0]).toMatchObject({ from: 'moss', to: 'optimization' });
   run({ hook_event_name: 'Stop' }, repo);
   expect(notes()).toHaveLength(1);
+});
+
+test('a session is told once each time the trunk moves on without its branch', () => {
+  const git = (at, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: at, stdio: 'ignore' });
+  const moves = (at, text) => { writeFileSync(path.join(at, 'bank.txt'), text); git(at, 'add', '.'); git(at, 'commit', '-q', '-m', `The bank, ${text}`); };
+  const looks = (at = tree) => run({ hook_event_name: 'PreToolUse', session_id: 'late', tool_input: { command: 'git status' } }, at);
+  expect(looks()).toBe('');
+  moves(repo, 'steep');
+  expect(looks().additionalContext).toMatch(/1 commit your branch lacks.*The bank, steep.*merges by itself/);
+  expect(looks().permissionDecision).toBeUndefined();
+  expect(looks()).toBe('');
+  expect(looks(repo)).toBe('');
+  moves(tree, 'low');
+  moves(repo, 'high');
+  git(repo, 'pack-refs', '--all');
+  expect(run({ hook_event_name: 'SessionStart', session_id: 'late' }).additionalContext).toMatch(/2 commits your branch lacks.*conflict in bank\.txt\./);
+  expect(looks().additionalContext).toContain('conflict in bank.txt.');
+  git(repo, 'reset', '-q', '--hard', 'HEAD~2');
 });
 
 test('what it cannot read never stops a session', () => {
