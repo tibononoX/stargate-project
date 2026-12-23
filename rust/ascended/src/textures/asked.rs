@@ -71,7 +71,7 @@ impl Textures {
         if let Some(none) = parts.iter().find(|p| *p != "TODAY'S" && !there.contains(p)) {
             return Err(format!("no proposition {none} of {}: ascended/textures/{}/ has {}", KINDS[look.kind].name, KINDS[look.kind].folder, if there.is_empty() { "none".into() } else { there.join(", ") }));
         }
-        self.look = look;
+        (self.look, self.asked) = (look, true);
         self.arrived();
         self.today = parts.is_empty() || parts.iter().any(|p| p == "TODAY'S");
         self.out = there.into_iter().filter(|p| !parts.is_empty() && !parts.contains(p)).collect();

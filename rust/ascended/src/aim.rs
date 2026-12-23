@@ -50,9 +50,10 @@ impl Views {
         }
         over
     }
-    /// A key down or up, to the view shown while it has the keys; false: they are egui's.
+    /// A key down or up, to the view shown while it has the keys; false: they are egui's (and while no world's view is shown: the one behind it, that had
+    /// them last, hears none).
     pub fn key(&mut self, key: KeyCode, (down, repeat): (bool, bool), text: Option<&str>) -> bool {
-        if !self.seen().keyed {
+        if !self.seen().keyed || self.apart() {
             return false;
         }
         if let Some(v) = self.hears().filter(|_| !repeat || !down) {

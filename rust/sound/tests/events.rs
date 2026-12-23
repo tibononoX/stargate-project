@@ -16,7 +16,7 @@ use sound::place::{Air, EARTH, NO_AIR, Nothing};
 use sound::render::{band, channel, level, render};
 use sound::score::{Hearing, Listener};
 use sound::table::{Src, TABLE};
-use sound::wind::Spot;
+use sound::wind::{BREEZE, Spot};
 use sound::RATE;
 
 const ALL: [CueName; 17] = [
@@ -50,7 +50,7 @@ impl Land for Flat {
     }
 }
 const NOON: Moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 0.0 };
-const CALM: Spot = Spot { high: 1.7, rough: 0.0002, rise: 0.0, from: Vec3::ZERO };
+const CALM: Spot = Spot { breeze: BREEZE, high: 1.7, rough: 0.0002, rise: 0.0, from: Vec3::ZERO };
 const AT: [f64; 3] = [6.4e6, 0.0, 0.0];
 /// A place on the planet so far east, up and north of the ear.
 fn at(f: &Frame, v: Vec3) -> [f64; 3] {

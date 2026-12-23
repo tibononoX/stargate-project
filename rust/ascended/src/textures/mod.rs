@@ -53,6 +53,8 @@ pub struct Textures {
     /// Which are shown: today's; the propositions by their names, put out (new ones are shown).
     pub today: bool,
     pub out: Vec<String>,
+    /// An order said how it is shown: not how it was kept.
+    pub asked: bool,
     /// The numbers of the world its colours, its air and its layers are of, kept as they were when it was taken; how often they were.
     world: Option<(Which, Box<Frame>)>,
     numbers: u32,
@@ -82,6 +84,7 @@ impl Default for Textures {
             of: None,
             today: true,
             out: Vec::new(),
+            asked: false,
             world: None,
             numbers: 0,
             stale: false,

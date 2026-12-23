@@ -89,7 +89,7 @@ impl Tab for Textures {
 
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Textures {
         let t = host.views.want_textures();
-        if let Some(k) = kept {
+        if let Some(k) = kept.filter(|_| !t.asked) {
             shown_as(t, k);
         }
         Textures { shown: shown_of(t), open: false }
