@@ -18,8 +18,10 @@ const IDLE: i64 = 10 * MINUTE;
 pub struct Session {
     pub id: String,
     pub title: String,
-    /// Its short name, as the turns have it.
+    /// Its title as a short name.
     pub short: String,
+    /// What it calls itself in the turns and the notes, as the turns keep it by its id; empty, where it took none yet.
+    pub called: String,
     /// The folders it works in, as `key` has them.
     pub trees: Vec<String>,
     /// When anything last came of it.
@@ -27,6 +29,12 @@ pub struct Session {
     pub record: Followed,
     /// Where it stands, by its last report.
     pub report: String,
+}
+impl Session {
+    /// The short name its notes are read by.
+    pub fn name(&self) -> &str {
+        if self.called.is_empty() { &self.short } else { &self.called }
+    }
 }
 /// A title as a short name: small letters, figures, dashes.
 pub fn slug(title: &str) -> String {
@@ -54,6 +62,8 @@ struct Known {
     mark: (i64, u64),
     session: Option<Session>,
     record: Option<PathBuf>,
+    /// Where the turns keep what it calls itself.
+    called: PathBuf,
 }
 
 /// What was read of the sessions, kept from one look to the next.
@@ -73,7 +83,7 @@ fn folders(dir: &Path) -> Vec<PathBuf> {
 }
 
 impl Reading {
-    /// The sessions that work on the Rust game: in a folder that holds it, or known by their short name (`names`) in the turns or the docs.
+    /// The sessions that work on the Rust game: in a folder that holds it, one that has had a turn, or known by their short name (`names`) in the turns or the docs.
     pub fn read(&mut self, place: &Place, names: &[String], now: i64) -> Vec<Session> {
         let all = now - self.all >= MINUTE;
         if all {
@@ -93,7 +103,7 @@ impl Reading {
             }
         }
         let mut out: Vec<Session> = self.known.values().filter_map(|k| k.session.clone()).collect();
-        out.retain(|s| now - s.last < FORGOTTEN && (s.trees.iter().any(|t| self.rust.get(Path::new(t)) == Some(&true)) || names.contains(&s.short)));
+        out.retain(|s| now - s.last < FORGOTTEN && (s.trees.iter().any(|t| self.rust.get(Path::new(t)) == Some(&true)) || !s.called.is_empty() || names.contains(&s.short)));
         out.sort_by_key(|s| -s.last);
         out
     }
@@ -103,15 +113,19 @@ impl Reading {
             let old = self.known.remove(file).and_then(|k| k.session);
             // (One long left is not opened at all; one being written is read at the next look.)
             let v: Option<Value> = if now - m.0 > FORGOTTEN { None } else { std::fs::read_to_string(file).ok().and_then(|t| serde_json::from_str(&t).ok()) };
-            let mut known = Known { mark: m, session: None, record: None };
+            let mut known = Known { mark: m, session: None, record: None, called: PathBuf::new() };
             if let Some(v) = v {
                 let id = text(&v, "cliSessionId");
+                known.called = place.turns.join("names").join(&id);
                 known.record = self.projects.iter().map(|p| p.join(format!("{id}.jsonl"))).find(|p| p.is_file());
                 known.session = self.session(&v, place).map(|s| Session { record: old.filter(|o| o.id == s.id).map(|o| o.record).unwrap_or_default(), ..s });
             }
             self.known.insert(file.to_path_buf(), known);
         }
         let Some(k) = self.known.get_mut(file) else { return };
+        if let Some(s) = k.session.as_mut().filter(|s| all || s.called.is_empty()) {
+            s.called = std::fs::read_to_string(&k.called).map(|t| t.trim().to_string()).unwrap_or_default();
+        }
         if let (Some(s), Some(r)) = (&mut k.session, &k.record)
             && (all || now - s.last < IDLE)
         {
@@ -135,6 +149,7 @@ impl Reading {
         Some(Session {
             id: text(v, "sessionId"),
             short: slug(&text(v, "title")),
+            called: String::new(),
             title: text(v, "title"),
             trees,
             last: whole(v, "lastActivityAt").unwrap_or(0),

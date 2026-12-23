@@ -159,7 +159,9 @@ front."
         Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
 sorted again, those at work first, each time it is opened.",
         Page::Turns => {
-            "Two heavy jobs run at once, a timing alone; the others wait in line. The computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
+            "Two heavy jobs run at once, a timing alone; the others wait in line. A merge of this overview goes before all. Two runs of pictures are kept apart, for 5 minutes at most, while a \
+test or a build waits.\n\nA timing lets others start for 15 minutes at most, or until a second one waits.\n\nFinished: put the mouse on one to read what the computer did meanwhile, where it was \
+kept. To spare: how long somebody waited while the processor was under 60 %.\n\nThe computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
         }
         Page::Plans => {
             "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
