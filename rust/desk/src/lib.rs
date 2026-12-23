@@ -33,7 +33,7 @@ pub mod dhded;
 pub mod dhd_hand;
 pub mod dialled;
 pub mod dialling;
-#[cfg(feature = "watch")]
+#[cfg(feature = "driven")]
 pub mod driven;
 pub mod gated;
 pub mod horizoned;
@@ -63,6 +63,7 @@ pub mod loading;
 pub mod made;
 pub mod open;
 pub mod opening;
+pub mod packed;
 pub mod pads;
 pub mod played;
 pub mod piloting;
@@ -107,4 +108,6 @@ pub mod tries;
 #[cfg(feature = "watch")]
 pub mod watch;
 pub mod weigh;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 pub mod window;

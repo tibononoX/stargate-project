@@ -5,13 +5,16 @@ use crate::tree::Tree;
 
 /// Crates that may hold `unsafe`, each place with its reason.
 const UNSAFE: [&str; 3] = ["base", "draw", "desk"];
+/// Where a thread keeps what is its own in a page, which the standard library does for it on a computer: whether it may wait, the memory it let go of.
+/// Nothing of the game's.
+const ITS_OWN: [&str; 2] = ["base/src/held.rs", "base/src/memory.rs"];
 
 pub fn check(tree: &Tree, code: &Code, wrong: &mut Vec<String>) {
     crates(tree, wrong);
     for (path, f) in &code.files {
         let of = path.split('/').next().unwrap_or("");
         let test = path.contains("/tests/");
-        for s in f.statics.iter().filter(|_| !test) {
+        for s in f.statics.iter().filter(|_| !test && !ITS_OWN.contains(&path.as_str())) {
             wrong.push(format!("{path}: {s} is a global that changes"));
         }
         let Some(text) = tree.files.get(path).filter(|_| path.ends_with(".rs") && !test) else { continue };

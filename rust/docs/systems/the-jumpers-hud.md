@@ -32,7 +32,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`of`, `glowing`, `faded`), `Ink`, `Align`, `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `WHITE`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `2e350037`
+Door sum: `1365a9fc`
 
 ## In and out
 

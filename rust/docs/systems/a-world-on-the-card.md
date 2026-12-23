@@ -14,6 +14,7 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 - `draw/src/rings.rs`
 - `draw/src/globed.rs`
 - `draw/src/sunseen.rs`
+- `draw/src/counted.js`
 - `draw/shaders/pass/sunseen_corners.wgsl`
 - `draw/shaders/pass/sunseen.wgsl`
 - `draw/src/shafts.rs`

@@ -10,6 +10,21 @@ impl draw::given::Files for Folder {
     }
 }
 
+/// A file of the player's, read: in a page, kept in the browser by its name.
+pub fn text(file: &Path) -> Option<String> {
+    #[cfg(target_arch = "wasm32")]
+    return crate::web::read(&file.file_name()?.to_string_lossy());
+    #[cfg(not(target_arch = "wasm32"))]
+    std::fs::read_to_string(file).ok()
+}
+/// A file of the player's, written.
+pub fn keep(file: &Path, text: &str) {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::write(&file.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), text);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = std::fs::write(file, text);
+}
+
 /// When any file in it, or in a folder of it, last changed.
 pub fn newest(dir: &Path) -> Option<SystemTime> {
     let each = |e: std::fs::DirEntry| {

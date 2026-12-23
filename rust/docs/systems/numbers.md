@@ -9,10 +9,11 @@ The numbers rules are worked out in: one, or eight at once, by the same words; v
 
 - `base/src/lib.rs`
 - `base/src/num/*`
+- `desk/examples/eights.rs`, `tools/eights.mjs`: the same held, and timed, in a page's engine
 
-**Door**: `F8`, `I8`, `U8`, `M8`; `V2`, `V3`, `V4`, `M3`, `Pad`; the traits `Real`, `Whole`, `Mask`, `Pick`, `Wide`; `Part` and `told`: a block's numbers put in by name.
+**Door**: `F8`, `I8`, `U8`, `M8`; `V2`, `V3`, `V4`, `M3`, `Pad`; the traits `Real`, `Whole`, `Mask`, `Pick`, `Wide`; `Part` and `told`: a block's numbers put in by name. (`lib.rs` names `base`'s modules, two of them for the page: [the page](the-page.md).)
 
-Door sum: `ddc397eb`
+Door sum: `41b04f98`
 
 ## In and out
 
@@ -20,12 +21,13 @@ Made by `Wide::lanes` from eight of anything, read back by `array`. `Pick`: one 
 
 ## How it is built
 
-- `avx2.rs` on processors that have it (the build asks for it: the folder .cargo), `plain.rs` elsewhere, the web among them: the same words, held to the same bits.
+- `avx2.rs` on processors that have it (the build asks for it: the folder .cargo), `simd128.rs` in a page (a browser works out four at once: two fours for each eight), `plain.rs` elsewhere: the same words, held to the same bits.
 - No product and sum joined in one step: the eight would differ from the one.
+- A page's own are held by `tools/eights.mjs`, in the engine a browser runs them with, as no test of a computer reaches them: each word over numbers of any bits, then the relief and the craters at 100,000 places.
 
 ## What is modular
 
-Another width, or the web's own eight (simd128): a file like `avx2.rs`, held by the same tests.
+Another width: a file like `avx2.rs`, held by the same tests.
 
 ## What must hold
 
@@ -41,7 +43,8 @@ Our own in place of a library: the rules' generator writes these few words alone
 ## Cost
 
 The relief, eight at once: 68 ns a point in place of 318 ([rules once](rules-once.md)).
+In Chromium's engine (Node 24, 2026-12-23, one thread, other work beside), plain eights then `simd128.rs`: the relief 586 then 202 ns a point, with its mountains' ranges 1,024 then 437; a moon's craters 2,272 then 1,135.
 
 ## State
 
-Works. On the web the plain eight are used: right, not quick.
+Works, on a computer and in a page.

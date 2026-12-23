@@ -4,7 +4,7 @@
 //! The use key held frees the cursor: a row it is over is lit, its line runs on dashed to its place, and let go there, that place is kept as the
 //! target (again, let go). The orbit's comes by itself where the path meets the ground soon, the rail warning in amber first. A display fades some
 //! 10 s after it was last looked at or used, and is put away.
-use std::time::Instant;
+use web_time::Instant;
 
 use crate::hud_edge::{Laid, Mode, inward};
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, Ink, LIGHT, PALE, Painter, Pen, WHITE, Words};
