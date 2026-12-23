@@ -1,6 +1,6 @@
 # Threads in a page: what they need, and what to do without them
 
-Part of [17. In the browser](../17-in-the-browser.md). **Read** in the code and in the libraries' own text on 2026-12-23, unless it says measured ([part 1](01-where-it-stands.md)). Nothing of it is built.
+Part of [17. In the browser](../17-in-the-browser.md). **Read** in the code and in the libraries' own text on 2026-12-23, unless it says measured ([part 1](01-where-it-stands.md)). The jobs' threads are written (below, "How it is written"), not built yet.
 
 On a computer the game makes its world on its other threads: 6 while one plays, 14 behind a loading screen. In a page it has none: every job is done by the page's one thread, 6 ms a frame.
 
@@ -26,6 +26,16 @@ On a computer the game makes its world on its other threads: 6 while one plays, 
 
 **The game whole in a Worker** (its frame too, on a canvas handed over) would let it wait on locks, and a long frame would not hold the page. It costs more: the window's library (winit) knows only the page's thread, so every key and mouse move would be handed over by us.
 Not first: looked at again if the first way still holds the page.
+
+## How it is written
+
+On the branch `claude/browser-threads`, 2026-12-23, not built yet:
+
+- **A pool whose threads another starts** (`Pool::lives`, `base/src/jobs.rs`): what each does from start to end is handed over, and lived by a Worker (`site/page/hand.js`, `site::live`). On a computer the pool starts them itself, as before.
+- **As many as on a computer**: two left for the frame and the sound, half of the rest at work while one plays, all of them behind a loading screen (`Pool::shared_out`; a page is not told the whole cores, so two at once on each are counted).
+- **The locks the page's own thread may take** (`base::held`): tried again and again there, waited for everywhere else. They are seven: the jobs' answers and rooms, their times told, the reports' facts, two kinds of squares of land.
+- **What holds the card's things** (`desk::card::beside`): a world left let go of, a world beside made whole. In a page, done by the frame's thread at once: some 66 ms in a frame, to be spread over several.
+- **Not yet**: the world's making on a thread of its own, with the loading screen drawn meanwhile (`desk/src/coming.rs`); a job that fails stops its Worker, and the game with it.
 
 ## If they are not had
 
