@@ -34,6 +34,7 @@ fn here() -> Here {
         fits: Some(MapLevel::Ground),
         compass: Some(ui::ground::Compass { heading: 30.0, gate: Some((60.0, 4200.0)) }),
         loading: None,
+        tunnel: false,
     }
 }
 

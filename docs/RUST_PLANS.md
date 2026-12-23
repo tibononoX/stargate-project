@@ -21,6 +21,7 @@ The plan followed now, "Finishing the game" ([14](rust-plan/14-finishing-the-gam
 | Trees that bend, sag and fall | Trees that lean to the light and the wind, boughs that sag, fallen trunks laid along the ground | [phases](seeded-trees-plan/10-light-wind-and-weight.md#phases) | |
 | The new light | Everything lit the same way, the colours set once at the end, shade in the air between peaks; today's look kept behind a switch until the owner's yes | [steps](rust-plan/15-the-new-light/03-the-steps.md#the-steps), [in short](rust-plan/15-the-new-light.md) | Planned on 2026-12-23, its choices settled by the owner that day; nothing built: a phase of "Finishing the game". |
 | Flying better | The jumper: a better outside camera, speed that is felt and read, quicker displays, marks laid on the land | [phases](rust-plan/16-flying-better.md#the-phases), each phase's steps in its parts 3 to 7 | Agreed on 2026-12-23, the outside camera first; begins once the jumper's HUD is done. Nothing built. |
+| Where mountains stand | Ranges laid out as a planet's own: each its age and its shape, old ones across the continents, plains at their feet, valleys that drain | [steps](rust-plan/18-where-mountains-stand.md#the-steps-of-option-a), [in full](rust-plan/18-where-mountains-stand/02-the-steps.md#option-a-recommended-order-in-what-there-is) | Option A agreed on 2026-12-23, the planet's layout first: in "Finishing the game", "The land", before the owner's walk. Nothing built. |
 | The weather | Weather that is the same for everyone, by planet: clouds, rain, snow, fog, storms, seen from the ground to orbit, and heard | [phases](rust-weather-plan/12-phases.md) | After the new light and the suns: nothing is built before. |
 | Better land | Finer shapes, erosion, new grounds, tracks, caves | [items](rust-plan/08-better-land.md#the-answer) | Items 1, 3, 4, 6 and 7 done. 2 was measured, and not worth building then. |
 | Smooth edges, DLSS, crash reports | Edges smoothed over several frames, reports kept when the game stops, simpler menus, DLSS | [items](rust-plan/09-edges-and-crash-reports.md) | Items 1, 2, 3 and 5 done. DLSS comes with the finishing touches. |
@@ -36,4 +37,5 @@ Only those given to a session, and not finished.
 | Finishing the game | [phase by phase](rust-plan/14-finishing-the-game.md) |
 | The jumper's HUD | UI - Jumper HUD |
 | Flying better | UI - Jumper HUD |
+| Where mountains stand | Game - Rust conversion |
 | The Ascended Editor | Tool - Ascended Editor |
