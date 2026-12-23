@@ -120,11 +120,17 @@ changed by itself; the list and the small world in space, a mark picked from the
 
 Bettered: a mark or a place picked lets itself go once the jumper has come to it (60 m, 300 m), its brackets opening from it; one picked beside it stays.
 
-The fourth: the moon again; a red world by night and by day under a bright haze, most of it from the co-pilot's seat; the ground come down to at 32 m/s. What it showed wrong, mended (**not flown yet**):
+The fourth: the moon again; a red world by night and by day under a bright haze, most of it from the co-pilot's seat; the ground come down to at 32 m/s. What it showed wrong, mended, and seen so in the fifth:
 
 - from the co-pilot's seat, where the sill is higher, "The ground in 4 s" was written over the jumper's height, and the rail's light and the display's shaft were on the cabin: they keep to the sill as each seat has it;
 - going slowly, the ground was said 4 s away for as long as it took to come down to it (the way was read every 118 m): where it is met is found between two places read;
-- under a sky of bright haze the far side of the list was lost: its pane goes a little further, and panes are darker over such a sky, no darker over a blue one or by night.
+- under a sky of bright haze the far side of the list was lost: its pane goes a little further.
+
+The fifth, the same red world, from the co-pilot's seat above all: a mark come to at 32 m/s is let go at 60 m and its brackets open, as meant. What it showed wrong, mended (**not flown yet**):
+
+- from the co-pilot's seat all is laid the other way about, but not what was asked: the ring went left when pushed right, and the list's icons the same; one's head turned the small pictures the wrong way;
+- from there too, the lines over the small land and over the small world (the way it goes, where it meets the ground, the gate) were laid the wrong way about over them, away from the small jumper;
+- going down, it told to climb 3,960 m to clear flat land: it tells what it must climb to clear what is ahead flying level, and "level off to clear it" where that is enough.
 
 To ask the owner, as they would change what was approved: one's own marks named; the land pointed at while it hovers; a faint shade behind the key hints, hard to read over the sunlit panel.
 

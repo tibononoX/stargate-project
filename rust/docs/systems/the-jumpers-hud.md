@@ -74,7 +74,7 @@ The hologram's picture (`holo.rs`, a pass of its own before the frame, as the su
 by their pictures (`holocards`: a square turned to the eye, its picture the nearest of the 12 x 12, lit by its surface), laid as a mark, four pixels read.
 The displays' solids (`solids.rs`, a pass of its own before the frame too, only while one shows any): a form's faces and edges lit by where they are turned (`solid`), a mesh laid on heights kept on the
 card (`solidLand`), the world's own land on a ball (`solidWorld`), all behind a line of light that forms them; a corner of their picture is a mark of its own kind, as the hologram's is.
-A display's pane is darker over land than over sky, asked of the depth at 96 places of it: 2.3 times, up to 3.7 where that land is as bright as snow or a moon's dust by day (`hud::over_land`, by the light the land sends up). Over a sky of bright haze it is up to 1.8 times as dark as over a blue one (`hud::over_sky`, by the light the sky sends down).
+A display's pane is darker over land than over sky, asked of the depth at 96 places of it: 2.3 times, up to 3.7 where that land is as bright as snow or a moon's dust by day (`hud::over_land`, by the light the land sends up).
 
 ## What is modular
 

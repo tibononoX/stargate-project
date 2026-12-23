@@ -14,7 +14,7 @@ pub const MOST: usize = 8192;
 pub const CORNERS: usize = 128;
 
 /// What its pass is told each frame (`hud.wgsl`): the window, px; a pixel's way from the eye a pixel off the middle (one over the focal length); how
-/// bright it all is; how many marks, how many corners the glass's outline has; how many times as dark a display's pane is over land and over the sky; the pane's plane in the eye's frame (right, up, ahead; m): where its
+/// bright it all is; how many marks, how many corners the glass's outline has; how many times as dark a display's pane is over land; the pane's plane in the eye's frame (right, up, ahead; m): where its
 /// reckoning begins, its way across and up it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
@@ -26,7 +26,7 @@ pub struct Block {
     pub marks: u32,
     pub outline: u32,
     pub over_land: f32,
-    pub over_sky: f32,
+    pub pad: f32,
     pub origin: [f32; 4],
     pub across: [f32; 4],
     pub up: [f32; 4],

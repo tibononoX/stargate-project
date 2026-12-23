@@ -333,9 +333,13 @@ impl Small {
         h.p.solid([a, b, c], (uv(px, py), uv(px + pw, py + ph)), h.a as f32);
     }
     /// Where a point of a corner is on the sheet, the corner laid with its top left there.
-    pub fn over(h: &Hand<'_>, room: Room, [x, y]: P2, [a, b]: P2) -> P2 {
+    pub fn over(h: &Hand<'_>, room: Room, at: P2, p: P2) -> P2 {
+        Self::from(h.s.side, room, at, p)
+    }
+    /// The same from the seat on that side: from the co-pilot's the sheet is turned about, the corner itself is not.
+    pub fn from(side: f64, room: Room, [x, y]: P2, [a, b]: P2) -> P2 {
         let [_, _, w, _] = room.at();
-        [if h.s.side > 0.0 { x + a } else { x + w - a }, y + b]
+        [if side > 0.0 { x + a } else { x + w - a }, y + b]
     }
 
     fn solid(&mut self, s: Solid) -> Option<u32> {

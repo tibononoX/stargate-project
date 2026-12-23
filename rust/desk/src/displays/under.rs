@@ -73,7 +73,7 @@ pub struct Below<'a> {
 }
 
 /// The way ahead: how long a strip (m); how fast along it, m/s; where it meets the ground and in how long (m, s); the highest it passes in the strip (how far, how high, m); by
-/// how much it clears it all; how much higher it must go to clear what is within `NEEDED`.
+/// how much it clears it all; how much higher it must be, going level or as it climbs, to clear what is within `NEEDED`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Strip {
     pub long: f64,
@@ -101,7 +101,8 @@ fn strip(long: f64, v: f64, [high, climb]: P2, ground: &dyn Fn(f64) -> f64) -> S
             s.clear = s.clear.min(w - h);
         }
         if d < NEEDED {
-            s.need = s.need.max(h + CLEAR - w);
+            // (Going down, as if it were level: from its way down it would be told to climb thousands of metres over flat land.)
+            s.need = s.need.max(h + CLEAR - (high + d * climb.max(0.0)));
         }
         if s.hits.is_none() && v > SLOW && h > w - near {
             // (Where between the last place and this: a place every hundred metres was the same four seconds all the way down, going slowly.)
@@ -422,10 +423,8 @@ fn flight(
     }
     small.lay(h, Room::Under, AT);
     let ground = |d: f64, a: f64| s.ahead.high(g, d, a).map_or(low, |q| q.0);
-    let at = |x: f64, y: f64, d: f64| {
-        let q = view.point(put(x, y, d));
-        [AT[0] + q[0], AT[1] + q[1]]
-    };
+    let side = h.s.side;
+    let at = |x: f64, y: f64, d: f64| Small::from(side, Room::Under, AT, view.point(put(x, y, d)));
     h.alpha(come_all(form), |h| {
         const N: usize = 61;
         let d = |i: usize| mix(0.1 * k, end, i as f64 / (N - 1) as f64);
@@ -463,10 +462,11 @@ fn flight(
                 h.mark([x, y - 15.0], kind, if chosen { GOLD } else { WHITE }, 0.7, (1.0, 4.0));
             }
         });
-        let q = view.point([ASIDE, -0.05, -0.5 * LONG]);
+        // (On the right of the strip from either seat.)
+        let [x, y] = Small::from(side, Room::Under, AT, view.point([ASIDE, -0.05, -0.5 * LONG]));
         let mut w = Words::default();
         let _ = if long < 10_000.0 { write!(w, "{:.1} km", 0.0005 * long) } else { write!(w, "{:.0} km", 0.0005 * long) };
-        h.word([AT[0] + q[0] + 12.0, AT[1] + q[1] + 6.0], w.as_str(), &Say::of(10.5, PALE).op(0.9));
+        h.word([x + 12.0 * side, y + 6.0], w.as_str(), &Say::of(10.5, PALE).op(0.9).to(if side > 0.0 { Align::Start } else { Align::End }));
     });
     told(s, (g, strip, climb), look.min(end), looks, t, b)
 }
@@ -493,9 +493,13 @@ fn told(s: &State, (g, strip, climb): (&Going, &Strip, f64), look: f64, looks: b
         let _ = write!(f.lines[0].0, " · ");
         distance_on(d, &mut f.lines[0].0);
         f.lines[0].1 = PALE;
-        let _ = write!(f.lines[1].0, "climb ");
-        tall((strip.need / 10.0).ceil() * 10.0, &mut f.lines[1].0);
-        let _ = write!(f.lines[1].0, " to clear it");
+        if strip.need < 1.0 {
+            let _ = write!(f.lines[1].0, "level off to clear it");
+        } else {
+            let _ = write!(f.lines[1].0, "climb ");
+            tall((strip.need / 10.0).ceil() * 10.0, &mut f.lines[1].0);
+            let _ = write!(f.lines[1].0, " to clear it");
+        }
         f.lines[1].1 = CYAN;
     } else {
         let _ = write!(f.name, "{}", covered(s, g, 0.0));
@@ -532,7 +536,7 @@ mod tests {
         assert_eq!((s.hits, s.clear, s.top[1], s.need), (None, 500.0, 100.0, 0.0));
         let s = strip(20_000.0, 200.0, [600.0, -0.05], &flat);
         let [d, after] = s.hits.expect("met");
-        assert!((d - 9_800.0).abs() < 0.5 && (after - d / 200.0).abs() < 1e-9, "{d}");
+        assert!((d - 9_800.0).abs() < 0.5 && (after - d / 200.0).abs() < 1e-9 && s.need == 0.0, "{d}, {}", s.need);
         // (Slowly and low: told truly all the way down, not by the hundred metres.)
         for high in [140.0, 120.0, 110.0, 104.0] {
             let [d, _] = strip(20_000.0, 32.0, [high, -0.5], &flat).hits.expect("met");

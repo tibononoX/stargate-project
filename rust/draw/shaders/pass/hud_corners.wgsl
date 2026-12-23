@@ -1,6 +1,6 @@
 //! uses: bound, hud
 
-// A display's pane over land is `hud.over_land` times as dark, over the sky `hud.over_sky`: sunlit leaves are bright and busy, the sky even.
+// A display's pane over land is `hud.over_land` times as dark as over sky: sunlit leaves are bright and busy, the sky even.
 // How much of what is behind a box of the window (left, top, right, bottom; px) is land, 0 to 1: asked at 96 places of it, those the cabin hides (nearer
 // than 3 m) left out. One answer for the whole pane, so that no leaf's edge is drawn on it.
 fn landBehind_(b: vec4f) -> f32 {
@@ -62,7 +62,7 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     let sides = hudMarks[4u * i + 2u];
     px = mix(mix(m0.xy, m0.zw, s.x), mix(m1.xy, m1.zw, s.x), s.y);
     local = s;
-    darker = mix(hud.over_sky, hud.over_land, landBehind_(vec4f(sides.x, m0.y - m3.z, sides.y, m0.y + m3.w)));
+    darker = mix(1.0, hud.over_land, landBehind_(vec4f(sides.x, m0.y - m3.z, sides.y, m0.y + m3.w)));
   } else if (m3.x > 8.5) {
     // (A letter drawn larger or smaller than it was made: its box on the window, and in its picture.)
     px = m0.xy + s * m0.zw;
@@ -85,7 +85,7 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
     local = s * select(m1.zw, vec2f(length(m0.zw - m0.xy), length(m1.xy - m0.xy)), m3.x > 3.5);
     if (m3.x > 4.5) {
-      darker = mix(hud.over_sky, hud.over_land, landBehind_(vec4f(m1.z, m0.y - m3.z, m1.w, m0.y + m3.w)));
+      darker = mix(1.0, hud.over_land, landBehind_(vec4f(m1.z, m0.y - m3.z, m1.w, m0.y + m3.w)));
     }
   }
   let way = vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0);

@@ -128,6 +128,8 @@ pub struct Displays {
     /// Its mode, the last frame; the planet's radius, m.
     mode: Option<Mode>,
     radius: f64,
+    /// 1 from the pilot's seat; -1 from the co-pilot's, where all is laid the other way about: a way to the left asked there is one to the right of the sheet.
+    side: f64,
     wrong: Wrong,
     keys: [Words; 3],
     /// The cursor, while it is out (window px); where it is on the sheet; that it moved since the last frame, that it clicked.
@@ -156,6 +158,7 @@ impl Default for Displays {
             ready: false,
             mode: None,
             radius: 0.0,
+            side: 1.0,
             wrong: Wrong::default(),
             keys: [Words::default(); 3],
             pointer: None,
@@ -251,8 +254,8 @@ impl Displays {
         }
         if self.called.ringing() {
             match asked.stick {
-                Some([x, y]) => self.called.pushed([x * 60.0, y * 60.0]),
-                None if asked.pushed != [0.0; 2] => self.called.push(asked.pushed),
+                Some([x, y]) => self.called.pushed([self.side * x * 60.0, y * 60.0]),
+                None if asked.pushed != [0.0; 2] => self.called.push([self.side * asked.pushed[0], asked.pushed[1]]),
                 None => {}
             }
         }
@@ -261,8 +264,8 @@ impl Displays {
         if self.called.ringing() {
             match a {
                 Act::Key(down) => self.called.key(down),
-                Act::Left => self.called.pushed([-40.0, 0.0]),
-                Act::Right => self.called.pushed([40.0, 0.0]),
+                Act::Left => self.called.pushed([-40.0 * self.side, 0.0]),
+                Act::Right => self.called.pushed([40.0 * self.side, 0.0]),
                 Act::Down => self.called.pushed([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
                 Act::Do | Act::Done | Act::One(_) => {}
@@ -302,7 +305,7 @@ impl Displays {
             return;
         }
         match self.called.hand {
-            Icon::Go => self.go.aside(by as isize),
+            Icon::Go => self.go.aside((self.side * by) as isize),
             Icon::Ship => self.ship.turned(by),
             Icon::Under => self.under.aside(by),
         }
@@ -346,7 +349,7 @@ impl Displays {
         let dt = self.last.replace(now).map_or(0.0, |was| (now - was).as_secs_f64()).min(LONGEST);
         let rests = *self.rests.get_or_insert_with(|| [Rest::of(plane, &rails[0]), Rest::of(plane, &rails[1])]);
         let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
-        self.mode = Some(f.mode);
+        (self.mode, self.side) = (Some(f.mode), sheet.side);
         self.asked(asked);
         self.pointing(&sheet);
         self.wrong = wrong(f);
@@ -391,7 +394,7 @@ impl Displays {
     fn aim(&self, sheet: &Sheet<'_>) -> P2 {
         let l = sheet.size();
         let at = self.pointed.or_else(|| sheet.point([0.5 * l[0], 0.5 * l[1]])).unwrap_or([0.5 * PICTURE[0], 0.5 * PICTURE[1]]);
-        [((at[0] / PICTURE[0] - 0.5) * 0.5).clamp(-0.25, 0.25), ((at[1] / PICTURE[1] - 0.5) * 0.4).clamp(-0.2, 0.2)]
+        [sheet.side * ((at[0] / PICTURE[0] - 0.5) * 0.5).clamp(-0.25, 0.25), ((at[1] / PICTURE[1] - 0.5) * 0.4).clamp(-0.2, 0.2)]
     }
     fn later(&mut self, dt: f64, f: &Flown<'_>, head: P2) {
         self.now += dt;
@@ -670,6 +673,18 @@ mod tests {
         d.asked(&told);
         assert_eq!(d.called.ring.way, Some(Icon::Go));
         (told.stick, told.pushed) = (None, [90.0, 0.0]);
+        d.asked(&told);
+        assert_eq!(d.called.ring.way, Some(Icon::Ship));
+        // (From the co-pilot's seat the list is on the right, the jumper on the left.)
+        d.side = -1.0;
+        for (way, out) in [(Act::Right, Icon::Go), (Act::Left, Icon::Ship), (Act::Down, Icon::Under)] {
+            d.act(way);
+            assert_eq!(d.called.ring.way, Some(out));
+        }
+        told.stick = Some([0.9, 0.1]);
+        d.asked(&told);
+        assert_eq!(d.called.ring.way, Some(Icon::Go));
+        (told.stick, told.pushed) = (None, [-90.0, 0.0]);
         d.asked(&told);
         assert_eq!(d.called.ring.way, Some(Icon::Ship));
         d.let_go();

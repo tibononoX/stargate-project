@@ -37,6 +37,8 @@ struct Held {
     at: P2,
     r: f64,
     radius: f64,
+    /// Which seat it is seen from (`Sheet::side`).
+    side: f64,
 }
 impl Held {
     /// A way of the world, as the picture has it.
@@ -46,7 +48,7 @@ impl Held {
     /// Where a place is (m from the world's middle), points of the sheet; whether the ball is not before it.
     fn put(&self, p: V3) -> (P2, bool) {
         let q = self.way(p).map(|v| v * self.r / self.radius);
-        ([AT[0] + self.at[0] + q[0], AT[1] + self.at[1] - q[1]], q[2] > 0.0 || q[0].hypot(q[1]) > self.r)
+        (Small::from(self.side, Room::Under, AT, [self.at[0] + q[0], self.at[1] - q[1]]), q[2] > 0.0 || q[0].hypot(q[1]) > self.r)
     }
 }
 /// How far round the world the path goes, radians.
@@ -82,7 +84,7 @@ pub fn globe(h: &mut Hand<'_>, small: &mut Small, [reach, look]: P2, form: f64, 
     let to = path.map_or(b.going, |w| core::array::from_fn(|c| w.points[1].at[c] - w.points[0].at[c]));
     let way = all([(to, 1.0), (up, -dot(to, up)), ([0.0; 3], 0.0)]);
     let way = if dot(way, way) > 1e-6 { unit(way) } else { super::heights::level(up)[0] };
-    let held = Held { world: [up, way, cross(up, way)], seen: [p, q, cross(p, q)], at, r, radius: b.place.globe.radius };
+    let held = Held { world: [up, way, cross(up, way)], seen: [p, q, cross(p, q)], at, r, radius: b.place.globe.radius, side: h.s.side };
     let turned = core::array::from_fn(|c| all([0, 1, 2].map(|k| (held.world[k], held.seen[k][c]))));
     let deep = k((r - 156.0) / 300.0);
     let world = World {
@@ -263,10 +265,13 @@ mod tests {
     fn the_ball_is_held_as_it_is_outside() {
         let p = unit([-0.42, 0.80, 0.43]);
         let q = unit(all([([0.93, 0.30, 0.02], 1.0), (p, -dot(p, [0.93, 0.30, 0.02])), ([0.0; 3], 0.0)]));
-        let held = Held { world: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], seen: [p, q, cross(p, q)], at: [240.0, 174.0], r: 150.0, radius: R };
+        let held = Held { world: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], seen: [p, q, cross(p, q)], at: [240.0, 174.0], r: 150.0, radius: R, side: 1.0 };
         let ((me, on), (next, _)) = (held.put([R, 0.0, 0.0]), held.put([R * 0.99, 0.14 * R, 0.0]));
         assert!(on && next[0] > me[0] && me[1] < AT[1] + 174.0);
         assert!(!held.put([-R, 0.0, 0.0]).1 && held.put([0.0, 0.0, 9.0 * R]).1);
+        // (From the co-pilot's seat, its sheet turned about: at the same place of the window, as the ball is.)
+        let other = Held { side: -1.0, ..held };
+        assert!((other.put([R, 0.0, 0.0]).0[0] + me[0] - super::super::sheet::PICTURE[0]).abs() < 1e-9);
     }
     /// A line that leaves its corner stops at its side.
     #[test]
