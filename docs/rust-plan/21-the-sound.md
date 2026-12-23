@@ -14,6 +14,7 @@ what should each biome sound like etc (that'll bring the audio tuner tool to the
 | [05-each-sound-from-its-place.md](21-the-sound/05-each-sound-from-its-place.md) | Localized: what the map knows and the sound is not told; three distances; each kind of thing from its place; what hides; crossing an edge; the cost |
 | [06-the-steps.md](21-the-sound/06-the-steps.md) | The order (the tuner first), how a step is judged, steps S1 to S11 with what the owner hears and their hours, the line with the weather's sound, the browser version |
 | [07-risks-ear-choices.md](21-the-sound/07-risks-ear-choices.md) | What this research did not do, what is needed from the game, the risks, what only the owner's ear can judge, the owner's nine choices, the sources |
+| [08-the-recordings.md](21-the-sound/08-the-recordings.md) | The list of recordings asked for (steps, songs, calls, far beasts, frogs, leaves): each one's page, licence, length, weight; what was left out and why. **Waits for the owner's yes; none fetched** |
 | [the audio tuner](../ascended-editor-plan/10-the-audio-tuner.md) | The tool that comes first, in the Ascended Editor: hear any cover, hour and weather, a layer alone, today's beside propositions, measured |
 
 ## In short
