@@ -8,10 +8,12 @@ use serde_json::{Value, json};
 
 use super::paces::Times;
 use super::runs::{End, Late, Point, Run, parts};
-use super::{lines, text, whole, yes};
+use super::{text, whole, yes};
 
 /// How many are kept, the newest; how many of one's points: a curve has no more marks.
-const MOST: usize = 1000;
+pub const MOST: usize = 1000;
+/// So many, and they are gone through again.
+pub const MANY: usize = MOST + MOST / 4;
 pub const MARKS: usize = 160;
 /// What each run may have to tell of itself, in the order kept.
 const FACTS: [&str; 5] = ["Fault", "Card", "Driver", "Settings", "Build"];
@@ -98,15 +100,17 @@ pub fn run(v: &Value) -> Option<Run> {
 
 /// Those kept, by their files; the file made again, the newest alone, once a quarter over what it holds.
 pub fn read(file: &Path) -> BTreeMap<PathBuf, Arc<Run>> {
-    let told = lines(file);
-    let mut all: BTreeMap<PathBuf, (Arc<Run>, &Value)> = told.iter().filter_map(|v| run(v).map(|r| (r.path.clone(), (Arc::new(r), v)))).collect();
+    // (A line at a time: a thousand of them, taken apart, are far more than the runs they tell.)
+    let page = std::fs::read_to_string(file).unwrap_or_default();
+    let one = |l| Some((run(&serde_json::from_str(l).ok()?)?, l));
+    let mut all: BTreeMap<PathBuf, (Arc<Run>, &str)> = page.lines().filter_map(one).map(|(r, l)| (r.path.clone(), (Arc::new(r), l))).collect();
     if all.len() > MOST {
-        let mut at: Vec<i64> = all.values().map(|r| r.0.at).collect();
+        let mut at: Vec<i64> = all.values().map(|r| r.0.last).collect();
         at.sort_unstable();
         let from = at[at.len() - MOST];
-        all.retain(|_, r| r.0.at >= from);
+        all.retain(|_, r| r.0.last >= from);
     }
-    if told.len() > MOST + MOST / 4 {
+    if page.lines().count() > MANY {
         let page: String = all.values().map(|r| format!("{}\n", r.1)).collect();
         let new = file.with_extension("new");
         // (Failed, the old one stays, whole.)

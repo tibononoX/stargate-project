@@ -16,7 +16,7 @@ use crate::clock::{HOUR, MINUTE, stamp};
 const PIECE: u64 = 4 << 20;
 const LOOK: u64 = 96 << 20;
 const FOLDERS: i64 = 30_000;
-const KEEP: i64 = 2 * MINUTE;
+const KEEP: i64 = 10 * MINUTE;
 /// A record not touched for this long is opened only if its folder says it has grown.
 const QUIET: i64 = HOUR;
 

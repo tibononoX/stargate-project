@@ -1,6 +1,9 @@
 //! The reader: a thread that looks at what is kept, by slow beats, and sends what is shown when it has changed. Between two looks it sleeps; with
 //! the window unseen it looks once a minute, for its title alone.
+use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use crate::clock::{Clock, MINUTE, now};
@@ -42,18 +45,46 @@ pub struct Want {
     pub tokens: Option<Span>,
 }
 
+/// What asks git, in a thread of its own: git comes after everything else that runs, so a build holds it up for seconds, and the rest never waits for it.
+#[derive(Default)]
+struct Beside<T> {
+    /// (Empty while it asks.)
+    kept: T,
+    asks: Option<JoinHandle<T>>,
+}
+impl<T: Default + Send + 'static> Beside<T> {
+    /// Asks, unless it still does.
+    fn ask(&mut self, does: impl FnOnce(&mut T) + Send + 'static) {
+        if self.asks.is_none() {
+            let mut kept = std::mem::take(&mut self.kept);
+            self.asks = Some(std::thread::spawn(move || {
+                does(&mut kept);
+                kept
+            }));
+        }
+    }
+    /// What it was told, once it has been; `waits`: however long it takes.
+    fn told(&mut self, waits: bool) -> Option<&T> {
+        let done = self.asks.take_if(|a| waits || a.is_finished())?;
+        self.kept = done.join().unwrap_or_default();
+        Some(&self.kept)
+    }
+}
+
 /// Everything read, each kept until its own next look.
 #[derive(Default)]
 pub struct Reader {
+    /// Git is not waited for, but at the first look: what it says comes at a later one.
+    beside: bool,
     want: Want,
-    written: written::Reading,
+    written: (Beside<written::Reading>, BTreeMap<PathBuf, Vec<String>>),
     clock: Clock,
     looked: [i64; 3],
     /// When the words were last made.
     said: i64,
     turns: (turns::Reading, Turns),
     sessions: (sessions::Reading, Vec<Session>),
-    git: (git::Reading, Trunk),
+    git: (Beside<git::Reading>, Trunk),
     told: (told::Reading, Told),
     tokens: (tokens::Reading, Tokens),
     issues: (issues::Reading, Vec<Issue>),
@@ -92,8 +123,14 @@ impl Reader {
         };
         let (people, git, machine) = (due(0, SESSIONS), due(1, GIT), due(2, MACHINE));
         let mut new = taken(&mut self.turns.1, self.turns.0.read(&place.turns, now));
-        if git && *self.git.0.read(&place.repo) != self.git.1 {
-            let trunk = self.git.0.read(&place.repo).clone();
+        let waits = !self.beside || self.said == 0 && self.git.1 == Trunk::default();
+        if git {
+            let repo = place.repo.clone();
+            self.git.0.ask(move |g| {
+                g.read(&repo);
+            });
+        }
+        if let Some(trunk) = self.git.0.told(waits).map(git::Reading::trunk).filter(|t| **t != self.git.1).cloned() {
             (self.bugs, self.later, self.budgets) = (docs::bugs(&trunk.bugs), docs::later(&trunk.later), docs::budgets(&trunk.budgets));
             self.git.1 = trunk;
             new = true;
@@ -122,7 +159,11 @@ impl Reader {
         }
         if self.want.folders > 0 {
             let trees = branches::looked(&self.git.1, &self.sessions.1, now);
-            new |= self.written.read(&trees.iter().map(std::path::PathBuf::as_path).collect::<Vec<_>>(), now, self.want.folders);
+            let most = self.want.folders;
+            self.written.0.ask(move |w| w.read(&trees, now, most));
+        }
+        if let Some(w) = self.written.0.told(!self.beside) {
+            new |= taken(&mut self.written.1, w.files().clone());
         }
         let told = self.told.0.read(&place.told);
         if *told != self.told.1 {
@@ -144,7 +185,7 @@ impl Reader {
             turns: &self.turns.1,
             sessions: &self.sessions.1,
             trunk: &self.git.1,
-            written: self.written.files(),
+            written: &self.written.1,
             issues: &self.issues.1,
             logs: &self.logs.1,
             runs: &self.runs.1,
@@ -165,7 +206,7 @@ impl Reader {
 
 /// Reads until the window is gone (`ask` hung up): what `ask` says, look now, and at what is wanted from then on. `send` is given each view that differs from the last.
 pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
-    let mut reader = Reader::default();
+    let mut reader = Reader { beside: true, ..Reader::default() };
     let mut last: Option<View> = None;
     let mut looked = 0;
     loop {
