@@ -59,6 +59,8 @@ pub struct Shade {
     pub draws: bool,
     /// Whether what is there is yet to be drawn again: its pieces not all there, or the eye gone on since, too soon after the last.
     pub owes: bool,
+    /// Whether the card lacks what draws it yet, as `Land::lacks`: it is owed till then, never drawn.
+    pub lacks: bool,
 }
 /// The light it is thrown by: the way to it as the land lies under the eye, how bright; a pixel's width straight below, m; the time, s.
 pub struct By {
@@ -129,6 +131,9 @@ impl Shade {
                 (draws, if draws { !whole } else { !l.whole || moved })
             }
         };
+        if self.lacks {
+            (self.draws, self.owes) = (false, true);
+        }
         self.quarters.clear();
         if self.draws {
             let pole = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|v| g.to_map(v)[1]);

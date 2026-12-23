@@ -138,8 +138,8 @@ impl Programs {
         Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen, since: None }
     }
 
-    /// Asked for again wherever its text is not the one it was made from, the longest first, which take the longest; those another draws for
-    /// meanwhile left for later (`more`). Answers how many were asked.
+    /// Asked for again wherever its text is not the one it was made from: what the land is made with, then the longest first, which take the longest;
+    /// those another draws for meanwhile left for later (`more`). Answers how many were asked.
     pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
         let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
         let mut orders = Vec::new();
@@ -169,7 +169,7 @@ impl Programs {
                 orders.push((k, order));
             }
         }
-        orders.sort_by_key(|(_, o)| std::cmp::Reverse(o.texts.long()));
+        orders.sort_by_key(|(_, o)| (!crate::ground::MADE_WITH.contains(&o.base), std::cmp::Reverse(o.texts.long())));
         let asked = orders.len();
         if !self.waiting() {
             self.since = Some((Instant::now(), pool.at_work()));
