@@ -208,7 +208,7 @@ impl Flown {
         // (On a job's thread, its woods with it: the frame does not wait for that.)
         let new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
         let was_woods = std::mem::replace(&mut self.forest, new_woods);
-        drop(pool.ask(Need::Ahead, move |_| drop((was_drawn, was_woods))));
+        drop(crate::card::beside(pool, Need::Ahead, move || drop((was_drawn, was_woods))));
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());

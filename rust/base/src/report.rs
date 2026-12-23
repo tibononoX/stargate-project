@@ -4,6 +4,8 @@ use std::sync::Mutex;
 
 use web_time::Instant;
 
+use crate::held::held;
+
 /// How long a line of the log may be, in bytes: the rest of it is cut.
 const LONG: usize = 120;
 const WORDS: usize = LONG / 8;
@@ -69,7 +71,7 @@ impl Black {
     }
     /// A fact of the run (its world, its card, a setting): said again, it is the new one. Not in a frame: it asks for memory.
     pub fn fact(&self, name: &'static str, is: impl Into<String>) {
-        let Ok(mut facts) = self.facts.lock() else { return };
+        let Ok(mut facts) = held(&self.facts) else { return };
         let is = is.into();
         match facts.iter_mut().find(|f| f.0 == name) {
             Some(f) => f.1 = is,
@@ -78,14 +80,14 @@ impl Black {
     }
     /// The facts said so far, and how long it has run.
     pub fn facts(&self) -> Vec<(&'static str, String)> {
-        self.facts.lock().map(|f| f.clone()).unwrap_or_default()
+        held(&self.facts).map(|f| f.clone()).unwrap_or_default()
     }
     pub fn ran(&self) -> core::time::Duration {
         self.began.elapsed()
     }
     /// The frame's passes, in the order they are drawn: `pass` then tells one by its number.
     pub fn passes(&self, names: impl IntoIterator<Item = impl Into<String>>) {
-        if let Ok(mut passes) = self.passes.lock() {
+        if let Ok(mut passes) = held(&self.passes) {
             *passes = names.into_iter().map(Into::into).collect();
         }
     }

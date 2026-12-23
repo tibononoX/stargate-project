@@ -56,7 +56,7 @@ impl Ahead {
             None => {
                 if let Some(asked) = self.scene.whole_asked() {
                     let device = card.device.clone();
-                    self.making_whole = Some(pool.ask(Need::Ahead, move |_| asked.make(&device)));
+                    self.making_whole = Some(crate::card::beside(pool, Need::Ahead, move || asked.make(&device)));
                     return Ok(None);
                 }
                 None

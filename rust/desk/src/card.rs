@@ -1,10 +1,23 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
+use base::jobs::{Asked, Need, Pool};
 use winit::window::Window;
 
 use crate::files::dxc;
 use crate::told::By;
+
+/// What makes or lets go of the card's things, done on a job's thread. In a page with threads those things stay with the thread that made them
+/// (docs/systems/the-page.md): done here, at once.
+#[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
+#[track_caller]
+pub fn beside<T: Send + 'static>(pool: &Pool, need: Need, f: impl FnOnce() -> T + Send + 'static) -> Asked<T> {
+    pool.ask(need, move |_| f())
+}
+#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
+pub fn beside<T>(_: &Pool, _: Need, f: impl FnOnce() -> T) -> Asked<T> {
+    Asked::there(f())
+}
 
 #[derive(Clone)]
 pub struct Card {

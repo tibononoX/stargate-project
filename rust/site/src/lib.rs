@@ -3,8 +3,10 @@
 #![cfg(target_arch = "wasm32")]
 use std::cell::RefCell;
 use std::path::PathBuf;
+use std::sync::Mutex;
 
-use base::jobs::Pool;
+use base::held::held;
+use base::jobs::{Life, Pool};
 use desk::card::Card;
 use desk::reports::Reports;
 use desk::told::Told;
@@ -20,6 +22,18 @@ const WORLD: &str = "--world=3000";
 #[derive(Default)]
 pub struct Starting {
     clips: Clips,
+    pool: Option<Pool>,
+}
+
+/// The lives of its jobs' threads, till a Worker takes each (`live`): the memory they share is all that the page and they have in common.
+static LIVES: Mutex<Vec<Life>> = Mutex::new(Vec::new());
+/// A Worker's: one of them lived, to the game's end.
+#[wasm_bindgen]
+pub fn live() {
+    let life = held(&LIVES).ok().and_then(|mut l| l.pop());
+    if let Some(life) = life {
+        life();
+    }
 }
 
 #[wasm_bindgen]
@@ -34,6 +48,23 @@ impl Starting {
             Ok((pcm, rate)) => self.clips.add(name, pcm, rate),
             Err(e) => said(&format!("sound: {name}: {e}")),
         }
+    }
+    /// Its jobs' threads, on a computer that runs so many at once: how many Workers are to call `live` before the game starts. None, if it was built
+    /// without them (tools/web.ps1): its jobs are then done by the page's own thread.
+    pub fn hands(&mut self, at_once: usize) -> usize {
+        if !cfg!(target_feature = "atomics") {
+            return 0;
+        }
+        // (A page is not told the whole cores: two at once on each, as most have.)
+        let [always, more] = Pool::shared_out(at_once / 2, at_once);
+        let (pool, lives) = Pool::lives(always, more);
+        self.pool = Some(pool);
+        let many = lives.len();
+        // (The last is taken first: those that always work.)
+        if let Ok(mut all) = held(&LIVES) {
+            all.extend(lives.into_iter().rev());
+        }
+        many
     }
 }
 
@@ -53,7 +84,7 @@ pub async fn start(starting: Starting, mut args: Vec<String>, canvas: web_sys::H
     }));
     let card = Card::for_canvas(canvas.clone()).await?;
     let page = Page { canvas, card: RefCell::new(Some(card)), clips: RefCell::new(Some(starting.clips)) };
-    let pool = Pool::for_this_computer();
+    let pool = starting.pool.unwrap_or_else(Pool::for_this_computer);
     let opened = desk::window::Opened { told, root: PathBuf::from("."), folder: PathBuf::new(), pool, reports, began };
     desk::window::open(opened, page)?;
     Ok(())

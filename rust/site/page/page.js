@@ -1,6 +1,8 @@
 // The page round the game (docs/systems/the-page.md): Chromium alone, the game's code and its sound's clips fetched, then Play.
 // The page's own words in its address, not the game's: ?faults (see below), ?play (started at once, its sound silent till a click).
 const OWN = ['faults', 'play'];
+// Each of its other threads' stack, bytes: as large as a computer's that makes a world.
+const STACK = 8 << 20;
 const $ = (id) => document.getElementById(id);
 const state = (text) => { $('state').textContent = text; };
 const firefox = /firefox|fxios/i.test(navigator.userAgent);
@@ -29,6 +31,17 @@ if (new URLSearchParams(location.search).has('faults') && navigator.gpu) {
   };
 }
 
+// The game's other threads: Workers on its memory, each up before the game starts. None, if it was built without them (tools/web.ps1).
+async function hands(site, many) {
+  const told = { module_or_path: site.default.__wbindgen_wasm_module, memory: window.game.memory, thread_stack_size: STACK };
+  await Promise.all(Array.from({ length: many }, () => new Promise((up, fails) => {
+    const w = new Worker('hand.js', { type: 'module' });
+    w.onmessage = up;
+    w.onerror = (e) => { state(`One of its threads stopped: ${e.message}`); fails(new Error(e.message)); };
+    w.postMessage(told);
+  })));
+}
+
 async function load() {
   const from = performance.now();
   const [site, clips] = await Promise.all([
@@ -52,6 +65,8 @@ async function load() {
     const args = [...new URLSearchParams(location.search)].filter(([k]) => !OWN.includes(k)).map(([k, v]) => (v ? `--${k}=${v}` : `--${k}`));
     const begun = performance.now();
     try {
+      window.game.hands = starting.hands(navigator.hardwareConcurrency || 4);
+      await hands(site, window.game.hands);
       await site.start(starting, args, $('game'));
       window.started = { ms: Math.round(performance.now() - begun) };
       $('start').remove();
