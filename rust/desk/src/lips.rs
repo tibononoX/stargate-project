@@ -223,10 +223,10 @@ mod tests {
         let mut b = Mounds_::zeroed();
         block(&mut all, [0.0, 0.0], &mut b);
         let top = SUNK * 0.1 * 1.5 + BY * 0.5 * 1.5 * 0.75;
-        // (At its flank and at its end, as high; a step away, lower; three metres away, none.)
-        for (way, edge) in [([1.0, 0.0], 0.75), ([0.0, 1.0], 0.375)] {
+        // (Highest at its flank, half as high at its end, whose lip starts farther under it; a step away, lower; three metres away, none.)
+        for (way, edge, least) in [([1.0, 0.0], 0.75, 0.5), ([0.0, 1.0], 0.375, 0.8)] {
             let at = |d: f64| high_at(&b, [3.0 + way[0] * (edge + d), -2.0 + way[1] * (edge + d)]);
-            assert!(at(0.0) > 0.6 * top && at(0.0) <= 1.05 * top, "{way:?}: {} of {top}", at(0.0));
+            assert!(at(0.0) > least * top && at(0.0) <= 1.05 * top, "{way:?}: {} of {top}", at(0.0));
             assert!(at(0.2) < at(0.0) && at(0.4) < at(0.2) && at(3.0) == 0.0, "{way:?}");
         }
     }

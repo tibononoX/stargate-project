@@ -118,8 +118,8 @@ fn the_gullies_slopes_are_near_their_heights() {
     assert!(half < 0.32 && whole < 0.52, "{half} {whole}");
 }
 
-/// Its mountains' spurs' slopes, written out by hand too, are as far off as their gullies' and for the same reason: their way down is taken as straight over
-/// a valley's width. They leave the land as high on the whole, a ridge higher over the valley beside it.
+/// Its mountains' spurs' slopes, written out by hand too, are a little nearer than its gullies' and off for the same reason: their way down is taken as straight
+/// over a valley's width. They leave the land as high on the whole, a ridge higher over the valley beside it.
 #[test]
 fn the_spurs_slopes_are_near_their_heights_and_leave_the_land_as_high() {
     let (none, lattices) = ranged();
@@ -127,7 +127,7 @@ fn the_spurs_slopes_are_near_their_heights_and_leave_the_land_as_high() {
     world.spurs_ = world::numbers::SPURS as f32;
     let ((half, most, whole), (.., was)) = (slopes_off(&world, &lattices), slopes_off(&none, &lattices));
     println!("with its spurs, off at the half {half:.3}, at nine tenths {most:.3}, on the whole {whole:.3}; without {was:.3}");
-    assert!(half < 0.6 && whole < 0.9, "{half} {whole}");
+    assert!(half < 0.32 && whole < 0.52, "{half} {whole}");
     // (Where all is mountains: how high on the whole, how far apart 1.2 km across, half from one spur to the next.)
     let measure = |w: &World_| {
         let mut s = State::new(w, &lattices);

@@ -128,6 +128,7 @@ struct Rise_ { h: f32, g: vec3f, sq: f32, way: vec3f, mx: f32, dmx: vec3f, s: f3
 // Its largest: its uplands, its ranges, its crests of 5.2 and 2.1 km; what the rest rises about in mean_.
 fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function, array<vec4f, 5>>, z: ptr<function, Rise_>) {
   let Jt: mat3x3f = transpose(J);
+  spurred_ = 1.0;
   if (land.y > 0.0) {
     let a: vec4f = crestFrom_((*W)[0], 9000.0, px, J);
     let ta: vec3f = Jt * a.yzw;
@@ -173,7 +174,7 @@ fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function
   // (Its spurs and side valleys down both sides of those: gullies.wgsl.)
   if (spurred) {
     var way: vec3f = (*z).way;
-    let cut: vec4f = spursOf(q, mx, px, &way);
+    let cut: vec4f = spursOf(q, mx * 2500.0 * 0.76 * kC * r * tC, mx, px, &way);
     (*z).way = way;
     (*z).h += cut.x;
     (*z).g += cut.yzw + cut.x / max(mx, 1e-3) * dmx;

@@ -41,9 +41,9 @@ fn turnedBy_(t: vec4f) -> Turns_ {
 }
 
 // The waves such cuts are made of, at a place q, so wide from trough to trough, so many `turns` to a cell of the lattice i: lines across the way `across`, along the ground, a metre long.
-// How far up each is, from -1 to 1, and how that changes.
+// How far up each is, from -1 to 1, and how that changes. Even: each corner's phase none or half a turn, so that they are the same across the other way.
 struct Wave_ { up: f32, by: vec3f }
-fn waveOf_(i: i32, seed: i32, q: vec3f, across: vec3f, wide: f32, turns: f32) -> Wave_ {
+fn waveOf_(i: i32, seed: i32, q: vec3f, across: vec3f, wide: f32, turns: f32, even: bool) -> Wave_ {
   let m: mat3x3f = R_ALL_[i];
   let turn: vec3f = wide * turns * turns * (m * across);
   let p: vec3f = lattices.within[i].xyz + m * q;
@@ -55,8 +55,10 @@ fn waveOf_(i: i32, seed: i32, q: vec3f, across: vec3f, wide: f32, turns: f32) ->
   // (The eight corners' turns, mixed: its cosine and its sine, and how each changes along the lattice. Each corner's is its own phase, how far the place is from
   // it along `turn`: the place's part and each axis's are the same for all eight, four sines for them in place of eight, and are turned by as they are mixed.)
   let o: vec2i = vec2i(0, 1);
-  let near: Turns_ = turnsOf_(vec4f(one3(c, seed), one3(c + o.xyx, seed), one3(c + o.xxy, seed), one3(c + o.xyy, seed)));
-  let far: Turns_ = turnsOf_(vec4f(one3(c + o.yxx, seed), one3(c + o.yyx, seed), one3(c + o.yxy, seed), one3(c + o.yyy, seed)));
+  let hN: vec4f = vec4f(one3(c, seed), one3(c + o.xyx, seed), one3(c + o.xxy, seed), one3(c + o.xyy, seed));
+  let hF: vec4f = vec4f(one3(c + o.yxx, seed), one3(c + o.yyx, seed), one3(c + o.yxy, seed), one3(c + o.yyy, seed));
+  let near: Turns_ = turnsOf_(select(hN, 0.5 * step(vec4f(0.5), hN), even));
+  let far: Turns_ = turnsOf_(select(hF, 0.5 * step(vec4f(0.5), hF), even));
   let by: Turns_ = turnedBy_(vec4f(-turn, dot(f, turn)));
   let xC: vec4f = far.c * by.c.x - far.s * by.s.x - near.c;
   let xS: vec4f = far.c * by.s.x + far.s * by.c.x - near.s;
@@ -97,12 +99,14 @@ fn gulliesOf(k: i32, q: vec3f, g: vec3f, low: f32, px: f32) -> vec4f {
   let steep: f32 = sqrt(dot(g, g));
   // (And where it comes out on low ground that lies nearly flat, its trough's line goes on as a low rise: the fan of what it carried down.)
   let fan: f32 = 1.5 * low * smoothstep(0.015, 0.05, steep) * (1.0 - smoothstep(0.08, 0.15, steep));
-  let much: f32 = world_.gullies_ * (smoothstep(0.05, 0.32, steep) - fan) * (1.0 - lost(px, wide));
+  // (Its widest half as deep where its mountains have spurs, twice as far apart: these are its side valleys then.)
+  let own: f32 = spurred_ * select(1.0, 0.5, k == 0 && world_.spurs_ > 0.0);
+  let much: f32 = world_.gullies_ * own * (smoothstep(0.05, 0.32, steep) - fan) * (1.0 - lost(px, wide));
   gullyWay_ = vec3f(0.0);
   if (much == 0.0) {
     return vec4f(0.0);
   }
-  let w: Wave_ = waveOf_(i, 3110 + k, q, cross(gullyUp_, g) / steep, wide, GULLY_TURNS_);
+  let w: Wave_ = waveOf_(i, 3110 + k, q, cross(gullyUp_, g) / steep, wide, GULLY_TURNS_, false);
   // (A trough sharp at its foot, round between: water cuts down, the slope between creeps. Rounder where it is wet and its soil thick.)
   // (And as wide as what looks can hold: a mesh's points either side of a sharp foot drew it as a saw.)
   let foot: f32 = 0.035 + 0.003 * round_ + 100.0 * (px / wide) * (px / wide);
@@ -140,26 +144,32 @@ fn gulliesCut_(from_: i32, to_: i32, q: vec3f, low: f32, way: ptr<function, vec3
 // down that turns within a wave's width curls it, and at 5.3 km they stood in petals round each peak and as combs along each range, 2026-12-23.)
 const SPUR_TURNS_: f32 = 1.5;
 
-// What they add, m, then their own slope, on land that goes down by `way` and is so rough (`much`, 0 to 1); what the finer sizes run down is added to
-// `way`, not at once on a ridge but over its nearest 600 m, or their gullies notched it from both sides like a string of beads. How steep they are,
-// squared, in gulliesSq_: as steep on a ridge's top as on its sides, as a crest's is, or the finer sizes stood whole along it.
-fn spursOf(q: vec3f, much: f32, px: f32, way: ptr<function, vec3f>) -> vec4f {
+// How much of its gullies the land has there by its spurs: none on a spur's ridge, where their way down swings from one side to the other within one's width
+// and they stood as thin fins along it, which a mesh drew as a row of teeth.
+var<private> spurred_: f32 = 1.0;
+
+// What they add, m, then their own slope, down the sides of a crest that go down by `down`, not rounded at its top: it only turns about there, and an even
+// wave is the same to it, so that a spur and a valley of one side meet the other's over it. So rough the land is (`much`, 0 to 1). How steep they are,
+// squared, in gulliesSq_: as steep on a ridge's top as on its sides, as a crest's is, or the finer sizes stood whole along it. Some of their own slope
+// is added to `way`, what its gullies run down, from a ridge's nearest 600 m on.
+fn spursOf(q: vec3f, down_: vec3f, much: f32, px: f32, way: ptr<function, vec3f>) -> vec4f {
   gulliesSq_ = 0.0;
   if (much <= 0.0 || gullyUp_.y == 0.0) {
     return vec4f(0.0);
   }
-  let down: vec3f = along_(*way);
+  let down: vec3f = along_(down_);
   let wide: f32 = SIZE_ALL_[9] / SPUR_TURNS_;
   let steep: f32 = sqrt(dot(down, down));
   let deep: f32 = world_.spurs_ * much * smoothstep(0.004, 0.25, steep) * (1.0 - lost(px, wide));
   if (deep <= 0.0) {
     return vec4f(0.0);
   }
-  let w: Wave_ = waveOf_(9, 3120, q, cross(gullyUp_, down) / steep, wide, SPUR_TURNS_);
+  let w: Wave_ = waveOf_(9, 3120, q, cross(gullyUp_, down) / steep, wide, SPUR_TURNS_, true);
   let foot: f32 = 0.04 + 100.0 * (px / wide) * (px / wide);
   let mean: f32 = sqrt(0.5 + foot) - 0.0705 / (1.0 + 7.0 * foot);
   let r: f32 = sqrt(0.5 - 0.5 * w.up + foot);
   gulliesSq_ = 4.84 * (deep / wide) * (deep / wide);
-  *way += 0.4 * deep * smoothstep(0.0, 0.6, 1.0 - w.up) * w.by;
+  *way += 0.16 * deep * smoothstep(0.0, 0.6, 1.0 - w.up) * w.by;
+  spurred_ = 1.0 - (1.0 - smoothstep(0.0, 0.8, 1.0 - w.up)) * min(1.0, deep / 300.0);
   return vec4f(deep * (mean - r), deep / (4.0 * r) * w.by);
 }
