@@ -1,12 +1,12 @@
 # 15. The new light: everything lit the same way, the colours set once at the end
 
 Part of [RUST_PLAN](../RUST_PLAN.md); phase 7 of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
-Doc - High Intensity, from the code read (nothing run) and from the sources opened. **Nothing is built.** Where each step stands is in the overview
+Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **Nothing is built.** Where each step stands is in the overview
 alone; this page and [part 03](15-the-new-light/03-the-steps.md) say what a step is and when it is done.
 
 ## The owner's words
 
-- 2026-12-23, choosing this to be planned: "The new light".
+- 2026-12-23, choosing this to be planned: "The new light"; of the choices below: "Yes, go with all the recommended choices".
 - The plan's law since 2026-12-17 ([RUST_PLAN](../RUST_PLAN.md), 7): one light, one scene in linear light, one tone at the end.
 - 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
@@ -52,14 +52,15 @@ In full, with what done means: [part 03](15-the-new-light/03-the-steps.md). 108 
 | p7-01. A tested point to go back to | 16 views kept with their figures, costs and stillness; a tag | 6 to 10 |
 | p7-02. Light in true amounts, the colours set once at the end | a. the scene in floats, the switch, the pass that tones; b. what is mixed, mixed in light; c. what glows gets a true amount; d. the smoothing in light; e. the bloom | 43 to 70 |
 | p7-03. The same light on land, trees, ships and people | a. one function for the light that comes in, the materials' answers moved; b. the gaps closed one by one; c. lamps by squares | 32 to 50 |
-| p5-05. Shade in the air between peaks | a. the far air asks the land's shadow; b. rays between peaks, if agreed | 18 to 30 |
+| p5-05. Shade in the air between peaks | a. the far air asks the land's shadow; b. rays between peaks, decided once a. is measured | 18 to 30 |
 | p7-04. Before and after, for the owner's yes | the views side by side, the switch turned live, the costs; on the yes, the old way taken out | 9 to 14 |
 
-## The owner's to choose
+## The owner's choices
 
-Each with what is recommended; none is settled here.
+Settled 2026-12-23 ("Yes, go with all the recommended choices"). Still the owner's: the rays between peaks, once the first half is measured (7), and
+the yes at p7-04 (8), where 2 and 4 are shown both ways. The steps begin in their turn, after the phases before, one at a time.
 
-| | The choice | Recommended |
+| | The choice | Settled |
 |---|---|---|
 | 1 | **The curve**: the game's own, or a published one (ACES, AgX, PBR Neutral, Gran Turismo's) | The game's own. Another can be shown beside it at p7-04 for an afternoon's work, if wanted |
 | 2 | **The sun's glare and the aurora**: their true amount, which is weaker than today's picture by a half to two thirds, or today's strength kept by a number | The true amount, both shown at p7-04; one number brings today's back |
