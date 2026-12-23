@@ -59,7 +59,7 @@ A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in 
 
 ## What must hold
 
-- 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers, and packed as the game keeps them: `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
+- 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers, and packed as the game keeps them, but the 52 on plank roots, held to their growing, leaf and bark alone (their planks are ours): `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
 
 - A climbed tree within `LIMITS` at every age, its climbers within its ball at both levels, its twigs last, none on a sapling, the same made again: `a_climbed_tree_holds`; each form within its ranges, some 92 of 100 right-handed: `each_form_is_drawn_within_its_ranges`; none where it is dry or open, beards and shelves alone where it is cold: `a_place_has_its_own`.
 
