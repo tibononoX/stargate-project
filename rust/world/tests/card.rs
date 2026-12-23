@@ -112,7 +112,9 @@ fn the_card_answers_as_the_processor() {
             let card = asked(&device, &queue, text, &library.tables.bytes, bytemuck::bytes_of(&world), bytemuck::bytes_of(&lattices), &all);
             let (mut most, mut sum, mut over) = ([0f32; 10], [0f64; 10], [0usize; 10]);
             // (The card's own sums are held to ten times less, its angles to a hundred; what the rules make of them, to the same.)
-            let looser = |k: usize| if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
+            // (Its gullies' and its ledges' slopes, some of them cliffs that begin within a metre of height, to five times as far.)
+            let sharp = |k: usize| if kind.contains("ranges") && (1..4).contains(&k) { 5.0 } else { 1.0 };
+            let looser = |k: usize| sharp(k) * if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
             for (p, c) in all.iter().zip(&card) {
                 let o = one(&world, &lattices, p, PX);
                 for k in 0..10 {
@@ -122,8 +124,6 @@ fn the_card_answers_as_the_processor() {
                     over[k] += usize::from(!(d <= APART[k].1 * looser(k)));
                 }
             }
-            // (Its gullies' slopes, some of them as steep as cliffs, to three times as far.)
-            let looser = |k: usize| looser(k) * if kind.contains("ranges") && (1..4).contains(&k) { 3.0 } else { 1.0 };
             for k in 0..10 {
                 let mean = (sum[k] / POINTS as f64) as f32;
                 println!("  {kind}, {by}, {}: {mean:.2e} on average, {:.2e} at most; {} over {:.0e}", APART[k].0, most[k], over[k], APART[k].1);

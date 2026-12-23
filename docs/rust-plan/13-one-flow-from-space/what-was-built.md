@@ -130,3 +130,6 @@ waits with the speed pass. Not timed yet: the whole step's cost.
 - **Gullies down every slope** (N2; [the shapes water makes](../../../rust/docs/systems/water-s-shapes.md)): five sizes from 1,240 to 60 m, small ones running into large ones, by a rule
   of the place alone, on the card and the processor alike. Before, dimples from 12 km up and blobs of rock and grass from the ground. Every world with air has its land moved by them.
   Against the reference over world 3000's mountains (22.7 N, 40.9 W, noon), 1 to 100 km: 0.56 to 2.25 by the parts' means, 0.58 to 2.24 before.
+- **Rock ledges, the slopes of fallen stones under them, and fans** (N2, the same page): steep slopes have hard layers of rock, tilted and broken off, never a line round a hill; a gully that
+  reaches flat ground goes on as a low fan. The rivers' beds, banks and bars were there already (9a). The relief's height and its slope are now one function's (`laid_`), where they were two
+  written side by side. Against the reference at the same place: 0.61 to 2.30 by the parts' means, 1 to 100 km.

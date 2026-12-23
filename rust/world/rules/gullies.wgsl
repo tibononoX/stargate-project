@@ -21,14 +21,16 @@ var<private> gullyWay_: vec3f = vec3f(0.0);
 // A slope along the ground alone.
 fn along_(g: vec3f) -> vec3f { return g - dot(g, gullyUp_) * gullyUp_; }
 
-// One size of them at a place q, the land so steep round it (g, along the ground), as a pixel so wide sees them: m over their mean, then their own slope.
-fn gulliesOf(k: i32, q: vec3f, g: vec3f, px: f32) -> vec4f {
+// One size of them at a place q, the land so steep round it (g, along the ground) and so low among its hills (0 to 1), as a pixel so wide sees them: m over their mean, then their own slope.
+fn gulliesOf(k: i32, q: vec3f, g: vec3f, low: f32, px: f32) -> vec4f {
   let i: i32 = GULLY_LAT_[k];
   let wide: f32 = SIZE_ALL_[i] / GULLY_TURNS_;
   let steep: f32 = sqrt(dot(g, g));
-  let much: f32 = world_.gullies_ * smoothstep(0.05, 0.32, steep) * (1.0 - lost(px, wide));
+  // (And where it comes out on low ground that lies nearly flat, its trough's line goes on as a low rise: the fan of what it carried down.)
+  let fan: f32 = 1.5 * low * smoothstep(0.015, 0.05, steep) * (1.0 - smoothstep(0.08, 0.15, steep));
+  let much: f32 = world_.gullies_ * (smoothstep(0.05, 0.32, steep) - fan) * (1.0 - lost(px, wide));
   gullyWay_ = vec3f(0.0);
-  if (much <= 0.0) {
+  if (much == 0.0) {
     return vec4f(0.0);
   }
   let m: mat3x3f = R_ALL_[i];
@@ -64,26 +66,29 @@ fn gulliesOf(k: i32, q: vec3f, g: vec3f, px: f32) -> vec4f {
   let cosine: f32 = C / n;
   let dCos: vec3f = select(dC / n, S * (S * dC - C * dS) / (n * n * n), L > 0.4);
   // (A trough sharp at its foot, round between: water cuts down, the slope between creeps. Rounder where it is wet and its soil thick.)
-  let foot: f32 = 0.012 + 0.003 * round_;
+  // (And as wide as what looks can hold: a mesh's points either side of a sharp foot drew it as a saw.)
+  let foot: f32 = 0.035 + 0.003 * round_ + 100.0 * (px / wide) * (px / wide);
+  // (Its mean over a turn, to a thousandth or two.)
+  let mean: f32 = sqrt(0.5 + foot) - 0.0705 / (1.0 + 7.0 * foot);
   let r: f32 = sqrt(0.5 + 0.5 * cosine + foot);
   let deep: f32 = much * GULLY_DEEP_[k] * wide * min(steep, 0.9);
   let way: vec3f = transpose(m) * dCos;
-  gullyWay_ = 0.4 * deep * way;
-  return deep * vec4f(r - 0.65, way / (4.0 * r));
+  gullyWay_ = 0.4 * max(deep, 0.0) * way;
+  return deep * vec4f(r - mean, way / (4.0 * r));
 }
 
 // How steep those cut last are, squared, one size at a time: what the land's finer sizes are held by.
 var<private> gulliesSq_: f32 = 0.0;
 
 // Its sizes from one up to another, each down the slope `way` the ones before it left, which it tells on: what they all add, and their own slope.
-fn gulliesCut_(from_: i32, to_: i32, q: vec3f, way: ptr<function, vec3f>, px: f32) -> vec4f {
+fn gulliesCut_(from_: i32, to_: i32, q: vec3f, low: f32, way: ptr<function, vec3f>, px: f32) -> vec4f {
   gulliesSq_ = 0.0;
   var all_: vec4f = vec4f(0.0);
   if (world_.gullies_ <= 0.0 || hilly_() <= 0.0 || gullyUp_.y == 0.0) {
     return all_;
   }
   for (var n: i32 = from_; n < to_ + lattices.zero; n++) {
-    let cut: vec4f = gulliesOf(n, q, along_(*way), px);
+    let cut: vec4f = gulliesOf(n, q, along_(*way), low, px);
     all_ += cut;
     *way += gullyWay_;
     gulliesSq_ += dot(cut.yzw, cut.yzw);
