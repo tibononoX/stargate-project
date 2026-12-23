@@ -32,24 +32,22 @@ impl Tab for Helpbook {
 }
 
 impl Helpbook {
-    /// What is pointed at, then the page of the tab in front.
+    /// What is pointed at, then the page of the tab in front; scrolled as every tab is (`layout`).
     fn of(ui: &mut egui::Ui, front: crate::tabs::Which) {
-        egui::ScrollArea::vertical().id_salt("helpbook").show(ui, |ui| {
-            if let Some((name, does)) = look::told(ui) {
-                look::heading(ui, "Pointed at");
-                entry(ui, &name, &does);
-                ui.add_space(0.5 * look::UNIT);
+        if let Some((name, does)) = look::told(ui) {
+            look::heading(ui, "Pointed at");
+            entry(ui, &name, &does);
+            ui.add_space(0.5 * look::UNIT);
+        }
+        look::heading(ui, front.name());
+        page(ui, &front.help());
+        for (family, rows) in front.rows() {
+            ui.add_space(0.5 * look::UNIT);
+            look::heading(ui, &format!("{family}: a form's numbers"));
+            for row in rows {
+                entry(ui, row.name, &row_said(row));
             }
-            look::heading(ui, front.name());
-            page(ui, &front.help());
-            for (family, rows) in front.rows() {
-                ui.add_space(0.5 * look::UNIT);
-                look::heading(ui, &format!("{family}: a form's numbers"));
-                for row in rows {
-                    entry(ui, row.name, &row_said(row));
-                }
-            }
-        });
+        }
     }
 }
 
