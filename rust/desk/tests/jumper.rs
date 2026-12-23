@@ -104,6 +104,73 @@ fn it_flies_up_into_space() {
     assert!(f.at.y > 29.0 * f.over.radius(), "the eye went with it");
 }
 
+/// Its pilot's view and its hull from outside, up at night from the gate (ticket 97: the cabin was black in space, its lit panels too, and its hull). In
+/// its planet's shadow its panels show; out in the sun its cabin and its panels do, and its hull from the side the sun is on.
+#[test]
+fn its_cabin_and_its_hull_show_in_space() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(23.0), now: Some(0.0), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let sat = Asked { walks: true, ..Asked::default() };
+    f.step(&sat);
+    f.sit();
+    f.step(&Asked { does: POWER, ..sat });
+    // (How many pixels of a hundred are lit, over 24 of 255; how bright its lit panel is in the view's lower right corner, of 255; and written to look at,
+    // where asked.)
+    let mut shown = |f: &mut Flown, name: &str| {
+        f.settled(&card, &pool, &mut scene).expect("settled");
+        // (As many as its edges are smoothed over, and some.)
+        for _ in 0..16 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            assert!(scene.draw(&card.queue, &mut encoder, None, None), "a program is missing");
+            card.queue.submit([encoder.finish()]);
+        }
+        let picture = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
+        if let Some(to) = std::env::var_os("STARGATE_LOOK") {
+            std::fs::write(PathBuf::from(to).join(format!("{name}.rgba")), &picture).expect("written");
+        }
+        let lit = picture.chunks(4).filter(|p| p[..3].iter().any(|&c| c > 24)).count();
+        let share = 100.0 * lit as f64 / (picture.len() / 4) as f64;
+        let panel = (0..40 * 180).map(|k| 4 * ((k / 180) * 640 + 460 + k % 180)).map(|p| f64::from(*picture[p..p + 3].iter().max().unwrap())).sum::<f64>() / 7200.0;
+        println!("{name}: {share:.2} % lit, its panel {panel:.2}, {:.0} km up, sun {:.2}", f.at.y / 1000.0, f.ship.as_ref().unwrap().flying.sun);
+        (share, panel)
+    };
+    for k in 0..900 {
+        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
+    }
+    let (_, by_night) = shown(&mut f, "night");
+    let up = f.at.up;
+    let climb = |f: &mut Flown, till: &dyn Fn(&Flown) -> bool| {
+        for _ in 0..30_000 {
+            if till(f) {
+                return;
+            }
+            let [yaw, pitch, roll] = steered(f, up, false);
+            f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, roll], throttle: 1.0, ..sat });
+        }
+        panic!("not there: {:.0} m up", f.at.y);
+    };
+    climb(&mut f, &|f| f.at.y > 130_000.0);
+    assert!(f.ship.as_ref().unwrap().flying.sun < 0.01, "in its shadow");
+    let (_, dark) = shown(&mut f, "shadow");
+    climb(&mut f, &|f| f.ship.as_ref().unwrap().flying.sun > 0.99 && f.at.y > 130_000.0);
+    let (bright, sunlit) = shown(&mut f, "sun");
+    // (From outside, a quarter turn further round it each time.)
+    f.step(&Asked { does: sim::beat::VIEW, throttle: 1.0, ..sat });
+    let hull: Vec<f64> = (0..4).map(|k| {
+        let head = [f64::from(k) * std::f64::consts::FRAC_PI_2 + 1e-3, 0.0];
+        for _ in 0..30 {
+            f.step(&Asked { head, throttle: 1.0, ..sat });
+        }
+        shown(&mut f, &format!("outside{k}")).0
+    }).collect();
+    assert!(by_night > 40.0 && dark > 40.0, "its panel in the shadow: {dark:.2} of 255, {by_night:.2} in a flight by night");
+    assert!(bright > 10.0 && sunlit > 40.0, "its cabin in the sun: {bright:.2} % lit, its panel {sunlit:.2} of 255");
+    assert!(hull.iter().copied().fold(0.0, f64::max) > 1.0, "its hull: {hull:.2?} % lit");
+}
+
 /// A hand that steers its nose at a way (the land's frame), wings level if asked: what it asks of the jumper's turns.
 fn steered(f: &Flown, to: [f64; 3], level: bool) -> [f64; 3] {
     let fl = &f.ship.as_ref().unwrap().flying;
