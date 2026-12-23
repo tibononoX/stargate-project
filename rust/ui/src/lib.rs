@@ -19,6 +19,7 @@ pub mod settings;
 pub mod shapes;
 pub mod stored;
 mod toast;
+pub mod told;
 mod tune;
 pub use toast::Toast;
 
@@ -51,6 +52,8 @@ pub struct Input {
     pub moved: [f64; 2],
     /// The controllers plugged in, as they are held (the Controls page shows them).
     pub pads: Vec<PadShown>,
+    /// What an order asks of a control (`told`).
+    pub asks: Vec<told::Ask>,
 }
 
 /// A controller as it is held: its name, whether it is laid out as the standard one, its axes (-1 to 1, down +; none, not heard from yet:
@@ -176,6 +179,8 @@ pub struct Screens {
     fits: MapLevel,
     query: String,
     typing: bool,
+    /// What the last frame showed, as text, once asked (`tells`): for whoever drives the game by orders.
+    pub told: Option<told::Screen>,
 }
 
 impl Screens {
@@ -203,13 +208,22 @@ impl Screens {
             toasted: (None, 0.0),
             out: Shapes::default(),
             raw: RawInput::default(),
+            told: None,
         }
+    }
+    /// What each frame shows told as text from now on (`told`).
+    pub fn tells(&mut self) {
+        told::asked(&self.ctx);
+        self.told = Some(told::Screen::default());
     }
 
     /// On another card: its pictures, the letters', are made again.
     pub fn again(&mut self) {
         self.ctx = Context::default();
         look::set(&self.ctx);
+        if self.told.is_some() {
+            self.tells();
+        }
     }
 
     /// What is drawn: what is open, or what is shutting.
@@ -349,14 +363,15 @@ impl Screens {
             || here.compass.is_some()
             || here.loading.is_some();
         if !anything {
+            self.told.iter_mut().for_each(told::Screen::clear);
             input_cleared(input);
             return (&self.out, asked);
         }
         self.raw_from(input);
-        let raw = std::mem::take(&mut self.raw);
         let ctx = self.ctx.clone();
         let before = self.shown;
-        let mut full = ctx.run_ui(raw, |ui| self.drawn_ui(ui, here, &mut asked));
+        let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
+        self.told.iter_mut().for_each(|t| t.read(&ctx, &full));
         // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
         if self.shown != before {
             let chosen = self.shown;
@@ -423,6 +438,7 @@ impl Screens {
         if !input.text.is_empty() && !self.pick.taking() {
             r.events.push(Event::Text(input.text.clone()));
         }
+        r.events.extend(input.asks.iter().cloned());
     }
 
     fn drawn_ui(&mut self, ui: &mut egui::Ui, here: &Here, asked: &mut Asked) {
@@ -513,6 +529,7 @@ fn input_cleared(i: &mut Input) {
     i.keys.clear();
     i.text.clear();
     i.pad.clear();
+    i.asks.clear();
     (i.wheel, i.moved) = (0.0, [0.0; 2]);
 }
 

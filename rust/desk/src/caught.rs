@@ -14,15 +14,24 @@ pub struct Caught {
     confined: bool,
     /// Where the pointer is, 0 to 1 across and down the window.
     pub at: [f64; 2],
+    /// Driven by orders: the computer's own mouse stays its owner's, never held nor hidden.
+    apart: bool,
 }
 
 impl Caught {
+    /// Driven by orders (`apart`), or not.
+    pub fn driven(apart: bool) -> Caught {
+        Caught { apart, ..Caught::default() }
+    }
     /// Each frame: caught if it is wanted and nothing else has the mouse (`free`: a menu or the DHD has it).
     pub fn keep(&mut self, window: &Window, free: bool) {
         let on = self.wanted && !free;
         if on != self.on {
             self.on = on;
             self.confined = false;
+            if self.apart {
+                return;
+            }
             if on {
                 if window.set_cursor_grab(CursorGrabMode::Locked).is_err() {
                     self.confined = window.set_cursor_grab(CursorGrabMode::Confined).is_ok();

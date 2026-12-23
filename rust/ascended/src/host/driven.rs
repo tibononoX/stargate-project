@@ -1,0 +1,237 @@
+//! The editor driven by orders (`desk::driven`): what they do is given as Windows' own events are, by the same doors, and what they ask is told of its
+//! tabs, its pages and the view shown. While it is driven its owner's hands do nothing in it: its window stands behind the others, its mouse is never
+//! caught, and its state file is read, never written.
+use std::path::PathBuf;
+use std::task::Poll;
+use std::time::{Duration, Instant};
+
+use desk::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, behind, by_gate, over, windows_own};
+use egui::Event;
+use ui::told::{Screen, asked};
+use winit::dpi::PhysicalPosition;
+use winit::event::{DeviceId, ElementState, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent};
+use winit::event_loop::ActiveEventLoop;
+use winit::keyboard::KeyCode;
+use winit::window::WindowAttributes;
+
+use super::Program;
+use crate::layout::Layout;
+use crate::views::Views;
+
+const NOT_THERE: &str = "its first world is still being made";
+
+pub(super) struct Driving {
+    driver: Driver,
+    seen: Seen,
+}
+/// What it is asked from one frame to the next.
+struct Seen {
+    /// Where the files an order names are.
+    folder: PathBuf,
+    shooting: Shooting,
+    /// The editor's own, as its last pass laid it; with the view's over it.
+    main: Screen,
+    screen: Screen,
+    over: Over,
+    began: Instant,
+}
+impl Driving {
+    /// None: the editor is not driven.
+    pub fn new(t: &desk::told::Told) -> Result<Option<Driving>, String> {
+        let Some(folder) = &t.drive else { return Ok(None) };
+        let driver = Driver::new(folder, t.who.as_deref())?;
+        let folder = driver.folder().into();
+        let seen = Seen { folder, shooting: Shooting::default(), main: Screen::default(), screen: Screen::default(), over: Over::default(), began: Instant::now() };
+        Ok(Some(Driving { driver, seen }))
+    }
+    /// A pass of the editor's window, as it was laid out.
+    pub fn laid(&mut self, ctx: &egui::Context, full: &egui::FullOutput) {
+        self.seen.main.read(ctx, full);
+    }
+    /// A frame about to be shown, the view at `view` in it: its picture kept, if an order asked for it.
+    pub fn shown(&mut self, card: &desk::card::Card, picture: &wgpu::Texture, view: Option<[u32; 4]>) {
+        self.seen.shooting.taken(card, picture, view);
+    }
+}
+
+impl Program {
+    /// Given orders, not used by hand.
+    pub(super) fn apart(&self) -> bool {
+        self.o.told.drive.is_some()
+    }
+    pub(super) fn aside(&self, a: WindowAttributes) -> WindowAttributes {
+        if self.apart() { behind(a) } else { a }
+    }
+    /// How long a frame takes at the least: the player's limit; driven, longer while no order is in hand and no world comes.
+    pub(super) fn each(&self) -> Option<Duration> {
+        let rests = self.driven.as_ref().filter(|_| !self.waits()).and_then(|d| d.driver.rests());
+        rests.or(self.each)
+    }
+    /// Before an event of its window is heard: the orders' share of a frame, as it is asked for. True: the editor is driven, and that event is its
+    /// owner's hand, not heard.
+    pub(super) fn driven(&mut self, events: &ActiveEventLoop, e: &WindowEvent) -> bool {
+        let Some(mut d) = self.driven.take() else { return false };
+        if matches!(e, WindowEvent::RedrawRequested) {
+            let now = d.seen.began.elapsed().as_secs_f64();
+            d.seen.look(self);
+            d.driver.beat(&mut Playing { program: self, events, seen: &mut d.seen }, now);
+            if d.driver.closes && d.driver.rests().is_some() {
+                events.exit();
+            }
+        }
+        self.driven = Some(d);
+        !windows_own(e)
+    }
+}
+
+impl Seen {
+    /// What the last frame showed: the editor's own, the game's screens and the DHD's keys where the view has them, where one is.
+    fn look(&mut self, p: &mut Program) {
+        asked(&p.ctx);
+        self.screen.clear();
+        self.main.laid_into(&mut self.screen, [0.0; 2]);
+        let Some(views) = &mut p.views else { return };
+        for v in views.each().filter(|v| v.screened.ui.told.is_none()) {
+            v.screened.ui.tells();
+        }
+        let v = views.seen();
+        let Some([l, t, w, h]) = v.rect else { return };
+        let at = [l as f32, t as f32];
+        if let Some(told) = &v.screened.ui.told {
+            told.laid_into(&mut self.screen, at);
+        }
+        self.over.look(&v.flown, [w, h], (&mut self.screen, at));
+    }
+}
+
+/// The editor, given orders.
+struct Playing<'a> {
+    program: &'a mut Program,
+    events: &'a ActiveEventLoop,
+    seen: &'a mut Seen,
+}
+impl Playing<'_> {
+    fn event(&mut self, e: WindowEvent) {
+        self.program.given(self.events, e);
+    }
+    /// A key, those held with the others told to egui as Windows tells them.
+    fn key(&mut self, code: KeyCode, down: bool, text: Option<&str>) {
+        use KeyCode as K;
+        let p = &mut *self.program;
+        let m = p.modifiers;
+        let [alt, ctrl, shift] = [(m.alt, [K::AltLeft, K::AltRight]), (m.ctrl, [K::ControlLeft, K::ControlRight]), (m.shift, [K::ShiftLeft, K::ShiftRight])]
+            .map(|(was, keys)| if keys.contains(&code) { down } else { was });
+        p.modifiers = ui::input::modifiers(alt, ctrl, shift);
+        if p.modifiers != m {
+            p.events.push(Event::ModifiersChanged(p.modifiers));
+        }
+        p.keyed(code, (down, false), text);
+    }
+}
+impl Drives for Playing<'_> {
+    fn hears(&mut self, i: Input) {
+        let device_id = DeviceId::dummy();
+        match i {
+            Input::Pointer([x, y]) => self.event(WindowEvent::CursorMoved { device_id, position: PhysicalPosition::new(x, y) }),
+            Input::Wheel(lines) => self.event(WindowEvent::MouseWheel { device_id, delta: MouseScrollDelta::LineDelta(0.0, lines), phase: TouchPhase::Moved }),
+            Input::Button(b, down) => {
+                let button = match b {
+                    Button::Left => MouseButton::Left,
+                    Button::Right => MouseButton::Right,
+                    Button::Middle => MouseButton::Middle,
+                };
+                self.event(WindowEvent::MouseInput { device_id, state: if down { ElementState::Pressed } else { ElementState::Released }, button });
+            }
+            Input::Key { code, down, text } => self.key(code, down, text.as_deref()),
+            Input::Mouse([x, y]) => self.program.moved(x, y),
+            Input::Text(t) => {
+                let fields = self.program.ctx.egui_wants_keyboard_input();
+                match self.program.views.as_mut().filter(|vs| !fields && vs.seen().keyed) {
+                    Some(vs) => _ = vs.hears().map(|v| v.screened.input.text.push_str(&t)),
+                    None => self.program.events.push(Event::Text(t)),
+                }
+            }
+            // (Of the editor's own or of the game's screens in the view: whose it is not hears nothing of it.)
+            Input::Ask(a) => {
+                if let Some(v) = self.program.views.as_mut().and_then(Views::hears) {
+                    v.screened.input.asks.push(a.clone());
+                }
+                self.program.events.push(a);
+            }
+        }
+    }
+    fn screen(&self) -> &Screen {
+        &self.seen.screen
+    }
+    fn size(&self) -> [u32; 2] {
+        self.program.screen.as_ref().map_or([1; 2], |s| [s.config.width, s.config.height])
+    }
+    fn facing(&self) -> Result<Facing, String> {
+        let views = self.program.views.as_ref().ok_or(NOT_THERE)?;
+        if views.waits() {
+            return Err("the view waits for its world".into());
+        }
+        let v = views.seen();
+        let [l, t, w, h] = v.rect.ok_or("no view is shown: another tab is before it")?;
+        let middle = [f64::from(l) + 0.5 * f64::from(w), f64::from(t) + 0.5 * f64::from(h)];
+        if let Some(o) = &v.orbit {
+            let (way, each) = o.facing();
+            return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
+        }
+        if v.flown.seated {
+            return Err("sat in the jumper the mouse is its stick, or turns one's head: mouse 300 -20 moves it".into());
+        }
+        if v.handed() || v.booked() {
+            return Err("the DHD or its address book has the mouse now".into());
+        }
+        if !v.keyed {
+            return Err("the view has not the keys: click in it first".into());
+        }
+        Ok(Facing { by: (!v.caught).then_some((Button::Right, middle)), ..over::facing(&v.flown, w) })
+    }
+    fn toward(&self, name: &str) -> Result<[f64; 2], String> {
+        by_gate::toward(&self.program.views.as_ref().ok_or(NOT_THERE)?.seen().flown, name)
+    }
+    fn waits(&self) -> Option<String> {
+        let p = &*self.program;
+        let Some(views) = &p.views else { return Some(p.coming.as_ref().map_or(NOT_THERE.into(), |m| over::loads(&m.loading()))) };
+        let v = views.seen();
+        let plants = || v.stood.waits().map(|_| "its plants to be stood".to_string());
+        views.loading().map(|l| over::loads(&l)).or_else(|| over::waits(&v.flown)).or_else(plants)
+    }
+    fn here(&mut self) -> String {
+        let p = &mut *self.program;
+        let Some(views) = &mut p.views else { return NOT_THERE.into() };
+        let shown = format!("the view: {}; the tab in front: {}\n", views.shown.name(), p.layout.front.name());
+        let v = views.seen();
+        shown + &self.seen.over.told(&v.flown, p.caught.on)
+    }
+    fn does(&mut self, order: &Order, first: bool) -> Poll<Result<String, String>> {
+        let p = &mut *self.program;
+        if let Some(went) = self.seen.shooting.does(&self.seen.folder, order, first) {
+            return went;
+        }
+        if let Order::State(file) = order {
+            return Poll::Ready(p.stated(&self.seen.folder.join(file)));
+        }
+        let Some(views) = &mut p.views else { return Poll::Ready(Err(NOT_THERE.into())) };
+        let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
+        if v.orbit.is_some() && matches!(order, Order::Go(..)) {
+            return Poll::Ready(Err("this view's eye is turned round its spot: go is the World view's".into()));
+        }
+        self.seen.over.does(&mut v.flown, &p.o.pool, order, first).unwrap_or_else(|| Poll::Ready(Err("not an order of the editor's".into())))
+    }
+}
+
+impl Program {
+    /// Its tabs, its pages and its settings as a state file keeps them, those there were let go of; its tabs all in its window.
+    fn stated(&mut self, file: &std::path::Path) -> Result<String, String> {
+        std::fs::metadata(file).map_err(|e| format!("{}: {e}", file.display()))?;
+        let s = crate::state::read(file);
+        self.layout = Layout::new(s.front, s.kept, (s.dock.as_ref(), &[])).set(s.settings);
+        if let Some(v) = self.views.as_mut().and_then(|vs| vs.trees.as_mut()) {
+            v.cleared();
+        }
+        Ok(String::new())
+    }
+}

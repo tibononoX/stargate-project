@@ -32,6 +32,8 @@ pub mod dhded;
 pub mod dhd_hand;
 pub mod dialled;
 pub mod dialling;
+#[cfg(feature = "watch")]
+pub mod driven;
 pub mod gated;
 pub mod horizoned;
 pub mod hud;
@@ -84,6 +86,7 @@ pub mod saved;
 pub mod round;
 pub mod scales;
 pub mod screened;
+pub mod shaped;
 pub mod shipped;
 pub mod shot;
 pub mod sight;

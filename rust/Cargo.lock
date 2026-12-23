@@ -507,6 +507,7 @@ dependencies = [
  "draw",
  "forms",
  "gilrs",
+ "image",
  "make",
  "packet",
  "pollster",

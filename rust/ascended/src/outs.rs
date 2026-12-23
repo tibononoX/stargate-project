@@ -26,6 +26,7 @@ pub struct Win {
     events: Vec<Event>,
     at: Option<[f64; 2]>,
     edge: Option<ui::chrome::Edge>,
+    shaped: desk::shaped::Shaped,
     pub focused: bool,
     next: Option<Instant>,
 }
@@ -43,7 +44,18 @@ impl Outs {
             if self.windows.iter().all(|w| w.which != o.which) {
                 let window = Arc::new(events.create_window(attributes(o, owner)).map_err(|e| e.to_string())?);
                 let (surface, config) = surface(card, &window, format)?;
-                self.windows.push(Win { which: o.which, window, surface, config, events: Vec::new(), at: None, edge: None, focused: false, next: None });
+                self.windows.push(Win {
+                    which: o.which,
+                    window,
+                    surface,
+                    config,
+                    events: Vec::new(),
+                    at: None,
+                    edge: None,
+                    shaped: Default::default(),
+                    focused: false,
+                    next: None,
+                });
             }
         }
         if let Some(w) = layout.raise.and_then(|r| self.windows.iter().find(|w| w.which == r)) {
@@ -212,6 +224,7 @@ impl Win {
             (self.config.width, self.config.height) = (inner.width.max(1), inner.height.max(1));
             self.surface.configure(device, &self.config);
         }
+        self.shaped.cut(&self.window, ui::chrome::OFF * ppp);
         let size = vec2(self.config.width as f32, self.config.height as f32) / ppp;
         let id = Out::viewport_of(self.which);
         let mut raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)), viewport_id: id, ..Default::default() };

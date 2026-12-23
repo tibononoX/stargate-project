@@ -6,7 +6,7 @@ use std::time::Instant;
 use draw::scene::Scene;
 use ui::settings::{Api, Edges, Settings};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
-use winit::keyboard::PhysicalKey;
+use winit::keyboard::KeyCode;
 use world::moment::Reach;
 use world::pieces::nodes::Detail;
 
@@ -83,7 +83,7 @@ impl Screened {
         std::fs::read_to_string(file).is_ok_and(|w| Settings::read(&w).graphics.api == Api::Vulkan)
     }
 
-    /// A window's event, as far as the screens are told it.
+    /// A window's event, as far as the screens are told it (its keys: `keyed`).
     pub fn event(&mut self, e: &WindowEvent) {
         let i = &mut self.input;
         match e {
@@ -92,19 +92,23 @@ impl Screened {
             WindowEvent::MouseInput { state, button, .. } => i.clicks.push((usize::from(*button == MouseButton::Right), *state == ElementState::Pressed)),
             WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => i.wheel += y,
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => i.wheel += p.y as f32 / 40.0,
-            WindowEvent::KeyboardInput { event, .. } => {
-                let down = event.state == ElementState::Pressed;
-                if let (PhysicalKey::Code(k), false) = (event.physical_key, event.repeat)
-                    && let Some(key) = crate::controls::named(k)
-                {
-                    i.keys.push((key, down));
-                }
-                if let (true, Some(t)) = (down, &event.text) {
-                    i.text.extend(t.chars().filter(|c| !c.is_control()));
-                }
-            }
             _ => {}
         }
+    }
+    /// A key, as the window tells it: by its place on the keyboard, if it has one; held on (`repeat`); what it types.
+    pub fn keyed(&mut self, key: Option<KeyCode>, (down, repeat): (bool, bool), text: Option<&str>) {
+        if let Some(k) = key.filter(|_| !repeat).and_then(crate::controls::named) {
+            self.input.keys.push((k, down));
+        }
+        if let (true, Some(t)) = (down, text) {
+            self.input.text.extend(t.chars().filter(|c| !c.is_control()));
+        }
+    }
+    /// Driven by orders: the player's settings as they were read, never written, in a window; what the screens show told as text.
+    pub fn apart(&mut self) {
+        self.file = None;
+        self.ui.settings.graphics.full_screen = false;
+        self.ui.tells();
     }
 
     /// The address book asked: an address picked lights it on the DHD, and shuts it; Esc shuts it.
@@ -119,7 +123,7 @@ impl Screened {
     }
     /// A key pressed in play: the address book's, the player's, opens or shuts it; at the jumper's controls with its HUD up, it calls the HUD's
     /// displays instead (the second round's H).
-    pub fn book_key(&self, key: winit::keyboard::KeyCode, flown: Option<&mut Flown>) {
+    pub fn book_key(&self, key: KeyCode, flown: Option<&mut Flown>) {
         if crate::controls::named(key) == Some(self.ui.settings.controls.controls().own[3])
             && let Some(f) = flown
             && !f.hud_call()

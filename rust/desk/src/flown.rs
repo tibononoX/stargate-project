@@ -378,6 +378,17 @@ impl Flown {
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
+    /// On foot, the eye the frame is drawn from: the camera after him; the DHD used by hand, over its dial or turned a little after the mouse.
+    pub fn eye_on_foot(&self) -> Option<At> {
+        let mut at = self.walking.drawn.filter(|_| self.walks && !self.seated)?;
+        if let Some(h) = self.gated.as_ref().map(|g| &g.hand) {
+            let (chart, r) = (self.over.under.chart, self.over.radius());
+            let [yaw, pitch] = h.turned();
+            (at.yaw, at.pitch) = (at.yaw + yaw, at.pitch + pitch);
+            at = h.over(|p| chart.way(p, r)).unwrap_or(at);
+        }
+        Some(at)
+    }
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         // (Its parts told and let go by whoever shows them; kept no longer where none does.)
@@ -392,15 +403,8 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
         let body = self.at;
-        if let (true, Some(eye)) = (self.walks && !self.seated, self.walking.drawn) {
+        if let Some(eye) = self.eye_on_foot() {
             self.at = eye;
-            // (The DHD used by hand: the camera over its dial, or turned a little after the mouse.)
-            if let Some(h) = self.gated.as_ref().map(|g| &g.hand) {
-                let (chart, r) = (self.over.under.chart, self.over.radius());
-                let [yaw, pitch] = h.turned();
-                (self.at.yaw, self.at.pitch) = (self.at.yaw + yaw, self.at.pitch + pitch);
-                self.at = h.over(|p| chart.way(p, r)).unwrap_or(self.at);
-            }
         } else if !self.walks && !self.seated {
             // (Flying free, the star map's ground: the view up over the camera, as today's.)
             let (chart, r, last) = (self.over.under.chart, self.over.radius(), self.over.under.high);
