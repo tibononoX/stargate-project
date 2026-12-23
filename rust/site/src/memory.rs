@@ -244,9 +244,10 @@ mod tests {
                     };
                     let mut mine: Vec<(usize, Layout, u8)> = Vec::new();
                     for turn in 0..40_000_u64 {
-                        let bytes = 1 + any(if any(20) == 0 { 60_000 } else { 700 }) as usize;
+                        let most = if any(20) == 0 { 60_000 } else { 700 };
+                        let bytes = 1 + any(most) as usize;
                         let l = Layout::from_size_align(bytes, 1 << any(5)).expect("a layout");
-                        let mark = turn as u8 ^ (me as u8) << 5;
+                        let mark = (turn as u8) ^ ((me as u8) << 5);
                         // SAFETY: each piece is written within its size, let go once, by its own layout.
                         unsafe {
                             let mut p = if turn % 3 == 0 { Memory.alloc_zeroed(l) } else { Memory.alloc(l) };
