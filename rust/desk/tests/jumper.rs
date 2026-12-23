@@ -121,7 +121,13 @@ fn its_cabin_and_its_hull_show_in_space() {
     // where asked.)
     let mut shown = |f: &mut Flown, name: &str| {
         f.settled(&card, &pool, &mut scene).expect("settled");
-        let picture = desk::bench::picture(&card, &mut scene).expect("a picture");
+        // (As many as its edges are smoothed over, and some.)
+        for _ in 0..16 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            assert!(scene.draw(&card.queue, &mut encoder, None, None), "a program is missing");
+            card.queue.submit([encoder.finish()]);
+        }
+        let picture = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
         if let Some(to) = std::env::var_os("STARGATE_LOOK") {
             std::fs::write(PathBuf::from(to).join(format!("{name}.rgba")), &picture).expect("written");
         }

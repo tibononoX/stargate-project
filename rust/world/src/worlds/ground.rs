@@ -36,8 +36,8 @@ pub struct Here {
     pub rain: f32,
     /// Half its year's swing, °C.
     pub half: f32,
-    /// How much of the north's season it has, 0 to 1.
-    pub north: f64,
+    /// How far north on the map, its latitude's sine (`sky::light::north_of`: how much of the north's season it has).
+    pub north: f32,
     /// What its rain's season adds to its dry edge.
     pub term: f32,
     /// The cover that has the most of it; how it slopes, rise over run.
@@ -147,7 +147,7 @@ impl Ground {
             summer: g.climate.x,
             rain: g.climate.y,
             half: g.climate.z,
-            north: base::sums::smooth(-0.05, 0.05, f64::from(s.groundGrows_.w)),
+            north: s.groundGrows_.w,
             term: g.climate.w,
             cover: COVERS[g.cover.x as usize & 31],
             slope: g.cover.z,

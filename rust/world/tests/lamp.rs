@@ -60,10 +60,10 @@ fn the_ground_lights_the_shade_by_its_own_colours() {
         over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
         let here = over.under.here(at.up);
         let k = world::numbers::covers::COVERS.iter().position(|c| *c == here.cover).unwrap();
-        let (around, colors, tones) = (three!(m.frame.u_around), &over.light.sky.colors, world::moment::gate_foot::tones_of(&m.frame));
+        let (around, colors, tones) = (three!(m.frame.u_around), &over.light.sky.colors, m.frame.u_tones);
         println!("{seed}: {:?}, {:.1} °C half its swing, north {:.2}: {around:.3?} sent back", here.cover, here.half, here.north);
         for c in 0..3 {
-            let its = [0, 32].into_iter().flat_map(|half| (0..3).map(move |t| (half + k) * 3 + t)).map(|i| f64::from(tones[i][c]));
+            let its = [0, 32].into_iter().flat_map(|half| (0..3).map(move |t| (half + k) * 3 + t)).map(|i| f64::from([tones[i].v.x, tones[i].v.y, tones[i].v.z][c]));
             let (least, most) = its.chain([colors.floor[c], colors.rock[c]]).fold((1.0, 0.0), |(a, b): (f64, f64), t| (a.min(t), b.max(t)));
             let [least, most] = [least, most].map(rules::light::reflects);
             assert!(around[c] > least - 1e-3 && around[c] < most + 1e-3, "{seed}, colour {c}: {:.3} sent back, its ground's from {least:.3} to {most:.3}", around[c]);
