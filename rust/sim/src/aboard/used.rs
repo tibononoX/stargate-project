@@ -26,14 +26,13 @@ pub struct Spot {
 pub const REACH: f64 = 2.0;
 /// Where each is looked at, in its own frame: the ramp all it sweeps and its doorway over it; the door its doorway in the wall that leans; each
 /// place to sit, its own.
-pub fn used_by(solid: &ShipSolid) -> Vec<(ShipPart, Spot)> {
+pub fn used_by(solid: &ShipSolid) -> impl Iterator<Item = (ShipPart, Spot)> + use<> {
     let (s, fl, b) = (swept_by(solid), floor(), bulkhead_at());
-    let mut all = vec![
+    let all = [
         (ShipPart::Ramp, Spot { lo: [s.x0, s.low, s.z0], hi: [s.x1, s.top, hinge()[1] + 0.15] }),
         (ShipPart::Door, Spot { lo: [-0.42, fl, b - 0.42], hi: [0.42, fl + 1.95, b + 0.42] }),
     ];
-    all.extend(places().iter().enumerate().map(|(k, p)| (ShipPart::Place(k), p.spot)));
-    all
+    all.into_iter().chain(places().into_iter().enumerate().map(|(k, p)| (ShipPart::Place(k), p.spot)))
 }
 /// Where a ray (a unit way) goes into a box and out of it, along it; none if it misses it.
 pub fn through(from: V3, way: V3, spot: &Spot) -> Option<[f64; 2]> {

@@ -8,7 +8,7 @@ use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked};
 use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
-use sim::aboard::used::{ShipPart, looked_at};
+use sim::aboard::used::{ShipPart, does_to, looked_at};
 use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
@@ -144,6 +144,11 @@ impl Boarding {
         blocks_near_in(&mut g.blocks, &self.now.boxes, &parked, ([0.0; 2], at), NEAR);
         g.parked = parked;
         g
+    }
+    /// What the use key would do to what one looks at from `eye` along `way`, as the key hints say it: by where its ramp and its door were last
+    /// sent, as today's (ticket 94). None: nothing there.
+    pub fn says(&self, b: &Body, eye: [f64; 3], way: [f64; 3]) -> Option<&'static str> {
+        looked_at(&self.solid, &self.now, &parked_of(b), eye, way, eye).map(|part| does_to(part, [self.ramp.1, self.door.1]))
     }
     /// What the use key does to what one looks at from `eye` along `way` (`head`: one's head): a place sat in (its number), else the ramp or
     /// the door sent the other way; none: nothing there.
