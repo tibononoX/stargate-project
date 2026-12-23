@@ -25,7 +25,8 @@ const ID: u32 = 0;
 pub const START: [f64; 5] = [0.0, 12.0, 60.0, 0.0, 5.0];
 /// Settled once nothing has waited for so many beats in a row; or, whatever still waits, after so long.
 const QUIET: u32 = 30;
-const LONGEST: Duration = Duration::from_secs(120);
+/// (A page's may be minutes: its shaders are compiled one after the other, its jobs done by the frame's own thread.)
+const LONGEST: Duration = Duration::from_secs(if cfg!(target_arch = "wasm32") { 900 } else { 120 });
 
 /// Gone over to a world: when, how many beats nothing waited, how far its loading screen says it has come.
 struct Settling {
@@ -131,6 +132,8 @@ impl Flown {
             let still = if s.quiet >= QUIET { "" } else { ", some of it still waiting" };
             println!("{:?}: all of it in round the eye in {:.1} s{still}", s.which, s.since.elapsed().as_secs_f64());
             println!("{}", self.load.told());
+            #[cfg(target_arch = "wasm32")]
+            crate::web::logged(&format!("all of it in round the eye in {:.1} s{still}\n{}", s.since.elapsed().as_secs_f64(), self.load.told()));
             self.opening.settling = None;
             pool.all_hands(false);
         }

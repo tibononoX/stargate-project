@@ -50,6 +50,11 @@ pub fn said(text: &str) {
     }
 }
 
+/// Told in its console: a page has no terminal.
+pub fn logged(text: &str) {
+    web_sys::console::info_1(&text.into());
+}
+
 /// The page's title: what a window's would be.
 pub fn titled(text: &str) {
     if let Some(d) = web_sys::window().and_then(|w| w.document()) {

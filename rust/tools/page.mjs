@@ -2,7 +2,9 @@
 //   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] orders...
 // In a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=pictures --for="..." -- node tools/page.mjs ...
 // Orders, each in quotes, done in turn:
-//   'wait playing 300'  till its first world is all in and its frames told, so many s at most; 'wait 5' seconds
+//   'wait playing 300'  till it draws its first frames, so many s at most; 'wait ready 600' till its loading screen is over; 'wait 5' seconds
+//   'reload'            the page opened again in the same browser: a second visit
+//   'trace on', 'trace off a'  what the browser's own processes do between the two (its compiling of shaders): in <out>/a.txt, by name
 //   'key KeyW 3'        a key held so many s (a KeyboardEvent's code); 'tap Escape'; 'click 800 450'; 'move 200 0' the mouse, by so many pixels
 //   'shot a.png'        the page's picture, in <out>
 //   'frames 10'         so many s counted: frames a second, the longest, those over 25 and 50 ms, the page's own title
@@ -46,6 +48,9 @@ async function opened() {
 const socket = await opened();
 await new Promise((r) => { socket.onopen = r; });
 let last = 0;
+let [ready, navigated] = [0, Date.now()];
+const traced = [];
+let tracing = () => {};
 const waits = new Map();
 socket.onmessage = (m) => {
   const d = JSON.parse(m.data);
@@ -55,6 +60,11 @@ socket.onmessage = (m) => {
   } else if (d.method === 'Runtime.consoleAPICalled') {
     const text = d.params.args.map((a) => a.value ?? a.description ?? '').join(' ');
     if (d.params.type === 'error' || d.params.type === 'warning') say(`console ${d.params.type}: ${text.slice(0, 900)}`);
+    if (/^all of it in round the eye/.test(text)) { ready = Date.now(); say(text.slice(0, 4000)); }
+  } else if (d.method === 'Tracing.dataCollected') {
+    for (const e of d.params.value) if (e.ph === 'X' || e.ph === 'M') traced.push(e);
+  } else if (d.method === 'Tracing.tracingComplete') {
+    tracing();
   } else if (d.method === 'Runtime.exceptionThrown') {
     say(`thrown: ${(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text).slice(0, 1800)}`);
   } else if (d.method === 'Inspector.targetCrashed') {
@@ -107,6 +117,25 @@ function summed({ profile }) {
   return `${all.toFixed(0)} ms\n\nIts own time:\n${list(own, 70)}\n\nWith all it calls:\n${list(whole, 160)}\n`;
 }
 
+/** The trace's events, summed by process, thread and name: how many, how long in all, the longest, when the first began and the last ended (s). */
+function ofTrace() {
+  const [processes, threads, by] = [new Map(), new Map(), new Map()];
+  for (const e of traced.filter((e) => e.ph === 'M')) {
+    if (e.name === 'process_name') processes.set(e.pid, e.args.name);
+    if (e.name === 'thread_name') threads.set(`${e.pid} ${e.tid}`, e.args.name);
+  }
+  const events = traced.filter((e) => e.ph === 'X');
+  const from = events.reduce((m, e) => Math.min(m, e.ts), Infinity);
+  for (const e of events) {
+    const k = `${processes.get(e.pid) ?? e.pid} / ${(threads.get(`${e.pid} ${e.tid}`) ?? String(e.tid)).replace(/\d+$/, '')} / ${e.name}`;
+    const s = by.get(k) ?? { n: 0, all: 0, most: 0, from: Infinity, to: 0, threads: new Set() };
+    s.threads.add(e.tid);
+    by.set(k, { ...s, n: s.n + 1, all: s.all + (e.dur ?? 0), most: Math.max(s.most, e.dur ?? 0), from: Math.min(s.from, e.ts - from), to: Math.max(s.to, e.ts + (e.dur ?? 0) - from) });
+  }
+  const s = (us) => (us / 1e6).toFixed(2).padStart(8);
+  return `events ${events.length}\n   all s, longest s,  from s,    to s,  how many, threads, name\n${[...by].sort((a, b) => b[1].all - a[1].all).slice(0, 90).map(([k, v]) => `${s(v.all)} ${s(v.most)} ${s(v.from)} ${s(v.to)} ${String(v.n).padStart(8)} ${String(v.threads.size).padStart(4)}  ${k}`).join('\n')}\n`;
+}
+
 const KEYS = { Escape: 27, Space: 32, Tab: 9, Enter: 13, ShiftLeft: 16 };
 const key = (type, code) => ask('Input.dispatchKeyEvent', { type, code, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code === 'Space' ? ' ' : code, windowsVirtualKeyCode: KEYS[code] ?? code.charCodeAt(code.length - 1) });
 const mouse = (type, more = {}) => ask('Input.dispatchMouseEvent', { type, x: pointer[0], y: pointer[1], ...more });
@@ -115,8 +144,13 @@ const PLAYING = '(() => { const t = window.watched.titles.filter((t) => /frames 
 
 const does = {
   async wait(what, most = 300) {
-    if (what !== 'playing') return sleep(Number(what) * 1000);
+    if (!['playing', 'ready'].includes(what)) return sleep(Number(what) * 1000);
     const until = Date.now() + Number(most) * 1000;
+    if (what === 'ready') {
+      while (Date.now() < until && !ready) await sleep(200);
+      if (!ready) throw new Error('its loading screen is not over');
+      return `ready, ${((ready - navigated) / 1000).toFixed(1)} s after the page was opened`;
+    }
     while (Date.now() < until) {
       const [at, said] = await evaluated(`[${PLAYING}, document.getElementById('said').textContent || document.getElementById('state')?.textContent]`);
       if (at) return `playing, ${(at / 1000).toFixed(1)} s after the page was opened`;
@@ -141,6 +175,18 @@ const does = {
     await ask('Profiler.start');
     await sleep(Number(s) * 1000);
     writeFileSync(join(out, `${name}.txt`), summed(await ask('Profiler.stop')));
+    return join(out, `${name}.txt`);
+  },
+  async reload() { [ready, navigated] = [0, Date.now()]; await ask('Page.reload'); },
+  async trace(what, name) {
+    if (what === 'on') {
+      traced.length = 0;
+      return ask('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['gpu', 'gpu.dawn', 'disabled-by-default-gpu.dawn', '__metadata'] } }).then(() => 'on');
+    }
+    const whole = new Promise((r) => { tracing = r; });
+    await ask('Tracing.end');
+    await whole;
+    writeFileSync(join(out, `${name}.txt`), ofTrace());
     return join(out, `${name}.txt`);
   },
   async eval(...js) { return JSON.stringify(await evaluated(js.join(' '))); },
