@@ -12,6 +12,7 @@ use crate::clips::Clips;
 use crate::echoes::Room;
 use crate::ears::Ears;
 use crate::frame::{Frame, KEPT};
+use crate::layers::{Layer, Layers, Place, Told, Voice};
 use crate::life::{self, Active, Life, Moment};
 use crate::loudness::{Ear, NOMINAL, Range, sum};
 use crate::made::{Drive, DroneKind, Gen, Leaves, River, Sea, Surf, Wind as WindGen};
@@ -54,9 +55,20 @@ struct Slot {
     heard: f32,
     playing: Option<usize>,
     ends: f64,
+    how: How,
+}
+/// How a sound plays: over and over; the interface's, straight to the ears, as loud whatever the place; its layer, what of the living calls.
+#[derive(Clone, Copy, Debug)]
+struct How {
     looped: bool,
-    /// The interface's: straight to the ears, as loud whatever the place.
     screen: bool,
+    layer: Layer,
+    voice: Voice,
+}
+impl How {
+    fn of(row: &Row, looped: bool) -> How {
+        How { looped, screen: false, layer: Layer::of(row), voice: Voice::None }
+    }
 }
 /// The wide sounds' places among the mixer's beds.
 const WIND: usize = 0;
@@ -104,6 +116,8 @@ pub struct Hearing {
     tx: rtrb::Producer<Order>,
     /// The player's volumes, applied at each sound's next placing.
     pub levels: Levels,
+    /// The layers heard: all of them, but in a tool. One silenced is worked out as ever, and the ear used to it.
+    pub layers: Layers,
     pub ear: Ear,
     pub ears: Ears,
     clips: Arc<Clips>,
@@ -117,6 +131,11 @@ pub struct Hearing {
     beds_on: [bool; BEDS],
     /// Each wide sound's level at the ear (dB SPL), as the mixer's beds.
     pub bed_db: [f32; BEDS],
+    wide_now: [Heard; BEDS],
+    /// What lasts at the ear, all of it together, dB SPL.
+    pub lasting: f32,
+    /// All of it silenced (`silent`): what the mixer was last told.
+    silent: bool,
     life: Life,
     calls: Vec<f64>,
     places: Vec<[Vec3; 4]>,
@@ -138,6 +157,7 @@ impl Hearing {
         Hearing {
             tx,
             levels: Levels::default(),
+            layers: Layers::ALL,
             ear: Ear::new(range),
             ears,
             clips,
@@ -149,6 +169,9 @@ impl Hearing {
             voices: [None; POINTS],
             beds_on: [false; BEDS],
             bed_db: [UNHEARD; BEDS],
+            wide_now: [beds::NONE; BEDS],
+            lasting: UNHEARD,
+            silent: false,
             life: Life::default(),
             calls: Vec::new(),
             places: Vec::new(),
@@ -184,6 +207,13 @@ impl Hearing {
         self.voices = [None; POINTS];
         self.beds_on = [false; BEDS];
         self.room_at = -1.0;
+        self.silent = false;
+    }
+    /// All of it silenced where it is, or going on from there: for what is heard while its world waits, which would else sound on as it was last told.
+    pub fn silence(&mut self, on: bool) {
+        if self.silent != on && self.tx.push(Order::Out(if on { 0.0 } else { 1.0 })).is_ok() {
+            self.silent = on;
+        }
     }
     /// Speakers or headphones changed.
     pub fn set_ears(&mut self, ears: Ears) {
@@ -209,16 +239,14 @@ impl Hearing {
     pub fn play(&mut self, name: &str, at: Option<[f64; 3]>, db: f32, source: Gen, looped: bool) -> Ticket {
         let row = named(name);
         let at = at.and_then(|p| self.frame.map(|f| f.local(p)));
-        self.start(row, at, db, source, looped)
+        self.start(row, at, db, source, How::of(row, looped))
     }
     /// A sound of the interface (the chat's note, the auto dial's): not of the place, heard as it is.
     pub fn screen(&mut self, name: &str, source: Gen) -> Ticket {
-        self.start_as(named(name), None, 0.0, source, false, true)
+        let row = named(name);
+        self.start(row, None, 0.0, source, How { screen: true, ..How::of(row, false) })
     }
-    fn start(&mut self, row: &'static Row, at: Option<Vec3>, db: f32, source: Gen, looped: bool) -> Ticket {
-        self.start_as(row, at, db, source, looped, false)
-    }
-    fn start_as(&mut self, row: &'static Row, at: Option<Vec3>, db: f32, source: Gen, looped: bool, screen: bool) -> Ticket {
+    fn start(&mut self, row: &'static Row, at: Option<Vec3>, db: f32, source: Gen, how: How) -> Ticket {
         self.tickets = self.tickets.wrapping_add(1);
         let ticket = self.tickets;
         let long = match &source {
@@ -231,11 +259,11 @@ impl Hearing {
             self.unplayed += 1;
             return Ticket(ticket);
         }
-        let mut s = Slot { ticket, row, at, db, way: Way { spl: UNHEARD, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 }, heard: UNHEARD, playing: None, ends: self.now + long, looped, screen };
+        let mut s = Slot { ticket, row, at, db, way: Way { spl: UNHEARD, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 }, heard: UNHEARD, playing: None, ends: self.now + long, how };
         self.place_one(&mut s, &crate::place::Nothing);
         let Some(v) = self.voice_for(s.heard) else {
             self.unplayed += 1;
-            if looped {
+            if how.looped {
                 self.slots.push(s);
             }
             return Ticket(ticket);
@@ -353,9 +381,9 @@ impl Hearing {
         self.wide(moment, spot.high);
         self.life_calls(moment, dt);
         // (The ear gets used to what lasts, its loops and the wide sounds: not to a bang, nor to the interface.)
-        let lasting = self.slots.iter().filter(|s| s.looped && !s.screen).map(|s| s.heard);
-        let heard = sum(lasting.chain(self.bed_db.iter().copied()));
-        self.ear.hear(heard, dt);
+        let lasting = self.slots.iter().filter(|s| s.how.looped && !s.how.screen).map(|s| s.heard);
+        self.lasting = sum(lasting.chain(self.bed_db.iter().copied()));
+        self.ear.hear(self.lasting, dt);
     }
     /// Those whose time is over let go.
     fn ended(&mut self) {
@@ -363,7 +391,7 @@ impl Hearing {
         let mut i = 0;
         while i < self.slots.len() {
             let s = self.slots[i];
-            if !s.looped && now > s.ends + 0.25 + f64::from(s.way.late) {
+            if !s.how.looped && now > s.ends + 0.25 + f64::from(s.way.late) {
                 if let Some(v) = s.playing {
                     self.voices[v] = None;
                 }
@@ -374,7 +402,7 @@ impl Hearing {
         }
     }
     fn place_one(&self, s: &mut Slot, around: &dyn Around) {
-        if s.screen {
+        if s.how.screen {
             s.heard = SCREEN_HEARD;
             return;
         }
@@ -400,11 +428,11 @@ impl Hearing {
     }
     fn placing(&self, s: &Slot) -> Placing {
         let p = self.placed(s);
-        let l = self.levels.of(s.row.family);
+        let l = self.levels.of(s.row.family) * self.layers.gain(s.how.layer);
         Placing { gain: p.gain * l, body: p.body * l, send: p.send * l, lfe: p.lfe * l, ..p }
     }
     fn placed(&self, s: &Slot) -> Placing {
-        if s.screen {
+        if s.how.screen {
             return Placing { dir: Vec3::Z, gain: crate::dsp::gain(SCREEN_DBFS - NOMINAL), ..crate::mixer::HERE };
         }
         let ways = s.row.ways;
@@ -474,8 +502,9 @@ impl Hearing {
         let spl = h.db + db;
         let heard = spl > 0.0 && self.air.carries();
         self.bed_db[b] = if heard { spl } else { UNHEARD };
+        self.wide_now[b] = h;
         // (The wide sounds are all the planet's own.)
-        let l = self.levels.of(Family::Wind);
+        let l = self.levels.of(Family::Wind) * self.layers.gain(self.wide_of(b).0);
         let sides = Sides {
             sides: h.sides,
             spread: h.spread,
@@ -535,7 +564,41 @@ impl Hearing {
             let (name, db) = if far { ("call", 20.0 * (level / 1.0).log10()) } else { ("song", 20.0 * (level / 0.1).log10()) };
             let pitch = s.pitch * (0.97 + 0.06 * self.stream.share() as f32);
             let seed = s.seed ^ self.stream.whole();
-            self.start(named(name), Some(at), db, Gen::Phrase(Phrase::new(s.kind, pitch, seed)), false);
+            let how = How { layer: Layer::sung(s.class), voice: Voice::Song(s.kind), ..How::of(named(name), false) };
+            self.start(named(name), Some(at), db, Gen::Phrase(Phrase::new(s.kind, pitch, seed)), how);
         }
+    }
+
+    /// A wide sound's layer, its row, what calls in it.
+    fn wide_of(&self, b: usize) -> (Layer, &'static Row, Voice) {
+        let drone = |d: &life::DroneOf| match d {
+            life::DroneOf::Bees(_) => (Layer::Insects, Voice::Bees),
+            life::DroneOf::Bladders(_) => (Layer::Strange, Voice::Bladders),
+            life::DroneOf::Pipes(..) => (Layer::Strange, Voice::Pipes),
+        };
+        let (name, (layer, voice)) = match b {
+            WIND => ("wind", (Layer::Wind, Voice::None)),
+            LEAVES => ("leaves", (Layer::Leaves, Voice::None)),
+            SURF => ("surf", (Layer::Water, Voice::None)),
+            SEA => ("sea", (Layer::Water, Voice::None)),
+            RIVER => ("river", (Layer::Water, Voice::None)),
+            CHORUSES..DRONES => ("chorus", self.life.choruses.get(b - CHORUSES).map_or((Layer::Strange, Voice::None), |c| (Layer::sung(c.class), Voice::Chorus(c.kind)))),
+            _ => ("drone", self.life.drones.get(b - DRONES).map_or((Layer::Strange, Voice::None), drone)),
+        };
+        (layer, named(name), voice)
+    }
+    /// All that plays now, as it reaches the ear, the wide sounds first: for a tool that shows it.
+    pub fn told(&self) -> Vec<Told> {
+        let wide = (0..BEDS).filter(|b| self.bed_db[*b] > 0.0).map(|b| {
+            let ((layer, row, voice), h, spl) = (self.wide_of(b), self.wide_now[b], self.bed_db[b]);
+            // (Past any ticket's: those are counted from 1.)
+            Told { id: u32::MAX - b as u32, layer, row, voice, place: Place::Round(h.sides, h.spread, h.far), spl, open: spl, played: self.layers.has(layer) }
+        });
+        let points = self.slots.iter().filter(|s| !s.how.screen).map(|s| {
+            let place = s.at.map_or(Place::Here, |at| Place::At(at - self.here));
+            let open = s.at.map_or(s.heard, |at| way(at - self.here, s.row.spl + s.db, s.row.width, &self.air, &crate::place::Nothing).spl);
+            Told { id: s.ticket, layer: s.how.layer, row: s.row, voice: s.how.voice, place, spl: s.heard, open, played: s.playing.is_some() && self.layers.has(s.how.layer) }
+        });
+        wide.chain(points).collect()
     }
 }

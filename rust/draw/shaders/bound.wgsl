@@ -66,7 +66,6 @@ fn look_u_landDepth(p: vec2f, lod: f32) -> vec4f { let size = vec2f(textureDimen
 // 3: a pass's and a draw's own.
 struct Draw { u_see: mat4x4f }
 @group(3) @binding(0) var<uniform> dr: Draw;
-@group(3) @binding(1) var u_w: texture_2d<u32>;
 @group(3) @binding(2) var u_g: texture_2d_array<u32>;
 // The coarsest pieces' own normal and how fresh their craters are, 0 where there is none of them.
 @group(3) @binding(3) var u_onceN: texture_2d<u32>;
@@ -119,8 +118,6 @@ fn freshKept_(page: u32, at: vec2f, wide: f32) -> f32 {
   let p: vec3f = pagedAt_(page, at, wide);
   return textureSampleLevel(u_fresh, held, p.xy, i32(page & 4095u) - 1, p.z).x;
 }
-fn fetch_u_w(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_w, p, lod); }
-fn size_u_w() -> vec2i { return vec2i(textureDimensions(u_w)); }
 fn fetch_u_g(p: vec3i, lod: i32) -> vec4u { return textureLoad(u_g, p.xy, p.z, lod); }
 fn fetch_u_onceColor(p: vec2i, lod: i32) -> vec4f { return textureLoad(u_onceColor, p, lod); }
 fn fetch_u_onceN(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_onceN, p, lod); }

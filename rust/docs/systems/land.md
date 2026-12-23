@@ -38,6 +38,7 @@ In: the land's pieces and their pages, its maps, the frame's numbers. Out: the l
 ## How it is built
 
 1. `pack`: the pieces drawn once, into what their colour needs, their finer slopes read from their pages; `coarse` works out the coarsest pieces', marked 129.
+   Four layers, 64 bytes a pixel, and **never more**: most of what it takes is their writing, and past 64 each byte costs many times as much (a fifth of 4 bytes, kept until 2026-12-23, read by nobody: 0.4 to 1.4 ms of 1.4 to 3.7).
 2. `sort`: tiles of eight pixels, each told whether any of it is far (wherever a page baked for afar holds any of it, so that they come in by pixels and not by tiles: ticket 87) or sea, which volcanoes reach it, and whether any of it is near (within `u_nearTo`: there the ground has its textures and their depth). 3. `mark`: each kind of tile into the marks. 4. `colour`: a program a kind, once all that stands on the land is drawn (the gate, the jumper, stones, grass, trees), so none is worked out under them.
 After the sky and the smoothing, `show` turns it over: rows are kept from the lowest, as today's game has them.
 

@@ -1,6 +1,6 @@
 # 21. The sound, held against today's games: what it lacks, better sounds, each cover's voice
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner took all nine choices as recommended, the same day.** The owner, that day: "have a high
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; the owner took all nine choices as recommended, the same day; begun that night.** The owner, that day: "have a high
 intensity search done on sound now, what our game lacks for industry standards, and how we can improve it, having better sounds for ambient etc, localized,
 what should each biome sound like etc (that'll bring the audio tuner tool to the AE too)". It builds on the groundwork of [10-sound](10-sound.md), agreed on
 2026-12-17 and built on 2026-12-21, and takes up its "Later", item 2.
@@ -56,6 +56,5 @@ The weather's absence is as large as any of these and is its own plan's work.
 
 ## Where it stands
 
-2026-12-23: researched and planned. Nothing built, nothing heard. **The owner's nine choices are settled, each as recommended** (asked "Go with
-all the recommended choices for the sound?": "Yes, all of them"; [part 7](21-the-sound/07-risks-ear-choices.md#the-owners-choices)). The audio tuner is Tool - Ascended Editor's, after its Texture Viewer; S1 and S2 are to be
-given to a session; it is a phase of its own in [Finishing the game](14-finishing-the-game.md).
+2026-12-23: researched and planned; **S1 done the same day** ([what it measured](21-the-sound/06-the-steps.md#what-s1-measured): Normal at −31.5 LUFS over a half hour, a full scene at 4.8 % of a core), S2 begun, both by Game - Sound. Nothing new heard yet. **The owner's nine choices are settled, each as recommended** (asked "Go with
+all the recommended choices for the sound?": "Yes, all of them"; [part 7](21-the-sound/07-risks-ear-choices.md#the-owners-choices)). The audio tuner is Tool - Ascended Editor's, after its Texture Viewer; it is a phase of its own in [Finishing the game](14-finishing-the-game.md).

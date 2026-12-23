@@ -2,4 +2,5 @@
 pub mod frames;
 pub mod models;
 pub mod planet;
+pub mod sounds;
 pub mod textures;

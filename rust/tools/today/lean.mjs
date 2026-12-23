@@ -431,7 +431,13 @@ export const leant = (text) =>
     .replaceAll(', world_.globeUnder_)', ', world_.globeUnder_ + min(fr.u_globe.y, 0.0))')
     .replaceAll('select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z)', leanOf('fr.u_globe.y'))
     .replaceAll('select(-1.7, 1.7, length(o) - 1.0 < fr.u_airs.z)', leanOf('(length(o) - 1.0)'))
-    .replaceAll('select(-1.7, 1.7, inside)', leanOf('(length(o) - 1.0)'));
+    .replaceAll('select(-1.7, 1.7, inside)', leanOf('(length(o) - 1.0)'))
+    // (How far each pixel of the land is, a layer of its own, and what found its edges by it: read by nobody since those are smoothed over the frames
+    // (2026-12-20), and 0.6 to 0.9 ms of each frame to write at 2560x1440.)
+    .replace('  gw = bitcast<u32>(gl_FragCoord.w);\n', '')
+    .replace('\nvar<private> gw: u32;\n', '')
+    .replace(/var<private> top_: vec2i;\n[^]*?(?=\/\/ \(Its footprint)/, '')
+    .replace(/const RING1: [^]*?(?=\/\/ How dense its rings are)/, '');
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const root = resolve(import.meta.dirname, '../..');

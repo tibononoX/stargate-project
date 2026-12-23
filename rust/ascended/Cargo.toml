@@ -19,6 +19,7 @@ packet = { path = "../packet" }
 rules = { path = "../rules" }
 sim = { path = "../sim" }
 serde_json.workspace = true
+sound = { path = "../sound" }
 ui = { path = "../ui" }
 wgpu.workspace = true
 world = { path = "../world" }
