@@ -50,7 +50,8 @@ fn onto(lying: &[world::strewn::Lying], p: &Placed, chart: &Chart, into: &mut On
 }
 
 /// A thing shown where it is asked (the Ascended Editor's): its kind, where it lies on the chart, its foot over the gate's ground, m, its size, its
-/// model's times this, its turn, radians; which of its kind's models it is (a stone's shapes, a bush's plants), none: each the next one's.
+/// model's times this, its turn, radians; which of its kind's models it is (a stone's shapes, a bush's plants), none: each the next one's; whether it
+/// has the south's seasons, as the world's own there have.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShownThing {
     pub kind: usize,
@@ -59,6 +60,14 @@ pub struct ShownThing {
     pub size: f64,
     pub turn: f64,
     pub model: Option<usize>,
+    pub south: bool,
+}
+impl ShownThing {
+    /// As the world's own are told the card: as if in a meadow, never cold, no snow on it.
+    fn lain(&self) -> Lain {
+        let south = if self.south { 32.0 } else { 0.0 };
+        Lain { place: [self.at[0] as f32, self.foot as f32, self.at[1] as f32, self.size as f32], how: [self.turn as f32, 1.0, 0.0, 0.0], own: [self.kind as f32, 5.0 + south, 20.0, 5.0] }
+    }
 }
 
 pub struct Lying {
@@ -221,9 +230,7 @@ impl Lying {
         self.shown_things.iter().enumerate().map(|(i, s)| {
             let nth = s.model.unwrap_or_else(|| self.shown_things[..i].iter().filter(|o| o.kind == s.kind).count());
             let forms = self.quarry.stones.forms(s.kind).max(self.quarry.sown.stands(s.kind)).max(1);
-            // (As if in a meadow, never cold: no snow on them.)
-            let lain = Lain { place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32], how: [s.turn as f32, 1.0, 0.0, 0.0], own: [s.kind as f32, 5.0, 20.0, 5.0] };
-            (s.kind, ((nth % forms) as f64 + 0.5) / forms as f64, [s.at[0], s.foot, s.at[1]], lain)
+            (s.kind, ((nth % forms) as f64 + 0.5) / forms as f64, [s.at[0], s.foot, s.at[1]], s.lain())
         }).chain(torn)
     }
 
@@ -501,5 +508,18 @@ impl Lying {
         // (What is thin is its model farther; what carpets the ground, or stands in closed beds, its picture sooner.)
         let to = if draw::sown::ours(kind) { self.quarry.sown.reach(kind) } else { 22.0 };
         2.0 * self.balls.get(kind).map_or(0.0, |b| b.radius) * size * focal / to
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One shown where it is asked keeps the seasons of the half of the planet it is said to stand in, as a world's own.
+    #[test]
+    fn one_shown_keeps_its_half_s_seasons() {
+        let shown = |south: bool| ShownThing { kind: 38, at: [3.0, 4.0], foot: 1.0, size: 2.0, turn: 0.5, model: None, south }.lain();
+        assert_eq!([false, true].map(|s| (shown(s).own[1] as u32 >> 5) & 1), [0, 1]);
+        assert!([false, true].iter().all(|s| shown(*s).own[1] as u32 & 31 == 5 && shown(*s).place == [3.0, 1.0, 4.0, 2.0]), "its cover, its place");
     }
 }

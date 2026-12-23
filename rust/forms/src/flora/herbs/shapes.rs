@@ -464,7 +464,7 @@ fn plumes(k: &Herb, l: &mut Level) -> Mesh {
         head: Some(mat::SPIKE),
         head_long: Some(size),
         head_wide: Some(0.2),
-        stem_thick: Some(0.006),
+        stem_thick: Some(0.01),
         nod: Some(3.0),
         ..Tuft::default()
     };

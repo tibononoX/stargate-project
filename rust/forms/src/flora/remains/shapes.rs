@@ -234,7 +234,9 @@ pub(super) fn uprooted(w: &Remains, nth: usize, l: &Level, r: &mut Stream) -> Me
                     let a = TAU * f64::from(k % sides) / f64::from(sides);
                     let out = cos(FRAC_PI_2 * power(*t, 1.15)) * lumps(a, *t);
                     let x = out * deep * cos(a) * if cos(a) < 0.0 { 0.8 } else { 1.25 };
-                    [x, if *t == 0.0 { -0.3 } else { high * sin(FRAC_PI_2 * t) * (0.94 + 0.06 * lumps(a, 1.0)) }, out * across * sin(a)]
+                    // (Its lumps gone at its top, which is one point.)
+                    let lump = 0.06 * (lumps(a, 1.0) - 1.0) * (1.0 - t);
+                    [x, if *t == 0.0 { -0.3 } else { high * sin(FRAC_PI_2 * t) * (1.0 + lump) }, out * across * sin(a)]
                 })
                 .collect()
         })
