@@ -104,6 +104,8 @@ as flat as the others (49, 79 and 57 % of their land has less than 300 m of reli
 **In the merged game since 2026-12-23** (4d8cc378), ready for the owner's walk; A5 to A7 wait for the owner's word after it.
 
 - **A world's making**: 142 ms before the four steps, 155 after (seventeen worlds, eight threads, four rounds turn about): 13 ms more, nearly all of them A2's.
+- **Its land's squares**: the whole first level of world 3000's, each with its second level worked out for it, 88.4 s before and 98.5 after (eight threads, three rounds turn about):
+  11 % more. What that adds to a world's opening was not timed.
 - **The gates** (ticket 115): the rule that places them had not been told of ranges, spurs and gullies, so world 3000's stood on 11 degrees and its jumper's ramp hung in the air. On twelve
   worlds the ground as drawn is 0.9 degrees at most within 20 m now ([the gate's place](../../../rust/docs/systems/the-gates-place.md)).
 - **The narrow trenches** (ticket 111): a river's banks climb back to the mountains' height over up to 2.3 km, not 800 m. Trenches over 600 m deep on world 3000's highest 80 km: 3.0 to
