@@ -1,8 +1,9 @@
-//! uses: bound, fromHigh, made/air, made/airFar, made/airNear, made/blocks, made/globe, made/inputs, made/light, made/sky, openSea, world
+//! uses: bound, farPages, fromHigh, made/air, made/airFar, made/airNear, made/blocks, made/globe, made/inputs, made/light, made/sky, openSea, world
 
 // In the place of the land's colour, where a tile holds nothing but open sea (pass/sort.wgsl): the sea's own rules (`openSea`), lit as the planet's ground is
 // (`litBy`), through the same air as the land's (made/pass_colour.wgsl's end, as it is there). Before, each of its pixels worked out all of its near land, then
-// all of the planet's, and the sea was laid over both: 21 ms a frame over open sea, 2560 by 1440, for twice a view of hills (the speed pass, 2026-12-23).
+// all of the planet's, and the sea was laid over both: 24 ms a frame over open sea, 2560 by 1440, for twice a view of hills (the speed pass, 2026-12-23).
+// Or nothing but what the pages baked for afar hold whole: from orbit their pixels worked out the same near land, all of it hidden under them.
 var<private> v_at: vec3f;
 
 var<private> o: vec4f;
@@ -44,8 +45,25 @@ fn main_() {
   var w: vec4f;
   let m: vec4f = mapAt(d, &w);
   let look: vec3f = carried(fr.u_eyeTurn * -way, d, fr.u_chart[1]) * fr.u_chart;
-  let g: vec4f = openSea(d, v_q, px, n.y, m, w);
-  var c: vec3f = litBy(g, d, fr.u_land.x, n, px, look, m, open_);
+  // (What the pages baked for afar hold of it, `farGround`'s own way: all of it from far enough, and then no sea either is worked out here.)
+  var page: Page_;
+  let k: f32 = bakedGround(d, &page);
+  if (k > 0.0) {
+    page_ = page;
+  }
+  var g: vec4f;
+  var high: f32 = fr.u_land.x;
+  crownUp_ = clamp(look.y, 0.0, 1.0);
+  if (k >= 0.9 || (k > 0.0 && h >= fr.u_land.x + 0.5)) {
+    pageShare_ = 1.0;
+    high = reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px);
+    g = vec4f(unreflected(page_.lies.xyz + page_.stands.xyz), page_.lies.w);
+  } else {
+    pageShare_ = k;
+    g = openSea(d, v_q, px, n.y, m, w);
+    g.w = mix(g.w, page_.lies.w, k);
+  }
+  var c: vec3f = litBy(g, d, high, n, px, look, m, open_);
   // The air between: made/pass_colour.wgsl.
   let middle_: vec3f = fr.u_origin[1];
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(d, middle_)), dot(d, middle_)));
