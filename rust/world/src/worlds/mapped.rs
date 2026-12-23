@@ -1,6 +1,7 @@
 //! A world's second stage: its map; where its gate stands on it.
 use std::sync::Arc;
 
+use base::bytemuck;
 use rules::environment::Environment;
 
 use super::facts::Facts;
@@ -11,6 +12,7 @@ use crate::map::place::{Placed, Places, placed_environment};
 use crate::map::{FACE, GlobeMap, MapPlan, globe_plan};
 use crate::numbers::{self, Whose};
 use crate::other_world::way_on_planet;
+use crate::saved::Saved;
 use crate::tiles::finest::Underfoot;
 use crate::tiles::{Lists, Planes, TileKey, TileNumbers, make};
 
@@ -103,6 +105,20 @@ impl Mapped {
     pub fn trees(&self) -> Option<numbers::trees::WorldTrees> {
         let f = &self.facts;
         numbers::trees(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map)
+    }
+    /// Whether all of it but its grass would be the same, were `saved` what the Ascended Editor saved: its trees and what climbs them, its cacti,
+    /// its bamboo, its bushes, its small plants, its mushrooms, its stones. (Its grass a running copy makes again by itself: `desk::remade`.)
+    pub fn grows_the_same(&self, saved: &Saved) -> bool {
+        let f = &self.facts;
+        let but = Saved { grass: f.saved.grass, ..saved.clone() };
+        let [now, then] = [&*f.saved, &but].map(|saved| Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved });
+        let (map, trees) = (&self.map, |w: &Whose<'_>| numbers::trees(w, &self.map).map(|t| (t.species, t.wholes, t.low)));
+        trees(&now) == trees(&then)
+            && numbers::bushes::of_map(map, &now) == numbers::bushes::of_map(map, &then)
+            && numbers::herbs::of_map(map, &now) == numbers::herbs::of_map(map, &then)
+            && numbers::fungi::of_map(map, &now) == numbers::fungi::of_map(map, &then)
+            && numbers::stones::of_map(map, &now) == numbers::stones::of_map(map, &then)
+            && bytemuck::bytes_of(&numbers::of(&now, map)) == bytemuck::bytes_of(&numbers::of(&then, map))
     }
     pub fn tile(&self, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
         make(&self.plan, &self.map, &self.planes, key, lists, out, self.facts.ranges);

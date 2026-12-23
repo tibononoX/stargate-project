@@ -124,6 +124,8 @@ pub struct Flown {
     pub(crate) hud: crate::hud::Hud,
     /// A world being opened in place (the Ascended Editor's: `opening.rs`).
     pub(crate) opening: crate::opening::Opening,
+    /// Itself, being made again from what was saved (`remade.rs`).
+    pub remade: crate::remade::Remade,
     /// Put somewhere by `--at`: so high over its own ground, once that is read there (the eye's `y` is over the gate's ground, which a place
     /// thousands of km off may be kilometres over or under); none once it stands there.
     pub(crate) landing: Option<f64>,
@@ -218,7 +220,7 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, &mut |scene| {
@@ -244,15 +246,8 @@ impl Flown {
         }
         // (What a running copy read again of the Ascended Editor's Saved, laid over again: the new card's block has the world's as it was built.)
         self.forest.regrow(self.over.place(), pool, None);
+        self.remade_anew();
         Ok(scene)
-    }
-    /// What the Ascended Editor saved, read again by a running copy (`Watch`; docs/ascended-editor-plan/03-tabs.md §4): every world made from now
-    /// has it laid over the code's, and the grass here is made again from it, on this card and on another.
-    pub fn saved_anew(&mut self, saved: crate::made::Saved, pool: &Pool) {
-        let forms = saved.grass;
-        self.made.saved_anew(saved);
-        let place = self.over.place().clone();
-        self.forest.regrow(&place, pool, Some(forms));
     }
     /// The look from high up as the plan's part 11 has it, or today's (`--old-look`): its air's tables told again for it.
     pub fn look_from_high(&mut self, on: bool, card: &Card, scene: &Scene) {
@@ -396,6 +391,7 @@ impl Flown {
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;
         self.opened(card, pool, scene)?;
+        self.made_again(card, pool, scene)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
         let body = self.at;

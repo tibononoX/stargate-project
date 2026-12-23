@@ -61,6 +61,7 @@ In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMa
 - Every kind within its ranges, none taller than real grass grows (2 m blades), its tint its green over its home cover's grass: `every_kind_is_within_its_ranges_as_tall_as_real_grass`.
 - 16 kinds at most, a slot for each grassy cover a world has: `a_world_has_a_slot_for_each_grassy_cover_and_sixteen_kinds_at_most`.
 - No two kinds of a world twins: `no_two_kinds_of_a_world_are_twins`; two seeds of the same places, their kinds apart: `two_seeds_of_the_same_places_grow_kinds_apart`; the same seed, the same kinds to the bit: `the_same_seed_grows_the_same_kinds`.
+- A world tells whether it would grow the same by what is saved (its grass apart): `a_world_tells_whether_it_would_grow_the_same`.
 - Under more gravity, shorter or stiffer: `shorter_or_stiffer_under_more_gravity`.
 - The block holds the grass as made: `the_block_holds_the_grass_as_made`; the covers' share of grass is the land's `grassOf_`: `the_grassy_covers_are_the_land_s`.
 - World 3000 has a believable meadow, alpine turf, wood floor, open woodland, steppe, savanna, tundra, wet meadow and salt marsh, each within today's nine rows' numbers times or over 1.5 (a yardstick only): `world_3000_s_grass_is_believable_place_by_place`; its kinds made in under 10 ms: `a_world_s_kinds_are_made_in_under_10_ms`.

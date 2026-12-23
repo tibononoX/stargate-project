@@ -138,7 +138,8 @@ are the owner's, never a seed's: shown and measured, saved only at the owner's w
   to its row's step. Never a try (one member drawn by its seed); never a tree's (W12, W16).
 - **How the game reads it**: built in (`desk/build.rs` lists the files there are, `rerun-if-changed`: none needed empty); laid over the code's numbers key by key as a
   world is made (the same key and kind, finite, else the code's); given to the makers as values (law 1). In a `watch` build read again as it changes (`Watch` looks at
-  `rust/saved/` too) and what it feeds made again; the two places that put the code's tables back, `Watch::take` and a lost card, lay the saved over again.
+  `rust/saved/` too) and what it feeds made again: the grass in its place; for any other thing that world grows, the world made again aside and gone over to
+  where one stands (`desk/src/remade.rs`, 2026-12-23); the two places that put the code's tables back, `Watch::take` and a lost card, lay the saved over again.
 - **Each maker takes its numbers as a value first**: grass's `card_pictures(first, end)` and the rocks' `pieces_of` read their constants today. **Never into a made
   file**: `forms/src/flora/kinds.rs` (by `tools/today/answers/plants.ts`) and `draw/shaders/made/grassy.wgsl` (by `tools/today/modules.mjs`) are written over: their
   numbers go first to a table of their own, in the family's slice. Grass after slice 1 reads its rows from the world's block (O6): a grass Saved, no program made again ~.
