@@ -262,6 +262,7 @@ impl Program {
         let (Some(w), Some(h)) = (NonZeroU32::new(size[0]), NonZeroU32::new(size[1])) else { return };
         // (Asked of Windows: winit knows only of what went through it. What was pressed meanwhile is nothing's.)
         if machine::away() {
+            self.shown.laid = Default::default();
             self.events.clear();
             return;
         }

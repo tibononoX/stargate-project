@@ -128,6 +128,8 @@ pub struct Shown {
     pub run: Option<String>,
     /// The time they are looked at over.
     pub span: Span,
+    /// Where the sessions' cards are, while their page is shown.
+    pub laid: sessions::Laid,
     /// The computer's last two minutes.
     pub live: Live,
     pub asked: Vec<Asked>,
@@ -154,13 +156,17 @@ and changes nothing for its session.\n\nThe gate: the plan followed now, or the 
 its nine chevrons are the share of them done.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the \
 front."
         }
-        Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps.",
+        Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
+sorted again, those at work first, each time it is opened.",
         Page::Turns => {
-            "Two heavy jobs run at once, a timing alone; the others wait in line. The computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
+            "Two heavy jobs run at once, a timing alone; the others wait in line. A merge of this overview goes before all. Two runs of pictures are kept apart, for 5 minutes at most, while a \
+test or a build waits.\n\nA timing lets others start for 15 minutes at most, or until a second one waits.\n\nFinished: put the mouse on one to read what the computer did meanwhile, where it was \
+kept. To spare: how long somebody waited while the processor was under 60 %.\n\nThe computer is read every second while this page is shown, every two seconds under the others, never while the window is not seen."
         }
         Page::Plans => {
             "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
-off.\n\nThe plan followed now is told step by step by the sessions; the others are read from their own pages, as they are on the game's branch. The hours are guesses, said only where someone made one."
+off.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not. A click on one, in the plan opened, goes to the sessions.\n\nThe plan followed now is told \
+step by step by the sessions; the others are read from their own pages, as they are on the game's branch. The hours are guesses, said only where someone made one."
         }
         Page::Branches => {
             "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \
@@ -186,9 +192,12 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
     let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
+    if shown.page != Page::Sessions {
+        shown.laid = sessions::Laid::default();
+    }
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
-        Page::Sessions => sessions::draw(ui, body, v),
+        Page::Sessions => sessions::draw(ui, body, v, &mut shown.laid),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plans => plans::draw(ui, body, v, shown),
         Page::Branches => branches::draw(ui, body, v, shown),
@@ -249,7 +258,7 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
     for (page, name, _) in PAGES {
         let words = parts::laid(ui.painter(), name, look::strong(1.15), look::SECOND, r.width(), 1);
         let place = Rect::from_min_size(pos2(x, r.top()), vec2(words.size().x + 1.6 * UNIT, r.height()));
-        let seen = ui.interact(place, ui.scope_id().with(name), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let seen = ui.interact(place, ui.scope_id().with(("tab", name)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
         if seen.clicked() {
             (shown.page, shown.all) = (page, false);
         }

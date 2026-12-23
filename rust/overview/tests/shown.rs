@@ -5,18 +5,19 @@ use std::sync::Arc;
 
 use egui::{Color32, Pos2, RawInput, Rect, vec2};
 use overview::clock::{Clock, HOUR, MINUTE};
-use overview::pages::{self, PAGES, Shown};
+use overview::pages::{self, PAGES, Page, Shown};
 use overview::paint::{Painter, Sheet, cut_corners, glass, rgb};
 use overview::read::docs::{Bug, Mend};
 use overview::read::git::{Branch, Commit, Trunk};
 use overview::read::issues::{Issue, State};
 use overview::read::machine::{Disk, Machine, Open};
+use overview::read::plans::Hand;
 use overview::read::paces::Times;
 use overview::read::record::{Ask, At, Followed, Step};
 use overview::read::runs::{End, Late, Point, Run};
 use overview::read::sessions::{Session, slug};
 use overview::read::told::{Phase, Plan, Told, Wait};
-use overview::read::turns::{Note, Ticket, Turns};
+use overview::read::turns::{Done, Load, Note, Ticket, Turns};
 use overview::view::runs::{Span, named};
 use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
 use serde_json::json;
@@ -24,7 +25,7 @@ use serde_json::json;
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
 fn session(id: &str, title: &str, last: i64, record: Followed) -> Session {
-    Session { id: id.into(), title: title.into(), short: slug(title), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
+    Session { id: id.into(), title: title.into(), short: slug(title), called: String::new(), trees: vec![format!("x:/repo/.claude/worktrees/{id}")], last, record, report: format!("{title} said so.") }
 }
 fn record(list: Vec<Step>, ask: Option<Ask>, stopped: bool) -> Followed {
     let mut f = Followed::default();
@@ -44,6 +45,10 @@ fn own(id: &str, hours: i64) -> Commit {
 fn phase(n: i64, at: &[At]) -> Phase {
     let step = |at: &At| overview::read::told::Step { id: String::new(), name: "a step".into(), at: *at, note: String::new(), since: None };
     Phase { n, name: format!("Phase {n}"), steps: at.iter().map(step).collect(), hours: Some((2, 4)), ..Phase::default() }
+}
+
+fn hand(plan: &str, phase: &str, who: &str) -> Hand {
+    Hand { plan: plan.into(), phase: phase.into(), who: who.into() }
 }
 
 struct All {
@@ -100,7 +105,12 @@ impl All {
         All {
             turns: Turns { running: vec![running], ..Turns::default() },
             sessions,
-            trunk: Trunk { commits: vec![commit], branches, ..Trunk::default() },
+            trunk: Trunk {
+                commits: vec![commit],
+                branches,
+                hands: vec![hand("Now", "Phase 1", "Plants"), hand("Now", "Phase 3", "Sea waves"), hand("Now", "Phase 2", "Sea waves"), hand("Now", "Phase 3", "Old moons")],
+                ..Trunk::default()
+            },
             told,
             machine,
             issues: Vec::new(),
@@ -153,6 +163,46 @@ fn a_session_is_at_work_in_line_or_quiet_by_what_it_does() {
     assert_eq!(v.quiet.len(), 4);
     assert_eq!((v.slots[0].who.as_str(), v.slots[0].doing.as_str(), v.slots[0].time.as_str(), v.free), ("Sea waves", "Tests of the land", "3 min", 1));
     assert_eq!((v.open[0].text.as_str(), v.tree.knots[0].row.text.as_str(), v.tree.knots[0].row.who.as_str()), ("Plants", "The waves break (on the shore)", "Sea waves"));
+}
+
+/// A session is the one that calls itself so, wherever it asks from: not the one whose folder it once asked from.
+#[test]
+fn a_turn_is_told_of_the_session_that_calls_itself_so() {
+    let mut all = All::made();
+    let asked = |who: &str, tree: &str| Ticket { id: who.into(), who: who.into(), root: format!("x:/repo/.claude/worktrees/{tree}"), started: Some(NOW), ..Ticket::default() };
+    all.turns.running = vec![asked("speed", "a"), asked("before", "a"), asked("moons", "d")];
+    all.sessions[0].called = "sea".into();
+    all.sessions[2].called = "speed".into();
+    let v = all.view(NOW);
+    assert_eq!(v.slots.iter().map(|s| s.who.as_str()).collect::<Vec<_>>(), ["Load time", "Before", "Old moons"], "by its name; one gone, by its own words; one with no name yet, by its folder");
+    assert_eq!(v.people.iter().find(|p| p.title == "Load time").map(|p| p.short.as_str()), Some("speed"), "the name its notes are read by");
+}
+
+/// What a timing in line means for the others, in words.
+#[test]
+fn a_timing_that_waits_says_whether_others_still_start() {
+    let mut all = All::made();
+    all.turns.next = vec![Ticket { id: "2".into(), who: "plants".into(), timing: true, asked: NOW - MINUTE, ..Ticket::default() }];
+    let said = |all: &All| all.view(NOW).gather.unwrap_or_default();
+    assert_eq!(said(&all), "The timing is next: nothing else starts until it is done.");
+    all.turns.gather = Some(NOW + 14 * MINUTE);
+    assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
+    all.turns.running[0].timing = true;
+    all.turns.gather = None;
+    assert_eq!(said(&all), "", "one runs already");
+}
+
+/// What the computer did while a turn ran is under the mouse; the time there was room for one more is with the day's.
+#[test]
+fn a_finished_turn_says_what_the_computer_did_meanwhile() {
+    let mut all = All::made();
+    let ticket = Ticket { what: "cargo test".into(), asked: NOW - 5 * MINUTE, started: Some(NOW - 5 * MINUTE), ..Ticket::default() };
+    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125 };
+    all.turns.done = vec![Done { ticket: ticket.clone(), ended: NOW - 1000, good: true, load: Some(load) }, Done { ticket, ended: NOW, good: true, load: None }];
+    let v = all.view(NOW);
+    assert_eq!(v.done[0].whole, "cargo test");
+    assert!(v.done[1].whole.ends_with("its processor at 52 %, 80 at its height, its graphics card at 9 %, 21 GB of memory free at least."), "{}", v.done[1].whole);
+    assert!(v.today.ends_with(", 2 min to spare"), "{}", v.today);
 }
 
 /// The window is drawn again only for a view that differs: time alone must not make one, but by the minute.
@@ -264,6 +314,88 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
             assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
         }
     }
+}
+
+/// Whatever the sessions do, a card read stays where it is; opened again, the page has those at work first.
+#[test]
+fn a_session_s_card_stays_where_it_is_while_its_page_is_shown() {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut shown = Shown { page: Page::Sessions, ..Shown::default() };
+    let look = |all: &All, shown: &mut Shown| {
+        let v = all.view(NOW);
+        let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), ..RawInput::default() };
+        let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
+        shown.laid.cards.iter().map(|k| (k.card.title.clone(), k.side, k.high, k.card.tag.clone())).collect::<Vec<_>>()
+    };
+    let mut all = All::made();
+    for (k, id) in ["f", "g", "h"].into_iter().enumerate() {
+        all.sessions.push(session(id, &format!("More {k}"), NOW - 1000, record(steps(&[At::Now, At::Ahead, At::Ahead]), None, false)));
+    }
+    let first = look(&all, &mut shown);
+    assert_eq!(first.iter().map(|c| (c.0.as_str(), c.1)).collect::<Vec<_>>(), [("Sea waves", 0), ("More 0", 1), ("More 1", 2), ("More 2", 0)]);
+    // One has the turn the first had, another has no step left and stopped, one is new.
+    all.turns.running[0].who = "more-2".into();
+    all.sessions[5].record = record(steps(&[At::Done, At::Done, At::Done]), None, true);
+    all.sessions[0].record = record(steps(&[At::Done, At::Done, At::Now]), None, false);
+    all.sessions.insert(0, session("i", "New", NOW, record(steps(&[At::Now]), None, false)));
+    let then = look(&all, &mut shown);
+    let place = |c: &(String, usize, f32, String)| (c.0.clone(), c.1, c.2);
+    assert_eq!(then[..4].iter().map(place).collect::<Vec<_>>(), first.iter().map(place).collect::<Vec<_>>(), "its rank, its column, its height");
+    assert_eq!((then[1].3.as_str(), then[3].3.as_str(), then[4].0.as_str(), then.len()), ("Stopped just now", "Has a turn", "New", 5));
+    shown.page = Page::Turns;
+    assert_eq!(look(&all, &mut shown), []);
+    shown.page = Page::Sessions;
+    let again = look(&all, &mut shown);
+    assert_eq!((again[0].0.as_str(), again.len()), ("More 2", 4), "laid out anew");
+}
+
+/// A click at a place of the window, in pixels; `time` goes on by more than a double click's.
+fn click(ctx: &egui::Context, v: &View, shown: &mut Shown, full: bool, at: Pos2, time: &mut f64) {
+    let size = [2560.0, 1440.0];
+    let ppp = ui::look::pixels_per_point(size.map(|s| s as u32));
+    let pos = at / ppp;
+    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    for event in [egui::Event::PointerMoved(pos), button(true), button(false)] {
+        *time += 0.4;
+        let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0], size[1]) / ppp)), time: Some(*time), ..RawInput::default() };
+        raw.events.push(event);
+        raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
+        let _ = ctx.run_ui(raw, |ui| pages::draw(ui, v, shown, full));
+    }
+}
+
+/// Clicked all along the heading, from each page, in a window and over the whole screen: a tab opens its page wherever one stands. (One and a tile of
+/// the first page were the same thing to egui: the tile had the clicks of both.)
+#[test]
+fn each_page_is_opened_by_its_tab_from_every_other() {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let v = All::made().view(NOW);
+    let mut time = 0.0;
+    for full in [false, true] {
+        for from in PAGES {
+            let mut shown = Shown { page: from.0, ..Shown::default() };
+            let mut reached = Vec::new();
+            for k in 0..64 {
+                click(&ctx, &v, &mut shown, full, Pos2::new((k as f32 + 0.5) * 40.0, 46.0), &mut time);
+                if shown.page != from.0 {
+                    reached.push(shown.page);
+                    shown.page = from.0;
+                }
+            }
+            reached.dedup();
+            let others: Vec<_> = PAGES.iter().map(|p| p.0).filter(|p| *p != from.0).collect();
+            assert_eq!(reached, others, "from {}, the whole screen: {full}", from.1);
+        }
+    }
+    // (Down the plan opened: its sessions, and nothing else there, open their page.)
+    let sessions = (10..60).filter(|k| {
+        let mut shown = Shown { page: Page::Plans, ..Shown::default() };
+        click(&ctx, &v, &mut shown, false, Pos2::new(1100.0, *k as f32 * 20.0), &mut time);
+        shown.page == Page::Sessions
+    });
+    assert!((3..8).contains(&sessions.count()), "two lines of some 39 pixels each");
 }
 
 /// What is behind the window is seen in its cut corners alone. They are cut by what is painted: given a region, it has Windows' old grey frame drawn
@@ -396,6 +528,25 @@ fn the_first_page_shows_the_plan_pinned_else_the_one_followed() {
     assert_eq!((at.len(), at.iter().filter(|a| **a == At::Done).count(), at[3]), (9, 3, At::Now), "a third of its phases, a third of the chevrons");
     all.told.pinned = Some("Gone".into());
     assert_eq!(name(&all).as_deref(), Some("Now"), "one that is no more leaves its place");
+}
+
+/// The sessions the docs give a plan to, each as it is now: nobody else, and nobody once it is done.
+#[test]
+fn a_plan_names_the_sessions_it_is_given_to_those_at_work_first() {
+    let mut all = All::made();
+    let reefs = Plan { name: "Reefs".into(), phases: vec![phase(1, &[At::Done])], ..Plan::default() };
+    all.trunk.plans = vec![reefs, Plan { name: "Kelp".into(), phases: vec![phase(1, &[At::Now])], ..Plan::default() }];
+    all.trunk.hands.extend([hand("Reefs", "", "Plants"), hand("Kelp", "", "Load time"), hand("Kelp", "", "Nobody"), hand("Gone", "", "Plants")]);
+    all.sessions[3].report = "The moons stay on hold.".into();
+    let v = all.view(NOW);
+    let of = |name: &str| v.plans.iter().find(|p| p.plan.name == name).expect("a plan");
+    let said = |name: &str| of(name).hands.iter().map(|h| format!("{}: {}, {}", h.who, h.tag, h.phases.join(" "))).collect::<Vec<_>>();
+    assert_eq!(said("Now"), ["Sea waves: Has a turn, Phase 3 Phase 2", "Old moons: On hold, Phase 3"], "whose phase is done is on it no more");
+    assert_eq!(said("Reefs"), [""; 0], "it is done");
+    assert_eq!(said("Kelp"), ["Load time: Stopped 2 min ago, ", "Nobody: No such session now, "]);
+    let now = of("Now");
+    let beside = |k: usize| now.of(&now.plan.phases[k]).collect::<Vec<_>>();
+    assert_eq!((beside(0), beside(1), beside(2)), (vec![], vec![("Sea waves", true)], vec![("Sea waves", false), ("Old moons", false)]), "on the one in hand alone");
 }
 
 #[test]

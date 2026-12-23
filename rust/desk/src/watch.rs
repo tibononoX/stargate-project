@@ -127,16 +127,18 @@ impl Watch {
             scene.tables(&card.queue, &self.tables);
             println!("the tables taken in again, {:.2} s after they were saved", self.seen[0].and_then(|t| t.elapsed().ok()).unwrap_or_default().as_secs_f64());
         }
-        let texts = |name: &str| {
-            let of = p.get(name)?;
-            let text = |j: &Option<make::join::Joined>| j.as_ref().map(|j| Arc::from(j.text.as_str()));
-            Some(Texts { corners: text(&of.corners), pixels: text(&of.pixels), run: text(&of.run) })
-        };
-        if scene.programs.ask(&card.device, pool, &scene.trust, Some(&texts)) > 0 {
+        if scene.programs.ask(&card.device, pool, &scene.trust, Some(&|name: &str| texts(p, name))) > 0 {
             self.since = self.seen[0];
         }
         Ok(())
     }
+}
+
+/// A program's texts, as the folders read have them.
+pub fn texts(p: &Programs, name: &str) -> Option<Texts> {
+    let of = p.get(name)?;
+    let text = |j: &Option<make::join::Joined>| j.as_ref().map(|j| Arc::from(j.text.as_str()));
+    Some(Texts { corners: text(&of.corners), pixels: text(&of.pixels), run: text(&of.run) })
 }
 
 fn told(what: Result<(), String>) {

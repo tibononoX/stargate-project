@@ -52,6 +52,19 @@ The owner, 2026-12-22, from the pictures of the seat in each mode:
   not laid. And the CPU's own share cut where it was spent: the landable ground's check asks each thing only of the cells within its reach (0.23 ms to
   0.10), the trees are read no farther than they are kept. Hovering 31.6 m up: 1,171 trees (1,813 before), the HUD laid in 0.67 ms (1.0).
 
+- **What waited beside the owner's look, 2026-12-23** (none of it changes the look): a frame at the controls asked for memory once as it flew on, `desk --test memory`,
+  not run since the hologram kept every thing standing (010caecc). Not the HUD's own: the lists of what lies on the ground, by lots of a model, had room for today's 43 kinds or
+  none, and the bushes' and the stones' several forms are more; their room is made once now, as many as there are models (`draw::strewn::LOTS`). The relief's four lists of
+  what stands grew the same way, unseen by the test: made once too (`Relief::stood`). `screens` and `windshield` run again since the polish: they pass, the
+  land and the sky through the glass as without it. The pages that still told of the HUD before the polish put right.
+
+**Left, known**: the cockpit's dimmer (it cannot be turned in the Rust game yet); the orbit's sketch of the second round; 15° as too steep, a guess; a lake's
+water not raised on the relief; the relief's outer edge missing a moment as its radius changes, most as it zooms in.
+
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
-figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.2 to 0.4 ms.
-**By the owner**: from the seat.
+figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.27 ms
+in flight, 0.59 hovering high (2026-12-23).
+**By the owner**, 2026-12-23: "Looks good enoguh for now, we'll have a go at it on a later day", then "I'll have you test the HUd yourself soon, there's a tool to order the game
+in dev, so you'll test it yourself, don't close the plan". **Next**, on their word: the HUD tried by its own session in the open game, driven by that tool: the keys (U, X, H, F held) and
+each mode, which only a test has flown so far. One thing to judge there: on the sill, the tab's line crosses the unit after the height, and the figure after it hangs past the tab.
+The phase stays open till the owner closes it.

@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs
+      - run: node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs tools/today/tries.test.mjs
 
   web:
     name: What a page will run builds for it

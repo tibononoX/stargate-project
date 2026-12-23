@@ -104,6 +104,16 @@ pub fn bar(p: &Painter, r: Rect, lit: usize, colour: Color32) {
         p.rect_filled(one, 0.0, if k < lit { colour } else { look::DEEP });
     }
 }
+/// A bar of steps, a piece a step, those done lit.
+pub fn steps(p: &Painter, r: Rect, done: usize, of: usize) {
+    let each = r.width() / of.max(1) as f32;
+    // (As far apart as the segments of the other bars, closer where there are many.)
+    let gap = (0.28 * r.width() / SEGMENTS as f32).min(0.3 * each);
+    for k in 0..of {
+        let one = Rect::from_min_size(pos2(r.left() + k as f32 * each, r.top()), vec2(each - gap, r.height()));
+        p.rect_filled(one, 0.0, if k < done { look::GREEN } else { look::DEEP });
+    }
+}
 pub fn lit(part: f32) -> usize {
     (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize
 }

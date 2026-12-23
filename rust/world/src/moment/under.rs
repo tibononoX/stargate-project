@@ -234,6 +234,21 @@ mod tests {
     }
 
     #[test]
+    fn the_waves_told_are_those_of_their_rule() {
+        let text = include_str!("../../rules/sea.wgsl");
+        let table = text.split("SEA_TOLD_: array<vec3f, 34> = array<vec3f, 34>(").nth(1).and_then(|t| t.split(';').next()).expect("the table");
+        let told: Vec<f64> = table.split(|c: char| !c.is_ascii_digit() && c != '-' && c != '.').filter_map(|w| w.parse().ok()).collect();
+        let round = core::f64::consts::TAU;
+        let rule = (0..34).flat_map(|n| {
+            let size = 90.0 * 2f64.powf(-0.5 * f64::from(n / 2));
+            let way = 0.7 + 2.1 * ((f64::from(n) * 0.618_034 + 0.31).fract() - 0.5);
+            let [x, y] = [way.cos(), way.sin()].map(|c| (c * SEA_SIDE / size).round());
+            [x, y, ((9.81 * x.hypot(y) * round / SEA_SIDE).sqrt() * SEA_TIME / round).round()]
+        });
+        assert_eq!(told.chunks(4).flat_map(|w| w[1..].to_vec()).collect::<Vec<_>>(), rule.collect::<Vec<_>>());
+    }
+
+    #[test]
     fn a_floor_goes_through_its_points() {
         let at = |a: f64, b: f64| [[1.0, 4.0], [2.0, 9.0]][a as usize][b as usize];
         for (p, h) in [([0.0, 0.0], 1.0), ([1.0, 0.0], 2.0), ([0.0, 1.0], 4.0), ([1.0, 1.0], 9.0), ([0.5, 0.5], 5.0), ([0.5, 0.0], 1.5), ([0.0, 0.5], 2.5)] {

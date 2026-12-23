@@ -6,7 +6,7 @@ What [the jumper's HUD](the-jumpers-hud.md) marks of the world in every mode: th
 looks, its name and one fact near the view's middle; the destinations, gold, never folded, bracketed where they are or docked on the glass's edge ([in
 space](the-jumpers-hud-space.md), `hud_dock`). As the second round's `place`, `brackets` and `dock` ([its mockups](../../../docs/jumper-plan/14-hud.md),
 `edge.html`); [part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), phase 5. **Not its job**: the planet's making ([a planet's map](a-planets-map.md));
-the sky's bodies ([play](play.md), `Piloting::bodies`); the displays' rows (phases 6 and 7).
+the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpers-hud-displays.md)' rows.
 
 ## Owns
 
@@ -63,4 +63,4 @@ Some 1,000 places a world (world 3000: 827, half of them calderas and volcanoes)
 
 Written on 2026-12-22 (the owner: "Finish the HUD plan"). Seen in pictures by `desk/tests/hud.rs`: hovering by world 3000's gate, "Stargate 11 m"
 docked on the pillar; flying at 1,185 m, the gate docked under the sill; in space at 101 km, its moons docked at the top, a planet
-bracketed. Not yet: a river's way, peaks finer than the map's cells, places hidden by hills past 6.5 km; the target (phase 6).
+bracketed. Not yet: a river's way, peaks finer than the map's cells, places hidden by hills past 6.5 km.

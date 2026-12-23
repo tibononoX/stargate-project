@@ -115,6 +115,6 @@ No prose in the code: exact names, and a line of why where something would look 
 ## To run
 
 From `rust/`: `cargo run --release -p desk -- --help`. A world: `--world=3000`. Views of today's game are for comparing, and a new machine has none: [a view](recipes/a-view-of-today.md). All tests: `cargo test --release --workspace`, and
-`node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, `cargo run -p tools -- docs` (nearly any change moves a made page), `cargo run -p tools -- docs --check`. Out of git: `target/`, `cache/` (programs' code), `out/` (pictures) are made again by themselves; `worlds/` (views) and `answers/` by their recipes, in minutes.
+`node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs tools/today/tries.test.mjs`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, `cargo run -p tools -- docs` (nearly any change moves a made page), `cargo run -p tools -- docs --check`. Out of git: `target/`, `cache/` (programs' code), `out/` (pictures) are made again by themselves; `worlds/` (views) and `answers/` by their recipes, in minutes.
 
 **The phases**, named on many pages: 0 the trial, 1 the ground floor, 2 worlds, 3 land and sky (all done), 4 what grows and lies, 5 play, 6 gate, 7 sound, 8 screens, 9 evenness with today's game, 10 gains that move the look, 11 the web.
