@@ -5,7 +5,7 @@ written ([rust-plan 06](../rust-plan/06-the-phases.md)), its line on the status 
 "weather 14"** outside this plan, with **1b** and **2b** (added on 2026-12-22, [parts 15](15-the-weather-on-the-climate-map.md) and [16](16-the-weather-against-the-earth.md)), apart from the Rust plan's phases.
 
 **Hours** are Claude's own, guessed now; the time between sessions is not in them. The Rust plan's phases 1 to 3 took 28 % of their guessed hours (rust-plan 06):
-at that pace these **79 to 123 h** would take some **22 to 34 h**. **Each phase is judged by its tests and by Claude's own few aimed pictures**, held to numbers;
+at that pace these **79 to 123 h** would take some **22 to 34 h** (the phases done since, those with a look most of all, give some 50 to 85 h: (the check of 2026-12-23, [part 18](18-the-check-of-2026-12-23.md)), 5). **Each phase is judged by its tests and by Claude's own few aimed pictures**, held to numbers;
 nothing is asked of the owner's eyes or ears (rust-plan 06, 2026-12-20): what a phase brings is offered to the owner, theirs when they choose. **Each names the
 shaders made from today's game that it changes** and their route (`lean.mjs`, or out of `made/` as Play in 3D's own), and what `--old-look` keeps.
 
@@ -37,9 +37,9 @@ development, with the tools.
 
 The owner's answers of 2026-12-22 ([part 13](13-questions.md)):
 
-- **All of it after the Rust plan's phase 10**, the model too. Weather 1 to 3, with 1b and 2b (some 25 to 41 h, 7 to 11 at the pace so far), draw nothing new
+- **All of it after the Rust plan's phase 10** ("The new light" today, a phase of ["Finishing the game"](../rust-plan/14-finishing-the-game.md), which places the weather after its last phase; (the check of 2026-12-23, [part 18](18-the-check-of-2026-12-23.md))), the model too. Weather 1 to 3, with 1b and 2b (some 25 to 41 h, 7 to 11 at the pace so far), draw nothing new
   but the sky's fog, dust and overcast, now from the model, **the grass's wind and the sea's glint**, every world's covers moved a little by 1b's evaporation;
-  **1b and 2b once the climate's Earth check is merged** (its door, its Earth, `year.rs`), their records once the owner gives leave (none yet).
+  **1b and 2b once the climate's Earth check is merged** (its door, its Earth, `year.rs`; merged since 2026-12-22), their records once the owner gives leave (none yet).
 - **Weather 4 on draw in linear light. The frame**: within the 10 ms aim, but not held back much, the rest of the game to be optimized too: the weather's look is
   planned whole, its cut list a last resort ([part 11](11-cost.md)); the clouds near are timed in the views before they are kept.
 - **Weather 4 to 6 come into the game together**: built one after the other, each with its OK, in their own worktree, merged only once the sky is whole, so
