@@ -10,4 +10,5 @@ crate::tabs! {
     FrameTiles = tools::frames::Frames,
     Planet = tools::planet::Planet,
     Models = tools::models::Models,
+    Textures = tools::textures::Textures,
 }

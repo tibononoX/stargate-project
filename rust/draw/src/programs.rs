@@ -138,8 +138,8 @@ impl Programs {
         Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen, since: None }
     }
 
-    /// Asked for again wherever its text is not the one it was made from, the longest first, which take the longest; those another draws for
-    /// meanwhile left for later (`more`). Answers how many were asked.
+    /// Asked for again wherever its text is not the one it was made from: what the land is made with, then the longest first, which take the longest;
+    /// those another draws for meanwhile left for later (`more`). Answers how many were asked.
     pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
         let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
         let mut orders = Vec::new();
@@ -169,7 +169,7 @@ impl Programs {
                 orders.push((k, order));
             }
         }
-        orders.sort_by_key(|(_, o)| std::cmp::Reverse(o.texts.long()));
+        orders.sort_by_key(|(_, o)| (!crate::ground::MADE_WITH.contains(&o.base), std::cmp::Reverse(o.texts.long())));
         let asked = orders.len();
         if !self.waiting() {
             self.since = Some((Instant::now(), pool.at_work()));
@@ -244,6 +244,10 @@ impl Programs {
         let of = |tile| self.slots.iter().find(|s| s.base == base && s.tile == tile)?.ready.as_ref();
         of(tile).or_else(|| of(Some(stand_in(base, tile)?)))
     }
+    /// A program let go of, as before it came: how a page has it till its browser gives it (tried on a computer, `desk/tests/load.rs`).
+    pub fn let_go(&mut self, base: &str) {
+        self.slots.iter_mut().filter(|s| s.base == base).for_each(|s| s.ready = None);
+    }
     /// Whether all that a pass draws with is there.
     pub fn ready(&self, pass: &Pass) -> bool {
         self.slots.iter().filter(|s| pass.programs.contains(&s.base)).all(|s| self.get(s.base, s.tile).is_some())
@@ -263,6 +267,10 @@ fn now_there<F: Future>(f: F) -> Option<F::Output> {
 const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(greater_equal)"];
 
 impl Order {
+    /// One that no frame's list has (`alone.rs`): it paints a picture as the ground's own layers are painted.
+    pub(crate) fn painter(device: &wgpu::Device, name: &'static str, texts: Texts, layout: wgpu::PipelineLayout, own: Arc<[Bind]>, trust: &Trust) -> Order {
+        Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
+    }
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn device(&self) -> &wgpu::Device {
         &self.device

@@ -397,6 +397,7 @@ impl Flown {
         }
         // (His flashlight or the jumper's headlight, from the eye the frame is drawn from: `torch.rs`.)
         self.torch_beat(scene, &card.queue, s);
+        self.over.land.lacks = scene.lacks_land();
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
@@ -405,7 +406,9 @@ impl Flown {
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
-        self.drawn = matches!(there, Ok(true));
+        // (A page's programs come one by one behind the loading screen: a frame that lacks one is not drawn, whatever else of it is there. Its world
+        // came sooner than they did, and it was black till the last: 2026-12-23.)
+        self.drawn = matches!(there, Ok(true)) && !scene.lacks(true);
         // (Its programs another draws for, now that nothing waits for them: two at a time, or they had taken every one of the jobs' threads.)
         if !self.settles() {
             scene.programs.more(pool, 2);
@@ -453,7 +456,7 @@ impl Flown {
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
-        scene.ground_rings(&card.device, self.high())?;
+        scene.ground_rings(&card.device, self.high(), view.narrowest())?;
         if chart_laid(&mut self.kept_on, self.over.under.chart) {
             scene.ground_anew();
         }

@@ -28,6 +28,7 @@ use crate::told::Told;
 
 #[cfg(feature = "driven")]
 mod driven;
+mod pressed;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
@@ -460,6 +461,11 @@ impl Running {
         // (At the jumper's controls, the use key held with a display out: the cursor, to pick its rows.)
         let cursor = !a.holds && self.flown.as_ref().is_some_and(Flown::hud_cursor);
         self.caught.keep(&self.window, if tunnel { self.screened.ui.holds() } else { a.holds || dhd || cursor });
+        if self.caught.let_go(&self.window) {
+            for down in [true, false] {
+                self.keyed(KeyCode::Escape, (down, false), None);
+            }
+        }
         if let Some(f) = &mut self.flown {
             let s = self.window.inner_size();
             f.hud_pointer(cursor.then(|| [self.caught.at[0] * f64::from(s.width), self.caught.at[1] * f64::from(s.height)]));
@@ -668,21 +674,8 @@ impl App {
             }
             WindowEvent::CursorMoved { position, .. } => r.caught.moved(position.x, position.y, [r.screen.config.width, r.screen.config.height]),
             WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed && r.caught.on,
-            // (A click in the view: at the jumper's controls, the cursor out, its displays'; the DHD's, while it has the mouse; else the mouse caught.)
-            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. }
-                if !pointed && !r.screened.ui.holds() && !r.flown.as_mut().is_some_and(Flown::hud_click) =>
-            {
-                match r.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand).filter(|h| !r.screened.tunnel() && h.frees_mouse()) {
-                    Some(h) => h.pointer.clicks += 1,
-                    None => r.caught.wanted = true,
-                }
-            }
-            WindowEvent::MouseWheel { .. } if r.screened.ui.holds() || r.screened.tunnel() => {}
-            // (The wheel: at the jumper's controls, its displays'.)
-            WindowEvent::MouseWheel { delta, .. } => {
-                let y = crate::fly::lines(delta);
-                r.fly.faster(if r.flown.as_mut().is_some_and(|f| f.hud_wheel(f64::from(y))) { 0.0 } else { y });
-            }
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed => r.clicked(),
+            WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
                 match r.beat(&self.o) {
                     Ok(a) => r.answered(events, a),

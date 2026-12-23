@@ -87,6 +87,8 @@ pub struct Scene {
     pub(crate) land_whole: bool,
     /// How far round the eye the near ground may be painted, m (`world::pieces::Land::clear`).
     pub(crate) land_clear: f64,
+    /// Which of its pieces drawn lie round the eye (`rings::Under`).
+    pub(crate) land_under: crate::rings::Under,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
@@ -178,6 +180,7 @@ impl Scene {
             covered: false,
             land_whole: true,
             land_clear: f64::INFINITY,
+            land_under: Default::default(),
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: [false; 2],
             hidden: crate::layers::Layers::ALL,
@@ -331,6 +334,16 @@ impl Scene {
     /// What the view's data and the frame's pictures take on the card, bytes.
     pub fn bytes(&self) -> [u64; 2] {
         [self.data.bytes, self.pictures.bytes]
+    }
+    /// What a program of no frame's list is bound to (`alone.rs`): this view's numbers and pictures, some others in the place of those by their names.
+    pub fn lent(
+        &self,
+        device: &wgpu::Device,
+        (label, layout, binds): (&str, &wgpu::BindGroupLayout, &[crate::bound::Bind]),
+        numbers: &[(&str, &wgpu::Buffer)],
+        but: &[(&str, &wgpu::TextureView)],
+    ) -> Result<wgpu::BindGroup, String> {
+        Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers, but }.group(device, label, layout, binds)
     }
     /// The view as it was last drawn, its first row the lowest.
     pub fn picture(&self) -> &wgpu::Texture {

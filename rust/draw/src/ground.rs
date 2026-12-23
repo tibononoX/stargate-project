@@ -22,6 +22,8 @@ const FINE: u64 = 67 * 67 * 16;
 const SLOPES: u64 = 65 * 65 * 16;
 const EACH: u64 = HEIGHTS + 2 * FINE + SLOPES;
 const STEPS: [(&str, u32); 3] = [("heights", 35), ("fine", 67), ("slopes", 65)];
+/// What a land is made with: its pieces, their pages, its shadow. Asked for before all others, which wait for it.
+pub(crate) const MADE_WITH: [&str; 5] = ["heights", "fine", "slopes", "pages", "shade"];
 
 pub struct Ground {
     squares: OnCard,
@@ -215,6 +217,10 @@ impl Scene {
         queue.submit([encoder.finish()]);
         if grew { self.regroup(device) } else { Ok(()) }
     }
+    /// Whether a program its land is made with is not there yet (`Land::lacks`).
+    pub fn lacks_land(&self) -> bool {
+        MADE_WITH.iter().any(|n| self.programs.get(n, None).is_none())
+    }
     /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
     pub fn land(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, p: &Placed, squares: &Squares, land: &Land) -> bool {
         let Some(g) = &mut self.ground else { return true };
@@ -234,6 +240,7 @@ impl Scene {
         quarters(queue, &self.data, land);
         (self.given.near, self.given.fine, self.given.all) = (land.near as u32, land.fine as u32, land.quarters.len() as u32);
         (self.land_whole, self.land_clear) = (land.waiting() == 0, land.clear);
+        self.land_under.told(&land.quarters[..land.fine], p.globe.radius);
         true
     }
 }
