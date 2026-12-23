@@ -17,6 +17,7 @@ use crate::species::seed_in;
 use crate::things::Ball;
 use crate::year::{Asks, Habit, LeafYear, YearHere};
 
+mod bursts;
 mod shapes;
 mod table;
 pub use table::{FORMS, RANGES};
@@ -499,7 +500,12 @@ impl Herb {
     pub fn painted(&self) -> ([f64; 12], [f64; 12]) {
         let [pairs, widest, foot, deep, stalk, again] = self.cut;
         let f = &self.ranges.flowers;
-        let whorl = if self.form == Form::Horsetail { f64::from(self.leaves) } else { 0.0 };
+        let whorl = match self.form {
+            Form::Horsetail => f64::from(self.leaves),
+            // (A papyrus's threads round each of its whorls.)
+            Form::Mops => 38.0,
+            _ => 0.0,
+        };
         let y = f.yolk;
         ([round(pairs), widest, foot, deep, stalk, again, whorl, 0.0, f64::from(f.head as i8), self.head[2], f.heart, 0.0], [y[0], y[1], y[2], 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
     }

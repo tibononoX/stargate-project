@@ -11,6 +11,7 @@ pub mod grounds;
 pub mod herbs;
 pub mod kinds;
 pub mod own_forms;
+pub mod remains;
 pub mod sown;
 pub mod stones;
 pub mod trees;

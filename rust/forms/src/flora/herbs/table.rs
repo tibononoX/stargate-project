@@ -475,13 +475,13 @@ pub static RANGES: Herbs = [
         straw: [0.02, 0.12],
         ..PLAIN
     },
-    // (Candles: after the glasswort: jointed candles of 10 to 35 cm, red to purple in autumn.)
+    // (Candles: after the glasswort: jointed stems of 10 to 35 cm and a centimetre, branched in pairs, red to purple in autumn.)
     Ranges {
         tall: [0.1, 0.34],
-        wide: [2.0, 3.0],
-        many: [6.0, 9.0],
-        leaves: [3.0, 4.0],
-        slim: [0.06, 0.09],
+        wide: [1.3, 2.1],
+        many: [5.0, 7.0],
+        leaves: [4.0, 5.0],
+        slim: [0.016, 0.024],
         end: End::Stands([0.55, 0.14, 0.2]),
         straw: [0.02, 0.12],
         ..PLAIN
@@ -545,7 +545,7 @@ pub static RANGES: Herbs = [
         lift: [0.7, 0.7],
         droop: 0.7,
         stems: [9.0, 14.0],
-        flowers: Flowers { head: Head::Globe, size: [0.03, 0.045], many: [1.0, 1.0], rays: [0.0, 0.0], heart: 0.0, yolk: YELLOW, hues: &[[0.94, 0.94, 0.9]], at: 0.24, share: 0.95, seeds: 0.4, seed: [0.7, 0.66, 0.54] },
+        flowers: Flowers { head: Head::Globe, size: [0.032, 0.05], many: [1.0, 1.0], rays: [0.0, 0.0], heart: 0.0, yolk: YELLOW, hues: &[[0.94, 0.94, 0.9]], at: 0.24, share: 0.95, seeds: 0.4, seed: [0.7, 0.66, 0.54] },
         end: End::Stands(REEDS),
         reach: 16.0,
         ..PLAIN

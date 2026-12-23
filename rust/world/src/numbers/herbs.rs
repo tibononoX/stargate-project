@@ -51,7 +51,7 @@ fn share(home: Home, q: Q) -> f64 {
     covers(home).iter().map(whole).fold(0.0, f64::max)
 }
 /// The grass of a sort of place: what grows the most on the first of its covers that has some.
-fn turf_of(home: Home, grass: &WorldGrass) -> Option<Turf> {
+pub(crate) fn turf_of(home: Home, grass: &WorldGrass) -> Option<Turf> {
     let number = |c: &Cover| COVERS.iter().position(|o| o == c);
     let kind = covers(home).iter().filter_map(number).find_map(|c| grass.slots[c][0].as_ref().map(|s| s.kind).or(grass.shade[c]))?;
     let k = &grass.kinds[kind];
