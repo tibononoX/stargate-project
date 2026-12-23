@@ -94,4 +94,4 @@ One static list of passes, each saying what it reads and writes; barriers, memor
   Shipped with the game, no player's machine needs DirectX's compiler. No pass stalls for one: it says it is not ready and the list leaves it out.
 - **In development**: shaders and numbers read from files, changed in the running game.
 - Direct3D 12 and Vulkan both held to the same pictures and benches. They draw as fast; Vulkan compiles and starts much quicker, Direct3D 12 is a hair nearer today's picture. **We work on Vulkan and check both**; the player's default is settled in phase 9.
-- For the web later: 68 bytes a pixel and 640 tiles in one texture go over what WebGPU promises everywhere (32, 256), though not over what desktop Chrome gives: part of why the surface's buffer is to shrink. DLSS goes with Vulkan only (its wrapper for wgpu).
+- For the web later: 64 bytes a pixel (68 until 2026-12-23) and 640 tiles in one texture go over what WebGPU promises everywhere (32, 256), though not over what desktop Chrome gives: part of why the surface's buffer is to shrink. DLSS goes with Vulkan only (its wrapper for wgpu).

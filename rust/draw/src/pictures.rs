@@ -27,7 +27,6 @@ pub fn made(r: Res) -> Option<Made> {
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
-        Res::OneOverW => one(F::R32Uint, 4),
         Res::Depth => one(DEEP, 8),
         Res::Colour => one(COLOUR, 4),
         Res::Smoothed => one(F::Rgba16Float, 8),
@@ -39,7 +38,7 @@ pub fn made(r: Res) -> Option<Made> {
     })
 }
 
-const PICTURES: [Res; 9] = [Res::Packed, Res::OneOverW, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History, Res::Shafts];
+const PICTURES: [Res; 8] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History, Res::Shafts];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
 /// sun's rays.
 pub const NOT_BESIDE: [Res; 3] = [Res::Smoothed, Res::History, Res::Shafts];
