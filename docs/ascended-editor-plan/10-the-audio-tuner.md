@@ -1,9 +1,8 @@
 # 10. The audio tuner
 
 **Asked**, the owner, 2026-12-23, of the research on the game's sound: "(that'll bring the audio tuner tool to the AE too)". It is the first step of
-[the sound, held against today's games](../rust-plan/21-the-sound.md), which says what will be judged in it. **Proposed that day; not agreed; nothing is
-built.** That it comes before any new sound goes in the game is the asking session's reading, from what the owner asked for the ground's textures
-([09](09-the-texture-viewer.md)): theirs to confirm.
+[the sound, held against today's games](../rust-plan/21-the-sound.md), which says what will be judged in it. **Agreed that day; nothing is
+built.** It comes before any new sound goes in the game (the owner's choice, as for [the ground's textures](09-the-texture-viewer.md)), and right after the Texture Viewer.
 
 ## What it is
 

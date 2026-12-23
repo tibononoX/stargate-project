@@ -13,7 +13,7 @@ remaining "phases" [...] minimum of 7 phase for the gate and maximum of 9". It w
 afternoon, once each kind of work had its own session (the owner, of the bugs: "That part is being taken care of already, can you reorgranize the "Finishing the game" plan with the new workflow we have
 currently?").
 
-## The ten phases, in order
+## The eleven phases, in order
 
 One phase, one session: phases of different sessions go on side by side, those of the same session one after the other.
 
@@ -27,8 +27,9 @@ One phase, one session: phases of different sessions go on side by side, those o
 | 6. Speed | Measured in every kind of view, the slowest first; the look unchanged | [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs; [20](20-the-ground/06-the-steps.md), G1 and G2 | Debug - Optimization |
 | 7. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md) | |
 | 8. The suns | From planets, in space, from close; each kind of star | [19](19-the-suns.md) (planned 2026-12-23, its choices taken); [06](06-the-phases.md), "To do after phase 9" | |
-| 9. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; the ground's gloss; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4; [20](20-the-ground/06-the-steps.md), G6 | |
-| 10. In the browser | The same game in a page of the site, then in Play in 3D's place | [17](17-in-the-browser.md) | Game - Browser version |
+| 9. The sound | An audio tuner in the Ascended Editor; the sound told of the land it is on; then a family at a time, heard and chosen by the owner before it goes in the game | [21](21-the-sound/06-the-steps.md); [the tuner](../ascended-editor-plan/10-the-audio-tuner.md) | |
+| 10. Ready to play | More grass, stones, saplings and dead wood; what the first plan's phases left over; the older mended bugs checked; the wormhole's look and sound; the ground's gloss; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c, phase 10 and "Left for later"; [09](09-edges-and-crash-reports.md), 4; [20](20-the-ground/06-the-steps.md), G6 | |
+| 11. In the browser | The same game in a page of the site, then in Play in 3D's place | [17](17-in-the-browser.md) | Game - Browser version |
 
 It ends when the owner plays it in place of the web game, on their computer and in the browser. After it: [the weather](../RUST_WEATHER_PLAN.md). Its place was said anew on 2026-12-23 (the owner): nothing of it that one can see before "The new light" and "The suns"; its calculations change nothing in the game and could start earlier; each of its phases begins on its own OK, and none has one ([its order](../rust-weather-plan/12-phases.md#the-order)).
 
@@ -48,6 +49,8 @@ Work with no end is no phase: it has a session that stays, and a page of the ove
 - **The mountains' layout comes before the walk** (the owner, 2026-12-23: "Yes, before my walk"): it moves every world's land, so a walk before it would be to do again. The inside of a range (steps 5 to 7 of 18) is agreed too; when, the owner says after the walk.
 - **The ground came in on 2026-12-23** (the owner, of its plan's choices: "Yes, all of them"), a share in each phase it leans on: what gives time back in Speed, timed before anything is built; the look in The land, once the owner has chosen each texture from pictures ("before going further in the ground work", the same day) and after the mountains' layout,
   which moves the hollows and rises it follows; the gloss after the new light, or it would be built twice; what answers the rain with the weather.
+- **The sound came in on 2026-12-23** (the owner, of its plan's choices: "Yes, all of them"), a phase of its own since it leans on no other: the tuner is Tool - Ascended Editor's, after the Texture Viewer; its first two steps need no listening. The weather's sound stays the weather's,
+  the wormhole's own stays in Ready to play.
 - **The jumper and the browser came in on 2026-12-23**, the day the owner agreed to the first ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one") and said what the second is for ("The browser version should replace completely the Play in 3D from the current rebuild branch").
 - **Speed stays a phase**, though its session stays too: its steps have an end, the views over their budget. What the light, the suns and the added plants cost is measured again with the quality levels.
 - **Quality levels, DLSS and the installer come late**: the light, the suns and the added grass and stones change what a frame costs, so levels set before them would be set again.
