@@ -9,6 +9,7 @@ const ENTRIES: &[Entry] = &[
     Entry { name: "freshHere", same: &["px"] },
     Entry { name: "riseHere", same: &["px", "px2"] },
     Entry { name: "slopesHere", same: &["px", "held"] },
+    Entry { name: "northHere", same: &[] },
     Entry { name: "sumsHere", same: &[] },
 ];
 

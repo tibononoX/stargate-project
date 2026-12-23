@@ -196,7 +196,7 @@ pub fn begin(shown: &mut Shown, d: Draft) {
     (shown.draft, shown.whose, shown.focus, shown.failed) = (Some(d), None, true, None);
 }
 
-fn at_right<T>(ui: &mut Ui, r: Rect, inside: impl FnOnce(&mut Ui) -> T) -> T {
+pub(super) fn at_right<T>(ui: &mut Ui, r: Rect, inside: impl FnOnce(&mut Ui) -> T) -> T {
     ui.scope_builder(UiBuilder::new().max_rect(r).layout(egui::Layout::right_to_left(egui::Align::Min)), inside).inner
 }
 

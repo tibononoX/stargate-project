@@ -3,7 +3,7 @@
 @fragment
 fn pixels(in: Packed) -> Buffer {
   ownOf_(in);
-  if (all(in.pages.xy == vec2u(0u))) { return withFiner_(vec2f(0.0), 0.0); }
+  if (all(in.pages.xy == vec2u(0u))) { return withFiner_(vec2f(0.0), 6e4, 0.0); }
   // (Its finer relief, kept in its piece's page, as far as it has turned into its parent the parent's.)
   let at: vec2f = v_abk.xy / 16.0 - vec2f(vec2u(in.pages.z & 1u, in.pages.z >> 1u));
   // (A pixel's width as today's game has it, along the chart's axes, over a page's point's there: its piece lies turned on them.)
@@ -13,6 +13,17 @@ fn pixels(in: Packed) -> Buffer {
   let point: f32 = length(abs(j[0]) + abs(j[1])) * 16.0 / f32(textureDimensions(u_pages).x) / max(abs(determinant(a)), 1e-20);
   let wide: f32 = log2(max(length(fwidth(v_at.xz)) / max(point * DENSE_, 1e-20), 1e-6));
   // (By what was nearest today's, whose relief turns with it too: not its half way but a little before; its craters' rays a little sharper.)
-  let kept: vec2f = mix(slopesKept_(in.pages.x, at, wide), slopesKept_(in.pages.y, at, wide), pow(v_abk.z, 0.7));
-  return withFiner_(kept, freshKept_(select(in.pages.x, in.pages.y, in.pages.x == 0u), at, wide - 0.7));
+  let turned: f32 = pow(v_abk.z, 0.7);
+  let kept: vec2f = mix(slopesKept_(in.pages.x, at, wide), slopesKept_(in.pages.y, at, wide), turned);
+  // (How much higher it stands over its own mesh, by its own page and its parent's, no other's: those lie over coarser meshes. Without them it is worked
+  // out (6e4), as where a pixel is wider than their coarsest half size.)
+  var rise: f32 = 6e4;
+  if (in.pages.x != 0u && ((in.pages.x >> 12u) & 15u) == 0u && wide < f32(textureNumLevels(u_rises)) - 0.9) {
+    if (v_abk.z <= 0.0) {
+      rise = riseKept_(in.pages.x, at, wide);
+    } else if (((in.pages.y >> 12u) & 15u) == 1u) {
+      rise = mix(riseKept_(in.pages.x, at, wide), riseKept_(in.pages.y, at, wide), v_abk.z);
+    }
+  }
+  return withFiner_(kept, rise, freshKept_(select(in.pages.x, in.pages.y, in.pages.x == 0u), at, wide - 0.7));
 }

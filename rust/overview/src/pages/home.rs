@@ -269,16 +269,17 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 
 fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let line = if v.next.is_empty() { "nobody in line".into() } else { format!("{} in line", v.next.len()) };
+    let line = if v.paused { format!("paused, {line}") } else { line };
     let mut place = block(ui, r, "Turns", &line, Page::Turns, shown);
     let one = 5.2;
     if let Some(s) = v.slots.iter().find(|s| s.timing) {
         // (It takes the place of both.)
-        turns::slot(ui, under(place, 2.0 * one + 0.6).0, Some(s));
+        turns::slot(ui, under(place, 2.0 * one + 0.6).0, Some(s), v.idle);
     } else {
         for k in 0..2 {
             // (One room for every turn: that a copy is left open goes with its name.)
             let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
-            turns::slot(ui, under(under(place, k as f32 * (one + 0.6)).1, one).0, s.as_ref());
+            turns::slot(ui, under(under(place, k as f32 * (one + 0.6)).1, one).0, s.as_ref(), v.idle);
         }
     }
     place = under(place, 2.0 * one + 1.1).1;
