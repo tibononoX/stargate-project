@@ -92,8 +92,12 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
 
 ### 3. What lies, drawn
 
+**How the ground itself looks under what lies is [the ground's plan](../rust-plan/20-the-ground.md)'s since 2026-12-23** (its [part 4](../rust-plan/20-the-ground/04-the-design.md), its steps G6, G8
+and G9): each kind's own darkening and gloss, where its puddles stand, mud, frost on it, cracks, salt. The first two points below are kept as what was found
+for it; the rest (what stands, the snow, the rivers and lakes, from orbit) stays the weather's.
+
 - **Wet ground** darker and glossier by how porous it is (soil and sand much, rock and ice little) [W118], **laid on where the near rings are read**, every beat,
-  from the ground's memory (part 05): the rings keep the ground's own colour and are never painted again for the weather (painting all six again takes some 24
+  from the ground's memory (part 05): the rings keep the ground's own colour and are never painted again for what changes within a day (painting all six again takes some 24
   frames, so the ground would darken in sweeps); far, in the land's colour from the ground's picture.
 - **Puddles** where the parallax's height lies under a water level that rises and falls with the ground's water (part 05): flat, water's own gloss, the sky with
   its clouds in them (part 07), ringed by the rain within some 30 m, ruffled by the wind; **no mesh moved**; past a hurricane's wind blown off as a faint low mist, none filling again until
