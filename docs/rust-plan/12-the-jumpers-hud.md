@@ -72,5 +72,5 @@ How each phase was built and checked:
   shows its bed.
 - Phase 2: in fast flight low over the land the first minute's line lies under the heading's figures and is left out (the farthest line before it named):
   for the owner's look, as the mockup never shows that case.
-- No way to start in the pilot's seat from the command line: the pictures are drawn by a test that sits, powers and flies it (`desk/tests/hud.rs`); in the
-  window, by hand.
+- No option starts one in the pilot's seat: the pictures are drawn by a test that sits, powers and flies it (`desk/tests/hud.rs`). In the window, a run resumed
+  where one sat does (`--resume`, with `seated: 1` and a powered jumper in `rust/resume.txt`): so the owner's look from the seat is opened (2026-12-23).
