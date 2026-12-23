@@ -86,14 +86,17 @@ impl Reader {
         };
         let (people, git, machine) = (due(0, SESSIONS), due(1, GIT), due(2, MACHINE));
         let mut new = taken(&mut self.turns.1, self.turns.0.read(&place.turns, now));
-        if people {
-            new |= taken(&mut self.sessions.1, self.sessions.0.read(place, &self.turns.1.names, now));
-        }
         if git && *self.git.0.read(&place.repo) != self.git.1 {
             let trunk = self.git.0.read(&place.repo).clone();
             (self.bugs, self.later, self.budgets) = (docs::bugs(&trunk.bugs), docs::later(&trunk.later), docs::budgets(&trunk.budgets));
             self.git.1 = trunk;
             new = true;
+        }
+        if people {
+            // (After git: the docs name some that nothing else tells to be the Rust game's.)
+            let named = self.git.1.hands.iter().map(|h| sessions::slug(&h.who));
+            let names: Vec<String> = self.turns.1.names.iter().cloned().chain(named).collect();
+            new |= taken(&mut self.sessions.1, self.sessions.0.read(place, &names, now));
         }
         if machine {
             self.clock = machine::clock();
