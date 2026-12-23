@@ -146,7 +146,7 @@ impl Recipes {
         let (said, colour) = match crate::saved::write(host.root, thing.0, name, &self.tried) {
             Ok(to) => {
                 laid(&mut self.saved, thing, &self.tried);
-                host.views.world.flown.saved_anew(std::sync::Arc::new(self.saved.clone()), host.pool);
+                host.views.world.flown.saved_anew(std::sync::Arc::new(self.saved.clone()));
                 let file = to.strip_prefix(host.root).unwrap_or(&to).display().to_string().replace('\\', "/");
                 (format!("{name}: rust/{file}, the game's at its next build"), look::GREEN)
             }

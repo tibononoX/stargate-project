@@ -13,11 +13,12 @@ From world to world through the gate: the world an open wormhole leads to is mad
 - `desk/src/ending.rs`
 - `desk/tests/trip.rs`
 - `desk/src/opening.rs`
+- `desk/src/remade.rs`
 - `desk/tests/opening.rs`
 
 **Door**: `sim::passing`: `steps_in`, `aside`, `steps_out`, `STEPS_OUT`, `WIDE`, `DEEP`, `EYES`, `ASIDE`; `desk::tripping`: `Trip` (`going`, `steps_out`, `gone`); `Flown::trip`, `Flown::by_gate`; `desk::opening`: `Opening`, `START`; `Flown::open`, `Flown::opening`, `Flown::loading` (how far a world opened has come: made aside, then till its land, trees and light round the eye are in, `QUIET` beats or `LONGEST`), `Flown::settle_anew`, `Flown::waited` (all a world is waited for round the eye, each by its name: the one rule of "ready", whoever waits), `Flown::haste`, `Flown::which` (a world opened in place, for the Ascended Editor), `Flown::switches` (how many times it went over to another world: its scene another one from each).
 
-Door sum: `61ce6d38`
+Door sum: `de88c9e3`
 
 ## In and out
 
@@ -29,6 +30,8 @@ In: where the gate's open wormhole leads (`Dialled::leads`), where one on foot i
 
 **A world opened in place** (`opening.rs`, the Ascended Editor's Worlds, its phase A3): as the trip's, the world asked made ahead (`Made::ahead`, asked again each beat: one of this system the sky holds beside is the same entry, which it may let go of), then its sky, land and scene (`Making`, its own), the world one is on drawn meanwhile; then `over_to` with no ship's body, its gate's machine if it is a gate's world, the eye at the game's start (12 m south of the gate, 60 m up, 5° down) or at a latitude and longitude as `--at`, flying, the jumper parked again. The game itself never asks for one. Going to another seed's world, by either, asks that system's stars (`Made::stars_of`), the old ones shown till they come.
 
+**The world one is on made again** (`remade.rs`), from what the Ascended Editor saved, read again by a running copy (`Flown::saved_anew`): its grass at once, in its place. Then, on a job's thread, whether anything else of it grows otherwise by it (`Mapped::grows_the_same`: its trees and what climbs them, its cacti, bamboo, bushes, small plants, mushrooms, stones, from the old numbers and from the new); if so, the whole world is made aside as one opened in place is, a second entry of the same world (`Worlds::again`), and gone over to with one where one stands: the eye, the charts what is told on is laid on, who walks, the hour, the gate's machine and the jumper as they were, the loading screen over it till all is in round the eye. A world gone over to since is looked at too: it may have been made ahead before the save.
+
 ## What is modular
 
 What is seen between the two gates: a `Tunnelled`, the arrival held till it is all white.
@@ -39,6 +42,7 @@ What is seen between the two gates: a `Tunnelled`, the arrival held till it is a
 - One comes out as far aside, and stops right in front: `one_comes_out_as_far_aside_and_stops_in_front`.
 - Walked into, the open gate takes one to the world dialled, before its gate, the wormhole's other end open there: `one_steps_through_the_gate_to_the_world_dialled`.
 - A world opened in place is the one made anew from its seed, its land the same, flying, its night sky its own system's: `a_world_opened_in_place_is_one_made_anew`.
+- A thing saved that this world grows: the world made again from it, one still where one stood, its jumper where it was; one it does not grow: nothing made again: `what_else_grows_is_made_again_where_one_stands`.
 
 ## Why so
 
