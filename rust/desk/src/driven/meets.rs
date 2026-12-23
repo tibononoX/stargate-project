@@ -12,11 +12,11 @@ use super::way::Lie;
 use crate::boarding::parked_of;
 use crate::flown::Flown;
 
-/// What is met is gathered so far round him, m: past the squares a way is laid on. He is kept so much farther off it than he needs. He steps down no
-/// more than this: what is lower, he would fall to.
+/// What is met is gathered so far round him, m: past the squares a way is laid on. He is kept so much farther off it than he needs. He drops no
+/// more than this: off a ramp's foot he jumped onto, and a little more.
 const ROUND: f64 = 30.0;
 const CLEAR: f64 = 0.04;
-const DOWN: f64 = 0.6;
+const DOWN: f64 = 1.3;
 
 pub struct Meets {
     chart: Chart,

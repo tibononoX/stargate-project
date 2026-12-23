@@ -12,7 +12,7 @@ use super::meets::{Meets, lie};
 use super::round::{named, seat};
 use super::things::{Acts, Thing, named_thing};
 use super::walk::Walk;
-use super::way::{End, Stop, way};
+use super::way::{End, HIGH, Stop, way};
 use super::{Drives, Input};
 use crate::flown::Flown;
 
@@ -264,7 +264,7 @@ impl Going {
             Err(e) if from_out && up => Err(format!("{e}: the ramp is up (sit lowers it by itself, or use \"the ramp\")")),
             // (On a slope it stands on the highest ground under it, its ramp in the air.)
             Err(e) if from_out => Err(match Meets::of(f).ramp_hangs(f) {
-                Some(high) if high > JUMPS => format!("{e}: the ramp's foot hangs {high:.1} m over the ground, too high to jump onto: no one gets aboard here on foot"),
+                Some(high) if high > HIGH => format!("{e}: the ramp's foot hangs {high:.2} m over the ground, and he jumps up {HIGH:.1} m at the most"),
                 _ => e,
             }),
             Err(e) => Err(e),
@@ -380,8 +380,6 @@ pub(super) fn still(f: &Flown) -> bool {
     f.walking.goes().is_some_and(|v| v < 0.05)
 }
 
-/// What is higher than this he does not jump onto, m (`way.rs`: what he steps up, and so much more).
-const JUMPS: f64 = 0.7;
 /// One stops this near the place he goes to, m.
 const SURE: f64 = 0.15;
 /// The way to where a thing is used, as all is now, and what stands round it.
