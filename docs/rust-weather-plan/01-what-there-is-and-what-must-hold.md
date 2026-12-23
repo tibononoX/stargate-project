@@ -27,9 +27,9 @@ cloudy, rain or snow, storm or blizzard; fog, mist, dust and ash on waves of the
 - **Not drawn or heard**: clouds (taken out at the owner's request on 2026-12-11, `pass_sky.wgsl`:364; "Clouds for later", the owner on 2026-12-21,
   rust-plan [11](../rust-plan/11-planets-from-space.md) A6), rain, snow, hail, lightning, thunder, wet ground from rain, puddles, wind on trees or sea, gusts on the grass, any weather sound. Clouds do not
   dim the land's sunlight. Other planets' clouds are a constant of the planet (`env.atmosphere.clouds`).
-- **Its clock is the 2D game's.** The rules' clock runs an Earth's day in 24 minutes (`EARTH_PACE` 60). Desk adds `s × 1000 × pace` to it each frame, and its "1x"
-  is a pace of 1 (`ui/src/settings.rs`:18-28, `desk/src/flown.rs`:271): 60 times life. `sim::clock::DayClock`, whose 1x is life as the owner asked
-  (2026-12-17: "1day on earth = real day on earth"), is used by nothing yet.
+- **Its clock is the 2D game's.** The rules' clock runs an Earth's day in 24 minutes (`EARTH_PACE` 60). Since 2026-12-23 desk goes through it a
+  sixtieth as fast, so that an Earth's day takes a day (`sim::clock`, `desk/src/clocked.rs`; the owner, 2026-12-17: "1day on earth = real day on earth"); what is
+  played, the gate and the gusts, goes by real seconds (`When::played`).
 - **Five winds that disagree**: the grass's constant `WIND = [1, 0, 0.2]` "while a world has no weather of its own yet" (`world/src/moment/meadow.rs`:10), its
   gusts' phase `u_wind.w` the rules' clock in seconds (mod 100,000); the sound's way `seed % 360` (`desk/src/round.rs`:54-60); the climate's `Winds::at`, a
   way with no speed, used only while the map is made (`map/climate.rs`:368); the sea glint's own belts, 4, 6 and 10 m/s by latitude as on the Earth

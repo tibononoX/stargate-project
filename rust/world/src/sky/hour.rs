@@ -5,6 +5,7 @@ use rules::heavens::{
 };
 use rules::light::air::mist_of;
 use rules::light::atmosphere::{night, overcast, star_color};
+use rules::ephemeris::EARTH_PACE;
 use rules::light::aurora::{AuroraNow, aurora_at, aurora_on_land};
 use rules::light::{V3, each, lum};
 use rules::vec3::{dot3, scale3, sub3};
@@ -236,9 +237,10 @@ impl Sky {
         out.mist = if self.hazy() { mist_of(&w) } else { [0.0; 4] };
         out.weather = Some(w);
     }
-    /// Its light worked out again every two seconds of its time; its night's side where it is.
+    /// Its light worked out again every two seconds of life (every two of the rules' clock's, sixty times rarer, its flares came in hops); its night's side
+    /// where it is.
     fn aurora(&self, time: f64, out: &mut Hour) {
-        let (key, night) = ((time / 2000.0).floor(), scale3(out.heavens.sun, -1.0));
+        let (key, night) = ((time * EARTH_PACE / 2000.0).floor(), scale3(out.heavens.sun, -1.0));
         if out.aurora_of == Some(key) {
             if let Some(a) = &mut out.aurora {
                 a.night = night;

@@ -22,7 +22,7 @@ Door sum: `c50390be`
 
 ## In and out
 
-In: a `Placed`, once (some 0.2 s: aside); each beat an `At`, a `View`, the world's `Squares`, a `When`, and what the card has read back (`Back`). Out: a `Moment`, kept and filled again. Its pieces are chosen before (`over.land.beat`, by `over.seen`).
+In: a `Placed`, once (some 0.2 s: aside); each beat an `At`, a `View`, the world's `Squares`, a `When` (its world's moment; what is played, real ms, which the grass's gusts go by: [play](play.md)), and what the card has read back (`Back`). Out: a `Moment`, kept and filled again. Its pieces are chosen before (`over.land.beat`, by `over.seen`).
 
 ## How it is built
 
