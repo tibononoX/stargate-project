@@ -46,6 +46,8 @@ The terrain rules ([TERRAIN_RULES](../TERRAIN_RULES.md), their index) are writte
 | **The biomes heard in 3D, each from where it is**: its day and night by the 3D clock, each bird in its own patch, a ring of sounds round the ear (as ambisonics decoded to speakers) | [sound-plan/08](../sound-plan/08-the-biomes-heard-in-3d.md) |
 | **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](../GROUNDS.md) |
 
+**Found and not used yet, and our figures less sure than they look**: [terrain/15](../terrain/15-found-not-used.md).
+
 **The papers**, all in [terrain/sources.md](../terrain/sources.md), S1 to S257 with their links; search it for `[S41]`, or by subject:
 plates, heat, heights S1 to S11 · craters, regolith S12 to S15 · rivers, ice, sand, the basics S16 to S18 · climate S19 to S22, S55 to S75 · biomes S23, S24 ·
 ranges and erosion S25 to S31 · ice ages, seas, floods S32 to S37 · rivers S38 to S42, S46 to S48, S54 · lakes S43, S44 · old land, loess S45, S52, S53 · making terrain by computer S49, S50, S97, S98, S106, S120 ·
