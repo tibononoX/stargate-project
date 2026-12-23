@@ -266,9 +266,11 @@ impl Land {
     pub fn shade_comes(&self) -> bool {
         !(self.crowded && !self.shading.is_empty())
     }
-    /// How many of the pieces its own shadow is drawn from wait to be made.
-    pub(super) fn broad_waiting(&self) -> usize {
-        self.missing.iter().chain(&self.shading).filter(|(n, _)| usize::from(n.depth) <= FINEST && !self.held.has(*n)).count()
+    /// Whether all the pieces its own shadow is drawn from are made: those in sight drawn, or none in sight and none asked for (an eye turned to the sky was
+    /// owed its shadow for ever).
+    pub(super) fn broad_whole(&self) -> bool {
+        let waits = self.missing.iter().chain(&self.shading).any(|(n, _)| usize::from(n.depth) <= FINEST && !self.held.has(*n));
+        !waits && (!self.quarters.is_empty() || self.missing.is_empty())
     }
     /// Its quarters in a box told from the eye, as `Seen::sides` are, whatever the eye sees of them: those that are made; those it lacks out of the eye's sight, as
     /// fine as they would be near the ground, asked for (`shading`), or a mountain behind one's back would throw a coarse one's shade.
