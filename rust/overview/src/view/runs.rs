@@ -69,7 +69,7 @@ pub const SPANS: [(Span, &str); 6] = [
 ];
 impl Span {
     /// From when on, ms.
-    fn from(self, clock: Clock, now: i64) -> i64 {
+    pub(super) fn from(self, clock: Clock, now: i64) -> i64 {
         match self {
             Span::Hour => now - HOUR,
             Span::Today => clock.midnight(now),

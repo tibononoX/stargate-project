@@ -48,6 +48,29 @@ fn covered(c: Color32, by: u8) -> (u32, u32) {
     (k(c.r()) << 16 | k(c.g()) << 8 | k(c.b()), k(c.a()))
 }
 
+/// A list that goes on past where it is seen: what is cut by just that `clip` fades into what is behind it (the owner, 2026-12-23: "fade transparent
+/// when reaching their viewport limit instead of cutting them abruptly"), by so much at its top and at its bottom, of 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fade {
+    pub clip: Rect,
+    pub ends: [f32; 2],
+}
+/// How far from its end a list begins to fade, units.
+pub const FADES: f32 = 2.2;
+impl Fade {
+    /// How much is seen of a row of pixels, by its middle, of 255.
+    fn at(&self, y: f32, ppp: f32) -> u32 {
+        let far = [y / ppp - self.clip.min.y, self.clip.max.y - y / ppp];
+        let seen = |k: usize| 1.0 - self.ends[k] * (1.0 - (far[k] / (FADES * ui::look::UNIT)).clamp(0.0, 1.0));
+        (seen(0) * seen(1) * 255.0).round() as u32
+    }
+}
+/// From one pixel to another, by so much of 255.
+fn between(from: u32, to: u32, by: u32) -> u32 {
+    let one = |shift: u32| (((from >> shift & 255) * (255 - by) + (to >> shift & 255) * by + 127) / 255) << shift;
+    one(0) | one(8) | one(16)
+}
+
 /// The part of the sheet drawn in, in pixels: from, to.
 type Cut = [i32; 4];
 
@@ -84,12 +107,21 @@ impl Painter {
     }
 
     /// `ppp`: how many pixels a point of egui's is.
-    pub fn paint(&self, sheet: &mut Sheet, prims: &[ClippedPrimitive], ppp: f32) {
+    pub fn paint(&self, sheet: &mut Sheet, prims: &[ClippedPrimitive], fades: &[Fade], ppp: f32) {
         for p in prims {
             let Primitive::Mesh(mesh) = &p.primitive else { continue };
             let cut = cut_of(p.clip_rect, ppp, sheet.size);
-            if cut[0] < cut[2] && cut[1] < cut[3] {
-                self.mesh(sheet, mesh, cut, ppp);
+            if cut[0] >= cut[2] || cut[1] >= cut[3] {
+                continue;
+            }
+            // (Drawn whole, then given back that much of what was there.)
+            let part = |y: i32| y as usize * sheet.size[0] + cut[0] as usize..y as usize * sheet.size[0] + cut[2] as usize;
+            let fade = fades.iter().find(|f| f.clip == p.clip_rect);
+            let rows = fade.into_iter().flat_map(|f| (cut[1]..cut[3]).map(|y| (y, f.at(y as f32 + 0.5, ppp)))).filter(|r| r.1 < 255);
+            let was: Vec<_> = rows.map(|(y, by)| (part(y), by, sheet.pixels[part(y)].to_vec())).collect();
+            self.mesh(sheet, mesh, cut, ppp);
+            for (at, by, was) in was {
+                sheet.pixels[at].iter_mut().zip(was).for_each(|(p, was)| *p = between(was, *p, by));
             }
         }
     }

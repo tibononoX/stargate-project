@@ -17,7 +17,7 @@ use overview::read::record::{Ask, At, Followed, Step};
 use overview::read::runs::{End, Late, Point, Run};
 use overview::read::sessions::{Session, slug};
 use overview::read::told::{Phase, Plan, Told, Wait};
-use overview::read::turns::{Done, Load, Note, Ticket, Turns};
+use overview::read::turns::{Done, Load, Note, Past, Ticket, Turns};
 use overview::view::runs::{Span, named};
 use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
 use serde_json::json;
@@ -132,6 +132,7 @@ impl All {
             logs: &[],
             runs: &self.runs,
             span,
+            over: Some(Span::Today),
             bugs: &self.bugs,
             later: &[],
             budgets: &[],
@@ -171,11 +172,11 @@ fn a_session_is_at_work_in_line_or_quiet_by_what_it_does() {
 fn a_turn_is_told_of_the_session_that_calls_itself_so() {
     let mut all = All::made();
     let asked = |who: &str, tree: &str| Ticket { id: who.into(), who: who.into(), root: format!("x:/repo/.claude/worktrees/{tree}"), started: Some(NOW), ..Ticket::default() };
-    all.turns.running = vec![asked("speed", "a"), asked("before", "a"), asked("moons", "d")];
+    all.turns.running = vec![asked("speed", "a"), asked("before", "a"), asked("a", "a"), asked("moons", "d")];
     all.sessions[0].called = "sea".into();
     all.sessions[2].called = "speed".into();
     let v = all.view(NOW);
-    assert_eq!(v.slots.iter().map(|s| s.who.as_str()).collect::<Vec<_>>(), ["Load time", "Before", "Old moons"], "by its name; one gone, by its own words; one with no name yet, by its folder");
+    assert_eq!(v.slots.iter().map(|s| s.who.as_str()).collect::<Vec<_>>(), ["Load time", "Before", "A", "Old moons"], "by its name; one gone, by its own words, though its folder is another's now; one with no name yet, by its folder");
     assert_eq!(v.people.iter().find(|p| p.title == "Load time").map(|p| p.short.as_str()), Some("speed"), "the name its notes are read by");
 }
 
@@ -205,6 +206,7 @@ fn a_finished_turn_says_what_the_computer_did_meanwhile() {
     let ticket = Ticket { what: "cargo test".into(), asked: NOW - 5 * MINUTE, started: Some(NOW - 5 * MINUTE), ..Ticket::default() };
     let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125 };
     all.turns.done = vec![Done { ticket: ticket.clone(), ended: NOW - 1000, good: true, load: Some(load) }, Done { ticket, ended: NOW, good: true, load: None }];
+    all.turns.past = Arc::new(all.turns.done.iter().map(Done::past).collect());
     let v = all.view(NOW);
     assert_eq!(v.done[0].whole, "Tests");
     // (What it is for, whole; never the command, a script's path.)
@@ -212,6 +214,68 @@ fn a_finished_turn_says_what_the_computer_did_meanwhile() {
     assert_eq!(all.view(NOW).next[0].whole, "The bushes up close, from one start\n\nIt runs the game to take pictures.");
     assert!(v.done[1].whole.ends_with("its processor at 52 %, 80 at its height, its graphics card at 9 %, 21 GB of memory free at least."), "{}", v.done[1].whole);
     assert!(v.today.ends_with(", 2 min to spare"), "{}", v.today);
+}
+
+fn turn(who: &str, asked: i64, started: i64, ended: i64) -> Past {
+    let at = |minutes: i64| NOW - 30_000 - minutes * MINUTE;
+    Past { who: who.into(), kind: "tests".into(), asked: at(asked), started: at(started), ended: at(ended), good: true, ..Past::default() }
+}
+
+/// Of an hour: one alone for 20 minutes, then a timing for 20, then nothing; what each waited stands where it was waited, and what was not read is not told.
+#[test]
+fn the_turns_looked_back_on_add_up() {
+    let mut all = All::made();
+    all.turns.running.clear();
+    let load = Load { cpu: 60, room: 120, ..Load::default() };
+    let timing = Past { timing: true, kind: String::new(), good: false, ..turn("plants", 50, 40, 20) };
+    all.turns.past = Arc::new(vec![Past { load: Some(load), ..turn("sea-waves", 60, 60, 40) }, timing]);
+    let b = all.view(NOW).past.expect("asked for");
+    let figures: Vec<_> = b.tiles.iter().map(|t| (t.figure.as_str(), t.under.as_str())).collect();
+    assert_eq!(figures[0], ("2", "1 failed"));
+    assert_eq!(figures[1], ("10 min", "10 min longest, 10 min in all"));
+    // (A third of the hour by one of the two, a third by both.)
+    assert_eq!(figures[3], ("50 %", "over 1 h 00"));
+    assert_eq!(figures[4], ("60 %", "read for 1 of them"));
+    assert_eq!(figures[5].0, "2 min");
+    let taken: Vec<i64> = b.stretches.iter().map(|s| (s.taken * 100.0).round() as i64).collect();
+    assert_eq!(taken, [50, 50, 50, 50, 100, 100, 100, 100, 0, 0, 0, 0], "five minutes each");
+    assert_eq!(b.stretches.iter().map(|s| s.waited / MINUTE).collect::<Vec<_>>(), [0, 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!((b.stretches[0].processor, b.stretches[5].processor), (Some(0.6), None));
+    assert_eq!(b.sessions.iter().map(|s| (s.name.as_str(), s.turns, s.failed)).collect::<Vec<_>>(), [("Plants", 1, 1), ("Sea waves", 1, 0)]);
+    assert_eq!(b.kinds.iter().map(|k| (k.name.as_str(), k.usual)).collect::<Vec<_>>(), [("Tests and checks", Some(20 * MINUTE)), ("Timings", None)]);
+    all.turns.past = Arc::default();
+    assert!(all.view(NOW).past.is_some_and(|b| b.tiles.is_empty() && b.stretches.is_empty()));
+}
+
+/// The wheel takes the whole page down, wherever the mouse is on it, the list of those done too; opened again, it is at its top.
+#[test]
+fn the_turns_page_goes_down_as_one() {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut all = All::made();
+    all.turns.done = (0..40).map(|k| Done { ticket: Ticket { who: "plants".into(), what: "cargo test".into(), asked: NOW - HOUR, started: Some(NOW - HOUR), ..Ticket::default() }, ended: NOW - k, good: true, load: None }).collect();
+    all.turns.past = Arc::new((1..40).map(|k| turn("plants", k + 2, k + 1, k)).collect());
+    let (v, mut time) = (all.view(NOW), 0.0);
+    let mut look = |shown: &mut Shown, events: Vec<egui::Event>| {
+        time += 0.1;
+        let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), time: Some(time), events, ..RawInput::default() };
+        let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
+    };
+    for x in [300.0, 1400.0] {
+        let mut shown = Shown { page: Page::Turns, down: Some(0.0), ..Shown::default() };
+        look(&mut shown, vec![egui::Event::PointerMoved(Pos2::new(x, 800.0))]);
+        assert!(shown.at < 0.1);
+        for _ in 0..8 {
+            look(&mut shown, vec![egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -200.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::NONE }]);
+        }
+        assert!(shown.at > 20.0, "from {x}: {}", shown.at);
+        // (The wheel glides on for a few pictures: it comes to rest first.)
+        shown.page = Page::Plans;
+        (0..10).for_each(|_| look(&mut shown, Vec::new()));
+        shown.page = Page::Turns;
+        look(&mut shown, Vec::new());
+        assert!(shown.at < 0.1, "at its top: {}", shown.at);
+    }
 }
 
 /// The window is drawn again only for a view that differs: time alone must not make one, but by the minute.
@@ -286,7 +350,7 @@ fn drawn(ctx: &egui::Context, painter: &mut Painter, size: [usize; 2], pixels: &
     raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
     let out = ctx.run_ui(raw, ui);
     painter.take(&out.textures_delta);
-    painter.paint(&mut Sheet { pixels, size }, &ctx.tessellate(out.shapes, out.pixels_per_point), ppp);
+    painter.paint(&mut Sheet { pixels, size }, &ctx.tessellate(out.shapes, out.pixels_per_point), &overview::parts::fades(ctx), ppp);
 }
 
 #[test]
@@ -297,6 +361,7 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
     let mut all = All::made();
     all.issues = vec![Issue { n: 4, title: "Holes".into(), text: "There".into(), files: vec!["x.png".into(), "x.mp4".into(), "x.txt".into()], ..Issue::default() }];
     all.bugs = vec![bug("Too dark", Mend::Open)];
+    all.turns.past = Arc::new(vec![turn("plants", 50, 40, 20)]);
     let points = (0..400).map(|k| Point { t: k as f32, rate: 60.0, longest: 18.0, card: 6.0, ..Point::default() }).collect();
     all.runs = vec![Arc::new(Run {
         world: "7".into(),
@@ -321,6 +386,34 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
             let changed = pixels.iter().zip(&before).filter(|(a, b)| a != b).count();
             assert!(changed > 2000, "{}: {changed} pixels drawn", page.1);
             assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
+        }
+    }
+}
+
+/// A list longer than its place fades into what is behind it where there is more, little by little; at its own end it stands whole.
+#[test]
+fn a_list_fades_where_it_goes_on() {
+    let (ctx, mut painter) = (egui::Context::default(), Painter::default());
+    let size = [300, 300];
+    let ppp = ui::look::pixels_per_point([300, 300]);
+    let place = Rect::from_min_max(Pos2::ZERO, Pos2::new(300.0, 200.0) / ppp);
+    for (long, fades) in [(2.0, true), (0.9, false)] {
+        let mut pixels = vec![0; 300 * 300];
+        drawn(&ctx, &mut painter, size, &mut pixels, |ui| {
+            overview::parts::fades_anew(ui.ctx());
+            overview::parts::scrolled(ui, place, "list", |ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(place.width(), place.height() * long), egui::Sense::hover());
+                ui.painter().rect_filled(r, 0.0, Color32::WHITE);
+            });
+        });
+        let tone = |y: usize| pixels[y * 300 + 100] & 255;
+        assert_eq!([tone(2), tone(90)], [255; 2], "whole at its top");
+        if fades {
+            let end = 200 - (overview::paint::FADES * ui::look::UNIT * ppp) as usize;
+            assert_eq!((end..199).filter(|y| tone(y + 1) > tone(*y)).count(), 0, "less and less seen");
+            assert!(tone(end - 2) == 255 && (90..165).contains(&tone((end + 200) / 2)) && tone(198) < 60, "{} {} {}", tone(end - 2), tone((end + 200) / 2), tone(198));
+        } else {
+            assert_eq!(tone(170), 255, "nothing past its end");
         }
     }
 }

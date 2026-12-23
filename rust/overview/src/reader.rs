@@ -35,6 +35,8 @@ pub struct Want {
     pub folders: usize,
     /// The game's runs, those of a time.
     pub runs: Option<Span>,
+    /// The turns looked back on, over a time.
+    pub turns: Option<Span>,
 }
 
 /// Everything read, each kept until its own next look.
@@ -136,6 +138,7 @@ impl Reader {
             logs: &self.logs.1,
             runs: &self.runs.1,
             span: self.want.runs,
+            over: self.want.turns,
             bugs: &self.bugs,
             later: &self.later,
             budgets: &self.budgets,
