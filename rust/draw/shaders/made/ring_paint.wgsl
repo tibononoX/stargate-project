@@ -445,9 +445,9 @@ fn main_() {
     var h: f32 = reliefAt(v_q, vec2f(m_.w * fr.u_land.y, ruggedAt(d_, m_)), px);
     // (Its coasts finer than the mesh.)
     h += overAt(d_, v_at.xz, m_, px);
-    landHigh_ = v_at.y;
+    landHigh_ = farHigh(v_at.y, h, world_.spacing_ / exp2(v_depth));
     // (Its light the same as the near land's (starLitAt): only which land's colours and relief are drawn changes, no disc.)
-    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);
+    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, openOver_), planet);
   }
   if (fr.u_albedo > 0.5) {
     o = vec4f(c, 1.0);
@@ -458,7 +458,11 @@ fn main_() {
   if (filmK_ > 0.0) {
     c = mix(c, landAmbient_, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
-  if (waterK_ + filmK_ > 0.0 && from_.y > 0.0) {
+  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
+  if (open0_ > 0.0) {
+    c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, landAmbient_, landDirect_ * open_);
+  }
+  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);
     let shine: f32 = max(half_.y, 1e-4);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look_, half_), 0.0, 1.0), 5.0);
@@ -577,7 +581,8 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
-  let open: vec3f = among(among(meadow_, soilC_, soil_), fr.u_floor, floor_);
+  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
+  let open: vec3f = among(among(meadow_, bare_, soil_), fr.u_floor, floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = among(open, crownsHere(firsC_, groves, small) * lumps, woods);

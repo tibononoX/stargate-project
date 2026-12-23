@@ -110,6 +110,7 @@ struct Frame {
   u_level: i32,
   u_levelReach: vec4f,
   u_levelSeen: vec4f,
+  u_seaWaves: vec4f,
   u_life: f32,
   u_lift: vec3f,
   u_local: array<vec4f, 9>,

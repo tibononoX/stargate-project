@@ -100,3 +100,28 @@ before the step; none over 13 km up, the most by 13 of 255.
 **Its cost, roughly** (2560 by 1440, RTX 4060 Ti, another session at work): the land 13.0 ms a frame before and 14.5 now straight down from 100 km over nothing but mountains, 9.9 and 10.4
 from 20 km up looking out, none near the ground. The colour of the land takes some 10 of them, before and after: over the 10 ms budget by itself, for the speed pass.
 In the Planet Viewer: "Its relief by a low star".
+
+**Step 5, done 2026-12-23** ([the sea as it is seen](../../../rust/docs/systems/the-sea-seen.md), [trees drawn](../../../rust/docs/systems/trees-drawn.md),
+[the land baked for afar](../../../rust/docs/systems/the-land-baked-for-afar.md)). The woods were in the pages since step 2 and the mesh made finer in step 4; measured on five worlds, what was
+left was this:
+- **The sea and near lakes and rivers under waves**, one light from standing to orbit (`sea.wgsl`): waves wider than a pixel lean the surface, narrower ones make it rough
+  (Bruneton, Neyret and Holzschuch 2010; Cox and Munk 1954). Before, a dead mirror under 20 km and orbit's glint above it.
+- **Far woods as light as near ones**: a page's crowns had the wood floor's shade on them besides their own, dark blocks from 120 to 180 km (world 114); groups of trees lit by the shade
+  law's mean and seen at each one's own angle.
+- **Bare worlds the same from afar**: their craters baked as the near land has them, rock by the slope over one fixed width at every level, bare ground's mean tint past 2.6 m a pixel.
+- **Three bugs found by the pictures**: notches of sky along the horizon (over the mountains from 60 km too), deep sea left out near the horizon, pale squares of ice on open sea.
+
+At noon, straight down, 1280 x 720, the parts' means; their points; parts over 3 (100 km and up baked pages, worlds 6, 66, 114 and 161 by their gates, 3000 over its shelf). Worlds 6 and 114
+against references drawn before the sea and the bare ground's tint, the others after:
+
+| km | 3 | 10 | 37 | 100 | 250 |
+|---|---|---|---|---|---|
+| 3000 | 0.10; 0.58; 2 | 0.43; 0.51; 0 | 0.55; 0.56; 0 | 0.47; 0.59; 0 | 0.57; 1.09; 4 |
+| 114 (woods) | 0.23; 2.97 | 0.46 | 0.41 | 0.41 | 0.61; 2 over (3.55 before) |
+| 6 | 0.14; 0 | 0.46; 0 | 0.38; 0 | 0.48; 0 | 0.20; 0 |
+| 161 (no air, craters) | 2.02; 2.42; 8 (6.46 before) | 0.32; 0.53 | 1.03; 1.58 | 1.01; 1.97; 0 | 1.73; 2.89; 56 (3.41 before) |
+| 66 | 1.70; 1.80; 43 | 0.16; 0.91 | 0.12; 1.09 | 0.37; 2.61; 41 | not measured |
+
+The means are within the aim of 3 everywhere. Left as they are: crater rims and small streams a pixel aside by points (161, 66); world 66 at 3 km, wet grass's darker tone, told only near.
+**The mesh by each piece's own error on the screen** is not made: step 4's finer mesh met the aim without it. What it would still give is speed (flat sea and plains split less), so it
+waits with the speed pass. Not timed yet: the whole step's cost.

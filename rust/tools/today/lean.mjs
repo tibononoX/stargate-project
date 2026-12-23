@@ -182,6 +182,36 @@ const HIGH = [
   ['fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n',
    'fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 59) {\n    return culmPaint(uv, at, colour, tr.u_bark, tr.u_barkA, tr.u_barkB, tr.u_barkC, n);\n  }\n  if (mat == 56 && tr.u_barkC.w < 0.0) {\n    return culmTwig(at, tr.u_bark);\n  }\n'],
   ['//! uses: afar, bound, dhd, horizon, made/air, made/airNear, made/blocks,', '//! uses: afar, bound, culms, dhd, horizon, made/air, made/airNear, made/blocks,'],
+  // (rust-plan/13, step 5: a group's light is its trees', not its leader's, and its pictures change each at its own angle; a thinned wood's trees shaded by
+  // their place among those left.)
+  ['  let view_: i32 = i32(clamp(toward.y, 0.0, 1.0) * 3.0 + 0.5);\n',
+   '  // (The next height\'s picture taken by each at its own angle, a little apart, not by all along one ring under the eye.)\n  let view_: i32 = i32(clamp(clamp(toward.y, 0.0, 1.0) * 3.0 + 0.6 * (fract(own.y * 23.3) - 0.5), 0.0, 3.0) + 0.5);\n'],
+  ['    right = normalize(cross(vec3f(0.0, 1.0, 0.0), select(d, vec3f(0.0, 0.0, 1.0), length(d.xz) < 1e-3)));\n',
+   '    // (From straight above too, by the eye\'s way over the ground, as its picture lies on the screen.)\n    right = vec3f(h_.y, 0.0, -h_.x);\n'],
+  ['  let line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, own.z)) / r;\n',
+   '  // (How deep its neighbours\' shade begins is by its own chance: by its place among those left where they thin out, or those left, the lowest chances, stand\n  // all in the shade. A group\'s many trees: the share of them the sun reaches.)\n  var line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, min(own.z * standsFor(far_), 1.0))) / r;\n  if (group_ >= 0) {\n    // (Over every chance: shadeUnder\'s own law, at three heights of a crown 9 m deep, its trees\' mean.)\n    let up_: f32 = max(steepOn(a_ground.xyz, fr.u_sunTo), 1e-3);\n    let deep_: vec3f = vec3f(0.9, 0.55, 0.2) * 9.0 / up_ - 4.0;\n    let its_: vec3f = exp(-max(deep_, vec3f(0.0)) / max(7.7 / max(a_how.w, 0.02) - 4.0, 0.1));\n    line = 2.5 * (its_.x + its_.y + its_.z) / 3.0 - 1.5;\n  }\n'],
+  ['  v_tone = 1.0 / bright_;\n',
+   '  v_tone = 1.0 / bright_;\n  // (A group\'s picture has the brightest of its trees\' tops in front, more so the higher the eye: its light held to its trees\' own when each is drawn alone.)\n  if (group_ >= 0) {\n    v_tone *= select(0.96, 0.87, view_ == 3);\n  }\n'],
+  ['  let lit: f32 = smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (f32(v_light.w & 255u) / 255.0 * 2.5 - 1.5));\n',
+   '  let line_: f32 = f32(v_light.w & 255u) / 255.0;\n  let lit: f32 = select(smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (line_ * 2.5 - 1.5)), line_, grouped);\n'],
+  // (What is drawn from afar lit by the light over its woods, whose floor's shade it has itself: under a jungle, all floor, a page's crowns had it twice.)
+  ['    c = farColours(c, n, px, home, way, open_, planet);', '    c = farColours(c, n, px, home, way, openOver_, planet);'],
+  ['litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);', 'litGround(d_, v_q, h, n, px, home, m_, w_, -way, openOver_), planet);'],
+  // (Its bare ground's materials' own colours on the whole, where the ground at one's feet is drawn no more: fromHigh.wgsl bareTint.)
+  ['  let open: vec3f = among(among(meadow_, soilC_, soil_), fr.u_floor, floor_);\n',
+   '  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);\n  let open: vec3f = among(among(meadow_, bare_, soil_), fr.u_floor, floor_);\n'],
+  ['  let soil: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);\n',
+   '  let soil0_: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);\n  let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);\n'],
+  // (Its sea and its lakes under their waves: world/rules/sea.wgsl; where the eye stands in their square, and their time.)
+  ['  u_levelSeen: vec4f,\n', '  u_levelSeen: vec4f,\n  u_seaWaves: vec4f,\n'],
+  ['made/turf, made/wetGround, relief, world, fromHigh, seaDepth\n', 'made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth\n'],
+  ['  // The star in the sea: its light off the water as off a mirror a little rough (Blinn',
+   '  if (fr.u_globe.w >= 1.5) {\n    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), ambient, direct * open_), g.w > 0.0);\n  }\n  // The star in the sea: its light off the water as off a mirror a little rough (Blinn'],
+  ['  if (waterK_ + filmK_ > 0.0 && from_.y > 0.0) {\n    let half_: vec3f = normalize(look_ + from_);\n',
+   '  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);\n  if (open0_ > 0.0) {\n    c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, landAmbient_, landDirect_ * open_);\n  }\n  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {\n    let half_: vec3f = normalize(look_ + from_);\n'],
+  // (Under its sea the near land's pieces stand at its surface, the map's height is its floor's: its warmth by its own height there, as the far land's, or the
+  // squares round one lay frozen over a deep sea, 26 degrees colder than its surface at 4 km deep.)
+  ['    landHigh_ = v_at.y;\n', '    landHigh_ = farHigh(v_at.y, h, world_.spacing_ / exp2(v_depth));\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

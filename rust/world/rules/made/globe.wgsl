@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, world, fromHigh, seaDepth
+//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -443,7 +443,8 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let north: f32 = smoothstep(-0.05, 0.05, (fr.u_toMap * d).y);
   let grass: vec3f = mix(tonesOf(32, 0), tonesOf(0, 0), north);
   let leaf: vec3f = mix(tonesOf(32, 1), tonesOf(0, 1), north);
-  let soil: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);
+  let soil0_: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);
+  let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
   // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
   // much of its open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
   let grown_: f32 = grownIn(growing, 0.0, wets, field);
@@ -596,6 +597,9 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
     light = mix(light, crownLit_, canopyFar_);
   }
   var c: vec3f = pageLit(reflects(g.xyz) * light, ambient, direct, lit, n, look, from_, open_);
+  if (fr.u_globe.w >= 1.5) {
+    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), ambient, direct * open_), g.w > 0.0);
+  }
   // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
   // 2 % straight down, all of it grazing).
   let sun: vec3f = carried(fr.u_sunAt, d, fr.u_chart[1]) * fr.u_chart;

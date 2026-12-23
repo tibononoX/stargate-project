@@ -62,13 +62,15 @@ fn main_() {
   var up: vec3f;
   frameOf(d, &right, &up);
   // (A group's picture: its wood's cover's, its size's, the nearest of their heights, one of its variants; the frame the group's way, in the world's.)
-  let view_: i32 = i32(clamp(toward.y, 0.0, 1.0) * 3.0 + 0.5);
+  // (The next height's picture taken by each at its own angle, a little apart, not by all along one ring under the eye.)
+  let view_: i32 = i32(clamp(clamp(toward.y, 0.0, 1.0) * 3.0 + 0.6 * (fract(own.y * 23.3) - 0.5), 0.0, 3.0) + 0.5);
   var index_: u32 = 0u;
   if (group_ >= 0) {
     let sinV: f32 = f32(view_) / 3.0;
     let h_: vec2f = select(normalize(toward.xz), vec2f(0.0, 1.0), length(toward.xz) < 1e-4);
     d = vec3f(h_.x * sqrt(1.0 - sinV * sinV), sinV, h_.y * sqrt(1.0 - sinV * sinV));
-    right = normalize(cross(vec3f(0.0, 1.0, 0.0), select(d, vec3f(0.0, 0.0, 1.0), length(d.xz) < 1e-3)));
+    // (From straight above too, by the eye's way over the ground, as its picture lies on the screen.)
+    right = vec3f(h_.y, 0.0, -h_.x);
     up = cross(d, right);
     let cover_: i32 = GROUP_COVER[(i32(a_ground.w + 0.5) >> 1u) * 31 + kind / 7];
     let led_: i32 = CONIFER_OF[kind / 7];
@@ -108,7 +110,16 @@ fn main_() {
   let always: f32 = dot(from__ - shade, vec3f(1.0)) / max(dot(more, vec3f(1.0)), 1e-5);
   // (The place's lamps on it, as on a near tree's leaves, its side to the eye: lamps.ts.)
   shade += lampsOn_2_dots(centre, centre - fr.u_eyeAt, normalize(fr.u_eyeAt - centre), 0.6);
-  let line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, own.z)) / r;
+  // (How deep its neighbours' shade begins is by its own chance: by its place among those left where they thin out, or those left, the lowest chances, stand
+  // all in the shade. A group's many trees: the share of them the sun reaches.)
+  var line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, min(own.z * standsFor(far_), 1.0))) / r;
+  if (group_ >= 0) {
+    // (Over every chance: shadeUnder's own law, at three heights of a crown 9 m deep, its trees' mean.)
+    let up_: f32 = max(steepOn(a_ground.xyz, fr.u_sunTo), 1e-3);
+    let deep_: vec3f = vec3f(0.9, 0.55, 0.2) * 9.0 / up_ - 4.0;
+    let its_: vec3f = exp(-max(deep_, vec3f(0.0)) / max(7.7 / max(a_how.w, 0.02) - 4.0, 0.1));
+    line = 2.5 * (its_.x + its_.y + its_.z) / 3.0 - 1.5;
+  }
   // The air before it, as the land's: what it leaves of the light by colour, what it adds of its own (glsl.ts airAt), before the eye's curve.
   var left: vec3f = v_shine_dots.xyz;
   var added: vec3f = v_air_dots.xyz;
@@ -139,6 +150,10 @@ fn main_() {
   more *= seenAs_;
   added *= curve_;
   v_tone = 1.0 / bright_;
+  // (A group's picture has the brightest of its trees' tops in front, more so the higher the eye: its light held to its trees' own when each is drawn alone.)
+  if (group_ >= 0) {
+    v_tone *= select(0.96, 0.87, view_ == 3);
+  }
   // (The eye's night sight at its mean light, as asSeen has it at each pixel of all else: its colours going to a blue-grey in the dark. Left out
   // with the curve, the far trees stayed green in the moonlight, 2026-12-14.)
   let cd_: f32 = select(1e9, mean_ * fr.u_adapted.y, fr.u_adapted.y > 0.0);

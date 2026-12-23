@@ -1,4 +1,4 @@
-//! uses: bound, fromHigh, made/blocks, made/cover, made/fire, made/globe, made/inputs, made/pieces, made/rivers, made/sky, relief, world
+//! uses: bound, craters, fromHigh, made/blocks, made/cover, made/fire, made/globe, made/inputs, made/pieces, made/rivers, made/sky, relief, world
 
 // The land baked for afar (draw/src/afar.rs; world/src/pieces/afar.rs, 9b y): a page of a square of the map's levels, `PAGE_` points a side, each point
 // the mean of `reads` x `reads` places of the land itself (rust-plan/13, step 3): a page is one of the land's own pieces (its frame this page's: `u_middle`,
@@ -28,6 +28,23 @@ fn riverCovers_(one: u32, lie: f32, px: f32) -> vec2f {
   return clamp(look.yz, vec2f(0.0), vec2f(1.0));
 }
 
+// A world without water's high ground and its old seas' beds are told by its ground under its craters, as the near land's are; its fresh craters bright, an
+// airless one's: pass_colour.wgsl. (Left out, every deep crater was a dried sea from afar, pale or dark, and none from near.)
+fn cratersNear_(d: vec3f, h: f32, mapped: f32, px: f32) {
+  craterUnder_ = 0.0;
+  craterFresh_ = 0.0;
+  if (isDry() <= 0.5 || world_.craterRule_.x <= 0.0) {
+    return;
+  }
+  let away: f32 = smoothstep(20.0, 50.0, world_.R_ * angleOf(length(d.xz), d.y));
+  if (craterNear(h - fr.u_land.x)) {
+    craterUnder_ = cratersOf2(v_q, d, mapped, px, px, 3, false).x * away;
+  }
+  if (world_.craterRule_.y < 1e-3) {
+    craterFresh_ = craterFresh(v_q, d, mapped, px) * away;
+  }
+}
+
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> Baked {
   let n: i32 = i32(dr.u_see[1].x);
@@ -39,6 +56,9 @@ fn pixels(@builtin(position) at: vec4f) -> Baked {
   let from_: vec2f = 32.0 / PAGE_ * p + 0.5 * each_;
   let px: f32 = length(stepTo(stepOf(from_ + vec2f(each_, 0.0))) - stepTo(stepOf(from_)));
   mapWide_ = px;
+  // (So wide a stretch of it tells how steep it is, in its piece's squares: the finest pages', some 1 km on a world of 7,600, at every level, or a gorge's
+  // walls and a crater's rim go from one level to the next.)
+  let over: f32 = world_.R_ * 2.0 / (384.0 * 32.0) / fr.u_spacing.x;
   var sides: vec4f;
   var up: f32 = 1.0;
   var leans: vec3f = vec3f(0.0);
@@ -50,14 +70,14 @@ fn pixels(@builtin(position) at: vec4f) -> Baked {
     // First how steep the land is there, over one square of its piece's mesh (four of its points): what is rock or soil goes by its mesh's slopes, as the
     // near land's does. (Read finer, a page showed bare rock in strokes over hills where the land seen from 40 km has hardly any.) Then each of its reads.
     let side: bool = k < 0;
-    let ab: vec2f = select(from_ + each_ * vec2f(f32(k % n), f32(k / n)), 32.0 / PAGE_ * (p + 0.5) + (f32(k & 1) - 0.5) * select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), k < -2), side);
+    let ab: vec2f = select(from_ + each_ * vec2f(f32(k % n), f32(k / n)), 32.0 / PAGE_ * (p + 0.5) + over * (f32(k & 1) - 0.5) * select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), k < -2), side);
     let x: vec3f = stepOf(ab);
     let d: vec3f = normalize(fr.u_middle + x);
-    let stands: f32 = landAt(d, x, ab, select(px, fr.u_spacing.x, side), level, 0.0);
+    let stands: f32 = landAt(d, x, ab, select(px, over * fr.u_spacing.x, side), level, 0.0);
     if (side) {
       sides[k + 4] = stands;
       if (k == -1) {
-        let slope: vec2f = (sides.yw - sides.xz) / fr.u_spacing.x;
+        let slope: vec2f = (sides.yw - sides.xz) / (over * fr.u_spacing.x);
         up = inverseSqrt(1.0 + dot(slope, slope));
         leans = -up * (slope.x * normalize(fr.u_along) + slope.y * normalize(fr.u_across));
       }
@@ -80,6 +100,7 @@ fn pixels(@builtin(position) at: vec4f) -> Baked {
     var w: vec4f;
     var m: vec4f = mapAt(d, &w);
     landHigh_ = h;
+    cratersNear_(d, h, m.x, px);
     // (Its climate moved by where it lies, a valley's floor or a ridge, and by how sunny its slope is, as the near land's covers have it: cover.ts shiftedBy.)
     let pole: vec3f = poleOf();
     let lat: f32 = dot(pole, d);
@@ -114,14 +135,11 @@ fn pixels(@builtin(position) at: vec4f) -> Baked {
     crownUp_ = 1.0;
     grazes_ = 1.0;
     let g: vec4f = groundAt(d, v_q, h, vec3f(sqrt(max(0.0, 1.0 - up * up)), up, 0.0), px, 0.0, m, w);
-    let back: vec3f = reflects(g.xyz);
+    let back: vec3f = reflects(g.xyz * (1.0 + 0.5 * craterFresh_));
     out.lies += vec4f(back * (1.0 - canopyFar_), g.w);
     out.stands += vec4f(back, 1.0) * canopyFar_;
     out.woods += vec4f(vec2f(woodsFar_, firs_) * canopyFar_, floor_ * (1.0 - canopyFar_), 0.0);
   }
   let each: f32 = 1.0 / (nf * nf);
-  out.lies *= each;
-  out.stands *= each;
-  out.woods *= each;
-  return out;
+  return Baked(out.lies * each, out.stands * each, out.woods * each);
 }

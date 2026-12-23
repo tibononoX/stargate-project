@@ -62,6 +62,10 @@ pub struct Under {
     pub time: f64,
     pub reach: Reach,
 }
+/// The square the sea's waves come round in, m, and the time, s: sea.wgsl's `SEA_SIDE_`, `SEA_TIME_`.
+const SEA_SIDE: f64 = 2048.0;
+const SEA_TIME: f64 = 600.0;
+
 impl Under {
     pub fn new(place: Arc<Placed>) -> Under {
         let reader = Ground::new(place.mapped.map.size);
@@ -125,6 +129,7 @@ impl Under {
         (f.u_eyeAt, f.u_stands) = (Three { x, y: at.y as f32, z }, Three { x, y: NOWHERE, z });
         self.paint.give(&self.place, &self.chart, at, v, [x, z], f);
         let [x, z] = self.chart.flat(at.up, r);
+        f.u_seaWaves = V4::new(x.rem_euclid(SEA_SIDE) as f32, z.rem_euclid(SEA_SIDE) as f32, now.rem_euclid(SEA_TIME) as f32, 0.0);
         // (As `grass_anew`, which `read` asks first; here too for whoever gives without reading.)
         if base::sums::length(self.grass.flat(at.up, r)) > GRASS_ANEW {
             self.grass = self.chart;
@@ -187,7 +192,15 @@ fn three(v: V3) -> Three<f32> {
 
 #[cfg(test)]
 mod tests {
-    use super::on_triangles;
+    use super::{SEA_SIDE, SEA_TIME, on_triangles};
+
+    #[test]
+    fn the_sea_s_waves_come_round_where_the_eye_does() {
+        let text = include_str!("../../rules/sea.wgsl");
+        for (name, value) in [("SEA_SIDE_", SEA_SIDE), ("SEA_TIME_", SEA_TIME)] {
+            assert!(text.contains(&format!("const {name}: f32 = {value:.1};")), "{name}");
+        }
+    }
 
     #[test]
     fn a_floor_goes_through_its_points() {

@@ -188,4 +188,4 @@ part); the numbers of anyone's morphing. The two research reports in full: kept 
 | 5 | The woods in the pages; the sea's waves to glint; the mesh by screen error | the reference's aims met at every height over five worlds |
 | 6 | The ground underfoot: N1 with step 3, then N2 to N6, a family at a time | the reference's aims held down to standing; the owner walks it |
 
-Steps 0 to 4 are done; what each built, where it left the design, and its figures: [what was built](13-one-flow-from-space/what-was-built.md).
+Steps 0 to 5 are done; what each built, where it left the design, and its figures: [what was built](13-one-flow-from-space/what-was-built.md).

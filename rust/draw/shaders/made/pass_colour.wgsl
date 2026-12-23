@@ -175,7 +175,7 @@ fn main_() {
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
   let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_), px, normalize(v_way));
   if (planet > 0.0) {
-    c = farColours(c, n, px, home, way, open_, planet);
+    c = farColours(c, n, px, home, way, openOver_, planet);
   }
   if (fr.u_albedo > 0.5) {
     o = vec4f(c, 1.0);
@@ -186,7 +186,11 @@ fn main_() {
   if (filmK_ > 0.0) {
     c = mix(c, landAmbient_, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
-  if (waterK_ + filmK_ > 0.0 && from_.y > 0.0) {
+  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
+  if (open0_ > 0.0) {
+    c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, landAmbient_, landDirect_ * open_);
+  }
+  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);
     let shine: f32 = max(half_.y, 1e-4);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look_, half_), 0.0, 1.0), 5.0);
@@ -297,7 +301,8 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
-  let open: vec3f = among(among(meadow_, soilC_, soil_), fr.u_floor, floor_);
+  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
+  let open: vec3f = among(among(meadow_, bare_, soil_), fr.u_floor, floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = among(open, crownsHere(firsC_, groves, small) * lumps, woods);

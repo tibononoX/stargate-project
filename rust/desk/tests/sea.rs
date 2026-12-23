@@ -42,3 +42,34 @@ fn a_warm_bank_shows_its_floor() {
     assert!(light - dark > 60.0 && light > 110.0, "its floor: {dark:.0} to {light:.0}");
     assert!(light - dark > 3.0 * (was_light - was_dark), "today's {was_dark:.0} to {was_light:.0}, its floor's {dark:.0} to {light:.0}");
 }
+
+/// The open sea towards its star (world 3000, 50 N, 41.05 W, at noon), 30 degrees down from 40 m, 4 km and 20 km up: the star's path lies on its waves in the
+/// middle, as wide as they are rough, and the sea beside it is the sky's, never black, nor in the pale squares its ice was drawn in: from the
+/// same share of the view at each height, since it is one light (rust-plan/13, step 5). With today's look, one hard spot or none.
+#[test]
+fn the_open_sea_gives_back_its_star_and_its_sky() {
+    const SIZE: [u32; 2] = [320, 180];
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, 40.0, 0.0, 30.0], on: Some([50.0, 41.05]), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SIZE, common::PLAIN), trust).expect("a world");
+    flown.before_air = true;
+    flown.look_from_high(true, &card, &scene);
+    let level = flown.at.y - 40.0;
+    for up in [40.0, 4000.0, 20000.0] {
+        flown.at.y = level + up;
+        flown.settled(&card, &pool, &mut scene).expect("settled");
+        let picture = bench::picture(&card, &mut scene).expect("a picture");
+        // (The lower half of the view, in strips an eighth of it wide: water alone at every height.)
+        let strip = |k: usize| {
+            let wide = SIZE[0] as usize / 8;
+            let rows = picture.chunks_exact(4 * SIZE[0] as usize).take(SIZE[1] as usize / 2);
+            let all: Vec<u8> = rows.flat_map(|r| r[4 * k * wide..4 * (k + 1) * wide].to_vec()).collect();
+            lightness(&all)
+        };
+        let strips: Vec<f64> = (0..8).map(|k| strip(k).iter().sum::<f64>() / strip(k).len() as f64).collect();
+        println!("{up} m: {strips:.0?}");
+        let (side, path) = (strips.iter().copied().fold(f64::MAX, f64::min), strips.iter().copied().fold(0.0, f64::max));
+        assert!(side > 8.0 && path > 1.5 * side, "{up} m: {strips:?}");
+    }
+}

@@ -47,7 +47,9 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     if (far || 0.7 * wide > 250.0 || high < fr.u_land.x + 0.51 + wide) { mine |= PLANET; }
     // (As near as its ground's textures reach, and a pixel's width more: from its land, so high over the ball it is told on. Without that, land far under
     // or over the gate's was never near, and black round the eye, where the far land's colours leave the near ground's to it.)
-    if (distance(q + high * way, fr.u_lift) < fr.u_nearTo + 2.0 * wide) { mine |= NEAR; }
+    // (No more than as far again: a pixel at the horizon is kilometres wide, and tiles of it drawn as near, whose program sums the far air in few steps, stood
+    // out as notches of sky.)
+    if (distance(q + high * way, fr.u_lift) < fr.u_nearTo + min(2.0 * wide, fr.u_nearTo)) { mine |= NEAR; }
     var burn = 0u;
     for (var n = 0; n < fr.u_fireCount; n++) {
       let A = fr.u_fires[21 * n];

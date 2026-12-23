@@ -512,6 +512,33 @@ const TONE_HILLS_: f32 = 2.4;
 const TONE_SOILS_: f32 = 1.6;
 const TONE_FIELD_: f32 = 0.45;
 
+// What its bare ground's materials make of its soil's colour, on the whole (rust-plan/13, step 5): humus darker, gravel greyer, a crust paler, mud and wet earth
+// darker, each as much of it as its covers have, in patches (the ground at one's feet: pass_near.wgsl, gHum to gWet). They were laid only where a pixel is
+// under 2.58 m: from some 2 km up a gravel plain lost its stones' grey all at once, half as bright again. rain: its climate's, m a year.
+fn bareTint(soil: vec3f, stone: vec3f, bared: f32, salt: f32, rain: f32) -> vec3f {
+  if (fr.u_globe.w < 1.5) {
+    return vec3f(1.0);
+  }
+  var hum: f32 = 0.456 * clamp(cw8_ + 0.5 * cw3_ + 0.5 * cw4_ + 0.6 * cw20_ + 0.4 * cw2_ + cw19_ + cw22_ + cw23_ + cw26_, 0.0, 1.0);
+  var grav: f32 = 0.504 * clamp(0.5 * cw6_ + 0.6 * cw21_ + cw10_ + cw11_ + cw13_ + 0.6 * cw18_ + 0.6 * cw17_ + 0.5 * cw12_ + cw30_ + 0.5 * cw31_, 0.0, 1.0);
+  var crust: f32 = 0.544 * clamp(cw9_ + cw14_ + 0.4 * cw18_ + 0.4 * cw17_ + 0.3 * cw7_, 0.0, 1.0);
+  let kinds: f32 = max(1.0, hum + grav + crust);
+  hum *= (1.0 - bared) / kinds;
+  grav = mix(grav / kinds, 1.0, bared * (1.0 - salt)) * (1.0 - salt);
+  crust = mix(crust / kinds, 1.0, salt) * (1.0 - bared * (1.0 - salt));
+  let earth: f32 = max(0.0, 1.0 - hum - grav - crust);
+  let marsh: f32 = clamp(cw24_ + cw25_ + cw27_ + cw28_ + 0.4 * cw26_, 0.0, 1.0);
+  let rainy: f32 = smoothstep(1.10, 3.00, rain);
+  let mud: f32 = max(0.35 * rainy, marsh);
+  var c: vec3f = (earth + hum) * mud * vec3f(0.74, 0.72, 0.7) + earth * (1.0 - mud) + hum * (1.0 - mud) * vec3f(0.76, 0.73, 0.7);
+  c += grav * mix(vec3f(1.0), stone / max(soil, vec3f(0.02)), 0.4 * (1.0 - bared)) + crust * mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), salt);
+  // (Its sand as it is; then how wet its climate keeps it, the sand and the gravel least.)
+  let sand: f32 = clamp((cw9_ + cw15_ + cw16_) / max(soilOf(0.0, 100.0), 0.001), 0.0, 1.0) * (1.0 - bared);
+  c = mix(c, vec3f(1.0), sand);
+  let wet: f32 = clamp(0.56 * rainy * mix(earth + hum + 0.7 * crust + 0.4 * grav, 0.4, sand) + mud * (earth + hum) * (1.0 - sand), 0.0, 1.0);
+  return c * mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), wet);
+}
+
 // A ground's colour c (what it reflects) with its tone: wooded, so much of it under woods; the wetter a little greener.
 fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
   if (fr.u_globe.w < 1.5) {

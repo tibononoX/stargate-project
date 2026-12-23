@@ -39,12 +39,13 @@ impl Bounds {
         let all = levels[0].iter().fold([f32::INFINITY, f32::NEG_INFINITY], |[lo, hi], c| [lo.min(c[0]), hi.max(c[1])]);
         Bounds { levels, lowest: all[0].into(), highest: all[1].into() }
     }
-    /// The lowest and the highest ground under a piece, m over the map's sea.
+    /// The lowest and the highest ground under a piece, m over the map's sea, its sea's surface as ground: over 4 km deep, told by its floor, it was under
+    /// the horizon while its surface was not, and the sky showed there in notches.
     pub fn of(&self, n: Node) -> [f64; 2] {
         let d = usize::from(n.depth).min(self.levels.len() - 1);
         let (by, size) = (usize::from(n.depth) - d, across(d) as usize);
         let (i, j) = ((n.i >> by) as usize, (n.j >> by) as usize);
         let [low, high] = self.levels[d][(usize::from(n.face) * size + j) * size + i];
-        [f64::from(low) + LIFT[0], f64::from(high) + LIFT[1]]
+        [f64::from(low) + LIFT[0], (f64::from(high) + LIFT[1]).max(0.0)]
     }
 }
