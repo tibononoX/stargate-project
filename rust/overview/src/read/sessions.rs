@@ -73,7 +73,7 @@ fn folders(dir: &Path) -> Vec<PathBuf> {
 }
 
 impl Reading {
-    /// The sessions that work on the Rust game: in a folder that holds it, or known by their short name in the turns (`names`).
+    /// The sessions that work on the Rust game: in a folder that holds it, or known by their short name (`names`) in the turns or the docs.
     pub fn read(&mut self, place: &Place, names: &[String], now: i64) -> Vec<Session> {
         let all = now - self.all >= MINUTE;
         if all {

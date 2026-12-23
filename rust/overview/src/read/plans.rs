@@ -26,6 +26,49 @@ pub fn listed(index: &str) -> Vec<Listed> {
     .collect()
 }
 
+/// A session whose work a plan is, by its title, as the docs name it; of one phase of it, or, no phase named, of all of it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Hand {
+    pub plan: String,
+    pub phase: String,
+    pub who: String,
+}
+/// Whose the plans are: the index's table with a column "Whose", a plan a row; where that links a page, the page's own says it phase by phase.
+pub fn hands(index: &str, read: impl FnOnce(&[String]) -> Vec<String>) -> Vec<Hand> {
+    let (apart, whole): (Vec<_>, Vec<_>) = whose(index).into_iter().partition(|(_, cell)| cell.contains("]("));
+    let linked = |cell: &str| cell.split_once("](").and_then(|l| l.1.split([')', '#']).next()).map_or(String::new(), |file| format!("docs/{file}"));
+    let files: Vec<String> = apart.iter().map(|(_, cell)| linked(cell)).collect();
+    let pages = if files.is_empty() { Vec::new() } else { read(&files) };
+    let mut out = Vec::new();
+    let mut add = |plan: &str, phase: &str, cell: &str| {
+        let names = cell.split(',').map(bare).filter(|who| !who.is_empty());
+        out.extend(names.map(|who| Hand { plan: plan.into(), phase: phase.into(), who }));
+    };
+    for (plan, cell) in &whole {
+        add(plan, "", cell);
+    }
+    for ((plan, _), page) in apart.iter().zip(&pages) {
+        for (phase, cell) in whose(page) {
+            let name = called(&phase).map_or(phase.as_str(), |(_, rest)| rest.trim_start_matches(['.', ',', ':', ' ']));
+            add(plan, name, &cell);
+        }
+    }
+    out
+}
+/// The rows of a page's tables that have a column "Whose": what each is of, and that column's words.
+fn whose(page: &str) -> Vec<(String, String)> {
+    let (mut out, mut head) = (Vec::new(), None);
+    for l in page.lines() {
+        match (cells(l), head) {
+            (Some(c), None) => head = Some(c.iter().position(|c| *c == "Whose")),
+            (Some(c), Some(Some(at))) => out.extend(c.get(at).map(|cell| (bare(c[0]), cell.to_string()))),
+            (None, _) if !l.trim_start().starts_with('|') => head = None,
+            _ => {}
+        }
+    }
+    out
+}
+
 /// A table's line cut in its cells; none, not one, or the line under its head.
 fn cells(line: &str) -> Option<Vec<&str>> {
     let inside = line.trim().strip_prefix('|')?.strip_suffix('|')?;

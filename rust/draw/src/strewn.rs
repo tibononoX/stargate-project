@@ -82,12 +82,19 @@ pub enum Triangles<'a> {
     Narrow(&'a [u16]),
     Wide(&'a [u32]),
 }
+/// So many lots there may be at the most, one a model: as many as there are places for models, a kind's own, then each form at each of its levels
+/// (`stones::slot`). A list of them is made as large once: grown as more kinds came into view, it asked for memory in a frame.
+pub const LOTS: usize = crate::stones::slot(crate::sown::MANY - 1, crate::stones::FORMS - 1, crate::stones::Level::Rough) + 1;
 /// The kinds' models, and the things lying this frame, by lots of a kind.
-#[derive(Default)]
 pub struct Things {
     models: Vec<Option<Model>>,
     lying: Option<wgpu::Buffer>,
     lots: Vec<Lot>,
+}
+impl Default for Things {
+    fn default() -> Things {
+        Things { models: Vec::new(), lying: None, lots: Vec::with_capacity(LOTS) }
+    }
 }
 impl Things {
     /// A kind's model put on the card, drawn by those programs.

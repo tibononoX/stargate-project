@@ -26,5 +26,5 @@ world 3000 into space mode at 101 km on a path that falls back, where it meets t
 111.7 km (`it_shows_from_the_pilot_s_seat_in_each_mode`, picture `out/hud-space.rgba`; the HUD 0.25 ms in its middle frame, 584 marks). **By the
 owner**: beside `edge-space`.
 
-Not yet (phase 6): the rail's warning in amber before the orbit's display comes out by itself. The path is that of its present speed: the drive's push
-while it is held is not foretold.
+The rail's warning in amber before the orbit's display comes out by itself came with [phase 6](05-displays.md). The path is that of its present speed: the
+drive's push while it is held is not foretold.

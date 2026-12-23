@@ -118,6 +118,8 @@ happens, not at the end of the day:
 - **The owner asks for a change** (something added, dropped, moved, decided): it goes in the plan's own page before you build it, in their words where they matter.
 - **A step or a phase is begun, done, or put off**: its page says so (**Begun**, **Done** and the day, what was built, what is left), in the same commit as the work. If it is a step of "Finishing the game"
   ([its page](rust-plan/14-finishing-the-game.md)), tell it too, by `tell.mjs` above, `--done` once its piece is merged.
+- **You take a plan, or a phase of one, or leave it**: your title, as the Claude app has it, in the column "Whose": "Who works on them" in [RUST_PLANS](RUST_PLANS.md), or for "Finishing the game" its page's own
+  table. The overview shows it beside the plan, with whether you are at work.
 - **Before you end a turn that changed any of it**, look at the plan once more: whoever opens the overview then must read what is true. `merging` looks for it in each piece, and asks for it where it lacks.
 
 **Tickets** (the owner, 2026-12-23: "Tickets can be reviewed and closed as fixed by me and you"): its page Issues. A note tells you of one meant for you; `list` shows those open. A bug you see and

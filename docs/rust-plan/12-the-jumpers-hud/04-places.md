@@ -25,4 +25,4 @@ not (`what_is_out_of_sight_is_docked_on_the_glass_s_edge`). In the pictures of `
 space at 101 km, Moon II and Moon III docked apart at the top, Moon I and the gate apart on the sill, Planet 9 bracketed at 13,262 ls; the HUD 0.22 ms in space's middle frame, 0.36 in flight's, the docks found by long steps then halved. **By the
 owner**: from the seat.
 
-Not yet: the target kept (with the displays' keys, phase 6); a river's way; peaks finer than the map's cells; a place hidden by hills past 6.5 km.
+The target kept came with [phase 6](05-displays.md). Not yet: a river's way; peaks finer than the map's cells; a place hidden by hills past 6.5 km.

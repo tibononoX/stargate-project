@@ -4,8 +4,8 @@
 
 What the jumper's glass shows the one at its controls, collimated: lit on the glass where the view through it ends, laid over the world as far as the eye
 sees, as the second round of its mockups shows it ([its research and mockups](../../../docs/jumper-plan/14-hud.md), `edge.html`). Its phases:
-[part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), 1 to 4 built: its edge, figures and marks; in flight, the horizon and its track on the
-land; in hover, the relief under it, what stands there and whether it may set down; in space, [its path](the-jumpers-hud-space.md); [places and destinations](the-jumpers-hud-places.md). **Not its job**: the flight it tells of ([play](play.md)); the
+[part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), 1 to 7 built, the polish begun: its edge, figures and marks; in flight, the horizon and its track on the
+land; in hover, the relief under it, what stands there and whether it may set down; in space, [its path](the-jumpers-hud-space.md); [places and destinations](the-jumpers-hud-places.md); [the displays](the-jumpers-hud-displays.md) it calls, the land's own facts in one. **Not its job**: the flight it tells of ([play](play.md)); the
 windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over the view ([screens](screens.md)).
 
 ## Owns
@@ -97,7 +97,7 @@ drawn by `hud_solids::stands` as a solid of its form.
 - The block lies as the jumper heads, `the_block_lies_as_the_jumper_heads`, its zoom eased, `its_zoom_eases_to_the_new_radius`; a face turned away is not drawn and the far come first,
   `faces_turned_away_are_not_drawn_and_the_far_come_first`; what stands is a solid of its form, `what_stands_is_a_solid_of_its_form`; its picture sees as
   the block does, `the_picture_sees_as_the_block_does`; a tree where it stands, its shape kept, `a_tree_is_told_where_it_stands`.
-- A frame at the controls, hovering then flying, the land read, asks for no memory: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
+- A frame at the controls, hovering then flying, the land read, asks for no memory: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; what stands is kept in room made once, `what_stands_is_kept_in_room_made_once`.
 
 ## Why so
 
@@ -107,14 +107,14 @@ models are on the card already, and thousands of corners each.
 
 ## Cost
 
-Some 400 to 500 marks a frame, 1,600 hovering, of room for 8,192 (512 KB, kept), the glass's outline (128 corners) and its block; the letters' picture 1,024
+Some 500 marks a frame in flight, 800 in space, 1,600 hovering, of room for 8,192 (512 KB, kept), the glass's outline (128 corners) and its block; the letters' picture 1,024
 px wide, as high as its five sizes ask, made again as the window's or the view's width changes. The reader of the land, some 6 MB, made the first time it
-hovers or flies; the relief's slots, 100 KB; the hologram's picture, some 600 by 400 px (2 MB), its flat corners 1 MB. In `desk/tests/hud.rs`, its middle
-frames: 0.2 to 0.3 ms in flight; hovering 0.35 low, 0.67 at 31 m (46 and 1,171 trees by their pictures, 2,708 things kept); its pass on the card 0.01 ms.
+hovers or flies; the relief's slots, 100 KB, and its room for 8,192 things standing, 0.9 MB, made once; the hologram's picture, some 600 by 400 px (2 MB), its flat corners 1 MB. In `desk/tests/hud.rs`, its middle
+frames: 0.27 ms in flight, 0.42 with a display out, 0.37 in space; hovering 0.31 low, 0.59 at 31 m (46 and 1,175 trees by their pictures, 2,381 things kept); its pass on the card 0.01 ms (2026-12-23, beside another session's work).
 
 ## State
 
-Phases 1 to 3 written on 2026-12-22 (the owner: "Alright start building it!", "Start phase 2", "Start phase 3"; then the hologram in 3D, what stands and the
-landing; then the trees by their pictures). Seen in pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861) on world 3000, in hover (low, 31 m up),
-flight and space; not yet by the owner in the window. Not yet: phases 6 and 7 and the polish (part 12); a slope's limit from the jumper's own rule; far
-trees' crowns flattened by the easing; letters upright, not slant on the glass; a mark may shimmer by a pixel at the dash's edge.
+Phases 1 to 7 written on 2026-12-22 (the owner: "Alright start building it!", then "Finish the HUD plan"), and the polish begun: [each of the owner's notes](../../../docs/rust-plan/12-the-jumpers-hud/07-the-polish.md)
+on its pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861; world 3000 in hover, low and 31 m up, flight and space). It ends on the owner's OK from the pilot's seat, not given yet.
+Not yet: a slope's limit from the jumper's own rule; a lake's water on the relief, which shows its bed; the relief's outer edge missing a moment as its radius changes, its ground read
+again; what stands high flattened by the easing; letters upright, not slant on the glass; a mark may shimmer by a pixel at the dash's edge.

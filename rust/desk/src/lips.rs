@@ -158,19 +158,19 @@ impl Default for Lips {
 impl Lips {
     /// This beat's, none (`None`) where no rock is near: the tiles there are, the chart, the eye on it, and what gathers the lips of the rocks within so
     /// many m of it. Gives the block to be told to the card, if it changed.
-    pub fn beat<'a>(&mut self, near: Option<(impl Iterator<Item = Tile> + Clone, &Chart, [f64; 2])>, gather: impl FnOnce(&mut dyn FnMut(Lip), f64) + 'a) -> Option<&Mounds_> {
+    pub fn beat<I: Iterator<Item = Tile>>(&mut self, near: Option<(impl Fn() -> I, &Chart, [f64; 2])>, gather: impl FnOnce(&mut dyn FnMut(Lip), f64)) -> Option<&Mounds_> {
         let Some((tiles, chart, eye)) = near else {
             self.told.take()?;
             *self.block = Mounds_::zeroed();
             return Some(&self.block);
         };
         let from = corner(eye);
-        if self.told.as_ref().is_some_and(|(c, f, t)| c == chart && *f == from && t.iter().copied().eq(tiles.clone())) {
+        if self.told.as_ref().is_some_and(|(c, f, t)| c == chart && *f == from && t.iter().copied().eq(tiles())) {
             return None;
         }
         let mut kept = self.told.take().map_or_else(Vec::new, |t| t.2);
         kept.clear();
-        kept.extend(tiles);
+        kept.extend(tiles());
         self.told = Some((*chart, from, kept));
         self.all.clear();
         let all = &mut self.all;
@@ -253,13 +253,13 @@ mod tests {
         let mut l = Lips::default();
         let chart = Chart::default();
         let mut gathered = 0;
-        let mut beat = |l: &mut Lips, tiles: &[Tile], eye: [f64; 2]| l.beat(Some((tiles.iter().copied(), &chart, eye)), |_, _| gathered += 1).is_some();
+        let mut beat = |l: &mut Lips, tiles: &[Tile], eye: [f64; 2]| l.beat(Some((|| tiles.iter().copied(), &chart, eye)), |_, _| gathered += 1).is_some();
         assert!(beat(&mut l, &[tile(1)], [0.5, 0.5]));
         assert!(!beat(&mut l, &[tile(1)], [1.5, 0.5]));
         assert!(beat(&mut l, &[tile(1)], [2.5, 0.5]));
         assert!(beat(&mut l, &[tile(1), tile(2)], [2.5, 0.5]));
-        let none: Option<(core::iter::Empty<Tile>, &Chart, [f64; 2])> = None;
-        assert!(l.beat(none.clone(), |_, _| ()).is_some() && l.beat(none, |_, _| ()).is_none(), "let go once");
+        let none: Option<(fn() -> core::iter::Empty<Tile>, &Chart, [f64; 2])> = None;
+        assert!(l.beat(none, |_, _| ()).is_some() && l.beat(none, |_, _| ()).is_none(), "let go once");
         assert_eq!(gathered, 3);
     }
 }
