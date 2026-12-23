@@ -92,8 +92,8 @@ fn a_warm_river_is_no_ice_at_one_s_feet() {
     assert!((10.0..110.0).contains(&middle), "{middle:.0}");
 }
 
-/// The frozen sea (world 3000, 61.06 N, 40.9 E) straight down from 300 m: level, so as light all over. The slopes of the floor under it showed on it as a
-/// faint pattern of triangles, some 3 of 255 (ticket 91).
+/// The frozen sea (world 3000, 61.06 N, 40.9 E) straight down from 300 m: level, so as light all over. Under a low sun it lay here and there in
+/// its own shade, a faint pattern of triangles, some 3 of 255 (ticket 91).
 #[test]
 fn the_frozen_sea_shows_no_floor_through_its_ice() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
