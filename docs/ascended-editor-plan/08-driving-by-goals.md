@@ -1,7 +1,8 @@
 # The Ascended Editor, part 08: an open copy driven by goals, not by keys
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 07](07-driven-while-open.md), whose orders all stay. Researched and written 2026-12-23
-by Doc - Research and plans; for Tool - Ascended Editor, which keeps the tool. **Not begun**: it waits for the owner's OK.
+by Doc - Research and plans; for Tool - Ascended Editor, which keeps the tool. DG1 and DG2 are to be built now (the owner, 2026-12-23,
+asked whether that session should build the first two steps: "Build them"); DG3 and DG4 wait for their OK.
 
 ## What the owner asked (2026-12-23)
 
@@ -115,8 +116,8 @@ With each: the recipe ([driving an open copy](../../rust/docs/recipes/driving-an
 
 ## What is the owner's to choose
 
-1. **Whether it is built, and when.** Recommended: DG1 and DG2 now, as every session's checks go through this; DG3 next; DG4 when a session needs it.
-2. **`be`, going straight to the seat.** Recommended: yes, with the rule above, or each check of the HUD walks to the jumper again.
+1. **Whether it is built, and when.** DG1 and DG2 now: "Build them" (the owner, 2026-12-23). Still theirs: DG3, recommended next; DG4, when a session needs it.
+2. **`be`, going straight to the seat** (DG3). Recommended: yes, with the rule above, or each check of the HUD walks to the jumper again.
 
 ## Found on the way, not part of this
 
