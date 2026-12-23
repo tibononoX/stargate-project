@@ -566,7 +566,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let px: f32 = max(length(fwidth(p)), 0.01);
   // (Their tops: lumps, lost as they get too small to see.)
   let tops: f32 = tops_;
-  let groves: f32 = lookAt_(13, LOOK13_, q, 43);
+  // (Their stands' kind, read where they show.)
   let small: f32 = 1.0 - smoothstep(12.0, 50.0, px);
   let lumps: f32 = 0.85 + 0.3 * mix(0.5, tone(tops - 0.5, 0.03), 1.0 - smoothstep(2.0, 9.0, px));
   let stone: vec3f = stone_;
@@ -581,7 +581,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;
-  if (woods > 0.0) {
+  if (woods > 0.0 && !hid_) {
     c = among(open, crownsHere(firsC_, lookAt_(13, LOOK13_, q, 43), small) * lumps, woods);
   }
   c = mix(c, stone, cw1_);
