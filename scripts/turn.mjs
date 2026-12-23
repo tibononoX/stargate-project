@@ -7,7 +7,6 @@
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
 //   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
-//   ... --who=owner --pause, --start              the owner's button on the overview's page Turns: what runs ends, nothing new starts until Start
 // Nothing runs by itself: a turn is one call, and ends with it; one that leaves a copy of the game or of the editor open, once that is closed (`keep`). Every copy of this file keeps the same turns (beside the repository, never in it).
 import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
@@ -24,8 +23,8 @@ export const GATHER_MS = 15 * 60_000;
 /** A run of pictures lets others go before it, while another one runs, for this long at most. */
 export const PASSED_MS = 5 * 60_000;
 /** Who may ask to go first: `merging`, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"); and a session whose feature the owner
- *  puts before the rest, until that is merged: `3d-design`, the worlds' clock at real time (the same day: "Can you move it as a priority feature?"). */
-const FIRST = ['merging', '3d-design'];
+ *  puts before the rest, until that is merged (the same day, of the worlds' clock at real time, merged since: "Can you move it as a priority feature?"): none now. */
+const FIRST = ['merging'];
 /** Who plays: their game goes before all, waits for what runs, then has both turns until it is closed (the owner, 2026-12-23: "it should wait for current turn to end
  *  and then open the game for me, keeping both slots frozen until I close it"). To the rest it is a timing: nothing beside it. */
 const OWNER = 'owner';
@@ -95,9 +94,9 @@ export function line(waits, running, now) {
   return out;
 }
 
-/** The owner's pause (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"): a file, so it holds whatever ends or fails. */
-const held = (dir) => path.join(dir, 'paused.json');
-export const paused = (dir) => existsSync(held(dir));
+/** The owner's pause (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"): a file, so it holds whatever ends or
+ *  fails, which their overview alone writes and takes away (rust/overview, the page Turns): never a session. */
+export const paused = (dir) => existsSync(path.join(dir, 'paused.json'));
 
 /** Whether the ticket `id` may start now, among all of them; `stopped`, the owner paused the turns: only their own game does. */
 export function mayStart(tickets, id, now, stopped = false) {
@@ -139,16 +138,14 @@ export function told(args) {
   if (who !== undefined && !/^[a-z0-9-]+$/.test(who)) throw new Error('--who: small letters, figures and dashes, the session\'s short name');
   const until = get('until');
   const play = own.includes('--play');
-  if (play !== (who === OWNER) && !own.includes('--pause') && !own.includes('--start')) throw new Error(`--play: with --who=${OWNER}, for what starts the owner's own game`);
+  if (play !== (who === OWNER)) throw new Error(`--play: with --who=${OWNER}, for what starts the owner's own game`);
   if (play && !(Number(until) > 0)) throw new Error('--play: with --until=<the number of the program that ends with the game>');
-  const pause = own.includes('--pause') ? true : own.includes('--start') ? false : undefined;
-  if (pause !== undefined && who !== OWNER) throw new Error('--pause, --start: the owner\'s alone, from their overview');
   const kind = get('kind');
   if (kind !== undefined && !KINDS.includes(kind)) throw new Error(`--kind: ${KINDS.join(', ')}`);
   const first = own.includes('--first');
   if (first && !FIRST.includes(who)) throw new Error(`--first: for ${FIRST.join(' and ')} alone, for what the owner puts first (docs/WORKFLOW.md, 1)`);
   if (first && own.includes('--timing')) throw new Error('--first: not for a timing');
-  return { who, kind, first, play, pause, until: Number(until), to: get('to'), say: get('say'), purpose: get('for'), timing: play || own.includes('--timing'), list: own.includes('list'), wait: own.includes('--wait'), keep: get('keep'), command: cut < 0 ? [] : args.slice(cut + 1) };
+  return { who, kind, first, play, until: Number(until), to: get('to'), say: get('say'), purpose: get('for'), timing: play || own.includes('--timing'), list: own.includes('list'), wait: own.includes('--wait'), keep: get('keep'), command: cut < 0 ? [] : args.slice(cut + 1) };
 }
 
 /** Where the turns are kept: beside the repository, the same for every worktree. */
@@ -335,9 +332,7 @@ async function played(dir, me, write, file) {
   const told = new Set();
   while (!me.started) {
     const all = await locked(dir, () => {
-      try {
-        write();
-      } catch { /* read by another at that moment: written at the next look */ }
+      write();
       const all = read(dir, Date.now());
       if (now || mayStart(all, me.id, Date.now())) {
         me.started = Date.now();
@@ -349,8 +344,13 @@ async function played(dir, me, write, file) {
         note(dir, 'turns', t.who, `The owner waits to play, and your open copy (process ${t.kept.join(', ')}) keeps them waiting: close it now.`);
       }
       return all.filter((t) => t.started && !t.play);
-    });
+    }).catch(() => undefined);
     if (me.started) break;
+    // (Something failed, a file held a moment by another program: asked again. Were this to end, the game would be built with no turn.)
+    if (!all) {
+      await wait(BEAT_MS / 4);
+      continue;
+    }
     const line = all.map((t) => `  - ${t.who}, since ${clock(t.started)}: ${(t.purpose ?? t.what).slice(0, 110)}${t.kept ? ' (its copy is open)' : ''}`).join('\n');
     if (line !== said) console.log(`\nThe game opens by itself once these are done. Nothing else starts before it.\n${line}\nTo open it now, beside them: Enter.`);
     said = line;
@@ -391,11 +391,6 @@ async function main() {
   if (t.say !== undefined) {
     if (!t.who || !t.to) throw new Error('--say needs --who and --to');
     await locked(dir, () => note(dir, t.who, t.to, t.say));
-    return 0;
-  }
-  if (t.pause !== undefined) {
-    if (t.pause) writeFileSync(held(dir), JSON.stringify({ at: Date.now() }));
-    else rmSync(held(dir), { force: true });
     return 0;
   }
   if (t.wait) {
@@ -491,6 +486,9 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // (What reads its words may be gone, a pipe closed: a turn is waited for all the same. The owner's game, 2026-12-23: its asker fell at its second word, as the
+  // first of two jobs ended, and the game opened beside the other.)
+  for (const out of [process.stdout, process.stderr]) out.on('error', () => {});
   main().then((c) => process.exit(c), (e) => {
     console.error(`[turn] ${e.message}`);
     process.exit(1);

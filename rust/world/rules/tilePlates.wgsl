@@ -1,4 +1,4 @@
-//! uses: craters, cube, noise, sums, tileNumbers
+//! uses: craters, cube, noise, sums, tileBelts, tileNumbers
 
 // A place's land as its plates made it, worn down towards its sea, its volcanoes over it.
 
@@ -49,21 +49,16 @@ fn roundOf(d: vec3f, N: array<f32, NOISE_COUNT>, who: ptr<function, vec4i>, off:
 // How two plates move against each other at a place of the first: over 0 together, under it apart (globeMap.ts pushOf).
 fn pushOf(mine: i32, other: i32, d: vec3f) -> f32 {
   let toward: vec3f = tile_.plateAt[other].xyz - tile_.plateAt[mine].xyz;
-  let across: vec3f = unit(toward - d * dot(d, toward));
-  return clamp(-dot(cross(tile_.plateSpin[other].xyz, d) - cross(tile_.plateSpin[mine].xyz, d), across), -1.5, 1.5);
+  return pushed(toward, tile_.plateSpin[other].xyz - tile_.plateSpin[mine].xyz, d);
 }
 
-// How a continent's crust thins out towards an ocean's plate, and a trench (coasts.ts thinned, trench).
+// How a continent's crust thins out towards an ocean's plate (coasts.ts thinned).
 fn thinned(into: f32, push: f32, grain: f32) -> f32 {
   let parts: f32 = smooth_(0.05, 0.35, -push);
   let dives: f32 = smooth_(0.05, 0.35, push);
   let wide: f32 = 70.0 * parts + 25.0 * (1.0 - parts - dives) + 60.0 * dives;
   let middle: f32 = 110.0 * parts + 70.0 * dives;
   return smooth_(middle - wide, middle + wide, into + 250.0 * grain * (1.0 - dives));
-}
-
-fn trench(over: f32) -> f32 {
-  return bell(over, select(45.0, 60.0, over > 0.0));
 }
 
 fn brings(plate: i32, grain: f32) -> f32 {
@@ -83,6 +78,11 @@ fn rockAt(way: vec3f) -> f32 {
   return tile_.rock.w * ((1.0 + k) / sqrt(dot(e, e)) - 1.0);
 }
 
+// How high a continent stands away from its belts, m: low platforms and plains, wide swells over them, lower towards its coasts, where its crust thins out.
+fn inland(n: f32, crust: f32) -> f32 {
+  return (130.0 + 260.0 * smooth_(0.40, 0.62, n) + 520.0 * smooth_(0.60, 0.80, n)) * (0.35 + 0.65 * smooth_(0.66, 0.95, crust));
+}
+
 // A place's land before its sea and its volcanoes: its height (m), how mountainous (globeMap.ts shapeAt); deep: its ocean floor's depth for its age there (m).
 fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f32, raw: ptr<function, f32>, mount: ptr<function, f32>) {
   // (A small moon's land is its shape alone: no swells, no ranges.)
@@ -92,8 +92,8 @@ fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f3
     return;
   }
   if (tile_.plates == 0) {
-    *raw = tile_.peak * 0.7 * (N[8] - 0.5);
-    *mount = smooth_(0.55, 0.75, N[9]);
+    *raw = tile_.peak * 0.7 * (N[7] - 0.5);
+    *mount = smooth_(0.55, 0.75, N[8]);
     return;
   }
   let own: f32 = 1.9 * (N[3] - 0.5);
@@ -105,46 +105,42 @@ fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f3
     crust = 0.1 + 0.54 * thinned(into, pushOf(who.x, who.w, d), own) + grain;
   }
   let continent: f32 = smooth_(0.3, 0.7, crust);
-  let interior: f32 = 300.0 + 800.0 * (N[4] - 0.5);
+  let interior: f32 = inland(N[4], crust);
   let floor_: f32 = -deep - 600.0 * (N[5] - 0.5);
-  var h: f32 = floor_ + (interior - floor_) * continent;
-  let here: f32 = brings(who.x, grain);
-  // What its two nearest edges make there, each as much as it is the nearer.
-  let edges: vec2f = vec2f((off.y - off.x) / 2.0, (off.z - off.x) / 2.0) * tile_.radiusKm;
-  let nearer: f32 = 0.5 + 0.5 * smooth_(0.0, 150.0, edges.y - edges.x);
-  var up: f32 = 0.0;
-  for (var k: i32 = 0; k < 2; k++) {
-    let with_: i32 = select(who.z, who.y, k == 0);
-    let edge: f32 = select(edges.y, edges.x, k == 0);
-    let part: f32 = select(1.0 - nearer, nearer, k == 0);
-    if (part <= 0.0 || select(off.z, off.y, k == 0) >= BIG) {
+  // What the edges between its three nearest plates make there, each two of them as much as they are the nearest: never a step where one takes over.
+  let w: vec3f = unit(d + 0.3 * (vec3f(N[0], N[1], N[2]) - 0.5));
+  let stray: f32 = 420.0 * (N[6] - 0.5);
+  let parts: vec3f = threeOf(off.xyz);
+  let brought: vec3f = vec3f(brings(who.x, grain), brings(who.y, grain), brings(who.z, grain));
+  b_high = 0.0;
+  b_rough = 0.0;
+  b_bent = 0.0;
+  b_hits = array<vec4f, 3>(vec4f(0.0), vec4f(0.0), vec4f(0.0));
+  for (var k: i32 = 0; k < 3; k++) {
+    let one: i32 = select(who.x, who.y, k == 2);
+    let two: i32 = select(who.z, who.y, k == 0);
+    let part: f32 = select(select(parts.z, parts.y, k == 1), parts.x, k == 0);
+    if (part <= 0.0) {
       continue;
     }
-    let push: f32 = pushOf(who.x, with_, d);
-    let there: f32 = brings(with_, grain);
+    let more: f32 = select(select(off.z - off.y, off.z - off.x, k == 1), off.y - off.x, k == 0);
+    let here: f32 = select(brought.x, brought.y, k == 2);
+    let there: f32 = select(brought.z, brought.y, k == 0);
+    let i: i32 = min(one, two);
+    let j: i32 = max(one, two);
+    let push: f32 = pushOf(one, two, d);
+    let e: Edge = edgeOf(tile_.plateAt[i].xyz, tile_.plateAt[j].xyz, w, more);
     if (push > 0.05) {
-      let m: f32 = min(1.0, push);
-      let over: f32 = select(-edge, edge, who.x < with_);
-      let both: f32 = here * there;
-      let landward: f32 = here * (1.0 - there);
-      let seaward: f32 = (1.0 - here) * there;
-      let seas: f32 = (1.0 - here) * (1.0 - there);
-      let range: f32 = m * (0.62 * bell(over, select(320.0, 150.0, over < 0.0)) + 0.25 * bell(over - 360.0, 520.0));
-      let coast: f32 = m * (landward * wedge(edge, 170.0, 110.0, 300.0) + seaward * wedge(-edge, 170.0, 110.0, 300.0));
-      let arc: f32 = 0.7 * m * bell(over - 140.0, 80.0);
-      up += part * (both * range + coast + seas * arc);
-      h += part * (tile_.peak * (0.62 * both * range + 0.55 * coast) + (deep + 900.0) * 1.3 * seas * arc - 3500.0 * m * (landward * trench(edge) + seaward * trench(-edge) + seas * trench(over)));
+      together(k, beltOf(i, j), e, push, part, select(-1.0, 1.0, i == one), here, there, stray, deep);
     } else if (push < -0.05) {
-      let m: f32 = min(1.0, -push);
-      let basins: f32 = 0.25 + 0.75 * smooth_(0.35, 0.65, N[7]);
-      let shoulder: f32 = bell(edge - 170.0, 110.0);
-      h += part * continent * (-1300.0 * basins * bell(edge, 90.0) + 600.0 * shoulder) * m;
-      up += part * continent * 0.3 * m * shoulder;
+      apart(beltOf(i, j), e, -push, part * continent);
     }
   }
-  let worn: f32 = continent * smooth_(0.82, 0.95, 1.0 - abs(2.0 * N[6] - 1.0)) * 0.35;
-  *raw = h + tile_.peak * 0.18 * worn;
-  *mount = min(1.0, up + worn);
+  if (continent > 0.0) { oldAround(d, w, continent, stray); }
+  // (The land bent down beside its belts, their plains, never under its sea.)
+  let low: f32 = mix(interior, min(interior, 90.0), min(1.0, b_bent));
+  *raw = floor_ + (low - floor_) * continent + b_high;
+  *mount = clamp(b_rough, 0.0, 1.0);
 }
 
 // The land worn down towards its sea (globeMap.ts lowered).

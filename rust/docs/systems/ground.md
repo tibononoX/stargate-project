@@ -19,7 +19,7 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 
 **Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What it is made of, for its rules and its paint: `raggedAt`, `stonyBy`, `crumbled`, `coverEnds`, `endsWide`, `seepAt` (`soils.wgsl`); its small stones and its moss: `littered`, `litterOver`, `litterLaid`, `mossed` (`littered.wgsl`). What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`.
 
-Door sum: `cfb5ae20`
+Door sum: `50371393`
 
 ## In and out
 

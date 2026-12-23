@@ -6,7 +6,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). It binds every other part.
 
 Each is held by the compiler, a lint or a test, named in part 05; a law nothing holds is not one.
 
-1. **No global that changes.** No `static mut`, no lazily filled static, no thread-local state. What a function needs comes in, what it makes goes out.
+1. **No global that changes.** No `static mut`, no lazily filled static, no thread-local state. What a function needs comes in, what it makes goes out. (Since 2026-12-23, two files of `base` apart, for the page alone: whether a thread may wait, the memory it let go of. Nothing of the game's.)
 2. **Crates use only those under them** (the table below). No cycle is possible between crates.
 3. **No allocation, lock, file, compile or wait in a frame**, once a place is loaded. Buffers are sized at the start; what comes late is drawn coarser.
 4. **A rule of the world is written once** (section "Rules once").

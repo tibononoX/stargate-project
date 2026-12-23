@@ -18,7 +18,7 @@ use overview::parts::fades;
 use overview::pictures::{self, Wanted};
 use overview::read::issues::{self, OWNER};
 use overview::read::place::Place;
-use overview::read::{machine, told};
+use overview::read::{machine, told, turns};
 use overview::reader;
 use overview::renew::{self, Mark, Stands};
 use overview::view::View;
@@ -455,6 +455,10 @@ impl Program {
             Asked::Write(w) => self.write(w),
             Asked::Pin(plan) => {
                 told::pin(&self.place.told, plan.as_deref()).ok();
+                self.look();
+            }
+            Asked::Pause(on) => {
+                turns::pause(&self.place.turns, on, now()).ok();
                 self.look();
             }
             Asked::Settle(id) => {

@@ -10,6 +10,7 @@
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use base::bytemuck;
+use base::held::held;
 use base::num::{F8, M8, Wide};
 
 use super::lists::lay;
@@ -85,7 +86,7 @@ impl Levels {
     fn slot(&self, key: TileKey) -> MutexGuard<'_, Slot> {
         let [face, i, j] = [key.face, key.i, key.j].map(|v| v as usize);
         let k = if key.level == 1 { (face * 6 + j) * 6 + i } else { FIRST + (key.level as usize - 2) * LATER + ((face % 4) * 8 + j % 8) * 8 + i % 8 };
-        self.slots[k].lock().unwrap_or_else(PoisonError::into_inner)
+        held(&self.slots[k]).unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -294,7 +295,7 @@ fn finer(plan: &MapPlan, t: &Tile_, level: u32) -> Tile_ {
     let mut fine = *t;
     let km = cell_km(level, radius_km);
     let f = finer_for(km, radius_km);
-    for (k, n) in [f.warp, f.crust, f.interior, f.floor, f.worn, f.swell, f.rough, f.rift].into_iter().enumerate() {
+    for (k, n) in [f.warp, f.crust, f.interior, f.floor, f.rift, f.swell, f.rough].into_iter().enumerate() {
         fine.finer[k].x = n as i32;
     }
     (fine.cellM, fine.cellRad) = ((km * 1000.0) as f32, (km / radius_km) as f32);

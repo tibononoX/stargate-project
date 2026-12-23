@@ -1,7 +1,8 @@
 //! A world's trees in its view: its pool grown (`pool.rs`); each beat, those standing near enough to be drawn by their corners, each at the level its size on
 //! the screen asks for.
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;

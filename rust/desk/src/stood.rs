@@ -28,15 +28,17 @@ pub fn keeper(cache: &Path) -> Option<Keeper> {
     let (others, own) = (Arc::from(crate::files::elsewhere(&folder)), folder.clone());
     // (Beside all else, as the shaders' is.)
     std::thread::spawn(move || tidied(&own, MOST));
-    Some(Arc::new(move |world| {
-        let mut sum = DefaultHasher::new();
-        sum.write(RULES.as_bytes());
-        sum.write_u64(world);
-        Box::new(Stood { folder: folder.clone(), others: Arc::clone(&others), world: sum.finish() })
-    }))
+    Some(Arc::new(move |world| Box::new(Stood { folder: folder.clone(), others: Arc::clone(&others), world: world_sum(world) })))
 }
 
-fn summed(bytes: &[u8]) -> u64 {
+/// The sum of all a world's work goes by: what it is made from, and the rules.
+pub(crate) fn world_sum(world: u64) -> u64 {
+    let mut sum = DefaultHasher::new();
+    sum.write(RULES.as_bytes());
+    sum.write_u64(world);
+    sum.finish()
+}
+pub(crate) fn summed(bytes: &[u8]) -> u64 {
     let mut sum = DefaultHasher::new();
     sum.write(bytes);
     sum.finish()

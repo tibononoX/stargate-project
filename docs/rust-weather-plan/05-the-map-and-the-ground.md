@@ -51,21 +51,33 @@ ground memory, by one rule, near and far, carried or anew**:
 - **On fixed texels**: the big map's far (at 256² a face) and the local window's near; each texel's state stepped by one rule in `world/rules/`, run on the card to
   draw and, as the Rust made from it, on the processor for the four texels round the feet, read between them as the card reads them (the steps and their sound
   read it: law 5). Near, the ground adds only detail that changes nothing on average (porosity, hollows, the lee, the sun on a slope).
+- **It keeps amounts, never a look** (2026-12-23, [the ground's plan](../rust-plan/20-the-ground/04-the-design.md#4-the-line-between-the-weather-and-the-ground)): water on the
+  skin and water in the body (mm), snow lying (mm of water, and how fresh), the night's white (frost, rime, hail), the ground's own warmth. **What lies is the
+  weather's; how each kind of ground looks and behaves under it is the ground's**: its darkening, gloss, mud, where its puddles stand, its cracks. The numbers
+  the memory needs to drink and dry a point (how fast, how much it holds) are the mean of the cards of the kinds of ground there, from that plan.
 - **Steps on a fixed grid of times from the epoch**, so every caller starts at the same step and a state carried forward equals one worked anew (a test); each
-  step's rain and snow **summed over the step, not sampled** (the systems' at a few moments in it, each cell's by the chord it draws over the point).
-- **Wet and puddles**: from bare ground at an anchor five drying times back (the drying time by the soil, the sun and the wind: hours to a day or two; `e⁻⁵` leaves
+  step's rain and snow **summed over the step, not sampled**: the systems' at a moment at least every band's width over its speed (an hour or two for a front's
+  band), or a band's passage in closed form; each cell's by the chord it draws over the point. Fewer moments stamp the storm's shape on the ground: twenty days of
+  the try's rain summed from one moment a day left a chain of rings, 47 % off the hourly sum; from one every six hours, 2 % (its bands are 300 km and more; the
+  plan's narrowest are tens of km).
+- **Wet and puddles**: from bare ground at an anchor five drying times back (the drying time by the kinds of ground there, the sun and the wind: hours to a day or two; `e⁻⁵` leaves
   0.7 % unknown [D]), at hourly steps. **The soil's own water** (rivers, mud, the steps' sound) by the antecedent index `API_t = k API_{t−1} + P_t`, `k` some 0.9 a
   day [M] (τ ≈ 9.5 days, a look-back of some 47), held under its most.
-- **Snow from the start of the current snow season** (the day the climate's own cover is nought), at daily steps (some 100 to 250): falls from the model, melt by
-  degree-days (some 4 mm of water a day per °C, [3.13](../terrain/3.13-snow.md)), rain on snow; lasting snow (ice caps, high peaks) from the climate's cover. So a
-  thaw stays bare until it snows again, and no snow lies without a fall. It replaces the Rust ground's line on the season's warmth (`snowNow_` from `seasonC_`,
-  `ground.wgsl`) near and far alike; [land 15](../land-up-close-plan/15-the-snow.md)'s design, if built later, takes this state.
+- **Snow: the old from the climate, the last weeks from the weather** (the owner, 2026-12-23, [part 13](13-questions.md)): what lay two to three weeks ago is
+  the climate's own mean for that date (its cover and depth by the season, as the map gives them); over it the falls are the model's, the melt by degree-days
+  (some 4 mm of water a day per °C, [3.13](../terrain/3.13-snow.md)), rain on snow, summed at the moments above (some 170 to 500 a texel, where a whole season's
+  would be 2,400 to 6,000 [D]); lasting snow (ice caps, high peaks) from the climate's cover. So fresh snow, a thaw's bare ground and the snow line's edge are
+  the weather's; a winter's every fall is not. It replaces the Rust ground's line on the season's warmth (`snowNow_` from `seasonC_`, `ground.wgsl`) near and
+  far alike; [land 15](../land-up-close-plan/15-the-snow.md)'s design, if built later, takes this state. Until 2026-12-23 the plan summed the whole snow season at daily steps: rings on the snow.
 - **Frost and rime** from the last night alone (clear, still, a dew point under 0 °C; rime where fog meets the cold). **Hail** lies minutes to an hour by the
   warmth. **Lake ice** from the last 30 days' warmth, at daily steps, for the lakes near the eye; the climate's season elsewhere.
+- **The ground's own warmth** (added on 2026-12-23 for the ground's plan): whether its top is frozen, or thawed over ground still frozen, from the same 30 days'
+  warmth at daily steps as the lakes' ice. Frozen ground drinks nothing, so rain and melt stand on it; a thaw over it is the weeks of mud.
 - **Under cover**: the processor knows what covers the feet (the near trees' crowns from their list, roofs, the gate room, caves), the same cover that shapes the
   rain's depth picture (part 08), so the steps under a tree sound dry where the ground is drawn dry.
 - **Into the drawing** ([part 08](08-wind-rain-snow-and-what-lies.md)): wet and fresh snow laid on where the near rings are read, every beat (the rings keep the
-  ground's own colour and are never painted again for the weather); the far land's colour by the ground's picture. Puddles past the parallax's reach keep their
+  ground's own colour and are never painted again for what changes within a day; what moves over weeks, a drought's cracks or frost-set mud, is painted in as
+  the season's is, a few tiles a frame out of view: the ground's plan, part 4, section 5); the far land's colour by the ground's picture. Puddles past the parallax's reach keep their
   share of the pixel and their gloss.
 
 ## How the model is held true
@@ -76,10 +88,11 @@ ground memory, by one rule, near and far, carried or anew**:
 | **Its climate's share** | 50 years at sample places of each Köppen class on worlds of each kind (a short and a long year, a backward spinner, a 100-day spinner, a locked world, a giant's moon): hours and days with rain (1 mm or more); the year's and each season's warmth, both rains, cloud by layer, wind and snow's share against the map's, a cyclone's rain counted once ([part 15](15-the-weather-on-the-climate-map.md)); the share of daylight with the star's disc shown (direct light over 120 W/m²: some 0.9 in a hot desert, 0.2 to 0.35 on a cool windward coast [W176]); each kind of cloud's frequency and amount against Warren and Hahn's atlas [W34]; few, scattered, broken and overcast skies in their shares; the light on the land against `0.25 + 0.50 n/N` of the clear sky's [W167]; dry and wet spells; the storms' and fogs' seasons and hours |
 | **Against the Earth** | On the climate check's Earth, in three runs (on the Earth's own climate, on our map of it, against its own map): storm tracks, blocks, cloud by month and kind, monsoons, how often and how hard it rains, the day's rain, tropical cyclones and the spread from year to year, each against the Earth's records and held to what they can say ([part 16](16-the-weather-against-the-earth.md)) |
 | **Even everywhere** | The evened fields even on and off a storm track, upstream and downstream of favoured births, windward and lee |
-| **Coherent** | No jump between two minutes, at a turn of the year, a block's onset, a low's birth or death, or a new hour's list; wet and dry agreeing against distance (10, 50, 200 km) as real rain does; a warm front's sky in its order; the wind veering as it passes (backing on a world turning backwards); no two lows within 0.8 R; no straight edge along climate cells or the cube's faces; a front's band from orbit moving at its speed, with no pulse on the hour |
+| **Lows enough, and theirs the sky** | A low passing a place under the track every 3 to 4 of the world's days, over ten years; a sheet of a hemisphere's lows reading as commas with trailing fronts; the share of cloudy hours the systems decide, and not the noise, by class of climate; the cells' share held under fronts and highs ([part 18](18-the-check-of-2026-12-23.md), 1.1 to 1.3, 1.10) |
+| **Coherent** | No jump between two minutes, at a turn of the year, a block's onset, a low's birth or death, or a new hour's list; wet and dry agreeing against distance (10, 50, 200 km) as real rain does; a warm front's sky in its order; the wind veering as it passes (backing on a world turning backwards); no two centres within 0.3 R, no bands nearer than a fifth of their length; a dying low never turning backwards; no straight edge along climate cells or the cube's faces; a front's band from orbit moving at its speed, with no pulse on the hour |
 | **Blocks** | Their lengths and the shares of blocked days against the measured ones (5 to 30 days, mean 9; 15 to 30 % of winter days by sector [W174]), over 10⁵ steps |
 | **What falls, where** | Under its cloud carried downwind over its fall; never without the cloud that gives it |
-| **The ground** | Carried forward equal to worked anew; no snow without a fall, none gone below freezing without melt; near and far alike at the rings' edge and after a 10 km flight; the near ground darkening by less than a step a beat through an hour of rain |
+| **The ground** | Carried forward equal to worked anew; no fresh snow without a fall, none gone below freezing without melt; twenty days of rain summed leave no ring of a storm's shape; near and far alike at the rings' edge and after a 10 km flight; the near ground darkening by less than a step a beat through an hour of rain |
 | **Flashes** | Never two in a region's neighbourhood within 900 ms, with many storms in view, at 1x and at 300x; the same flashes for two players by one storm |
 | **Any moment, the same cost** | Moments 0, 10⁹ and 10¹³ ms taking the same time, the cells and rings still in place |
 | **Varied by seed** | No two worlds' years alike; a world's year never the same twice, by a spread from year to year measured and said (part 16) |
@@ -97,9 +110,9 @@ weather at a place; **a forced weather** (clear everywhere, or a named weather a
 |---|---|---|
 | The table of quantiles | the processor's cores, when a world is made | some seconds, hidden by the trip |
 | The systems' list | processor, once a world-hour | a few µs |
-| The weather where the player is | processor, each beat it is asked | 10 to 30 µs |
+| The weather where the player is | processor, each beat it is asked | 10 to 30 µs, against 70 µs for today's worked out anew (guessed before the lows were made more: to be measured) |
 | The ground near, after a jump | processor, a job | some 0.1 to 0.3 s, never in a frame |
-| The ground far, when a world is made | card, in slices | some 0.1 to 0.5 s of the card's time, hidden by the trip |
+| The ground far, when a world is made | card, in slices | some 0.2 to 1 s of the card's time [D: twice the moments since 2026-12-23], hidden by the trip |
 | The map, made face by face; the ground, a step an hour | card | under 0.1 ms a frame |
 | The windows round the eye, a band a frame | card | some 0.03 to 0.05 ms |
 | Memory on the card | six pictures × 6 × 512², two moments, their levels; the ground's; two windows | some 130 MB; some 55 with the map at 256² |

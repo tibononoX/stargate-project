@@ -3,6 +3,8 @@
 //! already is brought to the front, never opened twice.
 use std::path::{Path, PathBuf};
 
+use winsafe::co;
+
 use crate::read::{machine, place};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,34 +85,72 @@ pub fn open(repo: &Path, what: What) {
     let policy = ["-NoProfile", "-ExecutionPolicy", "Bypass"];
     let line = what.line(repo);
     // (The game's runner in a window of its own, where its build is seen; the launcher has its own window.)
-    let (told, console) = if what == What::Launcher { (vec!["-WindowStyle", "Hidden", "-Command", &line], NONE) } else { (vec!["-Command", &line], ITS_OWN) };
-    start("powershell.exe", &[&policy[..], &told].concat(), &rust(repo), console);
+    if what == What::Launcher {
+        start("powershell.exe", &[&policy[..], &["-WindowStyle", "Hidden", "-Command", &line]].concat(), &rust(repo));
+    } else {
+        apart("powershell.exe", &[&policy[..], &["-Command", &line]].concat(), &rust(repo), true);
+    }
 }
 
 /// The Claude app, at its sessions that wait.
 pub fn claude() {
-    start("explorer.exe", &["claude://code/needs-input"], Path::new("."), NONE);
+    start("explorer.exe", &["claude://code/needs-input"], Path::new("."));
 }
 
 /// A file, in the program Windows opens it with.
 pub fn show(file: &Path) {
-    start("explorer.exe", &[&file.to_string_lossy()], Path::new("."), NONE);
+    start("explorer.exe", &[&file.to_string_lossy()], Path::new("."));
 }
 /// A note left to a session, by its short name (scripts/turn.mjs).
 pub fn note(repo: &Path, to: &str, words: &str) {
     let script = repo.join("scripts/turn.mjs");
-    start("node.exe", &[&script.to_string_lossy(), "--who=overview", &format!("--to={to}"), &format!("--say={words}")], repo, NONE);
+    start("node.exe", &[&script.to_string_lossy(), "--who=overview", &format!("--to={to}"), &format!("--say={words}")], repo);
 }
 
-/// Windows' words for a program started with no console, or with one of its own.
+/// Windows' word for a program started with no console.
 const NONE: u32 = 0x0800_0000;
-const ITS_OWN: u32 = 0x10;
 
-/// A program started, and left to itself.
-fn start(program: &str, args: &[&str], at: &Path, console: u32) {
+/// A program started with no window of words, and left to itself.
+fn start(program: &str, args: &[&str], at: &Path) {
+    use std::process::Stdio;
     let mut c = std::process::Command::new(program);
-    c.args(args).current_dir(at);
+    // (Nothing of this program's own: see `apart`.)
+    c.args(args).current_dir(at).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut c, console);
+    std::os::windows::process::CommandExt::creation_flags(&mut c, NONE);
     c.spawn().ok();
+}
+
+/// A program started in a console of its own, and left to itself; `seen`, or its window hidden. By Windows' shell, which gives it nothing of this program's:
+/// one renewed (`renew`) says its first word into a pipe that is closed once the old one is gone, and what `std` starts takes that pipe for its own
+/// words. The turns' script fell at it, then the game ("The pipe is being closed", the owner, 2026-12-23).
+pub fn apart(program: &str, args: &[&str], at: &Path, seen: bool) {
+    let parameters = args.iter().map(|a| quoted(a)).collect::<Vec<_>>().join(" ");
+    let at = at.to_string_lossy().replace('/', "\\");
+    winsafe::ShellExecuteEx(&winsafe::SHELLEXECUTEINFO {
+        mask: co::SEE_MASK::NOASYNC | co::SEE_MASK::FLAG_NO_UI,
+        file: program,
+        parameters: Some(&parameters),
+        directory: Some(&at),
+        show: if seen { co::SW::SHOWNORMAL } else { co::SW::HIDE },
+        ..Default::default()
+    })
+    .ok();
+}
+/// An argument as Windows' programs read it back: between quotes if it holds a space or one, a quote after a backslash, those before a quote doubled.
+pub fn quoted(a: &str) -> String {
+    if !a.is_empty() && !a.contains([' ', '\t', '"']) {
+        return a.into();
+    }
+    let (mut out, mut slashes) = (String::from('"'), 0);
+    for c in a.chars() {
+        if c == '"' {
+            out.extend(std::iter::repeat_n('\\', slashes + 1));
+        }
+        slashes = if c == '\\' { slashes + 1 } else { 0 };
+        out.push(c);
+    }
+    out.extend(std::iter::repeat_n('\\', slashes));
+    out.push('"');
+    out
 }

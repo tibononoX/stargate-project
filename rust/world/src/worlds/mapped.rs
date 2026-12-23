@@ -7,6 +7,7 @@ use super::facts::Facts;
 use crate::given::World_;
 use crate::map::crew::Crew;
 use crate::map::lava::off_fires;
+use crate::map::own::Carved;
 use crate::map::place::{Placed, Places, placed_environment};
 use crate::map::{FACE, GlobeMap, MapPlan, globe_plan};
 use crate::numbers::{self, Whose};
@@ -32,10 +33,14 @@ impl Mapped {
         let planes = Planes::new(&map, &plan, crew);
         Mapped { facts, map, plan, planes }
     }
+    /// How its land is carved: none of it where it is held to today's.
+    pub fn carved(&self) -> Carved {
+        Carved::of(&self.map, self.facts.ranges)
+    }
     /// Where its gate could stand.
     pub fn places(&self, crew: Crew<'_>) -> Places<'_> {
         let f = &self.facts;
-        Places::new(&self.map, &f.env, f.body.gravity, &f.dangers(), crew)
+        Places::new(&self.map, &f.env, f.body.gravity, &f.dangers(), self.carved(), crew)
     }
     /// Its gate's place drawn among them, its finest squares made meanwhile with it.
     pub fn stand(&self, places: &Places<'_>, at: Stand) -> (Gate, Vec<(TileKey, TileNumbers)>) {

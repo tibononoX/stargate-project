@@ -82,6 +82,8 @@ fn sunnyOf(n: vec3f) -> f32 {
 
 // Whether the tones of its covers, their woods and their stands are asked too: not where a ring holds its ground.
 var<private> tonesToo_: bool = true;
+// Whether rock or snow hides all of its covers there.
+var<private> bareAll_: bool = false;
 
 fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   nearWay_ = way;
@@ -93,7 +95,12 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   let half_: f32 = own_.w;
   let warm: f32 = summer - half_;
   let wets: f32 = rainHere / max(0.02, 0.02 * warm + own_.z);
-  let field: f32 = choiceAt(q, px) + farField(nearWay_, 0.0);
+  told_ = false;
+  toldRough_ = roughOf(nearWay_);
+  toldChoice_ = choiceAt(q, px);
+  told_ = true;
+  lines_ = linesAt(q, high, n);
+  let field: f32 = toldChoice_ + farField(nearWay_, 0.0);
   // (Its borders a pixel wide: how much its margins change across one.)
   let ends_: f32 = field + coverEnds(v_at.xz, px);
   let s: f32 = 0.6 * (fwidth(ends_) + fwidth(summer) / 1.5) + 0.002 + endsWide(px);
@@ -125,6 +132,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   let north: f32 = smoothstep(-0.05, 0.05, v_north.z);
   north_ = north;
   if (tonesToo_) {
+  bareAll_ = max(max(lines_.x, lines_.y), max(cw0_, cw1_)) >= 1.0;
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
   var top: i32 = 0;
   var most: f32 = cw0_;
@@ -274,7 +282,11 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   // (A marsh's trees a step above its water alone: wetGround.ts MARSH_TREES.)
   woodedC_ -= 0.50 * cw24_ * (1.0 - smoothstep(0.75, 0.95, wetLow_));
   let grown_: f32 = grownIn(growing, 0.0, wets, field);
-  crownsC_ = max(0.0, woodedC_ - crownsLess(wets, mix(lookAt_(35, LOOK35_, q, 2091), 0.5, fades(px, 700.0)))) * crownsGrown(grown_);
+  if (woodedC_ > 0.0) {
+    crownsC_ = max(0.0, woodedC_ - crownsLess(wets, mix(lookAt_(35, LOOK35_, q, 2091), 0.5, fades(px, 700.0)))) * crownsGrown(grown_);
+  } else {
+    crownsC_ = 0.0;
+  }
   woodedC_ *= 0.20 + 0.80 * grown_;
   standC_ = standHere(v_shape.x, v_shape.y, sunnyOf(n));
   firsC_ = firShare(warm, field);
@@ -313,20 +325,42 @@ fn linesAt(q: vec3f, high: f32, n: vec3f) -> vec2f {
   return vec2f(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * fr.u_land.z) * (1.0 - isDry()));
 }
 
+// Whether snow hides all of its ground there, its grass and its rock with it.
+var<private> hid_: bool = false;
+
 // off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock's bands lost into their mean as they grow too small to see.)
 fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
-  tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;
-  meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, mix(lookAt_(14, LOOK14_, q, 44), 0.5, fades(px, 47.0))), 0.5);
-  // (How its woods stand there, read once for its grass and its crowns.)
-  standsC_ = woodsBy(q, px, 0.03, standC_);
-  // (Under its grass, where its tufts are drawn no more: as they melt into the same, grassCards.ts cardVs.)
-  let gone_: f32 = smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off);
-  if (gone_ > 0.0) {
-    meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);
+  if (px < 9.0 && (cw2_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {
+    tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;
+  } else {
+    tops_ = 0.5;
   }
-  stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, fades(px, 190.0)));
+  // (How its woods stand there, read once for its grass and its crowns.)
+  if (woodedC_ > 0.0) {
+    standsC_ = woodsBy(q, px, 0.03, standC_);
+  } else {
+    standsC_ = 0.0;
+  }
+  hid_ = lines_.y >= 1.0 || (lines_.x <= 0.0 && (cw0_ >= 1.0 || (snowNow_ >= 1.0 && (crownsC_ <= 0.0 || (off > fr.u_nearGround.y && standsC_ <= 0.0)))));
+  bareAll_ = bareAll_ || hid_;
+  meadow_ = grassC_;
+  stone_ = fr.u_rock;
+  if (!bareAll_) {
+    var dry_: f32 = 0.5;
+    if (fades(px, 47.0) < 1.0) {
+      dry_ = mix(lookAt_(14, LOOK14_, q, 44), 0.5, fades(px, 47.0));
+    }
+    meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, dry_), 0.5);
+    // (Under its grass, where its tufts are drawn no more: as they melt into the same, grassCards.ts cardVs.)
+    let gone_: f32 = smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off);
+    if (gone_ > 0.0) {
+      meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);
+    }
+  }
+  if (!hid_) {
+    stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, fades(px, 190.0)));
+  }
   soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));
-  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));
   farRoughWide(q);
 }
 
