@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
@@ -223,6 +223,64 @@ test('a turn that leaves a copy open is held until the copy is closed, then writ
     expect(readdirSync(at).filter((f) => f.endsWith('.copy'))).toEqual([]);
   } finally {
     if (copy) process.kill(copy);
+    rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});
+
+test("the owner's own game goes before all, waits for what runs, then nothing starts beside it but another of theirs", () => {
+  const play = { timing: true, play: true };
+  const all = [t('a', 'sea', 1, { started: 1 }), t('b', 'merging', 2, { first: true }), t('c', 'plants', 3, { timing: true }), t('d', 'land', 4), t('g', 'owner', 9, play)];
+  const go = (tickets) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, 10));
+  expect(go(all)).toEqual([]);
+  expect(go(all.slice(1))).toEqual(['g']);
+  const playing = [...all.slice(1, 4), t('g', 'owner', 9, { ...play, started: 9, kept: [7] })];
+  expect(go(playing)).toEqual([]);
+  expect(go([...playing, t('h', 'owner', 12, play)])).toEqual(['h']);
+  expect(stuck([t('a', 'sea', 1, { started: 1, kept: [7] }), t('g', 'owner', 9, play)], 'g')).toBe(false);
+});
+
+test("only the owner's own game is asked for so", () => {
+  expect(told(['--who=owner', '--play', '--until=7'])).toMatchObject({ who: 'owner', play: true, timing: true, until: 7 });
+  expect(() => told(['--who=plants', '--play', '--until=7'])).toThrow('--play');
+  expect(() => told(['--who=owner', '--', 'cargo', 'build'])).toThrow('--play');
+  expect(() => told(['--who=owner', '--play'])).toThrow('--until');
+});
+
+test('the game waits for a turn that runs, tells the session whose copy is open, and keeps both until its window is closed', { timeout: 40_000 }, async () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'play-'));
+  const script = new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, '');
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a test's own wait.
+  const until = async (what) => {
+    for (let k = 0; k < 150; k++) {
+      if (what()) return;
+      await pause(100);
+    }
+    throw new Error('waited 15 s for nothing');
+  };
+  const copy = path.join(at, '1.ticket');
+  // (The window the game is started from: a program that is over with it.)
+  const shut = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
+  try {
+    writeFileSync(copy, JSON.stringify({ id: '1', who: 'sea', kind: 'open', kept: [7], pid: process.pid, purpose: 'A copy', asked: 1, started: Date.now() }));
+    let said = '';
+    let over = false;
+    const game = spawn(process.execPath, [script, '--who=owner', '--play', '--for=The game', `--until=${shut.pid}`], { env: { ...process.env, STARGATE_TURNS: at }, stdio: ['ignore', 'pipe', 'inherit'] });
+    game.stdout.on('data', (d) => (said += d));
+    game.on('exit', () => (over = true));
+    await until(() => said.includes('its copy is open'));
+    await pause(700);
+    expect(over).toBe(false);
+    expect(unread(readFileSync(path.join(at, 'notes.jsonl'), 'utf8').trim().split('\n'), 'sea', 0).map((n) => n.text)).toEqual([expect.stringContaining('The owner waits to play')]);
+    rmSync(copy);
+    await until(() => over);
+    const tickets = () => readdirSync(at).filter((f) => f.endsWith('.ticket'));
+    const held = JSON.parse(readFileSync(path.join(at, tickets()[0]), 'utf8'));
+    expect([held.who, held.play, held.timing, held.started > 0, held.kept, held.root]).toEqual(['owner', true, true, true, [shut.pid], undefined]);
+    shut.kill();
+    await until(() => !tickets().length);
+    expect(JSON.parse(readFileSync(path.join(at, 'done.jsonl'), 'utf8'))).toMatchObject({ who: 'owner', play: true, timing: true, code: 0 });
+  } finally {
+    shut.kill();
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

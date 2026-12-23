@@ -93,6 +93,9 @@ fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
     assert_eq!(ids(), ["tests", "load", "open"]);
     write("load", json!({"timing": true, "asked": now - GATHER_MS}));
     assert_eq!(ids(), ["load", "tests", "open"]);
+    // The owner's own game goes before them all.
+    write("play", json!({"timing": true, "play": true, "first": true, "asked": now}));
+    assert_eq!(ids(), ["play", "load", "tests", "open"]);
 }
 
 /// Its numbers are those of the script that gives the turns.
@@ -103,6 +106,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
     assert!(script.contains(&format!("export const PASSED_MS = {} * 60_000;", PASSED_MS / 60_000)));
     assert!(script.contains(&format!("const FIRST = '{MERGES}';")));
+    assert!(script.contains(&format!("const OWNER = '{}';", turns::OWNER)));
     let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
     assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
 }

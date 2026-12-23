@@ -124,7 +124,8 @@ async function main() {
   const { code, answer } = a.open ? await opened(a.folder, a.open, a.options, a.most) : await sent(a.folder, orders, a);
   process.stdout.write(answer);
   const now = a.open || orders.at(-1)?.trim() === 'close' ? [] : tickets();
-  if (timing(now)) console.log(`${timing(now)} has begun a timing: shut this copy now ('close'), its figures are wrong beside it`);
+  if (now.some((t) => t.play)) console.log(`the owner ${now.some((t) => t.play && t.started) ? 'is playing' : 'waits to play'}: shut this copy now ('close')`);
+  else if (timing(now)) console.log(`${timing(now)} has begun a timing: shut this copy now ('close'), its figures are wrong beside it`);
   else if (held(now)) console.log(`${held(now)} waits to time something until the open copies are closed: shut this one as soon as you can ('close')`);
   else if (behind(now)) console.log(`${behind(now)} in line for a turn, and this copy holds one until it is closed: shut it as soon as you have done with it ('close')`);
   process.exit(code);

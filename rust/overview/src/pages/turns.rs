@@ -6,7 +6,7 @@ use super::{Shown, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
-use crate::parts::{BOTH, OPEN, Shape, bar, columns, counting, fading, filled, heading, laid, none, row, say, scrolled, tip, under};
+use crate::parts::{BOTH, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::view::{Row, Slot, View};
 
 /// The room left round the words of a turn's row, units.
@@ -132,7 +132,7 @@ fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>) {
     let who = laid(p, &s.who, look::read(1.0), look::CYAN, words, 1);
     say(p, pos2(inside.left(), second), who);
     if s.timing || s.kept {
-        p.text(pos2(inside.left(), second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.timing { BOTH } else { OPEN }, look::strong(1.0), look::AMBER);
+        p.text(pos2(inside.left(), second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { BOTH } else { OPEN }, look::strong(1.0), look::AMBER);
     }
     if let Some(usual) = s.usual {
         bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(ran, near(usual)), look::AMBER);

@@ -6,6 +6,7 @@
 //   ... --for="<what it is, in plain words>"       told in the owner's overview (rust/docs/systems/the-overview.md)
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
+//   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
 // Nothing runs by itself: a turn is one call, and ends with it; one that leaves a copy of the game or of the editor open, once that is closed (`keep`). Every copy of this file keeps the same turns (beside the repository, never in it).
 import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
@@ -23,6 +24,11 @@ export const GATHER_MS = 15 * 60_000;
 export const PASSED_MS = 5 * 60_000;
 /** The one session that may ask to go first, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"). */
 const FIRST = 'merging';
+/** Who plays: their game goes before all, waits for what runs, then has both turns until it is closed (the owner, 2026-12-23: "it should wait for current turn to end
+ *  and then open the game for me, keeping both slots frozen until I close it"). To the rest it is a timing: nothing beside it. */
+const OWNER = 'owner';
+/** A game that fell leaves its window open: with no game open nor built for this long, nobody plays. */
+const NOBODY_MS = 60_000;
 /** What a heavy job is: a run of the game for pictures takes the graphics card as well, so two of them are kept apart. */
 // (`open`: a copy opened to be driven, which keeps its turn until it is closed: the owner, 2026-12-23, "a game run or AE run needs a slot until it's done".)
 const KINDS = ['pictures', 'tests', 'build', 'open'];
@@ -75,6 +81,9 @@ export function mayStart(tickets, id, now) {
   const me = tickets.find((t) => t.id === id);
   if (!me || me.started) return false;
   const running = tickets.filter((t) => t.started);
+  // (The owner may open two games side by side.)
+  if (me.play) return running.every((t) => t.play);
+  if (tickets.some((t) => t.play)) return false;
   // (One that goes first is not held back by timings that wait, only by one that runs.)
   const first = tickets.some((t) => t.first && waiting(t));
   if (me.timing) return !running.length && !first && !me.copies?.length && tickets.filter((t) => t.timing && waiting(t) && !t.copies?.length).sort(byAsked)[0].id === id;
@@ -86,7 +95,7 @@ export function mayStart(tickets, id, now) {
 /** Whether what waits by `id` would wait for its own session's open copy without end: those hold every turn, or it is a timing, which needs them all. */
 export function stuck(tickets, id) {
   const me = tickets.find((t) => t.id === id);
-  if (!me || me.started) return false;
+  if (!me || me.started || me.play) return false;
   const running = tickets.filter((t) => t.started);
   return running.some((t) => t.kept && t.who === me.who) && (me.timing || (running.length >= AT_ONCE && running.every((t) => t.kept)));
 }
@@ -103,12 +112,16 @@ export function told(args) {
   const get = (k) => own.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const who = get('who');
   if (who !== undefined && !/^[a-z0-9-]+$/.test(who)) throw new Error('--who: small letters, figures and dashes, the session\'s short name');
+  const until = get('until');
+  const play = own.includes('--play');
+  if (play !== (who === OWNER)) throw new Error(`--play: with --who=${OWNER}, for what starts the owner's own game`);
+  if (play && !(Number(until) > 0)) throw new Error('--play: with --until=<the number of the program that ends with the game>');
   const kind = get('kind');
   if (kind !== undefined && !KINDS.includes(kind)) throw new Error(`--kind: ${KINDS.join(', ')}`);
   const first = own.includes('--first');
   if (first && who !== FIRST) throw new Error(`--first: for ${FIRST} alone, when it merges the owner's overview`);
   if (first && own.includes('--timing')) throw new Error('--first: not for a timing');
-  return { who, kind, first, to: get('to'), say: get('say'), purpose: get('for'), timing: own.includes('--timing'), list: own.includes('list'), wait: own.includes('--wait'), keep: get('keep'), command: cut < 0 ? [] : args.slice(cut + 1) };
+  return { who, kind, first, play, until: Number(until), to: get('to'), say: get('say'), purpose: get('for'), timing: play || own.includes('--timing'), list: own.includes('list'), wait: own.includes('--wait'), keep: get('keep'), command: cut < 0 ? [] : args.slice(cut + 1) };
 }
 
 /** Where the turns are kept: beside the repository, the same for every worktree. */
@@ -177,7 +190,7 @@ export function read(dir, now, sweep = true) {
 }
 
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}${t.copies?.length && !t.started ? ` (waits for the open copies of ${t.copies.join(', ')} to be closed)` : ''}${t.kept ? ' (its copy is open)' : ''}`;
+const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}${t.copies?.length && !t.started ? ` (waits for the open copies of ${t.copies.join(', ')} to be closed)` : ''}${t.kept && t.started && !t.play ? ' (its copy is open)' : ''}`;
 
 /** The notes' lines, and how many of them `who` was shown. */
 function mail(dir, who) {
@@ -197,10 +210,10 @@ function notes(dir, who) {
 }
 
 /** The games and editors open now, by their numbers: a timing's figures are wrong beside them. */
-function open() {
+function open(which = /^"(desk|ascended|Stargate 3D Dev)/i) {
   try {
     const rows = execFileSync('tasklist', ['/FO', 'CSV', '/NH'], { encoding: 'utf8', maxBuffer: 1 << 24 }).split('\n');
-    return new Map(rows.map((r) => r.split('","')).filter((r) => /^"(desk|ascended|Stargate 3D Dev)/i.test(r[0])).map((r) => [Number(r[1]), r[0].slice(1)]));
+    return new Map(rows.map((r) => r.split('","')).filter((r) => which.test(r[0])).map((r) => [Number(r[1]), r[0].slice(1)]));
   } catch {
     return new Map();
   }
@@ -235,7 +248,7 @@ export function left(dir, me, open = runs) {
 /** A program of its own that keeps the turn of what left a copy open, until it is closed: its session drives the copy meanwhile. */
 async function keep(dir, id) {
   const file = path.join(dir, `${id}.ticket`);
-  const { load, code, ...me } = JSON.parse(readFileSync(file, 'utf8'));
+  const { load, code = 0, ...me } = JSON.parse(readFileSync(file, 'utf8'));
   me.pid = process.pid;
   const write = () => writeFileSync(file, JSON.stringify(me));
   process.on('exit', () => rmSync(file, { force: true }));
@@ -244,8 +257,14 @@ async function keep(dir, id) {
   const seen = watch(() => read(dir, Date.now(), false), id, false);
   const beat = setInterval(write, 30_000);
   let asked = false;
+  let played = from;
   while (me.kept.some(runs)) {
     await wait(BEAT_MS);
+    if (me.play) {
+      if (Date.now() - played > NOBODY_MS / 4 && open(/^"(desk|cargo|rustc)/i).size) played = Date.now();
+      if (Date.now() - played > NOBODY_MS) break;
+      continue;
+    }
     const line = asked || Date.now() - from < LONG_MS ? 0 : read(dir, Date.now(), false).filter((t) => !t.started).length;
     if (!line) continue;
     asked = true;
@@ -269,6 +288,37 @@ async function handed(dir, file, me) {
   }
   child.kill();
   return false;
+}
+/** The owner's own game: what runs is waited for, unless they press Enter, then both turns are kept until its window is closed. What starts it goes on once this ends. */
+async function played(dir, me, write, file) {
+  let now = false;
+  if (process.stdin.isTTY) process.stdin.once('data', () => (now = true));
+  let said = '';
+  const told = new Set();
+  while (!me.started) {
+    const all = await locked(dir, () => {
+      write();
+      const all = read(dir, Date.now());
+      if (now || mayStart(all, me.id, Date.now())) {
+        me.started = Date.now();
+        write();
+      }
+      // (A copy a session left open ends by its hand alone.)
+      for (const t of me.started ? [] : all.filter((t) => t.kept && !t.play && !told.has(t.id))) {
+        told.add(t.id);
+        note(dir, 'turns', t.who, `The owner waits to play, and your open copy (process ${t.kept.join(', ')}) keeps them waiting: close it now.`);
+      }
+      return all.filter((t) => t.started && !t.play);
+    });
+    if (me.started) break;
+    const line = all.map((t) => `  - ${t.who}, since ${clock(t.started)}: ${(t.purpose ?? t.what).slice(0, 110)}${t.kept ? ' (its copy is open)' : ''}`).join('\n');
+    if (line !== said) console.log(`\nThe game opens by itself once these are done. Nothing else starts before it.\n${line}\nTo open it now, beside them: Enter.`);
+    said = line;
+    await wait(BEAT_MS / 4);
+  }
+  process.stdin.pause();
+  writeFileSync(file, JSON.stringify(me));
+  return handed(dir, file, me);
 }
 /** A turn over, written with those done. */
 function ends(dir, me, code, load) {
@@ -318,18 +368,22 @@ async function main() {
   }
   await locked(dir, () => notes(dir, t.who));
   if (t.wait) return 0;
-  if (!t.command.length) {
+  if (!t.command.length && !t.play) {
     const all = (await locked(dir, () => read(dir, Date.now()))).sort((a, b) => (a.started ? 0 : 1) - (b.started ? 0 : 1) || byAsked(a, b));
     if (t.list || !t.who) console.log(all.length ? all.map(said1).join('\n') : 'nothing runs, nobody waits');
     return 0;
   }
   if (!t.who) throw new Error('--who=<the session\'s short name>');
-  const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, first: t.first || undefined, kind: t.timing ? undefined : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: root(), asked: Date.now() };
+  const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));
   let over = true;
   process.on('exit', () => over && rmSync(file, { force: true }));
   await locked(dir, write);
+  if (t.play) {
+    over = !(await played(dir, me, write, file));
+    return 0;
+  }
   let said = false;
   let own = false;
   while (!me.started) {

@@ -87,6 +87,8 @@ pub struct Slot {
     pub timing: bool,
     /// It only holds its turn for the copy it left open.
     pub kept: bool,
+    /// The owner's own game.
+    pub play: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Doing {
@@ -125,6 +127,8 @@ pub struct Row {
     pub under: String,
     /// A timing: it takes both turns, and stands out.
     pub timing: bool,
+    /// The owner's own game: the same.
+    pub play: bool,
     pub good: bool,
     pub whole: String,
 }
@@ -238,6 +242,9 @@ fn called(r: &Read, name: &str) -> String {
 }
 /// Whose a turn is: never a session's that calls itself otherwise there, though its folder or its title has that name (one before it had them).
 fn turned(r: &Read, who: &str) -> String {
+    if who == turns::OWNER {
+        return "You".into();
+    }
     if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
 }
 /// A branch's name, or its folder's, without what the app adds at its ends.
@@ -391,7 +398,7 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
 
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
-    Slot { who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing, kept: t.kept }
+    Slot { who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing, kept: t.kept && !t.play, play: t.play }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -430,6 +437,7 @@ fn many(n: usize, one: &str) -> String {
 /// What a job is for, as its session said it, and what one of its kind does: never its command, which is a script's name and says nothing.
 fn about(t: &turns::Ticket) -> String {
     let does = match t.kind.as_str() {
+        _ if t.play => "Your own game: it goes before all, then nothing of the sessions' runs until you close it.",
         _ if t.timing => "A timing: it takes both turns, or its figures would be wrong.",
         "pictures" => "It runs the game to take pictures.",
         "tests" => "It runs tests or checks.",
@@ -508,6 +516,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         who: turned(r, &t.who),
         text: plain(t),
         timing: t.timing,
+        play: t.play,
         since: Some(t.asked),
         under: start.map_or(String::new(), |s| format!("{} estimated", took((s - t.asked).max(0)))),
         good: true,
@@ -519,6 +528,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         who: turned(r, &d.ticket.who),
         text: plain(&d.ticket),
         timing: d.ticket.timing,
+        play: d.ticket.play,
         end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
         whole: format!("{}{}{}", about(&d.ticket), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
@@ -535,6 +545,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next: next.collect(),
         gather: match r.turns.gather {
+            _ if r.turns.next.first().is_some_and(|t| t.play) => Some("Your game opens once what runs is done; nothing else starts before it. To open it at once: Enter, in the window it is started from.".into()),
             _ if !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
             Some(t) => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
             None if !alone && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
