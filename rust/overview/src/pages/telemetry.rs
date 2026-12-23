@@ -5,7 +5,7 @@ use egui::text::{LayoutJob, TextFormat};
 use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::{Shown, figures, together};
+use super::{Shown, figures, together, trends};
 use crate::parts::{Shape, bar, clicked, columns, dropdown, heading, laid, lit, none, row, say, scrolled, under};
 use crate::read::kept::MARKS;
 use crate::read::paces::STEPS;
@@ -15,16 +15,17 @@ use crate::view::runs::{Ran, SPANS, named};
 
 /// What stands among the runs by these names.
 const MEASURED: &str = "Measured, and what is aimed at";
+pub const TRENDS: &str = "Trends";
 const JOBS: &str = "What a job at the computer takes";
 /// A frame's time at 60 a second, ms.
 const FRAME: f32 = 1000.0 / 60.0;
 /// A rate under 30 a second (the owner, 2026-12-23: "red below 30").
-const RED: Color32 = Color32::from_rgb(0xff, 0x4d, 0x3d);
+pub const RED: Color32 = Color32::from_rgb(0xff, 0x4d, 0x3d);
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let [left, right] = columns(r, [38.0, 108.0], 3.2);
     ui.painter().vline(right.left() - 1.6 * UNIT, r.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.4)));
-    let beside = shown.run.as_deref().filter(|n| [MEASURED, JOBS].contains(n)).map(String::from);
+    let beside = shown.run.as_deref().filter(|n| [TRENDS, MEASURED, JOBS].contains(n)).map(String::from);
     let names = SPANS.map(|s| s.1.to_string());
     let mut span = SPANS.iter().position(|s| s.0 == shown.span).unwrap_or(0);
     dropdown(ui, Rect::from_min_size(left.min, vec2(18.0, 2.0) * UNIT), "span", &names, &mut span);
@@ -32,7 +33,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let left = left.with_min_y(left.top() + 2.9 * UNIT);
     let (list, foot) = under(left, left.height() / UNIT - 7.4);
     // (Not read yet: nothing is said of them, for a moment.)
-    let runs = v.runs.as_ref();
+    let runs = v.runs.as_ref().filter(|r| r.span == shown.span);
     let each = runs.map_or(&[][..], |r| &r.each);
     let opened = shown.run.as_ref().and_then(|n| each.iter().position(|r| r.run.path.to_string_lossy() == *n));
     scrolled(ui, list, "runs", |ui| {
@@ -40,6 +41,11 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             && line(ui, "All of them together", r.all.rates(), &counted(each.len()), &r.long, beside.is_none() && opened.is_none()).clicked()
         {
             shown.run = None;
+        }
+        if let Some(r) = runs.filter(|r| !r.each.is_empty())
+            && trends::line(ui, &r.trend, beside.as_deref() == Some(TRENDS))
+        {
+            shown.run = Some(TRENDS.into());
         }
         let mut part = None;
         for (k, r) in each.iter().enumerate() {
@@ -68,6 +74,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
     });
     match beside.as_deref() {
+        Some(TRENDS) => return if let Some(r) = runs { trends::draw(ui, right, &r.trend, shown) },
         Some(MEASURED) => return figures::draw(ui, right, v),
         Some(_) => return jobs(ui, right, v),
         None => {}
