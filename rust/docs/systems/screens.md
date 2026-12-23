@@ -87,6 +87,7 @@ While a screen is open, play hears none of the keys, the mouse or the pads (`Run
 
 ## What must hold
 
+- In the wormhole (`Here::tunnel`) nothing shows over it but Esc's menu, without its Respawn, and its pages: `over_the_tunnel_only_esc_s_menu_shows`.
 - The settings written are read again the same: `settings_are_written_and_read_again`; every slot of the list: `every_slot_is_read_and_set_the_same_way`.
 - A click on Options opens them and draws them: `options_is_opened_by_a_click`.
 - Esc opens the menu and shuts it, a step at a time: `esc_opens_the_menu_and_shuts_it`; with no motion, at once: `the_menus_open_at_once_without_motion`.
