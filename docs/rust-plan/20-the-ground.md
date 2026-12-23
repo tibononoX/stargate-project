@@ -19,6 +19,7 @@ costs and trying to keep it low".
 | [06-the-steps.md](20-the-ground/06-the-steps.md) | The steps, each with what a player sees, what done means, its cost and its hours as guesses; what is dropped if it does not pay; where it could come |
 | [07-risks-measures-choices.md](20-the-ground/07-risks-measures-choices.md) | What this research did not do; the risks; what to measure first; the owner's eleven choices |
 | [08-what-stands-and-what-crosses.md](20-the-ground/08-what-stands-and-what-crosses.md) | How the ground marks what stands on it and what crosses it (the owner, 2026-12-23: "trees at their roots, footsteps, the gate"): what is drawn today and for which things, what really happens by cause, prints, one rule for every thing, what can be worked out and what must be saved, its cost, how dirty the gate may get |
+| [09-making-the-textures.md](20-the-ground/09-making-the-textures.md) | **Comes first** (the owner, 2026-12-23): how to make textures that look good and never look the same twice, why today's look alike, the numbers that check them; the propositions a kind, shown in pictures and chosen by the owner before anything goes in the game; its steps T1 to T4 |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
@@ -45,7 +46,9 @@ costs and trying to keep it low".
   thing says what it is made of; its foot takes the ground's colour read under it; splash, dust, damp, moss on the damp side and what the wind heaps come
   from the ground's kind and the weather's amounts. All of it is the same for every player with nothing saved, but for prints, which wait with "things that
   last". The gate's approved look is kept under it: dirt lies on it, never above a metre, and nothing of the Ancients' rusts.
-- **Some 29 to 44 hours for the ground itself, 8 to 12 more with the weather, 14 to 21 for what stands on it** (guesses); most of the weather's share is the
+- **Why the ground looks alike is in how its textures are painted**, not in a repeat: shapes evenly spaced, of one size, round, never lying on one another, the same picture
+  blown up for the broad size. [Part 9](20-the-ground/09-making-the-textures.md) says how to make better ones, seen first in a Texture Viewer.
+- **Some 31 to 51 hours for the textures, the viewer among them; 23 to 36 for the ground itself (29 to 44 before the textures had steps of their own), 8 to 12 more with the weather, 14 to 21 for what stands on it** (guesses); most of the weather's share is the
   ground's part of the weather's own phase 8.
 
 ## The owner's choices
@@ -67,6 +70,10 @@ against "no grass painted on bare ground" (recommended: yes, as the ground's ski
 (recommended: water alone moves).
 
 ## The steps, in short
+
+**First, since 2026-12-23 (the owner: "I should get pictures of propositions for each textures before going further in the ground work"): T1 the Texture Viewer, T2 the tools and the
+propositions for earth, sand and rock, T3 the other kinds', T4 the chosen ones into the game** ([part 9](20-the-ground/09-making-the-textures.md)). All below waits for them but G1 and G2,
+which change nothing one can see.
 
 1. **G1. What each part costs**: timed, before anything.
 2. **G2. Kept, not worked out again**: the shade and the crevices in the rings. Gives time back.

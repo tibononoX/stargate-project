@@ -40,7 +40,8 @@ it takes a print, and the wind that lifts it: written with the card, used by lat
 
 Today a kind's second layer is read at the middle of its three sizes, everywhere: it adds no difference between two places. **Each hexagon of the laying reads
 one face, chosen by where it lies**: the place's own answer to the column "chosen by", plus a chance so that the change comes hexagon by hexagon across a
-band, never along a line. No read is added: a hexagon read one layer before and reads one layer now. Both faces must then hold at all three sizes, which sand's
+band, never along a line. No read is added: a hexagon read one layer before and reads one layer now. (Since 2026-12-23 the faces are made in
+[part 9](09-making-the-textures.md), the broad size with a picture of its own.) Both faces must then hold at the sizes that read them, which sand's
 and snow's second do not today (they were made for the middle one): their rules are retuned in this step.
 
 This is what makes **22 looks of 11 kinds**, and most of the answer to "more kinds?" ([part 5](05-biome-by-biome.md)).
