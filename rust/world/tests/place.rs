@@ -69,7 +69,8 @@ const HAIR: f64 = 0.001;
 
 /// The gate's place from a seed alone: its map, its fires, its finest level's tiles made as its ground is tried, at the game's 96 cells a face. Forty-eight
 /// seeds, held to the Rust's own answers (`given/map/ours.jsonl`, kept again by STARGATE_KEEP): a cell on a hair of the limit is judged otherwise than today's,
-/// and a gate drawn after it stands elsewhere. Against today's (`given/map/gates.jsonl`: web/src/tuner/camera/place.ts `placeGate`): most stand where they did.
+/// and a gate drawn after it stands elsewhere. Against today's (`given/map/gates.jsonl`: web/src/tuner/camera/place.ts `placeGate`): how many stand
+/// where they did is told, not held: the worlds' climate and their mountains left today's on purpose (docs/terrain/4.10, docs/rust-plan/18).
 #[test]
 fn a_gate_s_place_is_drawn_by_its_seed_alone() {
     let read = |name: &str| -> Vec<(u32, Value)> {
@@ -100,7 +101,6 @@ fn a_gate_s_place_is_drawn_by_its_seed_alone() {
         return std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/given/map/ours.jsonl"), out).unwrap();
     }
     assert!(wrong.is_empty(), "{} of them elsewhere than kept:\n{}", wrong.len(), wrong.join("\n"));
-    assert!(as_today * 4 >= today.len() * 3, "only {as_today} gates of {} stand where today's do", today.len());
 }
 
 /// Tiles made up: each 400th of the way a side, its slope a sine of its place.

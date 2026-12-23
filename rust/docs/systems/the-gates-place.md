@@ -39,7 +39,7 @@ What makes a place likelier: `Places::new`. A biome: `QuickBiome`, its line in `
 
 - On the eight kept worlds at 96 cells, all that a place tells, read at the way today's drew, is today's, its slopes within 0.001°; and every cell that can hold a gate, but 3 of 442,368 on a hair of the limit: `a_gate_s_ground_is_judged_as_today_s`.
 - A place is drawn as today's, from the map alone and with tiles made up, 168 times of 192: `a_place_is_drawn_as_today_s`.
-- A gate's place from its seed alone, tiles, fires and all, on 48 seeds: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`); 31 of the 40 that today's are kept of stand where today's do: `a_gate_s_place_is_drawn_by_its_seed_alone`.
+- A gate's place from its seed alone, tiles, fires and all, on 48 seeds: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`); none of the 40 that today's are kept of stands where today's does since the climate's fixes of 2026-12-22 and the mountains of 2026-12-23: `a_gate_s_place_is_drawn_by_its_seed_alone`.
 - A place is the biome it is today, 6,000 of them, on worlds with all, without plants, without water: `a_place_is_the_biome_it_is_today`.
 
 ## Why so
