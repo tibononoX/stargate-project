@@ -126,7 +126,7 @@ The means are within the aim of 3 everywhere. Left as they are: crater rims and 
 **The mesh by each piece's own error on the screen** is not made: step 4's finer mesh met the aim without it. What it would still give is speed (flat sea and plains split less), so it
 waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
-**Step 6, built 2026-12-23, the owner's walk left** (the ground underfoot):
+**Step 6, built 2026-12-23** (the ground underfoot):
 - **Gullies down every slope** (N2; [the shapes water makes](../../../rust/docs/systems/water-s-shapes.md)): five sizes from 1,240 to 60 m, small ones running into large ones, by a rule
   of the place alone, on the card and the processor alike. Before, dimples from 12 km up and blobs of rock and grass from the ground. Every world with air has its land moved by them.
   Against the reference over world 3000's mountains (22.7 N, 40.9 W, noon), 1 to 100 km: 0.56 to 2.25 by the parts' means, 0.58 to 2.24 before.

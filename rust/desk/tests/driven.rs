@@ -62,10 +62,13 @@ struct Played<'a> {
     of: (&'a desk::card::Card, &'a Pool, draw::scene::Scene),
     held: desk::controls::Held,
     screen: ui::told::Screen,
+    over: desk::driven::Over,
 }
 impl Drives for Played<'_> {
     fn hears(&mut self, i: Input) {
         match i {
+            // (The window's own: on foot, or flying again.)
+            Input::Key { code: winit::keyboard::KeyCode::F6, down: true, .. } => self.f.walk(),
             Input::Key { code, down, .. } => {
                 let key = sim::binds::Key::of(&format!("{code:?}"));
                 self.held.keys.retain(|k| *k != key);
@@ -101,13 +104,34 @@ impl Drives for Played<'_> {
     fn here(&mut self, _: bool) -> String {
         desk::driven::round::told(&self.f, true)
     }
-    fn does(&mut self, _: &Order, _: bool) -> Poll<Result<String, String>> {
-        Poll::Ready(Err("no window".into()))
+    fn does(&mut self, order: &Order, first: bool) -> Poll<Result<String, String>> {
+        self.over.does(&mut self.f, self.of.1, order, first).unwrap_or_else(|| Poll::Ready(Err("no window".into())))
     }
+}
+/// World 3000 at two in the afternoon, its clock held, he on foot before the jumper's nose; the driver, and its folder of that name.
+fn opened<'a>(card: &'a desk::card::Card, pool: &'a Pool, name: &str) -> (Played<'a>, Driver, PathBuf) {
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, -10.0, 1.7, 0.0, 0.0], ..From::default() };
+    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(card, pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(card, pool, &mut scene).expect("settled");
+    if !f.walks {
+        f.walk();
+    }
+    let held = desk::controls::Held { looking: true, wide: (320, f64::from(f.wide())), ..Default::default() };
+    let folder = std::env::temp_dir().join(format!("stargate-goals-{name}-{}", std::process::id()));
+    let mut d = Driver::new(&folder, Some("a test")).expect("driven");
+    let mut p = Played { f, of: (card, pool, scene), held, screen: Default::default(), over: Default::default() };
+    // (The jumper is parked in the first beats.)
+    p.done(&mut d, "wait 0.5");
+    (p, d, folder)
 }
 impl Played<'_> {
     /// So many orders done to their end, a sixtieth of a second a frame, the world drawn now and then: what was answered, after how long.
     fn done(&mut self, d: &mut Driver, text: &str) -> (String, f64) {
+        self.till(d, text, |_| false)
+    }
+    /// The same, or till something is so: answered nothing then.
+    fn till(&mut self, d: &mut Driver, text: &str, so: impl Fn(&Flown) -> bool) -> (String, f64) {
         let answer = d.folder().join("a.answer");
         let _ = std::fs::remove_file(&answer);
         std::fs::write(d.folder().join("a.orders"), text).expect("written");
@@ -118,6 +142,9 @@ impl Played<'_> {
             d.beat(self, now);
             if let Ok(said) = std::fs::read_to_string(&answer) {
                 return (said, now);
+            }
+            if so(&self.f) {
+                return (String::new(), now);
             }
             self.f.held(&mut self.held, &desk::flown::Hands::default(), 1.0, EACH);
             // (Each one while a key is held: a tap at the DHD is read as the world is drawn.)
@@ -136,19 +163,7 @@ impl Played<'_> {
 #[test]
 fn the_jumper_is_boarded_from_its_nose_by_one_order() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, -10.0, 1.7, 0.0, 0.0], ..From::default() };
-    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
-    f.settled(&card, &pool, &mut scene).expect("settled");
-    if !f.walks {
-        f.walk();
-    }
-    let held = desk::controls::Held { looking: true, wide: (320, f64::from(f.wide())), ..Default::default() };
-    let folder = std::env::temp_dir().join(format!("stargate-goals-{}", std::process::id()));
-    let mut d = Driver::new(&folder, Some("a test")).expect("driven");
-    let mut p = Played { f, of: (&card, &pool, scene), held, screen: Default::default() };
-    // (The jumper is parked in the first beats.)
-    p.done(&mut d, "wait 0.5");
+    let (mut p, mut d, folder) = opened(&card, &pool, "boards");
     let (said, took) = p.done(&mut d, "sit \"the pilot's seat\"\npower on");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("done 2 of 2") && p.f.pilots() && p.f.ship.as_ref().unwrap().flying.ship.on, "{said}\n{}", p.here(false));
@@ -157,10 +172,37 @@ fn the_jumper_is_boarded_from_its_nose_by_one_order() {
     let (said, took) = p.done(&mut d, "power off\nleave\nuse \"the ramp\"\nwalk \"the DHD\"");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("stopped at 4 of 4") && said.contains("the ramp: up") && said.contains("no way to its DHD") && said.contains("the jumper between"), "{said}");
-    // (Out of it again, to the DHD, its dome pressed: its book open.)
-    let (said, took) = p.done(&mut d, "use \"the ramp\"\nwalk \"the DHD\"\nuse \"the DHD\"\nuse \"the gate\"");
+    // (Out of it again, to the DHD.)
+    let (said, took) = p.done(&mut d, "use \"the ramp\"\nwalk \"the DHD\"");
     println!("{took:.1} s\n{said}");
-    assert!(said.starts_with("stopped at 4 of 4") && said.contains("the address book: open") && said.contains("walked through"), "{said}");
+    assert!(said.starts_with("done 2 of 2"), "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+/// The DHD used, its book open; a world dialled by one order, symbol after symbol; the pilot's seat and the ground before the gate, put there at once;
+/// then into the gate.
+#[test]
+fn a_world_is_dialled_and_the_gate_gone_into_by_one_order_each() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let (mut p, mut d, folder) = opened(&card, &pool, "dials");
+    // (From flying freely by it.)
+    let (said, took) = p.done(&mut d, "walk \"the DHD\"\nkey F6\nuse \"the DHD\"\nuse \"the gate\"");
+    println!("{took:.1} s\n{said}");
+    assert!(said.starts_with("stopped at 4 of 4") && said.contains("the address book: open") && said.contains("the gate is not used"), "{said}");
+    // (Its clock held, the gate takes nothing: told so.)
+    let (said, _) = p.done(&mut d, "dial \"Chulak\"");
+    assert!(said.starts_with("stopped") && said.contains("the clock is held"), "{said}");
+    p.f.paced(sim::clock::Pace::Times(1.0));
+    let (said, took) = p.done(&mut d, "dial \"Chulak\"\ndial \"Chulak\"\nbe \"the pilot's seat\"");
+    println!("{took:.1} s\n{said}");
+    assert!(said.starts_with("done 3 of 3") && said.contains("to Chulak (world 1700000203), ready to go through") && said.contains("it leads there already"), "{said}");
+    assert!(p.f.pilots() && p.f.ship.as_ref().unwrap().flying.ship.drive == 1.0 && p.f.hud_keys().is_some(), "seated, powered, its HUD up: {said}\n{}", p.here(false));
+    let (said, took) = p.done(&mut d, "be \"the gate\"");
+    println!("{took:.1} s\n{said}");
+    assert!(said.starts_with("done 1 of 1") && p.f.walks && !p.f.seated, "{said}\n{}", p.here(false));
+    let (said, took) = p.till(&mut d, "through", |f| f.trip.going());
+    assert!(said.is_empty() && p.f.trip.going() && took < 10.0, "into the gate: {took:.1} s {said}\n{}", p.here(false));
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }

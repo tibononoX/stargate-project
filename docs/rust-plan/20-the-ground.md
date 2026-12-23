@@ -91,7 +91,7 @@ which change nothing one can see.
   and its phase 8 leave how the ground looks wet, puddled and frozen to this plan and keep what stands, the snow, the rivers and the steps. Mended on 2026-12-23.
 - **The weather's wet and snow on what stands** (its part 08) stay the weather's: what falls on a thing. What comes up from the ground onto it (splash,
   dust, drifts at a foot) is this plan's part 8; its part 08 says so.
-- **[The new light](15-the-new-light.md)**: nothing; G6 waits for its p7-03a.
+- **[The new light](15-the-new-light.md)**: nothing; G6 waits for its L3a.
 - **[Better land](08-better-land.md)**, item 10 "new kinds of ground": answered here ([part 5](20-the-ground/05-biome-by-biome.md)); item 12 "things that
   last" keeps the prints, and [part 8](20-the-ground/08-what-stands-and-what-crosses.md) says what they take of the ground.
 - **[The land up close, 16](../land-up-close-plan/16-the-ground-in-relief.md)**: its waiting phase 6 (a finer size) is G10 here, and first dropped.
