@@ -1,5 +1,6 @@
-//! The Nature Viewer's pages of small things (`ascended::families::small`: its mushrooms, its small plants, its stones; docs/ascended-editor-plan/
-//! 04-the-phases.md, A8, A9, A11): what they stand is what the game makes, its own or from the forms as tried.
+//! The Nature Viewer's pages of small things (`ascended::families::small`: its mushrooms, its small plants, its stones, its bushes; docs/
+//! ascended-editor-plan/04-the-phases.md, A8 to A11): what they stand is what the game makes, its own or from the forms as tried.
+use ascended::families::bushes::Bushes;
 use ascended::families::herbs::SmallPlants;
 use ascended::families::little::{Little, Show, laid_out};
 use ascended::families::mushrooms::Mushrooms;
@@ -61,7 +62,7 @@ fn holds<F: Family>(m: &Mapped, game: &[F::Kind]) -> (F::Read, Made<F::Kind>) {
     (read, first)
 }
 
-/// World 3000's mushrooms, its small plants and its stones: the pages' are the game's.
+/// World 3000's mushrooms, its small plants, its stones and its bushes: the pages' are the game's.
 #[test]
 fn the_small_pages_make_what_the_game_makes() {
     let pool = base::jobs::Pool::for_this_computer();
@@ -69,11 +70,12 @@ fn the_small_pages_make_what_the_game_makes() {
     let (_, mushrooms) = holds::<Mushrooms>(&m, &m.mushrooms());
     let (_, plants) = holds::<SmallPlants>(&m, &m.herbs().into_iter().map(|k| k.1).collect::<Vec<_>>());
     let (_, stones) = holds::<Stones>(&m, &m.stones());
-    println!("world 3000: {} mushrooms, {} small plants, {} stones", mushrooms.own.len(), plants.own.len(), stones.own.len());
+    let (_, bushes) = holds::<Bushes>(&m, &m.bushes());
+    println!("world 3000: {} mushrooms, {} small plants, {} stones, {} bushes", mushrooms.own.len(), plants.own.len(), stones.own.len(), bushes.own.len());
 }
 
-/// A form as tried: the page's own kinds are the game's maker's given the same forms (`mushrooms_in`, `herbs_in`, `stones_in`), that form's
-/// changed; its other seeds from the same numbers.
+/// A form as tried: the page's own kinds are the game's maker's given the same forms (`mushrooms_in`, `herbs_in`, `stones_in`,
+/// `shrubs_in`), that form's changed; its other seeds from the same numbers.
 #[test]
 fn a_small_form_tried_is_the_game_s_with_it() {
     let pool = base::jobs::Pool::for_this_computer();
@@ -94,4 +96,6 @@ fn a_small_form_tried_is_the_game_s_with_it() {
     assert!(b.own == forms::flora::herbs::herbs_in(3000, &r.grounds, &r.world, &s.herbs) && b.kinds[0].tall > a.kinds[0].tall, "the small plants");
     let (r, s, a, b) = tried::<Stones>(&m, "bands", vec![1.0]);
     assert!(b.own == forms::rocks::kinds::stones_in(3000, &r.grounds, &s.rocks) && b.kinds[0] != a.kinds[0], "the stones");
+    let (r, s, a, b) = tried::<Bushes>(&m, "tall", vec![7.0, 8.0]);
+    assert!(b.own == forms::flora::shrubs::shrubs_in(3000, &r.grounds, &r.world, &s.shrubs) && b.kinds[0].tall > a.kinds[0].tall, "the bushes");
 }

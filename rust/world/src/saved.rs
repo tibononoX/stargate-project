@@ -8,6 +8,7 @@ use ::forms::flora::culms::{Bamboos, FORMS as BAMBOOS};
 use ::forms::flora::fungi::{Fungi, RANGES as FUNGI};
 use ::forms::flora::herbs::{Herbs, RANGES as HERBS};
 use ::forms::flora::ribbed::{Columns, FORMS as COLUMNS};
+use ::forms::flora::shrubs::{RANGES as SHRUBS, Shrubs};
 use ::forms::rocks::families::{RANGES as ROCKS, Rocks};
 
 use crate::numbers::cacti_rows::{COLUMN_NAMES, COLUMN_ROWS, LOW_NAMES, LOW_ROWS, column_numbers, column_with, low_numbers, low_with};
@@ -15,7 +16,7 @@ use crate::numbers::family_rows as rows;
 use crate::numbers::grass::{FORM_ROWS, FORMS, Form, Forms, NAMES};
 
 /// Each family's things as they are made: the grass's forms, the column cacti's, the low cacti's (A6), the bamboos', the mushrooms', the small
-/// plants', the stones' rocks, what climbs its trees.
+/// plants', the stones' rocks, what climbs its trees, the bushes'.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Saved {
     pub grass: Forms,
@@ -26,9 +27,10 @@ pub struct Saved {
     pub herbs: Herbs,
     pub rocks: Rocks,
     pub climbers: Climbing,
+    pub shrubs: Shrubs,
 }
 /// The code's own, nothing saved over it.
-pub static CODE: Saved = Saved { grass: FORMS, columns: COLUMNS, lows: RANGES, bamboos: BAMBOOS, fungi: FUNGI, herbs: HERBS, rocks: ROCKS, climbers: CLIMBING };
+pub static CODE: Saved = Saved { grass: FORMS, columns: COLUMNS, lows: RANGES, bamboos: BAMBOOS, fungi: FUNGI, herbs: HERBS, rocks: ROCKS, climbers: CLIMBING, shrubs: SHRUBS };
 impl Default for Saved {
     fn default() -> Saved {
         CODE.clone()
@@ -39,7 +41,7 @@ pub fn file_of(thing: &str) -> String {
     thing.chars().filter(|c| *c != '\'').map(|c| if c == ' ' { '-' } else { c }).collect()
 }
 /// The families the game saves, and each one's things by name.
-pub const FAMILIES: [(&str, &[&str]); 8] = [
+pub const FAMILIES: [(&str, &[&str]); 9] = [
     ("grass", &NAMES),
     ("column-cacti", &COLUMN_NAMES),
     ("low-cacti", &LOW_NAMES),
@@ -48,6 +50,7 @@ pub const FAMILIES: [(&str, &[&str]); 8] = [
     ("small-plants", &rows::HERB_NAMES),
     ("stones", &rows::ROCK_NAMES),
     ("climbers", &rows::CLIMBER_NAMES),
+    ("bushes", &rows::BUSH_NAMES),
 ];
 /// A family's rows, each number of its things in order (`Saved::of`'s): grass's forms' (`numbers::grass::FORM_ROWS`), the cacti's
 /// (`numbers::cacti_rows`), the others' (`numbers::family_rows`).
@@ -61,6 +64,7 @@ pub fn rows_of(family: &str) -> &'static [Row] {
         "small-plants" => rows::HERB_ROWS,
         "stones" => rows::ROCK_ROWS,
         "climbers" => rows::CLIMBER_ROWS,
+        "bushes" => rows::BUSH_ROWS,
         _ => &[],
     }
 }
@@ -124,6 +128,7 @@ impl Saved {
             "small-plants" => laid(&mut self.herbs, rows::herb_with, its, numbers),
             "stones" => laid(&mut self.rocks, rows::rock_with, its, numbers),
             "climbers" => laid(&mut self.climbers, rows::climber_with, its, numbers),
+            "bushes" => laid(&mut self.shrubs, rows::bush_with, its, numbers),
             _ => vec![format!("{family}: its numbers are laid nowhere")],
         }
     }
@@ -139,6 +144,7 @@ impl Saved {
             "small-plants" => rows::herb_numbers(&self.herbs[k]),
             "stones" => rows::rock_numbers(&self.rocks[k]),
             "climbers" => rows::climber_numbers(&self.climbers[k]),
+            "bushes" => rows::bush_numbers(&self.shrubs[k]),
             _ => return None,
         })
     }
