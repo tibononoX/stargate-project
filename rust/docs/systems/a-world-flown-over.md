@@ -16,6 +16,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/tour.rs`
 - `desk/src/pops.rs`
 - `desk/src/scales.rs`
+- `desk/src/views.rs`
 - `desk/src/reference.rs`
 - `desk/src/live.rs`
 - `desk/src/pool.rs`

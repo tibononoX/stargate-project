@@ -93,6 +93,7 @@ pub mod tripping;
 pub mod tunnelled;
 pub mod turfed;
 pub mod underfoot;
+pub mod views;
 pub mod walking;
 pub mod whereabouts;
 pub mod tour;
