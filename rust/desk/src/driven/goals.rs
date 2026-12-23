@@ -76,8 +76,9 @@ impl Going {
         self.last = now;
         let mut went = self.stepped(p, held, (now, dt));
         if let Poll::Ready(Ok(said)) = &mut went {
-            for high in &self.jumps {
-                *said += &format!("{}he had to jump up {high:.2} m, too high to step up", if said.is_empty() { "" } else { "; " });
+            if let Some(high) = self.jumps.iter().copied().reduce(f64::max) {
+                let tries = if self.jumps.len() > 1 { format!(", in {} jumps", self.jumps.len()) } else { String::new() };
+                *said += &format!("{}he had to jump up {high:.2} m, too high to step up{tries}", if said.is_empty() { "" } else { "; " });
             }
         }
         if matches!(went, Poll::Ready(Err(_))) {
