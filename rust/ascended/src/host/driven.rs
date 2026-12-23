@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::task::Poll;
 use std::time::{Duration, Instant};
 
-use desk::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, behind, by_gate, over, windows_own};
+use desk::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, round, windows_own};
 use egui::Event;
 use ui::told::{Screen, asked};
 use winit::dpi::PhysicalPosition;
@@ -185,12 +185,26 @@ impl Drives for Playing<'_> {
             return Err("the DHD or its address book has the mouse now".into());
         }
         if !v.keyed {
-            return Err("the view has not the keys: click in it first".into());
+            return Err("the view has not the keys".into());
         }
         Ok(Facing { by: (!v.caught).then_some((Button::Right, middle)), ..over::facing(&v.flown, w) })
     }
     fn toward(&self, name: &str) -> Result<[f64; 2], String> {
         by_gate::toward(&self.program.views.as_ref().ok_or(NOT_THERE)?.seen().flown, name)
+    }
+    fn catches(&self) -> Result<Option<[f64; 2]>, String> {
+        let views = self.program.views.as_ref().ok_or(NOT_THERE)?;
+        let v = views.seen();
+        let [l, t, w, h] = v.rect.ok_or("no view is shown: another tab is before it")?;
+        // (Turned by a button held, once the view has the keys; one turned round its spot, always.)
+        Ok((v.orbit.is_none() && !v.keyed && !views.waits()).then(|| [f64::from(l) + 0.5 * f64::from(w), f64::from(t) + 0.5 * f64::from(h)]))
+    }
+    fn states(&self) -> Vec<State> {
+        let Some(views) = &self.program.views else { return Vec::new() };
+        let v = views.seen();
+        let shown = [("the view".to_string(), views.shown.name().to_string()), ("the tab in front".into(), self.program.layout.front.name().into())];
+        let world = if v.orbit.is_some() { Vec::new() } else { round::states(&v.flown) };
+        shown.into_iter().chain(world).collect()
     }
     fn waits(&self) -> Option<String> {
         let p = &*self.program;
@@ -199,12 +213,12 @@ impl Drives for Playing<'_> {
         let plants = || v.stood.waits().map(|_| "its plants to be stood".to_string());
         views.loading().map(|l| over::loads(&l)).or_else(|| over::waits(&v.flown)).or_else(plants)
     }
-    fn here(&mut self) -> String {
+    fn here(&mut self, all: bool) -> String {
         let p = &mut *self.program;
         let Some(views) = &mut p.views else { return NOT_THERE.into() };
         let shown = format!("the view: {}; the tab in front: {}\n", views.shown.name(), p.layout.front.name());
         let v = views.seen();
-        shown + &self.seen.over.told(&v.flown, p.caught.on)
+        shown + &self.seen.over.told(&v.flown, p.caught.on, all)
     }
     fn does(&mut self, order: &Order, first: bool) -> Poll<Result<String, String>> {
         let p = &mut *self.program;

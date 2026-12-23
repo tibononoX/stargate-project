@@ -9,8 +9,10 @@ use world::other_world::Which;
 use super::{Facing, Order};
 use crate::flown::Flown;
 
-/// An eye put somewhere waits so many frames at the most for its ground to be read there.
+/// An eye put somewhere waits so many frames at the most for its ground to be read there. From so high, m, no ground is read: a few frames, then it is
+/// there all the same.
 const LANDS: u32 = 3600;
+const NO_GROUND: (f64, u32) = (60_000.0, 90);
 
 /// What it is asked from one frame to the next.
 #[derive(Default)]
@@ -44,6 +46,10 @@ impl Over {
                 }
                 match f.landing {
                     None => done(),
+                    Some(_) if *high >= NO_GROUND.0 && self.frames > NO_GROUND.1 => {
+                        f.landing = None;
+                        Poll::Ready(Ok("so high over the sea: no ground is read from there".into()))
+                    }
                     Some(_) if self.frames > LANDS => wrong("its ground there was never read"),
                     Some(_) => Poll::Pending,
                 }
@@ -59,31 +65,24 @@ impl Over {
         })
     }
 
-    /// Where one is and what one does there: the developer's panel's own lines, then the gate, its DHD and the jumper by where one looks. `caught`: the
-    /// mouse turns the view.
-    pub fn told(&self, f: &Flown, caught: bool) -> String {
+    /// Where one is, what one does there, what stands round one (`round.rs`); `all`: the developer's panel's own lines after them. `caught`: the mouse
+    /// turns the view.
+    pub fn told(&self, f: &Flown, caught: bool, all: bool) -> String {
         use ui::DevLine::{Head, Row};
         let here = &self.here;
         let mut out = format!("{}, hour {:.2}", here.world, here.hour.unwrap_or(0.0));
         if let Some([lat, lon, high]) = here.on {
             out += &format!(", at {lat:.4},{lon:.4}, {high:.1} m over the ground");
         }
-        out += match (f.seated, f.walks, f.pilots()) {
-            _ if f.trip.going() => "\nin the wormhole, on the way to the other gate",
-            (true, _, true) => "\nsat where the jumper is flown from",
-            (true, ..) => "\nsat in the jumper",
-            (_, true, _) => "\non foot",
-            _ => "\nflying freely (F6: on foot)",
-        };
-        out += if caught { ", the mouse turns the view" } else { ", the mouse free" };
-        for line in here.dev.iter().flatten() {
+        out += &super::round::told(f, caught);
+        for line in here.dev.iter().flatten().filter(|_| all) {
             match line {
                 Row(name, _) if matches!(*name, "World" | "Where" | "The gate" | "Ground") => {}
                 Row(name, value) => out += &format!("\n{name}: {value}"),
                 Head(_) | ui::DevLine::Graph(..) => {}
             }
         }
-        out + &super::by_gate::told(f)
+        out
     }
 }
 
