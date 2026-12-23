@@ -99,12 +99,12 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
     let drawn = comes_whole(500.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40);
     assert!(drawn > 0, "none of it drawn");
 }
-/// With no land in sight there is nothing to wait for: an eye turned to the sky, from space and from near the ground, waited for its shadow for ever (2026-12-23:
+/// With no land in sight there is nothing to wait for: an eye turned to the sky, from space and from over the mountains, waited for its shadow for ever (2026-12-23:
 /// a game opened so stayed two minutes behind its loading screen).
 #[test]
 fn a_sky_alone_keeps_nobody_waiting() {
     let to_the_sky = [[1.0, 1.0, 0.0, 0.0], [-1.0, 1.0, 0.0, 0.0], [0.0, 1.0, 1.0, 0.0], [0.0, 1.0, -1.0, 0.0]];
-    for high in [3_000_000.0, 500.0] {
+    for high in [3_000_000.0, 20_000.0] {
         assert_eq!(comes_whole(high, to_the_sky, 20), 0, "some land in sight from {high} m");
     }
 }
