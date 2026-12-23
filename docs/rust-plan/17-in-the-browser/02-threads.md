@@ -27,6 +27,18 @@ On a computer the game makes its world on its other threads: 6 while one plays, 
 **The game whole in a Worker** (its frame too, on a canvas handed over) would let it wait on locks, and a long frame would not hold the page. It costs more: the window's library (winit) knows only the page's thread, so every key and mouse move would be handed over by us.
 Not first: looked at again if the first way still holds the page.
 
+## What they bring, measured
+
+A small page of ours, built by the second compiler, 2026-12-23, in Edge, 16 threads at once, other sessions at work beside: 256 jobs of sums and some memory, the same answer each time.
+
+| Done by | Time | As fast as alone |
+|---|---|---|
+| The page's own thread | 8.2 s | 1 |
+| 6 Workers | 1.6 s | 5.0 |
+| 14 Workers | 1.1 s | 7.2 |
+
+The Workers are up in some 30 ms. The page's thread was still held 265 to 306 ms once while they worked, though it had nothing to do: why is not known yet, and it is to be found before frames depend on it.
+
 ## How it is written
 
 On the branch `claude/browser-threads`, 2026-12-23, not built yet:
