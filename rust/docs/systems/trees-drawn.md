@@ -2,7 +2,7 @@
 
 ## Job
 
-A world's trees on the card and in the picture: each tree of its pool (a kind at an age) at two levels, those standing in view drawn by their corners on the land's colour, lit and painted by today's own shaders.
+A world's trees on the card and in the picture: each tree of its pool (a kind at an age) at two levels, those standing in view drawn by their corners before the land's colour (left out under them: [the frame list](frame-list.md)), lit and painted by today's own shaders.
 **Not its job**: growing and meshing a tree ([a tree grown](a-tree-grown.md), [meshed](a-tree-meshed.md)); where trees stand ([where things stand](where-things-stand.md)); where the sun's maps are and when they are drawn again ([a moment](a-moment.md): `world::moment::suns`).
 
 ## Owns

@@ -11,6 +11,8 @@ use crate::times::Times;
 
 /// What the coarsest pieces are marked by besides.
 const COARSE: u32 = 0x80;
+/// What the gate marks its own by: no land's mark (their lowest bit is 1), nor what else stands there (0).
+const OF_THE_GATE: u32 = 2;
 
 /// Which of the land's pieces: the near ones are drawn by a program of their own where an edge crosses.
 #[derive(Clone, Copy, PartialEq)]
@@ -224,6 +226,7 @@ impl Scene {
             }
             "gate" => {
                 if self.with(p, base, None).is_some() {
+                    p.set_stencil_reference(OF_THE_GATE);
                     self.gate.draw(p);
                 }
             }
@@ -245,6 +248,7 @@ impl Scene {
             }
             "gateLines" => {
                 if self.with(p, base, None).is_some() {
+                    p.set_stencil_reference(0);
                     self.gate.cut(p);
                 }
             }

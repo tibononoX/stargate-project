@@ -86,17 +86,18 @@ const fn drawn(name: &'static str, programs: &'static [&'static str], reads: &'s
     Pass { name, programs, reads, into: Into::Colours { colours, depth, one: None }, when: When::Always }
 }
 
-/// A frame, in its order. The marks: 1 the land, then 1 and a tile's kind above it.
+/// A frame, in its order. The marks: 1 the land, then 1 and a tile's kind above it; 2 the gate, 0 what else stands before the land.
 pub const FRAME: &[Pass] = &[
     Pass { when: When::Climbing, ..drawn("air", &["air"], &[], &[(Res::FarAir, true)], None) },
     drawn("pack", &["pack"], &[], &[(Res::Packed, true), (Res::OneOverW, true)], Some((Res::Depth, Deep::New))),
     drawn("coarse", &["coarse"], &[Res::Packed], &[(Res::Normal, true)], Some((Res::Depth, Deep::Read))),
     Pass { name: "sort", programs: &["sort"], reads: &[Res::Packed, Res::Depth], into: Into::Lists(&[Res::Tiles, Res::Drawn, Res::Burning]), when: When::Always },
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
-    drawn("colour", &["colour"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
-    // (What lies among the trees, by its model's corners, on the land's colour.)
-    drawn("things", &["gate", "gateLines", "dhd", "person", "ship", "things", "stones", "plant", "specks", "sownFar", "stoneFar", "blades", "cards"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
-    // (The trees by their corners, on the land's colour: where they are the nearest.)
+    // (What stands on the land first, the land's colour after, only where none of it is nearer: each clears the land's mark where it is drawn, so ground
+    // under trees, grass or the jumper is never worked out. None of it is laid over what is there: the same picture in either order.)
+    // (What lies among the trees, by its model's corners.)
+    drawn("things", &["gate", "dhd", "person", "ship", "things", "stones", "plant", "specks", "sownFar", "stoneFar", "blades", "cards"], &[Res::FarAir], &[(Res::Colour, true)], Some((Res::Depth, Deep::On))),
+    // (The trees by their corners: where they are the nearest.)
     // (Their depth alone first, then lit where theirs is the nearest: each pixel once, however many leaves lie behind it.)
     // (A world's own things the same, its bushes' leaves as thick.)
     drawn("early", &["trees_early", "sown_early"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On))),
@@ -106,6 +107,8 @@ pub const FRAME: &[Pass] = &[
     // (Those farther still, each a dot as wide as it is seen, off its small pictures; groups of them in one farther yet.)
     // (Then, all that stands drawn, how much of the sun's disc it leaves seen: read a frame or two later.)
     drawn("dots", &["dots", "sunseen"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    // (The gate's lines after it, laid over their stone as much as they cover.)
+    drawn("colour", &["colour", "gateLines"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Another world's land first, where its own scene drew it nearer than all this one's: the sky then only where neither drew anything.)
     drawn("sky", &["others", "sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view; then the jumper's

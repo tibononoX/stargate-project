@@ -29,6 +29,7 @@ Door sum: `e4620535`
 - `life` tells from which pass to which a thing is in use: two alike that never are at once lie in one memory (`places`); after its last use it is not kept.
 - `frame.rs` opens each pass by what the list says, then draws its programs: the land's pieces, a triangle over the window, or squares the card counted itself.
 - `layers.rs`: the frame's programs by family, 16 layers (land, gate, DHD, person, jumper, rocks, plants, far things, grass near and far, trees near, with their depth first, and far, the world beside, the sky, the wormhole, the sun in the eye), each hidden by a bit (`Scene::hide`; the Ascended Editor's Light and layers, A4; the game hides none): a hidden one's programs draw nothing, their passes begun and ended all the same, no memory asked, no program made again. The air, the land's lists, the sun's disc seen, the northern lights from above, smoothing, the HUD, the last frame kept and the screen belong to none (`NONE`).
+- The land's corners come first (its depth, its marks), its colour late: what stands on it (the gate, the jumper, stones, grass, the trees near and far) is drawn between, and clears the land's mark wherever it is the nearest (`programs::deep`), so the ground under it is never worked out (2026-12-23; the owner's rule: what the player cannot see is not drawn). The gate's lines, laid over their stone, come after.
 - `Times`: two marks a pass (the jumper's hologram's too), read some frames later, never waited for.
 
 ## What is modular
@@ -39,6 +40,7 @@ A pass: [its recipe](../recipes/a-pass.md). What a pass makes: a line in `Res`, 
 
 - A pass reads only what an earlier one made: `each_pass_reads_what_is_already_made`.
 - A pass says all that its programs read, and no more: `each_pass_says_what_its_programs_read`.
+- Whatever is drawn before the land's colour takes the place of what is there, never laid over it, and clears its mark: `the_land_is_left_out_under_what_stands_on_it`.
 - A pass nobody reads does not run: `a_pass_nobody_reads_does_not_run`.
 - What shares memory is never in use at once: `what_is_never_in_use_at_once_shares_its_memory`.
 - A frame, once loaded, asks for no memory of its own: `a_frame_asks_for_no_memory`.
