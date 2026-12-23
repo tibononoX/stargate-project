@@ -67,7 +67,7 @@ fn main() {
     let Some(file) = told("shot") else { return window::run(place, shown) };
     let point = told("point").and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))));
     let mut reader = Reader::default();
-    reader.want = Want { folders: if page == Page::Branches { usize::MAX } else { 0 }, runs: (page == Page::Telemetry).then_some(shown.span) };
+    reader.ask(Want { folders: if page == Page::Branches { usize::MAX } else { 0 }, runs: (page == Page::Telemetry).then_some(shown.span) });
     let view = reader.look(&place, now()).unwrap_or_default();
     if let Some(run) = told("run") {
         let of = view.runs.iter().flat_map(|r| &r.each).map(|r| r.run.path.to_string_lossy().into_owned()).find(|p| p.contains(&run));

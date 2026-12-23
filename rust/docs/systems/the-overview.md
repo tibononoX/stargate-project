@@ -30,7 +30,7 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 
 **Door**: `overview`, the window. `tools/overview.ps1`, from `rust/`: builds it in a turn and copies it to `stargate-build/overview`, beside the repository, where it is opened from; `-Shortcut` puts its shortcut on the desktop, `-Open` opens it. `--shot=<file.ppm>` with `--page=sessions|turns|plans|branches|issues|telemetry`, `--size=`, `--all`, `--plan=<name, _ for a space>`, `--phase=<its place>`, `--menu=n`, `--ticket=n`, `--new`, `--branch=<name or commit>`, `--run=<part of its file's way>`, `--span=<its place in the menu>`, `--point=x,y`: one page in a picture, no window opened. `--time`: how long a look and a picture take, in `overview-time.txt`. `--tickets --who=<short name>`: the bugs of the docs that are none yet, made tickets; one that is already is left as it is. `--repo=<folder>`: another repository. What nothing else says is told by [scripts/tell.mjs](../../../scripts/tell.mjs), and a session's tickets are written by [scripts/issue.mjs](../../../scripts/issue.mjs) ([WORKFLOW](../../../docs/WORKFLOW.md), 8).
 
-Door sum: `bec349e3`
+Door sum: `1734302d`
 
 ## In and out
 
@@ -77,7 +77,7 @@ A run from before those logs is told from its report's last lines: its frames an
 - A plan is what its pages say, phase by phase: `a_plan_is_read_from_the_pages_its_row_links_each_phase_as_they_say_it_stands`; each one named has its phases on the page it links: `every_plan_named_in_the_docs_has_its_phases`; `files_asked_of_git_together_come_apart_by_their_lengths`.
 - The "?" says what concerns the page shown, short enough to hold in a tip: `what_a_page_says_of_itself_is_short`.
 - A run is read as it is written, a line cut short waiting for its end: `a_run_of_the_game_is_read_from_its_log_as_it_is_written`; one goes on until it says nothing more: `a_run_goes_on_until_it_says_nothing_more`; a late frame is told by the part that made it: `a_late_frame_is_told_by_the_part_that_made_it`; a pass added to the game's frame needs its words here: `every_pass_of_a_frame_has_plain_words`.
-- The stutters are told by the slowest frames, and what is not known is not told: `the_slowest_frames_tell_of_the_stutters`; runs together weigh the frames each drew: `the_runs_of_a_time_are_told_together`; a rate has the owner's own colours: `a_rate_has_its_colour`. A run outlives its checkout: `a_run_of_the_game_is_read_from_its_log_as_it_is_written`. What another program is told holds no path and no address: `what_leaves_the_computer_holds_no_path_nor_address`.
+- The stutters are told by the slowest frames, and what is not known is not told: `the_slowest_frames_tell_of_the_stutters`; runs together weigh the frames each drew: `the_runs_of_a_time_are_told_together`; a rate has the owner's own colours: `a_rate_has_its_colour`; another time picked is told at once: `what_is_asked_for_is_said_at_the_next_look`. A run outlives its checkout: `a_run_of_the_game_is_read_from_its_log_as_it_is_written`. What another program is told holds no path and no address: `what_leaves_the_computer_holds_no_path_nor_address`.
 - One plan is pinned at a time: `one_plan_is_pinned_at_a_time`; the first page shows it, else the one followed: `the_first_page_shows_the_plan_pinned_else_the_one_followed`.
 - What is told changes the plan as it was brought: `what_is_told_changes_the_plan_as_brought`.
 - What stops a session waits first: `what_stops_a_session_waits_first_then_questions_then_things_to_try_then_the_stopped`; a session is at work, in line or quiet by what it does: `a_session_is_at_work_in_line_or_quiet_by_what_it_does`.
@@ -103,7 +103,7 @@ Set first, then measured on the owner's computer (16 threads, 2560 by 1440), 202
 | put away, or covered | under 0.01 % of the processor | 0.004 % (31 ms in 55 s) |
 | seen, at rest | under 0.05 % | 0.03 to 0.04 %, by the page; the first version, without the computer watched, 0.01 % |
 | the turns' page, the computer live on it | under 0.3 % | 0.18 % |
-| the telemetry's page | under 0.1 % | 0.07 % |
+| the telemetry's page | under 0.1 % | 0.05 % |
 | the mouse moved over it without a stop | not set | 0.5 %, 8 % of one thread |
 | memory of its own | under 60 MB | 32 MB put away, 39 to 45 seen |
 | on the graphics card | none | none |

@@ -40,7 +40,7 @@ pub struct Want {
 /// Everything read, each kept until its own next look.
 #[derive(Default)]
 pub struct Reader {
-    pub want: Want,
+    want: Want,
     written: written::Reading,
     clock: Clock,
     looked: [i64; 3],
@@ -70,6 +70,10 @@ fn taken<T: PartialEq>(old: &mut T, new: T) -> bool {
 }
 
 impl Reader {
+    /// What is wanted from now on: said at the next look, whether anything new was read or not.
+    pub fn ask(&mut self, want: Want) {
+        (self.want, self.said) = (want, 0);
+    }
     /// What is shown, now; none, with nothing new read and no time to say again.
     pub fn look(&mut self, place: &Place, now: i64) -> Option<View> {
         // (A little early rather than a whole beat late.)
@@ -155,7 +159,10 @@ pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
             }
         }
         match ask.recv_timeout(Duration::from_millis(BEAT as u64)) {
-            Ok(want) => (reader.want, looked) = (want, 0),
+            Ok(want) => {
+                reader.ask(want);
+                looked = 0;
+            }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }

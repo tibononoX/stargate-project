@@ -389,6 +389,33 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
     assert_eq!(std::fs::read_to_string(&kept).expect("still there"), page);
 }
 
+/// Another time picked, or its page opened: said at once, though nothing new was read.
+#[test]
+fn what_is_asked_for_is_said_at_the_next_look() {
+    use overview::read::place::Place;
+    use overview::reader::{Reader, Want};
+    use overview::view::runs::Span;
+    let f = Folder::new("asked");
+    let file = |n: &str| f.0.join(n);
+    let place = Place {
+        repo: f.0.clone(),
+        turns: file("turns"),
+        told: file("told"),
+        issues: file("issues"),
+        pasted: file("pasted"),
+        runs: file("runs.jsonl"),
+        app: file("app"),
+        records: file("records"),
+    };
+    let (mut reader, now) = (Reader::default(), overview::clock::now());
+    assert!(reader.look(&place, now).is_some_and(|v| v.runs.is_none()), "nobody asks for the runs");
+    assert!(reader.look(&place, now + 10).is_none(), "nothing new");
+    for span in [Span::Week, Span::Today] {
+        reader.ask(Want { runs: Some(span), ..Want::default() });
+        assert_eq!(reader.look(&place, now + 20).and_then(|v| v.runs).map(|r| r.span), Some(span));
+    }
+}
+
 /// How many frames a second the slowest of them make: a hundredth, a thousandth, one at least; the share of them in each step.
 #[test]
 fn the_slowest_frames_tell_of_the_stutters() {
