@@ -247,8 +247,7 @@ impl Told {
                 }
                 "--at" => {
                     let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
-                    t.from.on = Some(all.try_into().map_err(|_| wrong())?);
-                    t.fly = true;
+                    (t.from.on, t.fly) = (Some(all.try_into().map_err(|_| wrong())?), true);
                 }
                 "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
