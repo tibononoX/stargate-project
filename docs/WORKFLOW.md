@@ -102,7 +102,9 @@ Two or three that build. More only for what builds nothing: research, plans, wri
   persistent, I'll refer to them when needed"): **Tool - Ascended Editor** (`ascended-editor`), the editor and the orders that drive an open copy; **Tool - Overview app** (`overview`), the owner's
   overview. And **Doc - Research and plans** (`doc`; the owner, the same day: "another permanent one for Documentation "Doc" tag, it'll be the main session to do researches and plan stuff
   ahead"): what the owner wants looked into or planned goes there; it writes the plan, another session builds it. It keeps the docs in order and the journal's day; a plan being built is kept true by its
-  own session (8). Once their work in hand is done the editor, the overview and the docs' session rest, and begin nothing new until the owner asks, or a note about what is theirs. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
+  own session (8). It supervises **Doc - High Intensity** (`high-intensity`; the owner, the same day: "Create a "High Intensity" sub-session that you'll supervise to run Fable 5.2 at High efforts
+  for deep thorough researches", then "It'll be persistent too"): the long, thorough research, one subject at a time, handed to it by `doc` alone, which checks what comes back before `merging` is told.
+  Once their work in hand is done the editor, the overview and the two docs' sessions rest, and begin nothing new until the owner asks, or a note about what is theirs. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
   takes its place and its short name. All others last as long as their goal.
 - **Its end** (the same day: "when a sub-session's work is completed and checked, have it deleted to save space and declutter"): once its work is merged and checked, the merging
   session tells Stargate Galaxy, which has it deleted, its folder and its branch with it. It cannot be undone, so the merging session first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does
