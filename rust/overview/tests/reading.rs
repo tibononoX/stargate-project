@@ -402,7 +402,7 @@ fn a_plan_is_told_as_a_branch_has_it_before_it_is_merged() {
     let told = said();
     assert_eq!(told[..3], early);
     assert_eq!(told[3..].iter().map(|t| (t.0.as_str(), t.1.as_str())).collect::<Vec<_>>(), [("The reef", "1"), ("The reef", "2")]);
-    assert_eq!(overview::read::git::Reading::default().read(&repo).plans[1].early, true, "a new one, told as such");
+    assert!(overview::read::git::Reading::default().read(&repo).plans[1].early, "a new one, told as such");
     // The trunk goes on meanwhile: the branch's old word for that step takes nothing back.
     git(&["checkout", "-q", "rust-conversion"]);
     write(&index(""), &sea("seen", "**Done**", ""));
