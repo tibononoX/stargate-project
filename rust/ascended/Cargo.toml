@@ -14,6 +14,7 @@ egui = { version = "0.38", default-features = false }
 egui_tiles = { version = "0.19.0", default-features = false }
 forms = { path = "../forms" }
 frames = { path = "../frames" }
+make = { path = "../make" }
 packet = { path = "../packet" }
 rules = { path = "../rules" }
 sim = { path = "../sim" }

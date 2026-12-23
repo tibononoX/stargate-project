@@ -42,6 +42,9 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
+  ground \"Sand\" [\"Low sun\" \"10 m\" \"A slope\" B]   the editor's Texture Viewer, that kind, all else as those words of its tab's say (a light, a
+                    distance, a shape, what is shown, a kind it meets, propositions by their letters, today's): done once it is drawn
+  grounds \"Sand\" sand.png [today's B]   that kind by each light, at each distance and shape, today's beside its propositions (or those named), in one
   close             the program closed";
 
 /// A place of the window: px, or what is so named (which of several, from 1).
@@ -113,6 +116,9 @@ pub enum Order {
     Be(String),
     Hour(f64),
     State(PathBuf),
+    /// The Ascended Editor's Texture Viewer shown, as its dropdowns' words say; its pictures of a kind, in one.
+    Ground(Vec<String>),
+    Grounds(Vec<String>, PathBuf),
     Close,
 }
 
@@ -145,6 +151,9 @@ struct Words {
     all: std::iter::Peekable<std::vec::IntoIter<(String, bool)>>,
 }
 impl Words {
+    fn rest(&mut self) -> Vec<String> {
+        self.all.by_ref().map(|w| w.0).collect()
+    }
     fn number(&mut self) -> Option<f64> {
         let v = self.all.peek().filter(|w| !w.1).and_then(|w| w.0.parse::<f64>().ok()).filter(|v| v.is_finite())?;
         self.all.next();
@@ -275,6 +284,11 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         }
         "hour" => Order::Hour(w.needed("which hour")?),
         "state" => Order::State(w.text("which file")?.into()),
+        "ground" => Order::Ground(w.rest()),
+        "grounds" => {
+            let (kind, to) = (w.text("which kind")?, w.text("into which file")?);
+            Order::Grounds([vec![kind], w.rest()].concat(), to.into())
+        }
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
     };
@@ -452,6 +466,8 @@ mod tests {
             ("go 25.871,41.296", Order::Go([25.871, 41.296], 60.0)),
             ("hour 14.5", Order::Hour(14.5)),
             ("state page.json", Order::State("page.json".into())),
+            ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
+            ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("close", Order::Close),
         ] {
             assert_eq!(one(line), order, "{line}");

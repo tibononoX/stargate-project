@@ -28,6 +28,17 @@ impl Shooting {
         }
         Some(self.done.take().map_or(Poll::Pending, Poll::Ready))
     }
+    /// A picture that is not the window's, sent to the card already: written, and kept by its name for a sheet.
+    pub fn of(&mut self, card: &Card, picture: &wgpu::Texture, name: &str, to: &Path) -> Result<String, String> {
+        let p = read(card, picture, None)?;
+        self.kept.keep(name, &p);
+        written(&p, to)
+    }
+    /// Those kept in one, so wide, px, so many across.
+    pub fn sheet(&mut self, to: &Path, [wide, across]: [u32; 2]) -> Result<String, String> {
+        let (sheet, _) = self.kept.sheet_of(wide, Some(across)).ok_or("no picture was taken")?;
+        written(&sheet, to)
+    }
     /// A frame about to be shown, all of it sent to the card: its picture written if it was asked for. `view`: where the view is in it, px (left, top,
     /// width, height).
     pub fn taken(&mut self, card: &Card, picture: &wgpu::Texture, view: Option<[u32; 4]>) {

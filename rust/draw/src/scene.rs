@@ -329,6 +329,16 @@ impl Scene {
     pub fn bytes(&self) -> [u64; 2] {
         [self.data.bytes, self.pictures.bytes]
     }
+    /// What a program of no frame's list is bound to (`alone.rs`): this view's numbers and pictures, some others in the place of those by their names.
+    pub fn lent(
+        &self,
+        device: &wgpu::Device,
+        (label, layout, binds): (&str, &wgpu::BindGroupLayout, &[crate::bound::Bind]),
+        numbers: &[(&str, &wgpu::Buffer)],
+        but: &[(&str, &wgpu::TextureView)],
+    ) -> Result<wgpu::BindGroup, String> {
+        Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers, but }.group(device, label, layout, binds)
+    }
     /// The view as it was last drawn, its first row the lowest.
     pub fn picture(&self) -> &wgpu::Texture {
         &self.pictures.view
