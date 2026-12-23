@@ -459,6 +459,11 @@ impl Running {
         // (At the jumper's controls, the use key held with a display out: the cursor, to pick its rows.)
         let cursor = !a.holds && self.flown.as_ref().is_some_and(Flown::hud_cursor);
         self.caught.keep(&self.window, if tunnel { self.screened.ui.holds() } else { a.holds || dhd || cursor });
+        if self.caught.let_go(&self.window) {
+            for down in [true, false] {
+                self.keyed(KeyCode::Escape, (down, false), None);
+            }
+        }
         if let Some(f) = &mut self.flown {
             let s = self.window.inner_size();
             f.hud_pointer(cursor.then(|| [self.caught.at[0] * f64::from(s.width), self.caught.at[1] * f64::from(s.height)]));

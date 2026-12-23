@@ -396,6 +396,7 @@ impl Flown {
         }
         // (His flashlight or the jumper's headlight, from the eye the frame is drawn from: `torch.rs`.)
         self.torch_beat(scene, &card.queue, s);
+        self.over.land.lacks = scene.lacks_land();
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
@@ -404,7 +405,9 @@ impl Flown {
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
-        self.drawn = matches!(there, Ok(true));
+        // (A page's programs come one by one behind the loading screen: a frame that lacks one is not drawn, whatever else of it is there. Its world
+        // came sooner than they did, and it was black till the last: 2026-12-23.)
+        self.drawn = matches!(there, Ok(true)) && !scene.lacks(true);
         // (Its programs another draws for, now that nothing waits for them: two at a time, or they had taken every one of the jobs' threads.)
         if !self.settles() {
             scene.programs.more(pool, 2);

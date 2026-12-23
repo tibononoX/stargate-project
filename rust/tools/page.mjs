@@ -1,11 +1,13 @@
 // The game in a page, opened once in a browser of its own and given orders, then closed (rust/docs/systems/the-page.md): what `drive.mjs` is to desk.
-//   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] [--driven] orders...
+//   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] [--driven] [--pads] [--lock] orders...
 //   node tools/page.mjs --to=<out> orders...   more of them to one that is at its order 'more', answered here
 // In a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=pictures --for="..." -- node tools/page.mjs ...
 // Orders, each in quotes, done in turn:
 //   'wait playing 300'  till it draws its first frames, so many s at most; 'wait ready 600' till its loading screen is over; 'wait 5' seconds
-//   'reload'            the page opened again in the same browser: a second visit
+//   'reload'            the page opened again in the same browser: a second visit; 'away 10' left for so many s first, all it held let go of
+//   'left'              the page left for an empty one: how long till the browser has let go of it, how much of that its card's process worked; 'back' to it
 //   'trace on', 'trace off a'  what the browser's own processes do between the two (its compiling of shaders): in <out>/a.txt, by name
+//   'trace on page'     the page's own threads with them (its Workers' start, its scripts, what it lets go of), each long one told by its time too
 //   'key KeyW 3'        a key held so many s (a KeyboardEvent's code); 'tap Escape'; 'click 800 450'; 'move 200 0' the mouse, by so many pixels
 //   'shot a.png'        the page's picture, in <out>
 //   'frames 10'         so many s counted: frames a second, the longest, those over 25 and 50 ms, the page's own title
@@ -105,7 +107,8 @@ socket.onmessage = (m) => {
     const text = d.params.args.map((a) => a.value ?? a.description ?? '').join(' ');
     if (d.params.type === 'error' || d.params.type === 'warning') say(`console ${d.params.type}: ${text.slice(0, 900)}`);
     if (/^all of it in round the eye/.test(text)) { ready = Date.now(); say(text.slice(0, 4000)); }
-    if (/^waits, /.test(text)) say(text);
+    // (LOOK: what a build made to look for a fault tells.)
+    if (/^(waits, |LOOK )/.test(text)) say(text);
   } else if (d.method === 'Tracing.dataCollected') {
     for (const e of d.params.value) if (e.ph === 'X' || e.ph === 'M') traced.push(e);
   } else if (d.method === 'Tracing.tracingComplete') {
@@ -130,6 +133,14 @@ const WATCH = `window.watched = { frames: [], titles: [] };
 (() => { let was = performance.now(); const on = (t) => { window.watched.frames.push([t, t - was]); if (window.watched.frames.length > 40000) window.watched.frames.shift(); was = t; requestAnimationFrame(on); }; requestAnimationFrame(on);
 addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.watched.titles.push([performance.now(), document.title])).observe(document.querySelector('title'), { childList: true })); })();`;
 
+// (The computer's own controllers reach a page with no window too, and turned its view: left out, unless --pads. And such a page is never given the mouse:
+// --lock has it answered as a browser does, held once asked for and let go of by 'eval document.exitPointerLock()', as Esc does in a window.)
+const APART = `${args.includes('--pads') ? '' : 'navigator.getGamepads = () => [];'}${args.includes('--lock') ? `(() => { let held = null;
+const told = () => setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')));
+Object.defineProperty(Document.prototype, 'pointerLockElement', { get: () => held });
+Element.prototype.requestPointerLock = function () { held = this; told(); return Promise.resolve(); };
+Document.prototype.exitPointerLock = function () { held = null; told(); }; })();` : ''}`;
+
 // (What it asks the browser to compile, kept as asked: --keep-shaders. Each thing by its place in its list; a text once.)
 const KEEP = `window.asked = { layouts: [], sets: [], texts: [], modules: [], render: [], compute: [] };
 (() => { const [at, texts, p] = [new WeakMap(), new Map(), GPUDevice.prototype];
@@ -143,6 +154,22 @@ keep('createPipelineLayout', 'sets', (d) => Array.from(d.bindGroupLayouts, (l) =
 keep('createShaderModule', 'modules', (d) => text(d.code));
 keep('createRenderPipeline', 'render', (d) => ({ ...plain({ ...d, layout: undefined, vertex: undefined, fragment: undefined }), layout: layout(d.layout), vertex: stage(d.vertex), fragment: stage(d.fragment) }));
 keep('createComputePipeline', 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); })();`;
+
+// (What it has the card make, by kind: how many made, let go of by the browser since, destroyed by the game: --counted, in window.counted.)
+const COUNT = `window.counted = {}; (() => { const gone = new FinalizationRegistry((k) => { window.counted[k][1]++; });
+const kinds = ['Buffer', 'Texture', 'BindGroup', 'BindGroupLayout', 'PipelineLayout', 'ShaderModule', 'RenderPipelineAsync', 'ComputePipelineAsync', 'CommandEncoder', 'QuerySet', 'Sampler'];
+for (const [of, names] of [[GPUDevice.prototype, kinds.map((k) => 'create' + k)], [GPUTexture.prototype, ['createView']]]) for (const n of names) {
+  const [was, c] = [of[n], window.counted[n.slice(6)] = [0, 0, 0]];
+  of[n] = function (...a) { const made = was.apply(this, a); c[0]++; const see = (m) => gone.register(m, n.slice(6)); if (made instanceof Promise) made.then(see, () => {}); else see(made); return made; };
+}
+for (const [of, k] of [[GPUBuffer.prototype, 'Buffer'], [GPUTexture.prototype, 'Texture']]) { const was = of.destroy; of.destroy = function () { window.counted[k][2]++; return was.call(this); }; } })();`;
+
+/** How long the card's own process of the browser has worked since it began, s. */
+function worked() {
+  const script = `$all = Get-CimInstance Win32_Process; $mine = @(${browser.pid}); do { $n = $mine.Count; $mine = @($all | Where-Object { $mine -contains $_.ProcessId -or $mine -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) } while ($mine.Count -gt $n)
+$all | Where-Object { $mine -contains $_.ProcessId -and $_.CommandLine -match '--type=gpu-process' } | ForEach-Object { [int](1000 * (Get-Process -Id $_.ProcessId).CPU) }`;
+  return Number(spawnSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8', windowsHide: true }).stdout.trim()) / 1000;
+}
 
 /** The memory of each of the browser's processes, and the graphics card's each has, MB (Windows' own counters). */
 function memory() {
@@ -181,6 +208,8 @@ function summed(...profiles) {
 }
 
 /** The trace's events, summed by process, thread and name: how many, how long in all, the longest, when the first began and the last ended (s). */
+// What a page's own threads are told by, for 'trace on page'.
+const PAGE = ['toplevel', 'v8', 'v8.wasm', 'disabled-by-default-v8.gc', 'blink', 'loading', 'navigation', 'worker', 'devtools.timeline', 'base'];
 function ofTrace() {
   const [processes, threads, by] = [new Map(), new Map(), new Map()];
   for (const e of traced.filter((e) => e.ph === 'M')) {
@@ -196,7 +225,9 @@ function ofTrace() {
     by.set(k, { ...s, n: s.n + 1, all: s.all + (e.dur ?? 0), most: Math.max(s.most, e.dur ?? 0), from: Math.min(s.from, e.ts - from), to: Math.max(s.to, e.ts + (e.dur ?? 0) - from) });
   }
   const s = (us) => (us / 1e6).toFixed(2).padStart(8);
-  return `events ${events.length}\n   all s, longest s,  from s,    to s,  how many, threads, name\n${[...by].sort((a, b) => b[1].all - a[1].all).slice(0, 90).map(([k, v]) => `${s(v.all)} ${s(v.most)} ${s(v.from)} ${s(v.to)} ${String(v.n).padStart(8)} ${String(v.threads.size).padStart(4)}  ${k}`).join('\n')}\n`;
+  const who = (e) => `${processes.get(e.pid) ?? e.pid} ${e.pid} / ${threads.get(`${e.pid} ${e.tid}`) ?? e.tid} / ${e.name}`;
+  const long = events.filter((e) => e.dur > 3e5).sort((a, b) => a.ts - b.ts).slice(0, 250);
+  return `events ${events.length}\n   all s, longest s,  from s,    to s,  how many, threads, name\n${[...by].sort((a, b) => b[1].all - a[1].all).slice(0, 90).map(([k, v]) => `${s(v.all)} ${s(v.most)} ${s(v.from)} ${s(v.to)} ${String(v.n).padStart(8)} ${String(v.threads.size).padStart(4)}  ${k}`).join('\n')}\n\n\nover 0.3 s, as they began: from s, lasts s\n${long.map((e) => `${s(e.ts - from)} ${s(e.dur)}  ${who(e)}`).join('\n')}`;
 }
 
 const KEYS = { Escape: 27, Space: 32, Tab: 9, Enter: 13, ShiftLeft: 16 };
@@ -226,7 +257,12 @@ const does = {
   async tap(code) { await key('keyDown', code); await sleep(80); await key('keyUp', code); },
   async click(x, y) { pointer = [Number(x), Number(y)]; await mouse('mouseMoved'); for (const t of ['mousePressed', 'mouseReleased']) await mouse(t, { button: 'left', clickCount: 1 }); },
   async move(x, y) { for (let k = 0; k < 20; k++) { pointer = [pointer[0] + Number(x) / 20, pointer[1] + Number(y) / 20]; await mouse('mouseMoved'); await sleep(16); } },
-  async shot(file) { writeFileSync(join(out, file), Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64')); return join(out, file); },
+  // (A picture of a world is over a megabyte: a black one was taken for one, its load told as done and timed so, 2026-12-23.)
+  async shot(file) {
+    const picture = Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+    writeFileSync(join(out, file), picture);
+    return `${join(out, file)}${picture.length < 100_000 ? `: HARDLY ANYTHING IN IT, ${picture.length} bytes` : ''}`;
+  },
   async frames(s) { const from = await evaluated('performance.now()'); await sleep(Number(s) * 1000); return `${frames(await evaluated(`window.watched.frames.filter((f) => f[0] > ${from})`))}\n             ${await evaluated('document.title')}`; },
   async told() {
     const page = await evaluated(`({ title: document.title, loaded: window.loaded, started: window.started, playing: ${PLAYING}, wasm: window.game?.memory.buffer.byteLength, said: document.getElementById('said').textContent, isolated: crossOriginIsolated })`);
@@ -263,10 +299,19 @@ const does = {
     return `the computer's threads, whoever kept them so: ${(all.reduce((a, b) => a + b, 0) / Math.max(all.length, 1)).toFixed(0)} % busy over ${all.length} s, ${Math.max(0, ...all).toFixed(0)} at the most, over 90 for ${over} s; this holds itself to ${threads} of ${cpus().length}`;
   },
   async reload() { [ready, navigated] = [0, Date.now()]; await ask('Page.reload'); },
+  async away(s) { await ask('Page.navigate', { url: 'about:blank' }); await sleep(Number(s) * 1000); [ready, navigated] = [0, Date.now()]; await ask('Page.navigate', { url: address }); },
+  async left() {
+    const [was, from] = [worked(), Date.now()];
+    await ask('Page.navigate', { url: 'about:blank' });
+    while ((await evaluated('location.href').catch(() => '')) !== 'about:blank') await sleep(50);
+    const s = (Date.now() - from) / 1000;
+    return `the browser has let go of it after ${s.toFixed(1)} s, its card's process having worked ${(worked() - was).toFixed(1)} s`;
+  },
+  async back() { [ready, navigated] = [0, Date.now()]; await ask('Page.navigate', { url: address }); },
   async trace(what, name) {
     if (what === 'on') {
       traced.length = 0;
-      return ask('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['gpu', 'gpu.dawn', 'disabled-by-default-gpu.dawn', '__metadata'] } }).then(() => 'on');
+      return ask('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['gpu', 'gpu.dawn', 'disabled-by-default-gpu.dawn', '__metadata', ...(name === 'page' ? PAGE : [])] } }).then(() => 'on');
     }
     const whole = new Promise((r) => { tracing = r; });
     await ask('Tracing.end');
@@ -323,8 +368,10 @@ async function done(order) {
 let wrong = 0;
 try {
   for (const d of ['Page', 'Runtime', 'Inspector']) await ask(`${d}.enable`);
+  // (As a window in front has: a page without the focus may not hold the mouse.)
+  await ask('Emulation.setFocusEmulationEnabled', { enabled: true });
   await ask('Emulation.setDeviceMetricsOverride', { width: wide, height: tall, deviceScaleFactor: 1, mobile: false });
-  await ask('Page.addScriptToEvaluateOnNewDocument', { source: args.includes('--keep-shaders') ? WATCH + KEEP : WATCH });
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: WATCH + APART + (args.includes('--counted') ? COUNT : '') + (args.includes('--keep-shaders') ? KEEP : '') });
   if (args.some((a) => a.startsWith('--threads='))) await ask('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: threads });
   await ask('Page.navigate', { url: address });
   say(address);
