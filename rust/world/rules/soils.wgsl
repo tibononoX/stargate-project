@@ -45,6 +45,26 @@ fn crumbled(p: vec2f, px: f32) -> f32 {
   return 0.42 * (same(p / 2.1, 94) - 0.5) * (1.0 - lost(px, 2.1)) + 0.26 * (same(p / 0.6, 95) - 0.5) * (1.0 - lost(px, 0.6));
 }
 
+// What breaks the covers' borders up under one's feet, added to the field they are chosen by, for the ground's paint alone (what grows and what lies there keep
+// to raggedAt): that one's finest bumps are 3 m wide, so that an island of one cover in another was a smooth disc some 3 m across, grass cut round in a
+// wood's litter (ticket 105). Three sizes, of 1.1 m, 0.45 and 0.13: where that field changes by some 0.1 a metre, the border wanders by half a metre and
+// the one thins out into the other down to a hand's width. As much over nought as under it; on the chart's plane, as `crumbled`.
+fn coverEnds(p: vec2f, px: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || px > 0.9) {
+    return 0.0;
+  }
+  let wide: f32 = (same(p / 1.1, 98) - 0.5) * (1.0 - lost(px, 1.1));
+  let mid: f32 = (same(p / 0.45, 99) - 0.5) * (1.0 - lost(px, 0.45));
+  let fine: f32 = (same(p / 0.13, 100) - 0.5) * (1.0 - lost(px, 0.13));
+  return 0.20 * wide + 0.12 * mid + 0.10 * fine;
+}
+// And how wide that border is there, in the same field: some half a metre where a pixel is finer, so that both covers' ground is there in part and the higher of the
+// two shows, leaf by leaf and blade by blade (pass_near.wgsl gBy); a pixel wide, as it was, the edge was cut like paper however it wandered.
+const ENDS_WIDE_: f32 = 0.12;
+fn endsWide(px: f32) -> f32 {
+  return select(ENDS_WIDE_ * (1.0 - lost(px, 0.45)), 0.0, fr.u_globe.w < 1.5 || px > 0.9);
+}
+
 // How wet its water keeps the ground by it, 0 to 1 (N6): all at the water's edge, none 1.8 m over it (depth: how deep its water is, m, under 0 how far under
 // the ground), ragged as the covers' borders are; as wide a step as a pixel sees it. The silt it leaves lies where it is flat (pass_near.wgsl gMud).
 fn seepAt(depth: f32, wide: f32) -> f32 {
