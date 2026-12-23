@@ -222,6 +222,8 @@ impl Light {
         if let Some(k) = COVERS.iter().position(|c| *c == here.cover) {
             shares[k] = 1.0;
         }
-        self.around = land_around(&shares, f64::from(here.half), here.cover.wooded(), &self.tones, &self.sky.colors);
+        // (By its north's share: half its year's swing, in degrees, was given for it, and a wood red in autumn lit all that was out of the sun by pure red,
+        // ticket 102.)
+        self.around = land_around(&shares, here.north, here.cover.wooded(), &self.tones, &self.sky.colors);
     }
 }

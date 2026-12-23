@@ -12,11 +12,21 @@ use world::moment::{At, Chart, Moment, Over, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Stand, Which, Worlds};
 
-/// World 3000's gate at an hour, its land's pieces chosen and its light's table told as a card would (a flat one): its worlds, its moment over it, where
+/// A frame's three numbers.
+macro_rules! three {
+    ($v:expr) => {{
+        let v = $v;
+        [v.x, v.y, v.z].map(f64::from)
+    }};
+}
+/// A world's gate at an hour, its land's pieces chosen and its light's table told as a card would (a flat one): its worlds, its moment over it, where
 /// the eye stands (on foot, by the gate) and how it sees.
 fn at_the_gate(pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
+    at_the_gate_of(3000, pool, hour)
+}
+fn at_the_gate_of(seed: u32, pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
     let mut worlds = Worlds::new(1, 128, pool.threads());
-    let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, pool).unwrap();
+    let id = worlds.ask_at(Which::gate(seed), Stand::Drawn, Need::Ahead, pool).unwrap();
     let from = Instant::now();
     while !worlds.get(id).unwrap().ready() {
         worlds.beat(&[], pool);
@@ -38,19 +48,35 @@ fn at_the_gate(pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
     let time = time_at(&p.gate.env.day, hour, 0.0, 1_797_000_000_000.0);
     (worlds, over, at, v, time)
 }
+/// What the ground sends back into the shade is of a colour of its own: no more nor less of each than its cover's tones, its litter, its rock or its snow
+/// have, by whatever season (ticket 102: pure red round Alaris's gate, its woods red in autumn, all that was out of the sun lit by it).
+#[test]
+fn the_ground_lights_the_shade_by_its_own_colours() {
+    let pool = Pool::for_this_computer();
+    for seed in [1_700_000_335, 3000] {
+        let (mut worlds, mut over, at, v, time) = at_the_gate_of(seed, &pool, 12.0);
+        let mut m = Moment::default();
+        let id = worlds.ask_at(Which::gate(seed), Stand::Drawn, Need::Ahead, &pool).unwrap();
+        over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
+        let here = over.under.here(at.up);
+        let k = world::numbers::covers::COVERS.iter().position(|c| *c == here.cover).unwrap();
+        let (around, colors, tones) = (three!(m.frame.u_around), &over.light.sky.colors, world::moment::gate_foot::tones_of(&m.frame));
+        println!("{seed}: {:?}, {:.1} °C half its swing, north {:.2}: {around:.3?} sent back", here.cover, here.half, here.north);
+        for c in 0..3 {
+            let its = [0, 32].into_iter().flat_map(|half| (0..3).map(move |t| (half + k) * 3 + t)).map(|i| f64::from(tones[i][c]));
+            let (least, most) = its.chain([colors.floor[c], colors.rock[c]]).fold((1.0, 0.0), |(a, b): (f64, f64), t| (a.min(t), b.max(t)));
+            let [least, most] = [least, most].map(rules::light::reflects);
+            assert!(around[c] > least - 1e-3 && around[c] < most + 1e-3, "{seed}, colour {c}: {:.3} sent back, its ground's from {least:.3} to {most:.3}", around[c]);
+        }
+    }
+}
+
 /// A beat of it, `since` s after the last, the weather held clear; what the frame was told.
 fn beat(worlds: &mut Worlds, over: &mut Over, (at, v, time): (&At, &View, f64), m: &mut Moment) {
     // (Asked again, the world already there: its own.)
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &Pool::for_this_computer()).unwrap();
     over.suns.on = over.light.casts();
     over.at(at, v, &worlds.get(id).unwrap().squares, &When { time, since: 0.05, forced: Some(WeatherKind::Clear) }, m);
-}
-/// A frame's three numbers.
-macro_rules! three {
-    ($v:expr) => {{
-        let v = $v;
-        [v.x, v.y, v.z].map(f64::from)
-    }};
 }
 
 /// A lamp lights the land as told (the Ascended Editor's, A4): from its way, a unit long, its colour times its strength as strong as the eye is
