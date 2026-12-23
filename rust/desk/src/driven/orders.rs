@@ -390,8 +390,12 @@ mod tests {
             ("wait settled", Order::Wait(For::Settled, SETTLES)),
             ("wait \"Saved\" 4   # till it is", Order::Wait(For::Words("Saved".into()), 4.0)),
             ("wait no \"Saved\"", Order::Wait(For::NoWords("Saved".into()), COMES)),
-            ("screen", Order::Screen),
-            ("here", Order::Here),
+            ("screen", Order::Screen(false, None)),
+            ("screen all", Order::Screen(true, None)),
+            ("screen \"Page\"", Order::Screen(false, Some("Page".into()))),
+            ("here", Order::Here(false)),
+            ("here all", Order::Here(true)),
+            ("sheet all.png", Order::Sheet("all.png".into())),
             ("shot out/a.png view", Order::Shot("out/a.png".into(), true)),
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
             ("world 3000", Order::World(Which::gate(3000))),
@@ -439,7 +443,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "world", "go", "hour",
+            "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "hour",
             "state", "close",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

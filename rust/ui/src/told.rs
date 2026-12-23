@@ -468,6 +468,17 @@ mod tests {
     }
 
     #[test]
+    fn what_slides_by_is_told_only_where_all_is_asked() {
+        let mut p = Page::new();
+        let at = p.screen.words.iter().find(|w| w.text == "Height").expect("a row's word").at;
+        assert!(p.screen.told(false).contains("words \"Height\"") && p.screen.named("Height", None).is_ok());
+        p.screen.controls.clear();
+        p.screen.aside(Rect::from_min_size(pos2(at[0], at[1]), egui::vec2(at[2], at[3])), 1.0);
+        assert!(!p.screen.told(false).contains("Height") && p.screen.told(true).contains("words \"Height\""), "{}", p.screen.told(true));
+        assert!(p.screen.named("Height", None).is_err(), "never found by its name");
+    }
+
+    #[test]
     fn a_figure_is_read_out_of_its_words_lengths_in_metres() {
         for (words, v) in [("1.2 m", 1.2), ("80 cm", 0.8), ("5 mm", 0.005), ("2.5 km", 2500.0), ("22 %", 22.0), ("\u{2212}3\u{b0}", -3.0), ("\u{d7} 1.1", 1.1), ("3.", 3.0)] {
             assert!(figure(words).is_some_and(|f| (f - v).abs() < 1e-9), "{words}: {:?}", figure(words));

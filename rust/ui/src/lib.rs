@@ -371,12 +371,7 @@ impl Screens {
         let ctx = self.ctx.clone();
         let before = self.shown;
         let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
-        for t in &mut self.told {
-            t.read(&ctx, &full);
-            if self.drawn.is_none() && here.compass.is_some() {
-                t.aside(map::ground::compass_at(ctx.content_rect()), full.pixels_per_point);
-            }
-        }
+        self.tells(&ctx, &full, here.compass.is_some());
         // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
         if self.shown != before {
             let chosen = self.shown;
@@ -396,6 +391,16 @@ impl Screens {
         asked.holds = self.holds() || here.loading.is_some();
         input_cleared(input);
         (&self.out, asked)
+    }
+
+    /// What the frame shows, told to whoever drives the game (`told.rs`); the compass's sliding figures apart, where one is drawn.
+    fn tells(&mut self, ctx: &egui::Context, full: &egui::FullOutput, compass: bool) {
+        for t in &mut self.told {
+            t.read(ctx, full);
+            if self.drawn.is_none() && compass {
+                t.aside(map::ground::compass_at(ctx.content_rect()), full.pixels_per_point);
+            }
+        }
     }
 
     /// A world being opened takes nothing from the player, Esc's menu with the rest, and shuts what was open (the owner, 2026-12-23: "make sure the game

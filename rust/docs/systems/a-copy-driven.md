@@ -13,6 +13,8 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/files.rs`
 - `desk/src/driven/over.rs`
 - `desk/src/driven/pictured.rs`
+- `desk/src/driven/sheet.rs`
+- `desk/src/driven/round.rs`
 - `desk/src/driven/tests.rs`
 - `desk/src/window/driven.rs`
 - `ascended/src/host/driven.rs`
@@ -23,7 +25,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 **Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order`, `HELP`, `Over`, `Shooting`, `behind`, `windows_own`), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
 
-Door sum: `62e026fb`
+Door sum: `c2565588`
 
 ## In and out
 
@@ -36,6 +38,8 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 **An order is acts in a row** (`hand.rs`), as many frames as they take. A key is down two frames at the least, or a beat would not see it. A name is looked for a while, scrolled to if it is out of sight, taken once it stands still; what leans away from the pointer, as the DHD does under a held F, is pointed at again till the pointer stays on it. A turn is asked in degrees and put right by where the view then looks. A bar is pressed and moved by halves till its figure is the one asked: the game's and the editor's bars are their own, and take no value but from a pointer.
 
 **The screen as text** (`ui/src/told.rs`): egui tells a screen reader each control's name, kind, value and place (AccessKit, in egui already); dropdowns, bars and fields take the words of their row, left of them; a bar, the figure at its right. The words are read off the shapes drawn. The DHD's keys are found as a press is, by what is under each place of the view, seen from the eye the frame is drawn from (`Flown::eye_on_foot`; `by_gate.rs`).
+
+**Answered in words** (`round.rs`; the owner, 2026-12-23, plan [part 08](../../../docs/ascended-editor-plan/08-driving-by-goals.md)): what an order may change is told as names and states (what one does, what the use key would do, the jumper's ramp, door and power, the gate, the screen open), compared before and after each order, and only what changed is said. What the use key would do is asked of the rules that act on it (`sim::aboard::used::looked_within`, `sim::dhd_use::part_on`), never guessed. An order gone wrong is answered with why, where one is and `wrong.png`. The compass's sliding figures are told only by `screen all` (`Words::aside`), the developer's lines by `here all`. The view is clicked before the mouse is to turn it, unless a menu, the DHD or a loading screen has it: then that is said.
 
 **Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
 
@@ -52,6 +56,8 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - A control by its name; a wrong order stops the rest and says so: `a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest`; what leans away from the pointer pressed where it comes to rest: `what_leans_away_from_the_pointer_is_pressed_where_it_comes_to_rest`.
 - A turn exact: `the_view_turned_ends_where_it_was_asked`; a thing of the world faced: `a_thing_of_the_world_is_faced_by_its_name`; a bar set by its figure: `a_bar_is_moved_till_its_figure_is_the_one_asked`.
 - Silent, the game and the editor (the owner's word), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
+- What an order changed told, one gone wrong with where one is and a picture: `an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture`, `only_what_an_order_changed_is_told_after_it`; each seat by a name of its own: `each_seat_has_a_name_of_its_own`; what the use key would do, near the ramp, too far, turned away: `what_the_use_key_would_do_is_told_as_it_is` (desk/tests/driven.rs).
+- The view clicked by itself, never a menu: `the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it`; the compass's figures aside: `what_slides_by_is_told_only_where_all_is_asked`; the pictures in one sheet: `the_pictures_since_the_last_sheet_lie_side_by_side_each_with_its_name`.
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 
