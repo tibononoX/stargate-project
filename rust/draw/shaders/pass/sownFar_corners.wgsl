@@ -1,4 +1,4 @@
-//! uses: bound, piece, specks, sown/far
+//! uses: sway, bound, piece, specks, sown/far
 
 // A thing of a world's own kind lying far (sown/far), seen by its pictures: all it can know worked out here, once a corner; its square as wide
 // as today's point, so many pixels, at its ball's near side's depth (how far that is, told in the place of today's depth).
@@ -17,6 +17,11 @@ fn corners(s: Speck) -> Specked {
   if (all(at == vec4f(2.0, 2.0, 2.0, 1.0))) {
     at = vec4f(2.0, 2.0, NEAREST_, 1.0);
   } else {
+    // (As far as the wind has its top: sway.wgsl.)
+    let kind: i32 = sownOf(i32(a_own.x + 0.5));
+    let ball: vec4f = sownKinds.balls[kind];
+    let sways: vec3f = swayedFar_(a_place.xyz, (ball.y + ball.w) * a_place.w, suppleOf[448 + kind], a_how.x);
+    at += vec4f((dr.u_see * vec4f(sways, 0.0)).xy, 0.0, 0.0);
     at = vec4f(at.x + c.x * v_px / sp.u_window.x * at.w, -(at.y + c.y * v_px / sp.u_window.y * at.w), NEAREST_ * at.w / at.z, at.w);
   }
   // (Where a pixel is on it: as today's point has it, from its left, from its top.)

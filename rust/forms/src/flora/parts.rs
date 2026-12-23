@@ -1,10 +1,10 @@
-//! What the makers share: a limb along points, a curved path, a card along a curve, a clump of leaf cards, buds, a rosette of leaves, a shape turned
+//! What the makers share: a limb along points, a curved path, a card along a curve, buds, a rosette of leaves, a shape turned
 //! round an upright axis.
 use core::f64::consts::PI;
 
 use base::sums::{cos, length, round, sin};
 
-use super::{BARK, Level, Mesh, Rng, Uv, V3, add, cross, dot, mat, mix, mul, sub, unit};
+use super::{Level, Mesh, Rng, Uv, V3, add, cross, dot, mat, mix, mul, sub, unit};
 
 /// The way wood runs, as a corner's colour carries it: any two pointing the same way round (ways, not directions).
 fn way_of(d: V3) -> V3 {
@@ -74,74 +74,6 @@ pub fn card(m: &mut Mesh, pts: &[V3], width: impl Fn(f64) -> f64, up: V3, col: V
         let ([a, b], [c, d]) = (edges[i], edges[i + 1]);
         let (t0, t1) = (i as f64 / n as f64, (i + 1) as f64 / n as f64);
         m.quad([a, b, d, c], [[t0, -1.0], [t0, 1.0], [t1, 1.0], [t1, -1.0]], col, mat, Some([look(a), look(b), look(d), look(c)]));
-    }
-}
-
-/// How much bigger a leaf is than it was first made, and bigger still at the middle level.
-const LEAF_GROW: f64 = 1.18;
-const MID_GROW: f64 = 1.5;
-/// A clump's numbers: its middle, its three half-axes' lengths (along x, y, z), its crown's middle; how many cards, how long, how wide; their two
-/// colours and their material; how they hang; bare twigs under them, and their colour.
-pub struct Clump {
-    pub at: V3,
-    pub size: V3,
-    pub crown: V3,
-    pub cards: f64,
-    pub long: f64,
-    pub wide: f64,
-    pub cols: [V3; 2],
-    pub mat: f64,
-    pub down: f64,
-    pub twigs: f64,
-    pub twig_col: Option<V3>,
-}
-/// A clump: an ellipsoid covered in cards; lit as a volume of its own, a little as the whole crown is.
-pub fn clump(m: &mut Mesh, l: &mut Level, r: &mut Rng, o: &Clump) {
-    let (at, size) = (o.at, o.size);
-    let place = |d: V3| add(at, [d[0] * size[0], d[1] * size[1], d[2] * size[2]]);
-    let look = |p: V3| unit(add(add(mul(unit(sub(p, at)), 0.8), mul(unit(sub(p, o.crown)), 0.3)), [0.0, 0.12, 0.0]));
-    let mut i = 0u32;
-    while f64::from(i) < o.cards {
-        let inner = f64::from(i) < o.cards * 0.3;
-        // (More on top and outside than underneath.)
-        let d = unit([r.next() * 2.0 - 1.0, r.next() * 2.0 - 1.0 + 0.35, r.next() * 2.0 - 1.0]);
-        let p = place(mul(d, if inner { 0.55 } else { 0.78 + 0.25 * r.next() }));
-        let out = unit(sub(p, at));
-        let tangent = unit(cross(out, unit([r.next() - 0.5, r.next() - 0.5, r.next() - 0.5])));
-        let way = unit(add(add(mul(tangent, 0.8), mul(out, 0.55)), add([0.0, -o.down, 0.0], [0.0; 3])));
-        let long = o.long * (0.8 + 0.4 * r.next()) * if inner { 1.2 } else { 1.0 };
-        let a = add(p, mul(way, -long * 0.35));
-        let col = mul(mix(o.cols[1], o.cols[0], r.next()), if inner { 0.7 } else { 0.95 + 0.12 * r.next() });
-        let face = unit(add(out, [0.0, 0.6, 0.0]));
-        // (One flat quad a leaf; the random draws of the bent one kept, so the crown is the same.)
-        for _ in 0..9 {
-            r.next();
-        }
-        let nth = i % 10;
-        i += 1;
-        // (Three in ten left out, the rest a little bigger. The middle level: three in ten of them, bigger still.)
-        if nth == 2 || nth == 5 || nth == 8 || (l.mid && nth != 0 && nth != 4 && nth != 7) {
-            continue;
-        }
-        let grow = LEAF_GROW * if l.mid { MID_GROW } else { 1.0 };
-        let big = path(a, add(a, mul(way, long * grow)), 0.0, 1, &mut Rng::new(0.0), 0.0);
-        let mat = l.own(o.mat);
-        card(m, &big, |_| o.wide * long * grow, face, col, mat, look);
-    }
-    if o.twigs == 0.0 {
-        return;
-    }
-    // Its twigs: bare in winter, seen through its gaps the rest of the year. A stream of their own: its leaves stay where they were.
-    let mut t = Rng::new(((at[0] * 73.1 + at[1] * 31.7 + at[2] * 57.3) * 1000.0).floor());
-    let mut i = 0u32;
-    while f64::from(i) < l.half(o.twigs) {
-        i += 1;
-        let d = unit([t.next() * 2.0 - 1.0, t.next() * 2.0 - 1.0 + 0.45, t.next() * 2.0 - 1.0]);
-        let a0 = place(mul(d, 0.1));
-        let a1 = place(mul(d, 0.8 + 0.25 * t.next()));
-        let long = length(sub(a1, a0));
-        let up = unit(cross(sub(a1, a0), unit([t.next() - 0.5, t.next() - 0.5, t.next() - 0.5])));
-        card(m, &[a0, a1], |_| long * if l.mid { 0.42 } else { 0.34 }, up, o.twig_col.unwrap_or(BARK), mat::TWIG, |_| d);
     }
 }
 

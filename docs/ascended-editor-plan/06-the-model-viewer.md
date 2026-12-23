@@ -18,7 +18,7 @@ of what to offer, as the Tree maker was for the Nature Viewer (W4: nothing held 
 | The SGC's keyboard; the woman | not yet: the Rust game has neither |
 | The man, his 3 views | the same |
 | The puddle jumper, its 19 views, its boxes | the same, two more views (a weapon bay, its drones), its level of detail picked |
-| The rocks | each rock and small plant of the game's 43 kinds, one at a time |
+| The rocks | each stone, plant and thing left on the ground that its world has, one at a time |
 | The trees, the flora | the Nature Viewer has them |
 | The light: from left or right, how high, going along with one | a lamp going along or held, how high; or the world's own |
 | Turning by itself, a pale background | the same |

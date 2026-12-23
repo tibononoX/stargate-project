@@ -3,7 +3,6 @@
 //! `lookNow`.
 use base::sums::{length, round};
 
-use super::kinds::Kind;
 use super::{STRIDE, V3};
 
 /// One moment of a year: its leaves' two tones (times those they are painted in), how many are on it (0 to 1), its flowers and its fruit (their
@@ -68,29 +67,6 @@ pub fn look_now(year: &[Look; 4], phase: f64) -> LookNow {
     }
 }
 
-impl Kind {
-    /// Its year, its flowers in its world's colour (none given: the flora's own).
-    pub fn year_in(&self, blooms: Option<&Blooms>) -> [Look; 4] {
-        let Some(colour) = blooms.zip(self.bloom).map(|(b, of)| b[of]) else { return self.year };
-        self.year.map(|l| Look { bloom: l.bloom.map(|b| (colour, b.1)), ..l })
-    }
-    /// Its look at `phase` of its year.
-    pub fn look(&self, phase: f64, blooms: Option<&Blooms>) -> LookNow {
-        look_now(&self.year_in(blooms), phase)
-    }
-    /// The look its picture is painted in: its year's most in flower, else its summer's.
-    pub fn picture_look(&self, blooms: Option<&Blooms>) -> Look {
-        let year = self.year_in(blooms);
-        let share = |l: &Look| l.bloom.map_or(0.0, |b| b.1);
-        year.iter().fold(year[1], |best, l| if share(l) > share(&best) { *l } else { best })
-    }
-    /// How much of its year's most flowers it has, for one whose pictures far off are seen only while it flowers (the four flowers); 1 for the rest.
-    pub fn flowering(&self, now: &LookNow) -> f64 {
-        let most = self.year.iter().map(|l| l.bloom.map_or(0.0, |b| b.1)).fold(0.0, f64::max);
-        if matches!(self.name, "yellow" | "orange" | "white" | "spike") && most > 0.0 { (now.bloom[3] / most).min(1.0) } else { 1.0 }
-    }
-}
-
 /// The mean of a plant's leaves' colours as its corners have them (its model in full), by their area: its leaves far off, before its year tints
 /// them.
 pub fn mean_leaf(full: &[f32]) -> V3 {
@@ -108,9 +84,4 @@ pub fn mean_leaf(full: &[f32]) -> V3 {
         sum[3] += area;
     }
     if sum[3] == 0.0 { [0.3, 0.4, 0.2] } else { [sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]] }
-}
-/// A plant's picture's look far off, four numbers: its leaves' colour now (`mean`: `mean_leaf`), bare as many as have fallen; whether it is seen.
-pub fn speck(kind: &Kind, mean: V3, now: &LookNow) -> [f32; 4] {
-    let c: V3 = core::array::from_fn(|c| BARE_TWIGS[c] + (mean[c] * 0.5 * (now.tone_a[c] + now.tone_b[c]) - BARE_TWIGS[c]) * now.leaves);
-    [c[0] as f32, c[1] as f32, c[2] as f32, kind.flowering(now) as f32]
 }

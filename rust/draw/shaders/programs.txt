@@ -50,13 +50,6 @@ draw sunseen pass/sunseen_corners pass/sunseen
 # The sun's light through what stands before it, then laid over the view: draw/src/shafts.rs.
 draw rays pass/window pass/rays
 draw shafts pass/window pass/shafts
-# What lies among the trees, by its model's corners: draw/src/strewn.rs.
-draw things pass/things_corners pass/things
-# The plants among them, each kind's own numbers in the trees' list: draw/src/strewn.rs.
-draw plant pass/plant_corners pass/plant world
-# The things past their models' reach, by their pictures; those pictures made, a rock's or a plant's: draw/src/specks.rs.
-draw specks pass/specks_corners pass/specks world
-draw painter pass/painter_corners pass/painter
 # The things of a world's own kinds (the plant maker's, its low cacti first): by their models, as a plant's, their depth first; past them by their
 # pictures; in the sun's maps. Each kind's numbers its world's (`sownKinds`): draw/src/sown.rs.
 draw sown_early pass/sown_corners pass/sown_early world
@@ -94,8 +87,6 @@ draw cards pass/cards_corners pass/cards world
 draw sprigged pass/sprigged_corners pass/sprigged
 # The trees in the sun's maps, near (by their corners) and far (by their pictures turned to the sun): draw/src/suns.rs.
 draw shady pass/shady_corners pass/shady
-draw rockshade pass/rockshade_corners pass/rockshade
-draw plantshade pass/plantshade_corners pass/plantshade
 draw shadow pass/shadow_corners pass/shadow
 # A tree's pictures from all sides, made fine and brought to their size: draw/src/pictured.rs.
 draw bake pass/bake_corners pass/bake

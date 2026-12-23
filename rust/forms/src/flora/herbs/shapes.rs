@@ -6,8 +6,7 @@ use std::f64::consts::{FRAC_PI_2, TAU};
 use base::stream::Stream;
 use base::sums::{cos, sin, sqrt};
 
-use super::super::makers::{Domes, Palm, Tuft, domes, palm, tuft};
-use super::super::more::{Lilies, Pencils, lilies, pencils};
+use super::super::makers::{Domes, Lilies, Palm, Pencils, Tuft, domes, lilies, palm, pencils, tuft};
 use super::super::parts::{Rosette, card, limb, turned};
 use super::{End, Form, Head, Herb, MODEL, bursts};
 use crate::flora::{Level, Mesh, V3, add, mat, mix, mul, unit};

@@ -41,7 +41,7 @@ things-drawn.md.
 
 - **Drawn** as before: their depth first, then lit once a pixel, with the trees' passes; past their models by their pictures, painted from the grown one.
 - **Cost**: made on one thread, 76 ms a kind on average for its four plants at both levels (24 to 119 ms, the umbrella thorn 287), so some 0.6 s of one
-  thread for a world of eight kinds, on a job's thread; 850 to 3,940 triangles whole, 300 to 980 at the middle level. Not timed on the card yet.
+  thread for a world of eight kinds, on a job's thread; 850 to 3,940 triangles whole, 300 to 980 at the middle level. On the card: 3 to 4 ms on a heath full of them ([part 22](22-what-it-costs.md)).
 
 ## What the research changed
 
@@ -58,7 +58,7 @@ things-drawn.md.
 - Krummholz and the other forms of the tree line grow in cold lands' covers: no cover is the tree line's band.
 - **Past their pictures** (3 km the tall, 250 m the low) the ground does not take their colour yet: a heath seen from the air is its ground's.
 - **Not there**: a snow's depth on their stems; one bush among its suckers as one clone; rings (an old hazel's, a creosote's).
-- Today's six stay in `kinds.rs` and its tests, as the mushroom does: drawn on no world but one held to today's; they go with the last of today's.
+- Today's six stayed in `kinds.rs` and its tests, as the mushroom did, drawn on no world; gone with the last of today's, 2026-12-23 (part 01, "Gone since").
 
 ## Found on the way
 

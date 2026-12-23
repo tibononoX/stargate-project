@@ -19,7 +19,7 @@ rust/docs/systems/plants-made.md, a-worlds-numbers.md, where-things-stand.md, th
 - **Placed** (`herbPlaces.wgsl`): today's rules say which part a cell holds, the world's block which kind takes it on that cover.
 - **Drawn** by the programs of a world's own kinds; fronds, leaves and heads one card each, cut by the kind's numbers in `herbs.wgsl`; what stands
   in closed beds by its middle level. Its flowers open and seed in their time; what falls, falls; what stands dead stands in its straw.
-- **Cost**: 0.19 ms a kind to make; 1,500 triangles at most whole, 720 at the middle level. **Not timed on the card.**
+- **Cost**: 0.19 ms a kind to make; 1,500 triangles at most whole, 720 at the middle level. On the card: some 1 ms in a meadow ([part 22](22-what-it-costs.md)).
 
 Counted as the game lists them, on the mean of three places a cover (before the last change to which kinds a world has, which moved some of them):
 
