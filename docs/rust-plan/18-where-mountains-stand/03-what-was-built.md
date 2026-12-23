@@ -46,3 +46,26 @@ to them. The map's land and the squares' are the same to 0.1 m on three worlds (
 **Left as it was**: how fast rivers wear rock and how steep they run still take a whole world as young or worn (`wear_of`, `ks_of`), not each belt; step A5 redoes both.
 
 **What moved**: the land, the climate, the woods and the gate of every world of plates. A world without plates has the same map to the bit.
+
+## Old belts
+
+**A3, done on 2026-12-23.** In place of a noise's level lines (`worn`), a second, older set of plates (`Belts::olds`, `edges::Place::old`; the seeds' stream 2025):
+some eleven on a world as big as the Earth. Where two of them had come together, two times in three, a low worn belt is left across the continents, broken along
+its length, cut off at today's coasts. Behind a live collision, 350 to 2,700 km from it and roughly along it, an old belt is raised again, basins beside it.
+
+| The seventeen worlds, at the map's scale | First | After A2 | After A3 | Aimed at | The Earth |
+|---|---|---|---|---|---|
+| Rugged land, the middle one | 9.1 % | 12.7 % | 15.6 % | 12 to 28 | 23.1 |
+| Rugged land over 1,000 km from the sea | 2.3 % | 9.2 % | 11.1 % | 8 to 25 | 24.6 |
+| Slopes one way | 0.87 | 0.70 | 0.71 | 0.5 to 0.75 | 0.61 |
+| Low plains | 13.7 % | 14.6 % | 14.0 % | (A4's) | 25.9 |
+| Peaks 500 m over their saddle, a million km² | 0.17 | 0.30 | 0.36 | | 0.55 |
+
+The old belts themselves, on the sketch the rule was drawn from (the same numbers): 81 on the seventeen worlds, none closed on itself; 65 are 1,000 km long and more
+(the rest are cut short by coasts), 57 three times as long as wide and more.
+
+**Not reached on every world**: world 14 has 3.2 % of rugged land, 15 has 9.3, 16 has 11.9. Worlds 3000, 114 and 1 have more of it far from the sea than aimed at (29 to
+38 %): their continents are the largest. World 14 is the coldest
+(-10 °C at its sea, its land's mean): its glaciers wear its ranges down to their snow line (`stands::ice_cap`), so they stand some 800 m high.
+
+**What moved**: the land, the climate, the woods and the gate of every world of plates, once more. Everything else has the same map to the bit.

@@ -1,6 +1,8 @@
+use base::stream::Stream;
 use base::sums::{self, smooth};
 use rules::geology::GlobeLand;
 
+use super::plates::{Plate, somewhere};
 use super::ways::{V3, bell, cross, dot, hash3, long, unit};
 
 /// Near where three plates meet, each two of them make so much of its land, so many km before one edge is wholly the nearest.
@@ -8,6 +10,8 @@ const JUNCTION: f64 = 300.0;
 /// How many draws at most until no two of a world's belts are alike, and how near two numbers are to be.
 const TRIES: i32 = 600;
 const ALIKE: f64 = 0.1;
+/// How many older plates a world as big as the Earth has: some thirty of their edges, two in three of them old belts on what land is left of them.
+const OLDER: f64 = 11.0;
 /// How much its belts' ages lean, on a world whose ranges are mostly young, and on one whose are mostly worn.
 const LEANS: [f64; 2] = [0.7, -0.6];
 
@@ -76,17 +80,30 @@ pub struct Across {
     pub end: f64,
 }
 
-/// What a world's belts are drawn from: its salt, how their ages lean, each plate's own draw; those on its land, the longest first.
+/// What a world's belts are drawn from: its salt, how their ages lean, each plate's own draw; those on its land, the longest first; its
+/// older plates, whose edges that met are its old ones.
 #[derive(Clone, Debug, Default)]
 pub struct Belts {
     pub salt: i32,
     pub lean: f64,
     pub draws: Vec<i32>,
     pub met: Vec<(usize, usize)>,
+    pub olds: Vec<Plate>,
 }
 impl Belts {
-    pub fn new(land: &GlobeLand, plates: usize) -> Belts {
-        Belts { salt: (land.salt % 65_521) as i32 + 1, lean: LEANS[usize::from(!land.young)], draws: vec![0; plates], met: Vec::new() }
+    /// `radius`: its world's, the Earth's 1.
+    pub fn new(land: &GlobeLand, seed: u32, plates: usize, radius: f64) -> Belts {
+        let mut r = Stream::new(seed, 2025);
+        r.share();
+        let many = sums::round(OLDER * radius * radius).max(6.0).min(16.0) as usize;
+        let olds = (0..if plates > 0 { many } else { 0 })
+            .map(|_| {
+                let (at, pole) = (somewhere(&mut r), somewhere(&mut r));
+                let speed = 0.5 + r.share();
+                Plate { at, weight: 0.1 * r.share(), spin: pole.map(|c| c * speed), continent: false }
+            })
+            .collect();
+        Belts { salt: (land.salt % 65_521) as i32 + 1, lean: LEANS[usize::from(!land.young)], draws: vec![0; plates], met: Vec::new(), olds }
     }
     /// The belt between two plates, the first listed first.
     pub fn of(&self, i: usize, j: usize) -> Belt {
@@ -104,6 +121,10 @@ impl Belts {
             far: mix(220.0, 1300.0, bent(u(5), -0.4)),
             over: if u(6) < 0.5 { -1.0 } else { 1.0 },
         }
+    }
+    /// An old belt's own numbers, 0 to 1.
+    pub fn own(&self, id: i32, which: i32) -> f64 {
+        hash3(id, which, 91, self.salt)
     }
     /// A belt's own noise along it, -1 to 1: `s` in its lengths, `which` of its noises.
     pub fn along(&self, id: i32, s: f64, which: i32) -> f64 {
