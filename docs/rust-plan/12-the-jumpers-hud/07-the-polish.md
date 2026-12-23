@@ -64,4 +64,7 @@ water not raised on the relief; the relief's outer edge missing a moment as its 
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.27 ms
 in flight, 0.59 hovering high (2026-12-23).
-**By the owner**: from the seat, to come; the phase ends on their OK.
+**By the owner**, 2026-12-23: "Looks good enoguh for now, we'll have a go at it on a later day", then "I'll have you test the HUd yourself soon, there's a tool to order the game
+in dev, so you'll test it yourself, don't close the plan". **Next**, on their word: the HUD tried by its own session in the open game, driven by that tool: the keys (U, X, H, F held) and
+each mode, which only a test has flown so far. One thing to judge there: on the sill, the tab's line crosses the unit after the height, and the figure after it hangs past the tab.
+The phase stays open till the owner closes it.
