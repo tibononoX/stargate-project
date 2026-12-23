@@ -15,7 +15,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | [05](ascended-editor-plan/05-the-planet-viewer.md) | **The Planet Viewer** (the owner, 2026-12-22): a planet step by step as the Rust map makes it, flat or a globe, what is under the pointer; its phases AV1 to AV3 | 56 |
 | [06](ascended-editor-plan/06-the-model-viewer.md) | **The Model Viewer** (the owner, 2026-12-22): the game's gate, DHD, jumper, man, rocks and small plants one at a time, turned round by hand, their states; what the web's page had and what waits | 34 |
 | [07](ascended-editor-plan/07-driven-while-open.md) | **Driven while open** (the owner, 2026-12-23): the editor and the game given orders in one open copy, by files (AD1); a page for Claude's browser (AD2) dropped | 50 |
-| [08](ascended-editor-plan/08-driving-by-goals.md) | **Driven by goals, not keys** (the owner, 2026-12-23): where the time goes when a session drives a copy, how others do it, one order for one thing a player does (walk to it, use it, sit, dial, fly), answers that say what F would do; its phases DG1 and DG2 done (the jumper boarded, powered and lifted off by one command in 16 s, where it took 190), DG3 and DG4 waiting for the owner's OK | 124 |
+| [08](ascended-editor-plan/08-driving-by-goals.md) | **Driven by goals, not keys** (the owner, 2026-12-23): where the time goes when a session drives a copy, how others do it, one order for one thing a player does (walk to it, use it, sit, dial, fly), answers that say what F would do; its phases DG1 to DG3 done (the jumper boarded, powered and lifted off by one command in 16 s, where it took 190; a world dialled and gone through by one, 34 s for 89), DG4 (fly) waiting for the owner's OK | 124 |
 | [09](ascended-editor-plan/09-the-texture-viewer.md) | **The Texture Viewer** (the owner, 2026-12-23): each kind of ground under a good light, today's beside propositions, before any goes in the game; its phase AT1, agreed the same day | 35 |
 
 ## What the owner chose (2026-12-21)
@@ -73,13 +73,13 @@ slice that builds it in the game, the trees first.
 
 ## Where it stands (2026-12-23)
 
-Built: the program, its view and its tabs (A1 to A4), the families' pages (A5 to A12), the frame tiles, the Planet Viewer, the Model Viewer, driven while open and by goals (DG1, DG2). Left:
+Built: the program, its view and its tabs (A1 to A4), the families' pages (A5 to A12), the frame tiles, the Planet Viewer, the Model Viewer, driven while open and by goals (DG1 to DG3). Left:
 
 - a world opened from the address book; a tab taken out by a drag, or from one window onto another (A3);
 - the owner seeing a thing Saved in its world (A5 to A12);
 - the gate's iris, the woman and the keyboard, when the game has them (AM1);
-- the Texture Viewer (AT1), its start agreed on 2026-12-23; an audio tuner after it (the owner, the same day), being planned with the sound's research;
-- DG3 and DG4, the owner's to say (DG1 and DG2 are done: where the jumper's ramp hangs too high on steep ground, the game is to mend it, ticket 99); a planet edited (AP), when the owner asks.
+- the Texture Viewer (AT1), begun on 2026-12-23: built, being tried; the audio tuner after it (the owner, the same day);
+- DG4 (fly), the owner's to say (where the jumper's ramp hangs too high on steep ground, the game is to mend it, ticket 99); a planet edited (AP), when the owner asks.
 
 ## Where we stood before (2026-12-21)
 

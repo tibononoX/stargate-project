@@ -3,7 +3,7 @@
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 07](07-driven-while-open.md), whose orders all stay. Researched and written 2026-12-23
 by Doc - Research and plans; for Tool - Ascended Editor, which keeps the tool. DG1 and DG2 are to be built now (the owner, 2026-12-23,
 asked whether that session should build the first two steps: "Build them"); then DG3 (the owner, 2026-12-23, asked
-whether to build dialling and going through the gate by one order: "Build it"); DG4 waits for their OK. **DG1 and DG2 done 2026-12-23; DG3 built, TRIED.** Kept true from here on by
+whether to build dialling and going through the gate by one order: "Build it"); DG4 waits for their OK. **DG1, DG2 and DG3 done 2026-12-23.** Kept true from here on by
 Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-23)
@@ -163,7 +163,9 @@ the design above:
 
 **Tried in the open game**: from before world 3000's gate, `dial "Chulak"`, `through`, `here`, `shot`: one command, 34.3 s, of which the ride in the wormhole, Chulak being made meanwhile, some 20 s, and the gate's own locking and opening 5;
 nothing thought between. The same took 89 s, 7 commands and 6 pictures. One dial, 11 s; open to elsewhere, the gate shut and dialled again, 11.6 s. A gone gate, a gate at rest, one that a wormhole comes in by: each refused at
-once, with why. `be "the pilot's seat"`: SEAT; from some thousands of km off too, and aboard as the jumper hangs in the air. SECOND
+once, with why. `be "the pilot's seat"`: 1.5 s, its HUD lit in the picture taken at once; from some thousands of km off too, and aboard as the jumper hangs in the air.
+On the slope that the mountains' second step had put that gate on (ticket 115, mended since): the DHD found and dialled from there in 9 s, from flight or with the camera behind him; the DHD is aimed
+at by its dome since, whatever the ground's lean. With the address book open `dial` is refused, and says that Esc shuts it. `use "the DHD"` before an open gate presses its dome, as F would: the gate shuts.
 
 ### DG4. Fly
 
