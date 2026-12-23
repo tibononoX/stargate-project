@@ -50,6 +50,7 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [19](plant-maker-plan/19-what-is-left.md) | **What is left on the ground** (p3-11 of "Finishing the game"): old stumps, driftwood of a world's own trees, uprooted mounds, six ways termites build; what is real, what is ours | 27 |
 | [20](plant-maker-plan/20-every-plant-up-close.md) | **Every plant looked at up close** (p3-10): what was wrong at one or two paces and what it is now, what is good as it is, what was seen on the way |
 | [21](plant-maker-plan/21-the-wind.md) | **The wind**: what sways, how much, what never does; how it is drawn, and what is told to the smoothing; what is left |
+| [22](plant-maker-plan/22-what-it-costs.md) | **What they cost a frame**: six places before the plants, that morning and now; the wind; what is the land's and not theirs |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 
@@ -99,8 +100,8 @@ The phase "Plants and stones" of [Finishing the game](rust-plan/14-finishing-the
 | p3-10 | Every plant looked at up close, the worst mended | done, 2026-12-23: part 20 |
 | p3-11 | Stumps, driftwood, termite mounds, uprooted mounds, each world's own | done, 2026-12-23: part 19; seen in the open game on worlds 3000 and 53 |
 | p3-12 | The old plant and stone models out of the Rust game | done, 2026-12-23: part 01, "Gone since"; one commit, which can be undone alone |
-| after p3-12 | What grows moves in the wind (the owner, 2026-12-23) | done, 2026-12-23: part 21; its cost with p3-13 |
-| p3-13 | Everything timed against the game before the plants | to do, last |
+| after p3-12 | What grows moves in the wind (the owner, 2026-12-23) | done, 2026-12-23: part 21 |
+| p3-13 | Everything timed against the game before the plants | done, 2026-12-23: part 22 |
 
 ## Costs and risks
 

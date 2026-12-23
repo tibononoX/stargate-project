@@ -31,7 +31,7 @@ rust/docs/systems/a-tree-meshed.md (made), trees-drawn.md (drawn), a-worlds-spec
 - **Counted**, of 40 worlds of seed 1 to 40: 33 have trees, 31 of them some climbed; of 670 kinds of tree, shelves on 137, rosettes 109, lianas 94,
   ivy 76, shingles 65, beards 64, aerial roots 57, moss 41, twiners 30. 91.5 of 100 twine right-handed over 540 climbers.
 - **Cost**: out of its tree's own triangles (`LIMITS`), 2,548 at the most and 850 at the middle level over the 99 climbed models tested; no slot, no
-  thing's number, no picture, no draw of its own. **Not timed on the card.**
+  thing's number, no picture, no draw of its own. On the card: nothing that shows ([part 22](22-what-it-costs.md)).
 
 ## What differs from part 11
 

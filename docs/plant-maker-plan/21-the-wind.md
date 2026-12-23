@@ -49,4 +49,4 @@ A tree 12 m high sways there and back in 1.5 s, one of 25 m in 2.7, one of 50 m 
 
 Done, 2026-12-23: the tests of `sway`, `smooth` and `supple`; in an open copy of the game, world 3000, a jungle, a wood and two savannas, pictures a second
 apart: crowns, fronds and bushes a few pixels off, trunks' feet, stones and stumps where they were, nothing torn apart or smeared. **Not looked at**: reeds,
-bamboo and cacti one by one by day; a film of it; what it costs a frame (p3-13).
+bamboo and cacti one by one by day; a film of it. It costs 0.1 ms a frame ([part 22](22-what-it-costs.md)).

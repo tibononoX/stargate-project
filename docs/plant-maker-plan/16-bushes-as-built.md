@@ -41,7 +41,7 @@ things-drawn.md.
 
 - **Drawn** as before: their depth first, then lit once a pixel, with the trees' passes; past their models by their pictures, painted from the grown one.
 - **Cost**: made on one thread, 76 ms a kind on average for its four plants at both levels (24 to 119 ms, the umbrella thorn 287), so some 0.6 s of one
-  thread for a world of eight kinds, on a job's thread; 850 to 3,940 triangles whole, 300 to 980 at the middle level. Not timed on the card yet.
+  thread for a world of eight kinds, on a job's thread; 850 to 3,940 triangles whole, 300 to 980 at the middle level. On the card: 3 to 4 ms on a heath full of them ([part 22](22-what-it-costs.md)).
 
 ## What the research changed
 
