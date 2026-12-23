@@ -1,6 +1,7 @@
 # Replacing Play in 3D completely
 
 Part of [17. In the browser](../17-in-the-browser.md). The owner, 2026-12-23: **"The browser version should replace completely the Play in 3D from the current rebuild branch"**. So it is not one more tool beside it: once it is ready, the web's 3D game (TypeScript, WebGL2) goes.
+**In two steps** (the owner, later that day: "The two can cohabit for a while actually, since some tools relies on Play 3D, the old webgl play 3d wouldn't be playable tho"): first it is no longer played, its address giving the new game; its code stays, for the five tools below, and goes with them, later.
 Worked out from the code of `rebuild` at bc69f9eb, by its real imports; nothing removed.
 
 ## What goes, and what holds on to it
@@ -36,7 +37,7 @@ Play in 3D stays on the test site until all of this is so, each measured on the 
 3. **All of a trip works**: on foot, the DHD, the gate, the jumper to space and down, the menus, the sound, a pad.
 4. **Nothing missing that the owner wants**: the list below, the owner to say of each.
 
-Then, in this order, each its own commit so that one alone can be undone: the address turned to the new page; the owner plays it there; the game's own 52 files and their tests removed; the five tools settled; CLAUDE.md, `docs/LAYOUT.md`, the backlog and the bugs that speak of Play in 3D put right.
+Then, in this order, each its own commit so that one alone can be undone: the address turned to the new page, the old game's start taken out of the site so that nothing opens it, the five tools opened once each; the owner plays it there. Later, whenever the owner wants it: the game's own 52 files and their tests removed; the five tools settled; CLAUDE.md, `docs/LAYOUT.md`, the backlog and the bugs that speak of Play in 3D put right.
 Git keeps the old game whole.
 
 ## What Play in 3D has that the Rust game has not
@@ -55,5 +56,5 @@ So far, clouds are the one thing a player would miss at once: either the page ta
 
 ## For the owner to say, not needed to begin
 
-- **The five tools**: kept as they are with the code they need, or dropped where the Ascended Editor does their work (its Planet Viewer, its Model Viewer, its trees)? Advice: kept until the switch is made and played, then dropped one by one.
+- **The five tools**: kept as they are with the code they need, for a while (the owner, 2026-12-23). Dropped later, one by one, where the Ascended Editor does their work (its Planet Viewer, its Model Viewer, its trees)?
 - **The Electron app**, once `desk.exe` has its installer.

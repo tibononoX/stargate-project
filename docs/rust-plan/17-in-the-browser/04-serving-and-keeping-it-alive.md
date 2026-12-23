@@ -2,6 +2,10 @@
 
 Part of [17. In the browser](../17-in-the-browser.md). Nothing of it is done; pushing and deploying wait for the owner.
 
+## The first push
+
+The test site is built by GitHub from `rebuild`, and the Rust game has never been there: 978 commits of `rust-conversion` are on the owner's computer alone (2026-12-23). So the first push sends the whole game, and **the repository is public**: its code can be read by anyone from then on. Only the owner says when. Looked at that day, reading only: `rust-conversion` and `rebuild` conflict in two pages of the docs; what is to be sent is some 17 MB, its largest file 1.3 MB; a search for addresses and keys found only a file that is on GitHub already. Before it: that search made again with more care, over the history too; both full checks (`npm run check`, the Rust workspace's tests).
+
 ## On the test site, as a tool for admins
 
 1. **Built by GitHub**, never on the VPS: a Rust stage in the site's Dockerfile that does what `rust/tools/web.ps1 -Build` does, its folder copied into the image beside `web/dist`. The same versions as here (Rust, wasm32, wasm-bindgen 0.2.130); with threads, the pinned nightly for this stage alone.
