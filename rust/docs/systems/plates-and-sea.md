@@ -20,6 +20,7 @@ How a world's land stands before any rain: its plates and continents, what they 
 - `world/src/map/map_craters.rs`
 - `world/src/map/rock.rs`
 - `world/tests/rock.rs`
+- `world/examples/heights.rs`: worlds' heights written out, no game opened, for measuring where their mountains stand (`scripts/mountains/measure.mjs`)
 
 **Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`; `rock::RockShape` (`height`, `base_of`, `own`), `ROCK_UNDER`.
 
