@@ -492,6 +492,12 @@ fn a_session_elsewhere_is_told_of_once_it_is_named() {
     let mut names: Vec<(&str, &str)> = all.iter().map(|s| (s.title.as_str(), s.name())).collect();
     names.sort();
     assert_eq!(names, [("Sea waves", "sea-waves"), ("The web", "web")]);
+    // (Deleted in the app while the overview is open: gone at the next look, its title kept.)
+    let mut open = overview::read::sessions::Reading::default();
+    assert_eq!(open.read(&place, &[], now).len(), 2);
+    std::fs::remove_file(f.0.join("app/one/claude-code-sessions/a/b/local_1.json")).expect("deleted");
+    assert_eq!(open.read(&place, &[], now + 4000).iter().map(|s| s.title.as_str()).collect::<Vec<_>>(), ["The web"]);
+    assert_eq!(open.titles["kept-1"], "Sea waves");
 }
 
 #[test]
@@ -722,7 +728,7 @@ fn an_answer_s_tokens_are_counted_once_and_kept() {
     let mut reading = Reading::default();
     assert_eq!(sums(reading.read(&place, &names, now)), (23, 100, (40, 200, 4)));
     f.write(&one, &(first + &line("m6", 2, false)));
-    assert_eq!(sums(reading.read(&place, &names, now + 5 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
+    assert_eq!(sums(reading.read(&place, &names, now + 20 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
     std::fs::remove_dir_all(&place.records).expect("gone");
     let mut again = Reading::default();
     let told = again.read(&place, &std::collections::BTreeMap::new(), now);

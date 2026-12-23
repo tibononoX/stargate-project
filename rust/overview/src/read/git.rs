@@ -1,6 +1,6 @@
 //! The branches: the one all work goes to with what each merge brought it, those that hold work not merged yet, those merged whole; and the docs as
 //! they are there.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -180,6 +180,9 @@ fn merging(tree: &Path) -> Option<PathBuf> {
 /// What each branch changed in the plans: as they stood at its base and as it has them, by both commits.
 type Early = BTreeMap<(String, String), Option<(plans::Stand, plans::Stand)>>;
 
+/// What a branch holds beside the trunk, by both commits: its own commits, how many of the trunk's it hasn't, where the two last met.
+type Beside = BTreeMap<(String, String), (Vec<Commit>, usize, String)>;
+
 /// What was read of git, read again only once a branch has moved.
 #[derive(Default)]
 pub struct Reading {
@@ -188,6 +191,7 @@ pub struct Reading {
     trunk: Trunk,
     /// (Those read already are not read again.)
     early: Early,
+    beside: Beside,
 }
 impl Reading {
     /// The same as before if no branch has moved and no merge begun: the folders of the branches are written as one is.
@@ -197,14 +201,17 @@ impl Reading {
         let looked = [heads.clone(), heads.join("claude"), heads.join(TRUNK), own.join("packed-refs"), own.join("worktrees")];
         let marks: Vec<_> = looked.iter().chain(&self.merging).map(|p| mark(p)).collect();
         if marks != self.marks {
-            self.trunk = Reading::whole(repo, &mut self.early);
+            self.trunk = Reading::whole(repo, &mut self.early, &mut self.beside);
             self.merging = merging(&self.trunk.tree);
             self.marks = looked.iter().chain(&self.merging).map(|p| mark(p)).collect();
         }
         &self.trunk
     }
+    pub fn trunk(&self) -> &Trunk {
+        &self.trunk
+    }
 
-    fn whole(repo: &Path, early: &mut Early) -> Trunk {
+    fn whole(repo: &Path, early: &mut Early, beside: &mut Beside) -> Trunk {
         let log = |args: &[&str]| commits(&git(repo, &[&["log", LINE], args, &["--"]].concat()).unwrap_or_default());
         let mut trunk = log(&["--first-parent", COMMITS, TRUNK]);
         let all = trunk.last().map_or(Vec::new(), |c| log(&[&format!("{}..{TRUNK}", c.id)]));
@@ -215,23 +222,34 @@ impl Reading {
 
         let refs = "--format=%(refname:short)%1f%(committerdate:unix)%1f%(objectname:short)%1f%(contents:subject)";
         let listed = |which: &str| branches(&git(repo, &["for-each-ref", &format!("--{which}={TRUNK}"), "--sort=-committerdate", refs, "refs/heads"]).unwrap_or_default());
-        let mut both = [listed("no-merged"), listed("merged")].concat();
+        let ended = listed("merged");
+        let nothing_left: BTreeSet<String> = ended.iter().map(|b| b.name.clone()).collect();
+        let mut both = [listed("no-merged"), ended].concat();
         // (Of the Rust game: those that hold it.)
         let asks: String = both.iter().map(|b| format!("{}:rust/desk/Cargo.toml\n", b.name)).collect();
         let held = asked(repo, &["cat-file", "--batch-check"], &asks).unwrap_or_default();
         let mut held = held.lines().map(|l| !l.ends_with(" missing"));
         both.retain(|_| held.next().unwrap_or(false));
-        let mut before = std::mem::take(early);
+        let (mut before, mut known) = (std::mem::take(early), std::mem::take(beside));
+        let first = trunk.first().map_or(String::new(), |c| c.id.clone());
         let mut ahead: Vec<(String, String)> = Vec::new();
         for b in &mut both {
             b.tree = trees.get(&b.name).cloned().unwrap_or_default();
             b.met = with.get(&b.id).copied();
-            if b.met.is_some() || git(repo, &["merge-base", "--is-ancestor", &b.name, TRUNK]).is_some() {
+            if b.met.is_some() || nothing_left.contains(&b.name) {
                 continue;
             }
-            b.own = log(&["--no-merges", OWN, &format!("{TRUNK}..{}", b.name)]);
-            b.behind = git(repo, &["rev-list", "--count", "--no-merges", &format!("{}..{TRUNK}", b.name)]).and_then(|n| n.trim().parse().ok()).unwrap_or(0);
-            let base = git(repo, &["merge-base", TRUNK, &b.name]).unwrap_or_default();
+            // (Asked of the two commits, not of the names: one that moves meanwhile would be kept under another's.)
+            let ids = (first.clone(), b.id.clone());
+            let ask = || {
+                let own = log(&["--no-merges", OWN, &format!("{first}..{}", b.id)]);
+                let behind = git(repo, &["rev-list", "--count", "--no-merges", &format!("{}..{first}", b.id)]).and_then(|n| n.trim().parse().ok()).unwrap_or(0);
+                (own, behind, git(repo, &["merge-base", &first, &b.id]).unwrap_or_default())
+            };
+            let found = known.remove(&ids).unwrap_or_else(ask);
+            let base = found.2.clone();
+            (b.own, b.behind) = (found.0.clone(), found.1);
+            beside.insert(ids, found);
             b.met = with.iter().find(|(id, _)| base.starts_with(id.as_str())).map(|(_, k)| *k);
             if !b.own.is_empty() && !base.is_empty() && crate::clock::now() - b.at < LEFT {
                 let key = (base.trim().to_string(), b.id.clone());

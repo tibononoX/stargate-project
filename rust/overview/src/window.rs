@@ -525,7 +525,12 @@ impl ApplicationHandler<Come> for Program {
             && let Some((w, _)) = &self.window
         {
             // (Said on the taskbar too, for when it is put away.)
-            w.set_title(&if v.waits.is_empty() { "Stargate Galaxy Overview".into() } else { format!("{} wait for you, Stargate Galaxy Overview", v.waits.len()) });
+            let waits = match v.waits.len() {
+                0 => String::new(),
+                1 => "1 waits for you, ".into(),
+                n => format!("{n} wait for you, "),
+            };
+            w.set_title(&format!("{waits}Stargate Galaxy Overview"));
         }
         self.view = v;
         if let (true, Some(s), Some((w, _))) = (self.hidden, self.stands, &self.window) {
@@ -576,7 +581,12 @@ impl ApplicationHandler<Come> for Program {
                     w.drag_resize_window(e).ok();
                     return;
                 }
-                let button = if button == MouseButton::Right { PointerButton::Secondary } else { PointerButton::Primary };
+                let button = match button {
+                    MouseButton::Left => PointerButton::Primary,
+                    MouseButton::Right => PointerButton::Secondary,
+                    // (The wheel pressed, those at its side: they click nothing here.)
+                    _ => return,
+                };
                 self.events.push(Event::PointerButton { pos: self.pointer.unwrap_or(Pos2::ZERO), button, pressed: state == ElementState::Pressed, modifiers: self.modifiers });
             }
             WindowEvent::MouseWheel { delta, .. } => {
