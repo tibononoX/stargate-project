@@ -16,7 +16,7 @@ techniques and their sources: [RENDER_TRICKS, sections 15 and 16](../../RENDER_T
 ## The switch
 
 - **`desk --new-light`**, off until the owner's yes, as `--high-look` was ([part 11](../11-planets-from-space.md)); then the game's own, with
-  `--old-light` the way back for a while; then the old way is taken out (step p7-04).
+  `--old-light` the way back for a while; then the old way is taken out (step L5).
 - **One number in the block every shader reads** (`fr.u_light.x`: 0 today's, 1 the new): a program that ends differently in the two ends with both,
   chosen by it. No program is compiled twice, no world's number enters a text.
 - **One list of passes with two ends**: up to `through` the passes are the same; from `smooth` on, each end has its own, run by the switch (a pass
@@ -83,11 +83,11 @@ them its halo, with no drawing of lights alone.
 - **`falls(at, n)`**, a module of the game's own: the sun's light × its shadows (the two near pictures, the land's own, later the clouds' shade: the
   one seam the weather needs, [its part 07](../../rust-weather-plan/07-clouds-drawn.md)); the sky's from above; the ground's from below; the lamps', from
   their squares; the fires'. It is written as a loop over the bodies that light the place, however many (how the moons' light comes in today is to be
-  read at p7-03a), so that phase 8's suns are more of the same. It is the only text that reads `u_direct`, `u_ambient`,
+  read at L3a), so that phase 8's suns are more of the same. It is the only text that reads `u_direct`, `u_ambient`,
   `u_groundLight`, the shadow pictures and the lamps' lists.
 - **A thing is lit by where it is, never by the ground below it**: `falls` is asked at a place, in the air or out of it. Out of the air: the sun's own
   from there, no sky's, the planet's by how much of the view it fills, as the web game's `spaceLit` has it for the jumper (ticket 97 was this case:
-  a ship black in space over the night side). The mend made for the ticket moves into `falls` at p7-03a; it is not written a second time.
+  a ship black in space over the night side). The mend made for the ticket moves into `falls` at L3a; it is not written a second time.
 - **Each material's answer keeps its own text**, moved, taking what `falls` gives: the land's bands, `litLight` and `crownLight`, `stone`, `person`,
   `paint_ship`, the gate's stone and patina. The painterly look is theirs and is not touched ([section 16.1](../../render-tricks/08-one-light-lamps-and-shade-in-the-air.md)).
 - **First as today, gaps included**, to the number; then the gaps one at a time, each shown: shadows on the ship, its lamps on its pilot, the DHD lit
@@ -127,7 +127,7 @@ Two halves ([section 16.3](../../render-tricks/08-one-light-lamps-and-shade-in-t
 
 ## What must hold, and what tells
 
-- With the switch off, each view of step p7-01 within one step of 255 of its kept picture, at every step of the plan.
+- With the switch off, each view of step L1 within one step of 255 of its kept picture, at every step of the plan.
 - No program but `tone` calls the curve or adds the noise, once the old way is out; until then, only inside the lines the switch chooses.
 - No text but `falls` reads the lights' numbers, the shadow pictures or the lamps' lists.
 - A ship in space over the night side is lit by its sun (view 10).

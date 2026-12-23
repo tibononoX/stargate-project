@@ -30,7 +30,7 @@ impl Over {
         Screen { controls: super::by_gate::dhd_keys(f, size), ..Screen::default() }.laid_into(screen, at);
     }
 
-    /// An order done to the world: another opened, the eye put somewhere, the hour set. None: not one of them.
+    /// An order done to the world: another opened, the eye put somewhere, one put in a seat, the hour set. None: not one of them.
     pub fn does(&mut self, f: &mut Flown, pool: &Pool, order: &Order, first: bool) -> Option<Poll<Result<String, String>>> {
         self.frames = if first { 0 } else { self.frames + 1 };
         let done = || Poll::Ready(Ok(String::new()));
@@ -54,6 +54,7 @@ impl Over {
                     Some(_) => Poll::Pending,
                 }
             }
+            Order::Be(what) => super::be::be(f, what, self.frames),
             Order::Hour(h) => match self.here.hour {
                 Some(now) => {
                     f.later((h - now + 12.0).rem_euclid(24.0) - 12.0);

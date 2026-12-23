@@ -101,7 +101,7 @@ as flat as the others (49, 79 and 57 % of their land has less than 300 m of reli
 
 ## With the four steps
 
-**In the merged game since 2026-12-23** (4d8cc378), ready for the owner's walk; A5 to A7 wait for the owner's word after it.
+**In the merged game since 2026-12-23** (4d8cc378), tried there; A5 to A7 wait for the owner's word.
 
 - **A world's making**: 142 ms before the four steps, 155 after (seventeen worlds, eight threads, four rounds turn about): 13 ms more, nearly all of them A2's.
 - **Its land's squares**: the whole first level of world 3000's, each with its second level worked out for it, 88.4 s before and 98.5 after (eight threads, three rounds turn about):

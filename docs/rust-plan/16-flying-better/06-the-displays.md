@@ -86,17 +86,19 @@ The mockup is what the game is held to: its places, its sizes, its words, its co
 
 | | Step | State |
 |---|---|---|
-| 1 | Quick, and never waited for | written, 2026-12-23 |
-| 2 | A place each | written, 2026-12-23 |
-| 3 | The jumper's own display | written, 2026-12-23 (its solids in light, which 4 and 7 use too) |
-| 4 | One list | written, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; none can be taken off yet, nor could it in the mockup |
-| 5 | Keys alone | written, 2026-12-23, with their bindings on the Controls page |
-| 6 | The ring | written, 2026-12-23 |
-| 7 | What is under it | written, 2026-12-23: in flight, hovering and in space |
-| 8 | The four gestures | written, 2026-12-23 |
+| 1 | Quick, and never waited for | **Built**, 2026-12-23 |
+| 2 | A place each | **Built**, 2026-12-23 |
+| 3 | The jumper's own display | **Built**, 2026-12-23 (its solids in light, which 4 and 7 use too) |
+| 4 | One list | **Built**, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; none can be taken off yet, nor could it in the mockup |
+| 5 | Keys alone | **Built**, 2026-12-23, with their bindings on the Controls page |
+| 6 | The ring | **Built**, 2026-12-23 |
+| 7 | What is under it | **Built**, 2026-12-23: in flight, hovering and in space |
+| 8 | The four gestures | **Built**, 2026-12-23 |
 
-All of it is written, and was flown a first time in an open copy the same evening, held side by side with the mockup's pictures: every display comes and answers as the mockup has it. What that flight showed wrong is mended and to be flown again:
-the corners of small marks shone as spikes; a volcano under the sea was listed as a place; the light on the pillar was cut askew on the glass; the panes' edges were too hard; the trees hid the clear places; the ramp, down, hid the first of the jumper's rows.
+All of it was flown twice in an open copy the same evening, held side by side with the mockup's pictures: hovering, in flight, in space, pointing at the land, from both seats; every display comes and answers as the mockup has it.
+What the first flight showed wrong is mended, and was seen so in the second: the corners of small marks shone as spikes; a volcano under the sea was listed as a place; the light on the pillar was cut askew on the glass; the panes' edges were too hard;
+the trees hid the clear places; the ramp, down, hid the first of the jumper's rows. What the second showed is mended and to be seen: a moon's name at the glass's edge ran over the list; the path over the small world began in spikes; nose up, the small
+jumper lay on its own rows (it is seen from farther, and higher, as it needs); what is half strong was drawn a quarter strong; far out, a height was said in bare kilometres; the ring's hints came with others.
 What the game does otherwise than the mockup, so far:
 
 - **No soft glow of the whole HUD on itself**: each mark has its own light round it.

@@ -166,7 +166,7 @@ impl Walk {
     }
 }
 /// A key held or let go of, if it is not already so.
-fn press(p: &mut impl Drives, held: &mut Held, key: KeyCode, down: bool) {
+pub(super) fn press(p: &mut impl Drives, held: &mut Held, key: KeyCode, down: bool) {
     if held.keys.contains(&key) != down {
         held.hears(p, Input::Key { code: key, down, text: None });
     }

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use egui::{Color32, Pos2, RawInput, Rect, vec2};
 use overview::clock::{Clock, HOUR, MINUTE};
-use overview::pages::{self, PAGES, Page, Shown};
+use overview::pages::{self, PAGES, Page, Shown, jobs};
 use overview::paint::{Kept, Painter, Sheet, cut_corners, glass, rgb};
 use overview::read::docs::{Bug, Mend};
 use overview::read::git::{Branch, Commit, Trunk};
@@ -19,7 +19,7 @@ use overview::read::sessions::{Session, slug};
 use overview::read::told::{Phase, Plan, Told, Wait};
 use overview::read::turns::{Done, Load, Note, Past, Ticket, Turns};
 use overview::view::runs::Span;
-use overview::view::{Doing, Kind, Names, Read, Stand, Stem, View, view};
+use overview::view::{Doing, Job, Kind, Names, Read, Stand, Stem, View, view};
 use serde_json::json;
 
 #[path = "shown/figures.rs"]
@@ -473,6 +473,39 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
             assert!(changed > 2000, "{}: {changed} pixels drawn", page.1);
             assert!(shown.asked.is_empty(), "drawn alone, it asks nothing");
         }
+    }
+}
+
+/// Told by the turns' own word, on the cards, in line and among those done; no two icons are alike, and each keeps to its room.
+#[test]
+fn each_kind_of_job_has_an_icon_of_its_own() {
+    let of = |kind: &str, timing: bool, play: bool| Ticket { id: format!("{kind}{timing}{play}"), kind: kind.into(), timing, play, started: Some(NOW), ..Ticket::default() };
+    let tickets = [of("", true, true), of("", true, false), of("open", false, false), of("pictures", false, false), of("tests", false, false), of("build", false, false), of("", false, false)];
+    let kinds = [Job::Yours, Job::Timing, Job::Copy, Job::Pictures, Job::Tests, Job::Build, Job::Other];
+    let mut all = All::made();
+    all.turns.done = tickets.iter().rev().map(|t| Done { ticket: t.clone(), ended: NOW, good: true, load: None }).collect();
+    (all.turns.running, all.turns.next) = (tickets.to_vec(), tickets.to_vec());
+    let v = all.view(NOW);
+    assert_eq!(v.slots.iter().map(|s| s.job).collect::<Vec<_>>(), kinds);
+    for rows in [&v.next, &v.done] {
+        assert_eq!(rows.iter().filter_map(|n| n.job).collect::<Vec<_>>(), kinds);
+    }
+    let size = [64, 64];
+    let mut seen: Vec<Vec<u32>> = Vec::new();
+    for job in kinds {
+        let (ctx, mut painter, mut pixels) = (egui::Context::default(), Painter::default(), vec![0; size[0] * size[1]]);
+        ui::look::set(&ctx);
+        drawn(&ctx, &mut painter, size, &mut pixels, |ui| {
+            let c = ui.ctx().content_rect().center();
+            jobs::icon(ui.painter(), job, c, 0.36 * ui.ctx().content_rect().width(), false);
+        });
+        let lit = |k: &usize| pixels[*k] & 0xff_ffff != 0;
+        let all: Vec<usize> = (0..pixels.len()).filter(lit).collect();
+        // (The plainest is two thin strokes.)
+        assert!(all.len() > 60, "{job:?}: {} pixels drawn", all.len());
+        assert!(all.iter().all(|k| (4..60).contains(&(k % 64)) && (4..60).contains(&(k / 64))), "{job:?} keeps to its room");
+        assert!(!seen.contains(&pixels), "{job:?} is like another");
+        seen.push(pixels);
     }
 }
 

@@ -18,15 +18,18 @@ use crate::grow::{Lies, ROUND, Skeleton, V3, add, cross, mul, sub, unit};
 use crate::species::{Build, Matter, Whole};
 
 /// The most triangles a tree may have, whatever grew: young, half-grown, grown, old, ancient, dead, ancient dead, in full and at its middle level. Held to by
-/// its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing.
+/// its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing. Its roots' ends (`root_ends`), 70
+/// and 40 at the most, are over them.
 pub const LIMITS: [[f64; 2]; 7] = [[3600.0, 1300.0], [7200.0, 2500.0], [12000.0, 4000.0], [15000.0, 5000.0], [15000.0, 5000.0], [5000.0, 1800.0], [7000.0, 2400.0]];
 const WOOD_SHARE: f64 = 0.34;
 
 /// A tree: its corners in full and at its middle level (`STRIDE` numbers each), its crown's middle and half-size (for the shade inside it), the sphere round
-/// all of it; its leaf's and its bark's numbers, as the trees' shader reads them (its bark's colour apart).
+/// all of it; its leaf's and its bark's numbers, as the trees' shader reads them (its bark's colour apart); `ends`: how many corners of each level, its first,
+/// are its roots' ends, which none of its bounds counts.
 pub struct Tree {
     pub full: Vec<f32>,
     pub mid: Vec<f32>,
+    pub ends: [usize; 2],
     pub bark: V3,
     pub crown: V3,
     pub crown_size: V3,
@@ -66,7 +69,9 @@ pub fn made_in(species: &Whole, tree: u32, age: Age, gravity: f64) -> Made {
 }
 
 /// Its roots, flaring into the ground; a fallen one's torn out with it, more of them, broken short, round its upturned foot, never thinner than `least`.
-fn roots(segs: &mut Vec<Seg>, r0: f64, r: &mut Stream, lies: Option<(Lies, f64)>) {
+/// Which way each runs and how far, for a standing one's ends.
+fn roots(segs: &mut Vec<Seg>, r0: f64, r: &mut Stream, lies: Option<(Lies, f64)>) -> Vec<[f64; 2]> {
+    let mut run = Vec::new();
     let (many, up) = (if lies.is_some() { 10 } else { 5 }, lies.map_or([0.0, 1.0, 0.0], |l| l.0.up));
     let e1 = unit(cross(up, if up[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
     let e2 = cross(up, e1);
@@ -85,7 +90,24 @@ fn roots(segs: &mut Vec<Seg>, r0: f64, r: &mut Stream, lies: Option<(Lies, f64)>
             let k = f64::from(k);
             segs.push(Seg { chain: 9000 + i, a: put(at(k)), b: put(at(k + 1.0)), ra: thick(k), rb: thick(k + 1.0) });
         }
+        if lies.is_none() {
+            run.push([a, far]);
+        }
     }
+    run
+}
+/// How a standing tree's roots go on into the ground: from each one's very end, as thick, nearly straight down, drawn to a point as deep as it lies far out, so
+/// that it meets the ground on a steep slope too, where a root's end was seen in the air (ticket 108). All under level ground, where nothing of it is seen.
+/// (One straight taper: with a knee in it, the knee came out of a steep slope beside the root. Its first ring is within the root's round end.)
+/// Laid apart from its wood, whose triangles, and the leaves that have the rest, stay as they are.
+fn root_ends(run: &[[f64; 2]], r0: f64, mid: bool) -> Mesh {
+    let mut m = Mesh { out: Vec::new() };
+    for [a, far] in run {
+        let at = |out: f64, y: f64| [cos(*a) * out, y, sin(*a) * out];
+        let (from, tip) = (at(*far, -(0.12f64.max(0.01 + 0.03 * r0))), at(1.15 * far, -0.12 - far));
+        limb(&mut m, &[from, tip], &[0.158 * r0, 0.04 * r0], if mid { 4 } else { 7 }, mat::BARK);
+    }
+    m
 }
 /// What holds it up where the ground is soft: props arching down from its trunk into the mud (a mangrove's), or planks, walls of wood from high up its trunk
 /// far out over the ground (a jungle giant's), more of them on one side, each winding a little.
@@ -246,8 +268,9 @@ struct Meshing<'a> {
     o: &'a Matter,
     seed: f64,
     age: Age,
-    /// Its thick wood, worked out once, for both its levels: full first.
+    /// Its thick wood, worked out once, for both its levels: full first; and how its roots run.
     wood: Option<Option<Wood>>,
+    run: Vec<[f64; 2]>,
 }
 impl Meshing<'_> {
     fn mesh(&mut self, mid: bool) -> Mesh {
@@ -294,7 +317,7 @@ impl Meshing<'_> {
         let wood = self.wood.get_or_insert_with(|| {
             let mut segs = laid.segs.clone();
             if !segs.is_empty() {
-                roots(&mut segs, t.joints[0].r, &mut Stream::new(seed, 41), t.lies.map(|l| (l, 1.15 * laid.cell)));
+                self.run = roots(&mut segs, t.joints[0].r, &mut Stream::new(seed, 41), t.lies.map(|l| (l, 1.15 * laid.cell)));
             }
             Wood::of(segs, laid.cell, &t.cuts)
         });
@@ -309,9 +332,10 @@ impl Meshing<'_> {
 
 /// The tree of a skeleton, in full and at its middle level. `seed`: the tree's own number, as today's makes it (any size).
 pub fn tree_from(t: &Skeleton, o: &Matter, seed: f64, age: Age) -> Tree {
-    let mut meshing = Meshing { t, o, seed, age, wood: None };
+    let mut meshing = Meshing { t, o, seed, age, wood: None, run: Vec::new() };
     let full = meshing.mesh(false);
     let mid = meshing.mesh(true);
+    let [ends, mid_ends] = [false, true].map(|mid| root_ends(&meshing.run, t.joints[0].r, mid));
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     let (mut all_lo, mut all_hi) = (lo, hi);
     for c in full.out.chunks_exact(STRIDE) {
@@ -329,7 +353,8 @@ pub fn tree_from(t: &Skeleton, o: &Matter, seed: f64, age: Age) -> Tree {
     // (With what climbs it at its middle level, laid by itself there: a dead tree's ivy passed the full one's ball by a twentieth.)
     let climbs = mid.out.chunks_exact(STRIDE).filter(|c| round(c[9]) >= mat::ROPE);
     let radius = full.out.chunks_exact(STRIDE).chain(climbs).filter(|c| c[1] >= 0.0).fold(0f64, |r, c| r.max(length([c[0] - centre[0], c[1] - centre[1], c[2] - centre[2]])));
-    let narrow = |m: Mesh| m.out.iter().map(|v| *v as f32).collect();
+    let narrow = |ends: &Mesh, m: &Mesh| ends.out.iter().chain(&m.out).map(|v| *v as f32).collect();
     let leaf = o.frond.as_ref().map_or_else(|| o.leaf.numbers(&spray_of(t, o), card_for(t, o)), |f| f.numbers());
-    Tree { full: narrow(full), mid: narrow(mid), bark: o.bark.col, crown: mul(add(lo, hi), 0.5), crown_size: mul(sub(hi, lo), 0.5), centre, radius, leaf, barks: o.bark.numbers() }
+    let (full, mid, ends) = (narrow(&ends, &full), narrow(&mid_ends, &mid), [&ends, &mid_ends].map(|m| m.out.len() / STRIDE));
+    Tree { full, mid, ends, bark: o.bark.col, crown: mul(add(lo, hi), 0.5), crown_size: mul(sub(hi, lo), 0.5), centre, radius, leaf, barks: o.bark.numbers() }
 }

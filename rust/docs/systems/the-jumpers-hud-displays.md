@@ -71,6 +71,7 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
 - The list holds still and shows the row in hand, no kind of place fills it, `the_row_in_hand_is_always_shown`, `a_kind_of_place_does_not_fill_the_list`, `the_wheel_moves_the_list_under_the_cursor`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
 - The ground ahead is met where the way goes, `the_ground_ahead_is_met_where_the_way_goes`; the land pointed at, where the cursor's way meets it, `the_land_is_met_where_the_way_goes`.
 - The clear places are where it may set down, `the_clear_places_are_the_nearest_and_apart`; one is guided to until let go, `one_is_guided_to_until_let_go`.
+- The small jumper lies on none of its rows, however steep, `it_never_lies_on_its_rows`; what marks the world is dimmed where a display is out over it, `what_lies_there_alone_is_dimmed`.
 - No frame of them asks for memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; seen from the seat in each mode, `it_shows_from_the_pilot_s_seat_in_each_mode`.
 
 ## Why so
@@ -84,4 +85,4 @@ Room made once: the solids' picture (three corners, 4 samples), 131,072 heights 
 
 ## State
 
-Written on 2026-12-23, flown once that evening, mended after it. The mockup's soft glow of the whole HUD on itself is left out: each mark has its own light round it.
+Built on 2026-12-23, flown twice that evening, mended after each. The mockup's soft glow of the whole HUD on itself is left out: each mark has its own light round it.

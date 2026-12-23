@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-23: "Texture viewer will be needed in the AE too, so I can check each types properly under decent lighting condition, before even thinking of
 implementing it in game". It is step T1 of [the ground's textures](../rust-plan/20-the-ground/09-making-the-textures.md), which says what will be judged in it. **Its start was agreed the same day** ("Yes, start it"): Tool - Ascended
-Editor has it. **Nothing is built yet.**
+Editor has it. **Begun 2026-12-23: its design below, nothing to be seen yet.**
 
 ## What it is
 
@@ -25,6 +25,19 @@ Editor has it. **Nothing is built yet.**
 | **Pictures** | The same views of every proposition of a kind on one sheet, by one order (`drive.mjs`): how the owner is sent pictures |
 
 Wet, frozen and dusty come in it with the ground's steps that make them (G6, G8, G9).
+
+## How it is made (2026-12-23, from the code, before building)
+
+- **A view of its own that is no world**, as the Planet's: a piece of ground drawn by the editor over a plain backdrop. No second copy of a world is made, so it opens at once, and it can be flat, on a
+  slope, hollow, or two kinds meeting, which a world's land would not give when asked. What it needs of a world (its colours, its seed) it takes from the one the editor runs.
+- **The game's own pass, cut, never copied.** What the near ground looks like is in one text of the game's, `rust/draw/shaders/made/near_packed.wgsl`: its kinds, their colours, their relief in depth
+  with its shadow, their laying, their light, the eye's curve. The viewer reads that text as it is on the disk and changes it in some eight places, each found by its own words: where the ground's place
+  comes from, which cover and kinds are there, which light falls, and its end (no air between, no planet afar). A place not found, or found twice, is an error said in the view, and a test holds each:
+  a change of the game's ground is in the viewer the same day, or the test says where it is to be cut again. A second copy would drift.
+- **A proposition** is a file of the editor's, `rust/ascended/textures/<kind>/<letter>.wgsl`: the rule `painted` of that kind, put in the place of the game's when its two layers are painted, by the
+  game's own painter (`made/pass_paint.wgsl`). Every other layer stays the game's. The folder is looked at as the shaders are: saved, it is painted again; wrong, its line is said.
+- **Side by side**: the same ground drawn in as many parts of the view, each with its own painted layers, by one eye and one light.
+- **What it costs a player**: nothing. None of it is in `draw` or `desk`, but a way to ask a world for the numbers it is drawn with.
 
 ## Its phase
 

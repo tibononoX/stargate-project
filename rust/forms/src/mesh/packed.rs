@@ -99,7 +99,7 @@ fn squash_of(corners: &[f32], centre: V3, radius: f64) -> V3 {
 impl Made {
     /// As the game keeps it.
     pub fn packed(&self) -> Packed {
-        let Tree { full, mid, bark, crown, crown_size, centre, radius, leaf, barks } = &self.tree;
+        let Tree { full, mid, ends, bark, crown, crown_size, centre, radius, leaf, barks } = &self.tree;
         let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
         for c in full.chunks_exact(STRIDE).chain(mid.chunks_exact(STRIDE)) {
             for k in 0..3 {
@@ -122,7 +122,7 @@ impl Made {
             top: hi[1],
             foot: self.foot,
             feet: self.feet.clone(),
-            squash: squash_of(full, *centre, *radius),
+            squash: squash_of(&full[ends[0] * STRIDE..], *centre, *radius),
             end: self.end,
             perch: self.perch,
         }
