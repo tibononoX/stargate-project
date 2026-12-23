@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-23: "Texture viewer will be needed in the AE too, so I can check each types properly under decent lighting condition, before even thinking of
 implementing it in game". It is step T1 of [the ground's textures](../rust-plan/20-the-ground/09-making-the-textures.md), which says what will be judged in it. **Its start was agreed the same day** ("Yes, start it"): Tool - Ascended
-Editor has it. **AT1 built 2026-12-23**; what is left of it is the owner's look at the eleven.
+Editor has it. **AT1 begun 2026-12-23**: all of it is there and tried; what is left is the owner's look at the eleven.
 
 ## What it is
 
@@ -53,7 +53,7 @@ Wet, frozen and dusty come in it with the ground's steps that make them (G6, G8,
 
 | Phase | What | Done when | Hours |
 |---|---|---|---|
-| AT1 | The view, the tab, today's eleven kinds; propositions from files; side by side; the lights; the sheet of pictures | A kind in it is the game's own ground to a step of 255, same light and place (a test); a proposition's file saved is seen within a second or two; the owner has looked at the eleven | 7 to 11, a guess |
+| AT1, **begun** 2026-12-23: left, the owner's look | The view, the tab, today's eleven kinds; propositions from files; side by side; the lights; the sheet of pictures | A kind in it is the game's own ground to a step of 255, same light and place (a test); a proposition's file saved is seen within a second or two; the owner has looked at the eleven | 7 to 11, a guess |
 
 What it needs of the game: the rules that paint a layer and lay it are pieces already (`world/rules/made/inputs.wgsl`, `groundPaint.wgsl`; `draw/src/paint.rs` paints a layer at a time). A door
 to paint another rule in a layer's place is new, and is the editor's alone. A player's game gains nothing and pays nothing.

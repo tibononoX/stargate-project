@@ -183,3 +183,33 @@ fn a_picture_opens_in_the_page_s_place() {
         assert_eq!(asked.next(), Some(!paused));
     }
 }
+
+/// A run is the owner's own play, or a session's try, told apart by what opened it and the turn it ran in (the owner, 2026-12-23: "flag it as such").
+#[test]
+fn what_the_owner_played_is_told_apart_from_the_sessions_tests() {
+    use overview::view::Job;
+    use overview::view::runs::by;
+    let run = |ago: i64, tree: &str, who: &str| {
+        let points = vec![Point { frames: 60.0, rate: 60.0, ..Point::default() }];
+        Arc::new(Run { tree: tree.into(), who: who.into(), at: NOW - ago * MINUTE, last: NOW - ago * MINUTE, points, frames: 60.0, time: 1.0, ..Run::default() })
+    };
+    let mut all = All::made();
+    let turn = |tree: &str, kind: &str, timing: bool, from: i64, to: i64| Past { tree: tree.into(), kind: kind.into(), timing, ..turn("x", from, from, to) };
+    all.turns.past = Arc::new(vec![turn("a", "pictures", false, 100, 90), turn("a", "", true, 80, 70), turn("rust-conversion", "open", false, 60, 50)]);
+    all.runs = vec![
+        run(10, "rust-conversion", "rust-conversion"),
+        run(20, "rust-conversion", ""),
+        run(55, "rust-conversion", ""),
+        run(56, "rust-conversion", "Tool - Merging"),
+        run(75, "a", "Sea waves"),
+        run(95, "a", "Sea waves"),
+        run(120, "a", ""),
+    ];
+    let v = all.view(NOW);
+    let runs = v.runs.as_ref().expect("asked for");
+    assert_eq!(runs.each.iter().map(|r| r.job).collect::<Vec<_>>(), [Job::Yours, Job::Yours, Job::Copy, Job::Copy, Job::Timing, Job::Pictures, Job::Copy]);
+    assert!(runs.each.iter().all(|r| (r.who == "You") == (r.job == Job::Yours)));
+    let mut kinds: Vec<(&str, usize, Option<Job>)> = runs.kinds.iter().map(|g| (g.name.as_str(), g.runs, g.job)).collect();
+    kinds.sort_by_key(|k| std::cmp::Reverse(k.1));
+    assert_eq!(kinds[..2], [(by(Job::Copy), 3, Some(Job::Copy)), (by(Job::Yours), 2, Some(Job::Yours))]);
+}

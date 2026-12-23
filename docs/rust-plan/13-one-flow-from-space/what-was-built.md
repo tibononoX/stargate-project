@@ -126,7 +126,7 @@ The means are within the aim of 3 everywhere. Left as they are: crater rims and 
 **The mesh by each piece's own error on the screen** is not made: step 4's finer mesh met the aim without it. What it would still give is speed (flat sea and plains split less), so it
 waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
-**Step 6, built 2026-12-23, the owner's walk left** (the ground underfoot):
+**Step 6, built 2026-12-23** (the ground underfoot):
 - **Gullies down every slope** (N2; [the shapes water makes](../../../rust/docs/systems/water-s-shapes.md)): five sizes from 1,240 to 60 m, small ones running into large ones, by a rule
   of the place alone, on the card and the processor alike. Before, dimples from 12 km up and blobs of rock and grass from the ground. Every world with air has its land moved by them.
   Against the reference over world 3000's mountains (22.7 N, 40.9 W, noon), 1 to 100 km: 0.56 to 2.25 by the parts' means, 0.58 to 2.24 before.
@@ -183,8 +183,21 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
   What was saved: ground under trees, bushes, grass, stones, the gate and the jumper, worked out and then hidden (they are drawn first now: [the frame's list](../../../rust/docs/systems/frame-list.md));
   the noises of each place read several times over; the land's fine height, worked out again in each pixel where its page holds it ([the land on the card](../../../rust/docs/systems/the-land-on-the-card.md));
-  grass and crowns under bare rock and snow that hide them whole. The picture: within 2 of 255 in the near views, from 60 km up 0.16 % of the pixels by more than 1. **The steep snow is the one still well over
-  the budget**, the wooded slopes just over it. Left as it is, since mending it changes the look: from some 40 km up over half the land seen has no page of its own, so coarser relief than it should (a ticket).
+  grass and crowns under bare rock and snow that hide them whole. The picture: within 2 of 255 in the near views, from 60 km up 0.16 % of the pixels by more than 1. The steep snow was still well over
+  the budget, the wooded slopes just over it: the steep ground is taken up next. Left as it is, since mending it changes the look: from some 40 km up over half the land seen has no page of its own, so coarser relief than it should (a ticket).
+- **Steep ground** (the same day, p6-03): past 35 degrees the ground was painted anew every frame, three planes of it, and so was all of a square of 2 m round each rock. Now read from the kept paint, up to 45
+  degrees and up to the rock's own lip of soil ([a world on the card](../../../rust/docs/systems/a-world-on-the-card.md)). World 3000, 2560x1440, on foot:
+
+  | | colour before | after | the whole frame, frames a second |
+  |---|---|---|---|
+  | the steep slope of snow above (on trial, before the mountains moved it) | 15.5 | 4.1 | 52 to 127 |
+  | a steep moor among rocks | 13.2 | 8.2 | 59 to 85 |
+  | three slopes of ice, a polar desert | 4.8 to 5.7 | 4.6 to 5.5 | 104 to 113, as before |
+  | steep scree, two places | 14.3, 20.8 | the same | 54 and 41, as before |
+
+  The picture: the same to the eye side by side, the mean 0.1 to 0.7 of 255 (the snow of the trial 1.8). **Steep scree is the one left over the budget**: read from the kept paint too it takes 5.7 and 9.6 (102 and 78
+  frames a second), but its stones lose the faint doubles they have now and their cracks are softer: the owner's to choose, asked on 2026-12-23. Until then ground past 35 degrees whose bumps are over 9 cm deep is
+  painted anew (`ringDeep` in `near_kept`). Past 45 degrees nothing is to be gained (0.2 ms), and it is visibly softer.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from

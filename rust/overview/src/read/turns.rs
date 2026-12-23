@@ -51,6 +51,11 @@ pub struct Ticket {
     /// The owner's own game: a timing to the others, before all of them, until it is closed.
     pub play: bool,
 }
+impl Ticket {
+    pub fn tree(&self) -> &str {
+        self.root.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or("")
+    }
+}
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Done {
     pub ticket: Ticket,
@@ -77,6 +82,8 @@ fn load(v: &Value) -> Option<Load> {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Past {
     pub who: String,
+    /// The folder of the checkout it was asked from.
+    pub tree: String,
     pub kind: String,
     pub timing: bool,
     pub play: bool,
@@ -91,7 +98,7 @@ impl Done {
         let t = &self.ticket;
         let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
         let started = t.started.unwrap_or(self.ended);
-        Past { who: t.who.clone(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone() }
+        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone() }
     }
 }
 /// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.

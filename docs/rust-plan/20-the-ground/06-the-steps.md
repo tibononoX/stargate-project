@@ -25,7 +25,7 @@ The owner, 2026-12-23: a Texture Viewer in the Ascended Editor and pictures of p
 | **G3. A kind's card** | The table of [part 4](04-the-design.md), section 1, in the rules; the paint reads its numbers; today's look kept by numbers that give today's | Nothing | Every kind has every number (a test); the pictures unchanged; the 2D game's lists untouched | None | 2 to 3 |
 | **G4. Two faces by place** | Each hexagon reads the face its place asks; (the faces themselves are made in T2 and T3); drought, shade and the wind's reach taken from the climate until the weather gives them | A dry plain cracked and a damp one not; needles under conifers; moss where it is damp and dark; rippled sand in the wind, smooth in the lee | Each kind's two faces pictured side by side; no line where they change; no more reads (counted in the shader) | None | 3 to 5 |
 | **G5. Where each kind lies** | The measure of hollow and rise at two sizes; fines low, stones high, sand in the lee, scree sorted, frost's rings and stripes; the soil's colour bent by drainage; jungle's, badlands' and the deserts' shares put right | From 10 to 100 m the ground follows the land: paler stony rises, darker fine hollows | A slope pictured from 50 m, before and after; the same patch from 5 m and from 300 m (a test of means); timed | Near: none (in the rings' paint). Far: under 0.1 ms | 5 to 8 |
-| **G6. Gloss and the wet answer** | Each kind's roughness; damp and soaked through its card, from the climate's rain and the water near as today; standing water in the hollows where the climate keeps the ground full (marsh, bog, a seep); the two guards against shimmer. **After the new light's p7-03a** | Rock shines wet where earth only darkens; a marsh's pools mirror the sky; a wet shore gleams at a low sun | Dry, damp and soaked pictured for earth, sand and rock; no flicker in a slow walk (the stillness measure of the new light); timed dry and wet | Dry: none. Wet: 0.1 to 0.3 ms | 5 to 8 |
+| **G6. Gloss and the wet answer** | Each kind's roughness; damp and soaked through its card, from the climate's rain and the water near as today; standing water in the hollows where the climate keeps the ground full (marsh, bog, a seep); the two guards against shimmer. **After the new light's L3a** | Rock shines wet where earth only darkens; a marsh's pools mirror the sky; a wet shore gleams at a low sun | Dry, damp and soaked pictured for earth, sand and rock; no flicker in a slow walk (the stillness measure of the new light); timed dry and wet | Dry: none. Wet: 0.1 to 0.3 ms | 5 to 8 |
 | **G7. Ice, then clinker** | Each a family finished whole: its two faces (made in T3), where it lies, its card, its sound, its look from afar | Glaciers of bare ice below their snow; lava fields that are lava | Each pictured near and from afar; its mean kept; its footsteps heard | None | 2 to 3 |
 
 Some 23 to 36 hours. G1 to G5 and G7 ask nothing of the weather or the new light.
@@ -69,15 +69,15 @@ no time in a frame (G3, G4, G5, G7) is kept whatever G1 finds.
 
 ## Where it comes
 
-**Agreed by the owner on 2026-12-23**, as proposed here: G1 and G2 in "Speed"; T1 to T4, then G3, G4, G5, G7, G14, G15 and G17 in "The land", the mountains' layout being all merged since that evening (4d8cc378); G6 in "Ready to play", after the new light;
-G8, G9 and G16 with the weather. The owner's walk, in "The land" too, is where the faults read in [part 1](01-what-there-is.md) meet their eye first. What the steps lean on:
+**Agreed by the owner on 2026-12-23**: all of it counts in "The land" of ["Finishing the game"](../14-finishing-the-game.md) since that evening, each step when what it leans on is there. T1 to T4, then G3, G4, G5, G7, G14, G15 and G17, the mountains' layout
+being merged (4d8cc378); G1 and G2 with the speed work on the land; G6 after the new light; G8, G9 and G16 with the weather. What the steps lean on:
 
-| Step | Leans on | Its place in "Finishing the game" |
+| Step | Leans on | When |
 |---|---|---|
-| T1 to T4 | The Ascended Editor; the game's paint only at T4 | **In "The land"**, before all its other steps on the ground |
-| G1, G2 | The land's passes, which the speed work is in now: one writer at a time in those files | **In "Speed"**, as its next piece on the land |
-| G3, G4, G5, G7 | The land's layout, which the mountains' work moves today: G5 reads its hollows and rises, so it follows it and does nothing twice | **In "The land"**, once the mountains' layout is merged; or in "Ready to play" |
-| G6 | The new light's p7-03a | **After "The new light"** |
-| G14, G15, G17 | The rings; G15 on G5, G17 on G3 | **With the look**, in "The land" or "Ready to play"; G14 can come alone, early |
+| T1 to T4 | The Ascended Editor; the game's paint only at T4 | Before all the other steps on the ground |
+| G1, G2 | The land's passes, which the speed work is in now: one writer at a time in those files | The speed work's next piece on the land |
+| G3, G4, G5, G7 | The land's layout, which the mountains' work moves today: G5 reads its hollows and rises, so it follows it and does nothing twice | Now that the mountains' layout is merged, after T4 |
+| G6 | The new light's L3a | **After "The new light"** |
+| G14, G15, G17 | The rings; G15 on G5, G17 on G3 | **With the look**; G14 can come alone, early |
 | G16 | G8 | **With the weather** |
-| G8, G9 | The weather's 3b | **With the weather**, after "Finishing the game", in place of the ground's share of its phase 8 |
+| G8, G9 | The weather's 3b | **With the weather**, in place of the ground's share of its phase 8 |

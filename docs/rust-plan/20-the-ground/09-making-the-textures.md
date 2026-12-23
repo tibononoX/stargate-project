@@ -102,7 +102,7 @@ above, in the same afternoon light, then one with the sun low. What each would t
 
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
-| **T1. The Texture Viewer** | [Its page](../../ascended-editor-plan/09-the-texture-viewer.md) | Today's eleven kinds, turned under a good light | Each kind in it is the game's own, to a step of 255; the owner has used it | 7 to 11 |
+| **T1. The Texture Viewer** | [Its page](../../ascended-editor-plan/09-the-texture-viewer.md). **Moved**: it counts there, as AT1 | Today's eleven kinds, turned under a good light | Each kind in it is the game's own, to a step of 255; the owner has used it | 7 to 11 |
 | **T2. The tools, and the first three** | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner has chosen, or said what to change; the colours' mean holds at every distance | 8 to 13 |
 | **T3. The others** | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt | Pictures, a batch at a time | Every kind chosen | 12 to 20 |
 | **T4. Into the game** | The chosen rules in the game's paint, the stars laid by the place, the broad size; before and after | The game's ground, before and after | The test of numbers; what it costs to paint when a world is made, timed; nothing more in a frame | 4 to 7 |

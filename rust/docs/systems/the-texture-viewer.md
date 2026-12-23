@@ -17,13 +17,18 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/src/textures/figures.rs`
 - `ascended/src/tools/textures.rs`
 - `ascended/src/host/grounds.rs`
-- `ascended/shaders/`
+- `ascended/shaders/told.wgsl`
+- `ascended/shaders/viewed.wgsl`
+- `ascended/shaders/written.wgsl`
+- `ascended/shaders/no_rings.wgsl`
+- `ascended/shaders/no_shade.wgsl`
+- `ascended/shaders/no_lamps.wgsl`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 
 **Door**: in the editor, Windows › Tools › Texture Viewer: its tab, and "Textures" over the View; by orders, `ground` and `grounds` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_textures`, `Views::ground`, `Views::grounds`; `ascended::textures::Textures`, `textures::look::Look`, `textures::kinds::KINDS`; `draw::alone` (`Alone`, `Painter`, `layout`, `bind`, `SHARED`) and `Scene::lent`, a way to draw by a scene's own numbers with a program no frame has.
 
-Door sum: `00000000`
+Door sum: `1aac1232`
 
 ## In and out
 
@@ -63,3 +68,7 @@ A second copy of the ground's rules would drift from the game's, and what was ch
 ## Cost
 
 Nothing in the game or in a player's build. In the editor: nothing until it is opened, then 31 MB of the card's memory a proposition shown, and a draw only when something of it is another; its program takes 28 s to make the first time on a card, then is kept.
+
+## State
+
+AT1 is all there (2026-12-23): what is left of it is the owner's look at the eleven. No propositions yet (T2 and T3 of [the ground's textures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md)); wet, frozen and dusty ground, ice and clinker come with the ground's steps that make them.

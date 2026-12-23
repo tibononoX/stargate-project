@@ -3,7 +3,7 @@
 A part of [15, the new light](../15-the-new-light.md). Read in the code of `rust-conversion` at 3f15d6c9 (2026-12-23), nothing run. Paths are from `rust/`.
 **What was read**: the eye and its curve whole; each program's last lines (where it tones, mixes, glows); the blend states; the pages of each system.
 **Not read whole**: each program's own lighting from its first line. The list of who is lit differently from the land (below) is therefore the plan's
-part 03's and the web game's, not a fresh count: step p7-03 begins by counting it again.
+part 03's and the web game's, not a fresh count: step L3 begins by counting it again.
 
 **Since then**, the same day (looked at again in the evening's code):
 

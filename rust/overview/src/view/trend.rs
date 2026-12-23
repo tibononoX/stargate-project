@@ -1,9 +1,11 @@
 //! Whether the game gets faster (the owner, 2026-12-23: "stats of improved frames average etc, to highlight trends in performances"): of the runs of a
-//! time, each place's later ones against its earlier ones, like for like: the same world, the same size of picture, on foot or not. The runs of
+//! time, each place's later ones against its earlier ones, like for like: the same world, the same size of picture, on foot or not, played by the owner
+//! or by a session. The runs of
 //! all places thrown together would tell what was played, not what became faster.
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use super::Job;
 use super::runs::{Ran, named};
 use crate::read::runs::Run;
 
@@ -67,7 +69,8 @@ fn mean(of: impl Iterator<Item = (f32, f32)>) -> Option<f32> {
 pub fn trend(each: &[Ran]) -> Trend {
     let mut by: BTreeMap<String, Vec<&Ran>> = BTreeMap::new();
     for r in each.iter().filter(|r| !r.going && !r.run.old && r.run.size[0] > 0 && r.run.time >= SHORT) {
-        by.entry(format!("{}, {} x {}", r.place, r.run.size[0], r.run.size[1])).or_default().push(r);
+        let by_you = if r.job == Job::Yours { ", played by you" } else { "" };
+        by.entry(format!("{}, {} x {}{by_you}", r.place, r.run.size[0], r.run.size[1])).or_default().push(r);
     }
     let (mut out, mut halves) = (Trend::default(), Vec::new());
     for (name, mut runs) in by {
