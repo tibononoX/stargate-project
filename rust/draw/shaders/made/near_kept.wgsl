@@ -54,15 +54,26 @@ fn main_() {
   kdy_ = dpdy(v_at.xz);
   let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
-  if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0) {
+  if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0 && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
   }
-  if (ring_ < 0 || (waterKept() && pieceWater_.x > -1.5)) {
+  // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
+  // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it.)
+  let dDeep_: f32 = fwidth(pieceWater_.x);
+  var asks_: bool = ring_ < 0;
+  if (!asks_ && waterKept()) {
+    north_ = smoothstep(-0.05, 0.05, v_north.z);
+    fieldC_ = 0.0;
+    let warm_: f32 = shiftedBy(own_.x - fr.u_land.z * v_at.y, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(mesh)).x - own_.w;
+    seasonC_ = warm_ + own_.w * mix(-fr.u_season, fr.u_season, north_);
+    let reach_: f32 = select(0.37 + 0.6 * dDeep_, 1.95, pieceWater_.y < 0.0118 || warm_ < 15.5);
+    asks_ = pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0236);
+  }
+  if (asks_) {
     finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   }
-  // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
-  let dDeep_: f32 = fwidth(pieceWater_.x);
+  // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken above, where every pixel takes it.)
   if (waterKept()) {
     groundByWater(q_, px, dDeep_, mesh.y);
   }
@@ -505,7 +516,7 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_), px, normalize(v_way));
+  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
     if (!mapRead) {
       d_ = normalize(v_way);

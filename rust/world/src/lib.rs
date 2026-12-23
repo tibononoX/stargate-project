@@ -17,6 +17,7 @@ macro_rules! made {
 }
 made!(land tile places roof under lies ground gateLand mapCover);
 pub mod bend;
+pub mod kept;
 pub mod map;
 pub mod moment;
 pub mod numbers;

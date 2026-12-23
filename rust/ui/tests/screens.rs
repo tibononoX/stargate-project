@@ -197,19 +197,19 @@ fn the_developer_s_panel_has_the_pointer_over_it_alone() {
     assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
 }
 
-/// A world being opened: its loading screen drawn over all the view, its bar's pulse moving, play given no keys, Esc's menu still opening over
-/// it; gone once it is not told, play's keys its own again.
+/// A world being opened: its loading screen drawn over all the view, its bar's pulse moving, nothing taken from the player, a menu left
+/// open shut and Esc opening none; gone once it is not told, play's keys its own again.
 #[test]
 fn a_world_being_opened_has_its_loading_screen() {
     use ui::loading::Opening;
     let mut s = Screens::new(Settings::default(), false);
     let steps: &'static [&'static str] = &["Generating its maps", "Placing its gate", "Loading the land in view"];
-    let loading = Here { loading: Some(Opening { name: "World 3001".into(), steps, step: 2, within: 0.4 }), ..Here::default() };
+    let loading = Here { loading: Some(Opening { name: "World 3001".into(), steps, shares: &[0.1, 0.2, 0.7], step: 2, within: 0.4 }), ..Here::default() };
     let mut i = Input { size: [1920, 1080], time: 1.0, ..Input::default() };
     let (shapes, asked) = s.frame(&mut i, &loading);
     assert!(!shapes.runs.is_empty() && asked.holds, "drawn, the keys its own");
     let o = loading.loading.as_ref().expect("told");
-    assert!((o.done() - 2.4 / 3.0).abs() < 1e-9, "{}", o.done());
+    assert!((o.done() - (0.3 + 0.4 * 0.7)).abs() < 1e-9, "its bar by how much of it each step is: {}", o.done());
     // (Its bar's pulse sweeps it from left to right, so the same screen is coloured otherwise a moment later; held still with less motion.)
     let coloured = |s: &mut Screens, time: f64| s.frame(&mut Input { size: [1920, 1080], time, ..Input::default() }, &loading).0.colours.clone();
     assert_ne!(coloured(&mut s, 1.2), coloured(&mut s, 1.6), "its pulse moves");
@@ -218,10 +218,14 @@ fn a_world_being_opened_has_its_loading_screen() {
     let mut held = Screens::new(still, false);
     coloured(&mut held, 1.0);
     assert_eq!(coloured(&mut held, 1.2), coloured(&mut held, 1.6), "still, with less motion");
-    let mut i = Input { size: [1920, 1080], time: 1.1, keys: vec![(Key::of("Escape"), true), (Key::of("Escape"), false)], ..Input::default() };
+    let all = |time| Input { size: [1920, 1080], time, pointer: Some([960.0, 540.0]), clicks: vec![(0, true), (0, false)], keys: vec![(Key::of("Escape"), true), (Key::of("Escape"), false)], ..Input::default() };
+    let mut i = all(1.1);
     s.frame(&mut i, &loading);
-    assert_eq!(s.shown, Some(Shown::Paused), "Esc's menu over it");
+    assert!(s.shown.is_none() && i.keys.is_empty() && i.clicks.is_empty(), "no menu over it, nothing kept for after");
     pressed(&mut s, "Escape", 1.2);
+    assert_eq!(s.shown, Some(Shown::Paused), "Esc's menu, no world being opened");
+    s.frame(&mut all(1.3), &loading);
+    assert_eq!(s.shown, None, "shut as one is");
     let (_, asked) = idle(&mut s, 5.0);
     assert!(!asked.holds, "gone, play's keys its own");
 }

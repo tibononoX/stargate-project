@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use base::jobs::Pool;
 use draw::given::Given;
-use draw::ground::{MOST, SQUARES};
+use draw::ground::{MOST, MOST_HURRIED, SQUARES};
 use draw::programs::Trust;
 use draw::scene::Scene;
 use world::moment::{At, Back, Chart, Moment, Over, Room, View, When};
@@ -127,15 +127,20 @@ pub struct Flown {
     /// Put somewhere by `--at`: so high over its own ground, once that is read there (the eye's `y` is over the gate's ground, which a place
     /// thousands of km off may be kilometres over or under); none once it stands there.
     pub(crate) landing: Option<f64>,
+    /// Its load, told part by part till all of it is in round the eye (`loading.rs`).
+    pub load: crate::loading::Load,
+    /// Whether its last beat had all it is drawn with.
+    pub(crate) drawn: bool,
     /// What stands by the gate shown as a viewer asks (the Ascended Editor's Model Viewer: `posed.rs`); none: as play has it.
     pub posed: Option<crate::posed::Posed>,
     /// How near its ground a flying eye may come, m: one standing's height (`walking::EYES`), but where a viewer looks at what is small.
     pub lowest: f64,
 }
 
-fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), (trust, told): (Trust, &mut dyn FnMut())) -> Result<Scene, String> {
+/// The scene a world is drawn in, its programs asked for, not waited for (`open::waited_told`).
+fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
     let kind = if over.light.sky.airless() { "airless" } else { "living" };
-    let mut scene = open::opened_told(card, pool, Given::empty(window.0, kind), window.1, trust, told)?;
+    let mut scene = Scene::new(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust)?;
     scene.over(&card.device, &card.queue, over)?;
     Ok(scene)
 }
@@ -149,6 +154,18 @@ fn started((place, at): ([f64; 5], Option<[f64; 6]>), radius: f64) -> At {
     }
 }
 
+/// A world's clock and its eye's, `s` seconds on at its pace: the clock held, a loading screen over it.
+fn goes_on((s, pace): (f64, f64), (held, hidden): (bool, bool), when: &mut When) {
+    // (Held while a picture is waited for too, `settled`: a second a beat of a day some 12 to 60 minutes long, it was hours later by the time all was in,
+    // and the more the longer that took: asked at 22 h, world 3000 was shown the next day till 2026-12-23.)
+    if !held {
+        when.time += s * 1000.0 * pace;
+    }
+    // (Behind a loading screen a second a beat, for the eye, its waves and its lights alone: so quick a load is over before an eye is used to the night,
+    // which then came up from black for three seconds.)
+    when.since = if hidden { s.max(1.0) } else { s };
+}
+
 impl Flown {
     /// Back where the run began (the pause menu's Respawn), by the gate of the world one is on: on foot there, through one's own eyes (as a
     /// run begins, the owner, 2026-12-21); out of the jumper's seat, which stays where it is.
@@ -160,7 +177,9 @@ impl Flown {
     }
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
-        Flown::new_told(card, pool, which, from, window, trust, &mut |_| {})
+        let (flown, mut scene) = Flown::new_told(card, pool, which, from, window, trust, &mut |_, _| {})?;
+        open::whole(&mut scene, pool)?;
+        Ok((flown, scene))
     }
     /// The same, the step it is at told as it goes, again and again (`loading::STEPS`, its first four: its maps, its gate, its sky and its land,
     /// its shaders): a loading screen drawn meanwhile (the game's start).
@@ -171,15 +190,24 @@ impl Flown {
         from: &From,
         window: ([u32; 2], wgpu::TextureFormat),
         trust: Trust,
-        told: &mut dyn FnMut(usize),
+        told: &mut dyn FnMut(usize, f64),
     ) -> Result<(Flown, Scene), String> {
         let began = Instant::now();
-        let (made, place) = Made::new(which, (from.gate, from.today_s_land), SQUARES, (pool, told))?;
-        told(2);
+        // (Nothing is played meanwhile: the whole computer is at it, till it is made and `settle_anew`'s or `settled`'s wait is over.)
+        pool.all_hands(true);
+        let mut load = crate::loading::Load::new(pool);
+        let mut told = |step: usize, within: f64| {
+            load.at(step);
+            told(step, within);
+        };
+        let (made, place) = Made::new(which, (from.gate, from.today_s_land, from.cache.as_deref()), SQUARES, (pool, &mut |step| told(step, 0.0)))?;
+        told(2, 0.0);
         let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
-        told(3);
-        let scene = scene_of(card, pool, &over, window, (trust.clone(), &mut || told(3)))?;
+        told(3, 0.0);
+        let mut scene = scene_of(card, pool, &over, window, trust.clone())?;
+        // (Its trees grown and its rocks made by whichever threads its shaders leave: the shaders were asked for first.)
+        let forest = crate::forest::Forest::new(&place, pool);
         let start = (from.place, None);
         let (mut at, mut landing) = (started((from.place, from.at), over.radius()), None);
         if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
@@ -190,15 +218,27 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing, load: Default::default(), drawn: false };
+        // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
+        // (Not with today's look, which is told after: `look_from_high`.)
+        open::waited_told(&mut scene, &mut |scene| {
+            told(3, scene.programs.come());
+            if !from.today_s_land {
+                flown.meanwhile(card, pool, scene);
+            }
+        })?;
+        load.aside();
+        flown.load = load;
+        pool.all_hands(false);
+        Ok((flown, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
         self.over.land = Land::new(self.over.place(), self.detail);
         self.over.back = Back::default();
-        let mut scene = scene_of(card, pool, &self.over, window, (trust, &mut || {}))?;
+        let mut scene = scene_of(card, pool, &self.over, window, trust)?;
+        open::waited_told(&mut scene, &mut |_| {})?;
         if let Some(g) = &self.over.light.galaxy {
             scene.stars(&card.device, &card.queue, g)?;
         }
@@ -217,7 +257,9 @@ impl Flown {
     /// The look from high up as the plan's part 11 has it, or today's (`--old-look`): its air's tables told again for it.
     pub fn look_from_high(&mut self, on: bool, card: &Card, scene: &Scene) {
         // (What stands and the ground one is on, worked out here, by the same: world::patch::Globe::from_high.)
-        self.over.place().globe.from_high.store(on, std::sync::atomic::Ordering::Relaxed);
+        if self.over.place().globe.from_high.swap(on, std::sync::atomic::Ordering::Relaxed) != on {
+            self.forest.away();
+        }
         if self.over.light.look_from_high(on) {
             scene.through_anew(&card.queue, &self.over);
         }
@@ -374,6 +416,14 @@ impl Flown {
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
+        self.drawn = matches!(there, Ok(true));
+        // (Its programs another draws for, now that nothing waits for them: two at a time, or they had taken every one of the jobs' threads.)
+        if !self.settles() {
+            scene.programs.more(pool, 2);
+        }
+        if self.settles() {
+            self.load.beat(&self.parts, pool);
+        }
         there
     }
     /// The frame's beat, as seen from where `at` is now.
@@ -385,7 +435,7 @@ impl Flown {
         let size = scene.size();
         let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let (place, r) = (self.over.place().clone(), self.over.radius());
-        let on = Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / r)), high: self.high().max(0.0) / self.finer, reach: REACH };
+        let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
         self.beside_at();
@@ -396,8 +446,8 @@ impl Flown {
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the land chosen", Instant::now());
         let seen = self.over.seen(&self.at, &view);
-        (self.over.land.afar.able, self.over.land.afar.off) = (scene.afar_able(), self.reference);
-        self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
+        (self.over.land.afar.able, self.over.land.afar.off, self.over.land.hurried) = (scene.afar_able(), self.reference, self.settles());
+        self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), if self.settles() { MOST_HURRIED } else { MOST });
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let part = (&"the land told the card", Instant::now());
         scene.afar_before(encoder);
@@ -405,10 +455,7 @@ impl Flown {
             return Ok(false);
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
-        if !self.still {
-            self.when.time += s * 1000.0 * self.pace;
-        }
-        self.when.since = s;
+        goes_on((s, self.pace), (self.still || self.whole, self.settles()), &mut self.when);
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
@@ -464,7 +511,7 @@ impl Flown {
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
+            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
@@ -486,6 +533,16 @@ impl Flown {
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         Ok(there)
     }
+    /// What of it needs none of its programs, made while they are compiled: its squares round the eye, its trees, its tiles near and far.
+    fn meanwhile(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) {
+        let place = self.over.place().clone();
+        self.made.beat(self.eye_over(&place), (&[], &[]), std::iter::empty(), pool);
+        self.forest.meanwhile((card, scene, pool), &place, (&self.at, &self.over.under.chart), (self.high(), self.over.under.reach.trees));
+    }
+    /// The eye as its world's squares are asked round it.
+    fn eye_over(&self, place: &world::worlds::Placed) -> Eye {
+        Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / self.over.radius())), high: self.high().max(0.0) / self.finer, reach: REACH }
+    }
     /// The seconds since it was last asked.
     pub fn since(&mut self) -> f64 {
         let s = self.last.elapsed().as_secs_f64();
@@ -496,7 +553,8 @@ impl Flown {
     /// All it wants waited for: its land whole, its light read back, the eye settled.
     pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let from = Instant::now();
-        // (Its trees first, grown on the pool's threads: no beat goes by meanwhile, each is a second of its clock here.)
+        pool.all_hands(true);
+        // (Its trees first, grown on the pool's threads.)
         while !self.bare && self.forest.waits() && from.elapsed() < LONG {
             self.forest.taken(card, scene);
             std::thread::sleep(Duration::from_millis(1));
@@ -508,34 +566,24 @@ impl Flown {
         while still < 40 {
             let mut encoder = card.device.create_command_encoder(&Default::default());
             self.began -= Duration::from_secs(1);
-            let there = self.beat(card, pool, scene, &mut encoder, 1.0)?;
+            self.beat(card, pool, scene, &mut encoder, 1.0)?;
             card.queue.submit([encoder.finish()]);
             self.sent(scene);
             card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
             // (Its far trees' tiles come from the jobs' threads: given a moment, so that few beats go by meanwhile.)
-            let afield = !self.bare && self.forest.waits_afield();
-            if afield {
+            if !self.bare && self.forest.waits_afield() {
                 std::thread::sleep(Duration::from_millis(5));
             }
-            let back = &self.over.back;
-            let waiting = [
-                (afield, "its far trees' tiles"),
-                (!self.bare && self.forest.waits(), "its trees, growing"),
-                (!there, "its frame, not drawn"),
-                (self.made.waits(), "the worlds being made"),
-                (self.over.land.waiting() > 0, "its land's pieces"),
-                (self.over.land.afar.waits(), "its land baked for afar"),
-                (back.light.is_none(), "its light, read back"),
-                (back.read.is_none(), "what is seen, read back"),
-                (back.ground.is_none(), "its ground, read back"),
-            ];
+            let waiting = self.waited();
             still = if waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
             if from.elapsed() > LONG {
+                pool.all_hands(false);
                 let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
-                return Err(format!("not settled in {} s: {} still wait ({} pieces; its trees: {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.forest.waits_for()));
+                return Err(format!("not settled in {} s: {} still wait ({} pieces; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.forest.waits_for(), self.over.land.told()));
             }
         }
         self.whole = false;
+        pool.all_hands(false);
         self.solid.wait();
         println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
         Ok(())

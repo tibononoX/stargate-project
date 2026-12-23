@@ -7,13 +7,15 @@
 //! - The first level's are the mean of the second's, all of them worked out: some 0.3 s a tile, once a world (`Levels`), and only where it is drawn.
 //! - The third's and the fourth's are their own rule's in the same way, given back what their parent has over their own mean: first where they are
 //!   steep, the rest laid over them smoothly (`hold`). None by a river's bed, nor on a lake: those stand where the map has them at every level.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
+use base::bytemuck;
 use base::num::{F8, M8, Wide};
 
 use super::lists::lay;
 use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, cell_km, finest, level_size, put};
 use crate::given::Tile_;
+use crate::kept::{Kept, kept};
 use crate::map::plates::finer_for;
 use crate::map::{GlobeMap, MapPlan};
 use crate::tile::eight::State;
@@ -67,19 +69,23 @@ struct Slot {
 /// The tiles' heights kept of a world for the levels under them: all the first level's, the last ones of the second and the third by where they lie, 8 by
 /// 8 of them apart. Only ever what would be worked out again, so any number of threads may read and fill it: who asks for one being made waits for it (a
 /// level only ever waits for a coarser one).
-pub struct Levels(Vec<Mutex<Slot>>);
+pub struct Levels {
+    slots: Vec<Mutex<Slot>>,
+    /// Where they are kept from one start to the next (`crate::kept`), told as its world is mapped, if at all.
+    pub kept: OnceLock<Kept>,
+}
 const FIRST: usize = 6 * 6 * 6;
 /// (The first level's tiles along a face's side.)
 const _: () = assert!(level_size(1) == 6 * TILE);
 const LATER: usize = 4 * 8 * 8;
 impl Levels {
     pub(super) fn new() -> Levels {
-        Levels((0..FIRST + (LEVELS as usize - 2) * LATER).map(|_| Mutex::default()).collect())
+        Levels { slots: (0..FIRST + (LEVELS as usize - 2) * LATER).map(|_| Mutex::default()).collect(), kept: OnceLock::new() }
     }
     fn slot(&self, key: TileKey) -> MutexGuard<'_, Slot> {
         let [face, i, j] = [key.face, key.i, key.j].map(|v| v as usize);
         let k = if key.level == 1 { (face * 6 + j) * 6 + i } else { FIRST + (key.level as usize - 2) * LATER + ((face % 4) * 8 + j % 8) * 8 + i % 8 };
-        self.0[k].lock().unwrap_or_else(PoisonError::into_inner)
+        self.slots[k].lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -123,10 +129,7 @@ pub fn make(of: Of<'_>, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) 
         heights(of, key, lists, &mut room, Some(out))
     } else {
         let mut slot = of.planes.levels.slot(key);
-        if slot.of != Some(key) {
-            heights(of, key, lists, &mut room, None);
-            slot.keep(key, &room);
-        }
+        slot.fill(of, key, lists, &mut room);
         room.last.clone_from(&slot.told);
         room.mount.clear();
         room.mount.extend(slot.mount.iter().map(|m| f32::from(*m) / 1000.0));
@@ -139,11 +142,29 @@ pub fn make(of: Of<'_>, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) 
     lists.room = room;
 }
 impl Slot {
-    fn keep(&mut self, key: TileKey, room: &Room) {
-        self.told.clone_from(&room.last);
-        self.mount.clear();
-        self.mount.extend(room.mount.iter().map(|m| (m * 1000.0 + 0.5) as u16));
-        self.of = Some(key);
+    /// A tile's, worked out if they are not its already, nor kept: the first level's, some 0.3 s each, never only to be compared.
+    fn fill(&mut self, of: Of<'_>, key: TileKey, lists: &mut Lists, room: &mut Room) {
+        if self.of == Some(key) {
+            return;
+        }
+        self.of = None;
+        let (told, mount) = (&mut self.told, &mut self.mount);
+        let name = format!("heights-{}-{}-{}-{}", key.level, key.face, key.i, key.j);
+        let mut both: Vec<u16> = Vec::new();
+        kept(of.planes.levels.kept.get(), (0, key.level < ROOT, &name), &mut both, |both| {
+            heights(of, key, lists, room, None);
+            both.clear();
+            both.extend_from_slice(bytemuck::cast_slice(&room.last));
+            both.extend(room.mount.iter().map(|m| (m * 1000.0 + 0.5) as u16));
+            true
+        });
+        // (Its heights, two halves each, then its mountains.)
+        let (h, m) = both.split_at(both.len() / 3 * 2);
+        told.clear();
+        told.extend(h.chunks_exact(2).map(|v| f32::from_bits(u32::from(v[0]) | u32::from(v[1]) << 16)));
+        mount.clear();
+        mount.extend_from_slice(m);
+        self.of = (told.len() == KEPT_SIDE * KEPT_SIDE).then_some(key);
     }
 }
 /// A tile's heights and its mountains, left in `room.last` and `room.mount`, two cells more all round; its water with them, if asked. Answers its settings.
@@ -173,10 +194,7 @@ fn heights(of: Of<'_>, key: TileKey, lists: &mut Lists, room: &mut Room, out: Op
 fn above(of: Of<'_>, key: TileKey, lists: &mut Lists, room: &mut Room) {
     let up = TileKey { level: key.level - 1, i: key.i / 4, j: key.j / 4, ..key };
     let mut slot = of.planes.levels.slot(up);
-    if slot.of != Some(up) {
-        heights(of, up, lists, room, None);
-        slot.keep(up, room);
-    }
+    slot.fill(of, up, lists, room);
     room.above.clear();
     let from = [key.j, key.i].map(|v| (v % 4) as usize * 16);
     (0..ABOVE).for_each(|b| room.above.extend_from_slice(&slot.told[(from[0] + b) * KEPT_SIDE + from[1]..][..ABOVE]));

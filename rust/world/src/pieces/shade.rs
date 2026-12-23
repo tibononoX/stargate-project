@@ -135,7 +135,7 @@ impl Shade {
             let sees = Sees::new(sun, pole, under, reach);
             let from_eye = sees.from(at, &seen.axes);
             self.see = from_eye.map(|v| v as f32);
-            let coming = shines && land.in_box(p, seen, &from_eye, by.now, &mut self.quarters);
+            let coming = shines && land.in_box(p, seen, &from_eye, &mut self.quarters);
             self.owes |= coming;
             self.last = Some(Drawn { eye: at, sun, at: by.now, shines, whole, coming, of: land.broad, sees });
         }

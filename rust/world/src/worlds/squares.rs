@@ -266,8 +266,9 @@ impl Makers {
         let hand = |_| Hand::new(Making { of: None, lists: Lists::default(), tile: TileNumbers::default() }, work);
         Makers { hands: (0..many).map(hand).collect(), busy: vec![None; many], spare: Vec::with_capacity(many) }
     }
-    pub(super) fn free(&self) -> bool {
-        self.busy.iter().any(Option::is_none)
+    /// Whether another may be asked: as many at a time as the pool has threads at work (`Pool::all_hands`), no more than there are of them.
+    pub(super) fn free(&self, pool: &Pool) -> bool {
+        self.busy.iter().flatten().count() < pool.at_work().min(self.busy.len())
     }
     /// What is done, handed to its world; `keep` gives back what it has no use for. A square that failed is handed as none.
     pub(super) fn take(&mut self, mut keep: impl FnMut(Id<World>, TileKey, Option<TileNumbers>) -> Option<TileNumbers>) {

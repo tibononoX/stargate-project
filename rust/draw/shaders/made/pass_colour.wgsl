@@ -173,7 +173,7 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_), px, normalize(v_way));
+  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
     c = farColours(c, n, px, home, way, openOver_, planet);
   }

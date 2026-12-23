@@ -120,6 +120,10 @@ impl Specked {
         let hands = (0..AT_ONCE * 4).map(|_| (Hand::new(Room::default(), tiled as fn(&mut Room, &Wanted<'_>)), None)).collect();
         Specked { what, world: None, chart: None, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 4), round: Vec::with_capacity(2 * KEPT) }
     }
+    /// Its tiles let go at its next beat, to be made again.
+    pub fn away(&mut self) {
+        self.world = None;
+    }
     /// A beat: the tiles within reach of the eye's place asked for, the nearest first; those made since, onto the card; those the eye sees (`sight`:
     /// in the view, not behind hills nor thick woods) added to those shown.
     pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, sight: &Sight, shown: &mut Vec<u64>) {

@@ -67,6 +67,12 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   // (Still and dark under its trees and its reeds, the sky on it: as a salt flat's film has it.)
   filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * (1.0 - smoothstep(0.7, 1.9, w.x)) * (1.0 - smoothstep(0.3, 0.7, snowNow_)));
   bared_ = max(max(saltK_, gravelK_), max(shore, waterK_));
+  // (The eye under it: its bed alone, not darkened as what is wet in the air is; the water between is pass/smooth.wgsl's.)
+  if (drowned()) {
+    dampK_ *= step(w.x, 0.0);
+    waterK_ = 0.0;
+    filmK_ = 0.0;
+  }
   let gravel: vec3f = mix(vec3f(0.600, 0.570, 0.500), soilC_, 0.35);
   soilC_ = mix(soilC_, gravel, max(gravelK_, 0.7 * shore));
   soilC_ = mix(soilC_, vec3f(0.880, 0.860, 0.800), saltK_);

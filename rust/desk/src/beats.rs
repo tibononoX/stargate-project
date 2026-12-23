@@ -102,9 +102,9 @@ impl Flown {
         }
         self.over.follow(&mut self.at);
         if let Some(squares) = self.made.squares().filter(|_| self.posed.is_none())
-            && let Some(ground) = self.over.under.floor(self.at.up, squares)
+            && let Some(ground) = self.over.under.bottom(self.at.up, squares)
         {
-            // (On foot on it; flying never in it, but round what a viewer shows, from under it too.)
+            // (On foot on it; flying never in it, but through its water down to its bed, but round what a viewer shows, from under it too.)
             self.at.y = self.at.y.max(ground + self.lowest);
         }
     }

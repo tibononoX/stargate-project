@@ -2,12 +2,20 @@
 //! code stays in `rust/frames/`, its settings in their own file. Their pictures on the card held under 16 million pixels beside a world.
 use frames::FrameTiles;
 
-use crate::tab::{Group, Host, Tab};
+use crate::tab::{Bare, Group, Host, Tab};
 
 /// The pixels their pictures may hold on the card beside the world's (their door's advice).
 const BUDGET: u64 = 16_000_000;
 
 pub struct Frames(FrameTiles);
+
+impl Frames {
+    fn new(ctx: &egui::Context) -> Frames {
+        let mut f = FrameTiles::new(ctx, frames::probe::Tools::default(), None);
+        f.set_budget(BUDGET);
+        Frames(f)
+    }
+}
 
 impl Tab for Frames {
     const NAME: &'static str = "Frame tiles";
@@ -19,12 +27,16 @@ impl Tab for Frames {
     };
 
     fn opened(host: &mut Host<'_>, _: Option<&serde_json::Value>) -> Frames {
-        let mut f = FrameTiles::new(host.ctx, frames::probe::Tools::default(), None);
-        f.set_budget(BUDGET);
-        Frames(f)
+        Frames::new(host.ctx)
     }
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         self.0.ui(ui, host.keyed);
+    }
+    fn bare(bare: &Bare<'_>) -> Option<Frames> {
+        Some(Frames::new(bare.ctx))
+    }
+    fn ui_bare(&mut self, ui: &mut egui::Ui, bare: &Bare<'_>) {
+        self.0.ui(ui, bare.keyed);
     }
     fn dropped(&mut self, file: &std::path::Path) -> bool {
         frames::is_video(file) && {

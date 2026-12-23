@@ -169,8 +169,9 @@ impl Walking {
         let under = RefCell::new(under);
         let last = Cell::new(at.y - EYES);
         // (Where its squares are not there yet, the ground as it last was.)
+        // (No water holds him up: he walks on its bed, `Under::bottom`.)
         let land = |x: f64, z: f64| {
-            if let Some(ground) = under.borrow_mut().floor(chart.way([x, z], r), squares) {
+            if let Some(ground) = under.borrow_mut().bottom(chart.way([x, z], r), squares) {
                 last.set(ground);
             }
             last.get()
@@ -218,6 +219,10 @@ impl Walking {
             p.walk(&m, &Ground { earth: &stood, solids: ground.solids, blocks: ground.blocks }, s);
         }
         self.walker = Some(m);
+        // (The map's view is over the sea, not over its floor.)
+        let mapped = self.map.is_some() || self.rig.as_ref().is_some_and(|r| r.map > 0.0);
+        let top = |x: f64, z: f64| land(x, z).max(under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY));
+        let over = |x: f64, z: f64| if mapped { earth(x, z).max(top(x, z)) } else { earth(x, z) };
         // (The camera after him: the mouse turned the eye's way, which is the rig's, and the way he goes is the rig's, as today's.)
         // (The map's ground: the rig up over him as high as asked, the view moved by hand going back over him once asked, or shut.)
         Self::homes(self.map, (&mut self.high, &mut self.pan, &mut self.homing), s);
@@ -226,24 +231,24 @@ impl Walking {
         let drag = [(rig.yaw_to - at.yaw) / (0.0026 * RIG.mouse), (at.pitch - rig.pitch_to) / (0.0026 * RIG.mouse)];
         let ask = Ask { turn: 0.0, way: 0.0, drag, view: self.view, map: self.map.is_some() };
         let who = Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
-        *rig = rigged(rig, &rigs, &who, &ask, &earth, s, None);
+        *rig = rigged(rig, &rigs, &who, &ask, &over, s, None);
         let (yaw, pitch) = (rig.yaw_to, rig.pitch_to);
         let eyes = m.y + if m.crouched { EYES - CROUCHED } else { EYES };
         let head = self.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
         self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
         let up = rig.map > 0.004;
-        let e = if self.view == View::Eyes && !up { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &rigs, &earth, false, None) };
+        let e = if self.view == View::Eyes && !up { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &rigs, &over, false, None) };
         // (His view at the map moved by hand, as high over the land it looks at as over his.)
         let [px, pz] = self.pan.map(|v| v * rig.map);
         let e = if px != 0.0 || pz != 0.0 {
             let (x, z) = (e.at[0] + px, e.at[2] + pz);
-            Eye { at: [x, (land(x, z) + 10.0).max(e.at[1] + land(m.x + px, m.z + pz) - land(m.x, m.z)), z], ..e }
+            Eye { at: [x, (top(x, z) + 10.0).max(e.at[1] + top(m.x + px, m.z + pz) - top(m.x, m.z)), z], ..e }
         } else {
             e
         };
         self.map_eye = up.then(|| {
             let [gx, gz] = chart.flat(world::sky::UP, r);
-            (e, land(e.at[0], e.at[2]), [gx, land(gx, gz) + 4.0, gz])
+            (e, top(e.at[0], e.at[2]), [gx, land(gx, gz) + 4.0, gz])
         });
         self.drawn = Some(At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll });
         At { up: chart.way([m.x, m.z], r), y: eyes, yaw, pitch, ..*at }

@@ -11,6 +11,7 @@ use world::worlds::{Placed, Squares};
 use std::sync::Arc;
 
 use crate::card::Card;
+use crate::loading::Haste;
 use crate::sight::Sight;
 use crate::sown::{Left, Lies};
 use crate::specked::{Asks, Specked};
@@ -149,8 +150,19 @@ impl Lying {
         self.quarry.waits()
     }
     /// Whether what a beat brings is still to come: its kinds' pictures, the tiles of those far off.
+    /// Its things' tiles far off let go, to be made again.
+    pub fn away(&mut self) {
+        self.far.iter_mut().for_each(Specked::away);
+    }
+    /// Whether tiles near are still to come.
+    pub fn waits_near(&self) -> bool {
+        self.strewers.iter().any(|s| s.1.is_some())
+    }
     pub fn waits_far(&self) -> bool {
-        self.quarry.unpainted() || self.far.iter().any(Specked::waits) || self.turf.waits() || self.meadow.waits()
+        self.quarry.unpainted() || self.far.iter().any(Specked::waits)
+    }
+    pub fn waits_grass(&self) -> bool {
+        self.turf.waits() || self.meadow.waits()
     }
     /// Its rocks, once made, onto the card, with their grain and the tuft; its own kinds' balls among today's.
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
@@ -205,19 +217,20 @@ impl Lying {
     }
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,
-    /// the picture's size; `sight`: whether the eye sees a ball of the chart; `all`: every tile near made now, none left for later; `grass`: the
+    /// the picture's size; `sight`: whether the eye sees a ball of the chart; `haste`: a little more of it made a beat, as much as is ready, or every tile near now; `grass`: the
     /// grass's own chart and its step onto the chart now.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), eye): (&At, (&Chart, (&Chart, [f64; 2])), [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), sight: &Sight, (all, phase, later, painted): (bool, f64, f64, bool)) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), eye): (&At, (&Chart, (&Chart, [f64; 2])), [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), sight: &Sight, (haste, phase, later, painted): (Haste, f64, f64, bool)) {
         self.parts.clear();
+        let (all, whole) = (haste != Haste::Played, haste == Haste::Whole);
         let mut from = std::time::Instant::now();
         let mut lap = |parts: &mut Vec<_>, name: &'static &'static str| {
             parts.push((name, from, from.elapsed()));
             from = std::time::Instant::now();
         };
         self.taken(card, scene);
-        self.turf.beat((card, scene), (p, squares), (grass, eye, high), sight, all);
+        self.turf.beat((card, scene), (p, squares), (grass, eye, high), sight, haste);
         lap(&mut self.parts, &"what lies: the grass near");
-        self.meadow.beat((card, scene), (p, squares), (grass, eye, high), sight, ((phase, painted), all));
+        self.meadow.beat((card, scene), (p, squares), (grass, eye, high), sight, ((phase, painted), haste));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.sprigs.looks(&card.queue, scene, (phase, later), window);
         self.quarry.sown.looks(&card.queue, scene, (phase, later));
@@ -225,11 +238,7 @@ impl Lying {
         self.quarry.paint(card, scene, if all { things::MANY } else { 2 });
         lap(&mut self.parts, &"what lies: rocks, sprigs");
         // (Those far off: none from higher than any of its kind is drawn.)
-        self.shown.clear();
-        for (far, most) in self.far.iter_mut().zip(FAR) {
-            let reach = if high < most { (most * most - high * high).sqrt() } else { 0.0 };
-            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, reach, all }, sight, &mut self.shown);
-        }
+        self.far_tiles((card, scene, pool), p, (at, chart), high, (sight, all));
         if self.kept.is_some_and(|(_, r)| r <= 0.0) {
             self.shown.clear();
         }
@@ -254,7 +263,7 @@ impl Lying {
         // (Over the ground, so much less of it round: none from higher than it reaches.)
         let round = |reach: f64| if high < reach { (reach * reach - high * high).sqrt() } else { 0.0 };
         let reach = reach.map(|r| round(r + 2.0));
-        if all {
+        if whole {
             for (strewn, reach) in [(&mut self.big, reach[0]), (&mut self.small, reach[1])] {
                 if reach > 0.0 {
                     strewn.hold(p, at.up, reach, 99);
@@ -322,6 +331,19 @@ impl Lying {
             None => lists.push((kind, l)),
             Some(by) => lists.extend(by.into_iter().flatten().map(|by| told_by(by, l))),
         }
+    }
+    /// Its things' tiles far off, made and asked for; those the eye sees listed.
+    fn far_tiles(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), high: f64, (sight, all): (&Sight, bool)) {
+        self.shown.clear();
+        for (far, most) in self.far.iter_mut().zip(FAR) {
+            let reach = if high < most { (most * most - high * high).sqrt() } else { 0.0 };
+            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, reach, all }, sight, &mut self.shown);
+        }
+    }
+    /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`).
+    pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), high: f64) {
+        self.taken(card, scene);
+        self.far_tiles((card, scene, pool), p, (at, chart), high, (&Sight::default(), true));
     }
     /// Each near tile's places on the chart, where none was made with it for this chart; those of tiles no longer near let go.
     fn place(&mut self, p: &Placed, chart: &Chart) {

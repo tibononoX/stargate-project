@@ -19,7 +19,7 @@ Its maker's rule is today's: `made/pass_maker`.
 
 **Door**: `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::live` (a view's land made here; in a scene drawn beside another's, `Scene::new_beside`, without its pages), `Scene::whole_land` (its pages, its grass's lists and room for all its pieces made, once they may be wanted; what it lacks for it made on a job's thread first, `Scene::whole_asked` and `WholeAsked::make`, then put in its place, `Scene::whole_given`: 1 ms in a frame, not 66), `Scene::room_for` (its pieces' lists made longer, what they held kept, in the beat its land's room grew: `Land::room`); `Ground` (`new`: its pages all, or one alone, room for so many pieces; `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`, `map_cubes` and `MAPS` (a world's map on the card's cubes: another world's too, its ground baked from afar); `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
 
-Door sum: `b82d4ba5`
+Door sum: `9b3435a8`
 
 ## In and out
 
@@ -28,7 +28,7 @@ In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the picture
 ## How it is built
 
 - Squares: each slot's layers written as its square comes, its place told in `u_where`, a byte a place.
-- A piece, three compute steps: `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot. Lists lie piece after piece.
+- A piece, three compute steps: `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot: 16 a frame as one plays (`MOST`), 48 in one that nobody sees (`MOST_HURRIED`, what there is room for). Lists lie piece after piece.
 - A page: the quarter's own grid drawn flat over it (`pages_corners`), each point the slopes its mesh does not hold (`finer_`), once a half size, as a pixel that wide would see it. 16 bits a way; on a world without air, beside it, how fresh its craters are, 8 bits.
 - `pack` reads them by a pixel's width along the chart's axes, as today measures it; from the parent's page as it turns into it.
 

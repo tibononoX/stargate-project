@@ -4,7 +4,7 @@ use egui::{Align2, Color32, Rect, Sense, pos2, vec2};
 use ui::help::{Key, Page, Part, Verb};
 use ui::look;
 
-use crate::tab::{Group, Host, Tab};
+use crate::tab::{Bare, Group, Host, Tab};
 
 pub struct Seen {
     /// The world's seed in its top right corner.
@@ -55,7 +55,7 @@ impl Tab for Seen {
             },
             Part {
                 name: "Its seed",
-                does: "In its top right corner: the world it runs, as --world takes it. Typed over, Enter opens that world in place; Roll new, a world drawn at random, not while one opens. Over the view meanwhile, its steps and a bar, till its land, its trees and its light are in. Every tab follows it.",
+                does: "In its top right corner: the world it runs, as --world takes it. Typed over, Enter opens that world in place; Roll new, a world drawn at random, not while one opens. Over the view meanwhile, its steps and a bar, till its land, its trees and its light are in: the view takes no key and no mouse till then, the rest of the editor does. Every tab follows it.",
             },
             Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
             Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
@@ -89,8 +89,7 @@ impl Tab for Seen {
         let whole = ui.max_rect();
         let ppp = ui.ctx().pixels_per_point();
         ui.allocate_rect(whole, Sense::hover());
-        let day = crate::editor::day::HIGH * look::UNIT;
-        let (r, strip) = (Rect::from_min_max(whole.min, pos2(whole.right(), whole.bottom() - day)), Rect::from_min_max(pos2(whole.left(), whole.bottom() - day), whole.max));
+        let (r, strip) = parted(whole);
         let px = |v: f32| (v * ppp).round().max(0.0) as u32;
         for v in host.views.each() {
             (v.rect, v.corner) = (None, None);
@@ -130,7 +129,6 @@ impl Tab for Seen {
         }
         if let Some(l) = loading {
             ui::loading::drawn(ui.painter(), &desk::loading::shown(l), r, (ui.input(|i| i.time), false));
-            ui.ctx().request_repaint();
         }
         let keys = if view.orbits() {
             if view.orbit.as_ref().is_some_and(|o| o.alone.is_some()) { MODEL } else { ROUND }
@@ -145,9 +143,25 @@ impl Tab for Seen {
         }
         let c = crate::editor::seed::corner(r);
         view.corner = Some([px(c.left()), px(c.top()), px(c.width()), px(c.height())]);
-        crate::editor::day::ui(ui, strip, view);
+        crate::editor::day::ui(ui, strip, Some(view), loading.is_some());
         let _ = self.seed.ui(ui, (host.views, host.pool), r);
     }
+
+    fn bare(_: &Bare<'_>) -> Option<Seen> {
+        Some(Seen { seed: crate::editor::seed::Seed::default() })
+    }
+    /// The first world's loading screen, where the world will be.
+    fn ui_bare(&mut self, ui: &mut egui::Ui, bare: &Bare<'_>) {
+        let (r, strip) = parted(ui.max_rect());
+        ui::loading::drawn(ui.painter(), &desk::loading::shown(bare.loading), r, (ui.input(|i| i.time), false));
+        crate::editor::day::ui(ui, strip, None, true);
+    }
+}
+
+/// The View's rectangle: the world's picture over the day bar.
+fn parted(whole: Rect) -> (Rect, Rect) {
+    let y = whole.bottom() - crate::editor::day::HIGH * look::UNIT;
+    (Rect::from_min_max(whole.min, pos2(whole.right(), y)), Rect::from_min_max(pos2(whole.left(), y), whole.max))
 }
 
 /// Keys hinted in a rectangle's bottom right corner, flat, one above the other.

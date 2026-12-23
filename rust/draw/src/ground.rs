@@ -13,8 +13,9 @@ use crate::scene::{Scene, grouped};
 use crate::squares::OnCard;
 pub use crate::squares::SQUARES;
 
-/// How many pieces may be made in a frame.
+/// How many pieces are made in a frame as one plays; at the most, in one that nobody sees (`world::pieces::Land::hurried`): what there is room for.
 pub const MOST: usize = 16;
+pub const MOST_HURRIED: usize = 48;
 /// A piece's points: its heights, its fine heights (and its rivers as many), its slopes; four numbers each (bound.wgsl `MAKING_`).
 const HEIGHTS: u64 = 35 * 35 * 16;
 const FINE: u64 = 67 * 67 * 16;
@@ -55,7 +56,7 @@ impl Ground {
         let buffer = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | U::COPY_DST, mapped_at_creation: false });
         let atlas = buffer("u_atlas", room as u64 * HEIGHTS, U::STORAGE | U::COPY_SRC);
         let slopes = buffer("u_slopes", room as u64 * SLOPES, U::STORAGE | U::COPY_SRC);
-        let making = buffer("making", MOST as u64 * EACH, U::STORAGE | U::COPY_SRC);
+        let making = buffer("making", MOST_HURRIED as u64 * EACH, U::STORAGE | U::COPY_SRC);
         for (name, b) in [("u_where", &squares.places_there), ("u_atlas", &atlas), ("u_slopes", &slopes), ("making", &making)] {
             data.buffers.insert(name.into(), b.clone());
         }
@@ -66,7 +67,7 @@ impl Ground {
         // (None of another world's land baked for afar: its own made as it is baked, `Scene::afar`.)
         crate::afar::stand_ins(device, data);
         let (frame, lattices) = (Box::new(Frame::zeroed()), Lattices::zeroed());
-        let told = (0..MOST)
+        let told = (0..MOST_HURRIED)
             .map(|_| {
                 let (f, l) = (buffer("a piece", size_of::<Frame>() as u64, U::UNIFORM), buffer("a piece's lattices", size_of::<Lattices>() as u64, U::UNIFORM));
                 let group = Source::of_a_piece(data, &f, &l).group(device, "a piece", &programs.shared[0], crate::bound::made::SHARED[0])?;
@@ -91,7 +92,7 @@ impl Ground {
     pub fn make(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, by: &Makes<'_>, p: &Placed, these: &[Making]) -> bool {
         let steps = STEPS.map(|(n, side)| Some((by.programs.get(n, None)?, by.own.get(n)?, side)));
         let [Some(a), Some(b), Some(c)] = steps else { return false };
-        for (k, m) in these.iter().enumerate().take(MOST) {
+        for (k, m) in these.iter().enumerate().take(MOST_HURRIED) {
             give(p, m.node, &mut self.frame, &mut self.lattices);
             self.frame.u_making.x = 1000 * k as i32;
             queue.write_buffer(&self.told[k].0, 0, bytemuck::bytes_of(&*self.frame));
@@ -111,7 +112,7 @@ impl Ground {
                 }
             }
         }
-        for (k, m) in these.iter().enumerate().take(MOST) {
+        for (k, m) in these.iter().enumerate().take(MOST_HURRIED) {
             let from = k as u64 * EACH;
             encoder.copy_buffer_to_buffer(&self.making, from, &self.atlas, u64::from(m.slot) * HEIGHTS, HEIGHTS);
             encoder.copy_buffer_to_buffer(&self.making, from + HEIGHTS + 2 * FINE, &self.slopes, u64::from(m.slot) * SLOPES, SLOPES);

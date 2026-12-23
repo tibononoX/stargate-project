@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use today::Value;
+use world::pieces::shade::{By, Shade};
 use world::pieces::{Detail, Land, Quarter, Seen};
 use world::worlds::{Eye, Which, Worlds};
 
@@ -89,4 +90,42 @@ fn the_pieces_seen_are_today_s() {
         assert!(a == b, "{name}");
     }
     println!("{tried} views");
+}
+
+/// Behind a loading screen: what is made is there at once in its own shape, its pages many a beat, and its shadow's pieces too, whatever the clock of who asks
+/// for the shadow says (they were told by two clocks until 2026-12-23: its shadow's came as many seconds late as the one was behind the other).
+#[test]
+fn a_land_that_nobody_sees_comes_whole_at_once() {
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(1, 128, pool.threads());
+    let id = worlds.ask(Which::gate(3000), Need::Ahead, &pool).unwrap();
+    while !worlds.get(id).unwrap().ready() {
+        worlds.beat(&[], &pool);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let p = worlds.get(id).unwrap().placed().unwrap().clone();
+    let ground = p.globe.land[0].max(0.0);
+    let (up, axes) = ([0.0, 1.0, 0.0], [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
+    let sides = [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]];
+    let eye = Seen { up, high: ground + 500.0, ground, axes, sides, pixel: 1e-3 };
+    let on = Eye { at: p.globe.to_map(up).map(|v| v * (1.0 + eye.high / p.globe.radius)), high: eye.high, reach: 4.2353 };
+    let (mut land, mut shade) = (Land::new(&p, Detail::default()), Shade::default());
+    land.hurried = true;
+    let (from, mut beats) = (Instant::now(), 0u32);
+    loop {
+        worlds.beat(&[(id, on)], &pool);
+        let now = 100.0 + f64::from(beats) / 60.0;
+        land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
+        // (Its own clock, a minute and a half behind.)
+        shade.beat(&mut land, &p, &eye, &By { sun: [0.6, 0.6, 0.529], bright: 1.0, pixel: 1.0, now: now - 90.0 });
+        assert!(land.quarters.iter().all(|q| q[11] == 1.0), "one still comes from its parent's shape");
+        worlds.also(id, &land.wanted);
+        beats += 1;
+        if land.waiting() == 0 && !shade.owes {
+            break;
+        }
+        assert!(from.elapsed() < Duration::from_secs(40), "{} pieces wait, its shadow {}; {:?}", land.waiting(), shade.owes, land.paged());
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    println!("{beats} beats, {} quarters, {} in its shadow, {:?}, {:.1} s", land.quarters.len(), shade.quarters.len(), land.paged(), from.elapsed().as_secs_f64());
 }
