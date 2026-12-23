@@ -22,7 +22,7 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 
 **Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`, `for_channels`), `Layout` (`speakers`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear`, `Range`, `sum`, the loudness constants; `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`.
 
-Door sum: `3707e75f`
+Door sum: `ca52fc8a`
 
 ## In and out
 
@@ -77,7 +77,7 @@ Timed alone, no other game open, 2026-12-23 (`cargo run --profile live -p sound 
 
 No memory asked in `block`.
 
-## How loud the game is
+### How loud the game is
 
 2026-12-23, `desk --example half_hour`: thirty minutes as the game tells its sound of them, through headphones, the player's volumes at their most: a wood at dawn, a plain, a flight in the jumper, a desert at noon, a shore, a jungle at night, and between them four gates dialled and walked through. On flat land of one biome each, as the game heard its worlds that day.
 
