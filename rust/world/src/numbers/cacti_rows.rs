@@ -33,7 +33,7 @@ pub const COLUMN_ROWS: [Row; 14] = [
 pub const LOW_ROWS: [Row; 11] = [
     Row::range("tall", "Height", "Its model's height, m, under the Earth's pull (it stands from half of it to a fifth over).", [0.01, 6.0], 0.01, "m"),
     Row::range("part", "A part", "A part's size, m: a barrel's width, a head's, a joint's length, a pad's.", [0.01, 1.5], 0.01, "m"),
-    Row::range("parts", "Parts", "How many parts: a barrel's 1, its heads, the most joints or pads.", [1.0, 150.0], 1.0, ""),
+    Row::range("parts", "Parts", "How many parts: a barrel's 1, its heads, the most joints or pads.", [1.0, 300.0], 1.0, ""),
     Row::range(
         "shape",
         "Shape",

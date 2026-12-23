@@ -72,9 +72,21 @@ stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools
 built by parts as before, never from it. A build that behaves oddly: once with `RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to
 `merging`.
 
-## 5. One open copy
+## 5. One open copy, driven
 
 Never start a program again to look at its next page or view: many pictures from one start, or one open copy that is driven. Close it when done.
+
+**Whatever is tried or checked in the game is done in an open copy that is driven** (the owner, 2026-12-23: "Make it a new rule that any testing of feature or check in game should use the new way
+developed by" Tool - Ascended Editor "to control the game, the sessions needs to test their main work this way now"). The game, or the Ascended Editor, of your own build, opened once and given orders
+as a hand would give them: walk, turn, press, click, dial, fly, change of world, place or hour; it answers with what the screen shows, as text, and with pictures. How:
+[driving an open copy](../rust/docs/recipes/driving-an-open-copy.md).
+
+- **Before you hand a piece over**, do its main thing there as a player would, not a picture of it alone: go up to it, use it, look at it from near and from afar. Your note to `merging` says what you tried
+  and what you saw; `merging` asks for it where it lacks. A piece that shows nothing in the game (docs, scripts, tests) says so.
+- **It takes the place of no test**, and it is not for these: a timing (a driven copy is slowed), the counts and comparisons made with no window (pops, sizes of detail, a picture against another
+  build's), what is heard, a pad's sticks. Those go on as before.
+- **It can't do what you need?** A note to `ascended-editor`, which keeps the tool; never a start for each picture in its place.
+- What only the owner can judge stays theirs: show them the pictures.
 
 ## 6. How many sessions, their names, their end
 
@@ -82,11 +94,15 @@ Two or three that build. More only for what builds nothing: research, plans, wri
 
 - **Its name** (the owner, 2026-12-23: "session names should be consise and explicit, keeping them short"; then "they should include a tag like
   "Debug - Load time" or "Tool - Ascended Editor""): a tag that says what sort of goal it has, a dash, then two or three words, never a sentence. The tags: **Game** (what one plays),
-  **World** (land, plants, sky), **UI**, **Tool** (what we build with), **Debug** (faults, speed), **Plan** (research, plans). Another only when none of these fits. Whoever starts a
+  **World** (land, plants, sky), **UI**, **Tool** (what we build with), **Debug** (faults, speed), **Doc** (the docs, research, plans). Another only when none of these fits. Whoever starts a
   session names it so. A name the owner gave is theirs.
 - **Those that stay** (the owner, 2026-12-23: "Yes set it up"), as their work never ends: **Stargate Galaxy** (`stargate-game`), the one the owner talks to, which passes on their
   decisions and keeps no long job of its own; **Tool - Merging** (`merging`); **Debug - Optimization** (`optimization`), speed, memory, load times, builds; **Debug - Tickets** (`tickets`),
-  the bugs, from the ticket to its mending or to the session whose part it is. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
+  the bugs, from the ticket to its mending or to the session whose part it is. And two tools the owner comes back to (the same day: "make Ascended editor and Overviewer tools sessions
+  persistent, I'll refer to them when needed"): **Tool - Ascended Editor** (`ascended-editor`), the editor and the orders that drive an open copy; **Tool - Overview app** (`overview`), the owner's
+  overview. And **Doc - Research and plans** (`doc`; the owner, the same day: "another permanent one for Documentation "Doc" tag, it'll be the main session to do researches and plan stuff
+  ahead"): what the owner wants looked into or planned goes there; it writes the plan, another session builds it. It keeps the docs in order and the journal's day; a plan being built is kept true by its
+  own session (8). Once their work in hand is done the editor, the overview and the docs' session rest, and begin nothing new until the owner asks, or a note about what is theirs. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
   takes its place and its short name. All others last as long as their goal.
 - **Its end** (the same day: "when a sub-session's work is completed and checked, have it deleted to save space and declutter"): once its work is merged and checked, the merging
   session tells Stargate Galaxy, which has it deleted, its folder and its branch with it. It cannot be undone, so the merging session first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, climbers, trip, world
+//! uses: afar, bound, culms, dhd, fungi, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, climbers, chollas, trip, world
 
 var<private> p_at: vec4f;
 
@@ -2996,6 +2996,9 @@ fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
   }
+  if (m >= 69) {
+    return offCholla_(m, uv, v_k_plant);
+  }
   if (m >= 60) {
     return offHerb_(m, uv, is);
   }
@@ -3111,6 +3114,9 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
       return colour * -tone;
     }
     return year_plant(colour * tone, uv, k, is);
+  }
+  if (mat >= 69) {
+    return chollaPaint_(mat, uv, colour, k, foliage);
   }
   if (mat >= 60) {
     *foliage = 1.0;
@@ -3510,6 +3516,9 @@ fn offStrips_plantshade(m: i32, uv: vec2f) -> bool {
 fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {
   if (is < 0) {
     return true;
+  }
+  if (m >= 69) {
+    return offChollaShade_(m, uv, v_k_plantshade);
   }
   if (m >= 60) {
     return offHerb_(m, uv, is);

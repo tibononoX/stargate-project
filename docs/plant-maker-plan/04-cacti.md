@@ -60,8 +60,30 @@ model, the four made in some 10 ms ~; each kind's numbers tens of bytes in the w
 | | woolly | 2 to 8 m | one stem or a few, hair densest at the tips | T |
 | `barrel` | barrel | 0.3 to 3 m, 1 to 6 times as tall as wide | the ribbed tube, short, leaning to the sun | P |
 | `globes` | *Mammillaria*, hedgehog | heads 5 to 20 cm, mounds of 3 to 100 | tubercles on the golden angle; or 4 to 26 ribs | P |
-| `cholla` | teddy-bear, jumping | 0.3 to 4 m | joints in whorls; dropped joints round its foot | P |
+| `cholla` | teddy-bear, jumping, cane, staghorn, pencil | 0.5 to 4 m | joint on joint, each way of growing its own; old wood; dropped joints round its foot ("The chollas made again") | P |
 | `pads` | prickly pear | 0.5 to 3.5 m | pads of 15 to 30 cm, each from the last one's rim, facing the world's way | P |
+
+## The chollas made again (2026-12-23)
+
+The owner, relayed: "Yes make each plant realistic for that case, if cholla aren't, then improve them". The first ones were one shape for all, joints in
+whorls on a post. Now a kind is one of five ways of growing, each after a real plant (`HABITS`, `forms/src/flora/cacti/chollas.rs`), and four plants.
+
+| Way | After | High | Its look |
+|---|---|---|---|
+| teddy-bear | *C. bigelovii* [F232] | 0.5 to 1.8 m | one dark trunk, its low branches fallen; a dense crown of near-level joints hidden whole under pale spines; many dropped joints |
+| jumping | *C. fulgida* [F233] | 1.6 to 4 m | a small tree: a trunk forking low, a wide crown, its last joints hanging, chains of green fruit under them |
+| cane | *C. imbricata* [F234] | 0.8 to 3 m | ropy canes in whorls, upright, a candelabrum as wide as high; yellow fruit on their ends all winter |
+| staghorn | *C. acanthocarpa* [F235] | 1 to 3.2 m | a few trunks from the ground, long thin joints forking like antlers, open |
+| pencil | *C. leptocaulis* [F236] | 0.5 to 1.7 m | a tangle of stems a finger thin or less, lone long spines; red fruit all along it |
+
+- **How it grows**: its trunks first, then each joint from another's end at its habit's angle into what room its crown has left, wide apart first, closer
+  and closer until it has its joints (`plant`). A trunk ends within its crown's foot: some old canes leaned out of it and grew nothing. What carries many is old wood: thick, dark, its spines gone (`dress`).
+- **Four plants a kind**, as a bush's: a young one, a grown one, one with small plants rooted from its fallen joints, an old one, taller and barer.
+- **Drawn**: old wood in tubes, a young joint a stem in two crossed cards of its coat of spines; a card a joint at the middle level. Painted by
+  `draw/shaders/chollas.wgsl` (materials 69 to 71): tubercles, stars of spines, cracked bark, a chain's fruit. 4,000 triangles whole and 1,000 at the middle
+  level at most, a bush's; 3,968 and 939 at the most over five hundred kinds
+- **Where**: a world's cholla is one of those that live through its deserts' coldest hours: the cane to -24 °C, the pencil -16, the staghorn -13, the
+  teddy-bear -9, the jumping -8. So colder deserts have chollas they had not, and their other low cacti share the ground with them.
 
 ## Genes, and what draws them
 

@@ -85,6 +85,19 @@ One a family, finished whole before the next, each with the owner's OK (parts 08
 half the hole and lay our things' programs and rules on kinds that replace none of today's; bamboo the other half; mushrooms the smallest
 family of things; stones change every world's look; bushes bring the run small plants need; climbers, in phase 9's files, last.
 
+## What is left
+
+Phase 3 of [Finishing the game](rust-plan/14-finishing-the-game.md), in this order, each its own commit:
+
+| Step | What | State |
+|---|---|---|
+| p3-08 | The chollas, as the real ones stand | done, 2026-12-23: part 04, "The chollas made again" |
+| p3-09 | Mountain bamboo in cloud forests | done, 2026-12-23: part 03, "In cloud forests too" |
+| p3-10 | Every plant looked at up close, the worst mended | begun |
+| p3-11 | Stumps, driftwood, termite mounds, uprooted mounds, each world's own | begun |
+| p3-12 | The old plant and stone models out of the Rust game | to do, once p3-11 stands |
+| p3-13 | Everything timed against the game before the plants | to do, last |
+
 ## Costs and risks
 
 - **Costs**, every cap reached: ~91 MB of the card a world (today's grass and things ~43), ~180 MB once made ahead and two held, under the
@@ -106,7 +119,7 @@ Nothing is left open for the owner before slice 1; each slice's pictures and fig
 
 **Closed**: O2, cacti a world (the rework: one column form a world, up to four low kinds); O3, a 32nd tree slot (a fact: none, a family's forms
 vary within its slot); O4, O11 and O19, later work the owner may ask for, named in their parts' "Not done here": bamboo outside the monsoon
-forest and dead clumps and columns (parts 03, 04), wind (02, 03, 09 to 11), lianas between trees (11); O5, plume grass (the owner's rule,
+forest (in cloud forests since 2026-12-23, part 03) and dead clumps and columns (parts 03, 04), wind (02, 03, 09 to 11), lianas between trees (11); O5, plume grass (the owner's rule,
 LOOK_RULES l.180: over one's head only as reeds, by warm rivers in slice 7: part 10); O6, a world's own grass (the rework: its own kinds, no
 rows); O7, cut-outs (a step, not a question: both measured in slices 1 and 6, one kept, its pictures shown with the slice); O8, culling by the card's depth (the design's, a-world-flown-over.md l.64); O9, "a hand at most" (read as caps to 25 cm, the
 parasol's; skirts painted; glow in a phase of its own); O12 (in O1); O14, the sight's guard (mended at 5e65aea6; `lean.mjs` the main Rust

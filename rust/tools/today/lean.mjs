@@ -178,6 +178,8 @@ const HIGH = [
    '  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_), px, normalize(v_way));\n'],
   // (Its tracts: the jungle's rule told where it is, bamboo.wgsl.)
   ['jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets)', 'jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets, q)'],
+  // (A mild wood's cloud forest has a mountain's bamboo too: treePlaces.wgsl cloudTreeOf.)
+  ['select(16u, 17u, u / cloud < 0.8)', 'cloudTreeOf(u / cloud, q)'],
   // (A world's mushrooms in rings, the plant maker's slice 4: treePlaces.wgsl ringed_.)
   ['      t3_ = mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0);\n',
    '      t3_ = ringed_(mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0);\n'],
@@ -304,13 +306,13 @@ const HIGH = [
   // (A world's own small plants' fronds, heads, whorls and stems, slice 7: herbs.wgsl.)
   ['fn head(m: i32) -> bool {\n  return m == 40 || m == 41 || m == 42 || m == 43;', 'fn head(m: i32) -> bool {\n  return m == 40 || m == 41 || m == 42 || m == 43 || m == 61;'],
   ['fn leafy_plant(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_plant(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
-  ['fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 69) {\n    return offCholla_(m, uv, v_k_plant);\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
   ['fn leafy_plantshade(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_plantshade(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
-  ['fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 69) {\n    return offChollaShade_(m, uv, v_k_plantshade);\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
   ['fn leafy_sprigged(m: i32) -> bool {\n  return m == 55 || m == 12', 'fn leafy_sprigged(m: i32) -> bool {\n  return m == 60 || m == 62 || m == 63 || m == 55 || m == 12'],
-  ['fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
-  ['    return year_plant(colour * tone, uv, k, is);\n  }\n', '    return year_plant(colour * tone, uv, k, is);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_plant(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
-  ['    return year_sprigged(colour * tone, uv, k, is);\n  }\n', '    return year_sprigged(colour * tone, uv, k, is);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_sprigged(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
+  ['fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (head(m))', 'fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {\n  if (is < 0) {\n    return true;\n  }\n  if (m >= 69) {\n    return offCholla_(m, uv, v_k_sprigged);\n  }\n  if (m >= 60) {\n    return offHerb_(m, uv, is);\n  }\n  if (head(m))'],
+  ['    return year_plant(colour * tone, uv, k, is);\n  }\n', '    return year_plant(colour * tone, uv, k, is);\n  }\n  if (mat >= 69) {\n    return chollaPaint_(mat, uv, colour, k, foliage);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_plant(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
+  ['    return year_sprigged(colour * tone, uv, k, is);\n  }\n', '    return year_sprigged(colour * tone, uv, k, is);\n  }\n  if (mat >= 69) {\n    return chollaPaint_(mat, uv, colour, k, foliage);\n  }\n  if (mat >= 60) {\n    *foliage = 1.0;\n    return herbHead_(mat, uv, year_sprigged(herbTone_(mat, uv, colour), uv, k, is), is);\n  }\n'],
   ['made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, trip, world', 'made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, shrubs, herbs, trip, world'],
   ['made/strewn, painted, shrubs\n', 'made/strewn, painted, shrubs, herbs\n'],
   ['smoothstep(0.6, 0.68, vn3_plant(at * 55.0 + 3.1)) * min(1.0, tr.u_blooms[v_h].w * 2.0)', 'herbDots_(at) * min(1.0, tr.u_blooms[v_h].w * 2.0)'],
@@ -326,6 +328,9 @@ const HIGH = [
   // (A mossy mound's moss is a leaf's: in its world's own colour, as its plants are.)
   ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_plant('],
   ['    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged(', '    *foliage = 1.0;\n    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_sprigged('],
+  // (A cholla's joints, their coat of spines and their fruit: chollas.wgsl, asked above before the small plants'.)
+  ['made/sky, ship, shrubs, herbs, climbers, trip, world', 'made/sky, ship, shrubs, herbs, climbers, chollas, trip, world'],
+  ['made/strewn, painted, shrubs, herbs\n', 'made/strewn, painted, shrubs, herbs, chollas\n'],
   // The eye under water: the land by its bed (the owner, 2026-12-23: "no collision with it, so that underwater land can be seen too").
   ['fn waterKept() -> bool {\n  return isDry() < 0.5;\n}\n', 'fn waterKept() -> bool {\n  return isDry() < 0.5;\n}\n\n// Whether the eye is under water (`u_seaWaves.w`: how deep, m, 0 over it): the land is then drawn by its bed, no water over it (pass/smooth.wgsl has it seen\n// through the water), as deep as DEEPEST_ at the most (`Under::DEEPEST`, the same: a point keeps its water\'s depth no deeper than 256 m).\nconst DEEPEST_: f32 = 250.0;\nfn drowned() -> bool {\n  return fr.u_seaWaves.w > 0.0;\n}\n', 'fn waterKept()'],
   ['  let rel: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01) * d;\n', '  if (drowned() && waterKept()) {\n    h -= bedUnder(slot, v_slots, v_abk);\n  }\n  let rel: vec3f = a_from.xyz + world_.R_ * off + select(max(h, fr.u_terrain.y), h, h < fr.u_terrain.y - dips - 0.01 || drowned()) * d;\n'],
