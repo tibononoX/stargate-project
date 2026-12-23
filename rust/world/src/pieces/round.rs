@@ -157,6 +157,9 @@ pub struct Land {
     /// What is to be made before it is drawn: pieces, then pages.
     pub making: Vec<Making>,
     pub paging: Vec<Paging>,
+    /// Whether the card lacks what makes them yet (a page's programs come one by one: draw's `Scene::lacks_land`): none is to be made till then. Told to
+    /// it and not made, one was held as made for good: flat white ground (2026-12-23).
+    pub lacks: bool,
     /// Whether a beat may take as long as it needs, nothing of it being seen (a loading screen's): more made in each.
     pub hurried: bool,
     /// No room left for the pieces its shadow lacks: they are not asked for.
@@ -234,6 +237,7 @@ impl Land {
             clear: f64::NEG_INFINITY,
             pages_of: Vec::with_capacity(4 * ROOM),
             paging: Vec::with_capacity(PAGING_HURRIED),
+            lacks: false,
             hurried: false,
             crowded: false,
             now: 0.0,
@@ -386,7 +390,7 @@ impl Land {
         self.page(p, at);
         self.afar.hurried = self.hurried;
         self.afar.beat(p, squares, (&sides, eye.pixel), g.to_map(at), now);
-        let full = self.ask(p, squares, now, budget);
+        let full = self.ask(p, squares, now, if self.lacks { 0 } else { budget });
         let waiting = self.missing.len() - self.making.len();
         self.share = share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full);
     }
@@ -482,7 +486,7 @@ impl Land {
         }
         self.pages.settle();
         self.paging.clear();
-        while self.paging.len() < if self.hurried { PAGING_HURRIED } else { PAGING } {
+        while !self.lacks && self.paging.len() < if self.hurried { PAGING_HURRIED } else { PAGING } {
             let Some(part) = self.pages.to_make() else { break };
             let (Some(n), Some(layer)) = (part.parent(), self.pages.slot(part)) else { break };
             let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else {

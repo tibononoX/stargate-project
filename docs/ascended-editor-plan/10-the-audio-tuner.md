@@ -79,6 +79,10 @@ Read in the code as AS1 was begun (2026-12-23), for whoever judges what is heard
 - **No season, no brook, one wind**: 6 m/s at 10 m everywhere, less by the ground and the trees. The tuner starts so; the rest is a box or a dropdown away.
 - **A brook narrower than the sound's looks is missed**: the land is asked at 112 places, 6 to 900 m off, and a stream of 4 m lies between them. The tuner's brook
   answers for the patch each place stands for; the game's step S2 has to ask its map so too.
+- **All that sings calls at once as a world is entered**, then each at its own times: every bird's first call is dealt for the first instant (`score.rs`). Heard in the tuner at each
+  place taken.
+- **Its figures, as the tuner gives them, for the calm of a place**: a wood at dawn 20 dB of wind and leaves, its birds 50 to 58; a savanna at noon 72 dB of grasshoppers and bees,
+  without end; a jungle at midnight 77 of crickets. What lasts is that loud all the time: for the ear to judge.
 - **The editor's world went on sounding when it was left** (another view shown, another window worked in): its mixer kept playing the last it was told.
   Mended with AS1, by an order that silences the way out, which is also what stops the tuner.
 

@@ -11,7 +11,7 @@ Hills shading the land: when their shadow is drawn again, of which pieces, how i
 - `draw/src/shade.rs`
 - `draw/shaders/pass/shade_corners.wgsl`
 
-**Door**: `pieces::shade::Shade` (`beat`, `quarters`, `see`, `draws`, `owes`: whether what is there is yet to be drawn again, for a picture that waits for it), `By`, `SIDE`; `draw::shade::Shade` (`new`, `draw`).
+**Door**: `pieces::shade::Shade` (`beat`, `quarters`, `see`, `draws`, `owes`: whether what is there is yet to be drawn again, for a picture that waits for it; owed, never drawn, while its land's `lacks`), `By`, `SIDE`; `draw::shade::Shade` (`new`, `draw`).
 
 Door sum: `0777c23b`
 

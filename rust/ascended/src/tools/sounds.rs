@@ -269,7 +269,7 @@ impl Sounds {
 /// By which ears, how loud.
 fn out(ui: &mut Ui, l: &mut Look) {
     look::heading(ui, "By which ears");
-    let ears: Vec<String> = HEADS.iter().map(|h| format!("Headphones, a {} head", h.name)).chain(["Speakers".to_string()]).collect();
+    let ears: Vec<String> = HEADS.iter().map(|h| format!("Headphones, {}", h.name)).chain(["Speakers".to_string()]).collect();
     if let Some(k) = pick(ui, ("sounds ears", "Ears"), &ears, l.out, help("Ears")) {
         l.out = k;
     }

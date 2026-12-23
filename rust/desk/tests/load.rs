@@ -63,6 +63,16 @@ fn a_picture_shows_the_hour_asked_however_long_it_waited() {
     });
     assert!((light[0] - light[1]).abs() < 0.5, "waited for once more, its light is another: {light:?}");
     assert_eq!(f.now(), asked, "its clock went on");
+    // (And a loading screen stays till a frame has every program it is drawn with: a page's came after its world, which was then black, 2026-12-23.)
+    let loads = [false, true].map(|lacks| {
+        if lacks {
+            scene.programs.let_go("sky");
+        }
+        f.settle_anew(&pool);
+        (0..120).for_each(|_| assert!(f.frame(&card, &pool, &mut scene, 1.0 / 60.0).is_ok()));
+        f.loading().is_some()
+    });
+    assert_eq!(loads, [false, true], "with all its programs, then without its sky's");
 }
 
 #[test]

@@ -3,6 +3,9 @@
 const MOST = 400e6;
 const [ends, open] = [new Map(), new Map()];
 let folder = null;
+// (When it was up, and what it kept found and read: for who times a visit.)
+const now = () => performance.timeOrigin + performance.now();
+const when = [now()];
 
 const does = {
   // The packs of `order`, the last played first, as many as `most` bytes hold, handed over; those past MOST let go.
@@ -10,6 +13,7 @@ const does = {
     folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('worlds', { create: true });
     const files = new Map();
     for await (const [name, handle] of folder.entries()) files.set(name, await handle.getFile());
+    when.push(now());
     const names = [...order.filter((n) => files.has(n)), ...[...files.keys()].filter((n) => !order.includes(n))];
     let [all, room] = [0, most];
     const had = [];
@@ -23,7 +27,8 @@ const does = {
         had.push({ name, bytes: await files.get(name).arrayBuffer() });
       }
     }
-    postMessage({ had }, had.map((h) => h.bytes));
+    when.push(now());
+    postMessage({ had, when }, had.map((h) => h.bytes));
   },
   // How much of a pack is whole: what comes next goes there. (One never told of was not read, and is begun again.)
   async whole({ name, at }) { ends.set(name, at); },

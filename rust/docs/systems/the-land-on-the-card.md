@@ -18,9 +18,9 @@ A world's map and squares put on the card; its pieces made there, each into its 
 
 Its maker's rule is today's: `made/pass_maker`.
 
-**Door**: `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::live` (a view's land made here; in a scene drawn beside another's, `Scene::new_beside`, without its pages), `Scene::whole_land` (its pages, its grass's lists and room for all its pieces made, once they may be wanted; what it lacks for it made on a job's thread first, `Scene::whole_asked` and `WholeAsked::make`, then put in its place, `Scene::whole_given`: 1 ms in a frame, not 66), `Scene::room_for` (its pieces' lists made longer, what they held kept, in the beat its land's room grew: `Land::room`); `Ground` (`new`: its pages all, or one alone, room for so many pieces; `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`, `map_cubes` and `MAPS` (a world's map on the card's cubes: another world's too, its ground baked from afar); `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
+**Door**: `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::lacks_land` (whether what makes them, `MADE_WITH`, is not there yet: told to its `Land` before each beat, which asks for none till then), `Scene::live` (a view's land made here; in a scene drawn beside another's, `Scene::new_beside`, without its pages), `Scene::whole_land` (its pages, its grass's lists and room for all its pieces made, once they may be wanted; what it lacks for it made on a job's thread first, `Scene::whole_asked` and `WholeAsked::make`, then put in its place, `Scene::whole_given`: 1 ms in a frame, not 66), `Scene::room_for` (its pieces' lists made longer, what they held kept, in the beat its land's room grew: `Land::room`); `Ground` (`new`: its pages all, or one alone, room for so many pieces; `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`, `map_cubes` and `MAPS` (a world's map on the card's cubes: another world's too, its ground baked from afar); `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
 
-Door sum: `5aaf6147`
+Door sum: `ceaa7c29`
 
 ## In and out
 
