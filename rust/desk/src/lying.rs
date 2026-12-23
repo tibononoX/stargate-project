@@ -488,7 +488,7 @@ impl Lying {
         }
         // (Those shown where asked, into the near map, whatever the world's own are kept to.)
         let shown = self.shown_lain().filter(|s| !far && self.has(scene, s.0) && near(s.2[0], s.2[2], reach));
-        lists.extend(shown.map(|(kind, chance, _, l)| by(kind, chance, l)).collect::<Vec<_>>());
+        lists.extend(shown.map(|(kind, chance, _, l)| by(kind, chance, l)));
         lists.sort_unstable_by_key(|l| l.0);
         let (lain, lots) = &mut self.cast[usize::from(far)];
         lain.clear();

@@ -3,9 +3,8 @@ use crate::bound::made::PROGRAMS;
 /// What the passes of a frame make for one another.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Res {
-    /// What the land's colour needs at each pixel, four layers, and its 1/w.
+    /// What the land's colour needs at each pixel, four layers.
     Packed,
-    OneOverW,
     /// The coarsest pieces' normal, worked out where it is seen.
     Normal,
     /// The land's depth, its marks with it (a stencil).
@@ -29,7 +28,6 @@ pub enum Res {
 pub fn made_by_a_pass(name: &str) -> Option<Res> {
     Some(match name {
         "u_g" => Res::Packed,
-        "u_w" => Res::OneOverW,
         "u_onceN" => Res::Normal,
         "u_onceColor" => Res::Colour,
         "u_onceDepth" | "marks" => Res::Depth,
@@ -89,7 +87,7 @@ const fn drawn(name: &'static str, programs: &'static [&'static str], reads: &'s
 /// A frame, in its order. The marks: 1 the land, then 1 and a tile's kind above it; 2 the gate, 0 what else stands before the land.
 pub const FRAME: &[Pass] = &[
     Pass { when: When::Climbing, ..drawn("air", &["air"], &[], &[(Res::FarAir, true)], None) },
-    drawn("pack", &["pack"], &[], &[(Res::Packed, true), (Res::OneOverW, true)], Some((Res::Depth, Deep::New))),
+    drawn("pack", &["pack"], &[], &[(Res::Packed, true)], Some((Res::Depth, Deep::New))),
     drawn("coarse", &["coarse"], &[Res::Packed], &[(Res::Normal, true)], Some((Res::Depth, Deep::Read))),
     Pass { name: "sort", programs: &["sort"], reads: &[Res::Packed, Res::Depth], into: Into::Lists(&[Res::Tiles, Res::Drawn, Res::Burning]), when: When::Always },
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
@@ -210,7 +208,7 @@ mod tests {
         let run = |wanted: &[Res]| FRAME.iter().zip(needed(FRAME, wanted)).filter(|(_, n)| *n).map(|(p, _)| p.name).collect::<Vec<_>>();
         assert_eq!(run(&[Res::Screen]).len(), FRAME.len());
         assert!(!run(&[Res::View]).contains(&"show"));
-        assert_eq!(run(&[Res::OneOverW]), ["pack"]);
+        assert_eq!(run(&[Res::Packed]), ["pack"]);
         assert_eq!(run(&[Res::FarAir]), ["air"]);
     }
 }
