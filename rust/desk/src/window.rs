@@ -10,7 +10,7 @@ use draw::scene::Scene;
 use draw::times::Times;
 use packet::Packet;
 use winit::application::ApplicationHandler;
-use winit::event::{DeviceEvent, ElementState, MouseScrollDelta, WindowEvent};
+use winit::event::{DeviceEvent, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
@@ -241,10 +241,7 @@ impl Running {
         }
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
-        if let Some(f) = flown.as_mut().filter(|_| crate::screened::plays(&o.told)) {
-            // (A driven copy keeps its own, in its folder.)
-            f.hud_keeps(o.told.drive.as_deref().unwrap_or(&o.root));
-        }
+        flown.iter_mut().for_each(|f| f.hud_keeps(&o.told, &o.root));
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {
             (Some(r), Some(f)) => r.put(f, &mut screened),
@@ -671,12 +668,11 @@ impl App {
             }
             WindowEvent::CursorMoved { position, .. } => r.caught.moved(position.x, position.y, [r.screen.config.width, r.screen.config.height]),
             WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed && r.caught.on,
-            // (A click in the view: the DHD's, while it has the mouse; else the mouse caught.)
-            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed && !r.screened.ui.holds() => {
-                // (At the jumper's controls, the cursor out: its displays'.)
-                let shown = r.flown.as_mut().is_some_and(Flown::hud_click);
+            // (A click in the view: at the jumper's controls, the cursor out, its displays'; the DHD's, while it has the mouse; else the mouse caught.)
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. }
+                if !pointed && !r.screened.ui.holds() && !r.flown.as_mut().is_some_and(Flown::hud_click) =>
+            {
                 match r.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand).filter(|h| !r.screened.tunnel() && h.frees_mouse()) {
-                    _ if shown => {}
                     Some(h) => h.pointer.clicks += 1,
                     None => r.caught.wanted = true,
                 }
@@ -684,13 +680,8 @@ impl App {
             WindowEvent::MouseWheel { .. } if r.screened.ui.holds() || r.screened.tunnel() => {}
             // (The wheel: at the jumper's controls, its displays'.)
             WindowEvent::MouseWheel { delta, .. } => {
-                let y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(p) => p.y as f32 / 100.0,
-                };
-                if !r.flown.as_mut().is_some_and(|f| f.hud_wheel(f64::from(y))) {
-                    r.fly.faster(y);
-                }
+                let y = crate::fly::lines(delta);
+                r.fly.faster(if r.flown.as_mut().is_some_and(|f| f.hud_wheel(f64::from(y))) { 0.0 } else { y });
             }
             WindowEvent::RedrawRequested => {
                 match r.beat(&self.o) {
