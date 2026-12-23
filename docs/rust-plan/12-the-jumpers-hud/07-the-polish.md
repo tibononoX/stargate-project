@@ -72,8 +72,8 @@ The phase stays open till the owner closes it.
 hologram, flight (X) to 500 m/s, up to space, the displays in turn (H) and gone by themselves after 10 s, a target picked with F held and let go, the outside view (V). All answer as
 planned. Not tried: landing, the co-pilot's seat, the orbit's display out by itself, a place picked on the ground, a pad.
 **What it showed**, to be put right (the owner, the same day: "Fix all nine"), 2 and 9 shown to the owner before they are handed over; **begun**: all nine are
-written on this branch, not yet seen in the game; that waits for the driving tool's update, its orders by goal (the owner, the same day: "Wait for the Driver update"). Left before it: the
-second tab's room for five-figure kilometres; the docks' and the tabs' tests run again (both failed at their first run, mended since):
+written on this branch. Their trial in the game waited for the driving tool's update, its orders by goal (the owner, the same day: "Wait for the Driver update"), in since 15:03: it is
+at work, the docks' and the tabs' tests run again before it (both failed at their first run, mended since):
 1. At 100 %, "FLIGHT" runs into "THR" in the first tab.
 2. The second tab's line cuts the unit after the height; the small second height hangs outside the tab. To make: a tab long enough for both.
 3. A docked mark's words crossed by the rail's line, on the pillar and on the sill. To make: the words farther in.
