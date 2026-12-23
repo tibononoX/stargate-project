@@ -34,6 +34,10 @@ impl Made {
         // (What the Ascended Editor saved, over the code's numbers: none on land held to today's.)
         worlds.saved = crate::saved::built();
         worlds.keeper = cache.and_then(crate::stood::keeper);
+        #[cfg(target_arch = "wasm32")]
+        {
+            worlds.keeper = crate::web::KEEPER.get().cloned();
+        }
         let id = worlds.ask_at(which, gate, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
         let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
         while !worlds.get(id).is_some_and(World::ready) {

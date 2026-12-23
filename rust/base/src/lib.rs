@@ -3,6 +3,7 @@ pub use glam;
 
 pub mod arena;
 pub mod cache;
+pub mod held;
 pub mod jobs;
 pub mod num;
 pub mod place;

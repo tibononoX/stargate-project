@@ -63,6 +63,7 @@ pub mod loading;
 pub mod made;
 pub mod open;
 pub mod opening;
+pub mod packed;
 pub mod pads;
 pub mod played;
 pub mod piloting;

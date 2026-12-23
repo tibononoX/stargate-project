@@ -9,7 +9,8 @@ const root = resolve(dir);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg', '.ttf': 'font/ttf' };
 
 createServer(async (req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://here').pathname);
+  // (Its files by the address they have on the site too.)
+  const path = decodeURIComponent(new URL(req.url, 'http://here').pathname).replace(/^\/assets\/tools\/galaxy(?=\/)/, '');
   const file = normalize(join(root, path.endsWith('/') ? `${path}index.html` : path));
   if (!file.startsWith(root)) return res.writeHead(403).end();
   try {
