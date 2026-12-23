@@ -157,6 +157,19 @@ pub fn outside_lux(direct: V3, ambient: V3, up: f64, cd: f64) -> f64 {
     let lux = |c: V3| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     if cd > 0.0 { core::f64::consts::PI * (lux(direct) * up.max(0.0) + lux(ambient)) / cd } else { f64::INFINITY }
 }
+/// The light on it out of its world's air (today's glTrial.ts `spaceLit`): the sun's own from wherever it is, whatever hour the land under it
+/// has, none of a sky's; from below, what the land under it sends up, as much as the planet fills its view.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SpaceLit {
+    pub direct: V3,
+    pub ground: V3,
+}
+/// `star`: its light's colour; `sun`: how strong it is there, beside its light at the planet, and how much of it is seen from there; `open`: how
+/// open the eye is; `ground`: what the land sends up; `radius`, `high`: the planet's, and how high over it, m.
+pub fn space_lit(star: V3, sun: [f64; 2], open: f64, ground: V3, [radius, high]: [f64; 2]) -> SpaceLit {
+    let (k, fill) = ((open / core::f64::consts::PI) * sun[0] * sun[1], power(radius / (radius + high.max(0.0)), 2.0));
+    SpaceLit { direct: star.map(|c| c * k), ground: ground.map(|c| c * fill) }
+}
 /// Its look's lamps as they are drawn: dimmed by the light outside (lux), by its dimmers (none: full) and as far as it is flown (today's
 /// glTrial.ts `dimmed`): those overhead ([cockpit, aft]) and its panels ([sides, dash]; none: as its cockpit's lamps).
 pub fn lamps_dimmed(power: [f64; 2], panels: Option<[f64; 2]>, dials: Option<[f64; 3]>, outside: f64, flown: f64) -> ([f64; 2], [f64; 2]) {
