@@ -1,6 +1,8 @@
 //! The game in a page (docs/systems/the-page.md): what `page/index.html` calls. Its sound's clips handed over first, then the game started on its
 //! canvas as `desk` starts a window, told as the page's address tells it (`?world=3000&hour=10`: `--world=3000 --hour=10`).
 #![cfg(target_arch = "wasm32")]
+mod memory;
+
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -16,6 +18,10 @@ use wasm_bindgen::prelude::*;
 
 /// The world a page opens on, unless its address names one.
 const WORLD: &str = "--world=3000";
+#[global_allocator]
+static MEMORY: memory::Memory = memory::Memory;
+/// Had at once as the page opens, bytes: over half of what a world takes there (1.9 GB, 2026-12-23).
+const ROOM: usize = 1 << 30;
 
 /// What the page hands over before the game starts.
 #[wasm_bindgen]
@@ -40,6 +46,7 @@ pub fn live() {
 impl Starting {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Starting {
+        memory::room(ROOM);
         Starting::default()
     }
     /// One of today's clips: its name under `web/src/assets/sounds` without `.mp3`, its bytes.
