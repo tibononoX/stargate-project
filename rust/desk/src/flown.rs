@@ -408,8 +408,9 @@ impl Flown {
         // (A page's programs come one by one behind the loading screen: a frame that lacks one is not drawn, whatever else of it is there. Its world
         // came sooner than they did, and it was black till the last: 2026-12-23.)
         self.drawn = matches!(there, Ok(true)) && !scene.lacks(true);
-        // (Its programs another draws for, now that nothing waits for them: two at a time, or they had taken every one of the jobs' threads.)
-        if !self.settles() {
+        // (Its programs another draws for, now that nothing waits for them: two at a time, or they had taken every one of the jobs' threads. None in a
+        // page: a minute and a half of its browser's compilers, all its windows held still if it is left meanwhile, and no less for the card, 2026-12-23.)
+        if !self.settles() && !cfg!(target_arch = "wasm32") {
             scene.programs.more(pool, 2);
         }
         if self.settles() {
