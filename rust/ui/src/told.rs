@@ -29,6 +29,8 @@ pub struct Words {
     pub text: String,
     pub at: [f32; 4],
     through: [f32; 4],
+    /// A figure of play's own that slides by (the compass's): told only where all is asked, never found by its name.
+    aside: bool,
 }
 /// What a pass showed.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -90,7 +92,7 @@ impl Labels {
         let mut l = Labels { parent, lists, all: Vec::new() };
         for (id, n) in nodes.iter().filter(|(_, n)| n.role() == Role::Label) {
             if let (Some(text), Some(at)) = (n.value().or(n.label()), place(n, ppp)) {
-                l.all.push((l.list(*id), Words { text: line(text), at, through: [-1e9, -1e9, 2e9, 2e9] }));
+                l.all.push((l.list(*id), Words { text: line(text), at, through: [-1e9, -1e9, 2e9, 2e9], aside: false }));
             }
         }
         l
@@ -194,11 +196,17 @@ impl Screen {
         self.controls.sort_by_key(by);
     }
 
+    /// The words within a rectangle, points, are figures of play's own that slide by.
+    pub fn aside(&mut self, r: Rect, ppp: f32) {
+        let r = px(r, ppp);
+        self.words.iter_mut().filter(|w| within(r, middle(w.at))).for_each(|w| w.aside = true);
+    }
+
     /// All of it laid into another's, moved by where it is there (a view's own screens, in the editor's window).
     pub fn laid_into(&self, whole: &mut Screen, [x, y]: [f32; 2]) {
         let moved = |[l, t, w, h]: [f32; 4]| [l + x, t + y, w, h];
         whole.controls.extend(self.controls.iter().map(|c| Control { at: c.at.map(moved), ..c.clone() }));
-        whole.words.extend(self.words.iter().map(|w| Words { text: w.text.clone(), at: moved(w.at), through: moved(w.through) }));
+        whole.words.extend(self.words.iter().map(|w| Words { text: w.text.clone(), at: moved(w.at), through: moved(w.through), aside: w.aside }));
     }
 
     /// The control or the words so named: letter for letter, then its case apart; its whole name, or its row's words and it ("Seed ›"), before its
@@ -224,7 +232,7 @@ impl Screen {
         let by_row = |c: &Control| Some(near(&format!("{} {}", c.row, c.name))).filter(|k| *k < 2).unwrap_or(9);
         let of = |c: &Control| near(&c.name).min(near(&c.value) + 4).min(by_row(c));
         let controls = self.controls.iter().map(|c| (2 * of(c) + usize::from(!c.clicks), Found::Control(c)));
-        let words = self.words.iter().map(|w| (2 * near(&w.text) + 1, Found::Words(w)));
+        let words = self.words.iter().filter(|w| !w.aside).map(|w| (2 * near(&w.text) + 1, Found::Words(w)));
         let all: Vec<(usize, Found<'_>)> = controls.chain(words).filter(|(k, _)| *k < 18).collect();
         let Some(best) = all.iter().map(|a| a.0).min() else { return Err(format!("nothing named \"{name}\" on the screen")) };
         // (A control and the words drawn on it are one.)
@@ -250,8 +258,8 @@ impl Screen {
         self.words.iter().any(|w| has(&w.text)) || self.controls.iter().any(|c| has(&c.name) || has(&c.value))
     }
 
-    /// A line each: the controls, then the words that no control's name nor value says.
-    pub fn told(&self) -> String {
+    /// A line each: the controls, then the words that no control's name nor value says, but those aside; `all`: those too.
+    pub fn told(&self, all: bool) -> String {
         let mut out = String::new();
         for c in self.controls.iter().filter(|c| c.what != "label" || c.clicks) {
             out += &Found::Control(c).told();
@@ -262,7 +270,7 @@ impl Screen {
                 .iter()
                 .any(|c| (c.what != "label" || c.clicks) && (c.name.contains(&w.text) || c.value.contains(&w.text)) && c.at.is_some_and(|a| within(a, middle(w.at))))
         };
-        let mut rest: Vec<&Words> = self.words.iter().filter(|w| !said(w)).collect();
+        let mut rest: Vec<&Words> = self.words.iter().filter(|w| (all || !w.aside) && !said(w)).collect();
         rest.sort_by_key(|w| (w.at[1] as i32 / 6, w.at[0] as i32));
         for w in rest {
             out += &format!("words \"{}\" at {:.0},{:.0}\n", w.text, middle(w.at)[0], middle(w.at)[1]);
@@ -323,7 +331,7 @@ fn words(s: &Shape, clip: Rect, ppp: f32, out: &mut Vec<Words>) {
             let at = t.visual_bounding_rect().intersect(clip);
             let text = line(t.galley.text());
             if at.is_positive() && !text.is_empty() && t.opacity_factor > 0.0 {
-                out.push(Words { text, at: px(at, ppp), through: px(clip, ppp) });
+                out.push(Words { text, at: px(at, ppp), through: px(clip, ppp), aside: false });
             }
         }
         _ => {}
@@ -392,7 +400,7 @@ mod tests {
             self.screen.read(&ctx, &full);
         }
         fn click(&mut self, name: &str, nth: Option<usize>) {
-            let [x, y] = self.screen.named(name, nth).unwrap_or_else(|e| panic!("{e}\n{}", self.screen.told())).middle().expect("reached");
+            let [x, y] = self.screen.named(name, nth).unwrap_or_else(|e| panic!("{e}\n{}", self.screen.told(false))).middle().expect("reached");
             let pos = pos2(x, y);
             let button = |pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Default::default() };
             self.pass(vec![Event::PointerMoved(pos)]);
@@ -405,9 +413,9 @@ mod tests {
     #[test]
     fn a_control_is_told_by_its_name_and_clicked_where_it_is() {
         let mut p = Page::new();
-        assert!(p.screen.told().contains("checkbox \"Its grass\" = off at"), "{}", p.screen.told());
+        assert!(p.screen.told(false).contains("checkbox \"Its grass\" = off at"), "{}", p.screen.told(false));
         p.click("its GRASS", None);
-        assert!(p.ticked && p.screen.told().contains("checkbox \"Its grass\" = on"), "{}", p.screen.told());
+        assert!(p.ticked && p.screen.told(false).contains("checkbox \"Its grass\" = on"), "{}", p.screen.told(false));
         assert!(p.screen.says("height") && !p.screen.says("depth") && p.screen.named("No such", None).is_err());
     }
 
@@ -427,11 +435,11 @@ mod tests {
     #[test]
     fn a_dropdown_and_a_bar_are_named_by_their_row() {
         let mut p = Page::new();
-        let told = p.screen.told();
+        let told = p.screen.told(false);
         assert!(told.contains("combobox \"Page\" = Grass at") && told.contains("slider \"Height\" = 200 cm at"), "{told}");
         p.click("Page", None);
         p.click("Cacti", None);
-        assert!(p.chosen == 1 && p.screen.told().contains("combobox \"Page\" = Cacti at"), "{}", p.screen.told());
+        assert!(p.chosen == 1 && p.screen.told(false).contains("combobox \"Page\" = Cacti at"), "{}", p.screen.told(false));
         p.click("Height", None);
         assert!((p.far - 5.0).abs() < 0.11, "its middle: {}", p.far);
     }
@@ -446,7 +454,7 @@ mod tests {
         for _ in 0..40 {
             p.pass(vec![]);
         }
-        assert!(row(&p).0.is_some(), "{}", p.screen.told());
+        assert!(row(&p).0.is_some(), "{}", p.screen.told(false));
         p.click("Row 30", None);
         assert_eq!(p.pressed, 100);
     }
@@ -454,7 +462,7 @@ mod tests {
     #[test]
     fn one_out_of_sight_has_its_rows_name_and_its_figure_all_the_same() {
         let p = Page::new();
-        let told = p.screen.told();
+        let told = p.screen.told(false);
         assert!(told.contains("slider \"Width\" = 5.0 m out of sight"), "{told}");
         assert!(p.screen.named("Width", None).is_ok_and(|f| f.at().is_none() && f.id().is_some()), "{told}");
     }

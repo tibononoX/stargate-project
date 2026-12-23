@@ -18,8 +18,10 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   pick \"Page\" \"Cacti\"   one of a dropdown's: opened, then clicked
   set \"Height\" 2.5  a bar moved till its figure is that one (a length in m); set \"Height\" 40%: so far along it
   wait 2            seconds; wait settled [120]: till all is in round the eye; wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
-  screen            the screen as text: where one is, its controls, its words; here: where one is alone
+  here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
+  screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
+  sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
   frames [5]        how many frames a second, and the longest, over so many seconds
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
@@ -75,10 +77,14 @@ pub enum Order {
     Set(Place, To),
     /// What for, how long at the most, s.
     Wait(For, f64),
-    Screen,
-    Here,
+    /// All of it, or what is of use; its lines with these words alone.
+    Screen(bool, Option<String>),
+    /// All of it, or what is of use.
+    Here(bool),
     /// Written where, the view alone or the whole window.
     Shot(PathBuf, bool),
+    /// The pictures since the last, in one.
+    Sheet(PathBuf),
     /// Counted over so many seconds.
     Frames(f64),
     World(Which),
@@ -217,8 +223,9 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
                 Order::Wait(if no { For::NoWords(words) } else { For::Words(words) }, w.number().unwrap_or(COMES))
             }
         },
-        "screen" => Order::Screen,
-        "here" => Order::Here,
+        "screen" => Order::Screen(w.word("all"), w.quoted()),
+        "here" => Order::Here(w.word("all")),
+        "sheet" => Order::Sheet(w.text("into which file")?.into()),
         "shot" => Order::Shot(w.text("into which file")?.into(), w.word("view")),
         "world" => {
             let named = w.text("which world")?;

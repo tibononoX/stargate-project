@@ -371,7 +371,12 @@ impl Screens {
         let ctx = self.ctx.clone();
         let before = self.shown;
         let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
-        self.told.iter_mut().for_each(|t| t.read(&ctx, &full));
+        for t in &mut self.told {
+            t.read(&ctx, &full);
+            if self.drawn.is_none() && here.compass.is_some() {
+                t.aside(map::ground::compass_at(ctx.content_rect()), full.pixels_per_point);
+            }
+        }
         // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
         if self.shown != before {
             let chosen = self.shown;
