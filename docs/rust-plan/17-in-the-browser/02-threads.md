@@ -41,10 +41,11 @@ The Workers are up in some 30 ms. The page's thread was still held 265 to 306 ms
 
 ## How it is written
 
-On the branch `claude/browser-threads`, 2026-12-23, not built yet:
+On the branch `claude/browser-threads`, 2026-12-23, built and run that day ([what it gave](01-where-it-stands.md)):
 
 - **A pool whose threads another starts** (`Pool::lives`, `base/src/jobs.rs`): what each does from start to end is handed over, and lived by a Worker (`site/page/hand.js`, `site::live`). On a computer the pool starts them itself, as before.
-- **As many as on a computer**: two left for the frame and the sound, half of the rest at work while one plays, all of them behind a loading screen (`Pool::shared_out`; a page is not told the whole cores, so two at once on each are counted).
+- **Fewer than on a computer** (`Pool::in_a_page`): a quarter of its threads left free and one for the page, as a browser's cannot give way to all else as a computer's do; of 16, 6 at work always and 5 more once no shader is being compiled.
+- **Memory of each thread's own** (`rust/site/src/memory.rs`): the standard library has one lock for all of a page's, and who waits for it spins.
 - **The locks the page's own thread may take** (`base::held`): tried again and again there, waited for everywhere else. They are seven: the jobs' answers and rooms, their times told, the reports' facts, two kinds of squares of land.
 - **What holds the card's things** (`desk::card::beside`): a world left let go of, a world beside made whole. In a page, done by the frame's thread at once: some 66 ms in a frame, to be spread over several.
 - **Not yet**: the world's making on a thread of its own, with the loading screen drawn meanwhile (`desk/src/coming.rs`); a job that fails stops its Worker, and the game with it.
