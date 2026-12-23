@@ -69,7 +69,7 @@ and is given exactly what it reads: light, depth, motion, the jitter, the exposu
 | Thing | Today | With the switch on |
 |---|---|---|
 | A chevron, a DHD key | Lit as stone; a glow added after the curve | Lit as it is; **its own light added before**, the lamp's own luminance (1.5 cd over its glass) × the exposure |
-| The event horizon, its foam | Painted, × a gain | **Its glow, 300 cd/m² × the exposure, plus what it reflects of the sun and sky as water does**: bright to an eye open in the dark, a lit pool at noon. Glow alone would be a dim screen in sunlight (the owner's to choose: [the index](../15-the-new-light.md)) |
+| The event horizon, its foam | Painted, × a gain | **Its glow, 300 cd/m² × the exposure, plus what it reflects of the sun and sky as water does**: bright to an eye open in the dark, a lit pool at noon. Glow alone would be a dim screen in sunlight (settled so by the owner: [the index](../15-the-new-light.md)) |
 | The kawoosh | Painted, into its own picture | The same, at 600 cd/m² |
 | The jumper's nozzles, headlight, cabin lamps | Painted glows | Each lamp's own luminance; the same numbers as the light it casts |
 | Stars, the aurora, lava, fires, the sun | Light already | Unchanged |
