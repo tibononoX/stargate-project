@@ -51,7 +51,6 @@ struct Hum {
     of: DroneOf,
     thick: [f32; HOMES],
 }
-#[derive(Default)]
 pub struct Living {
     world: Option<World>,
     /// How rich its life is, 0 to 1.
@@ -60,6 +59,11 @@ pub struct Living {
     callers: Vec<Caller>,
     crowds: [Option<Crowd>; CROWDS],
     hums: [Option<Hum>; HUMS],
+}
+impl Default for Living {
+    fn default() -> Living {
+        Living { world: None, richness: 0.0, dealt: [false; HOMES], callers: Vec::new(), crowds: [None; CROWDS], hums: [None; HUMS] }
+    }
 }
 impl Living {
     /// Another world's: what was round is gone.
@@ -85,7 +89,8 @@ impl Living {
         }
         for i in 0..self.callers.len() {
             let mut c = self.callers[i];
-            for p in c.perches.iter_mut().take(c.count()) {
+            let many = c.count();
+            for p in c.perches.iter_mut().take(many) {
                 self.perched(p, (&c.singer, c.home), r, (here, &mut *stream));
             }
             self.callers[i] = c;

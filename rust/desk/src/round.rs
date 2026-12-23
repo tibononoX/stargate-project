@@ -81,7 +81,19 @@ pub struct Round<'a> {
 }
 /// m from the ear at which the map's own heights are as good as what is known of the ground under it.
 const KNOWN: f64 = 400.0;
-impl Round<'_> {
+impl<'a> Round<'a> {
+    /// Round an ear on its chart (east, up over the gate's ground, south).
+    pub fn new(under: &'a Under, lay: &'a Lay, ear: [f64; 3]) -> Round<'a> {
+        let mut land = Round { under, lay, chart: under.chart, r: under.radius(), ear, sea: under.sea(), lift: 0.0 };
+        // (Over its sea the ground read is its top: none of it is a hill; nor is one known where its map is not at hand.)
+        land.lift = if lay.at(0.0, 0.0).is_none() || land.sea.is_some_and(|s| under.high <= s) { 0.0 } else { under.high - land.coarse(0.0, 0.0) };
+        land
+    }
+    /// Where the wind is asked, so high over the ground: as its trees and low growth stand near, smoother over ice.
+    pub fn spot(&self, high: f32, seed: u32) -> Spot {
+        let icy = matches!(self.at(0.0, 0.0).of, Of::Cover(c) if COVERS[usize::from(c)].ground == Ground::Snow);
+        spot_on(self.lay.ring().stands(), icy, high, seed)
+    }
     /// The ground's height so far east and north of the ear: its map's, lifted as it is under the ear (by the map alone an ear on a hill was some metres in the
     /// air, and one in a hollow under the ground, all it heard hidden from it).
     pub fn high(&self, east: f64, north: f64) -> f64 {
@@ -128,20 +140,17 @@ impl There<'_> {
     pub fn of(f: &Flown) -> There<'_> {
         let place = f.over.place();
         let (facts, env) = (&place.mapped.facts, &place.gate.env);
-        let (r, chart, under) = (f.over.radius(), f.over.under.chart, &f.over.under);
-        let [ex, ez] = chart.flat(f.at.up, r);
+        let under = &f.over.under;
+        let [ex, ez] = under.chart.flat(f.at.up, f.over.radius());
         let ear = [ex, f.at.y, ez];
         let look = f.at.in_sky();
         let celsius = place.gate.place.warmth as f32;
-        let mut land = Round { under, lay: &f.lay, chart, r, ear, sea: under.sea(), lift: 0.0 };
-        // (Over its sea the ground read is its top: none of it is a hill; nor is one known where its map is not at hand.)
-        land.lift = if f.lay.at(0.0, 0.0).is_none() || land.sea.is_some_and(|s| under.high <= s) { 0.0 } else { under.high - land.coarse(0.0, 0.0) };
+        let land = Round::new(under, &f.lay, ear);
         let ground = land.high(0.0, 0.0);
-        let icy = matches!(land.at(0.0, 0.0).of, Of::Cover(c) if COVERS[usize::from(c)].ground == Ground::Snow);
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, land.sea.is_some_and(|w| ear[1] < w));
         There {
             listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air },
-            spot: spot_on(f.lay.ring().stands(), icy, (ear[1] - ground).max(0.0) as f32, facts.seed),
+            spot: land.spot((ear[1] - ground).max(0.0) as f32, facts.seed),
             world: World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed: facts.seed },
             ground,
             underfoot: f.lay.underfoot().unwrap_or_else(|| ground_of(env.biome)),
