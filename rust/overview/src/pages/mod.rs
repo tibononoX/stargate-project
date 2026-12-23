@@ -213,7 +213,7 @@ report: its frames and the land alone."
         Page::Tokens => {
             "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\nWritten: what the model wrote, its thinking with it. New to the \
 model: what it was sent for the first time. Read again: what was kept from the answer before, sent with each new one; much the most, and the lightest of the three.\n\nThe limits of your plan are not here: \
-the Claude app alone knows them.\n\nThe first time, all the records are read, a few minutes with this window in view."
+the Claude app alone knows them.\n\nThe first time, all the records are read: some ten minutes with this window in view."
         }
     }
 }

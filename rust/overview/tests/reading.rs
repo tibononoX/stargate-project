@@ -728,3 +728,27 @@ fn an_answer_s_tokens_are_counted_once_and_kept() {
     let told = again.read(&place, std::iter::empty(), now);
     assert_eq!((sums(told), told.names["one"].as_str()), ((25, 100, (50, 250, 5)), "Sea waves"));
 }
+
+/// How long all this computer's records take to be read, a look at a time, and their sums: run by hand (`--ignored --nocapture`), it checks nothing.
+/// What it keeps goes in the folder `TOKENS_TOLD`.
+#[test]
+#[ignore = "reads some 12 GB"]
+fn every_record_of_this_computer_is_read() {
+    use overview::read::place::Place;
+    use overview::read::tokens::{Reading, Spent};
+    let (Some(place), Some(told)) = (Place::found(), std::env::var_os("TOKENS_TOLD")) else { return };
+    let place = Place { told: told.into(), ..place };
+    let (mut reading, mut now, mut longest, begun) = (Reading::default(), overview::clock::now(), 0, std::time::Instant::now());
+    for look in 1.. {
+        let at = std::time::Instant::now();
+        let read = reading.read(&place, std::iter::empty(), now);
+        longest = longest.max(at.elapsed().as_millis());
+        now += overview::clock::MINUTE;
+        if read.part.is_none() && look > 3 {
+            let mut all = Spent::default();
+            read.by.values().for_each(|s| all += *s);
+            println!("{look} looks, {} ms in all, {longest} ms the longest: {all:?}", begun.elapsed().as_millis());
+            break;
+        }
+    }
+}
