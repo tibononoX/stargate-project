@@ -8,7 +8,7 @@ be merged, and five sessions built on the same eight cores.
 
 A build, a test run, a run of pictures, a full check:
 
-    node F:/devWeb/stargate-react/scripts/turn.mjs --who=<your session's short name> -- cargo test --profile live -p world
+    node F:/devWeb/stargate-react/scripts/turn.mjs --who=<your session's short name> --for="The land's tests" -- cargo test --profile live -p world
 
 - It waits for a turn, runs the command, gives the turn back, and passes on the command's output and exit code. Two run at once; a session with nothing running goes before
   one that has a job already. Each is given 4 threads (cargo, its tests, vitest): together half the processor, the owner's share kept. Don't raise it.
@@ -21,6 +21,10 @@ A build, a test run, a run of pictures, a full check:
 all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
 
 `... turn.mjs list` says who runs and who waits.
+
+**The owner's board**: `node F:/devWeb/stargate-react/scripts/turnBoard.mjs`, then http://127.0.0.1:5190: who has a turn, who waits, what each session does and has ahead.
+It reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
+`--for="The bushes' tests"`, above all when the command is a script of yours.
 
 ## 2. Notes that reach a session at work
 
