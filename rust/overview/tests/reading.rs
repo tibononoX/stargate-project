@@ -118,7 +118,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("export const AT_ONCE = {AT_ONCE};")));
     assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
     assert!(script.contains(&format!("export const PASSED_MS = {} * 60_000;", PASSED_MS / 60_000)));
-    assert!(script.contains(&format!("const FIRST = '{MERGES}';")));
+    assert!(script.contains(&format!("const FIRST = ['{MERGES}'")));
     assert!(script.contains(&format!("const OWNER = '{}';", turns::OWNER)));
     let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
     assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
@@ -492,6 +492,12 @@ fn a_session_elsewhere_is_told_of_once_it_is_named() {
     let mut names: Vec<(&str, &str)> = all.iter().map(|s| (s.title.as_str(), s.name())).collect();
     names.sort();
     assert_eq!(names, [("Sea waves", "sea-waves"), ("The web", "web")]);
+    // (Deleted in the app while the overview is open: gone at the next look, its title kept.)
+    let mut open = overview::read::sessions::Reading::default();
+    assert_eq!(open.read(&place, &[], now).len(), 2);
+    std::fs::remove_file(f.0.join("app/one/claude-code-sessions/a/b/local_1.json")).expect("deleted");
+    assert_eq!(open.read(&place, &[], now + 4000).iter().map(|s| s.title.as_str()).collect::<Vec<_>>(), ["The web"]);
+    assert_eq!(open.titles["kept-1"], "Sea waves");
 }
 
 #[test]
@@ -503,6 +509,8 @@ fn files_asked_of_git_together_come_apart_by_their_lengths() {
 fn git_tells_the_commits_and_the_branches_of_the_rust_game_alone() {
     let c = commits("abc\u{1f}100\u{1f}p1 p2\u{1f}Merge claude/plants (def), into rust-conversion: the bushes\nabd\u{1f}99\u{1f}p1\u{1f}The land: a rule\n");
     assert_eq!((c[0].merged.as_deref(), c[0].at, c[1].merged.as_deref()), (Some("claude/plants"), 100_000, None));
+    let named = |words: &str| commits(&format!("a\u{1f}1\u{1f}p q\u{1f}{words}\n"))[0].merged.clone();
+    assert_eq!(["Merge branch 'claude/sea' into rust-conversion", "Merge the sea's work", "The sea"].map(named), [Some("claude/sea".into()), Some(String::new()), Some(String::new())]);
     let b = branches(
         "claude/plants\u{1f}5\u{1f}a\u{1f}x\nmain\u{1f}5\u{1f}a\u{1f}x\nrebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-web-two\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-plants\u{1f}5\u{1f}a\u{1f}x\n",
     );
@@ -634,6 +642,33 @@ fn a_run_of_the_game_is_read_from_its_log_as_it_is_written() {
     assert_eq!(std::fs::read_to_string(&kept).expect("still there"), page);
 }
 
+/// Two reports of one run are one; and what is kept stays within its bounds while the overview is open, not only as it starts.
+#[test]
+fn the_runs_kept_are_the_newest_and_each_once() {
+    use overview::read::kept::{MANY, MOST};
+    use overview::read::runs::Reading;
+    let f = Folder::new("many");
+    let now = overview::clock::now();
+    let kept = f.0.join("runs.jsonl");
+    let line = |k: usize| json!({"path": format!("Q:/{k}.jsonl"), "at": k, "last": k + 1, "points": [[1.0, 60.0, 60.0]]}).to_string() + "\n";
+    f.write("runs.jsonl", &(0..MANY).map(line).collect::<String>());
+    let report = |after: &str, more: &str| format!("Stargate Galaxy, a fault\nfault: one\nafter: {after} s\nworld: 7\nlog:\n      1.000 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n{more}");
+    f.write(".claude/worktrees/old/rust/logs/fault-1.txt", &report("1.0", ""));
+    f.write(".claude/worktrees/old/rust/logs/fault-2.txt", &report("1.0", "      2.000 s  30 frames a second, the land 8.0 ms, 1.7 m up, on foot\n"));
+    let mut r = Reading::default();
+    let all = r.read(&f.0, &kept, true, now).to_vec();
+    assert_eq!((all.len(), all.iter().filter(|r| r.old).map(|r| r.points.len()).collect::<Vec<_>>()), (MOST + 1, vec![2]), "the longer of the two");
+    for k in 0..MANY - MOST {
+        f.write(&format!(".claude/worktrees/sea/rust/logs/runs/{k}.jsonl"), &format!("{}\n{}\n", json!({"at": now, "t": 0.0}), json!({"t": 2.0, "for": 2.0, "frames": 100})));
+    }
+    r.read(&f.0, &kept, true, now + 60_000);
+    let lines = |f: &std::path::Path| std::fs::read_to_string(f).expect("kept").lines().count();
+    assert!(lines(&kept) <= MOST, "{} lines kept", lines(&kept));
+    let was = lines(&kept);
+    r.read(&f.0, &kept, true, now + 60_001);
+    assert_eq!(lines(&kept), was, "those let go are not taken up again");
+}
+
 /// Another time picked, or its page opened: said at once, though nothing new was read.
 #[test]
 fn what_is_asked_for_is_said_at_the_next_look() {
@@ -722,7 +757,7 @@ fn an_answer_s_tokens_are_counted_once_and_kept() {
     let mut reading = Reading::default();
     assert_eq!(sums(reading.read(&place, &names, now)), (23, 100, (40, 200, 4)));
     f.write(&one, &(first + &line("m6", 2, false)));
-    assert_eq!(sums(reading.read(&place, &names, now + 5 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
+    assert_eq!(sums(reading.read(&place, &names, now + 20 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
     std::fs::remove_dir_all(&place.records).expect("gone");
     let mut again = Reading::default();
     let told = again.read(&place, &std::collections::BTreeMap::new(), now);

@@ -2,7 +2,8 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md). **Option A was agreed by the owner on 2026-12-23 ("Option A is good"), the planet's layout
 first (steps 1 to 4), then a range's inside (5 and 6). It is Game - Rust conversion's, begun before the owner's walk
-("Yes, before my walk", the same day). Nothing is built.** The owner,
+("Yes, before my walk", the same day). Begun that day: step 1, the measure, is done; step 2 is in hand; what
+each step changed, measured: [part 03](18-where-mountains-stand/03-what-was-built.md).** The owner,
 2026-12-23: "start a high intensity research about how to improve our mountain generation patterns, because I think those look too repetitive
 and clearly noisy (altho i could be wrong)"; then: "It's about the way mountains are distributed on the planets actually, so the planet
 generator itself could need an upgrade".
@@ -13,6 +14,7 @@ generator itself could need an upgrade".
 | [terrain 2.16](../terrain/2.16-our-mountains-measured.md) | Ours measured the same way on seventeen worlds, and windows of real ground on two; which part of the code makes each fault |
 | [terrain 2.17](../terrain/2.17-how-others-lay-mountains.md) | Five ways others do it, each with what it gives, lacks and costs; what suits us |
 | [02-the-steps.md](18-where-mountains-stand/02-the-steps.md) | The option recommended, step by step, with what done means and what the player sees; the two dearer options; costs; risks |
+| [03-what-was-built.md](18-where-mountains-stand/03-what-was-built.md) | Each step done: what it is in the code, its figures before and after by the same script, what is left |
 
 ## In short
 
@@ -38,7 +40,7 @@ One at a time, each measured by the same script before and after, and shown from
 
 | | Step | What the player sees | Time |
 |---|---|---|---|
-| 1 | **The measure, kept** | Nothing: what every later step is judged by | 4 to 7 h |
+| 1 | **The measure, kept** (done, 2026-12-23) | Nothing: what every later step is judged by | 4 to 7 h |
 | 2 | **Belts with an inside, each its own** | No two ranges alike on one world: young and old on the same planet, knots and passes along them, a plain at their foot, a plateau or a basin behind | 12 to 20 h |
 | 3 | **Old belts as edges that were** | Low worn ranges that cross a continent in a long arc, in place of loops; high ranges far inland with basins between | 8 to 14 h |
 | 4 | **Low land** | Wide plains along the quiet coasts and inside the continents, the mountains standing over them | 5 to 9 h |
@@ -48,9 +50,9 @@ One at a time, each measured by the same script before and after, and shown from
 
 Every step moves every world's land, which is free while the game is in development; the stored copies are made again each time.
 
-The research's own script, its probe of the land (a small Rust program that asks the game's code for maps, tiles and windows of ground) and
-its try at land cut by streams are outside the repository, at `F:\devWeb\stargate-build\high-intensity\` (`measure/`, `probe/`,
-`proto/`; its pictures in `out/`): throwaway work, which step 1 brings in properly.
+The research's script and its probe of the land (a small Rust program that asks the game's code for maps, tiles and windows of ground) are in
+the repository since step 1 ([how to run them](18-where-mountains-stand/03-what-was-built.md#the-measure)). Its try at land cut by streams is outside it, at `F:\devWeb\stargate-build\high-intensity\` (`measure/`, `probe/`,
+`proto/`; its pictures in `out/`): throwaway work.
 
 ## For the owner to say
 

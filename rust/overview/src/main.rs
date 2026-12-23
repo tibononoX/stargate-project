@@ -1,5 +1,5 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
-//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|branches|issues|telemetry|tokens] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4] [--new] [--branch=<name or commit>] [--run=<part of its file's way>] [--span=<its place in the menu>] [--point=x,y]`: the same drawn once into a picture,
+//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|branches|issues|telemetry|tokens] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4 [--large=0]] [--new] [--branch=<name or commit>] [--run=<part of its file's way>] [--span=<its place in the menu>] [--point=x,y]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
 //! `overview --renews=<x,y,wide,high,full,keys>`: opened by an older one, in its place (`renew`).
 //! `overview --time [--size=…]`: how long a look and a picture take, whole, with the mouse going over it and scrolled, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
@@ -11,7 +11,8 @@ mod icon;
 mod window;
 
 use overview::clock::now;
-use overview::pages::issues::begin;
+use overview::pages::issues::{Picked, begin};
+use overview::pages::large::Large;
 use overview::pages::{Page, Shown};
 use overview::read::docs;
 use overview::read::issues::{self, Draft};
@@ -50,6 +51,10 @@ fn main() {
     if let Some(run) = told("run") {
         let of = view.runs.iter().flat_map(|r| &r.each).map(|r| r.run.path.to_string_lossy().into_owned()).find(|p| p.contains(&run));
         shown.run = of.or(Some(run.replace('_', " ")));
+    }
+    if let Some(k) = told("large").and_then(|k| k.parse().ok()) {
+        let of = view.tickets.iter().find(|t| shown.issue == Some(Picked::Ticket(t.issue.n)));
+        shown.large = of.and_then(|t| Large::of(&t.issue.files, k));
     }
     if [Page::Turns, Page::Home].contains(&page) {
         shown.live = overview::live::a_while(5);
