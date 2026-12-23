@@ -179,11 +179,11 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   | a heath, on foot | 9.8 | 6.9 | 55 to 67 |
   | wooded slopes from 200 m up | 16.5 | 10.5 | 47 to 60 |
   | mountains from 60 km up | 11.4 | 7.4 | 57 to 83 |
-  | a stony desert, on foot | 18.2 | 15.4 | 44 to 51 |
+  | a steep slope of snow, on foot | 18.2 | 15.4 | 44 to 51 |
 
   What was saved: ground under trees, bushes, grass, stones, the gate and the jumper, worked out and then hidden (they are drawn first now: [the frame's list](../../../rust/docs/systems/frame-list.md));
   the noises of each place read several times over; the land's fine height, worked out again in each pixel where its page holds it ([the land on the card](../../../rust/docs/systems/the-land-on-the-card.md));
-  grass and crowns under bare rock and snow that hide them whole. The picture: within 2 of 255 in the near views, from 60 km up 0.16 % of the pixels by more than 1. **The stony desert is the one still well over
+  grass and crowns under bare rock and snow that hide them whole. The picture: within 2 of 255 in the near views, from 60 km up 0.16 % of the pixels by more than 1. **The steep snow is the one still well over
   the budget**, the wooded slopes just over it. Left as it is, since mending it changes the look: from some 40 km up over half the land seen has no page of its own, so coarser relief than it should (a ticket).
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
