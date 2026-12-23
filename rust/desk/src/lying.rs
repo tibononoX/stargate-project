@@ -106,7 +106,7 @@ pub struct Lying {
     /// The earth torn up at the feet of the trees that lie near, told anew each beat by whoever lists them (`crate::lain::torn`).
     pub torn: Vec<Lain>,
     /// Its beat's parts, timed (`Forest::parts`).
-    pub parts: Vec<(&'static &'static str, std::time::Instant, std::time::Duration)>,
+    pub parts: Vec<(&'static &'static str, web_time::Instant, std::time::Duration)>,
 }
 
 /// Where a tile's things are made, by a hand of the jobs': the world and the tile asked, the strewn things it makes them with, its own, and the list.
@@ -240,10 +240,10 @@ impl Lying {
     pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), eye): (&At, (&Chart, (&Chart, [f64; 2])), [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), sight: &Sight, (haste, phase, later, painted): (Haste, f64, f64, bool)) {
         self.parts.clear();
         let (all, whole) = (haste != Haste::Played, haste == Haste::Whole);
-        let mut from = std::time::Instant::now();
+        let mut from = web_time::Instant::now();
         let mut lap = |parts: &mut Vec<_>, name: &'static &'static str| {
             parts.push((name, from, from.elapsed()));
-            from = std::time::Instant::now();
+            from = web_time::Instant::now();
         };
         self.taken(card, scene);
         self.turf.beat((card, scene), (p, squares), (grass, eye, high), sight, haste);

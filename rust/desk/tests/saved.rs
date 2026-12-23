@@ -65,7 +65,7 @@ fn the_saved_reach_the_card() {
     card.lose();
     let again = common::card(false).expect("the card again");
     let mut scene = flown.again(&again, &pool, ([320, 180], common::PLAIN), trust).expect("all made again");
-    open::waited(&mut scene).expect("its programs");
+    open::waited(&mut scene, &pool).expect("its programs");
     assert!(waited(&mut flown, (&again, &pool, &mut scene), &want), "the saved on the other card");
 }
 

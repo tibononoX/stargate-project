@@ -1,6 +1,7 @@
 //! From where a world is come to, and when.
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
+
+use web_time::{SystemTime, UNIX_EPOCH};
 
 use rules::environment::{Day, time_at};
 use rules::weather::WeatherKind;

@@ -38,7 +38,7 @@ fn view(line: &str) -> Option<View> {
 /// Each seen and written to `to`-name.rgba.
 pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &[View], to: &str) -> Result<(), String> {
     for v in views {
-        let from = std::time::Instant::now();
+        let from = web_time::Instant::now();
         let place = f.over.place().clone();
         let up = v.on.map_or([0.0, 1.0, 0.0], |[latitude, longitude]| place.globe.from_map(way_on_planet(place.mapped.facts.seed, latitude, longitude)));
         f.at = At { up, y: v.high, yaw: v.turned[0].to_radians(), pitch: v.turned[1].to_radians(), roll: 0.0 };

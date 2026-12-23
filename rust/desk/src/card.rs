@@ -24,6 +24,10 @@ impl Card {
         Ok(Card::made(by, None)?.0)
     }
     pub fn for_window(by: By, window: Arc<Window>) -> Result<(Card, wgpu::Surface<'static>), String> {
+        // (A page's card is had only by waiting, which a page cannot: a lost one is not had again there yet.)
+        if cfg!(target_arch = "wasm32") {
+            return Err("the card was lost: load the page again".into());
+        }
         let (card, surface) = Card::made(by, Some(window))?;
         Ok((card, surface.ok_or("the window takes no picture")?))
     }
@@ -43,19 +47,37 @@ impl Card {
             ..Default::default()
         }))
         .map_err(|e| e.to_string())?;
-        let of = adapter.get_info();
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        let (device, queue) = pollster::block_on(adapter.request_device(&Card::wanted(&adapter))).map_err(|e| e.to_string())?;
+        Ok((Card::of(adapter, device, queue, instance), surface))
+    }
+
+    /// A page's card, by WebGPU, for its canvas: asked for without waiting, as a page must.
+    #[cfg(target_arch = "wasm32")]
+    pub async fn for_canvas(canvas: web_sys::HtmlCanvasElement) -> Result<(Card, wgpu::Surface<'static>), String> {
+        let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
+        wanted.backends = wgpu::Backends::BROWSER_WEBGPU;
+        let instance = wgpu::Instance::new(wanted);
+        let surface = instance.create_surface(wgpu::SurfaceTarget::Canvas(canvas)).map_err(|e| e.to_string())?;
+        let options = wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, compatible_surface: Some(&surface), ..Default::default() };
+        let adapter = instance.request_adapter(&options).await.map_err(|e| format!("no WebGPU here: {e}"))?;
+        let (device, queue) = adapter.request_device(&Card::wanted(&adapter)).await.map_err(|e| e.to_string())?;
+        Ok((Card::of(adapter, device, queue, instance), surface))
+    }
+    fn wanted(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static> {
+        wgpu::DeviceDescriptor {
             label: Some("the card"),
             required_features: draw::NEEDS | (adapter.features() & draw::USES),
             required_limits: draw::limits(&adapter.limits()),
             memory_hints: wgpu::MemoryHints::Performance,
             ..Default::default()
-        }))
-        .map_err(|e| e.to_string())?;
+        }
+    }
+    fn of(adapter: wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue, instance: wgpu::Instance) -> Card {
+        let of = adapter.get_info();
         let lost = Arc::new(AtomicBool::new(false));
         let told = lost.clone();
         device.set_device_lost_callback(move |_, _| told.store(true, Relaxed));
-        Ok((Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue, instance, lost }, surface))
+        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue, instance, lost }
     }
 
     /// Gone for good, by its own fault, its driver's, or on purpose: another is to be asked for.

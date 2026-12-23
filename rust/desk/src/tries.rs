@@ -39,11 +39,11 @@ pub fn gone_through(card: &Card, pool: &Pool, scene: &mut Scene, folder: &Path, 
             return Err(format!("{name}: what its shaders bind is another, or its tables: that one is to be built"));
         }
         let n = scene.programs.ask(&card.device, pool, &scene.trust, Some(&|name: &str| crate::watch::texts(&p, name)));
-        open::waited(scene).map_err(|e| format!("{name}: {e}"))?;
+        open::waited(scene, pool).map_err(|e| format!("{name}: {e}"))?;
         println!("{name}: {n} programs of its own");
         one(scene, &name)?;
     }
     scene.programs.ask(&card.device, pool, &scene.trust, Some(&built));
-    open::waited(scene)?;
+    open::waited(scene, pool)?;
     one(scene, "built-again")
 }

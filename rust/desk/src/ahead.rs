@@ -1,7 +1,8 @@
 //! Another world got ready to be gone over to, unseen: its sky and its land made on a job's thread, then its scene opened on the card, its
 //! programs compiled aside. Several held, made one at a time.
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Asked, Need, Pool, State};
 use base::table::Id;

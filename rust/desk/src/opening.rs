@@ -4,7 +4,8 @@
 //! flying, the jumper parked again by its gate. The game itself never asks for one. How far it has come, step by step, then till its land, its
 //! trees and its light are in round the eye (`Flown::loading`): the editor's loading screen (the owner, 2026-12-22: "make the viewport black
 //! with a loading screen & progress bar until the scene is fully loaded").
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Need, Pool};
 use draw::scene::Scene;

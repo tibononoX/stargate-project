@@ -1,0 +1,167 @@
+// The game in a page, opened once in a browser of its own and given orders, then closed (rust/docs/systems/the-page.md): what `drive.mjs` is to desk.
+//   node tools/page.mjs <built page> <out> [--address="world=3000&hour=10"] [--size=1600x900] [--port=8099] [--exe=edge] [--seen] orders...
+// In a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=pictures --for="..." -- node tools/page.mjs ...
+// Orders, each in quotes, done in turn:
+//   'wait playing 300'  till its first world is all in and its frames told, so many s at most; 'wait 5' seconds
+//   'key KeyW 3'        a key held so many s (a KeyboardEvent's code); 'tap Escape'; 'click 800 450'; 'move 200 0' the mouse, by so many pixels
+//   'shot a.png'        the page's picture, in <out>
+//   'frames 10'         so many s counted: frames a second, the longest, those over 25 and 50 ms, the page's own title
+//   'told'              its title, what it holds in memory, what was downloaded, when it began to play
+//   'profile 10 a'      so many s through the browser's profiler: where the page's thread went, by function, in <out>/a.txt
+//   'eval <js>'         asked of the page
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launchBrowser } from '../../scripts/bench/browser.mjs';
+
+const args = process.argv.slice(2);
+const option = (name, or) => (args.find((a) => a.startsWith(`--${name}=`)) ?? `--${name}=${or}`).slice(name.length + 3);
+const [built, out, ...orders] = args.filter((a) => !a.startsWith('--'));
+const [wide, tall] = option('size', '1600x900').split('x').map(Number);
+const port = Number(option('port', '8099'));
+const seen = args.includes('--seen');
+mkdirSync(out, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const began = Date.now();
+const say = (text) => console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(7)} s  ${text}`);
+
+const server = spawn(process.execPath, [fileURLToPath(new URL('../site/page/serve.mjs', import.meta.url)), resolve(built), String(port)], { stdio: 'ignore' });
+process.on('exit', () => server.kill());
+const address = `http://localhost:${port}/?play&${option('address', 'world=3000&hour=10&quiet')}`;
+const debug = port + 1;
+const flags = [`--remote-debugging-port=${debug}`, `--window-size=${wide},${tall}`, '--mute-audio', '--force-device-scale-factor=1', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
+const { browser, close } = launchBrowser({ name: 'stargate-page', exe: option('exe', 'edge'), args: [...(seen ? [] : ['--headless=new']), ...flags, 'about:blank'] });
+
+/** The browser's page, by its debugging protocol. */
+async function opened() {
+  for (let k = 0; k < 100; k++) {
+    const list = await fetch(`http://127.0.0.1:${debug}/json/list`).then((r) => r.json()).catch(() => []);
+    const page = list.find((t) => t.type === 'page');
+    if (page) return new WebSocket(page.webSocketDebuggerUrl);
+    await sleep(200);
+  }
+  throw new Error('the browser did not open');
+}
+const socket = await opened();
+await new Promise((r) => { socket.onopen = r; });
+let last = 0;
+const waits = new Map();
+socket.onmessage = (m) => {
+  const d = JSON.parse(m.data);
+  if (d.id) {
+    waits.get(d.id)?.(d);
+    waits.delete(d.id);
+  } else if (d.method === 'Runtime.consoleAPICalled') {
+    const text = d.params.args.map((a) => a.value ?? a.description ?? '').join(' ');
+    if (d.params.type === 'error' || d.params.type === 'warning') say(`console ${d.params.type}: ${text.slice(0, 900)}`);
+  } else if (d.method === 'Runtime.exceptionThrown') {
+    say(`thrown: ${(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text).slice(0, 1800)}`);
+  } else if (d.method === 'Inspector.targetCrashed') {
+    say('the page crashed');
+  }
+};
+const ask = (method, params = {}) => new Promise((r, no) => {
+  const id = ++last;
+  waits.set(id, (d) => (d.error ? no(new Error(`${method}: ${d.error.message}`)) : r(d.result)));
+  socket.send(JSON.stringify({ id, method, params }));
+});
+const evaluated = async (js) => (await ask('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true })).result.value;
+
+// (Its frames as the page has them, and its titles, each with its time: kept from before the game's own code runs.)
+const WATCH = `window.watched = { frames: [], titles: [] };
+(() => { let was = performance.now(); const on = (t) => { window.watched.frames.push([t, t - was]); if (window.watched.frames.length > 40000) window.watched.frames.shift(); was = t; requestAnimationFrame(on); }; requestAnimationFrame(on);
+addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.watched.titles.push([performance.now(), document.title])).observe(document.querySelector('title'), { childList: true })); })();`;
+
+/** The memory of each of the browser's processes, and the graphics card's each has, MB (Windows' own counters). */
+function memory() {
+  const script = `$all = Get-CimInstance Win32_Process; $mine = @(${browser.pid}); do { $n = $mine.Count; $mine = @($all | Where-Object { $mine -contains $_.ProcessId -or $mine -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) } while ($mine.Count -gt $n);
+$card = @{}; try { (Get-Counter '\\GPU Process Memory(*)\\Dedicated Usage' -ErrorAction Stop).CounterSamples | ForEach-Object { if ($_.InstanceName -match 'pid_(\\d+)_') { $card[[int]$Matches[1]] += $_.CookedValue } } } catch {}
+$all | Where-Object { $mine -contains $_.ProcessId } | ForEach-Object { $kind = if ($_.CommandLine -match '--type=([a-z-]+)') { $Matches[1] } else { 'browser' }; $p = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; if ($p) { '{0} {1:N0} MB private, {2:N0} MB of the card' -f $kind, ($p.PrivateMemorySize64 / 1MB), ($card[[int]$_.ProcessId] / 1MB) } }`;
+  const told = spawnSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8', windowsHide: true });
+  return told.stdout.split(/\r?\n/).filter((l) => /^(gpu-process|renderer)/.test(l)).join('; ');
+}
+/** How a list of frames went, ms each. */
+function frames(all) {
+  const ms = all.map((f) => f[1]).sort((a, b) => a - b);
+  const sum = ms.reduce((a, b) => a + b, 0);
+  const at = (q) => ms[Math.min(ms.length - 1, Math.floor(ms.length * q))] ?? 0;
+  return `${((1000 * ms.length) / sum).toFixed(1)} frames a second; half under ${at(0.5).toFixed(1)} ms, 99 in a hundred under ${at(0.99).toFixed(0)}, the longest ${at(1).toFixed(0)}; over 25 ms: ${ms.filter((m) => m > 25).length} of ${ms.length}, over 50: ${ms.filter((m) => m > 50).length}`;
+}
+/** The profiler's samples summed by function, its own time, those above 0.3 %. */
+function summed({ profile }) {
+  const [of, own, whole] = [new Map(profile.nodes.map((n) => [n.id, n])), new Map(), new Map()];
+  const up = new Map();
+  for (const n of profile.nodes) for (const c of n.children ?? []) up.set(c, n.id);
+  const name = (n) => (n.callFrame.functionName || '(no name)').replace(/::h[0-9a-f]{16}$/, '');
+  let all = 0;
+  profile.samples.forEach((id, k) => {
+    const took = profile.timeDeltas[k] / 1000;
+    all += took;
+    own.set(name(of.get(id)), (own.get(name(of.get(id))) ?? 0) + took);
+    const met = new Set();
+    for (let at = id; at; at = up.get(at)) met.add(name(of.get(at)));
+    for (const n of met) whole.set(n, (whole.get(n) ?? 0) + took);
+  });
+  const list = (m, most) => [...m].sort((a, b) => b[1] - a[1]).slice(0, most).map(([n, ms]) => `${ms.toFixed(0).padStart(8)} ms ${((100 * ms) / all).toFixed(1).padStart(5)} %  ${n}`).join('\n');
+  return `${all.toFixed(0)} ms\n\nIts own time:\n${list(own, 70)}\n\nWith all it calls:\n${list(whole, 160)}\n`;
+}
+
+const KEYS = { Escape: 27, Space: 32, Tab: 9, Enter: 13, ShiftLeft: 16 };
+const key = (type, code) => ask('Input.dispatchKeyEvent', { type, code, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code === 'Space' ? ' ' : code, windowsVirtualKeyCode: KEYS[code] ?? code.charCodeAt(code.length - 1) });
+const mouse = (type, more = {}) => ask('Input.dispatchMouseEvent', { type, x: pointer[0], y: pointer[1], ...more });
+let pointer = [wide / 2, tall / 2];
+const PLAYING = '(() => { const t = window.watched.titles.filter((t) => /frames a second/.test(t[1])); return t.length ? t[0][0] : 0; })()';
+
+const does = {
+  async wait(what, most = 300) {
+    if (what !== 'playing') return sleep(Number(what) * 1000);
+    const until = Date.now() + Number(most) * 1000;
+    while (Date.now() < until) {
+      const [at, said] = await evaluated(`[${PLAYING}, document.getElementById('said').textContent || document.getElementById('state')?.textContent]`);
+      if (at) return `playing, ${(at / 1000).toFixed(1)} s after the page was opened`;
+      if (/stopped|could not|no WebGPU/.test(said ?? '')) throw new Error(said);
+      await sleep(500);
+    }
+    throw new Error('it does not play yet');
+  },
+  async key(code, s) { await key('keyDown', code); await sleep(Number(s) * 1000); await key('keyUp', code); },
+  async tap(code) { await key('keyDown', code); await sleep(80); await key('keyUp', code); },
+  async click(x, y) { pointer = [Number(x), Number(y)]; await mouse('mouseMoved'); for (const t of ['mousePressed', 'mouseReleased']) await mouse(t, { button: 'left', clickCount: 1 }); },
+  async move(x, y) { for (let k = 0; k < 20; k++) { pointer = [pointer[0] + Number(x) / 20, pointer[1] + Number(y) / 20]; await mouse('mouseMoved'); await sleep(16); } },
+  async shot(file) { writeFileSync(join(out, file), Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64')); return join(out, file); },
+  async frames(s) { const from = await evaluated('performance.now()'); await sleep(Number(s) * 1000); return `${frames(await evaluated(`window.watched.frames.filter((f) => f[0] > ${from})`))}\n             ${await evaluated('document.title')}`; },
+  async told() {
+    const page = await evaluated(`({ title: document.title, loaded: window.loaded, started: window.started, playing: ${PLAYING}, wasm: window.game?.memory.buffer.byteLength, said: document.getElementById('said').textContent, isolated: crossOriginIsolated })`);
+    return `${JSON.stringify(page)}\n             ${memory()}`;
+  },
+  async profile(s, name) {
+    await ask('Profiler.enable');
+    await ask('Profiler.setSamplingInterval', { interval: 500 });
+    await ask('Profiler.start');
+    await sleep(Number(s) * 1000);
+    writeFileSync(join(out, `${name}.txt`), summed(await ask('Profiler.stop')));
+    return join(out, `${name}.txt`);
+  },
+  async eval(...js) { return JSON.stringify(await evaluated(js.join(' '))); },
+};
+
+let wrong = 0;
+try {
+  for (const d of ['Page', 'Runtime', 'Inspector']) await ask(`${d}.enable`);
+  await ask('Emulation.setDeviceMetricsOverride', { width: wide, height: tall, deviceScaleFactor: 1, mobile: false });
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: WATCH });
+  await ask('Page.navigate', { url: address });
+  say(address);
+  for (const order of orders) {
+    const [what, ...more] = order.split(' ');
+    if (!does[what]) throw new Error(`no such order: ${what}`);
+    say(`${order}: ${(await does[what](...more)) ?? 'done'}`);
+  }
+} catch (e) {
+  say(`stopped: ${e.message}`);
+  await does.shot('wrong.png').then(say, () => {});
+  wrong = 1;
+}
+close();
+process.exit(wrong);

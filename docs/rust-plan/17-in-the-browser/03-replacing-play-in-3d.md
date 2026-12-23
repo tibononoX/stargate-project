@@ -1,0 +1,45 @@
+# Replacing Play in 3D completely
+
+Part of [17. In the browser](../17-in-the-browser.md). The owner, 2026-12-23: **"The browser version should replace completely the Play in 3D from the current rebuild branch"**. So it is not one more tool beside it: once it is ready, the web's 3D game (TypeScript, WebGL2) goes.
+Worked out from the code of `rebuild` at bc69f9eb, by its real imports; nothing removed.
+
+## What goes, and what holds on to it
+
+| | Files | Lines |
+|---|---|---|
+| Play in 3D's own code, `web/src/tuner/camera/` and its start | 186 | 57,287 |
+| Used by Play in 3D and by nothing else, wherever it lies | 52 | 12,638 |
+| Of `tuner/camera`, wanted by other tools too | 132 | 44,253 |
+
+- **The 2D game, the hub and the rest of the site use none of it**: they stay as they are.
+- **Five other tools do**: the 3D planet viewer (53 of its files), the tree maker (48), 3D models (131), Event horizon (132, for its kawoosh), Ground textures (1). The other twelve use none. So the game alone can go at once, some 12,600 lines; the rest only with those five.
+- **131 of the web's 256 test files name it**: sorted one by one, those of the game gone with it.
+- **The Rust game reads files of the web's**: the person's model and motions (`web/src/assets/characters`), the sounds (`web/src/assets/sounds`, the 2D game's too). They stay, or move to `rust/`, before anything is deleted.
+- **The Rust game's comparisons with the web's** (`rust/today`, `rust/tools/today`) end there: their stored answers stay, none can be made again but from git.
+
+## At the same address
+
+It takes Play in 3D's place where it is, `/tools/camera`, for admins as today, so what leads there goes on working:
+
+- the hub's line, "Stargate Galaxy";
+- the Star system viewer's links (`?seed=…&at=…`): the page turns them into the game's own words (`--world`, `--at`);
+- the Electron app (`desktop/`), which opens that address. It then shows the same game as `desk.exe`, slower: whether it is still wanted is the owner's to say.
+
+The server's rule for that address (its pages in a frame, for the wormhole) goes, and the one WebAssembly needs comes ([part 4](04-serving-and-keeping-it-alive.md)).
+
+## When it may take its place
+
+Play in 3D stays on the test site until all of this is so, each measured on the owner's computer:
+
+1. **As smooth**: no fewer frames a second than Play in 3D in the same views, both measured in the same browser, one after the other (not measured yet).
+2. **As quick to start**: no longer than Play in 3D's own, 49 s the first time and 12.7 s after on world 3000 (part [05](../05-fast-and-sound.md), from before the conversion: to be measured again).
+3. **All of a trip works**: on foot, the DHD, the gate, the jumper to space and down, the menus, the sound, a pad.
+4. **Nothing missing that the owner wants**: what Play in 3D has and the Rust game has not is listed, and the owner says of each. Known today: clouds and weather (planned after "Finishing the game"), towns and fields seen from orbit ("We won't need human marks for now"), the woman ("not bother"). The list is to be made whole from the web game's settings and menus.
+
+Then, in this order, each its own commit so that one alone can be undone: the address turned to the new page; the owner plays it there; the game's own 52 files and their tests removed; the five tools settled; CLAUDE.md, `docs/LAYOUT.md`, the backlog and the bugs that speak of Play in 3D put right.
+Git keeps the old game whole.
+
+## For the owner to say, not needed to begin
+
+- **The five tools**: kept as they are with the code they need, or dropped where the Ascended Editor does their work (its Planet Viewer, its Model Viewer, its trees)? Advice: kept until the switch is made and played, then dropped one by one.
+- **The Electron app**, once `desk.exe` has its installer.

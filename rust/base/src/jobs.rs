@@ -257,6 +257,11 @@ impl Pool {
         let always = num_cpus::get_physical().saturating_sub(2).max(1);
         Pool::with_more(always, num_cpus::get().saturating_sub(2 + always))
     }
+    /// None in a page, till it has threads: its jobs are done by who asks (`help`).
+    #[cfg(target_arch = "wasm32")]
+    pub fn for_this_computer() -> Pool {
+        Pool::new(0)
+    }
 
     /// How many of its threads always work.
     pub fn threads(&self) -> usize {
