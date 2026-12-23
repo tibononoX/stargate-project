@@ -36,9 +36,11 @@ A message sent to a session is read only when its turn ends, which can be hours.
 
 ## 3. One session merges
 
-- Each session works on a branch of its own, in its own worktree. **Nobody commits on `rust-conversion` but the merging session** (Optimization, since 2026-12-23): its
+- Each session works on a branch of its own, in its own worktree. **Nobody commits on `rust-conversion` but the merging session** (Stargate Game, the one the owner talks to,
+  since 2026-12-23; Optimization before it): its
   worktree is `.claude/worktrees/rust-conversion`, where nobody edits. What is there is finished and builds, so it is the one the owner plays.
-- A finished piece: commit it, then a note to `optimization` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for the merge: go on.
+- A finished piece: commit it, then a note to `stargate-game` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for
+  the merge: go on.
 - The merging session merges it the same hour, settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
   changed the same rule. What it breaks goes back to its session.
 - **Before each step, catch up** (the owner, 2026-12-23: "have them regularly merge with the latest build, like before starting each steps so they're always up to date with
@@ -56,15 +58,24 @@ Each kind is a whole copy of some 330 libraries, 6 to 20 GB. Never two checkouts
 under it, with nothing to do. What it keeps is in `stargate-build/sccache`, 15 GB at most: deleted from the launcher's Caches window, which leaves its folders (without them it
 stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools/sccache`, must stay. Both are this computer's own, not in the repository. Our own crates are
 built by parts as before, never from it. A build that behaves oddly: once with `RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to
-`optimization`.
+`stargate-game`.
 
 ## 5. One open copy
 
 Never start a program again to look at its next page or view: many pictures from one start, or one open copy that is driven. Close it when done.
 
-## 6. How many sessions
+## 6. How many sessions, their names, their end
 
 Two or three that build. More only for what builds nothing: research, plans, writing. Helpers are for the main Rust session alone, two at once.
+
+- **Its name** (the owner, 2026-12-23: "session names should be consise and explicit, keeping them short"; then "they should include a tag like
+  "Debug - Load time" or "Tool - Ascended Editor""): a tag that says what sort of goal it has, a dash, then two or three words, never a sentence. The tags: **Game** (what one plays),
+  **World** (land, plants, sky), **UI**, **Tool** (what we build with), **Debug** (faults, speed), **Plan** (research, plans). Another only when none of these fits. Whoever starts a
+  session names it so. A name the owner gave is theirs.
+- **Its end** (the same day: "when a sub-session's work is completed and checked, have it deleted to save space and declutter"): once its work is merged and checked, the merging
+  session has it deleted, its folder and its branch with it. It cannot be undone, so it first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does
+  not follow, nothing waiting for the owner's word, and what others need is in the docs. The app shows the owner a card with their names, and deletes on their yes. One that is on
+  hold, or whose work the owner has still to try, stays.
 
 ## 7. Every session, by default
 
@@ -75,7 +86,8 @@ this page. Claude Code runs `scripts/workflowHook.mjs` by itself, from the main 
 - A build, a test run or a run of pictures typed outside a turn is refused, and the answer holds the command to run in its place. For one quick test already built:
   `NO_TURN="<why>"` before the command. A script of your own is not looked into: give it a turn yourself.
 - Each time `rust-conversion` moves on without its branch, it is told so at its next command, once: how many commits, the last one, and the files a merge would stop at (3).
-- As its turn ends, the commits on its branch that no note told `optimization` of are told by a note left in its name. It says nothing of whether the piece is finished: say it yourself.
+- As its turn ends, the commits on its branch that no note told `stargate-game` of are told by a note left in its name. It says nothing of whether the piece
+  is finished: say it yourself.
 - Its status needs nothing but its task list, which the owner's board reads by itself.
 
 It is switched on (the owner, 2026-12-23) in this user's own settings, `~/.claude/settings.json`, under `hooks`, not in the repository: taking those lines out switches it
