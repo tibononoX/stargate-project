@@ -1,10 +1,10 @@
 //! The shapes of what is left (`super`), each laid as skins of rings: a stump's trunk, its torn or hollow top, its roots; a drifted trunk, its boughs'
 //! stubs, its butt's roots; a mound of torn earth and its pit; six ways of building with mud. Told in a corner's colour: how much of its bark is left
 //! there (wood), how dark and damp it is (earth); its own share; how much moss or litter lies on it. Its uv: how far round; metres along.
-use core::f64::consts::{FRAC_PI_2, PI, TAU};
+use core::f64::consts::{PI, TAU};
 
 use base::stream::Stream;
-use base::sums::{cos, exp, length, power, sin, sqrt};
+use base::sums::{cos, exp, length, power, sin, smooth, sqrt};
 
 use super::super::cacti::side_of;
 use super::super::{Level, Mesh, Uv, V3, add, cross, dot, mul, sub, unit};
@@ -224,28 +224,36 @@ pub(super) fn uprooted(w: &Remains, nth: usize, l: &Level, r: &mut Stream) -> Me
     let (across, deep) = (big * r.between(0.95, 1.2), big * r.between(0.5, 0.68));
     let (sides, own, turned) = (at_level(l.mid, 20, 12), r.share(), TAU * r.share());
     let lumps = |a: f64, t: f64| 1.0 + 0.1 * sin(2.0 * a + turned) + 0.08 * sin(5.0 * a + 1.7 * turned + 3.0 * t);
-    let ups: &[f64] = if l.mid { &[0.0, 0.3, 0.7, 1.0] } else { &[0.0, 0.12, 0.3, 0.5, 0.72, 0.9, 1.0] };
-    // (Round over its top, steeper to the pit than to where the trunk lay.)
+    let ups: &[f64] = if l.mid { &[0.0, 0.2, 0.45, 0.72, 1.0] } else { &[0.0, 0.12, 0.27, 0.42, 0.57, 0.72, 0.87, 1.0] };
+    // (A hummock: round over its top, running out into the ground at its foot, steeper to the pit than to where the trunk lay; the fresh one a wall of
+    // earth still. Stood as a drum with a flat top until `merging` saw it in the game, 2026-12-23.)
+    let (steep, foot) = if raw { (0.3, 1.1) } else { (0.0, 1.25) };
     let heap: Vec<Vec<V3>> = ups
         .iter()
         .map(|t| {
+            // (Its first ring in the ground and farther out, for where that falls away.)
+            let out = foot * if *t == 0.0 { 1.35 } else { 1.0 - t };
             (0..=sides)
                 .map(|k| {
                     let a = TAU * f64::from(k % sides) / f64::from(sides);
-                    let out = cos(FRAC_PI_2 * power(*t, 1.15)) * lumps(a, *t);
-                    let x = out * deep * cos(a) * if cos(a) < 0.0 { 0.8 } else { 1.25 };
+                    let x = out * lumps(a, *t) * deep * cos(a) * if cos(a) < 0.0 { 0.8 } else { 1.25 };
                     // (Its lumps gone at its top, which is one point.)
-                    let lump = 0.06 * (lumps(a, 1.0) - 1.0) * (1.0 - t);
-                    [x, if *t == 0.0 { -0.3 } else { high * sin(FRAC_PI_2 * t) * (1.0 + lump) }, out * across * sin(a)]
+                    let lump = 0.3 * (lumps(a, 1.0) - 1.0) * (1.0 - t);
+                    [x, if *t == 0.0 { -0.28 } else { high * (1.0 - smooth(steep, foot, out)) * (1.0 + lump) }, out * lumps(a, *t) * across * sin(a)]
                 })
                 .collect()
         })
         .collect();
     let moss = [0.0, 0.6, 0.85, 1.0][nth];
     skin(&mut m, &heap, LEFT_EARTH, |i, k| ([if raw { 0.55 } else { 0.35 }, own, moss * (0.4 + 0.6 * ups[i])], [k as f64 / f64::from(sides), heap[i][k][1]]));
-    // Its pit: a ring of thrown earth, its floor dark, wet, full of leaves.
+    // Its pit: a ring of thrown earth, its floor dark, wet, full of leaves. (The ring runs far out into the ground: with its edge cut off short, one on a
+    // slope showed it as a drum's wall, 2026-12-23.)
     let (far, half) = (-(0.8 * deep + 0.72 * big), 0.78 * across);
-    let rings: &[(f64, f64)] = if l.mid { &[(1.28, -0.25), (1.0, 0.13), (0.62, 0.035), (0.0, 0.03)] } else { &[(1.3, -0.25), (1.12, 0.08), (0.98, 0.14), (0.8, 0.07), (0.55, 0.035), (0.0, 0.03)] };
+    let rings: &[(f64, f64)] = if l.mid {
+        &[(2.1, -0.35), (1.3, 0.02), (1.0, 0.1), (0.62, 0.035), (0.0, 0.03)]
+    } else {
+        &[(2.1, -0.35), (1.55, -0.06), (1.2, 0.07), (1.0, 0.11), (0.8, 0.06), (0.55, 0.035), (0.0, 0.03)]
+    };
     let pit: Vec<Vec<V3>> = rings
         .iter()
         .map(|(o, h)| {

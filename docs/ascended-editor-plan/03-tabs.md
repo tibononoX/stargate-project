@@ -118,7 +118,7 @@ failed); its seed ‹ ›, "Another", locks; undo by egui's own `Undoer` (in its
 | **Bamboo** | 3 | five forms in slot 18: thicket, giant, thorned, grove, mountain | a clump, twelve clumps, a grove; 7 ages; a flowering world | a form | its maker, new in the slice |
 | **Mushrooms** | 4 | agaric, bolete, funnel, parasol, ink cap, puffball; wood tufts and brackets on stumps ~ | a group, a ring; from the egg to upturned; autumn alone | a kind; the cap's bar ends at 25 cm (O9) | two thing kinds, new |
 | **Stones** | 5 | a world's own rocks and stones, big rocks among them, 16 kinds at most, made from its seed (the rework: not today's ten by ground) | twelve of a kind; how it sits; what grows on it | a kind; a bedrock's style | `pieces_of` takes its style as a value (it calls `style_of` inside) |
-| **Bushes** | after 5, when asked (O12's order) | a world's own, 8 kinds at most, made from its seed (the rework: not today's five) | twelve once seeded | a kind | a seeded maker; `flora/kinds.rs` is written from the web's text, so their numbers go first to a table of their own |
+| **Bushes** | after 5, when asked (O12's order) | a world's own, 8 kinds at most, made from its seed (the rework: not today's five) | twelve once seeded | a kind | a seeded maker |
 | **Small plants** | after 5, when asked | a world's own ferns, flowers, rosettes, cushions, herbs, 24 kinds at most, made from its seed | as bushes | a kind | as bushes |
 | **Vines, lianas** | after 5, when asked | lianas, moss beards, perched rosettes, brackets, on a host tree; ivy later | a host with its parts; twelve hosts | a part kind; its host only viewed (W12) | no maker in Rust yet |
 

@@ -198,4 +198,4 @@ held; some 30 ms of one thread ~, at the switch. Part 08's budget: things ≤ + 
 
 ## Not done here
 
-- Wind (the index, O11); seeds blowing; clubmosses (turf on boreal floors, later).
+- Wind: done, 2026-12-23, [part 21](21-the-wind.md). Seeds blowing; clubmosses (turf on boreal floors, later).
