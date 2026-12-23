@@ -202,7 +202,11 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "drag" => Order::Drag(w.button(), place(&mut w)?, place(&mut w)?, w.number().unwrap_or(0.4)),
         "wheel" => Order::Wheel(w.needed("how many lines")? as f32),
         "pick" => Order::Pick(place(&mut w)?, place(&mut w)?),
-        "set" => Order::Set(place(&mut w)?, w.to().ok_or("to what? (2.5, or 40%)")?),
+        "set" => match (place(&mut w)?, w.all.peek().is_none()) {
+            // (A whole number last is its figure, not which of several.)
+            (Place::Named(name, Some(n)), true) => Order::Set(Place::Named(name, None), To::Figure(n as f64)),
+            (bar, _) => Order::Set(bar, w.to().ok_or("to what? (2.5, or 40%)")?),
+        },
         "frames" => Order::Frames(w.number().unwrap_or(5.0)),
         "wait" => match w.number() {
             Some(s) => Order::Wait(For::Seconds(s), s),
@@ -371,6 +375,8 @@ mod tests {
             ("wheel -3", Order::Wheel(-3.0)),
             ("pick \"Page\" \"Small plants\"", Order::Pick(named("Page", None), named("Small plants", None))),
             ("set \"Height\" 2.5", Order::Set(named("Height", None), To::Figure(2.5))),
+            ("set \"Height\" 6", Order::Set(named("Height", None), To::Figure(6.0))),
+            ("set \"Height\" 2 6", Order::Set(named("Height", Some(2)), To::Figure(6.0))),
             ("set \"Height\" 2 40%", Order::Set(named("Height", Some(2)), To::Share(0.4))),
             ("frames 3", Order::Frames(3.0)),
             ("wait 2", Order::Wait(For::Seconds(2.0), 2.0)),
