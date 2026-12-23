@@ -9,6 +9,7 @@ pub mod kinds;
 pub mod makers;
 pub mod more;
 pub mod parts;
+pub mod remains;
 pub mod ribbed;
 pub mod shrubs;
 pub mod year;
