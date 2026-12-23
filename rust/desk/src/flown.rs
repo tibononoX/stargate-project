@@ -443,6 +443,7 @@ impl Flown {
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
+        let squares = self.made.squares().ok_or("no world")?;
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
