@@ -1,9 +1,11 @@
 //! The HUD in flight mode (rust/docs/systems/the-jumpers-hud.md, phase 2; the second round's `horizonLine` in docs/jumper-plan/14-hud/edge.html):
 //! the level through the eye, a line out of the near rail's tick across the glass, broken round the heading; ticks every 10° where those ways are on it,
-//! N, E, S and W named; the heading under where it goes. In the second round's points. (Its track on the land every 15 s was here till the owner had it
+//! N, E, S and W named; the heading under where it goes; all of it on the glass alone, as light on it is: its nose so high that the level is behind the
+//! sill, its heading is told between the sill's two tabs. In the second round's points. (Its track on the land every 15 s was here till the owner had it
 //! taken off, 2026-12-23.)
 use crate::hud::Lens;
-use crate::hud_edge::{Laid, inward};
+use crate::hud_dock::Glass;
+use crate::hud_edge::{Edged, Laid, inward};
 use crate::hud_painter::{Align, CYAN, Ink, PALE, Painter, Pen, Words};
 
 /// The letters' sizes, by their place in `hud::SIZES`.
@@ -12,13 +14,11 @@ const SMALL: usize = 3;
 /// Half the break in the horizon round the heading, points; the line drawn this far past the rail's tick.
 const BREAK: f64 = 92.0;
 const PAST: f64 = 20.0;
-/// What flight mode shows of the world, on the chart at the eye: the level ways north and east; where it goes (its level part is its heading); the box
-/// speed and height take on the window (left, top, right, bottom; px), kept clear.
+/// What flight mode shows of the world, on the chart at the eye: the level ways north and east; where it goes (its level part is its heading).
 pub struct Seen {
     pub north: [f64; 3],
     pub east: [f64; 3],
     pub going: Option<[f64; 3]>,
-    pub figures: Option<[f64; 4]>,
 }
 
 /// The level ways north and east on the chart at the eye (its axes `frame` in the land's frame, its up `up`), from where the planet's pole is (in the
@@ -91,12 +91,12 @@ fn clipped(at: [f64; 2], along: [f64; 2], least: [f64; 2], most: [f64; 2]) -> Op
     (from < to).then_some((from, to))
 }
 
-/// Flight mode's marks, this frame: the edge's laid first (its rail's points on the window; `sign`, the side of it the glass is on).
-pub fn flight(p: &mut Painter, l: &Laid<'_>, sign: f64, s: &Seen) {
+/// Flight mode's marks, this frame: the edge's laid first (its rail's points on the window), through the glass alone.
+pub fn flight(p: &mut Painter, (l, glass): (&Laid<'_>, &Glass<'_>), edged: &Edged, s: &Seen) {
     let u = p.unit;
     let Some(h) = horizon(l.lens, l.rail.side) else { return };
-    let (mut h, cross) = oriented(l, sign, h);
-    if let Some((c, n)) = cross {
+    let (mut h, cross) = oriented(l, edged.sign, h);
+    if let Some((c, n)) = cross.filter(|(c, _)| glass.through(h.place(h.along_to(*c) + PAST * u))) {
         p.line(c, [c[0] + n[0] * 18.0 * u, c[1] + n[1] * 18.0 * u], &Pen::of(CYAN, 1.0, 2.4));
         h.from = h.from.max(h.along_to(c) + PAST * u);
     }
@@ -105,25 +105,25 @@ pub fn flight(p: &mut Painter, l: &Laid<'_>, sign: f64, s: &Seen) {
     let heading = level.and_then(|g| l.lens.way(g)).map(|at| (at, h.along_to(at)));
     // (Broken round the heading, and across speed and height where it meets them.)
     let gap = heading.map(|(_, s)| (s - BREAK * u, s + BREAK * u));
-    let figures = s.figures.and_then(|[x0, y0, x1, y1]| clipped(h.at, h.along, [x0, y0], [x1, y1]));
+    let figures = edged.figures.and_then(|[x0, y0, x1, y1]| clipped(h.at, h.along, [x0, y0], [x1, y1]));
     let gaps = merged([gap, figures]);
     let mut from = h.from;
     for (a, b) in gaps.iter().flatten() {
-        line(p, &h, (from, a.min(h.to)));
+        line((p, glass), &h, (from, a.min(h.to)));
         from = from.max(*b);
     }
-    line(p, &h, (from, h.to));
+    line((p, glass), &h, (from, h.to));
     for end in gap.map_or([f64::NAN; 2], |(a, b)| [a, b]) {
         let clear = figures.is_none_or(|(a, b)| !(a..=b).contains(&end));
-        if (h.from..=h.to).contains(&end) && clear {
-            let at = h.place(end);
+        let at = h.place(end);
+        if (h.from..=h.to).contains(&end) && clear && glass.through(at) {
             let d = [h.down[0] * 6.0 * u, h.down[1] * 6.0 * u];
             p.line([at[0] - d[0], at[1] - d[1]], [at[0] + d[0], at[1] + d[1]], &Pen::of(CYAN, 1.0, 1.6));
         }
     }
-    ticks(p, l.lens, &h, s, &gaps);
-    if let (Some((at, _)), Some(g)) = (heading, level) {
-        said(p, &h, at, degrees(g, s.north, s.east));
+    ticks((p, glass), &h, s, &gaps);
+    if let Some(g) = level {
+        said((p, glass), &h, (heading.map(|(at, _)| at), edged.between), degrees(g, s.north, s.east));
     }
 }
 
@@ -177,8 +177,9 @@ fn bright(t: f64) -> f32 {
     b as f32
 }
 
-/// A piece of the horizon, from and to so far along it (px), in steps of some 24 points, each as bright as at its middle along the whole line drawn.
-fn line(p: &mut Painter, h: &Horizon, (from, to): (f64, f64)) {
+/// A piece of the horizon, from and to so far along it (px), in steps of some 24 points, each as bright as at its middle along the whole line drawn; none
+/// off the glass.
+fn line((p, glass): (&mut Painter, &Glass<'_>), h: &Horizon, (from, to): (f64, f64)) {
     let u = p.unit;
     if to - from < u {
         return;
@@ -189,17 +190,27 @@ fn line(p: &mut Painter, h: &Horizon, (from, to): (f64, f64)) {
         *q = h.place(from + (to - from) * k as f64 / n as f64);
     }
     let (step, whole) = ((to - from) / n as f64, (h.to - h.from).max(u));
-    p.path_faded(&points[..=n], &Pen::of(CYAN, 1.0, 1.4), false, &|i| bright((from + (i as f64 + 0.5) * step - h.from) / whole));
+    let on = points.map(|q| glass.through(q));
+    let pen = Pen::of(CYAN, 1.0, 1.4);
+    let mut k = 0;
+    while k < n {
+        // (From one place on the glass as far as the last beside it.)
+        let long = on[k..=n].iter().take_while(|q| **q).count();
+        if long > 1 {
+            p.path_faded(&points[k..k + long], &pen, false, &|i| bright((from + ((k + i) as f64 + 0.5) * step - h.from) / whole));
+        }
+        k += long.max(1);
+    }
 }
 
-/// The ticks every 10° where those ways meet the horizon, none in its breaks nor by the rail; N, E, S and W named under theirs.
-fn ticks(p: &mut Painter, lens: &Lens, h: &Horizon, s: &Seen, gaps: &[Option<(f64, f64)>; 2]) {
+/// The ticks every 10° where those ways meet the horizon on the glass, none in its breaks nor by the rail; N, E, S and W named under theirs.
+fn ticks((p, glass): (&mut Painter, &Glass<'_>), h: &Horizon, s: &Seen, gaps: &[Option<(f64, f64)>; 2]) {
     let u = p.unit;
     let small = Ink { size: SMALL, colour: PALE, alpha: 1.0, spacing: 0.0 };
     for k in 0..36 {
         let (sin, cos) = (k as f64 * 10f64.to_radians()).sin_cos();
         let way = [0, 1, 2].map(|i| cos * s.north[i] + sin * s.east[i]);
-        let Some(at) = lens.way(way) else { continue };
+        let Some(at) = glass.lens.way(way) else { continue };
         let along = h.along_to(at);
         if along < h.from + 10.0 * u || along > h.to || gaps.iter().flatten().any(|(a, b)| (a - 4.0 * u..b + 4.0 * u).contains(&along)) {
             continue;
@@ -207,9 +218,12 @@ fn ticks(p: &mut Painter, lens: &Lens, h: &Horizon, s: &Seen, gaps: &[Option<(f6
         let name = ["N", "E", "S", "W"].get(k / 9).filter(|_| k % 9 == 0);
         let long = if name.is_some() { 8.0 } else { 4.0 };
         let pen = Pen::of(CYAN, if name.is_some() { 0.9 } else { 0.55 }, 1.2);
-        p.line(at, [at[0] + h.down[0] * long * u, at[1] + h.down[1] * long * u], &pen);
-        if let Some(name) = name {
-            p.word([at[0] + h.down[0] * 21.0 * u, at[1] + h.down[1] * 21.0 * u], name, &small, Align::Middle);
+        let under = |far: f64| [at[0] + h.down[0] * far * u, at[1] + h.down[1] * far * u];
+        if glass.through(at) && glass.through(under(long)) {
+            p.line(at, under(long), &pen);
+        }
+        if let Some(name) = name.filter(|_| glass.through(at) && glass.through(under(24.0))) {
+            p.word(under(21.0), name, &small, Align::Middle);
         }
     }
 }
@@ -220,16 +234,21 @@ pub fn degrees(way: [f64; 3], north: [f64; 3], east: [f64; 3]) -> u32 {
     (d(way, east).atan2(d(way, north)).to_degrees().rem_euclid(360.0).round() as u32) % 360
 }
 
-/// The heading under where it goes: a triangle 12 points under the horizon, its figure 34 under.
-fn said(p: &mut Painter, h: &Horizon, at: [f64; 2], heading: u32) {
+/// The heading under where it goes: a triangle 12 points under the horizon, its figure 34 under; where that is not on the glass, its figure between the
+/// sill's tabs.
+fn said((p, glass): (&mut Painter, &Glass<'_>), h: &Horizon, (at, between): (Option<[f64; 2]>, Option<[f64; 2]>), heading: u32) {
     let u = p.unit;
-    let off = |down: f64, along: f64| [at[0] + (h.down[0] * down + h.along[0] * along) * u, at[1] + (h.down[1] * down + h.along[1] * along) * u];
-    let pen = Pen::of(CYAN, 1.0, 1.4);
-    p.path(&[off(12.5, 0.0), off(17.5, -3.5), off(17.5, 3.5)], &pen, true);
-    p.line(off(14.0, 0.0), off(17.0, 0.0), &Pen::of(CYAN, 1.0, 2.6));
     let mut w = Words::default();
     let _ = core::fmt::Write::write_fmt(&mut w, format_args!("{heading:03}"));
-    p.word(off(34.0, 0.0), w.as_str(), &Ink { size: SAID, colour: PALE, alpha: 1.0, spacing: 0.0 }, Align::Middle);
+    let ink = Ink { size: SAID, colour: PALE, alpha: 1.0, spacing: 0.0 };
+    let off = |at: [f64; 2], down: f64, along: f64| [at[0] + (h.down[0] * down + h.along[0] * along) * u, at[1] + (h.down[1] * down + h.along[1] * along) * u];
+    if let Some(at) = at.filter(|at| [-14.0, 14.0].iter().all(|x| glass.through(off(*at, 38.0, *x)))) {
+        p.path(&[off(at, 12.5, 0.0), off(at, 17.5, -3.5), off(at, 17.5, 3.5)], &Pen::of(CYAN, 1.0, 1.4), true);
+        p.line(off(at, 14.0, 0.0), off(at, 17.0, 0.0), &Pen::of(CYAN, 1.0, 2.6));
+        p.word(off(at, 34.0, 0.0), w.as_str(), &ink, Align::Middle);
+    } else if let Some(place) = between.filter(|q| glass.through(*q)) {
+        p.word(place, w.as_str(), &ink, Align::Middle);
+    }
 }
 
 #[cfg(test)]

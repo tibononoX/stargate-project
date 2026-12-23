@@ -194,7 +194,8 @@ fn dev_lines(f: &Flown, w: &mut Watch, (here, gate): ([f64; 2], [f64; 2])) -> Ve
             out.push(Row("Power", format!("{}, {}", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" })));
             out.push(Row("Speed", speed((b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt())));
             out.push(Row("Throttle", format!("{:.0} %", b.drive * 100.0)));
-            out.push(Row("Radar", p.high.map_or("none".into(), m)));
+            out.push(Row("Radar", p.high.map_or("none".into(), |h| m(h.max(0.0)))));
+            out.push(Row("Land's light", format!("{:.2}, a display's pane {:.1} times as dark over it", f.moment.frame.u_groundLight.y, crate::hud::over_land(f.moment.frame.u_groundLight))));
             if p.flying.aloft.is_some() {
                 out.push(Row("Space", "out of the land's frame".into()));
             }

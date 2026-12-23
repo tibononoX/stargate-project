@@ -157,7 +157,8 @@ impl crate::flown::Flown {
             bright: b.drive.clamp(0.0, 1.0) as f32,
             marks: 0,
             outline: h.outline.len() as u32,
-            pad: [0.0; 2],
+            over_land: over_land(self.moment.frame.u_groundLight),
+            pad: 0.0,
             origin: f(pane.origin),
             across: f(pane.across),
             up: f(pane.up),
@@ -278,6 +279,14 @@ pub(crate) fn seated_at(side: f64) -> (Lens, Pane) {
     (lens, rim)
 }
 
+/// How many times as dark a display's pane is over land as over the sky, by the light that land sends up as the eye sees it (1: a white sheet by day): a
+/// wood's or a meadow's a little over twice; snow's and bare dust's more, where words of light were lost till 2026-12-23.
+pub(crate) fn over_land(ground: base::num::V3<f32>) -> f32 {
+    let bright = 0.2126 * ground.x + 0.7152 * ground.y + 0.0722 * ground.z;
+    let t = ((bright - 0.2) / 0.5).clamp(0.0, 1.0);
+    2.3 + 1.4 * t * t * (3.0 - 2.0 * t)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -330,6 +339,61 @@ mod tests {
             }
         }
         println!("{lines} ends of lines, all on the glass");
+    }
+
+    /// A display's pane is as it was over leaves and grass, by day or night, and darker over snow and a bare moon's dust.
+    #[test]
+    fn a_pane_is_darker_over_bright_land_alone() {
+        let over = |v: f32| over_land(base::num::V3 { x: v, y: v, z: v });
+        assert_eq!([0.0, 0.05, 0.15].map(over), [2.3; 3]);
+        assert!(over(0.45) > 2.9 && (over(0.8) - 3.7).abs() < 1e-5);
+    }
+
+    /// From either pilot's seat, its nose level, high or low and banked, all that flight mode lays is on the glass: with its nose high the level is behind
+    /// the sill, and its line was drawn on the cabin till 2026-12-23. The room for its heading between the sill's tabs is on the glass.
+    #[test]
+    fn the_horizon_keeps_to_the_glass() {
+        let mut hud = Hud::default();
+        for side in [1.0, -1.0] {
+            let mut laid_at = [0; 5];
+            for (k, pitch) in [-0.5, 0.0, 0.25, 0.3, 0.9].into_iter().enumerate() {
+                for roll in [0.0, 0.5, -0.5, 1.4] {
+                    let (lens, rim) = banked(&hud, side, pitch, roll);
+                    let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 0.0, height: (None, 0.0), under: None };
+                    hud.painter.begin(1.0);
+                    let rail = &hud.rails[usize::from(side < 0.0)];
+                    let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail, on: &mut hud.on, line: &mut hud.line, fades: &mut hud.fades };
+                    let edged = edge(&mut hud.painter, &mut laid, &flight);
+                    let glass = crate::hud_dock::Glass::new(&lens, &rim, &hud.outline, 1.0);
+                    assert!(edged.between.is_some_and(|q| glass.through(q)), "seat {side}: its heading's room {:?}", edged.between);
+                    let from = hud.painter.marks.len();
+                    let seen = crate::hud_flight::Seen { north: [0.0, 0.0, 1.0], east: [-1.0, 0.0, 0.0], going: Some([0.0, 0.0, 1.0]) };
+                    crate::hud_flight::flight(&mut hud.painter, (&laid, &glass), &edged, &seen);
+                    for m in &hud.painter.marks[from..] {
+                        for end in [[m[0][0], m[0][1]], [m[0][2], m[0][3]]] {
+                            // (The tick at the rail is on its line.)
+                            let near = [[0.0, 0.0], [2.0, 0.0], [-2.0, 0.0], [0.0, 2.0], [0.0, -2.0]];
+                            let on = near.iter().any(|d| glass.through([f64::from(end[0]) + d[0], f64::from(end[1]) + d[1]]));
+                            assert!(on, "seat {side}, pitch {pitch}, roll {roll}: {end:?} is off the glass");
+                        }
+                    }
+                    laid_at[k] += hud.painter.marks.len() - from;
+                }
+            }
+            assert!(laid_at[1] > 40 && laid_at[4] < laid_at[1] / 2, "{laid_at:?}");
+        }
+    }
+
+    /// The lens of a seat's eye and the glass's rim, the jumper pitched and banked about its nose, the eye with it.
+    fn banked(hud: &Hud, side: f64, pitch: f64, roll: f64) -> (Lens, Pane) {
+        let ((sp, cp), (sr, cr)) = ((0.5 * pitch).sin_cos(), (0.5 * roll).sin_cos());
+        let turn = matrix_of([cp * cr, -sp * cr, sp * sr, cp * sr]);
+        let eye = out_of(&turn, [0.56 * side, 1.499, 1.589]);
+        let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch, roll };
+        let lens = Lens::of(eye, &at, 771.0, [1584.0, 861.0]);
+        let [o, a, u] = hud.rim;
+        let rim = Pane { origin: lens.turned(sub(out_of(&turn, o), eye)), across: lens.turned(out_of(&turn, a)), up: lens.turned(out_of(&turn, u)) };
+        (lens, rim)
     }
 
     /// From either pilot's seat looking ahead, the jumper banked any way up to upside down (the seat's eye with it, so the glass stays where it is on the

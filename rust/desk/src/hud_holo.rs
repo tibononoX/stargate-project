@@ -552,8 +552,14 @@ fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), land
     let u = p.unit;
     // (Past the hologram's side and over the sill's tabs, where speed and height are.)
     let at = [foot[0] + (right[0] * 170.0 + up[0] * 44.0) * u, foot[1] + (right[1] * 170.0 + up[1] * 44.0) * u];
+    let from = p.marks.len();
     let wide = p.word(at, word, &ink, Align::Start);
-    p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
+    let why = p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
+    // (A faint pane under them, as under the tabs' words; none too dark over the sky.)
+    let (left, right, line) = (at[0] - 12.0 * u, at[0] + wide + 8.0 * u + why + 12.0 * u, [up[0] * 16.0 * u, up[1] * 16.0 * u]);
+    let least = at[1] + if nearest.is_some() { line[1].min(0.0) } else { 0.0 } - 20.0 * u;
+    let most = at[1] + if nearest.is_some() { line[1].max(0.0) } else { 0.0 } + 10.0 * u;
+    p.pane_piece(from, [[left, least], [right, least], [left, most]], 14.0, 0.13 * much as f32, (0.0, most - least, Some([left, right])));
     if let Some((far, side)) = nearest {
         let mut w = crate::hud_painter::Words::default();
         let _ = core::fmt::Write::write_fmt(&mut w, format_args!("clear {far:.0} m {side}"));

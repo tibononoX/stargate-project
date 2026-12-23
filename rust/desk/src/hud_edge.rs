@@ -113,19 +113,21 @@ pub struct Laid<'a> {
 }
 
 /// What the edge leaves for the rest: which side of the rail the glass is on, on the window (1: the way `inward` takes as into it); the box speed
-/// and height take on the window (left, top, right, bottom; px), kept clear; the box both tabs of the sill take, kept clear of docks.
+/// and height take on the window (left, top, right, bottom; px), kept clear; the box both tabs of the sill take, kept clear of docks; the middle of
+/// the room between the two, on their words' line.
 #[derive(Clone, Copy, Debug)]
 pub struct Edged {
     pub sign: f64,
     pub figures: Option<[f64; 4]>,
     pub tabs: Option<[f64; 4]>,
+    pub between: Option<[f64; 2]>,
 }
 
 /// The edge, this frame.
 pub fn edge(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
-    let (sign, figures, tabs) = rail(p, l, f);
+    let edged = rail(p, l, f);
     going(p, l.lens, f);
-    Edged { sign, figures, tabs }
+    edged
 }
 
 /// Where the rail's points fall on the window, and the way into the glass at each (mitred at its corners), px; none where a point is behind the eye.
@@ -262,9 +264,9 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, tabs): (f64, f64, &
 /// The rail: its outer line, lit, straight along the glass's edge (the owner, 2026-12-23: "Make the lines follow the windshield rim straight tho, avoid
 /// weird jumps like these": it had a notch before the eye and two up the pillar), raised over its tabs alone; its inner line, thin, broken round
 /// the tabs; its root, a node at the corner and a short third line up the pillar; the mode in the first tab, the throttle at its
-/// end (the tab long enough for both at 100 %); speed and height in the second, past the nose, as far as where the sill rises again. Which side of it the glass is on; the box speed and height take; that both tabs take.
-fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> (f64, Option<[f64; 4]>, Option<[f64; 4]>) {
-    let Some(middle) = project(l) else { return (1.0, None, None) };
+/// end (the tab long enough for both at 100 %); speed and height in the second, past the nose, as far as where the sill rises again.
+fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
+    let Some(middle) = project(l) else { return Edged { sign: 1.0, figures: None, tabs: None, between: None } };
     let r = l.rail;
     let (corner, end) = (r.along[r.corner], *r.along.last().unwrap_or(&0.0));
     // (Which side of the rail the glass is on, on the window: that of its middle, seen from the corner.)
@@ -299,11 +301,15 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> (f64, Option<[f64; 4]>
     for [x0, y0, x1, y1] in [mode, figures].into_iter().flatten() {
         p.pane_under(from, [[x0, y0], [x1, y0], [x0, y1 + 4.0 * p.unit]], 12.0, TAB_PANE);
     }
-    let tabs = match (mode, figures) {
-        (Some(a), Some(b)) => Some([a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]),
-        (a, b) => a.or(b),
+    let (tabs, between) = match (mode, figures) {
+        (Some(a), Some(b)) => (
+            Some([a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]),
+            // (From the co-pilot's seat the first is on the right.)
+            Some([0.5 * (a[2].min(b[2]) + a[0].max(b[0])), 0.5 * (a[3] + b[3]) - 6.0 * p.unit]),
+        ),
+        (a, b) => (a.or(b), None),
     };
-    (sign, figures, tabs)
+    Edged { sign, figures, tabs, between }
 }
 
 /// A tab's line, left to right on the window: so far into the glass from its foot at either end of it.

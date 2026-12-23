@@ -235,7 +235,7 @@ impl State {
 /// Behind it: its words' pane, and the piece of the world's.
 pub fn behind(h: &mut Hand<'_>, out: f64, mode: Mode) {
     let v = said(out);
-    h.pane_box([WORDS[0] - 4.0, 548.0, WORDS[0] + 184.0, 604.0], v, 17.0);
+    h.pane_box([WORDS[0] - 18.0, 542.0, WORDS[0] + 184.0, 604.0], v, 17.0);
     let to = |a: P2, b: P2, y: f64| mix(a[0], b[0], ((y - a[1]) / (b[1] - a[1])).clamp(0.0, 1.0));
     match mode {
         Mode::Flight => h.pane(

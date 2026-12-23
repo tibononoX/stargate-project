@@ -138,6 +138,10 @@ pub fn times(a: V3, k: f64) -> V3 {
     a.map(|v| v * k)
 }
 
+/// How far its ramp is turned from shut, radians, so much of the way down: as the jumper itself has it on level ground.
+fn turned(ramp: f64) -> f64 {
+    ramp * ramp_down(sim::ship::STANDS)
+}
 /// How the jumper is drawn: its ramp so much of the way down, its pods so much of the way out, its hull's colour, its glass's, its ramp's, its pods',
 /// how strong its lines are, how formed it is.
 #[derive(Clone, Copy, Debug)]
@@ -355,7 +359,7 @@ impl Small {
             return;
         }
         let Some(ways) = &self.ways else { return };
-        let places = lit::posed(ways, ramp_down(s.ramp), s.pods);
+        let places = lit::posed(ways, turned(s.ramp), s.pods);
         for lines in [false, true] {
             if lines && s.lines <= 0.0 {
                 continue;
@@ -587,6 +591,15 @@ fn square(n: u32) -> Sheeted {
 mod tests {
     use super::*;
 
+    /// Shut, its ramp lies where it was made, in the hull's own back; down, its end is under the hull's floor.
+    #[test]
+    fn its_ramp_is_shut_when_it_is() {
+        use forms::jumper::ramp::ramp_end;
+        let its = |ramp: f64| lit::posed(&Ways::new(), turned(ramp), 1.0)[RAMP];
+        let shut = its(0.0);
+        assert!(shut.at.iter().all(|v| v.abs() < 1e-9) && shut.y == [0.0, 1.0, 0.0] && shut.z == [0.0, 0.0, 1.0], "shut: as it was made");
+        assert!(its(1.0).y[1] < 0.5 && ramp_end(turned(1.0))[0] < 0.0, "down");
+    }
     /// A place looked at falls in its corner's middle, one over it higher, one to the right further right; nearer nearer.
     #[test]
     fn a_view_puts_places_where_they_are_seen() {

@@ -88,7 +88,7 @@ impl ByMode {
             kept: shows.go.body(),
         };
         self.places.lay(painter, &here);
-        self.own(painter, (laid, edged, flight), (land, forest), (at, b, high), shows);
+        self.own(painter, (laid, edged, flight, glass), (land, forest), (at, b, high), shows);
         // (The displays, over all of it.)
         let which = land.place.mapped.facts.which;
         shows.go.of(which, &over.light.sky.system.map, &self.places);
@@ -135,7 +135,7 @@ impl ByMode {
     fn own(
         &mut self,
         painter: &mut Painter,
-        (laid, edged, flight): (&Laid<'_>, &Edged, &Flight),
+        (laid, edged, flight, glass): (&Laid<'_>, &Edged, &Flight, &Glass<'_>),
         (land, forest): (&Land<'_>, &crate::forest::Forest),
         (at, b, high): (&At, &Body, Option<f64>),
         shows: &mut Displays,
@@ -144,8 +144,8 @@ impl ByMode {
         match flight.mode {
             Mode::Flight => {
                 let (north, east) = compass(place.globe.from_map([0.0, 1.0, 0.0]), land.chart.frame(at.up), at.up);
-                let seen = Seen { north, east, going: flight.going, figures: edged.figures };
-                crate::hud_flight::flight(painter, laid, edged.sign, &seen);
+                let seen = Seen { north, east, going: flight.going };
+                crate::hud_flight::flight(painter, (laid, glass), edged, &seen);
             }
             Mode::Hover => {
                 let Some(squares) = land.squares else { return };
