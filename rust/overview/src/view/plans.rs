@@ -85,6 +85,7 @@ fn planned(plan: &Plan, told: bool) -> Planned {
         At::Ahead => format!("Next: {}", names(At::Ahead, 1)),
         At::Done => String::new(),
     };
+    let next = if plan.early { format!("New, not merged yet. {next}") } else { next };
     let rest: Vec<&Phase> = plan.phases.iter().filter(|p| p.at() != At::Done).collect();
     let hours: Option<Vec<(f32, f32)>> = rest.iter().map(|p| p.hours.map(|(lo, hi)| (lo as f32 * (1.0 - p.part()), hi as f32 * (1.0 - p.part())))).collect();
     let left = hours.filter(|h| !h.is_empty()).map(|h| h.iter().fold((0.0, 0.0), |a, h| (a.0 + h.0, a.1 + h.1)));
