@@ -1,8 +1,9 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use base::jobs::{Asked, Need, Pool, State};
+use web_time::Instant;
 
 use crate::bound::{Bind, Program, made};
 use crate::dxil::{self, Dxil, Stage};
@@ -36,6 +37,22 @@ pub struct Slot {
     later: Option<Order>,
     /// How long it took to make, ns.
     pub took: u64,
+    /// How long that takes, about, s: as it did the last time its compilers had it to do, else by its text's length; when a thread began it.
+    about: f64,
+    begun: Arc<OnceLock<Instant>>,
+}
+impl Texts {
+    /// Its longest text, bytes: how long its compilers take goes by it, where nothing better is known (`A_BYTE`).
+    fn long(&self) -> usize {
+        [&self.corners, &self.pixels, &self.run].into_iter().flatten().map(|t| t.len()).max().unwrap_or(0)
+    }
+}
+/// How long a program's compilers take for each byte of its longest text, s, about, all of them made at once: of the 34 longest (2026-12-23, their
+/// lengths and times 0.89 alike), 0.02 to 0.2 ms; the longest, 208 kB, in 22 s.
+const A_BYTE: f64 = 1e-4;
+/// How much of one is made after so many times what it takes about: in step with it till near its end, then ever slower, never whole.
+fn made_of(times: f64) -> f64 {
+    if times < 0.8 { times.max(0.0) } else { 1.0 - 0.2 * (-(times - 0.8) / 0.2).exp() }
 }
 
 /// The programs a view needs: asked for on the pool, each drawn with once it is there.
@@ -50,6 +67,8 @@ pub struct Programs {
     /// What each binds of its own: all that any of its kinds does, so that one group serves them all.
     pub binds: HashMap<&'static str, Arc<[Bind]>>,
     screen: wgpu::TextureFormat,
+    /// When those now being made were asked for, and how many threads there were for them.
+    since: Option<(Instant, usize)>,
 }
 
 /// How the texts are given to the compiler.
@@ -103,6 +122,8 @@ impl Programs {
                 asked: None,
                 later: None,
                 took: 0,
+                about: 0.0,
+                begun: Arc::default(),
             })
             .collect();
         let shared = core::array::from_fn(|g| groups::layout(device, "shared", made::SHARED[g]));
@@ -113,7 +134,7 @@ impl Programs {
             all.sort_by_key(|b| b.at);
         }
         let own = binds.iter().map(|(base, all)| (*base, groups::layout(device, base, all))).collect();
-        Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen }
+        Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen, since: None }
     }
 
     /// Asked for again wherever its text is not the one it was made from, the longest first, which take the longest; those another draws for
@@ -147,11 +168,19 @@ impl Programs {
                 orders.push((k, order));
             }
         }
-        let long = |t: &Option<Arc<str>>| t.as_ref().map_or(0, |t| t.len());
-        orders.sort_by_key(|(_, o)| std::cmp::Reverse(long(&o.texts.pixels).max(long(&o.texts.corners)).max(long(&o.texts.run))));
+        orders.sort_by_key(|(_, o)| std::cmp::Reverse(o.texts.long()));
         let asked = orders.len();
+        if !self.waiting() {
+            self.since = Some((Instant::now(), pool.at_work()));
+        }
         for (k, order) in orders {
-            self.slots[k].asked = Some(pool.ask(Need::UnderTheFeet, move |_| order.made()));
+            let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
+            s.about = trust.dxil.as_ref().and_then(|d| d.took(s.program.name)).unwrap_or(s.texts.long() as f64 * A_BYTE).max(1e-3);
+            s.begun = begun.clone();
+            s.asked = Some(pool.ask(Need::UnderTheFeet, move |_| {
+                begun.get_or_init(Instant::now);
+                order.made()
+            }));
         }
         asked
     }
@@ -189,6 +218,20 @@ impl Programs {
         }
         (done, wrong)
     }
+    /// How far those asked for have come, 0 to 1, for a loading screen: how long it has been, of that and what is left by what each took the last time
+    /// (the owner, 2026-12-23: "Building the shaders should contribute to the progression"). Those left for
+    /// later apart. It only grows.
+    pub fn come(&self) -> f64 {
+        let Some((since, hands)) = self.since.filter(|_| self.waiting()) else { return 1.0 };
+        let left = self.slots.iter().filter(|s| s.asked.is_some()).map(|s| {
+            let begun = s.begun.get().map_or(0.0, |b| b.elapsed().as_secs_f64());
+            s.about * (1.0 - made_of(begun / s.about))
+        });
+        // (The longest of them holds all the others up; or, while there are many, how many are made at a time does.)
+        let (longest, all) = left.fold((0.0, 0.0), |(m, all), l| (f64::max(m, l), all + l));
+        let been = since.elapsed().as_secs_f64();
+        been / (been + f64::max(longest, all / hands.max(1) as f64)).max(1e-9)
+    }
     /// Whether some asked for are still being made: those left for later apart.
     pub fn waiting(&self) -> bool {
         self.slots.iter().any(|s| s.asked.is_some())
@@ -219,7 +262,7 @@ const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(gr
 
 impl Order {
     fn made(&self) -> Result<(Made, u64), String> {
-        let from = web_time::Instant::now();
+        let from = Instant::now();
         let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::Internal].map(|f| self.device.push_error_scope(f));
         let made = if let Some(run) = &self.texts.run { self.runs(run) } else { self.draws() };
         // (Each scope closed, the last opened first, whatever came of it: left to close by themselves they do in the other order, which wgpu refuses.)
@@ -231,7 +274,13 @@ impl Order {
         }
         match (made, said) {
             (Err(e), _) | (Ok(_), Some(e)) => Err(e),
-            (Ok(made), None) => Ok((made, from.elapsed().as_nanos() as u64)),
+            (Ok(made), None) => {
+                // (Kept by us and by the card's driver, it is there in some ms: that says nothing of its compilers.)
+                if let Some(d) = self.trust.dxil.as_ref().filter(|_| from.elapsed().as_millis() >= 100) {
+                    d.told_took(self.name, from.elapsed().as_secs_f64());
+                }
+                Ok((made, from.elapsed().as_nanos() as u64))
+            }
         }
     }
 
@@ -469,6 +518,13 @@ mod tests {
             assert!(own.iter().filter(|m| !by.contains(m)).all(|(_, m)| m.starts_with("no_")), "kind {k} has what the one that draws for it has not");
         }
         assert_eq!((stand_in("mark", Some(0)), stand_in("colour", Some(7)), stand_in("colour", None)), (None, None, None));
+    }
+
+    #[test]
+    fn one_being_made_is_told_ever_nearer_its_end() {
+        let told: Vec<f64> = (0..400).map(|k| made_of(f64::from(k) * 0.01)).collect();
+        assert!(told.windows(2).all(|t| t[0] < t[1] && t[1] - t[0] < 0.011), "no step back, no leap");
+        assert!(told[0] == 0.0 && told[50] == 0.5 && told[399] > 0.99 && told[399] < 1.0);
     }
 
     #[test]

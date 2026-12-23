@@ -70,13 +70,12 @@ impl Flown {
     /// beats) or `LONGEST` has gone by. None: nothing is being opened.
     pub fn loading(&self) -> Option<Loading> {
         if let Some((which, world)) = self.opening.asked {
-            let step = match () {
-                _ if self.opening.ahead.get(ID).is_some() => 3,
-                _ if self.made.placed(world).is_some() => 2,
-                _ if self.made.mapped(world) => 1,
-                _ => 0,
+            let (step, within) = match self.opening.ahead.get(ID) {
+                Some(a) => (3, a.scene.programs.come()),
+                _ if self.made.placed(world).is_some() => (2, 0.0),
+                _ => (usize::from(self.made.mapped(world)), 0.0),
             };
-            return Some(Loading { which, step, within: 0.0 });
+            return Some(Loading { which, step, within });
         }
         let s = self.opening.settling.as_ref()?;
         Some(Loading { which: s.which, step: s.shown.step, within: s.shown.within })

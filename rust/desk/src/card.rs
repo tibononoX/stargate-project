@@ -6,6 +6,7 @@ use winit::window::Window;
 use crate::files::dxc;
 use crate::told::By;
 
+#[derive(Clone)]
 pub struct Card {
     pub adapter: wgpu::Adapter,
     pub device: wgpu::Device,

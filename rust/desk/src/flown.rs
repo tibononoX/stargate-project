@@ -163,7 +163,7 @@ impl Flown {
     }
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
-        let (flown, mut scene) = Flown::new_told(card, pool, which, from, window, trust, &mut |_| {})?;
+        let (flown, mut scene) = Flown::new_told(card, pool, which, from, window, trust, &mut |_, _| {})?;
         open::whole(&mut scene, pool)?;
         Ok((flown, scene))
     }
@@ -176,21 +176,21 @@ impl Flown {
         from: &From,
         window: ([u32; 2], wgpu::TextureFormat),
         trust: Trust,
-        told: &mut dyn FnMut(usize),
+        told: &mut dyn FnMut(usize, f64),
     ) -> Result<(Flown, Scene), String> {
         let began = Instant::now();
         // (Nothing is played meanwhile: the whole computer is at it, till it is made and `settle_anew`'s or `settled`'s wait is over.)
         pool.all_hands(true);
         let mut load = crate::loading::Load::new(pool);
-        let mut told = |step: usize| {
+        let mut told = |step: usize, within: f64| {
             load.at(step);
-            told(step);
+            told(step, within);
         };
-        let (made, place) = Made::new(which, (from.gate, from.today_s_land, from.cache.as_deref()), SQUARES, (pool, &mut told))?;
-        told(2);
+        let (made, place) = Made::new(which, (from.gate, from.today_s_land, from.cache.as_deref()), SQUARES, (pool, &mut |step| told(step, 0.0)))?;
+        told(2, 0.0);
         let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
-        told(3);
+        told(3, 0.0);
         let mut scene = scene_of(card, pool, &over, window, trust.clone())?;
         // (Its trees grown and its rocks made by whichever threads its shaders leave: the shaders were asked for first.)
         let forest = crate::forest::Forest::new(&place, pool);
@@ -208,7 +208,7 @@ impl Flown {
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, &mut |scene| {
-            told(3);
+            told(3, scene.programs.come());
             if !from.today_s_land {
                 flown.meanwhile(card, pool, scene);
             }

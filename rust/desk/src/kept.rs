@@ -1,10 +1,13 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 /// The most a folder keeps, bytes: some thirty of all the programs, as they were at one time or another. A file read is new again, told once a day.
 const MOST: u64 = 400_000_000;
 const DAY: Duration = Duration::from_secs(86_400);
+const TOOK: &str = "took.txt";
 
 /// Direct3D's code in a folder, a file for each text it was made from.
 pub struct Kept {
@@ -13,6 +16,8 @@ pub struct Kept {
     /// "SUPER long": each checkout began with none of it, each merge brought texts another had already). Only read.
     others: Vec<PathBuf>,
     compiler: PathBuf,
+    /// How long each program took the last time it was compiled, s (`took.txt`, beside the folder; another checkout's where there is none here yet).
+    took: Mutex<BTreeMap<String, f64>>,
 }
 
 impl Kept {
@@ -24,7 +29,8 @@ impl Kept {
         let own = folder.clone();
         // (Beside all else: an end that cuts it short leaves what it had not come to.)
         std::thread::spawn(move || tidied(&own, MOST));
-        compiler.exists().then_some(Kept { folder, others, compiler })
+        let took = [&folder].into_iter().chain(&others).find_map(|f| times(&f.with_file_name(TOOK)));
+        compiler.exists().then_some(Kept { folder, others, compiler, took: Mutex::new(took.unwrap_or_default()) })
     }
     fn file(&self, key: u64, kind: &str) -> PathBuf {
         self.folder.join(format!("{key:016x}.{kind}"))
@@ -39,6 +45,13 @@ impl Kept {
             let _ = std::fs::remove_file(part);
         }
     }
+}
+
+/// The programs' times as they are written: a line each, its name and its seconds.
+fn times(file: &Path) -> Option<BTreeMap<String, f64>> {
+    let text = std::fs::read_to_string(file).ok()?;
+    let of = |l: &str| l.split_once(' ').and_then(|(name, s)| Some((name.to_string(), s.parse().ok().filter(|s: &f64| s.is_finite())?)));
+    Some(text.lines().filter_map(of).collect())
 }
 
 /// What was read or made the longest ago deleted from a folder, till it holds no more than `most` bytes.
@@ -84,6 +97,23 @@ impl draw::dxil::Dxil for Kept {
         Some(code)
     }
 
+    fn took(&self, name: &str) -> Option<f64> {
+        self.took.lock().unwrap_or_else(PoisonError::into_inner).get(name).copied()
+    }
+    fn told_took(&self, name: &str, s: f64) {
+        let mut took = self.took.lock().unwrap_or_else(PoisonError::into_inner);
+        // (Far less than the last time: one of its two compilers alone had it to do.)
+        if took.get(name).is_some_and(|old| s < 0.5 * old) {
+            return;
+        }
+        took.insert(name.into(), s);
+        let text: String = took.iter().map(|(n, s)| format!("{n} {s:.2}\n")).collect();
+        let part = self.own(0, "took");
+        if std::fs::write(&part, text).and_then(|()| std::fs::rename(&part, self.folder.with_file_name(TOOK))).is_err() {
+            let _ = std::fs::remove_file(&part);
+        }
+    }
+
     fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Vec<u8>, String> {
         let (from, part) = (self.own(key, "hlsl"), self.own(key, "part"));
         std::fs::write(&from, hlsl).map_err(|e| e.to_string())?;
@@ -121,12 +151,27 @@ mod tests {
     fn what_another_checkout_compiled_is_taken_from_it() {
         let (mine, theirs) = (folder("mine"), folder("theirs"));
         std::fs::write(theirs.join("00000000000000ab.dxil"), b"code").expect("written");
-        let k = Kept { folder: mine.clone(), others: vec![theirs.clone()], compiler: PathBuf::new() };
+        let k = Kept { folder: mine.clone(), others: vec![theirs.clone()], compiler: PathBuf::new(), took: Mutex::default() };
         assert_eq!((k.kept(0xab), k.kept(0xac)), (Some(b"code".to_vec()), None));
         std::fs::remove_dir_all(&theirs).expect("gone");
         assert_eq!(k.kept(0xab), Some(b"code".to_vec()), "its own from then on");
         assert_eq!(std::fs::read_dir(&mine).expect("there").count(), 1, "nothing half made left");
         std::fs::remove_dir_all(&mine).expect("gone");
+    }
+
+    #[test]
+    fn how_long_each_took_is_known_the_next_time() {
+        let all = folder("took");
+        let k = Kept { folder: all.join("dxil"), others: Vec::new(), compiler: PathBuf::new(), took: Mutex::default() };
+        std::fs::create_dir_all(&k.folder).expect("a folder");
+        assert_eq!(k.took("sky"), None);
+        for (name, s) in [("colour.living.7", 22.4), ("sky", 2.8), ("colour.living.7", 0.3), ("sky", 3.1)] {
+            k.told_took(name, s);
+        }
+        let read = times(&all.join(TOOK)).expect("written");
+        assert_eq!(read.into_iter().collect::<Vec<_>>(), [("colour.living.7".to_string(), 22.4), ("sky".to_string(), 3.1)], "not the time of one compiler alone");
+        assert_eq!(std::fs::read_dir(&k.folder).expect("there").count(), 0, "nothing half made left");
+        std::fs::remove_dir_all(&all).expect("gone");
     }
 
     #[test]

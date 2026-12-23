@@ -90,7 +90,7 @@ pub struct Here {
     pub toast: Option<Toast>,
     /// On foot: where one looks and the gate's way, for the compass at the top of the view; none, no compass.
     pub compass: Option<map::ground::Compass>,
-    /// A world being opened: its loading screen over the view (`loading`), under a menu; play gets no keys meanwhile.
+    /// A world being opened: its loading screen over the view (`loading`); nothing is taken from the player meanwhile, for play or for a menu.
     pub loading: Option<loading::Opening>,
 }
 
@@ -281,6 +281,9 @@ impl Screens {
     pub fn frame(&mut self, input: &mut Input, here: &Here) -> (&Shapes, Asked) {
         let mut asked = Asked::default();
         self.fits = here.fits.unwrap_or(MapLevel::System);
+        if here.loading.is_some() {
+            self.locked(input);
+        }
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
         self.pick.pads.clone_from(&input.pads);
@@ -373,6 +376,16 @@ impl Screens {
         asked.holds = self.holds() || here.loading.is_some();
         input_cleared(input);
         (&self.out, asked)
+    }
+
+    /// A world being opened takes nothing from the player, Esc's menu with the rest, and shuts what was open (the owner, 2026-12-23: "make sure the game
+    /// cannot be interacted with WHILE loading").
+    fn locked(&mut self, input: &mut Input) {
+        input_cleared(input);
+        (self.mapped.shift, self.mapped.ctrl) = (false, false);
+        if self.shown.is_some() {
+            self.show(None);
+        }
     }
 
     fn raw_from(&mut self, input: &Input) {

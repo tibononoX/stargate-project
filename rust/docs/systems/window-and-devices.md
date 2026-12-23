@@ -13,6 +13,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/told.rs`
 - `desk/src/open.rs`
 - `desk/src/window.rs`
+- `desk/src/coming.rs`
 - `desk/src/fly.rs`
 - `desk/src/card.rs`
 - `desk/src/files.rs`
@@ -32,7 +33,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **For the Ascended Editor** (2026-12-22, [its page](the-ascended-editor.md)): the window's world beaten through the world's frame door, `desk::played::beat`, the editor's too; `Screened::reading` (the game's screens for another program's view, the player's settings read, never written) and `Screened::applied` (the settings in the world and its scene, not the window; `apply` the window's full screen with it).
 
-Door sum: `27bf0a4e`
+Door sum: `ef87d758`
 
 ## In and out
 
@@ -40,7 +41,7 @@ Door sum: `27bf0a4e`
 
 ## How it is built
 
-Its main thread, where the window and all it draws run, has 8 MB of stack (`desk/build.rs`, for Windows' compiler): Windows gives a first thread 1 MB, which a release build overflowed as its window opened (2026-12-21). Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, the world's beat ([flown over](a-world-flown-over.md)) or a view's `look`, `draw`, sent. `Screen` holds what is the card's own, and is made anew with it.
+Its main thread, where the window and all it draws run, has 8 MB of stack (`desk/build.rs`, for Windows' compiler): Windows gives a first thread 1 MB, which a release build overflowed as its window opened (2026-12-21). A world is made beside it (`coming.rs`), on a thread of its own with as much stack, so that the window answers all the while: moved, sized, closed, its loading screen drawn at the player's frame rate (the owner, 2026-12-23: "During loading even tho the windows actually works fine, the window hangs visually"). Closed, it waits for no job in hand: a shader left for later may be 20 s from its end. Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, the world's beat ([flown over](a-world-flown-over.md)) or a view's `look`, `draw`, sent. `Screen` holds what is the card's own, and is made anew with it.
 
 ## What is modular
 
@@ -51,6 +52,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 - What is told and not known is refused: `what_is_not_known_is_refused`.
 - Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
 - A card lost on purpose is met: `a_lost_card_is_met`.
+- While a world loads, nothing is taken from the player (keys, mouse, pads, Esc's menu): `a_world_being_loaded_takes_nothing_from_the_player`.
 
 ## Why so
 
@@ -59,7 +61,7 @@ the old one takes a minute where it takes six seconds.
 
 ## Cost
 
-The window's own part of a frame: 0.6 ms of the processor's, the most of it wgpu's.
+The window's own part of a frame: 0.6 ms of the processor's, the most of it wgpu's. While a world loads (no test holds it): asked every 0.1 s through a load of 25 s, 2026-12-23, the window answered within 0.4 s; closed at 3, 6 and 12 s, it was gone in 0.1.
 
 **On the machine**: Rust 1.98.1, the Windows SDK (its DirectX compiler; without it the old one, slow, and no code is kept), Node 22 for the scripts.
 

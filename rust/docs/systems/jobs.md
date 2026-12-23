@@ -11,7 +11,7 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 
 **Door**: `Pool` (`ask`, `each`, `help`; `all_hands`, `at_work`, `hands`; `worked`, `worked_by`), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
 
-Door sum: `cb269220`
+Door sum: `5e727e78`
 
 ## In and out
 

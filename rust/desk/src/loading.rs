@@ -11,6 +11,9 @@ use world::worlds::Which;
 /// its light read back).
 pub const STEPS: [&str; 7] =
     ["Generating its maps", "Placing its gate", "Building its sky and its land", "Compiling its shaders", "Loading the land in view", "Growing its trees", "Measuring its light"];
+/// How much of the bar each is: about as long as it takes, its shaders' as if some had changed, for that is when one waits (22 s of 25; there already,
+/// they are passed at once).
+pub const SHARES: [f64; 7] = [0.08, 0.03, 0.04, 0.45, 0.25, 0.12, 0.03];
 /// The first step round the eye.
 pub const ROUND: usize = 4;
 /// How a beat makes what it lacks: as play does, a little of it, so that no frame waits; behind a loading screen, as much as is ready, all hands at
@@ -34,7 +37,7 @@ impl Haste {
 /// Behind a loading screen: its bar still moves some 30 times a second.
 const HIDDEN: Duration = Duration::from_millis(15);
 /// How far a world opened has come: which world; the step it is at (`STEPS`, those before it done) and how far into it, 0 to 1, where that is
-/// counted (its land's pieces), else 0.
+/// counted (its shaders, its land's pieces, its trees), else 0.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Loading {
     pub which: Which,
@@ -75,7 +78,7 @@ impl Forward {
 }
 /// As the loading screen says it (`ui::loading`): the world's name, as `--world` takes it.
 pub fn shown(l: Loading) -> ui::loading::Opening {
-    ui::loading::Opening { name: format!("World {}", crate::resume::named(l.which)), steps: &STEPS, step: l.step, within: l.within }
+    ui::loading::Opening { name: format!("World {}", crate::resume::named(l.which)), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
 }
 
 /// A load told part by part, each from when to when since the first of them began: the game's start, from its first line to all of it in round
@@ -191,6 +194,7 @@ mod tests {
             before = (f.step, f.within);
             steps.push(f.step);
         }
+        assert!((SHARES.iter().sum::<f64>() - 1.0).abs() < 1e-9, "its steps are the whole bar");
         steps.dedup();
         assert_eq!((steps, f.within), (vec![ROUND, ROUND + 1, ROUND + 2], 1.0), "each step in its turn, to the end");
     }

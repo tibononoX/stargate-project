@@ -13,7 +13,7 @@ From the click to the player standing in the world with nothing missing, as fast
 
 **Door**: `desk::stood::keeper`; `world::kept`: `Keeper`, `Keeps`, `Kept`, `kept`, `map_sum`, `sum`. How much a beat makes and what each part of a load took are `desk::loading`'s ([a world flown over](a-world-flown-over.md)).
 
-Door sum: `0`
+Door sum: `fc733ce1`
 
 ## In and out
 
@@ -26,7 +26,8 @@ Door sum: `0`
 1. One after another, for each needs the last: the window and the card; the map; the gate's place; the sky and the land; the scene, its programs asked for.
 2. Beside the programs (`Flown::meanwhile`): the squares round the eye, the trees grown, then their tiles and the things' far off. A tile is asked for once its trees are all grown (`Asks::grown`): how high each reaches goes into it.
 3. Once the programs are there, a beat makes as much as is ready (`Haste::Hidden`), not the little it does in play (`Played`): all the jobs' threads at work (`Pool::all_hands`), 64 of the land's pages, 8 baked for afar (`Land::hurried`), and what comes is there at once, not eased in. `Whole`: all of it in the beat, for a picture.
-4. It is ready when nothing of `Flown::waited` waits ([`opening.rs`](the-trip-through.md): the one rule of it, each wait by its name) for 30 beats in a row.
+4. Its loading screen's bar goes by time: each step's part of it is about as long as it takes (`loading::SHARES`), the shaders' step filled as they come (`Programs::come`: how long it has been, of that and what is left by what each program took the last time, `rust/cache/took.txt`; by its text's length where none is known).
+5. It is ready when nothing of `Flown::waited` waits ([`opening.rs`](the-trip-through.md): the one rule of it, each wait by its name) for 30 beats in a row.
 
 **Kept from one start to the next** (`world::kept`, told where by `desk::stood`): what stands on each tile (`trees-…`, `lies-…`), the coarse squares' heights (`heights-…`), a file each in `rust/cache/worlds/`, 400 MB of them at the most, the last read kept; read from the repository's other checkouts too. Its name begins with the sum of the world (its map, its gate, its numbers, what the Ascended Editor saved) and of the rules' text (`desk/build.rs` `RULES_SUM`: `base`, `forms`, `make`, `packet`, `rules`, `world`), so what other rules made is never found. And the first ones read of each kind are made again and compared: one that differs, and none is believed. The folder may be deleted. The shaders' code is kept beside it ([programs](programs-and-shaders.md)).
 
