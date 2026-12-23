@@ -13,7 +13,7 @@ const SMALL: usize = 3;
 /// How much the tabs' panes darken what is behind them.
 const TAB_PANE: f32 = 0.3;
 /// Where height is said in its tab, from the tab's start (points): past speed at its widest.
-const HEIGHT: f64 = 104.0;
+const HEIGHT: f64 = 95.0;
 
 /// The rail's way along the glass's edge, from up its pillar down to its corner, then along its sill: its points on the glass's reckoning (across, up;
 /// m), how far along it each is (m), which is the corner; which way across the glass the seat it is for faces (1 its port side, -1 its starboard).
@@ -294,7 +294,7 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> (f64, Option<[f64; 4]>
     };
     let x = |v: f64| r.side * v;
     let axis = r.at_across(l.across);
-    let tabs = [Tab::of(r, [r.at_across(x(0.93)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.57).min(end - 0.1)])];
+    let tabs = [Tab::of(r, [r.at_across(x(0.93)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.58).min(end - 0.1)])];
     let notches = [
         Notch { at: axis, wide: 0.026, high: 7.0, slope: 0.008 },
         Notch { at: r.at_up(2.8), wide: 0.03, high: 5.0, slope: 0.008 },
@@ -380,7 +380,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
     let (figure, unit) = (Ink { size: FIGURE, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: UNIT, colour: PALE, alpha: 1.0, spacing: 0.0 });
     let mut words = Words::default();
     let said = speed(f.speed, &mut words);
-    let mut x = start[0] + 16.0 * u;
+    let mut x = start[0] + 13.0 * u;
     x += p.word([x, line], words.as_str(), &figure, Align::Start) + gap;
     p.word([x, line], said, &unit, Align::Start);
     let mut x = start[0] + HEIGHT * u;
@@ -392,13 +392,15 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
     x += p.word([x, line], said, &unit, Align::Start);
     if let Some((what, v)) = f.under {
         let small = Ink { size: SMALL, colour: CYAN, alpha: 0.85, spacing: 0.0 };
-        x += 12.0 * u;
-        x += p.word([x, line], what, &small, Align::Start) + gap;
         let said = height(v, &mut words);
+        // (Closer to the height where a height of thousands of km leaves it no room.)
+        let wide = p.wide(what, &small) + p.wide(words.as_str(), &small) + p.wide(said, &small) + 2.0 * gap;
+        x += (end[0] - 5.0 * u - wide - x).clamp(6.0 * u, 12.0 * u);
+        x += p.word([x, line], what, &small, Align::Start) + gap;
         x += p.word([x, line], words.as_str(), &small, Align::Start) + gap;
         x += p.word([x, line], said, &small, Align::Start);
     }
-    Some([start[0], line - p.cap(FIGURE) - 6.0 * u, x.max(end[0]), line + 6.0 * u])
+    Some([start[0], line - p.cap(FIGURE) - 6.0 * u, end[0], line + 6.0 * u])
 }
 
 fn dist(a: [f64; 2], b: [f64; 2]) -> f64 {
