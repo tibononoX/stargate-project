@@ -9,6 +9,19 @@ const MOST: u64 = 400_000_000;
 const DAY: Duration = Duration::from_secs(86_400);
 const TOOK: &str = "took.txt";
 
+/// A program to start with no window of its own: a game with no console (one driven, the player's) had Windows open a black one for each text compiled,
+/// several at once over the screen (the owner, 2026-12-23: "Hide the windows", ticket 103).
+fn unseen(program: &Path) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut c = Command::new(program);
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::os::windows::process::CommandExt::creation_flags(&mut c, CREATE_NO_WINDOW);
+    }
+    c
+}
+
 /// Direct3D's code in a folder, a file for each text it was made from.
 pub struct Kept {
     folder: PathBuf,
@@ -118,7 +131,7 @@ impl draw::dxil::Dxil for Kept {
         let (from, part) = (self.own(key, "hlsl"), self.own(key, "part"));
         std::fs::write(&from, hlsl).map_err(|e| e.to_string())?;
         // (HLSL 2018: what naga writes. As wgpu asks for it.)
-        let told = Command::new(&self.compiler)
+        let told = unseen(&self.compiler)
             .args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"])
             .arg(&part)
             .arg(&from)
