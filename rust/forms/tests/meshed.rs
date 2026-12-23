@@ -1,8 +1,8 @@
 //! A species' trees against today's, meshed: each grown and meshed here from the very numbers today's game made it from (`species.jsonl`); what each mesh
 //! tells of itself at both its levels (how many numbers, each column's sum, eight corners whole), its bounds, its crown, its leaf's and its bark's numbers
 //! (`meshed.jsonl`, written by `tools/today/answers/meshed.ts`). A tree on plank roots is held to its growing, its leaf and its bark alone: its planks are
-//! the Rust game's own since 2026-12-22 (the owner: "reshape the plank roots in Rust"), and what they take of its triangles changes its leaves. Where
-//! today's answers are not at hand, nothing is held.
+//! the Rust game's own since 2026-12-22 (the owner: "reshape the plank roots in Rust"), and what they take of its triangles changes its leaves. Its roots'
+//! ends, ours too (ticket 108), are taken off first, and held to lie under level ground. Where today's answers are not at hand, nothing is held.
 #![allow(clippy::unwrap_used)]
 use std::collections::HashMap;
 
@@ -51,6 +51,7 @@ struct Held {
     wrong: Vec<String>,
     same: [u32; 2],
     planked: u32,
+    rooted: u32,
     took: f64,
 }
 fn held(trees: &[Value], species: &HashMap<(u64, String), Whole>) -> Held {
@@ -59,8 +60,14 @@ fn held(trees: &[Value], species: &HashMap<(u64, String), Whole>) -> Held {
         let of = &species[&(line["world"].as_u64().unwrap(), line["kind"].as_str().unwrap().to_string())];
         let age = AGES.iter().find(|a| json!(a) == line["age"]).unwrap();
         let began = std::time::Instant::now();
-        let ours = made(of, line["tree"].as_u64().unwrap() as u32, *age);
+        let mut ours = made(of, line["tree"].as_u64().unwrap() as u32, *age);
         h.took += began.elapsed().as_secs_f64();
+        let ends = std::mem::take(&mut ours.tree.ends);
+        for (level, (many, most)) in [&mut ours.tree.full, &mut ours.tree.mid].into_iter().zip(ends.into_iter().zip([300, 90])) {
+            let under = level.drain(..many * STRIDE).as_slice().chunks_exact(STRIDE).all(|c| c[1] < 0.0);
+            assert!(under && (many == 0 || many == most), "{} {}: {many} corners of roots' ends, under the ground: {under}", line["world"], line["kind"]);
+            h.rooted += u32::from(many > 0);
+        }
         let t = &ours.tree;
         let planked = of.genes.planks > 0.0;
         h.planked += u32::from(planked);
@@ -130,6 +137,9 @@ fn a_species_trees_are_meshed_as_today_s() {
         same[1],
         1000.0 * took / trees.len() as f64
     );
+    let rooted: u32 = parts.iter().map(|p| p.rooted).sum();
+    println!("{} of them on roots that go on into the ground", rooted / 2);
+    assert!(rooted > trees.len() as u32, "{rooted} levels with roots' ends");
     assert!(planked > 0 && planked < trees.len() as u32 / 10, "{planked} on planks");
     assert_eq!(same, [trees.len() as u32 - planked; 2], "not all without planks are today's to the bit");
     assert!(wrong.is_empty(), "{} trees of {}:\n{}", wrong.len(), trees.len(), wrong.iter().take(40).map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));

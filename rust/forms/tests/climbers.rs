@@ -101,7 +101,8 @@ fn a_climbed_tree_holds() {
                 let own = [laid(&b.tree.full), laid(&b.tree.mid)];
                 for (lvl, m) in [&b.tree.full, &b.tree.mid].into_iter().enumerate() {
                     let limit = LIMITS[age as usize][lvl];
-                    assert!((m.len() / 36) as f64 <= limit, "{at}: {} of {limit}", m.len() / 36);
+                    let its = m.len() / 36 - b.tree.ends[lvl] / 3;
+                    assert!(its as f64 <= limit, "{at}: {its} of {limit}");
                     assert!(own[lvl] as f64 <= 0.18 * limit + 1.0, "{at}: {} of its own", own[lvl]);
                     most[lvl] = most[lvl].max(own[lvl]);
                     assert!(m.chunks_exact(12).all(|c| c.iter().all(|v| v.is_finite())), "{at}");
