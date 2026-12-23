@@ -1,6 +1,6 @@
 //! The HUD's relief in hover drawn (rust/docs/systems/the-jumpers-hud.md, phase 3; the owner, 2026-12-22: "a 3d simplified representation of what's
 //! directly below the jumper", a terrain hologram's block the reference): the land under the jumper cut out as a block, seen in perspective from behind
-//! and over it, fixed to the glass on a beam out of the sill's middle notch. Its top the ground, shaded and gridded, too steep amber and the sea blue;
+//! and over it, fixed to the glass on a beam out of the sill's middle. Its top the ground, shaded and gridded, too steep amber and the sea blue;
 //! its walls gridded down to its floor, its corners lit; its room on the ground and whether it may set down there; faces and lines laid far first, each
 //! face lit by its turn. Then what stands on it, in a picture of its own (`hud_pictured.rs`, the owner: "Build the pass, but only for near trees anyway,
 //! not far ones"): the trees near by their pictures, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them, and the jumper
@@ -16,7 +16,7 @@ use crate::hud_stands::{LONG, LOW, ROOM, Room, WIDE};
 /// A place in the block's own frame, points: right, up, ahead.
 pub type P3 = [f64; 3];
 
-/// The block, in points: half its side; how deep its walls go under its lowest ground at the least; its front's foot so far from the notch, the beam's.
+/// The block, in points: half its side; how deep its walls go under its lowest ground at the least; its front's foot so far from the sill, the beam's.
 pub const SIDE: f64 = 120.0;
 const WALL: f64 = 14.0;
 const FRONT: f64 = 36.0;
@@ -72,6 +72,12 @@ pub struct Kept {
     again: Vec<Mark>,
     pub picture: Pictured,
     zoom: Option<(f64, std::time::Instant)>,
+    /// How wide it is asked to be (m; none: as wide as the relief's own radius), how much of its word is said, the nearest clear place where it may not set down here; how
+    /// it was seen as it was last laid.
+    pub wide: Option<f64>,
+    pub word: f64,
+    pub nearest: Option<(f64, &'static str)>,
+    pub view: Option<View>,
 }
 impl Kept {
     /// The radius it shows now (m), eased toward the one its height asks (`to`), by as much of the way, in proportion, as `ZOOM` makes of the time
@@ -244,7 +250,7 @@ impl<'a> Sink<'a> {
     }
 }
 
-/// The hologram this frame, out of the sill's middle notch before the eye (the edge laid first: `sign`, the side of its rail the glass is on).
+/// The hologram this frame, out of the sill's middle before the eye (the edge laid first: `sign`, the side of its rail the glass is on).
 pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, &Shown), kept: &mut Kept) {
     let Some(of) = r.of else { return };
     let rail = l.rail;
@@ -254,7 +260,7 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     let ln = n[0].hypot(n[1]).max(1e-9);
     let up = [n[0] / ln, n[1] / ln];
     let right = if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] };
-    let radius = kept.zoomed(RADII[of.2], std::time::Instant::now());
+    let radius = kept.zoomed(kept.wide.unwrap_or(RADII[of.2]), std::time::Instant::now());
     let view = View::of(radius, (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
     beam(p, (foot, right, up));
     if kept.depths.capacity() < MOST {
@@ -296,7 +302,8 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     far_first(p, from, kept);
     kept.picture.told();
     kept.picture.mark(p);
-    said(p, (foot, right, up), shown.landing);
+    said(p, (foot, right, up), shown.landing, (kept.word, kept.nearest));
+    kept.view = Some(view);
 }
 
 /// Its marks from `from` on laid again far first.
@@ -311,7 +318,7 @@ fn far_first(p: &mut Painter, from: usize, kept: &mut Kept) {
     p.marks.extend_from_slice(again);
 }
 
-/// The beam from the notch to the block's front, .4 fading to nothing: bands across it.
+/// The beam from the sill to the block's front, .4 fading to nothing: bands across it.
 fn beam(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2])) {
     const BANDS: usize = 8;
     let tall = (FRONT - FOOT) / BANDS as f64;
@@ -500,19 +507,27 @@ fn ground_room(s: &mut Sink<'_>, r: &Relief, room: &Room) {
     }
 }
 
-/// Whether it may set down, beside the hologram: CLEAR TO LAND, or NO LANDING and why; nothing while it is not known.
-fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), landing: Option<Landing>) {
+/// Whether it may set down, beside the hologram: CLEAR TO LAND, or NO LANDING and why, and where the nearest clear place is; nothing while it is not known.
+fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), landing: Option<Landing>, (much, nearest): (f64, Option<(f64, &str)>)) {
+    if much <= 0.01 {
+        return;
+    }
     let (word, why, colour) = match landing {
         Some(Landing::Clear) => ("CLEAR TO LAND", "", CYAN),
         Some(Landing::Refused(why)) => ("NO LANDING", why, AMBER),
         None => return,
     };
-    let ink = Ink { size: SAID, colour, alpha: 1.0, spacing: 1.6 };
+    let ink = Ink { size: SAID, colour, alpha: much as f32, spacing: 1.6 };
     let u = p.unit;
     // (Past the hologram's side and over the sill's tabs, where speed and height are.)
     let at = [foot[0] + (right[0] * 170.0 + up[0] * 44.0) * u, foot[1] + (right[1] * 170.0 + up[1] * 44.0) * u];
     let wide = p.word(at, word, &ink, Align::Start);
     p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
+    if let Some((far, side)) = nearest {
+        let mut w = crate::hud_painter::Words::default();
+        let _ = core::fmt::Write::write_fmt(&mut w, format_args!("clear {far:.0} m {side}"));
+        p.word([at[0] + up[0] * 16.0 * u, at[1] + up[1] * 16.0 * u], w.as_str(), &Ink { colour: PALE, spacing: 0.0, ..ink }, Align::Start);
+    }
 }
 
 /// Its light's way, a unit.

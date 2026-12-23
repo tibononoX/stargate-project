@@ -27,8 +27,8 @@ pub struct Pick {
     pub slot: Option<Slot>,
     /// What is opened, to tune it.
     pub open: Option<Open>,
-    /// The Controls page's parts opened (on foot, the camera, the sticks, flight): shut at first.
-    pub parts: [bool; 4],
+    /// The Controls page's parts opened (on foot, the camera, the sticks, flight, the displays): shut at first.
+    pub parts: [bool; 5],
     /// What is searched for by name; the next key, button or stick pressed is searched for (`find`), and what was (`found`).
     pub search: String,
     pub find: bool,

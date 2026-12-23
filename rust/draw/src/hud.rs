@@ -37,7 +37,13 @@ pub struct Block {
 /// corner is (0 to 1 across and down); a pane's piece: its top left and top right, then its bottom left and the whole pane's left and right. Then its
 /// colour, premultiplied; then its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture, 4 a pane, 5 a pane darker over land), how dark its
 /// edge is, and a line's way square to it at each end (radians: its corners' mitre, where it meets the next); a pane's soft edge (px), how far under the
-/// pane's top it begins and how far under that the pane ends (px).
+/// pane's top it begins and how far under that the pane ends (px). A corner of the solids' picture (kind 6: `solids.rs`): its top left and top right on
+/// the window, its bottom left and how far into the picture its far corner is, its colour's fourth number, how strong; its near corner in that picture
+/// in its kind's last two numbers.
+/// A piece that fades across (kind 7): its first corner and the one across from it, those under them, its colour, how strong at its first side and at the
+/// other. A ring (kind 8): its middle, its radius and half its line's width (px), its soft edge and its glow, from which angle to which it goes (round
+/// from the right, down first), its colour, how strong its light is and how filled it is. A letter made at another size (kind 9): its box on the window,
+/// its box in the letters' picture.
 pub type Mark = [[f32; 4]; 4];
 
 #[derive(Default)]
@@ -94,6 +100,8 @@ impl crate::scene::Scene {
         // (Its hologram's picture, small till it is first drawn: its pass reads one.)
         let size = self.holo_size();
         self.holo_made(device, if size == [0, 0] { [64, 64] } else { size });
+        let size = self.solids_size();
+        self.solids_made(device, if size == [0, 0] { [64, 64] } else { size });
         self.regroup(device)
     }
     /// Whether its lists and its letters are, on this card and in this view.

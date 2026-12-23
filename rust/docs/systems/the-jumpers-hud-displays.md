@@ -2,74 +2,86 @@
 
 ## Job
 
-The displays [the jumper's HUD](the-jumpers-hud.md) calls out of the pillar: the land's, the system's, the orbit's; their rows, the cursor that picks one,
-the target kept. As the second round's `display`, `row` and its flow ([its mockups](../../../docs/jumper-plan/14-hud.md), `edge.html`, `edge-flow`);
-[part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), phase 6. **Not its job**: the keys read and the mouse freed ([the window](window-and-devices.md));
-the places and the path they tell of ([places](the-jumpers-hud-places.md), [in space](the-jumpers-hud-space.md)).
+The three displays [the jumper's HUD](the-jumpers-hud.md) is asked for: **where to go**, **the jumper**, **what is under it**; how they are called, the cursor
+in them, what one picks and marks, what is wrong told before it is asked. As the third round of their mockups has them ([its page and pictures](../../../docs/rust-plan/16-flying-better/06-the-displays.md),
+`displays/mockup.html`), closely (the owner, 2026-12-23: "Build them in the game, and respect closely the mockups"). **Not its job**: the edge and what is always on the glass ([the HUD](the-jumpers-hud.md));
+their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and changed ([screens](screens.md), the Controls page); dialling: the DHD aboard does it by hand
+(the owner, 2026-12-23), no display dials nor lists worlds to dial.
 
 ## Owns
 
-- `desk/src/hud_display.rs`
-- `desk/src/hud_rows.rs`
-- `desk/src/hud_land.rs`
+- `desk/src/displays.rs`, `desk/src/displays/asked.rs`, `desk/src/displays/called.rs`, `desk/src/displays/hand.rs`
+- `desk/src/displays/sheet.rs`, `desk/src/displays/ring.rs`, `desk/src/displays/small.rs`
+- `desk/src/displays/go.rs`, `desk/src/displays/go/laid.rs`, `desk/src/displays/marks.rs`, `desk/src/displays/heights.rs`
+- `desk/src/displays/ship.rs`, `desk/src/displays/under.rs`, `desk/src/displays/ahead.rs`, `desk/src/displays/globe.rs`
+- `desk/src/displays/clear.rs`, `desk/src/displays/point.rs`, `desk/src/hud_land.rs`
+- `forms/src/jumper/lit.rs`
 
-**Door**: `desk::hud_display`: `Displays` (`call`, `next`, `point`, `by_itself`, `lay`, `hurry`; `mode`, `out`, `kept`, `rows`), `Shown` (`title`,
-`called`), `calls`, `Row` (`of`; `bars`), `Kind` (`Bars`), `BARS`, `To`, `Kept`, `SOON`; `desk::hud_rows`: `rows`, `Told`; `desk::hud_land`: `Facts` (`of`),
-`Now`, `rows`, `cover_name` (THE LAND's own rows).
+**Door**: `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
+`Glass`, `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, and for the tests
+`hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `sheet::Sheet`, `sheet::Rest`, `small::Small` (their solids),
+`go::State`, `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `under::State`, `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
+`point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`.
 
-Door sum: `81225c4b`
+Door sum: `00000000`
 
 ## In and out
 
-In: the display key at the controls (the address book's, H, while the HUD is up: `Flown::hud_call`), the use key held (F: `Flown::hud_cursor`, the
-window then frees the mouse and tells where it is, `hud_pointer`), the mode, its path in space, the land's places, the sky's bodies, the rail on the
-window. Out: marks; the target kept, marked gold as a destination ([places](the-jumpers-hud-places.md)); the hints (`Flown::hud_keys`).
+In: what their bindings asked (`controls::Shown`), the cursor (the use key held), the flight (`Flown::of`), the gate's chevrons and how long it stays open (`Gated::dial`), the land's
+places and the sky's bodies ([places](the-jumpers-hud-places.md)), the land itself (`Ground`, on the jobs' threads), its path in space ([in space](the-jumpers-hud-space.md)), the relief it
+hovers over ([the HUD](the-jumpers-hud.md)). Out: marks on the glass; its solids' picture; the jumper's own buttons pressed (power, lights, ramp), for the controls' next beat; one's own
+marks, in `rust/marks.txt`.
 
 ## How it is built
 
-**Called** (`Displays::call`): the mode's displays in turn, then put away: hover and flight THE LAND then SYSTEM, space ORBIT then SYSTEM; a display
-the mode does not call is put away. **Coming out**: the rail lit where it leaves (0.25 s), its tab and spine (to 0.5 s), its rows. Its tab is raised
-off the rail 2.8 m up the glass (its reckoning), its name underlined gold, what the key brings next faintly after it; its spine runs along the pillar
-64 points in; each row's words begin 34 points past the spine where it is, following it down, its arrows 200 points past where it is farthest in;
-under them a faint pane, its near side along the spine, its edges soft and past their words (`Painter::pane_piece`, in pieces 16 points high): 22 % over
-sky (the owner: "more faint, more subtle"), up to 2.3 times that as what is behind it is land, sunlit leaves being bright and busy; one answer for the
-whole pane, asked of the frame's depth at 96 places (`landBehind_`, `hud_corners.wgsl`). Where it was laid is kept (`took`): no dock goes under it.
+**On the mockup's own sheet** (`sheet.rs`): its picture, 1,584 by 861 points, pinned to the plane of the rail as the mockup's eye saw it: what is drawn at a point of the mockup is there
+on the glass, and leans and turns with it; from the co-pilot's seat, turned about. All of them are drawn through `Hand`, whose lines, words, marks and icons are the mockup's (`hand.rs`).
 
-**Rows** (`hud_rows.rs`): ORBIT its apoapsis and periapsis (amber, "under the ground", where its path comes down to it; not as it leaves for good), how fast at the lowest it comes (as the stars see
-it), and where it meets the ground and how soon, to pick; SYSTEM the system's bodies nearest first, six at most; THE LAND its places nearest the jumper
-within 2,000 km, three, each with its fact; with its own rows first (`hud_land.rs`, phase 7): what covers the ground under it (the cover that has
-the most of it, or the sea), its air there (hPa at that ground, the pull in g, its haze), its rock and climate (rain a year, summers' warmth), the
-ground ahead over 20 km against its height (a bar a km, each its share of the way from the lowest up to it, amber higher), the river nearest under it on
-the map (the most flow within two cells where it flows on, which way, of eight, as the chart's compass has it), then one place, not a river's mouth. A pick: a node on the spine, its line to an arrow, its name over the line,
-its fact and how far under it.
+**Called** (`called.rs`): each has one value, 0 to 1, that goes to where it is asked from where it is, 0.2 s all the way. Their key tapped puts all away or brings the last ones back, one that
+tells of something wrong first; held 0.2 s, the ring (`ring.rs`): pushed towards one (mouse, stick, arrows) it is out at once, let go it stays, back to the middle all is as it was. Two out at the
+most. A binding of its own for each too, unset till the player sets it.
 
-**Picked**: the use key held with a display out frees the cursor; a row under it is lit, its line runs on dashed to its place on the glass; let go there,
-its place (or body) is kept as the target, gold, docked when out of sight, again to let it go. **By itself**: where the path meets the ground within
-3 min, the rail flashes amber where the orbit's leaves, 1.5 s, then it comes out; put away by the key, it waits till the path no longer does.
-**Put away**: 10 s after it was last looked at (its middle within 15 % of the window's width of the view's) or used, it fades over 1 s.
+**In light** (`small.rs`, drawn by [the HUD](the-jumpers-hud.md)'s `draw::solids`): the jumper, the gate, a piece of land, a world, drawn by the card into a picture of their own (4 samples, a depth), in three corners of it
+(`Room`), then laid as a mark; formed by a line of light in 0.45 s, the words not waiting for it. The jumper is the game's own, cut down and its edges found (`lit.rs`).
+
+**Where to go** (`go.rs`): the Stargate, one's own marks, the 24 nearest of the land's places, the 32 nearest of the sky's bodies; eight rows shown, faded where there is more; the icons over it
+keep a part of them. The row in hand is large, its fact and its time there, and seen in small: the gate with its chevrons, a world, the land itself there (`heights.rs`, 96 by 96 heights). Picked,
+it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room.
+
+**The jumper** (`ship.rs`): its power, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
+
+**What is under it** (`under.rs`): in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), the way across it,
+what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of. In space the
+world as a ball, its own land and seas, the path over it to scale (`globe.rs`). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it (`clear.rs`:
+40 of 361 tried a frame, by the landing's own rule), one taken and guided to.
+
+**Pointed at** (`point.rs`): flying, the cursor on the land: how far, how high, what covers it; a click marks it. The way is followed to the ground by a job, on the land's true heights.
 
 ## What is modular
 
-Another display: a `Shown`, its place in `calls`, its rows in `hud_rows::rows`.
+Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/laid.rs`. Another solid: a `Form` given in `Small::ready`. Another part of the jumper: `ship::NAMES`. What is wrong: `wrong` in `displays.rs`.
 
 ## What must hold
 
-- The key brings each display in turn, `the_key_brings_each_display_in_turn`; the orbit's comes by itself once the rail warned, not again till the path
-  changed, `the_orbit_s_comes_by_itself_when_the_ground_is_near`; a row let go over is kept, again no longer, `a_row_let_go_over_is_kept_as_the_target`;
-  not looked at, put away, `a_display_not_looked_at_is_put_away`; it warns of the ground only where the path meets it,
-  `it_warns_of_the_ground_only_where_it_comes_to_it`.
-- From the seat: the land's display called in flight, its rows; the orbit's out by itself in space: `it_shows_from_the_pilot_s_seat_in_each_mode`.
+- Its key brings them back and turns half way without a jump, `its_key_brings_them_back_and_turns_half_way`; two at the most, `a_third_puts_the_oldest_away`; the ring shows one and keeps
+  it, `the_ring_shows_one_and_keeps_it`; what is wrong comes first, `what_is_wrong_comes_first`, told by its own display, `what_is_wrong_is_told_by_its_display`.
+- They are asked by their bindings, whatever these are, `the_displays_are_asked_by_their_bindings`, `a_way_held_goes_on_by_itself`, `the_ring_is_pushed_by_what_turns_it`; what is asked reaches the
+  one in hand, `what_is_asked_reaches_the_one_in_hand`.
+- The mockup's points lie where it has them, from either seat, `the_mockup_s_points_lie_where_it_has_them_on_the_glass`.
+- The list holds still and shows the row in hand, `the_row_in_hand_is_always_shown`, `the_wheel_moves_the_list_under_the_cursor`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
+- The ground ahead is met where the way goes, `the_ground_ahead_is_met_where_the_way_goes`; the land pointed at, where the cursor's way meets it, `the_land_is_met_where_the_way_goes`.
+- The clear places are where it may set down, `the_clear_places_are_the_nearest_and_apart`; one is guided to until let go, `one_is_guided_to_until_let_go`.
+- No frame of them asks for memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; seen from the seat in each mode, `it_shows_from_the_pilot_s_seat_in_each_mode`.
 
 ## Why so
 
-H and F as the second round has them: at the controls the address book is not what one reaches for, and F does nothing while seated. The cursor only
-while F is held, so the view is never left without the mouse.
+Three, each one thing asked while flying, in place of three that shared their rows (the first ones, 2026-12-22). The solids by the card and not by lines: a jumper's 10,000 faces or a land's 25,000
+points are too many to lay by hand each frame, and hide what is behind them. The land read by jobs: a height may ask for a square of the land that is not made yet.
 
 ## Cost
 
-Its rows made each frame into a list kept; a few dozen marks.
+Room made once: the solids' picture (three corners, 4 samples), 131,072 heights (1 MB), the jobs' own readers of the land (some 6 MB each). A frame: not timed yet.
 
 ## State
 
-Written on 2026-12-22 (the owner: "Finish the HUD plan"). Seen in pictures by `desk/tests/hud.rs`. Not yet: the orbit's sketch of the second round;
-the dimmer of the holo displays (the cockpit's dimmers cannot be turned in the Rust game yet: `hud_seen` waits for them); the cursor tried by hand.
+Written on 2026-12-23. The mockup's soft glow of the whole HUD on itself is left out: each mark has its own light round it.

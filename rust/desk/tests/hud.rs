@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use base::jobs::Pool;
 use desk::card::Card;
+use desk::controls::Act;
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
@@ -105,21 +106,35 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
     (hover, hovered)
 }
 
-/// The display key at the controls: the land's display out of the pillar, its rows (`out/hud-flight-land.rgba`); then the system's, then put away.
+/// The displays' own keys at the controls: where to go out of the pillar, its rows (`out/hud-flight-go.rgba`), a row picked, which puts it away; the jumper's own with it
+/// (`-ship`); all of them put away by the one key, and back.
 fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
-    assert!(f.hud_call(), "the HUD's key at the controls");
+    let out = |f: &Flown| f.hud_out().map(|v| v > 0.99);
+    f.hud_act(Act::One(0));
     f.hud_hurry(1.0);
-    // (The cursor out in a corner, over no row: the display used, kept out however long the land takes to load.)
-    f.hud_pointer(Some([1.0, 1.0]));
-    pictured(card, pool, (f, s), "flight-land");
-    let land = f.hud_display();
-    println!("in flight, its display out: {land:?}");
-    assert!(land.is_some_and(|(t, rows)| t == "THE LAND" && rows > 0), "the land's display, its rows");
-    f.hud_pointer(None);
-    f.hud_call();
-    assert_eq!(f.hud_display().map(|d| d.0), Some("SYSTEM"));
-    f.hud_call();
-    assert_eq!(f.hud_display(), None, "put away");
+    pictured(card, pool, (f, s), "flight-go");
+    let (rows, first, _) = f.hud_list();
+    println!("in flight, where to go: {rows} rows, {first:?} in hand; laid in {:?}", f.hud_took());
+    assert!(rows > 8 && first == Some("Stargate") && out(f) == [true, false, false], "the list, the gate first");
+    f.hud_act(Act::Down);
+    f.hud_act(Act::One(1));
+    f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "flight-ship");
+    println!("both displays out: {:?}, laid in {:?}", f.hud_out(), f.hud_took());
+    assert_eq!(out(f), [true, true, false], "two out");
+    for there in [[false; 3], [true, true, false]] {
+        // (Tapped: let go before the ring comes.)
+        f.hud_act(Act::Key(true));
+        f.hud_act(Act::Key(false));
+        f.hud_hurry(1.0);
+        pictured(card, pool, (f, s), "flight-ship");
+        assert_eq!(out(f), there, "its key tapped");
+    }
+    f.hud_act(Act::One(1));
+    f.hud_act(Act::Do);
+    f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "flight");
+    assert_eq!(out(f), [false; 3], "a place picked, the list gone by itself");
 }
 
 /// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon
@@ -188,23 +203,19 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, -0.6, 0.0], throttle: 0.2, ..sat });
     }
     assert!(f.ship.as_ref().unwrap().flying.space.is_some(), "in space mode after {k} beats");
-    // (The cursor out in a corner, over no row, from here on: a display that comes out used, however long the land takes to load.)
-    f.hud_pointer(Some([1.0, 1.0]));
     let space = pictured(&card, &pool, (&mut f, &mut s), "space");
     // (Climbing out on a path that falls back: where it meets the ground known, ahead of it, while it is still high.)
     let (meets, apses) = f.hud_path().expect("its path in space");
     let high = f.ship.as_ref().unwrap().flying.ship.at[1];
     println!("in space at {high:.0} m: its path meets the ground in {meets:?} s, its highest and lowest {apses:?} m");
     assert!(meets.is_some_and(|t| t > 0.0) && apses[1] < 0.0 && high > 0.0, "a path into the ground marked before it gets there");
-    // (Its path meeting the ground within 3 min, the orbit's display comes out by itself once the rail has warned.)
-    f.hud_hurry(2.0);
-    pictured(&card, &pool, (&mut f, &mut s), "space-orbit");
+    // (Its path coming down is warned of; no display comes out by itself: its key brings it. The list has the sky's bodies.)
+    assert_eq!(f.hud_out(), [0.0; 3], "none by itself");
+    f.hud_act(Act::One(0));
     f.hud_hurry(1.0);
-    pictured(&card, &pool, (&mut f, &mut s), "space-orbit");
-    f.hud_pointer(None);
-    let orbit = f.hud_display();
-    println!("in space, its display out by itself: {orbit:?}");
-    assert!(orbit.is_some_and(|(t, rows)| t == "ORBIT" && rows >= 4), "the orbit's display, by itself");
+    pictured(&card, &pool, (&mut f, &mut s), "space-go");
+    println!("in space, where to go: {:?}, laid in {:?}", f.hud_list(), f.hud_took());
+    f.hud_act(Act::One(0));
     println!("marks laid: hover {hover}, flight {flight}, space {space} (space mode after {k} beats)");
     assert!(hover > 100 && flight > 100 && space > 100, "laid: {hover} {flight} {space}");
     f.step(&Asked { does: POWER, ..sat });

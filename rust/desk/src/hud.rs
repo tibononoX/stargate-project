@@ -11,56 +11,23 @@ use sim::views::ways_in;
 
 use crate::card::Card;
 use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
+pub use crate::hud_lens::{Lens, Pane};
 use crate::hud_modes::{ByMode, Land};
 use crate::hud_painter::Painter;
 
 /// The second round's pictures' pixels a radian (1,584 px wide at 91.5°): a point of theirs, so much of a radian here.
 pub const POINTS: f64 = 771.0;
-/// The letters' sizes, points: figures; their units; what is said in the tab and under the height; small words; the smallest; a display's heading.
-pub const SIZES: [f64; 6] = [17.0, 12.0, 11.5, 11.0, 10.5, 15.0];
+/// The letters' sizes, points: figures; their units; what is said in the tab and under the height; small words; the smallest; a display's heading; then
+/// the third round's displays': a row in hand, its time there, a warning, a row.
+pub const SIZES: [f64; 10] = [17.0, 12.0, 11.5, 11.0, 10.5, 15.0, 16.0, 14.0, 13.0, 12.5];
 /// How deep in the face the pane is: its plane, m off the face (`forms::jumper::windshield`); where the frame's face round it is, out of which its
 /// opening's wall goes down to the pane (the windshield's `UP` over the face it is sunk in).
 const DEEP: f64 = -SUNK - PANE;
 const RIM: f64 = 0.03 - SUNK;
+/// The sun so far under the level (its sine), it is day no more.
+const DUSK: f64 = -0.05;
 /// Under this speed, m/s, where it goes is not said.
 const STILL: f64 = 1.0;
-
-/// How the eye sees a frame: where it is on the chart, its axes there (right, up, back), its pixels a radian, the window (px).
-#[derive(Clone, Copy, Debug)]
-pub struct Lens {
-    pub eye: [f64; 3],
-    pub axes: [[f64; 3]; 3],
-    pub focal: f64,
-    pub size: [f64; 2],
-}
-impl Lens {
-    /// A way (on the chart) in the eye's frame: right, up, ahead.
-    pub fn turned(&self, d: [f64; 3]) -> [f64; 3] {
-        let [r, u, b] = self.axes;
-        [dot(r, d), dot(u, d), -dot(b, d)]
-    }
-    /// Where a place of the eye's frame falls on the window, px from its top left; none, behind it.
-    pub fn on_window(&self, e: [f64; 3]) -> Option<[f64; 2]> {
-        (e[2] > 1e-6).then(|| [0.5 * self.size[0] + self.focal * e[0] / e[2], 0.5 * self.size[1] - self.focal * e[1] / e[2]])
-    }
-    /// Where a way at infinity (on the chart) falls: as the view's turn alone puts it, whatever the eye's place.
-    pub fn way(&self, d: [f64; 3]) -> Option<[f64; 2]> {
-        self.on_window(self.turned(d))
-    }
-}
-/// The pane's plane in the eye's frame (m): where the glass's reckoning begins, its ways across and up it.
-#[derive(Clone, Copy, Debug)]
-pub struct Pane {
-    pub origin: [f64; 3],
-    pub across: [f64; 3],
-    pub up: [f64; 3],
-}
-impl Pane {
-    /// A place of the glass's reckoning (across, up; m) in the eye's frame.
-    pub fn at(&self, [x, v]: [f64; 2]) -> [f64; 3] {
-        [0, 1, 2].map(|k| self.origin[k] + x * self.across[k] + v * self.up[k])
-    }
-}
 
 /// What it keeps from frame to frame: its painter and its marks; the glass's outline on its own reckoning; the pane's plane in the jumper's own frame
 /// (where that reckoning begins, its ways across and up), and the frame's face's round it; the rail for a seat on either side; what the letters were
@@ -77,9 +44,11 @@ pub struct Hud {
     line: Vec<[f64; 2]>,
     fades: Vec<f32>,
     modes: ByMode,
+    /// The displays called out of the rail (`displays.rs`).
+    pub displays: crate::displays::Displays,
     took: std::time::Duration,
     /// Laid this frame: at the controls, its power up.
-    up: bool,
+    pub(crate) up: bool,
 }
 impl Default for Hud {
     fn default() -> Hud {
@@ -103,6 +72,7 @@ impl Default for Hud {
             line: Vec::with_capacity(most),
             fades: Vec::with_capacity(most),
             modes: ByMode::default(),
+            displays: Default::default(),
             took: std::time::Duration::ZERO,
             up: false,
         }
@@ -111,13 +81,15 @@ impl Default for Hud {
 
 impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down, not from the chase view.
-    pub(crate) fn hud_beat(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
+    pub(crate) fn hud_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
         let started = std::time::Instant::now();
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
         let shown = !self.bare && self.seated && self.chased.is_none() && self.pilots();
         let Some(p) = self.ship.as_ref().filter(|p| shown && p.flying.ship.drive > 0.002) else {
             self.hud.painter.marks.clear();
             self.hud.up = false;
+            self.hud.displays.let_go();
+            self.controls.displays.take();
             self.hud.took = started.elapsed();
             scene.hud_told(&card.queue, &Block::default(), &[]);
             return Ok(());
@@ -139,7 +111,7 @@ impl crate::flown::Flown {
             scene.hud_put((&card.device, &card.queue), &l.picture, l.size, &h.outline)?;
         }
         let [ex, ez] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let lens = Lens { eye: [ex, self.at.y, ez], axes: crate::dhd_hand::view_axes(&self.at), focal, size: [f64::from(size[0]), f64::from(size[1])] };
+        let lens = Lens::of([ex, self.at.y, ez], &self.at, focal, size.map(f64::from));
         let turn = matrix_of(b.q);
         let seen = |[o, a, u]: [[f64; 3]; 3]| Pane {
             origin: lens.turned(sub(add(b.at, out_of(&turn, o)), lens.eye)),
@@ -152,11 +124,27 @@ impl crate::flown::Flown {
         let flight = flight_of(p, self.controls.throttle(), self.over.radius(), self.over.under.sea());
         let rail = &h.rails[usize::from(across < 0.0)];
         h.painter.begin(unit);
+        // (The displays: what was asked of them, and what they darken, before all else is laid.)
+        let day = dot(self.at.up, self.over.light.hour.heavens.sun) > DUSK;
+        let ramp = self.boarding.as_ref().map_or([0.0; 2], |b| b.goes()[0]);
+        let dial = self.gated.as_ref().map_or_else(Default::default, |g| g.dial(self.when.played));
+        let meets = [h.displays.under.meets(), h.modes.path.and_then(|p| p.meets).map(|m| m.after)];
+        let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp), (self.over.under.sea(), day), meets, dial);
+        let glass = crate::displays::Glass { lens: &lens, rim: &rim, rail };
+        let asked = self.controls.displays.take();
+        h.displays.begun(&mut h.painter, &glass, h.rim, &h.rails, &told, &asked);
+        self.controls.presses |= core::mem::take(&mut h.displays.presses);
+        let from = h.painter.marks.len();
         let mut laid = Laid { lens: &lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
         let edged = edge(&mut h.painter, &mut laid, &flight);
         let under = &self.over.under;
         let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea() };
-        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, &self.over));
+        let world = h.painter.marks.len();
+        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));
+        if h.displays.ready && h.displays.small.any() {
+            scene.solids_sized(&card.device, h.displays.small.size())?;
+            h.displays.small.told(&card.queue, scene);
+        }
         // (The hologram's own picture, drawn first in the frame: its pass's.)
         if let Some(pic) = h.modes.pictured() {
             scene.holo_sized(&card.device, pic.size)?;
@@ -200,37 +188,6 @@ impl crate::flown::Flown {
     /// highest and lowest over the ground (m).
     pub fn hud_path(&self) -> Option<(Option<f64>, [f64; 2])> {
         self.hud.modes.path.map(|p| (p.meets.map(|m| m.after), p.apses))
-    }
-    /// The display key, at the controls with the HUD up: the next display out, or them put away; false where the HUD is not up (the key is then the
-    /// address book's).
-    pub fn hud_call(&mut self) -> bool {
-        if self.hud.up {
-            let d = &mut self.hud.modes.displays;
-            d.call(d.mode.unwrap_or(Mode::Hover));
-        }
-        self.hud.up
-    }
-    /// For its hints, the HUD up: what the display key brings next, and whether a display is out (the cursor on the use key held).
-    pub fn hud_keys(&self) -> Option<(&'static str, bool)> {
-        let d = &self.hud.modes.displays;
-        self.hud.up.then(|| (d.next(d.mode.unwrap_or(Mode::Hover)).map_or("Put the display away", |s| s.called()), d.out.is_some()))
-    }
-    /// Whether the cursor is out: the use key held at the controls, a display out.
-    pub fn hud_cursor(&self) -> bool {
-        self.hud.up && self.hud.modes.displays.out.is_some() && self.controls.using()
-    }
-    /// Where the cursor is (window px; none: not out).
-    pub fn hud_pointer(&mut self, at: Option<[f64; 2]>) {
-        self.hud.modes.displays.point(at);
-    }
-    /// The display out (its title), and how many rows it has this frame.
-    pub fn hud_display(&self) -> Option<(&'static str, usize)> {
-        let d = &self.hud.modes.displays;
-        d.out.map(|s| (s.title(), d.rows.len()))
-    }
-    /// For the tests' pictures: the displays' time put ahead (s).
-    pub fn hud_hurry(&mut self, s: f64) {
-        self.hud.modes.displays.hurry(s);
     }
     /// How many places of the land its world has for it (`hud_places.rs`).
     pub fn hud_places(&self) -> usize {
@@ -302,6 +259,11 @@ pub(crate) fn seated() -> (Lens, Pane, Vec<[f32; 2]>) {
     let (lens, rim) = seated_at(1.0);
     (lens, rim, Hud::default().outline)
 }
+/// The plane the rail is on, in the jumper's own frame: where the glass's reckoning begins, its ways across and up it.
+#[cfg(test)]
+pub(crate) fn plane_of_the_rail() -> [[f64; 3]; 3] {
+    Hud::default().rim
+}
 /// The same from the seat on that side (1 the pilot's, -1 the co-pilot's), the outline left out.
 #[cfg(test)]
 pub(crate) fn seated_at(side: f64) -> (Lens, Pane) {
@@ -309,7 +271,7 @@ pub(crate) fn seated_at(side: f64) -> (Lens, Pane) {
     let turn = matrix_of([1.0, 0.0, 0.0, 0.0]);
     let eye = [0.56 * side, 1.499, 1.589];
     let at = world::moment::At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch: 0.15, roll: 0.0 };
-    let lens = Lens { eye, axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0] };
+    let lens = Lens::of(eye, &at, 771.0, [1584.0, 861.0]);
     let rim = Pane { origin: lens.turned(sub(out_of(&turn, hud.rim[0]), eye)), across: lens.turned(out_of(&turn, hud.rim[1])), up: lens.turned(out_of(&turn, hud.rim[2])) };
     (lens, rim)
 }
@@ -319,27 +281,6 @@ mod tests {
     use super::*;
     use crate::hud_edge::Flight;
     use world::moment::At;
-
-    /// A way at infinity falls where the frame's own matrix (`packet::eye::see`) puts it, however the eye is turned: what marks the world stays on it.
-    #[test]
-    fn a_way_at_infinity_falls_where_the_frame_puts_it() {
-        let (w, h, wide) = (1584.0f64, 861.0f64, 1.02f32);
-        for (yaw, pitch, roll) in [(0.0, 0.0, 0.0), (2.5, -0.3, 0.2), (-1.0, 0.6, -0.4)] {
-            let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw, pitch, roll };
-            let lens = Lens { eye: [120.0, 30.0, -4000.0], axes: crate::dhd_hand::view_axes(&at), focal: w / (2.0 * f64::from(wide)), size: [w, h] };
-            let see = packet::eye::see(&packet::Eye { yaw: yaw as f32, pitch: pitch as f32, roll: roll as f32, at: [0.0; 3], wide }, (h / w) as f32);
-            for d in [[0.2, -0.1, -1.0], [-0.5, 0.3, -0.8], [0.9, 0.05, -0.4], [0.0, 0.0, 1.0]] {
-                let c = [0, 1, 3].map(|r| (0..3).map(|k| f64::from(see[4 * k + r]) * d[k]).sum::<f64>());
-                match lens.way(d) {
-                    Some(p) => {
-                        let q = [0.5 * w * (1.0 + c[0] / c[2]), 0.5 * h * (1.0 - c[1] / c[2])];
-                        assert!((p[0] - q[0]).abs() < 0.05 && (p[1] - q[1]).abs() < 0.05, "{d:?} turned {yaw} {pitch} {roll}: {p:?}, the frame's {q:?}");
-                    }
-                    None => assert!(c[2] <= 1e-6, "{d:?} is ahead"),
-                }
-            }
-        }
-    }
 
     /// From the pilot's seat (and the co-pilot's) of a jumper, looking ahead, down at the sill and round, every line of its edge lies on the glass:
     /// where its way from the eye meets the pane, inside the glass's outline, never off it nor over the frame.
@@ -403,7 +344,7 @@ mod tests {
                     let turn = matrix_of([(0.5 * roll).cos(), 0.0, 0.0, (0.5 * roll).sin()]);
                     let eye = out_of(&turn, [0.56 * side, 1.499, 1.589]);
                     let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch, roll };
-                    let lens = Lens { eye, axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0] };
+                    let lens = Lens::of(eye, &at, 771.0, [1584.0, 861.0]);
                     let seen = |[o, a, u]: [[f64; 3]; 3]| Pane {
                         origin: lens.turned(sub(out_of(&turn, o), eye)),
                         across: lens.turned(out_of(&turn, a)),

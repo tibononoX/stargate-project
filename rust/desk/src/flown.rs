@@ -339,6 +339,7 @@ impl Flown {
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {
         self.controls.let_go();
+        self.hud.displays.let_go();
     }
     /// Its world's time, ms.
     pub fn now(&self) -> f64 {
@@ -510,7 +511,7 @@ impl Flown {
             }
         }
         let part = (&"the HUD", Instant::now());
-        self.hud_beat(card, scene)?;
+        self.hud_beat(card, pool, scene)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         Ok(there)
     }

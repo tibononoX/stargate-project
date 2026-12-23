@@ -54,6 +54,33 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   } else if (m3.x < 2.5) {
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
+  } else if (m3.x > 10.5) {
+    // (The light a display throws: as far across and up as it goes about its middle.)
+    local = s * 2.0 - 1.0;
+    px = m0.xy + local * m0.zw;
+  } else if (m3.x > 9.5) {
+    // (A pane's piece: its first corner, the one across from it, those under them; its colour's place holds the whole pane's sides and how dark it is.)
+    let sides = hudMarks[4u * i + 2u];
+    px = mix(mix(m0.xy, m0.zw, s.x), mix(m1.xy, m1.zw, s.x), s.y);
+    local = s;
+    darker = mix(1.0, OVER_LAND_, landBehind_(vec4f(sides.x, m0.y - m3.z, sides.y, m0.y + m3.w)));
+  } else if (m3.x > 8.5) {
+    // (A letter drawn larger or smaller than it was made: its box on the window, and in its picture.)
+    px = m0.xy + s * m0.zw;
+    local = m1.xy + s * m1.zw;
+  } else if (m3.x > 7.5) {
+    // (A ring: as far round its middle as its light goes.)
+    let out = m0.z + m0.w + max(m1.y, 2.0 * m1.x) + 2.0;
+    px = m0.xy + (s * 2.0 - 1.0) * out;
+    local = px - m0.xy;
+  } else if (m3.x > 6.5) {
+    // (A piece that fades across: its first corner, the one across from it, those under them.)
+    px = mix(mix(m0.xy, m0.zw, s.x), mix(m1.xy, m1.zw, s.x), s.y);
+    local = s;
+  } else if (m3.x > 5.5) {
+    // (A corner of the solids' picture: from its near corner in that picture to its far one.)
+    px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
+    local = mix(m3.zw, m1.zw, s);
   } else {
     // (Its top left, its top right, its bottom left; how far into the picture its far corner is; a pane's, how wide and high it is, px.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
@@ -73,5 +100,7 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   let plate = vec2f(dot(off, hud.across.xyz), dot(off, hud.up.xyz));
   // (The pictures' first row is their lowest: `placed` in piece.wgsl.)
   let ndc = vec2f(px.x / hud.window.x * 2.0 - 1.0, px.y / hud.window.y * 2.0 - 1.0);
-  return HudSeen(vec4f(ndc * far, 0.05, far), local, plate, i, darker);
+  // (The light thrown on the cabin is over it: nothing is nearer than 6 cm.)
+  let deep = select(far, 0.06, m3.x > 10.5);
+  return HudSeen(vec4f(ndc * deep, 0.05, deep), local, plate, i, darker);
 }

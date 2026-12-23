@@ -1,6 +1,6 @@
 //! The HUD's edge (rust/docs/systems/the-jumpers-hud.md, phase 1; the second round's `rail`, `figures`, `nose`, `going` in
-//! docs/jumper-plan/14-hud/edge.html): a lit line in the frame along the pillar and the stepped sill, doubled and notched, its node at their corner; the
-//! mode in a raised notch of the sill with the throttle; speed and height in another past the nose's; where it goes, at infinity. In the second round's
+//! docs/jumper-plan/14-hud/edge.html): a lit line in the frame along the pillar and the stepped sill, doubled, straight along the glass's rim, its node at
+//! their corner; the mode in a raised tab of the sill with the throttle; speed and height in another past the nose's; where it goes, at infinity. In the second round's
 //! points (`Painter::unit` of them a pixel), laid each frame from where the glass's edge falls on the window.
 use crate::hud::{Lens, Pane};
 use crate::hud_painter::{Align, BLUE, CYAN, GOLD, Ink, LIGHT, PALE, Painter, Pen, Words, height, speed};
@@ -175,27 +175,6 @@ pub(crate) fn inward(on: &[Option<[f64; 2]>], k: usize, sign: f64) -> Option<[f6
     }
 }
 
-/// A notch of the rail: where along it (m), how wide (m), how far it stands into the glass (points), how long its ends slope (m).
-struct Notch {
-    at: f64,
-    wide: f64,
-    high: f64,
-    slope: f64,
-}
-fn bump(notches: &[Notch], s: f64) -> f64 {
-    notches.iter().fold(0.0, |v, n| {
-        let (a, half) = ((s - n.at).abs(), 0.5 * n.wide);
-        let h = if a <= half {
-            n.high
-        } else if a < half + n.slope {
-            n.high * (1.0 - (a - half) / n.slope)
-        } else {
-            0.0
-        };
-        v.max(h)
-    })
-}
-
 /// A tab of the sill, raised over it for words: from where to where along the rail (m); how far up the glass its foot is (m, its reckoning), the
 /// highest the sill comes under it: the tab is level though the sill steps down or up under its words (the owner, 2026-12-23, of the line that went
 /// through them: "Fix all nine"); where its two ends come down to the rail's line.
@@ -232,9 +211,9 @@ impl Tab {
     }
 }
 
-/// One of the rail's lines, so far into the glass (points; the notches added, over the tabs), from and to where along it (m), each piece as faded as
-/// `fade` says there; broken where it leaves the window.
-fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, notches, tabs): (f64, f64, &[Notch], &[Tab]), (from, to): (f64, f64), pen: &Pen, fade: &dyn Fn(f64) -> f32) {
+/// One of the rail's lines, so far into the glass (points; over the tabs), from and to where along it (m), each piece as faded as `fade` says there;
+/// broken where it leaves the window.
+fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, tabs): (f64, f64, &[Tab]), (from, to): (f64, f64), pen: &Pen, fade: &dyn Fn(f64) -> f32) {
     let u = p.unit;
     l.line.clear();
     l.fades.clear();
@@ -270,7 +249,7 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, notches, tabs): (f6
         }
         match (l.on[k], inward(l.on, k, sign)) {
             (Some(at), Some(n)) => {
-                let d = (into + bump(notches, s)) * u;
+                let d = into * u;
                 l.line.push([at[0] + n[0] * d, at[1] + n[1] * d]);
                 l.fades.push(fade(s));
             }
@@ -280,8 +259,9 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, notches, tabs): (f6
     flush(p, l.line, l.fades);
 }
 
-/// The rail: its outer line, lit, notched where the nose is, up the pillar, at the tabs and past the sill's middle; its inner line, thin, broken round
-/// the tabs and the nose's notch; its root, a node at the corner and a short third line up the pillar; the mode in the first tab, the throttle at its
+/// The rail: its outer line, lit, straight along the glass's edge (the owner, 2026-12-23: "Make the lines follow the windshield rim straight tho, avoid
+/// weird jumps like these": it had a notch before the eye and two up the pillar), raised over its tabs alone; its inner line, thin, broken round
+/// the tabs; its root, a node at the corner and a short third line up the pillar; the mode in the first tab, the throttle at its
 /// end (the tab long enough for both at 100 %); speed and height in the second, past the nose, as far as where the sill rises again. Which side of it the glass is on; the box speed and height take; that both tabs take.
 fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> (f64, Option<[f64; 4]>, Option<[f64; 4]>) {
     let Some(middle) = project(l) else { return (1.0, None, None) };
@@ -295,24 +275,19 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> (f64, Option<[f64; 4]>
     let x = |v: f64| r.side * v;
     let axis = r.at_across(l.across);
     let tabs = [Tab::of(r, [r.at_across(x(0.93)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.58).min(end - 0.1)])];
-    let notches = [
-        Notch { at: axis, wide: 0.026, high: 7.0, slope: 0.008 },
-        Notch { at: r.at_up(2.8), wide: 0.03, high: 5.0, slope: 0.008 },
-        Notch { at: r.at_up(2.3), wide: 0.022, high: 5.0, slope: 0.008 },
-    ];
     // (The outer line fades in up the pillar, from nothing at its top to whole a metre above the corner.)
     let top = r.at_up(3.3);
     let fade_in = move |s: f64| (((s - top) / (corner - 0.3 - top).max(0.1)).clamp(0.0, 1.0)) as f32;
     let outer = Pen::of(BLUE, 0.8, 1.8).glowing(2.4);
-    rail_line(p, l, (sign, 5.0, &notches, &tabs), (top, end), &outer, &fade_in);
+    rail_line(p, l, (sign, 5.0, &tabs), (top, end), &outer, &fade_in);
     let inner = Pen::of(LIGHT, 0.6, 1.0);
     let inner_in = move |s: f64| 0.6 * (((s - r.at_up(3.0)) / 0.5).clamp(0.0, 1.0)) as f32 + 0.4;
-    rail_line(p, l, (sign, 12.0, &[], &[]), (r.at_up(3.0), corner + 0.002), &inner, &inner_in);
+    rail_line(p, l, (sign, 12.0, &[]), (r.at_up(3.0), corner + 0.002), &inner, &inner_in);
     let whole = |_: f64| 1.0;
-    for (a, b) in [(corner + 0.002, tabs[0].foot[0]), (tabs[0].foot[1], axis - 0.04), (axis + 0.04, tabs[1].foot[0]), (tabs[1].foot[1], end)] {
-        rail_line(p, l, (sign, 12.0, &[], &[]), (a, b), &inner, &whole);
+    for (a, b) in [(corner + 0.002, tabs[0].foot[0]), (tabs[0].foot[1], tabs[1].foot[0]), (tabs[1].foot[1], end)] {
+        rail_line(p, l, (sign, 12.0, &[]), (a, b), &inner, &whole);
     }
-    rail_line(p, l, (sign, 19.0, &[], &[]), (corner - 0.09, corner - 0.005), &Pen::of(LIGHT, 0.45, 1.0), &whole);
+    rail_line(p, l, (sign, 19.0, &[]), (corner - 0.09, corner - 0.005), &Pen::of(LIGHT, 0.45, 1.0), &whole);
     if let (Some(c), Some(n)) = (l.on[r.corner], inward(l.on, r.corner, sign)) {
         let d = 5.0 * p.unit;
         p.diamond([c[0] + n[0] * d, c[1] + n[1] * d], 6.0, &Pen::of(LIGHT, 1.0, 1.0).glowing(3.0));

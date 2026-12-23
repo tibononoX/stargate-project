@@ -4,7 +4,7 @@
 
 What the jumper's glass shows the one at its controls, collimated: lit on the glass where the view through it ends, laid over the world as far as the eye
 sees, as the second round of its mockups shows it ([its research and mockups](../../../docs/jumper-plan/14-hud.md), `edge.html`). Its phases:
-[part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), 1 to 7 built, the polish begun: its edge, figures and marks; in flight, the horizon; in hover, the relief under it, what stands there and whether it may set down; [in space](the-jumpers-hud-space.md), where it goes; [places and destinations](the-jumpers-hud-places.md); [the displays](the-jumpers-hud-displays.md) it calls, the land's own facts in one. **Not its job**: the flight it tells of ([play](play.md)); the
+[part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), 1 to 7 built, the polish begun: its edge, figures and marks; in flight, the horizon; in hover, the relief under it, what stands there and whether it may set down; [in space](the-jumpers-hud-space.md), where it goes; [places and destinations](the-jumpers-hud-places.md); [the displays](the-jumpers-hud-displays.md) it is asked for. **Not its job**: the flight it tells of ([play](play.md)); the
 windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over the view ([screens](screens.md)).
 
 ## Owns
@@ -12,18 +12,21 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 - `draw/src/hud.rs`, `draw/shaders/hud.wgsl`, `draw/shaders/pass/hud_corners.wgsl`, `draw/shaders/pass/hud.wgsl`
 - `draw/src/holo.rs`, `draw/shaders/holo.wgsl`, `draw/shaders/pass/holo_flat_corners.wgsl`, `draw/shaders/pass/holo_flat.wgsl`
 - `draw/shaders/pass/holo_cards_corners.wgsl`, `draw/shaders/pass/holo_cards.wgsl`
-- `desk/src/hud.rs`, `desk/src/hud_edge.rs`, `desk/src/hud_flight.rs`, `desk/src/hud_modes.rs`, `desk/src/hud_painter.rs`
+- `draw/src/solids.rs`, `draw/shaders/solids.wgsl`, `draw/shaders/pass/solid.wgsl`, `draw/shaders/pass/solid_corners.wgsl`
+- `draw/shaders/pass/solid_land.wgsl`, `draw/shaders/pass/solid_land_corners.wgsl`, `draw/shaders/pass/solid_world.wgsl`, `draw/shaders/pass/solid_world_corners.wgsl`
+- `desk/src/hud.rs`, `desk/src/hud_lens.rs`, `desk/src/hud_edge.rs`, `desk/src/hud_flight.rs`, `desk/src/hud_modes.rs`, `desk/src/hud_painter.rs`
 - `desk/src/hud_relief.rs`, `desk/src/hud_stands.rs`, `desk/src/hud_holo.rs`, `desk/src/hud_pictured.rs`, `desk/src/hud_solids.rs`
 - `ui/src/letters.rs`, `desk/tests/hud.rs`
 
 **Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`,
 `CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
-`Scene::holo_sized`, `holo_size`, `holo_told`. `desk::hud`: `Lens` (`turned`, `on_window`, `way`), `Pane` (`at`), `Hud`, `POINTS`, `SIZES`;
+`Scene::holo_sized`, `holo_size`, `holo_told`. `draw::solids` (the displays' solids in their picture): `Solid`, `Part`, `Corner`, `Spot`, `Form`, `Mesh`, `Drawn`, `Solids`, `SAMPLES`, `MOST`, `PARTS_MOST`, `HIGHS_MOST`;
+`Scene::solids_put`, `solids_has`, `solids_sized`, `solids_size`, `solids_high`, `solids_told`. `desk::hud_lens`: `Lens` (`of`, `turned`, `on_window`, `way`), `Pane` (`at`), by `desk::hud` too; `desk::hud`: `Hud`, `POINTS`, `SIZES`;
 `Flown::hud_marks`, `hud_took`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, `seated_at`, the seats for tests. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
 `Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`.
 `desk::hud_modes`: `ByMode` (`lay`, `pictured`, `path`: its path in space, [in space](the-jumpers-hud-space.md); `places`), `Land` (what the land is read by, a frame).
 `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `stands_round`,
-`landing`), `Landing`, `KEPT`, `RADII`, `CELLS`, `READS`, `STEEP`. `desk::hud_holo`: `Shown`, `Kept` (`zoomed`), `View` (`of`, `own`, `chart`, `lift`, `at`, `eye`, `camera`, `unit`,
+`landing`), `Landing`, `KEPT`, `RADII`, `CELLS`, `READS`, `STEEP`. `desk::hud_holo`: `Shown`, `Kept` (`zoomed`; `wide`, `word`, `nearest`, `view`: as [the display under it](the-jumpers-hud-displays.md) asks), `View` (`of`, `own`, `chart`, `lift`, `at`, `eye`, `camera`, `unit`,
 `projected`, `window`, `seen`), `Sink` (`new`, `face`, `line`), `holo`, `SIDE`, `EASE`, `P3`, `add`, `sub`, `scale`, `dot`. `desk::hud_pictured`: `Pictured`
 (`begin`, `tree`, `told`, `mark`), `see`. `desk::hud_solids`: `stands`, `gate`, `jumper`, `THING`, `IN_ROOM`. `desk::hud_stands`: `Stands`, `Tree`,
 `Form` (`top`, `reach`, `reaches`), `Near` (`of`), `Room` (`holds`, `points`), `around`, `SHARES`, `LOW`, `LONG`, `WIDE`, `TALL`, `ROOM`, `HEADROOM`.
@@ -44,8 +47,8 @@ each frame; hovering, the hologram's own picture; the letters' picture, once a w
 ## How it is built
 
 **On the CPU, each frame** (`Flown::hud_beat`): from either pilot's seat, its power on (its brightness the power's ramp), from the frame's own eye. The
-rail (`Rail`: the near pillar, then the sill) is the glass's outline seen in the face's plane, laid a few pixels inward, notched at the axis and up the
-pillar (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each level on the highest of the sill under it though that steps: the mode and the throttle, speed and both heights past the axis; tabs and displays over faint soft panes. Where it goes (gold, in
+rail (`Rail`: the near pillar, then the sill) is the glass's outline seen in the face's plane, laid a few pixels inward, straight along the rim (the owner, 2026-12-23: no
+bump, no notch) (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each level on the highest of the sill under it though that steps: the mode and the throttle, speed and both heights past the axis; tabs and displays over faint soft panes. Where it goes (gold, in
 brackets; the nose unmarked) is a way at infinity (level part grown by `(R + h)/R`); figures written on the stack (`Words`); 771 px a radian.
 
 **In flight** (`hud_flight.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the heading and the
@@ -69,6 +72,8 @@ letter its box; a triangle its three. Each corner is put back onto the pane's pl
 outline is dropped (`hud.wgsl`), the cockpit's depth hides it where the frame is nearer. Letters: Chakra Petch semi-bold by egui's rasteriser, their 2 px edge the light round them. No dark edge: each mark lit in its own colour, its core laid over what is behind, the light round it added (the owner, 2026-12-22, of Elite Dangerous's).
 The hologram's picture (`holo.rs`, a pass of its own before the frame, as the sun's maps): the ground's depth and the solids (`holoflat`), then the trees
 by their pictures (`holocards`: a square turned to the eye, its picture the nearest of the 12 x 12, lit by its surface), laid as a mark, four pixels read.
+The displays' solids (`solids.rs`, a pass of its own before the frame too, only while one shows any): a form's faces and edges lit by where they are turned (`solid`), a mesh laid on heights kept on the
+card (`solidLand`), the world's own land on a ball (`solidWorld`), all behind a line of light that forms them; a corner of their picture is a mark of its own kind, as the hologram's is.
 
 ## What is modular
 
@@ -109,7 +114,7 @@ frames: 0.27 ms in flight, 0.42 with a display out, 0.37 in space; hovering 0.31
 
 ## State
 
-Phases 1 to 7 written on 2026-12-22 (the owner: "Alright start building it!", then "Finish the HUD plan"), and the polish begun: [each of the owner's notes](../../../docs/rust-plan/12-the-jumpers-hud/07-the-polish.md)
+The rail runs straight along the rim since 2026-12-23 (the owner: "Make the lines frollow the windshield rim straight tho, avoid weird jumps like these"). Phases 1 to 7 written on 2026-12-22 (the owner: "Alright start building it!", then "Finish the HUD plan"), and the polish begun: [each of the owner's notes](../../../docs/rust-plan/12-the-jumpers-hud/07-the-polish.md)
 on its pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861; world 3000 in hover, low and 31 m up, flight and space). It ends on the owner's OK from the pilot's seat, not given yet.
 Not yet: a slope's limit from the jumper's own rule; a lake's water on the relief, which shows its bed; the relief's outer edge missing a moment as its radius changes, its ground read
 again; what stands high flattened by the easing; letters upright, not slant on the glass; a mark may shimmer by a pixel at the dash's edge.

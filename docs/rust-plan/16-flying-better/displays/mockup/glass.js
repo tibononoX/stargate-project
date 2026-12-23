@@ -57,14 +57,14 @@
   const lit = (k, v, c = LIGHT) => { const t = clamp(v); if (t <= 0) return; const o = { op: 0.35 + 0.65 * Math.sin(Math.PI * clamp(t * 1.05)), glow: 8 }, e = soft(t);
     if (k === 'go') { const half = mix(4, 60, e), p = []; for (let y = 176 - half; y <= 176 + half; y += 6) p.push(offPillar(y, 5)); line(p, c, 2.8, o); }
     if (k === 'ship') { const half = mix(4, 78, e); line([[1281 - half * 0.6, 667 + half * 0.13], [1281, 667], [1281 + half, 667]], c, 2.8, o); }
-    if (k === 'under') line([[mix(792, 742, e), 676], [774, 676], [780, 669], [804, 669], [810, 676], [mix(792, 819, e), 676]], c, 2.8, o); };
+    if (k === 'under') line([[mix(792, 742, e), 676], [mix(792, 819, e), 676]], c, 2.8, o); };
   // Its title: a small tab, underlined gold. From where to where it is.
   const title = (x, y, s, to = 1) => { const w = wide(s, 12, 2.2) + 20, a = to > 0 ? x : x - w - 20; line([[a, y], [a + 10, y - 12], [a + 10 + w, y - 12], [a + 20 + w, y]], BLUE, 1.8); word(a + 20, y, s, { ls: 2.2 }); line([[a + 14, y + 5], [a + 14 + w, y + 5]], GOLD, 1, { op: 0.65, glow: 2 }); return [a, a + 20 + w]; };
 
   // The rail along the glass's edge and its two tabs' frames.
   const railFrame = () => {
     const out = []; for (let y = 30; y < 640; y += 6) out.push(offPillar(y, 5));
-    const tabs = [[454, 647], [553, 673], [572, 655], [730, 655], [742, 676], [774, 676], [780, 669], [804, 669], [810, 676], [813, 676], [819, 655], [1104, 655], [1126, 698], [1139, 698], [1280, 667], [1551, 667], [1559, 681], [1584, 681]];
+    const tabs = [[454, 647], [553, 673], [572, 655], [730, 655], [742, 676], [813, 676], [819, 655], [1104, 655], [1126, 698], [1139, 698], [1280, 667], [1551, 667], [1559, 681], [1584, 681]];
     line([...out, ...tabs], fading(BLUE, [0, 60], [0, 690], [[0, 0], [0.52, 0.82], [1, 0.85]]), 1.8);
     line([[458, 640], [548, 664]], LIGHT, 1, { op: 0.5, glow: 1 }); line([[1140, 690], [1281, 660], [1548, 660]], LIGHT, 1, { op: 0.45, glow: 1 });
     const inner = []; for (let y = 470; y < 638; y += 8) inner.push(offPillar(y, 12)); line(inner, fading(LIGHT, [0, 470], [0, 640], [[0, 0], [0.4, 0.5], [1, 0.5]]), 1, { glow: 1 });

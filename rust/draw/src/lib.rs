@@ -38,6 +38,7 @@ pub mod screens;
 pub mod shade;
 pub mod shafts;
 pub mod smooth;
+pub mod solids;
 pub mod sown;
 pub mod stones;
 pub mod tables;

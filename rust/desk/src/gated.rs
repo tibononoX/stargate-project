@@ -75,6 +75,13 @@ impl Gated {
         let w = crate::dialling::World::of(seed);
         (!w.address.is_empty()).then(|| Gated::new(GateSymbols { address: &w.address, poo: w.poo }))
     }
+    /// What it does, as the jumper's displays say it (`displays::go`): at `now`, its machine's clock, ms.
+    pub fn dial(&self, now: f64) -> crate::displays::go::Dial {
+        let Some(d) = &self.dialled else { return Default::default() };
+        let open = d.moves.is_some_and(|m| m.wormhole.is_some());
+        let left = d.machine.gate(d.here).and_then(|g| g.until).filter(|_| open).map(|t| ((t - now) / 1000.0).max(0.0));
+        crate::displays::go::Dial { lit: (self.doing.lit.max(0) as usize + usize::from(self.doing.lock_lit)).min(7), open, left }
+    }
     /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `in_view`: whether it
     /// is drawn (out of the view it still casts its shadow).
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<&Seen>, in_view: bool) {

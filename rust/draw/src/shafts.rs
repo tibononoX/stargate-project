@@ -23,6 +23,7 @@ pub const SCREEN: wgpu::BlendState = wgpu::BlendState {
 pub fn topology(base: &str, strip: bool) -> wgpu::PrimitiveTopology {
     match (base, strip) {
         ("sunseen", _) => wgpu::PrimitiveTopology::PointList,
+        ("solidEdges", _) => wgpu::PrimitiveTopology::LineList,
         (_, true) => wgpu::PrimitiveTopology::TriangleStrip,
         _ => wgpu::PrimitiveTopology::TriangleList,
     }

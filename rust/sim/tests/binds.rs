@@ -69,7 +69,7 @@ fn the_controls_are_read_as_today() {
         for (today, ours) in [(reals("asks"), asks.to_vec()), (reals("foot"), vec![foot.x, foot.z]), (reals("mouse"), mouse.to_vec())] {
             off = today.iter().zip(&ours).map(|(a, b)| (a - b).abs()).fold(off, f64::max);
         }
-        let held: Vec<bool> = b.buttons.iter().map(|p| held_of(p, &now)).collect();
+        let held: Vec<bool> = b.buttons[..sim::binds::DISPLAYS].iter().map(|p| held_of(p, &now)).collect();
         let pace = ["walk", "run", "sprint"][[Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap()];
         let same = line["held"].as_array().unwrap().iter().map(|v| v.as_bool().unwrap()).eq(held.iter().copied()) && line["pace"] == pace && line["jump"] == foot.jump && line["crouch"] == foot.crouch;
         worst = worst.max(off);

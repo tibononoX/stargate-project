@@ -88,4 +88,7 @@ update"), in since 15:03. The docks' test passes, the tabs' holds from the pilot
 **"You can get rid of the orbital path display as is, same as the calculated ground direction/until line"** (the owner, 2026-12-23): written the same day. In space the path is no more on
 the glass (its gold line, its chevrons, its highest and lowest, its X); in flight the lines on the ground every 15 s are gone ("1 min · 1.8 km"). `hud_track.rs` is no more. Kept: where it goes, the horizon
 and its heading, the rail's warning before it meets the ground, ORBIT's figures until the new displays take them ([16, part 6](../16-flying-better/06-the-displays.md)). Points 6 and 7 go with the line: seven are left to try.
+**"Make the lines frollow the windshield rim straight tho, avoid weird jumps like these"** (the owner, 2026-12-23, of the rail's small rise between the two tabs): written the same day. The rail runs straight along the
+rim: its rise before the eye and its notches are gone; it only goes over the two tabs that hold its words.
+
 Not the HUD's, tickets: the pilot's view left turned after looking round from another seat; the cabin pitch black in space at night.

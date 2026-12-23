@@ -29,7 +29,7 @@ impl Flown {
     pub fn held(&mut self, held: &mut Held, h: &Hands, speed: f64, s: f64) {
         for _ in 0..self.paced.beats.due(s) {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
-            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies) };
+            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes() };
             let mouse = core::mem::take(&mut held.mouse);
             let a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
             self.step(&a);

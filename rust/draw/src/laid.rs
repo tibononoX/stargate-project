@@ -78,6 +78,16 @@ static SPOTS: [Laid; 1] = [laid(16, Vertex, &SPOT)];
 const FLAT: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
 static FLATS: [Laid; 1] = [laid(32, Vertex, &FLAT)];
 
+// (A corner of a solid of the displays: its place, its way out, its part; of a piece of land in small; then which of the solids told it is: solids.rs.)
+const LIT: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32];
+const LIT_WHICH: [Attribute; 1] = attributes![3 => Uint32];
+static LITS: [Laid; 2] = [laid(28, Vertex, &LIT), laid(4, Instance, &LIT_WHICH)];
+const SMALL: [Attribute; 1] = attributes![0 => Float32x3];
+const SMALL_WHICH: [Attribute; 1] = attributes![1 => Uint32];
+static SMALLS: [Laid; 2] = [laid(12, Vertex, &SMALL), laid(4, Instance, &SMALL_WHICH)];
+const BALL_WHICH: [Attribute; 1] = attributes![0 => Uint32];
+static BALLS: [Laid; 1] = [laid(4, Instance, &BALL_WHICH)];
+
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
@@ -91,6 +101,9 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "sownFar" | "stoneFar" => &SPECKS,
         "sunseen" => &SPOTS,
         "holoflat" => &FLATS,
+        "solid" | "solidEdges" => &LITS,
+        "solidLand" => &SMALLS,
+        "solidWorld" => &BALLS,
         "blades" => &BLADES,
         "cards" => &CARDS,
         "stonePainter" => &THINGS[..1],

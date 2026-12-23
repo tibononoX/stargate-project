@@ -4,6 +4,8 @@ Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arr
 
 ## What there is to build on
 
+(As it was before them, 2026-12-23: these files are gone since, their code in `rust/desk/src/displays/`, [their page](../../../rust/docs/systems/the-jumpers-hud-displays.md).)
+
 - `rust/desk/src/hud_display.rs`: three displays (`Shown`: the orbit, the system, the land), each mode's own list (`calls`), brought in turn by H (`call`), out in three steps (`STEPS`: 0.25 s the edge, 0.5 s the spine, then the rows), put
   away after 10 s; a row lit by the cursor and kept as the target (`Kept`).
 - `rust/desk/src/hud_rows.rs`: what the rows say; six places at most (`PICKS`). `hud_land.rs`: the ground's own rows.
@@ -79,12 +81,25 @@ camera's. **The mouse flies the jumper**: while the ring is out it is the ring's
 
 The mockup is what the game is held to: its places, its sizes, its words, its colours, how long each thing takes, its keys. What the game must do otherwise is said here, with why.
 
+- **The rail follows the windshield's rim, straight** (the owner, 2026-12-23, of the small rise between its two tabs: "Make the lines follow the windshield rim straight tho, avoid weird jumps like these"): the rise before the eye
+  and the two notches up the pillar are gone, in the game and in the mockup; the rail only rises over the two tabs that hold its words. A display out lights the rail's own line, straight; its light rises from there.
+
 | | Step | State |
 |---|---|---|
-| 1 | Quick, and never waited for | begun, 2026-12-23 |
-| 2 | A place each | begun, 2026-12-23 |
-| 3 | The jumper's own display | begun, 2026-12-23 (its solids in light first, which 4 and 7 use too) |
-| 4 to 8 | One list; keys alone; the ring; what is under it; the four gestures | to come |
+| 1 | Quick, and never waited for | written, 2026-12-23 |
+| 2 | A place each | written, 2026-12-23 |
+| 3 | The jumper's own display | written, 2026-12-23 (its solids in light, which 4 and 7 use too) |
+| 4 | One list | written, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; none can be taken off yet, nor could it in the mockup |
+| 5 | Keys alone | written, 2026-12-23, with their bindings on the Controls page |
+| 6 | The ring | written, 2026-12-23 |
+| 7 | What is under it | written, 2026-12-23: in flight, hovering and in space |
+| 8 | The four gestures | written, 2026-12-23 |
+
+All of it is written; what is left is its trial: the quick tests, then the open copy, held side by side with the mockup's pictures. What the game does otherwise than the mockup, so far:
+
+- **No soft glow of the whole HUD on itself**: each mark has its own light round it.
+- **The land read is the game's**: the first time, a piece of land takes a moment to come; its place is there, and its light forms once it is.
+- **The key hints of a display out are alone at the bottom right** (leaving the seat, the power and the view come back as it goes): four at most, and the one for the cursor. In flight with none out, one more: hold the use key to point at the land.
 
 ## What must hold
 
@@ -92,6 +107,9 @@ The mockup is what the game is held to: its places, its sizes, its words, its co
 - **A warning** comes by itself, at its display's place, and never opens the display: H does.
 - **Everything that says H** is put right with it: the hints (`hud_call`'s), the controls' page and its "?", the driven orders by name.
 - **The pad**: the cross down and sideways are free; up is the lamps'. While a display is out the cross is the list's, the lamps then in the jumper's own display.
+- **Bindings of their own** (the owner, 2026-12-23: "Dont forget to add proper bindings for the new functions"): each new function is on the Controls page, in a group of the displays, changed there as the flight's are, by a key, a pad's
+  button or a stick's: the displays' key (tapped, or held for the ring), up, down, left, right, do it; and one for each display alone, unbound at first. Kept with the player's settings, told by the hints as they are bound; one bound
+  to the flight too is told on the page, as today. H leaves the address book's own line: at the controls it is the displays'.
 - **Its cost**: the HUD laid in under 1 ms with two displays out (0.27 to 0.6 today); its rows made once, no memory asked a frame.
 - The tests of today's turn by turn (`the_key_brings_each_display_in_turn`) are written anew for the new way, not taken away.
 

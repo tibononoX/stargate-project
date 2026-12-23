@@ -341,6 +341,7 @@ impl Order {
             "holoflat" => vec![Some(crate::holo::FORMAT.into())],
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
+            base if crate::solids::is(base) => vec![Some(crate::solids::target(base))],
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
             "bake" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "bake_twigs" => {
@@ -364,12 +365,12 @@ impl Order {
         };
         let targets = crate::frame::kept_swift(self.base, colours, targets);
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
-        let samples = if matches!(self.base, "puffs0" | "puffs1") { crate::horizon::PLUME_SAMPLES } else { samples };
+        let samples = if matches!(self.base, "puffs0" | "puffs1") { crate::horizon::PLUME_SAMPLES } else if crate::solids::is(self.base) { crate::solids::SAMPLES } else { samples };
         let next = (!pixels.is_empty()).then_some(&*pixels);
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "hud") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "hud" | "solidWorld") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -390,8 +391,8 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if matches!(self.base, "holoflat" | "holocards") {
-                Some(crate::holo::depth())
+            } else if let Some(own) = pictured_depth(self.base) {
+                Some(own)
             } else if matches!(self.base, "puffs0" | "puffs1") {
                 // (Its nearest first, then its colour where that is.)
                 let first = self.base == "puffs0";
@@ -422,6 +423,13 @@ impl Order {
     }
 }
 
+/// The depth of what is drawn in a picture of its own for the HUD: the hologram's, the displays' solids.
+fn pictured_depth(base: &str) -> Option<wgpu::DepthStencilState> {
+    match base {
+        "holoflat" | "holocards" => Some(crate::holo::depth()),
+        _ => crate::solids::is(base).then(|| crate::solids::depth(base)),
+    }
+}
 fn salted(text: &str, salt: u32) -> String {
     let by = f64::from(salt % 1_000_000 + 7) * 1e-12;
     let other = if text.contains("-> @location(0) vec4f") { format!("  return o + {by:.12};\n}}") } else { format!("  return o + u32(at.x < -{by:.12});\n}}") };
@@ -543,7 +551,7 @@ mod tests {
     /// has none to give (2026-12-22: `rubbed`, the bamboo's and the ship's: the ship's numbers in every tree's pictures, never made, and no world came).
     #[test]
     fn a_thing_s_numbers_are_asked_by_its_own_programs() {
-        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud")];
+        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("solidOf", "solid")];
         for p in made::PROGRAMS {
             for (block, of) in own.iter().filter(|(block, _)| p.own.iter().any(|b| b.name == *block)) {
                 assert!(p.name.starts_with(of), "{} asks for {block}", p.name);

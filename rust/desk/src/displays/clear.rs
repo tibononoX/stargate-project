@@ -1,0 +1,390 @@
+//! WHAT IS UNDER IT, hovering: the clear places near where the jumper may set down, one of them in hand; the way over to the one it is set down on (rust/docs/systems/
+//! the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 6; the mockup's `spots`, `hoverLand` and `landing`). Which are clear is looked for a few
+//! places a frame, over and over, by the rule the landing itself is told by (`hud_relief.rs`), for the jumper as it faces; they are laid on the hologram of its ground
+//! (`hud_holo.rs`). No frame asks for memory.
+use core::fmt::Write;
+
+use world::moment::Chart;
+use world::worlds::Which;
+
+use super::hand::P2;
+use super::under::{Below, Facts, air};
+use super::{Told, hand::mix};
+use crate::hud_edge::Mode;
+use crate::hud_holo::View;
+use crate::hud_land::cover_name;
+use crate::hud_painter::{AMBER, Align, GOLD, GREEN, Ink, PALE, Painter, Pen, WHITE};
+use crate::hud_relief::{Landing, Relief, STEEP};
+use crate::hud_stands::{Room, Stands};
+
+/// The places tried: so far apart, so many each way round where it is.
+const CELL: f64 = 2.2;
+const OUT: i64 = 9;
+const SIDE: usize = 2 * OUT as usize + 1;
+/// None farther than so far; each at least so far from the last, a jumper's length; so many at the most.
+const NEAR: f64 = 20.0;
+const APART: f64 = 7.5;
+const MOST: usize = 5;
+/// So many tried a frame; so many things standing near them kept, so far round where it is.
+const TRIED: usize = 40;
+const STANDS: usize = 512;
+const ROUND: f64 = 34.0;
+/// Over it: so near its middle, m; down: so little over the ground.
+const OVER: f64 = 0.7;
+const DOWN: f64 = 0.05;
+/// The outline of its feet on the ground, right and ahead of its middle, m.
+const PRINT: [P2; 5] = [[-1.9, -4.7], [1.9, -4.7], [1.9, 2.8], [0.0, 4.7], [-1.9, 2.8]];
+
+type Key = [i64; 2];
+fn at([i, j]: Key) -> P2 {
+    [(i as f64 + 0.5) * CELL, (j as f64 + 0.5) * CELL]
+}
+fn slot([i, j]: Key) -> usize {
+    (j.rem_euclid(SIDE as i64) * SIDE as i64 + i.rem_euclid(SIDE as i64)) as usize
+}
+
+pub struct State {
+    of: Option<(Which, Chart)>,
+    slots: [Option<(Key, bool)>; SIDE * SIDE],
+    next: usize,
+    near: Vec<Stands>,
+    spots: [(f64, Key); MOST],
+    many: usize,
+    /// The one in hand, the one it is guided to.
+    hand: Option<Key>,
+    guide: Option<Key>,
+    /// Where it is, how high over the ground, m; whether it may set down there.
+    room: Room,
+    high: f64,
+    landing: Option<Landing>,
+    now: f64,
+}
+impl Default for State {
+    fn default() -> State {
+        State {
+            of: None,
+            slots: [None; SIDE * SIDE],
+            next: 0,
+            near: Vec::new(),
+            spots: [(0.0, [0; 2]); MOST],
+            many: 0,
+            hand: None,
+            guide: None,
+            room: Room { at: [0.0; 2], ahead: [0.0, -1.0] },
+            high: 0.0,
+            landing: None,
+            now: 0.0,
+        }
+    }
+}
+impl State {
+    pub fn called(&mut self) {
+        self.hand = None;
+    }
+    pub fn step(&mut self, dt: f64) {
+        self.now += dt;
+    }
+    fn list(&self) -> &[(f64, Key)] {
+        &self.spots[..self.many]
+    }
+    fn index(&self) -> usize {
+        self.list().iter().position(|s| Some(s.1) == self.hand).unwrap_or(0)
+    }
+    /// Another of the clear places; none while it is guided to one.
+    pub fn aside(&mut self, by: isize) {
+        if self.guide.is_none() && self.many > 0 {
+            let i = self.index().saturating_add_signed(by).min(self.many - 1);
+            self.hand = Some(self.spots[i].1);
+        }
+    }
+    /// Guided to the one in hand; or no more.
+    pub fn done(&mut self) {
+        self.guide = if self.guide.is_some() { None } else { self.list().get(self.index()).map(|s| s.1) };
+    }
+    pub fn does(&self) -> [Option<&'static str>; 2] {
+        match (self.guide, self.many) {
+            (Some(_), _) => [None, Some("No more landing there")],
+            (None, 0) => [None, None],
+            _ => [Some("Another clear place"), Some("Set down there")],
+        }
+    }
+    /// A frame hovering: a few places tried by what is known of the ground and of what stands there; those near listed, the nearest first.
+    pub fn beat(&mut self, r: &Relief, room: &Room, (of, high, landing): ((Which, Chart), f64, Option<Landing>)) {
+        if self.of != Some(of) {
+            (self.of, self.hand, self.guide, self.many) = (Some(of), None, None, 0);
+            self.slots.fill(None);
+        }
+        (self.room, self.high, self.landing) = (*room, high, landing);
+        self.near.clear();
+        self.near.reserve(STANDS);
+        self.near.extend(r.stands_round(room.at, ROUND).take(STANDS).copied());
+        let middle = room.at.map(|v| (v / CELL).floor() as i64);
+        let key = |k: usize| [middle[0] + (k % SIDE) as i64 - OUT, middle[1] + (k / SIDE) as i64 - OUT];
+        for _ in 0..TRIED {
+            let k = key(self.next);
+            self.next = (self.next + 1) % (SIDE * SIDE);
+            self.slots[slot(k)] = fits(r, &self.near, &Room { at: at(k), ahead: room.ahead }).map(|f| (k, f));
+        }
+        let mut all = [(f64::INFINITY, [0; 2]); SIDE * SIDE];
+        let mut n = 0;
+        for k in (0..SIDE * SIDE).map(key) {
+            let d = (at(k)[0] - room.at[0]).hypot(at(k)[1] - room.at[1]);
+            if d < NEAR && self.slots[slot(k)] == Some((k, true)) {
+                all[n] = (d, k);
+                n += 1;
+            }
+        }
+        all[..n].sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        self.many = 0;
+        for s in &all[..n] {
+            let (p, few) = (at(s.1), self.list());
+            if few.iter().all(|f| (at(f.1)[0] - p[0]).hypot(at(f.1)[1] - p[1]) > APART) {
+                self.spots[self.many] = *s;
+                self.many += 1;
+                if self.many == MOST {
+                    break;
+                }
+            }
+        }
+    }
+    /// How far right of it and ahead of it a place is, m.
+    fn own(&self, p: P2) -> P2 {
+        let (d, [fx, fz]) = ([p[0] - self.room.at[0], p[1] - self.room.at[1]], self.room.ahead);
+        [-d[0] * fz + d[1] * fx, d[0] * fx + d[1] * fz]
+    }
+    fn guided(&self) -> Option<(P2, bool)> {
+        self.guide.map(|g| {
+            let o = self.own(at(g));
+            (o, o[0].hypot(o[1]) < OVER)
+        })
+    }
+
+    /// On the hologram of its ground (`v`), the display so far out: the clear places, the one in hand white; or the one it is guided to, the way over to it.
+    pub fn lay(&self, p: &mut Painter, v: &View, r: &Relief, out: f64) {
+        let inside = |o: P2| o[0].abs().max(o[1].abs()) < v.radius - 3.0;
+        let on = |o: P2, up: f64| v.seen(v.at(o, r.height(v.chart(o)).map_or(0.0, |g| g - v.under) + up)).map(|w| w.0);
+        let print = |p: &mut Painter, o: P2, pen: &Pen| {
+            let mut points = [[0.0; 2]; PRINT.len()];
+            for (q, f) in points.iter_mut().zip(PRINT) {
+                let Some(w) = on([o[0] + f[0], o[1] + f[1]], 0.05) else { return };
+                *q = w;
+            }
+            p.path(&points, pen, true);
+        };
+        if let Some((o, ok)) = self.guided() {
+            let colour = if ok { GREEN } else { WHITE };
+            if inside(o) {
+                print(p, o, &Pen { colour, alpha: 1.0, width: 1.8, edge: 1.0, glow: 8.0 });
+            }
+            if !ok {
+                // (Dashes that run from under it to the place, as far as the hologram goes.)
+                let reach = (v.radius - 1.0) / o[0].abs().max(o[1].abs()).max(1e-6);
+                let end = o.map(|c| c * reach.min(1.0));
+                let long = end[0].hypot(end[1]);
+                let each = 0.09 * v.radius;
+                let mut s = -each + (self.now * 0.27 * v.radius).rem_euclid(each);
+                while s < long {
+                    let place = |s: f64| on([0, 1].map(|k| end[k] * (s / long).clamp(0.0, 1.0)), 0.1);
+                    if let (Some(a), Some(b)) = (place(s), place(s + 0.5 * each)) {
+                        p.line(a, b, &Pen { colour: WHITE, alpha: 1.0, width: 1.4, edge: 1.0, glow: 2.0 });
+                    }
+                    s += each;
+                }
+            }
+            if let (Some(a), Some(b)) = (v.seen(v.at([0.0; 2], self.high)), on([0.0; 2], 0.0)) {
+                p.line(a.0, b, &Pen { colour: if ok { GREEN } else { GOLD }, alpha: 0.8, width: 1.0, edge: 1.0, glow: 1.0 });
+            }
+            return;
+        }
+        let told = out > 0.3;
+        if !told && self.landing == Some(Landing::Clear) {
+            return;
+        }
+        let hand = self.index();
+        for (i, s) in self.list().iter().enumerate() {
+            let o = self.own(at(s.1));
+            if !inside(o) || (!told && i > 0) {
+                continue;
+            }
+            let by = told && i == hand;
+            let colour = if by { WHITE } else { GREEN };
+            print(p, o, &Pen { colour, alpha: if by { 1.0 } else { 0.6 }, width: if by { 1.7 } else { 1.0 }, edge: 1.0, glow: if by { 6.0 } else { 1.0 } });
+            if told
+                && self.many > 1
+                && let Some([x, y]) = on(o, 0.05)
+            {
+                let mut w = crate::hud_painter::Words::default();
+                let _ = write!(w, "{}", i + 1);
+                let size = if by { 12.0 } else { 10.5 };
+                p.grown([x, y + 4.0 * p.unit], w.as_str(), size, &Ink { size: 0, colour, alpha: 1.0, spacing: 0.0 }, Align::Middle);
+            }
+        }
+    }
+    /// What is said of them; `cover`, what covers the ground under it.
+    pub fn facts(&self, b: &Below<'_>, t: &Told<'_>) -> Facts {
+        debug_assert_eq!(t.mode, Mode::Hover);
+        let mut f = Facts::new(WHITE);
+        if let Some((o, ok)) = self.guided() {
+            let [first, second] = &mut f.lines;
+            if ok {
+                f.colour = GREEN;
+                if self.high < DOWN {
+                    let _ = write!(f.name, "Down");
+                    let _ = write!(first.0, "the ramp may open");
+                    first.1 = PALE;
+                } else {
+                    let _ = write!(f.name, "Over it");
+                    let _ = write!(first.0, "{:.1} m down", self.high);
+                    first.1 = GREEN;
+                }
+                return f;
+            }
+            let _ = write!(f.name, "Set down");
+            let mut some = false;
+            for (far, [plus, less]) in [(o[1], ["ahead", "back"]), (o[0], ["right", "left"])] {
+                if far.abs() > 0.5 {
+                    let _ = write!(first.0, "{}{:.1} m {}", if some { " · " } else { "" }, far.abs(), if far > 0.0 { plus } else { less });
+                    some = true;
+                }
+            }
+            if !some {
+                let _ = write!(first.0, "here");
+            }
+            first.1 = WHITE;
+            let _ = write!(second.0, "{:.1} m over the ground", self.high);
+            return f;
+        }
+        let i = self.index();
+        let Some(s) = self.list().get(i) else {
+            f.colour = AMBER;
+            let _ = write!(f.name, "No clear place");
+            let _ = write!(f.lines[0].0, "within {NEAR:.0} m");
+            f.lines[0].1 = PALE;
+            return f;
+        };
+        let _ = write!(f.name, "Clear place {} of {}", i + 1, self.many);
+        if s.0 < 1.2 {
+            let _ = write!(f.lines[0].0, "right under it");
+        } else {
+            let _ = write!(f.lines[0].0, "{:.0} m {}", s.0, side(self.own(at(s.1))));
+        }
+        let here = b.land.here(b.up);
+        f.lines[1].0 = super::point::small(if here.sea { "Sea" } else { cover_name(here.cover) });
+        let _ = write!(f.lines[1].0, " · ");
+        air(&mut f.lines[1].0, t, b);
+        f
+    }
+    /// The nearest clear place, where it may not set down where it is: how far and which way.
+    pub fn nearest(&self) -> Option<(f64, &'static str)> {
+        let s = self.list().first().filter(|_| matches!(self.landing, Some(Landing::Refused(_))))?;
+        Some((s.0, side(self.own(at(s.1)))))
+    }
+}
+fn side([right, ahead]: P2) -> &'static str {
+    match (right.abs() > ahead.abs(), right > 0.0, ahead > 0.0) {
+        (true, true, _) => "right",
+        (true, false, _) => "left",
+        (false, _, true) => "ahead",
+        (false, _, false) => "back",
+    }
+}
+/// Whether it may set down there: nothing stands in its room, its ground dry and level enough; none, not all of its ground known.
+fn fits(r: &Relief, near: &[Stands], room: &Room) -> Option<bool> {
+    if near.iter().any(|s| room.holds(s)) {
+        return Some(false);
+    }
+    for q in room.points() {
+        if r.wet(q)? || r.slope(q)? > STEEP {
+            return Some(false);
+        }
+    }
+    Some(true)
+}
+/// How large the hologram's block is at each of the three reaches, m: about what its height asks for (`auto`, a place among the relief's radii); and which of the relief's radii
+/// is read for it.
+pub fn reach(auto: usize, at: f64) -> (f64, usize) {
+    use crate::hud_relief::RADII;
+    let r = RADII[auto];
+    let k = at.clamp(0.0, 2.0);
+    let far = if k < 1.0 { mix(0.56, 1.0, k) } else { k } * r;
+    (far, if k > 1.02 { (auto + 1).min(RADII.len() - 1) } else { auto })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hud_relief::RADII;
+    use crate::hud_stands::{Form, SHARES};
+
+    fn tree(at: P2) -> Stands {
+        Stands { at, foot: 0.0, form: Form::Crown { low: 4.0, high: 8.0, wide: 2.0, trunk: 0.4 }, what: "TREES", drawn: true, tree: None }
+    }
+    /// Over level ground with these trees, at `spot`, facing -z: the state after enough frames.
+    fn over(trees: &[P2], spot: P2) -> State {
+        let of = (Which::gate(3000), Chart::default());
+        let (mut r, mut s) = (Relief::default(), State::default());
+        while r.beat((of.0, of.1, 0), spot, &mut |_| Some((0.0, false))) > 0 {}
+        let room = Room { at: spot, ahead: [0.0, -1.0] };
+        for _ in 0..SHARES {
+            r.stood(&room, &mut |out| trees.iter().for_each(|t| out(tree(*t))));
+        }
+        let landing = r.landing(&room);
+        for _ in 0..=SIDE * SIDE / TRIED {
+            s.beat(&r, &room, (of, 3.0, landing));
+        }
+        s
+    }
+
+    /// In the open the nearest is right under it, none within a jumper's length of another, five at the most; every one is where it may set down.
+    #[test]
+    fn the_clear_places_are_the_nearest_and_apart() {
+        let s = over(&[], [3.0, -7.0]);
+        assert_eq!(s.many, MOST);
+        assert!(s.spots[0].0 < CELL && s.list().windows(2).all(|w| w[0].0 <= w[1].0));
+        for (i, a) in s.list().iter().enumerate() {
+            for b in &s.list()[i + 1..] {
+                assert!((at(a.1)[0] - at(b.1)[0]).hypot(at(a.1)[1] - at(b.1)[1]) > APART);
+            }
+        }
+        // (A trunk under it: it may not set down there, the nearest is told, and which way.)
+        let trees = [[3.0, -7.0], [1.0, -4.0]];
+        let s = over(&trees, [3.0, -7.0]);
+        let (d, _) = s.nearest().expect("one near");
+        assert!(d > 1.0 && d < 12.0, "{d}");
+        for k in s.list() {
+            assert!(trees.iter().all(|t| !Room { at: at(k.1), ahead: [0.0, -1.0] }.holds(&tree(*t))));
+        }
+    }
+    /// The next is taken in hand and kept as it moves; guided to it, it is the same until it is let go.
+    #[test]
+    fn one_is_guided_to_until_let_go() {
+        let mut s = over(&[], [0.0; 2]);
+        s.aside(1);
+        s.aside(1);
+        assert_eq!(s.index(), 2);
+        let to = s.spots[2].1;
+        s.done();
+        s.aside(1);
+        assert_eq!((s.guide, s.does()), (Some(to), [None, Some("No more landing there")]));
+        s.done();
+        assert_eq!((s.guide, s.does()[1]), (None, Some("Set down there")));
+    }
+    /// Which way a place is: ahead is the way its nose goes.
+    #[test]
+    fn a_place_is_told_by_its_side() {
+        let s = State { room: Room { at: [10.0, 20.0], ahead: [0.0, -1.0] }, ..State::default() };
+        assert_eq!(s.own([10.0, 12.0]), [0.0, 8.0]);
+        assert_eq!([s.own([10.0, 12.0]), s.own([15.0, 20.0]), s.own([10.0, 25.0]), s.own([5.0, 19.0])].map(side), ["ahead", "right", "back", "left"]);
+    }
+    /// The middle reach is the one its height asks for; wider, the next of the relief's radii is read, which holds it.
+    #[test]
+    fn its_reaches_are_about_its_height_s() {
+        assert_eq!(reach(0, 1.0), (RADII[0], 0));
+        assert!((reach(0, 0.0).0 - 14.0).abs() < 1e-9);
+        assert_eq!(reach(0, 2.0), (RADII[1], 1));
+        for k in 0..RADII.len() - 1 {
+            let (far, of) = reach(k, 2.0);
+            assert!(far <= RADII[of]);
+        }
+    }
+}
