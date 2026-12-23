@@ -60,7 +60,7 @@ Out: the window; and there, `away.json`, what the owner took off the list of wha
 
 **What it is handed** (`handed.rs`): files dropped or copied, a picture copied (a screenshot), a file chosen in Windows' own window. They go to the ticket being written, else to the one opened, else begin a new one. A ticket is written, its files copied and its pictures read small (`pictures.rs`) in threads beside: a long video never holds the window. What was being written stays until it is on the disk.
 
-**What it opens** (`opens.rs`): the game and the Ascended Editor of `rust-conversion`, where every finished piece goes, by that branch's own `tools/dev.ps1`, as the launcher does and under the same names, so each knows what the other opened. It builds again first what is behind. One open already comes to the front.
+**What it opens** (`opens.rs`): the game and the Ascended Editor of `rust-conversion`, where every finished piece goes, by that branch's own `tools/dev.ps1`, as the launcher does and under the same names, so each knows what the other opened. The game asks for its turn first, as from the launcher (the owner, 2026-12-23: "keeping both slots frozen until I close it"): the sessions' jobs that run end, then none starts until that window is closed (`scripts/turn.mjs`, `--play`): `the_owner_s_own_game_is_told_as_theirs`. It builds again first what is behind. One open already comes to the front.
 
 ## What is modular
 
