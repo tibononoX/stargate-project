@@ -449,9 +449,9 @@ async function main() {
   });
   clearInterval(beat);
   const load = seen();
-  const copies = left(dir, me);
-  if (copies.length) {
-    writeFileSync(file, JSON.stringify({ ...me, kind: 'open', timing: false, kept: copies, load, code }));
+  const kept = left(dir, me);
+  if (kept.length) {
+    writeFileSync(file, JSON.stringify({ ...me, kind: 'open', timing: false, kept, load, code }));
     over = !(await handed(dir, file, me));
   }
   if (over) await ends(dir, me, code, load);
