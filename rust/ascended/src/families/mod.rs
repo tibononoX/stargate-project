@@ -1,8 +1,9 @@
-//! What grows, in the Nature Viewer (`nature`): a page for each family (`trees`, `grass`, `cacti`, `bamboo`, `climbers`; `herbs`, `mushrooms` and `stones`,
-//! each a line of the one page `small`), what they stand (`standing`, rows of trees; `little`, small things); the numbers of their forms and their
+//! What grows, in the Nature Viewer (`nature`): a page for each family (`trees`, `grass`, `cacti`, `bamboo`, `climbers`; `bushes`, `herbs`, `mushrooms`
+//! and `stones`, each a line of the one page `small`), what they stand (`standing`, rows of trees; `little`, small things); the numbers of their forms and their
 //! Saved, under every page (`recipes`).
 pub mod bamboo;
 pub mod biomes;
+pub mod bushes;
 pub mod cacti;
 pub mod cacti_low;
 pub mod climbers;

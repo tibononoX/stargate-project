@@ -1,9 +1,9 @@
 //! A world's bushes as its rules are told of them (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md): which it grows, by the eight sorts of
-//! places its covers make (`forms::flora::shrubs::shrubs`); their two rows a kind at the end of its block (`bushMany_`, `bushKinds_`,
+//! places its covers make (`forms::flora::shrubs::shrubs_in`, its forms as saved); their two rows a kind at the end of its block (`bushMany_`, `bushKinds_`,
 //! world/rules/world.wgsl), which the rules place them by (world/rules/bushPlaces.wgsl); read back from the block by kind, so that the processor's things
 //! are as big as the rules made them (`super::sown`).
 pub use ::forms::flora::shrubs::Shrub;
-use ::forms::flora::shrubs::{Grounds, HOMES, Home, MOST, shrubs};
+use ::forms::flora::shrubs::{Grounds, HOMES, Home, MOST, shrubs_in};
 use ::forms::place::TreeWorld;
 
 use super::covers::{COVERS, Cover, beside, cell_areas, covers_of};
@@ -75,7 +75,7 @@ pub fn of_map(map: &GlobeMap, world: &Whose) -> Vec<Shrub> {
 }
 /// The same, its cells' covers known: in the order of its rows.
 pub fn bushes_of(map: &GlobeMap, on: &[Option<Q>], world: &Whose) -> Vec<Shrub> {
-    shrubs(world.seed, &grounds_of(map, on), &TreeWorld::of(world.env, world.system, world.body))
+    shrubs_in(world.seed, &grounds_of(map, on), &TreeWorld::of(world.env, world.system, world.body), &world.saved.shrubs)
 }
 
 /// Whether a kind grows on a cover.

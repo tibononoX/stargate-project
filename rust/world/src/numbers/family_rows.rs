@@ -1,10 +1,12 @@
-//! The bamboos', the mushrooms', the small plants', the stones' and the climbers' numbers as the Ascended Editor saves them (docs/ascended-editor-plan,
-//! A7 to A9, A11, A12; `world::saved`): one table a family, each number's key, where it lies in its form's ranges, its row (its bar's ends and step),
+//! The bamboos', the mushrooms', the small plants', the bushes', the stones' and the climbers' numbers as the Ascended Editor saves them
+//! (docs/ascended-editor-plan, A7 to A12; `world::saved`): one table a family, each number's key, where it lies in its form's ranges, its row (its bar's ends and step),
 //! read out and laid back by the same line. Their colours, their outlines, their leaves' shapes and their years are their own, never saved.
 use ::forms::climbers::Ranges as Climbs;
 use ::forms::flora::culms::{BAMBOO_FORMS, BambooForm, Range as Bamboo};
 use ::forms::flora::fungi::{self, Ranges as Mushroom};
 use ::forms::flora::herbs::{self, Head, Ranges as Herb};
+use ::forms::flora::shrubs::{self, Blade, Ranges as Shrub};
+use ::forms::leaf::NeedleMake;
 use ::forms::rocks::families::{Breaks, FAMILIES as ROCKS, RANGES, Ranges as Rock};
 
 use crate::saved::Row;
@@ -28,6 +30,7 @@ macro_rules! names {
 }
 names!(MUSHROOM_NAMES, fungi::FORMS, 7);
 names!(HERB_NAMES, herbs::FORMS, 36);
+names!(BUSH_NAMES, shrubs::FORMS, 40);
 names!(ROCK_NAMES, ROCKS, 9);
 
 /// A number as a form's ranges keep it: a range or one, a count or not.
@@ -35,6 +38,10 @@ trait Figure: Sized {
     fn told(&self) -> Vec<f64>;
     /// None where the figures are not as many as it has, finite, lowest first, a count under 0.
     fn laid(v: &[f64]) -> Option<Self>;
+    /// The same over what it was, which keeps what the figures do not tell.
+    fn over(&self, v: &[f64]) -> Option<Self> {
+        Self::laid(v)
+    }
 }
 impl Figure for f64 {
     fn told(&self) -> Vec<f64> {
@@ -60,6 +67,30 @@ impl<T: Figure + Copy> Figure for [T; 2] {
         (v.len() == 2 && v[0] <= v[1]).then(|| Some([T::laid(&v[..1])?, T::laid(&v[1..])?]))?
     }
 }
+/// A bush's leaf: how long its own, or its needles, are; none for green whips. The rest of it stays as it is.
+impl Figure for Blade {
+    fn told(&self) -> Vec<f64> {
+        match self {
+            Blade::Own { long, .. } => long.told(),
+            Blade::Needles { needle, .. } => needle.told(),
+            Blade::Whips => vec![0.0; 2],
+        }
+    }
+    fn laid(_: &[f64]) -> Option<Blade> {
+        None
+    }
+    fn over(&self, v: &[f64]) -> Option<Blade> {
+        let l = <[f64; 2]>::laid(v)?;
+        Some(match *self {
+            // (Its length is drawn by its logarithm.)
+            Blade::Own { ratio, whole, .. } => Blade::Own { long: l.map(|x| x.max(SHORTEST)), ratio, whole },
+            Blade::Needles { make, thick, .. } => Blade::Needles { make, needle: l.map(|x| x.max(SHORTEST)), thick },
+            Blade::Whips => Blade::Whips,
+        })
+    }
+}
+/// The shortest a bush's leaf is, m.
+const SHORTEST: f64 = 0.001;
 
 /// A family's table: its rows; a form's numbers by name; the same form with one of them told by name (none: not one of its, or not as it has it).
 macro_rules! table {
@@ -71,7 +102,7 @@ macro_rules! table {
         pub fn $with(f: &$of, name: &str, v: &[f64]) -> Option<$of> {
             let mut f = *f;
             match name {
-                $($key => f.$($field)+ = Figure::laid(v)?,)+
+                $($key => f.$($field)+ = Figure::over(&f.$($field)+, v)?,)+
                 _ => return None,
             }
             Some(f)
@@ -142,6 +173,44 @@ table! { HERB_ROWS, herb_numbers, herb_with, Herb;
     one "stands" (stands) "How thick" "How thick it stands where it grows, a share of its places." [0.0, 1.0] 0.05 "";
 }
 
+table! { BUSH_ROWS, bush_numbers, bush_with, Shrub;
+    range "tall" (tall) "Height" "How high its grown one is, m: the wetter its ground, the higher." [0.02, 8.0] 0.01 "m";
+    range "wide" (wide) "Width" "How wide it is, against its height." [0.2, 14.0] 0.01 "";
+    range "stems" (grows.stems) "Stems" "How many stems come up from its foot." [1.0, 60.0] 1.0 "";
+    range "base" (grows.base) "Bare foot" "The share of its height no shoot leaves its stems under." [0.0, 0.8] 0.01 "";
+    one "feet" (grows.feet) "Stems apart" "How far out its stems' feet stand, a share of its half width." [0.0, 1.0] 0.01 "";
+    one "lean middle" (grows.lean[0]) "Middle stems' lean" "How far its middle's stems lean from upright, degrees." [0.0, 90.0] 1.0 "°";
+    one "lean rim" (grows.lean[1]) "Outer stems' lean" "How far its rim's stems lean from upright, degrees: with it, its outline." [0.0, 90.0] 1.0 "°";
+    one "bend" (grows.bend) "Tips turned" "How much farther its stems' tips are turned, degrees (under 0: up again)." [-90.0, 140.0] 1.0 "°";
+    one "long" (grows.long) "Stems' length" "How long its stems go, times its height (0: to its outline)." [0.0, 3.0] 0.01 "";
+    one "reach" (grows.reach) "Forks from" "How much of its stems' length they go by themselves before they fork." [0.1, 1.0] 0.01 "";
+    one "angle" (grows.angle) "Shoots' angle" "How its shoots leave what bears them, degrees." [10.0, 90.0] 1.0 "°";
+    one "lead" (grows.lead) "Leaders" "How much of its vigour its leaders have: more, fewer long shoots." [0.3, 0.8] 0.01 "";
+    one "rise" (grows.rise) "Shoots' rise" "How its shoots turn up (under 0: down)." [-0.3, 0.6] 0.01 "";
+    one "wander" (grows.wander) "Crooked" "How much its wood wanders." [0.0, 1.0] 0.01 "";
+    one "orders" (grows.orders) "Forks" "How many times its shoots fork at the most." [0.0, 9.0] 1.0 "";
+    one "forks" (grows.forks) "Shoots ended" "How many of its shoots end each year, mostly in a flower, those beside them going on." [0.0, 0.9] 0.01 "";
+    one "shed" (grows.shed) "Shade shed" "How dark one of its boughs may be before it falls: more, a barer inside." [0.0, 0.4] 0.01 "";
+    one "fine" (grows.fine) "Fine" "How fine its wood is: more, more and shorter joints." [0.3, 2.0] 0.01 "";
+    one "years" (grows.years) "Years" "How many years its grown one has." [6.0, 24.0] 1.0 "";
+    one "thick" (thick) "Stems' width" "Its stems' radius at their foot, a share of its height." [0.003, 0.05] 0.001 "";
+    range "dead" (dead) "Dead stems" "How many of its grown one's stems are dead, a share (more on its old one)." [0.0, 0.45] 0.01 "";
+    one "leaves" (leaves) "Leaves" "How many sprays of leaves its grown one bears, where its triangles have room." [20.0, 2000.0] 10.0 "";
+    one "spray" (spray) "Spray" "How long a spray of leaves is, of its height." [0.02, 1.2] 0.005 "";
+    one "leafy" (leafy) "Leafy wood" "How many of a shoot's last joints bear leaves: fewer, a barer inside." [1.0, 96.0] 1.0 "";
+    range "leaf" (blade) "Leaf" "How long its leaf or its needle is, m." [0.0, 0.6] 0.001 "m";
+    range "straw" (straw) "Straw" "The straw in its green under the Sun." [0.0, 0.6] 0.01 "";
+    range "silver" (silver) "Silver" "The silver in its green." [0.0, 0.9] 0.01 "";
+    one "thorn" (thorn) "Thorns" "How long its thorns are, m (none: no thorn)." [0.0, 0.1] 0.001 "m";
+    one "flowers many" (flowers.many) "Flowers" "How many heads of flowers its grown one bears." [0.0, 300.0] 1.0 "";
+    one "flowers" (flowers.long) "Flowers' size" "How long a head of flowers is, m." [0.0, 0.5] 0.001 "m";
+    one "flowers at" (flowers.at) "In flower at" "When it flowers: 0 its spring's equinox, 0.25 its summer's solstice." [0.0, 1.0] 0.01 "";
+    one "flowers share" (flowers.share) "In flower" "How many of its heads are open at their most, a share." [0.0, 1.0] 0.01 "";
+    one "fruit" (fruit) "Fruit" "How many of its heads are fruit after their flowers, a share." [0.0, 1.0] 0.01 "";
+    one "stands" (stands) "How thick" "How thick it stands where it grows, a share of its places." [0.0, 1.0] 0.01 "";
+    one "shade" (shade) "Under trees" "How much of that it stands under trees." [0.0, 1.0] 0.01 "";
+}
+
 table! { ROCK_ROWS, rock_numbers, rock_with, Rock;
     range "wide" (wide) "Width" "A broken piece's width, against its length." [0.2, 1.0] 0.01 "";
     range "thick" (thick) "Thickness" "A broken piece's thickness, against its length." [0.05, 1.0] 0.01 "";
@@ -179,6 +248,7 @@ pub fn moot(family: &str, thing: usize, key: &str) -> bool {
         "bamboo" => key == "foot" && matches!(BAMBOO_FORMS[thing].1, BambooForm::Grove),
         "mushrooms" => key == "boss" && matches!(fungi::FORMS[thing].1, fungi::Form::Puffball),
         "small-plants" => herb_moot(herbs::FORMS[thing].1, thing, key),
+        "bushes" => bush_moot(&shrubs::RANGES[thing], key),
         "stones" => match RANGES[thing].breaks {
             Breaks::Beds | Breaks::Plates => false,
             Breaks::Lumps => matches!(key, "bed" | "askew" | "chips" | "corners"),
@@ -188,6 +258,18 @@ pub fn moot(family: &str, thing: usize, key: &str) -> bool {
             let Some(row) = CLIMBER_ROWS.iter().position(|r| r.key == key) else { return false };
             climber_numbers(&::forms::climbers::RANGES[thing])[row].1 == [0.0, 0.0] || key == "cover" && CLIMBER_NAMES[thing] == "perched rosette"
         }
+        _ => false,
+    }
+}
+/// The same for a bush: what its flowers are where it bears none (how many it bears still told: some may be tried); its leaf where its green whips are
+/// all it has, or its needles are scales along a cord, as wide as their shoot whatever their length; its outer stems where it is one trunk; its dead ones
+/// where it has too few for any to die (`grow::shrub`: past three).
+fn bush_moot(f: &Shrub, key: &str) -> bool {
+    match key {
+        "leaf" => matches!(f.blade, Blade::Whips | Blade::Needles { make: NeedleMake::Cord, .. }),
+        "feet" | "lean rim" => f.grows.stems[1] <= 1.0,
+        "dead" => f.grows.stems[1] <= 3.0,
+        "flowers" | "flowers at" | "flowers share" | "fruit" => f.flowers.many == 0,
         _ => false,
     }
 }
