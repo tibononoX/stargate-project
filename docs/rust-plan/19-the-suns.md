@@ -1,8 +1,8 @@
 # 19. The suns: each kind of star its own sight, from a planet, in space and from close
 
 Part of [RUST_PLAN](../RUST_PLAN.md); the plan of the phase "The suns" of [finishing the game](14-finishing-the-game.md), which comes right
-after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; nothing built; the owner's choices below
-are open.** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
+after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; nothing built; the owner took every choice
+as recommended, the same day.** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
 into account stargate's lore"; and 2026-12-21 ([06](06-the-phases.md), "To do after phase 9"): rework the sun as it is drawn, its colour and its
 light in space, and how it lights the ground; there realism may give way a little, for worlds that look more of science fiction.
 
@@ -36,7 +36,7 @@ light in space, and how it lights the ground; there realism may give way a littl
 
 ## The owner's choices
 
-Each with what I recommend. None is settled.
+**Settled on 2026-12-23: each as recommended** (the owner, asked "Go with all the recommended choices for the suns?": "Yes, all of them"). The other answers are kept, to say what was not taken.
 
 1. **How far the look may leave what is true.** Three levels:
    - *As an eye sees.* Suns are blinding discs in a glow. Their faces show only when something dims them: low in a thick sky, in mist, at an
@@ -58,9 +58,9 @@ Each with what I recommend. None is settled.
    first; then the owner says whether it comes now or after "Ready to play".**
 6. **The show's pictures.** How Chulak's sky, P9Q-281's dawn, K'Tau's red sky, P3W-451 and the Destiny in a star looked was not looked at: no
    site that shows them could be read, and none of the owner's pictures was asked for. **Recommended: a dozen pictures tagged by the owner
-   before step 4**, so the show's worlds are drawn with them at hand.
+   before step 4**, so the show's worlds are drawn with them at hand. Asked for on 2026-12-23 by seven tags in the frame tiles (amber until a picture has them).
 
-Also asked, smaller: whether hot stars that spin fast may be drawn oval with brighter poles (true; it adds one seeded number and moves no world),
+Smaller, and not put to the owner yet: whether hot stars that spin fast may be drawn oval with brighter poles (true; it adds one seeded number and moves no world),
 and whether flares may be in from the first step that draws (recommended: yes, they come from the storms the rules already time).
 
 ## The steps, in short
