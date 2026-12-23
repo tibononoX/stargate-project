@@ -90,6 +90,13 @@ fn roughBy_(g: f32, land: vec2f) -> f32 {
   return select(1.0, 0.45 + 0.85 * g, land.x > 0.0 && world_.ranges_ > 0.0);
 }
 
+// How high its rolling hills are for their most, by how mountainous it is: today's higher in mountains; where these have spurs, a tenth of that, for round
+// hills of 1.9 km all over their sides were what one saw of them.
+fn hillsBy_(land: vec2f) -> f32 {
+  let k: f32 = (0.45 + 0.55 * smoothstep(0.0, 0.6, land.x)) * hilly_();
+  return select(k, k * (1.0 - 0.9 * smoothstep(0.0, 0.4, land.x)), world_.spurs_ > 0.0);
+}
+
 fn held_(sq: f32) -> f32 {
   return 1.0 / (1.0 + 10.0 * sq);
 }
@@ -107,8 +114,10 @@ fn warped_(q: vec3f, land: vec2f, Q: ptr<function, array<vec4f, 7>>, px: f32, w:
   let w0: vec4f = softFrom_((*Q)[1], 3900.0, px);
   let w1: vec4f = softFrom_((*Q)[2], 3900.0, px);
   let w2: vec4f = softFrom_((*Q)[3], 3900.0, px);
-  *w = q + 2600.0 * (vec3f(w0.x, w1.x, w2.x) - 0.5);
-  return whole + 2600.0 * transpose(mat3x3f(w0.yzw, w1.yzw, w2.yzw));
+  // (Not as far aside as today where its mountains have spurs: by all of it, a crest curled back on itself.)
+  let far: f32 = select(2600.0, 2000.0, world_.spurs_ > 0.0);
+  *w = q + far * (vec3f(w0.x, w1.x, w2.x) - 0.5);
+  return whole + far * transpose(mat3x3f(w0.yzw, w1.yzw, w2.yzw));
 }
 
 // The land's relief as it is laid, size after size: its height, m; its slope; its slope squared, a size at a time (what holds the finer); its way down as its gullies
@@ -117,8 +126,9 @@ fn warped_(q: vec3f, land: vec2f, Q: ptr<function, array<vec4f, 7>>, px: f32, w:
 struct Rise_ { h: f32, g: vec3f, sq: f32, way: vec3f, mx: f32, dmx: vec3f, s: f32, tS: vec3f, gS: vec3f }
 
 // Its largest: its uplands, its ranges, its crests of 5.2 and 2.1 km; what the rest rises about in mean_.
-fn risen_(land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function, array<vec4f, 5>>, z: ptr<function, Rise_>) {
+fn risen_(q: vec3f, land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function, array<vec4f, 5>>, z: ptr<function, Rise_>) {
   let Jt: mat3x3f = transpose(J);
+  spurred_ = 1.0;
   if (land.y > 0.0) {
     let a: vec4f = crestFrom_((*W)[0], 9000.0, px, J);
     let ta: vec3f = Jt * a.yzw;
@@ -147,18 +157,34 @@ fn risen_(land: vec2f, px: f32, J: mat3x3f, G0: vec4f, W: ptr<function, array<ve
   (*z).sq += sq_(land.x * world_.ranges_, tG);
   let mx: f32 = land.x * roughBy_(G.x, land);
   let dmx: vec3f = select(vec3f(0.0), land.x * 0.85 * gG, world_.ranges_ > 0.0);
+  // (Where its mountains have spurs its crests' folds are three tenths higher, the finer ones three tenths of what they were, about the same mean.)
+  let spurred: bool = world_.spurs_ > 0.0;
+  let kC: f32 = select(1.0, 1.3, spurred);
+  let kS: f32 = select(1.0, 0.3, spurred);
   let C: vec4f = crestFrom_((*W)[2], 5200.0, px, J);
   let r: f32 = C.x;
   let tC: vec3f = Jt * C.yzw;
+  let off: f32 = crestWide_;
   let gC: vec3f = crestTop_ * tC;
-  (*z).g += mx * 2500.0 * 0.76 * r * gC + 2500.0 * (0.17 + 0.38 * r * r) * dmx;
-  (*z).way += mx * 2500.0 * 0.76 * r * crestWide_ * tC;
-  (*z).h += mx * 2500.0 * (0.17 + 0.38 * r * r);
-  (*z).sq += sq_(mx * 2500.0 * 0.76 * r, tC);
+  var high: f32 = 0.17 + 0.38 * r * r;
+  high = select(high, 0.345 + kC * (high - 0.345), spurred);
+  (*z).g += mx * 2500.0 * 0.76 * kC * r * gC + 2500.0 * high * dmx;
+  (*z).way += mx * 2500.0 * 0.76 * kC * r * crestWide_ * tC;
+  (*z).h += mx * 2500.0 * high;
+  (*z).sq += sq_(mx * 2500.0 * 0.76 * kC * r, tC);
+  // (Its spurs and side valleys down both sides of those: gullies.wgsl.)
+  if (spurred) {
+    var way: vec3f = (*z).way;
+    let cut: vec4f = spursOf(q, mx * 2500.0 * 0.76 * kC * r * tC, off, mx, px, &way);
+    (*z).way = way;
+    (*z).h += cut.x;
+    (*z).g += cut.yzw + cut.x / max(mx, 1e-3) * dmx;
+    (*z).sq += gulliesSq_;
+  }
   let S: vec4f = crestFrom_((*W)[3], 2100.0, px, J);
   let tS: vec3f = Jt * S.yzw;
   let gS: vec3f = crestTop_ * tS;
-  let k: f32 = held_((*z).sq);
+  let k: f32 = held_((*z).sq) * kS;
   let sK: f32 = 0.648 + k * (S.x - 0.648);
   (*z).h += mx * 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK;
   (*z).g += mx * 2500.0 * 0.25 * (0.7 * sK * gC + (0.3 + 0.7 * r) * k * gS) + 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK * dmx;
@@ -184,12 +210,12 @@ fn gullied_(from_: i32, to_: i32, q: vec3f, low: f32, px: f32, z: ptr<function, 
 
 // Its height over its map's and its slope (m; rise over run) at q, by its lattices as they were read there: as a pixel px wide sees it, its hills one `hills` wide.
 fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, G0: vec4f, Q: ptr<function, array<vec4f, 7>>, W: ptr<function, array<vec4f, 5>>) -> vec4f {
-  let hk: f32 = (0.45 + 0.55 * smoothstep(0.0, 0.6, land.x)) * hilly_();
+  let hk: f32 = hillsBy_(land);
   mean_ = 0.0;
   let A: vec4f = softFrom_((*Q)[0], 1900.0, hills);
   let o: vec3f = vec3f(0.0);
   var z: Rise_ = Rise_(hk * 400.0 * (A.x - 0.34), hk * 400.0 * A.yzw, sq_(hk * 400.0, A.yzw), hk * 400.0 * A.yzw, land.x, o, 0.0, o, o);
-  risen_(land, px, J, G0, W, &z);
+  risen_(q, land, px, J, G0, W, &z);
   // (The finer sizes from the largest down, each held by those larger than it only: relief.ts heldRelief.)
   fineRise_ = 0.0;
   // (Its widest gullies first, down its broad slopes; the finer ones down theirs too, once its crests of 860 m and its hills of 620 are there.)
@@ -255,6 +281,32 @@ fn reliefOf(q: vec3f, land_: vec2f, px: f32, hills: f32) -> f32 {
 
 fn reliefAt(q: vec3f, land: vec2f, px: f32) -> f32 {
   return byShore_ * reliefOf(q, land, px, 3.0 * px);
+}
+
+// How much higher it stands as a pixel pa wide sees it than as one pb wide does: `reliefAt` for both, each size of it read once where both are warped alike.
+fn reliefRise(q: vec3f, land_: vec2f, pa: f32, pb: f32) -> f32 {
+  let land: vec2f = land_ * hilly_();
+  let least: f32 = min(pa, pb);
+  var Q: array<vec4f, 7>;
+  readsQ_(q, land, least, 3.0 * least, &Q);
+  let alike: bool = lost(pa, 3900.0) == lost(pb, 3900.0);
+  var w: vec3f = q;
+  var J: mat3x3f;
+  var W: array<vec4f, 5>;
+  var G0: vec4f;
+  var rise: f32 = 0.0;
+  for (var way: i32 = 0; way < 2 + lattices.zero; way++) {
+    let px: f32 = select(pb, pa, way == 0);
+    if (way == 0 || !alike) {
+      w = q;
+      J = warped_(q, land, &Q, px, &w);
+      readsW_(w, land, least, &W);
+      G0 = rangesRead_(w, land, least);
+    }
+    let h: f32 = byShore_ * laid_(q, land, px, 3.0 * px, J, G0, &Q, &W).x;
+    rise += select(-h, h, way == 0);
+  }
+  return rise;
 }
 
 fn reliefSlopes(q: vec3f, land_: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {

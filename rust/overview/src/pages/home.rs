@@ -1,6 +1,6 @@
 //! The overview itself, calm: what waits for the owner, a line a session at work, a plan as the gate, and four large tiles that open their pages.
 //! All that is known of each is on its own page.
-use egui::{Align2, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::issues::Picked;
@@ -8,7 +8,7 @@ use super::openers::pin;
 use super::plans::pieces;
 use super::{Asked, Page, Shown};
 use crate::gate;
-use crate::parts::{columns, heading, laid, none, say, scrolled, steps, tip, under};
+use crate::parts::{columns, heading, laid, none, plaque, say, scrolled, steps, tip, under};
 use crate::read::record::At;
 use crate::view::{Card, Doing, Kind, Tile, View, Wait, plans};
 
@@ -211,14 +211,6 @@ fn tiles(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 }
 fn tile(ui: &mut Ui, r: Rect, t: &Tile) -> Response {
     let seen = ui.interact(r, ui.scope_id().with(t.name), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-    let p = ui.painter();
-    p.rect_filled(r, 0.0, look::faded(look::DEEP, if seen.hovered() { 1.0 } else { 0.6 }));
-    let edge = if t.marked { look::AMBER } else { look::faded(look::LINE, if seen.hovered() { 1.0 } else { 0.5 }) };
-    p.rect_stroke(r, 0.0, Stroke::new(1.0, edge), StrokeKind::Inside);
-    let inside = r.shrink2(vec2(1.4, 0.95) * UNIT);
-    p.text(inside.min, Align2::LEFT_TOP, t.name, look::read(1.0), look::SECOND);
-    p.text(pos2(inside.left(), inside.top() + 1.35 * UNIT), Align2::LEFT_TOP, &t.figure, look::strong(1.75), look::WHITE);
-    let words = laid(p, &t.under, look::read(1.0), if t.marked { look::AMBER } else { look::TEXT }, inside.width(), 1);
-    say(p, pos2(inside.left(), inside.bottom() - words.size().y), words);
+    plaque(ui.painter(), r, t, seen.hovered());
     seen
 }

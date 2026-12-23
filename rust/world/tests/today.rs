@@ -95,6 +95,24 @@ fn slopes_off(world: &World_, lattices: &Lattices) -> (f32, f32, f32) {
     (off[off.len() / 2], off[off.len() * 9 / 10], all[0] / all[1])
 }
 
+/// What the land's colour asks as one (`reliefRise`: how much higher a pixel sees the land than its mesh holds it), each size of it read once for both, is what
+/// its two heights give, read apart: near, where both are warped alike, and from far up, where they are not.
+#[test]
+fn its_rise_is_its_two_heights_apart() {
+    let (mut world, lattices) = ranged();
+    world.gullies_ = 1.0;
+    let (mut s, mut most, mut highest) = (State::new(&world, &lattices), 0f32, 0f32);
+    for (pa, pb) in [(2.0, 40.0), (70.0, 150.0), (200.0, 600.0), (400.0, 2500.0), (900.0, 700.0), (2000.0, 5000.0)] {
+        for p in &common::points(&world, 1500) {
+            let apart = s.reliefHere(p.q, p.land, p.over, p.climate, pa, 3.0 * pa, p.up) - s.reliefHere(p.q, p.land, p.over, p.climate, pb, 3.0 * pb, p.up);
+            most = most.max((s.riseHere(p.q, p.land, p.over, p.climate, pa, pb, p.up) - apart).abs());
+            highest = highest.max(apart.abs());
+        }
+    }
+    println!("{most} m off at most, of rises up to {highest} m");
+    assert!(most < 0.002 && highest > 50.0, "{most} m off, rises up to {highest} m");
+}
+
 /// The ranges' slopes, and the roughness they give the finer crests, written out by hand for the far light, are as true as the rest: today's leave
 /// out the hold's own slope (held_), some 8 % off at the half of the points, 30 % at nine tenths.
 #[test]
@@ -116,6 +134,32 @@ fn the_gullies_slopes_are_near_their_heights() {
     let ((half, most, whole), (.., was)) = (slopes_off(&world, &lattices), slopes_off(&ranged().0, &lattices));
     println!("with its gullies, off at the half {half:.3}, at nine tenths {most:.3}, on the whole {whole:.3}; without {was:.3}");
     assert!(half < 0.32 && whole < 0.52, "{half} {whole}");
+}
+
+/// Its mountains' spurs' slopes, written out by hand too, are a little nearer than its gullies' and off for the same reason: their way down is taken as straight
+/// over a valley's width. They leave the land as high on the whole, a ridge higher over the valley beside it.
+#[test]
+fn the_spurs_slopes_are_near_their_heights_and_leave_the_land_as_high() {
+    let (none, lattices) = ranged();
+    let mut world = none;
+    world.spurs_ = world::numbers::SPURS as f32;
+    let ((half, most, whole), (.., was)) = (slopes_off(&world, &lattices), slopes_off(&none, &lattices));
+    println!("with its spurs, off at the half {half:.3}, at nine tenths {most:.3}, on the whole {whole:.3}; without {was:.3}");
+    assert!(half < 0.32 && whole < 0.52, "{half} {whole}");
+    // (Where all is mountains: how high on the whole, how far apart 1.2 km across, half from one spur to the next.)
+    let measure = |w: &World_| {
+        let mut s = State::new(w, &lattices);
+        let (mut apart, mut high, mut n) = (0.0, 0.0, 0.0);
+        for p in common::points(w, 3000) {
+            let h = |s: &mut State, dx: f32, dz: f32| f64::from(s.reliefHere(V3::new(p.q.x + dx, p.q.y, p.q.z + dz), V2::new(0.8, 0.0), 3000.0, p.climate, 60.0, 180.0, p.up));
+            let a = h(&mut s, 0.0, 0.0);
+            (apart, high, n) = (apart + 0.5 * ((a - h(&mut s, 1200.0, 0.0)).abs() + (a - h(&mut s, 0.0, 1200.0)).abs()), high + a, n + 1.0);
+        }
+        (apart / n, high / n)
+    };
+    let ((with, high), (without, low)) = (measure(&world), measure(&none));
+    println!("1.2 km apart: {with:.0} m with its spurs, {without:.0} without; on the whole {high:.0} m, {low:.0}");
+    assert!(with > 1.1 * without && (high - low).abs() < 0.06 * low, "{with:.0} {without:.0} {high:.0} {low:.0}");
 }
 
 /// Its gullies run down its slopes: along the way down, the land they cut rises and falls far less than across it; and they leave it as high on the whole.
@@ -198,6 +242,7 @@ fn the_land_has_no_steps() {
     let (mut world, lattices) = common::given("living");
     world.ranges_ = world::numbers::RANGES as f32;
     world.gullies_ = 1.0;
+    world.spurs_ = world::numbers::SPURS as f32;
     for p in common::points(&world, 60_000) {
         let high = |x: f32, y: f32| {
             let q = V3::new(p.q.x + x, p.q.y + y, p.q.z);

@@ -163,6 +163,31 @@ fn a_finished_turn_tells_what_the_computer_did_meanwhile() {
     assert_eq!(done.iter().map(|d| d.load.clone()).collect::<Vec<_>>(), [None, Some(turns::Load { cpu: 70, high: 90, free: 12, card: None, room: 65 })]);
 }
 
+/// The figures of a month of turns are kept, only what is added being read: a line being written waits for its end, another file is read anew.
+#[test]
+fn the_turns_of_a_month_are_kept_as_they_are_added() {
+    use overview::clock::DAY;
+    let f = Folder::new("past");
+    let now = 100 * DAY;
+    let line = |days: i64, what: &str| json!({"who": "sea", "what": what, "asked": now - days * DAY - 9, "started": now - days * DAY - 5, "ended": now - days * DAY, "code": 0}).to_string();
+    let mut reading = turns::Reading::default();
+    let mut all = format!("{}\n{}\n", line(40, "cargo test"), line(20, "cargo test"));
+    f.write("done.jsonl", &all);
+    let kinds = |t: turns::Turns| t.past.iter().map(|p| p.kind.clone()).collect::<Vec<_>>();
+    assert_eq!(kinds(reading.read(&f.0, now)), ["tests"], "one is too old; its kind is told by its words");
+    let last = line(1, "desk --shot=a.png");
+    let (cut, end) = last.split_at(20);
+    all.push_str(cut);
+    f.write("done.jsonl", &all);
+    assert_eq!(kinds(reading.read(&f.0, now)), ["tests"]);
+    all.push_str(&format!("{end}\n"));
+    f.write("done.jsonl", &all);
+    let read = reading.read(&f.0, now);
+    assert_eq!((read.done.len(), kinds(read)), (3, vec!["tests".to_string(), "pictures".into()]));
+    f.write("done.jsonl", &format!("{}\n", line(2, "bash x.sh")));
+    assert_eq!(kinds(reading.read(&f.0, now)), [""]);
+}
+
 #[test]
 fn a_task_list_follows_the_calls_that_change_it() {
     let items = json!({"items": [{"content": "one", "status": "in_progress"}, {"content": "two", "status": "pending"}, {"content": "three", "status": "pending"}]});
@@ -557,6 +582,8 @@ fn what_is_asked_for_is_said_at_the_next_look() {
         reader.ask(Want { runs: Some(span), ..Want::default() });
         assert_eq!(reader.look(&place, now + 20).and_then(|v| v.runs).map(|r| r.span), Some(span));
     }
+    reader.ask(Want { turns: Some(Span::Today), ..Want::default() });
+    assert!(reader.look(&place, now + 30).is_some_and(|v| v.past.is_some() && v.runs.is_none()));
 }
 
 /// How many frames a second the slowest of them make: a hundredth, a thousandth, one at least; the share of them in each step.

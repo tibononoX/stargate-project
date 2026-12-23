@@ -9,7 +9,7 @@ use world::worlds::{Facts, Which};
 use crate::views::Views;
 
 /// The corner's size, in units.
-pub const WIDE: f32 = 17.0;
+pub const WIDE: f32 = 19.5;
 pub const HIGH: f32 = 1.8;
 
 #[derive(Default)]

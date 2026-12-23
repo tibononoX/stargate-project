@@ -7,14 +7,14 @@ use std::time::Duration;
 
 use base::jobs::{Asked, Need, State};
 use egui::Ui;
-use forms::flora::cacti::{LOW_FORMS, LowCactus, Lows};
+use forms::flora::cacti::{HABITS, LOW_FORMS, LowCactus, LowForm, Lows};
 use forms::flora::ribbed::{COLUMN_FORMS, ColumnForm, Columns};
 use forms::place::{TreePlace, TreeWorld};
 use forms::species::{Build, Sort, Want, Whole};
 use ui::look;
 use world::numbers::kinds::Kind;
 
-use crate::families::cacti_low::{Low, SHOWN as LOW_SHOWN, SHOWS as LOW_SHOWS};
+use crate::families::cacti_low::{Asks, Low, SHOWN as LOW_SHOWN, WAYS, shown_of};
 use crate::families::nature::Page;
 use crate::families::nature_help::HELP;
 use crate::families::recipes::{Recipes, Thing};
@@ -83,9 +83,11 @@ pub struct Cacti {
     changed: bool,
     frame: bool,
     standing: Standing,
-    /// Its low forms, and the `tree` they were made for.
+    /// The cholla's way of growing asked for; none: its seed's.
+    way: Option<usize>,
+    /// Its low forms, and what they were made for.
     low: Low,
-    low_tree: Option<u32>,
+    low_of: Option<Asks>,
 }
 
 impl Page for Cacti {
@@ -97,18 +99,19 @@ impl Page for Cacti {
             from: None,
             read: None,
             form: n("form").map(|f| f.min(FORMS - 1)),
-            shown: n("shown").unwrap_or(0).min(SHOWN.len() - 1),
+            shown: n("shown").unwrap_or(0),
             age: n("age").unwrap_or(2).min(6),
             tree: n("tree").unwrap_or(0) as u32,
             changed: true,
             frame: true,
             standing: Standing::default(),
+            way: n("way").map(|w| w.min(HABITS.len() - 1)),
             low: Low::default(),
-            low_tree: None,
+            low_of: None,
         }
     }
     fn kept(&self) -> serde_json::Value {
-        serde_json::json!({ "form": self.form, "shown": self.shown, "age": self.age, "tree": self.tree })
+        serde_json::json!({ "form": self.form, "shown": self.shown, "age": self.age, "tree": self.tree, "way": self.way })
     }
     fn come(&mut self, _: &mut Host<'_>) {
         self.moved();
@@ -153,7 +156,7 @@ impl Cacti {
         self.from = Some((t.columns, t.lows));
         let (place, saved) = (host.views.world.flown.over.place().clone(), t.clone());
         self.reading = Some(host.pool.ask(Need::UnderTheFeet, move |_| read_in(&place.mapped, &saved)));
-        self.low_tree = None;
+        self.low_of = None;
     }
     /// What the world has of a form of the list: its own column, its own low one; none, read not yet.
     pub fn its_own(&self, form: usize) -> Option<bool> {
@@ -175,6 +178,14 @@ impl Cacti {
     fn low(&self) -> Option<usize> {
         self.chosen().checked_sub(COLUMN_FORMS.len())
     }
+    /// What is shown, of what the form chosen has.
+    fn shown(&self) -> usize {
+        self.shown.min(self.low().map_or(SHOWN.len(), shown_of) - 1)
+    }
+    /// Whether the form chosen has ways of growing to choose from (a cholla).
+    fn its_ways(&self) -> bool {
+        self.low().is_some_and(|k| LOW_FORMS[k].1 == LowForm::Cholla)
+    }
     /// The recipe behind the form chosen: its family's, its place in it.
     pub fn thing(form: usize) -> Thing {
         form.checked_sub(COLUMN_FORMS.len()).map_or(("column-cacti", form), |k| ("low-cacti", k))
@@ -186,7 +197,7 @@ impl Cacti {
             if let Some(view) = &mut host.views.trees {
                 self.low.gone(view);
             }
-            *self = Cacti { form: self.form, shown: self.shown, age: self.age, tree: self.tree, ..Cacti::opened(host, None) };
+            *self = Cacti { form: self.form, shown: self.shown, age: self.age, tree: self.tree, way: self.way, ..Cacti::opened(host, None) };
         }
         self.made_from(host, tried);
         if let Some(a) = &mut self.reading
@@ -195,7 +206,7 @@ impl Cacti {
             let own = r.as_ref().and_then(|r| r.own.as_ref()).map(|o| o.0);
             self.form = self.form.or_else(|| COLUMN_FORMS.iter().position(|f| Some(f.1) == own));
             // (Made again as tried: the eye left as it was turned.)
-            (self.read, self.reading, self.low_tree, self.changed) = (Some(r), None, None, true);
+            (self.read, self.reading, self.low_of, self.changed) = (Some(r), None, None, true);
         }
         let Some(view) = &mut host.views.trees else { return };
         self.standing.beat(view);
@@ -206,27 +217,38 @@ impl Cacti {
         if let Some(chosen) = self.low() {
             self.standing.gone();
             view.stood.stand(&[]);
-            if self.low_tree != Some(self.tree) {
-                self.low.ask_lows(host.pool, r, self.tree);
-                self.low_tree = Some(self.tree);
+            let shown = self.shown();
+            let asks = (self.tree, self.way, shown == WAYS);
+            if self.low_of != Some(asks) {
+                self.low.ask_lows(host.pool, r, asks);
+                self.low_of = Some(asks);
             }
-            self.low.stand((chosen, LOW_SHOWS[self.shown]), frame);
+            self.low.stand((chosen, LOW_SHOWN[shown].1), frame);
             return;
         }
         self.low.gone(view);
-        let row = row_of(&whole_of(r, COLUMN_FORMS[self.chosen()].1), self.shown, (self.age, self.tree));
-        let chosen = if self.shown == 1 { self.age } else { 0 };
+        let row = row_of(&whole_of(r, COLUMN_FORMS[self.chosen()].1), self.shown(), (self.age, self.tree));
+        let chosen = if self.shown() == 1 { self.age } else { 0 };
         self.standing.ask((host.pool, view), row, (chosen, r.world.gravity, frame));
     }
     /// How the form chosen is shown (its age, its tree or seed) and its facts.
     fn choices(&mut self, ui: &mut Ui) {
-        let own = self.its_own(self.chosen()).unwrap_or(false);
-        let shown = if self.low().is_some() { LOW_SHOWN } else { SHOWN }.map(String::from);
-        if let Some(k) = pick(ui, ("cactus shown", "Shown"), &shown, self.shown, HELP.part("Cacti: shown")) {
+        if self.its_ways() {
+            let ways: Vec<String> = std::iter::once("as its seed has it").chain(HABITS.iter().map(|h| h.name)).map(String::from).collect();
+            if let Some(k) = pick(ui, ("cholla way", "Grows as"), &ways, self.way.map_or(0, |w| w + 1), HELP.part("Cacti: grows as")) {
+                self.way = k.checked_sub(1);
+                self.moved();
+            }
+        }
+        let shown: Vec<String> = match self.low() {
+            Some(k) => LOW_SHOWN[..shown_of(k)].iter().map(|s| s.0.into()).collect(),
+            None => SHOWN.map(String::from).into(),
+        };
+        if let Some(k) = pick(ui, ("cactus shown", "Shown"), &shown, self.shown(), HELP.part("Cacti: shown")) {
             self.shown = k;
             self.moved();
         }
-        if self.shown != 1
+        if self.shown() != 1
             && self.low().is_none()
             && let Some(k) = pick(ui, ("cactus age", "Age"), &ages(), self.age, HELP.part("Age"))
         {
@@ -239,7 +261,11 @@ impl Cacti {
             self.moved();
         }
         match self.low() {
-            Some(k) => self.low.facts(ui, k, self.tree == 0 && own),
+            Some(k) => {
+                let at = if self.shown() == WAYS { self.way.unwrap_or(0) } else { k };
+                let own = self.low.kinds.get(at).is_some_and(|k| self.read.iter().flatten().any(|r| r.low.contains(k)));
+                self.low.facts(ui, at, own);
+            }
             None => self.standing.measured(ui),
         }
     }

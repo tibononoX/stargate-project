@@ -14,6 +14,7 @@ fn eight_points_answer_as_one_to_the_bit() {
         if ranged {
             world.ranges_ = world::numbers::RANGES as f32;
             world.gullies_ = 1.0;
+            world.spurs_ = world::numbers::SPURS as f32;
         }
         let all = points(&world, POINTS);
         for px in PX {
@@ -43,6 +44,7 @@ fn how_long_a_point_takes() {
         if ranged {
             world.ranges_ = world::numbers::RANGES as f32;
             world.gullies_ = 1.0;
+            world.spurs_ = world::numbers::SPURS as f32;
         }
         let all = points(&world, if cfg!(debug_assertions) { 4_000 } else { POINTS });
         let time = |f: &dyn Fn() -> f32| {

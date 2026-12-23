@@ -2,7 +2,7 @@
 
 ## Job
 
-What water and frost cut into the land between the map's valleys and a stone's size: gullies down every slope, small ones running into large ones; their fans on low flat ground; the cliffs of its hard layers of rock, with the slopes of fallen stones under them.
+What water, ice and frost cut into the land between the map's valleys and a stone's size: the spurs of its mountains and the side valleys between them; gullies down every slope, small ones running into large ones; their fans on low flat ground; the cliffs of its hard layers of rock, with the slopes of fallen stones under them.
 **Not its job**: the map's own valleys and rivers ([water and rivers](water-and-rivers.md)); hills, ranges, craters ([relief](relief.md)); what the ground is made of ([the ground](ground.md)).
 
 ## Owns
@@ -10,13 +10,13 @@ What water and frost cut into the land between the map's valleys and a stone's s
 - `world/rules/gullies.wgsl`
 - `world/rules/ledges.wgsl`
 
-**Door**: `gulliesOf` (which size, where, the slope there, a pixel's width; out: m over their mean and their own slope), and `ledgesOf` (its height, how steep, how far along two soft lattices, a pixel's width; out: m, and how much steeper, a share), called by `laid_` (relief.wgsl) alone; `gullyUp_`, the way up, told by whoever asks for the relief (none told: no gullies).
+**Door**: `gulliesOf` (which size, where, the slope there, a pixel's width; out: m over their mean and their own slope), and `ledgesOf` (its height, how steep, how far along two soft lattices, a pixel's width; out: m, and how much steeper, a share), called by `laid_` (relief.wgsl) alone; `spursOf` (where, the way its ranges go down there, how rough they are, a pixel's width; out: the same, and what the finer sizes run down), called by its `risen_` alone; `gullyUp_`, the way up, told by whoever asks for the relief (none told: no gullies, no spurs).
 
 Door sum: `4fd0bfc1`
 
 ## In and out
 
-In: a place, a step from the eye, m; the slope the larger sizes gave the land there (`along_`); `world_.gullies_`. Out: m, and rise over run.
+In: a place, a step from the eye, m; the slope the larger sizes gave the land there (`along_`); `world_.gullies_`, `world_.spurs_`. Out: m, and rise over run.
 
 ## How it is built
 
@@ -27,16 +27,19 @@ In: a place, a step from the eye, m; the slope the larger sizes gave the land th
 - A fan: where the land is low among its hills and lies 2 to 8 % steep, a trough's line goes on as a low rise, a few metres over some hundreds, what the gully carried down.
 - Hard layers: the land's own height is laid in layers of 52 m, and of 14 within those, each with its own hardness, tilted and bent by up to some 15 m in 100. On a slope over some 35 % (all of it from 67), a hard one's middle third stands up to four times as steep, its foot and its top lie back. Which show changes along the slope, so that a cliff is some hundred metres long, ends, and another begins higher or lower: no line runs round a hill (the owner's rule: no contour-line patterns). `cliff_` and `scree_` tell the ground's paint where the cliff is and where its stones fall.
 - As much land over its mean as under it, and each size gone once a pixel is too wide for it (`lost`): the land seen from far stands where it stood.
+- The mountains' spurs (`spursOf`; 9c, s): one size more of the same waves (`waveOf_`), 2.2 km from one to the next, down both sides of the crests of 5.2 km and of the ranges (`risen_`). They are turned over: two sides meet in a sharp ridge, a valley's floor is round, as ice leaves it. As deep as `world_.spurs_` where all is mountains (`numbers::SPURS`), half of it on a crest's very top, none where the land lies flat, all of it from a slope of 0.3. Before, the mountains were the folds of a smooth noise bent on itself: single curled lines on a white sheet, which never met nor branched. Where a world has spurs those folds are three tenths higher, the finer ones of 2.1 km three tenths of what they were, bent less far, and its round hills of 1.9 km and under a tenth of today's (`hillsBy_`): these are what one saw over all its sides.
+- Two things that spoiled them (2026-12-23). Wider spurs, 5.3 km: their way down turns within their own width, and they stood in petals round each peak and as the teeth of a comb along each range, from 55 to 150 km up. And rows of teeth along the ridges, near: thin fins, which a mesh's points hit or missed. A way down that swings from one side of a ridge to the other sweeps a wave that follows it. So the spurs go by the crest's own slope, which only turns about at its top, with waves that are the same turned about (`waveOf_`'s `even`): a spur meets the other side's over it. The gullies have none on a spur's very ridge (`spurred_`), and take a part of its slope only. As deep on the crests as on their sides, the spurs made them rows of smooth cones. And a spur counts as steep on its top as on its sides in what holds the finer sizes (`gulliesSq_`), which stood whole along it.
 - They count in the slope that holds the finer sizes (`held_`): a gullied side is not made rough twice.
 
 ## What is modular
 
-The layers: `LAYER_`, and how many are hard, in `ledgesOf`. How deep each size is: `GULLY_DEEP_`; its lattice: `GULLY_LAT_`; how many troughs to a cell: `GULLY_TURNS_`. A world's share of them all: `numbers::gullies_of` (1 where it has water, 0.6 on a dry world under some air, none without air).
+The layers: `LAYER_`, and how many are hard, in `ledgesOf`. How deep each size is: `GULLY_DEEP_`; its lattice: `GULLY_LAT_`; how many troughs to a cell: `GULLY_TURNS_`, `SPUR_TURNS_`. A world's share of them all: `numbers::gullies_of` (1 where it has water, 0.6 on a dry world under some air, none without air).
 
 ## What must hold
 
 - Over 100 m, the land they cut rises and falls far less down the slope than across it, and stands as high on the whole: `gullies_run_down_the_slopes` (world/tests/today.rs).
 - Their slopes, written out for the far light, are near their heights' own: `the_gullies_slopes_are_near_their_heights`.
+- The spurs' slopes too; they leave the mountains as high on the whole, and their land 1.2 km apart by more: `the_spurs_slopes_are_near_their_heights_and_leave_the_land_as_high`.
 - Hard layers stand as cliffs on steep slopes alone, over a small part of them, and leave the land as high on the whole: `hard_layers_stand_as_cliffs_on_steep_slopes`.
 - No steps in the land, a few millimetres to a side: `the_land_has_no_steps` (it had thin tears of up to 1.7 m where a gully forked, its way switched at once from one sum to another, 2026-12-23).
 - The card and the processor give the same land with them: `the_card_answers_as_the_processor` ("living with its ranges").
