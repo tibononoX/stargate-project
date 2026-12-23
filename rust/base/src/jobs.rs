@@ -301,10 +301,10 @@ impl Pool {
     }
 
     /// The same in a page, told how many threads the computer runs at once: a browser's cannot give way to all else on it as a computer's do (`works`), so
-    /// a quarter are left free, and one for the page (the owner, 2026-12-23: "make sure it leave just enough room for the CPU to not be overwhelmed").
+    /// a twentieth are left free, one at least, and one for the page (the owner, 2026-12-23: "don't take ALL the power, like leave 5% or something").
     /// The more work only while no shader is being compiled, which takes their room (`draw/src/apart.js`, by the same count).
     pub fn in_a_page(at_once: usize) -> [usize; 2] {
-        let room = at_once.saturating_sub((at_once / 4).max(1) + 1).max(1);
+        let room = at_once.saturating_sub(at_once.div_ceil(20) + 1).max(1);
         let always = Pool::shared_out(at_once / 2, at_once)[0].min(room);
         [always, room - always]
     }
@@ -521,7 +521,7 @@ mod tests {
 
     #[test]
     fn a_page_s_leave_a_quarter_of_the_computer_free() {
-        assert_eq!([32, 16, 8, 4, 2, 1].map(Pool::in_a_page), [[14, 9], [6, 5], [2, 3], [1, 1], [1, 0], [1, 0]]);
+        assert_eq!([32, 16, 8, 4, 2, 1].map(Pool::in_a_page), [[14, 15], [6, 8], [2, 4], [1, 1], [1, 0], [1, 0]]);
     }
 
     #[test]

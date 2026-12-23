@@ -13,14 +13,6 @@ const $ = (id) => document.getElementById(id);
 const state = (text) => { $('state').textContent = text; };
 const firefox = /firefox|fxios/i.test(navigator.userAgent);
 
-if (firefox) {
-  state('Stargate Galaxy runs in Chromium browsers for now: Chrome, Edge.');
-} else if (!navigator.gpu) {
-  state('This browser has no WebGPU: Stargate Galaxy needs a recent Chrome or Edge.');
-} else {
-  load().catch((e) => state(`It could not be loaded: ${e}`));
-}
-
 // (The card's first faults kept, for who looks: ?faults lists them in window.faults, and in the console.)
 if (new URLSearchParams(location.search).has('faults') && navigator.gpu) {
   window.faults = [];
@@ -114,4 +106,13 @@ async function load() {
   };
   if (new URLSearchParams(location.search).has('play')) play();
   else $('play').addEventListener('click', play, { once: true });
+}
+
+// (Last: all it calls is there by now.)
+if (firefox) {
+  state('Stargate Galaxy runs in Chromium browsers for now: Chrome, Edge.');
+} else if (!navigator.gpu) {
+  state('This browser has no WebGPU: Stargate Galaxy needs a recent Chrome or Edge.');
+} else {
+  load().catch((e) => state(`It could not be loaded: ${e}`));
 }
