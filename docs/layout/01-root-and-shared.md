@@ -14,6 +14,8 @@ scripts/made/         the made sounds' fitter (lib/ambience/madeSound.ts): fit.m
                       repository, cell by cell; check.mts how far and its floor; loop.mjs, stretch.mjs, cut.mjs shape it; write.mjs
                       writes web/src/lib/ambience/craftMade.ts; model.mjs, fft.mjs measure.
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
+scripts/issue.mjs     the owner's tickets, for the sessions: lists, opens, answers, gives to review and closes them, with pictures, videos and logs; its test beside it
+scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a step of the plan passed, a question, a thing to try; its test beside it
 scripts/turnBoard.mjs the page that shows them live on this computer (turnBoard.html, http://127.0.0.1:5190), with each session's task list; its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told (docs/WORKFLOW.md, 7); its test beside it
 scripts/bench/        the benches and shots run in a browser of their own; browser.mjs starts every such browser (`launchBrowser`, or
