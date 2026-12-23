@@ -56,7 +56,7 @@ What is laid over the game: the pause menu (Resume; Respawn, back where the run 
 
 **For the Ascended Editor** (2026-12-22): `Screens::lend` (a picture of the card's own lent as egui's `TextureId::User(n)`, its view of the world); `look::hinted` and `look::hint_width` (a hint with its own verb, "Hold", "Turn", and its width); `ui::help` (`Page`, `Part`, `Key`, `Verb`: a tool's or a tab's help); `ui::input` is [the editor's](the-ascended-editor.md).
 
-Door sum: `5c13d997`
+Door sum: `83feeffc`
 
 ## In and out
 

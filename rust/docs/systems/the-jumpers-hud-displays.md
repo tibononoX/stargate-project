@@ -19,11 +19,11 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 
 **Door**: `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
 `Glass`, `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, and for the tests
-`hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `sheet::Sheet`, `sheet::Rest`, `small::Small` (their solids),
+`hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `hand::rooted` (a strength as the glass's light takes it, which goes by its square), `sheet::Sheet`, `sheet::Rest`, `small::Small` (their solids),
 `go::State`, `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `under::State`, `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`.
 
-Door sum: `00000000`
+Door sum: `b6486d69`
 
 ## In and out
 
@@ -81,9 +81,9 @@ points are too many to lay by hand each frame, and hide what is behind them. The
 
 ## Cost
 
-Room made once: the solids' picture (three corners, 4 samples), 131,072 heights (1 MB), the jobs' own readers of the land (some 6 MB each). A frame of the HUD whole, one of them out: 0.27 ms where to go in flight, 0.32 the jumper, 0.22 to 0.31 two out, 0.66 where to go in space, against 0.20 in flight and 0.60 in space
-with none (the middle one of twelve, 2026-12-23, other builds running beside).
+Room made once: the solids' picture (three corners, 4 samples), 131,072 heights (1 MB), the jobs' own readers of the land (some 6 MB each). A frame of the HUD whole: 0.26 ms with the list out in flight, 0.28 with the jumper too, against 0.20 with none;
+0.43 with the list out in space, against 0.37 (the middle one of twelve, 2026-12-23, timed alone). Not timed: their solids' pass on the card; hovering or flying with what is under it out.
 
 ## State
 
-Built on 2026-12-23, flown twice that evening, mended after each. The mockup's soft glow of the whole HUD on itself is left out: each mark has its own light round it.
+Built on 2026-12-23, flown three times that evening, mended after each; the owner's word on them is waited for. The mockup's soft glow of the whole HUD on itself is left out: each mark has its own light round it.

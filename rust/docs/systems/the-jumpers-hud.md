@@ -34,7 +34,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `544c9f65`
+Door sum: `56effbe5`
 
 ## In and out
 
@@ -110,7 +110,7 @@ models are on the card already, and thousands of corners each.
 Some 500 marks a frame in flight, fewer than 800 in space, 1,600 hovering, of room for 8,192 (512 KB, kept), the glass's outline (128 corners) and its block; the letters' picture 1,024
 px wide, as high as its ten sizes ask, made again as the window's or the view's width changes. The reader of the land, some 6 MB, made the first time it
 hovers or flies; the relief's slots, 100 KB, and its room for 8,192 things standing, 0.9 MB, made once; the hologram's picture, some 600 by 400 px (2 MB), its flat corners 1 MB. In `desk/tests/hud.rs`, its middle
-frames: 0.27 ms in flight, 0.42 with a display out, 0.37 in space; hovering 0.31 low, 0.59 at 31 m (46 and 1,175 trees by their pictures, 2,381 things kept); its pass on the card 0.01 ms (2026-12-23, beside another session's work).
+frames: 0.20 ms in flight, 0.28 with two displays out, 0.37 in space, 0.43 with the list there; hovering 0.34 low, 0.61 at 31 m (34 and 883 trees by their pictures); no frame over 0.62; the hologram's pass on the card 0.01 ms (2026-12-23, timed alone).
 
 ## State
 

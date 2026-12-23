@@ -95,9 +95,9 @@ The mockup is what the game is held to: its places, its sizes, its words, its co
 | 7 | What is under it | **Built**, 2026-12-23: in flight, hovering and in space |
 | 8 | The four gestures | **Built**, 2026-12-23 |
 
-All of it was flown twice in an open copy the same evening, held side by side with the mockup's pictures: hovering, in flight, in space, pointing at the land, from both seats; every display comes and answers as the mockup has it.
+All of it was flown three times in an open copy the same evening, held side by side with the mockup's pictures: hovering, in flight, in space, pointing at the land, from both seats; every display comes and answers as the mockup has it.
 What the first flight showed wrong is mended, and was seen so in the second: the corners of small marks shone as spikes; a volcano under the sea was listed as a place; the light on the pillar was cut askew on the glass; the panes' edges were too hard;
-the trees hid the clear places; the ramp, down, hid the first of the jumper's rows. What the second showed is mended and to be seen: a moon's name at the glass's edge ran over the list; the path over the small world began in spikes; nose up, the small
+the trees hid the clear places; the ramp, down, hid the first of the jumper's rows. What the second showed is mended, and was seen so in the third: a moon's name at the glass's edge ran over the list; the path over the small world began in spikes; nose up, the small
 jumper lay on its own rows (it is seen from farther, and higher, as it needs); what is half strong was drawn a quarter strong; far out, a height was said in bare kilometres; the ring's hints came with others.
 What the game does otherwise than the mockup, so far:
 
@@ -116,7 +116,7 @@ What the game does otherwise than the mockup, so far:
 - **Bindings of their own** (the owner, 2026-12-23: "Dont forget to add proper bindings for the new functions"): each new function is on the Controls page, in a group of the displays, changed there as the flight's are, by a key, a pad's
   button or a stick's: the displays' key (tapped, or held for the ring), up, down, left, right, do it; and one for each display alone, unbound at first. Kept with the player's settings, told by the hints as they are bound; one bound
   to the flight too is told on the page, as today. H leaves the address book's own line: at the controls it is the displays'.
-- **Its cost**: the HUD laid in under 1 ms with two displays out (0.27 to 0.6 today); its rows made once, no memory asked a frame.
+- **Its cost**: the HUD laid in under 1 ms with two displays out (0.27 to 0.6 before; built, timed alone: 0.20 ms in flight, 0.28 with two out, 0.43 in space with the list, 0.61 at the most, hovering high); its rows made once, no memory asked a frame.
 - The tests of today's turn by turn (`the_key_brings_each_display_in_turn`) are written anew for the new way, not taken away.
 
 ## How it is tried
