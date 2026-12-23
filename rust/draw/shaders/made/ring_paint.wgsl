@@ -378,7 +378,7 @@ fn main_() {
     if (rB > 0.0) {
       rH = rA * rH + rB * groundHeight(gB, v_at.xz, px);
     }
-    ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), gWet);
+    ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5 + 0.25 * gT.z);
     let rSole: f32 = rA * G_DEPTH[gA] + rB * G_DEPTH[gB];
     ring1 = vec4f(0.5 + 0.25 * gT.y, 0.5 + 0.25 * gT.w, litterOver(rH, rSole, v_at.xz), 4.0 * (rSole + litterTop_));
     ring2 = vec4f(gWet, ringWood_, 0.0, 0.0);
@@ -394,7 +394,7 @@ fn main_() {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }
   }
-  ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.0);
+  ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5);
   ring1 = vec4f(0.5, 0.5, 0.5, 0.0);
   ring2 = vec4f(0.0, ringWood_, 0.0, 0.0);
   if (fr.u_zero == 0) {
@@ -534,7 +534,7 @@ fn main_() {
 
 var<private> o: vec4f;
 
-// The ground as it is kept: its colour (the root of half of it) and how wet; how its bumps tilt it (x and z, by four, about a half), how high they stand
+// The ground as it is kept: its colour (the root of half of it) and how its bumps tilt it up; how they tilt it along (x and z), by four, about a half, how high they stand
 // (0 to 1), how deep (m, by four).
 var<private> ring0: vec4f;
 
