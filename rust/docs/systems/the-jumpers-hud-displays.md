@@ -81,7 +81,8 @@ points are too many to lay by hand each frame, and hide what is behind them. The
 
 ## Cost
 
-Room made once: the solids' picture (three corners, 4 samples), 131,072 heights (1 MB), the jobs' own readers of the land (some 6 MB each). A frame: not timed yet.
+Room made once: the solids' picture (three corners, 4 samples), 131,072 heights (1 MB), the jobs' own readers of the land (some 6 MB each). A frame of the HUD whole, one of them out: 0.27 ms where to go in flight, 0.32 the jumper, 0.22 to 0.31 two out, 0.66 where to go in space, against 0.20 in flight and 0.60 in space
+with none (the middle one of twelve, 2026-12-23, other builds running beside).
 
 ## State
 

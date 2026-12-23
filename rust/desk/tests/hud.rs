@@ -47,8 +47,9 @@ fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &s
     if let Some(ms) = holo.get(holo.len() / 2) {
         println!("{name}: its hologram's pass {ms:.3} ms on the card in the middle of {} frames", holo.len());
     }
+    let each = took.map(|t| t.as_micros());
     took.sort();
-    println!("{name}: the HUD laid in {:?} at the longest of its frames, {:?} in the middle", took[11], took[6]);
+    println!("{name}: the HUD laid in {:?} at the longest of its frames, {:?} in the middle; each, µs: {each:?}", took[11], took[6]);
     if let Some((trees, flat)) = f.hud_picture() {
         println!("{name}: its hologram's picture: {trees} trees by their pictures, {flat} corners of flat faces");
     }
