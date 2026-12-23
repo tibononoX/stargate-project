@@ -9,7 +9,7 @@ use super::super::heights::{HALF, Heights, Round, SIDE};
 use super::super::sheet::{go_spine, pillar_x};
 use super::super::small::{self, Ball, Gate, Laid, ROUND, Room, Small, V3, View, World, spun};
 use super::super::{Told, come, said};
-use super::{KEEPS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
+use super::{KEEPS, MARKS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
 use crate::hud_dock::Marked;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, PALE, WHITE, Words};
 use crate::hud_places::distance;
@@ -21,6 +21,8 @@ const SLOW: f64 = 5.0;
 const LONG: f64 = 6.0 * 3600.0;
 /// A mark just made: how long its ring opens, s.
 const MARKED_S: f64 = 1.4;
+/// A mark's name, how wide and how high with a little room round it.
+const NAMED: P2 = [62.0, 14.0];
 /// The mockup's colours for a place in small.
 const LAND: [V3; 2] = [[0.012, 0.13, 0.21], [0.95, 1.25, 1.3]];
 
@@ -321,15 +323,27 @@ fn arrow(h: &mut Hand<'_>, (at, dir): (P2, P2), colour: [f32; 3]) {
     h.p.triangle([tip, mid, r], colour, a);
 }
 
+/// Whether a mark's name is told: not where a nearer one's would be under it.
+fn named(seen: &[Option<(P2, f64)>], k: usize) -> bool {
+    let Some(([x, y], far)) = seen[k] else { return false };
+    let over = |(j, s): (usize, &Option<(P2, f64)>)| j != k && s.is_some_and(|([a, b], f)| (f, j) < (far, k) && (a - x).abs() < NAMED[0] && (b - y).abs() < NAMED[1]);
+    !seen.iter().enumerate().any(over)
+}
 /// One's own marks where they are on the land, and the brackets closing on what was just picked: the list out or not.
 pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
     let g = n.here.glass;
     let on = |h: &Hand<'_>, at: V3| n.here.from.seen(at).and_then(|e| g.lens.on_window(g.lens.turned(e))).filter(|w| g.seen(*w)).and_then(|w| h.s.point(w));
-    for m in &s.marks {
+    // (Where each is seen, how far; what is picked before all of them.)
+    let mut seen = [None; MARKS];
+    for (p, m) in seen.iter_mut().zip(&s.marks) {
+        let far = if s.picked == Some(Of::Mark(m.n)) { 0.0 } else { length(n.here.from.way(m.at)) };
+        *p = on(h, m.at).map(|p| (p, far));
+    }
+    for (k, m) in s.marks.iter().enumerate().take(MARKS) {
         let chosen = s.picked == Some(Of::Mark(m.n));
-        if let Some([x, y]) = on(h, m.at) {
+        if let Some(([x, y], _)) = seen[k] {
             h.mark([x, y], Kind::Mark, if chosen { GOLD } else { CYAN }, 0.95, (1.0, 4.0));
-            if !chosen {
+            if !chosen && named(&seen, k) {
                 let mut name = Words::default();
                 let _ = write!(name, "Mark {}", m.n);
                 h.word([x + 20.0, y - 3.0], name.as_str(), &Say::of(12.0, WHITE));
@@ -348,5 +362,18 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
         && let Some(p) = on(h, at)
     {
         h.brackets(p, mix(34.0, 14.0, soft(s.since / 0.35)), GOLD, 2.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Of marks seen one over another the nearest is named; one apart is, and one out of sight takes no name from another.
+    #[test]
+    fn names_of_marks_do_not_lie_on_one_another() {
+        let seen = [Some(([800.0, 420.0], 13_000.0)), Some(([801.0, 431.0], 38_000.0)), Some(([860.0, 448.0], 3_700.0)), None, Some(([805.0, 425.0], 900.0))];
+        assert_eq!([0, 1, 2, 3, 4].map(|k| named(&seen, k)), [false, false, true, false, true]);
+        assert!(named(&[Some(([800.0, 420.0], 5.0)), Some(([800.0, 420.0], 5.0))], 0), "as far, the first");
     }
 }
