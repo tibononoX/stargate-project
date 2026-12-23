@@ -14,7 +14,7 @@ The rules' draws come from **new streams of their own**, so nothing anyone has c
 | 2003 | Each plate's pole of motion |
 | 2004 | `c_max`, which plates carry continents, where on them |
 | 2005 | The supercontinent phase |
-| 2006 | Each mountain belt's age |
+| 2006 | Whether a world's belts are mostly young or mostly worn (each belt's own numbers are places' hashes: Rust, `map/belts.rs`) |
 | 2007 | Hot spots, giant shields |
 | 2008 | Flood basalts |
 | 2010 | The system's bombardment factor |

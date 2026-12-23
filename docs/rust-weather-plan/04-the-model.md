@@ -67,41 +67,12 @@ two, which turns passing lows poleward round it: no step and no sector's edge sh
 left: its runs are geometric (a third of its blocks would end within four days) and it switches a whole sector at once. **The storm track's shift and
 strength, the monsoon's spells, the tropics' slow wave** (30 to 60 days): hashed values a step, eased between, smooth in time.
 
-### Systems: rings of slots under the storm tracks
+### Systems and their fronts
 
-- **Lows**: each storm track (`jet_count`, `jet_at`) carries a ring of `n = round(2πa cos φ̄ / λ)` slots, their count fixed once a world at the storm belt's mean
-  latitude φ̄, their latitude following the belt through the year (part 15): 5 on an Earth at the map's 52°, some 4,900 km apart [D] (the Earth has 5 or 6 round a latitude [W175]).
-  Its angle `θ(t) = θ₀ + ω₀t + (ω₁/Ω_yr) sin(Ω_yr t + φ)` in 64-bit numbers, reduced round the circle:
-  its speed changes with the year, never with a regime. On a world with no jet (a slow spinner, 100 to 250 days a turn), broad disturbances moving with the mean
-  wind take the rings' place, and convection under the sun.
-- **Generations**: a slot gives birth every period `P` with a hashed jitter within a quarter of it; each low **moves from its birth point** at its own steady
-  speed (±20 %) and drift, old ones slowing and turning poleward as occluded lows do; a new wave is born on the old one's trailing cold front, 1,000 to 2,000 km
-  upstream and equatorward. Lives of 2 to 6 of the world's days; the hour's list holds every low alive at any moment of the hour; offsets and drift bounded so
-  that no two centres come within 0.8 R (a test). **Alive or not** by odds smooth in the year's phase (stronger in winter), by the regime, and by where it is born
-  (warm boundary currents, the edge of land and sea: the climate map). A missing one leaves a ridge, a fair spell. Its strength rises to a peak at a third to a
-  half of its life, then it occludes and fills. **Each low carries a depth** (hPa) with its strength: the systems' pressures summed give a sea-level pressure in
-  closed form, for the wind's swirl round them and the Earth check's tracker ([part 16](16-the-weather-against-the-earth.md)).
-- **Highs**: the ridges between lows; the climate's subtropical highs and the rain belt (the map's belts); blocks (above).
-- **Tropical cyclones**: basins found once at the world's making (warm sea, at least 5° of latitude from the equator, inside the tropics' edge `tropics_of`, a
-  weak shear; the map's cyclone potential by sea cell and season, part 15); births at a rate per physical time (the Earth's 85 a year, scaled by the warm sea's area and `s`), smooth in the year's
-  phase; paths along the climate's `Winds::at` (with the trades, then poleward into the westerlies), each followed once (64 points) against the land and kept.
-  Lives from about a day to over a month, about a week as a rule; size log-normal round 423 km (σ_ln some 0.36) [W17], times `Ω_E/Ω` at most for the whole
-  world [D].
-- **Easterly waves**: slots like the lows' (2,000 to 2,500 km, 3 to 4 days, westward 7 to 10 m/s [W18]), with jittered births and odds of being alive.
-- **Other worlds** (part 02, section 4; [part 09](09-fog-storms-heat-and-the-gate.md)): dust storms where the air is thin and dry; the locked world's storm under its star,
-  its vortices in the middle regime, bands in the fast one; a moon's eclipse in its giant's shadow, from its orbit; the giant's own bands and storms; none
-  without air.
-
-**How many**: on an Earth, 2 rings of 5 slots, three generations at most, a few cyclone basins, the blocks: **under 64 systems at once**. The weak lows come
-from a noise turning as a solid body with each wind band, eased between bands, two phases crossfaded every few days (so it never shears into streaks).
-
-### Fronts: the warmth twisted round each low
-
-The warmth of the air falls poleward, steepest along the storm track. **Each low twists it round its centre**: a point at r is turned by
-`α(r) = σ α_max(stage) e^(−(r/R)²)`, `α_max` from nearly 0 at birth (a wave) to **one comma at most** (some 270°), the occlusion a cut-off of the warm air at the
-centre rather than more turns, so no bands lie closer than a fifth of their length (never marbled). The lows' displacements are summed, not chained, so their
-order never matters, and each fades to nothing at its death, so its fronts never snap back. **Only the smooth warmth is twisted**: the noise rides unwound. The
-fronts are where the twisted warmth changes fastest: **the warm front where warm air advances, the cold front where cold air does**.
+**In [part 19](19-the-lows-and-their-fronts.md)** since 2026-12-23, this part having grown past its length: a ring of six slots under each storm track, lows born
+in families and alive by odds, each with a depth; highs, tropical cyclones, easterly waves; under 64 systems at once. **Each low twists the air's warmth round
+its centre**, the turns summed, and the fronts are where the twisted warmth changes fastest. The lows are counted and their shape is set from pictures before
+anything is built on them (weather 2a).
 
 ### The place's own
 
@@ -125,7 +96,8 @@ From the world's own land, the climate and the systems' answer:
   points drawn by hash in each slot of time (a Poisson count, so their cover is `1 − e^(−ρA)` [W90]); **each point's life is decided once, at its birth**, from the
   potential there, and it moves from its birth point with the wind there for its bounded life, found by searching upstream as far as the longest drift.
 - Lives: a cumulus 10 to 30 minutes, a storm cell 30 to 60, a cluster putting up a new one each 15; lines and night-long systems 6 to 12 hours, children of a
-  cold front or the rain belt. Their density makes the share of hours under a raining cell the convective part of the place's rain (below).
+  cold front or the rain belt. Their density ρ makes the share of hours under a raining cell the convective part of the place's rain (below). A front or a high
+  raises or lowers ρ, and the mean of `1 − e^(−ρA)` is not the cover at the mean ρ: the pooled table keeps the mean of what the systems do to ρ (a test).
 - **Cells wider than the big map's texel** (an anvil, a cluster, a line) are drawn in it as themselves, by the same hash; only smaller ones as their mean cover.
 - **Rare events of the cells**: tornadoes under the strongest, waterspouts over warm shallow seas, dust devils over hot dry ground (part 09).
 
@@ -145,10 +117,15 @@ From the world's own land, the climate and the systems' answer:
    the comma head (rain 12 to 30 h ahead of the warm front); trade cumulus, decks over cold seas and convection from the place's own; **fog and dust by their own
    rules** (above), with no share cut. Each with a slow noise in its system's frame, sized so that wet and dry agree between places as real rain does: daily rain
    parting over some 45 km in Britain [W89], frontal bands 50 to 400 km wide with cells in them, showers 5 to 25 km.
+   How far a place is from a front, and on which side, comes from the summed turns ([part 19](19-the-lows-and-their-fronts.md#fronts-the-warmth-twisted-round-each-low)). **Each field also holds something broad from the systems**, so that the hours between fronts are theirs and not a noise's: **the air mass** a place is in (the
+   twisted warmth against the untwisted: cold air's cumulus and showers, a warm sector's stratus) and **the pressure summed from the lows' depths** (clear in
+   the ridges); the noise kept small enough that the systems decide most cloudy hours (a test, by class of climate). In the try, with fronts alone and a noise of
+   15 %, the hours over the cut lay under a low for 94 to 100 % of them at a share of 1 to 5 % under the track, 52 % at 20 %, 23 % at a cloud's 60 %.
 2. **Made even at each place**: when the world is made, a job samples the model itself over many years and keeps each field's quantiles by place in the
    circulation (the latitude from its ring, the distance past the favoured births, land or sea) and year's phase (some 16 knots), pooled over every cell alike: by
    cell, a dry place's cut near 1 % of the hours would need some 800 simulated years [D on figures from memory, M]. Its error measured first (part 16); one table, read by processor and card. Campbell's theorem [W91] gives the mean and spread only for shapes at random: on the
-   rings' even slots, simulated, a 1 % climate off the track rained 2.1 % of its hours, and places downstream of favoured births twice their share.
+   rings' even slots, simulated, a 1 % climate off the track rained 2.1 % of its hours, and places downstream of favoured births twice their share. In the check's
+   try the pooled table, from 20 years, gave each of 312 places 0.91 to 1.08 of a 20 % share and 0.66 to 1.49 of a 1 % share ([part 18](18-the-check-of-2026-12-23.md), 1.3).
 3. **Cut by the climate's shares**: each layer's cover a ramp above its cut, whose mean over time is the climate's mean cover for that layer (some 67 % of the sky
    on an Earth, 10 to 30 % over deserts, 70 to 90 % in storm tracks, rain belts and over polar sea ice [W34]), so few, scattered and broken skies come in their
    shares, not only clear or overcast; each kind's frequency and amount held to Warren and Hahn's atlas [W34].
@@ -188,9 +165,3 @@ front coming", "cumulonimbus to the west"). For the whole world, the map on the 
 Any moment costs the same: the systems alive are a bounded set, cells and flashes are hashes, blocks look back at most their longest. At 300 times life a
 world-hour passes in 12 s: the map keeps up (part 05). The ground's memory is the same carried forward or worked anew (part 05). **A forecast comes free**: the
 same function at a later moment; none for players for now (the owner, 2026-12-22), at most a view of it for development.
-
-## What it costs (to be measured)
-
-The quantiles' table: a job of some seconds on the processor's cores when a world is made, hidden by the trip, kept with the world. The systems' list: a few µs a
-world-hour. The weather at a place (the 3 to 6 systems near, the climate, the cells near): some 10 to 30 µs, against 70 µs for today's worked out anew. The map:
-part 05.

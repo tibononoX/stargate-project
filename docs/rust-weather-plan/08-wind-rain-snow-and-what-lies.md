@@ -103,7 +103,7 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
   gusts, gone in days by wind and warmth; snow on the ring's top, the DHD, the jumper, rocks; hoarfrost on grass and leaf edges after a clear night, rime
   feathers on the windward side in freezing fog, glaze and icicles after freezing rain, branches bowed. The same share by exposure that keeps the ground dry under
   cover [W156]. **At every distance**: the far cards, pictures and crowns' colour take it too, or they pop.
-- **Snow on the ground**: the snow season's own, from the weather's falls and melts since it began (part 05), whitening gradually as it falls, drifted in the
+- **Snow on the ground**: the climate's old snow under the weather's last two to three weeks of falls and melts (part 05), whitening gradually as it falls, drifted in the
   lee. **Hail** lying minutes to an hour, white pellets by parallax.
 - **Rivers and lakes** are the water's own work too (the owner, 2026-12-22), drawn from the ground's memory (part 05), which the weather keeps: after heavy rain
   the near river rises, browns and runs louder for days (its basin's rain); a desert's dry bed runs in a flash flood; lake ice forms from the shores on calm cold
