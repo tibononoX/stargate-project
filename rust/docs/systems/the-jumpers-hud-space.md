@@ -62,11 +62,11 @@ where the X is drawn, not where it lay as the path began.
 
 ## Cost
 
-64 places and a few lines a frame; its line's points kept (`ByMode`). In `desk/tests/hud.rs`, space mode at 101 km: 584 marks, the HUD laid in 0.25 ms
-in the middle of its frames.
+64 places and a few lines a frame; its line's points kept (`ByMode`). In `desk/tests/hud.rs`, space mode at 101 km: some 800 marks, the HUD laid in 0.37 ms
+ in the middle of its frames.
 
 ## State
 
 Written on 2026-12-22 (the owner: "Finish the HUD plan"). Seen in a picture by `desk/tests/hud.rs` (`out/hud-space.rgba`): at 101 km climbing out of world
-3000, the path falling to the ground ahead, "in 1 min 45 s", its highest 111.7 km; not yet by the owner in the window. Not yet: the drive's push while
-held (the path is its present speed's), the warning on the rail and the orbit's display coming by itself (phase 6).
+3000, the path falling to the ground ahead, "in 1 min 45 s", its highest 111.7 km; not yet by the owner in the window. The warning on the rail and the orbit's display coming by itself are [the displays'](the-jumpers-hud-displays.md). Not yet: the drive's push while
+held (the path is its present speed's).

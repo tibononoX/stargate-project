@@ -247,7 +247,7 @@ impl crate::flown::Flown {
     pub fn hud_places(&self) -> usize {
         self.hud.modes.places.list.len()
     }
-    /// What its relief shows standing (the tallest of each of its cells), and whether the jumper may set down where it is.
+    /// How many things standing its relief keeps, and whether the jumper may set down where it is.
     pub fn hud_landing(&self) -> (usize, Option<crate::hud_relief::Landing>) {
         let r = &self.hud.modes.relief;
         (r.kept(), r.landing(&self.hud.modes.room))
