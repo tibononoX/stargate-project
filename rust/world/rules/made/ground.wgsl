@@ -82,6 +82,8 @@ fn sunnyOf(n: vec3f) -> f32 {
 
 // Whether the tones of its covers, their woods and their stands are asked too: not where a ring holds its ground.
 var<private> tonesToo_: bool = true;
+// Whether rock or snow hides all of its covers there.
+var<private> bareAll_: bool = false;
 
 fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   nearWay_ = way;
@@ -97,6 +99,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   toldRough_ = roughOf(nearWay_);
   toldChoice_ = choiceAt(q, px);
   told_ = true;
+  lines_ = linesAt(q, high, n);
   let field: f32 = toldChoice_ + farField(nearWay_, 0.0);
   // (Its borders a pixel wide: how much its margins change across one.)
   let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;
@@ -128,6 +131,8 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   let north: f32 = smoothstep(-0.05, 0.05, v_north.z);
   north_ = north;
   if (tonesToo_) {
+  bareAll_ = max(max(lines_.x, lines_.y), max(cw0_, cw1_)) >= 1.0;
+  if (!bareAll_) {
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
   var top: i32 = 0;
   var most: f32 = cw0_;
@@ -272,6 +277,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
       soilC_ = mix(soilC_, tonesOf(o, 2), k);
     }
   }
+  }
   woodedC_ = 1.00 * cw3_ + 1.00 * cw4_ + 0.25 * cw7_ + 1.00 * cw8_ + 0.10 * cw16_ + 1.00 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.00 * cw23_ + 0.50 * cw24_ + 0.70 * cw25_ + 0.12 * cw26_ + 1.00 * cw27_ + 0.60 * cw29_ + 0.40 * cw31_;
   // (Its woods thinning towards their limit as their trees do: land.ts woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
   // (A marsh's trees a step above its water alone: wetGround.ts MARSH_TREES.)
@@ -325,8 +331,7 @@ var<private> hid_: bool = false;
 
 // off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock's bands lost into their mean as they grow too small to see.)
 fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
-  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));
-  if (px < 9.0 && cw2_ + woodedC_ > 0.0) {
+  if (px < 9.0 && (cw2_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {
     tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;
   } else {
     tops_ = 0.5;
@@ -338,9 +343,10 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
     standsC_ = 0.0;
   }
   hid_ = lines_.y >= 1.0 || (lines_.x <= 0.0 && (cw0_ >= 1.0 || (snowNow_ >= 1.0 && (crownsC_ <= 0.0 || (off > fr.u_nearGround.y && standsC_ <= 0.0)))));
+  bareAll_ = bareAll_ || hid_;
   meadow_ = grassC_;
   stone_ = fr.u_rock;
-  if (!hid_) {
+  if (!bareAll_) {
     var dry_: f32 = 0.5;
     if (fades(px, 47.0) < 1.0) {
       dry_ = mix(lookAt_(14, LOOK14_, q, 44), 0.5, fades(px, 47.0));
@@ -351,6 +357,8 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
     if (gone_ > 0.0) {
       meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);
     }
+  }
+  if (!hid_) {
     stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, fades(px, 190.0)));
   }
   soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));

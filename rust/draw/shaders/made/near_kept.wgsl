@@ -680,7 +680,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;
-  if (woods > 0.0 && !hid_) {
+  if (woods > 0.0 && !bareAll_) {
     c = among(open, crownsHere(firsC_, lookAt_(13, LOOK13_, q, 43), small) * lumps, woods);
   }
   c = mix(c, stone, cw1_);
