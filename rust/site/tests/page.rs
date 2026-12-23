@@ -10,7 +10,11 @@ fn firefox_and_a_browser_without_webgpu_are_told_so() {
     let js = page("page.js");
     assert!(js.contains("/firefox|fxios/i.test(navigator.userAgent)"), "Firefox is known");
     assert!(js.contains("runs in Chromium browsers for now"), "Firefox is told");
-    assert!(js.contains("if (firefox) {") && js.find("if (firefox) {") < js.find("load()"), "nothing is loaded in Firefox");
+    let (known, begun) = (js.find("if (firefox) {").expect("Firefox apart"), js.find("load().catch(").expect("the page begins"));
+    assert!(known < begun && js.matches("load()").count() == 2, "nothing is loaded in Firefox: it begins there alone, and is written once");
+    // (Begun before the last of its own was there, the page stopped at once: 2026-12-23.)
+    let last = ["\nconst ", "\nfunction ", "\nasync function ", "\nlet "].iter().filter_map(|w| js.rfind(w)).max();
+    assert!(last < Some(known), "it begins once all of its script is there");
     assert!(js.contains("!navigator.gpu") && js.contains("has no WebGPU"), "a browser without WebGPU is told");
 }
 
