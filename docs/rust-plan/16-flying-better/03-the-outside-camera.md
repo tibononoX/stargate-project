@@ -1,0 +1,42 @@
+# 16, part 3: the outside camera, step by step
+
+Part of [16. Flying better](../16-flying-better.md), its phase 1: **chosen first by the owner, 2026-12-23** ("The outside camera"). Not begun. What it rests on: [part 1](01-what-was-found.md); the ideas it comes from:
+[part 2](02-the-ideas.md#the-outside-camera). Every figure is a first guess, tuned in the open game.
+
+## What there is to build on
+
+- **The camera itself**: `rust/desk/src/chased.rs` (56 lines: `Chased::eye`), its springs in `rust/sim/src/views.rs` (`followed`, `CHASE`, `orbit_back`), told each beat in `rust/desk/src/beats.rs` (the view key, `VIEW`).
+- **The comfort slider** is in the game (`settings.game.motion`, 0 to 1) and reaches it as `motion`.
+- **What stands near**: `rust/desk/src/hud_stands.rs` `around` tells every tree (its trunk's radius, its crown's foot, top and width), rock, bush, the gate and its DHD near a place, a share a frame, asking for no memory. The
+  hologram keeps them in `hud_relief.rs`, but only from the seat: the camera needs its own list, or that one kept while outside too.
+- **The walker's camera stops before things** already: `rust/sim/src/rig.rs` `room`, `Stops`. The same idea, for a ball instead of a point.
+- **The view's width may change from frame to frame**: `Flown::widen`; the smoothing reads the width of this frame and of the last (`draw/src/smooth.rs`). To watch: the trees' levels of detail go by the width, so a tree could
+  change level as it widens; if seen, they are kept to the player's own width.
+- **Missing beside the web game's**: the wheel (8 to 90 m, times 1.15 a notch: `web/src/tuner/camera/CameraTrial.tsx`, `orbit.far`); any speed or height (`rust/desk/src/hud.rs`: no HUD when `chased`).
+
+## The steps
+
+Each is a commit of its own, tried in the open game and handed over before the next.
+
+| | Step | What it does | Ends when | Time |
+|---|---|---|---|---|
+| 1 | **Distance and width** | The wheel, 12 to 90 m, remembered from one sitting to the next. By itself, times what the wheel set: 0.7 hovering, 1 in flight, eased over 1.5 s. With speed the view widens by up to 10° and the camera nears so the jumper keeps its size | hover, 300 m/s and 1 km/s told apart with no figure seen; the jumper as wide on the window, within a tenth, whatever the speed | 1 h |
+| 2 | **It looks where one goes** | It turns towards the way it goes, not its nose, by up to 8°, from 20 m/s on; a turn of the stick is met a little before; coming down, it looks down up to 10° more | flown round the gate at 100 m/s, the land one turns to is in the view before the nose points at it | 1 h |
+| 3 | **Never through anything** | A ball of 1 m round the eye, its way from the jumper felt against trunks, crowns, rocks, the gate and the land's height at several places between. It starts to near 0.5 s before it would touch (the jumper's speed foretold), and goes back out slower (1.5 s). A hill between: over it. A trunk under half a metre may cross. Leaves within 3 m of the eye thinned as the far trees' are | hovering among the trees of world 3000 and through the gate's ring, fifty pictures along the way: the jumper whole in each, no leaf nor trunk over the lens | 2 h |
+| 4 | **What one reads outside** | The marks that speak of the world (where one goes, the destination and its time, where the path meets the ground), and one line at the bottom middle: mode, speed, height. The rail, the tabs, the displays and the hologram stay inside | flown to a target from outside without going back in | 1 to 2 h |
+| 5 | **In and out, and landing** | V slides from the seat out through the windshield and back, 0.5 s (a cut at 0 % comfort). Hovering under 15 m, it rises and looks down so the feet and the ground under them are seen; left as one climbs | a landing on a slope judged from outside; V pressed twice quickly turns back half way | 1 h |
+
+In all some 6 to 7 h.
+
+## What must hold
+
+- **Kept as the owner asked them**: the lag behind its turns and rolls, its push; back behind by itself 1 s after the hand; the jumper a little low on the window; free view (Left Alt) turning it round; the hand always wins.
+- **Nothing sickens**: never a shake; every ease on a spring damped just enough. At 0 % comfort: no lag, no widening, no slide, no leaning into turns; nearing for a tree stays, since going through one is worse.
+- **In space the same**: far from any ground, nothing is felt for; the planet kept in view when it is what one goes to.
+- **Its cost**: under 0.1 ms a beat, no memory asked (`desk --test memory`). A camera that nears a tree draws more leaves: the frame's time at step 3's worst place is measured before and after, alone.
+- **Its rules in `sim`**, pure and tested there: how far, how wide, where it looks, the ball's way past what stands. `views.rs`'s own numbers are the web game's to the last figure (`its_views_follow_as_today`): new rules go beside, not into them.
+- The pages put right: `rust/docs/systems/play.md` ("Its views"), the hints and "?" texts for the wheel, `rust/docs/MAP.md` for a new file.
+
+## Left for later
+
+Views kept on keys, a camera the jumper flies past, "keep the horizon level".

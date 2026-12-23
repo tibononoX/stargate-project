@@ -1,6 +1,6 @@
 # 16, part 2: the ideas
 
-Part of [16. Flying better](../16-flying-better.md); what they rest on is in [part 1](01-what-was-found.md). **Ideas, nothing agreed.** Every figure here is a first guess, to be tried in the game.
+Part of [16. Flying better](../16-flying-better.md); what they rest on is in [part 1](01-what-was-found.md). Agreed as a whole by the owner, 2026-12-23. Every figure here is a first guess, to be tried in the game.
 All movement of the view, inside or out, goes with the comfort slider (0 to 100 %, none at 0).
 
 ## The outside camera
