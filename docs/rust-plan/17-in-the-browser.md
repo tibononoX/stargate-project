@@ -1,7 +1,8 @@
 # 17. In the browser: the Rust game takes Play in 3D's place on the site
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Being looked into since 2026-12-23 by "Game - Browser version"; no phase is agreed or begun.** The owner, that day: "I'd like to start looking forward to running the rurst version on browser, and see what needs to be adapted or optimized for it";
+Part of [RUST_PLAN](../RUST_PLAN.md). **Phases 1 to 5 agreed on 2026-12-23, in hand by "Game - Browser version".** The owner, that day: "I'd like to start looking forward to running the rurst version on browser, and see what needs to be adapted or optimized for it";
 then, the aim: **"The browser version should replace completely the Play in 3D from the current rebuild branch"**.
+Then, of what would make it fast ([part 5](17-in-the-browser/05-what-makes-it-fast.md)): "Adapt your plan to implement these things, and start working on it yes".
 
 So one game, two ways to play it: `desk.exe` on a computer, and the same code in a page of the site, in Chromium, by WebGPU. The web's own 3D game goes once the page is as good. The 2D game stays, apart, as it is.
 
@@ -15,16 +16,17 @@ So one game, two ways to play it: `desk.exe` on a computer, and the same code in
 
 ## The phases
 
-**Proposed**, to be put in order again by part 1's figures; one at a time, each on the owner's yes. Hours are guesses.
+The first five are what makes it fast, one after the other, the greatest gain first; hours are guesses. **Asked of the owner first all the same**: anything to install (phase 3), anything put on the site (7), Play in 3D's code removed (8).
 
-| | Phase | Ends when | Time |
-|---|---|---|---|
-| 1 | **The fast sums** ([part 5](17-in-the-browser/05-what-makes-it-fast.md), 2): the browser's own instructions for the rules of land | the same answers to the bit, measured faster in Chromium | 2 to 4 h |
-| 2 | **Other threads for its work** ([part 2](17-in-the-browser/02-threads.md)) | the world is made while frames go on, none held by a job | 8 to 14 h |
-| 3 | **A quick start** (what was made of a world kept in the browser, or fetched ready made; shaders side by side; the download compressed) | a world starts no slower than in Play in 3D | 5 to 9 h |
-| 4 | **Its frames** (what the figures say the page pays that the desktop does not; quality levels for weaker machines) | as many frames a second as Play in 3D in the same views | 5 to 10 h |
-| 5 | **Played as a page** (Esc and the mouse, keys the browser keeps for itself, full screen, pads, sound, a lost card) | a whole trip, gate and jumper, with nothing the browser takes away | 4 to 6 h |
-| 6 | **On the test site**, beside Play in 3D, for admins ([part 4](17-in-the-browser/04-serving-and-keeping-it-alive.md)) | the owner plays it there | 3 to 5 h |
-| 7 | **In Play in 3D's place** ([part 3](17-in-the-browser/03-replacing-play-in-3d.md)): the address turned, the old game's code removed | nothing of the web's 3D game is left but what the owner keeps | 4 to 8 h |
+| | Phase | Ends when | Time | Where it stands |
+|---|---|---|---|---|
+| 1 | **The fast sums** ([part 5](17-in-the-browser/05-what-makes-it-fast.md), 2): the browser's own instructions for the rules of land | the same answers to the bit, measured faster in the browser's engine | 2 to 4 h | **In hand**: written, being checked |
+| 2 | **Shaders side by side** (part 5, 1): all asked of the browser at once, none waited for by the card's own thread | no shader holds a frame; a first load is no longer than its longest shader and its world | 3 to 5 h | **In hand**: written, being tried |
+| 3 | **Other threads for its work** ([part 2](17-in-the-browser/02-threads.md)) | the world is made while frames go on, none held by a job | 8 to 14 h | Waits for the owner's yes to a second compiler |
+| 4 | **A world made once**: what was made of it kept in the browser, or fetched ready made for the gates one starts from; the download compressed | a world starts no slower than in Play in 3D | 4 to 7 h | |
+| 5 | **Its frames**: what the figures say the page pays that the desktop does not; the card's work on a thread of its own if they ask for it; quality levels for weaker machines | as many frames a second as Play in 3D in the same views | 5 to 10 h | |
+| 6 | **Played as a page** (Esc and the mouse, keys the browser keeps for itself, full screen, pads, sound, a lost card) | a whole trip, gate and jumper, with nothing the browser takes away | 4 to 6 h | |
+| 7 | **On the test site**, beside Play in 3D, for admins ([part 4](17-in-the-browser/04-serving-and-keeping-it-alive.md)) | the owner plays it there | 3 to 5 h | |
+| 8 | **In Play in 3D's place** ([part 3](17-in-the-browser/03-replacing-play-in-3d.md)): the address turned, the old game's code removed | nothing of the web's 3D game is left but what the owner keeps | 4 to 8 h | |
 
-Phase 7 waits for "Finishing the game" ([14](14-finishing-the-game.md)) as well: until then the land, the plants and the light still change. Phases 1, 2, 3 and 5 don't depend on it; phase 4's figures move with it, so its last tuning comes late.
+Phase 8 waits for "Finishing the game" ([14](14-finishing-the-game.md)) as well: until then the land, the plants and the light still change. The others don't depend on it, but phase 5's figures move with it, so its last tuning comes late.
