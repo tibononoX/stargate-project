@@ -44,6 +44,10 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphic
 # (The graphics card's memory as DXGI tells it, for the developer's panel: the same as wgpu's own, already in the build through it.)
 windows = { version = "0.62", features = ["Win32_Graphics_Dxgi"] }
 
+# (The land's rules by eights, tried in a page's engine: tools/eights.mjs. On a computer it is empty.)
+[[example]]
+name = "eights"
+crate-type = ["cdylib"]
 
 [lints]
 workspace = true

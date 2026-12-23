@@ -20,7 +20,7 @@ The first five are what makes it fast, one after the other, the greatest gain fi
 
 | | Phase | Ends when | Time | Where it stands |
 |---|---|---|---|---|
-| 1 | **The fast sums** ([part 5](17-in-the-browser/05-what-makes-it-fast.md), 2): the browser's own instructions for the rules of land | the same answers to the bit, measured faster in the browser's engine | 2 to 4 h | **In hand**: written, being checked |
+| 1 | **The fast sums** ([part 5](17-in-the-browser/05-what-makes-it-fast.md), 2): the browser's own instructions for the rules of land | the same answers to the bit, measured faster in the browser's engine | 2 to 4 h | **Done** on 2026-12-23, to be merged: 0 answers differ, 1.8 to 2.9 times faster |
 | 2 | **Shaders side by side** (part 5, 1): all asked of the browser at once, none waited for by the card's own thread | no shader holds a frame; a first load is no longer than its longest shader and its world | 3 to 5 h | **In hand**: written, being tried |
 | 3 | **Other threads for its work** ([part 2](17-in-the-browser/02-threads.md)) | the world is made while frames go on, none held by a job | 8 to 14 h | Begun: the second compiler is there (the owner, 2026-12-23: "yes, install it for the browser version only"), a small page with threads being tried |
 | 4 | **A world made once**: what was made of it kept in the browser, or fetched ready made for the gates one starts from; the download compressed | a world starts no slower than in Play in 3D | 4 to 7 h | |

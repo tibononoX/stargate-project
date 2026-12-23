@@ -1,4 +1,6 @@
 //! The land's rules by eights, in a page's engine: the same test as the computer's (world/tests/rules.rs), run by tools/eights.mjs.
+//! On a computer it is empty.
+#![cfg(target_arch = "wasm32")]
 #![allow(unsafe_code)]
 
 #[path = "../../world/tests/common/mod.rs"]

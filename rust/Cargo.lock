@@ -585,6 +585,7 @@ dependencies = [
  "make",
  "packet",
  "rules",
+ "wasm-bindgen",
  "web-time",
  "wgpu",
  "world",

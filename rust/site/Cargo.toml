@@ -20,12 +20,3 @@ web-sys = { version = "0.3.107", features = ["HtmlCanvasElement"] }
 
 [lints]
 workspace = true
-
-[dev-dependencies]
-base = { path = "../base" }
-world = { path = "../world" }
-
-# The land's rules by eights, tried in a page's engine (tools/eights.mjs).
-[[example]]
-name = "eights"
-crate-type = ["cdylib"]

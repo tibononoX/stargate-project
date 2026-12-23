@@ -1,5 +1,5 @@
 // The land's rules by eights in a page's engine (Node's is Chromium's): held to one at a time, to the bit, and timed (rust/docs/systems/numbers.md).
-//   node tools/eights.mjs <eights.wasm> [places]     built by: cargo build --profile live --target wasm32-unknown-unknown -p site --example eights
+//   node tools/eights.mjs <eights.wasm> [places]     built by: cargo build --profile live --target wasm32-unknown-unknown -p desk --no-default-features --example eights
 import { readFileSync } from 'node:fs';
 
 const [file, places = '100000'] = process.argv.slice(2);
