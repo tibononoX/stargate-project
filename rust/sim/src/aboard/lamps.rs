@@ -2,7 +2,7 @@
 //! `flownOn`, `dimFlown`, `panelsDim`, `lampsShown`, `CABIN`, `DIMMED`, its dimmers, `HEADLAMP`): lit stage by stage as one comes in, kept a few
 //! seconds once one has left, coming up and dying down, dimmed by the light outside; how much of what the eye sees is its cabin.
 use super::{V3, into};
-use base::sums::{power, round};
+use base::sums::{power, round, smooth};
 use forms::jumper::cabin::{bulkhead_at, floor};
 use forms::jumper::ramp::hinge;
 use forms::jumper::told::Parked;
@@ -156,6 +156,15 @@ pub fn panels_dim(outside: f64) -> f64 {
 pub fn outside_lux(direct: V3, ambient: V3, up: f64, cd: f64) -> f64 {
     let lux = |c: V3| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     if cd > 0.0 { core::f64::consts::PI * (lux(direct) * up.max(0.0) + lux(ambient)) / cd } else { f64::INFINITY }
+}
+/// How lit its panels are for an eye open as by day.
+const SEEN_BY_DAY: f64 = 0.3;
+/// The light outside its lamps go by, lux, for an eye open so far (1: as by day): no less than would have its panels seen by it, wherever it is closed
+/// by what is in view up there, not by the light on the jumper. (In its planet's shadow a sunlit moon in view closed the eye two hundred times further
+/// than night does, while the panels were dimmed for the night: black, ticket 97.) `high`: how high it is, m, from where the eye is metered by that.
+pub fn outside_seen(outside: f64, open: f64, high: f64) -> f64 {
+    let by_eye = LAMPS_DIM.full * power((SEEN_BY_DAY / open.max(1e-9)).min(1.0), 1.0 / LAMPS_DIM.power);
+    outside.max(by_eye * smooth(500.0, 30_000.0, high))
 }
 /// The light on it out of its world's air (today's glTrial.ts `spaceLit`): the sun's own from wherever it is, whatever hour the land under it
 /// has, none of a sky's; from below, what the land under it sends up, as much as the planet fills its view.
