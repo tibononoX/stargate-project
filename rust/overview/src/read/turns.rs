@@ -1,5 +1,7 @@
 //! The turns at the computer (scripts/turn.mjs, docs/WORKFLOW.md): who has one, who waits and in what order, what was done.
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -19,8 +21,9 @@ const OPENS: &str = "open";
 fn plays(t: &Ticket) -> bool {
     t.kind == "pictures" || t.kind == OPENS
 }
-/// How many of the last turns are kept.
+/// How many of the last turns are kept whole, and how long all of them are, by their figures.
 const KEPT: usize = 400;
+const PAST: i64 = 31 * crate::clock::DAY;
 /// How many of the last notes to the session that merges.
 const NOTES: usize = 200;
 
@@ -51,7 +54,7 @@ pub struct Done {
 }
 /// What the whole computer did while a turn ran (scripts/turnLoad.mjs): its processor, percent, and at its height; the least memory free, GB; its
 /// graphics card, percent; how long somebody waited with the processor little used, s.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Load {
     pub cpu: i64,
     pub high: i64,
@@ -62,6 +65,43 @@ pub struct Load {
 fn load(v: &Value) -> Option<Load> {
     let of = |key: &str| whole(v, key);
     Some(Load { cpu: of("cpu")?, high: of("high")?, free: of("free")?, card: of("card"), room: of("room").unwrap_or(0) })
+}
+/// A turn done, by its figures alone: a month of them is kept.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Past {
+    pub who: String,
+    pub kind: String,
+    pub timing: bool,
+    pub asked: i64,
+    pub started: i64,
+    pub ended: i64,
+    pub good: bool,
+    pub load: Option<Load>,
+}
+impl Done {
+    pub fn past(&self) -> Past {
+        let t = &self.ticket;
+        let kind = if t.kind.is_empty() && !t.timing { guessed(t).into() } else { t.kind.clone() };
+        let started = t.started.unwrap_or(self.ended);
+        Past { who: t.who.clone(), kind, timing: t.timing, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone() }
+    }
+}
+/// The kind of a turn from before it was kept, by the words scripts/turn.mjs goes by (`kindOf`).
+fn guessed(t: &Ticket) -> &'static str {
+    let of = |text: &str| {
+        let text = text.to_lowercase();
+        let word = |begins: &[&str]| text.split(|c: char| !c.is_alphanumeric()).any(|w| begins.contains(&w));
+        if text.contains("pictur") || word(&["views"]) || text.contains("--shot") || text.contains("--pops") {
+            "pictures"
+        } else if word(&["test", "tests", "clippy", "lint", "check", "checks", "checked", "checking"]) || text.contains("vitest") {
+            "tests"
+        } else if word(&["build", "built", "building"]) {
+            "build"
+        } else {
+            ""
+        }
+    };
+    if of(&t.purpose).is_empty() { of(&t.what) } else { of(&t.purpose) }
 }
 /// A note left to the session that merges: what is finished is handed over by one.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -76,8 +116,10 @@ pub struct Turns {
     pub next: Vec<Ticket>,
     /// Until when at most the timings wait for others to join them.
     pub gather: Option<i64>,
-    /// From the oldest.
+    /// The last of them, from the oldest.
     pub done: Vec<Done>,
+    /// All those of a month, from the oldest.
+    pub past: Arc<Vec<Past>>,
     /// The short names met in the turns and the notes: the sessions that work by them.
     pub names: Vec<String>,
     /// From the oldest.
@@ -223,11 +265,30 @@ fn script<'a>(words: &[&'a str]) -> Option<&'a str> {
     [".sh", ".mjs", ".js", ".ps1"].iter().any(|e| file.ends_with(e)).then_some(file)
 }
 
+/// The lines added to a file since `at`, one cut short left for later; whether it is another file than it was, read whole.
+fn fresh(file: &Path, at: &mut u64) -> (bool, Vec<Value>) {
+    let mut bytes = Vec::new();
+    let long = std::fs::metadata(file).map_or(0, |m| m.len());
+    let anew = long < *at;
+    if anew {
+        *at = 0;
+    }
+    if let Ok(mut f) = std::fs::File::open(file) {
+        let _ = f.seek(SeekFrom::Start(*at)).and_then(|_| f.read_to_end(&mut bytes));
+    }
+    bytes.truncate(bytes.iter().rposition(|b| *b == b'\n').map_or(0, |k| k + 1));
+    *at += bytes.len() as u64;
+    (anew, String::from_utf8_lossy(&bytes).lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
+}
+
 /// What was read of the turns, kept from one look to the next.
 #[derive(Default)]
 pub struct Reading {
     marks: [Option<(i64, u64)>; 2],
+    /// How far the turns done were read.
+    at: u64,
     done: Vec<Done>,
+    past: Arc<Vec<Past>>,
     names: Vec<String>,
     notes: Vec<Note>,
 }
@@ -248,12 +309,23 @@ impl Reading {
         let marks = [mark(&files[0]), mark(&files[1])];
         if marks != self.marks {
             self.marks = marks;
-            let (all, notes) = (lines(&files[0]), lines(&files[1]));
+            let (anew, added) = fresh(&files[0], &mut self.at);
+            if anew {
+                (self.done, self.past) = Default::default();
+            }
+            if !added.is_empty() {
+                let done = |v: &Value| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load) };
+                let added: Vec<Done> = added.iter().map(done).collect();
+                let past = Arc::make_mut(&mut self.past);
+                past.extend(added.iter().map(Done::past));
+                past.retain(|t| now - t.ended < PAST);
+                self.done.extend(added);
+                self.done.drain(..self.done.len().saturating_sub(KEPT));
+            }
+            let notes = lines(&files[1]);
             let told = notes.iter().filter(|n| (text(n, "to") == MERGES || MERGED.contains(&text(n, "to").as_str())) && text(n, "from") != MERGES);
             self.notes = told.map(|n| Note { at: whole(n, "at").unwrap_or(0), from: text(n, "from"), text: text(n, "text") }).collect();
             self.notes.drain(..self.notes.len().saturating_sub(NOTES));
-            let done = all.iter().skip(all.len().saturating_sub(KEPT));
-            self.done = done.map(|v| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load) }).collect();
             self.names = self.done.iter().map(|d| d.ticket.who.clone()).chain(notes.iter().flat_map(|n| [text(n, "from"), text(n, "to")])).collect();
             self.names.sort();
             self.names.dedup();
@@ -263,6 +335,6 @@ impl Reading {
         let gather = timings.filter(|_| !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, gather, done: self.done.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns { running, next, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
     }
 }

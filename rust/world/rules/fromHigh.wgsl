@@ -637,7 +637,7 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   byShore_ = hilled(finerLie_.z);
   gullyUp_ = normalize(v_way);
   // (What the pixel sees over what the mesh holds, as pass_relief tells its slopes: its points 0.44 of their spacing apart in its slopes' reads.)
-  finerRise_ = fade * (reliefAt(q, finerLie_.xy, px) - reliefAt(q, finerLie_.xy, 0.44 * spacing));
+  finerRise_ = fade * reliefRise(q, finerLie_.xy, px, 0.44 * spacing);
   byShore_ = was;
   finerN_ = normalize(mix(mesh, n, fade));
 }

@@ -95,6 +95,24 @@ fn slopes_off(world: &World_, lattices: &Lattices) -> (f32, f32, f32) {
     (off[off.len() / 2], off[off.len() * 9 / 10], all[0] / all[1])
 }
 
+/// What the land's colour asks as one (`reliefRise`: how much higher a pixel sees the land than its mesh holds it), each size of it read once for both, is what
+/// its two heights give, read apart: near, where both are warped alike, and from far up, where they are not.
+#[test]
+fn its_rise_is_its_two_heights_apart() {
+    let (mut world, lattices) = ranged();
+    world.gullies_ = 1.0;
+    let (mut s, mut most, mut highest) = (State::new(&world, &lattices), 0f32, 0f32);
+    for (pa, pb) in [(2.0, 40.0), (70.0, 150.0), (200.0, 600.0), (400.0, 2500.0), (900.0, 700.0), (2000.0, 5000.0)] {
+        for p in &common::points(&world, 1500) {
+            let apart = s.reliefHere(p.q, p.land, p.over, p.climate, pa, 3.0 * pa, p.up) - s.reliefHere(p.q, p.land, p.over, p.climate, pb, 3.0 * pb, p.up);
+            most = most.max((s.riseHere(p.q, p.land, p.over, p.climate, pa, pb, p.up) - apart).abs());
+            highest = highest.max(apart.abs());
+        }
+    }
+    println!("{most} m off at most, of rises up to {highest} m");
+    assert!(most < 0.002 && highest > 50.0, "{most} m off, rises up to {highest} m");
+}
+
 /// The ranges' slopes, and the roughness they give the finer crests, written out by hand for the far light, are as true as the rest: today's leave
 /// out the hold's own slope (held_), some 8 % off at the half of the points, 30 % at nine tenths.
 #[test]

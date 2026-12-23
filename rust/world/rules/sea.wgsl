@@ -46,13 +46,16 @@ fn windOver(d: vec3f, lake: f32) -> f32 {
 // Two soft fields over the square, -1 to 1, a cell of it 1 / many of its side: how the waves of a size fall behind here and there, and how high they run.
 fn groupsAt(p: vec2f, many: i32) -> vec2f {
   let at: vec2f = p * f32(many) / SEA_SIDE_;
-  let i: vec2i = vec2i(floor(at));
+  // (Its cell, come round in the square; the next one the first again past the last. No whole number divided: that was 0.8 of the 2.1 ms a frame the waves took at a river's bank.)
+  let i: vec2f = floor(at);
+  let round_: vec2i = vec2i(i - f32(many) * floor(i / f32(many)));
+  let first: vec2i = select(round_, vec2i(0), round_ >= vec2i(many));
+  let next: vec2i = select(first + 1, vec2i(0), first + 1 >= vec2i(many));
   let f: vec2f = fract(at);
   let u: vec2f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   var c: array<vec2f, 4>;
   for (var k: i32 = 0; k < 4; k++) {
-    let o: vec2i = i + vec2i(k & 1, k >> 1u);
-    c[k] = unpack2x16unorm(mixed(vec3u(vec2u((o % many + many) % many), u32(many))));
+    c[k] = unpack2x16unorm(mixed(vec3u(u32(select(first.x, next.x, (k & 1) == 1)), u32(select(first.y, next.y, k >= 2)), u32(many))));
   }
   return 2.0 * mix(mix(c[0], c[1], u.x), mix(c[2], c[3], u.x), u.y) - 1.0;
 }

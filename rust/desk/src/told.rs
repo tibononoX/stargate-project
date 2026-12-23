@@ -280,7 +280,14 @@ mod tests {
         assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));
-        assert!(of("--drive=out/drive --resume").is_ok_and(|t| t.window() && t.quiet && t.resume.is_none()) && of("--drive").is_err());
+        assert!(of("--drive").is_err());
+    }
+    /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
+    #[test]
+    fn a_driven_copy_is_silent_and_resumes_nothing() {
+        let of = |a: &str| Told::of(a.split(' ').map(String::from)).expect("its options");
+        assert!(["--drive=out", "--drive=out --resume", "--resume --world=3000 --drive=out"].iter().all(|a| of(a).window() && of(a).quiet && of(a).resume.is_none()));
+        assert!(!of("--world=3000").quiet, "the game played is heard");
     }
     /// The flights that tell pops over a place told by `--at` (shot.rs flies them over it): its latitude and longitude kept, no window.
     #[test]

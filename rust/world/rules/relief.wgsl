@@ -283,6 +283,32 @@ fn reliefAt(q: vec3f, land: vec2f, px: f32) -> f32 {
   return byShore_ * reliefOf(q, land, px, 3.0 * px);
 }
 
+// How much higher it stands as a pixel pa wide sees it than as one pb wide does: `reliefAt` for both, each size of it read once where both are warped alike.
+fn reliefRise(q: vec3f, land_: vec2f, pa: f32, pb: f32) -> f32 {
+  let land: vec2f = land_ * hilly_();
+  let least: f32 = min(pa, pb);
+  var Q: array<vec4f, 7>;
+  readsQ_(q, land, least, 3.0 * least, &Q);
+  let alike: bool = lost(pa, 3900.0) == lost(pb, 3900.0);
+  var w: vec3f = q;
+  var J: mat3x3f;
+  var W: array<vec4f, 5>;
+  var G0: vec4f;
+  var rise: f32 = 0.0;
+  for (var way: i32 = 0; way < 2 + lattices.zero; way++) {
+    let px: f32 = select(pb, pa, way == 0);
+    if (way == 0 || !alike) {
+      w = q;
+      J = warped_(q, land, &Q, px, &w);
+      readsW_(w, land, least, &W);
+      G0 = rangesRead_(w, land, least);
+    }
+    let h: f32 = byShore_ * laid_(q, land, px, 3.0 * px, J, G0, &Q, &W).x;
+    rise += select(-h, h, way == 0);
+  }
+  return rise;
+}
+
 fn reliefSlopes(q: vec3f, land_: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
   let land: vec2f = land_ * hilly_();
   var Q: array<vec4f, 7>;

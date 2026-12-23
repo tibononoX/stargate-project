@@ -70,6 +70,7 @@ pub mod pool;
 pub mod pops;
 pub mod posed;
 pub mod reference;
+pub mod remade;
 pub mod quarry;
 pub mod specked;
 pub mod stands;
