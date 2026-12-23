@@ -1,5 +1,5 @@
 //! What lies among the trees past where its models are drawn, by its pictures: each kind's, a layer a kind, seen flat from eight by eight ways,
-//! painted once on the card (a rock, a stone or the tuft by one program, a plant by another), drawn four times as fine as kept and made smaller;
+//! painted once on the card (a stone, a plant and the tuft each by a program of its own), drawn four times as fine as kept and made smaller;
 //! then the things themselves, by the tile, each a square turned to the eye.
 use std::collections::HashMap;
 
@@ -33,13 +33,30 @@ pub struct Far {
 /// So many tiles' things at the most, at the first: none asked for as they come and go.
 const TILES: usize = 2048;
 
+/// What paints a kind's pictures: the tuft's program, a plant's, a stone's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Paints {
+    Tuft = 0,
+    Plant = 1,
+    Stone = 2,
+}
+impl Paints {
+    const fn program(self) -> &'static str {
+        match self {
+            Paints::Tuft => "painter",
+            Paints::Plant => "sprigged",
+            Paints::Stone => "stonePainter",
+        }
+    }
+}
+
 pub struct Specks {
     /// Colour and cover; what their light far off is worked out from.
     pub pictures: [wgpu::Texture; 2],
     fine: [wgpu::Texture; 2],
     deep: wgpu::TextureView,
-    /// The painting's own groups (its list; a rock's, with the grain too), and the first mean's (the fine pictures).
-    lists: [wgpu::BindGroup; 2],
+    /// The painting's own groups, by `Paints` (its list; the grain or its kinds' numbers), and the first mean's (the fine pictures).
+    lists: [wgpu::BindGroup; 3],
     first: wgpu::BindGroup,
 }
 /// The things far off, by the tile: each tile's, kept; the tiles shown this frame.
@@ -119,7 +136,7 @@ impl Specks {
         let deep = picture("a thing's depth", drawn, 1, 1, wgpu::TextureFormat::Depth32Float, U::RENDER_ATTACHMENT).create_view(&Default::default());
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
         let of = |name: &str| Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a thing's sides", &programs.own[name], own(name)?);
-        let lists = [of("painter")?, of("sprigged")?];
+        let lists = [of(Paints::Tuft.program())?, of(Paints::Plant.program())?, of(Paints::Stone.program())?];
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
         let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
         let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a thing drawn fine", &programs.own["mean4"], own("mean4")?)?;
@@ -144,9 +161,9 @@ impl Specks {
     }
 
     /// One kind's pictures made, into its layer: seen from each way, then brought to their size and to their half sizes.
-    pub fn paint(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Things), (kind, plant): (usize, bool), of: &made::Painted, ball: ([f64; 3], f64)) {
+    pub fn paint(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Things), (kind, slot, by_what): (usize, usize, Paints), of: &made::Painted, ball: ([f64; 3], f64)) {
         let ((device, queue), (programs, shared, data, things)) = (card, by);
-        let Some(Made::Draws(painter)) = programs.get(if plant { "sprigged" } else { "painter" }, None) else { return };
+        let Some(Made::Draws(painter)) = programs.get(by_what.program(), None) else { return };
         let Some(list) = data.buffers.get(LIST) else { return };
         queue.write_buffer(list, 0, bytemuck::cast_slice(&Specks::sides(of, ball.0, ball.1)));
         let fine = [self.fine[0].create_view(&Default::default()), self.fine[1].create_view(&Default::default())];
@@ -161,12 +178,12 @@ impl Specks {
             for (g, group) in shared.iter().enumerate() {
                 p.set_bind_group(g as u32, group, &[]);
             }
-            p.set_bind_group(3, &self.lists[usize::from(plant)], &[]);
+            p.set_bind_group(3, &self.lists[by_what as usize], &[]);
             p.set_pipeline(painter);
             let each = (PX * FINER) as f32;
             for n in 0..FRAMES * FRAMES {
                 p.set_viewport((n % FRAMES) as f32 * each, (n / FRAMES) as f32 * each, each, each, 0.0, 1.0);
-                things.draw_side(&mut p, kind, n);
+                things.draw_side(&mut p, slot, n);
             }
         }
         smaller(device, encoder, (programs, shared, data), &self.first, (&self.pictures, kind as u32), 0..SIZES);
@@ -174,10 +191,11 @@ impl Specks {
 }
 
 impl crate::scene::Scene {
-    /// A kind's pictures made into its layer (of so many, as the first is made): its kind's own numbers, its ball. False: what makes them is not
+    /// A kind's pictures made into its layer (of so many, as the first is made), of the model it is kept as (`slot`: its kind, or a stone's form),
+    /// by that program: its kind's own numbers, its ball. False: what makes them is not
     /// there yet (its programs, its model, the rocks' grain).
-    pub fn thing_pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), (kind, plant): (usize, bool), layers: u32, of: &made::Painted, ball: ([f64; 3], f64)) -> bool {
-        if ["painter", "sprigged", "mean4", "mean2"].iter().any(|n| self.programs.get(n, None).is_none()) || !self.things.has(kind) {
+    pub fn thing_pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), (kind, slot, by_what): (usize, usize, Paints), layers: u32, of: &made::Painted, ball: ([f64; 3], f64)) -> bool {
+        if [by_what.program(), "mean4", "mean2"].iter().any(|n| self.programs.get(n, None).is_none()) || !self.things.has(slot) {
             return false;
         }
         if self.specks.is_none() {
@@ -194,7 +212,7 @@ impl crate::scene::Scene {
         }
         let Some(s) = &self.specks else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
-        s.paint(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.things), (kind, plant), of, ball);
+        s.paint(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.things), (kind, slot, by_what), of, ball);
         card.1.submit([encoder.finish()]);
         true
     }

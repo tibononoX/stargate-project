@@ -16,6 +16,8 @@ mod plume;
 pub mod sag;
 mod spire;
 
+pub use crown::shrub;
+
 /// A turn as today's writes it: a little short of one, and kept so, or no tree would be today's.
 #[allow(clippy::approx_constant)]
 pub(crate) const ROUND: f64 = 6.28;
@@ -205,6 +207,23 @@ fn thick(joints: &mut [Joint], g: &Genes, top: f64, base: f64) {
         }
     }
 }
+/// Some joints as they grew, each as it is kept, `places` where each of all of them is among these.
+fn laid(living: &[&Node], places: &[At]) -> Vec<Joint> {
+    let place = |i: At| if i < 0 { -1 } else { places[i as usize] };
+    let kept = |n: &&Node| Joint {
+        p: n.p,
+        r: 0.0,
+        parent: place(n.parent),
+        main: place(n.main),
+        sides: n.sides.iter().map(|s| place(*s)).collect(),
+        order: n.order,
+        far: 0,
+        bare: false,
+        broke: false,
+        head: 0.0,
+    };
+    living.iter().map(kept).collect()
+}
 /// Its living joints alone, eased, thick, with what its check reads.
 pub(crate) fn finished(all: &[Node], g: &Genes, full: f64) -> Skeleton {
     let mut places = vec![-1 as At; all.len()];
@@ -215,22 +234,7 @@ pub(crate) fn finished(all: &[Node], g: &Genes, full: f64) -> Skeleton {
             (places[i], next) = (next, next + 1);
         }
     }
-    let place = |i: At| if i < 0 { -1 } else { places[i as usize] };
-    let mut joints: Vec<Joint> = living
-        .iter()
-        .map(|n| Joint {
-            p: n.p,
-            r: 0.0,
-            parent: place(n.parent),
-            main: place(n.main),
-            sides: n.sides.iter().map(|s| place(*s)).collect(),
-            order: n.order,
-            far: 0,
-            bare: false,
-            broke: false,
-            head: 0.0,
-        })
-        .collect();
+    let mut joints = laid(&living, &places);
     eased(&living, all, &mut joints);
     let top = joints.iter().fold(0f64, |s, j| s.max(j.p[1]));
     let base = g.tall * g.base;

@@ -70,6 +70,7 @@ pub mod reference;
 pub mod quarry;
 pub mod specked;
 pub mod stands;
+pub mod stones;
 pub mod sprigs;
 pub mod sown;
 pub mod switching;

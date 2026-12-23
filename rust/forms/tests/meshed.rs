@@ -1,6 +1,8 @@
 //! A species' trees against today's, meshed: each grown and meshed here from the very numbers today's game made it from (`species.jsonl`); what each mesh
 //! tells of itself at both its levels (how many numbers, each column's sum, eight corners whole), its bounds, its crown, its leaf's and its bark's numbers
-//! (`meshed.jsonl`, written by `tools/today/answers/meshed.ts`). Where today's answers are not at hand, nothing is held.
+//! (`meshed.jsonl`, written by `tools/today/answers/meshed.ts`). A tree on plank roots is held to its growing, its leaf and its bark alone: its planks are
+//! the Rust game's own since 2026-12-22 (the owner: "reshape the plank roots in Rust"), and what they take of its triangles changes its leaves. Where
+//! today's answers are not at hand, nothing is held.
 #![allow(clippy::unwrap_used)]
 use std::collections::HashMap;
 
@@ -41,11 +43,14 @@ fn told(a: &[f32]) -> Value {
     json!({ "n": a.len(), "sums": sums, "some": some })
 }
 
-/// What some trees came to: those that are not today's, in words; how many are today's to the bit, at each level.
+/// What a tree on plank roots is no longer held to: its corners, and what is told by them.
+const BY_ITS_PLANKS: [&str; 7] = ["packed", "full", "mid", "crown", "crownSize", "centre", "radius"];
+/// What some trees came to: those that are not today's, in words; how many without planks are today's to the bit, at each level; how many stand on planks.
 #[derive(Default)]
 struct Held {
     wrong: Vec<String>,
     same: [u32; 2],
+    planked: u32,
     took: f64,
 }
 fn held(trees: &[Value], species: &HashMap<(u64, String), Whole>) -> Held {
@@ -57,6 +62,8 @@ fn held(trees: &[Value], species: &HashMap<(u64, String), Whole>) -> Held {
         let ours = made(of, line["tree"].as_u64().unwrap() as u32, *age);
         h.took += began.elapsed().as_secs_f64();
         let t = &ours.tree;
+        let planked = of.genes.planks > 0.0;
+        h.planked += u32::from(planked);
         let mut today = line.clone();
         for k in ["world", "kind", "age", "tree"] {
             today.as_object_mut().unwrap().remove(k);
@@ -64,18 +71,26 @@ fn held(trees: &[Value], species: &HashMap<(u64, String), Whole>) -> Held {
         // (Each mesh's own number apart: it says how many are the same to the bit, and is no fault where the last place of a few corners differs.)
         for (k, level) in [("full", &t.full), ("mid", &t.mid)].iter().enumerate() {
             let its = today[level.0].as_object_mut().unwrap().remove("hash");
-            h.same[k] += u32::from(its == Some(json!(hash(level.1))));
+            h.same[k] += u32::from(!planked && its == Some(json!(hash(level.1))));
         }
         let p = ours.packed();
-        let here = json!({
+        let mut here = json!({
             "packed": { "full": kept(&p.full), "mid": kept(&p.mid), "fit": p.fit, "top": p.top, "squash": p.squash },
             "tries": ours.tries, "tall": ours.tall, "perch": ours.perch, "end": ours.end, "full": told(&t.full), "mid": told(&t.mid), "bark": t.bark,
             "crown": nums(&t.crown), "crownSize": nums(&t.crown_size), "centre": t.centre, "radius": t.radius, "leaf": t.leaf, "barks": t.barks,
         });
+        if planked {
+            for k in BY_ITS_PLANKS {
+                today.as_object_mut().unwrap().remove(k);
+                here.as_object_mut().unwrap().remove(k);
+            }
+        }
         // (Corners are kept in 32 bits: a last place of the sums before is a seventh figure there.)
         let mut found = apart(&today, &here, Within { share: 2e-6, much: 2e-6 });
         // (As the game keeps it: whole numbers and numbers made of bytes, the same or not.)
-        found.extend(apart(&today["packed"], &here["packed"], Within { share: 1e-12, much: 0.0 }));
+        if !planked {
+            found.extend(apart(&today["packed"], &here["packed"], Within { share: 1e-12, much: 0.0 }));
+        }
         if !found.is_empty() {
             h.wrong.push(format!(
                 "{} {} {age:?} {:?} tree {}: {}",
@@ -106,14 +121,16 @@ fn a_species_trees_are_meshed_as_today_s() {
     });
     let wrong: Vec<&String> = parts.iter().flat_map(|p| &p.wrong).collect();
     let (same, took) = parts.iter().fold(([0, 0], 0.0), |(s, t), p| ([s[0] + p.same[0], s[1] + p.same[1]], t + p.took));
+    let planked: u32 = parts.iter().map(|p| p.planked).sum();
     println!(
-        "{} trees of {} are not today's; to the bit: {} in full, {} at their middle level; made in {:.0} ms each",
+        "{} trees of {} are not today's; {planked} on planks; the others to the bit: {} in full, {} at their middle level; made in {:.0} ms each",
         wrong.len(),
         trees.len(),
         same[0],
         same[1],
         1000.0 * took / trees.len() as f64
     );
-    assert_eq!(same, [trees.len() as u32; 2], "not all are today's to the bit");
+    assert!(planked > 0 && planked < trees.len() as u32 / 10, "{planked} on planks");
+    assert_eq!(same, [trees.len() as u32 - planked; 2], "not all without planks are today's to the bit");
     assert!(wrong.is_empty(), "{} trees of {}:\n{}", wrong.len(), trees.len(), wrong.iter().take(40).map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
 }

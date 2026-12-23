@@ -11,7 +11,7 @@ fn corners(s: Sprig) -> Sprung {
   a_place = s.a_place;
   a_how = s.a_how;
   a_own = s.a_own;
-  let which = PLANTS_AT + u32(s.a_own.x + 0.5);
+  let which = PLANTS_AT + (u32(s.a_own.x + 0.5) & 63u);
   tr = treesOf[which];
   main_();
   // (One left out is put off the picture. The others: seen from the eye, as the land is.)

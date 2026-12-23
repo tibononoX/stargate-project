@@ -1,32 +1,41 @@
-//! What whoever walks meets of the rocks and the stumps round them (today's `camera/rockSolids.ts`, `thingsGlsl.ts` `laidOf`): each piece of each
+//! What whoever walks meets of the stones and the stumps round them (today's `camera/rockSolids.ts`): each piece of each
 //! rock where it lies, turned and laid as it is drawn, its outline seen from above and its top there; the ground they make where one stands on
 //! them; round posts for what is round. Pure.
 use std::sync::Arc;
 
-use base::sums::{cos, length, round, sin};
+use base::sums::{atan2, cos, length, round, sin, smooth};
+use core::f64::consts::PI;
+use forms::rocks::kinds::Turned;
 use forms::rocks::shape::{SIDE, Shape};
 
 use crate::foot::Solid;
 
-/// How a rock lies, by its form: the four worn round lean a little their own way; the flat slab, the eighth, lies nearly level and hardly
-/// turns; a stone lies as its ground does.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lies {
-    Leaning,
-    Slab,
-    Flat,
+/// How a stone of a kind came to rest (`forms::rocks::kinds::Stone`): how it is turned, how far aslant on its ground.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lies {
+    pub turned: Turned,
+    pub lean: f64,
 }
-/// From a rock's own frame to the world's, nine numbers by columns: turned so much, on ground whose way up is `ground` (today's `laidOf`).
-pub fn laid(lies: Lies, mut turn: f64, ground: [f64; 3]) -> [f64; 9] {
+/// From a stone's own frame to the world's, nine numbers by columns: turned by its own share (`turn`, 0 to 2π), on ground whose way up is `ground`.
+/// A CHANGE TO THIS IS A CHANGE TO draw/shaders/stones/kinds.wgsl `stoneLaid_`: it is drawn where it is met.
+pub fn laid(lies: Lies, turn_in: f64, ground: [f64; 3]) -> [f64; 9] {
     let unit = |v: [f64; 3]| v.map(|c| c / length(v));
-    let mut g = unit(ground);
-    match lies {
-        Lies::Slab => {
-            g = unit([g[0], g[1] + 1.0, g[2]]);
-            turn *= 0.05;
+    let up = unit(ground);
+    let (mut g, mut turn) = (up, turn_in);
+    if lies.turned == Turned::Alike {
+        g = unit([g[0], g[1] + 1.0, g[2]]);
+        turn *= 0.05;
+    } else {
+        if lies.lean > 0.0 {
+            g = unit([g[0] + lies.lean * sin(7.0 * turn), g[1], g[2] + lies.lean * cos(7.0 * turn)]);
         }
-        Lies::Leaning => g = unit([g[0] + 0.16 * sin(7.0 * turn), g[1], g[2] + 0.16 * cos(7.0 * turn)]),
-        Lies::Flat => {}
+        if lies.turned != Turned::Any {
+            // (Down its slope, less so the flatter it is.)
+            let slope = length([up[0], up[2]]) / up[1];
+            let off = (turn_in / PI - 1.0) * (0.14 + 0.86 * (1.0 - smooth(0.02, 0.12, slope)));
+            let either = lies.turned == Turned::DownSlope && (turn_in * 5.0).fract() > 0.5;
+            turn = (if slope > 1e-5 { atan2(up[2], up[0]) } else { 0.0 }) + PI * off + if either { PI } else { 0.0 };
+        }
     }
     let (c, s) = (cos(turn), sin(turn));
     let x = unit([g[1], -g[0], 0.0]);

@@ -179,6 +179,13 @@ pub fn lee_of(winds: &Winds, d: V3) -> V3 {
     from.map(|c| -c / strongest)
 }
 
+/// The same at a place of the planet, on a chart: x and z, as long as it is strong there.
+pub fn lee_on(p: &Placed, chart: &Chart, way: V3) -> [f64; 2] {
+    let g = p.globe.from_map(lee_of(&Here::of(p).winds, p.globe.to_map(way)));
+    let [right, _, back] = chart.frame(way);
+    [dot(g, right), dot(g, back)]
+}
+
 /// What a world gives each of its trees alike: its winds, its sea's level over the gate's ground (none without one), its wind over open land as its
 /// air pushes, m/s (`OPEN_WIND` in the Earth's air).
 #[derive(Clone, Copy, Debug)]

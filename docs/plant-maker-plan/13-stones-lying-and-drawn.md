@@ -159,3 +159,17 @@ slice has reached till the last family of things.
 
 Rocks in the sea and in rivers' beds, wet ones by the water (land 14); ploughing boulders (a mound before, a furrow behind ~); snow on stones,
 the snow's; cliffs, inselbergs and tors over 5 m, the land's relief.
+
+## As built (2026-12-22)
+
+- **Caps**: where the ways of one cover come to more than its cells may hold, each lies as much less (`numbers/stones.rs` `many`), in place of the
+  floors raised: a floor for each place would be read by every cell.
+- **The wind's stones** lie in stony stretches, sand bare between; evenly, they strewed the ripples too.
+- **Settled more** than "How each sits" has it (scree 0.06 to 0.2 of its height under its ground, a pavement 0.08 to 0.22), on a face: laid on top
+  as written, blocks stood on an edge with daylight under them.
+- **Their own programs** (`stones`, `stoneFar`, `stoneShade`, `stonePainter`) beside our things' ones: a rock's paint has nothing of a leaf's.
+- **Whole to 130 pixels**, the middle level to 22, pictures from there.
+- **Counted**, two to four places a cover: small 100 to 400 a hectare in woods, meadows and steppe, 700 to 1,760 in deserts, up to 2,490 on frozen
+  ground; big 8 to 30 on soil, up to 136 under slopes, 250 in the stoniest deserts; the biggest 7.0 m.
+- **Not done**: the ground's own small stones in the colour and shape of its kinds, and the lip round each (the main Rust session's); stripes down
+  slopes; wet stones by the water. **Not timed.** A river's, a shore's and a volcano's seen apart only, not where they lie.

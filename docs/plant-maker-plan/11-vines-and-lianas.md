@@ -1,5 +1,6 @@
 # 11. Vines and lianas: what climbs trees and hangs from them
 
+**Built 2026-12-23; as it was built, and what differs: [part 18](18-climbers-as-built.md).**
 Part of [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md). As the flora wants them: [flora/12](../flora/12-jungle-low-plants.md), "What hangs on trees:
 parts, not models" (`liana`, `hangingMoss`, `perchedRosette`, `brackets`, `ivy`, the moss coat); how many trees carry them in
 [biomes-plan/08](../biomes-plan/08-what-grows-in-each.md) (the jungle's "one tree in two"). This part adds how climbers climb and hang, their kinds,

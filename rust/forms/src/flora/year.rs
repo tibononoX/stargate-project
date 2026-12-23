@@ -39,7 +39,7 @@ pub const BLOOMS: [&[V3]; 4] = [
 /// A bare plant's twigs far off.
 pub const BARE_TWIGS: V3 = [0.3, 0.26, 0.22];
 /// The materials that are leaves, the flowers' heads left out: those a plant's mean leaf is taken over.
-const LEAVES: [u32; 23] = [13, 12, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 34, 38, 39, 46, 48, 49, 50, 51, 53, 55, 58];
+const LEAVES: [u32; 25] = [13, 12, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 34, 38, 39, 46, 48, 49, 50, 51, 53, 55, 58, 60, 62];
 
 fn mix(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t

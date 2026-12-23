@@ -3,11 +3,14 @@
 //! in full and at its middle level, from the same draws. Held to today's to the last place: `tests/plants.rs`.
 pub mod cacti;
 pub mod culms;
+pub mod fungi;
+pub mod herbs;
 pub mod kinds;
 pub mod makers;
 pub mod more;
 pub mod parts;
 pub mod ribbed;
+pub mod shrubs;
 pub mod year;
 
 use base::sums::length;

@@ -46,7 +46,8 @@ fn the_viewer_s_cacti_are_the_game_s() {
 /// twelve of it or the four forms laid out with room between them, twelve at the heights it stands at in the world.
 #[test]
 fn the_viewer_s_low_cacti_are_the_world_s_and_stand_apart() {
-    use ascended::families::cacti_low::{laid_out, lows_of};
+    use ascended::families::cacti_low::{SHOWS, lows_of};
+    use ascended::families::little::{Show, laid_out};
     let pool = base::jobs::Pool::for_this_computer();
     let facts = std::sync::Arc::new(world::worlds::Facts::new(world::worlds::Which::gate(66)).expect("its facts"));
     let mapped = world::worlds::Mapped::new(facts, world::map::crew::Crew(Some(&pool)));
@@ -63,16 +64,16 @@ fn the_viewer_s_low_cacti_are_the_world_s_and_stand_apart() {
         assert!(!k.made().full.is_empty() && k.tall > 0.0 && k.wide > 0.0, "{:?}", k.form);
     }
     for chosen in 0..4 {
-        for shown in 0..3 {
+        for (shown, many) in SHOWS.into_iter().zip([1, 12, 4]) {
             let laid = laid_out(&own, chosen, shown);
-            assert_eq!(laid.len(), [1, 12, 4][shown]);
+            assert_eq!(laid.len(), many);
             for (a, (ka, pa, sa, _)) in laid.iter().enumerate() {
                 let half = |k: usize, s: f64| 0.5 * own[k].wide * s / own[k].tall;
                 for (kb, pb, sb, _) in &laid[..a] {
                     let apart = (pa[0] - pb[0]).hypot(pa[1] - pb[1]);
-                    assert!(apart > half(*ka, *sa) + half(*kb, *sb), "{chosen} {shown}: two overlap");
+                    assert!(apart > half(*ka, *sa) + half(*kb, *sb), "{chosen} {shown:?}: two overlap");
                 }
-                if shown == 1 {
+                if shown == Show::Twelve {
                     let k = &own[*ka];
                     assert!(*sa >= k.sized[0] - 1e-9 && *sa <= k.sized[0] + k.sized[1] + 1e-9, "a height it stands at");
                 }

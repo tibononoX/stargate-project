@@ -180,6 +180,10 @@ impl Forest {
             self.shown_told += 1;
         }
     }
+    /// Which sorts of its things are left out (`Lying::leave_out`): the sun's maps drawn again without them.
+    pub fn leave_out(&mut self, left: crate::sown::Left) {
+        self.shown_told += u64::from(self.things.leave_out(left));
+    }
     /// Its grass drawn, near and far, or none of it.
     pub fn grass_shown(&mut self, on: bool) {
         self.things.grass_shown(on);
@@ -277,8 +281,13 @@ impl Forest {
     pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
         self.grown.canopy().told()
     }
+    /// Things shown where they are asked (`Lying::show_things`): the sun's maps drawn again with them.
+    pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
+        self.things.show_things(shown);
+        self.shown_told += 1;
+    }
     /// What lies among its trees: for whoever walks.
-    /// Its things, to be told what is shown apart (`Lying::sow_shown`, `Lying::show_things`).
+    /// Its things, to be told what is shown apart (`Lying::sow_shown`, `Lying::strew_shown`).
     pub fn things_mut(&mut self) -> &mut crate::lying::Lying {
         &mut self.things
     }

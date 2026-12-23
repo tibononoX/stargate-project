@@ -7,6 +7,8 @@ stones by parallax in [16](../land-up-close-plan/16-the-ground-in-relief.md); th
 foot of its ground, sunk, a narrow berm seen in depth, no pebbles as things, never one thing on another. Sources: [flora/21](../flora/21-sources.md).
 ~: unsure.
 
+**Built on 2026-12-22**: rust/docs/systems/rocks-made.md; what differs from what follows is in part 13, "As built".
+
 ## What there is
 
 - **One bedrock a world** (`rules/src/environment.rs` `rock_of` l.231): the one chosen, else by seed (salt 5) among its biome's that its crust

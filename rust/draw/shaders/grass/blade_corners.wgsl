@@ -60,7 +60,7 @@ fn main_() {
   tall = mix(tall, min(tall, cap), min(1.0, max(hull, ramp)));
   let bend: f32 = up * up * tall;
   // (A stem's stalk thin, its head wide: a plain blade's corners 1.15 out, its head as wide as a bent one's.)
-  let shape: f32 = select(1.0, select(0.35, select(2.6, 2.261, plain) * headWide_(i32(grassRow(kind, 4).w + 0.5)), head), stem);
+  let shape: f32 = select(1.0, select(0.35, select(2.6, 2.261, plain) * headNear_(headWide_(i32(grassRow(kind, 4).w + 0.5)), length(fr.u_eyeAt - vec3f(p.x, y, p.y))), head), stem);
   // (Narrowing over its kind's share of its length, today's meadow's 0.45 of its width at its tip by 0.3; seen edge-on as it twists.)
   let twist: f32 = max(0.25, abs(cos(6.283 * grassRow(kind, 3).w * up)));
   v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * (1.0 - up * 1.5 * grassRow(kind, 2).w) * twist + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
@@ -100,6 +100,12 @@ fn headWide_(form: i32) -> f32 {
     case 8: { return 0.69; }
     default: { return 1.0; }
   }
+}
+
+// That width by how far off: up close one triangle as wide as an open panicle is a flat flag, its grains and the gaps between them one plate; so slender as
+// an ear there, its whole outline by 16 m, where its pictures take over (the owner's rule, 2026-12-22: far as near).
+fn headNear_(wide: f32, off: f32) -> f32 {
+  return mix(min(wide, 0.4), wide, smoothstep(3.0, 16.0, off));
 }
 
 // How a tuft at `p` on its ground `y` high, its blades some `tall` m, is pushed by whoever walks through it and where they went these last seconds

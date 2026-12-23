@@ -129,6 +129,8 @@ pub struct Flown {
     pub(crate) landing: Option<f64>,
     /// What stands by the gate shown as a viewer asks (the Ascended Editor's Model Viewer: `posed.rs`); none: as play has it.
     pub posed: Option<crate::posed::Posed>,
+    /// How near its ground a flying eye may come, m: one standing's height (`walking::EYES`), but where a viewer looks at what is small.
+    pub lowest: f64,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), (trust, told): (Trust, &mut dyn FnMut())) -> Result<Scene, String> {
@@ -189,7 +191,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { posed: None, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
+        Ok((Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -260,6 +262,10 @@ impl Flown {
     pub fn keep_within(&mut self, kept: (Option<([f64; 3], f64)>, Option<([f64; 3], f64)>)) {
         self.forest.keep_within(kept);
     }
+    /// Which sorts of the world's own things are left out, by `sown::Lies` (the Ascended Editor's Nature Viewer).
+    pub fn leave_out(&mut self, left: crate::sown::Left) {
+        self.forest.leave_out(left);
+    }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
         self.forest.grass_shown(on);
@@ -278,17 +284,21 @@ impl Flown {
     }
     /// Low cacti of any form shown apart, past its world's own (the Ascended Editor's Nature Viewer): made and put on the card with the next beat,
     /// as the things' kinds `shown_kinds` gives; drawn by the world's own kinds' programs, as the game draws them.
-    pub fn sow_shown(&mut self, kinds: Vec<crate::sown::LowCactus>) {
+    pub fn sow_shown<K: Into<crate::sown::Own>>(&mut self, kinds: Vec<K>) {
         self.forest.things_mut().sow_shown(kinds);
     }
-    /// The things' kinds those shown apart are, once on the card (`desk::sown::SHOWN` past the world's first own kind).
+    /// Stones of any rock and any way they came shown apart in their place (`Lying::strew_shown`): drawn by the world's own stones' programs.
+    pub fn strew_shown(&mut self, kinds: Vec<crate::stones::Stone>) {
+        self.forest.things_mut().strew_shown(kinds);
+    }
+    /// The things' kinds those shown apart are, once on the card (`desk::sown::SHOWN` on).
     pub fn shown_kinds(&self) -> core::ops::Range<usize> {
         self.forest.things().shown_kinds()
     }
     /// Things shown where they are asked, of any kind on the card (today's, the world's own, those shown apart), listed and culled with the world's
     /// own each beat (`Flown::show` the trees').
     pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
-        self.forest.things_mut().show_things(shown);
+        self.forest.show_things(shown);
     }
     /// Its own world's squares, once they are there: what its land is drawn from (the Ascended Editor reads its height by them).
     pub fn squares(&self) -> Option<&world::worlds::Squares> {

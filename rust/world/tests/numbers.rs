@@ -112,8 +112,11 @@ fn the_plants_of_a_world_are_today_s() {
         hold("species", kept.differs(&line["species"], &t.species, LAST_PLACES));
         for ((kind, _), ours) in t.species.iter().zip(&t.wholes) {
             let name = json!(kind);
+            // (What climbs them is ours alone, the plant maker's slice 8.)
+            let mut ours = ours.clone();
+            ours.matter.climbers = None;
             if let Some(today) = whole.iter().find(|w| w["world"] == json!(seed) && w["kind"] == name) {
-                hold(&format!("{name} whole"), differs(&today["species"], ours, LAST_PLACES));
+                hold(&format!("{name} whole"), differs(&today["species"], &ours, LAST_PLACES));
                 held += 1;
             }
             for today in ages.iter().filter(|a| a["world"] == json!(seed) && a["kind"] == name) {

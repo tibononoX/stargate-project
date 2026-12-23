@@ -6,7 +6,6 @@ use base::sums::{cos, length, log2, sin};
 
 use crate::flora::kinds::{Kind as Plant, kinds as plants};
 use crate::flora::{self, V3};
-use crate::rocks::BALLS;
 
 /// The kinds, in the order their numbers have: a bush; a world's rocks, worn then broken; a stump, a fern; its stones; the tuft; the flora's plants.
 pub const KINDS: [&str; MANY] = [
@@ -20,17 +19,24 @@ pub const MANY: usize = 43;
 pub fn name(kind: usize) -> &'static str {
     KINDS.get(kind).copied().unwrap_or("")
 }
-/// What a kind is drawn as: one of its world's rocks (which form), a plant (its place among the flora's), the tuft.
+/// The numbers a world's own stones have, sixteen at the most (`rocks::kinds`): today's ten and six more.
+pub const STONES: [usize; crate::rocks::kinds::MOST] = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 50, 51, 52, 53, 54, 55];
+/// Which of a world's stones a kind is, if one.
+pub fn stone_of(kind: usize) -> Option<usize> {
+    STONES.iter().position(|k| *k == kind)
+}
+/// What a kind is drawn as: one of its world's own stones (which), a plant (its place among the flora's), the tuft.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Model {
-    Rock(usize),
+    Stone(usize),
     Plant(usize),
     Tuft,
 }
 pub fn model_of(kind: usize) -> Model {
+    if let Some(nth) = stone_of(kind) {
+        return Model::Stone(nth);
+    }
     match name(kind) {
-        "rock" | "rock2" | "rock3" | "rock4" | "rock5" | "rock6" | "rock7" | "rock8" => Model::Rock(kind - 1),
-        "stone" | "stone2" => Model::Rock(kind - 11 + 8),
         "tuft" | "" => Model::Tuft,
         name => PLANT_NAMES.iter().position(|p| *p == name).map_or(Model::Tuft, Model::Plant),
     }
@@ -44,8 +50,6 @@ const PLANT_NAMES: [&str; 32] = [
 /// How big each kind is, m (its model some metre big): its least, how much more at its most; kept in a byte.
 pub fn sized(kind: usize) -> [f64; 2] {
     match name(kind) {
-        "rock" | "rock2" | "rock3" | "rock4" | "rock5" | "rock6" | "rock7" | "rock8" => [0.25, 4.1],
-        "stone" | "stone2" => [0.1, 0.4],
         "bush" => [0.3, 1.0],
         "stump" => [0.55, 0.8],
         "fern" => [0.35, 0.4],
@@ -94,14 +98,6 @@ pub fn size_in([least, more]: [f64; 2], written: u32) -> f64 {
 pub fn room(kind: usize) -> Option<f64> {
     Some(match name(kind) {
         "bush" => 0.62,
-        "rock" => 0.6,
-        "rock2" => 0.5,
-        "rock3" => 0.72,
-        "rock4" => 0.68,
-        "rock5" => 0.56,
-        "rock6" => 0.67,
-        "rock7" => 0.69,
-        "rock8" => 0.68,
         "stump" => 0.8,
         "thorn" => 0.6,
         "mound" => 0.45,
@@ -163,12 +159,13 @@ fn ball_from(corners: &[f32], stride: usize, scale: f64) -> Ball {
     Ball { centre, radius }
 }
 
-/// Every kind's ball: a rock's is its form's, the same in every world; a plant's and the tuft's from their models.
+/// Every kind's ball: a stone's is its world's own kind's (here some stone's); a plant's and the tuft's from their models.
 pub fn balls() -> Vec<Ball> {
     let flora: Vec<Plant> = plants();
     (0..MANY)
         .map(|kind| match model_of(kind) {
-            Model::Rock(form) => Ball { centre: [0.0, BALLS[form].0, 0.0], radius: BALLS[form].1 },
+            // (Each world's own: `Stone::ball`.)
+            Model::Stone(_) => Ball { centre: [0.0, 0.3, 0.0], radius: 0.5 },
             Model::Plant(p) => ball_from(&flora[p].plant().full, flora::STRIDE, flora[p].scale),
             Model::Tuft => ball_from(&tuft(), 9, 1.0),
         })

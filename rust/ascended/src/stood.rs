@@ -18,6 +18,8 @@ const ROW: usize = 7;
 const ROOM: f64 = 2.0;
 /// A crown's half width, in its model's ball (which holds the trunk's height too).
 const WIDE: f64 = 0.6;
+/// Turned each its own way, so much from one to the next, radians.
+const GOLDEN: f64 = 2.399_963;
 /// The glade reaches so far past the eye framed on them, m.
 const GLADE: f64 = 12.0;
 
@@ -58,6 +60,8 @@ pub struct Stood {
     spot: Option<[f64; 2]>,
     /// The world's own trees left out so far round the spot, m, at least; 0, none.
     clearing: f64,
+    /// Each turned its own way (what climbs a tree shows on it by its turn), or all as they were made.
+    turns: bool,
     /// The eye framed again on them once they all stand.
     reframe: bool,
     /// How the view is to look at them, once they stand (taken by the view).
@@ -97,6 +101,12 @@ impl Stood {
         if self.clearing != reach {
             self.clearing = reach;
             self.changed = true;
+        }
+    }
+    /// Each stood turned its own way, or all as they were made.
+    pub fn turned(&mut self, each: bool) {
+        if self.turns != each {
+            (self.turns, self.changed) = (each, true);
         }
     }
     /// The eye framed on them again once they all stand: once their new models came, the ones there now another page's or form's.
@@ -166,7 +176,8 @@ impl Stood {
             let at = [spot[0] + x, spot[1] + z];
             // (The land's height where it stands; none till its squares are there: asked again next frame.)
             let Some(foot) = land_at(flown, reader, at) else { return };
-            self.shown.push(desk::forest::Shown { slot: FIRST + k, at, foot, size: 1.0, turn: 0.0, centre: b.centre, radius: b.radius, lies: b.lies, south });
+            let turn = if self.turns { (*k as f64 * GOLDEN) % std::f64::consts::TAU } else { 0.0 };
+            self.shown.push(desk::forest::Shown { slot: FIRST + k, at, foot, size: 1.0, turn, centre: b.centre, radius: b.radius, lies: b.lies, south });
         }
         // (The glade takes in the eye framed on them, a little more: what stands between hides them else.)
         let framed = placed.framed(spot);

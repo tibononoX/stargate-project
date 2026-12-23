@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, sums, treePlaces, world
+//! uses: bound, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, stonePlaces, sums, treePlaces, world
 
 fn main_() {
   o = vec4u(0u);
@@ -32,7 +32,7 @@ fn main_() {
   thingUp_ = normalize(fr.u_middle + stepIn(e));
   var kind_: i32 = -1;
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
-  if (fr.u_what > 0 && !site_ && mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0) < 0) {
+  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0, drawOf(h, 12u), !site_, q, thingUp_)) {
     return;
   }
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
@@ -96,7 +96,7 @@ fn main_() {
         water0 = lastWater;
         surface0 = y_ + lastWater.x;
         tides_ = seasOwn(-lastWater.x, y_ + level_() - fr.u_land.x);
-        if (lastWater.z > 0.3 || lastWater.w > 0.45) {
+        if (lastWater.z > 0.3 || !stoneStill_(lastWater.w)) {
           return;
         }
       }
@@ -156,10 +156,10 @@ fn main_() {
     if (site_) {
       t3_ = 23;
     } else {
-      t3_ = mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0);
+      t3_ = ringed_(mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0);
     }
     kind_ = t3_;
-    if (kind_ < 0) {
+    if (kind_ < 0 && !stoneStill_(water0.w)) {
       return;
     }
   }
@@ -304,6 +304,12 @@ fn main_() {
   }
   // (On dry land, but what stands in a wet cover's water: treePlaces.ts grownIn, thingPlaces.ts lainIn.)
   let wet_: bool = top >= 24 && top <= 29;
+  if (fr.u_what > 0) {
+    kind_ = stoneHere_(kind_, top, c, (vec2f(in_) + 0.5) / 256.0, vec2f(upBig_, abs(dot(normalize(cross(own3[1] - own3[0], own3[2] - own3[0])), d))), water0.w, seaOver_);
+    if (kind_ < 0) {
+      return;
+    }
+  }
   var low_: i32 = -1;
   if (fr.u_what == 0) {
     if (!treeStands(top, sunk_, seaOver_, 1.0, -0.4)) {
@@ -311,7 +317,7 @@ fn main_() {
     }
   } else {
     let tide_: bool = top == 27 || top == 28;
-    let grownLow_: bool = wet_ && fr.u_what == 2 && kind_ != 11;
+    let grownLow_: bool = wet_ && fr.u_what == 2 && kind_ != 11 && !isStone_(kind_);
     if (!select(seaOver_ >= 0.5 && sunk_ <= select(-0.4, 0.5, top == 25 && kind_ == 9), tide_ || seaOver_ >= 0.5 || sunk_ > -60.0, grownLow_)) {
       return;
     }
@@ -366,11 +372,11 @@ fn main_() {
     // (A salt flat's rim, its glasswort's alone among what is small: nearWater.ts RIM.)
     var t8_: i32;
     if (low_ >= 0) {
-      t8_ = low_;
+      t8_ = herbOf_(bushWet_(low_, top), top);
     } else {
       var t7_: i32;
-      if (fr.u_what > 1 && salt0 > 0.14 && kind_ != 11) {
-        t7_ = 36;
+      if (fr.u_what > 1 && salt0 > 0.14 && kind_ != 11 && !isStone_(kind_)) {
+        t7_ = herbOf_(36, 28);
       } else {
         t7_ = ofCover(kind_, top, f32((h3 >> 8u) & 255u) / 256.0);
       }
@@ -379,7 +385,7 @@ fn main_() {
     kind_ = t8_;
     var t9_: f32;
     if (low_ >= 0) {
-      t9_ = 1.0 - rock;
+      t9_ = select(1.0 - rock, 0.0, kind_ < 0);
     } else {
       t9_ = keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets, near_, clump_);
     }
@@ -391,7 +397,7 @@ fn main_() {
     }
     let size_: f32 = clamp(sizeIn(kind_, f32((h0 >> 16u) & 255u) / 255.0, grows), 0.0, 1.0);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
-    if (kind_ == 1 || kind_ == 11) {
+    if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {
       let broken: f32 = min(0.92, 0.12 + 0.55 * (1.0 - smoothstep(0.0, 9.0, warm)) + 0.2 * (1.0 - smoothstep(0.15, 0.5, wets)) + 0.3 * rock + 0.35 * smoothstep(0.2, 0.6, steep.y));
       let fresh: bool = f32((h3 >> 8u) & 255u) / 256.0 < broken;
       if (kind_ == 11) {
@@ -406,7 +412,12 @@ fn main_() {
     let mean: u32 = u32(clamp(floor((warm + 1.5 * (field - 2.0 * farField(d, 0.0)) - -64.0) * 8.0 + 0.5), 0.0, 1023.0));
     let half_: u32 = u32(clamp(floor(k.x * 8.0 + 0.5), 0.0, 255.0));
     let lies: u32 = select(select(0u, 1u, rock > 0.5), 2u, -1.0 - summer_ + lapse * (0.7 * rough - 900.0 * max(0.0, 0.78 - up.y)) > 0.0);
-    o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0 * size_ + 0.5)) | (u32(kind_) << 7u)) | (u32(top) << 13u)) | (south << 18u)) | (mean << 19u)) | ((half_ & 7u) << 29u), ((((1u | ((half_ >> 3u) << 1u)) | (lies << 6u)) | (climbOf(da - d * (dot(da, n3) / up.x), d) << 8u)) | (climbOf(db - d * (dot(db, n3) / up.x), d) << 16u)) | (u32(255.0 * min(1.0, wooded) + 0.5) << 24u));
+    // (A small stone wholly in its cell, on its ground there: stonePlaces.wgsl stoneHeld_.)
+    let held_: vec2i = stoneHeld_(kind_, in_, size_);
+    let to_: vec3f = stepIn(vec2f(held_) / 256.0 * fr.u_side);
+    y -= dot(n3, to_) / max(up.x, 0.2);
+    let there_: vec2u = vec2u(vec2i(at) + held_);
+    o = vec4u(there_.x | (there_.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0 * size_ + 0.5)) | (u32(kind_) << 7u)) | (u32(top) << 13u)) | (south << 18u)) | (mean << 19u)) | ((half_ & 7u) << 29u), ((((1u | ((half_ >> 3u) << 1u)) | (lies << 6u)) | (climbOf(da - d * (dot(da, n3) / up.x), d) << 8u)) | (climbOf(db - d * (dot(db, n3) / up.x), d) << 16u)) | (u32(255.0 * min(1.0, wooded) + 0.5) << 24u));
     return;
   }
   // Its stand, its mothers (treeStands.ts): how many grow there, how old, of what kind; a taiga's patch of one age, by its last fire, but a few it spared (treePlaces.ts grownIn: the same).

@@ -87,6 +87,7 @@ impl Data {
         buffers.insert(crate::specks::OWN.into(), buffer(crate::specks::OWN, &vec![0; size_of::<made::Specks>()], wgpu::BufferUsages::UNIFORM));
         // (A world's own kinds' numbers: none till its are made, `Scene::sown_told`.)
         buffers.insert(crate::sown::BLOCK.into(), buffer(crate::sown::BLOCK, &vec![0; size_of::<crate::sown::Kinds>()], wgpu::BufferUsages::UNIFORM));
+        buffers.insert(crate::stones::BLOCK.into(), buffer(crate::stones::BLOCK, &vec![0; size_of::<crate::stones::Kinds>()], wgpu::BufferUsages::UNIFORM));
         // (The grass's lists: `grass`, where its grass may be drawn.)
         // (The pool's trees' own numbers: none till a world's are grown, `Trees`.)
         buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));

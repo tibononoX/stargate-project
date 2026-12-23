@@ -297,6 +297,7 @@ pub fn whole_in(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want, asked: Opti
         twig_col: times(col, 0.9),
         leaf: Leaf { lobes: 0.0, teeth: 0.0, tip: 0.0, leaflets: 0.0, ..blade },
         frond: None,
+        climbers: None,
     };
     let early = 2.0 * Stream::new(seed, SALTS[9]).share() - 1.0;
     Whole {

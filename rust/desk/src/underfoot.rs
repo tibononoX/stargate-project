@@ -1,10 +1,10 @@
-//! What whoever walks meets near him: the rocks there as they lie, and its stumps and its world's barrel cacti (`sown.rs`), round posts as tall
+//! What whoever walks meets near him: its world's own stones there as they lie (`stones.rs`), and its stumps and its world's barrel cacti (`sown.rs`), round posts as tall
 //! over their ground wherever it is (today's `glThings.ts` `near`; the trees' trunks: `forest.rs`).
 use std::sync::Arc;
 
-use forms::things::{self, Model};
+use forms::things;
 use sim::foot::Solid;
-use sim::met::{Lies, RockHere, laid, post_around, round_post};
+use sim::met::{RockHere, laid, post_around, round_post};
 use world::moment::Chart;
 use world::worlds::Placed;
 
@@ -64,27 +64,24 @@ impl Met {
 fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], reach: f64, rocks: &mut Vec<Arc<RockHere>>, posts: &mut Vec<Solid>, was: (&[(Arc<RockHere>, Vec<Solid>)], &[Solid])) {
     let (big, quarry) = lying.big(p, chart);
     for (t, ([x, z], lean)) in big {
-        let model = things::model_of(t.kind);
+        let stone = quarry.stones.met(t.kind, t.chance);
         // (A world's own kind: a barrel stops one as a stump does, by its foot's width.)
         let foot = if things::name(t.kind) == "stump" { Some(0.4) } else { quarry.sown.foot(t.kind) };
-        if !matches!(model, Model::Rock(_)) && foot.is_none() {
+        if stone.is_none() && foot.is_none() {
             continue;
         }
         if (x - at[0]) * (x - at[0]) + (z - at[1]) * (z - at[1]) > reach * reach {
             continue;
         }
-        match model {
-            Model::Rock(form) => {
-                let Some(shape) = quarry.shapes.get(form) else { continue };
-                // (The flat slab, the eighth, lies nearly level; the others lean a little their own way.)
-                let lies = if form == 7 { Lies::Slab } else { Lies::Leaning };
+        match stone {
+            Some((shape, lies)) => {
                 let (at, to) = ([x, t.foot, z], laid(lies, t.turn, [-lean[0], 1.0, -lean[1]]));
                 match was.0.iter().map(|(w, _)| w).find(|w| w.at == at && w.size == t.size && w.to == to && Arc::ptr_eq(&w.shape, shape)) {
                     Some(w) => rocks.push(w.clone()),
                     None => rocks.push(Arc::new(RockHere { at, size: t.size, to, shape: shape.clone() })),
                 }
             }
-            _ => {
+            None => {
                 let r = foot.unwrap_or(0.4) * t.size;
                 match was.1.iter().find(|w| [w.x0, w.x1, w.z0, w.z1] == post_around(x, z, r)) {
                     Some(w) => posts.push(w.clone()),

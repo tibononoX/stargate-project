@@ -55,11 +55,18 @@ draw plant pass/plant_corners pass/plant world
 # The things past their models' reach, by their pictures; those pictures made, a rock's or a plant's: draw/src/specks.rs.
 draw specks pass/specks_corners pass/specks world
 draw painter pass/painter_corners pass/painter
-# The things of a world's own kinds (the plant maker's, its low cacti first): by their models, as a plant's; past them by their pictures; in the
-# sun's maps. Each kind's numbers its world's (`sownKinds`): draw/src/sown.rs.
+# The things of a world's own kinds (the plant maker's, its low cacti first): by their models, as a plant's, their depth first; past them by their
+# pictures; in the sun's maps. Each kind's numbers its world's (`sownKinds`): draw/src/sown.rs.
+draw sown_early pass/sown_corners pass/sown_early world
 draw sown pass/sown_corners pass/plant world
 draw sownFar pass/sownFar_corners pass/specks world
 draw sownShade pass/sownShade_corners pass/plantshade
+# A world's own stones (the plant maker's slice 5): by their models; past them by their pictures; in the sun's maps; those pictures made. Each kind's
+# numbers its world's (`stoneKinds`): draw/src/stones.rs.
+draw stones pass/stones_corners pass/stones
+draw stoneFar pass/stoneFar_corners pass/specks world
+draw stoneShade pass/stoneShade_corners pass/rockshade
+draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
 draw gate pass/gate_corners pass/gate world
 draw gateLines pass/gateLines_corners pass/gateLines world

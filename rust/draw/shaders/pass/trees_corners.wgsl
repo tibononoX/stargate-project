@@ -1,4 +1,4 @@
-//! uses: bound, piece, trees, made/pass_trees_corners
+//! uses: bound, piece, trees, made/pass_trees_corners, climbers
 
 @vertex
 fn corners(c: Corner) -> Leafed {
@@ -12,6 +12,10 @@ fn corners(c: Corner) -> Leafed {
   tr = treesOf[c.which];
   main_();
   v_at = bent_(v_at, c.a_place.xyz, c.bend);
+  // (A climber this tree has not: gone, at its foot. climbers.wgsl.)
+  if (climbNot_(v_mat, v_k_trees, c.a_how.x, c.a_place.w)) {
+    v_at = c.a_place.xyz;
+  }
   // (Seen from the eye, as the land is: the chart's ways are the eye's own there, and its round is a millimetre so near.)
   gl_Position = dr.u_see * vec4f(v_at - fr.u_eyeAt, 1.0);
   return Leafed(placed(gl_Position), v_local, v_normal, v_colour, v_mat, v_uv, v_how, v_at, v_k_trees, v_h, v_air_trees, v_shine_trees, c.which);

@@ -248,3 +248,57 @@ fn low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone() {
     println!("{} big low cacti stood, {cold} grey shrubs again where too cold, {moved} things cleared otherwise near them; {} globes", stood[0], stood[1]);
     assert!(stood[0] > 0 && stood[1] > 0 && cold > 0, "the low cacti tried");
 }
+
+/// A world's own mushrooms (the plant maker's slice 4, docs/plant-maker-plan/05-mushrooms.md), against the same world with today's one: every cell of the
+/// small things as it was, but for today's mushrooms, which are one of its own of the same size's share in the same place (or none, off their
+/// covers), and its own where nothing lay: in open grass, and in rings. None off its covers.
+#[test]
+fn a_world_s_mushrooms_take_today_s_and_empty_cells_alone() {
+    /// Two in woods (taiga, woods, jungle, evergreen, temperate rainforest: covers 3, 4, 8, 20, 23), two in grass (5, 6, 7, 21, 29), every ring grown.
+    const WOODS: [f32; 2] = [280.0, 144.0];
+    const GRASS: [f32; 2] = [224.0, 8224.0];
+    if today::folder().is_none() {
+        return println!("today's answers are not here");
+    }
+    let (mut same, mut lost, mut new, mut rings) = (0usize, 0usize, [0usize; 2], 0usize);
+    let mut grew = [Vec::new(), Vec::new()];
+    for seed in SEEDS {
+        let at = |n: &str| format!("places/{seed}/map/{n}.f32");
+        let Some(cells) = list::<[f32; 4]>(&at("cells")) else { continue };
+        let world: World_ = as_far(&list::<u8>(&format!("rules/{seed}/world.u8")).unwrap());
+        let mut own = world;
+        let rows = [WOODS, WOODS, GRASS, GRASS].map(|on| [[0.1, 0.05, on[0], on[1]], [0.3, f32::from(u8::from(on == WOODS)), 1.0, 0.0]]);
+        (own.fungiMany_, own.fungiKinds_) = (4.0, core::array::from_fn(|k| V4::from(rows[k / 2][k % 2])));
+        let (cells, climate): (Vec<V4<f32>>, _) = (cells.into_iter().map(V4::from).collect(), fours(&at("climate")));
+        let w = [world, own].map(|world| World { world, cells: cells.clone(), climate: climate.clone() });
+        for k in 1..12 {
+            let g = given(seed, &format!("{k}.small"));
+            for i in 0..2 {
+                grown(&g.frame, &g.lattices, w[i].read(&g), 0, &mut grew[i]);
+            }
+            let mut here = 0;
+            for (c, (a, b)) in grew[0].iter().zip(&grew[1]).enumerate() {
+                let ours = b.w != 0 && world::numbers::fungi::KINDS.contains(&(kind_of(b) as usize));
+                if ours {
+                    let (i, cover) = (world::numbers::fungi::KINDS.iter().position(|k| *k == kind_of(b) as usize).unwrap(), (b.z >> 13) & 31);
+                    let on: &[u32] = if i < 2 { &[3, 4, 8, 20, 23] } else { &[5, 6, 7, 21, 29] };
+                    assert!(on.contains(&cover), "{seed} {k}: kind {} on cover {cover}", kind_of(b));
+                    if a.w == 0 {
+                        (new[usize::from(i > 1)], here) = (new[usize::from(i > 1)] + 1, here + usize::from(i < 2));
+                    } else {
+                        let bare = |c: &Cell| (c.x, c.y, c.z - (kind_of(c) << 7), c.w);
+                        assert!(kind_of(a) == 17 && bare(a) == bare(b), "{seed} {k}: cell {c}: {b:?} in the place of {a:?}");
+                        same += 1;
+                    }
+                } else if a != b {
+                    assert!(kind_of(a) == 17 && b.w == 0, "{seed} {k}: cell {c} moved, no mushroom in it: {a:?}, {b:?}");
+                    lost += 1;
+                }
+            }
+            // (Under trees where nothing lay: a ring's alone.)
+            rings += here;
+        }
+    }
+    println!("{same} in today's places, {lost} of today's gone, {new:?} new in woods and in grass; {rings} in woods' rings");
+    assert!(same > 0 && new[1] > 0 && rings > 0, "its mushrooms tried");
+}
