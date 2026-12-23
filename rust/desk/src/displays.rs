@@ -427,7 +427,7 @@ impl Displays {
         }
         let under = self.called.out[Icon::Under as usize].v;
         if under > 0.01 {
-            under::behind(h, under, self.mode.unwrap_or(Mode::Flight));
+            under::behind(h, &self.under, under, self.mode.unwrap_or(Mode::Flight));
         }
         ring::behind(h, &self.called, &self.wrong);
     }

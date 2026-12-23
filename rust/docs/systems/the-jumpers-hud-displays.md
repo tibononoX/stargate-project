@@ -23,7 +23,7 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 `go::State`, `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `under::State`, `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`.
 
-Door sum: `b6486d69`
+Door sum: `b25ba132`
 
 ## In and out
 
@@ -51,7 +51,7 @@ Of marks seen one over another the nearest is named. A mark or a place picked is
 
 **The jumper** (`ship.rs`): its power, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
-**What is under it** (`under.rs`): in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), the way across it,
+**What is under it** (`under.rs`; the pane behind its words is as wide as they are): in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), the way across it,
 what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres). In space the
 world as a ball, its own land and seas, the path over it to scale (`globe.rs`). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it, what stands seen through while it is out (`hud_holo::THROUGH`) (`clear.rs`:
 40 of 361 tried a frame, by the landing's own rule), one taken and guided to.
@@ -75,7 +75,7 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
 - Once down where it was led to, the landing is over, `once_down_the_landing_is_over`.
 - The small jumper lies on none of its rows, however steep, `it_never_lies_on_its_rows`; its ramp is shut when it is, `its_ramp_is_shut_when_it_is`; what marks the world is dimmed where a display is out over it, `what_lies_there_alone_is_dimmed`.
 - From the co-pilot's seat the sheet is turned about, the small pictures are not: what is laid over them goes through `Small::over` or `Small::from`, and a way asked to the left or the right is turned with the sheet (`Displays::side`), `the_ring_is_pushed_by_the_ways`, `the_ball_is_held_as_it_is_outside`.
-- Nothing of the world is marked over the sill's figures: beside them its words are on its other side, on them it is docked, `nothing_is_marked_over_the_sill_s_figures`.
+- Nothing of the world is marked over the sill's figures: beside them its words ride over them, on them it is docked, `nothing_is_marked_over_the_sill_s_figures`.
 - A warning is clear of the figures on the sill from either front seat, `a_warning_is_clear_of_the_sill_s_figures`.
 - No frame of them asks for memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; seen from the seat in each mode, `it_shows_from_the_pilot_s_seat_in_each_mode`.
 

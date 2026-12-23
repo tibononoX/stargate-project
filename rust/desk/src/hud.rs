@@ -151,13 +151,14 @@ impl crate::flown::Flown {
             scene.holo_told((&card.device, &card.queue), &pic.block, pic.used, &pic.flat, &pic.stood);
         }
         let f = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32, 0.0];
+        let ground = self.moment.frame.u_groundLight;
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
             per_px: (1.0 / focal) as f32,
             bright: b.drive.clamp(0.0, 1.0) as f32,
             marks: 0,
             outline: h.outline.len() as u32,
-            over_land: over_land(self.moment.frame.u_groundLight),
+            over_land: over_land([ground.x, ground.y, ground.z]),
             pad: 0.0,
             origin: f(pane.origin),
             across: f(pane.across),
@@ -280,12 +281,12 @@ pub(crate) fn seated_at(side: f64) -> (Lens, Pane) {
 }
 
 /// How bright a light is to the eye (1: a white sheet by day).
-fn luma(c: base::num::V3<f32>) -> f32 {
-    0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
+fn luma([r, g, b]: [f32; 3]) -> f32 {
+    0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 /// How many times as dark a display's pane is over land as over the sky, by the light that land sends up as the eye sees it (1: a white sheet by day): a
 /// wood's or a meadow's a little over twice; snow's and bare dust's more, where words of light were lost till 2026-12-23.
-pub(crate) fn over_land(ground: base::num::V3<f32>) -> f32 {
+pub(crate) fn over_land(ground: [f32; 3]) -> f32 {
     let t = ((luma(ground) - 0.2) / 0.5).clamp(0.0, 1.0);
     2.3 + 1.4 * t * t * (3.0 - 2.0 * t)
 }
@@ -319,7 +320,7 @@ mod tests {
             for (yaw, pitch) in [(0.0, 0.15), (0.3, 0.3), (-0.25, 0.0), (0.0, 0.45)] {
                 let eye = [0.56 * side, 1.499, 1.589];
                 let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI + yaw, pitch, roll: 0.0 };
-                let lens = Lens { eye, axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [w, h] };
+                let lens = Lens::of(eye, &at, 771.0, [w, h]);
                 let seen =
                     |[o, a, u]: [[f64; 3]; 3]| Pane { origin: lens.turned(sub(out_of(&turn, o), eye)), across: lens.turned(out_of(&turn, a)), up: lens.turned(out_of(&turn, u)) };
                 let (pane, rim) = (seen(hud.plane), seen(hud.rim));
@@ -347,7 +348,7 @@ mod tests {
     /// A display's pane is as it was over leaves and grass, by day or night, and darker over snow and a bare moon's dust.
     #[test]
     fn a_pane_is_darker_over_bright_land_alone() {
-        let over = |v: f32| over_land(base::num::V3 { x: v, y: v, z: v });
+        let over = |v: f32| over_land([v; 3]);
         assert_eq!([0.0, 0.05, 0.15].map(over), [2.3; 3]);
         assert!(over(0.45) > 2.9 && (over(0.8) - 3.7).abs() < 1e-5);
     }
@@ -385,6 +386,49 @@ mod tests {
             }
             assert!(laid_at[1] > 40 && laid_at[4] < laid_at[1] / 2, "{laid_at:?}");
         }
+    }
+
+    /// As its nose goes up and the horizon comes down to the sill, from either seat and whichever way north lies: no line nor letter of the compass is over the
+    /// sill's figures, its heading's between the two tabs alone. (The N was written over the height, a tick over the mode, till 2026-12-24.)
+    #[test]
+    fn nothing_of_the_compass_is_over_the_sill_s_figures() {
+        let mut hud = Hud::default();
+        hud.painter.letters = Some(ui::letters::made(&SIZES.map(|s| s as f32)));
+        let (mut letters, mut would) = (0, 0);
+        for side in [1.0, -1.0] {
+            for (pitch, turn) in (-30..=30).flat_map(|k| (-9..=9).map(move |j| (0.01 * f64::from(k), 0.05 * f64::from(j)))) {
+                let (lens, rim) = banked(&hud, side, pitch, 0.0);
+                let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 312.4, height: (None, 12_794.0), under: Some(("R", 9_272.0)) };
+                hud.painter.begin(1.0);
+                let rail = &hud.rails[usize::from(side < 0.0)];
+                let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail, on: &mut hud.on, line: &mut hud.line, fades: &mut hud.fades };
+                let edged = edge(&mut hud.painter, &mut laid, &flight);
+                let (between, tabs) = (edged.between.expect("its heading's room"), edged.tabs.expect("its tabs"));
+                let glass = crate::hud_dock::Glass::new(&lens, &rim, &hud.outline, 1.0);
+                glass.keep_tabs(tabs);
+                let from = hud.painter.marks.len();
+                let north = [turn.sin(), 0.0, turn.cos()];
+                let seen = crate::hud_flight::Seen { north, east: [-turn.cos(), 0.0, turn.sin()], going: Some([0.0, 0.0, 1.0]) };
+                crate::hud_flight::flight(&mut hud.painter, (&laid, &glass), &edged, &seen);
+                would += usize::from(lens.way(north).is_some_and(|w| glass.through([w[0], w[1] + 24.0]) && glass.on_tabs([w[0], w[1] + 14.0, w[0], w[1] + 21.0], 0.0)));
+                for m in hud.painter.marks[from..].iter().filter(|m| m[3][0] == 0.0) {
+                    let [ax, ay, bx, by] = m[0].map(f64::from);
+                    let on = (0..=8).map(|k| f64::from(k) / 8.0).any(|t| {
+                        let (x, y) = (ax + t * (bx - ax), ay + t * (by - ay));
+                        glass.on_tabs([x, y, x, y], 0.0)
+                    });
+                    assert!(!on, "seat {side}, pitch {pitch}, north at {turn}: a line {:?} over {tabs:?}", m[0]);
+                }
+                for m in hud.painter.marks[from..].iter().filter(|m| m[3][0] == 1.0) {
+                    let [x, y, w, h] = m[0].map(f64::from);
+                    let on = glass.on_tabs([x + 3.0, y + 3.0, x + w - 3.0, y + h - 3.0], 0.0);
+                    assert!(!on || (x + 0.5 * w - between[0]).abs() < 24.0, "seat {side}, pitch {pitch}, north at {turn}: a letter at {x:.0}, {y:.0} over {tabs:?}");
+                    letters += 1;
+                }
+            }
+        }
+        println!("{letters} letters, an N kept off the figures {would} times");
+        assert!(letters > 500 && would > 20, "{letters}, {would}");
     }
 
     /// The lens of a seat's eye and the glass's rim, the jumper pitched and banked about its nose, the eye with it.

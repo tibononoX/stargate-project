@@ -348,18 +348,14 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
             if !chosen && named(&seen, k) {
                 let mut name = Words::default();
                 let _ = write!(name, "Mark {}", m.n);
-                // (On its side away from the sill's figures: on the sheet, right and left as it is laid.)
+                // (Over the sill's figures where they are beside it: on the sheet, right and left as it is laid.)
                 let say = Say::of(12.0, WHITE);
                 let (side, u, wide) = (h.s.side, h.p.unit, h.wide(name.as_str(), &say));
-                let away = h.on([x, y]).is_some_and(|w| {
+                let up = h.on([x, y]).map_or(0.0, |w| {
                     let from = if side > 0.0 { w[0] + 20.0 * u } else { w[0] - (20.0 + wide) * u };
-                    g.on_tabs([from, w[1] - 12.0 * u, from + wide * u, w[1]], 4.0 * u)
+                    g.raised([from, w[1] - 12.0 * u, from + wide * u, w[1]]) / u
                 });
-                if away {
-                    h.word([x - 20.0, y - 3.0], name.as_str(), &say.to(Align::End))
-                } else {
-                    h.word([x + 20.0, y - 3.0], name.as_str(), &say)
-                };
+                h.word([x + 20.0, y - 3.0 - up], name.as_str(), &say);
             }
         }
     }

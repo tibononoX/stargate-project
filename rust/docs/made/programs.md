@@ -113,7 +113,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sky | 1281 | bound, fromHigh, gullies, hash, made/air, made/airFar, made/blocks, made/globe, made/inputs, made/pass_sky, made/pass_sky_corners, made/sky, pass/sky, pass/sky_corners, relief, world |
 | smooth | 373 | bound, made/blocks, pass/smooth, pass/window, piece, swift, tables |
 | keep | 9 | pass/keep, pass/window |
-| hud | 293 | bound, hud, pass/hud, pass/hud_corners |
+| hud | 296 | bound, hud, pass/hud, pass/hud_corners |
 | holoflat | 52 | holo, pass/holo_flat, pass/holo_flat_corners |
 | holocards | 155 | afar, bound, holo, made/blocks, pass/holo_cards, pass/holo_cards_corners |
 | solid | 103 | pass/solid, pass/solid_corners, solids |

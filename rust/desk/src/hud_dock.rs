@@ -93,10 +93,10 @@ impl<'a> Glass<'a> {
             m => m,
         }
     }
-    /// Which side of a thing its words are laid on, so wide from so far off its middle (px): right of it (1), left of it (-1) where the sill's tabs are on its right.
-    pub fn words_on(&self, w: [f64; 2], [off, wide]: [f64; 2]) -> f64 {
-        let y = ROUND * self.unit;
-        if self.on_tabs([w[0] + off, w[1] - y, w[0] + off + wide, w[1] + y], 0.0) { -1.0 } else { 1.0 }
+    /// How far up words that take this box go (px) to be clear of the sill's tabs: they ride over them as what they name goes down beside them.
+    pub fn raised(&self, b: [f64; 4]) -> f64 {
+        let r = 4.0 * self.unit;
+        self.tabs.get().filter(|_| self.on_tabs(b, r)).map_or(0.0, |k| b[3] + r - k[1])
     }
     /// Where a way (as `Lens::turned` gives it: right, up, ahead) is marked: where it is, or docked. None where the view's middle is not through the
     /// glass and the way is not either: nothing is docked while one looks at the cabin.
@@ -292,6 +292,7 @@ mod tests {
     use super::*;
     use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
     use crate::hud_painter::GOLD;
+    use base::sums::mix;
 
     /// Ways all round the eye, every few degrees.
     fn round() -> Vec<[f64; 3]> {
@@ -340,8 +341,8 @@ mod tests {
         assert!(past > 5, "{past} ways only through the glass past the window's edge");
     }
 
-    /// From either front seat, wherever a thing is seen low on the glass, neither it nor its words are on the sill's figures: beside them its words are on
-    /// its other side, on them it is docked. (A mark's name ran over the jumper's speed till 2026-12-24.)
+    /// From either front seat, wherever a thing is seen low on the glass, neither it nor its words are on the sill's figures: beside them its words ride
+    /// over them, on them it is docked. (A mark's name ran over the jumper's speed till 2026-12-24.)
     #[test]
     fn nothing_is_marked_over_the_sill_s_figures() {
         let outline = crate::hud::seated().2;
@@ -354,16 +355,20 @@ mod tests {
             let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut Vec::new(), line: &mut Vec::new(), fades: &mut Vec::new() };
             let tabs = edge(&mut p, &mut laid, &flight).tabs.expect("its tabs");
             let mut many = [0; 3];
-            for (x, y) in (0..75).flat_map(|i| (0..30).map(move |j| (440.0 + 10.0 * f64::from(i), 540.0 + 4.0 * f64::from(j)))) {
+            let ([x0, y0, x1, y1], mut most) = (tabs, 0.0f64);
+            for (x, y) in (0..=60).flat_map(|i| (0..=40).map(move |j| (mix(x0 - 200.0, x1 + 60.0, f64::from(i) / 60.0), mix(y0 - 80.0, y1 + 10.0, f64::from(j) / 40.0)))) {
                 let glass = Glass::new(&lens, &rim, &outline, 1.0);
                 glass.keep_tabs(tabs);
                 let e = [(x - 792.0) / lens.focal, (430.5 - y) / lens.focal, 1.0];
                 match glass.marked_clear(e) {
                     Some(Marked::Seen(w)) => {
-                        let to = glass.words_on(w, [22.0, 96.0]);
-                        let b = [w[0] + (22.0 * to).min(118.0 * to), w[1] - 16.0, w[0] + (22.0 * to).max(118.0 * to), w[1] + 16.0];
+                        let b = [w[0] + 22.0, w[1] - 16.0, w[0] + 118.0, w[1] + 18.0];
+                        let up = glass.raised(b);
+                        let b = [b[0], b[1] - up, b[2], b[3] - up];
                         assert!(!glass.on_tabs(b, 0.0) && !glass.on_tabs([w[0], w[1], w[0], w[1]], 14.0), "seat {side}: at {w:?}, its words {b:?} on {tabs:?}");
-                        many[usize::from(to < 0.0)] += 1;
+                        assert!(up >= 0.0 && (up == 0.0 || glass.through([b[2], b[3]])), "seat {side}: at {w:?}, its words {b:?} raised off the glass");
+                        most = most.max(up);
+                        many[usize::from(up > 0.0)] += 1;
                     }
                     Some(Marked::Docked(w, _)) => {
                         assert!(!glass.on_tabs([w[0], w[1], w[0], w[1]], 0.0), "seat {side}: docked at {w:?} on {tabs:?}");
@@ -372,8 +377,8 @@ mod tests {
                     None => panic!("seat {side}: {e:?} is marked nowhere"),
                 }
             }
-            println!("seat {side}: {many:?} with words on its right, on its left, docked");
-            assert!(many.iter().all(|m| *m > 20), "seat {side}: {many:?}");
+            println!("seat {side}: on {tabs:?}: {many:?} with words beside it, raised by {most:.0} px at most, docked");
+            assert!(many.iter().all(|m| *m > 20) && most < 70.0, "seat {side}: {many:?}, {most}");
         }
     }
 

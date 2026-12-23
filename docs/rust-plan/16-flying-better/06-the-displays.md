@@ -132,7 +132,7 @@ The fifth, the same red world, from the co-pilot's seat above all: a mark come t
 - from there too, the lines over the small land and over the small world (the way it goes, where it meets the ground, the gate) were laid the wrong way about over them, away from the small jumper;
 - going down, it told to climb 3,960 m to clear flat land: it tells what it must climb to clear what is ahead flying level, and "level off to clear it" where that is enough.
 
-The sixth showed one more, mended (**not flown yet**): what is marked on the land low on the glass, its name above all, ran over the figures on the sill; its words go to its other side beside them, and on them it is docked as what is out of sight is.
+The sixth showed two more, mended, and seen so in the seventh. The pane behind the words of what is under it went on past them, a dark patch on a bare moon's dust: it is as wide as they are. And what is marked on the land low on the glass, its name above all, ran over the figures on the sill; beside them its words ride over them, and on them it is docked as what is out of sight is. The seventh and the eighth showed the compass's N written over the height, and a tick through the mode, as the horizon comes down to the sill: the horizon is broken round both tabs, and nothing of it is over the figures; seen so in the ninth, level and banked.
 
 To ask the owner, as they would change what was approved: one's own marks named; the land pointed at while it hovers; a faint shade behind the key hints, hard to read over the sunlit panel.
 

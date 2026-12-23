@@ -131,6 +131,8 @@ pub struct State {
     /// The lowest and the highest of the land shown, as its picture has come to them, m; how formed that is.
     ends: Option<P2>,
     formed: f64,
+    /// How wide its words are, as the pane behind them has come to them, points.
+    wide: f64,
     /// The place told of is to be marked.
     ask: bool,
     dt: f64,
@@ -242,9 +244,10 @@ impl State {
 }
 
 /// Behind it: its words' pane, and the piece of the world's.
-pub fn behind(h: &mut Hand<'_>, out: f64, mode: Mode) {
+pub fn behind(h: &mut Hand<'_>, s: &State, out: f64, mode: Mode) {
     let v = said(out);
-    h.pane_box([WORDS[0] - 18.0, 542.0, WORDS[0] + 184.0, 614.0], v, 17.0);
+    // (As wide as its words: past short ones it was a dark patch on bright land.)
+    h.pane_box([WORDS[0] - 18.0, 542.0, WORDS[0] + s.wide.max(80.0) + 18.0, 614.0], v, 17.0);
     let to = |a: P2, b: P2, y: f64| mix(a[0], b[0], ((y - a[1]) / (b[1] - a[1])).clamp(0.0, 1.0));
     match mode {
         Mode::Flight => h.pane(
@@ -288,12 +291,14 @@ impl Facts {
     pub fn new(colour: [f32; 3]) -> Facts {
         Facts { name: Words::default(), colour, lines: [(Words::default(), CYAN), (Words::default(), PALE)] }
     }
-    fn lay(&self, h: &mut Hand<'_>) {
+    /// Laid; how wide the widest of them is, points.
+    fn lay(&self, h: &mut Hand<'_>) -> f64 {
         let [x, y] = WORDS;
-        h.word([x, y], self.name.as_str(), &Say::of(16.0, self.colour));
+        let mut wide = h.word([x, y], self.name.as_str(), &Say::of(16.0, self.colour));
         for (i, (w, c)) in self.lines.iter().enumerate() {
-            h.word([x, y + 18.0 + 16.0 * i as f64], w.as_str(), &Say::of(12.5, *c));
+            wide = wide.max(h.word([x, y + 18.0 + 16.0 * i as f64], w.as_str(), &Say::of(12.5, *c)));
         }
+        wide
     }
 }
 
@@ -332,7 +337,8 @@ pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, han
     h.moved([0.0, (1.0 - v) * 10.0], |h| {
         h.alpha(all * if hand { 1.0 } else { 0.85 }, |h| {
             if let Some(f) = &told {
-                f.lay(h);
+                let to = f.lay(h);
+                s.wide = if s.wide > 0.0 { eased(s.wide, to, s.dt, 0.25) } else { to };
             }
             if hand {
                 steps(h, s, t.mode);

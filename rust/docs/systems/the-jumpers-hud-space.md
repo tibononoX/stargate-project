@@ -14,9 +14,9 @@ as a small picture of the world, called ([plan 16](../../../docs/rust-plan/16-fl
 - `desk/src/hud_orbit.rs`, `desk/src/hud_space.rs`, `desk/src/hud_dock.rs`
 
 **Door**: `desk::hud_orbit`: `Path` (`points`; `fastest`: how fast at the lowest it comes), `Point`, `path`, `POINTS`. `desk::hud_space`: `From`, `beyond`, `going`, `time`. `desk::hud_dock`: `Glass`
-(`through`, `docked`, `taken`: the docks laid this frame, kept 130 points apart, and what they keep off; `take`), `dock`, `TAKEN`.
+(`through`, `docked`, `taken`: the docks laid this frame, kept 130 points apart, and what they keep off; `take`; `on_tabs`, `clear_at`, `marked_clear`, `raised`: what is marked, clear of the sill's figures), `dock`, `TAKEN`.
 
-Door sum: `024e0b73`
+Door sum: `0680f7e8`
 
 ## In and out
 
@@ -37,7 +37,8 @@ high as the land was where it last met it (`Under::coarse`), or the sea. Its hig
 (`Glass::through`). What is not, or is less than 34 points in from the window's edge, is docked where its way from the view's middle leaves what is seen:
 one rule for all that is marked (`Glass::marked`: seen, or docked; the glass goes on past the window's edge, and a target there was neither till
 2026-12-23). An arrow pointing its way, turned off the sill's tabs, the words of what is seen and the display out (`Glass::keep`); its name and how far
-beside it, moved in from the edge till they are clear of the rail (18 points) and of all that is kept.
+beside it, moved in from the edge till they are clear of the rail (18 points) and of all that is kept. What is seen under the sill's figures is docked too
+(`Glass::marked_clear`); the words of what is seen beside them ride over them (`Glass::raised`).
 Where it goes (gold, "going") is docked so in every mode.
 
 ## What is modular
@@ -51,7 +52,7 @@ Another thing docked: `hud_dock::dock` with its colour and words. How many place
   `where_it_meets_is_on_the_turning_land`; its highest then lowest in turn, `its_highest_and_lowest_come_in_turn`; one that leaves has no highest,
   `a_path_that_leaves_has_no_highest`; a time said in its units, `a_time_is_said_in_its_units`.
 - Past the planet's edge a place is hidden, `what_is_past_the_planet_s_edge_is_hidden`; whichever way one lies it is marked, `a_place_is_marked_whichever_way_it_lies`; a dock's words are on no line of the rail, no tab, no display and no
-  other's words, `a_dock_s_words_are_clear`.
+  other's words, `a_dock_s_words_are_clear`; from either seat nothing is marked over the sill's figures, `nothing_is_marked_over_the_sill_s_figures`.
 - In space mode, climbing out of world 3000 on a path that falls back, where it meets the ground is known while it is still high:
   `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).
 

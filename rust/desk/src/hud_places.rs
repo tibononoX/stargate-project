@@ -194,11 +194,11 @@ pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, ra
             brackets(p, w, r);
             let (first, second) = (Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 });
             let off = (r + 9.0) * u;
-            let side = h.glass.words_on(w, [off, p.wide(name, &first).max(p.wide(said.as_str(), &second))]);
-            h.glass.take([w[0] + side * 40.0 * u, w[1]]);
-            let (x, to) = (w[0] + side * off, if side > 0.0 { Align::Start } else { Align::End });
-            p.word([x, w[1] - 4.0 * u], name, &first, to);
-            p.word([x, w[1] + 14.0 * u], said.as_str(), &second, to);
+            let (x, wide) = (w[0] + off, p.wide(name, &first).max(p.wide(said.as_str(), &second)));
+            let y = w[1] - h.glass.raised([x, w[1] - 16.0 * u, x + wide, w[1] + 18.0 * u]);
+            h.glass.take([w[0] + 40.0 * u, w[1]]);
+            p.word([x, y - 4.0 * u], name, &first, Align::Start);
+            p.word([x, y + 14.0 * u], said.as_str(), &second, Align::Start);
         }
         Some(Marked::Docked(at, dir)) => dock(p, h.glass, (at, dir), GOLD, (name, Some(said.as_str()))),
         None => {}

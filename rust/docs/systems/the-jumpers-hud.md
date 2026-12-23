@@ -34,7 +34,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `desk::hud_words` (the words on the glass read back from its marks, for a copy driven, `here all`, and the tests): `words` (`Said`), `told`, `over_each_other`; `Flown::hud_said`, `hud_crossed`. `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `56effbe5`
+Door sum: `0dcf3a66`
 
 ## In and out
 
@@ -51,8 +51,8 @@ rail (`Rail`: the near pillar, then the sill) is the glass's outline seen in the
 bump, no notch) (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each level on the highest of the sill under it though that steps: the mode and the throttle, speed and both heights past the axis; tabs and displays over faint soft panes. Where it goes (gold, in
 brackets; the nose unmarked) is a way at infinity (level part grown by `(R + h)/R`); figures written on the stack (`Words`); 771 px a radian.
 
-**In flight** (`hud_flight.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the heading and the
-figures; ticks every 10° from north. On the glass alone: while the level is behind the sill (its nose high) the heading is told between the sill's two tabs. Its track on the land, a line every 15 s, was taken off (the owner, 2026-12-23): what is ahead is for a display to say.
+**In flight** (`hud_flight.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the heading and
+the sill's tabs; ticks every 10° from north. On the glass alone: while the level is behind the sill (its nose high) the heading is told between the sill's two tabs. Its track on the land, a line every 15 s, was taken off (the owner, 2026-12-23): what is ahead is for a display to say.
 
 **In hover** (`hud_relief.rs`, `hud_stands.rs`, `hud_holo.rs`, `hud_solids.rs`, laid by `hud_modes.rs`; in full, part 12's phase 3): the ground within
 25 to 400 m by the radio height (five times it; shown eased to it, `Kept::zoomed`) is read on a grid fixed to the land, 8 cells to the half side, 32 points a frame nearest first, as far as
@@ -87,10 +87,9 @@ drawn by `hud_solids::stands` as a solid of its form.
 - What marks the world is where the frame's own matrix puts its way, `a_way_at_infinity_falls_where_the_frame_puts_it`; from either seat, looking
   anywhere, the edge lies on the glass, `the_edge_lies_on_the_glass`, and no line of it goes through a word of its tabs, `the_tabs_hold_their_words`.
 - Speed and height are said as the second round shows them, `figures_are_said_as_the_second_round_shows_them`; its pass reads no land,
-  `every_renderer_asks_the_sight`; a path's pieces meet, `a_line_s_corners_are_mitred_so_its_pieces_meet`; each letter is drawn,
-  `every_letter_asked_is_drawn`.
+  `every_renderer_asks_the_sight`; a path's pieces meet, `a_line_s_corners_are_mitred_so_its_pieces_meet`; each letter is drawn, `every_letter_asked_is_drawn`.
 - Sat in, powered, it is laid in hover, flight and space, none with its power off: `it_shows_from_the_pilot_s_seat_in_each_mode`.
-- The horizon is the level, `the_horizon_is_the_level`, run into the glass, `the_horizon_runs_into_the_glass_at_any_bank`, and never off it, `the_horizon_keeps_to_the_glass`; a heading from north toward
+- The horizon is the level, `the_horizon_is_the_level`, run into the glass, `the_horizon_runs_into_the_glass_at_any_bank`, never off it, `the_horizon_keeps_to_the_glass`, nothing of it over the sill's figures, `nothing_of_the_compass_is_over_the_sill_s_figures`; a heading from north toward
   east, `a_heading_is_from_north_toward_east`, `north_leans_to_the_pole_and_east_is_to_its_right`.
 - A pane is darker over bright land alone, `a_pane_is_darker_over_bright_land_alone`.
 - The relief's points are read once, nearest first, `a_point_is_read_once_nearest_first`; over 15° is too steep, `a_slope_over_fifteen_degrees_is_too_steep`;
@@ -103,9 +102,8 @@ drawn by `hud_solids::stands` as a solid of its form.
 
 ## Why so
 
-In the frame, not the screens: egui cannot cut to the glass nor be hidden by the cockpit, and asks for memory each frame. Marks laid on the CPU: the frame's
-eye is known there to the bit, a mark keeps its width in pixels; the hologram's ground too, sorted. What stands on it in a picture with a depth: the trees'
-models are on the card already, and thousands of corners each.
+In the frame, not the screens: egui cannot cut to the glass nor be hidden by the cockpit, and asks for memory each frame. Marks laid on the CPU: the frame's eye is known there to the bit, a mark
+keeps its width in pixels; the hologram's ground too, sorted. What stands on it in a picture with a depth: the trees' models are on the card already, and thousands of corners each.
 
 ## Cost
 
