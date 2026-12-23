@@ -170,6 +170,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | What | Where |
 |---|---|
 | **Where a file is and what it does** | [LAYOUT](LAYOUT.md): [root and shared](layout/01-root-and-shared.md), [server, mobile, desktop, CI](layout/02-server-mobile-ci.md), [web core and sound](layout/03-web-core-and-sound.md), [maps, land, sky, graphics](layout/04-web-maps-land-sky-gl.md), [scene, gate, character, DHD](layout/05-web-scene-gate-tools.md), [Play in 3D, the viewers](layout/06-web-play-in-3d-and-viewers.md) |
+| **Working beside the other sessions**: turns at the computer, notes that reach a session at work, who merges, one kind of build | [WORKFLOW](WORKFLOW.md) |
 | Running the project, its API and realtime | [README](../README.md) |
 | **Where a frame's time goes** in Play in 3D, and how to measure it | [FRAME_RATE_PLAN](FRAME_RATE_PLAN.md); from high up, [land 07](land-up-close-plan/07-the-cost-from-high-up.md) and [09](land-up-close-plan/09-each-pixel-once-built.md); on foot, and where the first load's time goes, [frame rate 05](frame-rate-plan/05-on-the-ground-and-the-load.md) |
 | What slowed the 2D game, browser by browser | [rebuild-plan/05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) ("What the first logs found"), [GL_PLAN](GL_PLAN.md) |

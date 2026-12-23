@@ -5,7 +5,7 @@ A part of [LAYOUT.md](../LAYOUT.md), its index. Moved out of CLAUDE.md (the owne
 ```
 package.json          workspaces; dev (scripts/dev.mjs: server + Vite), build, check (shared built, each workspace's `typecheck`, then
                       one vitest run), test
-vitest.config.ts      the three workspaces' tests side by side in one run (`projects`), each file still in its own process
+vitest.config.ts      the three workspaces' tests and the scripts' side by side in one run (`projects`), each file still in its own process
                       (`isolate`); `npm run check -w <workspace>` runs one alone. Tests stay fast: a loop of thousands of steps
                       checks each with plain code and expects the worst (an expect a step was most of some tests' time); an
                       expensive fixture (a planet's map, a rendered sound) is made once a file
@@ -13,6 +13,7 @@ tsconfig.base.json    strict, noUncheckedIndexedAccess
 scripts/made/         the made sounds' fitter (lib/ambience/madeSound.ts): fit.mts fits one to a recording kept outside the
                       repository, cell by cell; check.mts how far and its floor; loop.mjs, stretch.mjs, cut.mjs shape it; write.mjs
                       writes web/src/lib/ambience/craftMade.ts; model.mjs, fft.mjs measure.
+scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
 scripts/bench/        the benches and shots run in a browser of their own; browser.mjs starts every such browser (`launchBrowser`, or
                       `throwawayProfile` alone), the repo's scripts and one-off ones alike: a throwaway profile in the temp folder, taken
                       away with the browser however the script ends; first it sweeps the `stargate-*` and `gateshot-*` profiles (and any `name-XXXXXX` holding a
