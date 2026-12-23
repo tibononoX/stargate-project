@@ -24,7 +24,7 @@ How a world's land stands before any rain: its plates and continents, what they 
 - `world/src/map/rock.rs`
 - `world/tests/rock.rs`
 - `world/tests/mountains.rs`
-- `world/examples/heights.rs`: worlds' heights written out, no game opened, for measuring where their mountains stand (`scripts/mountains/measure.mjs`)
+- `world/examples/heights.rs`: worlds' heights written out, no game opened, for measuring where their mountains stand ([how it is run](../../../docs/rust-plan/18-where-mountains-stand/03-what-was-built.md#the-measure))
 
 **Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `belts::Belts` (`of`, `met`, `wanting`), `Edge`, `Pair`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`; `rock::RockShape` (`height`, `base_of`, `own`), `ROCK_UNDER`.
 

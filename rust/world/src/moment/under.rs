@@ -64,7 +64,7 @@ pub struct Under {
     paint: super::things::Paint,
     /// The gate's own climate, which the grass reads.
     meadow: super::meadow::Meadow,
-    /// The world's own time, s: what the wind in its grass goes by, so that a moment drawn again is the same.
+    /// What is played, s (`When::played`): what the wind in its grass goes by, so that a moment drawn again is the same.
     pub time: f64,
     pub reach: Reach,
 }

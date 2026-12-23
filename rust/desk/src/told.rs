@@ -36,7 +36,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --at=25.871,41.296  over there instead, its latitude and longitude as the developer's panel tells them (--from's height and turns kept)
-  --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
+  --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the rules' clock's time, held still; time going so many times as fast as life (60: an
+                    Earth's day in 24 minutes); none of them: the real moment, a day on Earth lasting a day
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
   --pops=30         the flight that tells pops: straight down from 3,000 km to standing in so many seconds, and back up, each frame against the one before (30,2000: level at 2000 m instead, ahead for 30 s); with --shot=out/pop, the pictures before and after the worst, or of the frames --pops-see=1068,1102 names
   --pops-finer=24   the second measure: down the same flight, at so many heights, the view drawn as it is and again with its land twice as fine (its
@@ -239,7 +240,7 @@ impl Told {
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
-                "--pace" => t.from.pace = value.parse().map_err(|_| wrong())?,
+                "--pace" => t.from.pace = Some(value.parse().map_err(|_| wrong())?),
                 "--wide" => t.from.wide = Some(value.parse().map_err(|_| wrong())?),
                 "--from" => {
                     let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;

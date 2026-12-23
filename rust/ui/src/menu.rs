@@ -49,8 +49,6 @@ pub struct Options<'a> {
     pub page: &'a mut Page,
     pub pick: &'a mut Pick,
     pub shown: &'a mut Option<Shown>,
-    /// The hour where one is; the one asked for.
-    pub hour: (Option<f64>, &'a mut Option<f64>),
 }
 
 /// `(open, words, slide)`: how far the frame is switched on, its words come, the page's rows slid in, 0 to 1. The frame at the left, the
@@ -102,7 +100,7 @@ pub fn options(ui: &mut Ui, screen: Rect, (open, words, slide): (f32, f32, f32),
             ui.multiply_opacity(slide.max(0.2));
             let mut changed = false;
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                changed = pages::page(ui, *o.page, o.settings, o.pick, (o.hour.0, &mut *o.hour.1));
+                changed = pages::page(ui, *o.page, o.settings, o.pick);
             });
             asked.changed |= changed;
         });

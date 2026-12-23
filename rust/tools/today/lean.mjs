@@ -366,6 +366,8 @@ const HIGH = [
    '  firsC_ = firShare(warm, field);\n  }\n'],
   ['    finerHere(v_q, px, mesh, n);\n',
    '    tonesToo_ = ring_ < 0 || off > fr.u_nearGround.x;\n    finerHere(v_q, px, mesh, n);\n'],
+  // (Snow covers the fallen leaves: the owner, 2026-12-23, "let the snow cover the leaves", ticket 98. They showed through it at 6 %.)
+  ['(1.0 - 0.06 * b.x * step(0.6, b.y));\n', '(1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));\n', 'let snow: vec3f = fr.u_snow'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)

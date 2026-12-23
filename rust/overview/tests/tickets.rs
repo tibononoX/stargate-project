@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use overview::handed::{Held, held, picture};
 use overview::live::takers;
-use overview::pages::issues::{Picked, whom};
+use overview::pages::issues::{Picked, sent, whom};
 use overview::pages::{Page, Shown, Writing};
 use overview::read::docs::{Bug, Mend};
 use overview::read::issues::{Draft, Issue, Kind, OWNER, Reading, State, convert, issue, more, open};
@@ -168,4 +168,34 @@ fn what_the_clipboard_holds_is_taken() {
         }
         other => println!("held: {other:?}"),
     }
+}
+
+/// What was begun while a ticket was being written stays: another ticket's words, a new ticket's, or more of the same.
+#[test]
+fn what_is_begun_while_a_ticket_is_written_is_not_lost() {
+    let words = |text: &str| Draft { text: text.into(), ..Draft::default() };
+    let answer = Writing { n: Some(5), title: "Sea".into(), draft: words("Seen"), to: Some(State::Fixed), tell: String::new() };
+    let on = |n: u32, text: &str| Shown { issue: Some(Picked::Ticket(n)), next: Some(Picked::Ticket(9)), reply: words(text), ..Shown::default() };
+    let after = |mut s: Shown, w: &Writing| {
+        sent(&mut s, w, 5);
+        (s.issue, s.reply.text, s.draft.map(|d| d.title))
+    };
+    assert_eq!(after(on(5, "Seen"), &answer), (Some(Picked::Ticket(9)), String::new(), None), "closed, the next one");
+    assert_eq!(after(on(6, "Not this"), &answer), (Some(Picked::Ticket(6)), "Not this".into(), None));
+    assert_eq!(after(on(5, "Seen, but"), &answer), (Some(Picked::Ticket(5)), ", but".into(), None));
+    let titled = |t: &str| Some(Draft { title: t.into(), ..Draft::default() });
+    assert_eq!(after(Shown { draft: titled("Reef"), ..on(5, "Seen") }, &answer), (Some(Picked::Ticket(5)), String::new(), Some("Reef".into())));
+    let new = Writing { n: None, title: "Reef".into(), draft: titled("Reef").expect("one"), to: None, tell: String::new() };
+    assert_eq!(after(Shown { draft: titled("Reef"), ..on(6, "") }, &new), (Some(Picked::Ticket(5)), String::new(), None), "the ticket just opened");
+    assert_eq!(after(Shown { draft: titled("Tide"), ..on(6, "") }, &new), (Some(Picked::Ticket(6)), String::new(), Some("Tide".into())));
+}
+
+/// One of its files gone, nothing is begun: no number taken, no copy left.
+#[test]
+fn a_ticket_whose_file_is_gone_leaves_nothing() {
+    let f = Folder::new("gone");
+    let d = draft("Sea", "", vec![f.file("x.txt", "a"), f.0.join("gone.png")]);
+    let dir = f.0.join("issues");
+    assert!(open(&dir, &d, State::Open, 1).is_err());
+    assert_eq!(std::fs::read_dir(&dir).map_or(0, Iterator::count), 0);
 }

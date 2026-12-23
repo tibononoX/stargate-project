@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use base::jobs::{Need, Pool};
 use base::table::Id;
 use world::map::crew::Crew;
+use world::other_world::way_on_planet;
 use world::worlds::{Eye, Ground, Here, Placed, Stand, Which, World, Worlds};
 
 /// Beats, till it is so; a minute at most.
@@ -68,4 +69,44 @@ fn warm_shallow_seas_have_banks_reefs_and_flats() {
     println!("of {} points, {raised} raised, up to {most:.1} m", all.len());
     assert!(raised >= 60, "{raised} raised");
     assert!(most > 8.0, "at most {most:.1} m");
+}
+
+/// A tidal flat's shore is a slope one walks down, no wall (ticket 104: teeth and black triangles along a bank of world 53, its land falling at once where the
+/// flat ended): four lines over the place of the ticket's picture, a step each half metre.
+#[test]
+fn a_tidal_flat_ends_in_a_slope() {
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask_at(Which::gate(53), Stand::Drawn, Need::Ahead, &pool).unwrap();
+    until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
+    let mut ground = Ground::new(96);
+    let (middle, radius) = {
+        let p = worlds.get(id).unwrap().placed().unwrap();
+        (p.globe.from_map(way_on_planet(53, -13.832209, 61.327237)), f64::from(p.numbers.R_))
+    };
+    let across = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let one = |v: [f64; 3]| v.map(|c| c / v.iter().map(|c| c * c).sum::<f64>().sqrt());
+    let east = one(across([0.0, 1.0, 0.0], middle));
+    let north = across(middle, east);
+    let (mut steepest, mut wet, mut dry) = (0.0_f64, 0, 0);
+    for line in 0..4 {
+        let (sin, cos) = (f64::from(line) * std::f64::consts::FRAC_PI_4).sin_cos();
+        let mut last: Option<f64> = None;
+        for k in -160..=160 {
+            let off = 0.5 * f64::from(k) / radius;
+            let d = one(core::array::from_fn(|i| middle[i] + off * (cos * east[i] + sin * north[i])));
+            let eye = Eye { at: worlds.get(id).unwrap().placed().unwrap().globe.to_map(d), high: 0.0, reach: 0.4 };
+            until(&mut worlds, &[(id, eye)], &pool, |w| {
+                let world = w.get(id).unwrap();
+                ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
+            });
+            let here = ground.here(worlds.get(id).unwrap().placed().unwrap(), d);
+            (wet, dry) = (wet + usize::from(here.water > 0.0), dry + usize::from(here.water <= 0.0));
+            steepest = steepest.max(last.map_or(0.0, |was| (here.bed - was).abs()));
+            last = Some(here.bed);
+        }
+    }
+    println!("{wet} places under water, {dry} over it; the most it falls in half a metre {steepest:.2} m");
+    assert!(wet > 50 && dry > 50, "its shore is there: {wet} wet, {dry} dry");
+    assert!(steepest < 0.4, "a wall in its shore: {steepest:.2} m in half a metre");
 }

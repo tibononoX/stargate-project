@@ -263,13 +263,22 @@ pub fn pin(dir: &Path, plan: Option<&str>) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     std::fs::write(dir.join("pinned.json"), Value::from(plan).to_string())
 }
-/// What the owner puts away here is kept, so it does not come back.
+/// What the owner puts away here is kept, so it does not come back; many at once, a line each.
 pub fn put_away(dir: &Path, id: &str) -> std::io::Result<()> {
     let file = dir.join("away.json");
-    let mut all = away(&std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null));
-    if !all.iter().any(|a| a == id) {
-        all.push(id.to_string());
+    // (One that is there and cannot be read is left as it is: what was put away before would come back.)
+    let mut all = match std::fs::read_to_string(&file) {
+        Ok(t) => away(&serde_json::from_str(&t)?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(e),
+    };
+    for one in id.lines() {
+        if !all.iter().any(|a| a == one) {
+            all.push(one.to_string());
+        }
     }
     std::fs::create_dir_all(dir)?;
-    std::fs::write(file, Value::from(all).to_string())
+    let new = file.with_extension("new");
+    std::fs::write(&new, Value::from(all).to_string())?;
+    std::fs::rename(new, file)
 }
