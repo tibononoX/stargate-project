@@ -36,8 +36,9 @@ fn turns(ui: &mut Ui, r: Rect, v: &View) {
         for n in &v.next {
             row(ui, n, Shape { when: 1.8, end: 5.4, rows: 1 }, false);
         }
-        if let Some(at) = &v.gather {
-            none(ui, &format!("The timing waits for others to join it, until {at}."));
+        if let Some(words) = &v.gather {
+            ui.add_space(0.4 * UNIT);
+            none(ui, words);
         }
     });
     let place = lower(heading(ui, lower(below, 1.0), &format!("Finished: {}", v.today)), 0.3);
