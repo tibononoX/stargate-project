@@ -44,7 +44,7 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
         f.at = At { up, y: v.high, yaw: v.turned[0].to_radians(), pitch: v.turned[1].to_radians(), roll: 0.0 };
         f.over.follow(&mut f.at);
         // (On the day it is there.)
-        f.when.time = rules::environment::time_at(&place.gate.env.day, v.hour, 0.0, f.when.time);
+        f.put_at(rules::environment::time_at(&place.gate.env.day, v.hour, 0.0, f.now()));
         // (Put at its height over its ground once that is read there, as a start by `--at` is; then again, by its finest squares.)
         for _ in 0..2 {
             f.landing = Some(v.high);

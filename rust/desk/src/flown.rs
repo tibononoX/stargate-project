@@ -19,8 +19,8 @@ use crate::start::From;
 
 /// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
 pub(crate) const REACH: f64 = 4.2353;
-/// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (on the shortest
-/// year, 8 hours, every 29 s; its tiles four a frame, the land worked out at each pixel meanwhile).
+/// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (as life
+/// goes, every half an hour on the shortest year, 20 days; its tiles four a frame, the land worked out at each pixel meanwhile).
 const SEASON_STEP: f64 = 1e-3;
 
 /// Whether the near ground kept is to be painted again: painted when its year stood at `was`, it stands at `now` (its share, 0 to 1).
@@ -84,7 +84,7 @@ pub struct Flown {
     pub(crate) trust: Trust,
     pub(crate) wide: f32,
     pub(crate) when: When,
-    pace: f64,
+    pub(crate) pace: crate::clocked::Pace,
     pub(crate) still: bool,
     /// What one walks on in the jumper, made ahead.
     pub(crate) solid: crate::boarding::Readied,
@@ -163,18 +163,6 @@ fn started((place, at): ([f64; 5], Option<[f64; 6]>), radius: f64) -> At {
     }
 }
 
-/// A world's clock and its eye's, `s` seconds on at its pace: the clock held, a loading screen over it.
-fn goes_on((s, pace): (f64, f64), (held, hidden): (bool, bool), when: &mut When) {
-    // (Held while a picture is waited for too, `settled`: a second a beat of a day some 12 to 60 minutes long, it was hours later by the time all was in,
-    // and the more the longer that took: asked at 22 h, world 3000 was shown the next day till 2026-12-23.)
-    if !held {
-        when.time += s * 1000.0 * pace;
-    }
-    // (Behind a loading screen a second a beat, for the eye, its waves and its lights alone: so quick a load is over before an eye is used to the night,
-    // which then came up from black for three seconds.)
-    when.since = if hidden { s.max(1.0) } else { s };
-}
-
 impl Flown {
     /// Back where the run began (the pause menu's Respawn), by the gate of the world one is on: on foot there, through one's own eyes (as a
     /// run begins, the owner, 2026-12-21); out of the jumper's seat, which stays where it is.
@@ -225,9 +213,9 @@ impl Flown {
             over.follow(&mut at);
         }
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
-        let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
+        let (when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -274,14 +262,6 @@ impl Flown {
     }
     pub fn levels_tinted(&self) -> bool {
         self.over.light.sky.tinted
-    }
-    /// So many hours of its clock later.
-    pub fn later(&mut self, hours: f64) {
-        self.when.time += hours / 24.0 * self.over.place().gate.env.day.minutes * 60_000.0;
-    }
-    /// Its clock's pace: so many of its seconds a second of ours (0: held).
-    pub fn paced(&mut self, pace: f64) {
-        self.pace = pace;
     }
     /// Its view so wide, from its left edge to its right, degrees.
     pub fn widen(&mut self, degrees: f32) {
@@ -440,9 +420,8 @@ impl Flown {
             scene.stars(&card.device, &card.queue, &g)?;
             self.over.light.galaxy = Some(g);
         }
-        let size = scene.size();
+        let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
         let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
-        let (place, r) = (self.over.place().clone(), self.over.radius());
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
@@ -463,7 +442,8 @@ impl Flown {
             return Ok(false);
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
-        goes_on((s, self.pace), (self.still || self.whole, self.settles()), &mut self.when);
+        self.clocks_on(s);
+        let squares = self.made.squares().ok_or("no world")?;
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());

@@ -66,13 +66,15 @@ impl Flown {
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
+        // (Its world turns under it by real lengths, at any pace; none while its clock is held.)
+        let held = self.clock_held();
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
             let from = web_time::Instant::now();
-            ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), self.still, BEAT);
+            ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
             if self.seated {
                 // (The view key: from one's eyes or from outside it, as today's seated.)

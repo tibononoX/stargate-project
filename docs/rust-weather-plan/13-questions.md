@@ -16,8 +16,8 @@ Each has the plan's advice, then the owner's answer.
    about 1 from orbit, on the owner's card at 1440p (guesses until measured). **Advice: yes.**
    **The owner: yes, as planned.**
 3. **How fast the weather lives.** In the world's own time: at "1x real life" a front takes a day to pass and a fair spell lasts days, as in life; a play session
-   sees the weather change little, the variety coming from place to place and world to world, and the faster paces showing it move. (Desk's "1x" is still the 2D
-   game's pace, 60 times life, until it takes up the clock the owner asked for on 2026-12-17; the weather follows whichever.) **Advice: true to life.** Or a
+   sees the weather change little, the variety coming from place to place and world to world, and the faster paces showing it move. (Desk
+   runs at true real time since 2026-12-23.) **Advice: true to life.** Or a
    weather that runs faster than the day? And at the fastest paces, clouds racing as in a time-lapse, or forming and melting in place? **Advice: racing as far as
    the smoothing keeps up (some 10 to 30 times life, to be found), then forming and melting in place.**
    **The owner: true to life, and at the fastest paces as advised**; the paces themselves are a debug option only (question 12).
@@ -61,7 +61,7 @@ Each has the plan's advice, then the owner's answer.
     date); one moment for all who play together** (the server's), the clock's pace a choice of one who plays alone, who rejoins the live moment at 1x without a
     hop (at the fastest pace while behind, held while ahead).
     **The owner: no player changes the clock**: "Speeding or holding the clock will be only a debug option, players won't be able to do it and the feature will be
-    removed completely" (in [the backlog](../backlog/03-the-3d-game.md)); 1x is true real time, the baseline, the game's Earth at the Earth's own and every
+    removed completely" (done on 2026-12-23: rust-plan [04](../rust-plan/04-the-living-parts.md)); 1x is true real time, the baseline, the game's Earth at the Earth's own and every
     other world following; only the star system map may change its time's speed, as a preview that never moves the world. So every player sees the same weather at the
     same moment.
 13. **A storm sea's outline.** By the relief rule nothing moves the mesh: a gale's or a hurricane's sea changes only its light, its outline flat on the horizon and
@@ -97,7 +97,7 @@ Each has the plan's advice, then the owner's answer.
 - **A day of rain is 1 mm or more** (WMO's), the threshold the model's shares are held to.
 - **The odds come from the place's climate** (the map's cell, its Köppen class, its seasons), never from a table by biome: the 2D game's way, and too coarse.
 - **Seeded systems that move**, not a table of weathers by zone and window (FFXIV's way: shared, but nothing moves and every zone jumps at once).
-- **Two clocks**: the weather in the world's time, the shared moment the live clock's (`DayClock`); what falls and flickers in real seconds, keyed by the wall
+- **Two clocks**: the weather in the world's time, the shared moment the live clock's (`sim::clock::Pace::Live`); what falls and flickers in real seconds, keyed by the wall
   clock ([part 04](04-the-model.md)); at the fastest paces a shower keeps a few real seconds to rise and fall.
 - **A flash rises once and falls once**, its strokes merged (LOOK_RULES over nature's 3 to 5 strokes some 60 ms apart); **thinned in the model**, by regions,
   the same for all; in the view two that light much of it never within 900 ms; never in the eye's metering; a frame test holds it.

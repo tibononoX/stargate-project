@@ -2,7 +2,7 @@
 //! screen is made of: the frame with cut corners, a heading after its lime square, a button, a bar cut in segments, a key's hint.
 use std::sync::Arc;
 
-use egui::epaint::{FontFamily, FontId, PathShape, PathStroke, Shape};
+use egui::epaint::{ClippedShape, FontFamily, FontId, PathShape, PathStroke, Shape};
 use egui::{Align2, Color32, Pos2, Rect, Stroke, Ui, Vec2, pos2, vec2};
 
 pub const GROUND: Color32 = Color32::from_rgb(0x01, 0x07, 0x0d);
@@ -103,6 +103,80 @@ pub fn set(ctx: &egui::Context) {
         s.spacing.interact_size.y = 1.4 * UNIT;
         s.interaction.tooltip_delay = 0.15;
     });
+}
+
+/// How far from its end a list longer than its place begins to fade, units, and in how many bands.
+const FADES: f32 = 2.0;
+const BANDS: u32 = 16;
+/// A list that goes on past where it is seen: what it is seen through, and how much of it is past its top and its bottom, points.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Fade {
+    clip: Rect,
+    past: [f32; 2],
+}
+impl Fade {
+    /// How much is seen of what is this far from an end, of 1: nothing at the end itself where there is more past it, little by little as it is scrolled.
+    fn seen(&self, end: usize, far: f32) -> f32 {
+        let of = |v: f32| (v / (FADES * UNIT)).clamp(0.0, 1.0);
+        1.0 - of(self.past[end]) * (1.0 - of(far))
+    }
+}
+fn fading() -> egui::Id {
+    egui::Id::NULL.with("fading")
+}
+/// A list, scrolled where it is longer than its place, its ends fading to nothing where there is more past them (`fade`): never cut through a row
+/// (the owner, 2026-12-23; docs/UI_STYLE.md).
+pub fn list(ui: &mut Ui, area: egui::ScrollArea, inside: impl FnOnce(&mut Ui)) {
+    let out = area.show(ui, |ui| {
+        inside(ui);
+        ui.clip_rect()
+    });
+    let down = out.state.clamped_offset().y;
+    let fade = Fade { clip: out.inner, past: [down, out.content_size.y - out.inner_rect.height() - down].map(|p| p.max(0.0)) };
+    if fade.past != [0.0; 2] {
+        ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(fading()).push(fade));
+    }
+}
+/// A pass's lists faded, before it is made into triangles: what is near such an end is drawn band by band, each more see-through than the last.
+pub fn fade(ctx: &egui::Context, shapes: &mut Vec<ClippedShape>) {
+    let fades: Vec<Fade> = ctx.data_mut(|d| d.remove_temp(fading())).unwrap_or_default();
+    if fades.is_empty() {
+        return;
+    }
+    let mut all = Vec::with_capacity(shapes.len());
+    for s in shapes.drain(..) {
+        let Some(f) = fades.iter().find(|f| f.clip == s.clip_rect) else {
+            all.push(s);
+            continue;
+        };
+        let (at, clip) = (s.shape.visual_bounding_rect(), f.clip);
+        let deep = f.past.map(|p| if p > 0.0 { (FADES * UNIT).min(clip.height() / 2.0) } else { 0.0 });
+        let mut cut = |top: f32, bottom: f32, by: f32| {
+            if at.top() < bottom && at.bottom() > top {
+                let clip_rect = Rect::from_min_max(pos2(clip.left(), top), pos2(clip.right(), bottom));
+                all.push(ClippedShape { clip_rect, shape: if by < 1.0 { thinned(s.shape.clone(), by) } else { s.shape.clone() }, ..s.clone() });
+            }
+        };
+        cut(clip.top() + deep[0], clip.bottom() - deep[1], 1.0);
+        for band in 0..BANDS {
+            let [a, b] = [band, band + 1].map(|b| b as f32 / BANDS as f32);
+            if deep[0] > 0.0 {
+                cut(clip.top() + a * deep[0], clip.top() + b * deep[0], f.seen(0, (a + b) / 2.0 * deep[0]));
+            }
+            if deep[1] > 0.0 {
+                cut(clip.bottom() - b * deep[1], clip.bottom() - a * deep[1], f.seen(1, (a + b) / 2.0 * deep[1]));
+            }
+        }
+    }
+    *shapes = all;
+}
+/// A shape so much seen, of 1.
+fn thinned(mut s: Shape, by: f32) -> Shape {
+    match &mut s {
+        Shape::Text(t) => t.opacity_factor *= by,
+        other => egui::epaint::shape_transform::adjust_colors(other, move |c| *c = c.gamma_multiply(by)),
+    }
+    s
 }
 
 /// A rectangle's corners, each cut at 45 degrees by `cut`, from the top left round.

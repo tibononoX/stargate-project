@@ -172,6 +172,7 @@ impl Screened {
             }
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
+                self.here.pace = self.ui.dev.0.then(|| f.pace());
                 crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0.then_some(&mut self.watch), size));
             }
         }
@@ -267,7 +268,6 @@ impl Screened {
         let s = &self.ui.settings;
         let g = &s.graphics;
         if let Some(f) = flown {
-            f.paced(s.game.clock.pace());
             f.widen(s.game.wide);
             f.motion = f64::from(s.game.motion);
             let c = s.controls.controls();
