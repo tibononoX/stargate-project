@@ -185,7 +185,7 @@ The computer is read every second while this page is seen."
         Page::Plans => {
             "Every plan of the Rust game, by docs/RUST_PLANS.md. In a bar, a piece a phase: green once done, amber in hand. The pin puts a plan on the first page; another click takes it \
 off.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not. A click on one, in the plan opened, goes to the sessions.\n\nThe plan followed now is told \
-step by step by the sessions; the others are read from their own pages, as they are on the game's branch. The hours are guesses, said only where someone made one."
+step by step by the sessions; the others are read from their own pages, a few seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet. The hours are guesses, said only where someone made one."
         }
         Page::Branches => {
             "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \

@@ -363,6 +363,58 @@ fn a_plan_is_read_from_the_pages_its_row_links_each_phase_as_they_say_it_stands(
     assert_eq!((ids("once weather 3 is done, the wind"), ids("Once A1 is done")), (String::new(), String::new()), "what is only waited for");
 }
 
+/// What a session wrote of a plan on its own branch is there at the next look, before it is merged; what its branch only has as it was says nothing.
+#[test]
+fn a_plan_is_told_as_a_branch_has_it_before_it_is_merged() {
+    let f = Folder::new("early");
+    let repo = f.0.join("repo");
+    std::fs::create_dir_all(&repo).expect("a folder");
+    let git = |args: &[&str]| {
+        let own = ["-c", "user.name=a", "-c", "user.email=a@b.c", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"];
+        let out = std::process::Command::new("git").arg("-C").arg(&repo).args(own).args(args).output().expect("git");
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    };
+    let index = |more: &str| format!("| Plan | Plain | Its phases | How it stands |\n|---|---|---|---|\n| The sea | Waves | [steps](sea.md) | |\n{more}");
+    let sea = |one: &str, two: &str, more: &str| format!("| | Step | Ends when |\n|---|---|---|\n| 1 | The waves | {one} |\n| 2 | The tide | {two} |\n{more}");
+    let write = |index: &str, sea: &str| {
+        f.write("repo/docs/RUST_PLANS.md", index);
+        f.write("repo/docs/sea.md", sea);
+    };
+    let commit = |words: &str| {
+        git(&["add", "."]);
+        git(&["commit", "-q", "-m", words]);
+    };
+    git(&["init", "-q", "-b", "rust-conversion"]);
+    f.write("repo/rust/desk/Cargo.toml", "");
+    write(&index(""), &sea("seen", "seen", ""));
+    commit("The plan");
+    let mut reading = overview::read::git::Reading::default();
+    let mut said = || reading.read(&repo).plans.iter().flat_map(|p| p.phases.iter().map(|f| (p.name.clone(), f.label.clone(), f.at(), f.early)).collect::<Vec<_>>()).collect::<Vec<_>>();
+    let one = |plan: &str, label: &str, at, early| (plan.to_string(), label.to_string(), at, early);
+    assert_eq!(said(), [one("The sea", "1", At::Ahead, false), one("The sea", "2", At::Ahead, false)]);
+    // A step done, one more and a new plan, on a branch.
+    git(&["checkout", "-q", "-b", "claude/sea"]);
+    f.write("repo/docs/reef.md", "1. **The coral.** Its arms.\n2. **The fish.** In it.\n");
+    write(&index("| The reef | Coral | [steps](reef.md) | |\n"), &sea("**Done**", "seen", "| 3 | The foam | seen |\n"));
+    commit("The waves");
+    let early = [one("The sea", "1", At::Done, true), one("The sea", "2", At::Ahead, false), one("The sea", "3", At::Ahead, true)];
+    let reef = |early| [one("The reef", "1", At::Ahead, early), one("The reef", "2", At::Ahead, early)];
+    let told = said();
+    assert_eq!(told[..3], early);
+    assert_eq!(told[3..].iter().map(|t| (t.0.as_str(), t.1.as_str())).collect::<Vec<_>>(), [("The reef", "1"), ("The reef", "2")]);
+    assert!(overview::read::git::Reading::default().read(&repo).plans[1].early, "a new one, told as such");
+    // The trunk goes on meanwhile: the branch's old word for that step takes nothing back.
+    git(&["checkout", "-q", "rust-conversion"]);
+    write(&index(""), &sea("seen", "**Done**", ""));
+    commit("The tide");
+    let told = said();
+    assert_eq!(told[..3], [early[0].clone(), one("The sea", "2", At::Done, false), early[2].clone()]);
+    // Merged, all of it is the trunk's own.
+    git(&["merge", "-q", "-X", "theirs", "--no-edit", "claude/sea"]);
+    let told = said();
+    assert!(told.iter().all(|t| !t.3) && told[3..] == reef(false), "{told:?}");
+}
+
 /// The plans' own page and those it links, as they are in this checkout.
 #[test]
 fn every_plan_named_in_the_docs_has_its_phases() {
