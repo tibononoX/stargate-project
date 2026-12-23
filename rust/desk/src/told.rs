@@ -11,6 +11,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --full, --free    full screen; as many frames as the card can
   --shot=<file>     the view drawn once, its colours written there, no window
   --time=200        so many frames timed, no window
+  --tries=out/tries   the view again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
+                    each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again
   --weigh=near.living   what each of its functions costs its compiler, no window
   --quiet           no sound played
   --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took
@@ -80,6 +82,8 @@ pub struct Told {
     pub warm: bool,
     pub shot: Option<String>,
     pub time: Option<usize>,
+    /// The folder of the shaders' versions to go through (`tries.rs`).
+    pub tries: Option<String>,
     pub live: Option<Which>,
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
@@ -242,6 +246,7 @@ impl Told {
                     t.from.on = Some(all.try_into().map_err(|_| wrong())?);
                     t.fly = true;
                 }
+                "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
                 "--size" => {
                     let (w, h) = value.split_once('x').ok_or_else(wrong)?;

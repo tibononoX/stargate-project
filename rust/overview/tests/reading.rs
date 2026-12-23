@@ -8,7 +8,7 @@ use overview::read::plans::{INDEX, hands, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::{self, told};
-use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, Ticket, plain, queue, usual};
+use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, PASSED_MS, Ticket, plain, queue, usual};
 use overview::read::written::names;
 use serde_json::{Value, json};
 
@@ -61,12 +61,29 @@ fn the_line_is_in_the_order_it_is_to_start() {
     assert_eq!(ids(3 + GATHER_MS), ["c", "d", "b"]);
 }
 
+/// Two runs of pictures are kept apart for a while, and a merge of the overview goes before all, as in scripts/turn.test.mjs.
+#[test]
+fn pictures_are_spread_and_the_overview_s_merge_goes_first() {
+    let of = |kind: &str, t: Ticket| Ticket { kind: kind.into(), ..t };
+    let running = Ticket { started: Some(1), ..of("pictures", ticket("a", "main", 1)) };
+    let mut all = vec![running, of("pictures", ticket("b", "plants", 2)), of("tests", ticket("c", "editor", 3))];
+    let ids = |all: &[Ticket], now| queue(all, now).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    assert_eq!(ids(&all, 10), ["c", "b"]);
+    assert_eq!(ids(&all, 2 + PASSED_MS), ["b", "c"]);
+    all.push(Ticket { timing: true, ..ticket("d", "load", 4) });
+    all.push(Ticket { first: true, ..ticket("z", MERGES, 9) });
+    assert_eq!(ids(&all, 10), ["z", "c", "b", "d"]);
+    assert_eq!(ids(&all, 4 + GATHER_MS), ["z", "d", "b", "c"]);
+}
+
 /// Its numbers are those of the script that gives the turns.
 #[test]
 fn the_rules_of_the_turns_are_the_scripts_own() {
     let script = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turn.mjs")).expect("scripts/turn.mjs");
     assert!(script.contains(&format!("export const AT_ONCE = {AT_ONCE};")));
     assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
+    assert!(script.contains(&format!("export const PASSED_MS = {} * 60_000;", PASSED_MS / 60_000)));
+    assert!(script.contains(&format!("const FIRST = '{MERGES}';")));
     let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
     assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
 }
@@ -85,10 +102,22 @@ fn a_piece_is_handed_over_to_the_session_that_merges_or_did_before() {
 #[test]
 fn how_long_a_turn_usually_takes_comes_from_those_before_it_or_is_not_told() {
     let of = |what: &str| Ticket { what: what.into(), started: Some(0), ..ticket("", "main", 0) };
-    let done = |ms, good| Done { ticket: of("cargo test -p world"), ended: ms, good };
+    let done = |ms, good| Done { ticket: of("cargo test -p world"), ended: ms, good, load: None };
     let t = of("cargo test -p world --test sea");
     assert_eq!(usual(&[done(10, true), done(30, true), done(20, true), done(1, false)], &t), Some(20));
     assert_eq!(usual(&[], &t), None);
+}
+
+/// What the computer did meanwhile is told of the turns that kept it; those before say nothing.
+#[test]
+fn a_finished_turn_tells_what_the_computer_did_meanwhile() {
+    let f = Folder::new("loads");
+    let one = json!({"who": "sea", "what": "cargo test", "asked": 1, "started": 2, "ended": 9, "code": 0});
+    let mut two = one.clone();
+    two["load"] = json!({"cpu": 70, "high": 90, "alone": 45, "beside": 1, "free": 12, "room": 65});
+    f.write("done.jsonl", &format!("{one}\n{two}\n"));
+    let done = turns::Reading::default().read(&f.0, 10).done;
+    assert_eq!(done.iter().map(|d| d.load.clone()).collect::<Vec<_>>(), [None, Some(turns::Load { cpu: 70, high: 90, free: 12, card: None, room: 65 })]);
 }
 
 #[test]
@@ -300,10 +329,10 @@ fn a_session_elsewhere_is_told_of_once_it_is_named() {
     let at = |name: &str| f.0.join(name).to_string_lossy().into_owned();
     f.write("repo/trees/sea/rust/desk/Cargo.toml", "");
     for (id, title, cwd) in [("1", "Sea waves", at("repo/trees/sea")), ("2", "Debug - Speed", at("repo")), ("3", "The web", at("repo"))] {
-        let said = json!({"sessionId": id, "title": title, "cwd": cwd, "lastActivityAt": now});
+        let said = json!({"sessionId": id, "cliSessionId": format!("kept-{id}"), "title": title, "cwd": cwd, "lastActivityAt": now});
         f.write(&format!("app/one/claude-code-sessions/a/b/local_{id}.json"), &said.to_string());
     }
-    let place = Place { app: f.0.join("app"), records: f.0.join("records"), ..Place::of(&f.0.join("repo")) };
+    let place = Place { app: f.0.join("app"), records: f.0.join("records"), turns: f.0.join("turns"), ..Place::of(&f.0.join("repo")) };
     let told = |names: &[&str]| {
         let names: Vec<String> = names.iter().map(|n| slug(n)).collect();
         let mut all: Vec<String> = overview::read::sessions::Reading::default().read(&place, &names, now).into_iter().map(|s| s.title).collect();
@@ -312,6 +341,12 @@ fn a_session_elsewhere_is_told_of_once_it_is_named() {
     };
     assert_eq!(told(&[]), ["Sea waves"]);
     assert_eq!(told(&["Debug - Speed"]), ["Debug - Speed", "Sea waves"]);
+    // (One that has had a turn: the turns keep the name it goes by, under its record's id.)
+    f.write("turns/names/kept-3", "web\n");
+    let all = overview::read::sessions::Reading::default().read(&place, &[], now);
+    let mut names: Vec<(&str, &str)> = all.iter().map(|s| (s.title.as_str(), s.name())).collect();
+    names.sort();
+    assert_eq!(names, [("Sea waves", "sea-waves"), ("The web", "web")]);
 }
 
 #[test]

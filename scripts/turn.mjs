@@ -3,7 +3,7 @@
 // slot. Each call also prints the notes left for its session: a message sent to one is read only once its turn ends, hours later at times.
 //   node F:/devWeb/stargate-react/scripts/turn.mjs --who=<name> -- cargo test -p world      waits for a turn, runs it, gives the turn back
 //   ... --who=<name> --timing -- <command>       alone          ... list       who runs, who waits
-//   ... --for="<what it is, in plain words>"       told on the board the owner looks at (scripts/turnBoard.mjs)
+//   ... --for="<what it is, in plain words>"       told in the owner's overview (rust/docs/systems/the-overview.md)
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
 // Nothing runs by itself: a turn is one call, and ends with it. Every copy of this file keeps the same turns (beside the repository, never in it).
@@ -11,12 +11,20 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { watch } from './turnLoad.mjs';
 
-/** Heavy jobs at once, and the threads each is given: together half of this computer's 16, the owner's share kept. */
+/** Heavy jobs at once, and the threads each is told to take: together half of this computer's 16. (A crate's own compiler, a test that shares out its
+ *  work and the game itself take more: scripts/turnLoad.mjs measures it.) */
 export const AT_ONCE = 2;
 export const THREADS = 4;
 /** A timing waits this long for others to join it; two of them waiting, or nothing running, and it goes at once. */
 export const GATHER_MS = 15 * 60_000;
+/** A run of pictures lets others go before it, while another one runs, for this long at most. */
+export const PASSED_MS = 5 * 60_000;
+/** The one session that may ask to go first, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"). */
+const FIRST = 'merging';
+/** What a heavy job is: a run of the game for pictures takes the graphics card as well, so two of them are kept apart. */
+const KINDS = ['pictures', 'tests', 'build'];
 /** A turn not touched for this long is a dead one's (each is touched every beat). */
 export const STALE_MS = 10 * 60_000;
 const BEAT_MS = 2000;
@@ -33,10 +41,27 @@ export function doorClosed(tickets, now) {
   return timings.length >= 2 || !tickets.some((t) => t.started) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
 }
 
-/** Those that wait in the order they go: a session with a job running lets those with none go first. */
-export function line(waits, running) {
-  const has = (t) => (running.some((r) => r.who === t.who) ? 1 : 0);
-  return [...waits].sort((a, b) => has(a) - has(b) || byAsked(a, b));
+/** The kind of a job that did not say: from what it is for, else from its command; undefined, told by neither. */
+export function kindOf(purpose, command) {
+  const words = [['pictures', /pictur|\bviews\b|--shot|--pops/i], ['tests', /\btests?\b|clippy|\blint\b|vitest|\bcheck(ed|ing|s)?\b/i], ['build', /\bbuil[dt]|\bbuilding\b/i]];
+  for (const text of [purpose, command]) for (const [kind, says] of words) if (says.test(text ?? '')) return kind;
+  return undefined;
+}
+
+/** Those that wait in the order they go, each chosen beside those before it: the overview's merge; then a run of pictures lets the others by while
+ *  another runs; then a session with a job lets those with none go. */
+export function line(waits, running, now) {
+  const left = [...waits];
+  const beside = [...running];
+  const out = [];
+  while (left.length) {
+    const late = (t) => (t.kind === 'pictures' && now - t.asked < PASSED_MS && beside.some((r) => r.kind === 'pictures') ? 1 : 0);
+    const has = (t) => (beside.some((r) => r.who === t.who) ? 1 : 0);
+    left.sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || late(a) - late(b) || has(a) - has(b) || byAsked(a, b));
+    beside.push(left[0]);
+    out.push(left.shift());
+  }
+  return out;
 }
 
 /** Whether the ticket `id` may start now, among all of them. */
@@ -44,9 +69,11 @@ export function mayStart(tickets, id, now) {
   const me = tickets.find((t) => t.id === id);
   if (!me || me.started) return false;
   const running = tickets.filter((t) => t.started);
-  if (me.timing) return !running.length && tickets.filter((t) => t.timing && waiting(t)).sort(byAsked)[0].id === id;
-  if (running.some((t) => t.timing) || doorClosed(tickets, now)) return false;
-  return line(tickets.filter((t) => !t.timing && waiting(t)), running).findIndex((t) => t.id === id) < AT_ONCE - running.length;
+  // (One that goes first is not held back by timings that wait, only by one that runs.)
+  const first = tickets.some((t) => t.first && waiting(t));
+  if (me.timing) return !running.length && !first && tickets.filter((t) => t.timing && waiting(t)).sort(byAsked)[0].id === id;
+  if (running.some((t) => t.timing) || (!me.first && doorClosed(tickets, now))) return false;
+  return line(tickets.filter((t) => !t.timing && waiting(t)), running, now).findIndex((t) => t.id === id) < AT_ONCE - running.length;
 }
 
 /** The notes for `who` it has not been shown: `lines` are the file's, `seen` how many it has read. */
@@ -61,7 +88,12 @@ export function told(args) {
   const get = (k) => own.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const who = get('who');
   if (who !== undefined && !/^[a-z0-9-]+$/.test(who)) throw new Error('--who: small letters, figures and dashes, the session\'s short name');
-  return { who, to: get('to'), say: get('say'), purpose: get('for'), timing: own.includes('--timing'), list: own.includes('list'), wait: own.includes('--wait'), command: cut < 0 ? [] : args.slice(cut + 1) };
+  const kind = get('kind');
+  if (kind !== undefined && !KINDS.includes(kind)) throw new Error(`--kind: ${KINDS.join(', ')}`);
+  const first = own.includes('--first');
+  if (first && who !== FIRST) throw new Error(`--first: for ${FIRST} alone, when it merges the owner's overview`);
+  if (first && own.includes('--timing')) throw new Error('--first: not for a timing');
+  return { who, kind, first, to: get('to'), say: get('say'), purpose: get('for'), timing: own.includes('--timing'), list: own.includes('list'), wait: own.includes('--wait'), command: cut < 0 ? [] : args.slice(cut + 1) };
 }
 
 /** Where the turns are kept: beside the repository, the same for every worktree. */
@@ -187,7 +219,7 @@ async function main() {
     return 0;
   }
   if (!t.who) throw new Error('--who=<the session\'s short name>');
-  const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: root(), asked: Date.now() };
+  const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, first: t.first || undefined, kind: t.timing ? undefined : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: root(), asked: Date.now() };
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));
   process.on('exit', () => rmSync(file, { force: true }));
@@ -215,6 +247,7 @@ async function main() {
   // (A timing keeps the threads the game has for the owner.)
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
   const beat = setInterval(write, 30_000);
+  const seen = watch(() => read(dir, Date.now(), false), me.id, t.timing);
   const code = await new Promise((done) => {
     const [cmd, ...rest] = t.command;
     // (npm and the like are .cmd files, which Windows starts through its shell only.)
@@ -226,9 +259,10 @@ async function main() {
     child.on('exit', (c) => done(c ?? 1));
   });
   clearInterval(beat);
+  const load = seen();
   const { pid, id, ...kept } = me;
   await locked(dir, () => {
-    appendFileSync(path.join(dir, 'done.jsonl'), `${JSON.stringify({ ...kept, ended: Date.now(), code })}\n`);
+    appendFileSync(path.join(dir, 'done.jsonl'), `${JSON.stringify({ ...kept, ended: Date.now(), code, load })}\n`);
     notes(dir, t.who);
   });
   return code;

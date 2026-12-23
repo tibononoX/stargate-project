@@ -12,4 +12,6 @@ lacks where the code behind is long: a kind.
 
 **Slow to compile?** `--weigh=<program>` tells what each function costs. Cut by kind, or move its work to a pass of its own. Never a table in a function (`var t = array<...>(...)` read by an index): `const`, outside, which is then read from a block.
 
+**What does a part of it cost?** Take it out and time the view, several ways from one start of the game: `--tries` ([benches and pictures](../systems/benches-and-pictures.md)). Read alone, a shader misleads.
+
 **Held by** `cargo build -p draw` (each text checked whole), `cargo test -p make`.

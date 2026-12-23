@@ -11,7 +11,14 @@ A build, a test run, a run of pictures, a full check:
     node F:/devWeb/stargate-react/scripts/turn.mjs --who=<your session's short name> --for="The land's tests" -- cargo test --profile live -p world
 
 - It waits for a turn, runs the command, gives the turn back, and passes on the command's output and exit code. Two run at once; a session with nothing running goes before
-  one that has a job already. Each is given 4 threads (cargo, its tests, vitest): together half the processor, the owner's share kept. Don't raise it.
+  one that has a job already. Each is told to take 4 threads (cargo, its tests, vitest), for the owner's share. Don't raise it. It does not hold everything: seen on
+  2026-12-23, one test of the sea at 64 % of the processor, the compiler at 73 %.
+- **Its kind** (the owner, 2026-12-23: "categorized tasks to spread them properly when a session waits for a turn"): `pictures`, `tests` or `build`, guessed from `--for` and the command, or said: `--kind=pictures`.
+  Whatever runs the game is `pictures`: say it when its words don't. While one runs, tests and builds go before the next one, for 5 minutes at most; with nothing else waiting it starts.
+- **The owner's overview goes first** (the owner, the same day: "it needs to be up to date fast"): `merging` merges its pieces before any other, and gives `--first` to each turn that
+  takes, which goes before all that wait, timings too. For nothing else.
+- **What the computer did meanwhile** is written with each turn that ends (`load` in `done.jsonl`, `scripts/turnLoad.mjs`): the processor's mean and height, the same with no other
+  turn beside, the memory left, the graphics card, and how long somebody waited while the processor was under 60 %. A third turn waits for those figures and the owner's yes.
 - Run it in the background, and write the next piece or its test meanwhile.
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
 - Without a turn: reading, git, formatting, one quick test already built, a copy that is open and driven.
@@ -22,8 +29,8 @@ all you want to time in one command, built beforehand. It names the games still 
 
 `... turn.mjs list` says who runs and who waits.
 
-**The owner's board**: `node F:/devWeb/stargate-react/scripts/turnBoard.mjs`, then http://127.0.0.1:5190: who has a turn, who waits, what each session does and has ahead.
-It reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
+**What the owner looks at** is their overview alone (section 8): who has a turn, who waits, what each session does and has ahead. The page of the turns in a browser (`scripts/turnBoard.mjs`)
+and the two boards on claude.ai are stopped (the owner, 2026-12-23: "Yes, stop them"): start none of them, write nothing to them. The overview reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
 `--for="The bushes' tests"`, above all when the command is a script of yours.
 
 ## 2. Notes that reach a session at work
@@ -41,7 +48,7 @@ A message sent to a session is read only when its turn ends, which can be hours.
   worktree is `.claude/worktrees/rust-conversion`, where nobody edits. What is there is finished and builds, so it is the one the owner plays.
 - A finished piece: commit it, then a note to `merging` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for
   the merge: go on.
-- The merging session merges it the same hour, settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
+- The merging session merges it the same hour, the overview's first (section 1), settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
   changed the same rule. What it breaks goes back to its session. It asks before it merges a commit no note called finished, and never merges one that says WIP.
 - **Never under the owner's feet**: a game or an editor started from that worktree is built and opened again at each merge. While one is open, the pieces wait, and are merged together once
   it is closed, unless the owner says otherwise.
