@@ -68,12 +68,13 @@ fn each_holds_together() {
                 }
                 assert!(away * 25 <= many, "{what}, its {nth}, level {level}: {away} faces of {many} lit from behind");
                 let low = mesh.chunks_exact(STRIDE).map(|c| c[1]).fold(f32::INFINITY, f32::min);
-                // (Driftwood lies half sunk in the sand, its butt's swell deeper than its trunk: a radius at the most.)
-                assert!(if k.form == Form::Drift { (-1.1 * k.thick as f32..0.05).contains(&low) } else { low < -0.02 }, "{what}, its {nth}: its foot {low} m");
+                // (Driftwood lies half sunk in the sand, its butt's swell deeper than its trunk, a short butt the stoutest: no deeper than that.)
+                assert!(if k.form == Form::Drift { (-1.2 * k.thick as f32..0.05).contains(&low) } else { low < -0.02 }, "{what}, its {nth}: its foot {low} m");
             }
             assert!((0..nth).all(|o| all[o].full != p.full), "{what}: two alike");
         }
-        assert!(k.ball.radius > 0.2 && k.ball.radius < 8.0 && k.scale > 0.0, "{what}: {:?}", k.ball);
+        // (The least, a capped mound: some 30 cm high.)
+        assert!(k.ball.radius > 0.1 && k.ball.radius < 8.0 && k.scale > 0.0, "{what}: {:?}", k.ball);
         assert!(k.bark.iter().chain(&k.wood).chain(&k.earth).chain(&k.green).chain(&k.mean).all(|c| (0.0..=1.0).contains(c)), "{what}: its colours");
         assert_eq!(k.foot().is_some(), matches!(k.form, Form::Stump | Form::Nest), "{what}: what stops a walker");
     });

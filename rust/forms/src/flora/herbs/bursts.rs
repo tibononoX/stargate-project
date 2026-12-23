@@ -141,7 +141,9 @@ pub(super) fn reeds(k: &Herb, l: &mut Level) -> Mesh {
         }
         let high = (k.high - 0.8 * k.head[0]) * (0.7 + 0.3 * d[0]);
         let top = add(at, add(mul(lee, high * (0.02 + 0.07 * d[1])), [0.05 * (d[2] - 0.5) * high, high, 0.05 * (d[3] - 0.5) * high]));
-        let thick = 0.003 + 0.0011 * k.high;
+        // (Half its canes at the middle level, which a bed is drawn by: those left, stouter and their leaves broader, cover as much.)
+        let fuller = if mid { 1.8 } else { 1.0 };
+        let thick = fuller * (0.003 + 0.0011 * k.high);
         let way: &[V3] = if mid { &[at, top] } else { &[at, add(mix(at, top, 0.5), mul(lee, -0.012 * high)), top] };
         stem(&mut m, l, way, (thick, 0.45 * thick));
         for j in 0..k.leaves {
@@ -156,7 +158,7 @@ pub(super) fn reeds(k: &Herb, l: &mut Level) -> Mesh {
             // (Banked to one side or the other, as a blade twists: laid flat, all those at the eye's height would be seen by their edges alone.)
             let bank = (0.55 + 0.5 * d[((j + 1) % 5) as usize]) * if j / 2 % 2 == 0 { 1.0 } else { -1.0 };
             let (own, face) = (l.own(mat::BLADE), unit(add(add(mul(UP, 0.55), mul(out, -0.35)), mul([-out[2], 0.0, out[0]], bank))));
-            card(&mut m, &[from, bend, tip], |u| (0.007 + 0.0035 * k.high) * (1.0 - 0.8 * u * u), face, tone(k, d[((j + 2) % 5) as usize]), own, |_| unit(add(out, UP)));
+            card(&mut m, &[from, bend, tip], |u| fuller * (0.007 + 0.0035 * k.high) * (1.0 - 0.8 * u * u), face, tone(k, d[((j + 2) % 5) as usize]), own, |_| unit(add(out, UP)));
         }
         plume(&mut m, l, (top, lee), k.head[0] * (0.8 + 0.3 * d[2]), 0.2);
     }

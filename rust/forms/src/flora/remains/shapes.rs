@@ -160,6 +160,14 @@ pub(super) fn stump(w: &Remains, nth: usize, l: &Level, r: &mut Stream) -> Mesh 
     m
 }
 
+/// A bent trunk laid down: neither end higher than the other, its lowest place `up` over the ground.
+fn lies(line: &mut [V3], up: f64) {
+    let last = line.len() - 1;
+    let rise = (line[last][1] - line[0][1]) / last as f64;
+    line.iter_mut().enumerate().for_each(|(i, p)| p[1] -= rise * i as f64);
+    let low = line.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min);
+    line.iter_mut().for_each(|p| p[1] += up - low);
+}
 /// A drifted trunk: whole with its butt's roots; bare from end to end; a forked bough; a short butt.
 pub(super) fn drift(w: &Remains, nth: usize, l: &Level, r: &mut Stream) -> Mesh {
     let mut m = Mesh::default();
@@ -171,7 +179,8 @@ pub(super) fn drift(w: &Remains, nth: usize, l: &Level, r: &mut Stream) -> Mesh 
     };
     let own = r.share();
     let sides = at_level(l.mid, 12, 7);
-    let line = bent(r, [-0.5 * long, 0.52 * thick, 0.0], [1.0, 0.0, 0.0], long, (0.0, 0.09), at_level(l.mid, 9, 4));
+    let mut line = bent(r, [-0.5 * long, 0.0, 0.0], [1.0, 0.0, 0.0], long, (0.0, 0.09), at_level(l.mid, 9, 4));
+    lies(&mut line, 0.52 * thick);
     // (Its butt swells to its roots; its thin end is worn round.)
     let swells = if nth == 1 { 0.0 } else { 0.4 };
     let turned = TAU * r.share();
