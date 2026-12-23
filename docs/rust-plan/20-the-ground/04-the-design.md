@@ -106,7 +106,13 @@ A flood is the water's work: a surface with a height, over a district, that rise
 says where water would lie first. It asks, the day floods are built, for **one more amount a point: the silt left**, which fades over weeks and is drawn as a
 pale smooth skin that cracks as it dries (mud's two faces, tinted). Nothing else of the ground changes: this is why the amounts are kept as amounts.
 
-## 8. What pays for it
+## 8. What stands on it
+
+The same card and the same five amounts mark what stands on the ground and what crosses it: its ground read under its foot, splash, dust, damp, moss on the
+damp side, what the wind heaps, and the same from where a walker or a ship stands now. One rule for every thing, which says only what it is made of.
+[Part 8](08-what-stands-and-what-crosses.md).
+
+## 9. What pays for it
 
 Read in the shaders, not timed ([section 19.2](../../render-tricks/11-the-grounds-textures.md)): near the eye, every pixel of ground follows the sun through
 the bumps in up to 6 steps and reads the height nine times to know how much sky a crevice sees, in every frame; neither answer depends on where the eye is.

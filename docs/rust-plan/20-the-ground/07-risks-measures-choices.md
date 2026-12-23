@@ -26,6 +26,10 @@ pages came back empty, and what is marked [M] in parts 2 and 3 is from memory.
 | **The weather comes late** | G1 to G7 stand without it; G6 gives the wet answer from the climate meanwhile |
 | **The mountains' new layout moves the land** while this is built | G5 reads the land's shape and has no stored copy of it; pictures taken before are taken again |
 | **Two sessions in the land's passes** (the speed work is in them) | G1 and G2 go to that work, or wait for it: one writer at a time |
+| **A thing's foot read from the rings shows a seam** where they end, at 128 m | Past them the foot takes the ground's mean there, as the far ground does; the band is under a pixel long before |
+| **A wood changes colour where its trees become pictures**: those have no foot | The foot's share goes into the pictures' and the dots' colour by its mean, tested as the rings' means are |
+| **The gate's approved look drifts under layers of dirt** | A ceiling at one metre; a test that its pixels above it are today's; the layer's share is one number the owner can turn down to nothing |
+| **Splash and damp read as bands** | One broken edge each, ragged at three sizes as the foot is today, never one over another |
 | **Bare open ground gains least**: the speed pass won its time by not shading ground hidden under plants, which a desert and a snow slope have none of | G1's views include a desert flat and the steep snow slope; the plan is judged there |
 
 ## What to measure first
@@ -54,10 +58,15 @@ Few, each with what is recommended. Pictures that would help choose are named; n
 | 6 | **"Little details, animations"** | **Water alone moves**: first drops, drying edges, rings in rain, wind on puddles, water down wet rock; still glints | Leaves and twigs blown along the ground would be small things scattered near, which the owner ruled out; blown sand, dust and snow are the weather's |
 | 7 | **Where it comes** | [The steps](06-the-steps.md)' proposal: the two that give time back into "Speed"; the look into "The land" after the mountains; gloss after the new light; the rest with the weather | The ground is faster first, then looks sorted and varied, then shines, then answers the rain |
 | 8 | **Sorting by the land's shape** in place of round patches | **Yes** | From a hill, pale stony rises and dark hollows that follow the slopes. *Pictures: one slope from 50 m, patches by chance beside patches by shape* |
+| 9 | **How dirty the gate may get** ([part 8](08-what-stands-and-what-crosses.md)) | **As today, and alive, under a ceiling of one metre** | Dark and splashed at its foot after rain, dusty after dry windy weeks, snow against its lee foot; its chevrons, its glyphs and the inside of its ring always clean. *Pictures: the gate dry, after rain, after a dry week, in snow* |
+| 10 | **A low tail of sand or snow at a thing's lee foot** | **Yes**, a decimetre high at most, a metre or two long, on windy worlds with loose ground | The owner refused a wide mound round the gate ("it shouldn't be that wide"): this is a thin tail on one side that turns with the wind, in the ground's own paint. Say no and things stand clean in sand and snow |
+| 11 | **Rust and stains from the Ancients' metal** | **None** | In the show the gates come out of sand, ice and water unrusted. Dirt lies on the gate and never eats it; nothing runs from it onto its ground |
 
 ## Seen on the way, not this plan's
 
 - `rules/src/ground.rs` (the 2D game's ground state, ported) will have nothing reading it once the weather's memory is built: to be taken out then, by that work.
 - The weather plan's cost row "wet ground, puddles, ripples: 0.1 to 0.3 ms" was scaled from a console game's figures; it is the same guess as G6's and has
   not been timed here either.
+- Trees, bushes and plants take nothing of their ground at their foot today, nor the jumper or the walker: the look rule "what stands on the ground takes its
+  ground at its foot" holds for the gate, the DHD and the rocks alone ([part 8](08-what-stands-and-what-crosses.md)).
 - [GROUNDS](../../GROUNDS.md) is the 2D game's page (its twenty surfaces): the Rust game's kinds and their sounds need a page of their own when G3 is built.

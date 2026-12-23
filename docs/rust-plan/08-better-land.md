@@ -127,7 +127,7 @@ Numbers turned up, not code: more grass a square metre and farther, small stones
 
 ### 12. Things that last
 
-- A grid of small squares round each player and each landing: how pressed, how wet, how burnt, how deep in snow. Read by the ground's colour and slope, and by the footsteps' sound.
+- A grid of small squares round each player and each landing: how pressed, how wet, how burnt, how deep in snow. (What a print takes of each kind of ground and its state, and why it cannot be worked out from the place: [the ground's plan, part 8](20-the-ground/08-what-stands-and-what-crosses.md), 2026-12-23.) Read by the ground's colour and slope, and by the footsteps' sound.
 - Kept by place (`rust/docs/recipes/something-kept-by-place.md`), the oldest let go; what is large (a crash, a landing) saved with the world.
 - It belongs to the game, not to the drawing: the fixed beat writes it, so that players may share it later.
 

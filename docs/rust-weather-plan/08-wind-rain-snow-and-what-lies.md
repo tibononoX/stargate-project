@@ -102,7 +102,7 @@ for it; the rest (what stands, the snow, the rivers and lakes, from orbit) stays
 - **Puddles** where the parallax's height lies under a water level that rises and falls with the ground's water (part 05): flat, water's own gloss, the sky with
   its clouds in them (part 07), ringed by the rain within some 30 m, ruffled by the wind; **no mesh moved**; past a hurricane's wind blown off as a faint low mist, none filling again until
   it calms (LOOK_RULES).
-- **On everything that stands**: bark, leaves, stone, the ring, the DHD, the jumper and the walker darker and glossier in rain by their porosity, wet first on the
+- **On everything that stands** (what falls on it; what comes up from its ground onto it, splash, dust and what the wind heaps at its foot, is [the ground's plan, part 8](../rust-plan/20-the-ground/08-what-stands-and-what-crosses.md)): bark, leaves, stone, the ring, the DHD, the jumper and the walker darker and glossier in rain by their porosity, wet first on the
   windward side, drying unevenly; fresh snow on crowns and boughs (a spruce wood holds some 20 to 45 mm of water of it [W157, D]), bowing them, shaken off by
   gusts, gone in days by wind and warmth; snow on the ring's top, the DHD, the jumper, rocks; hoarfrost on grass and leaf edges after a clear night, rime
   feathers on the windward side in freezing fog, glaze and icicles after freezing rain, branches bowed. The same share by exposure that keeps the ground dry under

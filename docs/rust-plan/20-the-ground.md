@@ -1,6 +1,6 @@
 # 20. The ground: every kind, in every climate, ready for the weather, at a low cost
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner's choices not yet put to them.** The owner, 2026-12-23:
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and planned on 2026-12-23; nothing built; the owner's choices not yet put to them.** A part was added the same day, on what stands on the ground and what crosses it (part 8). The owner, 2026-12-23:
 "Have a high intensity research to make a plan to overall our ground textures, different types needed, how we can improve their visuals, parallax, mip-maps,
 every trick used etc, how to make the ground looks varied and natural for all biomes, what makes it believable, little details, animations etc. Lay in the
 ground work for the future weather as well, rain on the ground, puddles, eventually floods ect. How would the ground type react to different climates too, dry,
@@ -17,7 +17,9 @@ costs and trying to keep it low".
 | [04-the-design.md](20-the-ground/04-the-design.md) | The design: a kind's card of numbers, two faces chosen by the place, kinds laid by the land's shape, the line between the weather and the ground, near and far at two speeds, gloss on the new light, a flood's seam, what pays for it |
 | [05-biome-by-biome.md](20-the-ground/05-biome-by-biome.md) | More kinds of ground? The answer, what each way of adding variety costs, the 32 covers one by one, where each ground asked for before goes |
 | [06-the-steps.md](20-the-ground/06-the-steps.md) | The steps, each with what a player sees, what done means, its cost and its hours as guesses; what is dropped if it does not pay; where it could come |
-| [07-risks-measures-choices.md](20-the-ground/07-risks-measures-choices.md) | What this research did not do; the risks; what to measure first; the owner's eight choices |
+| [07-risks-measures-choices.md](20-the-ground/07-risks-measures-choices.md) | What this research did not do; the risks; what to measure first; the owner's eleven choices |
+| [08-what-stands-and-what-crosses.md](20-the-ground/08-what-stands-and-what-crosses.md) | How the ground marks what stands on it and what crosses it (the owner, 2026-12-23: "trees at their roots, footsteps, the gate"): what is drawn today and for which things, what really happens by cause, prints, one rule for every thing, what can be worked out and what must be saved, its cost, how dirty the gate may get |
+| [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
 
@@ -39,18 +41,24 @@ costs and trying to keep it low".
   work and what pays for the rest; and two cheap guards so that wet ground does not shimmer.
 - **It costs nothing where the ground is dry**, and a guessed 0.1 to 0.3 ms where it is wet, against a guessed 0.5 to 2 ms given back on foot. **Nothing
   here was timed**: the first step times each part of the ground, and the plan says what it drops if the time is not there.
-- **Some 29 to 44 hours for the ground itself, 8 to 12 more with the weather** (guesses), most of the latter being the ground's share of the weather's own
-  phase 8.
+- **What stands on the ground follows one rule**, where today the gate, the DHD and the rocks have three and trunks, the jumper and the walker none: a
+  thing says what it is made of; its foot takes the ground's colour read under it; splash, dust, damp, moss on the damp side and what the wind heaps come
+  from the ground's kind and the weather's amounts. All of it is the same for every player with nothing saved, but for prints, which wait with "things that
+  last". The gate's approved look is kept under it: dirt lies on it, never above a metre, and nothing of the Ancients' rusts.
+- **Some 29 to 44 hours for the ground itself, 8 to 12 more with the weather, 14 to 21 for what stands on it** (guesses); most of the weather's share is the
+  ground's part of the weather's own phase 8.
 
 ## The owner's choices
 
-Eight, in [part 7](20-the-ground/07-risks-measures-choices.md) with a picture in words for each. The ones that shape the work:
+Eleven, in [part 7](20-the-ground/07-risks-measures-choices.md) with a picture in words for each. The ones that shape the work:
 
 1. **More kinds?** Recommended: ice and clinker, nothing else.
 2. **Sorting by the land's shape** in place of round patches. Recommended: yes.
 3. **How dark wet ground goes.** Recommended: by kind, earth and sand to about half, rock hardly. Pictures would help: three kinds, dry, damp, soaked.
 4. **Where it comes.** Recommended: the two steps that give time back into "Speed"; the look into "The land" once the mountains' layout is merged; gloss
    after the new light; the rest with the weather.
+5. **How dirty the gate may get.** Recommended: as today, and alive with the weather, under a ceiling of one metre; its chevrons, glyphs and the inside of
+   its ring always clean. Pictures would help: the gate dry, after rain, after a dry week, in snow.
 
 And three where a wish of 2026-12-23 meets a rule: ropy lava's folds against the no to marbled patterns (recommended: no folds); a painted floor of moss
 against "no grass painted on bare ground" (recommended: yes, as the ground's skin); "little details, animations" against "no small debris near"
@@ -66,14 +74,17 @@ against "no grass painted on bare ground" (recommended: yes, as the ground's ski
 6. **G6. Gloss and the wet answer**, after the new light.
 7. **G7. Ice, then clinker.**
 8. **G8 and G9, with the weather**: the five amounts taken; cold and drought.
+9. **G14 to G17, what stands on it and what crosses it**: one rule for every thing, sides and causes, its dirt with the weather, puffs and muddy boots.
 
 ## What it changes for other plans
 
 - **[The weather](../RUST_WEATHER_PLAN.md)**: its part 05 names the five amounts and takes its drying and drinking numbers from the kinds' cards; its part 08
   and its phase 8 leave how the ground looks wet, puddled and frozen to this plan and keep what stands, the snow, the rivers and the steps. Mended on 2026-12-23.
+- **The weather's wet and snow on what stands** (its part 08) stay the weather's: what falls on a thing. What comes up from the ground onto it (splash,
+  dust, drifts at a foot) is this plan's part 8; its part 08 says so.
 - **[The new light](15-the-new-light.md)**: nothing; G6 waits for its p7-03a.
 - **[Better land](08-better-land.md)**, item 10 "new kinds of ground": answered here ([part 5](20-the-ground/05-biome-by-biome.md)); item 12 "things that
-  last" keeps the prints.
+  last" keeps the prints, and [part 8](20-the-ground/08-what-stands-and-what-crosses.md) says what they take of the ground.
 - **[The land up close, 16](../land-up-close-plan/16-the-ground-in-relief.md)**: its waiting phase 6 (a finer size) is G10 here, and first dropped.
 - **Every world's land**: untouched; no height, river or gate moves. Which kind lies where changes.
 - **The 2D game**: untouched.

@@ -35,18 +35,31 @@ Some 29 to 44 hours. G1 to G5 and G7 ask nothing of the weather or the new light
 Some 8 to 12 hours, which are not all new: they are the ground's share of the weather's own phase 8, "what lies, drawn"
 ([its phases](../../rust-weather-plan/12-phases.md)), which keeps what stands (trees, the gate, the jumper), the snow, the rivers and lakes and the steps.
 
+## What stands on it, and what crosses it
+
+[Part 8](08-what-stands-and-what-crosses.md). One rule for every thing: it says what it is, the ground and the weather say what lies on it.
+
+| Step | What it brings | What a player sees | Done when | Cost in a frame (a guess) | Hours |
+|---|---|---|---|---|---|
+| **G14. One rule for every thing** | A surface's card; the gate's, the DHD's and the rocks' three pieces of rule made one, today's look held; trunks and bushes given a foot; the foot's colour read from the ground under it | A trunk no longer cut off at the ground; the gate's foot the colour of the patch it stands in | The gate, the DHD and a rock within a step of 255 of today's on even ground; a trunk pictured before and after; the same mean near and far | Under 0.05 ms | 4 to 6 |
+| **G15. Sides and causes** | The splash band by the ground's kind and the climate's rain; damp and its salt line where the ground stays wet; moss on the damp side; sand, snow and litter gathered at a lee foot, in the ground's paint. **After G5** | Stone and trunks splashed over bare earth and clean over gravel; moss on one side of a wood's trunks | Pictured in a wet, a dry and a cold cover; no line, no bands one over the other | None near | 4 to 6 |
+| **G16. Its dirt with the weather** | Fresh splash and its drying; dust that gathers and washes off; the foot wet with its ground; snow against a foot and melted round a trunk. **After G8** | The owner's "muddy windy dirt ground would make the gate dirtier at its base": after rain it is, and a dry week later it is dusty | A shower and a dry week followed at the gate in one open copy; nothing from the ground above a metre on it | Within G6's | 3 to 5 |
+| **G17. What crosses it** | Puffs and splashes at a step, by the ground and its state; the walker's and the jumper's dirt from where they stand. **After G3** | Dust at one's heels in a desert, a splash in a puddle, muddy boots | Pictured on dust, in standing water and in snow; nothing on firm damp ground; timed | Under 0.1 ms | 3 to 4 |
+
+Some 14 to 21 hours. G14 leans on nothing else of this plan.
+
 ## Waiting
 
 | Step | What it is | Why it waits |
 |---|---|---|
 | **G10. A finer size near** | A fourth size, grains under a boot ([land 16](../../land-up-close-plan/16-the-ground-in-relief.md), its phase 6) | It only costs; first dropped. After G2, if time is left |
-| **G11. Prints and tracks** | A boot's and a ship's marks, by each kind's card | The owner placed it after the game is finished ([better land, 12](../08-better-land.md)) |
+| **G11. Prints and tracks** | A boot's and a ship's marks, by each kind's card, as dents in the ground's relief ([part 8](08-what-stands-and-what-crosses.md) says what they take and what must be saved) | The owner placed it after the game is finished ([better land, 12](../08-better-land.md)) |
 | **G12. The ground kept to 1 km** | Two or three rings more | Speed alone, some 40 MB a ring; only if G1 shows the band past 130 m is where the time goes |
 | **G13. What a flood leaves** | Silt, one amount more | With floods, the water's work |
 
 ## What is dropped if it does not pay
 
-In this order, by [part 4](04-the-design.md), section 8: G10; rain's rings; gloss on damp ground past the nearest rings; standing water past them. What costs
+In this order, by [part 4](04-the-design.md), section 9: G10; rain's rings; gloss on damp ground past the nearest rings; standing water past them. Of what stands on it: what the wind heaps at a foot, then the puffs at a step, then the dirt on the walker and the ship. What costs
 no time in a frame (G3, G4, G5, G7) is kept whatever G1 finds.
 
 ## Where it comes: a proposal
@@ -58,4 +71,6 @@ The order is the owner's. This is what the steps lean on:
 | G1, G2 | The land's passes, which the speed work is in now: one writer at a time in those files | **In "Speed"**, as its next piece on the land |
 | G3, G4, G5, G7 | The land's layout, which the mountains' work moves today: G5 reads its hollows and rises, so it follows it and does nothing twice | **In "The land"**, once the mountains' layout is merged; or in "Ready to play" |
 | G6 | The new light's p7-03a | **After "The new light"** |
+| G14, G15, G17 | The rings; G15 on G5, G17 on G3 | **With the look**, in "The land" or "Ready to play"; G14 can come alone, early |
+| G16 | G8 | **With the weather** |
 | G8, G9 | The weather's 3b | **With the weather**, after "Finishing the game", in place of the ground's share of its phase 8 |
