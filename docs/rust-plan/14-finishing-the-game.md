@@ -19,7 +19,7 @@ One phase, one session: phases of different sessions go on side by side, those o
 
 | Phase | What it holds | Written in | Whose |
 |---|---|---|---|
-| 1. The land | One flow of detail from space to one's feet, ending with the owner's walk; its last details: the snow's ridges, mountains at every size, small stones, moss and soil round the rocks | [13](13-one-flow-from-space.md); [06](06-the-phases.md), 9b and 9c's item x | Game - Rust conversion |
+| 1. The land | One flow of detail from space to one's feet; where mountains stand, the planet's layout; then the owner's walk; its last details: the snow's ridges, mountains at every size, small stones, moss and soil round the rocks | [13](13-one-flow-from-space.md); [18](18-where-mountains-stand.md), steps 1 to 4; [06](06-the-phases.md), 9b and 9c's item x | Game - Rust conversion |
 | 2. Plants and stones | Each world its own kinds, a family at a time; the old models out; the wind in them | [PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md) | World - Plant generator |
 | 3. Through the gate | A ride as long as the loading; woods and plants there as one steps out | [06](06-the-phases.md), 9c's items v and w | Game - Rust conversion |
 | 4. The jumper | The HUD's nine mends, then flying better: the outside camera, the feel of speed, the arrival, the displays, marks on the land | [12](12-the-jumpers-hud.md), its polish; [16](16-flying-better.md) | UI - Jumper HUD |
@@ -37,11 +37,12 @@ Work with no end is no phase: it has a session that stays, and a page of the ove
 
 - **Bugs**: Debug - Tickets, from the page Issues. Each session closes the tickets it mended ([WORKFLOW](../WORKFLOW.md), 8). A failing test is a ticket too. Until 2026-12-23 this was phase 5, "Bugs": its first and
   third steps are that page now; its two with an end, what the earlier phases left over and the older mended bugs looked at (the owner, that day, asked whether to do it then: "Not now"), are in Ready to play.
-- **Merging**: Tool - Merging. **What to look into or plan next**: Doc - Research and plans. A plan it writes comes in here once the owner agrees to it, never before (how mountains are placed, [18](18-where-mountains-stand.md), was agreed on 2026-12-23: its place here is still to be said).
+- **Merging**: Tool - Merging. **What to look into or plan next**: Doc - Research and plans. A plan it writes comes in here once the owner agrees to it, never before.
 
 ## Why in this order
 
 - **The land is one phase**: "Space to the ground" had only the owner's walk left, and the last details are the same session's, on the same ground, to be walked over at once.
+- **The mountains' layout comes before the walk** (the owner, 2026-12-23: "Yes, before my walk"): it moves every world's land, so a walk before it would be to do again. The inside of a range (steps 5 to 7 of 18) is agreed too; when, the owner says after the walk.
 - **The jumper and the browser came in on 2026-12-23**, the day the owner agreed to the first ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one") and said what the second is for ("The browser version should replace completely the Play in 3D from the current rebuild branch").
 - **Speed stays a phase**, though its session stays too: its steps have an end, the views over their budget. What the light, the suns and the added plants cost is measured again with the quality levels.
 - **Quality levels, DLSS and the installer come late**: the light, the suns and the added grass and stones change what a frame costs, so levels set before them would be set again.
