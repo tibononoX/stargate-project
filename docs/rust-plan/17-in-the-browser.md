@@ -6,6 +6,8 @@ Then, of what would make it fast ([part 5](17-in-the-browser/05-what-makes-it-fa
 
 And of how it takes its place, the same day: **"The two can cohabit for a while actually, since some tools relies on Play 3D, the old webgl play 3d wouldn't be playable tho"**. So the switch is the address turned to the new game; the old one's code stays for the tools that use it, and can no longer be played.
 
+Then, of how far it is: **"I made the repo private and it's okay if player loses stuff. No need for test site, the rebuild branch IS the test site"**. So no address of its own beside the old game first: on `rebuild` it takes Play in 3D's address at once, and what the Rust game has not yet (clouds) holds nothing back.
+
 So one game, two ways to play it: `desk.exe` on a computer, and the same code in a page of the site, in Chromium, by WebGPU. The web's own 3D game is no longer played once the page is as good; its code goes later, with the tools that need it. The 2D game stays, apart, as it is.
 
 | Part | What it holds |
@@ -21,7 +23,7 @@ So are our own trials of it: held to half of the threads, after all else on the 
 
 ## The phases
 
-The first five are what makes it fast, one after the other, the greatest gain first; hours are guesses. **Asked of the owner first all the same**: anything to install (phase 3), anything put on the site (7), Play in 3D's code removed (8).
+The first five are what makes it fast, one after the other, the greatest gain first; hours are guesses. **Asked of the owner first all the same**: anything to install (phase 3), the push that puts it on the site (7), Play in 3D's code removed (8).
 
 | | Phase | Ends when | Time | Where it stands |
 |---|---|---|---|---|
@@ -31,7 +33,7 @@ The first five are what makes it fast, one after the other, the greatest gain fi
 | 4 | **A world made once**: what was made of it kept in the browser, or fetched ready made for the gates one starts from; the download compressed | a world starts no slower than in Play in 3D | 4 to 7 h | **Begun** on 2026-12-23: what was made of a world is kept in the browser's own files, written on the branch `claude/browser-threads`, to be built. Then: the gates one starts from, ready made; the download compressed |
 | 5 | **Its frames**: what the figures say the page pays that the desktop does not; the card's work on a thread of its own if they ask for it; quality levels for weaker machines | as many frames a second as Play in 3D in the same views | 5 to 10 h | Not begun; 91 a second by world 3000's gate once loaded ([part 1](17-in-the-browser/01-where-it-stands.md)). First to do: the sums WebAssembly has no instruction for, some 18 % of the page's time |
 | 6 | **Played as a page** (Esc and the mouse, keys the browser keeps for itself, full screen, pads, sound, a lost card) | a whole trip, gate and jumper, with nothing the browser takes away | 4 to 6 h | |
-| 7 | **On the test site**, beside Play in 3D, for admins ([part 4](17-in-the-browser/04-serving-and-keeping-it-alive.md)) | the owner plays it there | 3 to 5 h | |
-| 8 | **In Play in 3D's place** ([part 3](17-in-the-browser/03-replacing-play-in-3d.md)): the address turned; the old game no longer playable, its code kept for the tools that use it (the owner, 2026-12-23) | whoever opens Play in 3D gets the new game, and the five tools still work | 1 to 3 h; the old code removed later, 3 to 5 h | |
+| 7 | **In Play in 3D's place, on `rebuild`** ([part 4](17-in-the-browser/04-serving-and-keeping-it-alive.md), [part 3](17-in-the-browser/03-replacing-play-in-3d.md)): the address turned; the old game no longer playable, its code kept for the tools that use it (the owner, 2026-12-23) | whoever opens Play in 3D on the test site gets the new game, and the five tools still work | 3 to 6 h | **Begun** on 2026-12-23: the site's side. The push itself waits for the owner's word |
+| 8 | **The old game's code removed**, with the tools that need it | nothing of the web's 3D game is left but what the owner keeps | 3 to 5 h | Later, when the owner says |
 
-Phase 8 was to wait for "Finishing the game" ([14](14-finishing-the-game.md)) as well: until then the land, the plants and the light still change. With the old code kept beside it, it no longer has to: when, is the owner's to say. Phase 5's figures move with that plan, so its last tuning comes late.
+Taking Play in 3D's place no longer waits for "Finishing the game" ([14](14-finishing-the-game.md)); until that is done the land, the plants and the light still change, so phase 5's last tuning comes late.

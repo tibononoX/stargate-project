@@ -82,13 +82,16 @@ describe('security headers', () => {
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 
-  it("lets no page be in a frame but Play in 3D's worlds, in this site's own pages", async () => {
+  it('lets no page be in a frame, and WebAssembly run in the 3D game alone, which shares its memory with its threads', async () => {
     for (const path of ['/', '/play', '/viewer', '/tools/sound', '/tools', '/tools/cameras', '/api/health']) expect((await request(app()).get(path)).headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
     const { headers } = await request(app()).get('/tools/camera?seed=1700000107');
-    const csp = headers['content-security-policy']!;
-    expect(csp).toContain("frame-ancestors 'self'");
-    expect(csp.replace("frame-ancestors 'self'", "frame-ancestors 'none'")).toBe((await request(app()).get('/play')).headers['content-security-policy']);
-    expect(headers['x-frame-options']).toBe('SAMEORIGIN');
+    const { headers: code } = await request(app()).get('/assets/tools/galaxy/hand.js');
+    const { headers: game } = await request(app()).get('/play');
+    for (const h of [headers, code]) {
+      expect(h['content-security-policy']).toBe(game['content-security-policy']!.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"));
+      expect([h['cross-origin-opener-policy'], h['cross-origin-embedder-policy']]).toEqual(['same-origin', 'require-corp']);
+    }
+    expect(game['cross-origin-embedder-policy']).toBeUndefined();
   });
 });
 

@@ -6,9 +6,6 @@ import { api } from '../lib/api.ts';
 import { navigate } from '../lib/router.ts';
 import { AuthFrame } from './AuthPages.tsx';
 
-/** The project's source code, public. */
-export const SOURCE_URL = 'https://github.com/tibononoX/stargate-project';
-
 const CC_BY_SA_3 = 'https://creativecommons.org/licenses/by-sa/3.0/';
 const CC_BY_NC_SA_4 = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
 const OFL = 'https://openfontlicense.org/';
@@ -63,8 +60,7 @@ export function LegalPage() {
             page): it will be removed.
           </p>
           <p>
-            The website's own code (its server, its game logic, its landscapes, sky and weather) is the author's own work. Its
-            source is public on <External href={SOURCE_URL}>GitHub</External>.
+            The website's own code (its server, its game logic, its landscapes, sky and weather) is the author's own work.
           </p>
         </section>
 
@@ -234,14 +230,13 @@ export function LegalPage() {
         <section id="contact">
           <h2>Contact</h2>
           <p>
-            For any question, rights request or concern, write to the author
             {email ? (
               <>
-                {' '}
-                at <a href={`mailto:${email}`}>{email}</a> (best for anything about your account or your data), or
+                For any question, rights request or concern, write to the author at <a href={`mailto:${email}`}>{email}</a>.
               </>
-            ) : null}{' '}
-            through the project&apos;s <External href={SOURCE_URL}>GitHub page</External>.
+            ) : (
+              <>For any question, rights request or concern: the address to write to is not given here yet.</>
+            )}
           </p>
         </section>
 

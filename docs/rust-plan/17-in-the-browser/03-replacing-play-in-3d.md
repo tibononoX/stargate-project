@@ -30,7 +30,7 @@ The server's rule for that address (its pages in a frame, for the wormhole) goes
 
 ## When it may take its place
 
-Play in 3D stays on the test site until all of this is so, each measured on the owner's computer:
+**At once, on the test site** (the owner, 2026-12-23: "it's okay if player loses stuff. No need for test site, the rebuild branch IS the test site"). What was to be so before is what is worked on after, each measured on the owner's computer:
 
 1. **As smooth**: no fewer frames a second than Play in 3D in the same views, both measured in the same browser, one after the other (not measured yet).
 2. **As quick to start**: no longer than Play in 3D's own, 49 s the first time and 12.7 s after on world 3000 (part [05](../05-fast-and-sound.md), from before the conversion: to be measured again).
@@ -52,7 +52,7 @@ Read from the words of both games' menus and panels, and from the Rust game's ow
 | Any world by its number, typed in a panel | By the page's address (`?world=…`); in the game, by the address book and the DHD | to say |
 | Tuners in the game: how the person moves, how the jumper flies, saved as the game's defaults | Not in the game; whether the Ascended Editor has the like is to be looked at | to say |
 
-So far, clouds are the one thing a player would miss at once: either the page takes its place after the weather, or without clouds till then.
+So far, clouds are the one thing a player would miss at once: the page takes its place without them till the weather comes (the owner, 2026-12-23).
 
 ## For the owner to say, not needed to begin
 

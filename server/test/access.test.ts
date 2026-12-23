@@ -1,8 +1,11 @@
 // Who may do what (access.ts): players, admins (role 'admin', given by the super admin in the game) and the super
 // admin (SUPER_ADMIN).
 import { once } from 'node:events';
+import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import path from 'node:path';
+import { brotliCompressSync } from 'node:zlib';
 import argon2 from 'argon2';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -272,6 +275,33 @@ describe('the tools (the hub, the viewer, the galaxy explorer, /tools)', () => {
     expect((await admin.agent.get(CODE)).status).toBe(404);
     await boss.agent.post('/api/auth/logout');
     expect((await boss.agent.get('/')).status).toBe(302);
+  });
+
+  it('give Stargate Galaxy its own page and its files, compressed as they were built, to admins alone', async () => {
+    const { app, player, admin } = await withWeb();
+    const folder = path.join(web.dir, 'assets/tools/galaxy');
+    // (Not built with the site: the web app's page, which says so.)
+    expect((await admin.agent.get('/tools/camera')).text).not.toContain('the galaxy');
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'index.html'), '<p>the galaxy</p>');
+    fs.writeFileSync(path.join(folder, 'hand.js'), 'one of its threads');
+    fs.writeFileSync(path.join(folder, 'site_bg.wasm'), 'the game');
+    fs.writeFileSync(path.join(folder, 'site_bg.wasm.br'), brotliCompressSync('the game'));
+    const page = await admin.agent.get('/tools/camera?seed=3000');
+    expect([page.status, page.text, page.headers['cache-control']]).toEqual([200, '<p>the galaxy</p>', 'no-cache']);
+    const FILE = '/assets/tools/galaxy/site_bg.wasm';
+    const small = await admin.agent.get(FILE).set('Accept-Encoding', 'gzip, br');
+    expect([small.status, small.headers['content-encoding'], small.headers['content-type'], small.headers['cache-control']]).toEqual([200, 'br', 'application/wasm', 'private, no-cache']);
+    const whole = await admin.agent.get(FILE).set('Accept-Encoding', 'gzip');
+    expect([whole.headers['content-encoding'], whole.headers['content-type'], whole.headers['content-length']]).toEqual([undefined, 'application/wasm', '8']);
+    expect((await admin.agent.get('/assets/tools/galaxy/hand.js')).text).toBe('one of its threads');
+    for (const visitor of [request(app), player.agent]) {
+      expect((await visitor.get('/tools/camera')).headers.location).toBe('/play');
+      expect((await visitor.get(FILE).set('Accept-Encoding', 'br')).status).toBe(404);
+    }
+    // (From another site, its cookie held back: the web app's page, which asks again.)
+    const from = await request(app).get('/tools/camera').set('Sec-Fetch-Site', 'cross-site');
+    expect([from.status, from.text.includes('the galaxy')]).toEqual([200, false]);
   });
 
   it("give the page, which holds no tool, to someone following a link from another site: the browser keeps the session's cookie back", async () => {
