@@ -29,7 +29,7 @@ Door sum: `bf88e726`
 
 ## In and out
 
-In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMap`, made. Out: `given::World_`, as `world/rules/world.wgsl` has it (today's 976 bytes, then the Rust's own: its ranges, glaciers, shallows, grass, low cacti, mushrooms, stones, bushes and small plants). Any thread; made once a world.
+In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMap`, made. Out: `given::World_`, as `world/rules/world.wgsl` has it (today's 976 bytes, then the Rust's own: its ranges, their spurs, glaciers, shallows, grass, low cacti, mushrooms, stones, bushes and small plants). Any thread; made once a world.
 
 ## How it is built
 
