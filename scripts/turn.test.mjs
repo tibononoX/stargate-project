@@ -63,8 +63,8 @@ test('a merge of the overview goes before all that wait, timings too, and beside
   expect(['b', 'c', 'd', 'z'].filter((id) => mayStart(all.slice(1), id, 10))).toEqual(['z']);
   expect(mayStart([t('a', 'load', 1, { timing: true, started: 1 }), first], 'z', 10)).toBe(false);
   expect(told(['--who=merging', '--first', '--', 'x']).first).toBe(true);
-  // (What the owner puts before the rest: the worlds' clock at real time, until it is merged.)
-  expect(told(['--who=3d-design', '--first', '--', 'x']).first).toBe(true);
+  // (Who had it for what the owner put before the rest has it no more once that is merged.)
+  expect(() => told(['--who=3d-design', '--first', '--', 'x'])).toThrow();
   expect(() => told(['--who=plants', '--first', '--', 'x'])).toThrow();
   expect(() => told(['--who=merging', '--first', '--timing', '--', 'x'])).toThrow();
 });
