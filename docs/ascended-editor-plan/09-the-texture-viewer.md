@@ -1,7 +1,8 @@
 # 09. The Texture Viewer
 
 **Asked**, the owner, 2026-12-23: "Texture viewer will be needed in the AE too, so I can check each types properly under decent lighting condition, before even thinking of
-implementing it in game". It is step T1 of [the ground's textures](../rust-plan/20-the-ground/09-making-the-textures.md), which says what will be judged in it. **Nothing is built.**
+implementing it in game". It is step T1 of [the ground's textures](../rust-plan/20-the-ground/09-making-the-textures.md), which says what will be judged in it. **Its start was agreed the same day** ("Yes, start it"): Tool - Ascended
+Editor has it. **Nothing is built yet.**
 
 ## What it is
 
