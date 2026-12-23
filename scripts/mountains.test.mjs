@@ -1,0 +1,76 @@
+import { expect, test } from 'vitest';
+import { wayFace } from './mountains/grids.mjs';
+import { among, ROWS } from './mountains/measure.mjs';
+import { belts, fromSea, ground, hollows, latLon, oneWay, peaks, planet, RAD, relief } from './mountains/measures.mjs';
+
+const R = 6371;
+/** A planet's heights every so many degrees, told by latitude and longitude. */
+const globe = (degrees, of) => {
+  const [W, H] = [360 / degrees, 180 / degrees];
+  const g = latLon(W, H, new Float32Array(W * H));
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) g.h[j * W + i] = of(g.lat(j), g.lon(i));
+  return g;
+};
+const square = (n, of) => Float32Array.from({ length: n * n }, (_, c) => of(c % n, Math.floor(c / n)));
+
+test('a belt is as long and as wide as it is, round the date line too', () => {
+  const g = globe(1, (lat, lon) => (Math.abs(lat) < 5 && Math.abs(lon) > 160 ? 1 : 0));
+  const { count, length, width, long } = belts(g.h, g, R);
+  expect(count).toBe(1);
+  expect(length / (40 * RAD * R)).toBeCloseTo(1, 1);
+  expect(width / (10 * RAD * R)).toBeCloseTo(1, 1);
+  expect(long).toBe(1);
+});
+
+test('the sea is as far as it is, and none is counted as land', () => {
+  const g = globe(1, (lat, lon) => (Math.abs(lat) < 20 && Math.abs(lon) < 20 ? 100 : -4000));
+  const far = fromSea(g, R);
+  expect(far[g.W * 90 + 180] / (20 * RAD * R)).toBeCloseTo(1, 1);
+  expect(far[0]).toBe(0);
+  // (Off a flat coast at 100 m, the sea's floor is no relief: a cliff of 100 m, not of 4,100.)
+  expect(Math.max(...relief(g, 1))).toBe(100);
+});
+
+test('slopes face one way on a ramp, every way on a cone', () => {
+  const all = () => true;
+  expect(oneWay(square(35, (x) => 10 * x), 35, 35, 32, all)[0]).toBeCloseTo(1, 6);
+  expect(oneWay(square(36, (x, y) => -Math.hypot(x - 17, y - 17)), 36, 36, 33, all)[0]).toBeLessThan(0.02);
+});
+
+test('a peak stands over the highest pass to higher ground', () => {
+  // Two tops, 900 and 600 m, a pass of 200 m between them: the lower stands 400 m over it.
+  const h = Float32Array.from([0, 0, 0, 0, 0, 0, 900, 200, 600, 0, 0, 0, 0, 0, 0]);
+  expect(peaks(h, 5, 3, 100)).toEqual([{ at: 8, height: 600, over: 400 }]);
+  expect(peaks(h, 5, 3, 401)).toEqual([]);
+});
+
+test('a hollow with no way out is found, an open valley is none', () => {
+  const pit = square(9, (x, y) => (x === 4 && y === 4 ? 40 : 100));
+  expect(hollows(pit, 9, 9)).toEqual({ share: 1 / 81, deep: 60 });
+  expect(hollows(square(9, (x, y) => (y === 4 ? 40 + x : 100)), 9, 9).share).toBe(0);
+});
+
+test('a planet and a window are told whole', () => {
+  // A continent 60 degrees wide at 200 m, a wall of 3,000 m down its middle, 4 degrees across.
+  const g = globe(1, (lat, lon) => (Math.abs(lat) < 40 && Math.abs(lon) < 30 ? (Math.abs(lon) < 2 ? 3000 : 200) : -4000));
+  const p = planet(g, R);
+  expect(p.over).toEqual([p.high, p.high, p.high, p.high, 0]);
+  expect(p.high).toBeCloseTo(4 / 60, 2);
+  expect(p.belts.count).toBe(1);
+  expect(p.belts.length).toBeGreaterThan(3 * p.belts.width);
+  expect(p.plain).toBeGreaterThan(0.8);
+  // (One wall is too few windows of rugged land to say which way its slopes face.)
+  expect(p.windows).toBeLessThan(7);
+  expect(p.oneWay).toBeNaN();
+  expect(ROWS.every(([, of, tell]) => typeof tell(of(p)) === 'string')).toBe(true);
+  const w = ground(square(251, (x, y) => 500 + 300 * Math.cos(x / 5) * Math.cos(y / 5)), 251, 200);
+  expect(w.hollows).toBeGreaterThan(0.2);
+  expect(w.peaks).toBeGreaterThan(5);
+});
+
+test('the middle world, the least and the most; a way goes through one face', () => {
+  expect(among([3, NaN, 1, 2], (v) => `${v}`)).toBe('2 (1 to 3)');
+  expect(among([NaN], String)).toBe('-');
+  expect(wayFace([0, 1, 0])).toEqual([2, 0.5, 0.5]);
+  expect(wayFace([0, 0, -1])[0]).toBe(5);
+});
