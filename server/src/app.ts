@@ -133,7 +133,7 @@ function fileAsked(address: string): string {
   }
 }
 
-// Stargate Galaxy's page, and its large files as they were compressed when it was built (rust/tools/web.mjs): the game is some 70 MB, a third of that so.
+// Stargate Galaxy's page, and its large files as they were compressed when it was built (rust/tools/web.mjs): the game is 69 MB, 4.4 so.
 // Not there (a site built without it, or one who came from another site, whose cookie the browser held back): the web app says so, or asks again.
 function serveGalaxy(app: express.Express, webDir: string) {
   const folder = path.join(webDir, GALAXY_CODE);

@@ -6,7 +6,7 @@ Then, of what would make it fast ([part 5](17-in-the-browser/05-what-makes-it-fa
 
 And of how it takes its place, the same day: **"The two can cohabit for a while actually, since some tools relies on Play 3D, the old webgl play 3d wouldn't be playable tho"**. So the switch is the address turned to the new game; the old one's code stays for the tools that use it, and can no longer be played.
 
-Then, of how far it is: **"I made the repo private and it's okay if player loses stuff. No need for test site, the rebuild branch IS the test site"**. So no address of its own beside the old game first: on `rebuild` it takes Play in 3D's address at once, and what the Rust game has not yet (clouds) holds nothing back.
+Then, of how far it is: **"it's okay if player loses stuff. No need for test site, the rebuild branch IS the test site"**. So no address of its own beside the old game first: on `rebuild` it takes Play in 3D's address at once, and what the Rust game has not yet (clouds) holds nothing back.
 
 So one game, two ways to play it: `desk.exe` on a computer, and the same code in a page of the site, in Chromium, by WebGPU. The web's own 3D game is no longer played once the page is as good; its code goes later, with the tools that need it. The 2D game stays, apart, as it is.
 

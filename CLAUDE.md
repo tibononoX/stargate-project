@@ -79,6 +79,6 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
 ## Branches and the server
 
 - Work goes on `rebuild`, which the owner allows pushing to GitHub. **Never touch `main` unasked**: a push there is built on the VPS to go live, and that build has taken Questline down.
-- **The repository is private** (the owner, 2026-12-23); still, nothing private goes in it (dump data, secrets, emails). The image GitHub makes of the site (`ghcr.io`) can be downloaded by anyone: seen that day.
+- **The repository is public**: nothing private goes in it (dump data, secrets, emails).
 - **Nothing else is built on the VPS.** A push to `rebuild` updates the test site: GitHub builds the image, and the VPS only downloads it, by following the branch
   `rebuild-image`, which GitHub alone writes (docs/rebuild-plan/02, phase 8). Never set that app back to `rebuild`.
