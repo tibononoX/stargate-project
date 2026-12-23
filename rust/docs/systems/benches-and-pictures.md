@@ -50,6 +50,7 @@ A view: [its recipe](../recipes/a-view-of-today.md). The 30 views of phase 9 beg
 
 - How far apart two pictures are is told right: `how far two pictures are apart`.
 - A PNG is written whole: `a picture begins and ends as a PNG does`.
+- A picture shows the hour asked, its world's clock held while all of it is waited for: `a_picture_shows_the_hour_asked_however_long_it_waited`.
 
 ## Why so
 

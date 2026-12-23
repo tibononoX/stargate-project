@@ -25,7 +25,7 @@ Door sum: `fc733ce1`
 
 1. One after another, for each needs the last: the window and the card; the map; the gate's place; the sky and the land; the scene, its programs asked for.
 2. Beside the programs (`Flown::meanwhile`): the squares round the eye, the trees grown, then their tiles and the things' far off. A tile is asked for once its trees are all grown (`Asks::grown`): how high each reaches goes into it.
-3. Once the programs are there, a beat makes as much as is ready (`Haste::Hidden`), not the little it does in play (`Played`): all the jobs' threads at work (`Pool::all_hands`), 64 of the land's pages, 8 baked for afar (`Land::hurried`), and what comes is there at once, not eased in. `Whole`: all of it in the beat, for a picture.
+3. Once the programs are there, a beat makes as much as is ready (`Haste::Hidden`), not the little it does in play (`Played`): all the jobs' threads at work (`Pool::all_hands`), 64 of the land's pages, 8 baked for afar (`Land::hurried`), and what comes is there at once, not eased in, each beat a second for the eye. `Whole`: all of it in the beat, for a picture.
 4. Its loading screen's bar goes by time: each step's part of it is about as long as it takes (`loading::SHARES`), the shaders' step filled as they come (`Programs::come`: how long it has been, of that and what is left by what each program took the last time, `rust/cache/took.txt`; by its text's length where none is known).
 5. It is ready when nothing of `Flown::waited` waits ([`opening.rs`](the-trip-through.md): the one rule of it, each wait by its name) for 30 beats in a row.
 
@@ -40,7 +40,7 @@ Another thing kept: a kind of its own, its name, and `kept` round what makes it.
 - What is kept is what would be made, or is not believed: `what_is_kept_is_believed_only_while_it_is_what_is_made`; a file spoilt is none: `what_is_kept_is_read_back_and_a_spoilt_file_is_not`.
 - A square read back is the square made: `a_square_kept_is_the_square_made`.
 - Hidden, the land comes whole at once, its shadow with it: `a_land_that_nobody_sees_comes_whole_at_once`.
-- A load is no longer than its parts, none of them grown by much: `a_load_holds_to_its_parts`.
+- A load is no longer than its parts, none of them grown by much, and the eye is used to the light, by night too, as its loading screen lifts: `a_load_holds_to_its_parts`.
 
 ## Why so
 
@@ -57,7 +57,7 @@ World 3000 from the click till all is there, the owner's machine with nothing el
 | Nothing kept at all | 57.7 s | 29.6 s |
 
 - **Nothing changed**, 4.4 s: the window and the card 0.5, the maps 0.5, the gate, the sky and the land 0.4, then all beside one another: the trees' models till some 2.5 s, the pieces, tiles, grass and shadow, each done within the last half second.
-- **Shaders changed**: one program's compiling, 22 s (`colour.living.7`: 7 of ours, 15 of the driver's), which nothing divides; it took 7 before 2026-12-22. `--warm` beforehand leaves 4.4.
+- **Shaders changed**: one program's compiling, 22 s (`colour.living.7`: 7 of ours, 15 of the driver's), which nothing divides; it took 7 before 2026-12-22. (Not for F4's tint, which asks for the far land's ground a second time: asked for once, it took as long.) `--warm` beforehand leaves 4.4.
 - The jobs' threads work 29 s in place of 128: a tile of trees is read in 7 ms, made in 57. The first load after the rules changed makes them all: some 10 s.
 - The dev runner's build before it, a file touched: some 6 s.
 

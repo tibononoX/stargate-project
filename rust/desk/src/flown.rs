@@ -152,6 +152,18 @@ fn started((place, at): ([f64; 5], Option<[f64; 6]>), radius: f64) -> At {
     }
 }
 
+/// A world's clock and its eye's, `s` seconds on at its pace: the clock held, a loading screen over it.
+fn goes_on((s, pace): (f64, f64), (held, hidden): (bool, bool), when: &mut When) {
+    // (Held while a picture is waited for too, `settled`: a second a beat of a day some 12 to 60 minutes long, it was hours later by the time all was in,
+    // and the more the longer that took: asked at 22 h, world 3000 was shown the next day till 2026-12-23.)
+    if !held {
+        when.time += s * 1000.0 * pace;
+    }
+    // (Behind a loading screen a second a beat, for the eye, its waves and its lights alone: so quick a load is over before an eye is used to the night,
+    // which then came up from black for three seconds.)
+    when.since = if hidden { s.max(1.0) } else { s };
+}
+
 impl Flown {
     /// Back where the run began (the pause menu's Respawn), by the gate of the world one is on: on foot there, through one's own eyes (as a
     /// run begins, the owner, 2026-12-21); out of the jumper's seat, which stays where it is.
@@ -433,10 +445,7 @@ impl Flown {
             return Ok(false);
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
-        if !self.still {
-            self.when.time += s * 1000.0 * self.pace;
-        }
-        self.when.since = s;
+        goes_on((s, self.pace), (self.still || self.whole, self.settles()), &mut self.when);
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
@@ -535,7 +544,7 @@ impl Flown {
     pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let from = Instant::now();
         pool.all_hands(true);
-        // (Its trees first, grown on the pool's threads: no beat goes by meanwhile, each is a second of its clock here.)
+        // (Its trees first, grown on the pool's threads.)
         while !self.bare && self.forest.waits() && from.elapsed() < LONG {
             self.forest.taken(card, scene);
             std::thread::sleep(Duration::from_millis(1));
