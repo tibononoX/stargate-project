@@ -131,6 +131,9 @@ impl Flown {
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }
         self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
+        if let Some(a) = self.trip.ahead.get_mut(ID) {
+            a.grow(pool);
+        }
         // (Its land made whole aside as soon as it is made, as a ship's is: some 400 MB of the card's, or the tunnel stood still for them.)
         if let Some(a) = self.trip.ahead.ready(ID)
             && let Some((began, took)) = a.whole(card, pool)?

@@ -104,6 +104,7 @@ impl Flown {
         }
         // (Or its pages may soon be wanted, `beside.rs`. What it lacks made on a job's thread, then put in its place: no frame of 66 ms.)
         for a in o.ahead.all_mut().filter(|a| a.wants_whole) {
+            a.grow(pool);
             if let Some((began, took)) = a.whole(card, pool)? {
                 self.parts.push((&crate::ahead::WHOLE, began, took));
             }
@@ -155,7 +156,7 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let Ahead { id, world, mut over, scene: mut next, .. } = ahead;
+        let Ahead { id, world, mut over, scene: mut next, forest, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
         over.land.whole_room();
@@ -206,8 +207,8 @@ impl Flown {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());
         }
-        let place = self.over.place().clone();
-        self.forest = crate::forest::Forest::new(&place, pool);
+        // (Its woods as far as they were grown ahead: `Ahead::grow`.)
+        self.forest = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
         self.walking.anew();
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();

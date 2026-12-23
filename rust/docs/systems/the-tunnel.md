@@ -42,7 +42,7 @@ What one sees on a trip through the gate: today's trip moment by moment (the fla
 - `draw/shaders/pass/tripWhite.wgsl`
 - `desk/src/tunnelled.rs`
 
-**Door**: `sim::trip`: `Trip` (`new`, `expect`, `ready`, `step`, `view`, `state`, `over`), `View`, `WORMHOLE`, `seed_of`, `bands_of`; `sim::trip::told`: `Room`, `draw`, `white`, `tube`, `Step`, `Drawn`; `rules::galaxy::Galaxy::wormhole_way`; `draw::trip`: `put`, `Onto`, `Shape`, `Scene::trip_put`, `trip_has`, `trip_begun`, `trip_ways`, `trip_walled`, `trip_left`, `trip_drawn`, `trip_covers`, `trip_white`; `desk::tunnelled`: `Tunnelled` (`new`, `between`, `ready`, `begin`, `beat`), `Shows`.
+**Door**: `sim::trip`: `Trip` (`new`, `expect`, `ready`, `step`, `view`, `state`, `over`), `View`, `WORMHOLE`, `seed_of`, `bands_of`; `sim::trip::told`: `Room`, `draw`, `white`, `tube`, `Step`, `Drawn`; `rules::galaxy::Galaxy::wormhole_way`; `draw::trip`: `put`, `Onto`, `Shape`, `Scene::trip_put`, `Scene::trip_from` (taken over by the scene of the world there, with no seam), `trip_has`, `trip_begun`, `trip_ways`, `trip_walled`, `trip_left`, `trip_drawn`, `trip_covers`, `trip_white`; `desk::tunnelled`: `Tunnelled` (`new`, `between`, `ready`, `begin`, `beat`), `Shows`.
 
 Door sum: `17180411`
 
