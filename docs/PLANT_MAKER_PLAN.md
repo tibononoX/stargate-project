@@ -48,7 +48,7 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [17](plant-maker-plan/17-small-plants-as-built.md) | **Small plants, as built**: the thirty-six forms, a world's 22 by nine places and the parts they take, how many stand where; what differs from part 10; found on the way (the leaf tint laid twice, the reed beds, the seed heads) | 49 |
 | [18](plant-maker-plan/18-climbers-as-built.md) | **Vines and lianas, as built** (slice 8): the nine forms, which trees have them and how each tree carries its own share; what differs from part 11 (no overlay, no laden runs, the ball counts them); what is not done | 57 |
 | [19](plant-maker-plan/19-what-is-left.md) | **What is left on the ground** (p3-11 of "Finishing the game"): old stumps, driftwood of a world's own trees, uprooted mounds, six ways termites build; what is real, what is ours | 27 |
-| [20](plant-maker-plan/20-every-plant-up-close.md) | **Every plant looked at up close** (p3-10): what was wrong at one or two paces and what it is now, what is good as it is, what is seen and not mended |
+| [20](plant-maker-plan/20-every-plant-up-close.md) | **Every plant looked at up close** (p3-10): what was wrong at one or two paces and what it is now, what is good as it is, what was seen on the way |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 
