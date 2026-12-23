@@ -52,7 +52,7 @@ bump, no notch) (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each 
 brackets; the nose unmarked) is a way at infinity (level part grown by `(R + h)/R`); figures written on the stack (`Words`); 771 px a radian.
 
 **In flight** (`hud_flight.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the heading and the
-figures; ticks every 10° from north. Its track on the land, a line every 15 s, was taken off (the owner, 2026-12-23): what is ahead is for a display to say.
+figures; ticks every 10° from north. On the glass alone: while the level is behind the sill (its nose high) the heading is told between the sill's two tabs. Its track on the land, a line every 15 s, was taken off (the owner, 2026-12-23): what is ahead is for a display to say.
 
 **In hover** (`hud_relief.rs`, `hud_stands.rs`, `hud_holo.rs`, `hud_solids.rs`, laid by `hud_modes.rs`; in full, part 12's phase 3): the ground within
 25 to 400 m by the radio height (five times it; shown eased to it, `Kept::zoomed`) is read on a grid fixed to the land, 8 cells to the half side, 32 points a frame nearest first, as far as
@@ -74,6 +74,7 @@ The hologram's picture (`holo.rs`, a pass of its own before the frame, as the su
 by their pictures (`holocards`: a square turned to the eye, its picture the nearest of the 12 x 12, lit by its surface), laid as a mark, four pixels read.
 The displays' solids (`solids.rs`, a pass of its own before the frame too, only while one shows any): a form's faces and edges lit by where they are turned (`solid`), a mesh laid on heights kept on the
 card (`solidLand`), the world's own land on a ball (`solidWorld`), all behind a line of light that forms them; a corner of their picture is a mark of its own kind, as the hologram's is.
+A display's pane is darker over land than over sky, asked of the depth at 96 places of it: 2.3 times, up to 3.7 where that land is as bright as snow or a moon's dust by day (`hud::over_land`, by the light the land sends up).
 
 ## What is modular
 
@@ -89,8 +90,9 @@ drawn by `hud_solids::stands` as a solid of its form.
   `every_renderer_asks_the_sight`; a path's pieces meet, `a_line_s_corners_are_mitred_so_its_pieces_meet`; each letter is drawn,
   `every_letter_asked_is_drawn`.
 - Sat in, powered, it is laid in hover, flight and space, none with its power off: `it_shows_from_the_pilot_s_seat_in_each_mode`.
-- The horizon is the level, `the_horizon_is_the_level`, run into the glass, `the_horizon_runs_into_the_glass_at_any_bank`; a heading from north toward
+- The horizon is the level, `the_horizon_is_the_level`, run into the glass, `the_horizon_runs_into_the_glass_at_any_bank`, and never off it, `the_horizon_keeps_to_the_glass`; a heading from north toward
   east, `a_heading_is_from_north_toward_east`, `north_leans_to_the_pole_and_east_is_to_its_right`.
+- A pane is darker over bright land alone, `a_pane_is_darker_over_bright_land_alone`.
 - The relief's points are read once, nearest first, `a_point_is_read_once_nearest_first`; over 15° is too steep, `a_slope_over_fifteen_degrees_is_too_steep`;
   what stands in its room refuses it, `what_stands_in_its_room_refuses_it`, as do the sea and a slope, said once all is told,
   `it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit`; the jumper is as big as it is, `the_jumper_is_as_big_as_it_is_against_what_stands`; green where it fits, `landable_ground_is_where_nothing_stands_in_the_jumper_s_room`.

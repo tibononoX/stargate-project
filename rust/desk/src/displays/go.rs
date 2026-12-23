@@ -38,6 +38,8 @@ const SHUT: f64 = 0.45;
 /// The key held on a mark of one's own: let go within the first, s, it picks it; held for the second, it takes it off.
 const TAPPED: f64 = 0.2;
 const TAKES: f64 = 0.7;
+/// What is picked is come to within so far of it, m: of a mark; of a place of the land, whose middle is a summit's or a mouth's.
+const COME: P2 = [60.0, 300.0];
 /// A place in small: how far it is from its middle to its edge, m, at the least and at the most; what is seen of a mark's.
 const PLACE: P2 = [1_200.0, 14_000.0];
 const MARKED: f64 = 1_400.0;
@@ -113,6 +115,9 @@ pub struct State {
     /// How long ago it was picked, and whether the list is to go for it, s.
     since: f64,
     shut: bool,
+    /// Whether the jumper has been far from what is picked; where what it came to is, let go `since` s ago.
+    away: bool,
+    came: Option<V3>,
     pub marks: Vec<Mark>,
     /// How long ago the last was made, s.
     marked: f64,
@@ -144,6 +149,8 @@ impl Default for State {
             picked: None,
             since: 9.0,
             shut: false,
+            away: false,
+            came: None,
             marks: Vec::new(),
             marked: 9.0,
             taking: None,
@@ -227,6 +234,7 @@ impl State {
     /// What is in hand picked: marked on the glass from now on; or let go, if it was.
     pub fn pick(&mut self) {
         let Some(r) = self.rows.get(self.sel) else { return };
+        (self.away, self.came) = (false, None);
         if self.picked == Some(r.of) {
             self.picked = None;
         } else {
@@ -429,6 +437,24 @@ impl State {
             destination(p, n.here, at, (name.as_str(), radius));
         }
     }
+    /// What is picked let go once the jumper has come to it. (The gate has its own mark; a body's world, come to, has a list of its own.)
+    pub fn comes(&mut self, n: &Near<'_>) {
+        let within = match self.picked {
+            Some(Of::Mark(_)) => COME[0],
+            Some(Of::Place(_)) => COME[1],
+            _ => return,
+        };
+        if let Some((at, ..)) = self.target(n) {
+            self.come(at, length(n.here.from.way(at)), within);
+        }
+    }
+    /// So far from what is picked now: let go within so far of it, once it has been twice as far, so that one picked beside it stays.
+    fn come(&mut self, at: V3, far: f64, within: f64) {
+        self.away |= far > 2.0 * within;
+        if self.away && far < within {
+            (self.picked, self.came, self.since, self.away) = (None, Some(at), 0.0, false);
+        }
+    }
     /// Where what is picked is now, from the planet's middle, its radius, its name; none for the gate, which has its own mark.
     fn target(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         match self.picked? {
@@ -591,6 +617,26 @@ mod tests {
         (0..9).for_each(|_| drop(s.step(0.1, &d)));
         assert_eq!(s.marks.len(), 1);
         std::fs::remove_dir_all(&folder).expect("its own folder");
+    }
+    /// What is picked is let go as the jumper comes to it, and only once it has been away: one picked beside it stays.
+    #[test]
+    fn what_is_come_to_is_let_go() {
+        let mut s = with(4);
+        s.pick();
+        let picked = s.picked;
+        for far in [30.0, 100.0, 30.0] {
+            s.come([0.0; 3], far, 60.0);
+        }
+        assert_eq!((s.picked, s.came), (picked, None), "never away from it");
+        s.come([1.0, 0.0, 0.0], 130.0, 60.0);
+        s.come([1.0, 0.0, 0.0], 61.0, 60.0);
+        assert_eq!(s.picked, picked);
+        s.come([1.0, 0.0, 0.0], 59.0, 60.0);
+        assert_eq!((s.picked, s.came, s.since), (None, Some([1.0, 0.0, 0.0]), 0.0));
+        // (Picked again there, it stays; and what was come to is told no more.)
+        s.pick();
+        s.come([1.0, 0.0, 0.0], 20.0, 60.0);
+        assert_eq!((s.picked, s.came), (picked, None));
     }
     /// The wheel moves the list, not the row under the cursor: the row in hand goes with it.
     #[test]

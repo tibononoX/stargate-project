@@ -329,7 +329,9 @@ fn named(seen: &[Option<(P2, f64)>], k: usize) -> bool {
     let over = |(j, s): (usize, &Option<(P2, f64)>)| j != k && s.is_some_and(|([a, b], f)| (f, j) < (far, k) && (a - x).abs() < NAMED[0] && (b - y).abs() < NAMED[1]);
     !seen.iter().enumerate().any(over)
 }
-/// One's own marks where they are on the land, and the brackets closing on what was just picked: the list out or not.
+/// What is come to is told so long, s.
+const COME_S: f64 = 0.9;
+/// One's own marks where they are on the land, and the brackets closing on what was just picked, opening from what was come to: the list out or not.
 pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
     let g = n.here.glass;
     let on = |h: &Hand<'_>, at: V3| n.here.from.seen(at).and_then(|e| g.lens.on_window(g.lens.turned(e))).filter(|w| g.seen(*w)).and_then(|w| h.s.point(w));
@@ -362,6 +364,13 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
         && let Some(p) = on(h, at)
     {
         h.brackets(p, mix(34.0, 14.0, soft(s.since / 0.35)), GOLD, 2.0);
+    }
+    // (What was come to: they open from it as it is let go.)
+    if s.since < COME_S
+        && let Some(p) = s.came.and_then(|at| on(h, at))
+    {
+        let k = soft(s.since / COME_S);
+        h.brackets(p, mix(14.0, 46.0, k), GOLD, 2.0 * (1.0 - k));
     }
 }
 

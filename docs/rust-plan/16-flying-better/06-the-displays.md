@@ -89,7 +89,7 @@ The mockup is what the game is held to: its places, its sizes, its words, its co
 | 1 | Quick, and never waited for | **Built**, 2026-12-23 |
 | 2 | A place each | **Built**, 2026-12-23 |
 | 3 | The jumper's own display | **Built**, 2026-12-23 (its solids in light, which 4 and 7 use too) |
-| 4 | One list | **Built**, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; the key that picks one, held on it 0.7 s, takes it off (not tried yet) |
+| 4 | One list | **Built**, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; the key that picks one, held on it 0.7 s, takes it off |
 | 5 | Keys alone | **Built**, 2026-12-23, with their bindings on the Controls page |
 | 6 | The ring | **Built**, 2026-12-23 |
 | 7 | What is under it | **Built**, 2026-12-23: in flight, hovering and in space |
@@ -102,13 +102,25 @@ jumper lay on its own rows (it is seen from farther, and higher, as it needs); w
 
 **Tried harder, and bettered, before they are handed over** (the owner, 2026-12-23, of the pictures beside the mockup's: "Test them more and try to find ways to improved them"): **begun**, that evening. Whatever would change the look that was
 approved is shown to the owner first. The first flight of it: H five times in a second leaves none stuck; a gate picked by the keys in 0.3 s; the mouse alone, the wheel, the icons; the gate dialled and open on its row; night, dawn; paused, its power off and on
-with displays out; the displays' keys changed on the Controls page, then flown with; led by its words to a clear place, down 0.9 m from its middle; two places marked. What it showed wrong, mended (**built, not flown yet**):
+with displays out; the displays' keys changed on the Controls page, then flown with; led by its words to a clear place, down 0.9 m from its middle; two places marked. What it showed wrong, mended, and seen so in the second:
 
 - the hints named a controller's button before a key once the keys were moved ("Press X, Put away", where the key X changes the mode); the ring's named the arrows whatever was bound; the Controls page said "Up" beside "Left Arrow";
 - down where it was led to, it still said "Set down, −0.0 m over the ground": it says that it is down, and the landing is over once it goes up again;
 - over ground that falls away, the hologram's foot hung over the rail's words: it stays where it was, the ground rising in its place;
 - from high up the clear places' numbers lay on one another; the height of the highest ahead lay on the small jumper;
 - the tests now read every word on the glass and fail if two run over one another.
+
+The second and the third, the same night: a mark of one's own taken off by the key held; led down, down, and up again; three windows (1280 by 720, 2560 by 1080, 1920 by 1200); a climb from the gate to space with a display out as the mode
+changed by itself; the list and the small world in space, a mark picked from there; a moon's land by its own sun. What they showed wrong, mended (**not built yet**):
+
+- the names of marks seen one over another lay on one another: the nearest alone is told;
+- nose up, the compass and the heading were drawn on the cabin, under the sill: they keep to the glass, as the mockup has it, and the heading is told between the sill's two tabs while the level is behind the sill;
+- the small jumper's ramp was drawn part open when it is shut (asked for as down to a ground at the hull's own floor, not as shut);
+- over a bare moon's bright dust, words of light were lost: a display's pane is darker there and over snow, as it was everywhere else; CLEAR TO LAND, NO LANDING and what follows them have a faint pane too.
+
+Bettered (**not built yet**): a mark or a place picked lets itself go once the jumper has come to it (60 m, 300 m), its brackets opening from it; one picked beside it stays.
+
+To ask the owner, as they would change what was approved: one's own marks named; the land pointed at while it hovers; a faint shade behind the key hints, hard to read over the sunlit panel.
 
 What the game does otherwise than the mockup, so far:
 

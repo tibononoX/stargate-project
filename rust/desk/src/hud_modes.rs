@@ -93,6 +93,7 @@ impl ByMode {
         let which = land.place.mapped.facts.which;
         shows.go.of(which, &over.light.sky.system.map, &self.places);
         let near = crate::displays::go::Near { here: &here, places: &self.places, which };
+        shows.go.comes(&near);
         let below = self.below((land, over), pilot, (b, gate));
         shows.under.falls = self.path.as_ref().is_some_and(crate::displays::globe::falls);
         shows.lay(painter, seen, told, marks, (&near, &below));

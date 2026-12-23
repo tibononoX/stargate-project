@@ -47,6 +47,7 @@ most. A binding of its own for each too, unset till the player sets it.
 **Where to go** (`go.rs`): the Stargate, one's own marks, the 24 nearest of the land's places, the 32 nearest of the sky's bodies; eight rows shown, faded where there is more; the icons over it
 keep a part of them. No more than three of a kind of place where all is listed (`EACH`), and none whose top is under the sea. The row in hand is large, its fact and its time there, and seen in small: the gate with its chevrons, a world, the land itself there (`heights.rs`, 96 by 96 heights). Picked,
 it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room; the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
+Of marks seen one over another the nearest is named. A mark or a place picked is let go once it is come to (`comes`), its brackets opening from it.
 
 **The jumper** (`ship.rs`): its power, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
@@ -68,11 +69,11 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
 - They are asked by their bindings, whatever these are, `the_displays_are_asked_by_their_bindings`, `a_way_held_goes_on_by_itself`, `the_ring_is_pushed_by_what_turns_it`; what is asked reaches the
   one in hand, `what_is_asked_reaches_the_one_in_hand`.
 - The mockup's points lie where it has them, from either seat, `the_mockup_s_points_lie_where_it_has_them_on_the_glass`.
-- The list holds still and shows the row in hand, no kind of place fills it, `the_row_in_hand_is_always_shown`, `a_kind_of_place_does_not_fill_the_list`, `the_wheel_moves_the_list_under_the_cursor`; a mark is taken off by the key held, not by it pressed, `a_mark_is_taken_off_by_the_key_held`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
+- The list holds still and shows the row in hand, no kind of place fills it, `the_row_in_hand_is_always_shown`, `a_kind_of_place_does_not_fill_the_list`, `the_wheel_moves_the_list_under_the_cursor`; a mark is taken off by the key held, not by it pressed, `a_mark_is_taken_off_by_the_key_held`; what is picked is let go once come to, not beside it, `what_is_come_to_is_let_go`; no mark's name lies on another's, `names_of_marks_do_not_lie_on_one_another`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
 - The ground ahead is met where the way goes, `the_ground_ahead_is_met_where_the_way_goes`; the land pointed at, where the cursor's way meets it, `the_land_is_met_where_the_way_goes`.
 - The clear places are where it may set down, `the_clear_places_are_the_nearest_and_apart`; one is guided to until let go, `one_is_guided_to_until_let_go`.
 - Once down where it was led to, the landing is over, `once_down_the_landing_is_over`.
-- The small jumper lies on none of its rows, however steep, `it_never_lies_on_its_rows`; what marks the world is dimmed where a display is out over it, `what_lies_there_alone_is_dimmed`.
+- The small jumper lies on none of its rows, however steep, `it_never_lies_on_its_rows`; its ramp is shut when it is, `its_ramp_is_shut_when_it_is`; what marks the world is dimmed where a display is out over it, `what_lies_there_alone_is_dimmed`.
 - No frame of them asks for memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; seen from the seat in each mode, `it_shows_from_the_pilot_s_seat_in_each_mode`.
 
 ## Why so
