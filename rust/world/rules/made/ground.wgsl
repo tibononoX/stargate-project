@@ -94,6 +94,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   // (Its borders a pixel wide: how much its margins change across one.)
   let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;
   farCoverWide(field);
+  stonyBy(n.y, steepOver(n.y, high), v_shape.y, fwidth(n.y));
   let growing: f32 = growingWarmth(warm, half_);
   // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
   let above_: f32 = overSea(high - fr.u_land.x, sealess_);
@@ -317,8 +318,8 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   if (gone_ > 0.0) {
     meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);
   }
-  stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5, 0.03), 0.5, fades(px, 190.0)));
-  soil_ = mix(soilOf(tops_, px), 1.0, max(bared_, mudK_));
+  stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, fades(px, 190.0)));
+  soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));
   lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));
   farRoughWide(q);
 }

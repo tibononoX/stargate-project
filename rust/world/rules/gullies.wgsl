@@ -21,6 +21,25 @@ var<private> gullyWay_: vec3f = vec3f(0.0);
 // A slope along the ground alone.
 fn along_(g: vec3f) -> vec3f { return g - dot(g, gullyUp_) * gullyUp_; }
 
+// Four corners' own turns, by a number each from 0 to 1: their cosines and their sines, to a thousandth (two parabolas each: any even spread does).
+struct Turns_ { c: vec4f, s: vec4f }
+fn turnsOf_(h: vec4f) -> Turns_ {
+  let x: vec4f = 1.0 - 2.0 * h;
+  let y: vec4f = abs(x) - 0.5;
+  let s: vec4f = 4.0 * x * (1.0 - abs(x));
+  let c: vec4f = 4.0 * y * (1.0 - abs(y));
+  return Turns_(c * (0.775 + 0.225 * abs(c)), s * (0.775 + 0.225 * abs(s)));
+}
+
+// The same of four angles, in turns, to a hundred-thousandth: half a turn's sine and cosine doubled, all four at once.
+fn turnedBy_(t: vec4f) -> Turns_ {
+  let x: vec4f = t - floor(t + 0.5);
+  let z: vec4f = x * x;
+  let s: vec4f = x * (((-0.559435001 * z + 2.54400022) * z - 5.16740577) * z + 3.14159026);
+  let c: vec4f = ((-1.22193646 * z + 4.04121234) * z - 4.93393131) * z + 0.999993202;
+  return Turns_(1.0 - 2.0 * s * s, 2.0 * s * c);
+}
+
 // One size of them at a place q, the land so steep round it (g, along the ground) and so low among its hills (0 to 1), as a pixel so wide sees them: m over their mean, then their own slope.
 fn gulliesOf(k: i32, q: vec3f, g: vec3f, low: f32, px: f32) -> vec4f {
   let i: i32 = GULLY_LAT_[k];
@@ -34,37 +53,48 @@ fn gulliesOf(k: i32, q: vec3f, g: vec3f, low: f32, px: f32) -> vec4f {
     return vec4f(0.0);
   }
   let m: mat3x3f = R_ALL_[i];
-  let turn: vec3f = 6.2831853 * wide * GULLY_TURNS_ * GULLY_TURNS_ * (m * (cross(gullyUp_, g) / steep));
+  let turn: vec3f = wide * GULLY_TURNS_ * GULLY_TURNS_ * (m * (cross(gullyUp_, g) / steep));
   let p: vec3f = lattices.within[i].xyz + m * q;
   let cell: vec3f = floor(p);
   let c: vec3i = lattices.cell[i].xyz + vec3i(cell);
   let f: vec3f = p - cell;
   let u: vec3f = f * f * (3.0 - 2.0 * f);
   let du: vec3f = 6.0 * f * (1.0 - f);
-  // (The eight corners' turns, mixed: its cosine and its sine, and how each changes along the lattice.)
-  var C: f32 = 0.0;
-  var S: f32 = 0.0;
-  var dC: vec3f = vec3f(0.0);
-  var dS: vec3f = vec3f(0.0);
-  for (var j: i32 = 0; j < 8 + lattices.zero; j++) {
-    let o: vec3i = vec3i(j & 1, (j >> 1u) & 1, j >> 2u);
-    let e: vec3f = vec3f(o);
-    let w: vec3f = 1.0 - e + (2.0 * e - 1.0) * u;
-    let dw: vec3f = (2.0 * e - 1.0) * du * vec3f(w.y * w.z, w.x * w.z, w.x * w.y);
-    let at: vec2f = sinCos_(6.2831853 * one3(c + o, 3110 + k) + dot(f - e, turn));
-    let whole: f32 = w.x * w.y * w.z;
-    C += whole * at.y;
-    S += whole * at.x;
-    dC += dw * at.y;
-    dS += dw * at.x;
-  }
-  dC -= S * turn;
-  dS += C * turn;
-  // (Made one long but where the corners cancel out, where a trough ends or forks.)
-  let L: f32 = sqrt(C * C + S * S);
-  let n: f32 = max(L, 0.4);
-  let cosine: f32 = C / n;
-  let dCos: vec3f = select(dC / n, S * (S * dC - C * dS) / (n * n * n), L > 0.4);
+  // (The eight corners' turns, mixed: its cosine and its sine, and how each changes along the lattice. Each corner's is its own phase, how far the place is from
+  // it along `turn`: the place's part and each axis's are the same for all eight, four sines for them in place of eight, and are turned by as they are mixed.)
+  let o: vec2i = vec2i(0, 1);
+  let near: Turns_ = turnsOf_(vec4f(one3(c, 3110 + k), one3(c + o.xyx, 3110 + k), one3(c + o.xxy, 3110 + k), one3(c + o.xyy, 3110 + k)));
+  let far: Turns_ = turnsOf_(vec4f(one3(c + o.yxx, 3110 + k), one3(c + o.yyx, 3110 + k), one3(c + o.yxy, 3110 + k), one3(c + o.yyy, 3110 + k)));
+  let by: Turns_ = turnedBy_(vec4f(-turn, dot(f, turn)));
+  let xC: vec4f = far.c * by.c.x - far.s * by.s.x - near.c;
+  let xS: vec4f = far.c * by.s.x + far.s * by.c.x - near.s;
+  let aC: vec4f = near.c + u.x * xC;
+  let aS: vec4f = near.s + u.x * xS;
+  let yC: vec2f = aC.yw * by.c.y - aS.yw * by.s.y - aC.xz;
+  let yS: vec2f = aC.yw * by.s.y + aS.yw * by.c.y - aS.xz;
+  let bC: vec2f = aC.xz + u.y * yC;
+  let bS: vec2f = aS.xz + u.y * yS;
+  let xyC: vec2f = xC.xz + u.y * (xC.yw * by.c.y - xS.yw * by.s.y - xC.xz);
+  let xyS: vec2f = xS.xz + u.y * (xC.yw * by.s.y + xS.yw * by.c.y - xS.xz);
+  let mC: vec3f = vec3f(xyC.x, yC.x, bC.x);
+  let mS: vec3f = vec3f(xyS.x, yS.x, bS.x);
+  let hC: vec3f = vec3f(xyC.y, yC.y, bC.y);
+  let hS: vec3f = vec3f(xyS.y, yS.y, bS.y);
+  let zC: vec3f = hC * by.c.z - hS * by.s.z - mC;
+  let zS: vec3f = hC * by.s.z + hS * by.c.z - mS;
+  let vC: vec3f = mC + u.z * zC;
+  let vS: vec3f = mS + u.z * zS;
+  let eC: vec3f = du * vec3f(vC.xy, zC.z);
+  let eS: vec3f = du * vec3f(vS.xy, zS.z);
+  let C: f32 = vC.z * by.c.w - vS.z * by.s.w;
+  let S: f32 = vC.z * by.s.w + vS.z * by.c.w;
+  let dC: vec3f = eC * by.c.w - eS * by.s.w - 6.2831853 * S * turn;
+  let dS: vec3f = eC * by.s.w + eS * by.c.w + 6.2831853 * C * turn;
+  // (Made one long but where the corners cancel out, where a trough ends or forks: there it fades, by one smooth sum, or the finer sizes, which run down
+  // this one's slope, would jump where it changed at once, and the land with them: steps of up to 1.7 m, 2026-12-23.)
+  let n: f32 = 1.0 / sqrt(C * C + S * S + 0.04);
+  let cosine: f32 = C * n;
+  let dCos: vec3f = n * dC - (cosine * n * n) * (C * dC + S * dS);
   // (A trough sharp at its foot, round between: water cuts down, the slope between creeps. Rounder where it is wet and its soil thick.)
   // (And as wide as what looks can hold: a mesh's points either side of a sharp foot drew it as a saw.)
   let foot: f32 = 0.035 + 0.003 * round_ + 100.0 * (px / wide) * (px / wide);

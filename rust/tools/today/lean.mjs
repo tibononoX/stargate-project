@@ -217,6 +217,28 @@ const HIGH = [
   ['      reliefSlopes(v_q, up, px, 3.0 * px, g, g);\n', '      gullyUp_ = d_;\n      reliefSlopes(v_q, up, px, 3.0 * px, g, g);\n'],
   ['    var h: f32 = reliefAt(v_q, vec2f(m_.w', '    gullyUp_ = d_;\n    var h: f32 = reliefAt(v_q, vec2f(m_.w'],
   ['made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends,', 'made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends,'],
+  // (Its covers' borders ragged down to a stride, and stones where soil cannot hold: world/rules/soils.wgsl.)
+  ['uses: kit, made/blocks, made/fire, made/inputs, made/look, made/wetGround, sums, world\n', 'uses: kit, made/blocks, made/fire, made/inputs, made/look, made/wetGround, soils, sums, world\n'],
+  ['0.15 * fine - 0.5), -1.0, 1.0);', '0.15 * fine - 0.5) + raggedAt(q, px), -1.0, 1.0);'],
+  ['  farCoverWide(field);\n', '  farCoverWide(field);\n  stonyBy(n.y, steepOver(n.y, high), v_shape.y, fwidth(n.y));\n'],
+  ['  soil_ = mix(soilOf(tops_, px), 1.0, max(bared_, mudK_));', '  soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));'],
+  ['    gGrav = mix(gGrav, 1.0, bared_ * (1.0 - saltK_));\n    gHum *= 1.0 - bared_;\n', '    gGrav = mix(gGrav, 1.0, max(bared_ * (1.0 - saltK_), stony_));\n    gHum *= 1.0 - max(bared_, stony_);\n'],
+  ['    gCrust *= 1.0 - bared_ * (1.0 - saltK_);\n', '    gCrust *= 1.0 - max(bared_ * (1.0 - saltK_), stony_);\n'],
+  ['  let soil: vec3f = soil0_ * bareTint(', '  stonyBy(n.y, steepOver(n.y, landHigh_), 0.0, farSteepW_);\n  let soil: vec3f = soil0_ * bareTint('],
+  ['cw25_ + cw27_ + cw30_;\n  floor_ = floorShare(stood_ * wooded, bareSoil);', 'cw25_ + cw27_ + cw30_;\n  bareSoil = mix(bareSoil, 1.0, 0.8 * stony_);\n  floor_ = floorShare(stood_ * wooded, bareSoil);'],
+  ['  let bareSoil: f32 = cw3_', '  var bareSoil: f32 = cw3_'],
+  // (And its patches of humus, gravel and crust: one crumbling of their edges for the three.)
+  ['    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91))', '    let gCrumb: f32 = crumbled(v_at.xz, px);\n    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb)'],
+  ['smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92))', 'smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb)'],
+  ['smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93))', 'smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb)'],
+  // (And its ground wet and silted by its water, higher than its shore's edge.)
+  ['    gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));\n', '    gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));\n    let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);\n    gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));\n'],
+  ['clamp(gRainy * gSoaks * (0.20 + (1.0 - 0.20) * gLow)', 'clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow)'],
+  // (Its covers where it has water, though a ring holds its ground: its season's warmth and its wet ground's share are what its water is drawn by; without
+  // them each lake and river within some 100 m of the eye lay under ice, the season's warmth nought, 2026-12-23.)
+  ['  if (ring_ < 0) {\n    finerHere(', '  if (ring_ < 0 || (waterKept() && pieceWater_.x > -1.5)) {\n    finerHere('],
+  // (Its rock's two tones too: each edge of a 190 m noise was a cut line, round patches on every bare height.)
+  ['q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5, 0.03)', 'q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5))'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

@@ -57,7 +57,7 @@ fn main_() {
   if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0) {
     ring_ = ringFor(v_at.xz, kNarrow);
   }
-  if (ring_ < 0) {
+  if (ring_ < 0 || (waterKept() && pieceWater_.x > -1.5)) {
     finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   }
@@ -225,24 +225,27 @@ fn main_() {
     var gCrust: f32 = clamp(cw9_ + cw14_ + 0.4 * cw18_ + 0.4 * cw17_ + 0.3 * cw7_, 0.0, 1.0);
     // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, faded into their mean as a
     // patch gets small on the screen, PATCHES.)
-    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91)), 1.0 - smoothstep(0.271, 0.542, px));
-    gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92)), 1.0 - smoothstep(0.333, 0.667, px));
-    gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93)), 1.0 - smoothstep(0.396, 0.792, px));
+    let gCrumb: f32 = crumbled(v_at.xz, px);
+    gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb), 1.0 - smoothstep(0.271, 0.542, px));
+    gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb), 1.0 - smoothstep(0.333, 0.667, px));
+    gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb), 1.0 - smoothstep(0.396, 0.792, px));
     let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);
     gHum /= gKinds;
     gGrav /= gKinds;
     gCrust /= gKinds;
     // (Its salt's crust, its shores' and its rivers' gravel: nearWaterPaint.ts.)
     gCrust = mix(gCrust, 1.0, saltK_);
-    gGrav = mix(gGrav, 1.0, bared_ * (1.0 - saltK_));
-    gHum *= 1.0 - bared_;
+    gGrav = mix(gGrav, 1.0, max(bared_ * (1.0 - saltK_), stony_));
+    gHum *= 1.0 - max(bared_, stony_);
     gGrav *= 1.0 - saltK_;
-    gCrust *= 1.0 - bared_ * (1.0 - saltK_);
+    gCrust *= 1.0 - max(bared_ * (1.0 - saltK_), stony_);
     let gEarth: f32 = max(0.0, 1.0 - gHum - gGrav - gCrust);
     // (How wet its climate is, by its rain, m a year: the wet look and its mud by it, WET.)
     let gRainy: f32 = smoothstep(1.10, 3.00, own_.y) * (1.0 - gSnow);
     var gMud: f32 = 0.35 * gRainy * (1.0 - gSteep) * (gEarth + gHum);
     gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));
+    let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);
+    gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
     var gA: i32 = 0;
     var gB: i32 = 0;
@@ -419,7 +422,7 @@ fn main_() {
     // the sun on the wettest.)
     let gSoaks: f32 = select(select(select(0.7, 0.4, gA == 3 || gA == 4 || gA == 6 || gA == 8), 0.0, gA == 5), 1.0, gA == 10 || gA == 7 || gA == 1);
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
-    let gWet: f32 = clamp(gRainy * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gA != 10)), 0.0, 1.0) * gKeep;
+    let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gA != 10)), 0.0, 1.0) * gKeep;
     c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);

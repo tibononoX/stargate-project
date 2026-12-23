@@ -9,24 +9,29 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 
 - `world/rules/ground.wgsl`
 - `world/rules/grassSeen.wgsl`
+- `world/rules/soils.wgsl`
+- `world/tests/soils.rs`
 - `world/src/patch/mod.rs`
 - `world/src/patch/read.rs`
 - `world/src/patch/fires.rs`
 - `world/src/patch/held.rs`
 
-**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`.
+**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What it is made of, for its rules and its paint: `raggedAt`, `stonyBy`, `crumbled`, `seepAt` (`soils.wgsl`). What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`.
 
 Door sum: `cfb5ae20`
 
 ## In and out
 
-In: a place as a tile of the trees' lattice and so many cells from its middle; the world's numbers, its map, the map's finest squares round it. Out: m over the tile's level (`level_`: add it in 64 bits); the water's depth (under 0: how far under the ground), its salt, its gravel; °C, m a year; the cover's number (`numbers::covers::COVERS` in that order; `Here` has it by name), how it slopes.
+In: a place as a tile of the trees' lattice and so many cells from its middle; the world's numbers, its map, the map's finest squares round it. Out: m over the tile's level (`level_`: add it in 64 bits); the water's depth (under 0: how far under the ground), its salt, its gravel; °C, m a year; the cover's number (`numbers::covers::COVERS` in that order; `Here` has it by name), how it slopes, how stony it is.
 
 ## How it is built
 
 - All is told from a middle near by, in 64 bits (`Globe::land_from`), then worked out in small steps in 32: the ground holds to under a millimetre anywhere on the planet.
 - `land_from` is for any patch: a tile of trees now, a piece of the land drawn next.
 - What grass makes of the open ground's colour where no blade nor card is drawn (`grassed`, in `grassSeen.wgsl`: the far land and the ground past the grass's cards) is a rule of ours since 2026-12-22, today's moved as it was out of `made/turf`, for [the grass](grass.md)'s maker to make anew.
+- What it is made of goes by what made it (`soils.wgsl`; rust-plan/13, N3 and N6): each cover's border follows the land's own bumps of 47, 13 and 3 m, the wetter
+  cover further along the hollows (they were smooth lines, the land in round patches); loose stones lie where a slope is too steep for soil and not yet rock, none
+  where it lies flat, the same from afar; the patches of humus, gravel and crust crumble at their edges; within 1.8 m over its water the ground is wet and silted.
 - `Reader` holds eight of the map's squares, copied beside one another, for one who reads alone: a thread of the pool, the feet. Where a cover begins is judged by the big forms, not by the bumps underfoot.
 
 ## What is modular
@@ -35,6 +40,7 @@ What more is asked of a place: a field of `Ground_`, filled from what the rules 
 
 ## What must hold
 
+- Steep slopes are stony, gentle ones not, and none in the old look: `steep_slopes_are_stony_and_gentle_ones_are_not`.
 - The ground is today's at 48 places of each kept world: `a_world_s_ground_is_today_s`.
 
 ## Why so
