@@ -99,7 +99,7 @@ fn gulliesOf(k: i32, q: vec3f, g: vec3f, low: f32, px: f32) -> vec4f {
   let steep: f32 = sqrt(dot(g, g));
   // (And where it comes out on low ground that lies nearly flat, its trough's line goes on as a low rise: the fan of what it carried down.)
   let fan: f32 = 1.5 * low * smoothstep(0.015, 0.05, steep) * (1.0 - smoothstep(0.08, 0.15, steep));
-  let much: f32 = world_.gullies_ * spurred_ * (smoothstep(0.05, 0.32, steep) - fan) * (1.0 - lost(px, wide));
+  let much: f32 = world_.gullies_ * spurred_ * (0.35 + 0.65 * calm_) * (smoothstep(0.05, 0.32, steep) - fan) * (1.0 - lost(px, wide));
   gullyWay_ = vec3f(0.0);
   if (much == 0.0) {
     return vec4f(0.0);
@@ -137,20 +137,24 @@ fn gulliesCut_(from_: i32, to_: i32, q: vec3f, low: f32, way: ptr<function, vec3
 
 // Its mountains' spurs and the side valleys between them (the owner, 2026-12-22, of the snow's ridges: "The ridges themselves looks kinda weird in the first
 // place"): their crests are the folds of a smooth noise, single curled lines on a sheet, which never meet nor branch, and no water or ice makes such.
-// Down both sides of each run valleys now, 2.2 km from one to the next: the same waves as the gullies', turned over, so that two sides meet in a sharp
+// Down both sides of each run valleys now, 2.6 km from one to the next: the same waves as the gullies', turned over, so that two sides meet in a sharp
 // ridge and a valley's floor is round, as ice leaves them. As much of the land over its mean as under it. (One size of them alone, and none wider: a way
-// down that turns within a wave's width curls it, and at 5.3 km they stood in petals round each peak and as combs along each range, 2026-12-23; and less than
-// one of them to a cell, whose corners are then near: at one and a half they stood in stars.)
-const SPUR_TURNS_: f32 = 0.95;
+// down that turns within a wave's width curls it, and at 5.3 km they stood in petals round each peak and as combs along each range, 2026-12-23; and well under
+// one of them to a cell, whose corners are then near: at one and a half they stood in stars, and at 0.95 a mesh of 64 m drew half as many teeth again; at 0.6 their sides were smooth domes.)
+const SPUR_TURNS_: f32 = 0.8;
 
 // How much of its gullies the land has there by its spurs: none on a spur's very ridge, where their way down swings from one side to the other within one's
 // width and they stood as thin fins along it, which a mesh drew as a row of teeth.
 var<private> spurred_: f32 = 1.0;
 
+// The same by the mountains' crests, 0 on one's top to 1 (relief.wgsl): there the way down turns over a hundred m or two, and a wave that lies across it is swept
+// into far finer ones, as deep as the wide: rows of teeth along the ridges on any mesh (2026-12-23). A third of their gullies stay there, or no crest had ribs.
+var<private> calm_: f32 = 1.0;
+
 // What they add, m, then their own slope, down the sides of a crest that go down by `down`, not rounded at its top: it only turns about there, and an even
 // wave is the same to it, so that a spur and a valley of one side meet the other's over it; half as deep on the crest itself (`off`, 0 on its top to 1), or
 // that stood as a row of cones. So rough the land is (`much`, 0 to 1). How steep they are,
-// squared, in gulliesSq_: as steep on a ridge's top as on its sides, as a crest's is, or the finer sizes stood whole along it. Some of their own slope
+// squared, in gulliesSq_: as steep on a ridge's top as on its sides, as a crest's is, or the finer sizes stood whole along it. A little of their own slope
 // is added to `way`, what its gullies run down, from a ridge's nearest 600 m on.
 fn spursOf(q: vec3f, down_: vec3f, off: f32, much: f32, px: f32, way: ptr<function, vec3f>) -> vec4f {
   gulliesSq_ = 0.0;
@@ -165,11 +169,11 @@ fn spursOf(q: vec3f, down_: vec3f, off: f32, much: f32, px: f32, way: ptr<functi
     return vec4f(0.0);
   }
   let w: Wave_ = waveOf_(11, 3120, q, cross(gullyUp_, down) / steep, wide, SPUR_TURNS_, true);
-  let foot: f32 = 0.04 + 100.0 * (px / wide) * (px / wide);
+  let foot: f32 = 0.04 + 200.0 * (px / wide) * (px / wide);
   let mean: f32 = sqrt(0.5 + foot) - 0.0705 / (1.0 + 7.0 * foot);
   let r: f32 = sqrt(0.5 - 0.5 * w.up + foot);
   gulliesSq_ = 4.84 * (deep / wide) * (deep / wide);
-  *way += 0.16 * deep * smoothstep(0.0, 0.6, 1.0 - w.up) * w.by;
+  *way += 0.06 * deep * smoothstep(0.0, 0.6, 1.0 - w.up) * w.by;
   spurred_ = 1.0 - (1.0 - smoothstep(0.0, 0.35, 1.0 - w.up)) * min(1.0, deep / 300.0);
   return vec4f(deep * (mean - r), deep / (4.0 * r) * w.by);
 }
