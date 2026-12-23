@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2026-12-17: "Phase 7 implements sounds, can we lay out a rework for this as well, since our current engine is lacklusting?" **Agreed the same day, as groundwork**: "I would mostly lay the groundwork of sound for now tho, weather will be a thing of itself
 so let's not work on any weather related thing for now, the current version has ambient wind & animals for each biomes, we'll keep it as this for the new version too, but with the enhancements you listed and the better framework, leaving place to expend later on when weather will be worked on".
-Nothing here is built; hours are guesses. What was read: the code and [SOUND_PLAN](../SOUND_PLAN.md); nothing was listened to.
+**Where it stands**: the groundwork was built on 2026-12-21 (the four steps of "How it goes in phase 7"; the crate `sound`; its figures in [part 06](06-the-phases.md), "Phase 7"). Left: the owner's ears on it, its cost timed again on a quiet machine, the tunnel's own sound ("Ready to play"), the wind of a true weather. "Today" below is the web game's sound; hours are guesses. What was read: the code and [SOUND_PLAN](../SOUND_PLAN.md); nothing was listened to.
 
 **In phase 7**: the framework (1 to 3 below), and on it today's gate, jumper, steps, screens, and each biome's wind and animals.
 **Not in it**: rain, hail, thunder, storms, squalls, snow falling. They come with the weather, in a plan of its own; till then they are not heard in the Rust game. **The sounds themselves are not made again** either, but where the new framework shows one up as poor.
