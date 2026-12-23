@@ -1,4 +1,4 @@
-//! The Nature Viewer's page of a small family (the mushrooms, the small plants, the stones; docs/ascended-editor-plan/04-the-phases.md, A8, A9, A11):
+//! The Nature Viewer's page of a small family (the bushes, the mushrooms, the small plants, the stones; docs/ascended-editor-plan/04-the-phases.md, A8 to A11):
 //! what this world has of it, made by the game's own maker from the forms as tried; any form of it by a dropdown, the world's own kind where it has
 //! one, else made on the place it would grow or lie at; one, twelve at the sizes it stands at, or five, each by another seed; its facts; its
 //! form's numbers and their Saved under it. A family is one `impl` of `Family`.
