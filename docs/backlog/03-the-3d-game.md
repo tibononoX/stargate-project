@@ -168,18 +168,6 @@ on it and carried with its turning (phases 2 and 3). Waits on: the owner.
 
 In the Rust game (docs/rust-plan/11-planets-from-space.md, C4's rest): past the last tree drawn, the land raised by the crowns' height, with their colour and shade, so a wooded ridge's outline holds as one goes away from it. Done when five ridges move under a pixel from Low to Ultra. With it, phase 9b's e, the five ridges' measure, and d's tree line on far ridges (the owner, 2026-12-22: to the backlog with this; today's drop to be written here when measured). Waits on: the owner.
 
-### Speeding or holding the clock: a debug option only (the owner, 2026-12-22)
-
-"Speeding or holding the clock will be only a debug option, players won't be able to do it and the feature will be removed completely." 1x is true real time,
-the baseline: the game's Earth at the Earth's own time, every other world following on the same clock. Only the star system map may change its time's speed, as
-a preview that never moves the world's own moment ("In system map only, the user should be able to change time speed but just for preview, it shouldn't affect
-the actual world"). Today: Play in 3D already runs live at real time (`tuner/camera/dayClock.ts`, `realMoment`) and offers held and faster paces (`PACES`: held,
-1x, 10x, 60x, 300x); the Rust game's setting offers the same (`rust/ui/src/settings.rs`, `Clock`), its "1x" still the 2D game's pace, 60 times life, until desk
-runs on `sim::clock::DayClock` (docs/rust-plan/04-the-living-parts.md, put right the same day). Both star maps already run a
-preview clock of their own, up to a hundred years a second each way, the world's moment untouched (`tuner/camera/maps/mapSpeeds.ts`, `rust/ui/src/map/clock.rs`).
-How the pictures and the tests fix a moment (Play in 3D's `?hour=`, `?day=`, `?now=`, the Rust game's own) is settled when the work starts. The 2D game keeps
-its own clock. Asked while answering the Rust weather plan's questions (docs/rust-weather-plan/13-questions.md, 12). Waits on nothing for the Rust game: a step of "Ready to play" since 2026-12-23 ([Finishing the game](../rust-plan/14-finishing-the-game.md)).
-
 ### Water one is truly in (the owner, 2026-12-23: "have the player walk through the water for now")
 
 The Rust game lets one walk through any water, onto its bed, and shows the bed from under it (rust-plan/13, what was built). "For now": left are swimming and its movements, drag and breath;

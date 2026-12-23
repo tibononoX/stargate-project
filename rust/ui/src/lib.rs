@@ -85,6 +85,8 @@ pub struct Here {
     pub fits: Option<MapLevel>,
     /// The developer's panel's figures, in groups; none in a game for players.
     pub dev: Option<Vec<DevLine>>,
+    /// How the worlds' clock goes on, for that panel's controls of it.
+    pub pace: Option<sim::clock::Pace>,
     /// The address book, open; none, shut.
     pub book: Option<book::Book>,
     /// The mouse turns the view: the dot in its middle shown.
@@ -109,8 +111,9 @@ pub struct Asked {
     pub changed: bool,
     /// A screen is open: the keys and the mouse are its own, not play's.
     pub holds: bool,
-    /// The hour where one is set, 0 to 24.
+    /// The hour where one is set, 0 to 24, and how the worlds' clock is to go on: the developer's panel's alone.
     pub hour: Option<f64>,
+    pub pace: Option<sim::clock::Pace>,
     /// The developer's panel's buttons pressed.
     pub dev: Vec<dev::Do>,
     /// The address book's ask.
@@ -289,7 +292,7 @@ impl Screens {
     /// The pointer is over a screen (the developer's panel, while play goes on): its clicks are not play's.
     pub fn has_pointer(&self) -> bool {
         // (The screens are laid over the whole window: over the panel means in its own corner, not anywhere egui draws.)
-        let on_dev = self.dev.0 && self.dev_at.zip(self.ctx.pointer_latest_pos()).is_some_and(|(r, p)| r.contains(p));
+        let on_dev = self.dev.0 && (egui::Popup::is_any_open(&self.ctx) || self.dev_at.zip(self.ctx.pointer_latest_pos()).is_some_and(|(r, p)| r.contains(p)));
         self.shown.is_some() || on_dev || (self.booked && self.ctx.is_pointer_over_egui())
     }
 
@@ -368,7 +371,7 @@ impl Screens {
         let ctx = self.ctx.clone();
         let before = self.shown;
         let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
-        self.shown_told(&ctx, &full, here.compass.is_some());
+        self.shown_told(&ctx, &mut full, here.compass.is_some());
         // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
         if self.shown != before {
             let chosen = self.shown;
@@ -396,14 +399,16 @@ impl Screens {
         self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
-    /// What the frame shows, told to whoever drives the game (`told.rs`); the compass's sliding figures apart, where one is drawn.
-    fn shown_told(&mut self, ctx: &egui::Context, full: &egui::FullOutput, compass: bool) {
+    /// What the frame shows, told to whoever drives the game (`told.rs`); the compass's sliding figures apart, where one is drawn. Then its lists' ends are
+    /// faded (`look::fade`): told first, or their words would be told once a band.
+    fn shown_told(&mut self, ctx: &egui::Context, full: &mut egui::FullOutput, compass: bool) {
         if let Some(t) = &mut self.told {
             t.read(ctx, full);
             if self.drawn.is_none() && compass {
                 t.aside(map::ground::compass_at(ctx.content_rect()), full.pixels_per_point);
             }
         }
+        look::fade(ctx, &mut full.shapes);
     }
 
     /// A world being opened takes nothing from the player, Esc's menu with the rest, and shuts what was open (the owner, 2026-12-23: "make sure the game
@@ -486,10 +491,8 @@ impl Screens {
         match self.drawn {
             Some(Shown::Paused) => menu::paused(ui, screen, (self.open, words, here.tunnel), asked, &mut self.shown, &mut self.page),
             Some(Shown::Options(_)) => {
-                let mut hour = None;
-                let mut c = menu::Options { settings: &mut self.settings, page: &mut self.page, pick: &mut self.pick, shown: &mut self.shown, hour: (here.hour, &mut hour) };
+                let mut c = menu::Options { settings: &mut self.settings, page: &mut self.page, pick: &mut self.pick, shown: &mut self.shown };
                 menu::options(ui, screen, (self.open, words, slide), &mut c, asked);
-                asked.hour = hour;
             }
             Some(Shown::Map(level)) => {
                 let mut l = level;
@@ -525,7 +528,7 @@ impl Screens {
             menu::where_one_is(ui, screen, here, &self.settings, words);
         }
         if self.dev.0 && !here.tunnel {
-            self.dev_at = Some(dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), asked));
+            self.dev_at = Some(dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), asked));
         } else {
             self.dev_at = None;
         }

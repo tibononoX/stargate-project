@@ -455,7 +455,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
       let s: vec3f = select(d, a, i == 0);
       rock = mix(rock, stone * (0.62 + 0.6 * s.y), s.x * step(0.3, s.y));
     }
-    let snow: vec3f = fr.u_snow * (1.0 + 0.06 * (grain - 0.5)) * (1.0 - 0.06 * b.x * step(0.6, b.y));
+    let snow: vec3f = fr.u_snow * (1.0 + 0.06 * (grain - 0.5)) * (1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));
     // (In the far land's order: its cover's rock, its cover's snow, its snow lying now (less of it under the trees), its lines.)
     c = mix(c, rock, cw1_);
     c = mix(c, snow, cw0_);

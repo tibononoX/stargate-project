@@ -1,9 +1,9 @@
 //! From where a world is come to, and when.
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use rules::environment::{Day, time_at};
 use rules::weather::WeatherKind;
+use sim::clock::{Pace, real_moment};
 use world::worlds::Stand;
 
 /// From where one starts, and when.
@@ -15,12 +15,12 @@ pub struct From {
     pub wide: Option<f64>,
     /// The hour its clock shows; none: what it is.
     pub hour: Option<f64>,
-    /// The server's ms; none: now.
+    /// The rules' clock's ms, held there; none: the real moment's.
     pub now: Option<f64>,
-    /// So far ahead of now, ms, where none is said (`--resume`).
-    pub ahead: f64,
-    /// How many times as fast as it is time goes by.
-    pub pace: f64,
+    /// The moment a run told `--resume` goes on from, if it did not show the real one.
+    pub kept: Option<f64>,
+    /// How many times as fast as life its clock goes; none: as life does.
+    pub pace: Option<f64>,
     pub clear: bool,
     /// The eye itself, where a report says a run was: the way to it from its world's middle, how high, m, round and down, radians. In the place of `place`.
     pub at: Option<[f64; 6]>,
@@ -37,14 +37,19 @@ pub struct From {
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, ahead: 0.0, pace: 1.0, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None }
     }
 }
 impl From {
-    /// The server's ms, on a world whose day is so.
+    /// The moment its world shows first, on one whose day is so: the real one but for what is told, an hour told being today's there.
     pub fn time(&self, day: &Day) -> f64 {
-        let now = self.now.unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0) + self.ahead);
+        let now = self.now.or(self.kept).unwrap_or_else(|| real_moment(crate::clocked::now_ms()));
         self.hour.map_or(now, |h| time_at(day, h, 0.0, now))
+    }
+    /// How its clock goes on: the real moment's, unless another moment or a pace is told.
+    pub fn pace(&self) -> Pace {
+        let told = self.hour.or(self.now).or(self.kept).is_some();
+        self.pace.or(told.then_some(1.0)).map_or(Pace::Live, Pace::Times)
     }
     /// Where `--at` puts the eye on a world of this seed: the way to it on the world's map, how high, round and down, radians.
     pub fn on_map(&self, seed: u32) -> Option<([f64; 3], [f64; 3])> {

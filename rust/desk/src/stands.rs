@@ -25,7 +25,7 @@ impl crate::flown::Flown {
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
         let light = Light { from: three(f.u_sunTo), direct: three(f.u_direct), ambient: three(f.u_ambient) };
         let size = scene.size();
-        let now = self.when.time;
+        let now = self.when.played;
         let Some(gated) = gated else { return };
         gated.footing = self.posed.unwrap_or_default().footing();
         let place = self.over.place().clone();

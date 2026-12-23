@@ -43,6 +43,13 @@ impl crate::flown::Flown {
         let (Some(ship), chart, r) = (&self.ship, self.over.under.chart, self.over.radius()) else { return true };
         let b = ship.flying.ship;
         let Some(boarding) = self.boarding.as_mut() else { return true };
+        if boarding.lowers() {
+            let (under, squares) = (&mut self.over.under, self.made.squares());
+            boarding.rests_on(&b, |x, z| {
+                let way = chart.way([x, z], r);
+                squares.and_then(|s| under.bed(way, s)).unwrap_or_else(|| under.coarse(way))
+            });
+        }
         let feet = self.walking.feet().unwrap_or([f64::NAN; 3]);
         // (Its desks lit for who is in a seat it is flown from, from as he sits down in it.)
         let pilot_seat = boarding.sitting.as_ref().map_or(self.seated, |s| flies_from(s.place));
