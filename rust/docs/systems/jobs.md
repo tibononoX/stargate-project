@@ -9,19 +9,19 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 
 - `base/src/jobs.rs`
 
-**Door**: `Pool` (`ask`, `each`, `help`; `all_hands`, `at_work`, `hands`; `worked`, `worked_by`), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
+**Door**: `Pool` (`ask`, `each`, `help`, `lend`, `rest`; `all_hands`, `hands_but`, `at_work`, `hands`; `worked`, `worked_by`; `lives`: its threads started by another, a `Life` each; `in_a_page`: how many a page's), `left` and `found` (a life handed to a thread that shares the memory and nothing else), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
 
-Door sum: `5e727e78`
+Door sum: `d82d957e`
 
 ## In and out
 
-`ask` takes a need and a function, gives an `Asked` to look in each frame (`take`: waiting, done, failed). `each` runs a loop on the pool and the calling thread together. A `Hand` does one kind of work again and again in a room of its own: told in it (`ask`), its answer taken from it (`take`), no memory asked. Where there are no threads (a page), `help` does some jobs on the caller's.
+`ask` takes a need and a function, gives an `Asked` to look in each frame (`take`: waiting, done, failed). `each` runs a loop on the pool and the calling thread together. A `Hand` does one kind of work again and again in a room of its own: told in it (`ask`), its answer taken from it (`take`), no memory asked. Where there are no threads (a page), `help` does some jobs on the caller's, `lend` so many ms of them; `rest`, a moment given to them: slept where there are threads, spent on them where there are none.
 
 ## How it is built
 
 Four lines, one a need: `ThisFrame`, `UnderTheFeet`, `Ahead`, `Idle`. A thread free takes the first of the first. An `Asked` dropped is not wanted any more: not begun, it is skipped; begun, `Wanted::still` tells it to stop.
 
-As many threads always work as there are whole cores, less two. The rest, up to all that run at once on them less two, sleep but while `all_hands` is asked for: behind a loading screen, whose frames cost nothing (`Flown::new_told`, `settle_anew`, `settled`).
+As many threads always work as there are whole cores, less two. The rest, up to all that run at once on them less two, sleep but while `all_hands` is asked for: behind a loading screen, whose frames cost nothing (`Flown::new_told`, `settle_anew`, `settled`). In a page they work but for one to each shader still being compiled, which takes a thread of the computer too (`hands_but`, `opening.rs`).
 
 How long its jobs took is told by where in the code each was asked (`worked_by`): what a load's table is made of ([a world's load](a-worlds-load.md)).
 
@@ -49,4 +49,4 @@ Not timed. Asking for a job asks the computer for memory (its box): done as a pl
 
 ## State
 
-Works. Programs are made on it, files read. Not tried as a page (no threads there without its headers).
+Works. Programs are made on it, files read. In a page (2026-12-21, [the page](the-page.md)): none of its own threads, `for_this_computer` gives one with none; its jobs done by who waits and 6 ms a frame.

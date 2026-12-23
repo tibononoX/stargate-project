@@ -1,7 +1,8 @@
 //! How far a world being opened has come, for a loading screen (`ui::loading`; the owner, 2026-12-22: "make the viewport black with a loading
 //! screen & progress bar until the scene is fully loaded", "I want that loading screen on the normal game too"): its steps, made aside then
 //! round the eye, and where it is (`Flown::loading`, `opening.rs`; `Flown::new_told` at the game's start).
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Pool, Worked};
 use world::worlds::Which;

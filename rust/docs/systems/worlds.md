@@ -37,6 +37,7 @@ More kept of a world by place: a `Cache` beside `squares`, filled by hands in th
 - Trees and stones are today's, from the seed alone: `what_stands_by_a_seed_alone_is_today_s`.
 - Any seed's world is whole, its gate on its ground, its squares meeting: `any_seed_s_world_is_whole`.
 - Worlds come and go, no more than there is room for, the one gone taking all its own with it: `worlds_come_and_go`.
+- Squares are asked for where the pool has no threads too (a page), eight at a time: `squares_are_asked_for_with_no_threads_too`. Until 2026-12-23 none was there, and a page's land stayed as coarse as it began.
 - A beat asks for no memory, but as a stage ends, though squares are made and let go: `a_beat_of_worlds_asks_for_no_memory`.
 
 ## Why so

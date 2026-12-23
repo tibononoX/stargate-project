@@ -306,7 +306,10 @@ impl Woods {
             let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.size;
             !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach)
         };
-        self.cells.iter().map(|c| Standing::of(c, t)).filter(keeps).collect()
+        // (Its room had once: nearly all are kept.)
+        let mut all = Vec::with_capacity(self.cells.len());
+        all.extend(self.cells.iter().map(|c| Standing::of(c, t)).filter(keeps));
+        all
     }
     /// What stands in each of a tile's cells, by the rules. False: its squares are not there.
     fn make(&mut self, p: &Placed, t: Tile, cells: &mut Vec<Cell>) -> bool {

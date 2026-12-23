@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::Pool;
 use base::profile::{Lane, Profiler};
@@ -25,7 +26,7 @@ use crate::reports::Reports;
 use crate::screened::Screened;
 use crate::told::Told;
 
-#[cfg(feature = "watch")]
+#[cfg(feature = "driven")]
 mod driven;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
@@ -58,15 +59,43 @@ impl std::borrow::Borrow<Pool> for Opened {
         &self.pool
     }
 }
+/// What a page had ready before its window: its canvas, its card, its sound's clips. On a computer, nothing.
+#[cfg(target_arch = "wasm32")]
+pub use crate::web::Page;
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
+pub struct Page;
+#[cfg(not(target_arch = "wasm32"))]
+impl Page {
+    fn card(&self) -> Option<(Card, wgpu::Surface<'static>)> {
+        None
+    }
+    fn heard(&self, root: &std::path::Path) -> crate::heard::Heard {
+        crate::heard::Heard::open(root)
+    }
+}
+/// ms of the pool's jobs done each frame in a page, where the pool has no threads: as one plays; behind a loading screen.
+#[cfg(target_arch = "wasm32")]
+const HELPED: [u64; 2] = [6, 200];
 
-pub fn open(mut o: Opened) -> Result<(), String> {
+pub fn open(mut o: Opened, page: Page) -> Result<(), String> {
     // (The player's card first: their settings may ask for Vulkan.)
-    if crate::screened::plays(&o.told) && Screened::vulkan(&o.root.join(crate::screened::FILE)) {
+    if !cfg!(target_arch = "wasm32") && crate::screened::plays(&o.told) && Screened::vulkan(&o.root.join(crate::screened::FILE)) {
         o.told.by.vulkan = true;
     }
-    let mut app = App { o: Arc::new(o), coming: None, running: None, failed: None };
+    let app = App { o: Arc::new(o), page, coming: None, running: None, failed: None };
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
+    run(events, app)
+}
+/// A page's events are the browser's: the loop is handed to it, and this returns at once.
+#[cfg(target_arch = "wasm32")]
+fn run(events: EventLoop<()>, app: App) -> Result<(), String> {
+    winit::platform::web::EventLoopExtWebSys::spawn_app(events, app);
+    Ok(())
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn run(events: EventLoop<()>, mut app: App) -> Result<(), String> {
     events.run_app(&mut app).map_err(|e| e.to_string())?;
     if let Some(r) = &app.running {
         println!("{}", r.title);
@@ -79,6 +108,7 @@ pub fn open(mut o: Opened) -> Result<(), String> {
 
 struct App {
     o: Arc<Opened>,
+    page: Page,
     /// Its world while it is made, before all else is there.
     coming: Option<Coming>,
     running: Option<Running>,
@@ -120,7 +150,7 @@ struct Running {
     /// The worlds' grounds kept on the card, for the map and the sky.
     grounds: crate::skyward::Skyward,
     /// `--drive`: its orders.
-    #[cfg(feature = "watch")]
+    #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
 }
 
@@ -134,8 +164,12 @@ pub(crate) struct Screen {
 }
 
 impl Screen {
-    fn new(told: &Told, window: &Arc<Window>) -> Result<Screen, String> {
-        let (card, surface) = Card::for_window(told.by, window.clone())?;
+    /// On the card had (a page's), else on one asked for.
+    fn new(told: &Told, window: &Arc<Window>, had: Option<(Card, wgpu::Surface<'static>)>) -> Result<Screen, String> {
+        let (card, surface) = match had {
+            Some(had) => had,
+            None => Card::for_window(told.by, window.clone())?,
+        };
         let can = surface.get_capabilities(&card.adapter);
         // (The colours are as they are to be shown: a surface that leaves them so, if it has one.)
         let format = can.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f).or(can.formats.first().copied()).ok_or("the window takes no picture")?;
@@ -160,13 +194,21 @@ impl Screen {
 
 impl Running {
     /// The window, its card, its screens: a world is then made beside it (`coming.rs`).
-    fn window(events: &ActiveEventLoop, o: &Opened) -> Result<(Arc<Window>, Screen, Screened), String> {
+    fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<(Arc<Window>, Screen, Screened), String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
-        let attributes = Window::default_attributes().with_title(o.told.who.as_ref().map_or_else(|| "Stargate Galaxy".into(), |w| format!("Stargate Galaxy ({w})"))).with_inner_size(size);
-        #[cfg(feature = "watch")]
+        let attributes = Window::default_attributes().with_title(o.told.who.as_ref().map_or_else(|| "Stargate Galaxy".into(), |w| format!("Stargate Galaxy ({w})")));
+        #[cfg(not(target_arch = "wasm32"))]
+        let attributes = attributes.with_inner_size(size);
+        // (A page's window is its canvas, as large as the page makes it.)
+        #[cfg(target_arch = "wasm32")]
+        let attributes = {
+            let _ = size;
+            winit::platform::web::WindowAttributesExtWebSys::with_canvas(attributes, Some(page.canvas.clone()))
+        };
+        #[cfg(feature = "driven")]
         let attributes = driven::attributes(attributes, &o.told);
         let window = Arc::new(events.create_window(attributes).map_err(|e| e.to_string())?);
-        let screen = Screen::new(&o.told, &window)?;
+        let screen = Screen::new(&o.told, &window, page.card())?;
         let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
         if o.told.drive.is_some() {
             screened.apart();
@@ -174,7 +216,7 @@ impl Running {
         Ok((window, screen, screened))
     }
     /// All of it in the window: the world made for it and its scene (none: a view, waited for).
-    fn new((window, screen, mut screened): (Arc<Window>, Screen, Screened), made: Option<(Flown, Scene)>, o: &Opened) -> Result<Running, String> {
+    fn new((window, screen, mut screened): (Arc<Window>, Screen, Screened), made: Option<(Flown, Scene)>, o: &Opened, page: &Page) -> Result<Running, String> {
         let size = [screen.config.width, screen.config.height];
         let (flown, mut scene) = if let Some((mut f, s)) = made {
             f.load.before("its window and its card", o.began);
@@ -208,7 +250,7 @@ impl Running {
         if let Some(e) = o.told.edges {
             scene.smoothing().edges = e;
         }
-        let mut heard = (flown.is_some() && !o.told.quiet).then(|| crate::heard::Heard::open(&o.root));
+        let mut heard = (flown.is_some() && !o.told.quiet).then(|| page.heard(&o.root));
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
@@ -236,7 +278,7 @@ impl Running {
             holding: screened.loads(),
             screened,
             caught: crate::caught::Caught::driven(o.told.drive.is_some()),
-            #[cfg(feature = "watch")]
+            #[cfg(feature = "driven")]
             driven: driven::Driving::new(&o.told)?,
             pads: Default::default(),
             paced: Instant::now(),
@@ -253,7 +295,7 @@ impl Running {
         let from = Instant::now();
         self.again = Some(from);
         self.screen.surface = None;
-        self.screen = Screen::new(&o.told, &self.window)?;
+        self.screen = Screen::new(&o.told, &self.window, None)?;
         let card = &self.screen.card;
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
@@ -288,6 +330,11 @@ impl Running {
             self.again(o)?;
         }
         self.fly.on();
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _help = self.profiler.span(Lane::Frame, &"the pool's jobs");
+            o.pool.lend(HELPED[usize::from(self.flown.as_ref().is_some_and(|f| f.loading().is_some()))]);
+        }
         if let Some(scene) = &mut self.scene {
             let _open = self.profiler.span(Lane::Frame, &"files and programs");
             #[cfg(feature = "watch")]
@@ -295,7 +342,10 @@ impl Running {
                 f.saved_anew(saved);
             }
             #[cfg(not(feature = "watch"))]
-            scene.programs.take();
+            for _wrong in scene.programs.take().1 {
+                #[cfg(target_arch = "wasm32")]
+                crate::web::said(&_wrong.1);
+            }
         }
         if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
             let _heard = self.profiler.span(Lane::Frame, &"what is heard");
@@ -367,7 +417,7 @@ impl Running {
         if let Some(t) = &mut s.times {
             t.sent();
         }
-        #[cfg(feature = "watch")]
+        #[cfg(feature = "driven")]
         if let Some(d) = &mut self.driven {
             d.shown(&s.card, &frame.texture);
         }
@@ -474,6 +524,8 @@ impl Running {
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
+        #[cfg(target_arch = "wasm32")]
+        crate::web::titled(&self.title);
         let flown = self.flown.as_ref();
         self.telemetry.told(self.screen.times.as_ref().map(|t| &t.last[..]), &self.profiler, || crate::telemetry::Place {
             world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
@@ -582,6 +634,8 @@ impl Running {
 
 impl App {
     fn failed(&mut self, events: &ActiveEventLoop, e: String) {
+        #[cfg(target_arch = "wasm32")]
+        crate::web::said(&e);
         self.failed = Some(e);
         events.exit();
     }
@@ -646,10 +700,10 @@ impl ApplicationHandler for App {
         if self.running.is_some() || self.coming.is_some() {
             return;
         }
-        let begun = Running::window(events, &self.o).and_then(|w| {
+        let begun = Running::window(events, &self.o, &self.page).and_then(|w| {
             match self.o.told.world {
                 Some(which) => self.coming = Some(Coming::new(w, &self.o, which)?),
-                None => self.running = Some(Running::new(w, None, &self.o)?),
+                None => self.running = Some(Running::new(w, None, &self.o, &self.page)?),
             }
             Ok(())
         });
@@ -667,7 +721,7 @@ impl ApplicationHandler for App {
                 _ => {}
             }
         }
-        #[cfg(feature = "watch")]
+        #[cfg(feature = "driven")]
         if self.driven(events, &event) {
             return;
         }
@@ -693,7 +747,7 @@ impl ApplicationHandler for App {
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         if self.coming.as_ref().is_some_and(Coming::there) {
-            match self.coming.take().map(|c| c.taken().and_then(|(w, made)| Running::new(w, Some(made), &self.o))) {
+            match self.coming.take().map(|c| c.taken().and_then(|(w, made)| Running::new(w, Some(made), &self.o, &self.page))) {
                 Some(Ok(r)) => self.running = Some(r),
                 Some(Err(e)) => return self.failed(events, e),
                 None => {}
@@ -704,9 +758,9 @@ impl ApplicationHandler for App {
         }
         let Some(r) = &mut self.running else { return };
         // (The player's frame limit: the next frame waited for.)
-        #[cfg(feature = "watch")]
+        #[cfg(feature = "driven")]
         let each = r.each();
-        #[cfg(not(feature = "watch"))]
+        #[cfg(not(feature = "driven"))]
         let each = r.screened.frame_time().map(Duration::from_secs_f64);
         if let Some(each) = each {
             let (now, next) = (Instant::now(), r.paced + each);

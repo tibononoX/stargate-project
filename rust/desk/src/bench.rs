@@ -1,5 +1,5 @@
 use std::collections::VecDeque;
-use std::time::Instant;
+use web_time::Instant;
 
 use draw::scene::Scene;
 use draw::smooth::Edges;

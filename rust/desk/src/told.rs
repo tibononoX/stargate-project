@@ -193,7 +193,7 @@ impl Told {
                 "--resume" => t.resume = Some(value != "new"),
                 "--logs" => t.logs = Some(value.into()),
                 "--who" => t.who = Some(value.into()),
-                "--drive" if cfg!(feature = "watch") && !value.is_empty() => t.drive = Some(value.into()),
+                "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
                 "--fault" => t.fault = Some(value.into()),

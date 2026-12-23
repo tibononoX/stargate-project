@@ -10,6 +10,17 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 pub const POINTS: usize = 16;
 const OUT: f64 = 0.85;
 
+#[cfg(target_arch = "wasm32")]
+mod counted {
+    use wasm_bindgen::prelude::*;
+    #[wasm_bindgen(module = "/src/counted.js")]
+    extern "C" {
+        pub fn catches(device: &JsValue);
+        pub fn caught() -> JsValue;
+        pub fn into(set: &JsValue);
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum State {
     Idle,
@@ -24,6 +35,9 @@ pub struct SunSeen {
     /// How much of the disc was seen when last read, 0 to 1.
     pub seen: f64,
     set: wgpu::QuerySet,
+    /// The same as the browser has it, which our library does not give a pass (`counted.js`).
+    #[cfg(target_arch = "wasm32")]
+    its: wasm_bindgen::JsValue,
     spots: wgpu::Buffer,
     answers: wgpu::Buffer,
     read: wgpu::Buffer,
@@ -36,9 +50,16 @@ impl SunSeen {
     pub fn new(device: &wgpu::Device) -> SunSeen {
         let bytes = (POINTS * 8) as u64;
         let buffer = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
+        #[cfg(target_arch = "wasm32")]
+        if let Some(d) = device.as_webgpu() {
+            counted::catches(d);
+        }
+        let set = device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("sun seen"), ty: wgpu::QueryType::Occlusion, count: POINTS as u32 });
         SunSeen {
             seen: 1.0,
-            set: device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("sun seen"), ty: wgpu::QueryType::Occlusion, count: POINTS as u32 }),
+            #[cfg(target_arch = "wasm32")]
+            its: counted::caught(),
+            set,
             spots: buffer("the sun's points", (POINTS * 16) as u64, wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST),
             answers: buffer("the sun's points seen", bytes, wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC),
             read: buffer("the sun's points read", bytes, wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST),
@@ -60,8 +81,12 @@ impl SunSeen {
         queue.write_buffer(&self.spots, 0, base::bytemuck::cast_slice(&spots));
         self.state = State::Asked;
     }
-    /// The set its pass counts into, while it is asked.
+    /// The set its pass counts into, while it is asked: told as that pass is begun.
     pub fn counting(&self) -> Option<&wgpu::QuerySet> {
+        #[cfg(target_arch = "wasm32")]
+        if self.state == State::Asked {
+            counted::into(&self.its);
+        }
         (self.state == State::Asked).then_some(&self.set)
     }
     /// Each point, counted: its program set.

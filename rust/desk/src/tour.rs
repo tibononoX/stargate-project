@@ -1,5 +1,5 @@
 //! A flight over a world without a window: from its ground to space and down again elsewhere, sixty frames a second of it, each timed; some seen.
-use std::time::Instant;
+use web_time::Instant;
 
 use base::jobs::Pool;
 use draw::scene::Scene;

@@ -1,10 +1,12 @@
 //! A world being made from its seed, and its stars, which come after it.
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Asked, Need, Pool, State};
 use base::table::Id;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
+use world::kept::Keeper;
 use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
 
 /// What the Ascended Editor saved, as each world made is given it (`desk::saved`), and the grass's forms its grass is made from.
@@ -25,20 +27,20 @@ pub struct Made {
 }
 impl Made {
     /// Waited for, with room for so many squares; its land today's game's, without its mountains' ranges, where `today_s` says.
-    /// `cache`: the folder what takes long is kept in (`stood.rs`), none: all is made.
+    /// `keeper`: who keeps what takes long; none: all is made.
     /// `told`: the step it is at, again and again while it waits (`loading::STEPS`: its maps, then its gate).
-    pub fn new(which: Which, (gate, today_s, cache): (Stand, bool, Option<&std::path::Path>), squares: usize, (pool, told): (&Pool, &mut dyn FnMut(usize))) -> Result<(Made, Arc<Placed>), String> {
+    pub fn new(which: Which, (gate, today_s, keeper): (Stand, bool, Option<Keeper>), squares: usize, (pool, told): (&Pool, &mut dyn FnMut(usize))) -> Result<(Made, Arc<Placed>), String> {
         let from = Instant::now();
         let mut worlds = Worlds::new(1 + OTHERS, squares, pool.hands()).as_today(today_s);
         // (What the Ascended Editor saved, over the code's numbers: none on land held to today's.)
         worlds.saved = crate::saved::built();
-        worlds.keeper = cache.and_then(crate::stood::keeper);
+        worlds.keeper = keeper;
         let id = worlds.ask_at(which, gate, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
         let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
         while !worlds.get(id).is_some_and(World::ready) {
             told(usize::from(worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))));
             worlds.beat(&[], pool);
-            std::thread::sleep(Duration::from_millis(1));
+            pool.rest(1);
             if from.elapsed() > LONG {
                 return Err("its world is not made".into());
             }
