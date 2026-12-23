@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 use crate::list::{FRAME, Pass, Res, life};
 
@@ -150,7 +152,35 @@ pub fn read_layer_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu:
     read_layers_at(device, queue, picture, (layer, 1), size)
 }
 /// The same of several of its layers, one after the other: from the first, how many.
-pub fn read_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Result<Vec<u8>, String> {
+pub fn read_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, layers: (u32, u32), size: u32) -> Result<Vec<u8>, String> {
+    let asked = ask_layers_at(device, queue, picture, layers, size);
+    device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+    asked.read().unwrap_or(Err("not given back".into()))
+}
+
+/// Layers of a picture asked back of the card, not waited for: a page cannot wait, its browser gives them back between two frames.
+pub struct Asked {
+    buffer: wgpu::Buffer,
+    /// A row's bytes, those of its pixels alone.
+    row: [usize; 2],
+    /// 0, still waited for; 1, there; 2, never to come.
+    came: Arc<AtomicU8>,
+}
+impl Asked {
+    /// Its pixels once there; none, still waited for.
+    pub fn read(&self) -> Option<Result<Vec<u8>, String>> {
+        match self.came.load(Ordering::Acquire) {
+            0 => None,
+            1 => Some(match self.buffer.slice(..).get_mapped_range() {
+                Ok(data) => Ok(data.chunks_exact(self.row[0]).flat_map(|r| &r[..self.row[1]]).copied().collect()),
+                Err(e) => Err(e.to_string()),
+            }),
+            _ => Some(Err("the card gave nothing back".into())),
+        }
+    }
+}
+/// Several of a picture's layers asked back at one of its sizes: from the first, how many.
+pub fn ask_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Asked {
     let (w, h) = ((picture.width() >> size).max(1), (picture.height() >> size).max(1));
     let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
@@ -163,10 +193,10 @@ pub fn read_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: many },
     );
     queue.submit([encoder.finish()]);
-    buffer.slice(..).map_async(wgpu::MapMode::Read, |_| {});
-    device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-    let data = buffer.slice(..).get_mapped_range().map_err(|e| e.to_string())?;
-    Ok(data.chunks_exact(row as usize).flat_map(|r| &r[..w as usize * 4]).copied().collect())
+    let came = Arc::new(AtomicU8::new(0));
+    let to = came.clone();
+    buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| to.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
+    Asked { buffer, row: [row as usize, w as usize * 4], came }
 }
 
 #[cfg(test)]

@@ -17,6 +17,7 @@ The game in a Chromium browser, built to WebAssembly: the same `desk` window, it
 - `site/page/kept.js`
 - `site/page/serve.mjs`
 - `site/tests/page.rs`
+- `desk/tests/in_a_page.rs`
 - `tools/page.mjs`
 - `tools/web.mjs`
 
@@ -46,6 +47,7 @@ In: the page's address, as desk's command line (`?world=3000&hour=10` is `--worl
 - **Files**: the shaders and the rules are in the build already; the player's settings are kept in the browser; the clips come by fetch. The time is `web_time`'s: std's has none in a page.
 - **Its stack** is the desktop's main thread's, 8 MB (`site/build.rs`): the linker gives 1.
 - **Its loading screen** waits up to 15 minutes, not 2 (`opening.rs`, `LONGEST`), its shaders among what it waits for (`Scene::lacks`: once its world came sooner than they did, the screen lifted on black, 2026-12-23), and what it waits for, every five seconds, then what each part of the load took, go to the console.
+- **What is read back of the card** is asked for and taken once it has come (`draw::pictures::Asked`), never waited for: a page's browser gives it between two frames, so what waits finds nothing there, and nothing says so. The woods' colour from afar was read so, and never came: from 400 m up the page's far woods were greener than the desktop's (seen 2026-12-23, the two side by side). `desk/tests/in_a_page.rs` holds the game's sources to it.
 - **The sound**: cpal's Web Audio (its `wasm-bindgen` feature), fed on the page's thread. Chromium starts it on the click on Play.
 - **The pads**: gilrs's own for the web (the browser's Gamepad API). **The mouse**: caught by pointer lock (winit), as on a computer.
 
