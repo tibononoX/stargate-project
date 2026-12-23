@@ -5,7 +5,7 @@ Part of [the sound, held against today's games](../21-the-sound.md).
 ## What this research did not do
 
 - **It heard nothing.** I cannot hear. Every "thin", "false" and "better" in these pages is reasoning from what a sound is made of and told; none is a
-  judgement of today's sound, which the owner has not heard in the Rust game either.
+  judgement of today's sound, on which the owner has not given their ear in the Rust game yet.
 - **It read the code's shape, not every line**: the four systems pages whole, the table of sounds whole, the kinds and comments of `life.rs`, `calls.rs`,
   `made.rs`, `foley.rs`, `beds.rs`, and what `desk/src/heard.rs` and `round.rs` tell the sound. `score.rs`, `place.rs`, `echoes.rs` and `mixer.rs` were read
   through their pages. What the world can answer ([part 5](05-each-sound-from-its-place.md)) was seen by its names alone.
@@ -52,7 +52,7 @@ Few, each with a recommendation.
 
 | | The choice | Recommended | Why |
 |---|---|---|---|
-| 1 | **The tuner first, and nothing new in the game before it is heard there?** (The asking session's reading of your words, not yet your word for sound) | **Yes** | It is what you asked for the ground's textures; sound can be judged no other way, and you have heard none of the Rust game's yet |
+| 1 | **The tuner first, and nothing new in the game before it is heard there?** (The asking session's reading of your words, not yet your word for sound) | **Yes** | It is what you asked for the ground's textures; sound can be judged no other way, and you have not judged the Rust game's yet |
 | 2 | **Real animals' voices on made worlds?** | **Yes, changed**: as notes put in a new order and moved by each world's seed, on the covers the show's worlds had; made voices on alien ones; decided by ear in S5, three ways side by side | A made bird is the thinnest sound we have by reasoning, and the show's own worlds sounded of real woods. Used as they are, real birds would make every world the Earth |
 | 3 | **Recordings in the public repository: which licences?** | CC0 and public domain alone, to begin with; CC BY only for a sound nothing else gives, with its credit | A file in the repository is handed to anyone; BY brings a list to keep right for ever |
 | 4 | **How much they may weigh** | 10 MB in all for nature | Some 14 minutes as mp3; grains and notes need seconds a thing. It is also what the browser version must fetch |

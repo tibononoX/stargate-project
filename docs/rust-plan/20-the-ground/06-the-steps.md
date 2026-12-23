@@ -69,7 +69,7 @@ no time in a frame (G3, G4, G5, G7) is kept whatever G1 finds.
 
 ## Where it comes
 
-**Agreed by the owner on 2026-12-23**, as proposed here: G1 and G2 in "Speed"; T1 to T4, then G3, G4, G5, G7, G14, G15 and G17 in "The land", G5 once the mountains' layout is all merged (its steps 3 and 4 were not yet that evening); G6 in "Ready to play", after the new light;
+**Agreed by the owner on 2026-12-23**, as proposed here: G1 and G2 in "Speed"; T1 to T4, then G3, G4, G5, G7, G14, G15 and G17 in "The land", the mountains' layout being all merged since that evening (4d8cc378); G6 in "Ready to play", after the new light;
 G8, G9 and G16 with the weather. The owner's walk, in "The land" too, is where the faults read in [part 1](01-what-there-is.md) meet their eye first. What the steps lean on:
 
 | Step | Leans on | Its place in "Finishing the game" |

@@ -39,7 +39,7 @@ what should each biome sound like etc (that'll bring the audio tuner tool to the
 - **The audio tuner comes first**, in the Ascended Editor, and nothing new goes in the game before the owner has heard it there beside today's: the reading
   of the session that asked for this plan, from what the owner asked for the ground's textures; theirs to confirm.
 - **66 to 100 hours as a guess**: 14 to 21 for the tuner, 52 to 79 in the game over eleven steps, with the owner's listening besides.
-- **None of it was heard.** The research cannot hear, and the owner has not heard the Rust game's sound yet. The first thing the tuner gives is that.
+- **None of it was heard.** The research cannot hear, and the owner has not judged the Rust game's sound yet. The first thing the tuner gives is that.
 
 ## The six gaps that matter most
 
