@@ -21,7 +21,7 @@ remaining "phases" [...] minimum of 7 phase for the gate and maximum of 9". It w
 | 4. Through the gate | A ride as long as the loading; woods and plants there as one steps out | [06](06-the-phases.md), 9c's items v and w | Game - Rust conversion |
 | 5. Bugs | The tickets, the worst seen first; the mended ones looked at; failing tests; what the phases forgot | The overview's page Issues; [06](06-the-phases.md), "Left for later" | Debug - Tickets |
 | 6. Speed | Measured in every kind of view, the slowest first; the look unchanged | [13, what was built](13-one-flow-from-space/what-was-built.md), its table of costs | Debug - Optimization |
-| 7. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [06](06-the-phases.md), phase 10 | |
+| 7. The new light | Everything lit the same way, the colours set once at the end; shade in the air between peaks | [15](15-the-new-light.md); before it, [06](06-the-phases.md), phase 10 | |
 | 8. The suns | From planets, in space, from close; each kind of star | [06](06-the-phases.md), "To do after phase 9" | |
 | 9. Ready to play | More grass, stones, saplings and dead wood; quality levels; a lost card; DLSS; the installer | [06](06-the-phases.md), 9c and phase 10; [09](09-edges-and-crash-reports.md), 4 | |
 
