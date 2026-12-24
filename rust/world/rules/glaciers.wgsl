@@ -119,7 +119,8 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     }
     let wide: f32 = glacierWide(W, max(along, worn0));
     let x: f32 = abs(r.x) / wide;
-    if (abs(r.x) >= wide + px) {
+    // (As far as three cells outside, its cold falling as evenly there: the corner of a cell across its edge, left out, was as warm as its land, and its edge in teeth.)
+    if (abs(r.x) >= wide + 3.0 * px) {
       continue;
     }
     let held: f32 = r.w * smoothstep(1.0, 3.0, W) * smoothstep(3.0, 8.0, 2.0 * wide / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate);

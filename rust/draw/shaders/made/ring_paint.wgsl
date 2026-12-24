@@ -25,6 +25,7 @@ fn main_() {
   var t1_: f32;
   if (waterKept()) {
     iceRead(own_.y);
+    own_.x += iceEdge_(v_q, v_at.xz, px);
     t1_ = sealess(pieceWater_.w);
   } else {
     t1_ = 0.0;
