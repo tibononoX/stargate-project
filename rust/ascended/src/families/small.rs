@@ -19,8 +19,6 @@ use crate::families::recipes::{Recipes, things_of};
 use crate::families::rows::{fact, pick, stepped, ticks, words};
 use crate::families::standing::{CLEARING, SPOT};
 use crate::tab::Host;
-use crate::textures::faced::{ROCKS, Want};
-use crate::textures::mossed::moss_of;
 use crate::view::Grown;
 
 /// A form of a family: its place in the family's list, and in its second one (how a stone came; 0 where there is none).
@@ -60,9 +58,9 @@ pub trait Family: 'static {
     fn now(_: &Self::Kind, _phase: f64) -> Option<&'static str> {
         None
     }
-    /// Whether paints are proposed for it, and which: its rock's place in `textures::faced::ROCKS`, whether it is worn.
-    fn faced(_: &Self::Kind) -> Option<(usize, bool)> {
-        None
+    /// The same one by each of the looks its rock is painted in (a stone's); none: it has one alone.
+    fn looks(_: &Self::Kind) -> Vec<Self::Kind> {
+        Vec::new()
     }
     /// The most its maker keeps the game's own under.
     const MOST: [usize; 2];
@@ -112,8 +110,6 @@ pub struct Small<F: Family> {
     changed: bool,
     frame: bool,
     stand: Stand<F::Kind>,
-    /// Its world's mosses (`textures::mossed::moss_of`), once its paints are shown.
-    moss: Option<[i32; 2]>,
 }
 
 impl<F: Family> Page for Small<F> {
@@ -136,7 +132,6 @@ impl<F: Family> Page for Small<F> {
             changed: true,
             frame: true,
             stand: Stand::default(),
-            moss: None,
         }
     }
     fn kept(&self) -> Value {
@@ -147,7 +142,7 @@ impl<F: Family> Page for Small<F> {
     }
     fn ui(&mut self, ui: &mut Ui, host: &mut Host<'_>, recipes: &mut Recipes) {
         self.beat(host, recipes.rested());
-        if self.reading.is_some() || self.making.is_some() || self.changed || self.stand.waits() || host.views.trees.as_ref().is_some_and(|v| v.faced.waits()) {
+        if self.reading.is_some() || self.making.is_some() || self.changed || self.stand.waits() {
             ui.ctx().request_repaint_after(Duration::from_millis(60));
         }
         look::heading(ui, "The world");
@@ -161,9 +156,6 @@ impl<F: Family> Page for Small<F> {
         self.choices(ui, (&own, which), recipes);
         let phase = host.views.trees.as_ref().map(crate::view::View::year);
         self.measured(ui, own.contains(&which), phase.zip(self.stand.kinds.first()).and_then(|(phase, k)| F::now(k, phase)));
-        if let Some(e) = host.views.trees.as_ref().and_then(|v| v.faced.wrong.as_ref()) {
-            fact(ui, "Its paints", e, look::AMBER);
-        }
         recipes.ui(ui, host, (F::FAMILY, self.which.unwrap_or(which).0), &HELP);
     }
 }
@@ -200,9 +192,8 @@ impl<F: Family> Small<F> {
             && let State::Done(m) = a.take()
         {
             (self.own, self.which, self.facts, self.triangles, self.making) = (Some(m.own), Some(m.which), m.facts, m.triangles, None);
-            // (Its paints side by side: the same one, as many times.)
-            let paints = F::SHOWN[self.shown].1 == Show::Paints;
-            self.stand.given(if paints { vec![m.kinds[0].clone(); 1 + F::faced(&m.kinds[0]).map_or(0, |(rock, _)| ROCKS[rock].letters.len())] } else { m.kinds });
+            let looks = if F::SHOWN[self.shown].1 == Show::Looks { F::looks(&m.kinds[0]) } else { Vec::new() };
+            self.stand.given(if looks.is_empty() { m.kinds } else { looks });
             self.stand.stand((0, F::SHOWN[self.shown].1), std::mem::take(&mut self.frame));
         }
         let Some(view) = &mut host.views.trees else { return };
@@ -212,14 +203,6 @@ impl<F: Family> Small<F> {
         view.stood.clear_round(CLEARING.max(self.stand.reach + 10.0));
         view.grown = if self.round { Grown::ALL } else { Grown { trees: true, ..Grown::NONE } };
         self.stand.beat(view, SPOT);
-        // (Another one on its way to stand there: its paints left as they are till it does.)
-        let paints = F::SHOWN[self.shown].1 == Show::Paints;
-        if !(paints && self.stand.waits()) {
-            let faced = self.stand.kinds.first().filter(|_| paints).and_then(F::faced);
-            let moss = &mut self.moss;
-            let want = faced.map(|(rock, worn)| Want { rock, first: view.flown.shown_kinds().start, worn, moss: *moss.get_or_insert_with(|| moss_of(&place.mapped.facts)) });
-            view.faced.ask(host.root, want);
-        }
     }
     /// Its form, its second list's, how it is shown, by which seed, with the world's grass or not.
     fn choices(&mut self, ui: &mut Ui, (own, which): (&[Which], Which), recipes: &Recipes) {
@@ -247,8 +230,8 @@ impl<F: Family> Small<F> {
         }
         let shown: Vec<String> = F::SHOWN.iter().map(|s| s.0.to_string()).collect();
         if let Some(k) = pick(ui, ("small shown", "Shown"), &shown, self.shown, HELP.part("Small: shown")) {
-            // (Other kinds are stood for its paints: made again.)
-            self.changed |= (F::SHOWN[k].1 == Show::Paints) != (F::SHOWN[self.shown].1 == Show::Paints);
+            // (Other kinds are stood for its looks: made again.)
+            self.changed |= (F::SHOWN[k].1 == Show::Looks) != (F::SHOWN[self.shown].1 == Show::Looks);
             self.shown = k;
             self.stand.stand((0, F::SHOWN[k].1), true);
         }

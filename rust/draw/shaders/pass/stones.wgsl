@@ -11,6 +11,7 @@ fn pixels(in: Lain) -> @location(0) vec4f {
   v_thin_things = in.v_color.w;
   v_snow = in.v_shown.x;
   v_shown = in.v_shown.yz;
+  v_itsSide = in.v_shown.w;
   v_ground = in.v_ground;
   v_spot = in.v_spot;
   v_rocky = in.v_rocky;

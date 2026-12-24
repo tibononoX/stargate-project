@@ -61,11 +61,11 @@ impl Programs {
         for w in &t.programs {
             let by =
                 |k: &str, all: &[(&str, Swaps)]| if w.contains(&k) { all.iter().map(|(n, s)| (format!(".{n}"), s.clone())).collect() } else { vec![(String::new(), Swaps::new())] };
-            // (What this program alone has in another's place.)
-            let own: Swaps = w.iter().filter_map(|s| s.split_once('=')).map(|(a, b)| (a.into(), b.into())).collect();
+            // (Modules in the place of others in this one alone, told on its own line.)
+            let own: Swaps = w[2..].iter().filter_map(|s| s.split_once('=')).map(|(a, b)| (a.to_string(), b.to_string())).collect();
             for (world, ws) in by("world", &t.worlds) {
                 for (tile, ts) in by("tile", &t.tiles) {
-                    let swaps: Swaps = t.every.iter().chain(&ws).chain(&ts).chain(&own).cloned().collect();
+                    let swaps: Swaps = own.iter().chain(&t.every).chain(&ws).chain(&ts).cloned().collect();
                     list.push(one(&library, w, format!("{}{world}{tile}", w[1]), &swaps)?);
                 }
             }
@@ -142,7 +142,8 @@ mod tests {
     fn a_kind_holds_only_its_own_modules() {
         let p = programs().expect("read");
         let text = |n: &str| p.get(n).and_then(|p| p.pixels.as_ref()).expect("there").text.clone();
-        assert!(text("land.wet").contains("deep") && !text("land.dry").contains("deep") && !text("pond").contains("deep"));
+        assert!(text("land.wet").contains("deep") && !text("land.dry").contains("deep"));
+        assert!(!text("pond").contains("deep"), "a line's own swap");
         p.list.iter().for_each(|p| drop(p.checked().expect("right")));
     }
 

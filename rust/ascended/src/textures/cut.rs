@@ -154,43 +154,6 @@ impl Files {
         Ok([l.joined("pass/window", &["corners"], true)?, l.joined_with("pass/paint", &["pixels"], true, &sums)?, l.joined_with("pass/halve", &["pixels"], true, &sums)?])
     }
 }
-/// Where the stones' paint goes on to those proposed (`faced.rs`, ascended/shaders/faced.wgsl): their colour, their relief, their edges, their
-/// lichens and their moss in the place of the game's; their stains as the game has them.
-const FACED: [Place; 6] = [
-    at("pass/stones", "  gl_FragCoord = in.at;\n", "  gl_FragCoord = in.at;\n  facedSide_ = stoneSide_(in.v_shown.w);\n"),
-    at("stones/paint", "//! uses: ", "//! uses: textures/faced, "),
-    at("stones/paint", "  rockPx_ = px;\n", "  rockPx_ = px;\n  let facedX_: vec3f = dpdx(at);\n  let facedY_: vec3f = dpdy(at);\n  facedBed_ = vec3f(bed, dpdx(bed), dpdy(bed));\n  facedRim_ = vec2f(dpdx(edge_), dpdy(edge_));\n"),
-    at(
-        "stones/paint",
-        "  // Its relief: uneven, as the light shows it",
-        "  if (facedIs_(kind)) { c = facedStone_(kind, at, *n, stone, own, edge_, worn.y, wide, facedX_, facedY_); }\n  // Its relief: uneven, as the light shows it",
-    ),
-    at("stones/paint", "  climb = climb * aslant;\n", "  climb = climb * aslant;\n  if (facedIs_(kind)) { climb = facedClimb_; }\n"),
-    at(
-        "stones/paint",
-        "  // Lichens: round crusts in companies",
-        "  if (facedIs_(kind)) {\n    return facedLife_(c, kind, at, n, n0, stone, vec2f(grows.x * worn.w, grows.y * worn.z), q, vec4f(broad, mid, patches.zw), vec3f(light, up, shade), own, facedX_, facedY_);\n  }\n  // Lichens: round crusts in companies",
-    ),
-];
-impl Files {
-    /// What draws the stones near, those past the first of the kinds shown by the paints proposed: its corners, its pixels. `told`: the numbers of
-    /// ascended/shaders/faced.wgsl, by their names.
-    pub fn stones(mut self, told: &[(&str, i32)]) -> Result<[Joined; 2], String> {
-        for p in &FACED {
-            self.cut(p)?;
-        }
-        let (_, text) = self.0.iter_mut().find(|(n, _)| n == "textures/faced").ok_or("ascended/shaders/faced.wgsl is not there")?;
-        for (name, v) in told {
-            let line = format!("const {name}: i32 = 0;");
-            if !text.contains(&line) {
-                return Err(format!("faced.wgsl has no \"{line}\""));
-            }
-            *text = text.replace(&line, &format!("const {name}: i32 = {v};"));
-        }
-        let (l, sums) = (Library::of(self.0)?, swaps_of(&SWAPS[..1]));
-        Ok([l.joined_with("pass/stones_corners", &["corners"], true, &sums)?, l.joined_with("pass/stones", &["pixels"], true, &sums)?])
-    }
-}
 fn swaps_of(some: &[(&str, &str)]) -> Vec<(String, String)> {
     some.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
 }
@@ -245,24 +208,6 @@ mod tests {
         assert_eq!(at_its_line(said), "line 3: no definition in scope for identifier: `nothing`");
         let table = "const MUCH_: array<f32, 2> = array<f32, 2>(0.1, 0.2);\n".to_string() + good;
         assert!(Files::read(root()).and_then(|f| f.paint(Some(&table))).is_err_and(|e| e.contains("MUCH_") && e.contains("a table")), "the game's tables would be moved");
-    }
-
-    /// The stones' own program with a rock's paints in it, broken and worn, and each of those paints.
-    #[test]
-    fn every_rocks_paint_is_a_program() {
-        for (worn, beds) in [(0, 0), (1, 1), (0, 2), (1, 3), (0, 4)] {
-            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", world::moment::LAYERS as i32), ("FACED_RIND_", 3), ("FACED_BEDS_", beds), ("FACED_LUMPS_", i32::from(beds == 0)), ("FACED_MAT_", 0x20_60_40), ("FACED_TUFTS_", 0x20_60_50)];
-            for j in Files::read(root()).and_then(|f| f.stones(&told)).unwrap_or_else(|e| panic!("{e}")) {
-                checked("the stones as proposed", &j).unwrap_or_else(|e| panic!("{e}"));
-            }
-        }
-        for rock in &crate::textures::faced::ROCKS {
-            for name in rock.files(root()) {
-                let text = std::fs::read_to_string(&name).expect("its text");
-                let [_, paint, _] = Files::read(root()).and_then(|f| f.paint(Some(&text))).unwrap_or_else(|e| panic!("{name:?}: {e}"));
-                checked("the paint", &paint).unwrap_or_else(|e| panic!("{name:?}: {}", at_its_line(e)));
-            }
-        }
     }
 
     /// Every proposition kept is a program: a tool it paints with changed, said here and not on its page.

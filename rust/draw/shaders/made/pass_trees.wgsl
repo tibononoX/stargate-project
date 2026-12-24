@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/flora, made/globe, made/light
+//! uses: made/blocks, made/flora, made/globe, made/light, foot
 
 var<private> v_at: vec3f;
 
@@ -23,11 +23,23 @@ fn main_() {
     o = vec4f(0.0);
     return;
   }
+  let footPx_: f32 = 0.7 * length(fwidth(v_at));
   var n: vec3f = normalize(v_normal);
   var foliage: f32;
-  let col: vec3f = paintedFlora(v_mat, v_uv, v_local, v_colour, spin(fr.u_sunTo, -v_how.x), &n, &foliage, v_k_trees, is_) * v_how.y;
-  let ao: f32 = crownShade(v_local, foliage);
-  let world: vec3f = normalize(spin(n, v_how.x));
+  var col: vec3f = paintedFlora(v_mat, v_uv, v_local, v_colour, spin(fr.u_sunTo, -v_how.x), &n, &foliage, v_k_trees, is_) * v_how.y;
+  // (Its ground on its foot: foot. Its bark's furrows are its low places, a leaf has none.)
+  var soiled_: f32 = 0.0;
+  if (v_foot.x < 2.2 * v_foot.y && foliage < 1.0) {
+    let kept_: vec4f = groundKept_(v_at.xz);
+    if (kept_.w > 0.0) {
+      let foot_: vec4f = footed_(col, kept_.xyz, v_at, v_foot.x, barkLow_(col, tr.u_bark * v_how.y), normalize(spin(n, v_how.x)).y, Foot_(v_foot.y, 0.15 * (1.0 - smoothstep(1.0, 2.2, v_foot.x / v_foot.y)), 0.6, footPx_));
+      col = mix(col, foot_.xyz * (1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.05, v_foot.x))), kept_.w * (1.0 - foliage));
+      soiled_ = foot_.w * kept_.w * (1.0 - foliage);
+    }
+  }
+  // (That ground lit as the ground beside it is, from above: as a wall in the shade, a trunk looked dipped in dark paint.)
+  let ao: f32 = mix(crownShade(v_local, foliage), 1.0, soiled_);
+  let world: vec3f = normalize(mix(normalize(spin(n, v_how.x)), vec3f(0.0, 1.0, 0.0), 0.65 * soiled_));
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   var open_: f32 = openAt(v_at, world);
   open_ = mix(open_, 1.0, 0.2 * foliage) * v_shine_trees.w;

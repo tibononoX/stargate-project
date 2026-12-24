@@ -1,15 +1,15 @@
 //! uses: made/blocks
 
-// A world's own stones on the card (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md): each kind's numbers by its thing's number, nine rows
+// A world's own stones on the card (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md): each kind's numbers by its thing's number, ten rows
 // a kind, as draw/src/stones.rs `Kinds` tells them (none: its ball 0, drawn nowhere). Its ball for a stone 1 m across (its middle over its foot, how far
 // round); its colour, and whether that is times its world's rock's; its grain (how flecked, how pitted, how uneven its broad patches, how much it
 // rusts); its beds (how far apart, how unlike, how dark the line between two) and its bands; how it is turned and how far aslant it comes to rest, its
 // sheen, its polish; its varnish, the salt at its foot, its streaks, its flutes; its scratches, how pale its breaks, its lichens, its moss; its lichens'
-// two colours.
-struct StoneKinds { rows: array<vec4f, 576> }
+// two colours, each with one of its world's two mosses' (stones/grown `unpacked_`); which pictures it wears (stones/faced `faceOf_`, `rockOf_`).
+struct StoneKinds { rows: array<vec4f, 640> }
 @group(3) @binding(117) var<uniform> stoneKinds: StoneKinds;
 
-fn stoneTold_(kind: i32, k: i32) -> vec4f { return stoneKinds.rows[9 * clamp(kind, 0, 63) + k]; }
+fn stoneTold_(kind: i32, k: i32) -> vec4f { return stoneKinds.rows[10 * clamp(kind, 0, 63) + k]; }
 
 // How much of an edge a corner of its model is, and its side's own way out (none: a worn stone's), of the one number that tells both
 // (forms/src/rocks/whole.rs `edged`): whole as it is, a half added to one so large would round it up.
@@ -29,7 +29,9 @@ fn stoneSide_(told: f32) -> vec3f {
 fn stoneKind_(own: f32) -> i32 { return i32(own + 0.5) & 63; }
 fn stoneLevel_(own: f32) -> i32 { return i32(own + 0.5) >> 6u; }
 // How far its whole model has given way to its middle level, so many pixels across (desk/src/stones.rs `LEVELS`).
-fn stoneLess_(px: f32) -> f32 { return clamp((130.0 - px) / 25.0, 0.0, 1.0); }
+fn stoneLess_(px: f32) -> f32 { return clamp((130.0 - px) / 8.0, 0.0, 1.0); }
+// The same of its middle level and its picture (what is listed, desk/src/lying.rs: its picture under 28 pixels, its model over 22).
+fn stoneGone_(px: f32) -> f32 { return clamp((24.0 - px) / 2.0, 0.0, 1.0); }
 
 // From its own frame to the world's: turned, then laid as its ground lies (g: its way up), as its kind came to rest. Any way; the bedrock itself all
 // alike, half as steep as its ground; a river's down its slope, dipping up it; a fallen one's length down its slope, either end first. A CHANGE TO

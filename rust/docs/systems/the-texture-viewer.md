@@ -11,8 +11,6 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/src/textures/kinds.rs`
 - `ascended/src/textures/look.rs`
 - `ascended/src/textures/cut.rs`
-- `ascended/src/textures/faced.rs`
-- `ascended/src/textures/mossed.rs`
 - `ascended/src/textures/laid.rs`
 - `ascended/src/textures/fallen.rs`
 - `ascended/src/textures/proposed.rs`
@@ -42,16 +40,12 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/textures/mud/*`
 - `ascended/textures/ice/*`
 - `ascended/textures/on/*`
-- `ascended/shaders/crystals.wgsl`
-- `ascended/shaders/faced.wgsl`
-- `ascended/textures/stones/*`
-- `ascended/shaders/moss.wgsl`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 
 **Door**: in the editor, Windows › Tools › Texture Viewer: its tab, and "Textures" over the View; by orders, `ground` and `grounds` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_textures`, `Views::ground`, `Views::grounds`; `ascended::textures::Textures`, `textures::look::Look`, `textures::kinds::KINDS`; `draw::alone` (`Alone`, `Painter`, `layout`, `bind`, `SHARED`) and `Scene::lent`, a way to draw by a scene's own numbers with a program no frame has.
 
-Door sum: `1181b753`
+Door sum: `1294b196`
 
 ## In and out
 
@@ -65,15 +59,13 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 **A kind alone** is what its cover would lay, all of it: the covers' shares are set, then the bare ground's kinds (humus, gravel, crust, mud), the turf's (grass, litter), the steep's (rock, scree). Two that meet mix by their heights, as in the game. A kind is painted in light and dark alone: its colours are the land's it lies in (`Look::land`, any of the game's covers; to begin with the kind's own, `Kind::cover`), of the world opened.
 
-**A proposition** (`proposed.rs`): a file `ascended/textures/<kind>/<letter>.wgsl` with its own `painted`, put in the place of the game's for that kind's two layers. The game's layers are copied, those two painted over, halved by the game's own program, their means read back. Its file is looked at five times a second. What they are painted with, `draw/shaders/ground/painting.wgsl`: swells, cracked plates, stones laid by size, the wind's ripples, slabs, each of which meets itself at the square's edges. By a line of its own ("Its colours by the scale.") its light and dark are read as colours by `draw/shaders/ground/scale.wgsl`: hollows darker and of a stronger hue, tops paler and greyer; and the ground is of a stronger hue, greyer or damp in patches a stride or two wide, no hue but its own; else as the game has them. The grass's is read as three (`draw/shaders/ground/sward.wgsl`, painted; `ground/sward_tones.wgsl`, read): soil, grass or straw by the band its tone is in, its light by where in the band; all three its world's own, as its standing grass has them (`strawHere_`). Its first face is laid 1.7 m wide alone, where its stones and its cracks are, and seen in depth by it; its second, broad, 7.3 and 31 m wide (as the game lays all of its looks, whose paints are the game's own since 2026-12-24): two sizes of one row of columns crossed each other.
+**A proposition** (`proposed.rs`): a file `ascended/textures/<kind>/<letter>.wgsl` with its own `painted`, put in the place of the game's for that kind's two layers. The game's layers are copied, those two painted over, halved by the game's own program, their means read back. Its file is looked at five times a second. What they are painted with, `draw/shaders/ground/painting.wgsl` (the game's stones are painted with it too: [things drawn](things-drawn.md)): swells, cracked plates, stones laid by size, the wind's ripples, slabs, each of which meets itself at the square's edges. By a line of its own ("Its colours by the scale.") its light and dark are read as colours by `draw/shaders/ground/scale.wgsl`: hollows darker and of a stronger hue, tops paler and greyer; and the ground is of a stronger hue, greyer or damp in patches a stride or two wide, no hue but its own; else as the game has them. The grass's is read as three (`draw/shaders/ground/sward.wgsl`, painted; `ground/sward_tones.wgsl`, read): soil, grass or straw by the band its tone is in, its light by where in the band; all three its world's own, as its standing grass has them (`strawHere_`). Its first face is laid 1.7 m wide alone, where its stones and its cracks are, and seen in depth by it; its second, broad, 7.3 and 31 m wide (as the game lays all of its looks, whose paints are the game's own since 2026-12-24): two sizes of one row of columns crossed each other.
 
 **The stone** (`draw/shaders/ground/stone.wgsl`; [by its stone](../../../docs/rust-plan/20-the-ground/11-by-its-stone.md)): a painting is told which of the six its world is made of (`Frame::u_paint_rock`, the game's own since 2026-12-24) and whether things grow there (`u_paint_life`: no lichen on a lifeless world), and rock, scree, gravel and laid stones take from it how they break, how sharp, how flat, their crystals, bubbles, beds. The tab's "Its stone" is the world's own or any; another painted again. **Ice** ([its design](../../../docs/rust-plan/20-the-ground/15-ice.md)): three of the game's own since 2026-12-24 (A, B and C, `draw/shaders/ground/ice_faces.wgsl`; D, a lake's, is still but proposed), all shown here as propositions, today's being its snow: painted in the snow's two layers (`Kind::paints`), and `Told_.fell.w` says that what is laid as snow is ice, by which of four scales it is coloured (`scale.wgsl` `frozen_`; a file asks by its line, `proposed.rs` `SCALES`): weathered, clear, dusty, a frozen lake's. The second and the last are seen into (`clear.wgsl`, `plates.wgsl`): the walls of their cracks and seams, and what lies under, by the way one looks, each frame; it shines as wet ground does (`shineTold`). Its cracks and holes: `frozen.wgsl`.
 
 **What is laid on a kind** (the game's own rule, `draw/shaders/ground/laid.wgsl`, its sheets the viewer's: `laid_by.wgsl`; the design: [the ground in layers](../../../docs/rust-plan/20-the-ground/10-in-layers.md)): a sheet of sixteen pieces, painted as a proposition is (`ascended/textures/on/`), each laid whole at a place, a turn, a size and a depth of its own, on three grids. Its middle is anywhere in its cell and it may cross the edge, so a place reads the four cells nearest it: pieces kept inside their cells stand in rows, and the grid is seen. The fallen leaves are laid the same way. It shows where it stands higher than the ground there, so ground lying deeper over them hides the small ones first. How it sits is the ground's, by kind: its colour washed over the piece's foot, its rise against it, the wind's tail on sand, a ring of thaw on snow. It takes the place of the small stones the game lays there.
 
 **Fallen leaves** (`fallen.rs`; the game's own rule, `draw/shaders/ground/fallen.wgsl`, and shapes, `leaf.wgsl`; [the design](../../../docs/rust-plan/20-the-ground/12-fallen-leaves.md)): a second sheet, laid over the ground and over the stones, how many and how fresh by the season and by how much of a wood is over them; their colour the wood's leaves' of that season, going to the floor's brown. Litter is painted with the same leaves.
-
-**A rock's propositions** (`faced.rs`), on the Nature Viewer's stones ("Its paints" under "shown"): the same stone by the game's paint, then by each of `ascended/textures/stones/<rock>/a|b|c.wgsl`, two pictures each (freshly broken, worn), painted after the ground's layers in a copy of them (`Scene::ground_lent`). The stones' own program is asked for again with `ascended/shaders/faced.wgsl` in it, which lays them: a broken stone's face by face, chips off its edges, a worn one's from three sides; a layered rock's beds it draws itself, straight planes through the stone; then what grows on it, lichens, then moss, each from two more pictures (`lichen/a.wgsl`; `moss/a.wgsl`, laid shoot by shoot with `ascended/shaders/moss.wgsl`): their height says what comes first, so little or much grows from the same picture. Files looked at four times a second; none asked for, the view has its own program and layers again.
 
 **Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing. **Its figures** (`figures.rs`), while their part of the tab is open: a kind's two faces and 60 m of it from above read back once, turned into waves on the pool: how even, along one way or not, how many sizes of shapes, how like itself once moved.
 
@@ -83,7 +75,6 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 - **A proposition**: its file, its folder's line above if it is new; that each is a program: `every_proposition_is_a_program`.
 - **A thing to lay on a kind**: its line in `THINGS` (`kinds.rs`), its sheet in `ascended/textures/on/`; how each kind of ground takes it: `onLies_` of `draw/shaders/ground/laid.wgsl`.
 - **A stone**: its line in `STONES` (`kinds.rs`) and its case in `itsStone_` (`stone.wgsl`). **What falls**: its line in `FALLEN` (`fallen.rs`) and its year in `LIE` (`world/src/sky/shed.rs`).
-- **A rock's paints**: its folder under `ascended/textures/stones/`, its line in `ROCKS` (faced.rs), and which stones wear it: `Stones::faced` (families/stones.rs).
 - **A light, a distance, a shape**: its line in `kinds.rs` (a shape: its rule in `told.wgsl` too).
 - **A sheet's view**: its line in `asked.rs` `SHEET`.
 
