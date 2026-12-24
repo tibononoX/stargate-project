@@ -1,10 +1,4 @@
 {
-  "about": "The night's callers near, one by one, each in its own place",
-  "night-callers": {
-    "cricket": {"near at once": 4, "near m": [4, 16], "rests": 0.3, "uneven": 0.03, "hushes m": 3, "chorus down dB": 18, "pitch": 1, "body": 1, "level": 0.363},
-    "bush cricket": {"near at once": 3, "near m": [5, 18], "rests": 0.3, "uneven": 0.05, "hushes m": 2.5, "chorus down dB": 18, "pitch": 1, "body": 1, "level": 0.93},
-    "frog": {"near at once": 4, "near m": [6, 30], "rests": 0.25, "uneven": 0.1, "hushes m": 6, "chorus down dB": 14, "pitch": 1, "body": 1, "level": 0.331},
-    "owl": {"pitch": 1, "body": 1, "level": 0.58},
-    "nightjar": {"pitch": 1, "body": 1, "level": 1.36}
-  }
+  "about": "As before: the wide choruses alone, no caller near",
+  "without": ["night-callers"]
 }
