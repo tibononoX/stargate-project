@@ -52,6 +52,8 @@ pub struct Input {
     pub moved: [f64; 2],
     /// The controllers plugged in, as they are held (the Controls page shows them).
     pub pads: Vec<PadShown>,
+    /// Whether a device may be picked to be read whole: in a page, whose browser shows a few of its buttons else.
+    pub may_ask: bool,
     /// What an order asks of a control (`told`).
     pub asks: Vec<told::Ask>,
 }
@@ -109,6 +111,8 @@ pub struct Asked {
     pub quit: bool,
     /// Back where the run began (the pause menu's Respawn).
     pub respawn: bool,
+    /// A device to be read whole: the browser's list of them (`Input::may_ask`).
+    pub device: bool,
     /// The settings changed: to be put to work, and written.
     pub changed: bool,
     /// A screen is open: the keys and the mouse are its own, not play's.
@@ -310,6 +314,7 @@ impl Screens {
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
         self.pick.pads.clone_from(&input.pads);
+        self.pick.may_ask = input.may_ask;
         let (changed, taken) = self.pick.take(&mut self.settings, &pressed, &input.pad, input.moved);
         asked.changed |= changed;
         if !taken {

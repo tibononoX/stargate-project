@@ -29,7 +29,7 @@ Claude's own hours. Put right after phase 2: the trial took 2 h of the 3 to 5 gu
 | **In all, 4 to 9** | | | **38 to 65 h** |
 
 **Likely, at the pace so far** (the owner, 2026-12-17: "taking into account the actual time the done phases took in comparison of their planned time"): phases 1 to 3 took 5.5 h of the 19.5 planned for them as each began (1.7 of 7 to 11, 1.5 of 5 to 8, 2.3 of 3 to 5), 28 %. At that pace 4 to 9 take **11 to 18 h**. The status page works it out the same way after each phase: keep each phase's `lo` and `hi` as planned when it began, and write `took`.
-| 10. Gains that move the look: now "The new light" ([15](15-the-new-light.md)) and "More of everything" ([14](14-finishing-the-game.md)) | One tone at the end, the same light on all, smoothing over time, more trees; each shown alone | the owner's yes on each | apart |
+| 10. Gains that move the look: now "The new light" ([15](15-the-new-light.md)) | One tone at the end, the same light on all, smoothing over time; each shown alone | the owner's yes on each | apart |
 | 11. The web: now "In the browser", the plan of Game - Browser version | `site`: WebAssembly in Chromium; today's 3D code removed, its viewers on `world` | the site plays it | 4 to 6 h |
 | Later | Playing together; missions; buildings and caves; volume in clouds | plans of their own | |
 
