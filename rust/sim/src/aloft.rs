@@ -141,7 +141,7 @@ pub fn flown_aloft(b: &Body, a: &Aloft, ask: &Ask, world: &Space, frame: &dyn Fn
         None => (&none, &flat),
     };
     let (drift, still) = (world.drift.map(|d| own_way(&l, d)), world.still.map(|s| own_way(&l, s)));
-    let near = World { gravity: world.gravity, ground, radio: Some(radio), sea: world.sea, air: world.air, top: world.top, fastest: world.fastest, closes: world.closes, drift, still, bodies: &bodies[..count], field: Some(&field) };
+    let near = World { gravity: world.gravity, ground, radio: Some(radio), stands: None, sea: world.sea, air: world.air, top: world.top, fastest: world.fastest, closes: world.closes, drift, still, bodies: &bodies[..count], field: Some(&field) };
     let next = flown(&local, ask, &near, dt, f);
     let aloft = Aloft { p: add(a.p, land_way(&l, [next.at[0], next.at[1] - y0, next.at[2]]), 1.0), v: land_way(&l, next.v), q: unit(times(ql, next.q)), w: next.w };
     (next, aloft)

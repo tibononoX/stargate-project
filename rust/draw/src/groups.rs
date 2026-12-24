@@ -78,30 +78,37 @@ impl<'a> Source<'a> {
         }
     }
 
+    /// A group of them. (Its entries laid out here and what is missing told only when it is: a tree pictured as one plays asks for none of our memory.)
     pub fn group(&self, device: &wgpu::Device, label: &str, layout: &wgpu::BindGroupLayout, binds: &[Bind]) -> Result<wgpu::BindGroup, String> {
-        let missing = |b: &Bind| format!("{label}: {} is not there", b.name);
-        let entries = binds
-            .iter()
-            .map(|b| {
-                let resource = match b.what {
-                    What::Numbers => self.numbers(b.name).ok_or(missing(b))?.as_entire_binding(),
-                    What::Draw => wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                        buffer: self.draws.ok_or(missing(b))?,
-                        offset: 0,
-                        size: wgpu::BufferSize::new(size_of::<made::Draw>() as u64),
-                    }),
-                    What::List(_) => {
-                        made_by_a_pass(b.name).map_or_else(|| self.numbers(b.name), |r| self.pictures.and_then(|p| p.lists.get(&r))).ok_or(missing(b))?.as_entire_binding()
-                    }
-                    What::Sampler(_) => wgpu::BindingResource::Sampler(self.data.samplers.get(b.name).ok_or(missing(b))?),
-                    What::Picture(..) => wgpu::BindingResource::TextureView(self.view(b.name).ok_or(missing(b))?),
-                };
-                Ok(wgpu::BindGroupEntry { binding: b.at, resource })
-            })
-            .collect::<Result<Vec<_>, String>>()?;
-        Ok(device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some(label), layout, entries: &entries }))
+        let made = |entries: &[wgpu::BindGroupEntry<'_>]| device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some(label), layout, entries });
+        let Some(first) = binds.first() else { return Ok(made(&[])) };
+        if binds.len() > BOUND {
+            return Ok(made(&binds.iter().map(|b| self.entry(label, b)).collect::<Result<Vec<_>, _>>()?));
+        }
+        let first = self.entry(label, first)?;
+        let mut entries: [wgpu::BindGroupEntry<'_>; BOUND] = core::array::from_fn(|_| first.clone());
+        for (e, b) in entries.iter_mut().zip(binds).skip(1) {
+            *e = self.entry(label, b)?;
+        }
+        Ok(made(&entries[..binds.len()]))
+    }
+    fn entry(&self, label: &str, b: &Bind) -> Result<wgpu::BindGroupEntry<'_>, String> {
+        let list = || match made_by_a_pass(b.name) {
+            Some(r) => self.pictures.and_then(|p| p.lists.get(&r)),
+            None => self.numbers(b.name),
+        };
+        let resource = match b.what {
+            What::Numbers => self.numbers(b.name).map(wgpu::Buffer::as_entire_binding),
+            What::Draw => self.draws.map(|buffer| wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer, offset: 0, size: wgpu::BufferSize::new(size_of::<made::Draw>() as u64) })),
+            What::List(_) => list().map(wgpu::Buffer::as_entire_binding),
+            What::Sampler(_) => self.data.samplers.get(b.name).map(wgpu::BindingResource::Sampler),
+            What::Picture(..) => self.view(b.name).map(wgpu::BindingResource::TextureView),
+        };
+        resource.map(|resource| wgpu::BindGroupEntry { binding: b.at, resource }).ok_or_else(|| format!("{label}: {} is not there", b.name))
     }
 }
+/// The most bound in a group whose entries are laid out in place.
+const BOUND: usize = 48;
 
 /// The groups bound: the three that all share, and each program's own, with whether it holds a draw's block.
 pub struct Groups {

@@ -112,30 +112,29 @@ impl Pictured {
     }
 
     /// Each side's own numbers for a tree of the pool: its ball (its middle, how far round), how it is stretched to fill its pictures.
-    fn sides(which: usize, centre: [f64; 3], radius: f64, squash: [f64; 3]) -> Vec<made::Bake> {
+    fn sides(which: usize, centre: [f64; 3], radius: f64, squash: [f64; 3]) -> [made::Bake; (FRAMES * FRAMES) as usize] {
         let cs: [f64; 3] = core::array::from_fn(|k| centre[k] * squash[k]);
-        (0..FRAMES * FRAMES)
-            .map(|n| {
-                let [way, right, up] = frame_at(n % FRAMES, n / FRAMES);
-                // (Flat along `way`, the tree's ball filling the picture; nearer the eye, smaller in depth.)
-                let mut m = [0f32; 16];
-                for k in 0..3 {
-                    m[k * 4] = (right[k] * squash[k] / radius) as f32;
-                    m[k * 4 + 1] = (up[k] * squash[k] / radius) as f32;
-                    m[k * 4 + 2] = (-way[k] * squash[k] / radius) as f32;
-                }
-                (m[12], m[13], m[14], m[15]) = ((-dot(cs, right) / radius) as f32, (-dot(cs, up) / radius) as f32, (dot(cs, way) / radius) as f32, 1.0);
-                let mut b = made::Bake::zeroed();
-                b.u_view = bytemuck::cast(m);
-                (b.u_frameRight, b.u_frameUp, b.u_frameBack) = (three(right), three(up), three(way));
-                (b.u_pass, b.u_size, b.u_shown, b.which) = (2, 1.0, V2::new(0.0, 1.0), which as u32);
-                (b.u_sun, b.u_centre, b.u_radius, b.u_squash) = (three(unit(SUN)), three(centre), radius as f32, three(squash));
-                // (In full leaf, as it is painted.)
-                (b.u_toneA, b.u_toneB, b.u_leaves) = (V3::from([1.0; 3]), V3::from([1.0; 3]), 1.0);
-                (b.u_bloom, b.u_fruit) = (V4::new(1.0, 1.0, 1.0, 0.0), V4::new(1.0, 1.0, 1.0, 0.0));
-                b
-            })
-            .collect()
+        core::array::from_fn(|n| {
+            let n = n as u32;
+            let [way, right, up] = frame_at(n % FRAMES, n / FRAMES);
+            // (Flat along `way`, the tree's ball filling the picture; nearer the eye, smaller in depth.)
+            let mut m = [0f32; 16];
+            for k in 0..3 {
+                m[k * 4] = (right[k] * squash[k] / radius) as f32;
+                m[k * 4 + 1] = (up[k] * squash[k] / radius) as f32;
+                m[k * 4 + 2] = (-way[k] * squash[k] / radius) as f32;
+            }
+            (m[12], m[13], m[14], m[15]) = ((-dot(cs, right) / radius) as f32, (-dot(cs, up) / radius) as f32, (dot(cs, way) / radius) as f32, 1.0);
+            let mut b = made::Bake::zeroed();
+            b.u_view = bytemuck::cast(m);
+            (b.u_frameRight, b.u_frameUp, b.u_frameBack) = (three(right), three(up), three(way));
+            (b.u_pass, b.u_size, b.u_shown, b.which) = (2, 1.0, V2::new(0.0, 1.0), which as u32);
+            (b.u_sun, b.u_centre, b.u_radius, b.u_squash) = (three(unit(SUN)), three(centre), radius as f32, three(squash));
+            // (In full leaf, as it is painted.)
+            (b.u_toneA, b.u_toneB, b.u_leaves) = (V3::from([1.0; 3]), V3::from([1.0; 3]), 1.0);
+            (b.u_bloom, b.u_fruit) = (V4::new(1.0, 1.0, 1.0, 0.0), V4::new(1.0, 1.0, 1.0, 0.0));
+            b
+        })
     }
 
     /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands, each adding what it covers; then
