@@ -42,7 +42,7 @@ What else must be kept over (a tree's top, a gate) is a higher land given to `be
 - A rise of 20 m seen half a second ahead is cleared, and it is not thrown 40 m over it: `a_rise_seen_late_does_not_throw_it_up`. Braked hard, no rim is hidden by the one before it: `braked_hard_it_sees_each_rim`.
 - What it remembers stays where it stands in the world: `a_top_stays_where_it_is`.
 - What it flies like otherwise is as it was: `it_flies_as_today`, `hover_and_flight_change_over_with_no_jolt`.
-- No memory asked: it is kept in the ship's body.
+- No memory asked, it is kept in the ship's body: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
 
 ## Why so
 
