@@ -78,11 +78,13 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.25 * mid + 0.18 * small) * step(0.004, bareIce_) * (1.0 - snowed);
   if (open_ > 0.0) {
     let fine: f32 = iceNoise_(2, q, 4704, px);
-    var ice: vec3f = mix(vec3f(0.42, 0.61, 0.70), vec3f(0.85, 0.90, 0.92), smoothstep(-0.36, 0.26, 0.7 * mid + 0.7 * small + 0.45 * fine));
     var dust: f32 = 0.5;
     if (told && px < 9.0) {
       dust = mix(iceDust_(p, k & 15, px), iceDust_(p, (k + 1) & 15, px), near);
     }
+    // (Bluer and whiter in streaks the way it flows, not in spots.)
+    let streaked: f32 = 1.1 * (dust - 0.5) + 0.25 * mid + 0.35 * small + 0.35 * fine;
+    var ice: vec3f = mix(vec3f(0.42, 0.61, 0.70), vec3f(0.85, 0.90, 0.92), smoothstep(-0.36, 0.26, streaked));
     // (Its dust is its land's own stone, ground small; the more the lower.)
     let ground: vec3f = mix(vec3f(0.42, 0.43, 0.43), stone * 0.8, 0.6);
     ice = mix(ice, ground, 0.6 * smoothstep(0.35, 0.85, dust + 0.5 * wide) * (0.4 + 0.6 * bareIce_));

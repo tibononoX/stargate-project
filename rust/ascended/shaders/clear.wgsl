@@ -63,15 +63,15 @@ struct Crack_ {
   k: u32,
 }
 fn thins_(u: f32, q: Crack_) -> f32 { return select(1.0 - select(u, abs(u), q.from_ < 0.0) / q.long_, 0.0, u < q.from_); }
-fn edged_(off: f32, half_: f32, px: f32) -> f32 { return (1.0 - smoothstep(0.5 * half_, half_ + 0.9 * px, off)) * min(1.0, 1.9 * half_ / max(px, 1e-4)); }
+fn hairOf_(off: f32, half_: f32, px: f32) -> f32 { return (1.0 - smoothstep(0.5 * half_, half_ + 0.9 * px, off)) * min(1.0, 1.9 * half_ / max(px, 1e-4)); }
 // Its line on top, `off` m beside it: its width jumps from run to run; here and there it parts in two strands that meet again; chips are knocked off it.
 fn lineOf_(at: vec2f, off: f32, steep: f32, left: f32, q: Crack_, px: f32) -> f32 {
   let run: f32 = highOf_(iceMixed_(vec2i(i32(floor(at.x / 0.09 + 0.5 * brokenIn_(at.x / 0.03, q.k + 21u))), 1), q.k + 20u), 1u);
   let half_: f32 = q.thick * sqrt(left) * (0.3 + 1.5 * run * run + 0.5 * alongIt_(at.x / 0.02, q.k + 22u));
-  var c: f32 = edged_(abs(off) / steep, half_, px);
+  var c: f32 = hairOf_(abs(off) / steep, half_, px);
   let apart: f32 = 0.024 * smoothstep(0.02, 0.5, brokenIn_(at.x / 0.55, q.k + 23u)) * min(1.0, 3.0 * left) * (1.1 + 1.2 * brokenIn_(at.x / 0.05, q.k + 24u));
   if (apart > 0.002) {
-    c = max(c, max(0.8 * edged_(abs(off - apart) / steep, 0.5 * half_, px), select(0.0, 0.07, off * (off - apart) < 0.0)));
+    c = max(c, max(0.8 * hairOf_(abs(off - apart) / steep, 0.5 * half_, px), select(0.0, 0.07, off * (off - apart) < 0.0)));
   }
   let chip: f32 = smoothstep(0.62, 0.74, onDrift_(at / 0.022, q.k + 26u)) * (1.0 - smoothstep(0.0, 5.0 * half_ + 0.006, abs(off) / steep));
   return max(c, 0.75 * chip * (1.0 - smoothstep(0.004, 0.012, px))) * (0.6 + 0.4 * run);
@@ -258,13 +258,13 @@ fn clearIce_(p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
   let slant: f32 = in_.z;
   let murk: f32 = cloudIn_(p + h * slant * 0.9, 3.4, 815u, px);
   let cloud: f32 = cloudIn_(p + h * slant * 0.28, 1.1, 811u, px);
+  // (From far off, their mean.)
+  let near: f32 = 1.0 - smoothstep(0.02, 0.11, px);
   let white: vec3f = vec3f(0.93, 0.97, 0.98);
-  var c: vec3f = mix(vec3f(0.01, 0.13, 0.22), vec3f(0.03, 0.40, 0.52), smoothstep(0.32, 0.68, murk));
-  c = mix(c, vec3f(0.20, 0.62, 0.72), 0.65 * smoothstep(0.5, 0.72, cloud));
+  var c: vec3f = mix(vec3f(0.01, 0.13, 0.22), vec3f(0.03, 0.40, 0.52), mix(0.5, smoothstep(0.32, 0.68, murk), 0.35 + 0.65 * near));
+  c = mix(c, vec3f(0.20, 0.62, 0.72), 0.65 * (0.3 + 0.7 * near) * smoothstep(0.5, 0.72, cloud));
   // (Seen aslant, through more of it: darker.)
   c = mix(c, vec3f(0.01, 0.12, 0.21), 0.35 * smoothstep(1.25, 1.6, sqrt(1.0 + slant * slant)));
-  // (From far off, their mean.)
-  let near: f32 = 1.0 - smoothstep(0.015, 0.05, px);
   if (near > 0.0) {
     // Cracks that begin deep in it, faint through the ice over them; then its bubbles; then those that come up to its top.
     var under_: Into_ = Into_(0.0, vec3f(0.0), 0.0, 1.0);
@@ -273,8 +273,10 @@ fn clearIce_(p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
     c = mix(c, vec3f(0.20, 0.60, 0.70), 0.35 * near * under_.line);
     c = mix(c, vec3f(0.55, 0.82, 0.88), near * bubblesIn_(p, h * slant, px));
     var o: Into_ = Into_(0.0, vec3f(0.0), 0.0, 1.0);
-    cracksIn_(p, h, slant, Cracks_(1.75, 2, 2.9, 2.4, true, 1.0, 3u, 831u), to, px, &o);
-    cracksIn_(p, h, slant, Cracks_(0.8, 1, 0.7, 0.45, false, 0.4, 2u, 841u), to, px, &o);
+    cracksIn_(p, h, slant, Cracks_(2.0, 2, 3.0, 2.4, true, 0.8, 3u, 831u), to, px, &o);
+    if (px < 0.04) {
+      cracksIn_(p, h, slant, Cracks_(0.8, 1, 0.7, 0.45, false, 0.4 * (1.0 - smoothstep(0.02, 0.04, px)), 2u, 841u), to, px, &o);
+    }
     c = mix(c, o.back / max(o.sum, 1e-4), near * (1.0 - o.left));
     c = mix(c, white, 0.85 * near * o.line);
   }

@@ -207,7 +207,11 @@ fn scaledOne_(c: vec3f, t: f32, k: i32, p: vec2f, px: f32) -> vec3f {
 }
 fn shineTold(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
   if (iceShine_ <= 0.0) { return vec3f(0.0); }
-  return wetShine(iceShine_, normalize(mix(v_out, g_n, 0.35)), look, sun, ambient, direct);
+  let n = normalize(mix(v_out, g_n, 0.35));
+  // (Smoother than wet ground: more of the sky from low over it, and the star itself, small and bright.)
+  let low = pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 4.0);
+  let glint = pow(max(dot(n, normalize(look + sun)), 0.0), 900.0);
+  return wetShine(iceShine_, n, look, sun, ambient, direct) + iceShine_ * (0.55 * low * ambient + 1.6 * glint * direct);
 }
 // What lies on it, over its colour and its slopes there.
 fn laidTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {

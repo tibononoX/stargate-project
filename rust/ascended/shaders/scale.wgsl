@@ -64,7 +64,7 @@ fn frozen_(c: vec3f, tone: f32, p: vec2f, px: f32, how: i32) -> vec3f {
   let t: f32 = tone + 0.1 * less + 0.14 * wide;
   var to: vec3f;
   if (how == 2 || how == 4) {
-    let frost: f32 = clamp(0.85 * smoothstep(1.12, 1.75, tone + 0.3 * wide + 0.2 * less), 0.0, 1.0);
+    let frost: f32 = 0.88 * smoothstep(1.08, 1.45, tone + 0.3 * wide + 0.2 * less);
     let sun_: vec2f = fr.u_sunTo.xz / max(length(fr.u_sunTo.xz), 1e-3);
     if (how == 2) {
       to = clearIce_(p, v_rel, sun_, px);

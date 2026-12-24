@@ -56,7 +56,7 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 
 | Step | What it brings | State |
 |---|---|---|
-| **I1. Its ground** | "Ice" in the Texture Viewer: A, C, and B and D seen into | Begun, 2026-12-24 |
+| **I1. Its ground** | "Ice" in the Texture Viewer: A, C, and B and D seen into | Built and looked at in the editor, 2026-12-24; the owner's word on its pictures; what B and D cost each frame still to be timed |
 | **I2. From the air** | A tongue bare in summer, its bands, its crevasses, its dust; an ice sheet's snow with soft drifts | Begun, 2026-12-24 |
 | **I3. Pictures** | A glacier from 9 km, 3 km, 300 m and on foot, before and after; the four grounds at a boot and standing | The owner's word before anything goes in the game |
 | **I4. In the game** | Its ground with T4, grit on it as stones laid on ice (part 10) | Waits for I3 |
