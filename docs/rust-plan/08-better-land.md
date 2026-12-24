@@ -14,7 +14,7 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 8 | Built: [13](13-one-flow-from-space.md), step 6, on all land with air |
 | 9 | Not built. The valleys of mountains are asked for by [18](18-where-mountains-stand.md), steps 5 to 7; the rest in [the backlog](../backlog/03-the-3d-game.md) |
 | 10 | In part: moss, small stones, litter and wet hollows |
-| 11 | "More of everything" ([14](14-finishing-the-game.md#more-of-everything)); no two neighbouring trees alike: [seeded trees](../SEEDED_TREES_PLAN.md), phase 6 |
+| 11 | Dropped, 2026-12-24 ([why](14-finishing-the-game.md#more-of-everything)); no two neighbouring trees alike: [seeded trees](../SEEDED_TREES_PLAN.md), phase 6 |
 | 12, 13 | Not built: [the backlog](../backlog/03-the-3d-game.md) |
 
 ## The answer
@@ -122,6 +122,8 @@ Before 8, for the gullies follow its valleys. It moves every world: free while t
 After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sand, ash, needles under conifers. One family finished at a time, each with its rule of where it may be, its textures, its footsteps' sound, its look from afar (one ground at every distance). **Answered on 2026-12-23 by [the ground's plan](20-the-ground/05-biome-by-biome.md)**: two new kinds (ice, clinker); the others of this list are second faces, tints or states of the kinds there are.
 
 ### 11. More of everything
+
+**Dropped** by the owner, 2026-12-24 ([why](14-finishing-the-game.md#more-of-everything)). As it was written:
 
 Numbers turned up, not code: more grass a square metre and farther, small stones, saplings, dead wood. By the frame's budget ([part 05](05-fast-and-sound.md)), shown to the owner side by side, with a setting for smaller cards. With it, phases 6 and 7 of [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md) (no twins; all that grows from the seed).
 

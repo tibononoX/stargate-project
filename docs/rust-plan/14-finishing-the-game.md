@@ -35,11 +35,14 @@ Hours are guesses. A row that grows into a plan gets its page and its row in the
 
 ### More of everything
 
-| Step | What it brings | Done when | Hours |
-|---|---|---|---|
-| M1 | **More grass** ([08](08-better-land.md), 11) | Denser than today at the same time a frame | 1 to 2 |
-| M2 | **More small stones, saplings and dead wood** | The same | 1 to 2 |
-| M3 | **Before and after, for the owner's yes** | The owner has looked | 1 |
+Dropped whole by the owner, 2026-12-24 ("I think this plan might be irrelevant now", then "Drop it"): written on 2026-12-17, before the plant maker, which built most of it since; and more of it
+would cost frames: a heath's bushes alone took 3.6 ms more ([what the plants cost](../plant-maker-plan/22-what-it-costs.md)).
+
+| Step | What it was to bring | How it stands |
+|---|---|---|
+| M1 | More grass | **Dropped**: it has grown as tall as real grass since, each world its own kinds; how thick it stands may be one of the quality levels' settings (F3), if a meadow ever looks thin |
+| M2 | More small stones, saplings and dead wood | **Dropped**: each world has its own stones, at their cap in the stoniest deserts, the smallest are the ground's ([in layers](20-the-ground/10-in-layers.md)); young trees grow under the others; stumps, driftwood and uprooted mounds are in, and twigs were the owner's no |
+| M3 | Before and after, for the owner's yes | **Dropped**, with them |
 
 ### Through the gate
 
@@ -81,10 +84,10 @@ The categories are by what a player sees, not an order. A session takes the next
    ([its order](../rust-weather-plan/12-phases.md#the-order)).
 3. **The ground's look waits for its textures**, chosen by the owner from pictures ("before going further in the ground work", 2026-12-23): the Texture Viewer first, then the propositions. Its gloss (G6) comes after the new light, or it
    would be built twice; what answers the rain (G8, G9, G16) with the weather, some of whose hours are the same work.
-4. **The inside of a mountain range** (18, steps 5 to 7) waits for the owner's word.
+4. **The inside of a mountain range** (18, steps 5 to 7) waits for nothing more: done, 2026-12-24.
 5. **The audio tuner comes before any new sound** (the owner, of the sound plan's choices, 2026-12-23: "Yes, all of them"), itself after the Texture Viewer; the sound's first two steps need no listening.
 6. **Flying better comes after the HUD** ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one", the owner, 2026-12-23).
-7. **Quality levels, DLSS and the installer come late**: the light, the suns and the added plants and stones change what a frame costs, so levels set before them would be set again. More of everything goes beside them. DLSS waits for
+7. **Quality levels, DLSS and the installer come late**: the light and the suns change what a frame costs, so levels set before them would be set again. DLSS waits for
    NVIDIA's terms, the owner's to accept ("It'll wait").
 8. **The browser goes on beside all of it** ("The browser version should replace completely the Play in 3D from the current rebuild branch", the owner, 2026-12-23). Taking Play in 3D's place no longer waits for the rest
    ([17](17-in-the-browser.md)); what it installs and each push are asked of the owner first.
