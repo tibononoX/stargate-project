@@ -23,11 +23,20 @@ var<private> earthLooks_: vec3f = vec3f(1.0, 0.0, 0.0);
 var<private> sandLooks_: vec3f = vec3f(1.0, 0.0, 0.0);
 var<private> rockLooks_: vec3f = vec3f(1.0, 0.0, 0.0);
 
-// Its shares of the first, the second and the third look. Each goes from none to all over a border as wide as its patches are ragged; the third comes first where it
+// How strong the two strongest are, the third being so strong: it is taken off both, their sum kept, so that the second has gone by where another takes its place.
+// (Swapped at its full strength, a look ended at a line wherever a third kind was by.)
+fn twoOf_(first: f32, second: f32, third: f32) -> vec2f {
+  let all_: f32 = first + max(second, 0.0);
+  let a: f32 = first - third;
+  let b: f32 = max(second, 0.0) - third;
+  return select(vec2f(first, max(second, 0.0)), all_ * vec2f(a, b) / max(a + b, 1e-6), third > 0.0 && a + b > 1e-6);
+}
+// Its shares of the first, the second and the third look. Each goes from none to all over a border a tenth of what its patches rise and fall by, for two paints are
+// read there and laid by their heights; the third comes first where it
 // is asked for, the first and the second share what it leaves.
 fn sharesOf_(second: f32, third: f32) -> vec3f {
-  let c: f32 = smoothstep(-0.12, 0.12, third);
-  let b: f32 = (1.0 - c) * smoothstep(-0.12, 0.12, second);
+  let c: f32 = smoothstep(-0.05, 0.05, third);
+  let b: f32 = (1.0 - c) * smoothstep(-0.05, 0.05, second);
   return vec3f(max(0.0, 1.0 - b - c), b, c);
 }
 // `q`: the planet's point (never the chart's, which is laid anew every 1,500 m: its patches would have moved); `px`: a pixel's width there, m.

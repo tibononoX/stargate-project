@@ -38,7 +38,7 @@ fn gPart(corner: vec2i, s: i32, m: i32) -> vec2f {
   if (s == 0 && m == 5) {
     return r.x * vec2f(1.0, -1.0 / 14.0);
   }
-  if (s == 0 && (m == 6 || m == 16 || m == 17)) {
+  if (s == 0 && (m == 6 || m == 16)) {
     return r.x * vec2f(1.0, -2.0 / 18.0);
   }
   return r;

@@ -36,11 +36,11 @@ const PLACES: [Place; 23] = [
     at(NEAR, "    // (The two strongest, in groundPaint.ts", "    looksTold();\n    // (The two strongest, in groundPaint.ts"),
     // What is laid on it, in the place of the game's small stones; its colours by its tone.
     at(NEAR, "    let gMoss: f32 = mossed(", "    topTold();\n    let gMoss: f32 = mossed("),
-    at(NEAR, "        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gB, gA, gaS >= 0.5), px);\n"),
+    at(NEAR, "        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gKb, gKa, gaS >= 0.5), px);\n"),
     at(
         NEAR,
-        "    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n",
-        "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
+        "    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);\n",
+        "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gKa, gKb, gBy, px);\n",
     ),
     // (How clear ice shines, as wet ground does.)
     at(NEAR, "  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)", "  c += shineTold(look_, from_, landAmbient_ * sky, landDirect_ * open_);\n  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)"),
@@ -163,6 +163,8 @@ impl Files {
         }
         if let Some(text) = proposed {
             self.cut(&PAINTED)?;
+            // (Whatever its kind, or those with looks of their own went on being painted by the game's.)
+            self.cut(&at("made/pass_paint", "groundFace_(fr.u_paint_material, ", "painted("))?;
             self.cut(&at("made/pass_paint", "//! uses: ", "//! uses: textures/proposed, "))?;
             // (What the game's rules are made of may be used in it, whether it says so or not: after its own lines, which keep their numbers.)
             let uses = if text.contains("//! uses:") { "" } else { "\n//! uses: bound, made/blocks, made/groundPaint, made/inputs\n" };

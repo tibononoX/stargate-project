@@ -215,28 +215,36 @@ fn main_() {
     littered(gBareE * gGrav, gRock, gSnow + gMud + gGround * gBare * gSand + saltK_ + waterK_, px);
     let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
     // (Its earth, its sand and its rock each in three looks, by the place: ground/looks.wgsl.)
-    if (gBareE * gEarth + gGround * gBare * gSand + gRock * gSteep > 0.0) {
-      looksBy_(q_, px, PlaceOf_(max(woods_g, gLitter), clamp(0.6 * gRainy + gMarsh + gSeep, 0.0, 1.0), stony_, 1.0 - mesh.y));
+    if (gBareE * gEarth + gGround * gBare * gSand + gRock * gSteep > 0.01) {
+      looksBy_(q_, px, PlaceOf_(clamp(standsC_ * crownsC_, 0.0, 1.0), clamp(0.6 * gRainy + gMarsh + gSeep, 0.0, 1.0), stony_, 1.0 - mesh.y));
     }
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
     var gA: i32 = 0;
     var gB: i32 = 0;
     var gWa: f32 = -1.0;
     var gWb: f32 = -1.0;
+    var gWc: f32 = 0.0;
     for (var i: i32 = 0; i < LOOKS_; i++) {
       let k: i32 = kindOfLook_(i);
       // (Snow, and past the eleventh the three ices: ground/ice_tones.wgsl.)
       let w: f32 = lookShare_(i) * select(select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, k == 9), gBareE * gGrav, k == 8), gBareE * gHum * (1.0 - gMud), k == 7), gGround * gBare * gSand, k == 6), 0.0, k == 5), gRock * (1.0 - gSteep), k == 4), gRock * gSteep, k == 3), gGround * gLitter, k == 2), gBareE * gEarth * (1.0 - gMud), k == 1), gGround * gGrass, k == 0), iceShare_(k, gSnow), k == 5 || k > 10);
       if (w > gWa) {
+        gWc = max(gWc, gWb);
         gWb = gWa;
         gB = gA;
         gWa = w;
         gA = i;
       } else if (w > gWb) {
+        gWc = max(gWc, gWb);
         gWb = w;
         gB = i;
+      } else {
+        gWc = max(gWc, w);
       }
     }
+    let gTwo: vec2f = twoOf_(gWa, gWb, gWc);
+    gWa = gTwo.x;
+    gWb = gTwo.y;
     let gKa: i32 = kindOfLook_(gA);
     let gKb: i32 = kindOfLook_(gB);
     let gPlanes: vec3f = groundPlanes(mesh);
@@ -387,7 +395,7 @@ fn main_() {
     var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
     gT = mix(gT, vec4f(0.5 + 0.5 * gT.x, gLie.z, 0.0, gLie.w), gLie.x);
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
-    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);
+    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     c *= 1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt);
     // (Its tone and warmth over a few sizes, broad and soft, their mean as before (VARY): damper and drier patches, warmer and cooler; faded as its textures
