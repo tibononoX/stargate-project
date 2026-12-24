@@ -45,7 +45,7 @@ impl Mode {
     }
     /// A third turn may start while the processor stays under this, percent; never, 0.
     pub fn third(self) -> i64 {
-        [0, 70, 95][self as usize]
+        [0, 70, 120][self as usize]
     }
 }
 /// The session that merges every branch (scripts/workflowHook.mjs), by its short name; those that did before it, whose notes still stand.
@@ -82,6 +82,8 @@ pub struct Ticket {
     pub timing: bool,
     /// Before all the others: a merge of this very app.
     pub first: bool,
+    /// A short job, by its session's words and how its last ones turned out: before the longer ones.
+    pub brief: bool,
     /// The owner put it before all others by hand: its place among those (`put_first`).
     pub put: Option<usize>,
     /// Its session is of a kind the owner favours.
@@ -218,6 +220,7 @@ fn ticket(v: &Value) -> Ticket {
         who: text(v, "who"),
         timing: yes(v, "timing"),
         first: yes(v, "first"),
+        brief: yes(v, "brief"),
         put: None,
         fav: false,
         kind: text(v, "kind"),
@@ -271,10 +274,12 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
     let running = beside.len();
     let favoured = left.iter().any(|t| t.fav);
+    let short = left.iter().any(|t| t.brief);
+    let long = |t: &Ticket| short && !t.brief && now - t.asked < SOON_MS;
     while !left.is_empty() {
         let played = beside.iter().any(plays);
         let late = |t: &Ticket| played && plays(t) && now - t.asked < PASSED_MS;
-        left.sort_by_key(|t| (put(t), !t.first, fair(t, favoured), late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
+        left.sort_by_key(|t| (put(t), !t.first, fair(t, favoured), long(t), late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
         let next = left.remove(0);
         if plays(&next) {
             room = room.saturating_sub(1);
@@ -455,6 +460,8 @@ pub fn pace(dir: &Path, p: &Pace) -> std::io::Result<()> {
     let [used, ends, goal, day, may] = p.figures;
     std::fs::write(dir.join(PACE), serde_json::json!({ "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may }).to_string())
 }
+/// What waited this long is passed no more by the short jobs: scripts/turn.mjs, `SOON_MS`.
+pub const SOON_MS: i64 = 15 * 60_000;
 /// What waited this long is passed no more by those favoured: scripts/turn.mjs, `FAIR_MS`.
 pub const FAIR_MS: i64 = 20 * 60_000;
 /// The kinds of sessions the owner favours: that script knows them by their short names alone. None: no file.

@@ -34,6 +34,8 @@ pub struct Stem {
     pub name: String,
     /// Its session's title, or its own name in words.
     pub title: String,
+    /// What it brings, a few words each: never none.
+    pub features: Vec<String>,
     pub stand: Stand,
     pub tag: String,
     /// What is on it: its last commit's words, or the step its session is at.
@@ -55,6 +57,8 @@ pub struct Stem {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Knot {
     pub id: String,
+    /// What it brought, a few words each: never none.
+    pub features: Vec<String>,
     pub row: Row,
     pub merge: bool,
     pub kind: Kind,
@@ -96,6 +100,58 @@ pub(super) fn session<'a>(r: &Read<'a>, b: &Branch) -> Option<&'a Session> {
 fn title(r: &Read, b: &Branch) -> String {
     let bare = |n: &str| first_large(&n.rsplit('/').next().unwrap_or(n).replace('-', " "));
     session(r, b).map_or_else(|| bare(&b.name), |s| s.title.clone())
+}
+
+/// The first words of a commit that say what it is about: "Clear ice lighter: cracks out of sight let go first" is "Clear ice lighter".
+pub fn brief(text: &str) -> String {
+    let mut t = text.trim();
+    // (What is said of the work's state comes first, or in the middle: "WIP: the sea", "Not looked at yet: the page Game".)
+    while let Some((state, rest)) = t.split_once(": ") {
+        if !["WIP", "Work in hand", "Not ", "Begun", "In hand"].iter().any(|s| state.starts_with(s)) {
+            break;
+        }
+        t = rest.trim();
+    }
+    let ends = [": ", "; ", ", ", ". ", " ("].iter().filter_map(|e| t.match_indices(e).map(|m| m.0).find(|at| t[..*at].split(' ').count() > 1)).min();
+    first_large(t[..ends.unwrap_or(t.len())].trim_end_matches('.'))
+}
+/// What some commits bring, the newest first: what they name themselves, each once; else the first words of the newest that changes the game, or a tool.
+fn features(all: &[Commit]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for f in all.iter().flat_map(|c| &c.features) {
+        if !out.iter().any(|o| o.eq_ignore_ascii_case(f)) {
+            out.push(f.clone());
+        }
+    }
+    let of = |k: Kind| all.iter().find(|c| c.kind == k);
+    if let (true, Some(c)) = (out.is_empty(), of(Kind::Game).or_else(|| of(Kind::Tool)).or_else(|| all.first())) {
+        out.push(brief(&words(&c.text)));
+    }
+    out
+}
+/// What a commit of the trunk's brought: of what the merge says and the last commit it brought, the shorter, where nothing names it.
+fn came(c: &Commit) -> Vec<String> {
+    let all: Vec<Commit> = std::iter::once(c).chain(&c.brought).cloned().collect();
+    if all.iter().any(|c| !c.features.is_empty()) {
+        return features(&all);
+    }
+    let last = c.brought.iter().find(|b| !b.text.starts_with("WIP") && !b.text.starts_with("Not "));
+    let both = std::iter::once(c).chain(last).map(|c| brief(&words(&c.text)));
+    both.min_by_key(|t| t.chars().count()).into_iter().collect()
+}
+fn first_small(t: &str) -> String {
+    let mut c = t.chars();
+    c.next().map(|f| f.to_lowercase().chain(c).collect()).unwrap_or_default()
+}
+/// What a session with nothing committed yet works at: the phases in hand of the plans that are its own, each after its plan's name ("The polish" says nothing alone); else its step.
+fn at_work(r: &Read, title: &str, step: &str) -> Vec<String> {
+    let own = |plan: &str, phase: &str| r.trunk.hands.iter().any(|h| h.who == title && h.plan == plan && (h.phase.is_empty() || h.phase == phase));
+    let phases = r.trunk.plans.iter().flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now && own(&p.name, &x.name)).map(|x| format!("{}: {}", p.name, first_small(&brief(&x.name)))));
+    let mut out: Vec<String> = phases.take(2).collect();
+    if out.is_empty() {
+        out.push(if step.is_empty() { "Nothing told yet".into() } else { brief(step) });
+    }
+    out
 }
 
 /// Whether a note names a commit, by as much of its short name as is written.
@@ -153,6 +209,8 @@ fn stem(r: &Read, b: &Branch, clock: Clock, now: i64) -> Option<Stem> {
     };
     let step = s.and_then(|s| s.record.list.iter().find(|p| p.at == At::Now)).filter(|_| works).map(|p| p.text.clone()).unwrap_or_default();
     let last = b.own.first().map_or_else(|| step.clone(), |c| words(&c.text));
+    let title = title(r, b);
+    let features = if all > 0 { features(&b.own) } else { at_work(r, &title, &step) };
     let mut under = Vec::new();
     if all > 0 {
         under.push(format!("{}, {}", many(all, "commit"), ago(now - b.at)));
@@ -182,7 +240,8 @@ fn stem(r: &Read, b: &Branch, clock: Clock, now: i64) -> Option<Stem> {
     let commits = b.own.iter().enumerate().map(|(k, c)| Row { end: if all - k <= told { "Handed over".into() } else { String::new() }, ..line(c, clock, now) });
     Some(Stem {
         name: b.name.clone(),
-        title: title(r, b),
+        title,
+        features,
         stand,
         tag,
         last,
@@ -222,6 +281,7 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     let whose: BTreeMap<&str, &Branch> = r.trunk.branches.iter().map(|b| (b.name.as_str(), b)).collect();
     let knots = r.trunk.commits.iter().map(|c| Knot {
         id: c.id.clone(),
+        features: came(c),
         merge: c.merged.is_some(),
         kind: c.kind,
         fresh: fresh(c.at),

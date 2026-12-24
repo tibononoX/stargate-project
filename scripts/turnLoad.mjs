@@ -14,7 +14,8 @@ export const ROOM = 60;
  *  the sessions can use from the computer, I'll let you decide the figures"; of the first: "maximum of 50% of everything [...] so I can continue using the computer").
  *    cap    the share of the processor's threads, percent, that Windows holds all the turns' programs to (scripts/turnCap.ps1), the others left to the
  *           owner's own; 0, all of them. A timing is held in the first only, where none starts: its figures would be wrong.
- *    third  a third job starts beside two while the processor, by what it did of late and what such a job takes, stays under this; 0, never
+ *    third  a third job starts beside two while the processor, by what it did of late and what such a job takes, stays under this; 0, never. Over a hundred: a job
+ *           was measured with the computer to itself, and takes less beside others (95 until 2026-12-24: two ran for 50 minutes of a morning, others waiting)
  *    games  turns that run the game at once: nothing can hold the graphics card under a share; one copy takes 14 to 46 % of it
  *  (Their names there, since "Rename those in Slower, Slow, Normal", 2026-12-24: slow is Slower, normal is Slow, full is Normal. The words here and in mode.json
  *  stay, or a mode picked before would be read as another.)
@@ -23,7 +24,7 @@ export const ROOM = 60;
 export const MODES = {
   slow: { cap: 50, third: 0, games: 1, timings: false },
   normal: { cap: 75, third: 70, games: 2, timings: true },
-  full: { cap: 0, third: 95, games: 2, timings: true },
+  full: { cap: 0, third: 120, games: 2, timings: true },
 };
 /** How far back "of late" goes. */
 export const LATELY_MS = 30_000;
