@@ -4,7 +4,7 @@
 #![allow(clippy::unwrap_used)]
 use forms::jumper::V3;
 use forms::jumper::hull::{Jumper, in_one, make_jumper};
-use forms::jumper::mesh::{add, cross, dot, mul, sub};
+use forms::jumper::mesh::{add, cross, dot, mat, mul, sub};
 use forms::jumper::pods::{PARTS, POD_PARTS, Place, PodPart, Ways, arm, put};
 use forms::jumper::shape::SHAPE;
 use forms::jumper::weapons::{WeaponKind, rack, weapon_moved};
@@ -189,4 +189,33 @@ fn what_it_costs_to_draw() {
     let all: Vec<usize> = (0..4).map(|level| in_one(&make_jumper(&SHAPE, level), 0.0, 0.0, 0.0, 0.0).len() / 48).collect();
     println!("its triangles, by level of detail: {all:?}");
     assert!(all[0] <= 100_000 && all[1] <= 70_000 && all[2] <= 40_000 && all[3] <= 14_000, "{all:?}");
+}
+
+/// Who sits in it is lit by the lamps near by as his seat is, on the mean: the seats' own numbers against those his program is told (`fallsAboard_`).
+#[test]
+fn who_sits_in_it_is_told_the_lamps_near_by_as_his_seat_is() {
+    let j = make_jumper(&SHAPE, 0);
+    let shader = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../draw/shaders/made/flora.wgsl")).expect("its shader");
+    let mut wrong = Vec::new();
+    for (name, room) in [("NEAR_FORE_", &j.fore), ("NEAR_AFT_", &j.aft)] {
+        let (mut lit, mut all) = ([0.0f64; 2], 0.0);
+        for t in room.chunks_exact(48).filter(|t| f64::from(t[13]) == mat::SEAT) {
+            let p = |k: usize| -> [f64; 3] { std::array::from_fn(|c| f64::from(t[16 * k + c])) };
+            let (a, b, c) = (p(0), p(1), p(2));
+            let across = cross(sub(b, a), sub(c, a));
+            let area = 0.5 * dot(across, across).sqrt();
+            for k in 0..2 {
+                lit[k] += area / 3.0 * (0..3).map(|q| f64::from(t[16 * q + 9 + k])).sum::<f64>();
+            }
+            all += area;
+        }
+        let mean = lit.map(|v| v / all);
+        let told = shader.lines().find_map(|l| l.strip_prefix(&format!("const {name}: vec2f = vec2f("))).expect("told there");
+        let told: Vec<f64> = told.trim_end_matches(");").split(", ").map(|v| v.parse().expect("a number")).collect();
+        println!("{name}: {mean:?} over {all:.1} m2, told {told:?}");
+        if all < 1.0 || (0..2).any(|k| (mean[k] - told[k]).abs() >= 0.01) {
+            wrong.push(name);
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}: not what the seats are lit by, told above");
 }

@@ -188,7 +188,9 @@ fn main_() {
   }
   let hollow_: f32 = select(select(select(0.0, 0.35, v_part_dhd == 9), 0.45, v_part_dhd == 0), 0.75, v_part_dhd == 4);
   c = standsIn_(c, v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.25, hollow_, 0.7 * length(fwidth(v_world)), dh.u_foot, dh.u_aged, dh.u_moss);
-  tone *= openAt(v_world, mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n) * v_shine_dhd.w;
+  let out_: vec3f = normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n);
+  let open_: f32 = openAt(v_world, out_) * v_shine_dhd.w;
+  tone *= open_;
   // (Lit, a key, its symbol, the dome are of their lamp's colours by the day's light too; what glows is added below.)
   if (inLight()) {
     c = min(c + glow, vec3f(1.0));
@@ -196,6 +198,10 @@ fn main_() {
   // (What it reflects: docs/real-sky-plan/05 phase 2.)
   c = reflects(c);
   var seen: vec3f = c * mix(dh.u_shade, dh.u_light, tone);
+  // (With the new light, as the gate beside it; its bronze painted to be lit by three tenths more than all there is: forms/src/dhd/told.rs.)
+  if (inLight()) {
+    seen = stone_gate(fallsHere_(), v_world, fr.u_eyeAt, 1.3 * c, out_, open_, 1.0);
+  }
   // The open gate's light: a wide disc's, soft round every shape, and its sheen on the bronze where that mirrors it (the far keys; hardly any:
   // a blue key is the next one to press).
   if (body.x < 0.0) {

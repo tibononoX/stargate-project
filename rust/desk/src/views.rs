@@ -117,6 +117,8 @@ pub struct Asks<'a> {
     pub to: &'a str,
     pub time: Option<usize>,
     pub alike: bool,
+    /// Each gone through with each version of the shaders in that folder (`tries`), in the place of its picture: its times, or `to`-name-version.rgba.
+    pub tries: Option<&'a std::path::Path>,
 }
 /// Each seen: its picture written to `to`-name.rgba, and, `alike`, the frame after it to `to`-name.next.rgba (the eye and the clock still, what differs is what
 /// flickers); or, `time` frames asked for, what each pass takes the card, to `to`-name.json.
@@ -192,6 +194,13 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
             let name = format!("{to}-{}{end}", v.name);
             std::fs::write(&name, what).map_err(|e| format!("{name}: {e}"))
         };
+        #[cfg(feature = "watch")]
+        if let Some(folder) = asks.tries {
+            println!("{}:", v.name);
+            let shot = format!("{to}-{}", v.name);
+            crate::tries::gone_through(card, pool, (f, scene), folder, (asks.time, asks.time.is_none().then_some(&shot)))?;
+            continue;
+        }
         if let Some(n) = asks.time {
             let t = bench::timed(card, scene, n)?;
             write(".json", t.written().as_bytes())?;

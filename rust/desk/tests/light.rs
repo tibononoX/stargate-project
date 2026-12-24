@@ -46,7 +46,6 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     scene.smoothing().edges = Edges::Off;
     // (The eye's own glow round what is brighter than the screen shows is what the new light adds: by itself, below.)
     scene.glow_as(0.0);
-    let mut plain: Option<Vec<u8>> = None;
     for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 1.0), ("night", 5.0, true, true, 0.1)] {
         f.later(later);
         scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare));
@@ -73,10 +72,6 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         let sum = |p: &[u8]| p.iter().map(|v| u64::from(*v)).sum::<u64>();
         let brighter = (sum(&new) as f64 - sum(&today) as f64) / new.len() as f64;
         assert!(brighter < 0.05, "{name}: {brighter} of 255 brighter: the sun's glare is its own light, never more than a screen's");
-        // (The sun in the eye, over all it sees, takes no colour from it: it made a pink ring in the sky round a red sun.)
-        if let Some(plain) = plain.replace(new.clone()).filter(|_| later == 0.0) {
-            assert_eq!(darker(&new, &plain), 0, "{name}: darker for the sun in the eye");
-        }
         // (And back: today's to the last bit.)
         turned(&card, &pool, &mut scene, false);
         assert_eq!(apart(&today, &desk::bench::picture(&card, &mut scene).expect("today's again")), (0.0, 0), "{name}: turned back");
@@ -92,4 +87,25 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         scene.glow_as(0.0);
         turned(&card, &pool, &mut scene, false);
     }
+}
+
+/// What is scattered in the eye lies over all it sees and takes no colour from it: summed before the eye's curve, a red sun's made a pink ring in the sky round it
+/// (Chulak, 2026-12-24).
+#[test]
+fn a_red_sun_has_no_ring() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By { light: true, ..By::default() }, &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(0.0), clear: true, ..From::default() };
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(1_700_000_203), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    scene.smoothing().edges = Edges::Off;
+    scene.glow_as(0.0);
+    let [with, without] = [false, true].map(|hidden| {
+        scene.hide(Layers::ALL.with(Layer::SunInTheEye, !hidden));
+        f.settled(&card, &pool, &mut scene).expect("settled");
+        desk::bench::picture(&card, &mut scene).expect("its picture")
+    });
+    let (mean, most) = apart(&with, &without);
+    println!("a red sun in the eye: {mean:.2} of 255, {most} at the most, {} numbers darker for it", darker(&with, &without));
+    assert!(most > 20, "the sun is in the view");
+    assert_eq!(darker(&with, &without), 0, "darker for the sun in the eye");
 }

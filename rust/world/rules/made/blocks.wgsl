@@ -528,6 +528,7 @@ struct Ship {
   u_glow: f32,
   u_groundLight: vec3f,
   u_head: f32,
+  u_holds: array<vec4f, 2>,
   u_lid: array<vec3f, 6>,
   u_lift: f32,
   u_light: mat4x4f,

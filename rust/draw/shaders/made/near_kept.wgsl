@@ -125,6 +125,8 @@ fn main_() {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
   }
   var sky: f32 = select(1.0, 0.92 + 0.14 * n.y, v_kind == 1);
+  // (How closed the crowns are over it, with the new light: `underCrowns_`.)
+  var under_: f32 = 0.0;
   // (The ground: its fine colours near, the far land's beyond, their mean the same (R1), by its big forms' normal (mesh).)
   {
     let nrm: vec3f = mesh;
@@ -145,7 +147,12 @@ fn main_() {
       canopy_ *= far_;
       floor_ *= far_;
     }
-    sky *= 1.0 - 0.28 * wood;
+    if (inLight()) {
+      // (Past his feet, the floor between the trees that are drawn: `farLand`.)
+      under_ = shutOver_(v_at.xz, wood, 1.0 - pastFeet(off), floor_);
+    } else {
+      sky *= 1.0 - 0.28 * wood;
+    }
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
     if (ring_ < 0) {
@@ -522,11 +529,14 @@ fn main_() {
   }
   var open_: f32 = t13_;
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
+  var hills_: f32 = 1.0;
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
-    open_ *= seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
+    hills_ = seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
   } else {
-    open_ *= landOpen(v_rel, n);
+    hills_ = landOpen(v_rel, n);
   }
+  open_ *= hills_;
+  let under: Falls_ = underCrowns_(falls_, under_, hills_);
   // (Its woods' floor in their shade, where no map of the sun's has it.)
   let openOver_: f32 = open_;
   if (floor_ > 0.0) {
@@ -534,7 +544,7 @@ fn main_() {
   }
   // (The sunlit ground round it lights what is turned to it, by its own colour there: a snowfield's white, a meadow's green. Before, the gate's grass's everywhere, and
   // a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  var light: vec3f = plainLit_(falls_, sky, lit, open_, reflects(c) * levelLit_(falls_), n.y);
+  var light: vec3f = plainLit_(under, sky, lit, open_, reflects(c) * levelLit_(falls_), n.y);
   // (Its woods their trees' light, what they shade of one another where no map of the sun's has it: nothing changes where they end.)
   if (canopy_ > 0.0) {
     crownLit_ = crownLight(falls_, -look_, openOver_ * mix(crownsLit(mesh, min(1.0, crownsC_), look_, from_), 1.0, select(0.0, ground_ * sunMapped_, ground_ > 0.0)));
@@ -562,18 +572,18 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
-  c += (1.0 - planet) * iceGlint_(v_at.xz, look_, from_, falls_.ambient * sky, falls_.direct * open_, px);
+  c += (1.0 - planet) * iceGlint_(v_at.xz, look_, from_, under.ambient * sky, falls_.direct * open_, px);
   if (wetGround_ > 0.0) {
-    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, falls_.ambient * sky, falls_.direct * open_);
+    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, under.ambient * sky, falls_.direct * open_);
   }
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
   if (filmK_ > 0.0) {
-    c = mix(c, falls_.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
+    c = mix(c, under.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
   let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
   if (open0_ > 0.0) {
-    c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, falls_.ambient, falls_.direct * open_);
+    c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, under.ambient, falls_.direct * open_);
   }
   if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);

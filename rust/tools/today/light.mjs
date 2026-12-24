@@ -5,6 +5,7 @@
 //   node tools/today/light.mjs take <folder> [view,view] [--new-light: any option of the game's own]
 //   node tools/today/light.mjs time <folder> [view,view]      in a turn of --timing: nothing else open; into the same figures.json
 //   node tools/today/light.mjs table <folder>                  the plan's table of figures
+//   --list=<file>: another list's views, in the place of light.views (a step's own, taken before it and after)
 //   node tools/today/compare.mjs --sets <before> <after>       one set against another
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { apart, png } from './compare.mjs';
 
 const RUST = resolve(import.meta.dirname, '../..');
-const LIST = join(import.meta.dirname, 'light.views');
+const LIST = process.argv.find((a) => a.startsWith('--list='))?.slice(7) ?? join(import.meta.dirname, 'light.views');
 const SIZE = [2560, 1440];
 /** World 3000 at a moment of its own, the plan's window. */
 const START = ['--world=3000', '--now=1765000000000', `--size=${SIZE.join('x')}`, '--alike'];
@@ -53,7 +54,7 @@ function gone(what, folder, rest) {
   const to = resolve(folder);
   const names = rest.find((a) => !a.startsWith('--'))?.split(',');
   const exe = rest.find((a) => a.startsWith('--exe='))?.slice(6) ?? join(process.env.CARGO_TARGET_DIR ?? join(RUST, 'target'), 'live/desk.exe');
-  const own = rest.filter((a) => a.startsWith('--') && !a.startsWith('--exe='));
+  const own = rest.filter((a) => a.startsWith('--') && !/^--(exe|list)=/.test(a));
   const views = listed(readFileSync(LIST, 'utf8'), names);
   mkdirSync(to, { recursive: true });
   writeFileSync(join(to, 'views.txt'), views.map((v) => v[1]).join('\n'));

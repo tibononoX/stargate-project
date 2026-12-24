@@ -12,7 +12,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --shot=<file>     the view drawn once, its colours written there, no window
   --time=200        so many frames timed, no window
   --tries=out/tries   the view again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
-                    each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again
+                    each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again;
+                    with --views, so at each view of the list: timed with --time, else its pictures
   --weigh=near.living   what each of its functions costs its compiler, no window
   --quiet           no sound played
   --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took

@@ -54,6 +54,8 @@ impl crate::scene::Scene {
         let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Person>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
         self.data.buffers.insert(BLOCK.into(), device.create_buffer(&d));
         self.data.bytes += d.size;
+        // (In the jumper he is lit as it is within: its block, there before there is one.)
+        self.ship_block(device);
         self.person.cast = None;
         self.regroup(device)
     }

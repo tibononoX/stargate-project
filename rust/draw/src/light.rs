@@ -168,7 +168,7 @@ mod tests {
         let kept: [(&[&str], &[&str]); 5] = [
             (&["fr.u_direct", "fr.u_ambient", "fr.u_groundLight", "fr.u_around"], &["fallsHere_", "overGround_"]),
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
-            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen"]),
+            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_"]),
             (
                 &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gateLamps_", "gate_.gateChevrons_", "gate_.gatePlumeLight_", "gate_.lavaAt_"],
                 &["gateOn", "torchOn", "lampsSeen", "lavaLit"],
@@ -176,7 +176,7 @@ mod tests {
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (
                 &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap"],
-                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen"],
+                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_"],
             ),
         ];
         let mut wrong = Vec::new();
