@@ -122,6 +122,37 @@ impl Files {
         Ok([l.joined("pass/window", &["corners"], true)?, l.joined_with("pass/paint", &["pixels"], true, &sums)?, l.joined_with("pass/halve", &["pixels"], true, &sums)?])
     }
 }
+/// Where the stones' paint goes on to those proposed (`faced.rs`, ascended/shaders/faced.wgsl): their colour and their relief in the place of the game's, what
+/// lies on them (lichens, moss, stains) as the game has it.
+const FACED: [Place; 4] = [
+    at("stones/paint", "//! uses: ", "//! uses: textures/faced, "),
+    at("stones/paint", "  rockPx_ = px;\n", "  rockPx_ = px;\n  let facedX_: vec3f = dpdx(at);\n  let facedY_: vec3f = dpdy(at);\n"),
+    at(
+        "stones/paint",
+        "  // Its relief: uneven, as the light shows it",
+        "  if (facedIs_(kind)) { c = facedStone_(kind, at, *n, stone, own, edge_, worn.y, broad, facedX_, facedY_); }\n  // Its relief: uneven, as the light shows it",
+    ),
+    at("stones/paint", "  climb = climb * aslant;\n", "  climb = climb * aslant;\n  if (facedIs_(kind)) { climb = facedClimb_; }\n"),
+];
+impl Files {
+    /// What draws the stones near, those past the first of the kinds shown by the paints proposed: its corners, its pixels. `told`: the numbers of
+    /// ascended/shaders/faced.wgsl, by their names.
+    pub fn stones(mut self, told: &[(&str, i32)]) -> Result<[Joined; 2], String> {
+        for p in &FACED {
+            self.cut(p)?;
+        }
+        let (_, text) = self.0.iter_mut().find(|(n, _)| n == "textures/faced").ok_or("ascended/shaders/faced.wgsl is not there")?;
+        for (name, v) in told {
+            let line = format!("const {name}: i32 = 0;");
+            if !text.contains(&line) {
+                return Err(format!("faced.wgsl has no \"{line}\""));
+            }
+            *text = text.replace(&line, &format!("const {name}: i32 = {v};"));
+        }
+        let (l, sums) = (Library::of(self.0)?, swaps_of(&SWAPS[..1]));
+        Ok([l.joined_with("pass/stones_corners", &["corners"], true, &sums)?, l.joined_with("pass/stones", &["pixels"], true, &sums)?])
+    }
+}
 fn swaps_of(some: &[(&str, &str)]) -> Vec<(String, String)> {
     some.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
 }
@@ -176,12 +207,30 @@ mod tests {
         assert_eq!(at_its_line(said), "line 3: no definition in scope for identifier: `nothing`");
     }
 
+    /// The stones' own program with a rock's paints in it, broken and worn, and each of those paints.
+    #[test]
+    fn every_rocks_paint_is_a_program() {
+        for worn in [0, 1] {
+            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22)];
+            for j in Files::read(root()).and_then(|f| f.stones(&told)).unwrap() {
+                checked("the stones as proposed", &j).unwrap();
+            }
+        }
+        let rocks: Vec<_> = std::fs::read_dir(root().join("ascended/textures/stones")).unwrap().map(|r| r.unwrap().path()).collect();
+        for letter in crate::textures::faced::LETTERS.iter().flat_map(|l| rocks.iter().map(move |r| r.join(l).with_extension("wgsl"))) {
+            let text = std::fs::read_to_string(&letter).unwrap();
+            for j in Files::read(root()).and_then(|f| f.paint(Some(&text))).unwrap() {
+                checked(&letter.display().to_string(), &j).unwrap();
+            }
+        }
+    }
+
     /// Every proposition kept is a program: a tool it paints with changed, said here and not on its page.
     #[test]
     fn every_proposition_is_a_program() {
         let mut all = 0;
         for kind in std::fs::read_dir("textures").expect("their folder").flatten() {
-            for file in std::fs::read_dir(kind.path()).expect("a kind's").flatten() {
+            for file in std::fs::read_dir(kind.path()).expect("a kind's").flatten().filter(|f| f.path().is_file()) {
                 let (name, text) = (file.path(), std::fs::read_to_string(file.path()).expect("its text"));
                 let [_, paint, _] = Files::read(root()).and_then(|f| f.paint(Some(&text))).unwrap_or_else(|e| panic!("{name:?}: {e}"));
                 checked("the paint", &paint).unwrap_or_else(|e| panic!("{name:?}: {}", at_its_line(e)));

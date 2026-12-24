@@ -11,6 +11,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/src/textures/kinds.rs`
 - `ascended/src/textures/look.rs`
 - `ascended/src/textures/cut.rs`
+- `ascended/src/textures/faced.rs`
 - `ascended/src/textures/laid.rs`
 - `ascended/src/textures/proposed.rs`
 - `ascended/src/textures/asked.rs`
@@ -24,9 +25,12 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/shaders/no_shade.wgsl`
 - `ascended/shaders/no_lamps.wgsl`
 - `ascended/shaders/painting.wgsl`
+- `ascended/shaders/crystals.wgsl`
+- `ascended/shaders/faced.wgsl`
 - `ascended/textures/earth/*`
 - `ascended/textures/rock/*`
 - `ascended/textures/sand/*`
+- `ascended/textures/stones/granite/*`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 
@@ -48,6 +52,8 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 **A proposition** (`proposed.rs`): a file `ascended/textures/<kind>/<letter>.wgsl` with its own `painted`, put in the place of the game's for that kind's two layers. The game's layers are copied, those two painted over, halved by the game's own program, their means read back. Its file is looked at five times a second. What they are painted with, `ascended/shaders/painting.wgsl`: swells, cracked plates, stones laid by size, the wind's ripples, slabs, each of which meets itself at the square's edges.
 
+**A rock's propositions** (`faced.rs`), on the Nature Viewer's stones ("Its paints" under "shown"): the same stone by the game's paint, then by each of `ascended/textures/stones/<rock>/a|b|c.wgsl`, two pictures each (freshly broken, worn), painted after the ground's layers in a copy of them (`Scene::ground_lent`). The stones' own program is asked for again with `ascended/shaders/faced.wgsl` in it, which lays them: a broken stone's face by face, a worn one's from three sides. Files looked at four times a second; none asked for, the view has its own program and layers again.
+
 **Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing.
 
 **Its figures** (`figures.rs`), while their part of the tab is open: a kind's two faces and 60 m of it from above read back once, turned into waves on the pool: how even, along one way or not, how many sizes of shapes, how like itself once moved.
@@ -56,6 +62,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 - **A kind**: its line in `KINDS` (its cover, for its colours; its folder).
 - **A proposition**: its file, its folder's line above if it is new; that each is a program: `every_proposition_is_a_program`.
+- **A rock's paints**: its folder under `ascended/textures/stones/`, and which stones wear it: `Stones::faced` (families/stones.rs).
 - **A light, a distance, a shape**: its line in `kinds.rs` (a shape: its rule in `told.wgsl` too).
 - **A sheet's view**: its line in `asked.rs` `SHEET`.
 

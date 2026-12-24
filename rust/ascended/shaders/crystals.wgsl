@@ -1,0 +1,64 @@
+//! uses: bound, textures/painting
+
+// What a rock's own pictures are painted with, over the ground's tools (docs/plant-maker-plan/23-rocks-painted-better.md). A height is told as the ground's are,
+// its 1 being 1.2 % of the square's side, but may go past 0 and 1: a slope is worked out from it whole (made/pass_paint).
+
+// A granite's grains, locked together, some `n` a square across: grey ones, pale ones a little proud, dark flakes in companies. Over a tone and a height.
+fn crystals_(uv: vec2f, n: i32, salt: i32) -> vec2f {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  let many: f32 = swell_(uv, 6, salt + 1);
+  var near: f32 = 9.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
+    near = min(near, length(vec2f(cell) + dice_(cell, n, salt).xy - p));
+  }
+  // (Two that touch go into each other over a point of the picture, or their rims would stand in teeth.)
+  var sum: vec3f = vec3f(0.0);
+  for (var k: i32 = 0; k < 9; k++) {
+    let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
+    let a: vec4f = dice_(cell, n, salt);
+    let dark: f32 = 1.0 - step(0.11 + 0.2 * many, a.z);
+    let pale: f32 = step(0.76 - 0.12 * many, a.z);
+    let w: f32 = exp((near - length(vec2f(cell) + a.xy - p)) * 512.0 / (0.6 * f32(n)));
+    sum += w * vec3f(0.1 * pale - 0.2 * dark + 0.06 * (fract(a.z * 7.0) - 0.5), 0.05 * pale - 0.05 * dark, 1.0);
+  }
+  return sum.xy / sum.z;
+}
+// Broken rock: flat faces of three sides, some `n` a square across, that meet along their edges with no step, as steep as `steep` where most: the points they
+// hang from stand askew, each higher or lower. Its height about 0, its face's own number.
+fn hung_(cell: vec2i, n: i32, salt: i32) -> vec3f {
+  let a: vec4f = dice_(cell, n, salt);
+  return vec3f(vec2f(cell) + 0.5 + 0.64 * (a.xy - 0.5), a.z - 0.5);
+}
+fn facets_(uv: vec2f, n: i32, salt: i32, steep: f32) -> vec2f {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  for (var k: i32 = 0; k < 16; k++) {
+    let cell: vec2i = at + vec2i(k % 4 - 2, k / 4 - 2);
+    let q: vec4f = dice_(cell, n, salt + 1);
+    // (A square of four points, cut in two one way or the other.)
+    let way: i32 = i32(q.x < 0.5);
+    let a: vec3f = hung_(cell + vec2i(way, 0), n, salt);
+    let b: vec3f = hung_(cell + vec2i(1 - way, 1), n, salt);
+    for (var side: i32 = 0; side < 2; side++) {
+      let c: vec3f = hung_(cell + vec2i(select(way, 1 - way, side == 0), side), n, salt);
+      let u: vec2f = b.xy - a.xy;
+      let v: vec2f = c.xy - a.xy;
+      let r: vec2f = p - a.xy;
+      let all: f32 = u.x * v.y - v.x * u.y;
+      let s: f32 = (r.x * v.y - v.x * r.y) / all;
+      let t: f32 = (u.x * r.y - r.x * u.y) / all;
+      if (s >= 0.0 && t >= 0.0 && s + t <= 1.0) {
+        return vec2f((a.z + s * (b.z - a.z) + t * (c.z - a.z)) * steep / (0.012 * f32(n)), fract(q.y * 7.0 + 0.37 * f32(side)));
+      }
+    }
+  }
+  return vec2f(0.0, 0.5);
+}
+// Sheets that peel, some `n` pieces a square across, broken straight: whether one lies there, 0 to 1 over its edge; how near under its edge one is.
+fn sheet_(uv: vec2f, n: i32, salt: i32, from_: f32) -> vec2f {
+  let s: f32 = slabs_(uv, n, salt, from_).inside;
+  let on: f32 = smoothstep(-0.03, 0.08, s);
+  return vec2f(on, (1.0 - on) * smoothstep(-0.17, -0.01, s));
+}

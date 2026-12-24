@@ -19,6 +19,7 @@ use crate::families::recipes::{Recipes, things_of};
 use crate::families::rows::{fact, pick, stepped, ticks, words};
 use crate::families::standing::{CLEARING, SPOT};
 use crate::tab::Host;
+use crate::textures::faced::{LETTERS, Want};
 use crate::view::Grown;
 
 /// A form of a family: its place in the family's list, and in its second one (how a stone came; 0 where there is none).
@@ -56,6 +57,10 @@ pub trait Family: 'static {
     fn triangles(kind: &Self::Kind) -> [usize; 2];
     /// What its time of year does to one so far that nothing else on the page says it (`phase`: 0 its spring's equinox).
     fn now(_: &Self::Kind, _phase: f64) -> Option<&'static str> {
+        None
+    }
+    /// Whether paints are proposed for it, and which: its rock's folder, whether it is worn (`textures::faced`).
+    fn faced(_: &Self::Kind) -> Option<(&'static str, bool)> {
         None
     }
     /// The most its maker keeps the game's own under.
@@ -138,7 +143,7 @@ impl<F: Family> Page for Small<F> {
     }
     fn ui(&mut self, ui: &mut Ui, host: &mut Host<'_>, recipes: &mut Recipes) {
         self.beat(host, recipes.rested());
-        if self.reading.is_some() || self.making.is_some() || self.changed || self.stand.waits() {
+        if self.reading.is_some() || self.making.is_some() || self.changed || self.stand.waits() || host.views.trees.as_ref().is_some_and(|v| v.faced.waits()) {
             ui.ctx().request_repaint_after(Duration::from_millis(60));
         }
         look::heading(ui, "The world");
@@ -152,6 +157,9 @@ impl<F: Family> Page for Small<F> {
         self.choices(ui, (&own, which), recipes);
         let phase = host.views.trees.as_ref().map(crate::view::View::year);
         self.measured(ui, own.contains(&which), phase.zip(self.stand.kinds.first()).and_then(|(phase, k)| F::now(k, phase)));
+        if let Some(e) = host.views.trees.as_ref().and_then(|v| v.faced.wrong.as_ref()) {
+            fact(ui, "Its paints", e, look::AMBER);
+        }
         recipes.ui(ui, host, (F::FAMILY, self.which.unwrap_or(which).0), &HELP);
     }
 }
@@ -188,7 +196,9 @@ impl<F: Family> Small<F> {
             && let State::Done(m) = a.take()
         {
             (self.own, self.which, self.facts, self.triangles, self.making) = (Some(m.own), Some(m.which), m.facts, m.triangles, None);
-            self.stand.given(m.kinds);
+            // (Its paints side by side: the same one, as many times.)
+            let paints = F::SHOWN[self.shown].1 == Show::Paints;
+            self.stand.given(if paints { vec![m.kinds[0].clone(); 1 + F::faced(&m.kinds[0]).map_or(0, |_| LETTERS.len())] } else { m.kinds });
             self.stand.stand((0, F::SHOWN[self.shown].1), std::mem::take(&mut self.frame));
         }
         let Some(view) = &mut host.views.trees else { return };
@@ -198,6 +208,12 @@ impl<F: Family> Small<F> {
         view.stood.clear_round(CLEARING.max(self.stand.reach + 10.0));
         view.grown = if self.round { Grown::ALL } else { Grown { trees: true, ..Grown::NONE } };
         self.stand.beat(view, SPOT);
+        // (Another one on its way to stand there: its paints left as they are till it does.)
+        let paints = F::SHOWN[self.shown].1 == Show::Paints;
+        if !(paints && self.stand.waits()) {
+            let faced = self.stand.kinds.first().filter(|_| paints).and_then(F::faced);
+            view.faced.ask(host.root, faced.map(|(rock, worn)| Want { rock, first: view.flown.shown_kinds().start, worn }));
+        }
     }
     /// Its form, its second list's, how it is shown, by which seed, with the world's grass or not.
     fn choices(&mut self, ui: &mut Ui, (own, which): (&[Which], Which), recipes: &Recipes) {
@@ -225,6 +241,8 @@ impl<F: Family> Small<F> {
         }
         let shown: Vec<String> = F::SHOWN.iter().map(|s| s.0.to_string()).collect();
         if let Some(k) = pick(ui, ("small shown", "Shown"), &shown, self.shown, HELP.part("Small: shown")) {
+            // (Other kinds are stood for its paints: made again.)
+            self.changed |= (F::SHOWN[k].1 == Show::Paints) != (F::SHOWN[self.shown].1 == Show::Paints);
             self.shown = k;
             self.stand.stand((0, F::SHOWN[k].1), true);
         }

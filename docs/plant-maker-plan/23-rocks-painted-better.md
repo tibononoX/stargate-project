@@ -46,4 +46,14 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 
+**T1 as built** (2026-12-24, in the editor alone: Nature Viewer, Stones, Granite, "Shown", "Its paints"): three propositions, each a broken and a worn picture (`rust/ascended/textures/stones/granite/`): **A** flat faces
+that meet at every angle, **B** its grains first, few faces, **C** sheets come off, what they lay on darker and rougher. Seen [P]:
+
+- **How it is laid**: a broken block face by face, but its soft rims from three sides, or a strip of another piece ran along every edge; a worn one from three sides. 1.1 m wide, against the ground's 1.7.
+- **Broken faces meet with no step**: made of plates one over the other they looked like shattered glass by a low sun.
+- **From some 25 m** a stone of 0.7 m is 15 points wide and drawn by its far picture, today's still: no choice shows there before T4. The pictures are from near and from some 5 m.
+- **Left for T3**: the edges, still a straight soft band, plain on C; the lichens and the moss, as today's.
+
+The pictures were shown the same day; the owner is to choose.
+
 **Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.

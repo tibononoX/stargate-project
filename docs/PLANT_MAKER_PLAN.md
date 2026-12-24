@@ -110,7 +110,7 @@ The phase "Plants and stones" of [Finishing the game](rust-plan/14-finishing-the
 | after p3-12 | What grows moves in the wind (the owner, 2026-12-23) | done, 2026-12-23: part 21 |
 | p3-13 | Everything timed against the game before the plants | done, 2026-12-23: part 22 |
 | after p3-13 | Stones gathered in groups, none in rows (the owner, 2026-12-24) | built and tested, 2026-12-24: part 13, "As built"; the owner, 2026-12-24: "Put them in now"; handed over to be merged that day |
-| | The rocks' textures, made better (the owner, 2026-12-24) | part 23; its first step, granite's propositions, begun 2026-12-24 |
+| | The rocks' textures, made better (the owner, 2026-12-24) | part 23; its first step, granite's three propositions, built in the editor and shown 2026-12-24: the owner is to choose |
 
 ## Costs and risks
 

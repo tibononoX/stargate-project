@@ -69,7 +69,7 @@ impl Family for Stones {
     const FORM: (&'static str, &'static str) = ("Rock", "Stones: the rock");
     const SECOND: Option<(&'static str, &'static str, &'static [&'static str])> = Some(("How it came", "Stones: how it came", &WAY_NAMES));
     const SHOWN: &'static [(&'static str, Show)] =
-        &[("One stone", Show::One), ("Its shapes", Show::Forms), ("Twelve, at the sizes it lies at", Show::Twelve), ("Five of its kind, each its seed", Show::Side)];
+        &[("One stone", Show::One), ("Its shapes", Show::Forms), ("Twelve, at the sizes it lies at", Show::Twelve), ("Five of its kind, each its seed", Show::Side), ("Its paints: the game's, then A, B, C", Show::Paints)];
     const MOST: [usize; 2] = [FULL_MOST, MIDDLE_MOST];
 
     fn read(mapped: &Mapped) -> Read {
@@ -89,6 +89,9 @@ impl Family for Stones {
     fn made(r: &Read, table: &Rocks, (rock, way): Which, seed: u32) -> Stone {
         let family = FAMILIES[rock].1;
         Stone::of_in(seed, (family, WAYS[way].1), &r.place(way), (family == Rock::of(r.grounds.rock), r.grounds.oxygen), &table[rock])
+    }
+    fn faced(k: &Stone) -> Option<(&'static str, bool)> {
+        (k.family == Rock::Plutonic).then_some(("granite", k.wear > 0))
     }
     fn triangles(k: &Stone) -> [usize; 2] {
         let f = form_of(k, 0);

@@ -119,7 +119,7 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "Small: shown",
-            does: "One; twelve, from the least it stands at in the world to the most; five of its form, each by the next seed; a stone's own shapes, a kind having up to four; a bush's four plants: a young one, a grown one, one its place has marked (shorn by the wind, bitten by what grazes, or another grown one), an old one, which the world mixes. By the gate, the world's own cleared round them; the eye comes as near as 25 cm.",
+            does: "One; twelve, from the least it stands at in the world to the most; five of its form, each by the next seed; a stone's own shapes, a kind having up to four; a granite's paints, the game's own first, then those proposed; a bush's four plants: a young one, a grown one, one its place has marked (shorn by the wind, bitten by what grazes, or another grown one), an old one, which the world mixes. By the gate, the world's own cleared round them; the eye comes as near as 25 cm.",
         },
         Part { name: "Small: seed", does: "Which of the form, by its seed: 1 is the world's own where it has that form; each other number another of it, made on the same place." },
         Part {
