@@ -33,7 +33,7 @@ And the propositions, `ascended/sounds/<layer>/<letter>.json`, with `hides` and 
 
 **Door**: in the editor, Windows › Tools › Audio Tuner: its tab, and "Sound" over the View; by orders, `sound` and `sounds` ([a copy driven](a-copy-driven.md)); with no window, `ascended --hear=<file>`. In the crates: `Views::want_sounds`, `Views::place`; `ascended::sounds::Sounds` (`frame`, `frames`, `beat`, `ui`, `ask`, `said`, `settled`, `kept`, `walk`, `moved`, `unplayed`), `sounds::look` (`Look`, `Mark`, `Figures`, `LAYERS`), `sounds::places` (`By`, `Small`, `Set`, `set`, `of`, `biome_of`, `sun`, `hour_of`, its lists), `sounds::map` (`Seen`, `in_head`, `lean`, `side`), `sounds::there` (`Told`, `Doing`, `Kept`, `By`), `sounds::ways` (`Ways`, `matched`, `Matched`), `sounds::proposed` (`read`, `of`), `sounds::measured` (`Measured`, `Checks`), `sounds::file` (`Asked`, `alone`).
 
-Door sum: `81f9d72f`
+Door sum: `d5590cbe`
 
 ## In and out
 
@@ -77,7 +77,7 @@ In: what is asked (`Look`: by its tab, by orders, by the mouse and the keys over
 - A file saved is heard within two seconds, a wrong one stays as it was: `a_file_saved_is_heard_within_two_seconds_and_a_wrong_one_stays_as_it_was`; those in the repository can be heard: `the_propositions_there_are_can_be_heard`.
 - A known tone is told as it is, a gap and a click are found: `a_known_tone_is_told_as_it_is`, `a_gap_and_a_click_are_found`; a tone is a line at its pitch in the picture: `a_tone_is_a_line_at_its_pitch`.
 - Water behind a thing is softer in what is proposed, as loud once one is past it: `what_stands_between_takes_some_of_the_water_behind_it`; that is never matched away: `what_hides_is_heard_at_its_own_loudness`; what stood near in a world is kept with it: `what_stood_near_is_kept`.
-- Every place lets out what it is for: `every_place_lets_out_what_it_is_for`, `every_scene_is_words_the_tuner_has_and_is_known_again`, `each_voice_of_the_winds_has_its_place`; a brook proposed is on its bank, where the map draws it: `the_brook_is_heard_from_its_bank`; the night's callers stand somewhere: `the_nights_callers_have_places_of_their_own`.
+- Every place lets out what it is for: `every_place_lets_out_what_it_is_for`, `every_scene_is_words_the_tuner_has_and_is_known_again`, `each_voice_of_the_winds_has_its_place`, `a_night_s_place_has_the_caller_it_is_for`; a brook proposed is on its bank, where the map draws it: `the_brook_is_heard_from_its_bank`; the night's callers stand somewhere: `the_nights_callers_have_places_of_their_own`.
 - An edge is crossed by walking: `an_edge_is_crossed_by_walking`; a cover is written with no window: `a_cover_is_written_with_no_window`.
 - Every choice of its tab can be asked for by its words: `every_choice_has_its_words`; it is heard again as it was kept: `it_is_heard_again_as_it_was_kept`.
 

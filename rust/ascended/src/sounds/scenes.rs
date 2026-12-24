@@ -1,25 +1,18 @@
 //! Places to hear a family of propositions in, each by a name: the cover, the hour and the wind that let it out, the animals that have it, what stands before the
 //! ear. Each is no more than what the tab asks for, in an order's own words (`asked`): so whoever compares hears what is compared, and the same as the next one.
-use std::sync::OnceLock;
-
-use rules::system::Life;
 use sound::calls::ChorusKind;
-use sound::covers::lot_of;
 use sound::layers::Layer;
-use sound::score::World;
-use world::numbers::covers::COVERS;
 
 use super::asked::read;
 use super::look::{Look, Whose};
-use super::places::{LIVES, biome_of};
 
 pub struct Scene {
     pub whose: Whose,
     pub name: &'static str,
     /// A place and what is asked of it, as an order has them.
     words: &'static [&'static str],
-    /// The one kind of the night's that calls there, or the most of them: the voices are dealt anew until it is so.
-    calls: Option<ChorusKind>,
+    /// The one kind of the night's that calls there, and the seed that deals it so (`dealt`, its test).
+    calls: Option<(ChorusKind, u32)>,
     /// How far its map reaches, m.
     reach: f64,
 }
@@ -32,7 +25,7 @@ const fn water(name: &'static str, words: &'static [&'static str]) -> Scene {
 const fn hides(name: &'static str, words: &'static [&'static str], reach: f64) -> Scene {
     Scene { whose: Whose::Hides, name, words, calls: None, reach }
 }
-const fn night(name: &'static str, words: &'static [&'static str], calls: Option<ChorusKind>) -> Scene {
+const fn night(name: &'static str, words: &'static [&'static str], calls: Option<(ChorusKind, u32)>) -> Scene {
     Scene { whose: Whose::Night, name, words, calls, reach: 40.0 }
 }
 pub const SCENES: [Scene; 29] = [
@@ -59,40 +52,20 @@ pub const SCENES: [Scene; 29] = [
     hides("Past a small boulder", &["Meadows", "Noon", "2 m/s", "life None", "behind a small boulder", "walks"], 30.0),
     hides("Past a DHD", &["Meadows", "Noon", "2 m/s", "life None", "behind a DHD", "walks"], 30.0),
     hides("A bird deep in a wood", &["Woods", "Noon", "2 m/s", "life None", "a bird 90 m off"], 120.0),
-    night("A meadow's crickets", &["Meadows", "Midnight", "2 m/s", "22 °C"], Some(ChorusKind::Crickets)),
-    night("The same, in the cool", &["Meadows", "Midnight", "2 m/s", "13 °C"], Some(ChorusKind::Crickets)),
-    night("A pond's frogs", &["Meadows", "Midnight", "2 m/s", "20 °C", "a pond", "at -8,-8"], Some(ChorusKind::Frogs)),
-    night("A jungle's bush crickets", &["Jungle", "Midnight", "2 m/s", "26 °C"], Some(ChorusKind::Katydids)),
+    night("A meadow's crickets", &["Meadows", "Midnight", "2 m/s", "22 °C"], Some((ChorusKind::Crickets, 1))),
+    night("The same, in the cool", &["Meadows", "Midnight", "2 m/s", "13 °C"], Some((ChorusKind::Crickets, 1))),
+    night("A pond's frogs", &["Meadows", "Midnight", "2 m/s", "20 °C", "a pond", "at -8,-8"], Some((ChorusKind::Frogs, 1))),
+    night("A jungle's bush crickets", &["Jungle", "Midnight", "2 m/s", "26 °C"], Some((ChorusKind::Katydids, 1))),
     night("An owl, in a wood", &["Woods", "Midnight", "2 m/s", "12 °C", "life None", "an owl"], None),
     night("A nightjar, on a heath", &["Heath and moor", "Midnight", "2 m/s", "16 °C", "life None", "a nightjar"], None),
 ];
 
-/// The first world whose life on a cover has that one of the night's and no other; where it never is alone (a jungle's), with as few others as there are.
-fn dealt(cover: usize, kind: ChorusKind, habitability: f32) -> Option<u32> {
-    let night = |k: ChorusKind| matches!(k, ChorusKind::Crickets | ChorusKind::Katydids | ChorusKind::Frogs);
-    let others = |seed: u32| {
-        let w = World { biome: biome_of(COVERS[cover]), variant: None, lives: Life::Complex, habitability, seed };
-        let its: Vec<ChorusKind> = lot_of(cover, &w).crowds.into_iter().flatten().map(|c| c.0.kind).filter(|k| night(*k)).collect();
-        its.contains(&kind).then(|| its.iter().filter(|k| **k != kind).count())
-    };
-    (1..1000).filter_map(|seed| others(seed).map(|n| (n, seed))).min().map(|f| f.1)
-}
 impl Scene {
-    fn made(&self) -> Look {
-        let words: Vec<String> = self.words.iter().map(|w| w.to_string()).collect();
-        // (Its words are the tuner's own, as its test says of each.)
-        let mut l = read(&words).unwrap_or_default();
-        if let Some((kind, cover)) = self.calls.zip(l.cover) {
-            l.seed = dealt(cover, kind, LIVES[l.life].1.unwrap_or(0.0));
-        }
-        l.reach = self.reach;
-        l
-    }
     /// What the tab asks for there.
     pub fn look(&self) -> Look {
-        static ALL: OnceLock<Vec<Look>> = OnceLock::new();
-        let all = ALL.get_or_init(|| SCENES.iter().map(Scene::made).collect());
-        SCENES.iter().position(|s| s.name == self.name).map_or_else(Look::default, |k| all[k])
+        let words: Vec<String> = self.words.iter().map(|w| w.to_string()).collect();
+        // (Its words are the tuner's own, as its test says of each.)
+        Look { seed: self.calls.map(|c| c.1), reach: self.reach, ..read(&words).unwrap_or_default() }
     }
 }
 /// A family's.
@@ -108,7 +81,31 @@ pub fn is(l: &Look, s: &Scene) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rules::system::Life;
     use sound::blown;
+    use sound::covers::lot_of;
+    use sound::score::World;
+    use world::numbers::covers::COVERS;
+
+    use super::super::places::{LIVES, biome_of};
+
+    /// The first world whose life on a cover has that one of the night's and no other; where it never is alone (a jungle's), with as few others as there are.
+    fn dealt(cover: usize, kind: ChorusKind, habitability: f32) -> Option<u32> {
+        let night = |k: ChorusKind| matches!(k, ChorusKind::Crickets | ChorusKind::Katydids | ChorusKind::Frogs);
+        let others = |seed: u32| {
+            let w = World { biome: biome_of(COVERS[cover]), variant: None, lives: Life::Complex, habitability, seed };
+            let its: Vec<ChorusKind> = lot_of(cover, &w).crowds.into_iter().flatten().map(|c| c.0.kind).filter(|k| night(*k)).collect();
+            its.contains(&kind).then(|| its.iter().filter(|k| **k != kind).count())
+        };
+        (1..1000).filter_map(|seed| others(seed).map(|n| (n, seed))).min().map(|f| f.1)
+    }
+    #[test]
+    fn a_night_s_place_has_the_caller_it_is_for() {
+        let nights = || SCENES.iter().filter_map(|s| s.calls.map(|c| (s, c)));
+        let found = |s: &Scene, kind| s.look().cover.and_then(|c| dealt(c, kind, LIVES[s.look().life].1.unwrap_or(0.0))).unwrap_or(0);
+        let found: Vec<_> = nights().map(|(s, (kind, _))| (s.name, found(s, kind))).collect();
+        assert_eq!(nights().map(|(s, c)| (s.name, c.1)).collect::<Vec<_>>(), found);
+    }
 
     #[test]
     fn every_scene_is_words_the_tuner_has_and_is_known_again() {

@@ -4,12 +4,11 @@
 use base::glam::Vec3;
 use desk::cold::Frost;
 use desk::lay::told;
-use desk::round::{air_of, boots, cover, met, spot_in, spot_over};
+use desk::round::{air_of, cover, met, spot_in, spot_over};
 use rules::environment::{BIOMES, Biome, Season};
 use rules::system::Life;
 use sound::beds::{BARE, Land, Of, Patch, Water, ring};
 use sound::covers::COVERS as HEARD;
-use sound::foley::Ground;
 use sound::life::Moment;
 use sound::place::{Around, Met, Stuff};
 use sound::score::{Listener, World};
@@ -281,10 +280,6 @@ pub fn of(l: &Look, own: u32) -> Set {
     Set { land, spot, listener: Listener { at, ..s.listener }, sun: sun(l.hour, SEASONS[l.season].1), ..s }
 }
 impl Set {
-    /// What the boots meet there: its cover's own ground, or its snow.
-    pub fn underfoot(&self) -> Ground {
-        boots(self.land.of, self.land.frost.snow, self.world.biome)
-    }
     pub fn moment(&self, season: Option<Season>, wind: f32) -> Moment {
         Moment { sun: self.sun.0 as f32, rising: Some(self.sun.1), season, celsius: self.listener.air.celsius, wind }
     }

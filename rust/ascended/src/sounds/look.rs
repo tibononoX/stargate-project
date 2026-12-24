@@ -8,7 +8,6 @@ use sound::table::{Row, Src, TABLE};
 use world::numbers::covers::COVERS;
 
 use super::places::{EDGE, coast, hour_of, warmth};
-use crate::families::rows::words;
 
 pub const RANGES: [(&str, Range); 3] = [("Night", Range::Night), ("Normal", Range::Normal), ("Cinema", Range::Cinema)];
 /// The layers there is something of in the game today.
@@ -40,7 +39,7 @@ impl Whose {
     /// As its dropdown has it.
     pub fn name(self) -> String {
         match self {
-            Whose::Of(l) => words(&format!("{l:?}")),
+            Whose::Of(l) => format!("{l:?}"),
             Whose::Hides => "What hides a sound".into(),
             Whose::Night => "The night's callers".into(),
         }

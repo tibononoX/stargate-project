@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use base::glam::Vec3;
 use desk::flown::Flown;
-use desk::round::There;
+use desk::round::{There, boots};
 use rules::environment::Biome;
 use sound::beds::{Land, Of, Patch, Ring, ring};
 use sound::clips::Clips;
@@ -23,7 +23,7 @@ use sound::table::{Row, Src};
 use sound::wind::Spot;
 
 use super::look::Look;
-use super::places::{self, GATE, JUMPER, SEASONS, along, ahead, walk};
+use super::places::{self, GATE, JUMPER, SEASONS, Set, along, ahead, walk};
 use super::stands::{self, HIGH, Sounding, With};
 
 /// s after another place is taken: the ear used to it at once.
@@ -178,10 +178,14 @@ pub fn opened<'a>(l: &Look, t: &'a There<'a>, rises: bool, wind: f32) -> Told<'a
         gate: t.gate,
     }
 }
+/// What the boots meet in a place: its cover's own ground, or its snow.
+pub fn underfoot(s: &Set) -> Ground {
+    boots(s.land.of, s.land.frost.snow, s.world.biome)
+}
 /// One of the covers' own places told, as `l` asks for it, the wind at its ear as it was last.
 pub fn placed<T>(l: &Look, seed: u32, wind: f32, then: impl FnOnce(&Told<'_>, (f64, bool)) -> T) -> T {
     let s = places::of(l, seed);
-    let (moment, underfoot) = (s.moment(SEASONS[l.season].1, wind), s.underfoot());
+    let (moment, underfoot) = (s.moment(SEASONS[l.season].1, wind), underfoot(&s));
     then(&Told { world: s.world, biome: l.biome, listener: s.listener, spot: s.spot, moment, land: &s.land, around: &s.land, high: 0.0, underfoot, gate: None }, s.sun)
 }
 /// Which cover the ear is over, by the land; none: it does not say.

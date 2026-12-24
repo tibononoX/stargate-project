@@ -5,6 +5,7 @@ use std::sync::Arc;
 use ascended::sounds::Sounds;
 use ascended::sounds::look::{LAYERS, Look};
 use ascended::sounds::map::Seen;
+use ascended::sounds::there::underfoot;
 use ascended::sounds::places::{By, CARRIES, HALF, JUMPER, TIMES, biome_of, hour_of, names, set};
 use base::glam::Vec3;
 use rules::environment::Biome;
@@ -94,7 +95,7 @@ fn a_cover_and_the_biome_it_was_heard_as_are_told_apart() {
 fn its_ground_and_its_brook_are_the_lands() {
     let on = |by, celsius| {
         let s = set(by, (false, false, false), (1.0, celsius), (None, 1), (0.0, 6.0));
-        s.underfoot()
+        underfoot(&s)
     };
     let sands = names().iter().position(|n| n == "Sand sea").unwrap_or_else(|| panic!("no sand sea"));
     assert_eq!((on(By::Cover(sands), 20.0), on(By::Cover(sands), -5.0)), (Ground::Sand, Ground::Snow));
