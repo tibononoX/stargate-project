@@ -52,7 +52,7 @@ pub struct Held {
     pub seen: Vec<bool>,
     /// Whether Windows has told where all of them stand, moved or not (`still`).
     #[cfg(windows)]
-    still: bool,
+    pub still: bool,
     pub buttons: Vec<(bool, f64)>,
 }
 
