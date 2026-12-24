@@ -115,7 +115,7 @@ impl crate::flown::Flown {
             self.hud.outside.on = !self.hud.outside.on;
             self.hud.outside.turned.set(true);
         }
-        let shown = !self.bare && self.seated && self.pilots() && (!outside || self.hud.outside.on);
+        let shown = !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
         let Some(p) = self.ship.as_ref().filter(|_| shown && power.up * much > 0.002) else {
             self.hud.painter.marks.clear();

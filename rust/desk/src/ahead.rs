@@ -171,6 +171,10 @@ impl Making {
             None => Ok(()),
         }
     }
+    /// Whether one is being made still, its land or its programs.
+    pub(crate) fn busy(&self) -> bool {
+        self.job.is_some() || self.made.iter().any(|a| a.scene.programs.waiting())
+    }
     /// Which worlds have their scenes there.
     pub fn held(&self) -> impl Iterator<Item = u32> + '_ {
         self.made.iter().map(|a| a.id)
