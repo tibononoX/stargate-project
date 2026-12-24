@@ -1,6 +1,10 @@
 //! How much of the computer the sessions may take (the owner, 2026-12-24: "there'll be 3 modes "Slow, normal, full""), as the overview reads, tells and picks it.
 use overview::read::turns::{Mode, Reading, pick, queue, starts};
 
+use overview::live::Point;
+use overview::read::turns::Load;
+use overview::view::third::{Third, takes, third};
+
 use super::*;
 
 fn ticket(id: &str, who: &str, asked: i64) -> Ticket {
@@ -53,11 +57,11 @@ fn a_mode_tells_what_starts_and_what_waits() {
     let mut told = |mode: Mode, running: Vec<Ticket>, next: Vec<Ticket>| {
         (all.turns.mode, all.turns.running, all.turns.next) = (mode, running, next);
         let v = all.view(NOW);
-        (v.free, v.third, v.gather.clone().unwrap_or_default())
+        (v.free, matches!(v.third, Third::By { .. }), v.gather.clone().unwrap_or_default())
     };
     let on = Some(NOW - MINUTE);
     let timing = Ticket { timing: true, ..ticket("t", "t", NOW - MINUTE) };
-    assert_eq!(told(Mode::Normal, vec![game("a", on)], vec![]), (1, true, String::new()));
+    assert_eq!(told(Mode::Normal, vec![game("a", on)], vec![]), (1, false, String::new()), "a turn is free");
     assert!(!told(Mode::Full, vec![game("a", on), game("b", on), Ticket { started: on, ..ticket("c", "c", 1) }], vec![]).1, "it runs");
     let two = told(Mode::Normal, vec![game("a", on), game("b", on)], vec![game("c", None)]);
     assert!(two.1 && two.2.starts_with("Two turns run the game, the most at once"), "{two:?}");
@@ -93,4 +97,45 @@ fn a_mode_is_picked_on_both_pages() {
         let picked = [90.0, 80.0, 100.0, 110.0].into_iter().map(&mut across).find(|p| !p.is_empty());
         assert_eq!(picked, Some(vec![Mode::Slow, Mode::Full]), "{page:?}, from the left");
     }
+}
+
+/// The place of a third is shut or open, and says by what: the turns first, then the computer as it is, by what the next job takes and the last begun do.
+#[test]
+fn the_third_turn_says_what_opens_it() {
+    let on = |id: &str, kind: &str, since: i64| Ticket { kind: kind.into(), started: Some(NOW - since), ..ticket(id, id, NOW - since) };
+    let two = vec![on("a", "tests", MINUTE), on("b", "open", MINUTE)];
+    let build = Ticket { kind: "build".into(), ..ticket("c", "c", NOW) };
+    // (Its session's own three count, not the others'; the owner's programs' 8 are left out.)
+    let ran = |who: &str, alone| Done { ticket: Ticket { kind: "build".into(), ..ticket("d", who, 1) }, ended: 2, good: true, load: Some(Load { alone: Some(alone), ..Load::default() }) };
+    let done = vec![ran("c", 40), ran("c", 28), ran("c", 30), ran("z", 90)];
+    assert_eq!([takes(&done, &build), takes(&done, &ticket("x", "c", 1)), takes(&done[2..], &build)], [22, 26, 82], "of a kind never seen: 26");
+    let all = |mode, running: &[Ticket], next: &[Ticket]| Turns { mode, running: running.to_vec(), next: next.to_vec(), done: done.clone(), ..Turns::default() };
+    let live = |busy: f32, free: f32| Live { points: (0..40).map(|k| Point { at: NOW - 1000 * k, processor: if k > 30 { 1.0 } else { busy }, ..Point::default() }).collect(), memory: [64.0 - free, 64.0], ..Live::default() };
+    let told = |t: &Turns, l: &Live| third(t).told(l, NOW).map(|t| (t.open, t.words));
+    let of = |open, words: &str| Some((open, words.to_string()));
+    let quiet = live(0.4, 30.0);
+    let normal = all(Mode::Normal, &two, std::slice::from_ref(&build));
+    assert_eq!(told(&normal, &quiet), of(true, "processor at 40 %, shuts over 48 %"));
+    assert_eq!(told(&normal, &live(0.61, 30.0)), of(false, "processor at 61 %, opens under 48 %"));
+    assert_eq!(told(&all(Mode::Full, &two, &[build.clone()]), &live(0.61, 30.0)), of(true, "processor at 61 %, shuts over 73 %"));
+    assert_eq!(told(&normal, &live(0.4, 9.0)), of(false, "9 GB of memory free, opens from 12"));
+    assert_eq!(told(&normal, &Live::default()), of(false, "the computer is being read"));
+    let young = [two[0].clone(), on("c", "build", 5000)];
+    assert_eq!(told(&all(Mode::Normal, &young, &[build.clone()]), &quiet), of(false, "processor at 40 %, opens under 26 %"), "the one begun isn't seen yet");
+    // (By the turns alone, whatever the computer does.)
+    let timing = Ticket { timing: true, ..ticket("t", "t", 1) };
+    let play = Ticket { play: true, timing: true, ..ticket("p", "p", 1) };
+    let game = Ticket { kind: "open".into(), ..ticket("g", "g", 1) };
+    for (turns, words) in [
+        (all(Mode::Slow, &two, &[]), "two at most in Slow"),
+        (all(Mode::Full, &two[..1], &[]), "opens once two run"),
+        (all(Mode::Full, &two, &[timing.clone()]), "a timing is next, alone"),
+        (all(Mode::Full, &[Ticket { started: Some(1), ..timing }], &[]), "a timing runs alone"),
+        (all(Mode::Full, &two, &[play]), "your own game goes alone"),
+        (all(Mode::Full, &[two[1].clone(), on("e", "pictures", MINUTE)], &[game]), "two run the game already, only games wait"),
+        (Turns { paused: Some(1), ..all(Mode::Full, &two, &[]) }, "paused"),
+    ] {
+        assert_eq!(told(&turns, &quiet), of(false, words));
+    }
+    assert_eq!(told(&all(Mode::Full, &[two.clone(), young.to_vec()].concat(), &[]), &quiet), None, "three run");
 }
