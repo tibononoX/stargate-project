@@ -399,7 +399,7 @@ const BUTTON_HELP: [&str; 18] = [
     "The jumper's own display, called or put away by itself: its power, its lights, its ramp. Bind a key or a button: none by default.",
     "What is under it, called or put away by itself: the land ahead, the ground to land on, or the world you go round. Bind a key or a button: none by default.",
     "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; the options have it too, with the jumper's.",
-    "In either pilot's seat, seeing the jumper from outside (V), held: the mouse, the right stick or the arrows turn the view round it, all the way round, over it and under it; the jumper flies on as it was. Let go, the view stays there; as the jumper goes ahead, it comes back behind it by itself after a second. The mouse's wheel brings it nearer or farther. In its other seats the mouse always does, this key not needed.",
+    "In either pilot's seat, seeing the jumper from outside (V), held: the mouse, the right stick or the arrows turn the view round it, all the way round, up over it and, in the air, down under it; the jumper flies on as it was. Let go, the view stays there; as the jumper goes ahead, it comes back behind it by itself after a second. The mouse's wheel brings it nearer or farther. In its other seats the mouse always does, this key not needed.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {

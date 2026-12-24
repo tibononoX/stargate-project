@@ -511,7 +511,8 @@ mod tests {
             read(&mut c, &alt, [0.0; 2], Seen { outside: if outside.is_some() { None } else { Some([0.0; 2]) }, ..seen });
             read(&mut c, &alt, [0.0; 2], there);
             read(&mut c, &Held::default(), [0.0; 2], there);
-            assert!(read(&mut c, &Held::default(), [40.0, 0.0], there).fly[3].abs() < 1e-9 && c.stick[0] > 0.0, "the mouse is the jumper's: {outside:?}");
+            let a = read(&mut c, &Held::default(), [60.0, 0.0], there);
+            assert!(a.fly[3] > 0.0 && a.head == [0.0; 2], "the mouse is the jumper's: {outside:?}");
         }
     }
     /// While the ring is out, what turns the jumper pushes it: the mouse and the stick, right and down +; the jumper's nose is left as it is.

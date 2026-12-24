@@ -1,9 +1,9 @@
 //! The view from outside the jumper while one sits in it (docs/rust-plan/16-flying-better/03-the-outside-camera.md): from behind it and over it, turning after
 //! it, its bank as the rest, how far off by how it flies (`sim::outside`); pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it by
-//! itself as it goes ahead once not turned round for a moment (`back_behind`); from the seat out to it and back in half a second; over a hill between, short
+//! itself as it goes ahead once not turned round for a moment (`back_behind`); from the seat out to it and back in half a second, a second from right before it; over a hill between, short
 //! of what stands there (`kept_clear`, `sim::clear`), never under the ground.
 use base::sums::length;
-use sim::outside::{Going, Outside, Seen, Slides, WIDER, back_behind, kept_on};
+use sim::outside::{Going, Outside, STEEPEST, Seen, Slides, UNDER, WIDER, back_behind, held_over, kept_on};
 use sim::ship::{V3, into, matrix_of, out_of, times};
 use sim::views::{CHASE, Follow, eye_between, eye_turn, followed, foot_of, round_and_down, ways_in};
 use world::moment::{At, Chart};
@@ -13,7 +13,7 @@ use crate::piloting::Piloting;
 
 /// Round a point so high over it, m (today's `ORBIT_OVER`).
 const OVER: f64 = 2.4;
-/// From the seat out to there, or back, s; on the way over its windshield, so far over and before its middle, m.
+/// From the seat out to there, or back, s, twice as long from right before it, half round; on the way over its windshield, so far over and before its middle, m.
 const SLIDES: f64 = 0.5;
 const BEFORE: [f64; 3] = [0.0, 5.0, 7.0];
 /// At so many places of its way out from the jumper the land is looked at, and passed so high, m.
@@ -109,26 +109,31 @@ impl Chased {
         let b = &p.flying.ship;
         let m = matrix_of(b.q);
         let goes = p.goes(r);
-        if let Some(orbit) = asks.orbit {
-            (self.orbit, self.idle) = (orbit, 0.0);
-        } else {
-            self.idle += dt;
-            self.orbit = back_behind(self.orbit, into(&m, goes)[2], self.idle, dt);
-        }
         let going = Going { mode: p.mode(), v: goes, sinks: -goes[1], high: p.high };
         // (Its speed widens it as it does from the seat, only more.)
         let widens = p.feeling.half_wider(self.motion);
         let Seen { far, over: high, down } = self.outside.step(&going, asks.far, [asks.half, WIDER * widens], dt);
-        let round = round_and_down(self.orbit[0], self.orbit[1] + down);
-        let c = followed(self.chase.as_ref(), b, round, p.gravity(), dt, &CHASE, self.motion);
-        let [view, place] = self.trail.get_or_insert(Slides::with(b.w)).step(b.w, self.motion, dt).map(|lag| ways_in(times(times(b.q, lag), round)));
-        let [port, up, nose] = view;
-        let pushed = out_of(&m, [0, 1, 2].map(|k| c.push[k] * PUSHED[k]));
+        let lags = self.trail.get_or_insert(Slides::with(b.w)).step(b.w, self.motion, dt);
         let foot = foot_of(b);
         let over = out_of(&m, [0.0, OVER, 0.0]);
         let middle = [0, 1, 2].map(|k| foot[k] + over[k]);
+        let low = p.high.is_some_and(|h| h < LOW + far);
+        // (How high its eye would be over the least it may, turned so; far from the ground, anywhere.)
+        let over = |orbit: [f64; 2]| {
+            let nose = ways_in(times(times(b.q, lags[1]), round_and_down(orbit[0], (orbit[1] + down).min(STEEPEST))))[2];
+            let [x, y, z] = [0, 1, 2].map(|k| middle[k] - nose[k] * far);
+            if low { y - ground(x, z) - OVER_LAND } else { f64::INFINITY }
+        };
+        self.idle = if asks.orbit.is_some() { 0.0 } else { self.idle + dt };
+        let to = asks.orbit.unwrap_or_else(|| back_behind(self.orbit, into(&m, goes)[2], self.idle, dt));
+        self.orbit = if asks.orbit.is_some() || to[1].sin() < -UNDER { held_over(self.orbit, to, over, dt) } else { to };
+        let round = round_and_down(self.orbit[0], (self.orbit[1] + down).min(STEEPEST));
+        let c = followed(self.chase.as_ref(), b, round, p.gravity(), dt, &CHASE, self.motion);
+        let [view, place] = lags.map(|lag| ways_in(times(times(b.q, lag), round)));
+        let [port, up, nose] = view;
+        let pushed = out_of(&m, [0, 1, 2].map(|k| c.push[k] * PUSHED[k]));
         let out = [0, 1, 2].map(|k| middle[k] - place[2][k] * far + up[k] * high + pushed[k]);
-        let lift = self.over.beat(p.high.is_some_and(|h| h < LOW + far).then_some((middle, out)), &ground, dt);
+        let lift = self.over.beat(low.then_some((middle, out)), &ground, dt);
         let mut at = self.keeps.kept(middle, [out[0], out[1] + lift, out[2]], goes, dt);
         // (Kept near it by what stands behind, over its roof.)
         let from_it = |p: V3| length([0, 1, 2].map(|k| p[k] - middle[k]));
@@ -145,7 +150,7 @@ impl Chased {
         let [yaw, pitch, roll] = eye_turn(nose, port.map(|v| -v));
         self.chase = Some(c);
         // (At no comfort asked for, a cut.)
-        let step = if self.motion > 0.0 { dt / SLIDES } else { 1.0 };
+        let step = if self.motion > 0.0 { dt / (SLIDES * (1.0 + self.orbit[0].abs() / core::f64::consts::PI)) } else { 1.0 };
         self.out = (self.out + if self.back { -step } else { step }).clamp(0.0, 1.0);
         let t = self.out * self.out * (3.0 - 2.0 * self.out);
         self.wider = widens * (1.0 + (WIDER - 1.0) * t);

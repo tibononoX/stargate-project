@@ -46,13 +46,29 @@ pub fn wheeled(far: f64, notches: f64) -> f64 {
     (far * base::sums::power(NOTCH, notches)).clamp(WHEEL[0], WHEEL[1])
 }
 
-/// Turned round the jumper by hand from where it is (round it, down; radians), so much more: no end to it either way, over it and under it too. Over its top and
-/// upside down, what is seen still goes the way of the hand.
+/// Turned round the jumper by hand from where it is (round it, down; radians), so much more: round it with no end; up to straight over it and down to straight
+/// under it, where it stops, never upside down (the owner, 2026-12-24: "Orbit view shouldn't be fully free on pitch ... stop it when it reaches the top").
 pub fn orbited([yaw, pitch]: [f64; 2], [right, down]: [f64; 2]) -> [f64; 2] {
-    let right = if cos(pitch) < 0.0 { -right } else { right };
     // (Its yaw is to port: the hand to the right turns the view to its right, as on foot and as in the web game.)
-    [yaw - right, pitch + down].map(|a| atan2(sin(a), cos(a)))
+    let yaw = yaw - right;
+    [atan2(sin(yaw), cos(yaw)), (pitch + down).clamp(-STEEPEST, STEEPEST)]
 }
+/// Straight over it or under it, all but a degree, radians.
+pub const STEEPEST: f64 = 89.0 * RAD;
+/// Turned by hand from one way round the jumper to another, the ground in the way: `over`, how high the eye of a way is over the least it may be, m. Where it would go
+/// under that it stays as high as it was, going round it alone; left under it as the jumper comes down, it is pushed out, up the side it is on.
+pub fn held_over(from: [f64; 2], to: [f64; 2], over: impl Fn([f64; 2]) -> f64, dt: f64) -> [f64; 2] {
+    let there = over(to);
+    let at = if there < 0.0 && to[1] != from[1] && there < over(from) { [to[0], from[1]] } else { to };
+    if sin(at[1]) > -UNDER || over(at) > -UNDER {
+        return at;
+    }
+    let up = if over([at[0], at[1] + 0.02]) >= over([at[0], at[1] - 0.02]) { PUSHES } else { -PUSHES };
+    orbited(at, [0.0, up * dt])
+}
+/// Looking up at it from under it by more than this (the sine), and the eye so far under the least, m, it is pushed out, so many radians a second.
+pub const UNDER: f64 = 0.15;
+const PUSHES: f64 = 2.0;
 /// Where a view looks and its port, its eye moved from where it was round the jumper's middle to where it is (both from that middle: over a hill between, off the
 /// ground): turned as far as the way to the middle is, so that the jumper stays where it was on the window, whether the eye is behind it, over it or under it.
 pub fn kept_on(ways: [V3; 2], was: V3, is: V3) -> [V3; 2] {
@@ -247,26 +263,29 @@ mod tests {
             assert_eq!(still.step([0.0, full, 0.0], 0.0, DT), [STILL; 2]);
         }
     }
-    /// Turned by hand all round it and over its top, with no end; what is seen goes the way of the hand upside down too; back behind it, level, by itself.
+    /// Turned by hand all round it with no end; up over it and down under it to straight over and under, no farther; back behind it, level, by itself.
     #[test]
-    fn it_is_turned_all_round_it_with_no_end() {
+    fn it_is_turned_all_round_it_and_stops_over_and_under_it() {
         let mut at = [0.0; 2];
         for k in 1..=1000 {
             at = orbited(at, [0.02, 0.0]);
             assert!((sin(at[0]) + sin(0.02 * f64::from(k))).abs() < 1e-9 && at[1] == 0.0);
         }
-        let over = (0..100).fold([0.0; 2], |at, _| orbited(at, [0.0, 0.02]));
-        assert!((over[1] - 2.0).abs() < 1e-9 && orbited(over, [0.1, 0.0])[0] > 0.0, "{over:?}");
-        let back = (0..1200).fold([3.0, 2.8], |at, k| back_behind(at, 50.0, f64::from(k) / 120.0, 1.0 / 120.0));
+        for by in [0.02, -0.02] {
+            let there = (0..200).fold([0.4, 0.0], |at, _| orbited(at, [0.0, by]));
+            assert_eq!(there, [0.4, STEEPEST * f64::signum(by)], "it stops there");
+            assert!(orbited(there, [0.0, -by])[1].abs() < STEEPEST, "and comes back at once");
+        }
+        let back = (0..1200).fold([3.0, -STEEPEST], |at, k| back_behind(at, 50.0, f64::from(k) / 120.0, 1.0 / 120.0));
         assert!(back.iter().all(|a| a.abs() < 1e-3), "{back:?}");
         assert_eq!(back_behind([3.0, 0.5], 50.0, 0.9, 0.1), [3.0, 0.5 + ORBIT_PITCH - ORBIT_PITCH], "it stays there a moment");
     }
-    /// The hand to the right turns the view to its right, whether it looks from behind or upside down. Turned right under the jumper 10 m over the ground and up on
+    /// The hand to the right turns the view to its right, from behind it and from over it. Its eye right under the jumper 10 m over the ground and up on
     /// its other side, its eye kept off that ground: the jumper stays in the window's middle, and the view never snaps round.
     #[test]
     fn under_it_by_the_ground_the_jumper_stays_seen() {
         use crate::views::{round_and_down, ways_in};
-        for pitch in [0.0, 2.8] {
+        for pitch in [0.0, 1.2] {
             let [port, _, _] = ways_in(round_and_down(0.4, pitch));
             let [yaw, pitch] = orbited([0.4, pitch], [0.05, 0.0]);
             assert!(dot(ways_in(round_and_down(yaw, pitch))[2], port) < -0.01, "to its right at {pitch}");
@@ -285,6 +304,27 @@ mod tests {
             }
             was = Some(ways);
         }
+    }
+    /// Turned under it by hand: to straight under it high in the air; by the ground its eye stops at that, goes round it still and back up, by no jump; come down with
+    /// the view under it, that is pushed out.
+    #[test]
+    fn by_the_ground_it_goes_round_it_not_under() {
+        const DT: f64 = 1.0 / 120.0;
+        // (Its middle so high, 20 m off.)
+        let over = |high: f64| move |o: [f64; 2]| high + 20.0 * sin(o[1]) - 1.0;
+        let turned = |high: f64| (0..400).fold([0.0; 2], |at, _| held_over(at, orbited(at, [0.01, -0.01]), over(high), DT));
+        assert_eq!(turned(100.0)[1], -STEEPEST, "straight under it in the air");
+        let at = turned(4.0);
+        assert!((-0.01..0.25).contains(&over(4.0)(at)) && (sin(at[0]) - sin(-4.0)).abs() < 1e-6, "{at:?}, {} m over", over(4.0)(at));
+        assert!(over(4.0)(orbited(at, [0.0, 0.3])) > 1.0, "and back up");
+        let mut at = [0.4, -1.5];
+        for _ in 0..240 {
+            let next = held_over(at, at, over(4.0), DT);
+            assert!((next[1] - at[1]).abs() < 0.02 && over(4.0)(next) >= over(4.0)(at));
+            at = next;
+        }
+        // (All but level again: what is left, the way over a hill between raises it.)
+        assert!(sin(at[1]) > -UNDER - 1e-9 || over(4.0)(at) > -UNDER, "out from under it: {at:?}");
     }
     /// Level by itself, whatever it does, parked too; at its feet, those in the window's middle, as it really comes down to land, not as it goes on low.
     #[test]
