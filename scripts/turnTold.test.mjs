@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
-import { asked, ended, long, timeTold, turnedOut } from './turnTold.mjs';
+import { asked, ended, long, timeTold, turnedOut, what } from './turnTold.mjs';
 
 const d = (purpose, seconds, more = {}) => ({ who: 'sea', purpose, started: 1000, ended: 1000 + seconds * 1000, code: 0, ...more });
 
@@ -26,6 +26,14 @@ test('the time a session tells is read from its words', () => {
     ['an hour and a quarter', 4500],
   ]) expect(timeTold(words), words).toBe(1000 * seconds);
   for (const words of [undefined, '', 'A first and a second look', 'Pictures at the hour of the shot', 'some minutes', 'The levels hour by hour', '0 minutes']) expect(timeTold(words), words).toBeUndefined();
+});
+
+test("what a turn is for is said without its time, in the title of the game's window", () => {
+  expect(what('Steep scree looked at on two slopes, merged: a minute and a half')).toBe('Steep scree looked at on two slopes, merged');
+  expect(what('Walking on slopes; under a minute')).toBe('Walking on slopes');
+  expect(what('The sea, then its foam')).toBe('The sea, then its foam');
+  expect(what('Pictures in two minutes')).toBe('Pictures in two minutes');
+  expect(what(undefined)).toBe('');
 });
 
 test('a session whose times are off is told by how much, one near enough or new is told nothing', () => {
