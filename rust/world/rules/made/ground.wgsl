@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, grassSeen, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, sums, world
+//! uses: fires, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, sums, world
 
 // Which of its volcanoes lie on its piece (fire.ts), a bit each.
 var<private> v_fires: i32;
@@ -110,7 +110,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
   let above_: f32 = overSea(high - fr.u_land.x, sealess_);
   wetLow_ = select(-pieceWater_.x, 1000.0, !waterKept() || pieceWater_.x < -59.0 || pieceWater_.z > 0.05 || gravelOf(pieceWater_.w) > 0.45 || (pieceWater_.y < 0.0118 && seasOwn(-pieceWater_.x, high - fr.u_land.x)));
-  wetSoft_ = 0.6 * fwidth(pieceWater_.x);
+  wetSoft_ = 0.6 * waterStep_();
   wetRun_ = step(0.0118, pieceWater_.y);
   // (n as the chart's origin has it, its up y: sunnyOf.)
   let up_: f32 = clamp(n.y, 1e-3, 1.0);
@@ -296,7 +296,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;
   fieldC_ = snowField_;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
-  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_, 0.3);
+  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_(), 0.3);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
   if (burns()) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
@@ -459,10 +459,14 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
     let snow: vec3f = fr.u_snow * (1.0 + 0.06 * (grain - 0.5)) * (1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));
     // (In the far land's order: its cover's rock, its cover's snow, its snow lying now (less of it under the trees), its lines.)
     c = mix(c, rock, cw1_);
-    c = mix(c, snow, cw0_);
+    var ice: vec3f = snow;
+    if (max(cw0_, lines.y) > 0.0) {
+      ice = iceSeen_(q, p, v_out.xz / max(v_out.y, 0.1), px, stone, snowNow_) * (1.0 + 0.06 * (grain - 0.5));
+    }
+    c = mix(c, ice, cw0_);
     c = mix(c, snow * 0.97, snowNow_ * mix(1.0, 0.55, (*wood)));
     c = mix(c, rock, lines.x);
-    c = mix(c, snow, lines.y);
+    c = mix(c, ice, lines.y);
   }
   return c;
 }

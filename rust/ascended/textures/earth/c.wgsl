@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, textures/stone
 // Its colours by the scale.
 
 // Stony: stones broken as their world's stone breaks, their corners a little worn, and pebbles of many sizes, some lying on others, the soil between them; its second face, broad: stonier in patches.

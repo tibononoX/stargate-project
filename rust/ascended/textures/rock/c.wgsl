@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, textures/stone
 // Its colours by the scale.
 
 // The way of its own each stone breaks in, over a tone and a height, with how near the foot of something higher one is: crumbs lie there.

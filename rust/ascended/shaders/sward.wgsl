@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 
 // Grass lying down (rust-plan/20, part 9, "The grass again"): flat blades over one another, layer by layer, each in the shade of those over it, and what is seen
 // between them, soil and dead needles. Its tone says two things (textures/scale `sward_` reads them): which of three a place is, by the band it is in, and how

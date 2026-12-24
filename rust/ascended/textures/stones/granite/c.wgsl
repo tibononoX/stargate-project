@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Peeling: sheets a finger thick come off it one under another, broken straight; what they lay on is darker and rougher; its grains quiet. Worn: the steps
 // rubbed low, broad stains, a crack or two.
 fn painted(uv: vec2f) -> vec2f {

@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/moss
+//! uses: bound, made/blocks, ground/painting, textures/moss
 // Moss, whatever rock it is on, 0.55 m a square: its height says where it comes first and where last, so that little or much is laid from one picture, a shoot
 // or a tuft at a time (ascended/shaders/faced.wgsl `facedMoss_`). First a mat: feathery shoots of 1 to 3 cm creeping over one another in soft lumps; then
 // ("worn") tufts of 2 to 6 cm, their shoots shorter, finer, spreading down their sides, darker between two.

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, fires, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, planet, world
+//! uses: bound, craters, fires, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, planet, world
 
 var<private> v_at: vec3f;
 
@@ -23,6 +23,7 @@ fn main_() {
   var w_: vec4f = vec4f(0.0);
   var t1_: f32;
   if (waterKept()) {
+    iceRead(own_.y);
     t1_ = sealess(pieceWater_.w);
   } else {
     t1_ = 0.0;
@@ -49,7 +50,7 @@ fn main_() {
   finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
-  let dDeep_: f32 = fwidth(pieceWater_.x);
+  let dDeep_: f32 = waterStep_();
   if (waterKept()) {
     groundByWater(q_, px, dDeep_, mesh.y);
   }
@@ -321,11 +322,15 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
     c = among(open, crownsHere(firsC_, lookAt_(13, LOOK13_, q, 43), small) * lumps, woods);
   }
   c = mix(c, stone, cw1_);
-  c = mix(c, fr.u_snow, cw0_);
+  var ice: vec3f = fr.u_snow;
+  if (max(cw0_, lines_.y) > 0.0) {
+    ice = iceSeen_(q, p, v_out.xz / max(v_out.y, 0.1), px, stone, snowNow_);
+    c = mix(c, ice, cw0_);
+  }
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
   let lies_: f32 = snowNow_ * mix(1.0, 0.55, woods);
   c = mix(c, fr.u_snow * 0.97, lies_);
   canopy_ = woods * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y);
   c = mix(c, stone, lines_.x);
-  return mix(c, fr.u_snow, lines_.y);
+  return mix(c, ice, lines_.y);
 }

@@ -1,0 +1,73 @@
+# The ground, 15: ice
+
+Part of [the ground](../20-the-ground.md). **Asked for and begun on 2026-12-24**, by Game - Rust conversion. The owner, on the pictures of every ground and of a glacier from 3 km up: "Ice can get some improvements".
+It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a guess.
+
+## What there is today
+
+- **One white everywhere**: a glacier, an ice sheet and the snow on a peak are all `u_snow`, flat, from a boot's height to space [C: `made/ground` `nearGround`, `made/globe` `groundAt`, `farLand`]. A lake's ice alone is blue-grey.
+- **No ground of its own**: under one's feet, ice is painted as snow [C: `gSnow`].
+- **A glacier's tongue is known**: how far inside its edge a place is, how far up its tongue [C: `rules/glaciers.wgsl`]. None of it reaches its colour.
+- **Its tongue has snow on it all year**: it is held at -8 °C so that nothing grows there, so summer never bares it [C: `glacierKeeps`].
+
+## What real ice has [M]
+
+| Seen from | What tells it is ice |
+|---|---|
+| **The air** | White above its snow line, **bare and blue-grey below it** in summer. **Dark bands of stones along it**, that follow its bends; stones heaped down both its sides and over its snout. **Crevasses across it**, in sets, where it steepens. Dust in long streaks |
+| **A walk** | A pale crumbling crust, small dark holes where dust has melted in, old cracks healed as straight blue bands flush with the ice. Where the wind has swept it: clear, deep blue, white cracks standing in it, clouds of bubbles |
+
+## How
+
+- **How bare it is, and how far across**, told with the land's points in the place of the water that is not there: its ice's water is said 60 to 64 m under it (60 as today, up to 64 at its snout), and its salt's number says how far across its
+  tongue a place is, from side to side. No number more is kept, nothing more read [C: `waterPacked`].
+- **One rule of its colour, `iceSeen_`** (`world/rules/ice.wgsl`), asked wherever ice was `u_snow`: its snow, its bare ice, its bands of stones, its crevasses, its dust. Each part fades to its mean as it gets
+  smaller than a pixel, so near and far agree, and what the globe is painted by from space is that mean.
+- **Crevasses run across the way the ice falls**, by its slope, their pieces held to the ground and never drawn as one long curve. **They are blue and flush, healed**: a dark hole painted flat would be seen for what it is under one's feet.
+  Up close (2026-12-24) their lips are broken, a stride's pieces and a hand's, and they narrow to nothing where they end: faded, they had been half seen through, two sets crossing.
+- **Its sides meet the ground gently**, under what its valley shed on them: with a sharp fold there the mesh rose and fell by half a metre from a point to the next, seen as teeth all along its edge. The frozen ground's net of cracks stays under it.
+- **A tongue bares in summer**: its snow is asked of the warmth its place would have without it. In winter it is white again.
+- **A ground of its own in the Texture Viewer**, "Ice", four propositions, all to be kept: **A**, weathered, a white crust and blue holes; **B**, clear, a glacier's; **C**, dusty and windswept; **D**, a frozen lake's, in plates. In the game (T4) it is a kind of its
+  own, two layers more (1.4 MB each) for each kept.
+- **Clear ice is seen into** (`draw/shaders/ground/clear.wgsl`): its sheet has only what lies on its top (frost, bubbles, scratches). Under it, two depths of cloud and the faces of its cracks, found by the way one looks:
+  they hang like curtains and move under the ice as one walks. The owner, on the first draft, 2026-12-24: "the cracks parts I highligted are going down in the ground and should have some kind or parallax effect to them":
+  long smooth cracks, their walls 0.5 to 2 m deep in straight streaks, in place of short ones with corners. Then "It's great, but can be improved" and "the crack lines themselves needs to look like cracks, not just curved lines":
+  straight runs with sudden kinks, forks, strands that part and meet, a flat facet of wall to each run; the lake's frost heaped, its walls lit by the sun, its bed of silt, weed and stones. It shines as wet ground does. **This cannot be painted once in the rings**: in the game it is worked out each frame, for clear ice near the eye alone (I4).
+- **How it goes in the game** (I4): the owner, on the pictures of the four, 2026-12-24: "Yes, it's good". Three kinds of ground more, two layers each. **Weathered** is a tongue's own; **clear**, in the bluest of its streaks,
+  swept, short of its sides; **dusty**, where its dust, its bands of stones and its snout are, and in long patches of a dry cold land's ice sheets (under some 0.45 m of rain a year). Which lies where is said by `iceSeen_`, so that what
+  is blue from the air is clear under one's feet. Near, a colour goes through its ice's scale about that ice's mean: the same from any distance. Clear ice's depth: worked out each frame in the tiles that hold some within some 100 m, by a program of their own; nothing where no glacier is.
+- **No wavy bands** (the look rules): the real ones' curved stripes across a tongue are left out.
+
+## The owner's pictures, 2026-12-24
+
+"Inspiration for some ice variations": three pictures of another game's ice, then a fourth, a frozen lake; never to be copied. What each says, and where it goes:
+
+| Picture | What is in it | Goes to |
+|---|---|---|
+| Clear ice under a rover | Deep turquoise, plates parted by cracks, white curtains hanging from them into the ice, a lamp's light on it | B |
+| A plain under a cliff | White packed ice with grey-brown grit in its hollows, small broken bits; **spires and leaning blades** some 5 to 40 m high; **an ice cliff** at a plateau's end; **an open crack** across the ground | C; I5, I6, I7 |
+| A frozen lake, a man on it | A slab of **plates that all touch**; every seam white with frost and going down as a **cloudy wall, all to one depth**; under them clear turquoise water, what stands in it; the shore mirrored on it, the sun's sparkle | D; I8 |
+| A bay of broken ice | Turquoise blocks lit from inside, rubble and rock dust in streaks over blue ice | A tongue's look (I2); I5 |
+
+## What could carry the standing ice [C, read on 2026-12-24]
+
+- **Where**: cover 0 has no solid stones today (`world/src/numbers/grounds.rs` `all` leaves ice out). Icy moons are there (`MoonSurface::Ice`), hills and craters painted as ice, no crack nor ridge of their own.
+- **Spires and blocks**: a new family of the solid stones (`forms/src/rocks/families.rs`, `kinds.rs`, `ways.rs`), a colour of its own. Up to some 10 m as things are; taller asks for more room round each, a wider reach of what one
+  walks against (6.5 m today) and a sharper picture from afar. Light through it: things' light can (`litBy_things`), stones do not ask for it yet.
+- **A cliff**: a step in the land's own heights (`glacierOn`), two or three of the mesh's cells wide (2 m near, 8 m at 1 km), gone with distance as `ledgesOf` is, or it is drawn as a row of dashes. An ice sheet has no thickness yet.
+- **An open crack**: some 5 m wide at least to be cut in the land and walked into, by the cells the frost's cracks have (`made/relief` `frostOf`). Narrower ones stay paint.
+
+## The steps
+
+| Step | What it brings | State |
+|---|---|---|
+| **I1. Its ground** | "Ice" in the Texture Viewer: A, C, and B and D seen into | **Done**, 2026-12-24: "Yes, it's good" |
+| **I2. From the air** | A tongue bare in summer, its bands, its crevasses, its dust; an ice sheet's snow with soft drifts | Done, 2026-12-24: a tongue seen from 700 m, from 60 m and from its foot; an ice sheet's drifts written, not looked at |
+| **I3. Pictures** | A glacier from the air, before and after; the four grounds at a boot and standing | **Done**, 2026-12-24: "Yes, it's good" |
+| **I4. In the game** | A, B and C on glaciers and ice sheets; grit on it as stones laid on ice (part 10) with T4 | Done, 2026-12-24, but for the grit laid as stones: A, B and C written, built, their tests passed; read by a fresh helper, seven points mended (the clear ice's glint and shine ended on lines; wet ground beside a glacier shone as clear ice; a tongue was paler from afar); built again, its tests passed. **Timed, 2026-12-24** (RTX 4060 Ti, 1920 by 1080, all the picture ice worked out anew, ms over today's 5.4 to 6.3): weathered 0.6, dusty 0.7, a frozen lake's 4.2 to 5.5, **clear 22.7 to 27: too dear**; its far cracks let go first, 9.6 to 14.7; its sums made fewer, 4.8 at a boot and 10.7 standing, still too dear; its cracks found in two passes, first which of them a point can meet, 6.3 at a boot and 11.2 standing; its cracks painted once for a world (`ground/cracked.wgsl`), no longer worked out at each point: **3.6 at a boot, 6.0 standing, 5.6 at 10 m** (a frozen lake's 2.8 to 4.0, weathered and dusty 0.5). **Looked at in the game**, and mended: half of each tongue was white and the rest as its sides, how far across it being kept where a river's number is (`pieces.wgsl` `waterOfPiece_`; whole since); its streaks broken in squares and lozenges some 13 m wide, by a noise whose cells are square (crumbs of 3 m now, `iceSeen_`); its edge on the rock toothed (its cold as steep inside it as outside, `glacierKeeps`, then ragged by lumps wider than a cell of the mesh, `iceEdge_`); the star in clear ice a disc ten degrees wide in a mist (`iceGlint_`: a small one, broken by what is uneven of its top). **On a first start clear ice lies flat, no cracks in it**, until its drawing program is compiled behind (some 25 s, once a machine): a driven copy's `wait settled` does not wait for it |
+| **I5. Ice standing** | Spires, leaning blades, broken blocks and their rubble: solid, walked against, on ice sheets, tongues' snouts and icy moons; made in the Nature Viewer with World - Plant generator | Proposed, 2026-12-24: the owner's word |
+| **I6. Ice cliffs** | A glacier's snout and an ice sheet's end as a wall of blue ice, 10 to 60 m, its rubble at its foot | Proposed: the owner's word |
+| **I7. Open cracks** | Crevasses one can fall into, 5 m and wider, on tongues, ice sheets and icy moons; long ridges and cracks on the moons | Proposed: the owner's word |
+| **I8. Frozen lakes** | D on the lakes that freeze, over the lake's own bed as its water shows it, the shore mirrored as in its water; pale blue and flat today (`made/nearWaterPaint`) | Proposed: the owner's word |
+
+**Not in it**: the sea's ice, melt pools (the weather's).

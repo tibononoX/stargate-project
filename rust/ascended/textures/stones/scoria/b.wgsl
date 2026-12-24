@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Tuff: ash gone hard, soft and even, bits of other rock in it, pale and dark, from a grain to a thumb's width; some fell out. Worn: the bits stand out a little.
 fn painted(uv: vec2f) -> vec2f {
   let worn: f32 = f32(fr.u_paint_variant);

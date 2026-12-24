@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/sward
+//! uses: bound, made/blocks, ground/painting, textures/sward
 // Its colours by the scale.
 
 // Thin turf: small tufts of three to five blades, bent every way, as much soil and dead needles seen as grass.
