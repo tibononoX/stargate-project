@@ -114,7 +114,7 @@ fn its_engine_off_it_drifts_in_orbit() {
         let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
         let land = Land { ground: &flat, radio: &flat, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let mut f = Flying::new(Body::parked([0.0, high, 0.0], 0.0).running(true).flight_mode(true));
-        let mut go = |f: &mut Flying, seconds: f64, dt: f64| {
+        let go = |f: &mut Flying, seconds: f64, dt: f64| {
             for _ in 0..(seconds / dt) as usize {
                 beat(f, &Beat { ask: Ask::default(), throttle: 0.0, here: &EARTH, land: &land, sky: &sky, step: dt, flight: &FLIGHT });
             }

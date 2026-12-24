@@ -5,6 +5,7 @@ use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
 
+pub use crate::chased::{Chased, Far};
 use crate::controls::{Held, Seen};
 use crate::flown::{Flown, Hands};
 use crate::piloting::Piloting;
@@ -81,7 +82,7 @@ impl Flown {
             if self.seated {
                 // (The view key: from one's eyes or from outside it, as today's seated; pressed on the way, back.)
                 if a.does & VIEW != 0 {
-                    let c = self.chased.get_or_insert_with(|| crate::chased::Chased { back: true, ..Default::default() });
+                    let c = self.chased.get_or_insert_with(|| Chased::begun());
                     c.back = !c.back;
                 }
                 let (chart, r) = (self.over.under.chart, self.over.radius());
@@ -89,7 +90,7 @@ impl Flown {
                     Some(c) => {
                         let under = core::cell::RefCell::new(&mut self.over.under);
                         c.motion = self.motion;
-                        let asks = crate::chased::Asks { far: self.outside_far, half: f64::from(self.wide.atan()), head: a.head, stick: [a.fly[3], a.fly[4]] };
+                        let asks = crate::chased::Asks { far: self.outside_far.0, half: f64::from(self.wide.atan()), head: a.head, stick: [a.fly[3], a.fly[4]] };
                         let seat = ship.eye_from(&chart, r, if c.back { [0.0; 2] } else { a.head }, (place, eye));
                         c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), &asks, seat, BEAT)
                     }

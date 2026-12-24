@@ -145,6 +145,33 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     assert_eq!(out(f), [false; 3], "a place picked, the list gone by itself");
 }
 
+/// Seen from outside in flight (`out/hud-outside.rgba`, `-outside-go` with the places to go to): the window's HUD, no words of it over others; none by its
+/// key, and back by it; then from one's eyes again, the windshield's.
+fn outside(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Asked) {
+    let goes = |f: &mut Flown, does: u8| {
+        for k in 0..360 {
+            let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1];
+            f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, (-4.0 * nose).clamp(-1.0, 1.0), 0.0], does: if k == 0 { does } else { 0 }, throttle: 0.5, ..*sat });
+        }
+    };
+    goes(f, sim::beat::VIEW);
+    let laid = pictured(card, pool, (f, s), "outside");
+    println!("from outside: {laid} marks, laid in {:?}", f.hud_took());
+    assert!(laid > 60, "from outside, its HUD: {laid} marks");
+    f.hud_act(Act::One(0));
+    f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "outside-go");
+    assert!(f.hud_list().0 > 8, "the places to go to, from outside");
+    f.hud_act(Act::One(0));
+    f.hud_hurry(1.0);
+    for on in [false, true] {
+        f.hud_act(Act::Outside);
+        assert_eq!(pictured(card, pool, (f, s), "outside-off") > 60, on, "by its key");
+    }
+    goes(f, sim::beat::VIEW);
+    assert!(!f.outside_wheel(0.0), "from one's eyes again");
+}
+
 /// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon
 /// laid: `out/hud-flight.rgba`, `-slow`, `-turn`); nose up into space: the HUD is laid in each, more than its rail alone; its engine off, there still; up from the seat, none.
 /// How long the HUD takes to lay in flight is told.
@@ -195,6 +222,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
         let wing = sim::views::ways_in(b.q)[0][1];
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, pitch, if k < 600 { (-4.0 * wing).clamp(-1.0, 1.0) } else { 0.0 }], throttle: 0.5, ..sat });
     }
+    outside(&card, &pool, (&mut f, &mut s), &sat);
     println!(
         "the HUD laid in {hovered:?} hovering; in flight, fast {fast:?}, at {:.1} m/s {slow:?}, turning {rate:.2}°/s {turning:?}; {turn} marks laid turning",
         slow_speed[0].hypot(slow_speed[2])

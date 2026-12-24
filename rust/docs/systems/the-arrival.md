@@ -34,7 +34,7 @@ two places where the straight way touches it, up to it first if it is lower. To 
 down as steeply to 60 m over the ground 700 m before it, and in low. To a body, to 100 km over it, or a quarter over where space begins there.
 
 **The time** (`time_left`): 96 places of that way at the most, each at a share of what is left, nearer each other as it nears; at each the most it may go there by the flight's own functions (`space_most`, `limits_of`, `air_limit`, `climb_most`), the throttle's
-share of it; to a place of the ground never more than it can slow down from (`Rules::nears`: by half of what flight mode can, a tenth of its most a second, to 45 m/s at 220 m, then as hovering), over a body no faster than its hand would go, and its stop there added (14.5 s from 4 km off, less from slower), since it is to stop there; between them its speed grows and falls as the drive's does. Four times a second (`Arriving`); between, it counts down, and a small difference is taken by and by, so that the figure never jumps. None where it would take over 6 hours.
+share of it, looked at nearer by halves where it must be far slower, as down into the air; to a place of the ground never more than it can slow down from (`Rules::nears`: by half of what flight mode can, a tenth of its most a second, to 45 m/s at 220 m, then as hovering), over a body no faster than its hand would go, and its stop there added (14.5 s from 4 km off, less from slower), since it is to stop there; between them its speed grows and falls as the drive's does. Four times a second (`Arriving`); between, it counts down, and a small difference is taken by and by, so that the figure never jumps. None where it would take over 6 hours.
 Hovering, the distance over the speed, but while it is brought in.
 
 **The hand** (`Bring`): it looks some way ahead on the way and turns the nose there, asks for a speed that would take it to the end in 2.5 s (in the air, to a place of the ground, `Rules::nears`), never past the throttle the pilot had set; ten times a second it looks at the land eight places ahead, 10 s of its way, and rises to pass 200 m
@@ -56,7 +56,7 @@ Another end than hovering beside is another stage of `Bring::beat`; setting down
 - The way goes round what stands between and never through: `the_way_goes_round_what_stands_between`.
 - Brought in, it stops over a planet, level: `it_stops_over_a_body`; from orbit it comes to a gate behind a ridge, 30 m up beside it, and is never on the ground: `it_comes_to_a_gate_from_orbit`.
 - Any touch is known, a lever that stands still is none: `any_touch_is_known`.
-- No memory asked a frame: the way is a few pieces in place.
+- No memory asked a frame, a place kept and its time told: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
 
 ## Why so
 

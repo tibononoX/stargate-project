@@ -110,7 +110,7 @@ impl crate::flown::Flown {
         let started = web_time::Instant::now();
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
         let asked = self.controls.displays.take();
-        let (outside, much) = self.chased.as_ref().map_or((false, 1.0), crate::chased::Chased::hud);
+        let (outside, much) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
         if self.chased.is_some() && asked.acts().any(|a| a == crate::controls::Act::Outside) {
             self.hud.outside.on = !self.hud.outside.on;
             self.hud.outside.turned.set(true);

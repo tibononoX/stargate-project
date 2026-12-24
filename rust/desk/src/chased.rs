@@ -28,6 +28,14 @@ pub struct Asks {
     pub head: [f64; 2],
     pub stick: [f64; 2],
 }
+/// How far off the wheel set it, m: kept while one is in one's seat.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Far(pub f64);
+impl Default for Far {
+    fn default() -> Far {
+        Far(sim::outside::FAR)
+    }
+}
 pub struct Chased {
     /// Turned so far round it and down (radians), for so long not turned by hand (s).
     orbit: [f64; 2],
@@ -53,6 +61,10 @@ impl Chased {
     /// Out there already, as it was left.
     pub fn there() -> Chased {
         Chased { out: 1.0, ..Chased::default() }
+    }
+    /// About to leave the seat, or to go back in to it (the view key says which: it turns it round).
+    pub fn begun() -> Chased {
+        Chased { back: true, ..Chased::default() }
     }
     /// Whether it is back in the seat.
     pub fn is_in(&self) -> bool {
@@ -125,9 +137,13 @@ impl crate::flown::Flown {
     pub fn outside_wheel(&mut self, by: f64) -> bool {
         let takes = self.chased.is_some();
         if takes {
-            self.outside_far = sim::outside::wheeled(self.outside_far, -by);
+            self.outside_far.0 = sim::outside::wheeled(self.outside_far.0, -by);
         }
         takes
+    }
+    /// Seen from outside already, from so far off (m): as a run before this one left it.
+    pub fn seen_from(&mut self, far: f64) {
+        (self.chased, self.outside_far) = (Some(Chased::there()), Far(sim::outside::wheeled(far, 0.0)));
     }
 }
 

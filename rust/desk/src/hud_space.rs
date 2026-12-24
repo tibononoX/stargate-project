@@ -5,6 +5,7 @@ use core::fmt::Write;
 
 use world::moment::{At, Chart};
 
+pub use crate::arriving::Soon;
 use crate::hud_dock::{Glass, Marked, dock};
 use crate::hud_painter::{GOLD, Painter, Words};
 

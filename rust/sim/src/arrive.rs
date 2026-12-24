@@ -306,6 +306,8 @@ impl<'a> Rules<'a> {
 /// So many places looked at on the way at the most; between two of them, so many smaller steps.
 const LOOKS: usize = 96;
 const STEPS: usize = 4;
+/// A look farther than where it must be far slower is halved so many times at the most.
+const HALVES: usize = 6;
 /// Longer than this, s, it is not said: none.
 const LONGEST: f64 = 6.0 * 3600.0;
 
@@ -344,8 +346,16 @@ pub fn time_left(route: &Route, goes: V3, rules: &Rules) -> Option<f64> {
             break;
         }
         // (A share of what is left, and no farther than some seconds at what may be gone: what holds it back is as far as that.)
-        let far = if k + 1 == LOOKS { left } else { (0.4 * left).min(4.0 * here.most.max(v)).max(0.6 * here.most).max(1.0).min(left) };
-        let there = see(gone + far);
+        let mut far = if k + 1 == LOOKS { left } else { (0.4 * left).min(4.0 * here.most.max(v)).max(0.6 * here.most).max(1.0).min(left) };
+        let mut there = see(gone + far);
+        // (Far slower there, as down into the air: looked at nearer by halves, or all the slow way down would be reckoned gone as fast as here.)
+        for _ in 0..HALVES {
+            if there.most > 0.3 * here.most || k + 1 == LOOKS {
+                break;
+            }
+            far *= 0.5;
+            there = see(gone + far);
+        }
         let ds = far / STEPS as f64;
         for i in 0..STEPS {
             let to = here.most + (there.most - here.most) * (i as f64 + 1.0) / STEPS as f64;

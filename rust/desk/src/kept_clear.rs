@@ -103,7 +103,7 @@ impl crate::flown::Flown {
         let (chart, r) = (&self.over.under.chart, self.over.radius());
         let at = p.flying.ship.at;
         let gate = self.gated.as_ref().filter(|_| chart.at_gate).map(|g| (g.horizon.centre(), g.dhd_high));
-        c.keeps.told(self.over.place(), chart, &self.forest, &About { at, v: p.goes(r), far: self.outside_far, high: p.high.unwrap_or(at[1]) }, gate);
+        c.keeps.told(self.over.place(), chart, &self.forest, &About { at, v: p.goes(r), far: self.outside_far.0, high: p.high.unwrap_or(at[1]) }, gate);
     }
 }
 

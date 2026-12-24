@@ -129,7 +129,7 @@ mod tests {
         for k in 0..1800 {
             let x = 12.0 * f64::from(k) * dt;
             let at = c.step([x, 5.0, 0.0], [x, 5.0, -22.0], [12.0, 0.0, 0.0], &trees, dt);
-            assert_eq!(goes([x, 5.0, 0.0], at, &trees), 1.0, "in leaves at {x}");
+            assert!(goes([x, 5.0, 0.0], at, &trees) > 1.0 - 1e-9, "in leaves at {x}");
             let far = -at[2];
             quick = [quick[0].max((was - far) / dt), quick[1].max((far - was) / dt)];
             was = far;

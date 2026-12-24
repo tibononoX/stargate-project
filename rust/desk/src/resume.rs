@@ -122,7 +122,7 @@ impl Resume {
             view: View::ALL.iter().position(|v| *v == f.walking.view).unwrap_or(0),
             jumper,
             seated: f.seated,
-            chased: f.chased.as_ref().map(|_| f.outside_far),
+            chased: f.chased.as_ref().map(|_| f.outside_far.0),
             shown: screened.ui.shown,
             panel: screened.ui.dev.0,
         }
@@ -200,7 +200,7 @@ impl Resume {
         if let Some(j) = self.jumper {
             jumper_at(f, j, self.seated && self.walks);
             if let Some(far) = self.chased.filter(|_| f.seated) {
-                (f.chased, f.outside_far) = (Some(crate::chased::Chased::there()), sim::outside::wheeled(far, 0.0));
+                f.seen_from(far);
             }
         }
         screened.ui.show(self.shown);
