@@ -63,7 +63,7 @@ pub struct Told<'a> {
     pub air: Option<f64>,
     pub day: bool,
     pub wrong: Wrong,
-    /// The keys of its power, its lights and its ramp, as the player has them.
+    /// The keys of its engine, its lights and its ramp, as the player has them.
     pub keys: &'a [Words; 3],
     /// How long the displays have run, s; how far one's head is aside of where it rests (so much across, so much up).
     pub now: f64,
@@ -73,7 +73,7 @@ pub struct Told<'a> {
 pub struct Flown<'a> {
     pub mode: Mode,
     pub body: &'a Body,
-    /// How high it is over the ground, m; none, far from any.
+    /// How high it is over the ground, m; none, far from any, or its engine off: nothing to set down.
     pub high: Option<f64>,
     pub throttle: f64,
     pub parts: ship::Parts,
@@ -96,7 +96,7 @@ impl<'a> Flown<'a> {
     ) -> Flown<'a> {
         let body = &p.flying.ship;
         let air = p.air().map(|a| sim::air::pressure_at(Some(a), body.at[1] - sea.unwrap_or(0.0))).filter(|a| *a > NO_AIR);
-        Flown { mode, body, high: p.high, throttle, parts: ship::Parts { power: body.on, lights, ramp }, air, day, meets, dial }
+        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp }, air, day, meets, dial }
     }
 }
 /// Under so much pressure there is no air to speak of, hPa.
@@ -214,8 +214,8 @@ impl Displays {
     }
     /// The keys the jumper's display names, as the player has them now.
     pub fn named(&mut self, binds: &sim::binds::Binds) {
-        use sim::binds::{LIGHTS, POWER, RAMP};
-        for (w, which) in self.keys.iter_mut().zip([POWER, LIGHTS, RAMP]) {
+        use sim::binds::{LIGHTS, ENGINE, RAMP};
+        for (w, which) in self.keys.iter_mut().zip([ENGINE, LIGHTS, RAMP]) {
             w.clear();
             if let Some(p) = binds.buttons[which].first() {
                 let _ = core::fmt::Write::write_str(w, &ui::controls::bound_name(&ui::controls::Bound::Press(p.clone())));
@@ -324,7 +324,7 @@ impl Displays {
         match self.called.hand {
             Icon::Ship => {
                 self.presses |= match self.ship.hand {
-                    ship::POWER => sim::beat::POWER,
+                    ship::ENGINE => sim::beat::ENGINE,
                     ship::LIGHTS => sim::beat::LIGHTS,
                     _ => sim::beat::RAMP,
                 }
@@ -638,7 +638,7 @@ mod tests {
         d.act(Act::One(1));
         assert!(d.called.is_out(Icon::Ship) && d.takes() == [true, false]);
         d.act(Act::Do);
-        assert_eq!(core::mem::take(&mut d.presses), sim::beat::POWER);
+        assert_eq!(core::mem::take(&mut d.presses), sim::beat::ENGINE);
         d.act(Act::Down);
         d.act(Act::Do);
         assert_eq!(core::mem::take(&mut d.presses), sim::beat::LIGHTS);
@@ -711,7 +711,7 @@ mod tests {
                 body: &body,
                 high: None,
                 throttle: 0.0,
-                parts: ship::Parts { power: true, lights: false, ramp: [ramp, ramp] },
+                parts: ship::Parts { engine: true, lights: false, ramp: [ramp, ramp] },
                 air: None,
                 day: true,
                 meets,

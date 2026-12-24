@@ -1,5 +1,5 @@
-//! The jumper's HUD in the program (rust/docs/systems/the-jumpers-hud.md): sat in, powered, it shows on the glass in each of its modes; none with its
-//! power off. Each mode's picture written for the eye (`out/hud-*.rgba`, its rows from the top, four bytes a pixel, 1584 by 861 as the second round's).
+//! The jumper's HUD in the program (rust/docs/systems/the-jumpers-hud.md): sat in, powered, it shows on the glass in each of its modes; its engine off,
+//! it says so; none away from its seat. Each mode's picture written for the eye (`out/hud-*.rgba`, its rows from the top, four bytes a pixel, 1584 by 861 as the second round's).
 #![allow(clippy::unwrap_used)]
 mod common;
 
@@ -13,7 +13,7 @@ use desk::open;
 use desk::start::From;
 use desk::told::By;
 use draw::scene::Scene;
-use sim::beat::{Asked, MODE, POWER};
+use sim::beat::{Asked, MODE, ENGINE};
 use world::worlds::Which;
 
 const SIZE: [u32; 2] = [1584, 861];
@@ -142,7 +142,7 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
 }
 
 /// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon
-/// laid: `out/hud-flight.rgba`, `-slow`, `-turn`); nose up into space: the HUD is laid in each, more than its rail alone; its power off, none.
+/// laid: `out/hud-flight.rgba`, `-slow`, `-turn`); nose up into space: the HUD is laid in each, more than its rail alone; its engine off, there still; up from the seat, none.
 /// How long the HUD takes to lay in flight is told.
 #[test]
 fn it_shows_from_the_pilot_s_seat_in_each_mode() {
@@ -154,7 +154,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&sat);
     f.sit();
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     let (hover, hovered) = hovering(&card, &pool, (&mut f, &mut s), &sat);
     for k in 0..600 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 300 { MODE } else { 0 }, throttle: 0.5, ..sat });
@@ -222,10 +222,14 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     f.hud_act(Act::One(0));
     println!("marks laid: hover {hover}, flight {flight}, space {space} (space mode after {k} beats)");
     assert!(hover > 100 && flight > 100 && space > 100, "laid: {hover} {flight} {space}");
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     for _ in 0..600 {
         f.step(&sat);
     }
+    // (Its engine off, one still at its controls: its power stays up, and its HUD, which says so; up from the seat, nothing of it.)
     let off = pictured(&card, &pool, (&mut f, &mut s), "off");
-    assert_eq!(off, 0, "its power off, nothing of it");
+    assert!(off > 60 && f.power.on && !f.ship.as_ref().unwrap().flying.ship.on, "its engine off, the HUD up: {off} marks");
+    f.seated = false;
+    let gone = pictured(&card, &pool, (&mut f, &mut s), "up");
+    assert_eq!(gone, 0, "up from its seat, nothing of it");
 }

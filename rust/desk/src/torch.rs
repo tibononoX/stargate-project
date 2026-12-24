@@ -7,7 +7,7 @@ use sim::ship::{STANDS, matrix_of};
 use sim::torch::{AIM, BeamMeter, Lit, ON_BODY, TORCH, beam_of, eased_beam, numbers, torch_pool};
 
 /// His flashlight on or off (its key: the player's fifth own, T), its beam as it eases; the jumper's headlight switched on (lit while its power
-/// is: its lights key at its controls, T), its pool as the eye's meter reads it, ray by ray.
+/// is, its engine on or off: its lights key at its controls, T), its pool as the eye's meter reads it, ray by ray.
 #[derive(Default)]
 pub struct Torch {
     pub lit: bool,
@@ -26,7 +26,7 @@ impl Torch {
 impl crate::flown::Flown {
     /// Whether the jumper's headlight is lit: switched on, its power on.
     pub fn head_lit(&self) -> bool {
-        self.posed.and_then(|p| p.ship).map_or(self.torch.head, |l| l.head > 0.0) && self.ship.as_ref().is_some_and(|s| s.flying.ship.on || self.posed.is_some())
+        self.posed.and_then(|p| p.ship).map_or(self.torch.head, |l| l.head > 0.0) && self.ship.as_ref().is_some_and(|_| self.power.on || self.posed.is_some())
     }
     /// The lamp this frame, `dt` s after the last, from the eye where the frame is drawn from: the block told, the eye's meter told its pool.
     pub(crate) fn torch_beat(&mut self, scene: &draw::scene::Scene, queue: &wgpu::Queue, dt: f64) {

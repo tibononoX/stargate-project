@@ -1,7 +1,7 @@
 //! The beats of a world flown over: carried on by whole beats of 1/120 s however long a frame was, each told what is asked in it (`sim::beat`),
 //! from the window's keys through the binds, from a test's hands, or from a file kept before: on foot, flying a free eye, or sat in the
 //! jumper. The same asks from the same place end at the same place.
-use sim::beat::{Asked, Beats, LIGHTS, MODE, POWER, TORCH, USE, VIEW};
+use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
 
@@ -63,6 +63,7 @@ impl Flown {
         self.over.follow(&mut self.at);
         self.timed(&"play: the jumper parked", Self::parked);
         let moves = self.board(a, BEAT);
+        self.power = self.power.beat((self.pilots(), self.ship.as_ref().is_some_and(|s| s.flying.ship.on)), BEAT);
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
@@ -134,7 +135,7 @@ impl Flown {
         let under = core::cell::RefCell::new(&mut self.over.under);
         self.ship = Some(Piloting::parked(&chart, r, |x, z| under.borrow_mut().bed(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY)));
     }
-    /// What is done at its seat: its power, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
+    /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
     /// use key kept for the gate; his flashlight anywhere (`torch.rs`).
     fn seats(&mut self, a: &Asked) {
         self.torch.lit ^= a.does & TORCH != 0;
@@ -149,11 +150,11 @@ impl Flown {
             return;
         }
         let b = &mut ship.flying.ship;
-        if a.does & POWER != 0 {
-            *b = b.powered(!b.on);
+        if a.does & ENGINE != 0 {
+            *b = b.running(!b.on);
         }
-        // (Its headlight switched while it is powered, as today's; out with its power, on again with it if it was.)
-        self.torch.head ^= a.does & LIGHTS != 0 && b.on;
+        // (Its headlight switched while it is powered, its engine on or off; out with its power, on again with it if it was.)
+        self.torch.head ^= a.does & LIGHTS != 0 && self.power.on;
         if a.does & MODE != 0 && b.on {
             *b = b.flight_mode(!b.flies);
         }

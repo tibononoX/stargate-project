@@ -207,8 +207,8 @@ impl Body {
     pub fn parked(at: V3, yaw: f64) -> Body {
         Body { at: [at[0], at[1] + STANDS, at[2]], v: [0.0; 3], q: round_up(yaw), w: [0.0; 3], on: false, drive: 0.0, asleep: true, touching: true, ahead: 0.0, flies: false, pods: Way::default(), felt: None, drove: [0.0; 3] }
     }
-    /// Its power on or off: on, it comes up and takes hold where it is; off, at once, anywhere.
-    pub fn powered(&self, on: bool) -> Body {
+    /// Its engine on or off: on, it comes up and takes hold where it is; off, at once, anywhere.
+    pub fn running(&self, on: bool) -> Body {
         Body { on, drive: if on { self.drive } else { 0.0 }, flies: on && self.flies, ..*self }
     }
     /// Its flight mode, its pods out, or hover, pods in: flight only powered, at any height, set down too (the owner, 2026-12-24: "remove the minimum height

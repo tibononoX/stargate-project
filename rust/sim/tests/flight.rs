@@ -112,7 +112,7 @@ fn flight() -> Flown {
         let high = f.aloft.map_or(f.ship.at[1], |a| length(a.p) - here.radius);
         let mut ask = Ask::default();
         if k == 60 {
-            f.ship = f.ship.powered(true);
+            f.ship = f.ship.running(true);
         }
         if !on_moon {
             if !f.ship.flies {
@@ -134,7 +134,7 @@ fn flight() -> Flown {
             ask = Ask { lift: -1.0, ..steered(&f, &chart, unit(cross(p, cross([0.3, 0.1, 0.9], p))), true) };
             throttle = 0.0;
             if f.ship.touching && f.ship.on {
-                f.ship = f.ship.powered(false);
+                f.ship = f.ship.running(false);
             }
         }
         if f.ship.flies {

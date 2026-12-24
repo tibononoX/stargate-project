@@ -29,7 +29,7 @@ Door sum: `b25ba132`
 
 In: what their bindings asked (`controls::Shown`), the cursor (the use key held), the flight (`Flown::of`), the gate's chevrons and how long it stays open (`Gated::dial`), the land's
 places and the sky's bodies ([places](the-jumpers-hud-places.md)), the land itself (`Ground`, on the jobs' threads), its path in space ([in space](the-jumpers-hud-space.md)), the relief it
-hovers over ([the HUD](the-jumpers-hud.md)). Out: marks on the glass; its solids' picture; the jumper's own buttons pressed (power, lights, ramp), for the controls' next beat; one's own
+hovers over ([the HUD](the-jumpers-hud.md)). Out: marks on the glass; its solids' picture; the jumper's own buttons pressed (engine, lights, ramp), for the controls' next beat; one's own
 marks, in `rust/marks.txt`.
 
 ## How it is built
@@ -49,12 +49,12 @@ keep a part of them. No more than three of a kind of place where all is listed (
 it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room; the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
 Of marks seen one over another the nearest is named. A mark or a place picked is let go once it is come to (`comes`), its brackets opening from it.
 
-**The jumper** (`ship.rs`): its power, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
+**The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
 **What is under it** (`under.rs`; the pane behind its words is as wide as they are): in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), the way across it,
 what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres). In space the
 world as a ball, its own land and seas, the path over it to scale (`globe.rs`). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it, what stands seen through while it is out (`hud_holo::THROUGH`) (`clear.rs`:
-40 of 361 tried a frame, by the landing's own rule), one taken and guided to.
+40 of 361 tried a frame, by the landing's own rule), one taken and guided to. Hovering over 200 m, or its engine off, it shows the land ahead as in flight (`State::mode`), warning of nothing.
 
 **Pointed at** (`point.rs`): flying, the cursor on the land: how far, how high, what covers it; a click marks it. The way is followed to the ground by a job, on the land's true heights.
 

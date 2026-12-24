@@ -21,10 +21,10 @@ fn fly(run: usize, beats: usize, mut each: impl FnMut(usize, &Body, f64)) {
     let mut ask = Ask::default();
     for beat in 0..beats {
         if beat == 60 || beat == 6500 {
-            b = b.powered(true);
+            b = b.running(true);
         }
         if beat == 5000 {
-            b = b.powered(false);
+            b = b.running(false);
         }
         if beat == 1200 || beat == 7400 {
             b = b.flight_mode(true);
@@ -48,12 +48,12 @@ fn flight_mode_is_entered_at_any_height() {
     let ground = |x: f64, _: f64| 0.05 * x;
     let world = World::plain(9.81, &ground);
     for up in [0.0, 1.0] {
-        let mut b = Body::parked([0.0; 3], 0.0).powered(true);
+        let mut b = Body::parked([0.0; 3], 0.0).running(true);
         for _ in 0..600 {
             let lift = if b.height_over(&ground) < up { 0.3 } else { 0.0 };
             b = flown(&b, &Ask { lift, ..Ask::default() }, &world, 1.0 / 120.0, &FLIGHT);
         }
-        assert!(!b.flight_mode(false).flies && !b.powered(false).flight_mode(true).flies);
+        assert!(!b.flight_mode(false).flies && !b.running(false).flight_mode(true).flies);
         b = b.flight_mode(true);
         let (mut left, mut there) = (None, None);
         for beat in 0..1200 {

@@ -130,7 +130,7 @@ impl crate::flown::Flown {
             let c = out_of(&turn, v);
             lens.turned([0, 1, 2].map(|k| b.at[k] + c[k] - lens.eye[k]))
         };
-        let marks = self.sped.lay(&Told { feels: &p.feeling, turns: b.w, seen: &seen });
+        let marks = self.hud.sped.lay(&Told { feels: &p.feeling, turns: b.w, seen: &seen });
         let block = Block { window: size.map(|s| s as f32), per_px: (1.0 / focal) as f32, pad: 0.0, light: PALE };
         scene.sped_told(&card.queue, &block, marks);
         Ok(())
