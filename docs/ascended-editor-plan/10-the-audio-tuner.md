@@ -96,6 +96,8 @@ The owner, that day: "Make sure you're working with Game - Sound to coordinate y
   a meadow's crickets, warm then cool, a pond's frogs, a jungle's bush crickets, an owl, a nightjar. By order too: `sound "Past a jumper" A`.
 - **What stands before one**: a gate open or at rest, a jumper, two boulders, the DHD, a brook's sound 10 m behind it; "Walk past it" goes 10 m to each side and back. A bird 90 m off among trees.
   Drawn on the map by their outlines.
+- **The lake** is 400 m across and heard in a light breeze: the pond's 24 m raised no waves, and in a fresher wind the wind itself covers the lapping (26 dB against 24 now).
+- **Seen in an open copy**, 2026-12-24: each family in places of its own, both ways by X, the map, the dropdowns. What they sound like nobody has judged: the owner's ear.
 - **By its own cover**: the ground under one's steps, the brook as wide as it is, ice in the cold; "as before" is the biome the game took until then.
 
 ## What it needs of the game
