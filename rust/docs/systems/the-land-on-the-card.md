@@ -30,8 +30,8 @@ In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the picture
 
 - Squares: each slot's layers written as its square comes, its place told in `u_where`, a byte a place.
 - A piece, three compute steps: `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot: 16 a frame as one plays (`MOST`), 48 in one that nobody sees (`MOST_HURRIED`, what there is room for). Lists lie piece after piece.
-- A page: the quarter's own grid drawn flat over it (`pages_corners`), each point the slopes its mesh does not hold (`finer_`) and how much higher the land stands than it, once a half size, as a pixel that wide would see it. 16 bits a way, 16 the height; on a world without air, beside it, how fresh its craters are, 8 bits.
-- The height is laid in the packed picture, metres, for the covers, the snow's line and the rock's (`fromHigh.wgsl` `finerHere`): read from the piece's own page, and as it turns into its parent from its parent's: a page higher up lies over a coarser mesh, and told hills tens of metres off. 60,000 where neither is there (the three coarsest depths; a piece too fine for a page of its own; from some 40 km up, where more pieces are seen than there are pages), and then the pixel works it out itself, as every pixel did before 2026-12-23. Its way north is told by one number there, not two, to make room (`north.wgsl`).
+- A page: the quarter's own grid drawn flat over it (`pages_corners`), or from high up a piece's four, a fourth of it each (`Paging::parts`), each point the slopes its mesh does not hold (`finer_`) and how much higher the land stands than it, once a half size, as a pixel that wide would see it. 16 bits a way, 16 the height; on a world without air, beside it, how fresh its craters are, 8 bits.
+- The height is laid in the packed picture, metres, for the covers, the snow's line and the rock's (`fromHigh.wgsl` `finerHere`): read from the piece's own page, and as it turns into its parent from its parent's: a page higher up lies over a coarser mesh, and told hills tens of metres off. A piece just too fine for a page takes its parent's as far as it has turned into it: nothing of its own shows. 60,000 where neither is there (the three coarsest depths; a page not made yet), and then the pixel works it out itself, as every pixel did before 2026-12-23. Its way north is told by one number there, not two, to make room (`north.wgsl`).
 - `pack` reads them by a pixel's width along the chart's axes, as today measures it; from the parent's page as it turns into it.
 
 ## What is modular
@@ -50,7 +50,7 @@ What a page keeps: a number more in `Finer`, a texture in `pages.rs`, its reader
 
 ## Cost
 
-2026-12-17, RTX 4060 Ti, 2560 x 1440, ms for the land, before pages and with them: 37 km up 13.2 and 8.3; a moon from 12 km 17.2 and 4.6; 1 km 7.9 and 7.2. Pages: 361 MB on a world with air, 453 without (2026-12-22: 256 points a side, the freshness of its craters 92 MB more); none in a scene drawn beside another's till they may be wanted (`Land::pages_soon`; seed 107's moons wanted none from 300 km over their ground). A world there with all it needs, its programs kept: 1 to 1.5 s.
+2026-12-17, RTX 4060 Ti, 2560 x 1440, ms for the land, before pages and with them: 37 km up 13.2 and 8.3; a moon from 12 km 17.2 and 4.6; 1 km 7.9 and 7.2. Pages: 542 MB on a world with air, 634 without (2026-12-23: 256 points a side, slopes 361, heights 181, the freshness of its craters 92 more); none in a scene drawn beside another's till they may be wanted (`Land::pages_soon`; seed 107's moons wanted none from 300 km over their ground). A world there with all it needs, its programs kept: 1 to 1.5 s.
 
 ## State
 

@@ -36,6 +36,11 @@ const LOOKED: usize = 24;
 /// from 70 m: pages.wgsl).
 pub const PAGES: usize = 1024;
 const PAGED: f64 = 79.0;
+/// Drawn so many times finer than on the ground by today's detail (from high up, `FINER_FROM`; by the player's own setting), a page holds a whole piece, not one of
+/// its quarters: each is then about half as wide on the screen, so its half of a page's points are as many to a pixel. Four times fewer are wanted: a page a
+/// quarter, twice as many as there is room for were from 12 km up, and the ground under the eye had none. Back to the quarters' a little under.
+const WHOLE_FROM: f64 = 1.75;
+const WHOLE_TO: f64 = 1.6;
 /// So coarse pieces are as wide as the screen's third from space: a page of theirs would be coarser than its pixels.
 const COARSE: usize = 2;
 /// From high up its mesh is finer than its detail says, by as many times as the eye is higher than this, m, up to `Detail::high`: from there the land's light and
@@ -53,6 +58,30 @@ const FIRES_SEEN: f64 = 600_000.0;
 impl Place for Node {
     fn above(self) -> Option<Node> {
         self.parent()
+    }
+}
+
+/// The ground a page holds: a quarter's of a piece, told by the piece that would be drawn in its place, were it cut; or a piece's whole.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct Paged {
+    at: Node,
+    whole: bool,
+}
+impl Paged {
+    /// The piece over whose mesh its relief is told.
+    fn over(self) -> Option<Node> {
+        if self.whole { Some(self.at) } else { self.at.parent() }
+    }
+    /// Those a quarter (`part`) reads: over its own piece's mesh, and over the one that piece turns into.
+    fn read_by(part: Node, whole: bool) -> [Option<Paged>; 2] {
+        let n = part.parent();
+        let up = n.and_then(Node::parent);
+        if whole { [n, up].map(|at| at.map(|at| Paged { at, whole })) } else { [Some(part), n.filter(|_| up.is_some())].map(|at| at.map(|at| Paged { at, whole })) }
+    }
+}
+impl Place for Paged {
+    fn above(self) -> Option<Paged> {
+        Some(Paged { at: self.at.parent()?, ..self })
     }
 }
 
@@ -98,14 +127,16 @@ pub struct Making {
     pub slot: u32,
 }
 
-/// A page to be made: a quarter of a piece, as it would be drawn, and its place among the pages.
+/// A page to be made: a quarter of a piece, as it would be drawn, or its four, a fourth of the page each; its place among the pages.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Paging {
-    pub quarter: Quarter,
+    pub quarters: [Quarter; 4],
+    pub parts: u32,
     pub layer: u32,
 }
 /// Where a quarter reads its finer relief: its own page and its parent's, each one number: the page, counted from 1 (0: none yet), how many times larger than
-/// the quarter the ground it holds (4 bits: 2 to that), and which part of it the quarter is, across and up (8 bits each). `bound.wgsl` `pageOf_` reads it.
+/// the quarter the ground it holds (3 bits: 2 to that), whether it is told over that very mesh, its own or its parent's (1 bit: else a coarser one's, till it is
+/// made), and which part of it the quarter is, across and up (8 bits each). `bound.wgsl` `pagedAt_` reads it.
 pub type Pages = [u32; 2];
 
 /// Which program draws a quarter first: the near part's, the far part's, the coarsest pieces'.
@@ -121,8 +152,11 @@ pub struct Land {
     pub bounds: Bounds,
     held: Cache<Node, Piece>,
     /// A quarter's finer relief, kept once worked out (docs/rust-plan/03, The land's surface): by the piece that would be drawn in its place, were it cut.
-    pages: Cache<Node, ()>,
-    /// The finest piece whose quarters have any: past it, its own slopes hold all that can be seen.
+    pages: Cache<Paged, ()>,
+    /// Whether a piece's whole a page, not a quarter's (`WHOLE_FROM`).
+    whole: bool,
+    /// How many depths have any, for their slopes: past them a piece's own hold all that can be seen. One more has them for its height, its mesh's
+    /// points being twice as far apart as its slopes.
     paged: usize,
     /// Whether its scene holds its pages (`hold_pages`); how high over the ground under it an eye may want one soon, m (`pages_soon`).
     pages_held: bool,
@@ -216,6 +250,7 @@ impl Land {
             bounds: Bounds::new(&p.mapped.map),
             held: Cache::growing("pieces of land", room, ROOM),
             pages: Cache::new("pages", PAGES),
+            whole: false,
             paged: (0..LEAF).take_while(|d| spacing_of(*d, p.globe.radius) / 2.0 > PAGED).count(),
             pages_held: true,
             pages_from: SOON * ranges.range[COARSE + 1],
@@ -471,41 +506,48 @@ impl Land {
     fn page(&mut self, p: &Placed, eye: V3) {
         self.pages.beat();
         let wanted = if self.pages_held { self.fine } else { 0 };
-        if !self.pages_held && self.sorted[..self.fine].iter().any(|q| usize::from(q.3.depth) <= self.paged + 1) {
+        if !self.pages_held && self.sorted[..self.fine].iter().any(|q| usize::from(q.3.depth) <= self.paged + 2) {
             self.pages_missed += 1;
         }
+        let finer = self.detail.k * self.share * self.finer / Detail::default().k;
+        self.whole = finer >= if self.whole { WHOLE_TO } else { WHOLE_FROM };
         for (_, near, _, part) in &self.sorted[..wanted] {
             let depth = usize::from(part.depth) - 1;
             let worth = 1e3 - 10.0 * depth as f32 - (near / side_of(depth, p.globe.radius)).max(0.0) as f32;
-            if depth < self.paged {
-                self.pages.want(*part, worth);
-            }
-            if let Some(up) = part.parent().filter(|up| up.depth > 0 && depth <= self.paged) {
-                self.pages.want(up, worth + 10.0);
+            let [these, others] = [self.whole, !self.whole].map(|whole| Paged::read_by(*part, whole));
+            for k in (0..2).filter(|k| depth <= self.paged + k) {
+                let Some(at) = these[k] else { continue };
+                let worth = worth + 10.0 * k as f32;
+                self.pages.want(at, worth);
+                // (The eye has just come past `WHOLE_FROM`: those of the other sort drawn till these are made.)
+                if let Some(other) = others[k].filter(|o| !self.pages.has_made(at) && self.pages.has_made(*o)) {
+                    self.pages.want(other, worth + 5.0);
+                }
             }
         }
         self.pages.settle();
         self.paging.clear();
         while !self.lacks && self.paging.len() < if self.hurried { PAGING_HURRIED } else { PAGING } {
-            let Some(part) = self.pages.to_make() else { break };
-            let (Some(n), Some(layer)) = (part.parent(), self.pages.slot(part)) else { break };
+            let Some(page) = self.pages.to_make() else { break };
+            let (Some(n), Some(layer)) = (page.over(), self.pages.slot(page)) else { break };
             let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else {
-                self.pages.failed(part);
+                self.pages.failed(page);
                 break;
             };
-            let code = (part.i & 1) + 2 * (part.j & 1);
-            self.paging.push(Paging { quarter: quarter_of(p, piece, n, code, [eye, [1.0, 0.0, slot as f64]]), layer: layer as u32 });
-            self.pages.made(part, ());
+            let (first, parts) = if page.whole { (0, 4) } else { ((page.at.i & 1) + 2 * (page.at.j & 1), 1) };
+            let quarters = core::array::from_fn(|k| quarter_of(p, piece, n, (first + k as u32) & 3, [eye, [1.0, 0.0, slot as f64]]));
+            self.paging.push(Paging { quarters, parts, layer: layer as u32 });
+            self.pages.made(page, ());
         }
-        let pages = &self.pages;
+        let (pages, whole) = (&self.pages, self.whole);
         self.pages_of.clear();
         self.pages_of.extend(self.sorted.iter().map(|(of, _, _, part)| {
             if *of == Part::Coarse {
                 return [0; 2];
             }
             let depth = usize::from(part.depth) - 1;
-            let own = if depth < self.paged { page_for(pages, *part, *part) } else { 0 };
-            [own, part.parent().filter(|_| depth <= self.paged).map_or(0, |up| page_for(pages, up, *part))]
+            let [these, others] = [whole, !whole].map(|whole| Paged::read_by(*part, whole));
+            [0, 1].map(|k| if depth <= self.paged + k { page_for(pages, [these[k], others[k]], *part) } else { 0 })
         }));
     }
 
@@ -564,17 +606,20 @@ fn quarter_of(p: &Placed, piece: &Piece, n: Node, quarter: u32, [eye, [fade, fir
     q.chunks_exact_mut(4).zip(rows).for_each(|(to, r)| to.copy_from_slice(&r));
     q
 }
-/// The page there is for `of`, itself or one that holds it, and which part of it `part` is.
-fn page_for(pages: &Cache<Node, ()>, of: Node, part: Node) -> u32 {
-    let at = match pages.get(of) {
-        Found::Own(()) => of,
-        Found::Above(up, ()) => up,
-        Found::Nothing => return 0,
+/// The page there is for `of` (the one wanted; the other sort's, as good), itself or one that holds it, and which part of it `part` is.
+fn page_for(pages: &Cache<Paged, ()>, of: [Option<Paged>; 2], part: Node) -> u32 {
+    let own = of.into_iter().flatten().find(|at| pages.has_made(*at));
+    let above = || {
+        of.into_iter().flatten().find_map(|at| match pages.get(at) {
+            Found::Above(up, ()) => Some(up),
+            _ => None,
+        })
     };
-    let by = part.depth - at.depth;
-    let Some(slot) = pages.slot(at).filter(|_| by <= 8) else { return 0 };
+    let Some(at) = own.or_else(above) else { return 0 };
+    let by = part.depth - at.at.depth;
+    let Some(slot) = pages.slot(at).filter(|_| by <= 7) else { return 0 };
     let within = |v: u32| v & ((1 << by) - 1);
-    (slot as u32 + 1) | (u32::from(by) << 12) | (within(part.i) << 16) | (within(part.j) << 24)
+    (slot as u32 + 1) | (u32::from(by) << 12) | (u32::from(own.is_some()) << 15) | (within(part.i) << 16) | (within(part.j) << 24)
 }
 
 /// What a piece's rule is given (`make.wgsl`): its middle, its steps, its spacing and its parent's, which of the map's levels they read.

@@ -89,7 +89,7 @@ pub fn pick(ui: &mut Ui, (id, name): (&str, &str), options: &[String], chosen: u
             look::help(ui, help);
             let shown = options.get(chosen).map_or("–", String::as_str);
             let combo = egui::ComboBox::from_id_salt(id).selected_text(shown).truncate().width(ui.available_width()).height(24.0 * look::UNIT);
-            combo.show_ui(ui, |ui| {
+            look::dropped(ui, combo, |ui| {
                 for (k, o) in options.iter().enumerate() {
                     if ui.selectable_label(k == chosen, o).clicked() && k != chosen {
                         to = Some(k);

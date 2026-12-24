@@ -14,22 +14,51 @@ fn fades(px: f32, size: f32) -> f32 {
 
 // (Of q, the planet's point there as a step from the eye's: look.ts, the same wherever the chart is centred.)
 fn broadAt(q: vec3f, px: f32) -> f32 {
-  return mix(lookAt_(0, LOOK0_, q, 90), 0.5, fades(px, 420.0)) * 0.6 + mix(lookAt_(1, LOOK1_, q, 91), 0.5, fades(px, 150.0)) * 0.4;
+  let ka: f32 = fades(px, 420.0);
+  let kb: f32 = fades(px, 150.0);
+  var a: f32 = 0.5;
+  var b: f32 = 0.5;
+  if (ka < 1.0) {
+    a = mix(lookAt_(0, LOOK0_, q, 90), 0.5, ka);
+  }
+  if (kb < 1.0) {
+    b = mix(lookAt_(1, LOOK1_, q, 91), 0.5, kb);
+  }
+  return a * 0.6 + b * 0.4;
 }
 
 fn woodsBy(q: vec3f, px: f32, soft: f32, m: vec3f) -> f32 {
   var groves: f32 = 0.0;
   if (m.x < 1.0) {
     let t: f32 = 0.50 - 3.0 * (broadAt(q, px) - 0.40);
-    let close: f32 = lookAt_(2, LOOK2_, q, 5) * 0.75 + mix(lookAt_(3, LOOK3_, q, 6), 0.5, fades(px, 15.0)) * 0.25;
-    let share: f32 = mix(smoothstep(t - soft, t + soft, close), 1.0 - smoothstep(0.14, 0.86, t), fades(px, 38.0));
+    let k38: f32 = fades(px, 38.0);
+    var share: f32 = 1.0 - smoothstep(0.14, 0.86, t);
+    if (k38 < 1.0) {
+      let k15: f32 = fades(px, 15.0);
+      var low: f32 = 0.5;
+      if (k15 < 1.0) {
+        low = mix(lookAt_(3, LOOK3_, q, 6), 0.5, k15);
+      }
+      share = mix(smoothstep(t - soft, t + soft, lookAt_(2, LOOK2_, q, 5) * 0.75 + low * 0.25), share, k38);
+    }
     // (Its country lost too, from very high: the share of all of it.)
     groves = mix(share, 0.72, fades(px, 420.0));
   }
   var closed: f32 = 0.0;
   if (m.x > 0.0) {
-    let g: f32 = mix(0.5 * lookAt_(2, LOOK2_, q, 5) + 0.5 * lookAt_(3, LOOK3_, q, 6), 0.6 * lookAt_(3, LOOK3_, q, 6) + 0.4 * lookAt_(11, LOOK11_, q, 41), m.y);
-    closed = mix(1.0 - smoothstep(m.z - 0.02, m.z + 0.02, g), smoothstep(0.17, 0.83, m.z), fades(px, 20.0));
+    let k20: f32 = fades(px, 20.0);
+    closed = smoothstep(0.17, 0.83, m.z);
+    if (k20 < 1.0) {
+      let low: f32 = lookAt_(3, LOOK3_, q, 6);
+      var g: f32 = 0.0;
+      if (m.y < 1.0) {
+        g = 0.5 * lookAt_(2, LOOK2_, q, 5) + 0.5 * low;
+      }
+      if (m.y > 0.0) {
+        g = mix(g, 0.6 * low + 0.4 * lookAt_(11, LOOK11_, q, 41), m.y);
+      }
+      closed = mix(1.0 - smoothstep(m.z - 0.02, m.z + 0.02, g), closed, k20);
+    }
   }
   return mix(groves, closed, m.x);
 }
