@@ -212,7 +212,8 @@ impl Scene {
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
-        let (eye, size, marks, edges, hidden, new_light, glows) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden, self.new_light, self.glows());
+        let glows = self.glows();
+        let (eye, size, marks, edges, hidden, new_light) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden, self.new_light);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
         (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
         s.light_turned(queue, new_light);

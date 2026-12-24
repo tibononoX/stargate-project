@@ -7,7 +7,6 @@
 use crate::bound::{What, made};
 use crate::data::Data;
 use crate::groups::{Groups, Source};
-use crate::pictures::Pictures;
 use crate::programs::{Made, Programs};
 use crate::times::Times;
 
