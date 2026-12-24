@@ -74,6 +74,17 @@ Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tun
 - **Not there, and why**: *one cover's line saved* waits for the sound's S2, which makes that table; *a voice saved* has no effect in the game until then, as the game tells its sound its biome and not its
   covers; *a step towards a perch* waits for the birds' hush (the sound's plan), a kawoosh and a jumper overhead are there; *a recording chosen* is shipped with the game's own by hand.
 
+### With Game - Sound (2026-12-24)
+
+The owner, that day: "Make sure you're working with Game - Sound to coordinate your efforts on sound". Settled between the two sessions:
+
+- **One way to hold and to write a proposition**: `sound/src/own.rs` and the JSON files above. Game - Sound's own (`proposed.rs`, a few lines of text) goes.
+- **Who edits what**: the tuner, its tab and `desk/src/aloud.rs` here; `sound/` there, but for `own.rs`, `two.rs` and `spectrum.rs`.
+- **The order**: AS2 is merged first. Game - Sound then fits `sound/` to it on its own branch, with what it proposes there: water, what hides a sound, the night's callers. Then they are
+  shown in the tuner, by this session: **next, not begun**. The sound's S2 (each cover and river heard where it lies) stays held for the owner's ear through all of it.
+- **Why A is the louder by itself under trees**, some 10 dB in woods: today's hiss follows the wind at the ear, the voices the wind up in the crowns (Game - Sound's reading). Which is right is for
+  the owner to hear, with "Brought to one" on, then off.
+
 ## What it needs of the game
 
 - **The sound's own pieces are there**: scenes are already rendered to a file by the tests, with their level, a band's level, the longest gap and the worst

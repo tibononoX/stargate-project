@@ -162,7 +162,7 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Screen(..) => vec![Act::Tell(true)],
         Order::Here(_) => vec![Act::Tell(false)],
         // (The view first, for those that look at what they use.)
-        Order::Goal(Goal::Power(_) | Goal::Leave) => vec![Act::Goal],
+        Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
         Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Be(_) | Order::Hour(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) => vec![Act::Own],
         Order::Close => Vec::new(),

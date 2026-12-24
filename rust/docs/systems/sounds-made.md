@@ -17,9 +17,9 @@ The sounds themselves: today's clips read, and those made by code (wind, leaves,
 - `sound/tests/blown.rs`
 - `sound/examples/voices_file.rs`: the wind's voices written as a proposition's file
 
-**Door**: `Gen` (`fill`, `drive`), `Drive`, `ClipPlay`, the makers (`Wind`, `Leaves`, `Sea`, `Surf`, `River`, `Drone`, `DroneKind`); `Ground`, `GROUNDS`, `HitKind`, `Hit`, `Engine`; `ChorusKind`, `SongKind`, `Call`, `call_of`, `Chorus`, `Phrase`; `Clips` (`read`, `add`, `find`, `seconds`), `decode`, `loudest`; `TABLE`, `Row`, `Family`, `Src`, `Ways`, `row`, `takes`.
+**Door**: `Gen` (`fill`, `drive`), `Drive`, `ClipPlay`, the makers (`Wind`, `Leaves`, `Sea`, `Surf`, `River`, `Drone`, `DroneKind`); `Ground`, `GROUNDS`, `HitKind` (`Shift`: the jumper's drive going over to another mode), `Hit`, `Engine` (the jumper's, by how hard it `strain`s and the air `press`es on it: [the feel of speed](the-feel-of-speed.md)); `ChorusKind`, `SongKind`, `Call`, `call_of`, `Chorus`, `Phrase`; `Clips` (`read`, `add`, `find`, `seconds`), `decode`, `loudest`; `TABLE`, `Row`, `Family`, `Src`, `Ways`, `row`, `takes`.
 
-Door sum: `dd909dda`
+Door sum: `555d0e2f`
 
 ## In and out
 

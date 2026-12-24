@@ -1,4 +1,4 @@
-//! One put at once where one's work begins, with no walk: before the gate, or in a seat of the jumper, powered. What no player does: its answer says so,
+//! One put at once where one's work begins, with no walk: before the gate, or in a seat of the jumper, its engine on. What no player does: its answer says so,
 //! and who changed the walk, the ramp or the seats goes there on foot (docs/ascended-editor-plan/08).
 use std::task::Poll;
 
@@ -46,14 +46,14 @@ pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>
     if !f.seated || f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| s.place != k) {
         crate::resume::sat_in(f, k);
         if let Some(p) = f.ship.as_mut().filter(|p| flies_from(k) && !p.flying.ship.on) {
-            p.flying.ship = p.flying.ship.powered(true);
+            p.flying.ship = p.flying.ship.running(true);
         }
         return Poll::Pending;
     }
-    // (Its HUD comes up with its power, and is lit as that is.)
+    // (Its HUD comes up with its power, as one sits; its engine takes a little more.)
     let lit = f.ship.as_ref().is_some_and(|p| p.flying.ship.drive >= 1.0) && (f.chased.is_some() || f.hud_keys().is_some());
     if flies_from(k) && !lit {
-        return if frames > UP { Poll::Ready(Err("seated, and its power never came up".into())) } else { Poll::Pending };
+        return if frames > UP { Poll::Ready(Err("seated, and its engine never came up".into())) } else { Poll::Pending };
     }
     Poll::Ready(Ok(PUT.into()))
 }

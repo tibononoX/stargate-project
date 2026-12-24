@@ -179,13 +179,13 @@ mod tests {
     /// Controls kept before the jumper's displays had bindings of their own (seven buttons): what the player bound is kept, the displays' are the game's.
     #[test]
     fn the_displays_have_the_game_s_bindings_till_the_player_changes_them() {
-        use sim::binds::{BUTTONS, DISPLAY_DO, DISPLAYS, POWER};
+        use sim::binds::{BUTTONS, DISPLAY_DO, DISPLAYS, ENGINE};
         let mut kept = Stored::default();
         assert_eq!(kept.buttons.len(), BUTTONS.len());
         kept.buttons.truncate(DISPLAYS);
-        kept.buttons[POWER] = vec!["KeyP".into()];
+        kept.buttons[ENGINE] = vec!["KeyP".into()];
         let c = kept.controls();
-        assert_eq!(c.binds.buttons[POWER], [Press::Key(Key::of("KeyP"))]);
+        assert_eq!(c.binds.buttons[ENGINE], [Press::Key(Key::of("KeyP"))]);
         assert_eq!(c.binds.buttons[DISPLAYS..], Controls::default().binds.buttons[DISPLAYS..]);
         kept = Stored::from(&c);
         kept.buttons[DISPLAY_DO] = vec!["pad 8".into()];

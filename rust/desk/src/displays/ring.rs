@@ -132,7 +132,7 @@ mod tests {
     use super::super::sheet::{Rest, Sheet};
     use super::*;
     use crate::hud::{plane_of_the_rail, seated_at};
-    use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
+    use crate::hud_edge::{Engine, Flight, Laid, Mode, Rail, edge};
     use crate::hud_painter::Painter;
     use crate::hud_words::{over_each_other, words};
 
@@ -152,7 +152,7 @@ mod tests {
             let mut p = Painter { letters: Some(ui::letters::made(&crate::hud::SIZES.map(|s| s as f32))), ..Painter::default() };
             p.begin(1.0);
             let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut Vec::new(), line: &mut Vec::new(), fades: &mut Vec::new() };
-            let flight = Flight { mode: Mode::Flight, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 532.2, height: (None, 12_794.0), under: Some(("R", 12_272.0)) };
+            let flight = Flight { mode: Mode::Flight, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 532.2, height: (None, 12_794.0), under: Some(("R", 12_272.0)), engine: Engine::RUNS };
             let tabs = edge(&mut p, &mut laid, &flight).tabs.expect("its tabs");
             let rest = Rest::of(plane_of_the_rail(), &rail);
             warned(&mut Hand::new(&mut p, &Sheet::of(&rest, &lens, &rim)), &Called::default(), &wrong, 0.0);

@@ -25,6 +25,8 @@ use super::places::{self, GATE, JUMPER, SEASONS, along, ahead};
 pub const TAKEN: f64 = 0.6;
 /// s between one's own steps, walking.
 const STEP: f64 = 0.55;
+/// m/s at which the air presses on a jumper the most it does, low down (`sim::felt`).
+const FASTEST: f64 = 510.0;
 /// A jumper overhead: how high, m, how fast, m/s, how long it is heard, s; it comes from the north.
 const OVER: (f64, f64, f64) = (45.0, 90.0, 16.0);
 
@@ -54,7 +56,7 @@ impl Doing {
     /// Another place: what went on in the last one ends.
     pub fn ends(&mut self, h: &mut Hearing) {
         self.gate.stop(h);
-        self.jumper.set(h, &JumperNow { running: false, aboard: false, at: [0.0; 3], throttle: 0.0, speed: 0.0 }, 0);
+        self.jumper.set(h, &JumperNow { running: false, aboard: false, at: [0.0; 3], strain: 0.0, press: 0.0 }, 0);
         *self = Doing::default();
     }
     pub fn overhead(&mut self) {
@@ -74,8 +76,8 @@ impl Doing {
         self.gate.set(h, &GateNow { at: gate, wormhole: l.gate, iris: false, alarm: None, ring: None });
         self.over = self.over.map(|t| t + dt).filter(|t| *t < OVER.2);
         let jumper = match self.over {
-            Some(t) => JumperNow { running: true, aboard: false, at: by([12.0, OVER.1 * (0.5 * OVER.2 - t)], OVER.0), throttle: 0.7, speed: OVER.1 as f32 },
-            None => JumperNow { running: l.jumper, aboard: false, at: by(JUMPER, 1.2), throttle: 0.3, speed: 0.0 },
+            Some(t) => JumperNow { running: true, aboard: false, at: by([12.0, OVER.1 * (0.5 * OVER.2 - t)], OVER.0), strain: 0.3, press: (OVER.1 / FASTEST).powi(2) as f32 },
+            None => JumperNow { running: l.jumper, aboard: false, at: by(JUMPER, 1.2), strain: 0.3, press: 0.0 },
         };
         self.jumper.set(h, &jumper, 77);
         self.walked.0 += dt;

@@ -88,8 +88,14 @@ pub struct Painter {
     pub marks: Vec<Mark>,
     pub letters: Option<Letters>,
     pub unit: f64,
+    /// The same at the width of the view the player set (0: not told, the same): what is made once and kept, letters and small pictures, is made for it.
+    pub own: f64,
 }
 impl Painter {
+    /// How many times as wide as the player set it the view is now: its speed widens it, and its letters stay as large.
+    pub fn wider(&self) -> f64 {
+        if self.own > 0.0 { self.own / self.unit.max(1e-9) } else { 1.0 }
+    }
     /// A frame begun: its marks emptied, their room kept.
     pub fn begin(&mut self, unit: f64) {
         if self.marks.capacity() < MOST {
@@ -432,7 +438,16 @@ pub fn speed(v: f64, w: &mut Words) -> &'static str {
         "km/s"
     } else {
         let c = v / C;
-        let _ = if c < 0.1 { write!(w, "{c:.4}") } else { write!(w, "{c:.3}") };
+        // (No wider than the height's place leaves it, whatever it is.)
+        let _ = match c {
+            ..0.1 => write!(w, "{c:.4}"),
+            ..99.9995 => write!(w, "{c:.3}"),
+            ..999.95 => write!(w, "{c:.1}"),
+            _ => {
+                w.grouped(c);
+                Ok(())
+            }
+        };
         "c"
     }
 }
@@ -499,6 +514,9 @@ mod tests {
         assert_eq!(said(&speed, 999_000.0), "999 km/s");
         assert_eq!(said(&speed, 1_500_000.0), "0.0050 c");
         assert_eq!(said(&speed, 0.5 * C), "0.500 c");
+        assert_eq!(said(&speed, 75.7094 * C), "75.709 c");
+        assert_eq!(said(&speed, 242.879 * C), "242.9 c");
+        assert_eq!(said(&speed, 4_321.0 * C), "4,321 c");
         assert_eq!(said(&height, 4.5e8), "1.5 ls");
         assert_eq!(said(&height, 3.0 * C * 3600.0), "10,800 ls");
         assert_eq!(said(&height, 2.0 * LIGHT_YEAR), "2.00 ly");

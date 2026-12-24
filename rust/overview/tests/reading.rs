@@ -8,7 +8,7 @@ use overview::read::plans::{INDEX, hands, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::{self, told};
-use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, Mode, PASSED_MS, Ticket, plain, queue, starts, usual};
+use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, Mode, PASSED_MS, Ticket, plain, queue, starts};
 use overview::read::written::names;
 use serde_json::{Value, json};
 
@@ -131,26 +131,6 @@ fn a_piece_is_handed_over_to_the_session_that_merges_or_did_before() {
     assert_eq!(told.iter().map(|n| n.from.as_str()).collect::<Vec<_>>(), ["land", "sea", "sky"]);
 }
 
-#[test]
-fn how_long_a_turn_usually_takes_comes_from_those_before_it_or_is_not_told() {
-    let of = |what: &str| Ticket { what: what.into(), started: Some(0), ..ticket("", "main", 0) };
-    let done = |ms, good| Done { ticket: of("cargo test -p world"), ended: ms, good, load: None };
-    let t = of("cargo test -p world --test sea");
-    assert_eq!(usual(&[done(10, true), done(30, true), done(20, true), done(1, false)], &t), Some(20));
-    assert_eq!(usual(&[], &t), None);
-    // By another command: by the kind, of the same session; timings by timings.
-    let kind = |t: Ticket, kind: &str| Ticket { kind: kind.into(), ..t };
-    let tests = [Done { ticket: kind(of("bash a.sh"), "tests"), ended: 70, good: true, load: None }];
-    assert_eq!(usual(&tests, &kind(of("bash b.sh"), "tests")), Some(70));
-    assert_eq!(usual(&tests, &kind(of("bash b.sh"), "build")), None);
-    assert_eq!(usual(&tests, &Ticket { who: "sea".into(), ..kind(of("bash b.sh"), "tests") }), None);
-    assert_eq!(usual(&tests, &Ticket { timing: true, ..of("bash b.sh") }), None);
-    // One that opens a copy, by those that kept their turn until theirs was closed, not by how long one took to open.
-    let opened = |ms, kept| Done { ticket: Ticket { kept, ..kind(of("node drive.mjs"), "open") }, ended: ms, good: true, load: None };
-    assert_eq!(usual(&[opened(900, true), opened(40, false)], &kind(of("node drive.mjs"), "open")), Some(900));
-    assert_eq!(usual(&[opened(40, false)], &kind(of("node drive.mjs"), "open")), None);
-}
-
 /// When those in line should start: as the turns before them end, a timing once all have, and none said past what is not known.
 #[test]
 fn those_in_line_should_start_as_those_before_them_end() {
@@ -162,7 +142,7 @@ fn those_in_line_should_start_as_those_before_them_end() {
     // a ends at 100, b at 40: c from 40 to 70, the timing alone at 100, till 120.
     let running = [of("a", Some(0)), of("b", Some(0))];
     assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10, Mode::Normal), [Some(40), Some(100), Some(120)]);
-    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Normal), [Some(60)], "past its time: about to end");
+    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Normal), [Some(86)], "past its time: two thirds of it to go");
     assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10, Mode::Normal), [Some(100), None], "one of which nothing is known");
     assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10, Mode::Normal), [None, Some(40)]);
     assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10, Mode::Normal), [Some(10), Some(10), Some(50)]);

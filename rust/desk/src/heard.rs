@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use rules::environment::Biome;
+use sim::felt::Mode;
 use sound::clips::Clips;
 use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
 
@@ -18,6 +19,8 @@ pub struct Heard {
     aloud: Aloud,
     gate: GateLoops,
     jumper: Jumper,
+    /// How many times its mode had changed as it was last heard.
+    changes: u32,
     /// The gate's cues heard up to this time of the world's clock, ms.
     heard_to: f64,
     world: Option<u32>,
@@ -37,7 +40,7 @@ impl Heard {
     pub fn of(clips: Clips) -> Heard {
         let mut aloud = Aloud::of(Arc::new(clips), false);
         aloud.hearing.heard_by(&crate::saved::heard_built());
-        Heard { aloud, gate: GateLoops::default(), jumper: Jumper::default(), heard_to: f64::INFINITY, world: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
+        Heard { aloud, gate: GateLoops::default(), jumper: Jumper::default(), changes: 0, heard_to: f64::INFINITY, world: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
     }
     /// The player's sound settings, heard from the next beat.
     pub fn set(&mut self, s: &ui::settings::Sound) {
@@ -104,9 +107,18 @@ impl Heard {
     fn ship_heard(&mut self, f: &Flown) {
         let Some(p) = &f.ship else { return };
         let b = p.flying.ship;
-        let speed = (b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt() as f32;
-        let j = JumperNow { running: b.on, aboard: f.seated, at: b.at, throttle: b.drive.clamp(0.0, 1.0) as f32, speed };
+        let feels = &p.feeling;
+        // (Its strain as its power has come up.)
+        let j = JumperNow { running: b.on, aboard: f.seated, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
         self.jumper.set(&mut self.aloud.hearing, &j, 77);
+        if core::mem::replace(&mut self.changes, feels.changes) != feels.changes && b.on && f.seated {
+            let hz = match feels.mode {
+                Mode::Hover => 58.0,
+                Mode::Flight => 73.0,
+                Mode::Space => 49.0,
+            };
+            self.jumper.mode(&mut self.aloud.hearing, hz, feels.changes);
+        }
     }
     /// One's own steps, a stride apart, while one walks on the ground.
     fn steps(&mut self, f: &Flown, ear: [f64; 3], ground: f64, biome: Biome) {
