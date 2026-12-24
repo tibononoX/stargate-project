@@ -110,7 +110,9 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
     };
     let was = r.turns.pace.as_ref();
     let pace = (!part).then(|| {
-        let level = level(may / day.max(0.1), was, now);
+        // (All but there: what is left is little, and at a hundred everybody stops.)
+        let times = if used >= (goal - 2) as f64 { 0.0 } else { may / day.max(0.1) };
+        let level = level(times, was, now);
         let same = was.filter(|p| p.level == level);
         let whole = [used, ends, goal as f64, day, may].map(|f| f.round() as i64);
         // (The same one until it is due again: it is written for each that differs.)

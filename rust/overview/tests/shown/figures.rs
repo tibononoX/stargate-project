@@ -298,6 +298,7 @@ fn the_plan_s_week_is_followed_to_its_end() {
     assert_eq!(w.pace.map(|p| (p.level.word(), p.at, p.figures)), Some(("more", now, [48, 84, 98, 12, 17])));
     let w = of(47.0, now - 2 * HOUR, resets, None);
     assert!((w.used - 48.0).abs() < 1e-6, "two hours since it was told, half a percent each: {}", w.used);
+    assert_eq!(of(96.5, now, now + 6 * HOUR, None).pace.map(|p| p.level.word()), Some("save"), "all but at the goal");
     let w = of(72.0, now, resets, None);
     assert!(w.leads == Leads::Out && w.warns() && w.says.starts_with("Used up"), "18 a day, 28 left: {w:?}");
     assert_eq!(of(55.0, now, resets, None).leads, Leads::Right);
