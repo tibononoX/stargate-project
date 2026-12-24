@@ -10,6 +10,7 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 - `sound/src/voiced.rs`: the families' voices and their numbers, by name
 - `sound/src/blown.rs`: the wind's voices
 - `sound/src/flowing.rs`: water's
+- `sound/src/shore.rs`: the sea from afar
 - `sound/src/banks.rs`: where the waters near meet their land
 - `sound/src/hides.rs`: what hides a sound
 - `sound/src/nights.rs`: the night's callers
@@ -22,6 +23,8 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 - `sound/tests/blown.rs`
 - `sound/tests/wind.rs`: the gusts, and each side's voice
 - `sound/tests/flowing.rs`
+- `sound/tests/shore.rs`: the sea from afar
+- `sound/examples/shore_heard.rs`: it beside the plain one, a file each
 - `sound/tests/hides.rs`
 - `sound/tests/nights.rs`
 - `sound/tests/songs.rs`
@@ -35,9 +38,9 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 - `sound/examples/proposals/*`: the other families', each heard twice in a small place of its own
 - `desk/src/between.rs`: the gate, its DHD, the jumper and the boulders near, as plain shapes
 
-**Door**: `rare`: `Rare` (`new`, `length`, `fill`), `Event`, `ALL`, `Nature` (`may`), `nature`, `layer`, `OF_COVERS`; `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`; desk's `between`: `things`.
+**Door**: `shore`: `Shore`, `Open` (`new`, `fill`); `rare`: `Rare` (`new`, `length`, `fill`), `Event`, `ALL`, `Nature` (`may`), `nature`, `layer`, `OF_COVERS`; `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`; desk's `between`: `things`.
 
-Door sum: `84c1c3e5`
+Door sum: `29a21763`
 
 ## In and out
 
@@ -54,6 +57,8 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 **Water's** (`flowing.rs`, S4, 2026-12-24): bubbles, each ringing at its size and no longer than one so wide does (Minnaert; van den Doel), in runs of about one size as a hollow of the brook lets them go; splashes; a rush under them. A brook by what it carries: more water, bigger hollows, lower and louder, until it runs deep and wide and hardly speaks. A still water's small waves by the wind and how far it blows over the water. The sea's by what the beach is of: sand draws back softly, shingle rattles, rock is slammed and drips. One beach has one swell: its waves are told by the clock, and run along it.
 
 **Its places** (`banks.rs`, `score/near.rs`): a river's nearest place and one up and one down of it, a still shore's two, a beach's four, farther apart the farther they are; asked anew each half second, slid along the bank between. Whole to 45, 25 and 60 m, none past 80, 45 and 110, where the wide sound from its side is all there is, as today; near, that one is held 14 dB down.
+
+**The sea from afar** (`shore.rs`, 2026-12-24), in place of the plain surf and sea wherever a beach has a voice of its own. A shore: each wave's low roar gathers for two seconds, its crash runs along the beach for three, its foam's hiss comes last and stays longest, the next one there before it is over; farther stretches never fall silent. The waves are the near beach's own (`flowing::wave_of`): how late, how great, in sets of some seven, a few great ones, then lesser ones; to one side they come up to 6 s later than to another. The open water: a low roar on two swells that cross, and in a wind over 3 m/s crests that break, a rush of a second or two each; nearly silent in a breeze, as loud as its row says in a gale of 20 m/s, so that on a beach it is the waves one hears.
 
 **What hides** (`hides.rs`, S9, 2026-12-24): the woods between, by how many metres of them the ring has on the way, take some of a sound and most of its highs (by ISO 9613-2's figures for thick leaves, the highs harder, as woods with their trunks measure). A thing near is a ball, a box or a hoop: a sound comes over it and past both its sides, and through a gate's ring while nothing fills it; each way loses by how much longer it is, in half waves (Maekawa's rule, as for a ridge), so that a small thing hides only the highs; the ways add up; clear of an edge it comes back little by little. They are asked twice a second (`Around::things`), a dozen of the nearest, within 30 m in desk. No thing hides who stands against it.
 
@@ -72,7 +77,6 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 ## What is modular
 
 - **A rare sound**: its `Event`, its line in `ALL`, `nature`, `layer` and `level` (by what `tests/rare.rs` prints), its sheet in `write`, its row in the table, the covers that have it in `OF_COVERS`.
-
 - **A thing the wind blows through**: its `Through`, its line in `nature`, its name in `Through::name`, the covers that have it in `OF_COVERS`; its level by what `tests/blown.rs` prints.
 - **A water's voice**: its `Voice`, its line in `nature`, its name in `voiced.rs`; its level by what `tests/flowing.rs` prints; where it is heard, in `banks::near`.
 - **A thing that hides**: its line in desk's `between::things`; another shape, in `hides::Thing` (its middle, how far it reaches along a way).
@@ -96,8 +100,9 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 - Every number of every voice is written and read again the same, and what is not one of its own is refused: `water_what_hides_and_the_night_are_their_numbers_by_name`.
 - Each voice of the wind is as loud as today's leaves, with no click nor stop: `each_is_as_loud_as_todays_leaves_and_has_no_click_nor_stop`; its pitch rises with the wind: `needles_sigh_higher_as_the_wind_rises_and_twigs_lower_than_they_do`; none in a calm: `a_calm_has_none_of_it`; each cover has its own, and a beach's sea blows no sand: `each_cover_s_wind_is_its_own_and_a_winter_wood_has_no_leaves`.
 - Each of water's is near today's level, with no click nor stop: `each_is_near_todays_level_and_has_no_click_nor_stop`; a bubble rings as long as its size does: `a_bubble_rings_as_long_as_its_size_does_and_no_longer`.
+- The sea from afar is as loud as the plain one: `each_is_as_loud_as_the_plain_one_with_no_click_nor_stop`; a wave roars, then hisses, never a silence between two: `a_wave_roars_then_crashes_then_hisses_and_the_next_is_there_before_it_is_over`; its great waves come together, each side in its own time: `the_great_waves_come_in_sets_along_the_whole_shore_and_each_side_in_its_own_time`; on a beach the waves that break are louder than the open water: `on_a_beach_one_hears_the_waves_that_break_and_the_open_water_as_the_wind_rises`; the bare table keeps the plain one: `the_game_hears_the_sea_so_and_the_bare_table_the_plain_one`.
 - A brook is followed by ear along its bank: `a_brook_is_followed_by_ear_along_its_bank`; standing in it, it is on both sides: `standing_in_a_stream_it_runs_past_on_both_sides`; a great river is nearly silent: `a_great_river_is_nearly_silent_and_a_stream_louder_than_a_brook`.
-- A lake laps by the wind, a marsh's pools do not: `a_lake_laps_as_the_wind_blows_and_a_marsh_s_pools_do_not`; a beach is heard by what it is of, its waves run along it: `a_beach_is_heard_by_what_it_is_of_and_its_waves_run_along_it`; shingle rattles as the wave draws back: `shingle_rattles_as_the_wave_draws_back_and_sand_does_not`.
+- A lake laps by the wind, a marsh's pools do not: `a_lake_laps_as_the_wind_blows_and_a_marsh_s_pools_do_not`; a beach is heard by what it is of, its waves run along it: `a_beach_is_heard_by_what_it_is_of_and_its_waves_run_along_it`; a wave topples in some third of a second along its crest, never as if switched on; shingle rattles as the wave draws back: `shingle_rattles_as_the_wave_draws_back_and_sand_does_not`.
 - Behind an open gate the far side is dulled, through its empty ring it is not: `behind_the_gate_the_far_side_is_dulled`; a small thing hides little: `a_small_thing_hides_little_and_a_great_one_much`; walking past one makes no jump: `past_a_jumper_or_a_boulder_it_goes_and_comes_back_with_no_jump`; a voice deep in a wood is soft: `a_voice_deep_in_a_wood_is_soft_and_dull`.
 - Each of the night's is near its level, a bird near today's phrase, with no click: `each_calls_near_its_level_and_has_no_click`; a cricket is quicker in the warmth and a frog answers its neighbour: `a_cricket_chirps_quicker_in_the_warmth_and_a_frog_answers_its_neighbour`.
 - Frogs are at the water's edge, none on dry ground, no cricket under 5 °C: `frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold`; each stays where it is and one come near is silent: `they_stay_where_they_are_as_one_walks_and_one_come_near_is_silent`.
@@ -108,7 +113,7 @@ Numbers in a file and not code, so that a tool, or the owner, changes one with n
 
 ## Cost
 
-Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/examples/cost.rs`): a brook's place 0.17, a beach's 0.19, a cricket 0.13, a frog 0.09; today's brook as a point 0.19. A place asks two to nine of the 24 points: nine callers of the night are some 1 %, over their wide choruses, which go on (1.2 each). What hides is worked out on the game's side, twice a second for the things near and with each sound's way: not timed.
+Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/examples/cost.rs`): a brook's place 0.17, a beach's 0.19, a cricket 0.13, a frog 0.09; today's brook as a point 0.19. The sea from afar, all four sides: a shore 0.19, the open water 0.17, as the plain ones. A place asks two to nine of the 24 points: nine callers of the night are some 1 %, over their wide choruses, which go on (1.2 each). What hides is worked out on the game's side, twice a second for the things near and with each sound's way: not timed.
 
 ## State
 

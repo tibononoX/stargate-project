@@ -54,6 +54,18 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
 - **To judge**: whether it is too often or too seldom (`LEAST` and `MORE` in `score/rare.rs`), and each of the nineteen: made by rule and looked at as pictures of their pitches, heard by nobody yet.
 - **Left out**, as the plan allows: one's own small sounds in a still place (one's breath is there since S7). Not there: a far slide of snow, mud that clicks at low water, hooves.
 
+## The sea from afar
+
+2026-12-24, beside the steps: [the land's voices](../../../rust/docs/systems/the-lands-voices.md), "The sea from afar".
+
+- **It was** a hiss that began as if switched on, fell to nothing between two waves, all sides of the shore alike; and the open water one regular swell, louder on a beach than the waves at one's feet.
+- **It is**: a roar that gathers, a crash that runs along the beach, foam that comes last and stays longest, the next wave there before it is over; great waves in sets, the same ones near and far. Open water by
+  the wind: nearly silent in a breeze, its crests breaking from some 3 m/s on. The near beach's waves topple in a third of a second in place of a twentieth.
+- **Heard in an open copy**, world 500's shore 770 m from its gate, a breeze: at the water's edge the waves 69 dB, the shore beyond 64, the open water 60 (74 before); from 300 m the shore 61, under the savanna's insects by day (74).
+- **It costs what it did.** To judge: how long the far shore's hiss lasts, how great the great waves are (`wave_of`).
+- **Seen there, for later**: the day's insects (cicadas, grasshoppers, katydids) are the loudest thing in a summer savanna and still the plain choruses: they swell together, on a beat, with a comb of lines in
+  their buzz. They come next.
+
 ## What S11 does
 
 2026-12-24. Figures and how: [the sound mixer](../../../rust/docs/systems/the-sound-mixer.md#how-loud-the-game-is).

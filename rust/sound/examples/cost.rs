@@ -23,6 +23,7 @@ use sound::place::{EARTH, Nothing};
 use sound::rare::{Event, Rare};
 use sound::render::{Between, render};
 use sound::score::{Listener, World};
+use sound::shore::{Open, Shore};
 use sound::songs::Song;
 use sound::wind::{BREEZE, Spot};
 use sound::{BLOCK, RATE};
@@ -102,6 +103,8 @@ fn wides() -> Vec<(&'static str, Make)> {
         ("leaves", Box::new(|k| Gen::Leaves(Leaves::new(k, 6.0, RATE)))),
         ("the sea", Box::new(|k| Gen::Sea(Sea::new(k, 9.0, RATE)))),
         ("surf", Box::new(|k| Gen::Surf(Surf::new(k, 9.0, 0.5)))),
+        ("the open water", Box::new(|k| Gen::Open(Open::new(k, 6.0, 9.0, RATE)))),
+        ("a shore afar", Box::new(|k| Gen::Shore(Shore::new((k, 11), 0.5, 9.0, 0.0, RATE)))),
         ("a river", Box::new(|k| Gen::River(River::new(k, 0.6, RATE)))),
         ("crickets", Box::new(|k| chorus(ChorusKind::Crickets, k))),
         ("cicadas", Box::new(|k| chorus(ChorusKind::Cicadas, k))),
@@ -122,7 +125,10 @@ fn full(m: &mut Mixer) {
         m.order(Order::Start(i, Gen::Wind(Wind::new(i as u32 + 1, 5.0)), Placing { gain: 1.0, send: 0.3, lfe: 0.1, late: 0.0, ..about(i) }));
     }
     for b in 0..WIDE {
-        let gens = std::array::from_fn(|k| if b % 2 == 0 { Gen::Sea(Sea::new((b * 4 + k) as u32, 9.0, RATE)) } else { Gen::Surf(Surf::new((b * 4 + k) as u32, 8.0, 0.5)) });
+        let gens = std::array::from_fn(|k| {
+            let seed = (b * 4 + k) as u32;
+            if b % 2 == 0 { Gen::Open(Open::new(seed, 9.0, 9.0, RATE)) } else { Gen::Shore(Shore::new((seed, 11), 0.5, 9.0, 0.0, RATE)) }
+        });
         bed(b, gens, Sides { send: 0.2, ..round() }).for_each(|o| m.order(o));
     }
     let mut room = sound::echoes::OPEN;

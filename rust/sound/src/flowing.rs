@@ -39,9 +39,9 @@ pub const fn nature(v: Voice) -> Nature {
     match v {
         Voice::Brook => Nature { runs: 7.0, alone: 60.0, size: [1.0, 4.5], rings: 1.0, splashes: 20.0, splash: 0.5, rush: 0.4, stones: 0.0, k: 0.91 },
         Voice::Lap => Nature { runs: 2.0, alone: 3.0, size: [1.4, 6.0], rings: 1.0, splashes: 0.4, splash: 0.7, rush: 1.0, stones: 0.0, k: 2.95 },
-        Voice::Sand => Nature { runs: 0.0, alone: 900.0, size: [0.3, 1.2], rings: 1.0, splashes: 60.0, splash: 1.0, rush: 1.0, stones: 0.0, k: 2.07 },
-        Voice::Shingle => Nature { runs: 0.0, alone: 500.0, size: [0.4, 1.6], rings: 1.0, splashes: 70.0, splash: 1.0, rush: 0.5, stones: 900.0, k: 1.46 },
-        Voice::Rocks => Nature { runs: 1.2, alone: 350.0, size: [4.0, 13.0], rings: 1.0, splashes: 520.0, splash: 1.7, rush: 0.2, stones: 0.0, k: 1.6 },
+        Voice::Sand => Nature { runs: 0.0, alone: 900.0, size: [0.3, 1.2], rings: 1.0, splashes: 60.0, splash: 1.0, rush: 1.0, stones: 0.0, k: 2.43 },
+        Voice::Shingle => Nature { runs: 0.0, alone: 500.0, size: [0.4, 1.6], rings: 1.0, splashes: 70.0, splash: 1.0, rush: 0.5, stones: 900.0, k: 1.66 },
+        Voice::Rocks => Nature { runs: 1.2, alone: 350.0, size: [4.0, 13.0], rings: 1.0, splashes: 520.0, splash: 1.7, rush: 0.2, stones: 0.0, k: 2.2 },
     }
 }
 
@@ -142,6 +142,11 @@ fn own(swell: u32, wave: u32, what: u32) -> f32 {
     n.white();
     n.share()
 }
+/// A wave of a swell: how late it is, a share of the time between two; how great. They come in sets, a few great ones, then lesser ones.
+pub(crate) fn wave_of(swell: u32, wave: u32) -> (f32, f32) {
+    let set = 0.93 + 0.4 * (std::f32::consts::TAU * ((wave % 6700) as f32 / 6.7 + 0.3 * own(swell, wave / 7, 3))).cos();
+    (0.25 * own(swell, wave, 1), (0.45 + 0.55 * own(swell, wave, 2)) * set)
+}
 /// Between two sizes, spread evenly by their ratio.
 fn scaled(n: &mut Noise, [lo, hi]: [f32; 2]) -> f32 {
     lo * (hi / lo).powf(n.share())
@@ -159,15 +164,17 @@ fn wave_at(t: f32, voice: Voice) -> [f32; 4] {
     let heaves = 0.22 * smooth(-1.1, 0.0, t) * if t < 0.0 { 1.0 } else { (-t / 0.3).exp() };
     if voice == Voice::Rocks {
         return [
-            heaves + smooth(0.0, 0.03, t) * after(0.0, 0.5),
-            0.7 * smooth(0.0, 0.05, t) * after(0.05, 0.3) + 0.2 * smooth(0.6, 1.5, t) * after(1.5, 1.6),
+            heaves + smooth(-0.03, 0.09, t) * after(0.09, 0.5),
+            0.7 * smooth(-0.03, 0.12, t) * after(0.12, 0.35) + 0.2 * smooth(0.6, 1.5, t) * after(1.5, 1.6),
             smooth(0.4, 0.9, t) * after(0.9, 0.9),
             smooth(1.5, 2.6, t) * after(2.6, 1.6),
         ];
     }
-    let up = smooth(0.3, 1.2, t) * after(1.2, 0.9);
+    // (It topples along its crest, a third of a second and more: never as if switched on.)
+    let falls = smooth(-0.15, 0.4, t);
+    let up = smooth(0.2, 1.3, t) * after(1.3, 0.9);
     let back = smooth(2.1, 3.3, t) * after(3.3, 1.2);
-    [heaves + smooth(0.0, 0.05, t) * after(0.05, 0.6), 0.55 * smooth(0.0, 0.08, t) * after(0.08, 0.4) + 0.6 * up + 0.35 * back, smooth(0.4, 1.0, t) * after(1.0, 1.5), back]
+    [heaves + falls * after(0.4, 0.6), 0.55 * falls * after(0.4, 0.5) + 0.6 * up + 0.35 * back, smooth(0.4, 1.0, t) * after(1.0, 1.5), back]
 }
 
 impl Flowing {
@@ -346,8 +353,9 @@ impl Flowing {
         let mut all = [[0.0f32; 4]; 2];
         for (back, ahead) in [(0u32, 0.0f32), (0, step), (1, 0.0), (1, step)] {
             let w = self.wave.wrapping_sub(back);
-            let t = self.t + ahead + back as f32 * every - 0.25 * every * own(self.swell, w, 1);
-            let size = (0.45 + 0.55 * own(self.swell, w, 2)) * (0.35 + 0.65 * heavy);
+            let (late, size) = wave_of(self.swell, w);
+            let t = self.t + ahead + back as f32 * every - late * every;
+            let size = size * (0.35 + 0.65 * heavy);
             for (sum, e) in all[usize::from(ahead > 0.0)].iter_mut().zip(wave_at(t, self.voice)) {
                 *sum += e * size;
             }
