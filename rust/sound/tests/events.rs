@@ -171,10 +171,39 @@ fn ones_own_steps_and_the_interface_are_heard_without_air_and_the_jumper_from_ou
     assert!(loudest(&chat, 0) > -32.0, "the chat's note, without air {:.1}", loudest(&chat, 0));
     let jumper = |aboard| {
         let mut j = Jumper::default();
-        let pcm = heard(&clips, EARTH, 2.0, |h, f, _| j.set(h, &JumperNow { running: true, aboard, at: at(f, Vec3::new(0.0, 0.0, 20.0)), throttle: 0.6, speed: 40.0 }, 9));
+        let pcm = heard(&clips, EARTH, 2.0, |h, f, _| j.set(h, &JumperNow { running: true, aboard, at: at(f, Vec3::new(0.0, 0.0, 20.0)), strain: 0.6, press: 0.05 }, 9));
         sides(&pcm[RATE as usize * 2..])
     };
     let (outside, aboard) = (jumper(false), jumper(true));
     assert!(outside.0 > -40.0 && aboard.0 > -50.0, "the jumper outside {outside:?}, aboard {aboard:?}");
     let _ = Alarm::Dialling;
+}
+
+/// Eyes shut in the jumper's cabin: its engines pushing are told from its coasting, the air it goes through from space; its change of mode is one low note, gone in
+/// two seconds.
+#[test]
+fn the_jumper_s_speed_is_told_by_ear() {
+    let clips = todays();
+    let of = |strain: f32, press: f32| {
+        let mut j = Jumper::default();
+        let pcm = heard(&clips, EARTH, 3.0, |h, f, _| j.set(h, &JumperNow { running: true, aboard: true, at: at(f, Vec3::ZERO), strain, press }, 9));
+        let one = channel(&pcm[RATE as usize * 2..], 2, 0);
+        (level(&one), band(&one, 250.0, 1200.0, RATE))
+    };
+    let (coasts, pushes, dives) = (of(0.0, 0.0), of(1.0, 0.0), of(0.0, 1.0));
+    println!("dB, all of it and its middle: coasting in space {coasts:.1?}, pushed there {pushes:.1?}, coasting through thick air {dives:.1?}");
+    assert!(pushes.0 > coasts.0 + 4.0, "pushed {pushes:?}, coasting {coasts:?}");
+    assert!(dives.0 > coasts.0 + 8.0 && dives.1 > coasts.1 + 8.0, "in the air {dives:?}, in space {coasts:?}");
+    let j = Jumper::default();
+    let with = |notes: bool| {
+        let pcm = heard(&clips, EARTH, 3.0, |h, _, t| {
+            if t == 0.0 && notes {
+                j.mode(h, 49.0, 1);
+            }
+        });
+        [0.6, 2.4].map(|from: f32| level(&channel(&pcm[(from * RATE) as usize * 2..((from + 0.2) * RATE) as usize * 2], 2, 0)))
+    };
+    let (note, none) = (with(true), with(false));
+    println!("the note at its height, then two seconds on: {note:.1?}; without it {none:.1?}");
+    assert!(note[0] > none[0] + 5.0 && note[0] < pushes.0 + 8.0 && (note[1] - none[1]).abs() < 1.0, "{note:?}, without it {none:?}");
 }

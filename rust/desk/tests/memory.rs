@@ -151,7 +151,7 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
         let from = f.walking.stood_at().expect("standing");
         f.boarding.as_mut().expect("aboard").sitting = Some(desk::boarding::Sitting { t: 0.0, from, seat, place, eye: None });
         for k in 0..15 {
-            beat(&mut f, &mut s, &Asked { does: if k == 8 { sim::beat::POWER } else { 0 }, ..on_foot }, told);
+            beat(&mut f, &mut s, &Asked { does: if k == 8 { sim::beat::ENGINE } else { 0 }, ..on_foot }, told);
         }
         println!("seated; asked {} times", ASKED.replace(0));
         assert!(f.seated && !f.pilots() && !f.ship.as_ref().expect("parked").flying.ship.on, "seated on its bench, not its pilot");
@@ -185,7 +185,7 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&sat);
     f.sit();
-    f.step(&Asked { does: sim::beat::POWER, ..sat });
+    f.step(&Asked { does: sim::beat::ENGINE, ..sat });
     let framed = |f: &mut Flown, s: &mut draw::scene::Scene, on: bool| {
         ON.set(on);
         let mut encoder = card.device.create_command_encoder(&Default::default());

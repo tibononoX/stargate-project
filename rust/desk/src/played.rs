@@ -38,7 +38,7 @@ pub fn beat(
     held.keys.clear();
     held.keys.extend(fly.held.iter().filter_map(|k| crate::controls::named(*k)));
     held.keys.sort_unstable_by_key(|k| *k.code().as_bytes().first().unwrap_or(&0));
-    (held.looking, held.wide) = (fly.looking, (width, f64::from(f.wide())));
+    (held.looking, held.wide) = (fly.looking, (width, f64::from(f.own_wide())));
     let beat = profiler.span(Lane::Frame, &"play's beat");
     f.held(held, &fly.hands(), f64::from(fly.speed), since);
     drop(beat);
