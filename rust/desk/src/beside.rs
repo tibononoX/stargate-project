@@ -238,6 +238,12 @@ impl Flown {
         let o = &self.others;
         self.over.land.pages_missed() + o.ahead.held().filter_map(|id| o.ahead.get(id)).map(|a| a.over.land.pages_missed()).sum::<u32>()
     }
+    /// Whether a world near enough for its own land to be drawn beside is still to come: its scene, its land's pieces.
+    pub(crate) fn waits_beside(&self) -> bool {
+        let o = &self.others;
+        let mut lands = o.near.iter().filter(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && n.px >= LAND_PX).take(SCENES_MOST);
+        lands.any(|n| o.ahead.get(n.id).is_none_or(|a| a.scene.programs.waiting() || a.over.land.waiting() > 0 || a.over.land.afar.waits()))
+    }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {
         self.others.beside.iter().any(|b| !b.shown)

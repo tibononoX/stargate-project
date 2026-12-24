@@ -165,6 +165,8 @@ pub struct Land {
     pages_missed: u32,
     detail: Detail,
     share: f64,
+    /// Held there, whatever room it wants (`hold_share`).
+    share_held: Option<f64>,
     /// How many times finer from so high (`FINER_FROM`), and at the most for now.
     finer: f64,
     finest: f64,
@@ -207,6 +209,7 @@ pub struct Land {
     burning: Burning,
 }
 /// The fires whose ground is seen, the nearest, till the eye is far from where they were looked for.
+#[derive(Default)]
 struct Burning {
     near: fires::Few,
     from: V3,
@@ -257,6 +260,7 @@ impl Land {
             pages_missed: 0,
             detail,
             share: 1.0,
+            share_held: None,
             finer: 1.0,
             finest: if room == ROOM { detail.high.max(1.0) } else { 1.0 },
             ranges: (1.0, ranges),
@@ -280,7 +284,7 @@ impl Land {
             making: Vec::with_capacity(64),
             wanted: Vec::with_capacity(256),
             afar: super::afar::Afar::default(),
-            burning: Burning { near: fires::Few::default(), from: [0.0; 3], reach: 0.0, count: 0 },
+            burning: Burning::default(),
         }
     }
     /// How its mesh is, in words: its pieces drawn, their quarters, those in its shadow; how many times finer it is drawn than its detail says, and to what share
@@ -288,6 +292,31 @@ impl Land {
     pub fn told(&self) -> String {
         let held = self.held.told();
         format!("its land: {} pieces drawn ({} quarters), {} held of {}, {} in its shadow, {} it lacks there; {:.2} times finer from so high, {:.2} of it", self.drawn.len(), self.quarters.len(), held.ready, held.room, self.boxed.len(), self.shading.len(), self.finer, self.share)
+    }
+    /// To what share of its detail it is drawn for want of room (`share_for`).
+    pub fn share(&self) -> f64 {
+        self.share
+    }
+    /// Grown again from this share, by its own steps: it stays where room was wanting last, which is another place by the order its pieces came in (a picture's).
+    pub fn share_from(&mut self, share: f64) {
+        self.share = share;
+    }
+    /// Held at this share of its detail, whatever room it wants (a picture's, never play's); none: by its own steps again.
+    pub fn hold_share(&mut self, share: Option<f64>) {
+        (self.share, self.share_held) = (share.unwrap_or(self.share), share);
+    }
+    /// As if no eye had been over it yet: none of its pieces, its pages, its far bakes. What an eye before this one left is drawn wherever it is finer than what this one
+    /// asks for (its shadow from high up), and stays laid into its far bakes (a picture's: `Over::afresh`).
+    pub fn afresh(&mut self) {
+        (self.held, self.pages) = (Cache::growing("pieces of land", self.held.room(), ROOM), Cache::new("pages", PAGES));
+        self.afar.afresh();
+        self.boxed.clear();
+        self.shading.clear();
+        self.burning = Burning::default();
+    }
+    /// Whether it has all that its eye and its shadow want, and had room for it.
+    pub fn all_there(&self) -> bool {
+        self.missing.is_empty() && self.shading.is_empty() && !self.crowded
     }
     /// How many pieces wait to be made.
     pub fn waiting(&self) -> usize {
@@ -427,7 +456,7 @@ impl Land {
         self.afar.beat(p, squares, (&sides, eye.pixel), g.to_map(at), now);
         let full = self.ask(p, squares, now, if self.lacks { 0 } else { budget });
         let waiting = self.missing.len() - self.making.len();
-        self.share = share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full);
+        self.share = self.share_held.unwrap_or(share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full));
     }
 
     /// Those that wait asked for, if their squares are there: true, if one was left out for want of room.

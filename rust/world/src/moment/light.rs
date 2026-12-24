@@ -4,16 +4,16 @@ use std::sync::Arc;
 use base::num::{V2, V4};
 use rules::galaxy::GalaxySky;
 use rules::light::air::air_mass_table;
-use rules::light::{V3, lum};
+use rules::light::{SUN_CD, V3, lum};
 use rules::weather::WeatherKind;
 
 use super::{Back, Crowns};
 use crate::given::Frame;
 use crate::numbers::covers::COVERS;
-use crate::sky::eye::{Opened, Room, Round};
+use crate::sky::eye::{Opened, Room, Round, settled_to};
 use crate::sky::given::{Seen, give_first_crowns, give_galaxy, give_light};
 use crate::sky::light::{LandLight, land_around, north_of};
-use crate::sky::seasons::Now;
+use crate::sky::seasons::{Now, Year, snow_on};
 use crate::sky::{Eye, Hour, Sky};
 use crate::worlds::{Here, Placed};
 
@@ -21,6 +21,24 @@ use crate::worlds::{Here, Placed};
 /// at most by so much. All the way, as today's, the land outside the beam went black at night (the owner, 2026-12-22: "much less prominent
 /// (still needs to adapt but not make anything outside the beam dark)").
 pub const CARRIED: (f64, f64) = (0.25, 2.0);
+
+/// How much of the way (in its log) the eye is used to a lamp's own light, where that lights the night: the gate's, his flashlight's, the jumper's headlight's. As open as it
+/// is to the dark, it saw the ground 5 m before an open gate eleven times brighter than white (ticket 139; the owner, 2026-12-24); closed for the
+/// lamp, all else went black (the owner, 2026-12-22, `CARRIED`). So each is seen by an eye used to it, as one's sight settles by where one looks.
+pub const USED: f64 = 0.7;
+/// What a lit thing gives back of a lamp's light, on the whole: for how bright it is.
+const GIVES: f64 = 0.2;
+/// What the eye takes the land for where a lamp's light opens it (`Sky::opened_by_lamp`), and the least the land round it is taken to give back.
+const METERED: (f64, f64) = (0.25, 0.03);
+/// What snow gives back, as the cover of ice does (`land_around`).
+const SNOW: f64 = 0.93;
+
+/// How a lamp's light is told: by how much, as `Light::open`'s second; how many cd/m² more a thing lit by a 1 of it is than its picture says.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Used {
+    pub open: f64,
+    pub cd: f64,
+}
 
 pub struct Light {
     pub sky: Sky,
@@ -50,6 +68,9 @@ pub struct Light {
     stars: f64,
     tones: Box<Now>,
     around: V3,
+    /// Whether snow falls on it; what the land round the eye gives back, its snow told, as the eye has settled to it.
+    snows: bool,
+    pale: Option<f64>,
 }
 /// The Ascended Editor's lamp (its phase A4; docs/ascended-editor-plan/02-the-program.md §6), a development light laid over the world's on its land,
 /// only the frame's numbers changed: the way to it in the land's frame (as `LandLight::from`, up its second), its colour (white 1), its strength (1,
@@ -138,6 +159,8 @@ impl Light {
             stars: 1.0,
             tones: Box::new([[0.0; 3]; 2 * COVERS.len() * 3]),
             around: [0.2; 3],
+            snows: Year::of(p, 0.0).snows,
+            pale: None,
             sky,
         })
     }
@@ -155,6 +178,23 @@ impl Light {
     pub fn open(&self) -> [f64; 2] {
         [self.opened.adapt, self.sky.exposure * self.opened.adapt]
     }
+    /// What the land round the eye gives back, on the whole, the snow that lies on it told, as the eye has settled to it.
+    pub fn gives_back(&self) -> f64 {
+        self.pale.unwrap_or(METERED.0)
+    }
+    /// How a lamp's light is told, `light` what it throws where it shines, a share of the Sun's by colour: for an eye used to it most of the way
+    /// (`USED`), where the eye is more open than that; else, by day, as all light is. It is used to it on the land round it, as pale as that is: by one
+    /// strength for all, a jungle's floor was lost in the beam or snow was white in it.
+    pub fn used_to(&self, light: V3) -> Used {
+        let open = self.open()[1];
+        let pale = self.gives_back().max(METERED.1) / METERED.0;
+        let its = self.sky.exposure * self.sky.opened_by_lamp(light.map(|c| c * pale), 0.0);
+        if its >= open {
+            return Used { open, cd: 0.0 };
+        }
+        let told = open * (its / open).powf(USED);
+        Used { open: told, cd: GIVES * SUN_CD * (1.0 / told - 1.0 / open) }
+    }
     /// `look`: where it looks, out in space alone, where a sun is in the eye by that. `over_sea`: how high the ground under it is, m. Answers the light on the
     /// land, once the card has told its table.
     pub fn give(&mut self, e: &Eye, look: Option<V3>, (here, over_sea): (&Here, f64), back: &Back, when: &When, f: &mut Frame) -> (Option<LandLight>, Seen) {
@@ -164,6 +204,7 @@ impl Light {
         }
         self.sky.tones.now(self.hour.season, &mut self.tones);
         self.look_round(here);
+        self.settle(here, when.since);
         if let Some(t) = &back.light {
             let lamps = self.lamp.map_or([0.0; 3], |l| l.round(self.sky.star));
             let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
@@ -217,6 +258,13 @@ impl Light {
     /// Whether what stands casts shadows on its land: under a lamp, as it is told.
     pub fn casts(&self) -> bool {
         self.lamp.is_none_or(|l| l.shadows)
+    }
+    /// The eye settled to what the ground under it gives back, `s` later: at once as a world is come to, then by degrees, or a lamp's light would jump as
+    /// he steps from grass onto sand.
+    fn settle(&mut self, here: &Here, s: f64) {
+        let snow = snow_on(here, Year::at(self.hour.season, self.snows));
+        let now = (lum(self.around) * (1.0 - snow) + SNOW * snow).max(METERED.1);
+        self.pale = Some(settled_to(self.pale, now, s));
     }
     /// What the ground under the eye gives back of its light.
     fn look_round(&mut self, here: &Here) {

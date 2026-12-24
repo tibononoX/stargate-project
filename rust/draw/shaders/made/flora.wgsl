@@ -1147,9 +1147,9 @@ fn lavaLit(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
 
 fn lampsOn_1_trees(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn lampsOn_2_trees(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
@@ -3326,9 +3326,9 @@ fn litTree_plant(col: vec3f, n: vec3f, foliage: f32, ao: f32, way: vec3f, open_:
 
 fn lampsOn_1_plant(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn lampsOn_2_plant(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
@@ -3804,9 +3804,9 @@ fn stone_gate(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open__gate: f32, sky_: 
 
 fn lampsOn_1_gate(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn footHash(p: vec2f) -> f32 {
@@ -3923,9 +3923,9 @@ fn airSeen(air: vec4f, through: vec3f) -> vec3f {
 
 fn lampsOn_1_gateLines(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn lampsOn_2_gateLines(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
@@ -4091,9 +4091,9 @@ fn gateOn_dhd(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<funct
 
 fn lampsOn_1_dhd(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn gateLight_2_dhd(at: vec3f, n: vec3f) -> vec3f {
@@ -5149,9 +5149,9 @@ fn stone_person(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32
 
 fn lampsOn_1_person(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn lampsOn_2_person(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
@@ -5265,7 +5265,7 @@ const SIDE_WARM: vec3f = vec3f(1.0, 0.8, 0.57);
 fn asSeen_ship(x_in: vec3f) -> vec3f {
   var x = x_in;
   x = max(x, vec3f(0.0));
-  let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y, fr.u_adapted.y > 0.0);
+  let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y + lampSeen_, fr.u_adapted.y > 0.0);
   // (None at all from 10^0.5 cd/m² up, where the cones see alone: no logarithm worked out a pixel by day.)
   if (cd < 3.1623) {
     let rods: f32 = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945));
@@ -5324,9 +5324,9 @@ fn gateOn_ship(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<func
 
 fn lampsOn_1_ship(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn gateLight_2_ship(at: vec3f, n: vec3f) -> vec3f {

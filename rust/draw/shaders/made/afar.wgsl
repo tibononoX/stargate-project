@@ -73,9 +73,9 @@ fn litTree_afar(col: vec3f, n: vec3f, foliage: f32, ao: f32, way: vec3f, open_: 
 
 fn lampsOn_1_afar(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn lampsOn_2_afar(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {

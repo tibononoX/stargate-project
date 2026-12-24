@@ -316,6 +316,10 @@ impl There {
 }
 
 impl Afield {
+    /// Its tiles listed in one order, whichever came first: what is drawn at one depth is then the same each time (a picture's: `views.rs`).
+    pub(crate) fn in_order(&mut self) {
+        self.there.sort_unstable_by_key(|h| key(h.tile));
+    }
     /// Its tiles let go at its next beat, to be made again.
     pub fn away(&mut self) {
         self.world = None;

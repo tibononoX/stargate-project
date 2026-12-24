@@ -170,7 +170,10 @@ impl Lying {
     pub fn waits(&self) -> bool {
         self.quarry.waits()
     }
-    /// Whether what a beat brings is still to come: its kinds' pictures, the tiles of those far off.
+    /// Its things' tiles far off listed in one order (`Afield::in_order`).
+    pub(crate) fn in_order(&mut self) {
+        self.far.iter_mut().for_each(Specked::in_order);
+    }
     /// Its things' tiles far off let go, to be made again.
     pub fn away(&mut self) {
         self.far.iter_mut().for_each(Specked::away);
@@ -179,6 +182,7 @@ impl Lying {
     pub fn waits_near(&self) -> bool {
         self.strewers.iter().any(|s| s.1.is_some())
     }
+    /// Whether what a beat brings is still to come: its kinds' pictures, the tiles of those far off.
     pub fn waits_far(&self) -> bool {
         self.quarry.unpainted() || self.far.iter().any(Specked::waits)
     }

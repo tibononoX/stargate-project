@@ -82,6 +82,12 @@ impl Gated {
         let left = d.machine.gate(d.here).and_then(|g| g.until).filter(|_| open).map(|t| ((t - now) / 1000.0).max(0.0));
         crate::displays::go::Dial { lit: (self.doing.lit.max(0) as usize + usize::from(self.doing.lock_lit)).min(7), open, left, ring: self.doing.ring.to_radians() }
     }
+    /// What goes on from frame to frame as it is the first time: its lamps, lit or dark at once, its horizon's water and its kawoosh from their beginnings, whatever
+    /// was seen of it before (a picture's: `views.rs`).
+    pub(crate) fn afresh(&mut self) {
+        (self.lamps, self.horizon, self.kawoosh) = Default::default();
+        self.dhd.iter_mut().for_each(crate::dhded::Dhded::afresh);
+    }
     /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `in_view`: whether it
     /// is drawn (out of the view it still casts its shadow).
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<&Seen>, in_view: bool) {
