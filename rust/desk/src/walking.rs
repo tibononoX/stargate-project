@@ -41,6 +41,10 @@ fn panned_eye(e: Eye, [px, _, pz]: [f64; 3], [fx, fz]: [f64; 2], top: impl Fn(f6
     let (x, z) = (e.at[0] + px, e.at[2] + pz);
     Eye { at: [x, (top(x, z) + 10.0).max(e.at[1] + top(fx + px, fz + pz) - top(fx, fz)), z], ..e }
 }
+/// The ground there, the sea's own top over its floor. The ground lent is given back as it answers: asked for twice at once, it stops the game (2026-12-24).
+fn floored(under: &RefCell<&mut Under>, way: [f64; 3], squares: &Squares) -> f64 {
+    under.borrow_mut().floor(way, squares).unwrap_or(f64::NEG_INFINITY)
+}
 /// An eye told as the world is.
 fn told(e: &Eye, chart: &Chart, r: f64) -> At {
     At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll }
@@ -434,7 +438,7 @@ impl Walking {
         }
         self.walker = Some(m);
         // (The map's view is over the sea, not over its floor.)
-        let top = |x: f64, z: f64| if aboard.is_some() { land(x, z) } else { land(x, z).max(under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY)) };
+        let top = |x: f64, z: f64| if aboard.is_some() { land(x, z) } else { land(x, z).max(floored(&under, chart.way([x, z], r), squares)) };
         let over = |x: f64, z: f64| if mapped { earth(x, z).max(top(x, z)) } else { earth(x, z) };
         // (The camera after him: the mouse turned the eye's way, which is the rig's, and the way he goes is the rig's, as today's.)
         Self::homes(self.map, (&mut self.high, &mut self.pan, &mut self.homing), s);
@@ -459,7 +463,7 @@ impl Walking {
         self.map_eye = up.then(|| {
             let [gx, gz] = chart.flat(world::sky::UP, r);
             let e = seen_from.map_or(e, |h| h.eye(e));
-            (e, bed(e.at[0], e.at[2]).max(under.borrow_mut().floor(chart.way([e.at[0], e.at[2]], r), squares).unwrap_or(f64::NEG_INFINITY)), [gx, bed(gx, gz) + 4.0, gz])
+            (e, bed(e.at[0], e.at[2]).max(floored(&under, chart.way([e.at[0], e.at[2]], r), squares)), [gx, bed(gx, gz) + 4.0, gz])
         });
         self.own_eye = Some((e, [m.x, eyes, m.z]));
         self.drawn = Some(told(&seen_from.map_or(e, |h| h.eye(e)), &chart, r));
