@@ -51,7 +51,7 @@ fn main_() {
   finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
-  let dDeep_: f32 = fwidth(pieceWater_.x);
+  let dDeep_: f32 = waterStep_();
   if (waterKept()) {
     groundByWater(q_, px, dDeep_, mesh.y);
   }

@@ -45,20 +45,40 @@ var<private> pieceCraters_: vec2f = vec2f(0.0);
 // Whether a river is near enough there for each pixel to draw it (riverPixels.ts).
 var<private> riversBy_: bool = false;
 
-// Between the four points of a cell some of which are a glacier's ice, `w` the way across it: a point of wet ground beside it, its water a few metres under it
-// where the ice's is told 60 and more, told as the ice there is. Mixed as they were, the ice was bare no more a step from its own point: white teeth all along it.
-fn besideIce_(by_: vec4u, w: vec2f) -> vec4f {
-  var at: array<vec4f, 4> = array<vec4f, 4>(waterFrom(by_.x), waterFrom(by_.y), waterFrom(by_.z), waterFrom(by_.w));
-  var told: vec3f = vec3f(0.0);
-  for (var i: i32 = 0; i < 4; i++) {
-    told += select(vec3f(0.0), vec3f(at[i].x, at[i].z, 1.0), at[i].x < -60.02);
+// A place's water between points some of which are a glacier's ice: `raw`, all of them mixed, the ice's own "how far across" left out of their salt; `told`, what
+// its ice tells (how bare, how far across) by how much of it there is, and that. Mixed with the wet ground beside it, whose water is told a few metres under it
+// where the ice's is 60 and more, the ice was bare no farther than a step from its own point: white teeth all along it. So it stays told by its own points, less
+// and less bare over the last quarter of the way to where it has none.
+fn besideIce_(raw: vec4f, told: vec3f) -> vec4f {
+  let bare: f32 = smoothstep(0.0, 0.25, told.z) * (-60.0 - told.x / max(told.z, 1e-6));
+  if (bare < 0.08 || raw.x >= -0.5) {
+    return raw;
   }
-  for (var i: i32 = 0; i < 4; i++) {
-    if (at[i].x > -59.0 && told.z > 0.0) {
-      at[i] = vec4f(told.x / told.z, at[i].y, told.y / told.z, at[i].w);
-    }
+  return vec4f(-60.0 - bare, 0.0, told.y / told.z, raw.w);
+}
+fn ofIce_(a: vec4f, by: f32) -> vec3f { return select(vec3f(0.0), by * vec3f(a.x, a.z, 1.0), a.x < -60.02); }
+fn noSalt_(a: vec4f) -> vec4f { return vec4f(a.xy, select(a.z, 0.0, a.x < -60.02), a.w); }
+// Of two places' waters, `k` of the second: a piece's and its parent's.
+fn waterBetween_(a: vec4f, b: vec4f, k: f32) -> vec4f {
+  return besideIce_(mix(noSalt_(a), noSalt_(b), k), ofIce_(a, 1.0 - k) + ofIce_(b, k));
+}
+// Of a cell's four points, `w` the way across it.
+fn waterIn_(by_: vec4u, w: vec2f) -> vec4f {
+  let a: vec4f = waterFrom(by_.x);
+  let b: vec4f = waterFrom(by_.y);
+  let c: vec4f = waterFrom(by_.z);
+  let d: vec4f = waterFrom(by_.w);
+  if (!any((by_ >> vec4u(19u)) <= vec4u(ICE_PACKED_))) {
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
   }
-  return mix(mix(at[0], at[1], w.x), mix(at[2], at[3], w.x), w.y);
+  let raw: vec4f = mix(mix(noSalt_(a), noSalt_(b), w.x), mix(noSalt_(c), noSalt_(d), w.x), w.y);
+  let v: vec2f = 1.0 - w;
+  return besideIce_(raw, ofIce_(a, v.x * v.y) + ofIce_(b, w.x * v.y) + ofIce_(c, v.x * w.y) + ofIce_(d, w.x * w.y));
+}
+// How much deeper its water is from one pixel to the next, m: how soft its edge is drawn. None where a glacier's ice ends, told 60 m under it: its flank was wet there.
+fn waterStep_() -> f32 {
+  let ends: f32 = fwidth(select(0.0, 1.0, pieceWater_.x < -60.02));
+  return select(fwidth(pieceWater_.x), 0.0, ends > 0.0);
 }
 
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
@@ -76,10 +96,7 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
       riversBy_ = true;
     }
     by_ &= vec4u(~RIVER_BITS_);
-    pieceWater_ = mix(mix(waterFrom(by_.x), waterFrom(by_.y), w.x), mix(waterFrom(by_.z), waterFrom(by_.w), w.x), w.y);
-    if (any((by_ >> vec4u(19u)) <= vec4u(ICE_PACKED_)) && pieceWater_.x < -0.5) {
-      pieceWater_ = besideIce_(by_, w);
-    }
+    pieceWater_ = waterIn_(by_, w);
   } else if (cratersKept()) {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
   }
