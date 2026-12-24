@@ -1,0 +1,49 @@
+//! The jumper heard as it is flown over there (docs/systems/the-jumper-heard.md): its power, its strain and the air on it, its pods, ramp and lamps, told each
+//! frame, from inside it or from outside.
+use forms::jumper::told::Parked;
+use sim::felt::Mode;
+use sound::craft::Does;
+use sound::events::{JumperNow, More};
+
+use crate::flown::Flown;
+
+/// Its engine stopped, the jumper's turbines are heard winding down so long, s.
+const WINDS_DOWN: f64 = 2.2;
+/// Moving about in hover, its hum is up all it goes at so many m/s; so much of that for being aloft at all (the web's `craft.ts`).
+const HOVERS: f64 = 12.0;
+const ALOFT: f64 = 0.4;
+impl super::Heard {
+    pub(super) fn ship_heard(&mut self, f: &Flown, s: f64) {
+        let Some(p) = &f.ship else {
+            self.aloud.hearing.shut_in(0.0);
+            return self.jumper.gone(&mut self.aloud.hearing);
+        };
+        let b = p.flying.ship;
+        // (Up as its power comes up, from where it still was; down by its own time.)
+        let dt = (s - self.wound.1).clamp(0.0, 0.25);
+        let up = if b.on { (self.wound.0 + dt / sim::ship::FLIGHT.power_up).min(1.0).max(b.drive) } else { (self.wound.0 - dt / WINDS_DOWN).max(0.0) };
+        self.wound = (up, s);
+        let feels = &p.feeling;
+        // (Heard from inside with one's eyes in it, sat or on foot; seen from outside by who flies it, whole.)
+        let followed = f.seated && f.chased.is_some();
+        let aboard = !followed && (f.seated || f.walking.is_aboard());
+        let turn = sim::ship::matrix_of(b.q);
+        let along = |v: [f64; 3]| forms::jumper::told::out_of_ship(&Parked { at: [0.0; 3], turn }, v);
+        let (ramp, lamps) = f.boarding.as_ref().map_or((sim::ship::Way::default(), [false; 4]), |b| b.sounds());
+        let moves = if b.on && !b.flies && !b.touching { ALOFT + (1.0 - ALOFT) * (base::sums::length(b.v) / HOVERS).min(1.0) } else { 0.0 };
+        self.jumper.more(More { left: along([1.0, 0.0, 0.0]), nose: along([0.0, 0.0, 1.0]), pods: Some(b.pods.at as f32), moves: moves as f32, open: ramp.at as f32, followed });
+        // (Its strain as its power has come up.)
+        let j = JumperNow { up: up as f32, aboard, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
+        self.jumper.set(&mut self.aloud.hearing, &j, 77);
+        self.aloud.hearing.shut_in(if aboard { 1.0 - 0.75 * ramp.at as f32 } else { 0.0 });
+        self.jumper.does(&mut self.aloud.hearing, &j, Does { on: b.on, pods: b.pods.speed as f32, ramp: ramp.speed as f32, lamps });
+        if core::mem::replace(&mut self.changes, feels.changes) != feels.changes && b.on && f.seated {
+            let hz = match feels.mode {
+                Mode::Hover => 58.0,
+                Mode::Flight => 73.0,
+                Mode::Space => 49.0,
+            };
+            self.jumper.mode(&mut self.aloud.hearing, hz, feels.changes);
+        }
+    }
+}

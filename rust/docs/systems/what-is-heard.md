@@ -2,8 +2,8 @@
 
 ## Job
 
-The game's side of the sound: what plays, from where, and how loud at the ear, sent to the mixer. Each sound's way worked out, the loudest keeping the voices; the wide sounds (wind, leaves, surf, the sea, rivers, choruses, drones) from the land round the ear; each cover's animals, by the hour, where that cover is; the gate's cues, loops and ring, the jumper, one's steps, the screens; and desk's hookup: the world read into it each frame, the mixer on the default device.
-**Not its job**: the ways themselves ([the ways to the ear](the-ways-to-the-ear.md)), mixing ([the sound mixer](the-sound-mixer.md)), the sounds ([sounds made](sounds-made.md)).
+The game's side of the sound: what plays, from where, and how loud at the ear, sent to the mixer. Each sound's way worked out, the loudest keeping the voices; the wide sounds (wind, leaves, surf, the sea, rivers, choruses, drones) from the land round the ear; each cover's animals, by the hour, where that cover is; the gate's cues, loops and ring, where the jumper's are heard from, one's steps, the screens; and desk's hookup: the world read into it each frame, the mixer on the default device.
+**Not its job**: the ways themselves ([the ways to the ear](the-ways-to-the-ear.md)), mixing ([the sound mixer](the-sound-mixer.md)), the sounds ([sounds made](sounds-made.md), [the jumper heard](the-jumper-heard.md), [the ride heard](the-ride-heard.md)).
 
 ## Owns
 
@@ -23,10 +23,11 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `desk/src/cold.rs`: how warm a place is now, its snow, its ice
 - `desk/examples/land_walk/*`: a walk on a real world with no window, heard by its biome and by its land
 - `desk/src/aloud.rs`
+- `desk/src/taped.rs`: what a copy given orders hears, kept and written
 
-**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `own`, `heard_by`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `within`, `REACH`, `UNDERFOOT`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper` (`mode`: its drive going over), `JumperNow` (`up`: how far its engine is wound up; how hard it strains, how hard the air presses), `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `ground_of`, `boots`, `cover`, `spot_over`, `spot_on`, `spot_in`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `warmth`, `whole`), `patch`, `told`, `underfoot`, `number`, `carried`; `cold`: `Year` (`of`), `warmth`, `snowed`, `iced`, `Frost` (`at`); `aloud`: `Aloud` (`of`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
+**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `ride`, `with_one`, `turned`, `shut_in`, `ear_at`, `own`, `heard_by`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `within`, `REACH`, `UNDERFOOT`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `through`, `clip`, `From`, `Stands` (`upright`), `GateLoops`, `GateNow`, `Alarm`, `Jumper` (`set`, `more`, `does`, `mode`: its drive going over, `gone`), `JumperNow` (`up`: how far its engine is wound up; how hard it strains, how hard the air presses), `More`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `ground_of`, `boots`, `cover`, `spot_over`, `spot_on`, `spot_in`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `warmth`, `whole`), `patch`, `told`, `underfoot`, `number`, `carried`; `cold`: `Year` (`of`), `warmth`, `snowed`, `iced`, `Frost` (`at`); `taped`: `Taped` (`new`, `goes`, `written`), `said`; `aloud`: `Aloud` (`of`, `given`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `142dcab0`
+Door sum: `052e291d`
 
 ## In and out
 
@@ -43,6 +44,12 @@ Places are kept in the ear's frame (east, up, north), taken anew past 2 km. Up t
 For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound has its layer (`layers.rs`), one silenced by a gain of none on what is sent, all else worked out as ever; `told` gives all that plays now, its level and its place as the mixer is told them. `silence` stops the way out where it is, for a world that waits (the editor's, not shown).
 
 **By what it is heard** (`own.rs`): a hearing has the table's figures and the code's voices, over which `Own` lays others (`heard_by`): a row's level, width and shares, a voice of the wind for what it blows through, of water, of what hides a sound, of the night's callers ([proposed](sounds-proposed.md)), a recording in the place of a wide sound, a layer let out louder. The game's is what was saved in the editor, a thing at a time (`rust/saved/<family>/`), read by desk when it is built (`desk::saved::heard_built`); a game that is open does not read them again. A cover's voice is heard where the land says its cover (`Patch::of`, `Of::Cover`), as desk's does here (`lay.rs`).
+
+**What is over is let go**: a sound heard once ends by its own length, by the clock `beat` is given, which must only ever go on. Till 2026-12-24 desk gave it one set back twice a second: no step was ever over, and after some twenty of them no bird had a voice left. `Heard` keeps its own.
+
+**Sat in the jumper** (`shut_in`): the world outside comes through its walls, softer and dull, by how far its ramp is up. The ear gets less used to a ship's own sounds than to the rest (`A_SHIP`): it is to be heard all the time.
+
+**In a copy given orders** no device plays anything: `Aloud::given` hands what is sent to a mixer that `Taped` runs by the frame's clock and keeps, for the orders `sound` and `sounds a.wav` ([a copy driven](a-copy-driven.md)).
 
 ## What is modular
 
@@ -76,4 +83,4 @@ Asking the land, on the game's side: 12 to 15 µs a frame on foot, 40 to 45 flow
 
 ## State
 
-Works, by its tests; in desk built and fed, not yet heard in the program. **The land is read** (the sound's plan, S2) since 2026-12-24, on the owner's yes. Steps go by the distance walked, not the body's own cues (`sim`'s `Did` is not handed out yet); the SGC's alarms are never asked (no SGC); the breeze's way one number a world, not the planet's winds.
+Works, by its tests and in open copies, its sound told and written there. **The land is read** (the sound's plan, S2) since 2026-12-24, on the owner's yes. Steps go by the distance walked, not the body's own cues (`sim`'s `Did` is not handed out yet); the SGC's alarms are never asked (no SGC); the breeze's way one number a world, not the planet's winds.

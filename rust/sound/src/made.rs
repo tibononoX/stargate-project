@@ -6,7 +6,7 @@ use crate::clips::Clips;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
 use crate::flowing::Flowing;
 use crate::nights::{Bird, Caller};
-use crate::craft::Engine;
+pub use crate::craft::Engine;
 use crate::foley::Hit;
 use crate::gates::{Great, Pool};
 
