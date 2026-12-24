@@ -12,6 +12,8 @@ this page. Claude Code runs `scripts/workflowHook.mjs` by itself, from the main 
 - As its turn ends, the commits on its branch that no note told `merging` of are told by a note left in its name; not while it has a turn running or waiting, nor while its
   newest commit's title says it is not finished ("Work in hand", "Begun", "Not built yet", "Not looked at yet"): they are told at its first end after (the owner, 2026-12-23: "Stop
   those notes"). So write that in the title of what is not finished. The note says nothing of whether the piece is finished: say it yourself.
+- As any session's turn ends, if `rust-conversion` has moved since, its docs are held against `scripts/docsCheck.mjs`, once: links that lead nowhere, pages no link leads to, pages too long to be read, a
+  past day with no journal. What is wrong is a note to `doc`, not said again until something else is wrong.
 - Its status needs nothing but its task list, which the owner's board reads by itself.
 
 It is switched on (the owner, 2026-12-23) in this user's own settings, `~/.claude/settings.json`, under `hooks`, not in the repository: taking those lines out switches it

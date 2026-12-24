@@ -15,4 +15,6 @@ Part of [sessions side by side](../WORKFLOW.md).
   the game and can work out any conflicts before starting their steps"). Before each step of your plan, and before you hand a piece over: commit what you have,
   `git merge rust-conversion` on your own branch, settle the conflicts there, build the game once (a turn); only then begin. No tests again, unless both sides changed the same
   rule. Where both changed the same thing, read the other's commit, and leave its session a note if it does not say enough.
+- **The docs are checked at each merge**, by themselves (the owner, 2026-12-24; 7): what is wrong goes to `doc`, which puts it right; `merging` has nothing to do for it. A piece that changes docs: run
+  `node scripts/docsCheck.mjs` before you commit it, a second.
 - Never in the middle of a step, and never a `rebase`: others know your commits by their hash. So the merging session has only what came in since to settle.

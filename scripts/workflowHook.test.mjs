@@ -245,6 +245,31 @@ test('a session is told once each time the trunk moves on without its branch', (
   git(repo, 'reset', '-q', '--hard', 'HEAD~2');
 });
 
+test('the docs are checked once each time the trunk has moved, and what is wrong is told to their session, once', () => {
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: repo, stdio: 'ignore' });
+  const program = path.join(repo, 'scripts', 'docsCheck.mjs');
+  const told = () => { expect(run({ hook_event_name: 'Stop' }, repo)).toBe(''); return notes().filter((n) => n.to === 'doc'); };
+  const known = (text) => { writeFileSync(path.join(repo, 'docs', 'KNOWLEDGE.md'), text); git('add', 'docs'); git('commit', '-q', '-m', 'Docs'); };
+  mkdirSync(path.join(repo, 'docs'));
+  known('[gone](gone.md)');
+  // (Without its program, as in a main folder older than it, nothing is said.)
+  expect(told()).toHaveLength(0);
+  cpSync(path.join(import.meta.dirname, 'docsCheck.mjs'), program);
+  expect(told()).toHaveLength(1);
+  expect(told()).toHaveLength(1);
+  expect(told()[0]).toMatchObject({ from: 'docs-check' });
+  expect(told()[0].text).toContain('docs/KNOWLEDGE.md: a link leads nowhere, gone.md');
+  // The same fault at the next merge: not told again; another one: told; put right: nothing.
+  git('commit', '-q', '--allow-empty', '-m', 'Moss');
+  expect(told()).toHaveLength(1);
+  known('[lost](lost.md)');
+  expect(told()).toHaveLength(2);
+  known('nothing');
+  expect(told()).toHaveLength(2);
+  rmSync(program);
+  git('reset', '-q', '--hard', 'HEAD~4');
+});
+
 test('what it cannot read never stops a session', () => {
   expect(run('not json')).toBe('');
 });

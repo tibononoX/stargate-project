@@ -51,6 +51,7 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [20](plant-maker-plan/20-every-plant-up-close.md) | **Every plant looked at up close** (p3-10): what was wrong at one or two paces and what it is now, what is good as it is, what was seen on the way |
 | [21](plant-maker-plan/21-the-wind.md) | **The wind**: what sways, how much, what never does; how it is drawn, and what is told to the smoothing; what is left |
 | [22](plant-maker-plan/22-what-it-costs.md) | **What they cost a frame**: six places before the plants, that morning and now; the wind; what is the land's and not theirs |
+| [23](plant-maker-plan/23-rocks-painted-better.md) | **The rocks' textures, made better** (the owner, 2026-12-24: "like the ground was"): what is wrong today and why; the rocks painted with the tools and the stone of the ground's bare rock; edges, lichens; the steps, pictures of propositions first |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 
@@ -108,6 +109,8 @@ The phase "Plants and stones" of [Finishing the game](rust-plan/14-finishing-the
 | p3-12 | The old plant and stone models out of the Rust game | done, 2026-12-23: part 01, "Gone since"; one commit, which can be undone alone |
 | after p3-12 | What grows moves in the wind (the owner, 2026-12-23) | done, 2026-12-23: part 21 |
 | p3-13 | Everything timed against the game before the plants | done, 2026-12-23: part 22 |
+| after p3-13 | Stones gathered in groups, none in rows (the owner, 2026-12-24) | built and tested, 2026-12-24: part 13, "As built"; the owner, 2026-12-24: "Put them in now"; handed over to be merged that day |
+| | The rocks' textures, made better (the owner, 2026-12-24) | part 23; its first step, granite's propositions, begun 2026-12-24 |
 
 ## Costs and risks
 
