@@ -231,9 +231,9 @@ Pause: what runs ends, nothing new starts until Start. Your own game goes first,
 Jobs of a minute go before longer ones, until those have waited 15.\n\n\
 A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
 Estimated: by what its session told, put right by how its last ones went.\n\n\
-Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
-Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
-The computer is read every second."
+Finished: the mouse on one tells what the computer did. To spare: one waited, the processor under 60 %.\n\n\
+Statistics, further down: a timing counts for two; several in one: more than one kind of work.\n\n\
+Task Manager tells more of the processor: it counts its raised speed."
         }
         Page::Plans => {
             "Finishing the game is the sum of every plan left, in nine categories: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \

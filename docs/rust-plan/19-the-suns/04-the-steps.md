@@ -1,6 +1,6 @@
 # The suns: the steps, the risks, what to measure first
 
-Part of [19, the suns](../19-the-suns.md). The design each step builds: [part 02](02-the-design.md). **Nothing is built.** The hours are
+Part of [19, the suns](../19-the-suns.md). The design each step builds: [part 02](02-the-design.md). Step 1 is in hand; nothing of the others is built. The hours are
 guesses of mine, marked so; the plan's pace so far says how to read them ([below](#the-hours)).
 
 ## The cut
@@ -32,7 +32,7 @@ Each is behind the new light's switch; each ends with the tests held to today's 
 
 | Step | What is built | Done when | A player sees | Hours (a guess) |
 |---|---|---|---|---|
-| **1. One description of a sun** | The face in `rules`: colour by the table, the eye's share of the light, the edge, spots, cells, bands, corona, a flare at a moment, a dead star's; the star map reads it | The tables of 17.1 and 17.2 are met within a few percent in tests; a flare's light and the aurora's storm come from one clock; the map draws from it | The star map's stars in their true colours | 3 to 5 |
+| **1. One description of a sun**. **Begun**, 2026-12-24 | The face in `rules`: colour by the table, the eye's share of the light, the edge, spots, cells, bands, corona, a flare at a moment, a dead star's; the star map reads it | The tables of 17.1 and 17.2 are met within a few percent in tests; a flare's light and the aurora's storm come from one clock; the map draws from it | The star map's stars in their true colours | 3 to 5 |
 | **2. From a planet** | The disc by its face: its own edge, its colour and amount; the face on wide discs; the corona and the pink edge when the disc is hidden; streaks in the glare, with their slider; `falls` looping over the suns with each one's amount for the eye; the eye's white | An eclipse shows a corona; a red dwarf's world shows spots on its sun at dusk and is a little dimmer than ours; nothing changes on a world like the Earth but the streaks; a flare is seen in the light and on the disc; dawn and dusk hold on six worlds pictured | Suns that differ from world to world | 7 to 12 |
 | **3. In space** | The point that becomes a disc with no step; the corona behind a planet's edge; the streaks out there; the metering kept | A flight from a world to its sun's side shows no jump in the sun's size or light; the corona rises before the disc at an orbit's dawn | A sun that reads as blinding without washing the view | 3 to 5 |
 | **4. Each kind of star, and two suns** | The kinds' own looks from far and from their worlds: the hot stars' point and edge, giants' cells, a brown dwarf's ember and bands, a white dwarf, a neutron star's point, **a black hole's disc** edge on and face on; the dusk of dark suns if chosen; a second sun's shadows if the measure allows, coloured by themselves | One world of each kind pictured at noon and at dusk beside today's; Chulak and P9Q-281 with two shadows or the reason they have one; P3W-451 as the owner chose | Every kind of sun its own sight; the show's worlds theirs | 8 to 14 |

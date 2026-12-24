@@ -142,20 +142,19 @@ impl Specks {
     }
 
     /// Each side's own numbers for a kind: how its ball (its middle, how far round) is seen flat from there, with its kind's own (`of`).
-    fn sides(of: &made::Painted, centre: [f64; 3], radius: f64) -> Vec<made::Painted> {
+    fn sides(of: &made::Painted, centre: [f64; 3], radius: f64) -> [made::Painted; (FRAMES * FRAMES) as usize] {
         let dot = |a: [f64; 3]| a[0] * centre[0] + a[1] * centre[1] + a[2] * centre[2];
-        (0..FRAMES * FRAMES)
-            .map(|n| {
-                let [way, right, up] = frame_of(n % FRAMES, n / FRAMES, FRAMES);
-                let mut m = [0f32; 16];
-                for k in 0..3 {
-                    (m[k * 4], m[k * 4 + 1], m[k * 4 + 2]) = ((right[k] / radius) as f32, (up[k] / radius) as f32, (-way[k] / (2.0 * radius)) as f32);
-                }
-                (m[12], m[13], m[14], m[15]) = ((-dot(right) / radius) as f32, (-dot(up) / radius) as f32, (dot(way) / (2.0 * radius)) as f32, 1.0);
-                let three = |v: [f64; 3]| V3::from(v.map(|c| c as f32));
-                made::Painted { u_view: bytemuck::cast(m), u_right: three(right), u_up: three(up), ..*of }
-            })
-            .collect()
+        core::array::from_fn(|n| {
+            let n = n as u32;
+            let [way, right, up] = frame_of(n % FRAMES, n / FRAMES, FRAMES);
+            let mut m = [0f32; 16];
+            for k in 0..3 {
+                (m[k * 4], m[k * 4 + 1], m[k * 4 + 2]) = ((right[k] / radius) as f32, (up[k] / radius) as f32, (-way[k] / (2.0 * radius)) as f32);
+            }
+            (m[12], m[13], m[14], m[15]) = ((-dot(right) / radius) as f32, (-dot(up) / radius) as f32, (dot(way) / (2.0 * radius)) as f32, 1.0);
+            let three = |v: [f64; 3]| V3::from(v.map(|c| c as f32));
+            made::Painted { u_view: bytemuck::cast(m), u_right: three(right), u_up: three(up), ..*of }
+        })
     }
 
     /// One kind's pictures made, into its layer: seen from each way, then brought to their size and to their half sizes.
