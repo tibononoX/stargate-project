@@ -21,6 +21,11 @@ fn run() -> Result<(), String> {
         println!("{}\n\nOrders (--drive), {}", ascended::HELP, desk::driven::HELP);
         return Ok(());
     }
+    if let Some(to) = args.iter().find_map(|a| a.strip_prefix("--hear=")) {
+        let words: Vec<String> = args.iter().filter(|a| !a.starts_with("--hear=")).cloned().collect();
+        println!("{}", ascended::sounds::file::alone(&desk::files::root()?, &PathBuf::from(to), &words)?);
+        return Ok(());
+    }
     let shot = args.iter().find_map(|a| a.strip_prefix("--shot=")).map(PathBuf::from);
     args.retain(|a| !a.starts_with("--shot="));
     let open = args.iter().find_map(|a| a.strip_prefix("--open=")).map(|w| desk::told::which(w).ok_or(format!("--open={w}?\n{}", ascended::HELP))).transpose()?;

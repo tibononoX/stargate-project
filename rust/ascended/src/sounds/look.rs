@@ -7,7 +7,7 @@ use sound::loudness::Range;
 use sound::table::{Row, Src, TABLE};
 use world::numbers::covers::COVERS;
 
-use super::places::{coast, hour_of, warmth};
+use super::places::{EDGE, coast, hour_of, warmth};
 
 pub const RANGES: [(&str, Range); 3] = [("Night", Range::Night), ("Normal", Range::Normal), ("Cinema", Range::Cinema)];
 /// The layers there is something of in the game today.
@@ -28,6 +28,8 @@ pub const LAYERS: [Layer; 12] = [
 /// The hardest wind asked for, m/s; the coldest and the warmest, °C.
 pub const GUST: f64 = 30.0;
 pub const WARM: [f64; 2] = [-40.0, 50.0];
+/// How long the held spectrum may be held over, s.
+pub const HELD: [f64; 2] = [1.0, 20.0];
 /// What is heard, and how, as asked.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
@@ -38,6 +40,11 @@ pub struct Look {
     pub shore: bool,
     pub brook: bool,
     pub pond: bool,
+    /// Another cover past an edge to the west (`places::EDGE`).
+    pub beyond: Option<usize>,
+    /// Where the ear stands on it, m east and north of its middle; whether it walks to and fro across the edge (`places::WALK`).
+    pub stands: [f32; 2],
+    pub walks: bool,
     pub hour: f64,
     /// Of `SEASONS`.
     pub season: usize,
@@ -55,6 +62,15 @@ pub struct Look {
     pub steps: bool,
     pub gate: bool,
     pub jumper: bool,
+    /// Whose propositions are heard, by the layer they are of; which, by its file's letter (none: today's alone).
+    pub family: Layer,
+    pub proposed: Option<char>,
+    /// The other way is let out: the proposition, and the figures tried; the two brought to one loudness.
+    pub other: bool,
+    pub matched: bool,
+    /// Its measures drawn under the map; over how long its spectrum is held, s.
+    pub measured: bool,
+    pub held: f64,
     /// Which way the ear looks, degrees from north by east; how far what is drawn reaches, m.
     pub turned: f64,
     pub reach: f64,
@@ -63,6 +79,8 @@ pub struct Look {
     /// Of `RANGES`; the volume, 0 to 1; heard at all.
     pub range: usize,
     pub whole: f32,
+    /// The player's volumes, as their settings have them: the gate, what is round one, the jumper, steps, the screens.
+    pub kinds: [f32; 5],
     pub on: bool,
 }
 impl Default for Look {
@@ -73,6 +91,9 @@ impl Default for Look {
             shore: false,
             brook: false,
             pond: false,
+            beyond: None,
+            stands: [0.0; 2],
+            walks: false,
             hour: hour_of(0, None),
             season: 0,
             wind: sound::wind::BREEZE,
@@ -85,11 +106,18 @@ impl Default for Look {
             steps: false,
             gate: false,
             jumper: false,
+            family: Layer::Leaves,
+            proposed: None,
+            other: false,
+            matched: true,
+            measured: true,
+            held: 6.0,
             turned: 0.0,
             reach: 150.0,
             out: HEAD,
             range: 1,
             whole: ui::settings::Sound::default().whole,
+            kinds: ui::settings::Sound::default().kinds,
             on: true,
         };
         l.placed(4);
@@ -97,9 +125,14 @@ impl Default for Look {
     }
 }
 impl Look {
+    /// How far one is over the edge to the other cover, 0 to 1, little by little over 30 m; none, 0.
+    pub fn crossed(&self) -> f32 {
+        self.beyond.map_or(0.0, |_| 1.0 - base::sums::smooth(-15.0, 15.0, f64::from(self.stands[0] - EDGE)) as f32)
+    }
     /// On another cover, as the game hears it: its own biome, a shore if it lies by the sea, its warmth.
     pub fn placed(&mut self, cover: usize) {
         let c = COVERS[cover];
+        self.stands = [0.0; 2];
         (self.cover, self.biome, self.shore, self.brook, self.pond, self.celsius) = (Some(cover), None, coast(c), false, false, warmth(c));
     }
     pub fn heard(&self) -> Layers {

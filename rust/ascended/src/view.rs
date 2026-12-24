@@ -142,6 +142,7 @@ impl View {
         let size = scene.size();
         scene.resize(&card.device, &card.queue, size)?;
         let mut screened = Screened::reading(&root.join(desk::screened::FILE));
+        screened.keys_apart();
         screened.applied(Some(&mut flown), Some(&mut scene));
         if let Some(r) = told.resumed.as_ref().filter(|_| orbit.is_none()) {
             r.put(&mut flown, &mut screened);
@@ -346,6 +347,10 @@ impl View {
         self.heard.as_ref()
     }
 
+    /// Its world and whether its sun rises there, for the Audio Tuner; none while it is not in.
+    pub fn sounded(&self) -> Option<(&Flown, bool)> {
+        self.flown.loading().is_none().then(|| (&self.flown, self.here().hour.is_some_and(|h| h < 12.0)))
+    }
     /// The hour where one is, 0 to 24, and where one is: the world's name, the place; as the game's screens are told them.
     pub fn here(&self) -> ui::Here {
         let mut here = ui::Here::default();

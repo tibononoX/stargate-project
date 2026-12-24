@@ -207,6 +207,13 @@ impl Screened {
         asked
     }
 
+    /// The keys' hints drawn by who lends the view, none over the game: what they say then (`keys`).
+    pub fn keys_apart(&mut self) {
+        self.here.hints_apart = true;
+    }
+    pub fn keys(&self) -> &[(ui::help::Verb, String, &'static str)] {
+        &self.here.hints
+    }
     /// Whether a world is being opened, its loading screen over all: nothing is then taken from the player.
     pub fn loads(&self) -> bool {
         self.here.loading.is_some()

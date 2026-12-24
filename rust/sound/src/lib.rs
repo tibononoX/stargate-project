@@ -2,6 +2,7 @@
 // (Sums over channels and samples read best by their index; a source is kept whole, no heap, to go to the sound thread as it is.)
 #![allow(clippy::needless_range_loop, clippy::large_enum_variant)]
 pub mod beds;
+pub mod blown;
 pub mod calls;
 pub mod clips;
 pub mod dsp;
@@ -16,10 +17,13 @@ pub mod loudness;
 pub mod made;
 pub mod meter;
 pub mod mixer;
+pub mod own;
 pub mod place;
 pub mod render;
 pub mod score;
+pub mod spectrum;
 pub mod table;
+pub mod two;
 pub mod wind;
 
 /// Samples a block.

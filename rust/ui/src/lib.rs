@@ -79,6 +79,8 @@ pub struct Here {
     pub on: Option<[f64; 3]>,
     /// What the keys do here, at this moment: a key's name, what it does.
     pub hints: Vec<(help::Verb, String, &'static str)>,
+    /// They are shown by who lent the view (the Ascended Editor, behind its "?"): none is drawn over the game.
+    pub hints_apart: bool,
     /// What the star map shows; none, no map yet.
     pub map: Option<Map>,
     /// The star map's level that fits where one is.
@@ -395,7 +397,7 @@ impl Screens {
 
     /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
     fn anything(&self, here: &Here) -> bool {
-        let plays = self.dev.0 || !here.hints.is_empty() || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some();
+        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some();
         self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
@@ -548,7 +550,7 @@ impl Screens {
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();
         let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
-        for (verb, k, does) in menu_hints.iter().map(|(k, d)| (help::Verb::Press, *k, *d)).chain(game_hints) {
+        for (verb, k, does) in menu_hints.iter().map(|(k, d)| (help::Verb::Press, *k, *d)).chain(game_hints).filter(|_| !here.hints_apart) {
             look::hinted(p, pos2(right, y), verb.word(), k, does, 1.0);
             y -= 2.0 * look::UNIT;
         }

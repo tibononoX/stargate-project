@@ -73,6 +73,63 @@ fn every_key_hinted_is_in_the_helpbook() {
     }
 }
 
+/// A bar of the Audio Tuner is held on while the first move of it brings a row over it: the mouse goes on moving it (one with no name of its own is let go of).
+#[test]
+fn a_bar_is_held_on_as_a_row_comes_over_it() {
+    use ascended::families::rows::{fact, lasting, number};
+    use egui::{Event, PointerButton, Pos2, Rect, pos2, vec2};
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let at = std::cell::Cell::new(Pos2::ZERO);
+    let frame = |named: bool, rows: usize, events: Vec<Event>| {
+        let mut to = None;
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(500.0, 400.0))), events, ..Default::default() };
+        let _ = ctx.run_ui(input, |ui| {
+            (0..rows).for_each(|_| fact(ui, "A row", "more", ui::look::TEXT));
+            let top = ui.cursor().top();
+            let bar = |ui: &mut egui::Ui| number(ui, "A bar", ("0", "", ui::look::TEXT), 0.5);
+            to = if named { lasting(ui, "A bar", bar) } else { bar(ui) };
+            at.set(pos2(250.0, (top + ui.cursor().top()) / 2.0));
+        });
+        to
+    };
+    let press = |pressed| Event::PointerButton { pos: at.get(), button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    let held = |named: bool| {
+        frame(named, 1, Vec::new());
+        frame(named, 1, vec![Event::PointerMoved(at.get())]);
+        frame(named, 1, vec![press(true)]);
+        let first = frame(named, 1, vec![Event::PointerMoved(at.get() + vec2(20.0, 0.0))]).expect("it moves");
+        let then = frame(named, 2, vec![Event::PointerMoved(at.get() + vec2(60.0, 0.0))]);
+        frame(named, 1, vec![press(false)]);
+        then.map(|then| then > first)
+    };
+    assert_eq!((held(true), held(false)), (Some(true), None));
+}
+
+/// The owner, 2026-12-24: "In the AE, hide the control tips under a ? display on hover": the "?" alone in the view's corner, its keys while it is pointed at.
+#[test]
+fn the_controls_show_while_their_mark_is_pointed_at() {
+    use egui::{Pos2, Rect, pos2, vec2};
+    let (r, ctx) = (Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0)), egui::Context::default());
+    ui::look::set(&ctx);
+    let flying = ascended::editor::seen::HINTED[0];
+    let keys: Vec<_> = flying.iter().map(|k| (k.verb, k.key, k.does)).collect();
+    let drawn = |at: Pos2| {
+        let mut words = String::new();
+        // (What is under the pointer is told by the frame before.)
+        for _ in 0..3 {
+            let input = egui::RawInput { screen_rect: Some(r), events: vec![egui::Event::PointerMoved(at)], ..Default::default() };
+            let out = ctx.run_ui(input, |ui| _ = ascended::editor::seen::hints(ui, r, &keys));
+            words = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(format!("{}|", t.galley.text())) } else { None }).collect();
+        }
+        words
+    };
+    assert_eq!(drawn(pos2(300.0, 300.0)), "?|");
+    let all = drawn(pos2(800.0 - 1.4 * ui::look::UNIT, 600.0 - 1.4 * ui::look::UNIT));
+    assert!(flying.iter().all(|k| all.contains(k.key) && all.contains(k.does)), "{all}");
+    assert_eq!(drawn(pos2(300.0, 300.0)), "?|", "and hidden again");
+}
+
 fn world(card: &Card, pool: &Pool, root: &std::path::Path) -> ascended::view::View {
     let told = Told::of(["--world=3000", "--quiet", "--hour=12", "--now=0"].into_iter().map(String::from)).unwrap();
     ascended::view::View::open(card, pool, (&told, root), ([320, 184], wgpu::TextureFormat::Rgba8Unorm), None).expect("a world")
