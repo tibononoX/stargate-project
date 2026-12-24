@@ -8,7 +8,7 @@ use super::held::under;
 use super::read::{RING, exact_of};
 use super::{Globe, Middle, three};
 use crate::given::{Frame, Lattices};
-use crate::map::ways::{V3, aside, face_point, face_way, way_face};
+use crate::map::ways::{V3, aside, dot, face_point, face_way, way_face};
 use crate::tiles::{TileKey, finest};
 
 /// A cell's side at its widest, m; a block's and a tile's, in cells.
@@ -44,6 +44,18 @@ pub struct Tile {
     pub i: i32,
     pub j: i32,
     pub what: What,
+}
+
+/// A place among the small things' cells, and how they lie round it: by it what is painted on the ground finds the cells its things lie in (frost's rings,
+/// world/rules/stonePlaces.wgsl `frostRing_`).
+#[derive(Clone, Copy, Debug)]
+pub struct Among {
+    pub face: usize,
+    /// Its cell, and where in it, 0 to 1.
+    pub cell: [i32; 2],
+    pub within: [f64; 2],
+    /// How many cells a metre along each of the two ways goes, by both of a cell's numbers.
+    pub a_metre: [[f64; 2]; 2],
 }
 
 /// A planet's lattice, by its size.
@@ -85,6 +97,25 @@ impl Lattice {
         let (r, s) = (self.radius * self.angle(), p + b * b);
         let k = r * r * p * q / (s * s);
         [k * p, -k * a * b, k * q]
+    }
+    /// Where a way of the map is among the small things' cells; `ways`: two level ways there, the map's. Right to its distance squared over the planet's
+    /// radius, some millimetres 100 m on: asked again farther.
+    pub fn among(self, q: V3, ways: [V3; 2]) -> Among {
+        let ((face, i, j), fine) = (self.cell(q), f64::from(FINE));
+        // (How a step of a cell lies on the ground there, m; past a face's edge as if it went on.)
+        let step = |a: f64, b: f64| {
+            let (to, from) = (self.way(face, i + a, j + b), self.way(face, i - a, j - b));
+            core::array::from_fn(|k| self.radius * (to[k] - from[k]))
+        };
+        let (u, v) = (step(0.5, 0.0), step(0.0, 0.5));
+        let (e, f, g) = (dot(u, u), dot(u, v), dot(v, v));
+        let at = [i * fine, j * fine];
+        Among {
+            face,
+            cell: at.map(|v| v.floor() as i32),
+            within: at.map(|v| v - v.floor()),
+            a_metre: ways.map(|w| [g * dot(w, u) - f * dot(w, v), e * dot(w, v) - f * dot(w, u)].map(|n| fine * n / (e * g - f * f))),
+        }
     }
     fn middle(t: Tile) -> [f64; 2] {
         let one = |t: i32, fine: i32| (f64::from(t) + 0.5) * f64::from(TILE) / f64::from(fine);
@@ -142,4 +173,35 @@ pub fn give(globe: &Globe, t: Tile, round: i32, high: f64, f: &mut Frame, l: &mu
     let exact = exact_of(&ways, globe.radius, &globe.turn);
     globe.land_from(f, l, Middle { on: middle, way: ways[4], exact: exact.as_ref(), reach: 3000.0, high });
     globe.look_from(f, middle);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::map::ways::{cross, unit};
+
+    /// Told once for a place, every place within 100 m of it is found in its own cell, to some millimetres; by an edge between two faces too, on its own side.
+    #[test]
+    fn places_near_one_are_found_among_the_cells() {
+        for radius in [1_200_000.0, 6_371_000.0] {
+            let lattice = Lattice::new(radius);
+            for q in [[0.3, 0.8, -0.2], [-0.9, 0.1, 0.5], [0.2, -0.3, 0.7], [1.0, 0.999_99, 0.1]].map(unit) {
+                let x = unit(cross(q, [0.1, 0.4, 0.9]));
+                let ways = [x, cross(q, x)];
+                let told = lattice.among(q, ways);
+                for n in 0..24 {
+                    let (far, round) = (100.0 * f64::from(n % 4 + 1) / 4.0, f64::from(n) * 0.7);
+                    let by = [far * base::sums::cos(round), far * base::sums::sin(round)];
+                    let (face, i, j) = lattice.cell(unit(core::array::from_fn(|k| q[k] + (by[0] * ways[0][k] + by[1] * ways[1][k]) / radius)));
+                    if face != told.face {
+                        continue;
+                    }
+                    for (k, so) in [i, j].map(|v| v * f64::from(FINE)).into_iter().enumerate() {
+                        let found = f64::from(told.cell[k]) + told.within[k] + by[0] * told.a_metre[0][k] + by[1] * told.a_metre[1][k];
+                        assert!((found - so).abs() < 2.0 * far * far / radius + 0.001, "{radius} {q:?} {by:?}: {found} for {so}");
+                    }
+                }
+            }
+        }
+    }
 }
