@@ -4,9 +4,10 @@ use base::glam::Vec3;
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
 use sound::loudness::{Ear, Range};
-use sound::made::{ClipPlay, Drive, Gen, Leaves, Sea, Surf, Wind};
+use sound::made::{ClipPlay, Drive, Gen, Leaves, Wind};
 use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides, bed};
 use sound::render::{band, channel, level, longest_gap, render, worst_click};
+use sound::shore::{Open, Shore};
 use sound::{BLOCK, RATE};
 
 fn mixer(ears: Ears) -> Mixer {
@@ -94,8 +95,10 @@ fn full_minute(ears: Ears) -> f32 {
             m.order(Order::Start(i, Gen::Wind(Wind::new(i as u32 + 1, 5.0)), Placing { send: 0.3, lfe: 0.1, ..at(Vec3::new(a.sin(), 0.1, a.cos())) }));
         }
         for b in 0..8 {
-            let gens: [Gen; STREAMS] =
-                std::array::from_fn(|k| if b % 2 == 0 { Gen::Sea(Sea::new((b * 4 + k) as u32, 9.0, RATE)) } else { Gen::Surf(Surf::new((b * 4 + k) as u32, 8.0, 0.5)) });
+            let gens: [Gen; STREAMS] = std::array::from_fn(|k| {
+                let seed = (b * 4 + k) as u32;
+                if b % 2 == 0 { Gen::Open(Open::new(seed, 9.0, 9.0, RATE)) } else { Gen::Shore(Shore::new((seed, 11), 0.5, 9.0, 0.0, RATE)) }
+            });
             let sides = std::array::from_fn(|k| (Vec3::new((k as f32).sin(), 0.0, (k as f32).cos()), 0.5));
             bed(b, gens, Sides { sides, spread: 0.3, gain: 0.3, cut: 8000.0, send: 0.2, lfe: 0.1 }).for_each(|o| m.order(o));
         }
