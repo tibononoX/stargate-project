@@ -1,14 +1,14 @@
 # 14. Finishing the game: every plan left, in nine categories
 
-Part of [RUST_PLAN](../RUST_PLAN.md). The plan the owner's overview shows first, its nine categories the nine chevrons of the overview's gate.
+Part of [RUST_PLAN](../RUST_PLAN.md). The plan the owner's overview shows first, with the gate.
 
-**It is a sum, never told by hand** (the owner, 2026-12-23: "Rethink "finishing the game" plan to be a total of all the plans left, if new plan is made it should react accordingly, and is should have 9 main categories (for
-the gate's chevrons matching)"). The nine categories are the nine headings of [RUST_PLANS](../RUST_PLANS.md), each plan a row under its own; a category holds the phases of its plans, as each plan's own page lists them and says
+**It is a sum, never told by hand** (the owner, 2026-12-23: "Rethink "finishing the game" plan to be a total of all the plans left, if new plan is made it should react accordingly, and is should have 9 main categories"). The nine categories are the nine headings of [RUST_PLANS](../RUST_PLANS.md), each plan a row under its own; a category holds the phases of its plans, as each plan's own page lists them and says
 how they stand. So:
 
 - **A new plan** joins by its row there, under one of the nine. There is never a tenth: what fits nowhere goes where a player would look for it.
-- **A phase done, begun, added or dropped** is said in its plan's own page, and the category, its chevron, the hours and the whole follow.
-- **A chevron locks** when every plan of its category is done.
+- **A phase done, begun, added or dropped** is said in its plan's own page, and the category, the hours and the whole follow.
+- **A chevron locks** at each ninth of the whole that is done, by its hours, the ninth at 100 %, in the order of the show; none is a category's (the owner, 2026-12-24: "the 9 categories
+  shouldn't have an assigned chevrons to light up, chevrons should light up base on percentage of total completion divided by 9").
 - **Nothing counts twice**: a phase another plan has taken says **Moved** (and where), one given up says **Dropped** (and why); neither counts.
 
 Here: the work left that has no plan of its own, in the tables the index links; in what order all of it goes, and why; what the owner decided of it.
