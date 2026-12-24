@@ -39,7 +39,7 @@ pub struct Paint {
 }
 
 impl Paint {
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, programs: &Programs, data: &mut Data, seed: u32) -> Result<Paint, String> {
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, programs: &Programs, data: &mut Data, (seed, stuff): (u32, (i32, f32))) -> Result<Paint, String> {
         use wgpu::{BufferUsages as B, TextureUsages as U, TextureViewDimension::D2Array};
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(NAME),
@@ -57,6 +57,7 @@ impl Paint {
         let buffer = |size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("the paint's"), size, usage: usage | B::COPY_DST, mapped_at_creation: false });
         let mut frame = Box::new(Frame::zeroed());
         frame.u_paint_seed = seed;
+        (frame.u_paint_rock, frame.u_paint_life) = stuff;
         let told = (0..LAYERS as i32)
             .map(|k| {
                 let b = buffer(size_of::<Frame>() as u64, B::UNIFORM);

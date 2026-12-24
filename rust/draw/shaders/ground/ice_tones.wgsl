@@ -43,22 +43,12 @@ var<private> iceInto_: f32 = 0.0;
 fn iceShare_(kind: i32, snow: f32) -> f32 {
   return snow * select(select(select(1.0 - dot(iceGrounds_, vec3f(1.0)), iceGrounds_.x, kind == 11), iceGrounds_.y, kind == 12), iceGrounds_.z, kind == 13);
 }
-fn toned_(c: vec3f, t: f32, kind: i32, share: f32, p: vec2f, px: f32) -> vec3f {
-  if (kind < 11) {
-    return c * t;
-  }
+fn iceToned_(c: vec3f, t: f32, kind: i32, share: f32, p: vec2f, px: f32) -> vec3f {
   var frost: f32;
   let to: vec3f = iceOf_(kind - 10, t, p, px, ICE_INTO_, &frost);
   iceInto_ += share * (1.0 - frost);
   // (Its mean once its paint is smaller than a pixel: clear ice's holds its thin frost, which a tone of 1 alone tells nothing of.)
   return c * mix(to / iceMean_(kind), vec3f(1.0), smoothstep(0.3, 1.3, px));
-}
-// A ground's colour `c` by its tone: times it, but where one of its two kinds, `a` (so much of it, `by`) and `b`, is an ice.
-fn iceToned_(c: vec3f, t: f32, a: i32, b: i32, by: f32, p: vec2f, px: f32) -> vec3f {
-  if (max(a, b) < 11) {
-    return c * t;
-  }
-  return mix(toned_(c, t, b, 1.0 - by, p, px), toned_(c, t, a, by, p, px), by);
 }
 // How wet a ground shines, clear ice with it, which shines no more where a pixel is too wide for it (so that it ends at no line); `px` 0 as it is kept in its rings.
 // Between a tongue's sides, bare, what is kept is how much of clear ice shows, nothing else: no ground shines as wet there, nor in the strip beside it that is

@@ -14,6 +14,7 @@ use base::bytemuck::{self, Zeroable};
 use base::num::{Pad, V4};
 use base::sums::smooth;
 use packet::{Stood, eye};
+use rules::environment::rock_of;
 
 use crate::given::{Frame, Lattices};
 use crate::pieces::shade::{By, Shade};
@@ -60,7 +61,7 @@ pub struct Back {
     pub sun_seen: Option<f64>,
 }
 /// Fourteen materials of the ground, two ways each.
-pub const LAYERS: usize = 28;
+pub const LAYERS: usize = 40;
 /// All a frame is given. `sky`: the sky's own pass's, which on foot is not the land's.
 pub struct Moment {
     pub frame: Box<Frame>,
@@ -97,6 +98,8 @@ pub struct Over {
     pub land: Land,
     pub shade: Shade,
     pub back: Back,
+    /// The stone its ground is painted of (rules' `Rock`, in its order); whether things grow on it, 1 or 0.
+    pub stuff: (i32, f32),
     /// Seconds told so far.
     clock: f64,
     /// The sun's maps of what stands on its land: where and when they are drawn.
@@ -105,7 +108,9 @@ pub struct Over {
 impl Over {
     /// None: its system cannot say where it is. Some tenth of a second's work: aside.
     pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
-        Some(Over { light: Light::new(&place)?, under: Under::new(place), land, shade: Shade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
+        let facts = &place.mapped.facts;
+        let stuff = (rock_of(&facts.env, facts.seed) as i32, if place.mapped.map.kit.no_plants < 0.5 { 1.0 } else { 0.0 });
+        Some(Over { light: Light::new(&place)?, under: Under::new(place), land, stuff, shade: Shade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
     }
     pub fn place(&self) -> &Arc<Placed> {
         &self.under.place
@@ -152,6 +157,7 @@ impl Over {
         self.under.wet(here.0, at.y);
         self.under.time = when.played / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
+        (f.u_paint_rock, f.u_paint_life) = self.stuff;
         if let Some(means) = &self.back.ground {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);
         }

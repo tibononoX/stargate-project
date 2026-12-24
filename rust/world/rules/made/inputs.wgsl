@@ -622,20 +622,6 @@ fn painted(uv: vec2f) -> vec2f {
     let thatch: f32 = fbm(uv, 64, 45);
     return vec2f(0.4 + 0.16 * clump + 0.14 * edged_(0.55, tuft) + 0.05 * (tuft - 0.5) + 0.04 * blade, 0.3 * big + 0.3 * tuft + 0.28 * blade + 0.12 * thatch);
   }
-  if (fr.u_paint_material == 1) {
-    // Earth: damper and drier patches, clods, pebbles and grit; its second variant dry, cracked here and there.
-    let c: vec3f = cells(uv, 12 + 4 * fr.u_paint_variant, 1, &rel);
-    let clod: f32 = dome(rel, 0.75);
-    let s: vec3f = cells(uv, 40, 7, &rel);
-    let stone: f32 = (1.0 - edged_(0.16 + 0.05 * s.z, s.x)) * step(0.8, s.z);
-    let pebble: f32 = dome(rel, 0.18 + 0.06 * s.z) * step(0.7, s.z);
-    let g: vec3f = cells(uv, 96, 15, &rel);
-    let grit: f32 = dome(rel, 0.3) * step(0.4, g.z);
-    let crack: f32 = v * (1.0 - fainter_(0.04, c.y - c.x)) * edged_(0.5, fbm(uv, 8, 17));
-    let grain: f32 = fbm(uv, 10, 13);
-    let fine: f32 = fbm(uv, 48, 19);
-    return vec2f(0.46 + 0.14 * edged_(0.52, grain) + 0.04 * (c.z - 0.5) + 0.1 * stone - 0.16 * crack, 0.24 * clod + 0.3 * pebble + 0.12 * grit + 0.22 * grain + 0.12 * fine - 0.28 * crack);
-  }
   if (fr.u_paint_material == 2) {
     // Litter: leaves and needles lying over one another, each its own tone, twigs over them, the soil's grain under.
     var b: f32 = 0.42;
@@ -658,22 +644,6 @@ fn painted(uv: vec2f) -> vec2f {
     let twig: f32 = stick(rel, t1.z, 0.45, 0.035) * step(0.62, fract(t1.z * 3.7));
     b = mix(b, 0.5, twig);
     return vec2f(b, max(h, 0.9 * twig));
-  }
-  if (fr.u_paint_material == 3) {
-    // Rock: flat faces, each tilted its own way (seen in the light more than in its tone), smaller faces broken off them, pits, cracks in some places,
-    // lichen in patches.
-    let c: vec3f = cells(uv, 8 + 2 * fr.u_paint_variant, 1, &rel);
-    let a: f32 = 6.283 * c.z;
-    let face: f32 = 0.5 + 0.9 * dot(rel, vec2f(cos_(a), sin_(a))) * (0.4 + 0.6 * fract(c.z * 5.1));
-    let crack: f32 = (1.0 - smoothstep(0.0, 0.07, c.y - c.x)) * edged_(0.55, fbm(uv, 8, 29));
-    let small: vec3f = cells(uv, 24, 9, &rel);
-    let chip: f32 = 0.5 + 0.5 * dot(rel, vec2f(0.6, 0.8)) * small.z;
-    let f2: vec3f = cells(uv, 40, 31, &rel);
-    let facet: f32 = 0.5 + 0.6 * dot(rel, vec2f(cos_(6.283 * f2.z), sin_(6.283 * f2.z)));
-    let p: vec3f = cells(uv, 70, 33, &rel);
-    let pit: f32 = (1.0 - edged_(0.14, p.x)) * step(0.6, p.z);
-    let lichen: f32 = edged_(0.62, fbm(uv, 10, 21));
-    return vec2f(0.48 + 0.06 * (c.z - 0.5) + 0.05 * (small.z - 0.5) + 0.12 * lichen - 0.22 * crack - 0.05 * pit, 0.5 * face + 0.2 * chip + 0.14 * facet + 0.06 * fbm(uv, 48, 39) - 0.16 * crack - 0.1 * pit);
   }
   if (fr.u_paint_material == 4) {
     // Scree: stones, each round with a rough top, smaller stones and gravel in the gaps between them, grit, dark gaps.
@@ -707,23 +677,6 @@ fn painted(uv: vec2f) -> vec2f {
     let scoop: f32 = dome(rel, 0.5) * step(0.65, s.z);
     let crust: f32 = fbm(uv, 64, 45);
     return vec2f(0.5 + 0.06 * edged_(0.55, drift) + 0.04 * (ripple - 0.5), 0.62 * drift + 0.12 * ripple + 0.08 * crust - 0.14 * scoop);
-  }
-  if (fr.u_paint_material == 6) {
-    // Sand: ripples across it, bent, steeper on their lee side, a few pebbles in it, a fine grain; its second variant soft patches in their place (as
-    // snow's).
-    let w: f32 = fbm(uv, 3, 1);
-    let x: f32 = fract(uv.y * 18.0 + 1.4 * w + uv.x * 2.0);
-    var t2_: f32;
-    if (fr.u_paint_variant > 0) {
-      t2_ = fbm(uv, 12, 5);
-    } else {
-      t2_ = select((1.0 - x) / 0.3, x / 0.7, x < 0.7);
-    }
-    let ripple: f32 = t2_;
-    let grain: f32 = rnd(vec2i(uv * SIDE), i32(SIDE), 31);
-    let p: vec3f = cells(uv, 36, 51, &rel);
-    let pebble: f32 = dome(rel, 0.2) * step(0.86, p.z);
-    return vec2f(0.48 + 0.08 * edged_(0.5, ripple) + 0.06 * (grain - 0.5) + 0.06 * pebble, 0.72 * ripple + 0.05 * grain + 0.35 * pebble);
   }
   if (fr.u_paint_material == 7) {
     // Humus: dark soil where things rot, crumbs and clumps, thin roots across it, soft pads of moss; its second variant more of the roots and the moss.

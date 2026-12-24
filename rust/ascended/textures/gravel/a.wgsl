@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, ground/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, ground/stone
 // Its colours by the scale.
 
 // Water's pebbles: smooth and rounded, of many sizes, bedded close, each its own shade, sand between the smallest; its second face, broad.

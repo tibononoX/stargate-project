@@ -5,9 +5,9 @@ const G_REPEAT: array<f32, 3> = array<f32, 3>(1.7, 7.3, 31.0);
 
 const G_TURN: array<f32, 3> = array<f32, 3>(0.0, 2.17, 4.41);
 
-const G_TONE: array<f32, 42> = array<f32, 42>(0.35, 0.55, 0.6, 0.6, 0.55, 0.45, 0.6, 0.45, 0.35, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.25, 0.35, 0.4, 0.4, 0.3, 0.25, 0.55, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4);
+const G_TONE: array<f32, 60> = array<f32, 60>(0.35, 0.55, 0.6, 0.6, 0.55, 0.45, 0.6, 0.45, 0.35, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.25, 0.35, 0.4, 0.4, 0.3, 0.25, 0.55, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.6, 0.55, 0.45, 0.6, 0.55, 0.45, 0.4, 0.3, 0.25, 0.4, 0.3, 0.25, 0.55, 0.7, 0.6, 0.55, 0.7, 0.6);
 
-const G_BUMP: array<f32, 42> = array<f32, 42>(0.35, 0.3, 0.2, 0.6, 0.5, 0.3, 0.4, 0.3, 0.15, 1.0, 0.8, 0.45, 0.8, 0.6, 0.3, 0.5, 0.3, 0.2, 0.7, 0.3, 0.2, 0.6, 0.45, 0.25, 0.85, 0.6, 0.3, 0.7, 0.55, 0.3, 0.4, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2);
+const G_BUMP: array<f32, 60> = array<f32, 60>(0.35, 0.3, 0.2, 0.6, 0.5, 0.3, 0.4, 0.3, 0.15, 1.0, 0.8, 0.45, 0.8, 0.6, 0.3, 0.5, 0.3, 0.2, 0.7, 0.3, 0.2, 0.6, 0.45, 0.25, 0.85, 0.6, 0.3, 0.7, 0.55, 0.3, 0.4, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.6, 0.5, 0.3, 0.6, 0.5, 0.3, 0.7, 0.3, 0.2, 0.7, 0.3, 0.2, 1.0, 0.8, 0.45, 1.0, 0.8, 0.45);
 
 // (How many hexagons' rows to a repeat: 2√3, some two hexagons across it.)
 const G_HEX: f32 = 3.4641016151377544;
@@ -15,7 +15,7 @@ const G_HEX: f32 = 3.4641016151377544;
 // Material m's height there (0 to 1), as groundRead lays it (its hexagons, the higher over the lower), at the size its shapes are a hand to a stride across
 // (DEPTH_SIZE: the middle one, its stones some 30 cm; sand's ripples at the smallest), a pixel px m wide: what its relief is seen in depth by (glTrial.ts
 // GROUND_LAY's parallax).
-const G_DEPTH: array<f32, 14> = array<f32, 14>(0.02, 0.05, 0.03, 0.1, 0.14, 0.08, 0.015, 0.04, 0.06, 0.03, 0.04, 0.03, 0.03, 0.03);
+const G_DEPTH: array<f32, 20> = array<f32, 20>(0.02, 0.035, 0.03, 0.06, 0.14, 0.08, 0.015, 0.04, 0.06, 0.03, 0.04, 0.03, 0.03, 0.03, 0.035, 0.035, 0.015, 0.015, 0.06, 0.06);
 
 fn gMixed(v_in: vec3u) -> u32 {
   var v = v_in;
@@ -38,7 +38,7 @@ fn gPart(corner: vec2i, s: i32, m: i32) -> vec2f {
   if (s == 0 && m == 5) {
     return r.x * vec2f(1.0, -1.0 / 14.0);
   }
-  if (s == 0 && m == 6) {
+  if (s == 0 && (m == 6 || m == 16 || m == 17)) {
     return r.x * vec2f(1.0, -2.0 / 18.0);
   }
   return r;
@@ -51,7 +51,7 @@ fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
   let sn: f32 = sin(G_TURN[s]);
   let r: mat2x2f = mat2x2f(c, sn, -sn, c);
   let k: f32 = 1.0 / G_REPEAT[s];
-  let layer: i32 = m * 2 + select(s & 1, min(s, 1), m == 5 || m == 6 || m > 10);
+  let layer: i32 = m * 2 + select(s & 1, min(s, 1), m == 1 || m == 3 || m == 5 || m == 6 || m > 10);
   let uv: vec2f = r * p * k;
   let gx: vec2f = r * dx * k;
   let gy: vec2f = r * dy * k;
@@ -98,11 +98,11 @@ fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
 }
 
 fn groundHeight(m: i32, p: vec2f, px: f32) -> f32 {
-  let s: i32 = select(1, 0, m == 6 || m > 10);
+  let s: i32 = select(1, 0, m == 1 || m == 3 || m == 6 || m > 10);
   let c: f32 = cos(G_TURN[s]);
   let sn: f32 = sin(G_TURN[s]);
   let uv: vec2f = mat2x2f(c, sn, -sn, c) * p / G_REPEAT[s];
-  let layer: i32 = m * 2 + select(s & 1, min(s, 1), m == 5 || m == 6 || m > 10);
+  let layer: i32 = m * 2 + select(s & 1, min(s, 1), m == 1 || m == 3 || m == 5 || m == 6 || m > 10);
   let lod: f32 = max(0.0, log2(px * 512.0 / G_REPEAT[s]));
   let sk: vec2f = G_HEX * vec2f(uv.x - 0.57735027 * uv.y, 1.15470054 * uv.y);
   let base: vec2i = vec2i(floor(sk));

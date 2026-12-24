@@ -32,14 +32,14 @@ const PLACES: [Place; 23] = [
     at(NEAR, "    let gSteep: f32 = smoothstep(0.25, 0.45, 1.0 - mesh.y);\n", "    let gSteep: f32 = steepTold(smoothstep(0.25, 0.45, 1.0 - mesh.y));\n"),
     at(NEAR, "    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n", "    soilsTold(&gHum, &gGrav, &gCrust);\n    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n"),
     at(NEAR, "    littered(gBareE * gGrav,", "    gMud = mudTold(gMud);\n    littered(gBareE * gGrav,"),
-    // (A proposition is seen by itself, no ice of the game's own among it, however dry its place.)
-    at(NEAR, "    // (The two strongest, in groundPaint.ts", "    iceTold();\n    // (The two strongest, in groundPaint.ts"),
+    // (A proposition is seen by itself, no ice of the game's own among it, however dry its place, nor another look of its kind.)
+    at(NEAR, "    // (The two strongest, in groundPaint.ts", "    looksTold();\n    // (The two strongest, in groundPaint.ts"),
     // What is laid on it, in the place of the game's small stones; its colours by its tone.
     at(NEAR, "    let gMoss: f32 = mossed(", "    topTold();\n    let gMoss: f32 = mossed("),
     at(NEAR, "        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gB, gA, gaS >= 0.5), px);\n"),
     at(
         NEAR,
-        "    c = iceToned_(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n",
+        "    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n",
         "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
     ),
     // (How clear ice shines, as wet ground does.)
@@ -58,7 +58,7 @@ const PLACES: [Place; 23] = [
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
     // A proposition laid its own way: which of its two faces at which size, which its depth is read of, how deep it is.
     at("made/groundPaint", "  let uv: vec2f = r * p * k;\n", "  let layer: i32 = layerTold(own_, m, s);\n  let uv: vec2f = r * p * k;\n"),
-    at("made/groundPaint", "  let s: i32 = select(1, 0, m == 6 || m > 10);\n", "  let s: i32 = deepAtTold(select(1, 0, m == 6 || m > 10));\n"),
+    at("made/groundPaint", "  let s: i32 = select(1, 0, m == 1 || m == 3 || m == 6 || m > 10);\n", "  let s: i32 = deepAtTold(select(1, 0, m == 1 || m == 3 || m == 6 || m > 10));\n"),
     at("made/groundPaint", "  let lod: f32 = max(0.0, log2(", "  let layer: i32 = layerTold(own_, m, s);\n  let lod: f32 = max(0.0, log2("),
     at(NEAR, "gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB];", "gaS * depthTold(G_DEPTH[gA], gA) + gbS * depthTold(G_DEPTH[gB], gB);"),
 ];

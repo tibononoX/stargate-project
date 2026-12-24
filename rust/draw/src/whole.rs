@@ -58,7 +58,7 @@ impl Scene {
             mapped_at_creation: false,
         });
         let tables = Tables::new(device, &self.programs, &mut self.data, o.light.sky.air.top)?;
-        let paint = Paint::new(device, queue, &self.programs, &mut self.data, o.light.sky.seed)?;
+        let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.light.sky.seed, o.stuff))?;
         let shade = Shade::new(device, &self.programs, &mut self.data)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.live_for(device, queue, o.place(), o.land.room())?;

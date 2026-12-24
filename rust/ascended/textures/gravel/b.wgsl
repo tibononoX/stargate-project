@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, ground/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, ground/stone
 // Its colours by the scale.
 
 // Broken gravel in its own grit: sharp small stones in the shape their rock breaks in, thick here and thin there, the ground between them fine and packed; its
