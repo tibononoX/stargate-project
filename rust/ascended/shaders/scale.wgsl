@@ -65,10 +65,11 @@ fn frozen_(c: vec3f, tone: f32, p: vec2f, px: f32, how: i32) -> vec3f {
   var to: vec3f;
   if (how == 2 || how == 4) {
     let frost: f32 = clamp(0.85 * smoothstep(1.12, 1.75, tone + 0.3 * wide + 0.2 * less), 0.0, 1.0);
+    let sun_: vec2f = fr.u_sunTo.xz / max(length(fr.u_sunTo.xz), 1e-3);
     if (how == 2) {
-      to = clearIce_(p, v_rel, px);
+      to = clearIce_(p, v_rel, sun_, px);
     } else {
-      to = platedIce_(p, v_rel, px);
+      to = platedIce_(p, v_rel, sun_, px);
     }
     to *= mix(0.8, 1.0, smoothstep(0.7, 1.0, tone));
     to = mix(to, vec3f(0.80, 0.90, 0.93), frost);

@@ -155,7 +155,7 @@ impl Games {
         let (d, scene) = (&b.card.device, &b.view.scene);
         let (land, once, t) = (b.target(F::Rgba32Uint, 4), b.target(F::R32Uint, 1), b.target(F::Rgba8Unorm, 1));
         let frame = b.block(bytemuck::bytes_of(&*look.frame(&b.view.flown.moment.frame, None)));
-        let told = b.block(bytemuck::cast_slice(&look.told([0.0, 0.0, SIZE[0] as f32, SIZE[1] as f32], false)));
+        let told = b.block(bytemuck::cast_slice(&look.told([0.0, 0.0, SIZE[0] as f32, SIZE[1] as f32], 0)));
         // (No ring holds it, no rock lies on it, no fire burns in its tiles; its slopes once more, `once`, all zero: none.)
         let none = b.block(&[0; 65536]);
         let numbers = [("fr", &frame), ("pieceTold_", &told), ("rings", &none), ("mounds_", &none), ("burning", &none)];
@@ -199,6 +199,10 @@ fn varied(p: &[u8]) -> f64 {
 
 #[test]
 fn it_is_the_games_own_ground() {
+    // (A ground's program is deep to compile, deeper than a test's own thread has room for since one sees into its ice.)
+    std::thread::Builder::new().stack_size(8 << 20).spawn(own_ground).expect("a thread").join().expect("passed");
+}
+fn own_ground() {
     let Some(mut b) = Bench::new() else { return };
     let to = std::env::var("TEXTURES_SHOTS").ok().map(PathBuf::from);
     let keep = |name: &str, p: &[u8]| {

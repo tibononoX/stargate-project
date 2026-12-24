@@ -29,7 +29,8 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
   own, two layers more (1.4 MB each) for each kept.
 - **Clear ice is seen into** (`ascended/shaders/clear.wgsl`): its sheet has only what lies on its top (frost, bubbles, scratches). Under it, two depths of cloud and the faces of its cracks, found by the way one looks:
   they hang like curtains and move under the ice as one walks. The owner, on the first draft, 2026-12-24: "the cracks parts I highligted are going down in the ground and should have some kind or parallax effect to them":
-  long smooth cracks, their walls 0.5 to 2 m deep in straight streaks, in place of short ones with corners. It shines as wet ground does. **This cannot be painted once in the rings**: in the game it is worked out each frame, for clear ice near the eye alone (I4).
+  long smooth cracks, their walls 0.5 to 2 m deep in straight streaks, in place of short ones with corners. Then "It's great, but can be improved" and "the crack lines themselves needs to look like cracks, not just curved lines":
+  straight runs with sudden kinks, forks, strands that part and meet, a flat facet of wall to each run; the lake's frost heaped, its walls lit by the sun, its bed of silt, weed and stones. It shines as wet ground does. **This cannot be painted once in the rings**: in the game it is worked out each frame, for clear ice near the eye alone (I4).
 - **No wavy bands** (the look rules): the real ones' curved stripes across a tongue are left out.
 
 ## The owner's pictures, 2026-12-24

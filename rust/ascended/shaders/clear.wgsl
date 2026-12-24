@@ -1,14 +1,14 @@
 //! uses: made/groundPaint, textures/laid_on
 
 // Clear ice, seen into (rust-plan/20, part 15; the owner's pictures, 2026-12-24): turquoise, darker where it is deep and nothing in it gives the light back,
-// clouds of fine bubbles at two depths, and cracks that stand in it. A crack is a wall going straight down from its line on top, some 0.5 to 2 m: one sees it
+// clouds of fine bubbles at two depths, and cracks that stand in it, kinked and forked. A crack is a wall going straight down from its line on top, some 0.5 to 2 m: one sees it
 // through the ice, hanging like a curtain on one's own side of that line, and it swings under it as one walks ("the cracks ... are going down in the ground
 // and should have some kind [of] parallax effect to them"). Where the way one looks meets each wall is worked out, never marched.
 
-// What is met on the way down: how white the lines on top are; what the walls give back, by how much of each is met; the light left past them all.
+// What is met on the way down: how white the lines on top are; what the walls give back and how much of it; the light left past them all.
 struct Into_ {
   line: f32,
-  white: f32,
+  back: vec3f,
   sum: f32,
   left: f32,
 }
@@ -20,85 +20,181 @@ fn alongIt_(x: f32, k: u32) -> f32 {
   let t: f32 = x - i;
   return mix(highOf_(iceMixed_(vec2i(i32(i), 7), k), 1u), highOf_(iceMixed_(vec2i(i32(i) + 1, 7), k), 1u), t * t * (3.0 - 2.0 * t));
 }
-// How far a crack's line strays from straight, `u` m along it from its middle: one long bend, two finer. `long_`: half its length.
-fn strays_(u: f32, long_: f32, e: u32) -> f32 {
-  let t: f32 = u / long_;
-  return long_ * (0.7 * (highOf_(e, 40503u) - 0.5) * (t * t - 0.3) + 0.1 * highOf_(e, 30011u) * sin(2.9 * t + 6.2832 * highOf_(e, 22483u))
-    + 0.03 * highOf_(e, 7919u) * sin(8.3 * t + 6.2832 * highOf_(e, 50021u)));
+// A broken line: straight runs between corners set unevenly, some one apart; -0.5 to 0.5.
+fn cornerIn_(i: i32, k: u32) -> vec2f {
+  let e: u32 = iceMixed_(vec2i(i, 3), k);
+  return vec2f(f32(i) + 0.7 * (highOf_(e, 1u) - 0.5), highOf_(e, 40503u) - 0.5);
 }
-// Cracks of one size: one to a cell `wide` m, half as long as `long_` at most, down to `deep` m; the cells within `reach` of the middle of what is seen
-// through there, which hold every crack that is met. `h`: the way one looks along the ground, `slant`: how far along it the light goes for each metre down.
-fn cracksIn_(p: vec2f, h: vec2f, slant: f32, wide: f32, reach: i32, long_: f32, k: u32, deep: f32, px: f32, o: ptr<function, Into_>) {
-  let far: f32 = deep * slant;
-  let by: vec2i = vec2i(floor((p + 0.5 * far * h) / wide));
-  let side: i32 = 2 * reach + 1;
+fn brokenIn_(x: f32, k: u32) -> f32 {
+  var i: i32 = i32(round(x));
+  var a: vec2f = cornerIn_(i, k);
+  if (x < a.x) {
+    i -= 1;
+    a = cornerIn_(i, k);
+  }
+  let b: vec2f = cornerIn_(i + 1, k);
+  return mix(a.y, b.y, clamp((x - a.x) / (b.x - a.x), 0.0, 1.0));
+}
+// How far a crack strays from straight, `u` m along it: long straight runs with sudden kinks, those kinked in their turn, down to a few cm ("the crack lines
+// themselves needs to look like cracks, not just curved lines").
+fn strays_(u: f32, long_: f32, k: u32, px: f32) -> f32 {
+  var sum: f32 = 0.0;
+  var size: f32 = 0.7 * long_;
+  var by: f32 = 0.2 * long_;
+  for (var i: u32 = 0u; i < 4u; i++) {
+    if (size < max(2.0 * px, 0.02)) {
+      break;
+    }
+    sum += by * brokenIn_(u / size, k + i);
+    size *= 0.31;
+    by *= 0.27;
+  }
+  return sum;
+}
+// One crack: from `from_` to `long_` m along it (a fork begins at 0, where it leaves its own); how deep it goes; half its line's width; how much its wall
+// shows; how much the sun is on it.
+struct Crack_ {
+  from_: f32,
+  long_: f32,
+  deep: f32,
+  thick: f32,
+  much: f32,
+  lit: f32,
+  k: u32,
+}
+fn thins_(u: f32, q: Crack_) -> f32 { return select(1.0 - select(u, abs(u), q.from_ < 0.0) / q.long_, 0.0, u < q.from_); }
+fn edged_(off: f32, half_: f32, px: f32) -> f32 { return (1.0 - smoothstep(0.5 * half_, half_ + 0.9 * px, off)) * min(1.0, 1.9 * half_ / max(px, 1e-4)); }
+// Its line on top, `off` m beside it: its width jumps from run to run; here and there it parts in two strands that meet again; chips are knocked off it.
+fn lineOf_(at: vec2f, off: f32, steep: f32, left: f32, q: Crack_, px: f32) -> f32 {
+  let run: f32 = highOf_(iceMixed_(vec2i(i32(floor(at.x / 0.09 + 0.5 * brokenIn_(at.x / 0.03, q.k + 21u))), 1), q.k + 20u), 1u);
+  let half_: f32 = q.thick * sqrt(left) * (0.3 + 1.5 * run * run + 0.5 * alongIt_(at.x / 0.02, q.k + 22u));
+  var c: f32 = edged_(abs(off) / steep, half_, px);
+  let apart: f32 = 0.024 * smoothstep(0.02, 0.5, brokenIn_(at.x / 0.55, q.k + 23u)) * min(1.0, 3.0 * left) * (1.1 + 1.2 * brokenIn_(at.x / 0.05, q.k + 24u));
+  if (apart > 0.002) {
+    c = max(c, max(0.8 * edged_(abs(off - apart) / steep, 0.5 * half_, px), select(0.0, 0.07, off * (off - apart) < 0.0)));
+  }
+  let chip: f32 = smoothstep(0.62, 0.74, onDrift_(at / 0.022, q.k + 26u)) * (1.0 - smoothstep(0.0, 5.0 * half_ + 0.006, abs(off) / steep));
+  return max(c, 0.75 * chip * (1.0 - smoothstep(0.004, 0.012, px))) * (0.6 + 0.4 * run);
+}
+// `at`: where one looks at the top, along the crack and beside it; `way`: how far one's sight goes along it and across it for each metre it runs.
+fn crackIn_(at: vec2f, way: vec2f, slant: f32, q: Crack_, px: f32, o: ptr<function, Into_>) {
+  let far: f32 = q.deep * slant;
+  if (abs(at.y) > 0.2 * q.long_ + far + 0.05 || at.x > q.long_ + far || at.x < q.from_ - far) {
+    return;
+  }
+  let first: f32 = select(strays_(0.0, q.long_, q.k, px), 0.0, q.from_ < 0.0);
+  let off: f32 = at.y - strays_(at.x, q.long_, q.k, px) + first;
+  let left: f32 = thins_(at.x, q);
+  if (left > 0.0 && abs(off) < 0.08 + 2.0 * px) {
+    let slope: f32 = (strays_(at.x + 0.006, q.long_, q.k, px) - strays_(at.x - 0.006, q.long_, q.k, px)) / 0.012;
+    (*o).line = max((*o).line, lineOf_(at, off, sqrt(1.0 + slope * slope), left, q, px));
+  }
+  // Where one looks through its wall: between which two of five places its side changes, then nearer four times.
+  var a: f32 = 0.0;
+  var ga: f32 = off;
+  var b: f32 = 0.0;
+  var gb: f32 = off;
+  for (var i: i32 = 1; i <= 4; i++) {
+    b = 0.25 * far * f32(i);
+    gb = at.y + way.y * b - strays_(at.x + way.x * b, q.long_, q.k, px) + first;
+    if (ga * gb <= 0.0) {
+      break;
+    }
+    a = b;
+    ga = gb;
+  }
+  if (ga * gb > 0.0 || far <= 0.0) {
+    return;
+  }
+  for (var i: i32 = 0; i < 4; i++) {
+    let s1: f32 = a - ga * (b - a) / select(gb - ga, 1e-6, abs(gb - ga) < 1e-6);
+    let g1: f32 = at.y + way.y * s1 - strays_(at.x + way.x * s1, q.long_, q.k, px) + first;
+    if (g1 * ga > 0.0) {
+      a = s1;
+      ga = g1;
+    } else {
+      b = s1;
+      gb = g1;
+    }
+  }
+  let s: f32 = a - ga * (b - a) / select(gb - ga, 1e-6, abs(gb - ga) < 1e-6);
+  let d: f32 = s / slant;
+  let u: f32 = at.x + way.x * s;
+  let there: f32 = thins_(u, q);
+  let most: f32 = q.deep * sqrt(clamp(1.6 * there, 0.0, 1.0));
+  if (there <= 0.0 || d >= most) {
+    return;
+  }
+  // (Its face: a flat facet to each run, that takes the sun its own way; milky veils that hang from its line, fine scuffs in them straight down, blue
+  // between; ragged at its foot.)
+  let turned: f32 = (strays_(u + 0.02, q.long_, q.k, px) - strays_(u - 0.02, q.long_, q.k, px)) / 0.04;
+  let lit: f32 = clamp(q.lit + 1.1 * turned, 0.0, 1.0);
+  let milk: f32 = fineIn_(vec2f(u, 0.42 * d), 0.36, q.k + 11u, px);
+  let scuff: f32 = mix(alongIt_(u / 0.013 + 1.2 * milk, q.k + 5u) * (0.4 + 0.9 * alongIt_(u / 0.09, q.k + 6u)), 0.35, smoothstep(0.004, 0.014, px));
+  let ragged: f32 = mix(alongIt_(u / max(0.33, 0.8 * q.deep), q.k + 7u), alongIt_(u / max(0.06, 0.35 * q.deep), q.k + 8u), 0.35);
+  let body: f32 = 1.0 - smoothstep(0.15, 1.0, d / (most * (0.45 + 0.55 * ragged)));
+  let veil: f32 = 0.55 * smoothstep(0.42, 0.62, milk) + 0.7 * scuff * smoothstep(0.34, 0.56, milk);
+  let white: f32 = clamp(veil + 0.25 * exp(-d / 0.03) + 0.3 * (lit - 0.5), 0.0, 1.0);
+  let met: f32 = clamp(q.much * body * (0.16 + 0.8 * white) * smoothstep(0.0, 0.3, there), 0.0, 0.92);
+  let blue: vec3f = mix(vec3f(0.06, 0.44, 0.56), vec3f(0.34, 0.72, 0.81), lit);
+  (*o).back += met * mix(blue, mix(vec3f(0.58, 0.83, 0.90), vec3f(0.93, 0.97, 0.98), lit), white * exp(-0.7 * d));
+  (*o).sum += met;
+  (*o).left *= 1.0 - met;
+}
+// Cracks of one size: how many m wide a cell is, each having one; within how many cells of the middle of what is seen through there they are looked for, which
+// holds every one that is met; half as long as `long_` at most, down to `deep` m; whether they run two ways, as a glacier's do, not any way; how much their
+// walls show; how many forks each has.
+struct Cracks_ {
+  wide: f32,
+  reach: i32,
+  long_: f32,
+  deep: f32,
+  sets: bool,
+  much: f32,
+  forks: u32,
+  k: u32,
+}
+// `h`: the way one looks along the ground, `slant`: how far along it the light goes for each metre down; `to`: the way to the sun along the ground.
+fn cracksIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32, o: ptr<function, Into_>) {
+  let far: f32 = all_.deep * slant;
+  let by: vec2i = vec2i(floor((p + 0.5 * far * h) / all_.wide));
+  let side: i32 = 2 * all_.reach + 1;
   for (var i: i32 = 0; i < side * side; i++) {
-    let c: vec2i = by + vec2i(i % side - reach, i / side - reach);
-    let e: u32 = iceMixed_(c, k);
-    let r: vec2f = p - (vec2f(c) + vec2f(highOf_(e, 1u), highOf_(e, 40503u))) * wide;
-    let half_: f32 = long_ * (0.4 + 0.6 * highOf_(e, 30011u));
-    let way: f32 = 6.2832 * highOf_(e, 22483u);
-    let u0: f32 = cos(way) * r.x + sin(way) * r.y;
-    let v0: f32 = cos(way) * r.y - sin(way) * r.x;
-    if (abs(u0) > half_ + far || abs(v0) > 0.45 * half_ + far) {
+    let c: vec2i = by + vec2i(i % side - all_.reach, i / side - all_.reach);
+    let e: u32 = iceMixed_(c, all_.k);
+    let middle: vec2f = (vec2f(c) + vec2f(highOf_(e, 1u), highOf_(e, 40503u))) * all_.wide;
+    let half_: f32 = all_.long_ * (0.35 + 0.65 * highOf_(e, 30011u));
+    // (Whole ice here, broken there.)
+    if (length(p - middle) > 1.15 * half_ + far || highOf_(e, 50021u) > 0.35 + 1.1 * onDrift_(middle / 7.0, all_.k + 4u)) {
       continue;
     }
-    let e2: u32 = gMixed(vec3u(e, 5u, k + 9u));
-    let own: u32 = e2 % 65521u;
-    // Its line on top, thinner to its ends.
-    let g0: f32 = v0 - strays_(u0, half_, e2);
-    let t0: f32 = abs(u0) / half_;
-    if (t0 < 1.0) {
-      let slope: f32 = (strays_(u0 + 0.01, half_, e2) - strays_(u0 - 0.01, half_, e2)) / 0.02;
-      let thin: f32 = (0.0016 + 0.004 * pow(highOf_(e2, 35353u), 2.0)) * (1.0 - t0 * t0);
-      let drawn: f32 = min(1.0, 2.4 * thin / max(px, 1e-4)) * (0.45 + 0.55 * alongIt_(u0 / 0.35, own));
-      (*o).line = max((*o).line, (1.0 - smoothstep(0.4 * thin, thin + px, abs(g0) / sqrt(1.0 + slope * slope))) * drawn);
+    var way: f32 = 6.2832 * highOf_(e, 22483u);
+    if (all_.sets) {
+      way = 0.5 + 1.3 * step(0.68, highOf_(e, 22483u)) + 0.75 * (highOf_(e, 7919u) - 0.5);
     }
-    // Where one looks through its wall: between which two places its side changes, then nearer three times. (It leans a little, never turns.)
-    let hu: f32 = cos(way) * h.x + sin(way) * h.y;
-    let hv: f32 = cos(way) * h.y - sin(way) * h.x - 0.25 * (highOf_(e2, 1u) - 0.5) / slant;
-    var a: f32 = 0.0;
-    var ga: f32 = g0;
-    var b: f32 = 0.5 * far;
-    var gb: f32 = v0 + hv * b - strays_(u0 + hu * b, half_, e2);
-    if (ga * gb > 0.0) {
-      a = b;
-      ga = gb;
-      b = far;
-      gb = v0 + hv * b - strays_(u0 + hu * b, half_, e2);
-      if (ga * gb > 0.0) {
+    let e2: u32 = gMixed(vec3u(e, 5u, all_.k + 9u));
+    let k: u32 = e2 % 65521u;
+    let turn: mat2x2f = onSpun_(way);
+    let at: vec2f = (p - middle) * turn;
+    // (It leans a little, never turns.)
+    let runs: vec2f = h * turn - vec2f(0.0, 0.3 * (highOf_(e2, 1u) - 0.5) / slant);
+    let deep: f32 = all_.deep * (0.35 + 0.65 * highOf_(e2, 60013u)) * smoothstep(0.2, 1.2, half_ / all_.long_ + 0.4);
+    let thick: f32 = 0.0018 + 0.0065 * pow(highOf_(e2, 35353u), 3.0);
+    let lit: f32 = 0.35 + 0.5 * abs(cos(way) * to.y - sin(way) * to.x);
+    crackIn_(at, runs, slant, Crack_(-half_, half_, deep, thick, all_.much, lit, k), px, o);
+    // Its forks leave it to one side or the other, shorter and shallower.
+    for (var f: u32 = 0u; f < all_.forks; f++) {
+      let e3: u32 = gMixed(vec3u(e2, f, all_.k + 13u));
+      let from_: f32 = half_ * (1.5 * highOf_(e3, 1u) - 0.75);
+      let long_: f32 = half_ * (0.16 + 0.34 * highOf_(e3, 22483u));
+      let its: vec2f = at - vec2f(from_, strays_(from_, half_, k, px));
+      let deep_: f32 = 0.4 * deep * highOf_(e3, 7919u);
+      if (length(its) > 1.1 * long_ + deep_ * slant + 0.05) {
         continue;
       }
+      let fork: mat2x2f = onSpun_(select(1.0, -1.0, highOf_(e3, 40503u) < 0.5) * (0.35 + 0.55 * highOf_(e3, 30011u)));
+      crackIn_(its * fork, runs * fork, slant, Crack_(0.0, long_, deep_, 0.55 * thick, 0.8 * all_.much, lit + 0.1, e3 % 65521u), px, o);
     }
-    for (var n: i32 = 0; n < 3; n++) {
-      let s1: f32 = a - ga * (b - a) / select(gb - ga, 1e-6, abs(gb - ga) < 1e-6);
-      let g1: f32 = v0 + hv * s1 - strays_(u0 + hu * s1, half_, e2);
-      if (g1 * ga > 0.0) {
-        a = s1;
-        ga = g1;
-      } else {
-        b = s1;
-        gb = g1;
-      }
-    }
-    let s: f32 = a - ga * (b - a) / select(gb - ga, 1e-6, abs(gb - ga) < 1e-6);
-    let d: f32 = s / slant;
-    let u: f32 = u0 + hu * s;
-    let t: f32 = min(abs(u) / half_, 1.0);
-    let most: f32 = deep * (0.25 + 0.75 * highOf_(e2, 60013u)) * sqrt(1.0 - t * t * t * t);
-    if (d >= most) {
-      continue;
-    }
-    // (Its face hangs in streaks, straight down, each as far as it goes; it gives back the more light the more it faces it.)
-    let streak: f32 = alongIt_(u / 0.028, own + 11u);
-    let broad: f32 = alongIt_(u / 0.16, own + 12u);
-    let end_: f32 = most * (0.45 + 0.55 * mix(broad, streak, 0.45));
-    let fine: f32 = mix(streak * streak, 0.33, smoothstep(0.006, 0.02, px));
-    let lit: f32 = 0.35 + 0.65 * abs(0.8 * cos(way) - 0.6 * sin(way));
-    let met: f32 = min(1.25 * pow(1.0 - smoothstep(0.0, end_, d), 0.8) * (0.16 + 0.84 * fine) * (0.5 + 0.5 * broad) * lit * (1.0 - smoothstep(0.65, 1.0, t)), 0.92);
-    (*o).white += met * exp(-0.8 * d);
-    (*o).sum += met;
-    (*o).left *= 1.0 - met;
   }
 }
 // A soft cloud, 0 to 1, its largest forms `wide` m; its mean where they are too small to see.
@@ -112,6 +208,23 @@ fn cloudIn_(p: vec2f, wide: f32, k: u32, px: f32) -> f32 {
     size *= 0.47;
   }
   return sum;
+}
+// The same, ragged: down to forms of 2 cm, as many of them as can be seen.
+fn fineIn_(p: vec2f, wide: f32, k: u32, px: f32) -> f32 {
+  var sum: f32 = 0.0;
+  var by: f32 = 0.448;
+  var left: f32 = 1.0;
+  var size: f32 = wide;
+  for (var i: u32 = 0u; i < 7u; i++) {
+    if (px > 0.5 * size) {
+      break;
+    }
+    sum += by * mix(onDrift_(onSpun_(0.4 + 2.2 * f32(i)) * p / size, k + i), 0.5, smoothstep(size / 6.0, size / 2.0, px));
+    left -= by;
+    by *= 0.56;
+    size *= 0.46;
+  }
+  return sum + 0.5 * left;
 }
 // Bubbles that hang at three depths, few and small, in crowds.
 fn bubblesIn_(p: vec2f, along: vec2f, px: f32) -> f32 {
@@ -130,30 +243,40 @@ fn bubblesIn_(p: vec2f, along: vec2f, px: f32) -> f32 {
   }
   return most;
 }
-// `rel`: from the eye to it.
-fn clearIce_(p: vec2f, rel: vec3f, px: f32) -> vec3f {
+// How the light goes down into it from there (`rel`: from the eye to it): the way it runs along the ground; how far along it for each metre down.
+// (As light bends going in, a little less than ice bends it: one sees further down.)
+fn wayIn_(rel: vec3f) -> vec3f {
   let way: vec3f = normalize(rel);
   let side: f32 = max(length(way.xz), 1e-3);
-  let h: vec2f = way.xz / side;
-  // (As light bends going in, a little less than ice bends it: one sees further down.)
   let under: f32 = side / 1.25;
-  let slant: f32 = max(under / sqrt(1.0 - under * under), 0.02);
-  let murk: f32 = cloudIn_(p + h * slant * 0.7, 3.0, 815u, px);
-  let cloud: f32 = cloudIn_(p + h * slant * 0.15, 0.9, 811u, px);
-  let middle: vec3f = vec3f(0.04, 0.38, 0.50);
-  let pale: vec3f = vec3f(0.30, 0.68, 0.77);
-  let white: vec3f = vec3f(0.88, 0.96, 0.98);
-  var c: vec3f = mix(vec3f(0.02, 0.15, 0.23), middle, smoothstep(0.3, 0.68, murk));
-  c = mix(c, mix(middle, pale, 0.4), 0.7 * smoothstep(0.5, 0.74, cloud));
+  return vec3f(way.xz / side, max(under / sqrt(1.0 - under * under), 0.02));
+}
+// `to`: the way to the sun along the ground.
+fn clearIce_(p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
+  let in_: vec3f = wayIn_(rel);
+  let h: vec2f = in_.xy;
+  let slant: f32 = in_.z;
+  let murk: f32 = cloudIn_(p + h * slant * 0.9, 3.4, 815u, px);
+  let cloud: f32 = cloudIn_(p + h * slant * 0.28, 1.1, 811u, px);
+  let white: vec3f = vec3f(0.93, 0.97, 0.98);
+  var c: vec3f = mix(vec3f(0.01, 0.13, 0.22), vec3f(0.03, 0.40, 0.52), smoothstep(0.32, 0.68, murk));
+  c = mix(c, vec3f(0.20, 0.62, 0.72), 0.65 * smoothstep(0.5, 0.72, cloud));
+  // (Seen aslant, through more of it: darker.)
+  c = mix(c, vec3f(0.01, 0.12, 0.21), 0.35 * smoothstep(1.25, 1.6, sqrt(1.0 + slant * slant)));
   // (From far off, their mean.)
-  let near: f32 = 1.0 - smoothstep(0.02, 0.06, px);
+  let near: f32 = 1.0 - smoothstep(0.015, 0.05, px);
   if (near > 0.0) {
-    c = mix(c, mix(pale, white, 0.4), near * bubblesIn_(p, h * slant, px));
-    var o: Into_ = Into_(0.0, 0.0, 0.0, 1.0);
-    cracksIn_(p, h, slant, 2.1, 2, 2.7, 831u, 2.2, px, &o);
-    cracksIn_(p, h, slant, 1.1, 1, 0.8, 841u, 0.35, px, &o);
-    c = mix(c, mix(pale, white, o.white / max(o.sum, 1e-4)), near * (1.0 - o.left));
+    // Cracks that begin deep in it, faint through the ice over them; then its bubbles; then those that come up to its top.
+    var under_: Into_ = Into_(0.0, vec3f(0.0), 0.0, 1.0);
+    cracksIn_(p + 1.1 * slant * h, h, slant, Cracks_(2.9, 1, 2.4, 1.1, true, 1.0, 0u, 881u), to, px + 0.02, &under_);
+    c = mix(c, mix(vec3f(0.10, 0.50, 0.62), under_.back / max(under_.sum, 1e-4), 0.35), 0.45 * near * (1.0 - under_.left));
+    c = mix(c, vec3f(0.20, 0.60, 0.70), 0.35 * near * under_.line);
+    c = mix(c, vec3f(0.55, 0.82, 0.88), near * bubblesIn_(p, h * slant, px));
+    var o: Into_ = Into_(0.0, vec3f(0.0), 0.0, 1.0);
+    cracksIn_(p, h, slant, Cracks_(1.75, 2, 2.9, 2.4, true, 1.0, 3u, 831u), to, px, &o);
+    cracksIn_(p, h, slant, Cracks_(0.8, 1, 0.7, 0.45, false, 0.4, 2u, 841u), to, px, &o);
+    c = mix(c, o.back / max(o.sum, 1e-4), near * (1.0 - o.left));
     c = mix(c, white, 0.85 * near * o.line);
   }
-  return mix(c, pale, 0.16 * (1.0 - near));
+  return mix(c, vec3f(0.30, 0.66, 0.76), 0.1 + 0.1 * (1.0 - near));
 }
