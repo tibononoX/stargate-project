@@ -40,13 +40,17 @@ fn iceWay_(p: vec2f, k: i32) -> vec2f {
   let a: f32 = 0.39269908 * f32(k);
   return vec2f(cos(a) * p.x + sin(a) * p.y, cos(a) * p.y - sin(a) * p.x);
 }
-// Crevasses across that way: one a cell of 34 by 110 m at most, whole within the four cells nearest, drawn out to nothing at both ends, bowed a little; how much
-// of a pixel one is.
-fn crevasses_(p: vec2f, k: i32, px: f32) -> f32 {
+// Crevasses across that way: one a cell of 34 by 110 m at most, whole within the four cells nearest, drawn out to nothing at both ends, bowed a little, their lips
+// broken; .x how much of a pixel one is, .y how far down one sees there, 0 at its lips to 1. `by`: how wide they open there, 0 to 1 (they close: never seen half through).
+fn crevasses_(p: vec2f, k: i32, by: f32, px: f32) -> vec2f {
+  var most: vec2f = vec2f(0.0);
+  if (by <= 0.02) {
+    return most;
+  }
   let g: vec2f = vec2f(34.0, 110.0);
   let r: vec2f = iceWay_(p, k);
   let at: vec2i = vec2i(floor(r / g - 0.5));
-  var most: f32 = 0.0;
+  let near: f32 = 1.0 - lost(px, 1.6);
   for (var i: i32 = 0; i < 4; i++) {
     let c: vec3i = vec3i(at + vec2i(i & 1, i >> 1u), k);
     if (lookHash_(c, 4731) > 0.8) {
@@ -54,13 +58,24 @@ fn crevasses_(p: vec2f, k: i32, px: f32) -> f32 {
     }
     let off: vec2f = r - (vec2f(c.xy) + vec2f(lookHash_(c, 4732), lookHash_(c, 4733))) * g;
     let far: f32 = off.y / (g.y * (0.18 + 0.32 * lookHash_(c, 4734)));
-    let w: f32 = (0.5 + 1.6 * pow(lookHash_(c, 4735), 2.0)) * (1.0 - far * far);
-    if (w <= 0.0) {
+    var w: f32 = by * (0.5 + 1.6 * pow(lookHash_(c, 4735), 2.0)) * (1.0 - far * far);
+    if (w <= 0.03) {
       continue;
     }
-    let from_: f32 = abs(off.x + (6.0 * lookHash_(c, 4736) - 3.0) * far * far + 1.5 * (same(vec2f(off.y / 9.0, f32(c.x)), 4737) - 0.5));
-    let e: f32 = 0.5 * px + 0.12 * w;
-    most = max(most, (1.0 - smoothstep(w - e, w + e, from_)) * min(1.0, 2.0 * w / max(px, 1e-3)));
+    let side: f32 = off.x + (6.0 * lookHash_(c, 4736) - 3.0) * far * far + 1.5 * (same(vec2f(off.y / 9.0, f32(c.x)), 4737) - 0.5);
+    let from_: f32 = abs(side);
+    if (near > 0.0) {
+      // (Each lip by itself: pieces of a stride broken off it, and of a hand.)
+      let lip: f32 = 2.0 * f32(c.x) + step(0.0, side);
+      w *= 1.0 + near * (1.1 * (same(vec2f(off.y / 1.6, lip), 4738) - 0.5) + 0.45 * (same(vec2f(off.y / 0.37, lip), 4739) - 0.5));
+    }
+    let e: f32 = 0.5 * px + 0.02 + 0.03 * w;
+    let cover: f32 = (1.0 - smoothstep(w - e, w + e, from_)) * min(1.0, 2.0 * w / max(px, 1e-3));
+    if (cover > most.x) {
+      // (A narrow one's walls meet sooner; seen whole in a pixel or two, its mean.)
+      let down: f32 = smoothstep(0.0, 0.75, 1.0 - from_ / max(w, 1e-3)) * smoothstep(0.05, 0.9, w);
+      most = vec2f(cover, mix(down, 0.45, smoothstep(0.3, 1.0, px / w)));
+    }
   }
   return most;
 }
@@ -82,7 +97,8 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   // (The two of sixteen ways nearest the one it falls: nothing turns with the ground's own slopes, which would bend it.)
   let turn: f32 = 2.5464791 * atan2(lean.y, lean.x) + 16.0;
   let k: i32 = i32(floor(turn));
-  let near: f32 = smoothstep(0.3, 0.7, fract(turn));
+  let between: f32 = fract(turn);
+  let near: f32 = smoothstep(0.3, 0.7, between);
   let told: bool = falls > 1e-3;
   // (Where its wind scours it, long soft patches: grit and grey ice through the packed snow, a little darker.)
   let swept: f32 = iceDry_ * smoothstep(-0.05, 0.2, 0.7 * wide + 0.6 * mid + 0.2 * small) * (1.0 - snowed);
@@ -119,6 +135,7 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     clear *= select(0.68, 1.0 - smoothstep(0.6, 0.76, abs(acrossIce_)), acrossIce_ < 1.5);
     ice = mix(mix(ice, ICE_CLEAR_, clear), ground, dusted * (1.0 - clear));
     var stones: f32 = 0.08;
+    var edge: f32 = 0.0;
     if (acrossIce_ < 1.5) {
       let ragged: f32 = 0.05 * iceNoise_(1, q, 4705, px) + 0.04 * fine;
       let x: f32 = acrossIce_ + ragged;
@@ -130,8 +147,11 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
       // (Its snout under what it carried; all of it in heaps, ice between them.)
       stones = max(stones, 0.85 * smoothstep(0.72, 0.98, bareIce_ + 0.5 * mid + 0.3 * small));
       stones *= mix(smoothstep(-0.34, 0.1, fine + 0.6 * crumbs), 0.75, lost(px, 6.0));
+      // (Along its very edge, all of it under what its valley's sides have shed on it, of their own colour.)
+      edge = smoothstep(0.93, 1.0, abs(acrossIce_) + ragged) * smoothstep(0.03, 0.3, bareIce_);
+      stones = max(stones, edge);
     }
-    ice = mix(ice, ground * (0.92 + 0.35 * fine), 0.85 * stones);
+    ice = mix(ice, mix(ground, stone, edge) * (0.92 + 0.35 * fine), mix(0.85, 1.0, edge) * stones);
     let gritty: f32 = max(smoothstep(0.1, 0.5, dusted), stones);
     clear *= 1.0 - stones;
     iceGrounds_ += open_ * vec3f((1.0 - clear) * (1.0 - gritty), clear, (1.0 - clear) * gritty);
@@ -141,8 +161,14 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   let sides: f32 = select(0.0, smoothstep(0.45, 0.8, abs(acrossIce_)), acrossIce_ < 1.5);
   let sets: f32 = smoothstep(0.05, 0.17, falls + 0.05 * sides) * smoothstep(-0.1, 0.1, iceNoise_(6, q, 4709, px) + 0.5 * wide);
   if (told && sets > 0.0 && px < 12.0) {
-    let split: f32 = max(crevasses_(p, k & 15, px) * (1.0 - near), crevasses_(p, (k + 1) & 15, px) * near);
-    c = mix(c, vec3f(0.10, 0.36, 0.47), split * sets * mix(0.4 * (1.0 - 0.6 * snowed), 0.85, open_) * (1.0 - smoothstep(6.0, 12.0, px)));
+    // (Between two ways, none: two sets would cross.)
+    let one: vec2f = crevasses_(p, k & 15, sets * (1.0 - smoothstep(0.35, 0.5, between)), px);
+    let other: vec2f = crevasses_(p, (k + 1) & 15, sets * smoothstep(0.5, 0.65, between), px);
+    let split: vec2f = select(one, other, other.x > one.x);
+    let into: f32 = split.x * mix(0.4 * (1.0 - 0.6 * snowed), 0.92, open_) * (1.0 - smoothstep(6.0, 12.0, px));
+    // (Its walls blue at its lips, dark where they go down; weathered ice, nothing seen into it.)
+    c = mix(c, mix(vec3f(0.20, 0.50, 0.60), vec3f(0.02, 0.12, 0.19), split.y), into);
+    iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), into);
   }
   return c;
 }
