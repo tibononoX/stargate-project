@@ -194,7 +194,7 @@ fn the_ground_kept_on_the_way_is_the_ground_painted_afresh() {
     assert!(mean < 0.2 && share < 0.02, "{mean} of 255, {share} over 3");
 }
 
-/// On foot over a world's land for a minute: always as high over the ground, never a jump.
+/// On foot over a world's land for a minute: always as high over the ground, never a jump; then the star map raised over him, and shut.
 #[test]
 fn one_walks_on_the_ground() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -215,6 +215,17 @@ fn one_walks_on_the_ground() {
     println!("{gone:.0} m gone, {:.1} cm up or down at most in a beat", 100.0 * most);
     // (A minute at a sprint, 6.2 m/s on the level, less what stops him on the way.)
     assert!((300.0..375.0).contains(&gone) && most < 0.15, "{gone} m, {most} m");
+    // (The star map raised on foot, and shut: it stopped the game, 2026-12-24, the ground asked for twice at once.)
+    f.walking.map = Some(ui::ground::FIRST_HIGH);
+    for _ in 0..120 {
+        f.go(&Hands::default(), 0.0, 1.0 / 60.0);
+    }
+    assert!(f.walking.map_eye.is_some_and(|(e, under, _)| e.at[1] > under + 100.0), "the map's view is over the ground");
+    f.walking.map = None;
+    for _ in 0..240 {
+        f.go(&Hands::default(), 0.0, 1.0 / 60.0);
+    }
+    assert!(f.walking.map_eye.is_none(), "shut, his own eyes again");
 }
 
 /// What is asked, kept beat by beat and played again from the same place, ends at the same place to the bit: a minute on foot among the rocks,

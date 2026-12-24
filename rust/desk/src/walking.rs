@@ -459,7 +459,9 @@ impl Walking {
         self.map_eye = up.then(|| {
             let [gx, gz] = chart.flat(world::sky::UP, r);
             let e = seen_from.map_or(e, |h| h.eye(e));
-            (e, bed(e.at[0], e.at[2]).max(under.borrow_mut().floor(chart.way([e.at[0], e.at[2]], r), squares).unwrap_or(f64::NEG_INFINITY)), [gx, bed(gx, gz) + 4.0, gz])
+            // (By itself: the ground lent here is given back before `bed` asks for it again.)
+            let floor = under.borrow_mut().floor(chart.way([e.at[0], e.at[2]], r), squares).unwrap_or(f64::NEG_INFINITY);
+            (e, bed(e.at[0], e.at[2]).max(floor), [gx, bed(gx, gz) + 4.0, gz])
         });
         self.own_eye = Some((e, [m.x, eyes, m.z]));
         self.drawn = Some(told(&seen_from.map_or(e, |h| h.eye(e)), &chart, r));
