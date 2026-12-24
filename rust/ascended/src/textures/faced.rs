@@ -23,17 +23,22 @@ pub struct Painted {
     pub letters: &'static [&'static str],
     rind: usize,
     beds: usize,
+    /// It breaks in lumps, round all over, with no flat face.
+    lumps: bool,
 }
-const fn painted_as(folder: &'static str, letters: &'static [&'static str], rind: usize, beds: usize) -> Painted {
-    Painted { folder, letters, rind, beds }
+const fn painted_as(folder: &'static str, letters: &'static [&'static str], (rind, beds): (usize, usize)) -> Painted {
+    Painted { folder, letters, rind, beds, lumps: false }
 }
-pub const ROCKS: [Painted; 6] = [
-    painted_as("granite", &["a", "b", "c"], 0, 0),
-    painted_as("basalt", &["a", "b", "c"], 3, 0),
-    painted_as("sandstone", &["a", "b"], 0, 1),
-    painted_as("limestone", &["a", "b"], 0, 2),
-    painted_as("slate", &["a", "b"], 0, 3),
-    painted_as("quartz", &["a", "b"], 0, 0),
+pub const ROCKS: [Painted; 9] = [
+    painted_as("granite", &["a", "b", "c"], (0, 0)),
+    painted_as("basalt", &["a", "b", "c"], (3, 0)),
+    painted_as("sandstone", &["a", "b"], (0, 1)),
+    painted_as("limestone", &["a", "b"], (0, 2)),
+    painted_as("slate", &["a", "b"], (0, 3)),
+    painted_as("quartz", &["a", "b"], (0, 0)),
+    Painted { lumps: true, ..painted_as("scoria", &["a", "b", "c"], (0, 0)) },
+    painted_as("gneiss", &["a", "b"], (0, 4)),
+    Painted { lumps: true, ..painted_as("conglomerate", &["a", "b"], (0, 0)) },
 ];
 /// How many pictures each paint has: freshly broken, worn.
 const EACH: usize = 2;
@@ -65,6 +70,8 @@ pub struct Faced {
     reading: Option<Asked<Result<Read, String>>>,
     asked: Vec<Alone>,
     programs: Vec<wgpu::RenderPipeline>,
+    /// What the stones wear now.
+    worn: Option<Want>,
     /// What is wrong with a file as it was last saved: the stones are shown as they last were.
     pub wrong: Option<String>,
 }
@@ -72,7 +79,7 @@ pub struct Faced {
 fn read(root: &Path, w: Want) -> Result<Read, String> {
     let rock = &ROCKS[w.rock];
     let (many, worn) = (rock.letters.len(), usize::from(w.worn));
-    let told = [("FACED_FIRST_", w.first), ("FACED_MANY_", many), ("FACED_WORN_", worn), ("FACED_LAYER_", LAYERS), ("FACED_RIND_", rock.rind), ("FACED_BEDS_", rock.beds)];
+    let told = [("FACED_FIRST_", w.first), ("FACED_MANY_", many), ("FACED_WORN_", worn), ("FACED_LAYER_", LAYERS), ("FACED_RIND_", rock.rind), ("FACED_BEDS_", rock.beds), ("FACED_LUMPS_", usize::from(rock.lumps))];
     let [corners, pixels] = Files::read(root)?.stones(&told.map(|(n, v)| (n, v as i32)))?;
     checked("the stones as proposed", &pixels)?;
     let paint = |letter: &&str| {
@@ -93,8 +100,9 @@ impl Faced {
             self.looked = None;
         }
     }
+    /// The stones do not wear yet what is asked (a file that is wrong, they never will).
     pub fn waits(&self) -> bool {
-        self.reading.is_some() || !self.asked.is_empty()
+        self.reading.is_some() || !self.asked.is_empty() || (self.wrong.is_none() && self.worn != self.want.as_ref().map(|w| w.1))
     }
     /// A lost card met: made again on the new one.
     pub fn again(&mut self) {
@@ -151,6 +159,7 @@ impl Faced {
         if self.programs.len() == ROCKS[want.rock].letters.len() {
             let to = painted(card, encoder, (scene, &ground, seed), &std::mem::take(&mut self.programs))?;
             scene.ground_lent(&card.device, Some(&to))?;
+            self.worn = Some(want);
         }
         Ok(())
     }
