@@ -16,7 +16,7 @@ const fn at(module: &'static str, words: &'static str, put: &'static str) -> Pla
     Place { module, words, until: None, put }
 }
 const NEAR: &str = "made/near_kept";
-const PLACES: [Place; 21] = [
+const PLACES: [Place; 22] = [
     at(NEAR, "//! uses: ", "//! uses: textures/told, "),
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
@@ -40,6 +40,8 @@ const PLACES: [Place; 21] = [
         "    c *= gT.x * (1.0 - 0.15 * gHollow * gDeep);\n",
         "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
     ),
+    // (How clear ice shines, as wet ground does.)
+    at(NEAR, "  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)", "  c += shineTold(look_, from_, landAmbient_ * sky, landDirect_ * open_);\n  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)"),
     at("made/ground", "//! uses: ", "//! uses: textures/told, "),
     at("made/ground", "  *wood = turf.y;\n", "  turf = turfTold(turf);\n  *wood = turf.y;\n"),
     // (The flat flecks strewn over bare ground: none on a proposition.)

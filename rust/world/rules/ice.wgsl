@@ -78,14 +78,14 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.25 * mid + 0.18 * small) * step(0.004, bareIce_) * (1.0 - snowed);
   if (open_ > 0.0) {
     let fine: f32 = iceNoise_(2, q, 4704, px);
-    var ice: vec3f = mix(vec3f(0.50, 0.62, 0.69), vec3f(0.74, 0.82, 0.86), smoothstep(-0.32, 0.32, 0.7 * mid + 0.7 * small + 0.45 * fine));
+    var ice: vec3f = mix(vec3f(0.42, 0.61, 0.70), vec3f(0.85, 0.90, 0.92), smoothstep(-0.36, 0.26, 0.7 * mid + 0.7 * small + 0.45 * fine));
     var dust: f32 = 0.5;
     if (told && px < 9.0) {
       dust = mix(iceDust_(p, k & 15, px), iceDust_(p, (k + 1) & 15, px), near);
     }
     // (Its dust is its land's own stone, ground small; the more the lower.)
     let ground: vec3f = mix(vec3f(0.42, 0.43, 0.43), stone * 0.8, 0.6);
-    ice = mix(ice, ground, 0.45 * smoothstep(0.35, 0.85, dust + 0.5 * wide) * (0.4 + 0.6 * bareIce_));
+    ice = mix(ice, ground, 0.6 * smoothstep(0.35, 0.85, dust + 0.5 * wide) * (0.4 + 0.6 * bareIce_));
     var stones: f32 = 0.08;
     if (acrossIce_ < 1.5) {
       let ragged: f32 = 0.05 * iceNoise_(1, q, 4705, px) + 0.04 * fine;
@@ -93,8 +93,8 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
       let e: f32 = max(0.012, px / 300.0);
       let one: f32 = abs(x + 0.3 - 0.6 * iceNoise_(7, q, 4706, px));
       let two: f32 = abs(x - 0.28 - 0.6 * iceNoise_(7, q, 4707, px));
-      stones = max(1.0 - smoothstep(0.035 - e, 0.035 + e, one), 0.8 * (1.0 - smoothstep(0.018 - e, 0.018 + e, two)));
-      stones = max(stones, smoothstep(0.8, 0.96, abs(acrossIce_) + 2.0 * ragged)) * smoothstep(0.03, 0.3, bareIce_);
+      stones = max(1.0 - smoothstep(0.06 - e, 0.06 + e, one), 0.8 * (1.0 - smoothstep(0.035 - e, 0.035 + e, two)));
+      stones = max(stones, smoothstep(0.74, 0.94, abs(acrossIce_) + 2.0 * ragged)) * smoothstep(0.03, 0.3, bareIce_);
       // (Its snout under what it carried; all of it in heaps, ice between them.)
       stones = max(stones, 0.85 * smoothstep(0.72, 0.98, bareIce_ + 0.5 * mid + 0.3 * small));
       stones *= mix(smoothstep(-0.34, 0.1, fine + 0.6 * iceNoise_(3, q, 4708, px)), 0.75, lost(px, 6.0));
@@ -107,7 +107,7 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   let sets: f32 = smoothstep(0.05, 0.17, falls + 0.05 * sides) * smoothstep(-0.1, 0.1, iceNoise_(6, q, 4709, px) + 0.5 * wide);
   if (told && sets > 0.0 && px < 12.0) {
     let split: f32 = max(crevasses_(p, k & 15, px) * (1.0 - near), crevasses_(p, (k + 1) & 15, px) * near);
-    c = mix(c, vec3f(0.23, 0.41, 0.52), split * sets * mix(0.4 * (1.0 - 0.6 * snowed), 0.85, open_) * (1.0 - smoothstep(6.0, 12.0, px)));
+    c = mix(c, vec3f(0.10, 0.36, 0.47), split * sets * mix(0.4 * (1.0 - 0.6 * snowed), 0.85, open_) * (1.0 - smoothstep(6.0, 12.0, px)));
   }
   return c;
 }

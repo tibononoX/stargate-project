@@ -1,4 +1,4 @@
-//! uses: bound, fromHigh, littered, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, soils, sums, textures/fallen, textures/laid_on, textures/scale, world
+//! uses: bound, fromHigh, littered, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, textures/clear, textures/fallen, textures/laid_on, textures/scale, world
 
 // The Texture Viewer's piece of ground (docs/ascended-editor-plan/09-the-texture-viewer.md): what the game's own near pass (made/near_kept) is told there in the
 // place of a world's land. It is that pass cut at a few places (ascended/src/textures/cut.rs), each going on to a rule of this file.
@@ -23,7 +23,7 @@ struct Told_ {
   // much deeper it lies over them, m.
   on: vec4f,
   // What fell on it: how much of it they were shed over, 0 to 1 (none: nothing fell); how many of them are fresh; needles, not leaves. Last: what is laid as
-  // snow is ice.
+  // snow is ice, its colours by which scale (ascended/src/textures/proposed.rs SCALES).
   fell: vec4f,
 }
 @group(3) @binding(120) var<uniform> pieceTold_: Told_;
@@ -202,8 +202,12 @@ fn strawTold_(cover: i32) -> vec3f {
 }
 fn scaledOne_(c: vec3f, t: f32, k: i32, p: vec2f, px: f32) -> vec3f {
   if (k == 0) { return sward_(c, soilC_, strawTold_(select(pieceTold_.covers.y, pieceTold_.covers.x, pieceTold_.kinds.x == 0)), t, p, px); }
-  if (k == 5 && pieceTold_.fell.w > 0.5) { return frozen_(c, t, p, px); }
+  if (k == 5 && pieceTold_.fell.w > 0.5) { return frozen_(c, t, p, px, i32(pieceTold_.fell.w + 0.5)); }
   return scaled_(stained_(c, stone_, p, px, k), stone_, t, k);
+}
+fn shineTold(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
+  if (iceShine_ <= 0.0) { return vec3f(0.0); }
+  return wetShine(iceShine_, normalize(mix(v_out, g_n, 0.35)), look, sun, ambient, direct);
 }
 // What lies on it, over its colour and its slopes there.
 fn laidTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {

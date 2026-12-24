@@ -130,7 +130,8 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     glacierTop_ = -30000.0;
   }
   glacierCold_ = glacierKeeps(summer, inside);
-  glacierBare_ = select(0.0, 1.0 - along, inside > 0.0);
+  // (Told as far as a cell outside too: worked out between the points of what draws it, the ice had a white rim there.)
+  glacierBare_ = select(0.0, 1.0 - along, inside > -1.0);
   return out;
 }
 
@@ -144,10 +145,14 @@ fn iceTold_(bare: f32, across: f32, salt: f32) -> vec4f {
 // seen; the warmth its map gives there as cold as the ice keeps it (some -8 °C of summer), so that its cover is ice near as far and nothing grows on it.
 fn glacierOn(h: f32) -> f32 {
   lastMap.y -= glacierCold_;
+  let told: vec4f = iceTold_(glacierBare_, glacierAcross_, lastWater.z);
   if (glacierTop_ <= h) {
+    if (glacierBare_ > 0.0 && lastWater.x < -5.0) {
+      lastWater = vec4f(told.x, lastWater.y, told.z, lastWater.w);
+    }
     return h;
   }
-  lastWater = iceTold_(glacierBare_, glacierAcross_, lastWater.z);
+  lastWater = told;
   lastRivers = vec3u(0u);
   return glacierTop_;
 }

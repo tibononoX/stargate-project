@@ -32,6 +32,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/shaders/leaf.wgsl`
 - `ascended/shaders/fallen.wgsl`
 - `ascended/shaders/frozen.wgsl`
+- `ascended/shaders/clear.wgsl`
 - `ascended/textures/earth/*`
 - `ascended/textures/rock/*`
 - `ascended/textures/sand/*`
@@ -68,7 +69,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 **The stone** (`stone.wgsl`; [by its stone](../../../docs/rust-plan/20-the-ground/11-by-its-stone.md)): a painting is told which of the six its world is made of (`Frame::u_paint_rock`, 0 and unread in the game) and whether things grow there (`u_paint_life`: no lichen on a lifeless world), and rock, scree, gravel and laid stones take from it how they break, how sharp, how flat, their crystals, bubbles, beds. The tab's "Its stone" is the world's own or any; another painted again.
 
-**Ice** ([its design](../../../docs/rust-plan/20-the-ground/15-ice.md)): a kind the game has not: it is painted in the snow's two layers (`Kind::paints`), and `Told_.fell.w` says that what is laid as snow is ice, for its colours (`scale.wgsl` `frozen_`). Its cracks and holes: `frozen.wgsl`.
+**Ice** ([its design](../../../docs/rust-plan/20-the-ground/15-ice.md)): a kind the game has not: it is painted in the snow's two layers (`Kind::paints`), and `Told_.fell.w` says that what is laid as snow is ice, by which of three scales it is coloured (`scale.wgsl` `frozen_`; a file asks by its line, `proposed.rs` `SCALES`): weathered, clear, dusty. Clear ice is seen into (`clear.wgsl`): the faces of its cracks and two depths of cloud, by the way one looks, each frame; it shines as wet ground does (`shineTold`). Its cracks and holes: `frozen.wgsl`.
 
 **What is laid on a kind** (`laid_on.wgsl`; the design: [the ground in layers](../../../docs/rust-plan/20-the-ground/10-in-layers.md)): a sheet of sixteen pieces, painted as a proposition is (`ascended/textures/on/`), each laid whole at a place, a turn, a size and a depth of its own, on three grids. Its middle is anywhere in its cell and it may cross the edge, so a place reads the four cells nearest it: pieces kept inside their cells stand in rows, and the grid is seen. The fallen leaves are laid the same way. It shows where it stands higher than the ground there, so ground lying deeper over them hides the small ones first. How it sits is the ground's, by kind: its colour washed over the piece's foot, its rise against it, the wind's tail on sand, a ring of thaw on snow. It takes the place of the small stones the game lays there.
 
