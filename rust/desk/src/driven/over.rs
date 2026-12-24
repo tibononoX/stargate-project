@@ -138,9 +138,9 @@ pub fn facing(f: &Flown, wide: u32) -> Facing {
     let up = if f.controls.looks.invert { 1.0 } else { -1.0 };
     Facing { way: way(f), each: [each, up * each].map(f64::to_degrees), by: None }
 }
-/// Where the eye looks, degrees to the right and up.
+/// Where the eye looks, degrees from the north round by the east, as the compass tells it (ticket 113: it was by the chart's own axes), and up.
 pub fn way(f: &Flown) -> [f64; 2] {
-    [-f.at.yaw, -f.at.pitch].map(f64::to_degrees)
+    [crate::whereabouts::heading(f, &f.at), -f.at.pitch.to_degrees()]
 }
 
 /// The eye put over a latitude and longitude, so high over its ground, flying, as `--at` puts it.

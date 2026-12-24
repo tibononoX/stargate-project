@@ -28,6 +28,7 @@ pub mod seated;
 pub mod ship;
 pub mod skyline;
 pub mod space;
+pub mod struck;
 pub mod torch;
 pub mod trip;
 pub mod views;

@@ -395,6 +395,7 @@ impl Flown {
         }
         self.landed();
         self.outside_told();
+        self.stops_told();
         let part = (&"the worlds beside, the trip", Instant::now());
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;
@@ -402,6 +403,7 @@ impl Flown {
         self.made_again(card, pool, scene)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
+        let kept = self.evened();
         let body = self.at;
         if let Some(eye) = self.eye_on_foot() {
             self.at = eye;
@@ -425,6 +427,7 @@ impl Flown {
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
+        self.put_back(kept);
         if let Some(squares) = self.made.squares() {
             let part = (&"the land asked for what is heard", Instant::now());
             let under = &self.over.under;

@@ -15,8 +15,8 @@ const AHEAD: f64 = 0.65;
 const REACH: f64 = 260.0;
 const MOST: usize = 320;
 /// How thick the gate's ring is, m; its DHD: how far it reaches round, how high, m.
-const THICK: f64 = 0.7;
-const DHD: [f64; 2] = [1.0, 1.4];
+pub(crate) const THICK: f64 = 0.7;
+pub(crate) const DHD: [f64; 2] = [1.0, 1.4];
 
 /// The things near, by share, and how far out the eye is.
 #[derive(Default)]
