@@ -9,6 +9,7 @@ use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
 use crate::parts::{ALL, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::read::turns::Mode;
+use crate::view::third::Told;
 use crate::view::{Row, Slot, View};
 
 /// What the button does, under the mouse.
@@ -23,7 +24,6 @@ fn takes(mode: Mode) -> &'static str {
     }
 }
 /// Its place, while two run or fewer.
-pub(super) const THIRD: &str = "A third, while the processor has room";
 /// The room left round the words of a turn's row, units.
 const PAD: f32 = 0.8;
 
@@ -127,9 +127,9 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
         slot(ui, one, s, v.idle);
         rest = lower(below, 0.8);
     }
-    if v.third {
+    if let Some(told) = v.third.told(&shown.live, now()) {
         let (one, below) = under(rest, 2.8);
-        slot(ui, one, None, if v.paused { v.idle } else { THIRD });
+        third(ui, one, &told);
         rest = lower(below, 0.8);
     }
     let from = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
@@ -154,6 +154,21 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
         // (Clear of where the page fades.)
         finished(ui, &v.done, r.bottom() - FADES * UNIT)
     })
+}
+
+/// The place of a third turn: its padlock, shut or open, and by what.
+pub(super) fn third(ui: &Ui, r: Rect, t: &Told) {
+    let p = ui.painter();
+    let (tone, words) = if t.open { (look::GREEN, look::TEXT) } else { (look::SECOND, look::SECOND) };
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(if t.open { look::GREEN } else { look::LINE }, if t.open { 0.7 } else { 0.4 })), StrokeKind::Inside);
+    let at = pos2(r.left() + (1.1 + jobs::SIZE) * UNIT, r.center().y);
+    jobs::padlock(p, at, 0.62 * UNIT, t.open, tone);
+    let left = r.left() + (1.1 + jobs::ROOM) * UNIT;
+    let name = laid(p, if t.open { "Third turn open:" } else { "Third turn locked:" }, look::strong(1.0), tone, r.width(), 1);
+    let (wide, high) = (name.size().x, name.size().y);
+    say(p, pos2(left, r.center().y - high / 2.0), name);
+    let more = laid(p, &t.words, look::read(1.0), words, r.right() - left - wide - 1.6 * UNIT, 1);
+    say(p, pos2(left + wide + 0.5 * UNIT, r.center().y - more.size().y / 2.0), more);
 }
 
 pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, idle: &str) {

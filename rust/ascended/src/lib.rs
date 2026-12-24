@@ -40,5 +40,7 @@ pub const HELP: &str = "ascended [told]: the Ascended Editor, the game's world i
   --open=<world>    that world opened in place once the first is shown, as the Worlds tab opens one (3000, 3000,2, ...)
   --shot=<file>     the window's picture written there (four bytes a pixel, its size told), some frames after the world is shown, then it shuts;
                     the state file read, never written
+  --hear=<file> \"Woods\" Dawn A \"30 s\"   no window: a cover heard as the order `sound` has it, a minute of it (or so long) written: its sound, its
+                    picture in time and by pitch, its figures, which are said too; today's and the proposition both, at one loudness
   --size=<w>x<h>    the window's first size, pixels
   --state=<file>    the state file read and written; ascended.json in rust/ if none";

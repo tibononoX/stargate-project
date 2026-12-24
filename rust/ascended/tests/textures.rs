@@ -80,13 +80,14 @@ impl Bench {
         })
     }
     fn viewed(&self, look: &Look, layers: Layers<'_>) -> Vec<u8> {
-        self.viewed_with(look, layers, None)
+        self.viewed_with(look, layers, [None, None])
     }
-    fn viewed_with(&self, look: &Look, layers: Layers<'_>, things: Option<&wgpu::TextureView>) -> Vec<u8> {
+    /// With a sheet of things laid on it, of leaves fallen on it.
+    fn viewed_with(&self, look: &Look, layers: Layers<'_>, laid: [Option<&wgpu::TextureView>; 2]) -> Vec<u8> {
         let t = self.target(F::Rgba8Unorm, 1);
         let mut encoder = self.card.device.create_command_encoder(&Default::default());
         let into = (&t.create_view(&Default::default()), SIZE);
-        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, [things, None]), into, &[layers]).unwrap();
+        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, laid), into, &[layers]).unwrap();
         self.card.queue.submit([encoder.finish()]);
         self.shot(&t)
     }
@@ -98,9 +99,9 @@ impl Bench {
         self.card.queue.write_buffer(&b, 0, bytes);
         b
     }
-    /// The stones' sheet, painted.
-    fn stones(&self) -> Proposed {
-        let mut p = thing(&self.root, "stones");
+    /// A sheet of what is laid on a ground, painted.
+    fn sheet(&self, file: &str) -> Proposed {
+        let mut p = thing(&self.root, file);
         let from = std::time::Instant::now();
         while p.layers().is_none() {
             let mut encoder = self.card.device.create_command_encoder(&Default::default());
@@ -109,7 +110,7 @@ impl Bench {
             self.card.queue.submit([encoder.finish()]);
             self.card.device.poll(wgpu::PollType::Poll).ok();
             assert!(p.wrong.is_none(), "{:?}", p.wrong);
-            assert!(from.elapsed().as_secs() < 60, "the stones are painted");
+            assert!(from.elapsed().as_secs() < 60, "{file} are painted");
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         p
@@ -251,12 +252,13 @@ fn it_is_the_games_own_ground() {
     }
     propositions(&mut b, &seen);
     laid_on(&b, &seen);
+    fallen_on(&b, &seen);
 }
 
 /// None laid on it, a ground is the game's; laid on it they are seen, on any kind; the deeper it lies over them the fewer, at last none.
 fn laid_on(b: &Bench, today: &[Vec<u8>]) {
-    let stones = b.stones();
-    let on = |kind: usize, much: [f64; 2], deep_in: f64| b.viewed_with(&Look { kind, on: Some(0), much, deep_in, ..Look::default() }, None, stones.layers().map(|l| l.0));
+    let stones = b.sheet("stones");
+    let on = |kind: usize, much: [f64; 2], deep_in: f64| b.viewed_with(&Look { kind, on: Some(0), much, deep_in, ..Look::default() }, None, [stones.layers().map(|l| l.0), None]);
     for kind in [1, 3, 5, 6] {
         assert_eq!(apart(&today[kind], &on(kind, [0.0; 2], 0.0)).1, 0, "{}: none laid", KINDS[kind].name);
         let under = on(kind, [0.6; 2], 0.3);
@@ -264,6 +266,22 @@ fn laid_on(b: &Bench, today: &[Vec<u8>]) {
         println!("{}: points the stones change, the ground 0, 1 and 3 cm deeper over them: {seen:?}", KINDS[kind].name);
         assert!(seen[0] > 2000 && seen[1] < seen[0] && 4 * seen[2] < seen[0], "{}: {seen:?}", KINDS[kind].name);
     }
+}
+
+/// Under no wood none lie; under one autumn's are many, spring's fewer, of another colour than winter's; needles are not leaves.
+fn fallen_on(b: &Bench, today: &[Vec<u8>]) {
+    let sheets = [b.sheet("leaves"), b.sheet("needles")];
+    let on = |fell: usize, season: usize, under: f64| {
+        let look = Look { kind: 1, fell: Some(fell), season: Some(season), under, ..Look::default() };
+        b.viewed_with(&look, None, [None, sheets[fell].layers().map(|l| l.0)])
+    };
+    assert_eq!(apart(&today[1], &on(0, 1, 0.0)).1, 0, "under no wood");
+    let [summer, autumn, winter, spring] = [0, 1, 2, 3].map(|s| on(0, s, 1.0));
+    let many = [&summer, &autumn, &winter, &spring].map(|p| apart(&today[1], p).1);
+    println!("points fallen leaves change, summer to spring: {many:?}");
+    assert!(many[1] > 3 * many[0] && many[1] > many[3] && many[3] > many[0], "{many:?}");
+    assert!(apart(&autumn, &winter).1 > 20_000, "winter's are brown");
+    assert!(apart(&autumn, &on(1, 1, 1.0)).1 > 20_000, "needles are not leaves");
 }
 
 /// One that paints what the game paints is the game's; another is not, its kind alone changed; one that is wrong says its line, what was painted kept.
@@ -277,7 +295,7 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
         let from = std::time::Instant::now();
         for k in 0.. {
             let mut encoder = b.card.device.create_command_encoder(&Default::default());
-            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed);
+            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed, 0);
             p.beat((&b.card, &b.pool, &b.root), &mut encoder, world, k == 0).unwrap();
             b.card.queue.submit([encoder.finish()]);
             b.card.device.poll(wgpu::PollType::Poll).ok();
@@ -314,7 +332,7 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
 fn what_stones_on_a_ground_cost() {
     const TIMES: u32 = 20;
     let Some(b) = Bench::new() else { return };
-    let (stones, size) = (b.stones(), [1920, 1080]);
+    let (stones, size) = (b.sheet("stones"), [1920, 1080]);
     let t = b.card.device.create_texture(&wgpu::TextureDescriptor {
         label: None,
         size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 },
@@ -333,7 +351,7 @@ fn what_stones_on_a_ground_cost() {
             let run = || {
                 let mut encoder = b.card.device.create_command_encoder(&Default::default());
                 for _ in 0..TIMES {
-                    b.ground.draw(&b.card, &mut encoder, (&b.view.scene, &b.view.flown.moment.frame), (&look, stones.layers().map(|l| l.0)), (&into, size), &[None]).unwrap();
+                    b.ground.draw(&b.card, &mut encoder, (&b.view.scene, &b.view.flown.moment.frame), (&look, [stones.layers().map(|l| l.0), None]), (&into, size), &[None]).unwrap();
                 }
                 let sent = encoder.finish();
                 let from = std::time::Instant::now();

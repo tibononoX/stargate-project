@@ -14,6 +14,7 @@ use world::worlds::Which;
 
 pub mod asked;
 pub mod cut;
+pub mod fallen;
 pub mod figures;
 pub mod kinds;
 pub mod laid;
@@ -37,8 +38,8 @@ pub const MOST: usize = 4;
 struct Drawn {
     look: Look,
     size: [u32; 2],
-    /// How often what is laid on it was painted.
-    on: u32,
+    /// How often what is laid on it was painted, and what fell on it.
+    on: [u32; 2],
     parts: Vec<(String, u32)>,
     ground: u32,
     numbers: u32,
@@ -52,8 +53,8 @@ pub struct Textures {
     ground: Ground,
     pub proposed: Vec<Proposed>,
     of: Option<usize>,
-    /// What is laid on it, which.
-    thing: Option<(usize, Proposed)>,
+    /// What is laid on it, which; what fell on it.
+    laid: [Option<(usize, Proposed)>; 2],
     /// Which are shown: today's; the propositions by their names, put out (new ones are shown).
     pub today: bool,
     pub out: Vec<String>,

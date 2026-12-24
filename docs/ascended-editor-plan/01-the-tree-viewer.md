@@ -113,7 +113,7 @@ In the gate room's look, one column, so it fits a narrow dock column as well as 
 | Its numbers | the 23, tries under B, each changed one amber with "Back to its own" |
 | The list | each tree: its names, its shape, its figures, its verdict and why; clicked, it is shown alone |
 
-Each row its "?" where its name is not enough; its keys hinted in its bottom right corner; its Helpbook page (part 02 §8). The seed: ‹ ›, "Another", and a lock ~.
+Each row its "?" where its name is not enough; its keys behind the "?" of the view's bottom right corner; its Helpbook page (part 02 §8). The seed: ‹ ›, "Another", and a lock ~.
 
 ## 8. Day one, later, never
 

@@ -1,5 +1,5 @@
 # What the Ascended Editor saved
 
 One file a thing, `<family>/<thing>.json`, written by the Ascended Editor alone, a thing's numbers by name (`{"tall": [0.3, 0.7], "stiff": 1.4}`),
-in git, never reset. The game builds them in (`desk/build.rs`) and lays them over its code's numbers as each world is made (`world::saved`,
+in git, never reset; `sounds/` and `wind-voices/` are the sound's own (`sound::own`), for the game's hearing. The game builds them in (`desk/build.rs`) and lays them over its code's numbers as each world is made (`world::saved`,
 `desk::saved`). Its page: [the Ascended Editor](../docs/systems/the-ascended-editor.md); docs/ascended-editor-plan/03-tabs.md §4.

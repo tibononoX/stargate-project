@@ -300,9 +300,11 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
             put(ui, SLOT, s.as_ref(), v.idle);
         }
-        if v.third {
-            put(ui, THIRD, None, if v.paused { v.idle } else { turns::THIRD });
-        }
+    }
+    if let Some(told) = v.third.told(&shown.live, now()) {
+        let (one, below) = under(rest, THIRD);
+        turns::third(ui, one, &told);
+        rest = under(below, 0.6).1;
     }
     let lines = (rest.height() / (ROW * UNIT) + 0.01) as usize;
     rows(ui, rest, |ui| {
