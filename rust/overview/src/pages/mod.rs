@@ -8,13 +8,15 @@ pub mod large;
 pub mod openers;
 mod past;
 mod plans;
-mod sessions;
+pub mod sessions;
 pub mod telemetry;
 mod together;
 mod tokens;
+mod ticket;
 mod trends;
 mod turns;
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use egui::{Align2, Key, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
@@ -72,6 +74,8 @@ pub enum Asked {
     Close,
     /// The Claude app, at its sessions that wait.
     Claude,
+    /// The same, at one session, by its name there.
+    Session(String),
     Open(What),
     /// One of those that wait, gone from here for good.
     Settle(String),
@@ -122,14 +126,19 @@ pub struct Shown {
     /// The plan opened, by its name (none, the first), and its phase.
     pub plan: Option<String>,
     pub phase: Option<usize>,
-    /// Which issues, by their menu's line; the one opened, what is being written to it.
+    /// Which issues, by their button; the words sought among them, what they are about (none, anything); the one opened, which the list is to go to.
     pub which: usize,
+    pub sought: String,
+    pub about: Option<String>,
     pub issue: Option<issues::Picked>,
+    pub reveal: bool,
     /// The one after it in the list: opened once it is closed.
     pub next: Option<issues::Picked>,
-    /// The last ticket to review said opened: it is said once.
-    pub seen: Option<String>,
+    /// The ticket new to the owner that is open: new until it is left, or its mark would go before it is understood.
+    pub reading: Option<String>,
+    /// What is being written to the one opened, and what was to others, not sent yet.
     pub reply: Draft,
+    pub replies: BTreeMap<u32, Draft>,
     /// A new ticket being written, and whose it is to be; none, whoever takes it.
     pub draft: Option<Draft>,
     pub whose: Option<Person>,
@@ -157,8 +166,8 @@ pub struct Shown {
     pub used: usize,
     pub at: f32,
     pub down: Option<f32>,
-    /// Where the sessions' cards are, while their page is shown.
-    pub laid: sessions::Laid,
+    /// The session picked, by its name in the Claude app.
+    pub session: Option<String>,
     /// The computer's last two minutes.
     pub live: Live,
     pub asked: Vec<Asked>,
@@ -194,17 +203,21 @@ Waits for you: questions left open, tickets to review, things to try, sessions s
 The gate: the sum of every plan left, or the plan you pinned on the page Plans. A chevron locks at each ninth of it that is done, by its hours, in the order of the show; the ninth once all of it is.\n\n\
 Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
         }
-        Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
-sorted again, those at work first, each time it is opened.",
+        Page::Sessions => {
+            "Every session of the Rust game, by the Claude app's own list, always in the same place, by name.\n\n\
+In amber: it asks you something, has a turn at the computer, or waits for one. A lamp: at work. Two bars: stopped with steps left. A tick: nothing left.\n\n\
+Today: over the line, the tokens it wrote each hour, the highest its busiest; under it, amber when it had the computer, faint while it waited, white where that failed.\n\n\
+Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
+        }
         Page::Turns => {
             "Two jobs run at once, a third while the processor has room for it (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
-Slow: 50 % of the processor at most, one game at a time, no timing. Normal: 75 %. Full: all of it. It holds what runs already too.\n\n\
+Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already too.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
 A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
-Estimated: by the time the session itself told, put right by how its last ones turned out. Two in three are within twice.\n\n\
+Estimated: by the time its session told, put right by how its last ones went. Two in three are within twice; past it, reckoned anew.\n\n\
 Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
 Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
-The computer is read every second while seen."
+The computer is read every second."
         }
         Page::Plans => {
             "Finishing the game is the sum of every plan left, in nine categories: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
@@ -215,8 +228,11 @@ category by itself. Bars and shares go by hours; a step nobody guessed counts as
 ring, how many commits. A green foot is a branch that came in.\n\nHanded over: its session left a note naming its last commit to the one that merges. A click opens one, another closes it."
         }
         Page::Issues => {
-            "The tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told to the session you choose, or to the one that looks after them; so is \
-what you say of it. Either of you can close it, and open it again.\n\nTo review: what no session could check itself, with why at its top. The number by the page's name: those you have not opened yet.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
+            "The tickets you and the sessions open. A new one is told to the session you choose, or to the one that looks after them; so is what you say of it. Either of you can close it, and open it again.\n\n\
+Yours to check: what no session could check itself, why at its top. The amber number by the page's name: those of them you have not read yet, each marked New in the list until you go on to another.\n\n\
+Always in the same order: the newest first, those closed by when they were. The search looks in their words, their numbers and all that was said.\n\n\
+The bar: the way of a ticket, green for what is done, amber for where it is. A session's name under it opens that session.\n\n\
+Words you leave unsent stay with their ticket. Its pictures, videos and logs are copied beside it, on this computer alone."
         }
         Page::Telemetry => {
             "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\nPlay alone counts: \
@@ -225,9 +241,11 @@ runs against its earlier ones, like for like, yours apart. Under 3 % is steady; 
 can hold those under it. All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
-            "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\nWritten: what the model wrote, its thinking with it. New to the \
-model: what it was sent for the first time. Read again: what was kept from the answer before, sent with each new one; much the most, and the lightest of the three.\n\nThe limits of your plan are not here: \
-the Claude app alone knows them.\n\nThe first time, all the records are read: some ten minutes with this window in view."
+            "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\n\
+At list prices: what it would cost by Anthropic's prices for programs. Your plan is not billed by them; they tell what weighs the most. The number of tokens stands beside each cost, or under it.\n\n\
+Written: what the model wrote, its thinking with it. New to the model: what it was sent for the first time. Read again: what was kept from before, sent with each new answer.\n\n\
+Conversation: how many tokens it held at an answer, the mean. A merged piece: what a session cost between two merges of its branch, three at least; to be held against its own earlier ones, under the mouse, not \
+another session's.\n\nThe limits of your plan are not here: the Claude app alone knows them. Read for the first time, the records take some ten minutes."
         }
     }
 }
@@ -240,9 +258,6 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
     let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
-    if shown.page != Page::Sessions {
-        shown.laid = sessions::Laid::default();
-    }
     // (Opened, it is at its top.)
     if shown.page != Page::Turns {
         (shown.at, shown.down) = (0.0, Some(0.0));
@@ -257,9 +272,10 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         return;
     }
     shown.pictures.none_large();
+    let read = shown.reading.take();
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
-        Page::Sessions => sessions::draw(ui, body, v, &mut shown.laid),
+        Page::Sessions => sessions::draw(ui, body, v, shown),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plans => plans::draw(ui, body, v, shown),
         Page::Branches => branches::draw(ui, body, v, shown),
@@ -267,11 +283,18 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         Page::Telemetry => telemetry::draw(ui, body, v, shown),
         Page::Tokens => tokens::draw(ui, body, v, shown),
     }
+    if let Some(name) = read.filter(|n| shown.reading.as_ref() != Some(n)) {
+        shown.asked.push(Asked::Settle(name));
+    }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
     let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);
     let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 8", "the pages", 0.85);
+    if shown.page == Page::Sessions {
+        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the sessions", 0.85);
+    }
     if shown.page == Page::Issues {
-        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
+        let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
+        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the tickets", 0.85);
     }
     if shown.page == Page::Turns && shown.at < 1.0 {
         look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to the statistics", 0.85);
@@ -349,11 +372,8 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         // (Over its corner, in the room between two names: none moves as it comes and goes.)
         if page == Page::Issues && v.counts.new > 0 {
             let n = v.counts.new;
-            let words = parts::laid(ui.painter(), &if n > 9 { "9+".into() } else { n.to_string() }, look::strong(0.8), look::GROUND, 3.0 * UNIT, 1);
-            let mark = Rect::from_center_size(pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), vec2(words.size().x + 0.5 * UNIT, 1.05 * UNIT));
-            ui.painter().rect_filled(mark, 0.0, look::AMBER);
-            parts::say(ui.painter(), mark.center() - words.size() / 2.0, words);
-            seen.on_hover_ui(|ui| parts::tip(ui, &format!("{n} to review not opened yet: no session could check {}", if n == 1 { "it" } else { "them" })));
+            parts::badge(ui.painter(), pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), &if n > 9 { "9+".into() } else { n.to_string() });
+            seen.on_hover_ui(|ui| parts::tip(ui, &issues::news(v)));
         }
         if on {
             ui.painter().rect_filled(
