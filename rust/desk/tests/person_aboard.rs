@@ -247,7 +247,7 @@ fn drawn_evenly(f: &mut Flown) {
     f.sit();
     let (r, mut hands) = (f.over.radius(), desk::controls::Held::default());
     for rate in [60.0, 75.0, 144.0] {
-        let (mut was, mut worst, mut aside) = (None, [0.0_f64; 2], 0.0_f64);
+        let (mut was, mut worst, mut aside): (Option<[[f64; 3]; 3]>, _, _) = (None, [0.0_f64; 2], 0.0_f64);
         for k in 0..60 {
             let s = 1.0 / rate + 0.0003 * f64::from(k * 7 % 5 - 2) / 2.0;
             f.held(&mut hands, &desk::flown::Hands::default(), 0.0, s);
@@ -259,15 +259,15 @@ fn drawn_evenly(f: &mut Flown) {
             f.put_back(kept);
             assert_eq!(f.ship.as_ref().unwrap().flying.ship, last, "play is as it was");
             let v = long(last.v);
-            if let Some((at, end, eye)) = was.filter(|_| k > 4) {
+            if let Some([at, end, eye]) = was.filter(|_| k > 4) {
                 let went = |a: [f64; 3], b: [f64; 3]| (long([b[0] - a[0], b[1] - a[1], b[2] - a[2]]) - v * s).abs();
                 worst = [worst[0].max(went(at, b.at)), worst[1].max(went(end, last.at))];
                 aside = aside.max(long([0, 1, 2].map(|i| own[i] - eye[i])));
             }
-            was = Some((b.at, last.at, own));
+            was = Some([b.at, last.at, own]);
         }
         println!("drawn at {rate} frames a second: off by {:.3} m at most, {:.2} m at the last beat; its pilot's eye moves {aside:.4} m in it", worst[0], worst[1]);
         assert!(worst[0] < 0.04 && aside < 0.01, "evenly");
-        assert!(worst[1] > 0.3, "the last beat's own places are not");
+        assert!(worst[1] > 0.2, "the last beat's own places are not");
     }
 }

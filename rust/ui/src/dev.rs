@@ -57,13 +57,16 @@ const BUTTONS: [(Do, &str); 10] = [
 /// Its width and its words' size.
 const WIDE: f32 = 21.0 * UNIT;
 const NAME: f32 = 6.5 * UNIT;
+/// How far down it may begin at the highest, in units.
+pub const HIGHEST: f32 = 6.0;
 
 /// The panel at the bottom left, small and see-through: its figures in groups as the game gives them (what one does decides which), then the worlds'
 /// clock's pace and hour, then its buttons, a row of small ones.
-/// Its left side at `left`. Gives where it is drawn.
-pub fn panel(ui: &mut Ui, left: f32, lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), asked: &mut Asked) -> Rect {
+/// Its left side at `left`, never higher than `most` units down (under the options' box that says what a setting does): its first lines alone if not all
+/// have room. Gives where it is drawn.
+pub fn panel(ui: &mut Ui, (left, most): (f32, f32), lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), asked: &mut Asked) -> Rect {
     let screen = ui.max_rect();
-    let room = Rect::from_min_max(pos2(left, screen.top() + 6.0 * UNIT), pos2(left + WIDE, screen.bottom() - 1.2 * UNIT));
+    let room = Rect::from_min_max(pos2(left, screen.top() + most * UNIT), pos2(left + WIDE, screen.bottom() - 1.2 * UNIT));
     let behind = ui.painter().add(egui::Shape::Noop);
     // (Laid out once to know its height, then where it ends at the bottom.)
     let id = egui::Id::NULL.with("dev high");
@@ -74,7 +77,9 @@ pub fn panel(ui: &mut Ui, left: f32, lines: &[DevLine], (pace, hour): (Option<Pa
     let held = ui.scope_builder(UiBuilder::new().max_rect(inner), |ui| {
         ui.spacing_mut().item_spacing.y = 0.1 * UNIT;
         ui.label(egui::RichText::new("DEV  ·  F3").font(look::titled(0.6)).color(SECOND));
-        for l in lines {
+        // (Its clock and its buttons have some 9 units under them, a line 1.05.)
+        let fit = if most > HIGHEST { ((room.height() / UNIT - 9.0) / 1.05).max(0.0) as usize } else { lines.len() };
+        for l in lines.iter().take(fit) {
             match l {
                 DevLine::Head(h) => {
                     ui.add_space(0.25 * UNIT);

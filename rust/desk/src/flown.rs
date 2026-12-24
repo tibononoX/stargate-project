@@ -395,6 +395,7 @@ impl Flown {
         }
         self.landed();
         self.outside_told();
+        self.stops_told();
         let part = (&"the worlds beside, the trip", Instant::now());
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;
