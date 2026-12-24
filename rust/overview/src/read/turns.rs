@@ -198,6 +198,8 @@ pub struct Turns {
     pub paused: Option<i64>,
     pub mode: Mode,
     pub favour: Favour,
+    /// What the sessions were last told of the plan's pace.
+    pub pace: Option<Pace>,
     /// Until when at most the timings wait for others to join them.
     pub gather: Option<i64>,
     /// The last of them, from the oldest.
@@ -417,6 +419,42 @@ pub const FIRST: &str = "first.json";
 fn put(dir: &Path) -> Vec<String> {
     std::fs::read_to_string(dir.join(FIRST)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).map_or(Vec::new(), |v| texts(&v, "ids"))
 }
+/// How freely the sessions are to use the plan (the owner, 2026-12-24: "sessions becomes more inclined to used tokens (use workers etc) when we're short of
+/// where we should be to hit the target, and slow down a bit when we're ahead"). Its words are scripts/workflowHook.mjs's, which tells them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Level {
+    Save,
+    #[default]
+    Usual,
+    More,
+}
+impl Level {
+    const WORDS: [(Level, &str); 3] = [(Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
+    pub fn word(self) -> &'static str {
+        Self::WORDS[self as usize].1
+    }
+}
+/// A level, since when, and the figures it comes from, percent: written while the overview is open, for the sessions' hook, which believes none that is old.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Pace {
+    pub level: Level,
+    pub since: i64,
+    pub at: i64,
+    /// Used; where it ends as things go; the goal; what the last 24 hours took, and what a day may take.
+    pub figures: [i64; 5],
+}
+impl Pace {
+    fn of(v: &Value) -> Option<Pace> {
+        let word = text(v, "level");
+        let level = Level::WORDS.iter().find(|w| w.1 == word)?.0;
+        Some(Pace { level, since: whole(v, "since")?, at: whole(v, "at")?, figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)) })
+    }
+}
+pub const PACE: &str = "pace.json";
+pub fn pace(dir: &Path, p: &Pace) -> std::io::Result<()> {
+    let [used, ends, goal, day, may] = p.figures;
+    std::fs::write(dir.join(PACE), serde_json::json!({ "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may }).to_string())
+}
 /// What waited this long is passed no more by those favoured: scripts/turn.mjs, `FAIR_MS`.
 pub const FAIR_MS: i64 = 20 * 60_000;
 /// The kinds of sessions the owner favours: that script knows them by their short names alone. None: no file.
@@ -470,6 +508,7 @@ impl Reading {
         }
         let first = put(dir);
         let told = std::fs::read_to_string(dir.join(FAVOUR)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
+        let pace = std::fs::read_to_string(dir.join(PACE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| Pace::of(&v));
         let favour = Favour { tags: texts(&told, "tags"), whos: texts(&told, "whos") };
         for t in &mut tickets {
             t.fav = favour.whos.contains(&t.who);
@@ -508,6 +547,6 @@ impl Reading {
         let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, paused, mode, favour, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns { running, next, paused, mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
     }
 }
