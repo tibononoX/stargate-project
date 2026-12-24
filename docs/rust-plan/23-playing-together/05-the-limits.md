@@ -56,7 +56,24 @@ allow, and the server keeps its own caps (section 5; TG6).
 - **It builds nothing**: GitHub builds the image and the server only downloads it [D: CLAUDE.md]. Unchanged.
 - **Traffic**: four players together two hours every day, some 3 GB a month; eight, 10 GB; sixteen all day and night, some 440 GB ([part 4](04-what-is-shared.md)'s sums). Whether the server's
   contract counts traffic is the owner's to say; nothing of it is written here.
-- **Its work**: passing bytes on and running the gates it already runs. It holds no land and works out no physics. A guess: under a hundredth of a processor for eight players.
+- **Its work**: passing bytes on and running the gates it already runs. It holds no land and works out no physics. **Measured** on 2026-12-24 by Doc - Research and plans, TG6's relay as planned
+  (`ws` 8, each player's latest move kept, one gathered message every 50 ms, moves of 40 bytes), as a program of its own:
+
+  | Players | Worlds | Of one core | Out, kB a second |
+  |---|---|---|---|
+  | 4 | 1 | 0.4 % | 8 |
+  | 8 | 1 | 1.1 % | 37 |
+  | 16 | 1 | 3.1 % | 156 |
+  | 32 | 1 | 2.7 % | 647 |
+  | 64 | 1 | 6.2 % | 2,622 |
+  | 64 | 8 | 4.3 % | 295 |
+  | 200 | 25 | 9.7 % | 921 |
+
+  Memory: 64 MB with nobody, 75 MB with 200, node's own part in it. Nobody's line was held back. **Its limits**: a desktop's processor (a Ryzen 7 5800X3D), the players on the same machine, no
+  secure line and no front door before it. Windows' timers gave 16 rounds a second for the 20 asked: a quarter is to be added to every figure. Runs of 4 s: the small figures are rough (32 came
+  out under 16). A small server's core is slower and a secure line adds to it: neither was measured. The test is a throwaway outside the repository; I did not read it.
+- **What it says**: the work is small, and it is the traffic that grows, as the square of those in one world: 64 in one world send out nine times what 64 in eight do. So the most in one
+  world's list is what keeps the server safe, more than the count of lines (TG6: 16 a world, 64 lines, proposed).
 - **A fault in it stops the site's own program**, the 2D game and the hub with it, since it would live in the same process. It does not stop the other site, which runs apart [M: as CapRover keeps its
   apps]. A program that spins could still starve it of the processor.
 - **So that a wrong build can never harm it**: the path is off unless a setting turns it on, and turned off without a build; so many connections, so many worlds' lists and so many bytes a second for
