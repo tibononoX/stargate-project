@@ -134,8 +134,8 @@ pub struct Shown {
     pub reveal: bool,
     /// The one after it in the list: opened once it is closed.
     pub next: Option<issues::Picked>,
-    /// The last ticket to review said opened: it is said once.
-    pub seen: Option<String>,
+    /// The ticket new to the owner that is open: new until it is left, or its mark would go before it is understood.
+    pub reading: Option<String>,
     /// What is being written to the one opened, and what was to others, not sent yet.
     pub reply: Draft,
     pub replies: BTreeMap<u32, Draft>,
@@ -229,7 +229,7 @@ ring, how many commits. A green foot is a branch that came in.\n\nHanded over: i
         }
         Page::Issues => {
             "The tickets you and the sessions open. A new one is told to the session you choose, or to the one that looks after them; so is what you say of it. Either of you can close it, and open it again.\n\n\
-Yours to check: what no session could check itself, why at its top. The number by the page's name: those you have not opened yet.\n\n\
+Yours to check: what no session could check itself, why at its top. The amber number by the page's name: those of them you have not read yet, each marked New in the list until you go on to another.\n\n\
 Always in the same order: the newest first, those closed by when they were. The search looks in their words, their numbers and all that was said.\n\n\
 The bar: the way of a ticket, green for what is done, amber for where it is. A session's name under it opens that session.\n\n\
 Words you leave unsent stay with their ticket. Its pictures, videos and logs are copied beside it, on this computer alone."
@@ -241,9 +241,11 @@ runs against its earlier ones, like for like, yours apart. Under 3 % is steady; 
 can hold those under it. All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
-            "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\nWritten: what the model wrote, its thinking with it. New to the \
-model: what it was sent for the first time. Read again: what was kept from the answer before, sent with each new one; much the most, and the lightest of the three.\n\nThe limits of your plan are not here: \
-the Claude app alone knows them.\n\nThe first time, all the records are read: some ten minutes with this window in view."
+            "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\n\
+At list prices: what it would cost by Anthropic's prices for programs. Your plan is not billed by them; they tell what weighs the most.\n\n\
+Written: what the model wrote, its thinking with it. New to the model: what it was sent for the first time. Read again: what was kept from before, sent with each new answer.\n\n\
+Conversation: how many tokens it held at an answer, the mean. A merged piece: what a session cost between two merges of its branch, three at least; to be held against its own earlier ones, under the mouse, not \
+another session's.\n\nThe limits of your plan are not here: the Claude app alone knows them. Read for the first time, the records take some ten minutes."
         }
     }
 }
@@ -270,6 +272,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         return;
     }
     shown.pictures.none_large();
+    let read = shown.reading.take();
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
         Page::Sessions => sessions::draw(ui, body, v, shown),
@@ -279,6 +282,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         Page::Issues => issues::draw(ui, body, v, shown),
         Page::Telemetry => telemetry::draw(ui, body, v, shown),
         Page::Tokens => tokens::draw(ui, body, v, shown),
+    }
+    if let Some(name) = read.filter(|n| shown.reading.as_ref() != Some(n)) {
+        shown.asked.push(Asked::Settle(name));
     }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
     let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);
@@ -366,11 +372,8 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         // (Over its corner, in the room between two names: none moves as it comes and goes.)
         if page == Page::Issues && v.counts.new > 0 {
             let n = v.counts.new;
-            let words = parts::laid(ui.painter(), &if n > 9 { "9+".into() } else { n.to_string() }, look::strong(0.8), look::GROUND, 3.0 * UNIT, 1);
-            let mark = Rect::from_center_size(pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), vec2(words.size().x + 0.5 * UNIT, 1.05 * UNIT));
-            ui.painter().rect_filled(mark, 0.0, look::AMBER);
-            parts::say(ui.painter(), mark.center() - words.size() / 2.0, words);
-            seen.on_hover_ui(|ui| parts::tip(ui, &format!("{n} to review not opened yet: no session could check {}", if n == 1 { "it" } else { "them" })));
+            parts::badge(ui.painter(), pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), &if n > 9 { "9+".into() } else { n.to_string() });
+            seen.on_hover_ui(|ui| parts::tip(ui, &issues::news(v)));
         }
         if on {
             ui.painter().rect_filled(

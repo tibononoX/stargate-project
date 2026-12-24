@@ -16,7 +16,7 @@ use crate::read::issues::State;
 use crate::read::record::At;
 use crate::read::told::{Plan, percent};
 use crate::view::runs::Span;
-use crate::view::tokens::count;
+use crate::view::tokens::money;
 use crate::view::trend::changes;
 use crate::view::{Card, Doing, Kind, Slot, View, Wait, plans};
 
@@ -255,7 +255,7 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     figures(
         ui.painter(),
         top,
-        [(count(all.written), "Written", look::WHITE), (count(all.new), "New to the model", look::WHITE), (count(all.again), "Read again", look::WHITE)],
+        [(money(u.cost.all()), "At list prices", look::WHITE), (money(u.cost.written), "Written", look::WHITE), (money(u.cost.new), "New", look::WHITE), (money(u.cost.again), "Read again", look::WHITE)],
     );
     rows(ui, rest, |ui| {
         if u.sessions.is_empty() {
@@ -263,7 +263,7 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
         for s in u.sessions.iter().take(MOST.min(room(rest))) {
             let (r, seen) = row(ui, "", "", &s.name, 9.0);
-            ui.painter().text(r.right_top(), Align2::RIGHT_TOP, format!("{} written", count(s.spent.written)), look::read(0.95), look::SECOND);
+            ui.painter().text(r.right_top(), Align2::RIGHT_TOP, money(s.cost.all()), look::read(0.95), look::SECOND);
             if seen.clicked() {
                 shown.page = Page::Tokens;
             }

@@ -76,6 +76,32 @@ fn its_way_says_who_took_it_where_since_it_was_last_opened() {
     assert_eq!(way(6), [by("Opened again", "Sea waves", At::Done), nobody("In hand"), nobody("Yours to check"), nobody("Fixed")]);
 }
 
+/// The number by the page's name is of tickets marked so in the list; the first of them is the one opened, and it stays new until it is left.
+#[test]
+fn a_ticket_is_new_until_the_owner_goes_on_to_another() {
+    let mut all = made();
+    all.issues.push(issue(7, "Lamp", "", vec![(NOW - HOUR, State::Review, "By eye")]));
+    all.told.away = vec![format!("seen7@{}", NOW - HOUR)];
+    let (ctx, v) = (egui::Context::default(), all.view(NOW));
+    ui::look::set(&ctx);
+    let marked: Vec<String> = list(&v, 0, "", None).into_iter().filter(|i| i.new).map(|i| i.n).collect();
+    assert_eq!((v.counts.new, marked), (1, vec!["3".to_string()]), "7 was read");
+    assert_eq!(overview::pages::issues::news(&v), "Yours to check, not read yet:\n\n3. Pad does not shake");
+    let mut shown = Shown { page: Page::Issues, ..Shown::default() };
+    let settled = |shown: &mut Shown| {
+        let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 720.0))), ..RawInput::default() };
+        let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
+        shown.asked.drain(..).filter(|a| matches!(a, overview::pages::Asked::Settle(_))).count()
+    };
+    assert_eq!((settled(&mut shown), settled(&mut shown), &shown.issue), (0, 0, &Some(Picked::Ticket(3))), "open, though 7 stands above it");
+    shown.issue = Some(Picked::Ticket(7));
+    assert_eq!((settled(&mut shown), settled(&mut shown)), (1, 0));
+    shown.issue = Some(Picked::Ticket(3));
+    settled(&mut shown);
+    shown.page = Page::Plans;
+    assert_eq!((settled(&mut shown), settled(&mut shown)), (1, 0), "or leaves the page");
+}
+
 /// The page as it is used: the first one opened, the arrows, a button of the lists, a ticket opened from another page.
 #[test]
 fn the_arrows_and_the_lists_open_tickets_and_one_from_another_page_is_found() {

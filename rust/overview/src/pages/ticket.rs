@@ -40,10 +40,7 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, v: &View, t: &Ticket, shown: &mut Shown
     let (path, place) = under(place, 4.4);
     way(ui, path, v, t, shown);
     let (top, below) = under(place, place.height() / UNIT - if shown.reply.files.is_empty() { 7.6 } else { 14.6 });
-    if let Some(name) = t.new.as_ref().filter(|n| shown.seen.as_ref() != Some(n)) {
-        shown.seen = Some(name.clone());
-        shown.asked.push(Asked::Settle(name.clone()));
-    }
+    shown.reading = t.new.clone();
     scrolled(ui, top, &format!("ticket {}", t.issue.n), |ui| {
         if !t.why.is_empty() {
             why(ui, &t.why);

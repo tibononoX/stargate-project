@@ -83,15 +83,69 @@ fn a_late_frame_is_told_by_the_part_that_made_it() {
     assert_eq!((deep.cause(), wide.cause()), ("the meadow", "the screen's picture"));
 }
 
-/// The tokens of a time by session and by model, those who wrote the most first; one deleted is told by the title it had, or among those gone.
+/// Each kind at its own price, by its model, as Anthropic lists them; one not listed is told as such.
+#[test]
+fn a_cost_is_told_at_list_prices() {
+    use overview::read::prices::cost;
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::tokens::money;
+    let of = |model: &str| Of { model: model.into(), ..Of::default() };
+    let million = Spent { hour: 1_000_000, five: 1_000_000, plain: 1_000_000, again: 1_000_000, written: 1_000_000, answers: 1 };
+    let told = |o: &Of| cost(o, &million).map(|c| [c.written, c.new, c.again].map(|d| (d * 1000.0).round() / 1000.0));
+    assert_eq!(told(&of("claude-opus-5-6")), Some([20.0, 17.0, 0.2]), "8 kept an hour, 5 kept five minutes, 4 not kept");
+    assert_eq!(told(&of("claude-fable-5-2[1m]")), Some([40.0, 34.0, 0.2]));
+    assert_eq!(told(&Of { fast: true, ..of("claude-opus-5-6") }), Some([40.0, 34.0, 0.4]));
+    assert_eq!(told(&of("claude-haiku-5-5-20261001")), Some([0.5, 0.425, 0.01]));
+    assert_eq!(told(&Of { large: true, ..of("claude-haiku-5-5") }), Some([2.5, 2.125, 0.05]), "sent more than 100,000 at once");
+    assert_eq!(told(&Of { large: true, ..of("claude-opus-5-6") }), Some([20.0, 17.0, 0.2]), "no other model goes by that");
+    assert_eq!((told(&of("claude-opus-5-7")), told(&Of { old: true, ..of("claude-opus-5-6") })), (None, None), "not taken for one like it");
+    assert_eq!([0.018, 14.3, 99.996, 312.4, 1240.0].map(money), ["$0.02", "$14.30", "$100", "$312", "$1,240"]);
+    let mut all = All::made();
+    for (model, answers) in [("claude-opus-5-6", 2), ("claude-new-9", 3)] {
+        all.tokens.by.insert(Of { hour: NOW - HOUR, who: "a".into(), ..of(model) }, Spent { answers, ..million });
+    }
+    let u = all.view(NOW).tokens;
+    assert_eq!((u.unpriced, u.cost), (3, cost(&of("claude-opus-5-6"), &million).expect("listed")));
+}
+
+/// What a session cost over the merges of its branch, three at least; beside it the same of as long a time before.
+#[test]
+fn a_merged_piece_is_held_against_the_session_s_own_earlier_ones() {
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::tokens::used;
+    let mut all = All::made();
+    let s = all.sessions[0].clone();
+    all.tokens.names.insert("x".into(), s.title.clone());
+    all.trunk.branches = vec![Branch { name: "claude/x".into(), tree: PathBuf::from(&s.trees[0]), ..Branch::default() }];
+    let merge = |hours: i64| (NOW - hours * HOUR, "claude/x".to_string());
+    let spend = |hours: i64, millions: i64| {
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: "x".into(), model: "claude-opus-5-6".into(), ..Of::default() };
+        (of, Spent { written: millions * 1_000_000, answers: 1, ..Spent::default() })
+    };
+    all.tokens.by.extend([spend(5, 3), spend(30, 6)]);
+    let told = |all: &All| {
+        let p = &used(&all.read(None), Span::Day, Clock::default(), NOW).sessions[0];
+        (p.name.clone(), p.piece, p.before)
+    };
+    all.trunk.merges = [2, 4, 6, 26, 28, 30, 60].map(merge).to_vec();
+    assert_eq!(told(&all), (s.title.clone(), Some(20.0), Some(40.0)));
+    all.trunk.merges = [2, 4, 6, 26, 28, 60].map(merge).to_vec();
+    assert_eq!(told(&all), (s.title.clone(), Some(20.0), None), "two tell nothing");
+    all.trunk.merges = [2, 4, 6, 26].map(merge).to_vec();
+    assert_eq!(told(&all).2, None, "nor a time whose merges are not all known");
+    all.trunk.merges = [2, 4].map(merge).to_vec();
+    assert_eq!(told(&all).1, None);
+}
+
+/// The tokens of a time by session and by model, those that cost the most first; one deleted is told by the title it had, or among those gone.
 #[test]
 fn tokens_are_told_by_the_hour_the_session_and_the_model() {
     use overview::read::tokens::{Of, Spent};
     use overview::view::tokens::count;
     let mut all = All::made();
     let mut add = |hours: i64, who: &str, model: &str, helper: bool, written: i64| {
-        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: who.into(), model: model.into(), helper };
-        all.tokens.by.insert(of, Spent { new: 10, again: 1000, written, answers: 2 });
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: who.into(), model: model.into(), helper, effort: "high".into(), ..Of::default() };
+        all.tokens.by.insert(of, Spent { hour: 10, again: 1000, written, answers: 2, ..Spent::default() });
     };
     add(0, "a", "claude-opus-5-6", false, 300);
     add(1, "a", "claude-haiku-5-5-20261001", true, 100);
@@ -99,10 +153,11 @@ fn tokens_are_told_by_the_hour_the_session_and_the_model() {
     add(24 * 30, "a", "claude-opus-5-6", false, 7);
     all.tokens.names.insert("a".into(), "Sea waves".into());
     let u = all.view(NOW).tokens;
-    let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers)).collect::<Vec<_>>();
-    assert_eq!(said(&u.sessions), ["Sessions deleted, or long idle 900 0", "Sea waves 400 100"]);
-    assert_eq!(said(&u.models), ["Opus 5.6 1200 0", "Haiku 5.5 100 100"]);
-    assert_eq!((u.all.again, u.all.answers, u.helpers, u.stretches.len()), (3000, 6, 100, 2));
+    let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers > 0.0)).collect::<Vec<_>>();
+    assert_eq!(said(&u.sessions), ["Sessions deleted, or long idle 900 false", "Sea waves 400 true"]);
+    assert_eq!(said(&u.models), ["Opus 5.6 1200 false", "Haiku 5.5 100 true"]);
+    assert_eq!((u.all.again, u.all.answers, u.unpriced, u.stretches.len()), (3000, 6, 0, 2));
+    assert_eq!((u.sessions[1].model.as_str(), u.sessions[1].spent.held()), ("Opus 5.6, high", 505), "the one that cost the most");
     assert_eq!([count(850), count(12_400), count(999_960), count(3_440_000), count(1_204_000_000)], ["850", "12.4 k", "1.0 M", "3.4 M", "1.20 billion"]);
 }
 

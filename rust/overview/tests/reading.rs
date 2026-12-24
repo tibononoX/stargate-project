@@ -732,8 +732,8 @@ fn an_answer_s_tokens_are_counted_once_and_kept() {
     let place = Place { records: f.0.join("records"), told: f.0.join("told"), ..Place::of(&repo) };
     std::fs::create_dir_all(&place.told).expect("a folder");
     let line = |id: &str, written: i64, helper: bool| {
-        let usage = json!({"input_tokens": 1, "cache_creation_input_tokens": 9, "cache_read_input_tokens": 50, "output_tokens": written});
-        json!({"type": "assistant", "timestamp": "2026-12-23T05:16:38.809Z", "isSidechain": helper, "message": {"id": id, "model": "claude-opus-5-6", "usage": usage}}).to_string() + "\n"
+        let usage = json!({"input_tokens": 1, "cache_creation_input_tokens": 9, "cache_creation": {"ephemeral_1h_input_tokens": 6}, "cache_read_input_tokens": 50, "output_tokens": written});
+        json!({"type": "assistant", "effort": "high", "timestamp": "2026-12-23T05:16:38.809Z", "isSidechain": helper, "message": {"id": id, "model": "claude-opus-5-6", "usage": usage}}).to_string() + "\n"
     };
     let one = format!("records/{project}/one.jsonl");
     let first = format!("{}{}{}", line("m1", 5, false), line("m1", 5, false), line("m2", 7, false));
@@ -743,13 +743,26 @@ fn an_answer_s_tokens_are_counted_once_and_kept() {
     f.write("records/another/three.jsonl", &line("m5", 1000, false));
     let sums = |t: &overview::read::tokens::Tokens| {
         let of = |helper: bool| t.by.iter().filter(|(o, _)| o.helper == helper).map(|(_, s)| s.written).sum::<i64>();
-        (of(false), of(true), t.by.values().map(|s| (s.new, s.again, s.answers)).fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2)))
+        (of(false), of(true), t.by.values().map(|s| (s.fresh(), s.again, s.answers)).fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2)))
     };
     let names = std::collections::BTreeMap::from([("one".to_string(), "Sea waves".to_string())]);
     let mut reading = Reading::default();
     assert_eq!(sums(reading.read(&place, &names, now)), (23, 100, (40, 200, 4)));
     f.write(&one, &(first + &line("m6", 2, false)));
     assert_eq!(sums(reading.read(&place, &names, now + 20 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
+    let of = |s: &overview::read::tokens::Spent| (s.hour, s.five, s.plain);
+    let by = &reading.read(&place, &names, now).by;
+    assert_eq!(by.values().map(of).fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2)), (30, 15, 5), "kept an hour, five minutes, not at all");
+    assert!(by.keys().all(|o| o.effort == "high" && !o.fast && !o.large && !o.old));
+    // Kept by the version before: made anew from the records; of a session that has none left, as it was, with no price.
+    let v1 = json!({"by": [[0, "one", "claude-opus-5-6", false, 900, 900, 900, 900], [0, "lost", "claude-opus-5-6", false, 8, 70, 6, 2]], "names": {"lost": "Old"}, "read": {}, "seen": ""});
+    let before = Place { told: f.0.join("before"), ..Place { records: place.records.clone(), ..Place::of(&repo) } };
+    f.write("before/tokens.json", &v1.to_string());
+    let mut anew = Reading::default();
+    let told = anew.read(&before, &names, now);
+    assert_eq!(sums(told), (31, 100, (58, 320, 7)));
+    let lost = told.by.iter().find(|(o, _)| o.who == "lost").expect("it stays");
+    assert_eq!((overview::read::prices::cost(lost.0, lost.1), told.names["lost"].as_str()), (None, "Old"));
     std::fs::remove_dir_all(&place.records).expect("gone");
     let mut again = Reading::default();
     let told = again.read(&place, &std::collections::BTreeMap::new(), now);

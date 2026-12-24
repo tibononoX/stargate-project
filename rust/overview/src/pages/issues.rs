@@ -8,7 +8,7 @@ use ui::look::{self, UNIT};
 
 use super::ticket::{self, adding, files, text, title, written};
 use super::{Asked, Page, Shown, Writing};
-use crate::parts::{clicked, columns, dropdown, heading, laid, none, say, scrolled, square, tone, under};
+use crate::parts::{badge, clicked, columns, dropdown, heading, laid, none, say, scrolled, square, tone, under};
 use crate::read::docs::{Bug, Mend};
 use crate::read::issues::{Draft, Kind, State, TICKETS};
 use crate::read::record::At;
@@ -39,6 +39,12 @@ pub struct Item {
     /// The owner has not opened it yet.
     pub new: bool,
     pub pictures: usize,
+}
+
+/// The tickets the number by the page's name stands for, in words.
+pub fn news(v: &View) -> String {
+    let all: Vec<String> = list(v, 0, "", None).into_iter().filter(|i| i.new).map(|i| format!("{}. {}", i.n, i.short)).collect();
+    format!("Yours to check, not read yet:\n\n{}", all.join("\n"))
 }
 
 /// The three lists, by their buttons.
@@ -156,9 +162,11 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let items = &lists[shown.which];
     let mut at = items.iter().position(|i| Some(&i.pick) == shown.issue.as_ref());
     if shown.issue.is_none() && !items.is_empty() {
-        // (The one shown first is opened as if it was picked: it stays, and what is dropped on the window goes to it.)
-        at = Some(0);
-        shown.issue = Some(items[0].pick.clone());
+        // (The first new to the owner, what the number by the page's name is about; it is opened as if it was picked: it stays, and what is dropped
+        // on the window goes to it.)
+        let first = items.iter().position(|i| i.new).unwrap_or(0);
+        at = Some(first);
+        (shown.issue, shown.reveal) = (Some(items[first].pick.clone()), true);
     }
     let mut to = std::mem::take(&mut shown.reveal);
     if shown.draft.is_none() && !shown.typing {
@@ -179,7 +187,13 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             if i.under != part || k == 0 {
                 part = &i.under;
                 ui.add_space(if k == 0 { 0.0 } else { 1.2 * UNIT });
-                look::heading(ui, &format!("{part}, {}", items.iter().filter(|o| o.under == part).count()));
+                let of = || items.iter().filter(|o| o.under == part);
+                let end = ui.cursor().min + vec2(ui.available_width() - 1.25 * UNIT, 0.7 * UNIT);
+                look::heading(ui, &format!("{part}, {}", of().count()));
+                let new = of().filter(|o| o.new).count();
+                if new > 0 {
+                    marked_new(ui.painter(), end, &format!("{new} new"));
+                }
                 ui.add_space(0.2 * UNIT);
             }
             let kept = matches!(i.pick, Picked::Ticket(n) if shown.replies.contains_key(&n));
@@ -233,6 +247,9 @@ fn lines(ui: &mut Ui, r: Rect, v: &View, many: &[usize; 3], shown: &mut Shown) {
             if !on {
                 let edge = PathShape::closed_line(look::cut_two(seen.rect.shrink(0.5), 0.4 * UNIT), PathStroke::new(1.0, look::faded(look::LINE, 0.6)));
                 ui.painter().add(edge);
+            }
+            if k == 0 && !on && v.counts.new > 0 {
+                badge(ui.painter(), seen.rect.right_top() + vec2(-0.15, -0.2) * UNIT, &v.counts.new.to_string());
             }
             if seen.clicked() {
                 shown.which = k;
@@ -358,6 +375,12 @@ fn picture(p: &Painter, c: Pos2, pen: Stroke) {
     p.add(Shape::line(vec![at(-0.5, 0.3), at(-0.12, -0.12), at(0.12, 0.1), at(0.28, -0.05), at(0.52, 0.22)], pen));
 }
 
+/// The mark of the page's name, its right end at `end`.
+fn marked_new(p: &Painter, end: Pos2, words: &str) {
+    let wide = laid(p, words, look::strong(0.8), look::GROUND, 8.0 * UNIT, 1).size().x + 0.5 * UNIT;
+    badge(p, end - vec2(wide / 2.0, 0.0), words);
+}
+
 /// A ticket of the list; `kept`, words of the owner's wait there, not sent.
 fn line(ui: &mut Ui, i: &Item, on: bool, kept: bool) -> Response {
     let wide = ui.available_width() - 0.6 * UNIT;
@@ -379,8 +402,10 @@ fn line(ui: &mut Ui, i: &Item, on: bool, kept: bool) -> Response {
     if let Some(b) = below {
         say(p, pos2(x, r.top() + down + 0.1 * UNIT), b);
     }
-    if i.new || kept {
-        p.text(r.right_top(), Align2::RIGHT_TOP, if kept { "Not sent" } else { "New" }, look::strong(0.95), look::AMBER);
+    if i.new {
+        marked_new(p, r.right_top() + vec2(0.0, 0.7 * UNIT), "New");
+    } else if kept {
+        p.text(r.right_top(), Align2::RIGHT_TOP, "Not sent", look::strong(0.95), look::AMBER);
     } else if i.pictures > 0 {
         picture(p, r.right_top() + vec2(-0.7, 0.7) * UNIT, Stroke::new(1.2, look::SECOND));
         if i.pictures > 1 {
