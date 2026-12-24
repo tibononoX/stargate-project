@@ -56,12 +56,15 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/textures/stones/limestone/*`
 - `ascended/textures/stones/slate/*`
 - `ascended/textures/stones/quartz/*`
+- `ascended/textures/stones/scoria/*`
+- `ascended/textures/stones/gneiss/*`
+- `ascended/textures/stones/conglomerate/*`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 
 **Door**: in the editor, Windows › Tools › Texture Viewer: its tab, and "Textures" over the View; by orders, `ground` and `grounds` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_textures`, `Views::ground`, `Views::grounds`; `ascended::textures::Textures`, `textures::look::Look`, `textures::kinds::KINDS`; `draw::alone` (`Alone`, `Painter`, `layout`, `bind`, `SHARED`) and `Scene::lent`, a way to draw by a scene's own numbers with a program no frame has.
 
-Door sum: `f1a3c0d8`
+Door sum: `6767fb34`
 
 ## In and out
 
