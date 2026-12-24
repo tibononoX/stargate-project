@@ -309,7 +309,7 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 - **A near planet with its far land prepared** (2026-12-24, the owner: "Yes, give it"; [the land baked for afar](../../../rust/docs/systems/the-land-baked-for-afar.md)): a planet drawn beside one's own world looks as from its
   own orbit, and costs half: world 3000 from its moon, 9,000 km off, 4.24 to 2.17 ms a frame at 1600x900, 9.26 to 4.67 at 2560x1440, for some 210 MB more of the card's memory; a moon without air has it only as one nears it. Flying over
   to it, both worlds keep what was prepared. On the same way two late frames mended, one there before: the first beat of a world drawn beside took its eye from a place not worked out yet (222 ms, its whole
-  far land looked through), and the world left had all its map's squares sent to the card again (60 ms): 36 ms at most now, on that test's flight.
+  far land looked through), and the world left had all its map's squares sent to the card again (60 ms): 47 ms at most now, on that test's flight.
 - **The far planet's colours** (2026-12-24): its covers' tones summed over those there are, not all 32 each time: 0.1 ms less from 12 km up and over wooded slopes. The picture the same to 1 of 255.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
