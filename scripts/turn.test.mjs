@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, GATHER_MS, PASSED_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
+import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
@@ -529,4 +529,79 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
     await pause(1500); // (Its helper ends with it.)
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
+});
+
+test('what the owner puts first by hand goes before all, the overview\'s merge and the timings too; a timing put first waits for no other', () => {
+  const all = [t('a', 'main', 1, { started: 1 }), t('b', 'plants', 2), t('c', 'load', 3, { timing: true }), t('m', 'merging', 4, { first: true }), t('d', 'sea', 5), t('e', 'land', 6)];
+  const go = (put, tickets = all) => tickets.map((o) => (put.includes(o.id) ? { ...o, put: put.indexOf(o.id) } : o)).map((o, _, l) => mayStart(l, o.id, 10) && o.id).filter(Boolean);
+  expect(go([])).toEqual(['m']);
+  expect(go(['e'])).toEqual(['e']);
+  expect(go(['e', 'd'], all.slice(1))).toEqual(['d', 'e']);
+  // (The timing: nothing more starts, then it goes alone, before the merge.)
+  expect(go(['c'])).toEqual([]);
+  expect(go(['c'], all.slice(1))).toEqual(['c']);
+  expect(go(['e', 'c'])).toEqual(['e']);
+  expect(go(['e', 'c'], all.slice(1))).toEqual(['e']);
+});
+
+test('what is put first is read from the file their overview writes, and a spoilt one holds nobody up', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'first-'));
+  try {
+    for (const id of ['x', 'y']) writeFileSync(path.join(at, `${id}.ticket`), JSON.stringify({ id, who: 'sea', pid: process.pid, asked: 1 }));
+    const puts = () => read(at, Date.now(), false).map((o) => o.put);
+    const favs = () => read(at, Date.now(), false).map((o) => !!o.fav);
+    expect(favs()).toEqual([false, false]);
+    writeFileSync(path.join(at, 'favour.json'), '{"tags":["World"],"whos":["sea"]}');
+    expect(favs()).toEqual([true, true]);
+    expect(puts()).toEqual([undefined, undefined]);
+    writeFileSync(path.join(at, 'first.json'), '{"ids":["gone","y"]}');
+    expect(puts()).toEqual([undefined, 1]);
+    writeFileSync(path.join(at, 'first.json'), '{"ids"');
+    expect(puts()).toEqual([undefined, undefined]);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('the sessions the owner favours go before the others that wait, but not before one that has waited long, nor a merge of the overview', () => {
+  const fav = { fav: true };
+  const all = [t('a', 'main', 1, { started: 1 }), t('b', 'plants', 2), t('c', 'hud', 3, fav)];
+  const go = (tickets, now = 10) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, now));
+  expect(go(all)).toEqual(['c']);
+  expect(go(all, 2 + FAIR_MS)).toEqual(['b']);
+  expect(go([...all, t('m', 'merging', 4, { first: true })])).toEqual(['m']);
+  expect(go([...all, t('p', 'sea', 5, { put: 0 })])).toEqual(['p']);
+  // (Of the timings that wait, theirs first; they hold nobody back sooner for it.)
+  const timing = { timing: true };
+  expect(go([t('b', 'plants', 2, timing), t('c', 'hud', 3, { ...timing, ...fav })])).toEqual(['c']);
+  expect(go([all[0], t('c', 'hud', 3, { ...timing, ...fav }), t('d', 'sea', 4)])).toEqual(['d']);
+});
+
+test('what hangs in a turn is stopped, all of it, and its session told why; what works on is left alone', async () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'hung-'));
+  const script = new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, '');
+  const runs = (who, code) =>
+    new Promise((done) => {
+      const child = spawn(process.execPath, [script, `--who=${who}`, '--for=a trial, one minute', '--', process.execPath, '-e', code], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_STILL: '4000' } });
+      let said = '';
+      for (const out of [child.stdout, child.stderr]) out.on('data', (d) => (said += d));
+      child.on('exit', (c) => done([c, said]));
+    });
+  try {
+    // (The one that hangs is the child of a child, as a test's program is.)
+    const still = `require('node:child_process').spawnSync(process.execPath,['-e','console.log("inner "+process.pid);setInterval(()=>{},1e6)'],{stdio:'inherit'})`;
+    const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<100);if(Date.now()-t<9000)setTimeout(f,400)};f()`;
+    const [hung, worked] = await Promise.all([runs('sea', still), runs('land', works)]);
+    expect(hung[0]).toBe(124);
+    expect(hung[1]).toContain('STOPPED: it hung');
+    expect(() => process.kill(Number(/inner (\d+)/.exec(hung[1])[1]), 0)).toThrow();
+    expect([worked[0], worked[1].includes('STOPPED')]).toEqual([0, false]);
+    expect(readdirSync(at).filter((f) => f.endsWith('.stopped'))).toEqual([]);
+  } finally {
+    rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+}, 40_000);
+
+test('a turn goes on for four times what its session told, fifteen minutes at least', () => {
+  expect(['two minutes', 'some ten minutes', 'the land'].map((w) => longest(w) / 60_000)).toEqual([15, 40, 30]);
 });

@@ -229,16 +229,14 @@ impl Flown {
         if let (Some(ship), Some(to)) = (&mut self.ship, to)
             && ship.over_to(to, axes, &mut self.over, squares, held)
         {
-            let (chart, r) = (&self.over.under.chart, self.over.radius());
-            self.at = ship.eye(chart, r, [0.0; 2]);
-            if aboard {
-                self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), 0.0);
-                self.at = self.walking.carried(&looked, (chart, r)).filter(|_| !self.seated).unwrap_or(self.at);
-            }
+            self.at = ship.eye(&self.over.under.chart, self.over.radius(), [0.0; 2]);
             // (The worlds near as they are from here: those drawn beside before are drawn so from this frame on, none turned to its ball at
             // the switch.)
             ship.told_again(&self.over);
             self.near_now(size);
+            if aboard {
+                self.kept_aboard(&looked);
+            }
         }
         self.others.gone += 1;
         println!("over to {:?}", self.over.place().mapped.facts.which.body);

@@ -28,15 +28,23 @@ pub struct Proposed {
     kind: usize,
     file: PathBuf,
     seen: Option<SystemTime>,
-    reading: Option<Asked<Result<[String; 2], String>>>,
+    reading: Option<Asked<Result<([String; 2], bool), String>>>,
     asked: Option<Alone>,
     program: Option<wgpu::RenderPipeline>,
     painted: Option<Painted>,
+    /// The stone it was painted of (`kinds::STONES`), on a world where things grow or not: painted again of another.
+    of: Option<(usize, bool)>,
+    /// It is no kind but a sheet of what is laid on one.
+    things: bool,
+    /// Its colours are read by a scale of its tone (`ascended/shaders/scale.wgsl`), as its file asks by a line of `SCALED`.
+    scaled: bool,
     /// What is wrong with its file as it was last saved: it is shown as it last was.
     pub wrong: Option<String>,
     /// How often it was painted: what shows it is drawn again.
     pub times: u32,
 }
+/// What a file says for its colours to be read by a scale of its tone: hollows darker and warmer, tops paler, its stones the colour of the world's stone.
+const SCALED: &str = "// Its colours by the scale.";
 /// Its layers, the others the game's; their means, its own two read back once they are there.
 struct Painted {
     texture: wgpu::Texture,
@@ -57,18 +65,23 @@ pub fn of(root: &Path, kind: usize) -> Vec<Proposed> {
     files.sort();
     files.into_iter().map(|f| Proposed::at(kind, f)).collect()
 }
+/// What is laid on a kind (`kinds::THINGS`, `fallen::FALLEN`: its file): painted as one is, in the place of the first kind's two layers, where it is read.
+pub fn thing(root: &Path, file: &str) -> Proposed {
+    Proposed { things: true, ..Proposed::at(0, root.join("ascended/textures/on").join(file).with_extension("wgsl")) }
+}
 
-fn read(root: &Path, file: &Path) -> Result<[String; 2], String> {
+fn read(root: &Path, file: &Path, things: bool) -> Result<([String; 2], bool), String> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let [corners, pixels, _] = Files::read(root)?.paint(Some(&text))?;
+    let files = Files::read(root)?;
+    let [corners, pixels, _] = if things { files.paint_things(&text)? } else { files.paint(Some(&text))? };
     checked("a proposition", &pixels)?;
-    Ok([corners.text, pixels.text])
+    Ok(([corners.text, pixels.text], text.lines().any(|l| l.trim() == SCALED)))
 }
 
 impl Proposed {
     pub fn at(kind: usize, file: PathBuf) -> Proposed {
         let name = file.file_stem().map(|n| n.to_string_lossy().to_uppercase()).unwrap_or_default();
-        Proposed { name, kind, file, seen: None, reading: None, asked: None, program: None, painted: None, wrong: None, times: 0 }
+        Proposed { name, kind, file, seen: None, reading: None, asked: None, program: None, painted: None, of: None, things: false, scaled: false, wrong: None, times: 0 }
     }
     pub fn file(&self) -> &Path {
         &self.file
@@ -78,27 +91,27 @@ impl Proposed {
     }
     /// Its layers, once their means are known.
     pub fn layers(&self) -> Layers<'_> {
-        self.painted.as_ref().filter(|p| p.back.is_none()).map(|p| (&p.view, p.means))
+        self.painted.as_ref().filter(|p| p.back.is_none()).map(|p| (&p.view, p.means, self.scaled))
     }
 
     pub fn texture(&self) -> Option<&wgpu::Texture> {
         self.painted.as_ref().map(|p| &p.texture)
     }
 
-    /// Its file looked at, read again if it was saved (`all`: whatever it was made of was); what came of it painted. `seed`: its world's.
-    pub fn beat(&mut self, (card, pool, root): (&Card, &Pool, &Path), encoder: &mut wgpu::CommandEncoder, (scene, world, seed): (&Scene, &Frame, u32), all: bool) -> Result<(), String> {
+    /// Its file looked at, read again if it was saved (`all`: whatever it was made of was); what came of it painted. `seed`: its world's; `of`: its stone, and whether things grow there.
+    pub fn beat(&mut self, (card, pool, root): (&Card, &Pool, &Path), encoder: &mut wgpu::CommandEncoder, (scene, world, seed, of): (&Scene, &Frame, u32, (usize, bool)), all: bool) -> Result<(), String> {
         let saved = std::fs::metadata(&self.file).and_then(|m| m.modified()).ok();
         if all || saved != self.seen {
             self.seen = saved;
-            let (root, file) = (root.to_path_buf(), self.file.clone());
-            self.reading = Some(pool.ask(Need::UnderTheFeet, move |_| read(&root, &file)));
+            let (root, file, things) = (root.to_path_buf(), self.file.clone(), self.things);
+            self.reading = Some(pool.ask(Need::UnderTheFeet, move |_| read(&root, &file, things)));
         }
         match self.reading.as_mut().map(Asked::take) {
             None | Some(State::Waiting) => {}
             Some(State::Failed) => self.reading = None,
             Some(State::Done(Err(e))) => (self.reading, self.wrong) = (None, Some(at_its_line(e))),
-            Some(State::Done(Ok([corners, pixels]))) => {
-                self.reading = None;
+            Some(State::Done(Ok(([corners, pixels], scaled)))) => {
+                (self.reading, self.scaled) = (None, scaled);
                 let p = Painter { name: "a proposition", corners: &corners, pixels: &pixels, own: Arc::from([]) };
                 let none = layout(&card.device, "nothing", &[]);
                 self.asked = Some(Alone::asked(&card.device, pool, &scene.trust, (&scene.programs.shared, &none), p));
@@ -108,12 +121,13 @@ impl Proposed {
             None | Some(State::Waiting) => {}
             Some(State::Failed) => (self.asked, self.wrong) = (None, Some("its compiler gave up".into())),
             Some(State::Done(Err(e))) => (self.asked, self.wrong) = (None, Some(at_its_line(e))),
-            Some(State::Done(Ok(p))) => (self.asked, self.program, self.wrong) = (None, Some(p), None),
+            Some(State::Done(Ok(p))) => (self.asked, self.program, self.of, self.wrong) = (None, Some(p), None, None),
         }
         // (What an earlier frame copied is asked for before this one copies anew.)
         self.back();
-        if let Some(program) = self.program.take() {
-            self.painted = Some(paint(card, encoder, (scene, world, seed), &program, self.kind)?);
+        if let Some(program) = self.program.as_ref().filter(|_| self.of != Some(of)) {
+            self.painted = Some(paint(card, encoder, (scene, world, seed), program, (self.kind, of))?);
+            self.of = Some(of);
         }
         Ok(())
     }
@@ -141,7 +155,7 @@ impl Proposed {
 }
 
 /// The game's layers copied, this kind's two painted over by its own program, their half sizes by the game's.
-fn paint(card: &Card, encoder: &mut wgpu::CommandEncoder, (scene, world, seed): (&Scene, &Frame, u32), program: &wgpu::RenderPipeline, kind: usize) -> Result<Painted, String> {
+fn paint(card: &Card, encoder: &mut wgpu::CommandEncoder, (scene, world, seed): (&Scene, &Frame, u32), program: &wgpu::RenderPipeline, (kind, (stone, grows)): (usize, (usize, bool))) -> Result<Painted, String> {
     use wgpu::{BufferUsages as B, TextureUsages as U, TextureViewDimension as D};
     let from = scene.painted().ok_or("its world's ground is not painted yet")?;
     let Some(Made::Draws(halve)) = scene.programs.get("halve", None) else { return Err("the game's half sizes are not made yet".into()) };
@@ -168,7 +182,8 @@ fn paint(card: &Card, encoder: &mut wgpu::CommandEncoder, (scene, world, seed): 
     for v in 0..2u32 {
         let layer = 2 * kind as u32 + v;
         let mut frame = Box::new(Frame::zeroed());
-        (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant) = (seed, kind as i32, v as i32);
+        (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant, frame.u_paint_rock) = (seed, kind as i32, v as i32, stone as i32);
+        frame.u_paint_life = f32::from(u8::from(grows));
         let told = buffer(size_of::<Frame>() as u64, B::UNIFORM | B::COPY_DST);
         card.queue.write_buffer(&told, 0, bytemuck::bytes_of(&*frame));
         let shared: Vec<wgpu::BindGroup> = scene
