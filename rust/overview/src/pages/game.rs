@@ -6,10 +6,10 @@ use ui::look::{self, UNIT};
 use super::{Shown, ticket};
 use crate::parts::{Shape, clicked, columns, heading, laid, none, row, say, scrolled, tip, under};
 use crate::read::git::Kind;
-use crate::view::{Area, Knot, Row, Stand, Stem, Tree, View};
+use crate::view::{Area, Knot, Row, Stand, Stem, Tree, View, first_large};
 
 /// How high the way in is, units; how far apart its places are.
-const WAY: f32 = 18.5;
+const WAY: f32 = 16.9;
 const APART: f32 = 2.8;
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
@@ -136,9 +136,9 @@ fn areas(ui: &mut Ui, r: Rect, all: &[Area]) {
         scrolled(ui, place, "areas", |ui| none(ui, "Its page, docs/IN_THE_GAME.md, is not on the game's branch yet."));
         return;
     }
-    const GAP: f32 = 1.4;
-    // (A row of them as high as its fullest needs, in lines: its name's, what is being built, its features'.)
-    let lines = |a: &Area| 2.2 + f32::from(u8::from(!a.building.is_empty())) + a.features.len().div_ceil(2) as f32;
+    const GAP: f32 = 0.9;
+    // (A row of them as high as its fullest needs, in lines: its name's, its features', what is being built, what comes.)
+    let lines = |a: &Area| 1.9 + (a.features.len() + usize::from(!a.now.is_empty()) + usize::from(!a.later.is_empty())) as f32;
     let needs: Vec<f32> = all.chunks(3).map(|row| row.iter().map(lines).fold(0.0, f32::max)).collect();
     let room = r.height() - (needs.len() as f32 - 1.0) * GAP * UNIT;
     let wide = columns(r, [1.0; 3], GAP);
@@ -151,38 +151,36 @@ fn areas(ui: &mut Ui, r: Rect, all: &[Area]) {
         top += high + GAP * UNIT;
     }
 }
+/// What one can do or see there, a line each; under it what is being built, then what comes later.
 fn area(ui: &mut Ui, r: Rect, a: &Area) {
+    const LINE: f32 = 1.3;
     let p = ui.painter();
     p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.6));
     p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(look::LINE, 0.5)), StrokeKind::Inside);
-    let inside = Rect::from_min_max(r.min + vec2(1.2, 0.8) * UNIT, r.max - vec2(0.6, 0.6) * UNIT);
-    let many = p.text(pos2(inside.right() - 0.6 * UNIT, inside.top()), Align2::RIGHT_TOP, a.features.len(), look::strong(1.1), look::SECOND);
-    let name = say(p, inside.min, laid(p, &a.name, look::strong(1.15), look::HEADING, many.left() - inside.left() - UNIT, 1));
-    let mut top = inside.top() + name + 0.35 * UNIT;
-    if !a.building.is_empty() {
-        let mut plans: Vec<&str> = a.building.iter().map(|b| b.0.as_str()).collect();
-        plans.dedup();
-        let words = laid(p, &format!("Being built: {}", plans.join(", ")), look::read(0.95), look::AMBER, inside.width() - 0.6 * UNIT, 1);
-        let at = Rect::from_min_size(pos2(inside.left(), top), vec2(inside.width(), words.size().y));
-        top += say(p, at.min, words) + 0.25 * UNIT;
-        let whole = a.building.iter().map(|(plan, phase)| format!("{plan}: {phase}")).collect::<Vec<_>>().join("\n");
-        ui.interact(at, ui.scope_id().with((&a.name, "building")), Sense::hover()).on_hover_ui(|ui| tip(ui, &whole));
-    }
-    scrolled(ui, Rect::from_min_max(pos2(inside.left(), top), inside.max), &a.name, |ui| {
-        // (In two columns, read down: the first has the odd one.)
-        let half = a.features.len().div_ceil(2);
-        for k in 0..half {
-            let (line, _) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, 1.55 * UNIT), Sense::hover());
-            for (f, r) in [a.features.get(k), a.features.get(half + k)].into_iter().zip(columns(line, [1.0; 2], 1.0)) {
-                let Some(f) = f else { continue };
-                let seen = ui.interact(r, ui.scope_id().with(&f.name), Sense::hover());
-                let p = ui.painter();
-                if seen.hovered() {
-                    p.rect_filled(r, 0.0, look::faded(look::LINE, 0.12));
-                }
-                say(p, r.min, laid(p, &f.name, look::read(1.0), if f.fresh { look::LIME } else { look::TEXT }, r.width(), 1));
-                seen.on_hover_ui(|ui| tip(ui, &format!("{}\n{}{}", f.name, f.words, if f.fresh { "\nNew since you last played" } else { "" })));
+    let inside = Rect::from_min_max(r.min + vec2(1.2, 0.5) * UNIT, r.max - vec2(0.6, 0.15) * UNIT);
+    let name = say(p, inside.min, laid(p, &a.name, look::strong(1.15), look::HEADING, inside.width() - UNIT, 1));
+    scrolled(ui, Rect::from_min_max(pos2(inside.left(), inside.top() + name + 0.1 * UNIT), inside.max), &a.name, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let wide = ui.available_width() - 0.6 * UNIT;
+        for f in &a.features {
+            let (r, seen) = ui.allocate_exact_size(vec2(wide, LINE * UNIT), Sense::hover());
+            let p = ui.painter();
+            if seen.hovered() {
+                p.rect_filled(r, 0.0, look::faded(look::LINE, 0.12));
             }
+            say(p, r.min, laid(p, &f.name, look::read(1.0), if f.fresh { look::LIME } else { look::TEXT }, r.width(), 1));
+            seen.on_hover_ui(|ui| tip(ui, &format!("{}\n{}{}", f.name, first_large(&f.words), if f.fresh { "\nNew since you last played" } else { "" })));
+        }
+        let steps = a.building.iter().map(|(plan, phase)| format!("{plan}: {phase}")).collect::<Vec<_>>().join("\n");
+        for (head, all, tone, more) in [("Being built", &a.now, look::AMBER, steps.as_str()), ("To come", &a.later, look::SECOND, "")] {
+            if all.is_empty() {
+                continue;
+            }
+            let words = laid(ui.painter(), &format!("{head}: {}", all.join(", ")), look::read(0.95), tone, wide, 1);
+            let (r, seen) = ui.allocate_exact_size(vec2(wide, 1.25 * UNIT), Sense::hover());
+            say(ui.painter(), r.min, words);
+            let whole = format!("{head}: {}{}{more}", all.join(", "), if more.is_empty() { "" } else { "\n" });
+            seen.on_hover_ui(|ui| tip(ui, &whole));
         }
     });
 }

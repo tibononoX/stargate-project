@@ -73,6 +73,9 @@ pub struct Area {
     pub features: Vec<Feature>,
     /// The phases in hand of its plans: the plan, the phase.
     pub building: Vec<(String, String)>,
+    /// What is missing, in the player's words: what those bring, and what comes later.
+    pub now: Vec<String>,
+    pub later: Vec<String>,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Feature {
@@ -308,12 +311,33 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
         (of(Stand::Left), "left with work not merged"),
         (new, "new in the game since it was last played"),
     ];
-    let areas = r.trunk.features.iter().map(|a| Area {
-        name: a.name.clone(),
-        features: a.features.iter().map(|f| Feature { name: f.name.clone(), words: f.words.clone(), fresh: f.since.is_some_and(fresh) }).collect(),
-        building: r.trunk.plans.iter().filter(|p| p.under == Under::Category(a.n)).flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now).map(|x| (p.name.clone(), x.name.clone()))).collect(),
+    let areas = r.trunk.features.iter().map(|a| {
+        let (now, later) = missing(r, a);
+        Area {
+            now,
+            later,
+            name: a.name.clone(),
+            features: a.features.iter().map(|f| Feature { name: f.name.clone(), words: f.words.clone(), fresh: f.since.is_some_and(fresh) }).collect(),
+            building: r.trunk.plans.iter().filter(|p| p.under == Under::Category(a.n)).flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now).map(|x| (p.name.clone(), x.name.clone()))).collect(),
+        }
     });
     Tree { trunk: trunk(r, now), areas: areas.collect(), played: played.map_or(String::new(), |p| clock.when(p, now)), knots, stems, counts }
+}
+
+/// What an area lacks: what its plans in hand bring, then what comes later. What a finished plan brought is there; a plan in hand of which nothing is said there, by its name.
+fn missing(r: &Read, a: &crate::read::features::Area) -> (Vec<String>, Vec<String>) {
+    let in_hand = |p: &crate::read::told::Plan| p.phases.iter().any(|x| x.at() == At::Now);
+    let (mut now, mut later) = (Vec::new(), Vec::new());
+    for (words, plan) in &a.to_come {
+        match r.trunk.plans.iter().find(|p| p.name == *plan) {
+            Some(p) if in_hand(p) => now.push(words.clone()),
+            Some(p) if p.part() >= 1.0 => {}
+            _ => later.push(words.clone()),
+        }
+    }
+    let told = |p: &str| a.to_come.iter().any(|t| t.1 == p);
+    now.extend(r.trunk.plans.iter().filter(|p| p.under == Under::Category(a.n) && in_hand(p) && !told(&p.name)).map(|p| p.name.clone()));
+    (now, later)
 }
 
 /// The folders whose files being written are looked at: the trunk's, and those of the branches moved, or worked on, today.
