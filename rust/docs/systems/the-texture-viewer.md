@@ -31,6 +31,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/textures/rock/*`
 - `ascended/textures/sand/*`
 - `ascended/textures/stones/granite/*`
+- `ascended/textures/stones/basalt/*`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 

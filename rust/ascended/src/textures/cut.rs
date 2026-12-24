@@ -211,7 +211,7 @@ mod tests {
     #[test]
     fn every_rocks_paint_is_a_program() {
         for worn in [0, 1] {
-            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22)];
+            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22), ("FACED_RIND_", 3)];
             for j in Files::read(root()).and_then(|f| f.stones(&told)).unwrap_or_else(|e| panic!("{e}")) {
                 checked("the stones as proposed", &j).unwrap_or_else(|e| panic!("{e}"));
             }

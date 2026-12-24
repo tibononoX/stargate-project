@@ -91,7 +91,12 @@ impl Family for Stones {
         Stone::of_in(seed, (family, WAYS[way].1), &r.place(way), (family == Rock::of(r.grounds.rock), r.grounds.oxygen), &table[rock])
     }
     fn faced(k: &Stone) -> Option<(&'static str, bool)> {
-        (k.family == Rock::Plutonic).then_some(("granite", k.wear > 0))
+        let rock = match k.family {
+            Rock::Plutonic => "granite",
+            Rock::Volcanic => "basalt",
+            _ => return None,
+        };
+        Some((rock, k.wear > 0))
     }
     fn triangles(k: &Stone) -> [usize; 2] {
         let f = form_of(k, 0);

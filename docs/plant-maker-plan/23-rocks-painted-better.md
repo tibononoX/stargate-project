@@ -42,7 +42,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | Step | What | Done when |
 |---|---|---|
 | T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
-| T2 | The other five, then the three with no picture | each chosen |
+| T2, begun 2026-12-24 (the owner: "Start with basalt") | The other five, basalt first, then the three with no picture | each chosen |
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 
@@ -67,5 +67,9 @@ that meet at every angle, **B** its grains first, few faces, **C** sheets come o
 - **It costs** ~ four pictures in place of two for granite, 5.6 MB for 2.8, each painted only if one of the world's stones wears it; the same reads in a frame. If every rock got as many, 16.8 MB for a world of three rocks.
 - **For T2**: each rock gets as many breaks as it really has, not three for the sake of it.
 - B's worn pits looked scratched on near its foot by a high sun: made shallower, to be looked at with T2.
+
+**Basalt, the three kept too** (the owner, 2026-12-24: "Keep all three for basalt too"): **A** hackly, sharp chips on an even dark stone; **B** bubbled, holes in companies; **C** in its rind, a brown skin crazed and
+flaked off its dark core (`rust/ascended/textures/stones/basalt/`). Shared out ~: A on what is freshly broken (fallen, frost's, a crater's); B on what a lava broke off or its vent threw; C on what lay long in the soil or
+stands in place; what is worn, smooth or bubbled, by the world's seed, as its flow was. A column's own marks, small steps across its sides as it cooled, are not painted: they would have to follow its length.
 
 **Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.

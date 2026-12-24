@@ -62,3 +62,42 @@ fn sheet_(uv: vec2f, n: i32, salt: i32, from_: f32) -> vec2f {
   let on: f32 = smoothstep(-0.03, 0.08, s);
   return vec2f(on, (1.0 - on) * smoothstep(-0.17, -0.01, s));
 }
+// Bubbles that froze in it, a cell each of `n` a square across, there or not (`many`, 0 to 1), a little longer one way: how deep in one, 0 to 1 for the widest.
+fn bubbles_(uv: vec2f, n: i32, salt: i32, many: f32) -> f32 {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var most: f32 = 0.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
+    let a: vec4f = dice_(cell, n, salt);
+    if (a.z > many) {
+      continue;
+    }
+    let b: vec4f = dice_(cell, n, salt + 1);
+    let r: vec2f = p - vec2f(cell) - a.xy;
+    let way: f32 = 0.6 + 0.8 * (b.x - 0.5);
+    let wide: f32 = mix(0.16, 0.44, b.y * b.y);
+    let q: f32 = length(vec2f((cos(way) * r.x + sin(way) * r.y) / (1.1 + 0.4 * b.z), cos(way) * r.y - sin(way) * r.x)) / wide;
+    most = max(most, wide / 0.44 * max(0.0, 1.0 - q * q));
+  }
+  return most;
+}
+// Pale needles lying every way, a cell each of `n` a square across, so many of them there: how much on one, 0 to 1.
+fn needles_(uv: vec2f, n: i32, salt: i32, many: f32) -> f32 {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  let half_: f32 = 0.9 * f32(n) / 512.0;
+  var most: f32 = 0.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
+    let a: vec4f = dice_(cell, n, salt);
+    if (a.z > many) {
+      continue;
+    }
+    let r: vec2f = p - vec2f(cell) - a.xy;
+    let way: f32 = TAU_ * a.w;
+    let along: f32 = max(abs(cos(way) * r.x + sin(way) * r.y) - 0.24, 0.0);
+    most = max(most, 1.0 - smoothstep(0.5 * half_, 1.6 * half_, length(vec2f(along, cos(way) * r.y - sin(way) * r.x))));
+  }
+  return most;
+}

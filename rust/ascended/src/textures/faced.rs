@@ -24,6 +24,10 @@ const LOOK: Duration = Duration::from_millis(250);
 /// The program the stones near are drawn by.
 const STONES: &str = "stones";
 
+/// Which of a rock's paints has a brown rind (its tone says where), by its place in `LETTERS` from 1; 0: none.
+fn rind(rock: &str) -> usize {
+    if rock == "basalt" { 3 } else { 0 }
+}
 /// What is asked: of which rock (its folder), the first of the kinds shown (the game's own paint; the next ones each by one proposed), worn or broken.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Want {
@@ -52,7 +56,7 @@ pub struct Faced {
 }
 
 fn read(root: &Path, w: Want) -> Result<Read, String> {
-    let told = [("FACED_FIRST_", w.first), ("FACED_MANY_", LETTERS.len()), ("FACED_WORN_", usize::from(w.worn)), ("FACED_LAYER_", LAYERS)];
+    let told = [("FACED_FIRST_", w.first), ("FACED_MANY_", LETTERS.len()), ("FACED_WORN_", usize::from(w.worn)), ("FACED_LAYER_", LAYERS), ("FACED_RIND_", rind(w.rock))];
     let [corners, pixels] = Files::read(root)?.stones(&told.map(|(n, v)| (n, v as i32)))?;
     checked("the stones as proposed", &pixels)?;
     let paint = |letter: &&str| {
