@@ -76,8 +76,11 @@ the kept ground beside it (`kFine`, `made/near_kept.wgsl`: now the same), up to 
 
 Ticket 149, steep scree standing in round domes of facets: that was the old scree's second face. The new one there is loose stones among finer ones.
 
-Seen with every mend in it (2026-12-24): thin lines curled about on the snow by World 59's gate. Not the snow's: the roots of the wood's mould under it, standing through it as white as it. A soil under snow stands no higher than its mean
-now (`standsBy_`, `rust/draw/shaders/ground/looks.wgsl`). And the old leaves on pale needles, nearly black, are never less than three quarters as light as their ground.
+Seen with every mend in it (2026-12-24): thin lines curled about on the snow by World 59's gate. Not the snow's: the outlines of its small stones, in its height though the snow hid them (each part switched off in turn in the
+game). None lie under snow that hides them all now (`stonesTold_`, `rust/draw/shaders/ground/stones_laid.wgsl`), and what snow covers of one is as high as the snow (`onSeen`, `laid.wgsl`). And the old leaves on pale needles, nearly black, are never less than three quarters as light as their ground.
+
+The game before all of parts 16 and 17 and with them, denser grass too (frames a second, 1920 by 1080, nothing to wait for, each twice): a meadow 203 to 173, a wood 126 to 111, a stony desert 226 to 207, a cliff 266 to 278, a steep slope 230 to 242.
+The grass is 0.4 ms of the meadow's 0.8 more and 0.2 of the wood's 1.0; the rest is the ground's.
 
 ## A first start [half as long, 2026-12-24]
 
@@ -97,6 +100,6 @@ kept in the rings (their depth stepped, 0.2 ms), but the ground worked out anew 
 2. The patches of colour gone by the height they are camouflage at (done, 2026-12-24).
 3. The coarse sizes put right, look by look (done, 2026-12-24); the older greenish patches found and mended (2026-12-24, above).
 4. The places of part 16 in the game, 42 views from standing height, 14, 60 and 200 m (done, 2026-12-24; once more with the plants' new rocks on them).
-5. **Denser real grass** (seen in the game, 2026-12-24: a meadow and a savanna covered at one's feet; not timed yet): it was 512 tufts of six blades to a patch of 4 m, 32 a square metre, as far as 20 m (`TUFTS`, `rust/draw/src/grass.rs`; the bands, `rust/desk/src/turfed.rs`;
+5. **Denser real grass** (seen in the game, 2026-12-24: a meadow and a savanna covered at one's feet; timed, above): it was 512 tufts of six blades to a patch of 4 m, 32 a square metre, as far as 20 m (`TUFTS`, `rust/draw/src/grass.rs`; the bands, `rust/desk/src/turfed.rs`;
    `share_`, `grass/tuft.wgsl`). Now 128 a square metre to 5 m, 64 at 10 m, 32 at 20 m and as it was from there on. Its cost taken back where it shows nothing (2026-12-24): a patch
    none of whose covers has grass is not told to the card (`grows`, `rust/world/src/turf.rs`), a tuft with nothing to show is dropped at its corners' first line (`grass/blade_corners.wgsl`). Its forms, its light and its cards are [How plants look](../22-how-plants-look.md)'s, by World - Plant generator, told on 2026-12-24.

@@ -135,19 +135,13 @@ fn lookOf_(k: i32, n: i32) -> i32 {
 fn mostOf_(c: vec3f) -> i32 { return select(select(2, 1, c.y >= c.z), 0, c.x >= max(c.y, c.z)); }
 // A ground made of stones: scree and gravel, in each of their looks.
 fn isStones_(look: i32) -> bool { return look == 4 || look == 8 || look == 20 || look == 21; }
-// How high a ground stands beside another, `h` its own height there: under snow (`by`) a soil, its grass, its litter and its roots no higher than their mean, they lie
-// buried in it: a wood's roots had stood through the snow, white as it, thin lines that curled about (2026-12-24). Stones, rock and ice stand through it as they are.
-fn standsBy_(look: i32, by: i32, h: f32) -> f32 {
-  let k: i32 = kindOfLook_(look);
-  return select(h, min(h, 0.5), kindOfLook_(by) == 5 && (k < 3 || k == 6 || k == 7 || k == 9 || k == 10));
-}
 // Where two looks meet, the higher of them shows, by their heights there (`ha`, `hb`) and their shares (`lin`: the first's): how much of the first is seen; how light it is there, 1
 // off their edge. Softly between soils; a stone by a hard edge, with its shade on the ground at its foot and darker sides (by a band as wide as its top is high, those that stood out of a
 // meadow by a scree were pale blurred discs, 2026-12-24); softly again once a stone is a few pixels.
 fn overBy_(a: i32, b: i32, ha: f32, hb: f32, lin: f32, px: f32) -> vec2f {
   let fine: f32 = select(0.0, 1.0 - smoothstep(0.012, 0.05, px), isStones_(a) || isStones_(b));
   let band: f32 = mix(0.20, 0.05, fine);
-  let over: f32 = standsBy_(a, b, ha) + lin - (standsBy_(b, a, hb) + 1.0 - lin);
+  let over: f32 = ha + lin - (hb + 1.0 - lin);
   let one: f32 = max(0.0, band - max(-over, 0.0));
   let two: f32 = max(0.0, band - max(over, 0.0));
   let out_: f32 = select(-over, over, isStones_(a));

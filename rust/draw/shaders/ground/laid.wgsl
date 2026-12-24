@@ -265,5 +265,9 @@ fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: 
   // (Never whole on a top but snow: with its sides alone showing, a flat stone on sand was a dark ring, 2026-12-24.)
   let low: f32 = 0.85 * (1.0 - smoothstep(0.3 * wash, max(0.55 * wash, 1e-4), over + 0.7 * wash * torn)) * step(1e-5, wash);
   seen.dust = max(low, select(0.45, 1.0, kind == 5) * smoothstep(0.35, 0.6, lies.dust * flat_ + 0.7 * lie * step(0.01, lies.dust)));
+  // (What snow covers is as high as the snow: told as it lies under it, its outline was a thin line that curled about on a white plain, 2026-12-24.)
+  if (kind == 5) {
+    seen.high = mix(high, min(high, bare), seen.dust);
+  }
   return seen;
 }
