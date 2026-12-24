@@ -312,10 +312,16 @@ export function left(dir, me, open = runs) {
   return out;
 }
 
-/** The turns done, the last thousand. */
+/** The turns done, the last thousand; a line that cannot be read is left out, no turn waits on one. */
 function doneOf(dir) {
   const file = path.join(dir, 'done.jsonl');
-  return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-1000).map((l) => JSON.parse(l)) : [];
+  return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-1000).flatMap((l) => {
+    try {
+      return [JSON.parse(l)];
+    } catch {
+      return [];
+    }
+  }) : [];
 }
 
 /** What gives the ways a waiting turn may start (`mayStart`): the owner's pause and mode, and how many may run, by the processor of late and what such a job takes. */
