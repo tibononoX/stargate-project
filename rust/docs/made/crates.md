@@ -7,7 +7,7 @@ Made from the code by `tools docs`, never by hand.
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 196 | 25069 |
 | `base` |  |  | 19 | 3540 |
 | `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 201 | 43188 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 285 | 21251 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 285 | 21270 |
 | `forms` | `base`, `rules` | `today` | 215 | 40868 |
 | `frames` | `draw`, `packet`, `ui` |  | 25 | 6287 |
 | `make` |  |  | 13 | 2117 |

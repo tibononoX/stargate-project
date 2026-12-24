@@ -358,10 +358,9 @@ fn main_() {
     let gLin: f32 = gWa / max(gWa + max(gWb, 0.0), 1e-5);
     var gBy: f32 = gLin;
     if (gWb > 0.01 && gHa >= 0.0) {
-      let ha: f32 = gHa + gLin;
-      let hb: f32 = gHb + 1.0 - gLin;
-      let top: f32 = max(ha, hb) - 0.20;
-      gBy = max(ha - top, 0.0) / max(max(ha - top, 0.0) + max(hb - top, 0.0), 1e-5);
+      let gOver: vec2f = overBy_(gA, gB, gHa, gHb, gLin, px);
+      gBy = gOver.x;
+      c *= gOver.y;
       let colA: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gKa == 9), mix(soilC_, stone_, 0.4), gKa == 8), soilC_ * 0.58, gKa == 7), soilC_ * 1.05, gKa == 6), fr.u_snow, gKa == 5), mix(stone_, soilC_, 0.35), gKa == 4), stone_, gKa == 3), fr.u_floor, gKa == 2), soilC_, gKa == 1), meadow_, gKa == 0), iceMean_(gKa), gKa > 10);
       let colB: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gKb == 9), mix(soilC_, stone_, 0.4), gKb == 8), soilC_ * 0.58, gKb == 7), soilC_ * 1.05, gKb == 6), fr.u_snow, gKb == 5), mix(stone_, soilC_, 0.35), gKb == 4), stone_, gKb == 3), fr.u_floor, gKb == 2), soilC_, gKb == 1), meadow_, gKb == 0), iceMean_(gKb), gKb > 10);
       c *= mix(colB, colA, gBy) / max(mix(colB, colA, gLin), vec3f(0.02));
