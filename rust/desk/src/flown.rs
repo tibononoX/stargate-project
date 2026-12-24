@@ -520,13 +520,10 @@ impl Flown {
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.shipped = shipped;
             drawn?;
-            scene.smoothing().ridden = self.ridden();
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
-            let (here, behind) = ((self.walks || sits || posed) && !self.trip.going(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
-            // (In a seat the view is from his eyes, however he was seen on foot: his cap hung in it.)
-            // (Seen from behind, and where the eye sees him: his body's ball, 1.3 m round his middle.)
+            let (here, aboard, behind) = ((self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
+            // (Seen from behind, never from a seat, and where the eye sees him: his body's ball, 1.3 m round his middle.)
             let seen_him = behind && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
-            let aboard = self.walking.is_aboard();
             if let Some(p) = &mut self.walking.person {
                 p.beat(card, scene, (here, aboard), seen_him)?;
             }

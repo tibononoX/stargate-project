@@ -39,6 +39,12 @@ impl crate::flown::Flown {
         let near = self.walks && !self.seated && boarding.sitting.is_none() && ship.off([eye[0], eye[2]]) < NEAR;
         near.then(|| boarding.says(&ship.flying.ship, eye, way)).flatten()
     }
+    /// The jumper taken by another world, one stands or sits in it as one did (`looked`: one's eye before).
+    pub(crate) fn kept_aboard(&mut self, looked: &At) {
+        let Some(ship) = &self.ship else { return };
+        self.walking.goes_with(&parked_of(&ship.flying.ship), 0.0);
+        self.at = self.walking.carried(looked, (&self.over.under.chart, self.over.radius())).filter(|_| !self.seated).unwrap_or(self.at);
+    }
     /// Out of it as it is first parked, what one walks on in it kept.
     pub(crate) fn unboard(&mut self) {
         self.boarding = self.boarding.take().map(|b| Boarding::with(b.solid));
