@@ -50,9 +50,21 @@ pub extern "C" fn worked(h: *const Here, craters: u32, by_eights: u32) -> f32 {
     let Here { world: w, lattices: l, all } = of(h);
     let on = M8::all(true);
     match (craters, by_eights) {
-        (0, 0) => all.iter().map(|p| land::one::State::new(w, l).reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0, p.up)).sum(),
+        (0, 0) => all.iter().map(|p| land::one::State::new(w, l).reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0, p.up, p.lies)).sum(),
         (_, 0) => all.iter().map(|p| land::one::State::new(w, l).cratersHere(p.q, p.up, p.over, 2.0, 7)).sum(),
-        (0, _) => sum(all, |p| land::eight::State::new(w, l).reliefHere(on, eight(p, |p| p.q), eight(p, |p| p.land), eight(p, |p| p.over), eight(p, |p| p.climate), 2.0, 6.0, eight(p, |p| p.up))),
+        (0, _) => sum(all, |p| {
+            land::eight::State::new(w, l).reliefHere(
+                on,
+                eight(p, |p| p.q),
+                eight(p, |p| p.land),
+                eight(p, |p| p.over),
+                eight(p, |p| p.climate),
+                2.0,
+                6.0,
+                eight(p, |p| p.up),
+                eight(p, |p| p.lies),
+            )
+        }),
         _ => sum(all, |p| land::eight::State::new(w, l).cratersHere(on, eight(p, |p| p.q), eight(p, |p| p.up), eight(p, |p| p.over), 2.0, 7)),
     }
 }
@@ -82,7 +94,9 @@ pub extern "C" fn words(rounds: u32) -> u32 {
         });
         let [a, b] = bits.map(|b| b.map(f32::from_bits));
         let (x, y) = (F8::of(a), F8::of(b));
-        let mut real = |e: F8, o: fn(f32, f32) -> f32| wrong += e.array().iter().zip(0..8).filter(|(e, k)| e.to_bits() != o(a[*k], b[*k]).to_bits() && !(e.is_nan() && o(a[*k], b[*k]).is_nan())).count();
+        let mut real = |e: F8, o: fn(f32, f32) -> f32| {
+            wrong += e.array().iter().zip(0..8).filter(|(e, k)| e.to_bits() != o(a[*k], b[*k]).to_bits() && !(e.is_nan() && o(a[*k], b[*k]).is_nan())).count()
+        };
         real(x + y, |a, b| a + b);
         real(x - y, |a, b| a - b);
         real(x * y, |a, b| a * b);

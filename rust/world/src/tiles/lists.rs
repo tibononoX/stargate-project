@@ -62,14 +62,22 @@ impl Box {
 
 /// A tile's numbers and its lists: `lists.texels` filled again.
 pub fn set_up(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists) -> Tile_ {
-    lay(plan, map, planes, key, lists, (1, false))
+    lay(plan, map, planes, key, lists, Asked { round: 1, next: false, ours: false })
 }
-/// The same for so many cells all round it, with the small volcanoes that the next level shows, if asked (`tiles/levels.rs`).
-pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists, (round, next): (u32, bool)) -> Tile_ {
+/// What is asked of a tile's lists besides (`tiles/levels.rs`): so many cells all round it; the small volcanoes that the next level shows; whether they are a
+/// world's own land's (`Facts::ranges`).
+pub(super) struct Asked {
+    pub round: u32,
+    pub next: bool,
+    pub ours: bool,
+}
+pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists, Asked { round, next, ours }: Asked) -> Tile_ {
     let ground = &plan.ground;
     let (g, km) = (f64::from(level_size(key.level)), cell_km(key.level, ground.radius_km));
-    let streams = TRIBUTARIES.min(key.level - 1 + u32::from(next));
-    let cut = Cutter { plan, map, grid: &planes.grid, wander: &planes.wander, radius_m: ground.radius_km * 1000.0, cell_rad: PI / 2.0 / map.size as f64, cell_m: km * 1000.0 };
+    // (A world's own land: none of a size its cells are too wide to hold, four of them from one to the next: their valleys stand in the sides of the larger.)
+    let streams = TRIBUTARIES.min(key.level - 1 + u32::from(next && !ours));
+    let cut =
+        Cutter { plan, map, grid: &planes.grid, wander: &planes.wander, radius_m: ground.radius_km * 1000.0, cell_rad: PI / 2.0 / map.size as f64, cell_m: km * 1000.0, ours };
     let mut t = numbers(plan, map, key);
     t.streams = streams as i32;
     lists.clear(streams);

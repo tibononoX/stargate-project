@@ -270,10 +270,8 @@ fn overWater(high: f32, s: f32, calm: f32) -> f32 {
 }
 
 // Its map's height there (less from_) with its rivers' plains; how much of its relief is let be: its rolling land's, its hills', its finest bumps'.
-// (Its relief rises again from its bank over 800 m; in mountains over up to 2.3 km, as far off as its tile knows a river at least (tileRivers.wgsl besides): 1,900 m
-// of crest over 800 m of ground stood as a wall of 70 to 80 degrees down both sides, a trench: ticket 111.)
-fn banksAt(w: Water_, base_in: f32, from_: f32, mountains: f32) -> vec4f {
-  let wide: f32 = 800.0 + 1500.0 * smoothstep(0.02, 0.4, mountains);
+// (Its relief rises again from its bank over 800 m: in a world's own mountains it is little there already, the land lying low over its bed.)
+fn banksAt(w: Water_, base_in: f32, from_: f32) -> vec4f {
   var base = base_in;
   var rises: vec2f = vec2f(1.0);
   let high: f32 = base;
@@ -286,7 +284,7 @@ fn banksAt(w: Water_, base_in: f32, from_: f32, mountains: f32) -> vec4f {
     let bank: f32 = bankOf(W) / 0.35;
     let off: f32 = abs(r.x) - bedOf(W, w.threads[i]) - bank;
     base = min(base, high + r.w * (1.0 - smoothstep(0.0, max(max(450.0, 2.0 * W), min(1900.0, 1.3 * (high + from_ - r.z))), off)) * min(0.0, r.z - from_ - high));
-    rises = min(rises, 1.0 - r.w * (1.0 - smoothstep(vec2f(0.0), vec2f(wide, 120.0) + vec2f(2.0, 1.0) * W, vec2f(off))));
+    rises = min(rises, 1.0 - r.w * (1.0 - smoothstep(vec2f(0.0), vec2f(800.0, 120.0) + vec2f(2.0, 1.0) * W, vec2f(off))));
   }
   let own: f32 = 1.0 - smoothstep(0.0, 0.1, w.a.z);
   return vec4f(base, w.calm, own * rises.x, w.calm * own * rises.y);

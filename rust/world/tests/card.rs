@@ -22,7 +22,7 @@ const APART: [(&str, f32, f32); 10] = [
 ];
 
 const ENTRY: &str = "
-struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3> }
+struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3>, lies: vec4f }
 @group(1) @binding(0) var<storage, read> points: array<Point>;
 @group(1) @binding(1) var<storage, read_write> answers: array<array<f32, 10>>;
 @compute @workgroup_size(64)
@@ -31,8 +31,8 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
   if (n >= arrayLength(&points)) { return; }
   let p = points[n];
   let climate = vec3f(p.climate[0], p.climate[1], p.climate[2]);
-  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px, p.up);
-  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0, p.up);
+  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px, p.up, p.lies);
+  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0, p.up, p.lies);
   let c = cratersHere(p.q, p.up, p.over, p.px, 7);
   let f = freshHere(p.q, p.up, p.over, p.px);
   let t = sumsHere(climate.x, climate.y);

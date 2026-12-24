@@ -21,6 +21,7 @@ fn finer_(depth: f32, px: f32) -> Finer {
   }
   let spacing: f32 = world_.spacing_ / exp2(depth) * 0.5;
   let e: f32 = max(70.0, px);
+  lieAt(d_, over_);
   // (Its height by its mesh's points, twice as far apart as its slopes': whole, faded where it is read, by the pixel's own width.)
   if (e < 4.0 * spacing) {
     byShore_ = hilled(over_);

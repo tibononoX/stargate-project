@@ -157,13 +157,16 @@ pub struct Middle<'a> {
 /// From the gate's directions (x right, y up, z towards who faces it) to the map's, by columns: its up its place on the map; the view it faces, so far round
 /// from the equator's way.
 pub fn to_map(place: &Placed) -> [f64; 9] {
-    let up = place.up;
-    let pole = [0.0, if place.latitude < 0.0 { -1.0 } else { 1.0 }, 0.0];
+    turned(place.up, place.facing)
+}
+/// The same of a gate that stands there, facing so.
+pub fn turned(up: V3, facing: f64) -> [f64; 9] {
+    let pole = [0.0, if up[1] < 0.0 { -1.0 } else { 1.0 }, 0.0];
     // (Away from the pole behind the view, along the ground.)
     let by = dot(up, pole);
     let equator = unit(core::array::from_fn(|k| up[k] * by - pole[k]));
     let right = cross(equator, up);
-    let (s, c) = sin_cos(place.facing);
+    let (s, c) = sin_cos(facing);
     let ahead = unit(core::array::from_fn(|k| equator[k] * c + right[k] * s));
     let r = cross(ahead, up);
     [r[0], r[1], r[2], up[0], up[1], up[2], -ahead[0], -ahead[1], -ahead[2]]

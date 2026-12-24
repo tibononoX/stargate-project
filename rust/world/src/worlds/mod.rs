@@ -4,6 +4,7 @@ mod ground;
 mod mapped;
 mod placed;
 mod squares;
+mod trodden;
 
 use std::sync::Arc;
 

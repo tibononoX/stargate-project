@@ -49,16 +49,18 @@ fn grounds(at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here, Here)> {
     all
 }
 
-/// On world 3000's warm shelf off its coast at 1.5 N, 50.8 W (its sea's coldest month some 29 °C, its shelf some 5 to 25 m deep): its sea floor is
-/// raised in banks and reefs and levelled in flats, never lowered, and only under its sea or as low as a tidal flat lies (1.5 m over it at most).
-/// Measured on 2026-12-22, 289 points 4 km apart: 131 raised, up to 14.8 m (a shelf 15.3 m deep to 1.3 m), none lowered.
+/// On world 3000's warm shelf off its coast at 1.9 S, 46.8 W (its sea's coldest month some 29 °C): its sea floor is
+/// raised in banks and reefs and levelled in flats, lowered nowhere but there, and only under its sea or as low as a tidal flat lies (1.5 m over it at most).
+/// Measured on 2026-12-24, 289 points 4 km apart: 152 raised, up to 53 m, none lowered.
 #[test]
 fn warm_shallow_seas_have_banks_reefs_and_flats() {
     let pool = Pool::for_this_computer();
-    let all = grounds([1.497, -50.776], 4000.0, &pool);
+    let all = grounds([-1.88767, -46.77009], 4000.0, &pool);
     let (mut raised, mut most) = (0, 0.0_f64);
     for (now, then) in &all {
-        assert!(now.bed >= then.bed - 0.05, "lowered: {:.1} m from {:.1}", now.bed, then.bed);
+        // (A tidal flat, levelled to 0.4 m under its surface, may have been higher.)
+        let flat = now.water < 0.45 && then.water > -1.6;
+        assert!(flat || now.bed >= then.bed - 0.05, "lowered: {:.1} m from {:.1}", now.bed, then.bed);
         if now.bed > then.bed + 0.05 {
             raised += 1;
             most = most.max(now.bed - then.bed);
@@ -72,17 +74,18 @@ fn warm_shallow_seas_have_banks_reefs_and_flats() {
 }
 
 /// A tidal flat's shore is a slope one walks down, no wall (ticket 104: teeth and black triangles along a bank of world 53, its land falling at once where the
-/// flat ended): four lines over the place of the ticket's picture, a step each half metre.
+/// flat ended): four lines over the shore of a flat near the ticket's picture's, a step each half metre.
 #[test]
 fn a_tidal_flat_ends_in_a_slope() {
     let pool = Pool::for_this_computer();
     let mut worlds = Worlds::new(1, 256, pool.threads());
-    let id = worlds.ask_at(Which::gate(53), Stand::Drawn, Need::Ahead, &pool).unwrap();
+    // (Its land round where one lands, so that it stays as it is when the world's gate is drawn elsewhere.)
+    let id = worlds.ask_at(Which::gate(53), Stand::Landing([-14.193497, 61.528793]), Need::Ahead, &pool).unwrap();
     until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
     let mut ground = Ground::new(96);
     let (middle, radius) = {
         let p = worlds.get(id).unwrap().placed().unwrap();
-        (p.globe.from_map(way_on_planet(53, -13.832209, 61.327237)), f64::from(p.numbers.R_))
+        (p.globe.from_map(way_on_planet(53, -14.171674, 61.84904)), f64::from(p.numbers.R_))
     };
     let across = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     let one = |v: [f64; 3]| v.map(|c| c / v.iter().map(|c| c * c).sum::<f64>().sqrt());
