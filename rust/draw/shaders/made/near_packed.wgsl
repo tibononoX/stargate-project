@@ -375,7 +375,7 @@ fn main_() {
     }
     c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
-    leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), px);
+    leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), px);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     c *= 1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt);
     // (Its tone and warmth over a few sizes, broad and soft, their mean as before (VARY): damper and drier patches, warmer and cooler; faded as its textures

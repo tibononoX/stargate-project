@@ -14,7 +14,11 @@ fn fallGrid_(k: i32) -> vec2f {
   }
 }
 // How they drift together at a place, m: 0 thin, 1 thick.
-fn fallCrowd_(there: vec2f) -> f32 { return smoothstep(0.3, 0.7, 0.6 * onDrift_(there / 1.9, 95u) + 0.4 * onDrift_(there / 0.55, 96u)); }
+// Its mean where they are smaller than a pixel.
+fn fallCrowd_(there: vec2f, px: f32) -> f32 {
+  let fine: f32 = mix(onDrift_(there / 0.55, 96u), 0.5, smoothstep(0.1, 0.3, px));
+  return mix(smoothstep(0.3, 0.7, 0.6 * onDrift_(there / 1.9, 95u) + 0.4 * fine), 0.5, smoothstep(0.35, 1.0, px));
+}
 // How much of the ground is shed over where so much of it is on the mean: they lie thin between their drifts, and everywhere once there are many.
 fn fallSome_(much: f32, crowd: f32) -> f32 { return clamp(much * mix(0.25 + 1.5 * crowd, 1.0, much * much), 0.0, 1.0); }
 
@@ -26,10 +30,14 @@ struct Fell_ {
 }
 fn felled_(c_in: vec3f, tilt_in: vec2f, p: vec2f, dx: vec2f, dy: vec2f, px: f32, lie: vec4f, now: vec3f) -> Fell_ {
   var o: Fell_ = Fell_(c_in, tilt_in);
-  let here: f32 = fallSome_(lie.x, fallCrowd_(p));
+  let here: f32 = fallSome_(lie.x, fallCrowd_(p, px));
+  let old: vec3f = fallOld_();
+  let new_: vec3f = fallNew_(now);
+  // (All of them too small to be seen: four means, no more.)
+  let small: bool = px >= 0.3 * 0.148;
   // (Four grids; of each the four cells nearest, a leaf's middle anywhere in its own: kept inside them they lay in rows.)
-  for (var n: i32 = 0; n < 16; n++) {
-    let k: i32 = n / 4;
+  for (var n: i32 = 0; n < select(16, 4, small); n++) {
+    let k: i32 = select(n / 4, n, small);
     let grid: vec2f = fallGrid_(k);
     let g: vec2f = onSpun_(grid.y) * p;
     let cell: vec2i = vec2i(floor(g / grid.x - 0.5)) + vec2i(n & 1, (n >> 1u) & 1);
@@ -37,10 +45,8 @@ fn felled_(c_in: vec3f, tilt_in: vec2f, p: vec2f, dx: vec2f, dy: vec2f, px: f32,
     let fresh: f32 = clamp(lie.y * (0.55 + 0.25 * f32(k)), 0.0, 1.0);
     // (Far off: their mean.)
     let far: f32 = smoothstep(0.07 * grid.x, 0.3 * grid.x, px);
-    let old: vec3f = fallOld_();
-    let new_: vec3f = fallNew_(now);
-    if (far > 0.0 && (n & 3) == 0) {
-      o.c = mix(o.c, mix(old, new_, fresh), far * here * FALL_MEAN_);
+    if (far > 0.0 && (small || (n & 3) == 0)) {
+      o.c = mix(o.c * (1.0 - FALL_SHADE_ * far * here), mix(old, new_, fresh), far * here * FALL_MEAN_);
     }
     if (far >= 1.0) {
       continue;
@@ -50,24 +56,33 @@ fn felled_(c_in: vec3f, tilt_in: vec2f, p: vec2f, dx: vec2f, dy: vec2f, px: f32,
       continue;
     }
     let two: vec2f = onTwo_(gMixed(vec3u(id, u32(411 + k))));
-    let wide: f32 = grid.x * mix(0.74, 1.0, one.y);
+    let whole: f32 = grid.x * mix(0.74, 1.0, one.y);
     let mid: vec2f = (vec2f(cell) + two) * grid.x;
-    if (length(g - mid) > 0.49 * wide || one.x >= fallSome_(lie.x, fallCrowd_(onSpun_(-grid.y) * mid))) {
+    let some: f32 = fallSome_(lie.x, fallCrowd_(onSpun_(-grid.y) * mid, px));
+    if (length(g - mid) > 0.49 * whole || one.x >= some) {
       continue;
     }
     let own: u32 = gMixed(vec3u(id, u32(421 + k)));
     let hue: vec2f = onTwo_(gMixed(vec3u(id, u32(431 + k))));
     let spun: mat2x2f = onSpun_(6.28318530718 * f32(own & 0xfffu) / 4096.0);
-    let at: vec2f = spun * (g - mid) / wide;
     let which: i32 = i32((own >> 12u) & 15u);
-    let needles: bool = f32(own >> 24u) < 255.5 * lie.z;
+    let needle_: f32 = 0.03 + 0.94 * f32(own >> 24u) / 255.0;
+    let needles: bool = needle_ < lie.z;
     let isNew: bool = f32((own >> 16u) & 0xffu) / 255.0 < fresh;
+    // (How many lie changes from place to place, and what they are: the last of them to lie there are smaller, down to nothing, or they were cut across, half of each.)
+    let wide: f32 = whole * max(0.02, smoothstep(0.0, 0.14, (some - one.x) / some) * smoothstep(0.0, 0.03, abs(needle_ - lie.z)));
+    let at: vec2f = spun * (g - mid) / wide;
+    if (length(at) > 0.49) {
+      continue;
+    }
     let all_: mat2x2f = spun * onSpun_(grid.y);
     let by: f32 = 0.25 / wide;
     let t: vec4f = fallenRead((vec2f(f32(which & 3), f32(which >> 2u)) + 0.5 + at) * 0.25, select(1, 0, isNew), needles, all_ * dx * by, all_ * dy * by);
     // (Soft over a pixel; its shade under it and a little round.)
     let soft: f32 = clamp(3.4 * px / wide, 0.01, 0.2);
-    let is: f32 = smoothstep(0.5 - soft, 0.5 + 0.6 * soft, t.y) * (1.0 - far);
+    // (A few points wide, its outline is lost in its sheet's mean, lower: seen from lower down, or a ring of the ground was 7 % darker than those round it.)
+    let rim: f32 = 0.5 - 0.14 * smoothstep(0.06, 0.2, px / wide);
+    let is: f32 = smoothstep(rim - soft, rim + 0.6 * soft, t.y) * (1.0 - far);
     let shade: f32 = smoothstep(0.26, 0.5, t.y) * (1.0 - far) * 0.42;
     // (Each its own: some yellower, some redder and deeper; the old ones browner, a few bleached.)
     let light_: vec3f = vec3f(0.3, 0.55, 0.15);

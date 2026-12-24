@@ -16,9 +16,10 @@ The trees already change with the year, and **the game already knows every wood'
 |---|---|---|---|---|
 | **Broadleaf wood** | A few, old and brown, in hollows | **Thick: from scattered to the whole ground, the colours of the trees over it**, fresh ones on brown ones | Brown, flat, dark with wet; under the snow | Fewer, grey-brown, half rotted |
 | **Mixed wood** | As above, by its share of broad leaves; needles under the rest | | | |
-| **Taiga, evergreen wood** | Needles, all the year; hardly a leaf | | | |
+| **Taiga, temperate rain forest** | Needles, all the year; hardly a leaf | | | |
+| **Evergreen wood** (gums, laurels, tree ferns: no fir) | A few leaves, all the year | | | |
 | **Jungle** | A few large ones, brown, all the year: they rot in weeks | | | |
-| **Savanna, dry woods** | They fall in the dry season, not in autumn | | | |
+| **Savanna, dry woods** | They fall in the dry season, not in autumn (in the game in autumn, till its rains are told by the season) | | | |
 | **Mediterranean** | Small and leathery under the shrubs, most after the dry summer | | | |
 | **Swamp forest, mangrove** | Few, dark, stuck in the mud | More in a swamp forest | | |
 | **Meadow, steppe, tundra, desert, beach, rock** | None, but some blown out past a wood's edge | More of those | | |

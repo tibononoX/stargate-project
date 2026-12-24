@@ -204,7 +204,7 @@ fn shineTold(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
 // What fell on it, over its colour and its slopes there and over the stones laid on it.
 fn fellTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, px: f32) {
   // (No more of the game's own over them.)
-  if (laidTold_()) { stoodHere_ = 0.0; }
+  if (laidTold_() || pieceTold_.fell.x > 0.0) { stoodHere_ = 0.0; }
   if (pieceTold_.fell.x > 0.0) {
     // (Their colour that of the woods' leaves now, on the trees.)
     fellOwn_ = true;

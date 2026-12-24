@@ -23,5 +23,7 @@ pub fn seasoned(sky: &Sky, numbers: &Frame, season: usize) -> Box<Frame> {
     for (to, tone) in f.u_tones.iter_mut().zip(now.iter()) {
         *to = Pad { v: (*tone).into(), pad: 0.0 };
     }
+    // (As many as lie then, the same both sides too.)
+    f.u_shed = world::sky::shed::halves(phase, 0.0).map(Into::into);
     f
 }
