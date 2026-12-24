@@ -1,6 +1,6 @@
 # Serving it, and keeping it from breaking
 
-Part of [17. In the browser](../17-in-the-browser.md). Begun on 2026-12-23; the push waits for the owner's word.
+Part of [17. In the browser](../17-in-the-browser.md). Begun on 2026-12-23; pushed to `rebuild` on 2026-12-24, on the owner's word.
 
 ## The first push
 
