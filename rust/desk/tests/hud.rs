@@ -149,12 +149,16 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
 /// key, and back by it; then from one's eyes again, the windshield's.
 fn outside(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Asked) {
     let goes = |f: &mut Flown, does: u8| {
-        let from = std::time::Instant::now();
-        for k in 0..360 {
+        // (The middle one of them: the longest are the land's jobs taking the processor.)
+        let mut took = [std::time::Duration::ZERO; 360];
+        for (k, took) in took.iter_mut().enumerate() {
             let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1];
+            let from = std::time::Instant::now();
             f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, (-4.0 * nose).clamp(-1.0, 1.0), 0.0], does: if k == 0 { does } else { 0 }, throttle: 0.5, ..*sat });
+            *took = from.elapsed();
         }
-        from.elapsed() / 360
+        took.sort_unstable();
+        took[180]
     };
     let a_beat = goes(f, sim::beat::VIEW);
     let laid = pictured(card, pool, (f, s), "outside");

@@ -29,6 +29,12 @@ export function timeTold(words) {
   return out;
 }
 
+/** What a turn is for, the time told at its end left out: the title of the game's window opened in it. */
+export function what(purpose) {
+  const [, first, last] = /^(.*\S)\s*[:;,.]\s+(.+)$/s.exec(purpose ?? '') ?? [];
+  return (last && timeTold(last) && last.split(/\s+/).length <= 7 ? first : (purpose ?? '')).trim();
+}
+
 /** "45 s", "2 min 10 s": to five seconds, what a session can say. */
 export const long = (ms) => {
   const s = Math.max(5, Math.round(ms / 5000) * 5);

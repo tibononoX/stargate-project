@@ -3,7 +3,7 @@
 //! from the files there, not from what this copy was built with.
 use std::path::{Path, PathBuf};
 
-use sound::own::{Own, SOUNDS, things};
+use sound::own::Own;
 use world::saved::{Saved, file_of, rows_of};
 
 /// `rust/saved/`, `root` being `rust/`.
@@ -30,12 +30,7 @@ pub fn write(root: &Path, family: &str, thing: &str, saved: &Saved) -> Result<Pa
 }
 /// One of the sound's own families (`sound::own`), a thing's numbers as this has them, written whole the same way.
 pub fn write_heard(root: &Path, own: &Own, family: &str, thing: &str) -> Result<PathBuf, String> {
-    let missing = || format!("{family}: no {thing}");
-    let k = things(family).iter().position(|t| *t == thing).ok_or_else(missing)?;
-    let numbers: Vec<(&str, Vec<f64>)> = match family {
-        SOUNDS => own.numbers(k).into_iter().map(|(n, v)| (n, vec![v])).collect(),
-        _ => own.voices[k].ok_or_else(missing)?.numbers(),
-    };
+    let numbers = own.numbers_of(family, thing).ok_or(format!("{family}: no {thing}"))?;
     let m = numbers.into_iter().map(|(n, v)| (n.to_string(), if let [one] = v[..] { serde_json::json!(one) } else { serde_json::json!(v) })).collect();
     written(root, (family, thing), m)
 }

@@ -66,8 +66,8 @@ does can be taken from it at any moment.
 
 ## Cost
 
-COST
+The time left: 0.033 ms, four times a second (`it_is_quick`), under its limit of 0.05. The hand: a way made each beat, and eight heights of the land ten times a second.
 
 ## State
 
-STATE
+Built on 2026-12-24, flown four times that day on world 3000: from orbit to its gate, any touch giving it back at once. Told and true, at the most past four seconds: 6 % and 3 % off from orbit, 12 % from 4.5 km. Not flown yet: a world with mountains, a body standing between.

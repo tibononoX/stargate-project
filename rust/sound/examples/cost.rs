@@ -12,12 +12,14 @@ use sound::beds::{BARE, Land, Patch, Water};
 use sound::calls::{Chorus, ChorusKind, Phrase, SongKind, call_of};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
+use sound::flowing::{Flowing, Voice, nature};
 use sound::foley::Engine;
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::{ClipPlay, Drone, DroneKind, Gen, Leaves, River, Sea, Surf, Wind};
 use sound::meter::Meter;
 use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides};
+use sound::nights;
 use sound::place::{EARTH, Nothing};
 use sound::render::{Between, render};
 use sound::score::{Listener, World};
@@ -65,6 +67,9 @@ fn phrase(kind: SongKind) -> Gen {
 fn chorus(kind: ChorusKind, k: u32) -> Gen {
     Gen::Chorus(Chorus::new(call_of(kind, &mut Stream::new(9, 1)), 3, k, RATE))
 }
+fn caller(v: nights::Voice, kind: ChorusKind, k: u32) -> Gen {
+    Gen::Caller(nights::Caller::new((v, nights::nature(v)), call_of(kind, &mut Stream::new(k, 1)), (9, k), 0.0, 1.0))
+}
 type Make = Box<dyn Fn(u32) -> Gen>;
 fn points() -> Vec<(&'static str, Make)> {
     vec![
@@ -77,6 +82,10 @@ fn points() -> Vec<(&'static str, Make)> {
         ("three crickets", Box::new(|k| chorus(ChorusKind::Crickets, k))),
         ("three frogs", Box::new(|k| chorus(ChorusKind::Frogs, k))),
         ("a brook", Box::new(|k| Gen::River(River::new(k, 0.6, RATE)))),
+        ("a brook's reach, proposed", Box::new(|k| Gen::Flowing(Flowing::new((Voice::Brook, nature(Voice::Brook)), k, 0.15, 0.0, RATE)))),
+        ("a shingle beach's wash, proposed", Box::new(|k| Gen::Flowing(Flowing::beach((Voice::Shingle, nature(Voice::Shingle)), (k, 11), 0.6, 9.0, 0.0, RATE)))),
+        ("a cricket, proposed", Box::new(|k| caller(nights::Voice::Cricket, ChorusKind::Crickets, k))),
+        ("a frog, proposed", Box::new(|k| caller(nights::Voice::Frog, ChorusKind::Frogs, k))),
         ("the jumper", Box::new(|k| Gen::Engine(Engine::new(k, RATE)))),
     ]
 }

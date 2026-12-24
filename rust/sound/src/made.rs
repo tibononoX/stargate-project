@@ -4,6 +4,8 @@ use crate::blown::Blown;
 use crate::calls::{Chorus, Phrase};
 use crate::clips::Clips;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
+use crate::flowing::Flowing;
+use crate::nights::{Bird, Caller};
 use crate::foley::{Engine, Hit};
 
 /// A source, all its state kept here (none on the heap: it goes to the mixer's thread as it is).
@@ -22,8 +24,12 @@ pub enum Gen {
     Phrase(Phrase),
     Engine(Engine),
     Hit(Hit),
-    /// Heard where it was tried or saved alone (`blown.rs`, `own.rs`).
+    /// A cover's own voice of the wind, heard where it was tried or saved alone (`blown.rs`, `own.rs`); water, the night's callers and birds, the same (`flowing.rs`,
+    /// `nights.rs`).
     Blown(Blown),
+    Caller(Caller),
+    Bird(Bird),
+    Flowing(Flowing),
 }
 /// What drives one as it plays: a wind's speed, how hard an engine strains, the air presses on it, how far up it is wound; each maker reads its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -52,6 +58,9 @@ impl Gen {
             Gen::Engine(g) => g.fill(out, rate),
             Gen::Hit(g) => g.fill(out, rate),
             Gen::Blown(g) => g.fill(out, rate),
+            Gen::Flowing(g) => g.fill(out, rate),
+            Gen::Caller(g) => g.fill(out, rate),
+            Gen::Bird(g) => g.fill(out, rate),
         }
     }
     pub fn drive(&mut self, d: Drive) {
@@ -60,6 +69,8 @@ impl Gen {
             Gen::Leaves(g) => g.speed = d.a,
             Gen::Blown(g) => g.speed = d.a,
             Gen::Surf(g) => g.heavy = d.a,
+            Gen::Flowing(g) => (g.much, g.every) = (d.a, d.b),
+            Gen::Caller(g) => (g.pace, g.hushed) = (d.a.max(0.1), d.b > 0.0),
             Gen::River(g) => g.flow = d.a,
             Gen::Drone(g) => g.wind = d.a,
             Gen::Chorus(g) => g.pace = d.a.max(0.1),

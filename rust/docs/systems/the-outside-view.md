@@ -35,7 +35,7 @@ feet and the ground under them are seen. Turned round it by hand (free view), it
 
 **Never through anything** (`Clear`): the way from the jumper out to the eye is felt with a ball of 1 m against stems, crowns and rocks (balls stretched up) and the gate's ring (through its hole it goes); where it would touch, the eye comes in as far as that, 7.5 m at the nearest, and rises over the jumper's roof there, by up to 1.5 m, looking down as much more, or that would hide all that is ahead. It looks a
 quarter and half a second ahead, by the jumper's own speed, and nears over 0.16 s; it goes back out over 1.5 s. A stem under half a metre may cross; one it began inside (the jumper in leaves) does not hold it. What stands near is told a tenth a frame (`Keeps`), under 90 m over the ground
-only, along where the two of them go in 0.65 s. **A hill between**: the land's height is looked at in four places of the way out, and the eye raised over it, looking down as much more; never under a metre over the ground.
+only, along where the two of them go in 0.65 s. **A hill between**: the land's height is looked at in four places of the way out, one a beat in its turn, and the eye raised over it, in some 0.12 s, back down over 0.6 s, looking down as much more; never under a metre over the ground.
 
 **Out and in**: the view key slides it from the seat, bent over the windshield, in half a second, or back; pressed on the way, it turns back. At no comfort asked for, a cut.
 
@@ -66,4 +66,5 @@ COST
 
 ## State
 
-STATE
+Built on 2026-12-24, flown four times that day (a wood, hard turns and rolls, a yaw held, landings, hover to flight and back at 442 m/s, the displays out). Not seen in the open game: a hill between, a tall or a very wide window, no comfort asked for, from the co-pilot's seat. How stiff and how
+far it slides are the owner's to judge.

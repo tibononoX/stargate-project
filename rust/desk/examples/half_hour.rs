@@ -125,7 +125,7 @@ impl Player {
     }
     /// A quarter of a part standing still, twice; the rest at a run, out and back.
     fn walks(&mut self, h: &mut Hearing, p: &Part, t: f64) {
-        let turn = (t % 60.0 < 40.0).then_some(if (t / 60.0) as u32 % 2 == 0 { 1.0 } else { -1.0 });
+        let turn = (t % 60.0 < 40.0).then_some(if ((t / 60.0) as u32).is_multiple_of(2) { 1.0 } else { -1.0 });
         self.turned += 0.03 * (t * 0.35).sin();
         if let Some(way) = turn {
             let d = RUN * 0.1 * way;

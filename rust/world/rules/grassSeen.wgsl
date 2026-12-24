@@ -72,24 +72,42 @@ fn grassAdded(g: GrassSeen, cover: i32, share: f32, up: f32, summer: f32) -> Gra
   return GrassSeen(g.by + share * seen.by, g.straw + share * seen.straw);
 }
 
+// How much of a cover that has grass there is there.
+fn grassShare(cover: i32) -> f32 {
+  switch (cover) {
+    case 2: { return cw2_; }
+    case 4: { return cw4_; }
+    case 5: { return cw5_; }
+    case 6: { return cw6_; }
+    case 7: { return cw7_; }
+    case 20: { return cw20_; }
+    case 21: { return cw21_; }
+    case 22: { return cw22_; }
+    case 23: { return cw23_; }
+    case 24: { return cw24_; }
+    case 26: { return cw26_; }
+    case 28: { return cw28_; }
+    case 29: { return cw29_; }
+    case 31: { return cw31_; }
+    default: { return 0.0; }
+  }
+}
+
 // What grass makes of the open ground's colour own there, its covers' shares being what they are, seen so steeply (up, the sine), so much of it
-// under its trees (wood): on a wooded cover the wood's floor is seen as its ground, as today's.
+// under its trees (wood): on a wooded cover the wood's floor is seen as its ground, as today's. One cover after another of those
+// there are, one or two at nearly every place: written out for each of the fourteen, they held the card's places for all of them (0.15 to 0.3 ms).
 fn grassed(own: vec3f, up: f32, summer: f32, wood: f32) -> vec3f {
-  let open_: f32 = 1.0 - wood;
   var g: GrassSeen = GrassSeen(vec2f(1.0, 0.0), vec3f(0.0));
-  g = grassAdded(g, 2, cw2_, up, summer);
-  g = grassAdded(g, 4, open_ * cw4_, up, summer);
-  g = grassAdded(g, 5, cw5_, up, summer);
-  g = grassAdded(g, 6, cw6_, up, summer);
-  g = grassAdded(g, 7, cw7_, up, summer);
-  g = grassAdded(g, 20, open_ * cw20_, up, summer);
-  g = grassAdded(g, 21, cw21_, up, summer);
-  g = grassAdded(g, 22, cw22_, up, summer);
-  g = grassAdded(g, 23, open_ * cw23_, up, summer);
-  g = grassAdded(g, 24, cw24_, up, summer);
-  g = grassAdded(g, 26, cw26_, up, summer);
-  g = grassAdded(g, 28, cw28_, up, summer);
-  g = grassAdded(g, 29, cw29_, up, summer);
-  g = grassAdded(g, 31, cw31_, up, summer);
+  // (A bit a cover.)
+  var left: u32 = select(0u, 4u, cw2_ > 0.0) | select(0u, 16u, cw4_ > 0.0) | select(0u, 32u, cw5_ > 0.0) | select(0u, 64u, cw6_ > 0.0)
+    | select(0u, 128u, cw7_ > 0.0) | select(0u, 1048576u, cw20_ > 0.0) | select(0u, 2097152u, cw21_ > 0.0) | select(0u, 4194304u, cw22_ > 0.0)
+    | select(0u, 8388608u, cw23_ > 0.0) | select(0u, 16777216u, cw24_ > 0.0) | select(0u, 67108864u, cw26_ > 0.0) | select(0u, 268435456u, cw28_ > 0.0)
+    | select(0u, 536870912u, cw29_ > 0.0) | select(0u, 2147483648u, cw31_ > 0.0);
+  while (left != 0u) {
+    let cover: i32 = i32(firstTrailingBit(left));
+    left &= left - 1u;
+    let wooded: bool = cover == 4 || cover == 20 || cover == 23;
+    g = grassAdded(g, cover, grassShare(cover) * select(1.0, 1.0 - wood, wooded), up, summer);
+  }
   return own * g.by.x + g.straw;
 }

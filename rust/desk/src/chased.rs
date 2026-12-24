@@ -65,7 +65,19 @@ pub struct Chased {
 }
 impl Default for Chased {
     fn default() -> Chased {
-        Chased { orbit: [0.0, ORBIT_PITCH], idle: 9.0, trail: None, chase: None, outside: Outside::default(), over: Over::default(), keeps: Keeps::default(), wider: 0.0, out: 0.0, back: false, motion: 1.0 }
+        Chased {
+            orbit: [0.0, ORBIT_PITCH],
+            idle: 9.0,
+            trail: None,
+            chase: None,
+            outside: Outside::default(),
+            over: Over::default(),
+            keeps: Keeps::default(),
+            wider: 0.0,
+            out: 0.0,
+            back: false,
+            motion: 1.0,
+        }
     }
 }
 impl Chased {

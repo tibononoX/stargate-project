@@ -52,7 +52,7 @@ the world, the ground under a hover, the sky's distances and the seconds of a di
 - **The jumper says why**: the air outside by the ramp, the pods' push lit by the throttle; left and right turn the model about.
 - **No dialling here** (the owner, 2026-12-23: "Dialing will be manual with the DHD inside the jumper, and work the same as the current DHD basically (the 3d model isn't right yet, for later)"): no display
   dials nor lists the worlds one could; a list of them was drawn and taken out. The Stargate's row only shows the gate as it is: its chevrons as the DHD locks them, and how long it stays open.
-- **Our own gate beside its row** (the owner, 2026-12-24, with a picture of the plain ring that stood there: "replace that by a simplified holo version of our 3d gate"). **Begun**: made from the gate's own measures (`forms::gate::lit`): its frame, its symbol
+- **Our own gate beside its row** (the owner, 2026-12-24, with a picture of the plain ring that stood there: "replace that by a simplified holo version of our 3d gate"). **Done**: made from the gate's own measures (`forms::gate::lit`): its frame, its symbol
   ring with its 39 places, which turns as the gate's own does, its nine chevrons with their V, their shoulders and their lamp, its edges as fine lines, as the jumper is drawn there; lamps lit as they lock, the open middle as it was.
 
 What differs from the steps as first written, and why:

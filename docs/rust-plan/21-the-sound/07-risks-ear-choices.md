@@ -20,7 +20,7 @@ Part of [the sound, held against today's games](../21-the-sound.md).
 ## What is needed from the game
 
 1. The sound's thread timed alone on the machine: a point, a bed, a full scene (S1). The 6 % was taken on a busy machine. **Done**: 4.8 %
-   through headphones ([what S1 measured](06-the-steps.md#what-s1-measured)).
+   through headphones ([what S1 measured](09-what-was-built.md#what-s1-measured)).
 2. The game's loudness over a half hour of play, in LUFS, with its true peak, in each of the three ranges (S1). **Done**, the same page.
 3. Whether a thing flying past changes pitch by itself (the delay line), heard with a jumper.
 4. What the world can answer in a call, and how fast: the cover, the water and the trees within 40 m of a place.
@@ -58,7 +58,7 @@ and licence, before any is fetched; and their ear, before any new sound goes in 
 | 2 | **Real animals' voices on made worlds?** | **Yes, changed**: as notes put in a new order and moved by each world's seed, on the covers the show's worlds had; made voices on alien ones; decided by ear in S5, three ways side by side | A made bird is the thinnest sound we have by reasoning, and the show's own worlds sounded of real woods. Used as they are, real birds would make every world the Earth |
 | 3 | **Recordings in the public repository: which licences?** | CC0 and public domain alone, to begin with; CC BY only for a sound nothing else gives, with its credit | A file in the repository is handed to anyone; BY brings a list to keep right for ever |
 | 4 | **How much they may weigh** | 10 MB in all for nature | Some 14 minutes as mp3; grains and notes need seconds a thing. It is also what the browser version must fetch |
-| 5 | **Who fetches them** | A session proposes a list with each file's page and licence; you say yes to the list; or you record some yourself | A download needs your yes; your own recordings have no terms at all |
+| 5 | **Who fetches them** ([the list](08-the-recordings.md), 2026-12-23) | A session proposes a list with each file's page and licence; you say yes to the list; or you record some yourself | A download needs your yes; your own recordings have no terms at all |
 | 6 | **How loud the game is** | Measured first (S1), then set near **-23 LUFS over a half hour of play, no peak over -1 dB**, in the default range; Night narrower, Cinema wider | It is what broadcast and consoles ask [R, S]; a PC has no rule of its own [M]. Louder (-16 to -18) only if the game proves far quieter than what you play beside it |
 | 7 | **Music?** | **None now**; its place kept in the mix (a kind of its own, lowered under what happens); decided once the worlds are heard | The show's cannot be used; music made by rule is a plan of its own; and silence with a world in it is nearer the show's print than a score that is not the show's |
 | 8 | **Measured ears for headphones** (a set of real ears' responses in place of the model) | **Not now**: hear the three sets first | It needs a data set with its own licence and costs more a point; the model may be enough |
