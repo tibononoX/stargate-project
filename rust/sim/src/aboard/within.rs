@@ -166,6 +166,7 @@ fn eye_ways(e: &Eye) -> (V3, V3) {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use crate::ship::round_up;
