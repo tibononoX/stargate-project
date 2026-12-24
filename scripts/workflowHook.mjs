@@ -232,6 +232,17 @@ function docsHeld(repo, turns) {
   appendFileSync(path.join(turns, 'notes.jsonl'), `${JSON.stringify({ at: Date.now(), from: 'docs-check', to: DOCS, text: `(Left by itself: the docs of ${TRUNK} at ${tip.slice(0, 8)}, by scripts/docsCheck.mjs.)\n${shown.map((l) => `- ${l.slice(0, 220)}`).join('\n')}` })}\n`);
 }
 
+/** How often the plan's figures are asked for: between two, the overview reckons them from what the sessions cost. */
+const PLAN_EVERY = 60 * 60_000;
+/** Asks one session, once an hour while any works, to tell the owner's overview what the Claude app alone knows: how much of the plan is used. */
+export function planAsked(repo, turns, who, now) {
+  const mark = path.join(turns, 'plan-asked');
+  if (!existsSync(path.join(path.dirname(turns), 'overview', 'told.jsonl')) || (existsSync(mark) && now - Number(readFileSync(mark, 'utf8')) < PLAN_EVERY)) return undefined;
+  writeFileSync(mark, String(now));
+  const tell = `node ${slashes(repo)}/scripts/tell.mjs --who=${who ?? '<your short name>'}`;
+  return `The owner's overview follows how much of the Claude plan is used, and only a session can read it. With your next calls, in passing: mcp__ccd_session_mgmt__get_usage (by ToolSearch if it is not loaded), then ${tell} --plan=<percentUsed of "Weekly, all models"> --resets=<its resetsAt>, and for each model's own weekly limit the same with --of=<the model>. It needs no report of its own. No such tool, or no figures: leave it.`;
+}
+
 /** What Claude Code is answered for one event, or undefined. */
 export function answer(event, repo, turns) {
   if (!ours(event.cwd, repo)) return undefined;
@@ -269,11 +280,13 @@ export function answer(event, repo, turns) {
       // (Read from git's own file, at no cost to speak of: this runs before every command.)
       const tip = trunkTip(repo);
       const mark = kept && path.join(turns, 'behind', event.session_id);
-      if (!tip || !mark || (existsSync(mark) && readFileSync(mark, 'utf8') === `${tip} ${event.cwd}`)) return undefined;
-      const text = lacks();
+      const plan = kept && planAsked(repo, turns, own, Date.now());
+      const says = (text) => (text ? { hookSpecificOutput: { hookEventName: kind, additionalContext: text } } : undefined);
+      if (!tip || !mark || (existsSync(mark) && readFileSync(mark, 'utf8') === `${tip} ${event.cwd}`)) return says(plan);
+      const text = [lacks(), plan].filter(Boolean).join('\n\n');
       mkdirSync(path.dirname(mark), { recursive: true });
       writeFileSync(mark, `${tip} ${event.cwd}`);
-      return text && { hookSpecificOutput: { hookEventName: kind, additionalContext: text } };
+      return says(text);
     }
     return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: refusal(command, repo, name()) } };
   }
