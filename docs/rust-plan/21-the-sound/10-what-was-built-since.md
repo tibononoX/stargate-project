@@ -42,6 +42,18 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
   kawoosh had silenced, a bird 6 m from the ear, birds heard from high in the air.
 - **Not done**: one's own jumper startles nobody, seen from outside too; another's that passes low scares the birds only by how loud it is; far beasts have no place of their own.
 
+## What S10 does
+
+2026-12-24. How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md), "What happens seldom".
+
+- **One rare sound every few minutes**, by what is there: on ice, a crack whose highs come before its lows, or a long groan; among stones, one that ticks as it cools, a pebble, far off a rockfall; in the woods, a
+  branch that gives, breaks and falls through the leaves, a cone, in a hard frost a trunk that splits, snow off a bough; a salt crust; a bog's bubble, short and dull; something sliding into the water; a dune
+  that booms; lava's skin; a vent; a dry pod; wings going up. Nineteen, all made, none twice the same.
+- **Never on a beat**: 60 s apart at the least, some three to four minutes in the mean, by chance. By the warmth, the hour, the wind; nothing alive where nothing lives, or while the kawoosh's hush lasts. A branch falls from a tree that stands there.
+- **Heard in an open copy**: a desert at dusk, one stone 11 m off, 44 dB over a wind of 43; a jungle, a branch from a tree 47 m off, 59 dB.
+- **To judge**: whether it is too often or too seldom (`LEAST` and `MORE` in `score/rare.rs`), and each of the nineteen: made by rule and looked at as pictures of their pitches, heard by nobody yet.
+- **Left out**, as the plan allows: one's own small sounds in a still place (one's breath is there since S7). Not there: a far slide of snow, mud that clicks at low water, hooves.
+
 ## What S11 does
 
 2026-12-24. Figures and how: [the sound mixer](../../../rust/docs/systems/the-sound-mixer.md#how-loud-the-game-is).
