@@ -303,9 +303,10 @@ impl Textures {
             let names = self.parts();
             for (name, [x, _]) in names.iter().zip(split(px(r.width()), names.len())) {
                 let words = if names.len() == 1 { format!("{}, {}", KINDS[self.look.kind].name, name.to_lowercase()) } else { name.clone() };
-                let at = r.min + vec2(x as f32 / ppp + u, u);
-                p.text(at + vec2(1.0, 1.0), Align2::LEFT_TOP, &words, looks::titled(0.8), Color32::from_black_alpha(170));
-                p.text(at, Align2::LEFT_TOP, &words, looks::titled(0.8), looks::TEXT);
+                // (At its foot: the world's seed is drawn over its top right corner.)
+                let at = r.left_bottom() + vec2(x as f32 / ppp + u, -u);
+                p.text(at + vec2(1.0, 1.0), Align2::LEFT_BOTTOM, &words, looks::titled(0.8), Color32::from_black_alpha(170));
+                p.text(at, Align2::LEFT_BOTTOM, &words, looks::titled(0.8), looks::TEXT);
             }
         } else {
             let says = if self.ground.wrong.is_some() || self.wrong.is_some() { "IT COULD NOT BE MADE" } else { "MAKING THE GROUND…" };
