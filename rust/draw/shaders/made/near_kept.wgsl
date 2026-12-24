@@ -55,6 +55,9 @@ fn main_() {
   kdx_ = dpdx(v_at.xz);
   kdy_ = dpdy(v_at.xz);
   let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
+  // (How fine its colours are where they are worked out here: as the ring that would hold them has them, chosen by a pixel's narrow way, so that no circle shows
+  // round the gate where the one gives way to the other. Never under an eighth of its long way: a third of a patch, the finest of them left there.)
+  let kFine: f32 = max(0.7 * kNarrow, 0.125 * px);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
   let kTop: f32 = groundPlanes(mesh).x;
   if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz, off) && !(drowned() && pieceWater_.x > 0.0)) {
@@ -139,7 +142,7 @@ fn main_() {
       wood = ringMore(ring_, v_at.xz).y;
     }
     if (atFeet() && ring_ < 0 && off < fr.u_nearGround.y) {
-      c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, lines_, &wood);
+      c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, kFine, lines_, &wood);
     }
     if (!atFeet() || off > fr.u_nearGround.x) {
       let far_: f32 = pastFeet(off);
@@ -467,7 +470,7 @@ fn main_() {
     // (Its bare ground's own colour: humus darker, gravel greyer, a crust paler, mud darker.)
     c *= mix(select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gKb == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gKb == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gKb == 8), vec3f(0.76, 0.73, 0.7), gKb == 7), select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gKa == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gKa == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gKa == 8), vec3f(0.76, 0.73, 0.7), gKa == 7), gBy);
     c = mix(c, meadow_ * vec3f(0.80, 0.96, 0.60), gMoss);
-    var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
+    var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, kFine);
     // (Round the stones near, its wind's ripples die down, sand alone; made/bulges `stonesBy`, gone before the lips told end.)
     let gStones: vec2f = stonesBy(gAt.xz) * stonesNear(off);
     gT = mix(gT, vec4f(1.0, 0.0, 0.0, 0.0), 0.85 * gStones.y * (gBy * f32(gKa == 6) + (1.0 - gBy) * f32(gKb == 6)));
@@ -475,14 +478,14 @@ fn main_() {
     if (gKa == 0 || gKb == 0) {
       swardHere_(soilC_, summerOwn(v_at.y));
     }
-    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
-    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
-    leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), px);
+    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);
+    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);
+    leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), kFine);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     // (And against the stones near.)
     c *= (1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt)) * (1.0 - 0.3 * gStones.x);
     // (Its tone and warmth over a few sizes, broad and soft: ground's own patches, stains.wgsl.)
-    c = broadly_(c, v_at.xz, gKa, gKb, gBy, px);
+    c = broadly_(c, v_at.xz, gKa, gKb, gBy, kFine);
     let gKeep: f32 = 1.0 - smoothstep(1.29, 2.58, px);
     // (Wetter ground darker, its hollows first, by its climate's rain and its material (WET: mud, humus and earth the most, snow none), a soft glint of
     // the sun on the wettest.)

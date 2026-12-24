@@ -11,7 +11,8 @@ const STRAW_: vec3f = vec3f(0.79, 0.70, 0.42);
 // yellower but towards its own straw. Over it, patches of a step or two and of a hand: dead, brown with some straw, the palest blades first, so that a patch
 // has no edge; younger or drier; lighter or darker. Far off, where no blade is seen, the grass's own colour in those patches.
 fn sward_(c: vec3f, soil: vec3f, straw: vec3f, t: f32, p: vec2f, px: f32) -> vec3f {
-  let near: f32 = 1.0 - smoothstep(0.003, 0.02, px);
+  // (By as much at each doubling of the pixel, as the rings are to each other.)
+  let near: f32 = 1.0 - clamp(log2(max(px, 0.004) / 0.004) / 3.0, 0.0, 1.0);
   let inSoil: f32 = near * (1.0 - smoothstep(0.9, 1.0, t));
   let inStraw: f32 = near * smoothstep(1.56, 1.7, t);
   let g: f32 = clamp((t - 1.0) / 0.45, 0.0, 1.1);

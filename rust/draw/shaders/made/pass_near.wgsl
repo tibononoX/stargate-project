@@ -135,7 +135,7 @@ fn main_() {
     basesAt(q_, nrm, off, px);
     var wood: f32 = 0.0;
     if (off < fr.u_nearGround.y) {
-      c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, lines_, &wood);
+      c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, px, lines_, &wood);
     }
     if (off > fr.u_nearGround.x) {
       let far_: f32 = smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off);

@@ -405,7 +405,7 @@ var<private> topShare_: f32 = 0.0;
 // (How much of a wood stands over it, 0 to 1: what it sheds lies there.)
 var<private> stoodHere_: f32 = 0.0;
 
-fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<function, f32>) -> vec3f {
+fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, wood: ptr<function, f32>) -> vec3f {
   var turf: vec4f = vec4f(0.0);
   if (plantsOn_) {
     turf = turfAt(q, p);
@@ -422,7 +422,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
   let grass: vec3f = meadow_ * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
   // Earth, darker where it is damp; under the trees, needles and dead leaves.
   // (Both soft and some 4 m wide, quiet as the eye goes off, twice as soon as the stains: with no edge of their own, from 14 m they were lumps on sand. stains.wgsl.)
-  let left: f32 = stainLeft_(2.15, px);
+  let left: f32 = stainLeft_(2.15, fine);
   let grain: f32 = 0.5 + left * (lookAt_(9, LOOK9_, q, 37) - 0.5);
   let earth: vec3f = soilC_ * (0.9 + 0.2 * grain);
   let under_: f32 = smoothstep(0.15, 0.6, (*wood));

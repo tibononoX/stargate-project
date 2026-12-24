@@ -33,7 +33,7 @@ larger. A few quiet, large forms, straight where nature's are; its own colour be
 | Snow | Its grain | The wind's drifts |
 | Litter, humus | Leaves, needles | Hardly seen for the crowns; their mean |
 
-## Their second face [written, 2026-12-24; drawn by the rule, not yet seen in the game]
+## Their second face [written and seen in the game, 2026-12-24]
 
 `rust/draw/shaders/ground/broad_faces.wgsl`, in the place of the cloud (`broad_`, gone): five rules, each ground with its own numbers.
 
@@ -68,7 +68,8 @@ it, two thirds elsewhere. A cold desert, whose patches have clear edges, was rig
 - Stones on ice lay in mud's bank.
 
 Seen in the game then, twenty-five places standing and from 14, 60 and 200 m: scree's finest size ended along a ring's straight edge, gone within one ring. Each size goes over three doublings of the pixel now, and the small stones laid
-over two.
+over two. Seen again: gone from 60 m; from 14 m a softer slanting line was left, crisp before it and paler beyond, where two rings met over a hundred of their points. They meet over 230 now
+(`rust/draw/shaders/rings.wgsl`), and the finest size begins to go one ring later (`G_GOES`).
 
 ## A first start [half as long, 2026-12-24]
 
@@ -79,8 +80,8 @@ side, each layer painted once its own is there. A look more goes in its family's
 ## The steps
 
 1. Every look of every ground drawn by the rule itself from 14 and 60 m, its blotches measured (done, 2026-12-24).
-2. The patches of colour gone by the height they are camouflage at (written, 2026-12-24, drawn on sand).
-3. The coarse sizes put right, look by look (written, 2026-12-24); the older greenish patches found and mended (2026-12-24, above).
-4. The 25 places in the game from standing height, 14, 60 and 200 m, before and after.
-5. **Denser real grass** (written, 2026-12-24, neither seen nor timed): it was 512 tufts of six blades to a patch of 4 m, 32 a square metre, as far as 20 m (`TUFTS`, `rust/draw/src/grass.rs`; the bands, `rust/desk/src/turfed.rs`;
+2. The patches of colour gone by the height they are camouflage at (done, 2026-12-24).
+3. The coarse sizes put right, look by look (done, 2026-12-24); the older greenish patches found and mended (2026-12-24, above).
+4. The places of part 16 in the game, 42 views from standing height, 14, 60 and 200 m (done, 2026-12-24; once more with the plants' new rocks on them).
+5. **Denser real grass** (seen in the game, 2026-12-24: a meadow and a savanna covered at one's feet; not timed yet): it was 512 tufts of six blades to a patch of 4 m, 32 a square metre, as far as 20 m (`TUFTS`, `rust/draw/src/grass.rs`; the bands, `rust/desk/src/turfed.rs`;
    `share_`, `grass/tuft.wgsl`). Now 128 a square metre to 5 m, 64 at 10 m, 32 at 20 m and as it was from there on. Its forms, its light and its cards are [How plants look](../22-how-plants-look.md)'s, by World - Plant generator, told on 2026-12-24.
