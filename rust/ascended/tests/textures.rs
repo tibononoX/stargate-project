@@ -9,7 +9,7 @@ use ascended::textures::cut::Files;
 use ascended::textures::kinds::{FROM, ICE, KINDS, WORLDS};
 use ascended::textures::laid::{Ground, Layers, begins, groups, own_of};
 use ascended::textures::look::{Eye, Look};
-use ascended::textures::proposed::{Proposed, thing};
+use ascended::textures::proposed::{Proposed, of, thing};
 use ascended::view::View;
 use base::bytemuck;
 use base::jobs::Pool;
@@ -19,6 +19,7 @@ use draw::alone::layout;
 use wgpu::{BufferUsages as B, TextureFormat as F, TextureUsages as U};
 
 const SIZE: [u32; 2] = [480, 320];
+const WIDE: [u32; 2] = [1920, 1080];
 const WINDOW: &str = "@vertex fn corners(@builtin(vertex_index) k: u32) -> @builtin(position) vec4f { return vec4f(f32(k & 1u) * 4.0 - 1.0, f32(k >> 1u) * 4.0 - 1.0, 0.5, 1.0); }";
 
 struct Bench {
@@ -101,7 +102,10 @@ impl Bench {
     }
     /// A sheet of what is laid on a ground, painted.
     fn sheet(&self, file: &str) -> Proposed {
-        let mut p = thing(&self.root, file);
+        self.done(thing(&self.root, file))
+    }
+    /// It, painted.
+    fn done(&self, mut p: Proposed) -> Proposed {
         let from = std::time::Instant::now();
         while p.layers().is_none() {
             let mut encoder = self.card.device.create_command_encoder(&Default::default());
@@ -110,10 +114,41 @@ impl Bench {
             self.card.queue.submit([encoder.finish()]);
             self.card.device.poll(wgpu::PollType::Poll).ok();
             assert!(p.wrong.is_none(), "{:?}", p.wrong);
-            assert!(from.elapsed().as_secs() < 60, "{file} are painted");
+            assert!(from.elapsed().as_secs() < 60, "{} is painted", p.name);
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         p
+    }
+    /// A picture as large as a screen, to time what fills it.
+    fn wide(&self) -> wgpu::TextureView {
+        let t = self.card.device.create_texture(&wgpu::TextureDescriptor {
+            label: None,
+            size: wgpu::Extent3d { width: WIDE[0], height: WIDE[1], depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: F::Rgba8Unorm,
+            usage: U::RENDER_ATTACHMENT,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        t.create_view(&Default::default())
+    }
+    /// How long the card takes to draw it over that whole picture, ms: a view drawn some 0.3 s long, the least of six such runs.
+    fn takes(&self, into: &wgpu::TextureView, look: &Look, laid: [Option<&wgpu::TextureView>; 2], layers: Layers<'_>) -> f64 {
+        let run = |times: u32| {
+            let mut encoder = self.card.device.create_command_encoder(&Default::default());
+            for _ in 0..times {
+                self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, laid), (into, WIDE), &[layers]).unwrap();
+            }
+            let sent = encoder.finish();
+            let from = std::time::Instant::now();
+            self.card.queue.submit([sent]);
+            answered(&self.card.device);
+            from.elapsed().as_secs_f64() * 1000.0 / f64::from(times)
+        };
+        let times = (300.0 / run(1)).clamp(1.0, 20.0) as u32;
+        (0..6).map(|_| run(times)).fold(f64::MAX, f64::min)
     }
     /// A program of the test's own, a picture over a window into so many targets.
     fn program(&self, text: &str, l: &wgpu::BindGroupLayout, targets: &[F]) -> wgpu::RenderPipeline {
@@ -367,38 +402,30 @@ fn answered(d: &wgpu::Device) {
 #[ignore = "a timing"]
 fn what_stones_on_a_ground_cost() {
     let Some(b) = Bench::new() else { return };
-    let (stones, leaves, size) = (b.sheet("stones"), b.sheet("leaves"), [1920, 1080]);
-    let t = b.card.device.create_texture(&wgpu::TextureDescriptor {
-        label: None,
-        size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: F::Rgba8Unorm,
-        usage: U::RENDER_ATTACHMENT,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-    });
-    let into = t.create_view(&Default::default());
+    let (stones, leaves) = (b.sheet("stones"), b.sheet("leaves"));
+    let into = b.wide();
     for (from, far, down) in &FROM[..3] {
         let all = [("earth", 1, None, None), ("earth, stones", 1, Some(0), None), ("earth, leaves", 1, None, Some(0)), ("earth, both", 1, Some(0), Some(0)), ("sand", 6, None, None), ("sand, stones and their tails", 6, Some(0), None)];
         for (name, kind, on, fell) in all {
             let much = [if on.is_some() { 0.5 } else { 0.0 }; 2];
             let look = Look { kind, on, much, fell, season: Some(1), under: 1.0, eye: Eye::from(*far, *down), ..Look::default() };
-            let run = |times: u32| {
-                let mut encoder = b.card.device.create_command_encoder(&Default::default());
-                for _ in 0..times {
-                    b.ground.draw(&b.card, &mut encoder, (&b.view.scene, &b.view.flown.moment.frame), (&look, [stones.layers().map(|l| l.0), leaves.layers().map(|l| l.0)]), (&into, size), &[None]).unwrap();
-                }
-                let sent = encoder.finish();
-                let from = std::time::Instant::now();
-                b.card.queue.submit([sent]);
-                answered(&b.card.device);
-                from.elapsed().as_secs_f64() * 1000.0 / f64::from(times)
-            };
-            let times = (300.0 / run(1)).clamp(1.0, 20.0) as u32;
-            println!("{from}, {name}: {:.3} ms", (0..6).map(|_| run(times)).fold(f64::MAX, f64::min));
+            println!("{from}, {name}: {:.3} ms", b.takes(&into, &look, [stones.layers().map(|l| l.0), leaves.layers().map(|l| l.0)], None));
         }
+    }
+}
+
+/// The same of each ice, beside today's: clear ice and a lake's plates are looked into, worked out anew at every point of every frame in the game too (rust-plan/20, part 15).
+#[test]
+#[ignore = "a timing"]
+fn what_ice_costs() {
+    let Some(b) = Bench::new() else { return };
+    let into = b.wide();
+    let ices: Vec<Proposed> = of(&b.root, ICE).into_iter().map(|p| b.done(p)).collect();
+    for (from, far, down) in &FROM[..3] {
+        let look = Look { kind: ICE, eye: Eye::from(*far, *down), ..Look::default() };
+        let today = b.takes(&into, &look, [None, None], None);
+        let each: Vec<String> = ices.iter().map(|p| format!("{} {:+.2}", p.name, b.takes(&into, &look, [None, None], p.layers()) - today)).collect();
+        println!("{from}: today's {today:.2} ms; {}", each.join(", "));
     }
 }
 

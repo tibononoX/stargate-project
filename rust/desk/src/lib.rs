@@ -6,6 +6,8 @@ pub mod bringing;
 pub mod beats;
 pub mod bench;
 pub mod between;
+pub mod evenly;
+pub mod stops;
 pub mod canopy;
 pub mod blossom;
 pub mod boarding;

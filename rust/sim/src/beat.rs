@@ -23,6 +23,10 @@ impl Beats {
         self.owed = (self.owed - n * BEAT).max(0.0);
         n as u32
     }
+    /// How much of the next beat has gone by, 0 to 1: how far between the last two a frame is drawn, a beat late.
+    pub fn share(&self) -> f64 {
+        (self.owed / BEAT).clamp(0.0, 1.0)
+    }
 }
 
 /// What is asked in a beat, whoever asks (keys, a pad, a file). Of a free eye: to the right, up and ahead, each from -1 to 1; faster; how fast
@@ -97,6 +101,25 @@ mod tests {
         assert_eq!((0..144).map(|_| b.due(1.0 / 144.0)).sum::<u32>(), 120, "a second at 144");
         // (A late frame does eight, and what is left of it is let go.)
         assert_eq!([b.due(0.5), b.due(0.0), b.due(BEAT)], [MOST, 0, 1]);
+    }
+    /// Drawn between the last two beats, what goes steadily is drawn evenly at any rate of frames, its clock uneven by 0.3 ms; at the last beat, not
+    /// (ticket 136).
+    #[test]
+    fn frames_drawn_between_beats_go_evenly() {
+        for rate in [60.0, 75.0, 144.0] {
+            let (mut b, mut beats, mut was, mut worst) = (Beats::default(), 0.0, [0.0; 2], [0.0_f64; 2]);
+            for k in 0..500 {
+                let s = 1.0 / rate + 0.0003 * f64::from(k * 7 % 5 - 2) / 2.0;
+                beats += f64::from(b.due(s));
+                let at = [(beats - 1.0 + b.share()) * BEAT * 100.0, beats * BEAT * 100.0];
+                if k > 0 {
+                    worst = [0, 1].map(|i| worst[i].max((at[i] - was[i] - 100.0 * s).abs()));
+                }
+                was = at;
+            }
+            println!("at {rate} frames a second, 100 m/s: off by {:.4} m between two beats, {:.2} m at the last", worst[0], worst[1]);
+            assert!(worst[0] < 1e-6 && worst[1] > 0.3);
+        }
     }
     #[test]
     fn asks_are_read_as_they_were_written() {
