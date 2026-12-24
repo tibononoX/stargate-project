@@ -20,7 +20,7 @@ $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 # (The game told nowhere to begin looks for a view of the browser's game, kept out of git: with none here it ended at once, "no view 1km", as the overview
 # started it, 2026-12-23. World 3000 then, the launcher's own. What names a place: a world, a report, or a view, told bare.)
-$placed = @($Told | Where-Object { $_ -match '^--(world|from-report)=' -or $_ -notmatch '^--' }).Count -gt 0
+$placed = @($Told | Where-Object { $_ -match '^--(world|from-report|from-run|spot)=' -or $_ -notmatch '^--' }).Count -gt 0
 if ($Program -eq 'desk' -and -not $placed -and -not (Test-Path (Join-Path $root 'worlds\1km\card\view.txt'))) { $Told = @('--world=3000') + $Told }
 $kind = if ($Slow) { 'dev' } else { 'live' }
 $built = Join-Path $root ("target\" + $(if ($Slow) { 'debug' } else { 'live' }) + "\$Program.exe")

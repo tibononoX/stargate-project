@@ -74,7 +74,7 @@ pub fn named(w: Which) -> String {
     }
 }
 
-fn shown_named(s: Shown) -> String {
+pub(crate) fn shown_named(s: Shown) -> String {
     match s {
         Shown::Paused => "paused".into(),
         Shown::Options(p) => format!("options {}", p.name()),
@@ -126,6 +126,29 @@ impl Resume {
             shown: screened.ui.shown,
             panel: screened.ui.dev.0,
         }
+    }
+
+    /// Where `f` is now, for the run's log: at its own moment even where that is the real one, which will have gone on when it is read.
+    pub fn logged(f: &Flown, screened: &Screened, t: &Told) -> String {
+        let mut r = Resume::of(f, screened, t);
+        if r.held.is_none() && r.clock.is_none() {
+            r.clock = Some([f.now(), 1.0]);
+        }
+        r.written()
+    }
+
+    /// Where a run was at a second of it, from its log (`--from-run=1798094635123:84.2`, as the developer's panel names both; its file, or its folder's
+    /// name for it): the last it kept up to then.
+    pub fn of_run(asked: &str, logs: &Path) -> Result<Resume, String> {
+        // (The last `:` parts them: a path has one of its own after its disk's letter.)
+        let (run, second) = asked.rsplit_once(':').and_then(|(r, s)| Some((r, s.parse::<f64>().ok()?))).ok_or(format!("{asked}: a run and a second of it: 1798094635123:84.2"))?;
+        let file = if run.ends_with(".jsonl") { PathBuf::from(run) } else { logs.join("runs").join(format!("{:0>14}.jsonl", run)) };
+        let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+        let kept = |line: &str| {
+            let v: serde_json::Value = serde_json::from_str(line).ok()?;
+            (v["t"].as_f64()? <= second).then(|| Resume::read(v["here"].as_str()?)).flatten()
+        };
+        text.lines().filter(|l| l.contains("\"here\"")).filter_map(kept).last().ok_or(format!("{}: it did not keep where it was by then", file.display()))
     }
 
     pub fn written(&self) -> String {
@@ -236,6 +259,9 @@ pub(crate) fn sat_in(f: &mut Flown, place: usize) {
 /// Where none is resumed: on foot, the camera, the screen open, as the command line asked (`--walk`, `--camera`, `--open`); on foot through
 /// his eyes unless it asked to fly (`--fly`, `--from`; the owner, 2026-12-21: "make 1st person spawn by default, not camera mode").
 pub fn asked(t: &Told, f: &mut Flown, screened: &mut Screened) {
+    if let Some(s) = t.spot {
+        s.turned(f);
+    }
     if (t.walk || !t.fly) != f.walks {
         f.walk();
     }
@@ -252,6 +278,18 @@ pub const VIEWS: [&str; 4] = ["near", "middle", "far", "eyes"];
 
 /// The run told `--resume`: what it starts from; none, the file is not there or not of this making (the run starts as it was told).
 pub fn started(t: &mut Told, root: &Path) {
+    if let Some(run) = t.run.clone() {
+        let logs = t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from);
+        match Resume::of_run(&run, &logs) {
+            Ok(r) if r.told(t) => {
+                println!("as it was at {run}: {}", r.world);
+                t.resumed = Some(r);
+            }
+            Ok(r) => println!("{run}: {} is no world", r.world),
+            Err(e) => println!("{e}; started as told"),
+        }
+        return;
+    }
     if t.resume != Some(true) {
         return;
     }
@@ -322,6 +360,19 @@ mod tests {
             shown: Some(Shown::Options(Page::Sound)),
             panel: true,
         }
+    }
+
+    #[test]
+    fn a_run_s_second_is_found_in_its_log() {
+        let logs = std::env::temp_dir().join(format!("stargate-runs-{}", std::process::id()));
+        std::fs::create_dir_all(logs.join("runs")).unwrap();
+        let line = |t: f64, k: f64| serde_json::json!({ "t": t, "here": Resume { eye: [k; 6], ..one() }.written() }).to_string();
+        let text = ["{\"at\":1}".into(), line(1.0, 1.0), "{\"t\":1.5,\"frames\":60}".into(), line(2.0, 2.0), line(3.0, 3.0)].join("\n");
+        std::fs::write(logs.join("runs/01798094635123.jsonl"), text).unwrap();
+        let at = |asked: &str| Resume::of_run(asked, &logs).map(|r| r.eye[0]);
+        assert_eq!((at("1798094635123:2.9"), at("1798094635123:3"), at("1798094635123:900")), (Ok(2.0), Ok(3.0), Ok(3.0)));
+        assert!(at("1798094635123:0.5").is_err() && at("1798094635123").is_err() && at("5:1").is_err());
+        let _ = std::fs::remove_dir_all(&logs);
     }
 
     #[test]
