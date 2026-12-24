@@ -62,6 +62,8 @@ pub struct Textures {
     /// The numbers of the world its colours, its air and its layers are of, kept as they were when it was taken; how often they were.
     world: Option<(Which, Box<Frame>)>,
     numbers: u32,
+    /// The stone that world is made of (`kinds::STONES`).
+    pub stone: usize,
     /// It was put away since: its world's numbers are to be taken again.
     stale: bool,
     looked: Option<Instant>,
@@ -92,6 +94,7 @@ impl Default for Textures {
             asked: false,
             world: None,
             numbers: 0,
+            stone: 0,
             stale: false,
             looked: None,
             seen: None,
@@ -215,8 +218,11 @@ impl Textures {
             self.thing = self.look.on.map(|k| (k, proposed::thing(root, k)));
         }
         let seed = world.flown.over.light.sky.seed;
+        let facts = &world.flown.over.place().mapped.facts;
+        self.stone = kinds::stone(rules::environment::rock_of(&facts.env, facts.seed));
+        let stone = self.look.stone.unwrap_or(self.stone);
         for p in self.proposed.iter_mut().chain(self.thing.iter_mut().map(|t| &mut t.1)) {
-            p.beat((card, pool, root), encoder, (&world.scene, numbers, seed), all)?;
+            p.beat((card, pool, root), encoder, (&world.scene, numbers, seed, stone), all)?;
         }
         let since = self.moved.map_or(1.0 / 60.0, |m| m.elapsed().as_secs_f64()).min(0.1);
         self.eye = self.eye.towards(self.look.eye, since);

@@ -3,7 +3,7 @@
 use base::num::{V2, V3, V4};
 use world::given::Frame;
 
-use super::kinds::{BY_HAND, KINDS, LIGHTS, WORLDS};
+use super::kinds::{BY_HAND, KINDS, LIGHTS, STONES, WORLDS};
 
 /// How wide the eye sees from its middle up, as a tangent.
 pub(super) const WIDE: f64 = 0.4663;
@@ -70,6 +70,8 @@ pub struct Look {
     pub kind: usize,
     /// The land whose colours it is in, at its number in `COVERS`; none: the kind's own (`Kind::cover`).
     pub land: Option<usize>,
+    /// The stone it is painted of and coloured by, at its number in `STONES`; none: its world's own.
+    pub stone: Option<usize>,
     /// The one it meets, and how wide their border is, m.
     pub meets: Option<usize>,
     pub border: f64,
@@ -98,7 +100,7 @@ impl Default for Look {
     fn default() -> Look {
         let (_, far, down) = super::kinds::FROM[1];
         let sun = LIGHTS[0].sun;
-        Look { kind: 1, land: None, meets: None, border: 1.0, on: None, much: [0.4, 0.4], deep_in: 0.0, light: 0, sun, shape: 0, shown: 0, size: 0, edges: false, metre: false, grey: false, deep: true, climate: None, eye: Eye::from(far, down) }
+        Look { kind: 1, land: None, stone: None, meets: None, border: 1.0, on: None, much: [0.4, 0.4], deep_in: 0.0, light: 0, sun, shape: 0, shown: 0, size: 0, edges: false, metre: false, grey: false, deep: true, climate: None, eye: Eye::from(far, down) }
     }
 }
 
@@ -185,6 +187,10 @@ impl Look {
         f.u_groundOn = 1.0;
         if let Some(m) = means {
             f.u_groundMeans = m;
+        }
+        if let Some((_, stone)) = self.stone.and_then(|k| STONES.get(k)) {
+            let c = rules::palette::rock_colors(*stone).rgb();
+            f.u_rock = V3::new((c.r / 255.0) as f32, (c.g / 255.0) as f32, (c.b / 255.0) as f32);
         }
         if self.grey {
             let grey = V3::new(0.55, 0.55, 0.55);

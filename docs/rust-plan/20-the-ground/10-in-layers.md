@@ -166,7 +166,7 @@ takes its place under the same names.
 |---|---|---|---|---|
 | **M1. The laying** (**begun, 2026-12-24**) | A sheet of broken stones; the rule that lays it, in the editor's viewer alone; an amount, and a depth for the base | **Stones on earth, sand and snow, from few to many**: one sheet, three grounds | The owner has seen the pictures; no piece cut; a tile's paint timed with and without | 5 to 8 |
 | **M2. How it sits** (**begun, 2026-12-24**, with M1: wash, foot, sand's tail, snow's thaw, snow deepening; left, crust, mud and ice) | The wash, the foot, sand's tail, snow's ring, stones on ice and rock | The same three grounds, before and after; snow deepening over stones in five pictures | The owner is happy with one stone on each base, seen at a boot | 4 to 6 |
-| **M3. The other things** | Rounded stones, sticks, leaves, needles, straw, with their pairs | A wood's floor, a steppe, a beach | Each chosen, as in T3 | 6 to 9 |
+| **M3. The other things** (**begun, 2026-12-24**, [fallen leaves](12-fallen-leaves.md) first: the owner's word) | Rounded stones, sticks, leaves, needles, straw, with their pairs | A wood's floor, a steppe, a beach | Each chosen, as in T3 | 6 to 9 |
 | **M4. Into the game** | In the place of today's small stones, both where the rings are painted and where the ground is worked out anew; the mean past them. **With T4** | Before and after, at a boot, 10 m and 100 m | The test of means; timed walking, on steep scree and in the browser | 6 to 9 |
 | **M5. What lies where** | The table above, by cover, slope, hollow and wood. **With G5** | The land from 10 to 50 m | Each cover pictured; no things of life on a dead world | 3 to 5 |
 

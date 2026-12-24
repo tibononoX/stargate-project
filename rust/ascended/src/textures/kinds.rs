@@ -1,6 +1,8 @@
 //! The eleven kinds of ground the game paints (`world/rules/made/inputs.wgsl` `painted`), in its order; the lights they are looked at by, how far from, on
 //! what shape of ground.
 
+use rules::environment::Rock;
+
 /// A kind: its name; its folder of propositions (`ascended/textures/`); the cover whose colours it is shown in (`world/src/map/covers.rs` `TABLE`; 24, a
 /// marsh, past it), one that lays it.
 pub struct Kind {
@@ -26,6 +28,13 @@ pub const KINDS: [Kind; 11] = [
 ];
 /// What may be laid on a kind, by its name and its file (`ascended/textures/on/`): a sheet of sixteen for the large ones, its first face, and of sixteen for the small.
 pub const THINGS: [(&str, &str); 1] = [("Stones", "stones")];
+/// The stones a world may be made of, in the order the ground is painted by them (`Frame::u_paint_rock`).
+pub const STONES: [(&str, Rock); 6] =
+    [("Granite", Rock::Granite), ("Basalt", Rock::Basalt), ("Sandstone", Rock::Sandstone), ("Limestone", Rock::Limestone), ("Slate", Rock::Slate), ("Quartz", Rock::Quartz)];
+/// The number of a stone among them.
+pub fn stone(of: Rock) -> usize {
+    STONES.iter().position(|s| s.1 == of).unwrap_or(0)
+}
 /// The lands a kind may be in the colours of, by their names: every cover of the game's, at its number.
 pub fn lands() -> Vec<String> {
     world::numbers::covers::COVERS.iter().map(|c| desk::hud_land::cover_name(*c).to_string()).collect()

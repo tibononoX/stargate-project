@@ -1,7 +1,7 @@
 //! What an order asks the Texture Viewer to show (`desk::driven` `Order::Ground`), by the words its dropdowns say; the views a kind's sheet has.
 use std::path::Path;
 
-use super::kinds::{FROM, KINDS, LIGHTS, SHAPES, SHOWN, SIZES, THINGS, lands, named};
+use super::kinds::{FROM, KINDS, LIGHTS, SHAPES, SHOWN, SIZES, STONES, THINGS, lands, named};
 use super::look::{Eye, Look};
 use super::{Textures, proposed};
 
@@ -52,6 +52,8 @@ pub fn read(words: &[String]) -> Result<(Look, Vec<String>), String> {
             l.meets = Some(k);
         } else if let Some((k, much)) = laid(w) {
             (l.on, (l.much, l.deep_in)) = (Some(k), much.unwrap_or((l.much, l.deep_in)));
+        } else if let Some(k) = STONES.iter().position(|s| s.0.eq_ignore_ascii_case(w.trim())) {
+            l.stone = Some(k);
         } else if let Some(k) = lands().iter().position(|n| n.eq_ignore_ascii_case(w.trim())) {
             l.land = Some(k);
         } else if w.len() == 1 && w.chars().all(char::is_alphabetic) || w.eq_ignore_ascii_case("today's") {
@@ -72,7 +74,7 @@ pub fn read(words: &[String]) -> Result<(Look, Vec<String>), String> {
                 "a metre" => l.metre = true,
                 "hexagons" => l.edges = true,
                 "no relief" => l.deep = false,
-                _ => return Err(format!("\"{w}\" is none of what the Texture Viewer's tab says: another kind that it meets, what is laid on it (\"Stones\", or \"Stones 30 60 1.5\": how many of the small and the large, %, how much deeper in it, cm), a land whose colours it is in, a light, a distance, a shape, what is shown, a size, a proposition's letter, today's, grey, a metre, hexagons, no relief")),
+                _ => return Err(format!("\"{w}\" is none of what the Texture Viewer's tab says: another kind that it meets, what is laid on it (\"Stones\", or \"Stones 30 60 1.5\": how many of the small and the large, %, how much deeper in it, cm), the stone it is of (\"Basalt\"), a land whose colours it is in, a light, a distance, a shape, what is shown, a size, a proposition's letter, today's, grey, a metre, hexagons, no relief")),
             }
         }
     }
@@ -113,6 +115,7 @@ mod tests {
         assert_eq!((on("stones"), on("Stones 30 60")), (Ok((Some(0), [0.4, 0.4], 0.0)), Ok((Some(0), [0.3, 0.6], 0.0))));
         assert_eq!(on("stones 30 60 2"), Ok((Some(0), [0.3, 0.6], 0.02)));
         assert!(on("stones 30").is_err() && on("stones many few").is_err());
+        assert_eq!(read(&words(&["rock", "slate"])).map(|(l, _)| l.stone), Ok(Some(4)));
         assert!(read(&words(&["Sand", "moonlight"])).is_err_and(|e| e.contains("moonlight")));
         assert!(read(&words(&["Lava"])).is_err() && read(&[]).is_err());
     }

@@ -32,6 +32,8 @@ pub struct Proposed {
     asked: Option<Alone>,
     program: Option<wgpu::RenderPipeline>,
     painted: Option<Painted>,
+    /// The stone it was painted of (`kinds::STONES`): painted again of another.
+    stone: Option<usize>,
     /// It is no kind but a sheet of what is laid on one.
     things: bool,
     /// Its colours are read by a scale of its tone (`ascended/shaders/scale.wgsl`), as its file asks by a line of `SCALED`.
@@ -79,7 +81,7 @@ fn read(root: &Path, file: &Path, things: bool) -> Result<([String; 2], bool), S
 impl Proposed {
     pub fn at(kind: usize, file: PathBuf) -> Proposed {
         let name = file.file_stem().map(|n| n.to_string_lossy().to_uppercase()).unwrap_or_default();
-        Proposed { name, kind, file, seen: None, reading: None, asked: None, program: None, painted: None, things: false, scaled: false, wrong: None, times: 0 }
+        Proposed { name, kind, file, seen: None, reading: None, asked: None, program: None, painted: None, stone: None, things: false, scaled: false, wrong: None, times: 0 }
     }
     pub fn file(&self) -> &Path {
         &self.file
@@ -96,8 +98,8 @@ impl Proposed {
         self.painted.as_ref().map(|p| &p.texture)
     }
 
-    /// Its file looked at, read again if it was saved (`all`: whatever it was made of was); what came of it painted. `seed`: its world's.
-    pub fn beat(&mut self, (card, pool, root): (&Card, &Pool, &Path), encoder: &mut wgpu::CommandEncoder, (scene, world, seed): (&Scene, &Frame, u32), all: bool) -> Result<(), String> {
+    /// Its file looked at, read again if it was saved (`all`: whatever it was made of was); what came of it painted. `seed`: its world's; `stone`: which.
+    pub fn beat(&mut self, (card, pool, root): (&Card, &Pool, &Path), encoder: &mut wgpu::CommandEncoder, (scene, world, seed, stone): (&Scene, &Frame, u32, usize), all: bool) -> Result<(), String> {
         let saved = std::fs::metadata(&self.file).and_then(|m| m.modified()).ok();
         if all || saved != self.seen {
             self.seen = saved;
@@ -119,12 +121,13 @@ impl Proposed {
             None | Some(State::Waiting) => {}
             Some(State::Failed) => (self.asked, self.wrong) = (None, Some("its compiler gave up".into())),
             Some(State::Done(Err(e))) => (self.asked, self.wrong) = (None, Some(at_its_line(e))),
-            Some(State::Done(Ok(p))) => (self.asked, self.program, self.wrong) = (None, Some(p), None),
+            Some(State::Done(Ok(p))) => (self.asked, self.program, self.stone, self.wrong) = (None, Some(p), None, None),
         }
         // (What an earlier frame copied is asked for before this one copies anew.)
         self.back();
-        if let Some(program) = self.program.take() {
-            self.painted = Some(paint(card, encoder, (scene, world, seed), &program, self.kind)?);
+        if let Some(program) = self.program.as_ref().filter(|_| self.stone != Some(stone)) {
+            self.painted = Some(paint(card, encoder, (scene, world, seed), program, (self.kind, stone))?);
+            self.stone = Some(stone);
         }
         Ok(())
     }
@@ -152,7 +155,7 @@ impl Proposed {
 }
 
 /// The game's layers copied, this kind's two painted over by its own program, their half sizes by the game's.
-fn paint(card: &Card, encoder: &mut wgpu::CommandEncoder, (scene, world, seed): (&Scene, &Frame, u32), program: &wgpu::RenderPipeline, kind: usize) -> Result<Painted, String> {
+fn paint(card: &Card, encoder: &mut wgpu::CommandEncoder, (scene, world, seed): (&Scene, &Frame, u32), program: &wgpu::RenderPipeline, (kind, stone): (usize, usize)) -> Result<Painted, String> {
     use wgpu::{BufferUsages as B, TextureUsages as U, TextureViewDimension as D};
     let from = scene.painted().ok_or("its world's ground is not painted yet")?;
     let Some(Made::Draws(halve)) = scene.programs.get("halve", None) else { return Err("the game's half sizes are not made yet".into()) };
@@ -179,7 +182,7 @@ fn paint(card: &Card, encoder: &mut wgpu::CommandEncoder, (scene, world, seed): 
     for v in 0..2u32 {
         let layer = 2 * kind as u32 + v;
         let mut frame = Box::new(Frame::zeroed());
-        (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant) = (seed, kind as i32, v as i32);
+        (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant, frame.u_paint_rock) = (seed, kind as i32, v as i32, stone as i32);
         let told = buffer(size_of::<Frame>() as u64, B::UNIFORM | B::COPY_DST);
         card.queue.write_buffer(&told, 0, bytemuck::bytes_of(&*frame));
         let shared: Vec<wgpu::BindGroup> = scene

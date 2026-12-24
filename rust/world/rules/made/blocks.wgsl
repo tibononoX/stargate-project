@@ -147,6 +147,8 @@ struct Frame {
   u_parallax: f32,
   u_pass: i32,
   u_planetCount: i32,
+  // (The stone the ground is painted of, rules' `Rock` in its order. In a hole between two numbers: nothing after it moved.)
+  u_paint_rock: i32,
   u_planetLight: array<vec4f, 17>,
   u_planets: array<vec4f, 17>,
   u_planetSun: array<vec4f, 17>,

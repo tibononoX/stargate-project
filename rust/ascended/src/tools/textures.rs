@@ -8,7 +8,7 @@ use crate::families::rows::{buttons, fact, number, pick, ticks};
 use crate::tab::{Group, Host, Tab};
 use crate::textures::Textures as Viewed;
 use crate::textures::figures::{Face, Figures};
-use crate::textures::kinds::{BY_HAND, FROM, KINDS, SHAPES, SHOWN, SIZES, THINGS, lands, lights};
+use crate::textures::kinds::{BY_HAND, FROM, KINDS, SHAPES, SHOWN, SIZES, STONES, THINGS, lands, lights};
 use crate::textures::look::Eye;
 
 pub struct Textures {
@@ -22,7 +22,7 @@ pub struct Textures {
 fn shown_of(t: &Viewed) -> serde_json::Value {
     let l = &t.look;
     serde_json::json!({
-        "kind": KINDS[l.kind].name, "land": l.land.map(|c| lands().swap_remove(c)), "meets": l.meets.map(|k| KINDS[k].name), "border": l.border, "on": l.on.map(|k| THINGS[k].0), "much": l.much, "deep in": l.deep_in, "light": l.light, "sun": l.sun, "shape": l.shape,
+        "kind": KINDS[l.kind].name, "land": l.land.map(|c| lands().swap_remove(c)), "stone": l.stone.map(|k| STONES[k].0), "meets": l.meets.map(|k| KINDS[k].name), "border": l.border, "on": l.on.map(|k| THINGS[k].0), "much": l.much, "deep in": l.deep_in, "light": l.light, "sun": l.sun, "shape": l.shape,
         "shown": l.shown, "size": l.size, "edges": l.edges, "metre": l.metre, "grey": l.grey, "deep": l.deep,
         "eye": [l.eye.round, l.eye.lift, l.eye.far], "today": t.today, "out": t.out,
     })
@@ -35,6 +35,7 @@ fn shown_as(t: &mut Viewed, k: &serde_json::Value) {
     let numbers = |n: &str| k.get(n).and_then(|v| serde_json::from_value::<Vec<f64>>(v.clone()).ok()).unwrap_or_default();
     (l.kind, l.meets) = (kind("kind").unwrap_or(l.kind), kind("meets"));
     l.land = k.get("land").and_then(|v| v.as_str()).and_then(|n| lands().iter().position(|c| c == n));
+    l.stone = k.get("stone").and_then(|v| v.as_str()).and_then(|n| STONES.iter().position(|s| s.0 == n));
     l.border = k.get("border").and_then(serde_json::Value::as_f64).unwrap_or(l.border).clamp(BORDER[0], BORDER[1]);
     (l.light, l.shape, l.shown, l.size) = (one("light", lights().len()), one("shape", SHAPES.len()), one("shown", SHOWN.len()), one("size", SIZES.len()));
     l.on = k.get("on").and_then(|v| v.as_str()).and_then(|n| THINGS.iter().position(|t| t.0 == n));
@@ -68,6 +69,7 @@ impl Tab for Textures {
         parts: &[
             Part { name: "Kind", does: "Which of the eleven kinds of ground the game paints." },
             Part { name: "Colours of", does: "The land it is seen in: the game paints a kind in light and dark, and its colours are those of the land it lies in, of the world opened. To begin with, a land where the kind is much of the ground." },
+            Part { name: "Its stone", does: "Which of the six stones a world may be made of: it changes how rock breaks and wears, the shape of the stones on a ground, their grain, and their colour. To begin with, that of the world opened. The propositions alone follow it: today's ground is one rock for all, in its stone's colour." },
             Part { name: "It meets", does: "Another kind beside it, and how wide their border is: they mix there by their heights, as in the game." },
             Part {
                 name: "Laid on it",
@@ -129,6 +131,11 @@ impl Tab for Textures {
         land.insert(0, format!("Usual: {}", land[own].to_lowercase()));
         if let Some(k) = pick(ui, ("textures land", "Colours of"), &land, t.look.land.map_or(0, |c| c + 1), help("Colours of")) {
             t.look.land = k.checked_sub(1);
+        }
+        let mut stones: Vec<String> = STONES.iter().map(|s| s.0.to_string()).collect();
+        stones.insert(0, format!("Its world's: {}", STONES[t.stone].0.to_lowercase()));
+        if let Some(k) = pick(ui, ("textures stone", "Its stone"), &stones, t.look.stone.map_or(0, |k| k + 1), help("Its stone")) {
+            t.look.stone = k.checked_sub(1);
         }
         let meets: Vec<String> = std::iter::once("Nothing".to_string()).chain(kinds).collect();
         if let Some(k) = pick(ui, ("textures meets", "It meets"), &meets, t.look.meets.map_or(0, |k| k + 1), help("It meets")) {
@@ -263,7 +270,7 @@ mod tests {
     fn it_is_shown_again_as_it_was_kept() {
         let mut t = Viewed::default();
         (t.look.kind, t.look.meets, t.look.light, t.look.sun, t.look.deep) = (6, Some(3), BY_HAND, [12.0, 200.0], false);
-        (t.look.on, t.look.much, t.look.deep_in) = (Some(0), [0.2, 0.7], 0.015);
+        (t.look.on, t.look.much, t.look.deep_in, t.look.stone) = (Some(0), [0.2, 0.7], 0.015, Some(4));
         t.look.eye = Eye::from(4.0, 30.0);
         t.out = vec!["B".into()];
         let mut again = Viewed::default();
