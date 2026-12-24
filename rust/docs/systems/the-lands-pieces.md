@@ -15,7 +15,7 @@ Which pieces of land an eye sees, each as fine as it is near; which are to be ma
 
 **Door**: `Land` (`new`, `beside`: one drawn only beside another world's, room for `BESIDE_ROOM` pieces at first, no pages held; `room`, `whole_room`; `beat`, `lacks`: whether the card cannot make them yet, none asked for till then; `give`, `waiting`, `clear`: how far round the ground under the eye none of its coarsest pieces lies, m, `paged`, `hold_pages`: whether its scene holds its pages, none while it is drawn only beside another's; `pages_soon`: whether an eye may want one soon, within 1.25 times the reach of the coarsest depth that has them; `pages_missed`: the beats it would have wanted one it did not hold; `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `told`: its mesh in words, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`; `hurried`: a beat nobody sees, behind a loading screen: `PAGING_HURRIED` pages in it, what is made there at once in its own shape); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `BESIDE_ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
 
-Door sum: `711a8138`
+Door sum: `907aa477`
 
 ## In and out
 
@@ -29,6 +29,7 @@ In: a `Placed`, its `Squares`, a `Seen` (where the eye is, its axes, the sides o
 - A piece is made once its squares are there, the coarsest first, then the nearest; a slot of the card is its own till it is let go (`Cache`).
 - `Part`: near pieces, far ones, then the coarsest three depths: three programs.
 - **Pages**: a quarter's finer relief is kept in a page; as it turns into its parent it reads the parent's too. Not there yet: a coarser one over the same ground (`page_for`). The coarsest have none.
+- Drawn 1.75 times finer than on the ground or more (from some 900 m up, or by the player's own setting), a page holds a whole piece (`Paged`, `WHOLE_FROM`): its quarters are then half as wide on the screen, a fourth of a page as sharp there. A page a quarter, more than twice as many as there are were wanted from 12 km up (2026-12-24): the ground under the eye, the last served, had none, lost its fine relief in the light and its young craters' dust, and each of its pixels worked its height out again. Those of one sort are drawn till the other's are made.
 - From 500 m up its mesh is finer, by as many times as the eye is higher, up to three (`Detail::high`; `FINER_FROM`; rust-plan/13, step 4): its light, its shade and its outline from high up are its mesh's, whose points were some ten pixels apart. Held back while drawn beside another's, then a hundredth more a beat (`FINER_BY`).
 - Room short: `share_for` draws the land in detail less far at once, and back by a hundredth a beat.
 - A world drawn beside another's (`beside`) holds room for 256 pieces (`BESIDE_ROOM`; seed 107's moons from 28 to 3,000 km used 50 to 227), all 1,024 once one more is wanted (`Cache::growing`, which takes the same slots as a cache with all its room, so its land is chosen and made as it would have been), the card's lists grown in the same beat (`Scene::room_for`), or once it is made whole (`whole_room`).
@@ -50,7 +51,7 @@ How fine: `Detail`. How many are held: `ROOM`, `PAGES` (and a page's number has 
 
 ## Cost
 
-2026-12-17, one core: a beat 0.6 ms over 1,110 quarters. Pages wanted: some 570 over a wooded world, 890 over a bare moon.
+2026-12-17, one core: a beat 0.6 ms over 1,110 quarters. Pages wanted, 2026-12-24, of the 1,024: some 720 on a moor of world 3000, 880 from 1.5 km up, 930 from 12.
 
 ## State
 
