@@ -82,7 +82,7 @@ impl Flown {
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
             let from = web_time::Instant::now();
-            ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), held, BEAT);
+            ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
             // (Whoever is aboard it with it.)
             self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), BEAT);

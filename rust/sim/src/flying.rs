@@ -29,11 +29,13 @@ pub struct Here {
     pub highest: f64,
     pub spin: V3,
 }
-/// The land under it, on the chart: its height and what its radio altimeter meets there (the land, or the sea's top over it); the way from the
+/// The land under it, on the chart: its height and what its radio altimeter meets there (the land, or the sea's top over it), the tops of what stands on it if
+/// told; the way from the
 /// planet's middle to a place of the chart, and back; the chart's right, up and back over a way.
 pub struct Land<'a> {
     pub ground: &'a dyn Fn(f64, f64) -> f64,
     pub radio: &'a dyn Fn(f64, f64) -> f64,
+    pub stands: Option<crate::low::Standing<'a>>,
     pub way_to: &'a dyn Fn([f64; 2]) -> V3,
     pub flat_at: &'a dyn Fn(V3) -> [f64; 2],
     pub frame_at: &'a dyn Fn(V3) -> [V3; 3],
@@ -223,7 +225,7 @@ fn on_chart(f: &mut Flying, b: &Beat, t: &Tops) {
     let frame = (b.land.frame_at)(up);
     let field = chart_field(h.gravity, h.radius, [dot(frame[0], h.spin), dot(frame[1], h.spin), dot(frame[2], h.spin)]);
     let air = |altitude: f64| air_limit(h.air.as_ref(), altitude);
-    let world = World { radio: Some(b.land.radio), sea: Some(h.sea), air: Some(&air), top: Some(t.top), fastest: Some(climb_most(ship.at[1] - h.sea, t.top, t.hands)), field: Some(&field), ..World::plain(h.gravity, b.land.ground) };
+    let world = World { radio: Some(b.land.radio), stands: b.land.stands, sea: Some(h.sea), air: Some(&air), top: Some(t.top), fastest: Some(climb_most(ship.at[1] - h.sea, t.top, t.hands)), field: Some(&field), ..World::plain(h.gravity, b.land.ground) };
     f.ship = flown(&ship, &b.ask, &world, b.step, b.flight);
     if f.ship.at[1] > t.space && !f.ship.touching {
         let there = (b.land.way_to)([f.ship.at[0], f.ship.at[2]]);

@@ -28,7 +28,7 @@ fn trip(there: V3, radius: f64, mass: f64, throttle: f64) -> (Vec<(f64, Option<f
     let chart = Chart { at: unit(there), radius: EARTH.radius };
     let flat = |_: f64, _: f64| 0.0;
     let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
-    let land = Land { ground: &flat, radio: &flat, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+    let land = Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
     let mut f = Flying::new(Body::parked([0.0, 2000.0, 0.0], 0.0).running(true).flight_mode(true));
     let (mut told, mut nearest) = (Vec::new(), f64::INFINITY);
     for k in 0..200_000usize {
