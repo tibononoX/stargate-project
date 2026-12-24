@@ -491,5 +491,8 @@ fn what_is_on_its_way_is_told_by_its_session_and_counted_alike() {
     all.trunk.branches[0].own[0].features = vec!["Clear ice".into(), "Scree".into()];
     let v = all.view(NOW);
     assert_eq!((v.tree.stems.iter().filter(|s| s.stand == Stand::Committed).map(|s| s.features.len()).sum::<usize>(), v.tree.counts[2].0), (2, 2));
+    (all.sessions[0].title, all.trunk.hands) = ("World - New light".into(), Vec::new());
+    let at_work = all.view(NOW).tree.stems.iter().find(|s| s.stand == Stand::Written).map(|s| s.features.clone());
+    assert_eq!(at_work, Some(vec!["New light: step 1".to_string()]), "a step alone says nothing of what it is for");
     assert_eq!([140.0, 2000.0, 18_123.0].map(overview::pages::telemetry::longest), ["140 ms", "over 2 s", "18123 ms"]);
 }

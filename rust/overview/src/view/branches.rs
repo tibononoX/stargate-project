@@ -105,6 +105,10 @@ fn title(r: &Read, b: &Branch) -> String {
     session(r, b).map_or_else(|| bare(&b.name), |s| s.title.clone())
 }
 
+/// A session's step beside what the session is for: "Read the rules" alone says nothing of what is on its way.
+fn about(title: &str, step: &str) -> String {
+    title.split_once(" - ").map_or(step.into(), |(_, of)| format!("{of}: {}", first_small(step)))
+}
 /// The first words of a commit that say what it is about: "Clear ice lighter: cracks out of sight let go first" is "Clear ice lighter".
 pub fn brief(text: &str) -> String {
     let mut t = text.trim();
@@ -152,7 +156,7 @@ fn at_work(r: &Read, title: &str, step: &str) -> Vec<String> {
     let phases = r.trunk.plans.iter().flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now && own(&p.name, &x.name)).map(|x| format!("{}: {}", p.name, first_small(&brief(&x.name)))));
     let mut out: Vec<String> = phases.take(2).collect();
     if out.is_empty() {
-        out.push(if step.is_empty() { "Nothing told yet".into() } else { brief(step) });
+        out.push(if step.is_empty() { "Nothing told yet".into() } else { about(title, &brief(step)) });
     }
     out
 }
