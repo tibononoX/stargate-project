@@ -41,6 +41,7 @@ Another book: `Dialling::new`'s seeds. A server's states in the place of the loc
 
 - A world of the book dialled opens, its other end dialled to: `a_world_of_the_book_dialled_opens`.
 - A gate dialled long ago shows its chevrons, its wormhole and its lit dome: `a_gate_dialled_long_ago_shows_its_chevrons_and_its_wormhole`.
+- Whoever came through a gate may shut it from there, by its DHD's dome, until it is idle again (`Dialled`'s `came`, `may_shut`; ticket 114); a wormhole another opened stays: `pressed`'s own test in `sim/tests/dhd_use.rs`.
 - The use key, on foot within the DHD's reach, presses the key or the dome in the middle of the view: `a_key_looked_down_at_from_beside_it_is_pressed_and_none_from_afar`.
 - Whole dials are shown as today's to the bit, 8 trips, 16,575 frames: `whole_dials_are_shown_as_today`; the top chevron: `the_top_chevron_as_today`.
 - The DHD's part under a point is today's: `the_part_under_a_point_as_today`.

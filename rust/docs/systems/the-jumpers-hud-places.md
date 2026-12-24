@@ -33,7 +33,7 @@ a moon "Moon II", a planet's moon by its planet.
 
 **Each frame** (`Places::lay`): those within 400 km, or nearer than 40 times their size (fewer as one climbs: lakes and mountains from orbit), not
 behind the planet, seen through the glass; the 24 nearest the view's middle kept (a list kept); within 12° of it, three at most open (not over the
-figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode; in space its world's moons and
+figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode, on the gate's own world alone (`has_gate`: a moon or another planet has none, ticket 118); in space its world's moons and
 the giant always, the system's planets where seen: bracketed as wide as they are seen, the name gold, how far to its ground and, closing on it within an
 hour, how soon; behind a display out its brackets are fainter, its words on its other side or left out, never over that one's; else docked, the same said. Docks are kept 130 points apart and off the display out,
 turned about the middle till clear ([docked](the-jumpers-hud-space.md)).
