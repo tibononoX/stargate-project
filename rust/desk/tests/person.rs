@@ -251,23 +251,29 @@ fn he_walks_in_it_on_a_slope_and_as_it_flies() {
     for wanted in [5.0_f64, 15.0] {
         // (A hillside so steep and even under all of it, the nearest to the gate.)
         let chart = f.over.under.chart;
-        let land = |f: &mut Flown, x: f64, z: f64| {
-            let squares = f.made.squares().unwrap();
-            f.over.under.bottom(chart.way([x, z], r), squares).unwrap_or(f64::NAN)
+        let land = |f: &mut Flown, x: f64, z: f64| f.land_at([x, z]).unwrap_or(f64::NAN);
+        // (How far off what is asked it is there, and its slope each way.)
+        let slope = |f: &mut Flown, x: f64, z: f64| {
+            let h = [[7.0, 0.0], [-7.0, 0.0], [0.0, 7.0], [0.0, -7.0], [0.0, 0.0], [4.0, 4.0], [-4.0, -4.0]].map(|d: [f64; 2]| land(f, x + d[0], z + d[1]));
+            let (gx, gz) = ((h[0] - h[1]) / 14.0, (h[2] - h[3]) / 14.0);
+            let uneven = (h[0] + h[1] - 2.0 * h[4]).abs() + (h[2] + h[3] - 2.0 * h[4]).abs() + (h[5] - h[4] - 4.0 * (gx + gz)).abs() + (h[6] - h[4] + 4.0 * (gx + gz)).abs();
+            ((gx.hypot(gz).atan().to_degrees() - wanted).abs() + 3.0 * uneven, gx, gz)
         };
-        let mut best = (f64::INFINITY, [0.0; 4]);
+        let mut best = (f64::INFINITY, [0.0; 2]);
         for k in 0..3000 {
             let (far, a) = (30.0 + 0.09 * f64::from(k), f64::from(k) * 2.399);
             let (x, z) = (far * a.cos(), far * a.sin());
-            let h = [[7.0, 0.0], [-7.0, 0.0], [0.0, 7.0], [0.0, -7.0], [0.0, 0.0], [4.0, 4.0], [-4.0, -4.0]].map(|d: [f64; 2]| land(&mut f, x + d[0], z + d[1]));
-            let (gx, gz) = ((h[0] - h[1]) / 14.0, (h[2] - h[3]) / 14.0);
-            let uneven = (h[0] + h[1] - 2.0 * h[4]).abs() + (h[2] + h[3] - 2.0 * h[4]).abs() + (h[5] - h[4] - 4.0 * (gx + gz)).abs() + (h[6] - h[4] + 4.0 * (gx + gz)).abs();
-            let off = (gx.hypot(gz).atan().to_degrees() - wanted).abs() + 3.0 * uneven;
+            let off = slope(&mut f, x, z).0;
             if off < best.0 {
-                best = (off, [x, z, gx, gz]);
+                best = (off, [x, z]);
             }
         }
-        let [x, z, gx, gz] = best.1;
+        // (Its land there made as finely as one stands on it, then measured again.)
+        let [x, z] = best.1;
+        f.at = world::moment::At { up: chart.way([x, z], r), y: land(&mut f, x, z) + desk::walking::EYES, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        f.walking.stood();
+        f.settled(&card, &pool, &mut scene).expect("settled there");
+        let (_, gx, gz) = slope(&mut f, x, z);
         let steep = gx.hypot(gz).atan();
         // (Its nose halfway between up the slope and along it, so that it is pitched and rolled; laid on it, asleep, its belly just clear.)
         let yaw = gx.atan2(gz) + 0.8;
@@ -288,9 +294,12 @@ fn he_walks_in_it_on_a_slope_and_as_it_flies() {
         let there = land(&mut f, hx, hz);
         f.at = world::moment::At { up: chart.way([hx, hz], r), y: there + desk::walking::EYES, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         f.walking.stood();
-        f.boarding.as_mut().unwrap().ramp();
-        for _ in 0..500 {
-            goes(&mut f, [0.0, 0.0], false, 0, 0.0);
+        // (Its ramp down, anew where it was: it rests on the ground it is let down on.)
+        for _ in 0..if wanted == 5.0 { 1 } else { 2 } {
+            f.boarding.as_mut().unwrap().ramp();
+            for _ in 0..450 {
+                goes(&mut f, [0.0, 0.0], false, 0, 0.0);
+            }
         }
         // (In to the cockpit, back out.)
         let (mut off, mut aside, mut inside, mut most, mut leapt) = (0.0_f64, 0.0_f64, 0, f64::NEG_INFINITY, 0.0_f64);
