@@ -20,6 +20,11 @@ fn median(v: &[f64]) -> f64 {
 }
 
 impl Timed {
+    /// Each pass's middle time, ms, and the frames', as JSON.
+    pub fn written(&self) -> String {
+        let passes: serde_json::Map<String, serde_json::Value> = self.passes.iter().map(|(name, t)| (name.to_string(), median(t).into())).collect();
+        serde_json::json!({ "passes": passes, "frames": self.frames }).to_string()
+    }
     pub fn told(&self) -> String {
         let of = |sky: bool| -> Vec<f64> {
             let all: Vec<_> = self.passes.iter().filter(|(n, _)| (*n == "sky") == sky).collect();
@@ -66,7 +71,7 @@ pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> 
     Ok(Timed { passes, frames: n as f64 / started.elapsed().as_secs_f64() })
 }
 
-/// The view as it was last drawn, read back: a frame of a flight, as the eye had it.
+/// The view as it was last drawn, read back: a frame of a flight, as the eye had it, with all that has pictures of its own in it (the jumper, a world beside).
 pub fn seen(card: &Card, scene: &Scene) -> Result<Vec<u8>, String> {
     draw::pictures::read(&card.device, &card.queue, scene.picture())
 }
@@ -77,12 +82,21 @@ pub const SETTLES: usize = 48;
 /// The view drawn and read back: four bytes a pixel, its lowest row first, as the game's own are written out.
 pub fn picture(card: &Card, scene: &mut Scene) -> Result<Vec<u8>, String> {
     // (As many frames as its edges are smoothed over, and some: each is seen a hair aside from the last.)
-    for _ in 0..if scene.smoothing().edges == Edges::Frames { SETTLES } else { 1 } {
-        let mut encoder = card.device.create_command_encoder(&Default::default());
-        if !scene.draw(&card.queue, &mut encoder, None, None) {
-            return Err("a program is missing".into());
-        }
-        card.queue.submit([encoder.finish()]);
+    for _ in 1..if scene.smoothing().edges == Edges::Frames { SETTLES } else { 1 } {
+        drawn(card, scene)?;
     }
+    next(card, scene)
+}
+/// The frame after the last, read back as `picture`'s.
+pub fn next(card: &Card, scene: &mut Scene) -> Result<Vec<u8>, String> {
+    drawn(card, scene)?;
     draw::pictures::read(&card.device, &card.queue, scene.picture())
+}
+fn drawn(card: &Card, scene: &mut Scene) -> Result<(), String> {
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    if !scene.draw(&card.queue, &mut encoder, None, None) {
+        return Err("a program is missing".into());
+    }
+    card.queue.submit([encoder.finish()]);
+    Ok(())
 }

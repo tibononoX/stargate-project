@@ -128,6 +128,15 @@ impl Flown {
         }
         Ok(())
     }
+    /// Given up wherever it is, as if one had never stepped in, the world made ahead for it let go (a list's pictures: `views.rs`).
+    pub(crate) fn no_trip(&mut self, scene: &mut Scene) {
+        if self.trip.covers() {
+            scene.trip_covers(false);
+        }
+        if let Some((_, world)) = std::mem::take(&mut self.trip).aimed {
+            self.made.let_go(world);
+        }
+    }
     /// A beat of the trips: the world the open gate leads to made ahead; one who steps in taken there once it is ready.
     pub(crate) fn trip(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         // (Whatever the gate here leads to: the one come out of leads nowhere.)

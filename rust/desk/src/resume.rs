@@ -232,7 +232,7 @@ impl Resume {
 }
 
 /// The jumper put where it was (the ground under it is not waited for); one sat in its pilot's seat, if one was.
-fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
+pub(crate) fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
     let mut p = crate::piloting::Piloting::parked(&j.chart, f.over.radius(), |_, _| 0.0);
     (p.up, p.chart) = (j.up, j.chart);
     let b = &mut p.flying.ship;

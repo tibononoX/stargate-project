@@ -180,6 +180,10 @@ impl Under {
         (f.u_levelReach, f.u_levelSeen) = (V4::from(reach), V4::new(1.0, 1.0, 1.0, 1.0));
         f.u_fade = bytemuck::cast(self.fades(squares, now));
     }
+    /// When each square came moved by so many seconds, the clock being moved so (`Over::told_so_far`).
+    pub(super) fn came_by(&mut self, s: f64) {
+        self.came.iter_mut().for_each(|c| c.1 += s);
+    }
     /// How far each slot's square has come in over the coarser one.
     fn fades(&mut self, squares: &Squares, now: f64) -> [f32; FADES] {
         for (slot, key, _) in squares.held() {

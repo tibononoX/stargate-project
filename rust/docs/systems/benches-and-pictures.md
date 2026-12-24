@@ -10,6 +10,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `desk/src/bench.rs`
 - `desk/src/tries.rs`
 - `desk/src/views.rs`
+- `desk/src/views/alone.rs`
 - `tools/today/game.mjs`
 - `tools/today/inPage.js`
 - `tools/today/writeOut.mjs`
@@ -20,15 +21,17 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/compare.mjs`
 - `tools/today/compare.test.mjs`
 - `tools/today/png.mjs`
+- `tools/today/light.mjs`
+- `tools/today/light.test.mjs`
 - `tools/today/timeGame.mjs`
 - `tools/today/compileGame.mjs`
 - `tools/today/tries.mjs`
 - `tools/today/tries.test.mjs`
 - `world/examples/spots.rs`
 
-**Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
+**Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`, each what it says stands in it: `views::With`; with `--time`, each timed; `views::Asks`: what for, and whether each as if alone), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::next` (the frame after it), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
 
-Door sum: `6121c420`
+Door sum: `6ddc3cb2`
 
 ## In and out
 
@@ -41,7 +44,11 @@ so many frames, two on their way at once, the middle time of each pass.
 
 **The flights that tell pops** (`desk --pops`, `--pops-finer`: `desk/src/pops.rs`, [a world flown over](a-world-flown-over.md)) go straight down by the gate, or, with `--at=<latitude>,<longitude>`, over that place, as `--shot` stands there: their heights are then over its ground, as it was read standing over it before the flight (a line says how high that is over the gate's). So `--world=3000 --at=-45.952,-43.094 --hour=14 --now=1765000000000 --clear --size=640x360 --pops-finer=31` is the second measure over the owner's ponds. A `--shot` with `--at` lays the chart under the eye there, as a flight there lays it (`Flown::new`): before, it stayed at the gate, and a shot drew only the far look, never the near land's disc round the eye. Among trees it counts what is no pop: under 32 m by the gate the eye goes down through a crown, and each leaf that sweeps past it counts (ticket 27: 87 frames of 389 by day, 11 with no trees, next to none by night). Fly the same eight times slower (`--pops=240`): what sweeps by changes less by as much, a true pop no less (4 frames of 1,327, one part each).
 
-**Many pictures from one start** (`desk --views=<list> --shot=<start of their names>`: `desk/src/views.rs`): a world opened once, then each view of the list drawn whole and written, `<start>-<name>.rgba`. A line a view: its name, a latitude and longitude (or `gate`), its hour, then how high, m, how far left and how far down it looks, degrees, as `--from` has them: `shelf-400 1.16,41.20 13 400000,0,90`; `stone` for how far left: 2.5 m from the sunk stone there whose soil shows best, looking at it; `#` begins a remark. Nineteen views took some 90 s on the owner's card (2026-12-23), where each alone opens its world again.
+**Many pictures from one start** (`desk --views=<list> --shot=<start of their names>`: `desk/src/views.rs`): a world opened once, then each view of the list drawn whole and written, `<start>-<name>.rgba`. A line a view: its name, a latitude and longitude (or `gate`), its hour, then how high, m, how far left and how far down it looks, degrees, as `--from` has them: `shelf-400 1.16,41.20 13 400000,0,90`; `stone` for how far left: 2.5 m from the sunk stone there whose soil shows best, looking at it; `#` begins a remark. Nineteen views took some 90 s on the owner's card (2026-12-23), where each alone opens its world again. After those four words, what else is there: `on=foot` (one stands there, as the game is mostly played: in flight the air, the near shadows and the sky are drawn another way), `world=12` (another world), `worlds=beside` (those near enough waited for, each drawn by its own land), `dialled=13000` (its gate's first key pressed so long ago, ms),
+`jumper=inside` or `jumper=31` (one at its controls there, flying, looking from the seat or from outside, so far off, m), `trip=2.5` (so many seconds into the wormhole, the gate open: `dialled=20000`); `gate:4,13` for a place: so far to the gate's side and before it, m.
+**With `--alike`** (and wherever more stands in a view than its place), each begins as if it were alone: its world opened in place again, its clock at `--now`'s, what goes by the frames' own clock (the sea, the northern lights, the gate's water) at one moment of it, its land made from nothing for that eye, at the first of a few shares of its detail (`SHARES`) with room for all it wants, in sight and in its shadow, so that its picture is the same whatever was seen before it, within 1 of 255, for twice the time; beside each, the frame after it (`<start>-<name>.next.rgba`), the eye and the clock still: what differs between the two is what flickers. It is read as the window has it, the jumper and the worlds beside in it; but what a window alone gives the sky's balls, their own grounds (`skyward.rs`), is not there: a moon or a planet not drawn by its own land is a plain ball. Where a land is short of room, as in a wood or among mountains, its mesh is so a little coarser than play's: play keeps what it can, which goes by the order things came in (the snow's picture moved by 64 of 255). Timed, it is as play has it. With `--time=200` each is timed in the place of its picture (its own scene alone, its eye and its clock still), its passes' middle times in `<start>-<name>.json`.
+
+**The new light's views** (`tools/today/light.mjs`; [the plan](../../../docs/rust-plan/15-the-new-light/03-the-steps.md), L1): the sixteen of `light.views`, taken (`take <folder>`), timed (`time <folder>`, in a turn of `--timing`), one alone again by its name after the folder, as when a merge moved it; a folder a set, out of git: a PNG a view, `figures.json`, which names the commit and the options each was taken by (the checkout's: build first). `compare.mjs --sets <before> <after>` then tells in one run how far apart each view is (the mean, the worst, the share of its pixels more than 2 apart, a picture of where), how still each is, what each takes the card, ends with 1 where one is more than `--worst` apart, and stops where one set lacks a view of the other's.
 
 **The ground's detail by its size** (`desk --scales=150,400,1000`: `desk/src/scales.rs`; 9b, l, the owner's even rule, 2026-12-22: each size from 1 to 32 km within 1.5 times its neighbours, no size standing out, judged on the land's colour before the air): straight down at so many heights (km) over the place `--at` names (or by the gate), the land drawn without its air (`--before-air`, the frame's `u_albedo` told -1: `pass_colour` and the near land's passes give its colour as it is lit, through the eye's curve), in the middle half of the picture: how much its lightness ((2 R + 5 G + B) / 8) varies at 1, 2, 4, 8, 16 and 32 km, each the difference of two blurs an octave apart (three boxes each way, their widths not whole pixels), its water left out by its colour and read round, never across; a band finer than 6 pixels is not read. A line a height, and the most uneven neighbours. With `--shot=out/scales`, each height's picture. A view whose middle is mostly sea reads the star's glint as land: over land only.
 
@@ -69,7 +76,9 @@ A view: [its recipe](../recipes/a-view-of-today.md). The 30 views of phase 9 beg
 
 - How far apart two pictures are is told right: `how far two pictures are apart`.
 - A version of the shaders has its changes, each told once and once only: `a version has its changes, its line ends as they were, and none that is not there once`.
-- A PNG is written whole: `a picture begins and ends as a PNG does`.
+- A PNG is written whole: `a picture begins and ends as a PNG does`; read again the same: `a picture written is read again the same, and one of another making refused`.
+- Two sets of views are told apart right: `two sets of views told: how far apart, how still, what each took`.
+- What a list says is read, and a wrong word refused: `a_list_s_views_are_read_and_a_wrong_line_refused`; the new light's list is whole: `the new light has its sixteen views, each named once, and one is taken again by its name`.
 - A picture shows the hour asked, its world's clock held while all of it is waited for: `a_picture_shows_the_hour_asked_however_long_it_waited`.
 
 ## Why so

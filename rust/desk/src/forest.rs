@@ -336,7 +336,11 @@ impl Forest {
     pub fn trunk(&self, tree: usize) -> f64 {
         self.grown.model(tree).map_or_else(|| world::woods::trunk_of(self.grown.feet(), tree), |(_, m)| m.foot)
     }
-    /// Whether some of its far tiles are still to come.
+    /// Its tiles far off listed in one order, whichever came first (`Afield::in_order`).
+    pub(crate) fn in_order(&mut self) {
+        self.afield.in_order();
+        self.things.in_order();
+    }
     /// Its tiles far off let go, to be made again: by other rules (`Flown::look_from_high`).
     pub fn away(&mut self) {
         self.afield.away();
@@ -346,6 +350,7 @@ impl Forest {
     pub fn waits_near(&self) -> bool {
         self.tiler.1.is_some() || self.things.waits_near()
     }
+    /// Whether some of its far tiles are still to come.
     pub fn waits_afield(&self) -> bool {
         self.afield.waits() || self.things.waits_far()
     }

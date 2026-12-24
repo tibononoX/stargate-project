@@ -1,17 +1,20 @@
 //! Its covers' colours through its year, each half of the planet in its own season.
 use base::stream::Stream;
-use base::sums::cos;
+use base::sums::{cos, smooth};
 use rules::calendar::{LAG, season_at, year_phase};
 use rules::environment::{Biome, Environment, Variant, rock_of};
+use rules::geology::has_water;
 use rules::light::{V3, lum, reflects, written};
 use rules::palette::{land_cover, rock_colors};
 use std::f64::consts::PI;
 
 use super::colors::of;
+use super::light::north_of;
 use crate::map::covers::QuickBiome as Q;
 use crate::map::kit::{GroundKind, ground_kind, rust_of};
 use crate::numbers::covers::{COVERS, Cover};
 use crate::numbers::grass::{CoverGrass, GRASSY, WorldGrass};
+use crate::worlds::{Here, Placed};
 
 const N: usize = COVERS.len();
 /// Three a cover: its open ground's plants, its woods' canopy, its soil; the north's covers, then the south's.
@@ -294,6 +297,40 @@ fn seasons_of(env: &Environment, seed: u32, cover: Cover, autumn: V3) -> [[V3; 3
         let own = [plants, canopy, soil];
         tint.map_or(own, |t| core::array::from_fn(|n| core::array::from_fn(|i| own[n][i] * t[n][i])))
     })
+}
+
+/// °C now under which snow lies, as the land is drawn (cover.ts `SNOW`); from none to all of it, so many degrees to either side (`made/ground.wgsl` `snowNow_`).
+pub const SNOWS: f64 = -1.0;
+const SNOWS_OVER: f64 = 0.3;
+
+/// The world's year: its north's season, 1 in the middle of its summer, -1 of its winter (the frame's `u_season`); whether snow falls there at all.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Year {
+    pub season: f64,
+    pub snows: bool,
+}
+impl Year {
+    /// A world's, at its north's season. (A Mars's frost is not told as snow.)
+    pub fn of(p: &Placed, season: f64) -> Year {
+        Year { season, snows: has_water(&p.gate.env) }
+    }
+    /// So many years from the middle of its north's summer (`Hour::season`).
+    pub fn at(years: f64, snows: bool) -> Year {
+        Year { season: cos(2.0 * PI * years), snows }
+    }
+}
+/// How warm a place is now, °C: its year's mean and its half of the planet's season, as its colours are drawn by.
+pub fn warmth(h: &Here, year: Year) -> f64 {
+    let (summer, half) = (f64::from(h.summer), f64::from(h.half));
+    summer - half + half * (2.0 * north_of(h.north) - 1.0) * year.season
+}
+/// Whether snow lies there now. (Not told: a flow still hot, a spring's warm ground, on which none is drawn.)
+pub fn snowed(h: &Here, year: Year) -> bool {
+    year.snows && warmth(h, year) < SNOWS
+}
+/// How much of the ground its snow whitens now, 0 to 1.
+pub fn snow_on(h: &Here, year: Year) -> f64 {
+    if year.snows { 1.0 - smooth(SNOWS - SNOWS_OVER, SNOWS + SNOWS_OVER, warmth(h, year)) } else { 0.0 }
 }
 
 #[cfg(test)]
