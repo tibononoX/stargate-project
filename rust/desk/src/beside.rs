@@ -3,6 +3,8 @@
 //! and laid into this one's view where it is nearer than all of this one's land (`pass/others.wgsl`), its ball left out of the sky; up to three
 //! at once, each by its own scene. When its frame takes the ship (`switching.rs`), that scene, which drew it so the frame before, is the one
 //! drawn: the moon does not change at the switch.
+use std::f64::consts::FRAC_PI_2;
+
 use draw::ground::MOST;
 use draw::scene::Scene;
 use sim::near::{LAND_PX, RELIEF, SCENES_MOST};
@@ -95,6 +97,36 @@ pub fn in_view(at: &At, (chart, r): (&Chart, f64), (middle, reach): (V3, f64), w
     let off = (dot(to, ahead_of(at, chart)) / far).clamp(-1.0, 1.0).acos();
     off - (reach / far).asin() < (wide * core::f64::consts::SQRT_2).atan() + 0.1
 }
+
+/// The part of a window `size` pixels large (`half`: the tangents of half its width and half its height) where a ball under the eye's feet shows,
+/// its middle `far` away, `reach` wide: its left, its top, its width, its height, a few pixels more than it takes on each side. All of it, from
+/// within the ball.
+pub fn part_of(at: &At, (far, reach): (f64, f64), half: [f64; 2], size: [u32; 2]) -> [u32; 4] {
+    let axes = packet::eye::axes(&packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide: 1.0 });
+    let [across, up, ahead] = [-axes[0][1], -axes[1][1], axes[2][1]].map(|c| far * f64::from(c));
+    // (Seen from over it or from its side, a ball lies between the two lines from the eye that touch it.)
+    let span = |to: f64, half: f64| -> [f64; 2] {
+        let off = to.hypot(ahead);
+        if off <= reach {
+            return [0.0, 1.0];
+        }
+        let (mid, wide) = (to.atan2(ahead), (reach / off).asin());
+        [mid - wide, mid + wide].map(|a| {
+            let t = if a.abs() < FRAC_PI_2 { a.tan() / half } else { a.signum() };
+            0.5 + 0.5 * t.clamp(-1.0, 1.0)
+        })
+    };
+    let ([x0, x1], [y0, y1]) = (span(across, half[0]), span(up, half[1]));
+    let px = |from: f64, to: f64, n: u32| {
+        let a = (from * f64::from(n) - PART_MORE).floor().max(0.0) as u32;
+        let b = ((to * f64::from(n) + PART_MORE).ceil() as u32).min(n);
+        (a.min(n - 1), b.max(a.min(n - 1) + 1))
+    };
+    let ((left, right), (top, under)) = (px(x0, x1, size[0]), px(1.0 - y1, 1.0 - y0, size[1]));
+    [left, top, right - left, under - top]
+}
+/// So many pixels more: a frame is seen a hair aside from the last (`Smooth`).
+const PART_MORE: f64 = 4.0;
 
 impl Flown {
     /// The worlds whose lands are drawn beside one's own this beat, up to `SCENES_MOST`, and the eye over each, for its squares: the moons and
@@ -191,6 +223,12 @@ impl Flown {
             return None;
         }
         a.scene.aside_as(scene);
+        // (Only the part of the window its ball and its air take: what the player cannot see is not drawn.)
+        let r = a.over.radius();
+        let air = self.over.light.hour.planets.iter().find(|p| p.body == Some(b.id as usize)).map_or(0.0, |p| (p.reach - 1.0) * r);
+        let reach = r + RELIEF.max(a.over.light.sky.air.top).max(a.over.land.bounds.highest + 1000.0).max(air);
+        let half = [f64::from(view.wide), f64::from(view.wide * view.tall)];
+        a.scene.only(if self.others.whole_window { [0, 0, size[0], size[1]] } else { part_of(&b.at, (r + b.at.y, reach), half, size) });
         a.scene.draw(&card.queue, encoder, None, crate::window::timed(&mut a.times, card)).then_some((b.id, a.count, size))
     }
     /// How many beats a land, its own or one beside, would have wanted a page of its relief its scene did not hold (`Land::pages_missed`):
@@ -306,6 +344,43 @@ mod tests {
         assert!(!in_view(&at, (&chart, r), (put(side, 1.0e8), 1.0e6), wide));
         assert!(in_view(&at, (&chart, r), (put(side, 1.0e8), 9.0e7), wide));
         assert!(in_view(&at, (&chart, r), (put(side, 1.0e6), 2.0e6), wide));
+    }
+
+    /// The part a world beside is drawn in holds every point of its ball that is seen, whichever way the eye looks, and little more; all of the
+    /// window from within it.
+    #[test]
+    fn a_world_beside_is_drawn_in_its_part_of_the_window() {
+        let (size, half, r) = ([1600u32, 900], [1.0264, 1.0264 * 900.0 / 1600.0], 1.0e6);
+        for k in 0..400 {
+            let t = f64::from(k);
+            let (far, yaw, pitch, roll) = (r * (1.02 + 0.05 * (t % 97.0)), 0.61 * t, -1.5 + (0.37 * t) % 3.0, (0.23 * t) % 6.0);
+            let at = At { up: [0.0, 1.0, 0.0], y: far - r, yaw, pitch, roll };
+            let [left, top, wide, tall] = part_of(&at, (far, r), half, size);
+            assert!(wide > 0 && tall > 0 && left + wide <= size[0] && top + tall <= size[1], "{:?}", [left, top, wide, tall]);
+            let axes = packet::eye::axes(&packet::Eye { yaw: yaw as f32, pitch: pitch as f32, roll: roll as f32, at: [0.0; 3], wide: 1.0 }).map(|a| a.map(f64::from));
+            let mut held = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+            for n in 0..4000 {
+                let (y, turn) = (1.0 - (2.0 * f64::from(n) + 1.0) / 4000.0, f64::from(n) * 2.399_963);
+                let ring = (1.0 - y * y).sqrt();
+                let p = [r * ring * turn.cos(), r * y - far, r * ring * turn.sin()];
+                let ahead = -dot(p, axes[2]);
+                let (x, y) = (dot(p, axes[0]) / ahead / half[0], dot(p, axes[1]) / ahead / half[1]);
+                if ahead > 0.0 && x.abs() < 1.0 && y.abs() < 1.0 {
+                    let q = [(0.5 + 0.5 * x) * 1600.0, (0.5 - 0.5 * y) * 900.0];
+                    held = [held[0].min(q[0]), held[1].min(q[1]), held[2].max(q[0]), held[3].max(q[1])];
+                }
+            }
+            if held[0] < held[2] {
+                let [l, u, w, h] = [left, top, wide, tall].map(f64::from);
+                assert!(l <= held[0] && u <= held[1] && l + w >= held[2] && u + h >= held[3], "{at:?}: {held:?} out of {:?}", [l, u, l + w, u + h]);
+            }
+        }
+        // (Straight down at it, four radii over it: as wide and as tall as it is seen.)
+        let level = At { up: [0.0, 1.0, 0.0], y: 4.0 * r, yaw: 0.0, pitch: FRAC_PI_2, roll: 0.0 };
+        let [_, _, wide, tall] = part_of(&level, (5.0 * r, r), half, size);
+        let across = (0.2f64.asin().tan() / half[0] * 1600.0) as u32;
+        assert!(wide.abs_diff(across) < 12 && tall.abs_diff(across) < 12, "{wide} by {tall}, not {across}");
+        assert_eq!(part_of(&level, (0.9 * r, r), half, size), [0, 0, 1600, 900]);
     }
 
     fn out(axes: &[V3; 3], v: V3) -> V3 {

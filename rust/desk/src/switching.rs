@@ -51,6 +51,8 @@ pub struct Others {
     /// Those drawn beside by their own scenes, the world left at the last switch among them: drawn so however small they are, till out of the
     /// view (`beside.rs`), never let go of meanwhile.
     pub(crate) stays: Vec<u32>,
+    /// Whether each is drawn over all of the window, not only in its part of it: for a test to compare.
+    pub whole_window: bool,
 }
 impl Others {
     /// Whether that world is one of those held beside its own (a world opened in place may be the same one: `opening.rs`).

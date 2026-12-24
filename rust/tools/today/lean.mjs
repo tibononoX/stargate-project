@@ -12,6 +12,35 @@ const leanOf = (high) => {
 };
 // And, from high up (part 11, A2 and A3; world/rules/fromHigh.wgsl, behind a switch): the planet's ground from afar keeps the bare rock of the steep
 // sides a wide pixel no longer shows, and the shade its slopes throw on one another under a low star.
+// The covers there are, a bit each, and how much there is of one: for what is summed over those a place has, one or two at nearly every one.
+const ALL = [...Array(32).keys()];
+const THERE = `// How much there is of a cover.
+fn coverShare(cover: i32) -> f32 {
+  switch (cover) {
+${ALL.map((k) => `    case ${k}: { return cw${k}_; }`).join('\n')}
+    default: { return 0.0; }
+  }
+}
+// The covers there are, a bit each.
+fn coversThere() -> u32 {
+  return ${ALL.map((k) => `select(0u, ${2 ** k}u, cw${k}_ > 0.0)`).join(' | ')};
+}
+// Their tones by their shares, north or south, one cover after another of those there are.
+var<private> tonesNow_: array<vec3f, 3>;
+fn tonesHere(north: f32) {
+  tonesNow_ = array<vec3f, 3>();
+  var left: u32 = coversThere();
+  while (left != 0u) {
+    let cover: i32 = i32(firstTrailingBit(left));
+    left &= left - 1u;
+    let w: f32 = coverShare(cover);
+    tonesNow_[0] += w * toneOf(north, cover, 0);
+    tonesNow_[1] += w * toneOf(north, cover, 1);
+    tonesNow_[2] += w * toneOf(north, cover, 2);
+  }
+}
+
+`;
 const HIGH = [
   ['made/relief, made/turf, made/wetGround, relief, world', 'made/relief, made/turf, made/wetGround, relief, world, fromHigh'],
   ['  let steep: f32 = smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_));', '  let steep: f32 = max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));'],
@@ -465,6 +494,16 @@ const HIGH = [
    '    lies = mix(lies, liesOf(p), k);\n', 'struct Four_ {'],
   ['    let runs: u32 = q.runs[i][j];\n',
    '    let runs: u32 = select(mine.y, mine.x, i == 0) >> 30u;\n', 'struct Four_ {'],
+  // (The far planet's covers' tones, of those there are: each of the 32 read three times for either half of the planet, 0.1 ms of 5 from 12 km up.)
+  ["\n// A cover's tone now (0 its plants, 1 its canopy, 2 its soil), north (h 0) or south (h 1).\n", `\n${THERE}// A cover's tone now (0 its plants, 1 its canopy, 2 its soil), north (h 0) or south (h 1).\n`],
+  ['  let grass: vec3f = mix(tonesOf(32, 0), tonesOf(0, 0), north);\n  let leaf: vec3f = mix(tonesOf(32, 1), tonesOf(0, 1), north);\n  let soil0_: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);\n',
+   '  tonesHere(north);\n  let grass: vec3f = tonesNow_[0];\n  let leaf: vec3f = tonesNow_[1];\n  let soil0_: vec3f = tonesNow_[2];\n'],
+  // (The far air's picture: its light and what it lets through drawn at once, a layer each: draw/shaders/pass/air.wgsl.)
+  ['  let lets: bool = p.y >= 1280;\n  let row: i32 = select(p.y, p.y - 1280, lets);\n', '  let row: i32 = p.y;\n'],
+  ['  o = vec4f(select(light / max(fr.u_farAir.z, 1e-6), through, lets), 1.0);\n}\n\nvar<private> o: vec4f;\n',
+   '  o = vec4f(light / max(fr.u_farAir.z, 1e-6), 1.0);\n  lets_ = vec4f(through, 1.0);\n}\n\nvar<private> o: vec4f;\nvar<private> lets_: vec4f;\n'],
+  ['  let at0: vec2f = vec2f(round_, (h0 * 64.0 + k) / 2560.0);\n  let at1: vec2f = at0 + vec2f(0.0, 64.0 / 2560.0);\n  *light = fr.u_farAir.z * mix(look_u_farAirs(at0, 0.0).xyz, look_u_farAirs(at1, 0.0).xyz, h - h0);\n  *through = mix(look_u_farAirs(at0 + vec2f(0.0, 0.5), 0.0).xyz, look_u_farAirs(at1 + vec2f(0.0, 0.5), 0.0).xyz, h - h0);\n',
+   '  let at0: vec2f = vec2f(round_, (h0 * 64.0 + k) / 1280.0);\n  let at1: vec2f = at0 + vec2f(0.0, 64.0 / 1280.0);\n  *light = fr.u_farAir.z * mix(look_u_farAirs(at0, 0).xyz, look_u_farAirs(at1, 0).xyz, h - h0);\n  *through = mix(look_u_farAirs(at0, 1).xyz, look_u_farAirs(at1, 1).xyz, h - h0);\n'],
 ];
 // The crowns of a place's covers seen from afar, one cover after another of those there are: today's writes each of the eleven out, and the card held its places
 // for all of them (0.2 ms from 12 km up, 0.15 over wooded slopes). The same sums.

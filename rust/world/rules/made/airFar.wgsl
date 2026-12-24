@@ -6,10 +6,10 @@ fn airTo(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, light: 
   let k: f32 = 0.5 + 63.0 * clamp((log2(off) - fr.u_farAir.x) / (fr.u_farAir.y - fr.u_farAir.x), 0.0, 1.0);
   let h: f32 = clamp((high - -3000.0) / 800.0, 0.0, 18.999);
   let h0: f32 = floor(h);
-  let at0: vec2f = vec2f(round_, (h0 * 64.0 + k) / 2560.0);
-  let at1: vec2f = at0 + vec2f(0.0, 64.0 / 2560.0);
-  *light = fr.u_farAir.z * mix(look_u_farAirs(at0, 0.0).xyz, look_u_farAirs(at1, 0.0).xyz, h - h0);
-  *through = mix(look_u_farAirs(at0 + vec2f(0.0, 0.5), 0.0).xyz, look_u_farAirs(at1 + vec2f(0.0, 0.5), 0.0).xyz, h - h0);
+  let at0: vec2f = vec2f(round_, (h0 * 64.0 + k) / 1280.0);
+  let at1: vec2f = at0 + vec2f(0.0, 64.0 / 1280.0);
+  *light = fr.u_farAir.z * mix(look_u_farAirs(at0, 0).xyz, look_u_farAirs(at1, 0).xyz, h - h0);
+  *through = mix(look_u_farAirs(at0, 1).xyz, look_u_farAirs(at1, 1).xyz, h - h0);
 }
 
 // The air from o (its place, from the planet's middle) the way d, between t0 and t1 (radii): what it lets through, and the light it sends to the eye (the star's

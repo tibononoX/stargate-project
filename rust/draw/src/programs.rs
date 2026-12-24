@@ -485,7 +485,7 @@ fn trusted(device: &wgpu::Device, d: wgpu::ShaderModuleDescriptor<'_>) -> wgpu::
 fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<wgpu::ColorTargetState>> {
     let of = |r: Res| match r {
         Res::Screen => (screen, 1),
-        Res::FarAir => (wgpu::TextureFormat::Rgba16Float, 1),
+        Res::FarAir => (wgpu::TextureFormat::Rgba16Float, crate::data::AIR[2]),
         _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
     };
     let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });

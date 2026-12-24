@@ -41,6 +41,8 @@ pub struct Scene {
     pub(crate) runs: [Vec<bool>; 3],
     /// Whether it is drawn only to be laid into another's.
     pub(crate) beside_only: bool,
+    /// The part of its window it is drawn in then: its left, its top, its width, its height; all of it, if none is told (`only`).
+    pub(crate) part: Option<[u32; 4]>,
     arena: Arena,
     /// The land made here, in the place of the view's own.
     pub(crate) ground: Option<Ground>,
@@ -158,6 +160,7 @@ impl Scene {
             northern: false,
             runs,
             beside_only,
+            part: None,
             arena: Arena::new(ARENA),
             ground: None,
             whole: None,
@@ -266,6 +269,11 @@ impl Scene {
     /// What it drew last, its colour before its edges are smoothed and its depth: for another scene to lay in beside its own (`beside`).
     pub fn as_drawn(&self) -> Option<[wgpu::TextureView; 2]> {
         Some([self.pictures.view(Res::Colour)?.clone(), self.pictures.deep.clone()])
+    }
+    /// Its next frames, while it is drawn only to be laid into another's, only in this part of the window (its left, its top, its width, its height),
+    /// where its ball and its air are: nothing elsewhere, as if it had drawn nothing there.
+    pub fn only(&mut self, part: [u32; 4]) {
+        self.part = Some(part);
     }
     /// Its next frame seen as far aside as another's next (`Smooth::as_with`): what it draws is laid into that one's.
     pub fn aside_as(&mut self, other: &Scene) {
