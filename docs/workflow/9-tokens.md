@@ -45,7 +45,7 @@ estimates from the figures above, and overlap.
 | | What | Brings | State |
 |---|---|---|---|
 | T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | **Begun** on 2026-12-24, about 08:35: the trial, below |
-| T2 | **Off for this project: what its sessions do not use** (how: below) | some 1 to 3 %, not the 5 first said | Agreed; to be put in the main folder |
+| T2 | **Off for this project: what its sessions do not use** (how: below) | some 1 to 3 %, not the 5 first said | **In place** since 2026-12-24, 08:37; little seen so far (below) |
 | T3 | **Look at all one needs in one go**: the commands and the files none of which waits for another's result go in one answer | some 4 % | Agreed; in the short rules (7) |
 | T4 | **Look narrowly**: `grep -n` first, then the lines round it; `cut -c1-200` where lines are long; a long result to a file and searched there. In code, read the whole of what one is about to change | some 3 % | Agreed; in the short rules |
 | T5 | **Docs alone merged by a script**, `scripts/mergeDocs.mjs`, by the session that wrote them ([3](3-one-session-merges.md)) | 2 to 3 % | **Built**, its tests pass |
@@ -57,6 +57,9 @@ estimates from the figures above, and overlap.
   way chosen: a skill `think-hard`, called before a cause not found at the first try, a design with several ways, or sums the rest stands on.
 - A helper asked at a higher effort, for a hard question that stands alone. The app's own tool for a session's effort also works, but lasts until it is put back, and may ask the owner.
 - The word `ultrathink` in the owner's own message: that turn alone.
+
+`think-hard` is in the main folder since 2026-12-24, 08:37 (the owner: "Yes, add both"). Tried at 08:48 in Doc - Research and plans: the answers after the call are recorded at `xhigh`, the ones
+before at `high`. A session sees it from the first turn it begins after that. Nothing calls it but the session's own judgment.
 
 A change of effort costs nothing by itself: in the records 17 of them, none made the conversation be taken in anew (true of Opus 5.5 and later, by the docs too).
 
@@ -77,7 +80,8 @@ at once.
 **What is switched off, and where** (T2). The app reads a worktree session's settings and skills from the main folder's `.claude/` alone, which git does not keep; tried in a worktree's own, the
 skill was not seen (2026-12-24). There: `disableClaudeAiConnectors`, and `skillOverrides` for the skills never called here (in all the records, eight were: dataviz, built-in-browser,
 workflow-authoring, plugin-authoring, deep-research, update-config, claude-api, code-review). Whether they reach what the app itself hands over (the claude.ai skills, the artifacts' tools) its docs do
-not say: seen by a session's context before and after. On 2026-12-24, before: 24,300 tokens of connectors' tools, 6,800 of skills. If they do not, the skills are the owner's to turn off
+not say: seen by a session's context before and after. On 2026-12-24, before: 24,300 tokens of connectors' tools, 6,800 of skills. A minute after, in sessions already open: skills 6,580, the
+connectors' tools the same; the claude.ai skills are still listed. To be looked at again in a session begun or summed up since. If they do not, the skills are the owner's to turn off
 in claude.ai, for all their projects at once.
 
 ## Measuring it again
