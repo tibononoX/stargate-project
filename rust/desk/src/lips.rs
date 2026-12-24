@@ -16,6 +16,8 @@ const MOST: usize = 96;
 const GRID: usize = 16;
 const SLOTS: usize = 4;
 const HALF: f64 = 16.0;
+/// Room for so many tiles of rocks from the start: the list is kept while the eye is too high for any (ticket 13).
+const TILES: usize = 256;
 /// A cell's side, m.
 const CELL: f64 = 2.0 * HALF / GRID as f64;
 /// The least lip that counts and the highest, m; how high one is, of how deep its rock lies and of how wide it is.
@@ -150,13 +152,14 @@ fn block(all: &mut Vec<Lip>, eye: [f64; 2], out: &mut Mounds_) {
 
 /// The block as it was told last: from which tiles, which chart, which cell.
 pub struct Lips {
-    told: Option<(Chart, [f64; 2], Vec<Tile>)>,
+    told: Option<(Chart, [f64; 2])>,
+    tiles: Vec<Tile>,
     all: Vec<Lip>,
     block: Box<Mounds_>,
 }
 impl Default for Lips {
     fn default() -> Lips {
-        Lips { told: None, all: Vec::with_capacity(4 * MOST), block: Box::new(Mounds_::zeroed()) }
+        Lips { told: None, tiles: Vec::with_capacity(TILES), all: Vec::with_capacity(4 * MOST), block: Box::new(Mounds_::zeroed()) }
     }
 }
 impl Lips {
@@ -174,13 +177,12 @@ impl Lips {
             return Some(&self.block);
         };
         let from = corner(eye);
-        if self.told.as_ref().is_some_and(|(c, f, t)| c == chart && *f == from && t.iter().copied().eq(tiles())) {
+        if self.told.as_ref().is_some_and(|(c, f)| c == chart && *f == from) && self.tiles.iter().copied().eq(tiles()) {
             return None;
         }
-        let mut kept = self.told.take().map_or_else(Vec::new, |t| t.2);
-        kept.clear();
-        kept.extend(tiles());
-        self.told = Some((*chart, from, kept));
+        self.told = Some((*chart, from));
+        self.tiles.clear();
+        self.tiles.extend(tiles());
         self.all.clear();
         let all = &mut self.all;
         gather(&mut |l| all.push(l), HALF + 4.0);

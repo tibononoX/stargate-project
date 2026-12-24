@@ -85,7 +85,7 @@ impl Flown {
             let detail = self.detail();
             self.remade.ahead.ask((ID, world), place, (detail, Need::UnderTheFeet), pool);
         }
-        self.remade.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
+        self.remade.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
         let Some(ahead) = self.remade.ahead.take(ID) else { return Ok(()) };
         // (The same land under the same charts: whatever is told on them stays where it is.)
         let (at, charts, stands) = (self.at, (self.over.under.chart, self.over.under.grass), self.walking.stands());

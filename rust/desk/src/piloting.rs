@@ -5,13 +5,15 @@ use std::cell::RefCell;
 
 use rules::heavens::Round;
 use sim::drive::{GroundFrame, ground_frame_of};
-use sim::felt::{self, Feeling, Going, Mode, Seat};
+use sim::felt::{self, Feeling, Going, Mode, Moves, Seat};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::ship::{Ask, Body, FLIGHT, LONG, WIDE, out_of, times};
 use sim::space::{self, Which};
 use sim::views::{eye_turn, foot_of, ways_in};
 use world::moment::{At, Chart, Over};
 use world::worlds::Squares;
+
+use crate::crests::Crests;
 
 /// Where it is parked, on the gate's chart, m, and how it is turned: its nose along -z, its ramp towards the gate's front (today's
 /// `SHIP_SPOT`).
@@ -83,8 +85,9 @@ impl Piloting {
         let at = self.flying.ship.at;
         (x - at[0]).hypot(z - at[2])
     }
-    /// A beat of it: `ask`, what is asked of it (none unless one pilots it), its throttle's setting; `still`: its world's clock held.
-    pub fn beat(&mut self, over: &mut Over, squares: &Squares, (ask, throttle): (Ask, f64), still: bool, step: f64) {
+    /// A beat of it: `ask`, what is asked of it (none unless one pilots it), its throttle's setting; `crests`: how high its world's woods stand; `still`: its
+    /// world's clock held.
+    pub fn beat(&mut self, over: &mut Over, (squares, crests): (&Squares, &Crests), (ask, throttle): (Ask, f64), still: bool, step: f64) {
         let (place, chart) = (over.place().clone(), over.under.chart);
         let r = place.globe.radius;
         self.rechart(&chart, r);
@@ -100,7 +103,8 @@ impl Piloting {
         };
         let radio = |x: f64, z: f64| sea.map_or_else(|| ground(x, z), |s| ground(x, z).max(s));
         let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way(p, r), |w: [f64; 3]| chart.flat(w, r), |w: [f64; 3]| chart.frame(w));
-        let land = Land { ground: &ground, radio: &radio, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+        let stands = |from: [f64; 2], to: [f64; 2]| crests.along(place.lattice, |at| place.globe.to_map(chart.way(at, r)), from, to);
+        let land = Land { ground: &ground, radio: &radio, stands: Some(&stands), way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let sky = Sky { bodies: &self.bodies, axes: over.light.hour.heavens.axes, grounds: &self.grounds };
         let was = self.flying.ship.at;
         beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &FLIGHT });
@@ -115,17 +119,19 @@ impl Piloting {
         self.high = self.flying.aloft.is_none().then(|| self.flying.ship.height_over(&radio));
         let at = self.flying.ship.at;
         self.up = chart.way([at[0], at[2]], r);
-        self.feels(r, sea, step);
+        self.feels(r, sea, &ask, step);
     }
-    /// What its speed feels like, a beat on, and its seat with it.
-    fn feels(&mut self, r: f64, sea: Option<f64>, step: f64) {
+    /// What its speed feels like, a beat on, and its seat with it; `ask`: one's hand, all that moves the view in space mode.
+    fn feels(&mut self, r: f64, sea: Option<f64>, ask: &Ask, step: f64) {
         let (Some(here), b) = (self.here, self.flying.ship) else { return };
         let down = r / (r + b.at[1]).max(1.0);
         let pull = here.gravity * down * down;
         let [felt, pushed] = felt::own_ways(&self.flying, pull);
         let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude: b.at[1] - sea.unwrap_or(0.0) };
         self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
-        self.seat.get_or_insert(Seat::with(b.w)).step(b.w, felt, felt::seat_push(&self.feeling), self.motion, step);
+        let hand = (self.mode() == Mode::Space).then_some([[-ask.pitch, -ask.yaw, ask.roll], [-ask.strafe, ask.lift, ask.throttle]]);
+        let moves = Moves { turns: b.w, felt, ahead: felt::seat_push(&self.feeling), hand };
+        self.seat.get_or_insert(Seat::with(b.w)).step(&moves, self.motion, step);
     }
     /// The mode it flies in.
     pub fn mode(&self) -> Mode {
@@ -168,7 +174,7 @@ impl Piloting {
             under.bed(way, squares).unwrap_or_else(|| under.coarse(way))
         };
         let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way(p, r), |w: [f64; 3]| chart.flat(w, r), |w: [f64; 3]| chart.frame(w));
-        let land = Land { ground: &ground, radio: &ground, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+        let land = Land { ground: &ground, radio: &ground, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         self.flying.gone_over(jumper, &here, &over.light.hour.heavens.axes, &land);
         let at = self.flying.ship.at;
         // (How one is carried in its seats is in its own frame: as it was.)

@@ -1,0 +1,68 @@
+//! A lake district's lakes on a world's own land (`world/src/tiles/lakes.rs`): each whole, its water over no dry land beside it nor another's, whichever
+//! square tells it, and as many as its district has. (Ticket 42: they were cut straight along the map's cells, in walls of water up to some 100 m high.)
+#![allow(clippy::unwrap_used)]
+#[path = "common/frame.rs"]
+#[allow(dead_code)]
+mod frame;
+
+use base::jobs::Pool;
+use world::tiles::{CELLS, Lists, SIDE, TILE, TileKey, TileNumbers, level_size, make};
+use world::worlds::{Mapped, Which};
+
+/// So many of a level's squares in its world's lake districts, all over it, with their share of lake.
+fn districts(m: &Mapped, level: u32, many: usize) -> impl Iterator<Item = (TileKey, f64)> + '_ {
+    let (side, size) = (level_size(level) / TILE, m.map.size);
+    let cell = move |v: u32| ((f64::from(v) + 0.5) / f64::from(side) * size as f64) as usize;
+    let all = (0..400_000u32).map(move |k| TileKey { level, face: k % 6, i: k.wrapping_mul(7919) % (side - 1), j: k.wrapping_mul(104_729).wrapping_add(13) % side });
+    let share = move |k: &TileKey| f64::from(m.plan.shapes.lake_share[(k.face as usize * size + cell(k.j)) * size + cell(k.i)]);
+    all.map(move |k| (k, share(&k))).filter(|k| k.1 > 0.03).take(many)
+}
+/// A cell of a square's, by its column and its row, its border's among them.
+fn at(x: usize, y: usize) -> usize {
+    4 * (y * SIDE + x)
+}
+
+#[test]
+fn a_district_s_lakes_are_whole_and_flat() {
+    let pool = Pool::for_this_computer();
+    let mut told = Vec::new();
+    for seed in [3000, 201, 12] {
+        let p = frame::world(Which::gate(seed), &pool).0;
+        let m = &p.mapped;
+        let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
+        for level in [3, 4] {
+            let (mut land, mut lakes, mut wrong, mut worst, mut share, mut met) = (0, 0, 0, 0.0f32, 0.0, 0);
+            for (key, of) in districts(m, level, 40) {
+                make(&m.plan, &m.map, &m.planes, key, &mut lists, &mut a, true);
+                make(&m.plan, &m.map, &m.planes, TileKey { i: key.i + 1, ..key }, &mut lists, &mut b, true);
+                // (The square beside it tells the two columns they share the same, their water and how their land is held too.)
+                for (x, y) in (0..SIDE).flat_map(|y| [(0, y), (1, y)]) {
+                    let (one, two) = (at(x + TILE as usize, y), at(x, y));
+                    let same = a.land[one] == b.land[two] && a.water[one] == b.water[two] && a.water[4 * CELLS + one + 2] == b.water[4 * CELLS + two + 2];
+                    met += usize::from(!same);
+                }
+                let wet = |c: usize| a.water[c] > a.land[c] && a.water[c] > 0.5;
+                for (x, y) in (1..TILE as usize).flat_map(|y| (1..TILE as usize).map(move |x| (x, y))) {
+                    let c = at(x, y);
+                    if a.land[c] <= 0.0 {
+                        continue;
+                    }
+                    (land, lakes, share) = (land + 1, lakes + usize::from(wet(c)), share + of);
+                    for (c, d) in [at(x + 1, y), at(x, y + 1)].into_iter().flat_map(|d| [(c, d), (d, c)]).filter(|p| wet(p.0)) {
+                        let over = a.water[c] - if wet(d) { a.water[d] } else { a.land[d] };
+                        (wrong, worst) = (wrong + usize::from(over > 1.0), worst.max(over));
+                    }
+                }
+            }
+            let water = lakes;
+            let [lakes, share] = [lakes as f64, share].map(|v| 100.0 * v / land as f64);
+            told.push(format!("world {seed}, level {level}: {lakes:.1} % lake, its districts' share {share:.1} %; of {water} cells of water {wrong} over what is beside them, {worst:.1} m at most; {met} told otherwise by the square beside"));
+            println!("{}", told[told.len() - 1]);
+            // (One in 500 at the most: where one of the map's own lakes falls away at its end, and by a shore more ragged than a cell is wide.)
+            if 500 * wrong < water && met == 0 && (0.4 * share..1.6 * share).contains(&lakes) {
+                told.pop();
+            }
+        }
+    }
+    assert!(told.is_empty(), "{told:#?}");
+}

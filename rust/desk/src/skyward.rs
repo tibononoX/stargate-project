@@ -101,9 +101,11 @@ impl Skyward {
     pub fn asked(&mut self, afar: &Afar, f: &Flown, focal: f64) -> Vec<Ask> {
         let whiches = self.whiches(f);
         let mut asks: Vec<(f64, Ask)> = Vec::new();
+        let sky = &f.moment.sky;
+        let [frame, window] = [sky.u_frame, sky.u_way].map(|m| m.map(|c| [f64::from(c.v.x), f64::from(c.v.y), f64::from(c.v.z)]));
         for (p, w) in f.over.light.hour.planets.iter().zip(whiches) {
             let px = 2.0 * p.wide * focal;
-            let Some(w) = w.filter(|_| px >= GROUND_FROM && in_view(f, p)) else { continue };
+            let Some(w) = w.filter(|_| px >= GROUND_FROM && in_view(frame, window, p.at, p.wide)) else { continue };
             asks.push((px, (w, SMALL)));
             if px >= FINE_FROM || (px >= FINE_TO && afar.of((w, SIDE)).is_some()) {
                 asks.push((px, (w, SIDE)));
@@ -133,23 +135,46 @@ impl Skyward {
 }
 
 /// Whether any of a body's disc is in the view: its way through the view's window (the sky's `u_way`: its right, its up, as wide as half the window,
-/// and its middle), widened by its own radius.
-fn in_view(f: &Flown, p: &SkyPlanet) -> bool {
-    let w = f.moment.sky.u_way;
-    let col = |k: usize| [f64::from(w[k].v.x), f64::from(w[k].v.y), f64::from(w[k].v.z)];
+/// and its middle), widened by its own radius. The window is as the land lies under the eye, a body's way (`at`) as the gate's: `frame` (`u_frame`) between
+/// them, as the sky is drawn (`pass_sky`: the way a pixel looks, its last number turned over). Far round from the gate the two are nothing alike.
+fn in_view(frame: [[f64; 3]; 3], window: [[f64; 3]; 3], at: [f64; 3], wide_by: f64) -> bool {
+    let turned: [f64; 3] = std::array::from_fn(|k| (0..3).map(|i| at[i] * frame[k][i]).sum::<f64>() * if k == 2 { -1.0 } else { 1.0 });
+    let col = |k: usize| window[k];
     let len = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
     let (right, up, ahead) = (col(0), col(1), col(2));
     let (wide, tall, far) = (len(right), len(up), len(ahead));
-    let along = |v: [f64; 3], n: f64| (0..3).map(|i| p.at[i] * v[i]).sum::<f64>() / n.max(1e-12);
+    let along = |v: [f64; 3], n: f64| (0..3).map(|i| turned[i] * v[i]).sum::<f64>() / n.max(1e-12);
     let (x, y, z) = (along(right, wide), along(up, tall), along(ahead, far));
     // (A body as wide as a radian or so, or behind: in view where its edge comes round.)
-    if p.wide > 0.5 {
-        return z > -p.wide.sin();
+    if wide_by > 0.5 {
+        return z > -wide_by.sin();
     }
     if z <= 0.0 {
         return false;
     }
     let (sx, sy) = (x / z, y / z);
-    let r = p.wide.tan();
+    let r = wide_by.tan();
     sx.abs() - r * (1.0 + sx * sx) <= wide / far && sy.abs() - r * (1.0 + sy * sy) <= tall / far
+}
+
+#[cfg(test)]
+mod tests {
+    use super::in_view;
+
+    /// (Ticket 24: from a moon, its planet filling the middle of the view was told out of it, and stayed a grey ball.)
+    #[test]
+    fn a_body_in_the_middle_of_the_view_is_in_it_wherever_one_stands() {
+        // (Looking level, half a radian or so each way: its right, its up, and ahead, down the frame's own back.)
+        let window = [[0.6, 0.0, 0.0], [0.0, 0.35, 0.0], [0.0, 0.0, -1.0]];
+        let gate = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]];
+        let far = [[0.0, 0.0, -1.0], [0.6, 0.8, 0.0], [0.8, -0.6, 0.0]];
+        for frame in [gate, far] {
+            // (What a pixel's way is in the frame the bodies are told in, as `pass_sky` turns it.)
+            let seen = |d: [f64; 3]| std::array::from_fn(|i| d[0] * frame[0][i] + d[1] * frame[1][i] - d[2] * frame[2][i]);
+            assert!(in_view(frame, window, seen([0.0, 0.0, -1.0]), 0.01), "in its middle");
+            assert!(!in_view(frame, window, seen([0.0, 0.0, 1.0]), 0.01), "behind");
+            assert!(!in_view(frame, window, seen([1.0, 0.0, 0.0]), 0.01), "aside");
+            assert!(in_view(frame, window, seen([0.0, 0.0, -1.0]), 1.0), "wide, before one");
+        }
+    }
 }

@@ -22,10 +22,11 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 - `world/tests/sky_hours.rs`
 - `world/tests/common/frame.rs`
 - `desk/tests/memory_sky.rs`
+- `desk/tests/ball.rs`
 
-**Door**: `Tones::later` (how much later the south's year is); `Sky` (`new`, `at`, `land_light`, `wanted`, `opened_by_lamp` (how far the eye opens to a land lit by the Ascended Editor's lamp alone, as a room's walls are metered: [a moment](a-moment.md)), `shafts` (the sun's light through what stands, as it is laid: [a world on the card](a-world-on-the-card.md)), `give`, `give_own`, `give_seasons`, `give_aurora`; `tinted`: the far land coloured by its levels, F4), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`, `north_of` (how much of the north's season a place has, by its latitude's sine: ticket 102); `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`); `Grounds` (the grounds the card keeps, as `Sky::grounds` is told them each frame), `SkyPlanet` (its `body`, its `ground`: its place among the sky's grounds and its turn, `near`: the finer one's turn), `PLANET_SLOTS`, `Turn`, `ground_turn`, `moon_face`, `turned`; `horizon_dip`, `under` (a body wholly under the horizon), `Sky::culls`, `Sky::tell_grounds` (the grounds told, each kept one's mean and the finer one's highest land), `Close::relief`.
+**Door**: `Tones::later` (how much later the south's year is); `Sky` (`new`, `look_from_high` (that look, or today's: its air, its planets' balls), `at`, `land_light`, `wanted`, `opened_by_lamp` (how far the eye opens to a land lit by the Ascended Editor's lamp alone, as a room's walls are metered: [a moment](a-moment.md)), `shafts` (the sun's light through what stands, as it is laid: [a world on the card](a-world-on-the-card.md)), `give`, `give_own`, `give_seasons`, `give_aurora`; `tinted`: the far land coloured by its levels, F4), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`, `north_of` (how much of the north's season a place has, by its latitude's sine: ticket 102); `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`); `Grounds` (the grounds the card keeps, as `Sky::grounds` is told them each frame), `SkyPlanet` (its `body`, its `ground`: its place among the sky's grounds and its turn, `near`: the finer one's turn), `PLANET_SLOTS`, `Turn`, `ground_turn`, `moon_face`, `turned`; `horizon_dip`, `under` (a body wholly under the horizon), `Sky::culls`, `Sky::tell_grounds` (the grounds told, each kept one's mean and the finer one's highest land), `Close::relief`.
 
-Door sum: `e271b20b`
+Door sum: `35e7c399`
 
 ## In and out
 
@@ -47,6 +48,7 @@ A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A 
 
 ## What must hold
 
+- A planet's ball in the sky is of its own scene's colours at every phase, its ground there once it is in view, wherever one stands: `a_planet_s_ball_is_lit_as_its_own_scene`, `a_body_in_the_middle_of_the_view_is_in_it_wherever_one_stands`.
 - Today's eight views: the 96 names of the sky's, the light's and the seasons' that their programs read are today's (`u_leaves` is held by the hours), and three pictures (the light through the air, the planets' airs, the stars): `the_card_is_given_what_today_s_is`.
 - 224 hours of 14 worlds (a giant's moon, two suns, three, without air, other planets, moons), on foot, high, far out, by another planet, in seven weathers, the eye through three beats: `a_sky_at_any_hour_is_today_s`.
 - Bodies wholly under the horizon are left out, unlike today's (the owner's rule: nothing drawn that cannot be seen): the world's own ball between the eye and them (`horizon_dip`: the horizon sinks as the eye rises), their top edge too; the moons kept are then the widest of those over it, and no ground is baked for those left out (the game asks only for what the sky lists). The tests held to today's figures tell the sky without (`Sky::culls`): `bodies_under_the_horizon_are_left_out` (33 left out in the 10 hours kept here). Hills are not yet counted, only the ball; nor the giant, drawn apart.

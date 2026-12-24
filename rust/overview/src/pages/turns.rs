@@ -311,7 +311,7 @@ pub(super) fn trace(p: &Painter, g: Rect, points: &[Point], of: fn(&Point) -> f3
     for two in points.windows(2) {
         let (from, to, part) = (x(two[0].at).max(g.left()), x(two[1].at), of(&two[1]).clamp(0.0, 1.0));
         // (A gap is left where it was not looked at.)
-        if to <= from || two[1].at - two[0].at > 6000 {
+        if to <= from || two[1].at - two[0].at > 3500 {
             continue;
         }
         let colour = if part > 0.9 { look::AMBER } else { look::CYAN };

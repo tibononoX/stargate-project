@@ -225,6 +225,15 @@ impl Sky {
         }
         self.grounds = g;
     }
+    /// The look from high up, or today's: its air, and the balls of its planets in it (`Neighbour::seen_through`).
+    pub fn look_from_high(&mut self, on: bool) {
+        self.from_high = on;
+        let hazy = self.hazy();
+        self.neighbours.iter_mut().chain(&mut self.home_seen).for_each(|n| n.seen_through(hazy));
+        if let Some(h) = &self.home_seen {
+            self.home = h.drawn.clone();
+        }
+    }
     /// Its air as the sky is drawn by: from high up, only the share of its haze that lies over all of it.
     pub fn air_now(&self) -> &AirLayers {
         if self.from_high { &self.air_everywhere } else { &self.air }
