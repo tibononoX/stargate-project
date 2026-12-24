@@ -18,7 +18,7 @@ What a world's air does to its star's light: what each part of it scatters and t
 
 **Door**: `optics`, `star_color`, `night_glow`, `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `spread_of`, `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `written`, `SUN_CD`.
 
-Door sum: `d21f22b5`
+Door sum: `66687f41`
 
 ## In and out
 

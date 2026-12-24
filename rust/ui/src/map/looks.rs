@@ -55,11 +55,14 @@ const RIM: f64 = 0.24;
 /// so much each time it gives ten times less, down to under a half.
 const DAZZLES: f64 = 1e5;
 const DIMS: (f64, f64) = (0.12, 0.45);
-/// The most spotted star the map's program is told of (1: a spot past the pole, which is nowhere); the most cells across a face that are seen on it, how much
-/// stronger than their own they are drawn, and how much darker the star between them, so that they show on a pale one.
+/// How much of its edge's darkening is shown (in tens to the power): all of it, a white star would be a grey ball, lit and not light.
+const EDGED: f64 = 0.4;
+/// The most spotted star the map's program is told of (1: a spot past the pole, which is nowhere).
 const SPOTTED: f64 = 0.9;
-const SEEN_CELLS: f64 = 20.0;
-const CELLS: (f64, f64) = (1.5, 0.4);
+/// The most cells across a face that are seen on it, and the faintest; how much stronger than their own they are drawn; how much cooler and darker
+/// the star is between them, where its gas sinks: redder, never grey.
+const CELLS: (f64, f64) = (20.0, 0.3);
+const BETWEEN: (f64, f64, f64) = (1.4, 0.4, 0.3);
 
 /// A light's colour as a screen has it, its strongest full.
 fn on_screen(light: V3) -> C3 {
@@ -74,11 +77,11 @@ fn ember(surface: f64) -> f64 {
     (1.0 + DIMS.0 * (surface * SUN_SURFACE / DAZZLES).max(1e-30).log10()).clamp(DIMS.1, 1.0)
 }
 /// A black hole's disc, by heat: blue-white within, white, then orange to its rim; cooler outwards as such a disc is (by its radius to the power -3/4), its
-/// middle tone where the map's program lays it, a third of the way out; a little darker as it is cooler (as it truly is, nothing but its middle would be seen).
+/// middle tone where the map's program lays it, a third of the way out; hardly darker as it is cooler (as it truly is, nothing but its middle would be seen).
 fn disc_colours(d: &HoleDisc) -> [C3; 3] {
     let wide = (d.within / d.rim).max(1.0).powf(4.0 / 3.0);
     [d.within, d.within * (1.0 + 0.32 * (wide - 1.0)).powf(-0.75), d.rim].map(|t| {
-        let shade = written((surface(t) / surface(d.within)).powf(0.12));
+        let shade = written((surface(t) / surface(d.within)).powf(0.05));
         on_screen(glow_color(t)).map(|v| v * shade)
     })
 }
@@ -86,11 +89,14 @@ fn disc_colours(d: &HoleDisc) -> [C3; 3] {
 pub fn star_look(star: &Star, seed: u32, now: f64) -> StarLook {
     let face = face_of(star, seed, now);
     // (Its middle, and its edge as much darker and redder as its own light has it.)
-    let top = face.color.into_iter().fold(1e-9, f64::max);
-    let cells = face.cells.filter(|c| c.across < SEEN_CELLS).map_or(0.0, |c| c.bright);
-    let shade = ember(face.surface) * (1.0 - CELLS.1 * cells);
-    let core = on_screen(face.color).map(|v| v * shade);
-    let limb = [0, 1, 2].map(|c| written(face.color[c] / top * RIM.powf(face.edge.powers[c])) * shade);
+    let shade = ember(face.surface);
+    let cells = face.cells.filter(|c| c.across < CELLS.0 && c.bright > CELLS.1).map_or(0.0, |c| c.bright);
+    let light = if cells > 0.0 { glow_color(star.temperature * (1.0 - BETWEEN.1 * cells)) } else { face.color };
+    let shade = shade * (1.0 - BETWEEN.2 * cells);
+    let core = on_screen(light).map(|v| v * shade);
+    let edge = [0, 1, 2].map(|c| light[c] * RIM.powf(face.edge.powers[c]));
+    let dark = edge.into_iter().fold(1e-9, f64::max) / light.into_iter().fold(1e-9, f64::max);
+    let limb = on_screen(edge).map(|v| v * written(dark.powf(EDGED)) * shade);
     // (How far its light is drawn round it is the map's own: by its kind, and brighter for a hot one.)
     let (shine, reach) = match star.kind {
         StellarKind::BlackHole => (if face.disc.is_some() { 0.22 } else { 0.05 }, 5.0),
@@ -113,7 +119,7 @@ pub fn star_look(star: &Star, seed: u32, now: f64) -> StarLook {
         shine,
         reach,
         spots: face.spots.map_or(0.0, |s| SPOTTED * (s.cover / SPOTS_MOST).sqrt()),
-        cells: (CELLS.0 * cells).min(1.0),
+        cells: (BETWEEN.0 * cells).min(1.0),
         bands: face.bands,
         disc,
         seed: face.own,
@@ -530,19 +536,20 @@ mod tests {
                     let paler = 0.4 * look.cells * ((1.0 - look.core[0]) + (0.94 - look.core[1]) + (0.8 - look.core[2]).max(0.0)) / 3.0;
                     assert!(paler > 0.03, "seed {seed}: its cells are not seen, {paler}: {look:?}");
                 }
-                // (A hole's disc: blue-white within, no grey, orange at its rim.)
+                // (A hole's disc: blue-white within, bright cream and no grey, orange at its rim.)
                 if let Some([hot, mid, cool]) = look.disc {
-                    assert!(hot[2] > hot[0] && mid.iter().all(|v| *v > 0.7), "seed {seed}: {look:?}");
+                    assert!(hot[2] > hot[0] && mid[0] > 0.8 && (0.4..0.9).contains(&(mid[2] / mid[0])), "seed {seed}: {look:?}");
                     assert!(cool[0] > 0.6 && cool[2] < 0.6 * cool[0], "seed {seed}: {look:?}");
                 }
                 if star.kind != StellarKind::BlackHole {
-                    // (Its colour is its light's, whatever shade the map shows it in.)
+                    // (Its colour is its light's, whatever shade the map shows it in; between great cells, redder.)
                     let (top, most) = (look.core.into_iter().fold(0.0, f64::max), face.color.into_iter().fold(0.0, f64::max));
                     for c in 0..3 {
-                        assert!((look.core[c] / top - written(face.color[c] / most)).abs() < 1e-9, "seed {seed}: {look:?}");
+                        let off = look.core[c] / top - written(face.color[c] / most);
+                        assert!(off.abs() < 1e-9 || (look.cells > 0.0 && off < 0.0 && c > 0), "seed {seed}: {look:?}");
                     }
-                    // (Its edge darker, and the redder.)
-                    assert!(look.limb.iter().zip(look.core).all(|(l, c)| *l <= c) && look.limb[2] * look.core[0] <= look.limb[0] * look.core[2] + 1e-9, "seed {seed}: {look:?}");
+                    // (Its edge darker, and the redder: a blue star's red there is as bright, to a hair.)
+                    assert!(look.limb.iter().zip(look.core).all(|(l, c)| *l <= c + 0.01) && look.limb.iter().sum::<f64>() < look.core.iter().sum() && look.limb[2] * look.core[0] <= look.limb[0] * look.core[2] + 1e-9, "seed {seed}: {look:?}");
                 }
                 met.insert(star.kind);
             }

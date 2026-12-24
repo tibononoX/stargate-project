@@ -88,8 +88,8 @@ pub const SPOTS_MOST: f64 = 0.085;
 const SUN_CELLS: f64 = 1400.0;
 /// A hole's disc in the sky, as `sky::star_size` has it.
 const DISC_SIZE: f64 = 1.6;
-/// Its rim's warmth, K: some thousands (17.5).
-const RIM: f64 = 3000.0;
+/// Its rim's warmth, K: past it the disc is dust, and dark.
+const RIM: f64 = 1800.0;
 
 /// A star's own number, where nothing else says how its face lies: the star map's own since it was today's.
 fn own_number(star: &Star, seed: u32) -> f64 {
