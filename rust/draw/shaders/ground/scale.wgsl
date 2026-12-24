@@ -12,12 +12,14 @@ fn richer_(c: vec3f, by: f32) -> vec3f {
 // A ground's colour at a place, before its tone: patches a stride or two wide where its own hue is a little stronger, or greyer and nearer its world's stone,
 // and damp ones, darker; a hint of each, seen beside the next one and not by itself; about its own on the whole.
 fn stained_(c: vec3f, stone: vec3f, p: vec2f, px: f32, how: i32) -> vec3f {
-  // (Past its widest patches, its mean.)
-  if (how < 0 || how == 5 || px > 1.35) {
+  // (Each size gone once some forty of it stand across a picture, not once it is under a pixel: from 60 m a desert was hundreds of them, blurred, all alike, camouflage
+  // (the owner, 2026-12-24).)
+  if (how < 0 || how == 5 || px > 0.0675) {
     return c;
   }
-  let rich: f32 = patches_(p, 2.7, 0.4, 61u, px) + 0.7 * patches_(p, 0.83, 1.7, 62u, px) + 0.35 * patches_(p, 0.21, 2.9, 63u, px);
-  let damp: f32 = patches_(p, 1.9, 1.1, 64u, px) + 0.6 * patches_(p, 0.47, 2.3, 65u, px);
+  let far: f32 = 20.0 * px;
+  let rich: f32 = patches_(p, 2.7, 0.4, 61u, far) + 0.7 * patches_(p, 0.83, 1.7, 62u, far) + 0.35 * patches_(p, 0.21, 2.9, 63u, 6.0 * px);
+  let damp: f32 = patches_(p, 1.9, 1.1, 64u, far) + 0.6 * patches_(p, 0.47, 2.3, 65u, 12.0 * px);
   let own: f32 = dot(c, LIGHT_);
   let plain: vec3f = mix(richer_(c, 0.86), stone * own / max(dot(stone, LIGHT_), 1e-3), 0.08);
   let to: vec3f = mix(mix(c, richer_(c, 1.16), smoothstep(0.0, 0.7, rich)), plain, smoothstep(0.0, 0.7, -rich));

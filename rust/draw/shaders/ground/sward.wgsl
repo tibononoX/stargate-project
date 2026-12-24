@@ -121,9 +121,3 @@ fn thatch_(uv: vec2f, salt: i32, low: f32, g: f32) -> vec2f {
   }
   return at;
 }
-// Its second face, broad: its heights alone, or a blade would be read as soil in a dark patch; its patches are the scale's.
-fn swardBroad_(uv: vec2f, salt: i32) -> vec2f {
-  let low: f32 = swells_(uv, 4, salt, 3);
-  let mid: f32 = swells_(bent_(uv, 0.02, 7, salt + 4), 13, salt + 6, 4);
-  return vec2f(0.5 + 0.02 * mid, clamp(0.5 + 0.36 * low + 0.2 * mid, 0.0, 1.0));
-}

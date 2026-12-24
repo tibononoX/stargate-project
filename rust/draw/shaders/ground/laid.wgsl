@@ -36,7 +36,7 @@ fn onLies_(kind: i32) -> Lies_ {
     case 3: { return Lies_(0.0, 0.35, 0.0, 0.0, 0.0); }
     case 4: { return Lies_(0.0, 0.45, 0.003, 0.05, 0.0); }
     case 5: { return Lies_(-0.005, 0.25, 0.01, 0.75, 0.5); }
-    case 6: { return Lies_(0.0025, 0.3, 0.009, 0.3, 1.0); }
+    case 6: { return Lies_(0.0025, 0.2, 0.009, 0.3, 1.0); }
     case 7: { return Lies_(0.004, 0.45, 0.012, 0.2, 0.0); }
     case 8: { return Lies_(0.002, 0.45, 0.006, 0.1, 0.0); }
     case 9: { return Lies_(0.002, 0.4, 0.01, 0.25, 0.0); }
@@ -254,7 +254,8 @@ fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: 
   seen.through = select(0.0, 0.25 * smoothstep(-0.004, 0.0, over + 0.003 * lie), kind == 5);
   seen.foot = lies.foot * near * near * (1.0 - smoothstep(0.004, 0.03, -over) * 0.4);
   // (Darker towards its foot, where the ground and its neighbours stand round it: by its sun's side alone a low round one was a flat pale disc.)
-  seen.tone *= mix(0.62, 1.0, smoothstep(0.0, 0.022, over));
+  // (Less on what is pale, which lights them from below: a dark line was drawn round each on sand.)
+  seen.tone *= mix(1.0 - 0.76 * lies.foot, 1.0, smoothstep(0.0, 0.022, over));
   // (The ground's own colour over its lower part, ragged; and on what is flat of its top. A ragged line, never a fade: over all of a low one's sides it was a
   // blur round a disc, 2026-12-24.)
   let wash: f32 = lies.wash;

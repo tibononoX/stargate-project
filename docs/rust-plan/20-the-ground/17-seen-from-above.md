@@ -1,0 +1,57 @@
+# The ground, 17: seen from above, and denser real grass
+
+Part of [the ground](../20-the-ground.md). **Asked for by the owner on 2026-12-24**, on the first pictures of [part 16](16-into-the-game.md) in the game, by Game - Rust conversion.
+
+## What was asked
+
+- Of a beach from 14 m and a desert from 60 m: "those textures looks bad from this point of view". Then: "It's the case for multiple textures like this and from far enough, needs a whole pass".
+- "I think we'll need denser grass (the real one, not the ground flat texture) to go alongside that".
+
+So the grounds of part 16 are handed over with this pass in them, not before it, and all together: what is looked at and timed is what goes in.
+
+## What was wrong [measured, by the rule's own text]
+
+- **The patches of colour** (`stained_`, `ground/scale.wgsl`: 0.2 to 2.7 m wide, a little greener, greyer or darker) were kept until a pixel was over a metre wide. A hint of colour on foot; from 60 m hundreds of them in
+  a view, all alike: camouflage. On sand they are 5.8 % of its light's spread, all the rest of its paint 1 to 1.4 %.
+- **The paint's two coarse sizes** (a second tile, laid at 7.3 and again at 31 m: what is seen from some metres up). For seventeen of the grounds it was one and the same rule, a soft cloud with stains: rock, scree, earth and
+  mud alike, a blur of 3 to 7 % of their light at each size.
+- **Something older too**: the game as it was has greenish patches 5 to 10 m wide on its sand. Which part paints them is being looked for, each switched off in turn.
+
+## The rule
+
+What is seen of a ground is of the size of the view: **nothing small is kept once more than some forty of it stand across the picture**, and what takes its place is what one sees of that ground from there, not the same blur
+larger. A few quiet, large forms, straight where nature's are; its own colour between them.
+
+| Ground | From a few steps | From 14 to 60 m and more |
+|---|---|---|
+| Sand | Ripples, grit | The wind's long low waves and streaks, faint, straight, broken off |
+| Earth | Clods, cracks, stones | Its looks' ragged patches; paler rises, darker low places |
+| Grass | Blades, soil between | Thick and thin places, straw on the rises |
+| Rock | Its breaks, its beds | Joints and beds, long and straight |
+| Scree, gravel | Each stone | Streaks down the slope; bars along the water |
+| Crust, mud | Plates | Plates of some metres; where it is damp, by a clear border |
+| Snow | Its grain | The wind's drifts |
+| Litter, humus | Leaves, needles | Hardly seen for the crowns; their mean |
+
+## Their second face [written, 2026-12-24; drawn by the rule, not yet seen in the game]
+
+`rust/draw/shaders/ground/broad_faces.wgsl`, in the place of the cloud (`broad_`, gone): five rules, each ground with its own numbers.
+
+- `broadLying_`: things in three sizes, in crowds, bare ground between: the stones of scree, gravel and stony earth, clods, leaves and needles.
+- `broadPlates_`: plates each a tone of its own, some of the cracks between open, or a pale raised rim for salt: packed earth, crust, dry mud.
+- `broadRock_`: blocks that lean each its own way; worn rock with its long cracks, its lichen in small crowded rounds; beds, slab on slab.
+- `broadWet_`: low places flat and darker, with a clear border: wet mud, humus, peat with its hummocks.
+- `broadWind_`: long low waves in trains that begin and end, flat between: sand and snow, all of them one way (`gWindy_`, `made/groundPaint.wgsl`).
+- `broadTufts_`: grass from above, tufts of two sizes, hardly a tone of their own.
+
+The two coarse sizes come in as the eye goes off (`comes`, `groundRead`): at one's feet they are blurs under the fine ones. A comparison of versions (`--tries`) paints the ground's textures and rings again for each: before,
+128 m round the eye stayed the first version's, whatever the change.
+
+## The steps
+
+1. Every look of every ground drawn by the rule itself from 14 and 60 m, its blotches measured (done, 2026-12-24).
+2. The patches of colour gone by the height they are camouflage at (written, 2026-12-24, drawn on sand).
+3. The coarse sizes put right, look by look (written, 2026-12-24); the older greenish patches found and mended.
+4. The 25 places in the game from standing height, 14, 60 and 200 m, before and after.
+5. **Denser real grass**: today 512 tufts of six blades to a patch of 4 m, 32 a square metre, as far as 20 m (`TUFTS`, `rust/draw/src/grass.rs`; the bands, `rust/desk/src/turfed.rs`; `there`, `grass/tuft.wgsl`). Denser near
+   the feet, timed. Its forms, its light and its cards are [How plants look](../22-how-plants-look.md)'s, by World - Plant generator, told on 2026-12-24.

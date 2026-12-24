@@ -1,11 +1,11 @@
-//! uses: bound, ground/painting, ground/stone, made/blocks
+//! uses: bound, ground/broad_faces, ground/painting, ground/stone, made/blocks
 
 // What makes a skin over the ground, as it is painted: crust, mud, snow (rust-plan/20, parts 9 and 16; the owner, 2026-12-24: "Yes, all of them"), once for a world: two
 // looks of each, each of two faces, one 1.7 m wide and a broad one. Their colours are by the scale (ground/scale.wgsl).
 // A dry crust broken in plates a hand or two wide, their edges lifted and curled, fine cracks across them, dust in the gaps; its second face, broad.
 fn crustPlates_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 1041, 0.6, 0.8, 0.2);
+    return broadPlates_(uv, 1041, 9, 0.9, 0.035, 0.0);
   }
   let low: f32 = swells_(uv, 3, 1051, 3);
   let at: vec2f = bent_(bent_(uv, 0.014, 7, 1053), 0.004, 30, 1055);
@@ -27,7 +27,7 @@ fn crustPlates_(uv: vec2f) -> vec2f {
 // and pitted; its second face, broad.
 fn crustSalt_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 1071, 0.6, 0.6, 0.3);
+    return broadPlates_(uv, 1071, 8, 1.0, 0.03, 1.0);
   }
   let low: f32 = swells_(uv, 3, 1081, 3);
   let p: Plate_ = columns_(bent_(bent_(uv, 0.03, 5, 1083), 0.008, 24, 1085), vec2i(5, 6), 1087);
@@ -48,7 +48,7 @@ fn crustSalt_(uv: vec2f) -> vec2f {
 // second face, broad.
 fn mudWet_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 1111, 0.4, 1.2, 0.0);
+    return broadWet_(uv, 1111, 0.39, 0.0, 0.06);
   }
   let at: vec2f = bent_(uv, 0.02, 7, 1121);
   let low: f32 = swells_(at, 3, 1123, 3);
@@ -67,7 +67,7 @@ fn mudWet_(uv: vec2f) -> vec2f {
 // second face, broad.
 fn mudDrying_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 1141, 0.4, 1.0, 0.0);
+    return broadPlates_(uv, 1141, 10, 1.0, 0.045, 0.0);
   }
   let low: f32 = swells_(uv, 3, 1151, 3);
   let at: vec2f = bent_(bent_(uv, 0.016, 6, 1153), 0.005, 22, 1155);
@@ -90,8 +90,7 @@ fn snowSettled_(uv: vec2f) -> vec2f {
   let fine: f32 = swells_(uv, 34, 202 + 40 * v, 3);
   let grain: f32 = grain_(uv, 203);
   if (v == 1) {
-    let up: f32 = swells_(bent_(uv, 0.03, 5, 204), 9, 205, 3);
-    return vec2f(0.5 + 0.05 * low + 0.03 * up + 0.03 * fine, clamp(0.46 + 0.36 * low + 0.16 * up + 0.05 * fine, 0.0, 1.0));
+    return broadWind_(uv, 241, 8.0, 0.7);
   }
   // (Scoured: a low ragged step round where the crust is gone.)
   let gone: f32 = smoothstep(0.1, 0.19, swells_(bent_(uv, 0.012, 14, 207), 5, 208, 4));
@@ -102,8 +101,7 @@ fn snowOld_(uv: vec2f) -> vec2f {
   let grain: f32 = grain_(uv, 1251);
   let fine: f32 = swells_(uv, 44, 1253, 3);
   if (fr.u_paint_variant == 1) {
-    let broad: f32 = swells_(uv, 4, 1255, 4);
-    return vec2f(0.5 + 0.05 * broad + 0.03 * fine, 0.48 + 0.44 * broad + 0.05 * fine);
+    return broadWind_(uv, 1255, 6.0, 0.8);
   }
   let low: f32 = swells_(uv, 3, 1257, 3);
   let at: vec2f = bent_(uv, 0.014, 8, 1259);

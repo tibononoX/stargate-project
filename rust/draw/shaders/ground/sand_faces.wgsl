@@ -1,4 +1,4 @@
-//! uses: bound, ground/painting, ground/stone, made/blocks
+//! uses: bound, ground/broad_faces, ground/painting, ground/stone, made/blocks
 
 // Sand as it is painted: rippled, smooth, pebbly (rust-plan/20, parts 9 and 16; the owner, 2026-12-24: "Yes, all of them"), once for a world: three looks of one kind of
 // ground, each of two faces, one 1.7 m wide and a broad one. Their colours are by the scale (ground/scale.wgsl).
@@ -9,8 +9,7 @@ fn sandRippled_(uv: vec2f) -> vec2f {
   let grain: f32 = grain_(uv, 61);
   let fine: f32 = swells_(uv, 48, 62, 2);
   if (fr.u_paint_variant == 1) {
-    let broad: f32 = swells_(uv, 4, 64, 4);
-    return vec2f(0.48 + 0.08 * broad + 0.03 * grain + 0.03 * fine, 0.46 + 0.46 * broad + 0.012 * grain + 0.05 * fine);
+    return broadWind_(uv, 141, 9.0, 1.0);
   }
   let r: vec2f = ripples_(bent_(uv, 0.006, 9, 65), vec3f(2.0, 18.0, 1.0), vec3f(0.0, 20.0, 0.75), vec3f(4.0, 17.0, 0.6), 51);
   let alive: f32 = smoothstep(0.05, 0.36, r.y) * (0.35 + 0.65 * smoothstep(-0.45, 0.0, swell_(uv, 3, 57)));
@@ -26,7 +25,7 @@ fn sandSmooth_(uv: vec2f) -> vec2f {
   let grain: f32 = grain_(uv, 79);
   let fine: f32 = swells_(uv, 40, 78, 3);
   if (v == 1) {
-    return vec2f(0.48 + 0.08 * low + 0.03 * grain + 0.03 * fine, 0.44 + 0.46 * low + 0.012 * grain + 0.05 * fine);
+    return broadWind_(uv, 171, 7.0, 0.55);
   }
   let r: vec2f = ripples_(bent_(uv, 0.006, 9, 85), vec3f(2.0, 18.0, 1.0), vec3f(-1.0, 21.0, 0.9), vec3f(5.0, 17.0, 0.7), 73);
   let x: f32 = rippled_(r.x);

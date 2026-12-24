@@ -104,5 +104,6 @@ fn stonesLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx
   let dust: vec3f = 1.04 * bare / mix(1.0, max((*tilt).x, 0.3), 0.5);
   let thing: vec3f = scaled_(its, its, o.tone, 3) * o.tint;
   *c = mix(mix(mix(bare, its, min(far, 0.6)) * (1.0 - o.foot), stone_, o.through), mix(thing, dust, o.dust), o.cover);
-  *tilt = vec4f((*tilt).x, mix((*tilt).yzw, vec3f(o.lean.x, 0.0, o.lean.y) * (1.0 - 0.35 * o.dust), o.cover));
+  // (The soil over its lower part lies smooth, as the ground it is of: lit by the stone's own steep side, it was a dark ring round it.)
+  *tilt = vec4f((*tilt).x, mix((*tilt).yzw, vec3f(o.lean.x, 0.0, o.lean.y) * (1.0 - 0.85 * o.dust), o.cover));
 }

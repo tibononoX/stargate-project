@@ -1,4 +1,4 @@
-//! uses: bound, ground/painting, ground/stone, made/blocks
+//! uses: bound, ground/broad_faces, ground/painting, ground/stone, made/blocks
 
 // Earth as it is painted: crumbly, packed, stony (rust-plan/20, parts 9 and 16; the owner, 2026-12-24: "Yes, all of them"), once for a world: three looks of one kind of
 // ground, each of two faces, one 1.7 m wide and a broad one. Their colours are by the scale (ground/scale.wgsl).
@@ -6,7 +6,7 @@
 // it dried; its second face, broad.
 fn earthCrumbly_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 501, 1.2, 0.8, 0.0);
+    return broadLying_(uv, 501, vec3f(0.12, 0.45, 0.6), vec3f(0.1, -0.1, 0.25), 0.6, 0.6, 0.4);
   }
   let at: vec2f = bent_(bent_(uv, 0.007, 14, 71), 0.0022, 52, 77);
   let low: f32 = swells_(uv, 3, 11, 3);
@@ -34,7 +34,7 @@ fn earthCrumbly_(uv: vec2f) -> vec2f {
 // broad: damp in patches.
 fn earthPacked_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 531, 0.5, 1.0, 0.0);
+    return broadPlates_(uv, 531, 7, 0.45, 0.03, 0.0);
   }
   let low: f32 = swells_(uv, 3, 21, 3);
   let mid: f32 = swells_(uv, 11, 25, 3);
@@ -60,7 +60,7 @@ fn earthPacked_(uv: vec2f) -> vec2f {
 // Stony: stones broken as their world's stone breaks, their corners a little worn, and pebbles of many sizes, some lying on others, the soil between them; its second face, broad: stonier in patches.
 fn earthStony_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 561, 0.8, 0.6, 0.6);
+    return broadLying_(uv, 561, vec3f(0.35, 0.6, 0.65), vec3f(0.06, -0.02, 0.2), 0.45, 0.5, 0.0);
   }
   let low: f32 = swells_(uv, 3, 31, 3);
   let crowd: vec3f = vec3f(0.12, -0.25, 0.35);

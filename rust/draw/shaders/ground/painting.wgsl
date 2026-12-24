@@ -530,17 +530,6 @@ fn strands_(uv: vec2f, n: i32, salt: i32, o: Strands_) -> Strand_ {
   return best;
 }
 
-// A second face, laid 7.3 m wide and again 31 m (a point of it is 14 mm, then 6 cm: no line nor stone holds in it): long swells, with lumps on them so rough,
-// patches so stained where water runs or the ground lies damp, specks so many where what the first face has is thick.
-fn broad_(uv: vec2f, salt: i32, rough: f32, stain: f32, specks: f32) -> vec2f {
-  let low: f32 = swells_(uv, 4, salt, 3);
-  let mid: f32 = swells_(bent_(uv, 0.02, 7, salt + 4), 13, salt + 6, 4);
-  let fine: f32 = swells_(uv, 64, salt + 11, 3);
-  let wet: f32 = smoothstep(0.0, 0.36, swells_(bent_(uv, 0.03, 6, salt + 15), 6, salt + 17, 3));
-  let speck: f32 = smoothstep(0.12, 0.34, swells_(uv, 38, salt + 21, 2)) * smoothstep(-0.12, 0.25, swell_(uv, 5, salt + 23));
-  return vec2f(0.5 + 0.08 * low + 0.09 * mid + 0.1 * rough * fine - 0.1 * stain * wet + 0.11 * specks * speck,
-    clamp(0.5 + 0.36 * low + 0.2 * mid + 0.09 * rough * fine + 0.05 * specks * speck, 0.0, 1.0));
-}
 // A grain of sand to each of the picture's points.
 fn grain_(uv: vec2f, salt: i32) -> f32 {
   return dice_(vec2i(floor(uv * 512.0)), 512, salt).x - 0.5;

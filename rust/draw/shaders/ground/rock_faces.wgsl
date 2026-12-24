@@ -1,4 +1,4 @@
-//! uses: bound, ground/painting, ground/stone, made/blocks
+//! uses: bound, ground/broad_faces, ground/painting, ground/stone, made/blocks
 
 // Rock as it is painted, by its world's stone (fr.u_paint_rock): broken in blocks, worn smooth, in its own beds, columns or leaves (rust-plan/20, parts 9 and 16; the owner, 2026-12-24: "Yes, all of them"), once for a world: three looks of one kind of
 // ground, each of two faces, one 1.7 m wide and a broad one. Their colours are by the scale (ground/scale.wgsl).
@@ -7,7 +7,7 @@
 // broad: stained, lichen in patches where things grow.
 fn rockBroken_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 591, 0.9, 0.8, mix(0.2, 0.8, fr.u_paint_life));
+    return broadRock_(uv, 591, 0, fr.u_paint_life);
   }
   let s: Stone_ = itsStone_();
   let own: vec2f = grained_(uv, s);
@@ -66,7 +66,7 @@ fn worn_(uv: vec2f) -> vec2f {
 // stained where water runs, lichen in patches.
 fn rockWorn_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 621, 0.8, 1.0, mix(0.2, 1.0, fr.u_paint_life));
+    return broadRock_(uv, 621, 1, fr.u_paint_life);
   }
   let own: vec2f = grained_(uv, itsStone_());
   let low: f32 = swells_(uv, 3, 121, 2);
@@ -146,7 +146,7 @@ fn splintered_(uv: vec2f) -> Way_ {
 // Its own way: sheets, columns, ledges, a pavement, leaves on edge or splinters, by its stone; crumbs at their feet; its second face, broad.
 fn rockBedded_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 651, 0.8, 0.8, 0.2);
+    return broadRock_(uv, 651, 2, fr.u_paint_life);
   }
   let own: vec2f = grained_(uv, itsStone_());
   let rough: f32 = swells_(uv, 30, 148, 5);

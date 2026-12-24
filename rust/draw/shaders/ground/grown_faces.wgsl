@@ -1,4 +1,4 @@
-//! uses: bound, ground/leaf, ground/painting, ground/sward, made/blocks
+//! uses: bound, ground/broad_faces, ground/leaf, ground/painting, ground/sward, made/blocks
 
 // What grows and what it sheds, painted (rust-plan/20, part 16): grass thick and thin, its litter of leaves and of needles, its humus of mould and of peat, two faces
 // each. Their colours: the grass's in three bands of its tone (ground/sward_tones.wgsl), the others' by the scale (ground/scale.wgsl).
@@ -7,7 +7,7 @@
 // every other layer another; soil and dead needles where they leave a gap, straw among them.
 fn grassThick_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return swardBroad_(uv, 801);
+    return broadTufts_(uv, 801, 0.8);
   }
   let low: f32 = swells_(uv, 4, 811, 3);
   let at: vec2f = bent_(uv, 0.006, 8, 813);
@@ -31,7 +31,7 @@ fn grassThick_(uv: vec2f) -> vec2f {
 // Thin turf: small tufts of three to five blades, bent every way, as much soil and dead needles seen as grass.
 fn grassThin_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return swardBroad_(uv, 831);
+    return broadTufts_(uv, 831, 0.5);
   }
   let low: f32 = swells_(uv, 4, 841, 3);
   var n: array<i32, 6> = array<i32, 6>(15, 17, 14, 16, 18, 15);
@@ -51,7 +51,7 @@ fn grassThin_(uv: vec2f) -> vec2f {
 // its second face, broad: heaped here, thin there.
 fn litterLeaves_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 861, 0.8, 0.8, 0.5);
+    return broadLying_(uv, 861, vec3f(0.0, 0.5, 0.8), vec3f(0.25, -0.15, 0.15), 0.8, 0.0, 1.0);
   }
   let low: f32 = swells_(uv, 3, 871, 3);
   let l: Pile_ = piled_(uv, 15, 873, 3, 0.8, 0.6);
@@ -65,7 +65,7 @@ fn litterLeaves_(uv: vec2f) -> vec2f {
 // Needles lying thick, every way over one another, on their own dark mould, heaped a little here and there; its second face, broad.
 fn litterNeedles_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 891, 0.8, 0.8, 0.3);
+    return broadLying_(uv, 891, vec3f(0.0, 0.15, 0.7), vec3f(0.2, -0.1, 0.15), 0.8, 0.0, 1.0);
   }
   let low: f32 = swells_(uv, 4, 901, 4);
   // (Some 5 mm wide, a point and a half of the picture: as thin as it can hold.)
@@ -86,7 +86,7 @@ fn litterNeedles_(uv: vec2f) -> vec2f {
 // Forest mould: dark soft crumbs, what is left of rotted leaves flat among them, a fine root here and there; its second face, broad.
 fn humusMould_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 1181, 0.9, 0.8, 0.3);
+    return broadWet_(uv, 1181, 0.32, 0.3, 0.06);
   }
   let low: f32 = swells_(uv, 3, 1191, 3);
   let at: vec2f = bent_(uv, 0.005, 24, 1193);
@@ -108,7 +108,7 @@ fn humusMould_(uv: vec2f) -> vec2f {
 // Peat: black and spongy, matted fibres in soft lumps, wet and smooth between them; its second face, broad.
 fn humusPeat_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 1221, 0.7, 1.1, 0.2);
+    return broadWet_(uv, 1221, 0.38, 0.75, 0.09);
   }
   let low: f32 = swells_(bent_(uv, 0.02, 6, 1231), 4, 1233, 4);
   let lump: f32 = swells_(uv, 13, 1235, 3);

@@ -30,12 +30,14 @@ fn gMixed(v_in: vec3u) -> u32 {
   return (v.x ^ v.y) ^ v.z;
 }
 
+// What the wind lays, sand and snow, at each size that shows its waves: all of them go one way.
+fn gWindy_(m: i32, s: i32) -> bool { return m == 6 || m == 16 || (s > 0 && (m == 5 || m == 24)); }
 // Where in the texture the hexagon round corner shows from (repeats), for material m at size s.
 fn gPart(corner: vec2i, s: i32, m: i32) -> vec2f {
   let h: u32 = gMixed(vec3u(vec2u(corner), u32(s * 11 + m)));
   let r: vec2f = vec2f(f32(h & 0xffffu), f32(h >> 16u)) / 65536.0;
-  // (Sand's ripples along their crests alone, so many a layer, slanted so much.)
-  if (s == 0 && (m == 6 || m == 16)) {
+  // (What the wind laid along its crests alone, so many a layer, slanted so much.)
+  if (gWindy_(m, s)) {
     return r.x * vec2f(1.0, -2.0 / 18.0);
   }
   return r;
@@ -49,8 +51,9 @@ fn onTop_(h: f32) -> f32 {
   return k * k;
 }
 fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
-  let c: f32 = cos(G_TURN[s]);
-  let sn: f32 = sin(G_TURN[s]);
+  let turn: f32 = select(G_TURN[s], 0.0, gWindy_(m, s));
+  let c: f32 = cos(turn);
+  let sn: f32 = sin(turn);
   let r: mat2x2f = mat2x2f(c, sn, -sn, c);
   let k: f32 = 1.0 / G_REPEAT[s];
   let layer: i32 = m * 2 + min(s, 1);
@@ -146,7 +149,9 @@ fn groundOf(mats: vec2i, shares: vec2f, untextured: f32, at: vec3f, dx: vec3f, d
   var tiltB: vec3f = vec3f(0.0);
   for (var s: i32 = 0; s < 3 + fr.u_zero; s++) {
     // (Its shapes gone under the pixel: left unread, their mean.)
-    let keep: f32 = 1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px);
+    // (Its wide sizes come in as the eye goes off: at one's feet their stones and cracks, a point 14 mm and 6 cm wide, are blurs under the fine ones.)
+    let comes: f32 = select(select(mix(0.15, 1.0, smoothstep(0.006, 0.09, px)), mix(0.35, 1.0, smoothstep(0.002, 0.025, px)), s == 1), 1.0, s == 0);
+    let keep: f32 = comes * (1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px));
     if (keep <= 0.0) {
       continue;
     }

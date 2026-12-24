@@ -50,7 +50,7 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
 
 ## The pieces
 
-Each is built once, looked at in the game in the same places before and after, timed, read by a fresh helper, then handed over by itself.
+Each is looked at in the game in the same places before and after, timed, read by a fresh helper. Handed over all together, with the pass of [part 17](17-seen-from-above.md) (2026-12-24: from above they were blotchy, the owner).
 
 | Piece | What goes in | Looked at where |
 |---|---|---|

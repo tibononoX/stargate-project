@@ -79,6 +79,12 @@ impl Scene {
     pub fn tiles_painted(&self) -> usize {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0, |r| r.painted)
     }
+    /// The ground's textures to be painted again, by the shaders as they are now (`crate::paint`); the near ground kept is of the old ones till `ground_anew`.
+    pub fn textures_anew(&mut self) {
+        if let Some(w) = &mut self.whole {
+            w.paint.anew();
+        }
+    }
     /// The near ground to be painted again, all of it.
     pub fn ground_anew(&mut self) {
         if let Some(r) = self.whole.as_mut().and_then(|w| w.rings.as_mut()) {

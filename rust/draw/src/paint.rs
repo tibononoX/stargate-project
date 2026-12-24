@@ -121,6 +121,13 @@ impl Paint {
         let data = self.means.slice(..).get_mapped_range().ok()?;
         Some(core::array::from_fn(|k| V4::from(core::array::from_fn(|c| f32::from(data[k * ROW as usize + c]) / 255.0))))
     }
+    /// All of it to be painted again once it is done, by its programs as they are now.
+    pub fn anew(&mut self) {
+        if self.at == At::Done {
+            self.means.unmap();
+            (self.here, self.at) = (Arc::default(), At::Painting(0));
+        }
+    }
     pub fn texture(&self) -> &wgpu::Texture {
         &self.texture
     }
