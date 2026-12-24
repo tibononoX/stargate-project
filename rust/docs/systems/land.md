@@ -71,6 +71,9 @@ each pixel it asks and for the tile's corner beside it (`pagesHold`), so that no
 **What hides its ground whole** (2026-12-23): where bare rock or snow covers it all (`ground.wgsl` `bareAll_`: its lines of rock and of snow told first, its cover rock or ice, its season's snow
 with no crowns over it), its meadow and its crowns' colours are not asked for; under snow, nor its rock's bands (`hid_`). Its covers' tones are still: near, rock is part scree, tinted by the soil.
 
+**Only the covers a place has** (2026-12-24): what its grass and its crowns are seen as from afar (`grassSeen.wgsl` `grassed`, `made/crowns` `crownsHere`) is summed over the covers there are there, one after another, one
+or two at nearly every place. Written out for each of the fourteen and the eleven, the card held its places for all of them: 0.4 ms of 9 from 12 km up, 0.3 of 6.3 over wooded slopes.
+
 ## What is modular
 
 A kind of tile: a bit in `sort.wgsl`, its rows in `programs.txt`, `KINDS`. A ground's number: [a number](../recipes/a-number.md).

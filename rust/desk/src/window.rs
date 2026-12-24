@@ -198,7 +198,7 @@ impl Running {
     /// The window, its card, its screens: a world is then made beside it (`coming.rs`).
     fn window(events: &ActiveEventLoop, o: &Opened, page: &Page) -> Result<(Arc<Window>, Screen, Screened), String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
-        let attributes = Window::default_attributes().with_title(o.told.who.as_ref().map_or_else(|| "Stargate Galaxy".into(), |w| format!("Stargate Galaxy ({w})")));
+        let attributes = Window::default_attributes().with_title(o.told.titled("Stargate Galaxy", ""));
         #[cfg(not(target_arch = "wasm32"))]
         let attributes = attributes.with_inner_size(size);
         // (A page's window is its canvas, as large as the page makes it.)
@@ -526,14 +526,14 @@ impl Running {
         };
         let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
         let beside = self.flown.as_ref().and_then(Flown::beside_took).map_or_else(String::new, |ms| format!(", the world beside {ms:.1} ms"));
-        self.title = format!(
-            "Stargate Galaxy{}, {view}: {frames:.0} frames a second, the land {land:.1} ms{beside}, {} x {}, {}, {height} up, {:.2} {goes}",
-            o.told.who.as_ref().map_or_else(String::new, |w| format!(" ({w})")),
+        let figures = format!(
+            "{view}: {frames:.0} frames a second, the land {land:.1} ms{beside}, {} x {}, {}, {height} up, {:.2} {goes}",
             c.width,
             c.height,
             self.screen.card.name,
             self.fly.speed
         );
+        self.title = o.told.titled("Stargate Galaxy", &figures);
         o.reports
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
