@@ -167,9 +167,9 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
 fn gate(h: &mut Hand<'_>, small: &mut Small, s: &State, ([x, y], form): (P2, f64), t: &Told<'_>) {
     let ([hx, hy], corner) = (t.head, [x - 90.0, y - 90.0]);
     let busy = s.dial.lit > 0 || s.dial.open;
-    let view = View::of(Room::Sight, [hx * 1.6, 1.2 - hy, 15.5], [0.0, -0.35, 0.0], 0.68, 0.0);
+    let view = View::of(Room::Sight, [hx * 1.6, 1.2 - hy, 14.0], [0.0, -0.35, 0.0], 0.68, 0.0);
     let turn = if busy { 0.32 + 0.06 * (t.now * 0.6).sin() } else { 0.5 * (t.now * 0.5).sin() };
-    small.gate(&view, &Gate { locked: s.ages, open: s.open }, (turn, form, t.now));
+    small.gate(&view, &Gate { locked: s.ages, open: s.open, ring: s.dial.ring }, (turn, form, t.now));
     small.lay(h, Room::Sight, corner);
     let mut w = Words::default();
     let colour = if s.dial.open {

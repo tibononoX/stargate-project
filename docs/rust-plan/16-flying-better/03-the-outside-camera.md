@@ -36,10 +36,13 @@ with roll following the jumper instead of being locked to the horizon (with the 
 | | The video | Ours |
 |---|---|---|
 | Where the craft is on the window | two thirds down, the horizon a little over the middle | as low |
-| In a turn it slides to its inside by | 7 to 10 % of the width | as much at the fastest it turns |
+| In a turn it slides to its inside by | 7 to 10 % of the width | as much at the fastest it pulls or banks; **as it yaws, some 20 %** (the owner, the same day, below) |
 | Its turns are followed after | some 0.7 s | 0.45 s: a little stiffer |
 | Its bank | a quarter of it, some 1.2 s after | all of it, by the same spring as its turns |
 | It starts and settles | from still, with no jerk, never past where it goes | the same |
+
+Then, having seen it said: "When yawing the jumper should move more towards the left/right part of the screen". **Built**: the place it looks from follows a yaw nearly as the jumper does while the view stays as far behind, so that the jumper goes well over to that side, and back to
+the middle as the yaw ends, by the same spring; its pulls and banks as in the video.
 
 ## What must hold
 

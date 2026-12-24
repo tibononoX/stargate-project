@@ -16,9 +16,10 @@ const HOVERS: f64 = 0.7;
 const MODE_TIME: f64 = 1.5;
 /// So many times as much wider with its speed as from the seat (`Feeling::half_wider`): there the land close by says it, here only the view.
 pub const WIDER: f64 = 2.0;
-/// It turns after the jumper so many s behind, as that turns steadily; the place it looks from so much of that: the jumper slides to the inside of its turns.
+/// It turns after the jumper so many s behind, as that turns steadily; the place it looks from so much of that, by its own axes (its nose's rise, its yaw, its
+/// roll): the jumper slides to the inside of its turns, most as it yaws (the owner, 2026-12-24).
 pub const BEHIND: f64 = 0.45;
-const PLACE: f64 = 2.0 / 3.0;
+const PLACE: V3 = [2.0 / 3.0, 0.2, 2.0 / 3.0];
 /// Under so little of it, rigid.
 const RIGID: f64 = 0.03;
 /// The jumper so far under the middle of the window, as a share of half its width.
@@ -67,7 +68,8 @@ impl Trail {
             self.w = [0, 1, 2].map(|k| self.w[k] - (wn * wn * off[k] + 2.0 * wn * self.w[k]) * h);
             self.lag = unit(times(times(turn_of_way(w.map(|v| -v * h)), self.lag), turn_of_way(self.w.map(|v| v * h))));
         }
-        [self.lag, turn_of_way(way_of_turn(self.lag).map(|v| v * PLACE))]
+        let off = way_of_turn(self.lag);
+        [self.lag, turn_of_way([0, 1, 2].map(|k| off[k] * PLACE[k]))]
     }
 }
 /// A turn's way times its angle, radians: the short way round.
@@ -173,8 +175,8 @@ mod tests {
         assert!((plain[0] * FAR * tan(HALF) - 1.0).abs() < 1e-6 && (plain[1] - LOW).abs() < 1e-6, "{plain:?}");
         assert!((0..2).all(|k| (wide[k] / plain[k] - 1.0).abs() < 1e-6), "{wide:?}");
     }
-    /// Steadily behind as the jumper turns, whichever way and its bank as the rest; the jumper then as far to the inside as in the owner's video; from still
-    /// with no jerk; as it stops turning, there without going past; with no comfort asked for, rigid.
+    /// Steadily behind as the jumper turns, whichever way and its bank as the rest; the jumper then to the inside, as far as in the owner's video as
+    /// it pulls, over twice as far as it yaws; from still with no jerk; as it stops turning, there without going past; with no comfort asked for, rigid.
     #[test]
     fn it_turns_after_the_jumper() {
         const DT: f64 = 1.0 / 60.0;
@@ -187,7 +189,8 @@ mod tests {
             let [view, place] = (0..240).map(|_| t.step(w, 1.0, DT)).last().unwrap_or([STILL; 2]).map(|q| way_of_turn(q)[k]);
             assert!((view / (-BEHIND * w[k]) - 1.0).abs() < 0.03, "{k}: {view}");
             let slides = tan(place - view) / tan(HALF) / 2.0;
-            assert!((0.07..0.10).contains(&slides), "of the window's width: {slides}");
+            let should = if k == 1 { 0.17..0.21 } else { 0.07..0.10 };
+            assert!(should.contains(&slides), "{k}, of the window's width: {slides}");
             let after: Vec<f64> = (0..240).map(|_| way_of_turn(t.step([0.0; 3], 1.0, DT)[0])[k]).collect();
             assert!(after.iter().all(|v| *v < 1e-9) && after[239].abs() < 1e-4, "past it, or not there: {}", after[239]);
             assert_eq!(t.step(w, 0.0, DT), [STILL; 2]);

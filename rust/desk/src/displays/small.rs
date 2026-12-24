@@ -4,6 +4,7 @@
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use draw::solids::{Drawn, Form, Mesh, Of, Part, Solid};
+use forms::gate::lit as gate_lit;
 use forms::jumper::hull::make_jumper;
 use forms::jumper::lit::{self, GLASS, HULL, Lit, PARTS, PODS, RAMP};
 use forms::jumper::pods::places::{Place, Ways};
@@ -117,12 +118,12 @@ impl View {
     }
 }
 
-/// The forms given, by their place in the list: the jumper, then the gate's; the lands' meshes.
+/// The forms given, by their place in the list: the jumper, the gate, what opens in it; the lands' meshes.
 const JUMPER: usize = 0;
-const RING: usize = 1;
-const RIM: usize = 2;
-const HORIZON: usize = 3;
-const CHEVRONS: usize = 4;
+const GATE: usize = 1;
+const HORIZON: usize = 2;
+/// How high the gate is, from its middle, m, its chevrons with it.
+const HIGH: f64 = 3.45;
 pub const ROUND: usize = 0;
 pub const AHEAD: usize = 1;
 pub const HERE: usize = 2;
@@ -227,15 +228,17 @@ pub struct World {
     pub formed: f64,
 }
 
-/// The gate as its DHD has it: how many chevrons are locked and how long ago each was (s; less than 0: not), how open it is (0 to 1).
+/// The gate as its DHD has it: how many chevrons are locked and how long ago each was (s; less than 0: not), how open it is (0 to 1), how far its ring is
+/// turned (radians).
 #[derive(Clone, Copy, Debug)]
 pub struct Gate {
     pub locked: [f64; 9],
     pub open: f64,
+    pub ring: f64,
 }
 impl Default for Gate {
     fn default() -> Gate {
-        Gate { locked: [-1.0; 9], open: 0.0 }
+        Gate { locked: [-1.0; 9], open: 0.0, ring: 0.0 }
     }
 }
 
@@ -280,13 +283,10 @@ impl Small {
         }
         let Some(made) = &self.made else { return false };
         if !self.given || !scene.solids_has() {
-            let (ring, rim, horizon, chevrons) = (hoop(3.05, 0.34, 48, 8), hoop(2.62, 0.07, 48, 6), horizon(), chevrons());
-            let form = |f: &'_ (Vec<draw::solids::Corner>, Vec<u32>)| -> (Vec<draw::solids::Corner>, Vec<u32>) { f.clone() };
-            let gate = [form(&ring), form(&rim), form(&horizon), form(&chevrons)];
+            let (gate, horizon) = (gate_lit::lit(), horizon());
             let lands = [round(110, 42), strip(44, 170), square(60)];
-            let forms: Vec<Form<'_>> = core::iter::once(Form { corners: &made.corners, faces: &made.faces, edges: &made.edges })
-                .chain(gate.iter().map(|(corners, faces)| Form { corners, faces, edges: &[] }))
-                .collect();
+            let [jumper, gate] = [made, &gate].map(|l| Form { corners: &l.corners, faces: &l.faces, edges: &l.edges });
+            let forms = [jumper, gate, Form { corners: &horizon.0, faces: &horizon.1, edges: &[] }];
             let meshes: Vec<Mesh<'_>> = lands.iter().map(|(spots, faces)| Mesh { spots, faces }).collect();
             scene.solids_put(device, &forms, &meshes);
             (self.solids, self.parts, self.drawn) = (Vec::with_capacity(draw::solids::MOST), Vec::with_capacity(draw::solids::PARTS_MOST), Vec::with_capacity(draw::solids::MOST));
@@ -396,28 +396,52 @@ impl Small {
             }
         }
     }
-    /// The gate, turned so far about its middle, so formed; `now`, for its open middle's slow beat (s).
+    /// The gate in light, its faces then its edges, turned so far about its middle, so formed; `now`, for its open middle's slow beat (s).
     pub fn gate(&mut self, v: &View, g: &Gate, (turn, formed, now): (f64, f64, f64)) {
-        if !self.has(12) {
+        use gate_lit::{FRAME, LAMPS, RING, STONES};
+        if !self.has(2 * gate_lit::PARTS + 1) {
             return;
         }
-        let first = self.parts.len() as f32;
-        let part = |at: M4, colour: V3, a: f64, body: f32| Part { at: f32s(at), colour: four(colour, a), light: [body, 1.0, 0.85, 0.0] };
-        self.parts.push(part(turns::ONE, times(light(CYAN), 0.55), 1.0, 0.9));
-        self.parts.push(part(turns::ONE, light(CYAN), 1.0, 1.2));
-        self.parts.push(part(turns::ONE, [0.55 + 0.08 * (now * 2.3).sin(), 1.05, 1.5], 0.92 * g.open, 0.9));
-        for (k, since) in g.locked.iter().enumerate() {
-            let fresh = if *since >= 0.0 { (-since * 3.0).exp() } else { 0.0 };
-            let (colour, body) = if *since >= 0.0 { ([1.25 + fresh, 0.42 + 0.7 * fresh, 0.08 + 0.6 * fresh], 1.5) } else { ([0.30, 0.62, 0.74], 1.0) };
-            self.parts.push(part(turns::z(-(k as f64) * core::f64::consts::TAU / 9.0), colour, 1.0, body));
-        }
-        for (form, off, formed) in [(HORIZON, 2.0, 1.0), (RING, 0.0, formed), (RIM, 1.0, formed), (CHEVRONS, 3.0, formed)] {
-            if form == HORIZON && g.open <= 0.0 {
-                continue;
+        let solid = |first: usize, formed: f64| Solid {
+            seen: f32s(v.seen),
+            stood: f32s(turns::y(turn)),
+            eye: four(v.eye, formed),
+            how: [1.0, first as f32, 0.0, 0.0],
+            // (Formed from its foot up.)
+            grows: [0.0, (0.5 / HIGH) as f32, 0.0, 0.5],
+            ..Solid::default()
+        };
+        if g.open > 0.0 {
+            let first = self.parts.len();
+            self.parts.push(Part { at: f32s(turns::ONE), colour: four([0.55 + 0.08 * (now * 2.3).sin(), 1.05, 1.5], 0.92 * g.open), light: [0.9, 1.0, 0.85, 0.0] });
+            if let Some(which) = self.solid(solid(first, 1.0)) {
+                self.draw(Of::Faces(HORIZON), which, v.room);
             }
-            let solid = Solid { seen: f32s(v.seen), stood: f32s(turns::y(turn)), eye: four(v.eye, formed), how: [1.0, first + off, 0.0, 0.0], ..Solid::default() };
-            if let Some(which) = self.solid(solid) {
-                self.draw(Of::Faces(form), which, v.room);
+        }
+        for lines in [false, true] {
+            let first = self.parts.len();
+            for part in 0..gate_lit::PARTS {
+                let nth = (part.max(STONES) - STONES) % 9;
+                let at = match part {
+                    FRAME => turns::ONE,
+                    // (Turned as the gate's own is: from its top to its right.)
+                    RING => turns::z(-g.ring),
+                    _ => turns::z(-(nth as f64) * core::f64::consts::TAU / 9.0),
+                };
+                let since = if part >= LAMPS { g.locked[nth] } else { -1.0 };
+                let fresh = if since >= 0.0 { (-since * 3.0).exp() } else { 0.0 };
+                // (Its colour, how much of the lamp's light falls on it, how strong its lines are.)
+                let (colour, body, line) = match part {
+                    FRAME => (times(light(CYAN), 0.55), 0.55, 0.55),
+                    RING => (times(light(CYAN), 0.36), 0.45, 0.42),
+                    _ if since >= 0.0 => ([1.25 + fresh, 0.42 + 0.7 * fresh, 0.08 + 0.6 * fresh], 1.5, 0.9),
+                    _ if part >= LAMPS => ([0.30, 0.62, 0.74], 1.0, 0.7),
+                    _ => (times(light(CYAN), 0.75), 0.7, 0.6),
+                };
+                self.parts.push(Part { at: f32s(at), colour: four(colour, 1.0), light: [body, 1.0, 0.78, if lines { line } else { 0.0 }] });
+            }
+            if let Some(which) = self.solid(solid(first, formed)) {
+                self.draw(if lines { Of::Edges(GATE) } else { Of::Faces(GATE) }, which, v.room);
             }
         }
     }
@@ -500,43 +524,15 @@ pub fn stood(at: V3, (roll, pitch): (f64, f64), scale: f64) -> M4 {
 }
 
 type Built = (Vec<draw::solids::Corner>, Vec<u32>);
-/// A ring of a round tube.
-fn hoop(r: f64, w: f64, n: u32, m: u32) -> Built {
-    let (mut corners, mut faces) = (Vec::new(), Vec::new());
-    for i in 0..=n {
-        for k in 0..=m {
-            let (a, b) = (core::f64::consts::TAU * f64::from(i) / f64::from(n), core::f64::consts::TAU * f64::from(k) / f64::from(m));
-            let d = [a.cos() * b.cos(), a.sin() * b.cos(), b.sin()];
-            corners.push(f32s([a.cos() * r + d[0] * w, a.sin() * r + d[1] * w, d[2] * w, d[0], d[1], d[2], 0.0]));
-            if i > 0 && k > 0 {
-                let q = i * (m + 1) + k;
-                faces.extend([q, q - 1, q - m - 1, q - 1, q - m - 2, q - m - 1]);
-            }
-        }
-    }
-    (corners, faces)
-}
 /// What opens in the gate: a disc, its ways out leaning outward, so that its edge is lit.
 fn horizon() -> Built {
+    const HOLE: f64 = forms::gate::layout::RADIUS * forms::gate::layout::BAND.opening;
     let (mut corners, mut faces) = (vec![[0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]], Vec::new());
     for i in 0..=48u32 {
         let t = core::f64::consts::TAU * f64::from(i) / 48.0;
-        corners.push(f32s([2.6 * t.cos(), 2.6 * t.sin(), 0.0, 0.5 * t.cos(), 0.5 * t.sin(), 0.7, 0.0]));
+        corners.push(f32s([HOLE * t.cos(), HOLE * t.sin(), 0.0, 0.5 * t.cos(), 0.5 * t.sin(), 0.7, 0.0]));
         if i > 0 {
             faces.extend([0, i, i + 1]);
-        }
-    }
-    (corners, faces)
-}
-/// The gate's nine chevrons, each a part of its own, made at the top.
-fn chevrons() -> Built {
-    const FACE: [[f64; 2]; 5] = [[-0.42, 3.62], [0.42, 3.62], [0.26, 3.0], [0.0, 2.72], [-0.26, 3.0]];
-    let (mut corners, mut faces) = (Vec::new(), Vec::new());
-    for part in 0..9 {
-        for s in [1.0, -1.0] {
-            let k = corners.len() as u32;
-            corners.extend(FACE.iter().map(|[x, y]| f32s([*x, *y, 0.42 * s, 0.0, 0.0, s, f64::from(part)])));
-            faces.extend([k, k + 1, k + 2, k, k + 2, k + 4, k + 2, k + 3, k + 4]);
         }
     }
     (corners, faces)
@@ -620,14 +616,12 @@ mod tests {
         assert!(r.point([1.0, 0.0, 0.0])[1] > r.point([0.0; 3])[1]);
     }
 
-    /// Every solid's lists hold together: each face by corners that are there, the chevrons nine parts, a cut side under each edge.
+    /// Every solid's lists hold together: each face by corners that are there, a cut side under each edge.
     #[test]
     fn the_solids_are_whole() {
-        for (name, (corners, faces)) in [("ring", hoop(3.05, 0.34, 48, 8)), ("horizon", horizon()), ("chevrons", chevrons())] {
-            assert!(faces.len() % 3 == 0 && faces.iter().all(|f| (*f as usize) < corners.len()), "{name}");
-            assert!(corners.iter().all(|c| c[3].hypot(c[4]).hypot(c[5]) > 0.5), "{name}: a way out of each");
-        }
-        assert_eq!((0..9).filter(|k| chevrons().0.iter().any(|c| c[6] == *k as f32)).count(), 9);
+        let (corners, faces) = horizon();
+        assert!(faces.len() % 3 == 0 && faces.iter().all(|f| (*f as usize) < corners.len()));
+        assert!(corners.iter().all(|c| c[3].hypot(c[4]).hypot(c[5]) > 0.5), "a way out of each");
         for (name, (spots, faces), sides) in [("round", round(110, 42), 1), ("strip", strip(44, 170), 3), ("square", square(60), 3)] {
             assert!(faces.len() % 3 == 0 && faces.iter().all(|f| (*f as usize) < spots.len()), "{name}");
             assert!(spots.iter().filter(|s| s[2] > 1.5).count() > 40 * sides, "{name}");
@@ -644,7 +638,7 @@ mod tests {
             s.ship(&v, &turns::ONE, &little(golden(), 1.0));
         }
         s.gate(&View::of(Room::Sight, [0.0, 1.0, 15.0], [0.0; 3], 0.68, 0.0), &Gate { open: 1.0, ..Gate::default() }, (0.0, 1.0, 0.0));
-        assert_eq!(s.counts(), [10, 6 * PARTS + 12, 10]);
+        assert_eq!(s.counts(), [9, 6 * PARTS + 2 * gate_lit::PARTS + 1, 9]);
         let [w, h] = s.size();
         assert!(s.drawn.iter().all(|d| d.corner[0] + d.corner[2] <= w && d.corner[1] + d.corner[3] <= h));
     }

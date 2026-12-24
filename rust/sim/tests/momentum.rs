@@ -165,3 +165,33 @@ fn its_engine_off_it_drifts_in_orbit() {
         assert!((still - low).abs() < 2_000.0 && (now / top - 1.0).abs() < 0.02);
     }
 }
+
+/// Turned about as fast as it can in a cruise, 0.3 of the Earth's distance from its sun: what it may go changes five times over, and its speed with it;
+/// what its seat feels of that swells over seconds, never a jolt (a throttle opened in a cruise is felt far sooner).
+#[test]
+fn turned_about_in_a_cruise_its_speed_changes_with_no_lurch() {
+    let sun = space::Body { key: Which::Sun, id: None, at: [0.0; 3], radius: 7e8, mass: 333_000.0, sphere: f64::INFINITY };
+    let at = [0.0, 0.0, 0.3 * 1.5e11];
+    // (Its nose turned by so much, from straight away from the sun or straight at it; as `turned` has it at ten times the speed of light.)
+    let felt = |turns: f64, from: f64, begins: f64| {
+        let may = |k: f64| space::allowed_by(&sun, at, [0.0, (from + k).sin(), (from + k).cos()], 5.0);
+        let (mut nose, mut rate, mut v) = (0f64, 0f64, begins * may(0.0));
+        let (mut feels, mut pushes) = (sim::felt::Feeling::default(), Vec::new());
+        for k in 0..1800 {
+            rate += if k > 240 { (turns - rate).min(DT) } else { 0.0 };
+            nose = (nose + rate * DT).min(core::f64::consts::PI);
+            v = space::cruised(v, may(nose), DT);
+            feels = feels.step(&sim::felt::Going { speed: v, ..Default::default() }, sim::felt::Mode::Space, None, DT);
+            pushes.push(sim::felt::seat_push(&feels));
+        }
+        // (Not what its first beats feel of having come from nothing.)
+        let seen = &pushes[240..];
+        let most = seen.iter().fold(0f64, |m, v| m.max(v.abs()));
+        (most / 9.81, seen.windows(13).map(|w| (w[12] - w[0]).abs()).fold(0.0, f64::max) / 9.81)
+    };
+    for (what, from) in [("away, turned to it", 0.0), ("to it, turned away", core::f64::consts::PI)] {
+        let (most, jolt) = felt(0.52, from, 1.0);
+        println!("{what}: {most:.1} g felt at the most, {jolt:.2} g more in a tenth of a second");
+        assert!(jolt < 1.2, "{jolt}");
+    }
+}

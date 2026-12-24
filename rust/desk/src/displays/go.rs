@@ -86,12 +86,13 @@ struct Known {
     name: Words,
     fact: Words,
 }
-/// The gate as its DHD has it now: how many of its chevrons are locked, whether it is open and for how long yet, s.
+/// The gate as its DHD has it now: how many of its chevrons are locked, whether it is open and for how long yet, s; how far its ring is turned, radians.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Dial {
     pub lit: usize,
     pub open: bool,
     pub left: Option<f64>,
+    pub ring: f64,
 }
 /// What the list is read from this frame: what is seen through the glass, the land's places.
 pub struct Near<'a> {

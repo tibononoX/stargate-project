@@ -16,6 +16,7 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 - `desk/src/displays/ship.rs`, `desk/src/displays/under.rs`, `desk/src/displays/ahead.rs`, `desk/src/displays/globe.rs`
 - `desk/src/displays/clear.rs`, `desk/src/displays/point.rs`, `desk/src/hud_land.rs`
 - `forms/src/jumper/lit.rs`
+- `forms/src/gate/lit.rs`
 
 **Door**: `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
 `Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, and for the tests

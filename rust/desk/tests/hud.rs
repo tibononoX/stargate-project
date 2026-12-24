@@ -164,6 +164,7 @@ fn outside(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Ask
     assert!(f.hud_list().0 > 8, "the places to go to, from outside");
     f.hud_act(Act::One(0));
     f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "outside");
     for on in [false, true] {
         f.hud_act(Act::Outside);
         assert_eq!(pictured(card, pool, (f, s), "outside-off") > 60, on, "by its key");
