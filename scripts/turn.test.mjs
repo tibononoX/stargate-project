@@ -465,6 +465,15 @@ test("in the owner's slow mode: two jobs, one game among them, no timing starts 
   expect(mayStart([t('g', 'owner', 9, { play: true, timing: true })], 'g', late, slow)).toBe(true);
 });
 
+// (Windows gives a number again: what another program starts under one that a turn's had is not the turn's, or the owner's own would be slowed.)
+test.runIf(process.platform === 'win32')('what has the number of a program of the turn that is over is not the turn\'s', { timeout: 30_000 }, () => {
+  const script = path.join(import.meta.dirname, 'turnCap.ps1');
+  const code = `$t = Get-Content -Raw -LiteralPath '${script}'; Add-Type -TypeDefinition ([regex]::Match($t, "(?s)@'\\r?\\n(.*?)\\r?\\n'@").Groups[1].Value)
+"$([Turns]::Came(5, 5, 7)) $([Turns]::Came(5, 5, 4)) $([Turns]::Came(5, 0, 7)) $([Turns]::Came(5, 9, 7)) $([Turns]::Came(5, 9, 12))"`;
+  // There still; made before it; over; over, and another has its number since: what the first made, what the other did.
+  expect(execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(code, 'utf16le').toString('base64')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()).toBe('True False True True False');
+});
+
 test.runIf(process.platform === 'win32')('for real: what a turn runs is held to the threads of the mode, whatever started it, and let go of', { timeout: 60_000 }, async () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'held-'));
   const file = path.join(at, 'mode.json');
