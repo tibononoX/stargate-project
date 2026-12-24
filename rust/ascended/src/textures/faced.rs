@@ -26,6 +26,15 @@ pub struct Painted {
     /// It breaks in lumps, round all over, with no flat face.
     lumps: bool,
 }
+/// What grows on a stone, whatever its rock: the picture after its paints'.
+const LIFE: &str = "lichen/a";
+impl Painted {
+    /// Its paints' files, then that of what grows on it.
+    pub fn files(&self, root: &Path) -> Vec<PathBuf> {
+        let own = self.letters.iter().map(|l| format!("{}/{l}", self.folder));
+        own.chain([LIFE.into()]).map(|f| root.join("ascended/textures/stones").join(f).with_extension("wgsl")).collect()
+    }
+}
 const fn painted_as(folder: &'static str, letters: &'static [&'static str], (rind, beds): (usize, usize)) -> Painted {
     Painted { folder, letters, rind, beds, lumps: false }
 }
@@ -82,14 +91,13 @@ fn read(root: &Path, w: Want) -> Result<Read, String> {
     let told = [("FACED_FIRST_", w.first), ("FACED_MANY_", many), ("FACED_WORN_", worn), ("FACED_LAYER_", LAYERS), ("FACED_RIND_", rock.rind), ("FACED_BEDS_", rock.beds), ("FACED_LUMPS_", usize::from(rock.lumps))];
     let [corners, pixels] = Files::read(root)?.stones(&told.map(|(n, v)| (n, v as i32)))?;
     checked("the stones as proposed", &pixels)?;
-    let paint = |letter: &&str| {
-        let file = root.join("ascended/textures/stones").join(rock.folder).join(letter).with_extension("wgsl");
+    let paint = |file: PathBuf| {
         let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         let [corners, pixels, _] = Files::read(root)?.paint(Some(&text))?;
-        checked("a rock's paint", &pixels).map_err(|e| format!("{}: {}", letter.to_uppercase(), at_its_line(e)))?;
+        checked("a rock's paint", &pixels).map_err(|e| format!("{}: {}", file.display(), at_its_line(e)))?;
         Ok([corners.text, pixels.text])
     };
-    Ok(Read { stones: [corners.text, pixels.text], paints: rock.letters.iter().map(paint).collect::<Result<_, String>>()? })
+    Ok(Read { stones: [corners.text, pixels.text], paints: rock.files(root).into_iter().map(paint).collect::<Result<_, String>>()? })
 }
 
 impl Faced {
@@ -156,7 +164,7 @@ impl Faced {
             }
             self.asked.remove(0);
         }
-        if self.programs.len() == ROCKS[want.rock].letters.len() {
+        if self.programs.len() > ROCKS[want.rock].letters.len() {
             let to = painted(card, encoder, (scene, &ground, seed), &std::mem::take(&mut self.programs))?;
             scene.ground_lent(&card.device, Some(&to))?;
             self.worn = Some(want);

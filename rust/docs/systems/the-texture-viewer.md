@@ -55,6 +55,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/textures/stones/scoria/*`
 - `ascended/textures/stones/gneiss/*`
 - `ascended/textures/stones/conglomerate/*`
+- `ascended/textures/stones/lichen/*`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 
@@ -82,7 +83,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 **Fallen leaves** (`fallen.rs`, `fallen.wgsl`, their shapes `leaf.wgsl`; [the design](../../../docs/rust-plan/20-the-ground/12-fallen-leaves.md)): a second sheet, laid over the ground and over the stones, how many and how fresh by the season and by how much of a wood is over them; their colour the wood's leaves' of that season, going to the floor's brown. Litter is painted with the same leaves.
 
-**A rock's propositions** (`faced.rs`), on the Nature Viewer's stones ("Its paints" under "shown"): the same stone by the game's paint, then by each of `ascended/textures/stones/<rock>/a|b|c.wgsl`, two pictures each (freshly broken, worn), painted after the ground's layers in a copy of them (`Scene::ground_lent`). The stones' own program is asked for again with `ascended/shaders/faced.wgsl` in it, which lays them: a broken stone's face by face, a worn one's from three sides; a layered rock's beds it draws itself, straight planes through the stone. Files looked at four times a second; none asked for, the view has its own program and layers again.
+**A rock's propositions** (`faced.rs`), on the Nature Viewer's stones ("Its paints" under "shown"): the same stone by the game's paint, then by each of `ascended/textures/stones/<rock>/a|b|c.wgsl`, two pictures each (freshly broken, worn), painted after the ground's layers in a copy of them (`Scene::ground_lent`). The stones' own program is asked for again with `ascended/shaders/faced.wgsl` in it, which lays them: a broken stone's face by face, chips off its edges, a worn one's from three sides; a layered rock's beds it draws itself, straight planes through the stone; then what grows on it, lichens from one more picture (`lichen/a.wgsl`) and moss. Files looked at four times a second; none asked for, the view has its own program and layers again.
 
 **Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing.
 

@@ -43,7 +43,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 |---|---|---|
 | T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
 | T2, **done 2026-12-24** (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Scoria, gneiss, conglomerate painted the same day** (the owner: "Paint the last three"; then "Keep all seven") | each chosen |
-| T3 | Edges and what lies on them | chosen in pictures |
+| T3, begun 2026-12-24 (the owner: "Edges and lichens") | Edges and what lies on them, **made the same day**, shown to the owner; with them the small flaws, mended | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 
 **T1 as built** (2026-12-24, in the editor alone: Nature Viewer, Stones, Granite, "Shown", "Its paints"): three propositions, each a broken and a worn picture (`rust/ascended/textures/stones/granite/`): **A** flat faces
@@ -82,7 +82,7 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
 - Hollows that wind or rain made have no corners (`hollows_`), scoops struck out differ in size (`scoops_`): even cells side by side looked like a football or the moon.
 - **Shared out ~** (with T4): sandstone B and limestone B on what stood long in the open (in place, the wind's; a shore's too for sandstone, by its salt), A on the rest; slate's veins on some stones, by each one's own number;
   quartz A on what fell or a crater threw, B on what frost split.
-- **To mend before the game**: the dark square on sandstone A, the strip's trace on limestone B, the beaded vein on worn slate.
+- The dark square on sandstone A, the strip's trace on limestone B and the beaded vein on worn slate: mended with T3.
 
 **Scoria, gneiss, conglomerate, as built** (2026-12-24, in the editor alone; **all seven kept**, the owner, the same day: "Keep all seven"): scoria **A** cinder, more holes than rock, **B** tuff, ash with bits of up to 6 cm, **C** a bomb's crust, split as a loaf's
 [F241]; gneiss **A** banded, **B** thin bands with pale eyes of 2 to 6 cm along them [F242]; conglomerate **A** round pebbles in sand, **B** sharp bits, a breccia [F243]. Learned with them:
@@ -92,8 +92,18 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
 - **Gneiss's bands and eyes** are laid through the stone, as beds are (`layers_`, `eyes_`); its broken faces nearly flat, or they looked like shattered glass across the bands.
 - How thick the bands are and how wide a bomb's cracks is ours ~: no source found.
 - Seen [P] near (world 3000, hour 10) and from some 5 m by a low sun (hour 8.2): all seven hold. `wait settled` now waits for a rock's paints: a picture had been taken with the last rock's still on.
-- Slate's row is too wide for the view: the nearest stone goes out at its right edge (seen by the session that merges, 1600 x 900).
 - **Shared out ~** (with T4): scoria C on its spindle bombs, B on what stands in place or came out of the soil, A on the rest; gneiss by its world's seed, one body of rock; conglomerate B near where it broke (fallen, frost's), A on the rest.
+
+**T3, edges and what lies on them, as built** (2026-12-24, in the editor alone, on every rock's paints; `rust/ascended/shaders/faced.wgsl`):
+
+- **Edges**: a side is laid and lit as its own flat face up to the very edge (`rimOf_` finds that face from how fast the way out turns along the rim), where the light used to turn evenly across a rim of one width.
+  Chips bite in from the edge as a shell's, two sizes, none where the two sides are nearly one (`chipsOf_`); between them the edge is rubbed pale here and there. What makes blocks sharp and scarred: [F247].
+- **That mended two flaws at once**: the strip along every edge (limestone's trace) was a piece of another picture laid there. Sandstone's dark square was one tilted break of its own picture: less tilted.
+- **Lichens** [F244 to F246]: one more picture for all rocks (`textures/stones/lichen/a.wgsl`, `thalli_`): how far within its crust each point is, so that few or many come from the same picture, small at a company's rim. The common one
+  cracked in tiles, a dark line round it where it is the map lichen's yellow-green; the rarer in rosettes, some bare in their middle ~. Fewer on fresh chips; as today's by the land, by how a stone came, none on a lifeless world [C].
+- **Moss**: ragged at its rim, a little more in hollows ~, thicker and lighter in its middle, its shade round it.
+- **A line thinner than a picture's points comes out in beads**: drawn no thinner, only fainter (`splitsFrom_`): slate's vein.
+- **Not done**: a block's outline is as straight as before. Chips out of the model itself would change the stones the game has: with T4, on the owner's word. What it all costs in a frame is not timed yet: T4 too.
 
 **Their shapes** (the owner asked, 2026-12-24, if they are generated or always the same) [C]: generated, by the world's seed: 2 to 4 a kind (`Stone::forms`), sixteen kinds and forty shapes a world at the most (`ALL_FORMS`),
 each stone laid down with its own size, turn, lean and shade. So a shape comes back within a world, never by the same number in another. All the pictures above show one block and one round stone on purpose, to compare paints.
