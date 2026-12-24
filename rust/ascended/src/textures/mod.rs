@@ -231,7 +231,7 @@ impl Textures {
         let seed = world.flown.over.light.sky.seed;
         let mapped = &world.flown.over.place().mapped;
         let (facts, grows) = (&mapped.facts, mapped.map.kit.no_plants < 0.5);
-        self.stone = kinds::stone(rules::environment::rock_of(&facts.env, facts.seed));
+        self.stone = kinds::stone(&facts.env, facts.seed);
         let stone = self.look.stone.unwrap_or(self.stone);
         for p in self.proposed.iter_mut().chain(self.laid.iter_mut().flatten().map(|t| &mut t.1)) {
             p.beat((card, pool, root), encoder, (&world.scene, numbers, seed, (stone, grows)), all)?;
