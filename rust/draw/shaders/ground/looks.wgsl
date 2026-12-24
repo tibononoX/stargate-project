@@ -139,7 +139,7 @@ fn isStones_(look: i32) -> bool { return look == 4 || look == 8 || look == 20 ||
 // off their edge. Softly between soils; a stone by a hard edge, with its shade on the ground at its foot and darker sides (by a band as wide as its top is high, those that stood out of a
 // meadow by a scree were pale blurred discs, 2026-12-24); softly again once a stone is a few pixels.
 fn overBy_(a: i32, b: i32, ha: f32, hb: f32, lin: f32, px: f32) -> vec2f {
-  let fine: f32 = select(0.0, 1.0 - smoothstep(0.012, 0.05, px), isStones_(a) != isStones_(b));
+  let fine: f32 = select(0.0, 1.0 - smoothstep(0.012, 0.05, px), isStones_(a) || isStones_(b));
   let band: f32 = mix(0.20, 0.05, fine);
   let over: f32 = ha + lin - (hb + 1.0 - lin);
   let one: f32 = max(0.0, band - max(-over, 0.0));
