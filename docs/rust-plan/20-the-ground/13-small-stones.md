@@ -1,7 +1,7 @@
 # The ground, 13: small stones, painted or solid, and how they are spread
 
 Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-24; settled the same day between Game - Rust conversion (the ground's paint) and World - Plant generator (the solid stones); the owner said yes to the
-spread the same day ("Yes, gather them"). The groups' rule begun.** The owner: "coordinate with World - Plant generator for smaller stones, currently it has them generated in actual 3d procedural, I don't know if it's relevant to keep them or not,
+spread the same day ("Yes, gather them"). The groups' rule and both kinds of stones are written; the solid ones go in the game now (the owner, that day: "Now"), the painted ones once their pictures are seen.** The owner: "coordinate with World - Plant generator for smaller stones, currently it has them generated in actual 3d procedural, I don't know if it's relevant to keep them or not,
 or if 3d stones should be only for bigger ones and parallax used for smaller ones in the texture itself. The way they're spread out too might need more thinking". Marks: [C] read in the code; [W] worked out from
 the stones' laws (`forms/src/rocks/laws.rs`) by the plant maker; [S] sourced in [the stones' pages](../../plant-maker-plan/13-stones-lying-and-drawn.md); [M] from memory, a guess.
 
@@ -105,5 +105,5 @@ would lie in one another, the one whose number is higher gives way, 1 in 500 at 
 
 ## The order
 
-1. The owner's word on the spread (**yes, 2026-12-24**). 2. The floors timed (**done: 0.3 m**). 3. The groups' rule, round ones (**written**, `clusters.wgsl`), and no grid (**the painted ones written, the solid ones asked for**). 4. The solid ones by it (**written by World - Plant generator, being tested**, with `stonesUnder_`: on soil they are one to a group or fewer, so there the groups are seen by the painted ones). 5. The painted ones by it. 6. Pictures for the owner. 7. The groups drawn out along a bed, a
+1. The owner's word on the spread (**yes, 2026-12-24**). 2. The floors timed (**done: 0.3 m**). 3. The groups' rule, round ones (**done**, `clusters.wgsl`, tested), and no grid (**done, painted and solid**). 4. The solid ones by it (**done by World - Plant generator, before and after shown; into the game now, the owner's word of 2026-12-24**, with `stonesUnder_`: on soil they are one to a group or fewer, so there the groups are seen by the painted ones). 5. The painted ones by it (**done in the Texture Viewer**; the game with M4). 6. Pictures for the owner. 7. The groups drawn out along a bed, a
 slope, the water.
