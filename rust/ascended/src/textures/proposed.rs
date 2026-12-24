@@ -47,7 +47,7 @@ struct Painted {
 /// Its two means on their way: copied by the frame being made, asked for once that is sent, there.
 struct Back {
     buffer: wgpu::Buffer,
-    asked: Option<Arc<AtomicBool>>,
+    coming: Option<Arc<AtomicBool>>,
 }
 
 /// The propositions a kind has, by their files' names.
@@ -121,9 +121,9 @@ impl Proposed {
     fn back(&mut self) {
         let Some(p) = &mut self.painted else { return };
         let Some(b) = &mut p.back else { return };
-        let Some(here) = &b.asked else {
+        let Some(here) = &b.coming else {
             let here = Arc::<AtomicBool>::default();
-            b.asked = Some(here.clone());
+            b.coming = Some(here.clone());
             b.buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| here.store(r.is_ok(), Relaxed));
             return;
         };
@@ -203,7 +203,7 @@ fn paint(card: &Card, encoder: &mut wgpu::CommandEncoder, (scene, world, seed): 
         encoder.copy_texture_to_buffer(last, wgpu::TexelCopyBufferInfo { buffer: &means, layout: at }, wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 });
     }
     let view = to.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D::D2Array), ..Default::default() });
-    Ok(Painted { texture: to, view, means: world.u_groundMeans, back: Some(Back { buffer: means, asked: None }) })
+    Ok(Painted { texture: to, view, means: world.u_groundMeans, back: Some(Back { buffer: means, coming: None }) })
 }
 
 #[cfg(test)]

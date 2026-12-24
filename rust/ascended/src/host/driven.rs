@@ -268,12 +268,15 @@ impl Drives for Playing<'_> {
                 _ => self.seen.grounds.shown(views, &p.o.root, words, first),
             };
         }
-        if let Order::Sound(words) = order {
+        if let Order::Sound(words) | Order::Sounds(words, _) = order {
             if first {
                 p.layout.dock.show(crate::tabs::Which::Sounds);
                 p.layout.dock.show(crate::tabs::Which::View);
             }
-            return self.seen.grounds.heard(views, words, first);
+            return match order {
+                Order::Sounds(_, to) => self.seen.grounds.written(views, (words, self.seen.folder.join(to)), &p.o.pool, first),
+                _ => self.seen.grounds.heard(views, words, first),
+            };
         }
         let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
         if v.orbit.is_some() && matches!(order, Order::Go(..)) {

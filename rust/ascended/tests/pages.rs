@@ -13,6 +13,13 @@ use desk::told::{By, Told};
 /// still tried after the others.
 #[test]
 fn a_page_turned_to_shows_its_own() {
+    // (On as much stack as the editor's own thread has, `build.rs`: a test's has a quarter, which two worlds' views have outgrown.)
+    let runs = std::thread::Builder::new().stack_size(8 << 20).spawn(each_page).expect("a thread");
+    if let Err(e) = runs.join() {
+        std::panic::resume_unwind(e);
+    }
+}
+fn each_page() {
     let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
     let root = desk::files::root().expect("its files");
     let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());

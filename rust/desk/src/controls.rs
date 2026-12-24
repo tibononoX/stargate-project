@@ -157,7 +157,7 @@ impl Controls {
     /// A beat's asks: `mouse`, how far it moved for this beat, px; `at`, the eye, whose way the mouse turns out of the seat; a free eye's
     /// hands and speed.
     pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {
-        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, buttons: &h.buttons })); let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
+        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], seen: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, seen: &h.seen, buttons: &h.buttons })); let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
         let (pilots, piloting) = (seen.pilots, seen.pilots && seen.on);
         // (What is pressed this beat, not held since before.)
         let b = &self.binds.buttons;

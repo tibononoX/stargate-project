@@ -33,14 +33,6 @@ Hours are guesses. A row that grows into a plan gets its page and its row in the
 |---|---|---|
 | C1 | **The worlds' clock at real time**: a day on Earth lasts 24 hours, every world's its own real length, the same moment for all; a player neither holds nor speeds it ([04](04-the-living-parts.md), its first section) | **Done**, 2026-12-23, by Game - 3D design |
 
-### More of everything
-
-| Step | What it brings | Done when | Hours |
-|---|---|---|---|
-| M1 | **More grass** ([08](08-better-land.md), 11) | Denser than today at the same time a frame | 1 to 2 |
-| M2 | **More small stones, saplings and dead wood** | The same | 1 to 2 |
-| M3 | **Before and after, for the owner's yes** | The owner has looked | 1 |
-
 ### Through the gate
 
 | Step | What it brings | How it stands |
@@ -58,7 +50,7 @@ Quicker everywhere, the look unchanged. Where the time goes: [13, what was built
 |---|---|---|---|
 | V1 | **A much shorter first load** | **Done**, 2026-12-23: a world loads in a few seconds, its window answering all the while (5f18b324) | |
 | V2 | **The open sea and the river banks**, the slowest views | **Done**, 2026-12-23 (e66d0d08): the open sea from 1 km up 24.4 to 5.7 ms, a coast from 400 km up 22.2 to 4.5, a river's bank 9.8 to 8.6 | |
-| V3 | **What costs most, measured in every kind of view** | **Begun**, 2026-12-23: steep snow and round rocks done, a moor among rocks 59 to 85 frames a second; flying low, 60 m up over a moor, 19.7 to 12.7 ms a frame; the pass that draws the land's shape, a quarter to two fifths lighter everywhere; the land's colours past the near ground, 11.1 to 9.9 ms from 400 m up and 9.7 to 8.7 from 12 km; its fine relief from high up kept for all of it, 75 to 104 frames a second from 12 km, 70 to 91 from 40; the near ground's program without the far planet's rules it never used, 88 to 100 frames a second on foot, 75 to 103 from 400 m up, 72 to 119 from 600; the rivers' carving lighter, 0.1 to 0.3 ms in every view, and a wet forest's nearest trees first, 86 to 92; next, the land's colours still, 4 to 6 ms of 8 to 11; steep scree's faster look is the owner's to choose | 1 to 2 |
+| V3 | **What costs most, measured in every kind of view** | **Begun**, 2026-12-23: steep snow and round rocks done, a moor among rocks 59 to 85 frames a second; flying low, 60 m up over a moor, 19.7 to 12.7 ms a frame; the pass that draws the land's shape, a quarter to two fifths lighter everywhere; the land's colours past the near ground, 11.1 to 9.9 ms from 400 m up and 9.7 to 8.7 from 12 km; its fine relief from high up kept for all of it, 75 to 104 frames a second from 12 km, 70 to 91 from 40; the near ground's program without the far planet's rules it never used, 88 to 100 frames a second on foot, 75 to 103 from 400 m up, 72 to 119 from 600; the rivers' carving lighter, 0.1 to 0.3 ms in every view, and a wet forest's nearest trees first, 86 to 92; the sea without its floor where it cannot show, 106 to 138 frames a second over a cold sea, 119 to 193 over a warm one, 125 to 161 from space; next, the land's colours still, 4 to 6 ms of 8 to 11; steep scree's faster look is the owner's to choose | 1 to 2 |
 | V4 | **Near worlds lighter on the graphics card** | | 1 to 4 |
 | V5 | **The rest made quicker**, the slowest first | | 3 to 6 |
 
@@ -81,10 +73,10 @@ The categories are by what a player sees, not an order. A session takes the next
    ([its order](../rust-weather-plan/12-phases.md#the-order)).
 3. **The ground's look waits for its textures**, chosen by the owner from pictures ("before going further in the ground work", 2026-12-23): the Texture Viewer first, then the propositions. Its gloss (G6) comes after the new light, or it
    would be built twice; what answers the rain (G8, G9, G16) with the weather, some of whose hours are the same work.
-4. **The inside of a mountain range** (18, steps 5 to 7) waits for the owner's word.
+4. **The inside of a mountain range** (18, steps 5 to 7) waits for nothing more: done, 2026-12-24.
 5. **The audio tuner comes before any new sound** (the owner, of the sound plan's choices, 2026-12-23: "Yes, all of them"), itself after the Texture Viewer; the sound's first two steps need no listening.
 6. **Flying better comes after the HUD** ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one", the owner, 2026-12-23).
-7. **Quality levels, DLSS and the installer come late**: the light, the suns and the added plants and stones change what a frame costs, so levels set before them would be set again. More of everything goes beside them. DLSS waits for
+7. **Quality levels, DLSS and the installer come late**: the light and the suns change what a frame costs, so levels set before them would be set again. DLSS waits for
    NVIDIA's terms, the owner's to accept ("It'll wait").
 8. **The browser goes on beside all of it** ("The browser version should replace completely the Play in 3D from the current rebuild branch", the owner, 2026-12-23). Taking Play in 3D's place no longer waits for the rest
    ([17](17-in-the-browser.md)); what it installs and each push are asked of the owner first.

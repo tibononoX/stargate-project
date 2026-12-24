@@ -15,14 +15,17 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 - `sound/src/dsp.rs`
 - `sound/src/render.rs`
 - `sound/src/meter.rs`
+- `sound/src/spectrum.rs`
+- `sound/src/two.rs`
 - `sound/tests/mixer.rs`
 - `sound/tests/meter.rs`
+- `sound/tests/two.rs`
 - `sound/examples/cost.rs`: what each part of the mixer costs, timed alone
 - `desk/examples/half_hour.rs`: how loud half an hour of play is, with no window
 
 **Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`, `for_channels`), `Layout` (`speakers`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear`, `Range`, `sum`, the loudness constants; `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`.
 
-Door sum: `ca52fc8a`
+Door sum: `901a1a76`
 
 ## In and out
 
@@ -36,6 +39,8 @@ Loudness (`Ear`): what the ear is used to (what lasts round it, up in 1.2 s, dow
 
 The meter (`meter.rs`, 2026-12-23): how loud what comes out is, as others measure it (ITU-R BS.1770-4, EBU R 128): the whole in LUFS, its quiet left out by the two gates; how far its quiet stands from its loud (LU); its loudest 0.4 s and 3 s; its true peak, looked for between the samples too (dBTP). A stretch of it alone (`over`), or its last moment (`now`). Measured by whoever renders; the game itself never runs it.
 
+For a tool, never the game: the spectrum (`spectrum.rs`), a level a sixth of an octave from 34 Hz up, held or as columns in time, and how alike two stretches are at the most (`most_alike`: a loop is like itself); two mixers in step (`two.rs`), both mixed, one let out, crossed over in 30 ms when the other is asked for, what comes out handed back to be measured.
+
 ## What is modular
 
 Another layout: its speakers' angles in `ears.rs`. Another set of ears: a `HeadSet`. A third order round the ear, or measured ears (HRTF), go in `ears.rs` alone.
@@ -48,7 +53,7 @@ Another layout: its speakers' angles in `ears.rs`. Another set of ears: a `HeadS
 - Silenced, it goes quiet with no click and comes back from where it was: `silenced_it_goes_quiet_with_no_click_and_comes_back_from_where_it_was`.
 - Every point, every bed, the echoes: a minute of it in under 5 % of a core, with no gap and no click: `a_full_scene_plays_with_no_gap_under_a_twentieth_of_a_core`.
 
-- The meter reads a known tone right, and quiet beside it does not count: `a_known_tone_is_read_right_and_quiet_beside_it_does_not_count`; how far quiet stands from loud: `how_far_quiet_stands_from_loud_is_read_right`; a peak between two samples: `a_peak_between_two_samples_is_seen`; a stretch alone, and the last moment: `a_stretch_is_told_apart_from_the_rest_and_the_last_moment_by_itself`.
+- The meter reads a known tone right, and quiet beside it does not count: `a_known_tone_is_read_right_and_quiet_beside_it_does_not_count`; how far quiet stands from loud: `how_far_quiet_stands_from_loud_is_read_right`; a peak between two samples: `a_peak_between_two_samples_is_seen`; two mixers stay in step and part only where they are told to: `two_ways_stay_in_step_and_part_only_where_they_were_told_to`; a loop is like itself, what is made anew is not: `a_loop_is_like_itself_and_what_is_made_anew_is_not`; a stretch alone, and the last moment: `a_stretch_is_told_apart_from_the_rest_and_the_last_moment_by_itself`.
 
 ## Why so
 

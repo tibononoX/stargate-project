@@ -4,7 +4,7 @@ use base::glam::Vec3;
 use desk::round::{air_of, cover, met, spot_over};
 use rules::environment::{BIOMES, Biome, Season};
 use rules::system::Life;
-use sound::beds::{BARE, Land, Patch, Water};
+use sound::beds::{BARE, Land, Of, Patch, Water};
 use sound::life::Moment;
 use sound::place::{Around, Met, Stuff};
 use sound::score::{Listener, World};
@@ -20,6 +20,12 @@ pub const EAR: f64 = 1.7;
 pub const SHORE: f32 = 60.0;
 pub const BROOK: f32 = 25.0;
 pub const POND: ([f32; 2], f32) = ([-21.0, -21.0], 12.0);
+/// How far west its edge with another cover lies, m, north to south; the walk across it, from so far east to so far, and how fast, m/s.
+pub const EDGE: f32 = -30.0;
+pub const WALK: [f32; 2] = [45.0, -90.0];
+pub const PACE: f32 = 1.4;
+/// How far from its middle the ear may be taken, m.
+pub const STRAYS: f32 = 200.0;
 /// The gate and the jumper, east and north, where the world has none: before the ear as it opens.
 pub const GATE: [f64; 2] = [0.0, 25.0];
 pub const JUMPER: [f64; 2] = [-14.0, 8.0];
@@ -116,16 +122,24 @@ pub fn hour_of(time: usize, season: Option<Season>) -> f64 {
 /// A piece of flat land, by how much of it are trees and grass, with the water asked for.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Small {
+    /// How much of it are trees and grass, which cover it is; the same of the land past its edge, if it has one.
     pub trees: f32,
     pub grass: f32,
+    pub of: Of,
+    pub beyond: Option<(f32, f32, Of)>,
     pub shore: bool,
     pub brook: bool,
     pub pond: bool,
+    /// Where the ear is on it, m east and north of its middle: what is asked of it is asked from there.
+    pub from: [f32; 2],
 }
+/// Bare ground, dry, no edge to it, the ear in its middle.
+pub const OPEN: Small = Small { trees: 0.0, grass: 0.0, of: Of::Biome, beyond: None, shore: false, brook: false, pond: false, from: [0.0; 2] };
 impl Small {
-    /// What lies so far east and north, a water taken `more` m wider than it is.
+    /// What lies so far east and north of the ear, a water taken `more` m wider than it is.
     fn within(&self, east: f32, north: f32, more: f32) -> Patch {
         let ([x, y], wide) = POND;
+        let (east, north) = (east + self.from[0], north + self.from[1]);
         if self.shore && east > SHORE {
             Patch { water: Water::Sea, ..BARE }
         } else if self.brook && (north - BROOK).abs() <= more {
@@ -133,11 +147,10 @@ impl Small {
         } else if self.pond && (east - x).hypot(north - y) <= wide + more {
             Patch { water: Water::Lake, ..BARE }
         } else {
-            Patch { trees: self.trees, grass: self.grass, ..BARE }
+            let (trees, grass, of) = self.beyond.filter(|_| east < EDGE).unwrap_or((self.trees, self.grass, self.of));
+            Patch { trees, grass, of, ..BARE }
         }
     }
-}
-impl Small {
     /// As it is drawn: its waters as wide as they are (its brook, narrower than what is drawn of the land, a line of its own).
     pub fn drawn(&self, east: f32, north: f32) -> Patch {
         Small { brook: false, ..*self }.within(east, north, 0.0)
@@ -148,7 +161,7 @@ impl Land for Small {
     /// nearest, or it would not be heard at all.)
     fn at(&self, east: f32, north: f32) -> Patch {
         let far = east.hypot(north);
-        if self.brook && self.pond && (north - BROOK).abs() > 0.4 * far {
+        if self.brook && self.pond && (north + self.from[1] - BROOK).abs() > 0.4 * far {
             return Small { brook: false, ..*self }.within(east, north, 0.2 * far);
         }
         self.within(east, north, if self.brook { 0.4 } else { 0.2 } * far)
@@ -163,6 +176,12 @@ impl Around for Small {
     }
 }
 
+/// Where the ear is after so long a walk across the edge, to and fro, m east of the middle; how far it has gone.
+pub fn along(seconds: f64) -> f32 {
+    let long = f64::from(WALK[0] - WALK[1]);
+    let gone = (seconds * f64::from(PACE)).rem_euclid(2.0 * long);
+    WALK[0] - gone.min(2.0 * long - gone) as f32
+}
 /// All a place tells the game's sound.
 pub struct Set {
     pub land: Small,
@@ -182,7 +201,7 @@ pub fn set(biome: Biome, (shore, brook, pond): (bool, bool, bool), (pressure, ce
     let up = [0.0, 1.0, 0.0];
     let lives = lives.map_or((Life::None, 0.0), |h| (Life::Complex, h));
     Set {
-        land: Small { trees, grass, shore, brook, pond },
+        land: Small { trees, grass, shore, brook, pond, ..OPEN },
         listener: Listener { at: [0.0, EAR, 0.0], ahead: ahead(turned), top: up, up, air: air_of(false, pressure, celsius, false) },
         spot: Spot { breeze, ..spot_over(biome, EAR as f32, seed) },
         world: World { biome, variant: None, lives: lives.0, habitability: lives.1, seed },
@@ -191,10 +210,19 @@ pub fn set(biome: Biome, (shore, brook, pond): (bool, bool, bool), (pressure, ce
 }
 /// The place asked for, its voices the world's (`own`) but where others are.
 pub fn of(l: &Look, own: u32) -> Set {
-    let cover = COVERS[l.cover.unwrap_or(0)];
+    let k = l.cover.unwrap_or(0);
     let world = (LIVES[l.life].1, l.seed.unwrap_or(own));
-    let s = set(l.biome.unwrap_or_else(|| biome_of(cover)), (l.shore, l.brook, l.pond), (AIRS[l.air].1, l.celsius), world, (l.turned, l.wind));
-    Set { sun: sun(l.hour, SEASONS[l.season].1), ..s }
+    let biome = l.biome.unwrap_or_else(|| biome_of(COVERS[k]));
+    let s = set(biome, (l.shore, l.brook, l.pond), (AIRS[l.air].1, l.celsius), world, (l.turned, l.wind));
+    let past = l.beyond.map(|k| (k, biome_of(COVERS[k])));
+    let beyond = past.map(|(k, b)| (cover(b).0, cover(b).1, Of::Cover(k as u8)));
+    // (The land one stands on slows the wind, the other's over some 30 m; what lives there is still its world's, one biome's, as the game has it.)
+    let rough = |b| spot_over(b, EAR as f32, world.1).rough;
+    let over = l.crossed();
+    let spot = Spot { rough: rough(biome) + (past.map_or(0.0, |p| rough(p.1)) - rough(biome)) * over, ..s.spot };
+    let at = [f64::from(l.stands[0]), EAR, -f64::from(l.stands[1])];
+    let land = Small { of: Of::Cover(k as u8), beyond, from: l.stands, ..s.land };
+    Set { land, spot, listener: Listener { at, ..s.listener }, sun: sun(l.hour, SEASONS[l.season].1), ..s }
 }
 impl Set {
     pub fn moment(&self, season: Option<Season>, wind: f32) -> Moment {
@@ -235,7 +263,7 @@ mod tests {
     #[test]
     fn a_water_is_heard_where_it_lies() {
         use sound::beds::{Spread, heard, ring, river, shore};
-        let dry = Small { trees: 0.0, grass: 0.8, shore: false, brook: false, pond: false };
+        let dry = Small { grass: 0.8, ..OPEN };
         let of = |s: Small, f: fn(&Patch) -> f32| heard(&ring(&s), Spread::Line(f));
         let sea = of(Small { shore: true, ..dry }, shore);
         assert!(sea.sides[0].0.x > 0.95 && (40.0..90.0).contains(&sea.far), "{sea:?}");
@@ -248,5 +276,19 @@ mod tests {
         let both = Small { brook: true, pond: true, ..dry };
         assert_eq!((of(both, river), of(both, sound::beds::lake)), (brook, pond));
         assert_eq!(of(dry, shore), sound::beds::NONE);
+    }
+
+    /// Past its edge it is another cover; the ear taken there has it round itself, the first at its other side.
+    #[test]
+    fn an_edge_is_crossed_by_walking() {
+        let l = Look { beyond: Some(5), ..Look::default() };
+        let from = |east: f32| of(&Look { stands: [east, 0.0], ..l }, 1).land;
+        let at = |s: Small, east: f32| s.at(east, 0.0).of;
+        assert_eq!([at(from(0.0), 0.0), at(from(0.0), -100.0), at(from(-60.0), 0.0), at(from(-60.0), 100.0)], [4, 5, 5, 4].map(Of::Cover));
+        assert_eq!([along(0.0), along(f64::from((WALK[0] - WALK[1]) / PACE))], WALK);
+        assert!((along(10.0) - (WALK[0] - 10.0 * PACE)).abs() < 1e-3 && WALK[0] < SHORE && WALK[1] < EDGE);
+        let heard = of(&Look { stands: [-60.0, 0.0], ..l }, 1);
+        assert_eq!((heard.listener.at, heard.world.biome), ([-60.0, EAR, 0.0], Biome::Forest));
+        assert!(heard.spot.rough < of(&l, 1).spot.rough, "a meadow's wind is freer than a wood's");
     }
 }

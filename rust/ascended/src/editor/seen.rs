@@ -1,4 +1,4 @@
-//! The View tab: the world's picture as the game draws it, the game's overlays over it, its key hints in its bottom right corner; under it,
+//! The View tab: the world's picture as the game draws it, the game's overlays over it, its keys behind the "?" of its bottom right corner; under it,
 //! the day bar (`editor::day`).
 use egui::{Align2, Color32, Rect, Sense, pos2, vec2};
 use ui::help::{Key, Page, Part, Verb};
@@ -11,7 +11,7 @@ pub struct Seen {
     seed: crate::editor::seed::Seed,
 }
 
-/// The keys hinted in the view's corner: flying, on foot, in a viewer's view.
+/// The keys told behind the "?" of the view's corner: flying, on foot, in a viewer's view.
 pub const HINTED: [&[Key]; 7] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, HEARD];
 
 const FLYING: &[Key] = &[
@@ -45,7 +45,10 @@ const GROUND: &[Key] = &[
 /// The Audio Tuner's place's.
 const HEARD: &[Key] = &[
     Key { key: "Left mouse", verb: Verb::Hold, does: "Turn one's head" },
+    Key { key: "Right mouse", verb: Verb::Hold, does: "Move one's ear over the land" },
     Key { key: "Wheel", verb: Verb::Turn, does: "How far the map reaches" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Walk, where one looks" },
+    Key { key: "X", verb: Verb::Press, does: "Today's, or the other" },
     Key { key: "1 to 4", verb: Verb::Press, does: "Dawn, noon, dusk, midnight" },
     Key { key: "Space", verb: Verb::Press, does: "Silence it, or hear it again" },
 ];
@@ -71,7 +74,8 @@ impl Tab for Seen {
                 does: "In its top right corner: the world it runs, as --world takes it. Typed over, Enter opens that world in place; Roll new, a world drawn at random, not while one opens. Over the view meanwhile, its steps and a bar, till its land, its trees and its light are in: the view takes no key and no mouse till then, the rest of the editor does. Every tab follows it.",
             },
             Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
-            Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
+            Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot." },
+            Part { name: "Its controls", does: "Behind the \"?\" in its bottom right corner, shown while it is pointed at: what the keys and the mouse do in the view shown; seated, or by a door, what they do there." },
             Part {
                 name: "The day bar",
                 does: "Under the view: one day of the world's own clock, 0 to 24 h. Dragged or clicked, the world's clock goes there at once; ‹ › a day sooner or later, the hour kept.",
@@ -92,6 +96,7 @@ impl Tab for Seen {
                 does: "The Nature Viewer's view and the Model Viewer's: held, the mouse turns round what is shown; the right held, moves over the ground (slides a model alone) as W A S D; the wheel nearer",
             },
             Key { key: "Space", verb: Verb::Press, does: "The Audio Tuner's place: silenced, or heard again" },
+            Key { key: "X", verb: Verb::Press, does: "The Audio Tuner's place: today's, or the other way beside it" },
             Key { key: "1 to 4", verb: Verb::Press, does: "The Audio Tuner's place: at dawn, noon, dusk, midnight" },
         ],
     };
@@ -120,7 +125,7 @@ impl Tab for Seen {
             if let Some(planet) = planet {
                 planet.beat(ui.ctx(), host.pool, world);
                 planet.ui(ui, whole);
-                hints(&ui.painter_at(whole), whole, PLANET);
+                hints(ui, whole, &told(PLANET));
                 let _ = self.seed.ui(ui, (host.views, host.pool), whole);
                 return;
             }
@@ -128,18 +133,13 @@ impl Tab for Seen {
         let making = host.views.making();
         let loading = host.views.loading();
         if textures(ui, host.views, whole, loading) {
-            // (Over what may be snow: on a dark plate, as the seed's.)
-            let p = ui.painter_at(whole);
-            let plate = p.add(egui::Shape::Noop);
-            let under = hints(&p, whole, GROUND).expand(0.6 * look::UNIT);
-            p.set(plate, egui::Shape::rect_filled(under, 3.0, Color32::from_black_alpha(150)));
+            hints(ui, whole, &told(GROUND));
             let _ = self.seed.ui(ui, (host.views, host.pool), whole);
             return;
         }
         if sounds(ui, host.views, whole) {
-            let under = hints(&ui.painter_at(whole), whole, HEARD);
             if let Some(s) = &mut host.views.sounds {
-                s.ground.taken = vec![under, crate::editor::seed::corner(whole)];
+                s.ground.taken = vec![hints(ui, s.over(whole), &told(HEARD)), crate::editor::seed::corner(whole)];
             }
             let _ = self.seed.ui(ui, (host.views, host.pool), whole);
             return;
@@ -169,9 +169,9 @@ impl Tab for Seen {
         } else {
             FLYING
         };
-        // (Seated, the game's own hints are drawn by its overlays; none over a world being opened.)
-        if !view.flown.seated && loading.is_none() {
-            hints(&p, r, keys);
+        // (None over a world being opened.)
+        if loading.is_none() {
+            hints(ui, r, &now(view, keys));
         }
         let c = crate::editor::seed::corner(r);
         view.corner = Some([px(c.left()), px(c.top()), px(c.width()), px(c.height())]);
@@ -233,14 +233,43 @@ fn parted(whole: Rect) -> (Rect, Rect) {
     (Rect::from_min_max(whole.min, pos2(whole.right(), y)), Rect::from_min_max(pos2(whole.left(), y), whole.max))
 }
 
-/// Keys hinted in a rectangle's bottom right corner, flat, one above the other: where they are.
-pub fn hints(p: &egui::Painter, r: Rect, keys: &[Key]) -> Rect {
-    let mut at = pos2(r.right() - 1.2 * look::UNIT, r.bottom() - 1.4 * look::UNIT);
-    let mut there = Rect::from_min_max(at, at);
-    for k in keys.iter().rev() {
-        let left = look::hinted(p, at, k.verb.word(), k.key, k.does, 0.85);
-        there = there.union(Rect::from_min_max(pos2(left, at.y - 0.6 * look::UNIT), pos2(at.x, at.y + 0.6 * look::UNIT)));
-        at -= vec2(0.0, 1.7 * look::UNIT);
+/// A key as it is told: "Hold", "F", what it does.
+type Told<'a> = (Verb, &'a str, &'a str);
+fn told(keys: &[Key]) -> Vec<Told<'_>> {
+    keys.iter().map(|k| (k.verb, k.key, k.does)).collect()
+}
+/// A "?" in a rectangle's bottom right corner; pointed at, the keys over it, flat, one above the other (the owner, 2026-12-24: "In the AE, hide the control
+/// tips under a ? display on hover"). Where it is drawn, with them while they show.
+pub fn hints(ui: &egui::Ui, r: Rect, keys: &[Told<'_>]) -> Rect {
+    let u = look::UNIT;
+    let mark = Rect::from_center_size(pos2(r.right() - 1.4 * u, r.bottom() - 1.4 * u), egui::Vec2::splat(1.6 * u));
+    let response = ui.interact(mark, ui.scope_id().with("the controls"), Sense::hover());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "The controls"));
+    let (p, lit) = (ui.painter_at(r), response.contains_pointer());
+    // (Over what may be snow: on a dark plate, as the seed's.)
+    let dark = Color32::from_black_alpha(150);
+    p.circle_filled(mark.center(), 0.7 * u, dark);
+    look::asked(&p, mark.center(), lit);
+    if !lit || keys.is_empty() {
+        return mark;
     }
-    there
+    let plate = p.add(egui::Shape::Noop);
+    let mut at = pos2(mark.right() - 0.6 * u, mark.top() - 1.2 * u);
+    let mut there = Rect::from_min_max(at, at);
+    for (verb, key, does) in keys.iter().rev() {
+        let left = look::hinted(&p, at, verb.word(), key, does, 0.85);
+        there = there.union(Rect::from_min_max(pos2(left, at.y - 0.6 * u), pos2(at.x, at.y + 0.6 * u)));
+        at -= vec2(0.0, 1.7 * u);
+    }
+    let there = there.expand(0.6 * u);
+    p.set(plate, egui::Shape::rect_filled(there, 3.0, Color32::from_black_alpha(215)));
+    there.union(mark)
+}
+/// What the keys do in a world's view now: those the game says of where one is (seated, at a door), then the editor's own.
+fn now<'a>(view: &'a crate::view::View, own: &'a [Key]) -> Vec<Told<'a>> {
+    let game: Vec<Told<'_>> = view.screened.keys().iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect();
+    let shut = view.booked().then_some((Verb::Press, "Esc", "Close the address book"));
+    // (Seated, its own say all; on foot, what F does to what is looked at in place of what it does in general.)
+    let own = told(if view.flown.seated { &[] } else { own }).into_iter().filter(|o| !game.iter().chain(&shut).any(|g| g.1 == o.1)).collect::<Vec<_>>();
+    own.into_iter().chain(game.iter().copied().rev()).chain(shut).collect()
 }

@@ -1,5 +1,7 @@
 # Bugs
 
+**The Rust game's are not here**: `node F:/devWeb/stargate-react/scripts/issue.mjs list`. Its part below is a record, to be searched, not read.
+
 What is wrong in the game, and whether it is mended. One line each; its cause, where known, is in the [backlog](BACKLOG.md).
 
 - [ ] an empty box: not mended.

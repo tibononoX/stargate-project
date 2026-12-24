@@ -286,6 +286,9 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
   The last of it: the wet forest's trees drawn the nearest first (86 to 92: [trees drawn](../../../rust/docs/systems/trees-drawn.md)), and the rivers' carving, which each pixel within 220 m of a river works out, its
   numbers unpacked where they are read, not all at once (0.1 to 0.3 ms in every view, the picture the same to the bit from 200 m up to 40 km).
+- **The sea without its floor where it cannot show** (2026-12-24; [the sea](../../../rust/docs/systems/the-sea-seen.md)): more than half of what open sea cost was its floor's hills, a kilometre and more under water. They
+  are told to lie within some tens of metres before any is worked out, and by that left out. Frames a second, 2560x1440: standing by a cold sea 151 to 205, 106 to 138 over it from 1 km, 119 to 193
+  over a warm one, 115 to 174 over a frozen one, 125 to 161 from 900 km; by the edges of its ice as before. The picture is the same, compared in sixteen views.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from
