@@ -1,14 +1,15 @@
 //! The tokens the sessions use, over a time picked, by what they cost at list prices: written, new to the model, read again; by the hour, by session, by model.
-use egui::{Align2, Color32, Rect, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::Shown;
+use super::{Asked, Shown};
 use super::past::{Curve, curve};
 use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, scrolled, tip, under};
 use crate::read::prices::Cost;
 use crate::read::tokens::Spent;
 use crate::view::past::OVER;
 use crate::view::tokens::{Part, Stretch, Used, count, money};
+use crate::view::week::{GOALS, Leads, Week};
 use crate::view::{Tile, View};
 
 /// A row, units: its cost and its bar, and under them the tokens these are of (the owner, 2026-12-24: "see the tokens counts alongside the costs").
@@ -51,6 +52,14 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let names = OVER.map(|o| o.1.to_string());
     dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "tokens over", &names, &mut shown.used);
     let rest = under(rest, 0.9).1;
+    let rest = match &v.week {
+        Some(w) => {
+            let (place, rest) = under(rest, 7.4);
+            plan(ui, place, w, shown);
+            under(rest, 1.2).1
+        }
+        None => rest,
+    };
     let Some(u) = &v.spent else { return };
     let (place, rest) = under(rest, 7.0);
     for (t, r) in tiles(u).iter().zip(columns(place, [1.0; 4], 1.2)) {
@@ -75,6 +84,42 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let words = ui.painter().text(pos2(x, left.top() + 0.1 * UNIT), Align2::RIGHT_TOP, name, look::read(0.95), look::SECOND);
         ui.painter().rect_filled(Rect::from_min_size(pos2(words.left() - 1.1 * UNIT, words.center().y - 0.3 * UNIT), vec2(0.6, 0.6) * UNIT), 0.0, *colour);
         x = words.left() - 2.1 * UNIT;
+    }
+}
+
+/// The week of the Claude plan: how much is used, where it leads, the goal; its bar, with where an even pace would stand.
+fn plan(ui: &mut Ui, r: Rect, w: &Week, shown: &mut Shown) {
+    let colour = match w.leads {
+        Leads::Out => look::AMBER,
+        Leads::Right => look::GREEN,
+        Leads::Spare => look::LIME,
+    };
+    let p = ui.painter();
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.6));
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, if w.leads == Leads::Out { look::AMBER } else { look::faded(look::LINE, 0.5) }), StrokeKind::Inside);
+    let inside = r.shrink2(vec2(1.4, 0.9) * UNIT);
+    let line = inside.top() + 0.85 * UNIT;
+    let used = p.text(pos2(inside.left(), line), Align2::LEFT_CENTER, format!("{:.1} %", w.used), look::strong(1.75), look::WHITE);
+    let name = p.text(pos2(used.right() + 0.8 * UNIT, line), Align2::LEFT_CENTER, format!("of your plan used; it starts again {}", w.resets), look::read(1.0), look::SECOND);
+    p.text(pos2(name.right() + 2.4 * UNIT, line), Align2::LEFT_CENTER, &w.says, look::strong(1.1), colour);
+    let bar = Rect::from_min_size(pos2(inside.left(), line + 1.7 * UNIT), vec2(inside.width(), 0.9 * UNIT));
+    let to = |percent: f64| bar.left() + bar.width() * (percent / 100.0).clamp(0.0, 1.0) as f32;
+    let part = |from: f64, upto: f64| Rect::from_min_max(pos2(to(from), bar.top()), pos2(to(upto), bar.bottom()));
+    p.rect_filled(bar, 0.0, look::DEEP);
+    p.rect_filled(part(w.used, w.ends.max(w.used)), 0.0, look::faded(colour, 0.3));
+    p.rect_filled(part(0.0, w.used), 0.0, look::CYAN);
+    for (at, colour) in [(w.even, look::WHITE), (w.goal as f64, look::GREEN)] {
+        p.rect_filled(Rect::from_center_size(pos2(to(at), bar.center().y), vec2(0.16, 1.5) * UNIT), 0.0, colour);
+    }
+    let low = bar.bottom() + 1.25 * UNIT;
+    p.text(pos2(inside.left(), low), Align2::LEFT_CENTER, &w.days, look::read(1.0), look::TEXT);
+    p.text(pos2(inside.right(), low), Align2::RIGHT_CENTER, &w.others, look::read(0.95), look::SECOND);
+    let names = GOALS.map(|g| format!("Goal: {g} %"));
+    let was = GOALS.iter().position(|g| *g == w.goal).unwrap_or(0);
+    let mut k = was;
+    dropdown(ui, Rect::from_min_size(pos2(inside.right() - 9.5 * UNIT, inside.top() - 0.15 * UNIT), vec2(10.0, 2.0) * UNIT), "goal", &names, &mut k);
+    if k != was {
+        shown.asked.push(Asked::Goal(GOALS[k]));
     }
 }
 

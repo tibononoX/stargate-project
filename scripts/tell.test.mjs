@@ -26,3 +26,9 @@ test('a step of a plan is said in the plan\'s own page, not here', () => {
     expect(() => of(...args)).toThrow(/own page/);
   expect(() => said(['steps'], 1)).toThrow(/own page/);
 });
+
+test('how much of the plan is used is told with when it starts again', () => {
+  expect(said(['--who=sea', '--plan=45', '--resets=2026-12-27T04:00:00.000Z'], 7)).toEqual([{ at: 7, who: 'sea', plan: 45, resets: Date.UTC(2026, 11, 27, 4), of: '' }]);
+  expect(said(['--who=sea', '--plan=11', '--resets=2026-12-27T04:00:00.000Z', '--of=Fable'], 7)[0].of).toBe('Fable');
+  for (const wrong of [['--plan=45'], ['--plan=450', '--resets=2026-12-27T04:00:00.000Z'], ['--plan=45', '--resets=Sunday']]) expect(() => said(['--who=sea', ...wrong], 7)).toThrow('--plan');
+});

@@ -14,6 +14,7 @@ pub mod third;
 pub mod tickets;
 pub mod tokens;
 pub mod trend;
+pub mod week;
 pub use branches::{Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
@@ -206,6 +207,8 @@ pub struct View {
     /// The tokens today, and over the time asked for; none of these, while nobody asks.
     pub tokens: tokens::Used,
     pub spent: Option<tokens::Used>,
+    /// The week of the Claude plan; none, never told.
+    pub week: Option<week::Week>,
     /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
@@ -632,6 +635,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         past: r.over.map(|s| past::back(r, s, clock, now)),
         tokens: tokens::used(r, runs::Span::Today, clock, now),
         spent: r.spent.map(|s| tokens::used(r, s, clock, now)),
+        week: week::week(r, clock, now),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),

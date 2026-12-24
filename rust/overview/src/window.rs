@@ -453,6 +453,10 @@ impl Program {
             Asked::Show(file) => opens::show(&file),
             Asked::Files => self.beside(|| handed::chosen().map(|f| Come::Files(vec![f]))),
             Asked::Write(w) => self.write(w),
+            Asked::Goal(goal) => {
+                told::aim(&self.place.told, goal).ok();
+                self.look();
+            }
             Asked::Pin(plan) => {
                 told::pin(&self.place.told, plan.as_deref()).ok();
                 self.look();
