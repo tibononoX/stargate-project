@@ -77,10 +77,8 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | where the gate stands, what biome it is there | [the gate's place](systems/the-gates-place.md) |
 | which pieces are drawn, how fine | [the land's pieces](systems/the-lands-pieces.md) |
 | how a piece is made, its finer relief kept; the land seen from afar, baked once a square and read at a pixel's size | [the land on the card](systems/the-land-on-the-card.md); [the land baked for afar](systems/the-land-baked-for-afar.md) |
-| how light is given to the screen; the new light's switch | [the light shown](systems/the-light-shown.md) |
 | the land's colours, its passes; how edges are smoothed | [land](systems/land.md), [a pass](recipes/a-pass.md); [smooth edges](systems/smooth-edges.md) |
-| what light falls on a place, for all that is drawn | [the light that falls](systems/the-light-that-falls.md) |
-| the hills' shadow | [the land's shadow](systems/the-lands-shadow.md) |
+| what light falls on a place, for all that is drawn; the hills' shadow; how light is given to the screen, the new light's switch | [the light that falls](systems/the-light-that-falls.md); [the land's shadow](systems/the-lands-shadow.md); [the light shown](systems/the-light-shown.md) |
 | where one is over a world, what the shaders are told | [a moment](systems/a-moment.md) |
 | the northern lights, the ground's textures, an air's tables | [a world on the card](systems/a-world-on-the-card.md) |
 | flying over a world, walking on it, `--world`; how long a world takes to load, what of it is kept on disk | [a world flown over](systems/a-world-flown-over.md); [a world's load](systems/a-worlds-load.md) |

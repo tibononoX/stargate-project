@@ -4,4 +4,4 @@
 fn landOpen(rel: vec3f, n: vec3f) -> f32 { return pieceTold_.light.z; }
 fn seaOpen(rel: vec3f, up: vec3f) -> f32 { return pieceTold_.light.z; }
 fn openAt(at: vec3f, n: vec3f) -> f32 { return 1.0; }
-var<private> sunMapped_: f32 = 1.0;
+var<private> sunMapped_: f32 = 0.0;

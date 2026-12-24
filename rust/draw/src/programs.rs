@@ -68,6 +68,8 @@ pub struct Programs {
     /// What each binds of its own: all that any of its kinds does, so that one group serves them all.
     pub binds: HashMap<&'static str, Arc<[Bind]>>,
     screen: wgpu::TextureFormat,
+    /// Whether the scene's picture they draw into holds light (`pictures::colour`).
+    light: bool,
     /// When those now being made were asked for, and how many threads there were for them.
     since: Option<(Instant, usize)>,
 }
@@ -81,6 +83,8 @@ pub struct Trust {
     pub dxil: Option<Arc<dyn Dxil>>,
     /// Each changed in what it answers, by less than can be seen: no compiler has kept it. What a first start takes.
     pub salt: Option<u32>,
+    /// Which end of the new light's switch a scene opens with (`light.rs`).
+    pub light: bool,
 }
 
 /// The kind of tile whose program draws another kind's until that one's own is made: the same ground, told besides of what none of it has (no volcano,
@@ -101,11 +105,12 @@ pub(crate) struct Order {
     own: Arc<[Bind]>,
     tile: Option<u32>,
     screen: wgpu::TextureFormat,
+    light: bool,
     trust: Trust,
 }
 
 impl Programs {
-    pub fn new(device: &wgpu::Device, kind: &str, near: bool, screen: wgpu::TextureFormat) -> Programs {
+    pub fn new(device: &wgpu::Device, kind: &str, near: bool, (screen, light): (wgpu::TextureFormat, bool)) -> Programs {
         let mine = |p: &&'static Program| {
             let mut parts = p.name.split('.');
             let base = parts.next().unwrap_or("");
@@ -136,7 +141,7 @@ impl Programs {
             all.sort_by_key(|b| b.at);
         }
         let own = binds.iter().map(|(base, all)| (*base, groups::layout(device, base, all))).collect();
-        Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen, since: None }
+        Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen, light, since: None }
     }
 
     /// Those another scene has made from the same texts, bound the same, drawn with here too, none of them made again (ticket 34: the world left at a
@@ -145,15 +150,32 @@ impl Programs {
         if of.screen != self.screen {
             return;
         }
-        for s in self.slots.iter_mut().filter(|s| s.ready.is_none() && of.binds.get(s.base) == self.binds.get(s.base)) {
-            let own = of.slots.iter().find(|o| o.program.name == s.program.name && o.texts == s.texts);
+        let alike = |base: &str| self.light == of.light || !into_the_picture(base);
+        for s in self.slots.iter_mut().filter(|s| s.ready.is_none() && alike(s.base) && of.binds.get(s.base) == self.binds.get(s.base)) {
+            // (One asked for again still has the one before it, of another text than its own.)
+            let own = of.slots.iter().find(|o| o.program.name == s.program.name && o.texts == s.texts && o.asked.is_none());
             s.ready = own.and_then(|o| o.ready.clone());
         }
+    }
+    /// The same for the switch's other end (`light.rs`), of the same texts: those that do not draw into the scene's picture are there, the others to be asked for.
+    pub fn other_end(&self, device: &wgpu::Device, kind: &str, near: bool) -> Programs {
+        let mut p = Programs::new(device, kind, near, (self.screen, !self.light));
+        for s in &mut p.slots {
+            if let Some(o) = self.slots.iter().find(|o| o.program.name == s.program.name) {
+                s.texts = o.texts.clone();
+            }
+        }
+        p.share(self);
+        p
+    }
+    /// Whether two are made from the same texts (none was changed since the other was made).
+    pub fn of_the_texts_of(&self, of: &Programs) -> bool {
+        self.slots.len() == of.slots.len() && self.slots.iter().zip(&of.slots).all(|(a, b)| a.texts == b.texts)
     }
     /// Asked for again wherever its text is not the one it was made from: what the land is made with, then the longest first, which take the longest;
     /// those another draws for meanwhile left for later (`more`). Answers how many were asked.
     pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
-        let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
+        let (shared, own, binds, screen, light) = (&self.shared, &self.own, &self.binds, self.screen, self.light);
         let mut orders = Vec::new();
         for (k, s) in self.slots.iter_mut().enumerate() {
             let new = texts.and_then(|f| f(s.program.name)).filter(|t| *t != s.texts);
@@ -173,6 +195,7 @@ impl Programs {
                 own: binds.get(s.base).cloned().unwrap_or_else(|| s.program.own.into()),
                 tile: s.tile,
                 screen,
+                light,
                 trust: trust.clone(),
             };
             if s.ready.is_none() && stand_in(s.base, s.tile).is_some() {
@@ -281,7 +304,7 @@ const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(gr
 impl Order {
     /// One that no frame's list has (`alone.rs`): it paints a picture as the ground's own layers are painted.
     pub(crate) fn painter(device: &wgpu::Device, name: &'static str, texts: Texts, layout: wgpu::PipelineLayout, own: Arc<[Bind]>, trust: &Trust) -> Order {
-        Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
+        Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, own, tile: None, screen: crate::paint::FORMAT, light: false, trust: trust.clone() }
     }
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn device(&self) -> &wgpu::Device {
@@ -358,16 +381,18 @@ impl Order {
             Some(Into::Colours { colours, depth, .. }) => (colours, depth),
             _ => (&[][..], None),
         };
+        let of = (self.screen, self.light);
+        let mixed = |b| -> Vec<_> { targets(colours, of).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(b), ..t })).collect() };
         let targets = match self.base {
             "pages" => crate::pages::targets(),
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "glowFrom" | "glowDown" => vec![Some(crate::glow::FORMAT.into())],
             "glowUp" => vec![Some(wgpu::ColorTargetState { format: crate::glow::FORMAT, blend: Some(crate::glow::LAID), write_mask: wgpu::ColorWrites::ALL })],
-            "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
-            "overLight" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::ADDED), ..t })).collect(),
+            "over" => mixed(crate::aurora::OVER),
+            "overLight" => mixed(crate::aurora::ADDED),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
-            "shafts" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::shafts::SCREEN), ..t })).collect(),
-            "sunseen" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
+            "shafts" => mixed(crate::shafts::SCREEN),
+            "sunseen" => targets(colours, of).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
             "baked" => BAKED.map(|f| Some(f.into())).into(),
             "holoflat" => vec![Some(crate::holo::FORMAT.into())],
@@ -383,17 +408,11 @@ impl Order {
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
             // (A line engraved, over the stone it is in: as much of it as it covers, what was told of how far that lies kept.)
-            "gateLines" => {
-                let over = wgpu::BlendState { color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::SrcAlpha, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add }, alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add } };
-                targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(over), ..t })).collect()
-            }
+            "gateLines" => mixed(ENGRAVED),
             // (Its panes and its glows over what is there, as much as they cover: today's ONE, ONE_MINUS_SRC_ALPHA.)
-            "shipGlass" | "shipGlow" | "sped" | "hud" => {
-                let over = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
-                targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(wgpu::BlendState { color: over, alpha: over }), ..t })).collect()
-            }
-            base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, self.screen)).unwrap_or_default(),
-            _ => targets(colours, self.screen),
+            "shipGlass" | "shipGlow" | "sped" | "hud" => mixed(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+            base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, of)).unwrap_or_default(),
+            _ => targets(colours, of),
         };
         let targets = crate::frame::kept_swift(self.base, colours, targets);
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
@@ -485,9 +504,16 @@ fn trusted(device: &wgpu::Device, d: wgpu::ShaderModuleDescriptor<'_>) -> wgpu::
     unsafe { device.create_shader_module_trusted(d, wgpu::ShaderRuntimeChecks::unchecked()) }
 }
 
-fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<wgpu::ColorTargetState>> {
+/// As much over what is there as it covers; what is there told of itself is kept.
+const ENGRAVED: wgpu::BlendState = wgpu::BlendState { color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::SrcAlpha, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add }, alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add } };
+/// Whether a program draws into the scene's picture.
+fn into_the_picture(base: &str) -> bool {
+    FRAME.iter().any(|p| p.programs.contains(&base) && p.writes().any(|r| r == Res::Colour))
+}
+fn targets(colours: &[(Res, bool)], (screen, light): (wgpu::TextureFormat, bool)) -> Vec<Option<wgpu::ColorTargetState>> {
     let of = |r: Res| match r {
         Res::Screen => (screen, 1),
+        Res::Colour => (pictures::colour(light), 1),
         Res::FarAir => (wgpu::TextureFormat::Rgba16Float, crate::data::AIR[2]),
         _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
     };

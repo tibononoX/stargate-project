@@ -6,11 +6,13 @@ mod common;
 use std::path::PathBuf;
 
 use base::jobs::Pool;
+use desk::card::Card;
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
 use desk::told::By;
 use draw::layers::{Layer, Layers};
+use draw::scene::Scene;
 use draw::smooth::Edges;
 use world::worlds::Which;
 
@@ -18,6 +20,19 @@ use world::worlds::Which;
 fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
     let each = || a.iter().zip(b).map(|(x, y)| x.abs_diff(*y));
     (each().map(f64::from).sum::<f64>() / a.len() as f64, each().max().unwrap_or(0))
+}
+
+/// How many of its numbers are darker than the other's by more than the noise.
+fn darker(a: &[u8], than: &[u8]) -> usize {
+    a.iter().zip(than).filter(|(x, y)| x.saturating_add(3) < **y).count()
+}
+
+/// Turned as a window turns it: once the programs of that end are made.
+fn turned(card: &Card, pool: &Pool, scene: &mut Scene, on: bool) {
+    while !scene.light_ready(&card.device, pool, on, None).expect("its programs") {
+        pool.rest(2);
+    }
+    scene.light_turned((&card.device, &card.queue), on).expect("turned");
 }
 
 /// World 3000's gate at dusk, the sun low in the view, then at night by his flashlight: the eye wide open before a lamp, the most light there is in its units.
@@ -31,14 +46,15 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     scene.smoothing().edges = Edges::Off;
     // (The eye's own glow round what is brighter than the screen shows is what the new light adds: by itself, below.)
     scene.glow_as(0.0);
+    let mut plain: Option<Vec<u8>> = None;
     for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 1.0), ("night", 5.0, true, true, 0.1)] {
         f.later(later);
         scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare));
         f.torch.lit = lit;
         f.settled(&card, &pool, &mut scene).expect("settled");
         let today = desk::bench::picture(&card, &mut scene).expect("today's");
-        scene.light_turned(&card.queue, true);
-        assert!(!scene.lacks_with(false, true), "its programs are there");
+        turned(&card, &pool, &mut scene, true);
+        assert!(!scene.lacks(false), "its programs are there");
         let new = desk::bench::picture(&card, &mut scene).expect("the new light's");
         let [colour, _] = scene.as_drawn().expect("its colour");
         let light = draw::pictures::read(&card.device, &card.queue, colour.texture()).expect("read back");
@@ -57,18 +73,23 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         let sum = |p: &[u8]| p.iter().map(|v| u64::from(*v)).sum::<u64>();
         let brighter = (sum(&new) as f64 - sum(&today) as f64) / new.len() as f64;
         assert!(brighter < 0.05, "{name}: {brighter} of 255 brighter: the sun's glare is its own light, never more than a screen's");
+        // (The sun in the eye, over all it sees, takes no colour from it: it made a pink ring in the sky round a red sun.)
+        if let Some(plain) = plain.replace(new.clone()).filter(|_| later == 0.0) {
+            assert_eq!(darker(&new, &plain), 0, "{name}: darker for the sun in the eye");
+        }
         // (And back: today's to the last bit.)
-        scene.light_turned(&card.queue, false);
+        turned(&card, &pool, &mut scene, false);
         assert_eq!(apart(&today, &desk::bench::picture(&card, &mut scene).expect("today's again")), (0.0, 0), "{name}: turned back");
         // (Then the glow, told with the next frame: a little more light round what shines, no less anywhere.)
-        scene.light_turned(&card.queue, true);
+        turned(&card, &pool, &mut scene, true);
         scene.glow_as(1.0);
         f.settled(&card, &pool, &mut scene).expect("settled");
         let glowing = desk::bench::picture(&card, &mut scene).expect("with its glow");
         let (more, at_most) = apart(&new, &glowing);
         println!("{name}: its glow {more:.3} of 255, {at_most} at the most");
         assert!(more > 0.0 && more < 1.5 && sum(&glowing) > sum(&new), "{name}: its glow {more} of 255");
+        assert_eq!(darker(&glowing, &new), 0, "{name}: darker for its glow");
         scene.glow_as(0.0);
-        scene.light_turned(&card.queue, false);
+        turned(&card, &pool, &mut scene, false);
     }
 }

@@ -60,6 +60,10 @@ impl Layers {
     fn bit(layer: Layer) -> u32 {
         1 << LAYERS.iter().position(|l| l.0 == layer).unwrap_or(0)
     }
+    /// Whether the sun in the eye is left out: the pass that gives the light to the screen, which is of no layer, has none to lay then.
+    pub(crate) fn no_sun_in_the_eye(&self) -> bool {
+        self.hidden(Layer::SunInTheEye)
+    }
     pub fn hidden(self, layer: Layer) -> bool {
         self.0 & Layers::bit(layer) != 0
     }

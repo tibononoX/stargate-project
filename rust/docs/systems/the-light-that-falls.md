@@ -14,7 +14,9 @@ What light falls on a place, one text for all that is drawn: the strongest light
 - `draw/shaders/falls/ship.wgsl`
 - `draw/shaders/carries.wgsl`
 
-**Door**: in the shaders, `Falls_` and who makes one: `fallsHere_`, `fallsAt_`, `overGround_`, `fallsShip_`; what stands in its way: `openAt`, `hillOpen_`, `landOpen`, `seaOpen`; the lamps': `lampsFall_`, `lampsBare_`, `gateOn` with `gateWaved_`, `gateFalls_`; the answers many share: `plainLit_`, `thinLit_`, `litTree`, `litLight`; `carries_`
+**Door**: in the shaders, `Falls_` and who makes one: `fallsHere_`, `fallsAt_`, `overGround_`, `fallsShip_`; what stands in its way: `openAt`, `hillOpen_`, `landOpen`, `seaOpen`; the lamps': `lampsFall_`, `lampsBare_`, `gateOn` with `gateWaved_`, `gateFalls_`; the answers many share: `plainLit_`, `thinLit_`, `litTree`, `litLight`; `carries_`.
+
+Door sum: `4fd0bfc1`
 
 ## In and out
 
@@ -26,6 +28,7 @@ In: the frame's block (`fr.u_direct`, `u_ambient`, `u_groundLight`, `u_sunTo`), 
 - **What stands in its way**: `openAt`, the sun's pictures (two round the eye, one of what stands far and tall), and how far they hold the place (`sunMapped_`: past them a pass has a shade of its own for what stands close); the land's shadow, `hillOpen_` at a corner (yes or no at four points, so far up from it), `landOpen` at a pixel of the land, softened, `seaOpen` on level water.
 - **The lamps**: the flashlight or the headlight, the gate's disc, plume and chevrons, molten rock. The gate's in two halves for what is drawn by the thousand: `gateOn` at a corner, `gateWaved_` at a pixel, its waves thrown over it. `lampsBare_` is the land's, whose molten rock lights it by itself.
 - **`carries_`**: what goes from a corner to its pixels with it: the air between it and the eye, and the hills' shade.
+- **In this order**: `openAt` before `sunMapped_`, the lamps before `asSeen` (which reads how much brighter they truly are).
 - Two tell their light on the processor, and are told it here as numbers: the DHD (`dh.u_light`, `u_shade`, by `forms/src/dhd/told.rs`) and the gate's engraved lines (`sim`'s `seen_grey`).
 
 ## What is modular
@@ -36,13 +39,16 @@ In: the frame's block (`fr.u_direct`, `u_ambient`, `u_groundLight`, `u_sunTo`), 
 
 ## What must hold
 
-- No other text reads the lights' numbers, the pictures of the shade or the lamps': `the_light_that_falls_is_read_in_one_place`.
-- `openAt` before `sunMapped_`, the lamps before `asSeen` (which reads how much brighter they truly are).
+- No other text reads how strong the lights are, the pictures of the shade or the lamps' numbers: `the_light_that_falls_is_read_in_one_place`.
 
 ## Why so
 
 - Told as a value, not read as variables: the same leaf is lit where one stands and on a planet seen from space, by one sum.
 - The rules (`world/rules`) hold it, not `draw/shaders`: the land seen from afar is a rule, and lights itself.
+
+## Cost
+
+The same sums as before it, in one text, and the same time: with the switch off, L2 and this together take 0.02 to 0.1 ms more than the game before them (2026-12-24, five views).
 
 ## State
 

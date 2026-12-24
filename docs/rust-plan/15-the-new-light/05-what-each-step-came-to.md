@@ -73,9 +73,48 @@ At `14512fe5` (2026-12-24), against the game at `a0d3b188`. Of 255, on the mean;
 | 13-lava | 1.36 | 45 | +1.33 | 0.435, 0.424 | the glow round it |
 | 15-dhd | 0.68 | 71 | +0.58 | 0.070, 0.061 | the lit keys' halo |
 
-- **Off**: being taken again, all 21 views.
+- **Off**, all 21 views, L3a in it: 0.000 to 0.004 of 255 on the mean, 0.035 in the snow, 0.011 over the far trees. What is over one of 255 is what another piece of work changed in between (the mounds'
+  earth, by their own ground): against the build before L3a of the same merge, nothing (L3a, below).
 - **The test in a world** (`the_light_is_given_to_the_screen_at_the_end`), both ways from one start: at dusk 0.06 to 0.11 of 255, by the flashlight at night 0.04; the glow alone adds 0.38 at dusk, 0.004 at night.
-- **Cost**: to be timed.
+- **The other views, on**, of 255 on the mean: 02-snow 0.83, 04-night 0.02, 07-jungle 0.35, 09-high 0.11, 09-limb 0.21, 09-beside 0.13 (the big moon 7 brighter), 10-space 0.02, 10-veil 0.16, 11-cabin-day
+  0.46, 11-cabin-night 1.06 (its lit panels' halo), 14-far-trees 0.36, 16-trip nothing. **12-sea 4.33, all of it less red**: under water the reds were held to a least by today's sum of what the water takes; in
+  light they go with depth as they should. To be shown at L5 by its name.
+- **Cost**, ms, 2560 x 1440, the game before it (twice), then the switch off and on:
+
+  | View | Before | Off | On |
+  |---|---|---|---|
+  | 01-gate | 9.98, 9.99 | 10.01 | 10.23 |
+  | 06-horizon | 12.89, 12.89 | 12.93 | 13.21 |
+  | 08-mountains | 10.71, 10.76 | 10.79 | 11.85 |
+  | 10-space | 4.29, 4.30 | 4.37 | 4.59 |
+  | 13-lava | 19.28, 19.13 | 19.23 | 19.71 |
+
+  First built with the picture in floats at both ends, it took 0.3 to 0.6 ms with the switch off, where the plan allowed 0.3: all of it the wider picture (the mountains' colour 0.45 ms), none of it the switch
+  itself (0.08, timed with its branch taken out). So the scene's picture is of eight bits a colour again while the switch is off, as part 03 had it for this case ("a second pipeline"): the programs that draw into
+  it are made for one end, the other's as F1 is pressed. With the switch on: the glow 0.15 to 0.21, `smoothLight` 0.27 to 0.33, `raysLight` 0.31, `tone` 0.08 to 0.30, in the place of `smooth` (0.20 to 0.32),
+  `rays` and `shafts`; the colour 0.2 to 0.55 more, its picture twice as wide.
+- **The switch turned while one plays** (F1, F2): there and back in an open copy at dusk, and through the gate with it on. The world gone to was in the same light, and F1 there turned it back. A fresh reading of it found that the world waiting past the open gate was left at the
+  other end (mended: every world made ahead turns with the one one is on), and that a shader saved wrong closed the game at F1 (now said, and the light left as it is).
 - **What a fresh reading found**, mended before it was handed over: what glows was given the night's blue-grey (it is laid past it now), the glow's pictures were read half a pixel aside in a window whose size is no
   multiple of four, the sun's light was counted twice where its glare is not laid, a small window made no picture for the glow.
+- **Found by going to another world with it on** (Chulak, a red sun in an open sky, which no view of L1's has): a pink ring round the sun. What is scattered in the eye was summed with the rest before the curve,
+  which keeps a bright light's hue: more red, and the green went down before all went white. It is laid after the curve now, by the curve's own law, each colour lifting its own (`tone.wgsl`); the test in a world
+  holds it: the sun in the eye and the glow darken nothing.
 - **Left as it is**: a light so small and so bright that it is less than a pixel is held to 60,000 of the eye's units, and in the kept picture to less: its glow is weaker than its true one by night. No view shows it.
+
+## L3a. One text for the light that falls
+
+Built on 2026-12-24. How it works now: [the light that falls](../../../rust/docs/systems/the-light-that-falls.md). 1,600 lines of copies out, 330 in.
+
+- **Not one call but the pieces of one**: `falls(at, n)` of part 02 as a single function would work out, for each thing, what it does not use, and hide how each asks. A place's light is a value (`Falls_`), what
+  stands in its way another, the lamps' a third; each thing puts them together.
+- **It is in the rules**, not in `draw/shaders` as part 02 had it: the land seen from afar is a rule and lights itself.
+- **What was not alike is told by who asks**: how far up from its corner a thing looks for the hills' shade (30 m, or three quarters of a point), whether molten rock is among the lamps, whether the light is the
+  eye's or the place's. Each is one word in a call, for L3b to end.
+- **A leaf's own slope and shade** have their place in `litTree` (`its`, nought for all), for [how plants look](../22-how-plants-look/07-on-the-light-and-the-ground.md).
+- **Out besides**: stone's and people's branches in the texts of the land, the grass, the specks (the translator had given each program all of the web game's materials; no program reached them).
+- **The DHD and the gate's lines** still have their light from the processor. The DHD's is L3b's.
+- **Off, to the number**: against the build before it, of the same merge, seven views (01, 02, 03, 06, both of 07, 14): 0.066 to 0.086 of 255 on the mean, worst 1, 2 in two of them: the
+  rounding of a picture in floats against one of eight bits. **On**: against L2's own pictures, eight views: 0.000 to 0.002 on the mean, but for the mounds' earth as above.
+- **What a fresh reading found**: no pixel of the game's that is other than before; the editor's viewer would have had no woods' shade on its ground, had it ever asked for it (mended); the test let through a text that read
+  the shadows' pictures by themselves, and a name changed (it no longer does).

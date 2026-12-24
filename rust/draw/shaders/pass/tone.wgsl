@@ -15,7 +15,9 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let size = vec2f(textureDimensions(u_smoothed));
   var x = unevened(textureLoad(u_smoothed, p, 0).rgb);
   if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deep(p, vec2i(size) - 1), 2.0 * at.xy / size - 1.0); }
-  x += sunInEye_(at.xy / size);
-  if (shafts.glows > 0.0) { x += shafts.glows * textureSampleLevel(u_glow, held, 0.25 * at.xy / vec2f(textureDimensions(u_glow)), 0.0).rgb; }
-  return vec4f(noised(encoded(curved(x))), 1.0);
+  // (What is scattered in the eye lies over all it sees: each colour of it lifts its own, as the eye's curve has it, and lowers none. Summed with the rest before that
+  // curve, which keeps a bright light's hue, a red sun's glare took the green out of the sky before it went white: a pink ring round a pale disc.)
+  var over = sunInEye_(at.xy / size);
+  if (shafts.glows > 0.0) { over += shafts.glows * textureSampleLevel(u_glow, held, 0.25 * at.xy / vec2f(textureDimensions(u_glow)), 0.0).rgb; }
+  return vec4f(noised(encoded(1.0 - (1.0 - curved(x)) * exp(-over))), 1.0);
 }

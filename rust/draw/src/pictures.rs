@@ -29,7 +29,7 @@ pub fn made(r: Res) -> Option<Made> {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
         Res::Depth => one(DEEP, 8),
-        // (In floats: light, or the screen's numbers, by `Scene::new_light`. Read back by a test.)
+        // (With the new light; without, `colour`. Read back by a test.)
         Res::Colour => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
         Res::Smoothed => one(F::Rgba16Float, 8),
         // (Handed from one scene to the next at a switch: `Scene::take_over`.)
@@ -38,6 +38,12 @@ pub fn made(r: Res) -> Option<Made> {
         Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
         _ => return None,
     })
+}
+
+/// What the scene's picture holds: light, in floats, or, as today, the screen's numbers, in eight bits a colour (in floats too the mountains took 0.45 ms
+/// more, measured on 2026-12-24).
+pub fn colour(light: bool) -> wgpu::TextureFormat {
+    if light { wgpu::TextureFormat::Rgba16Float } else { COLOUR }
 }
 
 const PICTURES: [Res; 8] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History, Res::Shafts];
@@ -79,8 +85,8 @@ pub struct Pictures {
 }
 
 impl Pictures {
-    /// `lean`: none of `NOT_BESIDE`.
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], lean: bool) -> Option<Pictures> {
+    /// `lean`: none of `NOT_BESIDE`; `light`: what its colour holds (`colour`).
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], (lean, light): (bool, bool)) -> Option<Pictures> {
         let [width, height] = size;
         let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
         let mut bytes = 0;
@@ -92,7 +98,10 @@ impl Pictures {
             if all.iter().any(|(j, _)| j == k) {
                 continue;
             }
-            let m = made(*r)?;
+            let mut m = made(*r)?;
+            if *r == Res::Colour {
+                (m.format, m.each) = (colour(light), if light { 8 } else { 4 });
+            }
             let [width, height] = [width, height].map(|s| s.div_ceil(1 << m.halved));
             bytes += u64::from(width) * u64::from(height) * u64::from(m.layers * m.samples * m.each);
             all.push((*k, device.create_texture(&wgpu::TextureDescriptor {

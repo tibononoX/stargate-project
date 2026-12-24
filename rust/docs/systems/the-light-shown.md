@@ -17,8 +17,11 @@ From the light the scene's programs work out to the screen's numbers: the eye's 
 - `draw/shaders/pass/glowDown.wgsl`
 - `draw/shaders/pass/glowUp.wgsl`
 - `draw/shaders/glows.wgsl`
+- `desk/tests/light.rs`
 
-**Door**: `Scene::new_light`, `Scene::light_turned`, `Scene::lacks_with`, `Scene::glow_as`, `Scene::glows`; in the shaders, `made/globe.wgsl`: `inLight`, `asSeen`, `dithered`, `shown`, `painted`, `paintedOn`, `paintedOver`; `glows.wgsl`: `glows_`, `lampSeenAs_`
+**Door**: `Scene::new_light`, `Scene::light_ready`, `Scene::light_turned`, `Scene::glow_as`, `Scene::glows`; in the shaders, `made/globe.wgsl`: `inLight`, `asSeen`, `dithered`, `shown`, `painted`, `paintedOn`, `paintedOver`; `glows.wgsl`: `glows_`, `lampSeenAs_`.
+
+Door sum: `e791b14e`
 
 ## In and out
 
@@ -33,9 +36,10 @@ In: light, in the eye's own units (1: what an eye so open sees near white), from
 - **What glows is laid past the eye's night sight**: added after `asSeen`, with its colours, for it is seen as it is painted.
 - **What glows is drawn as bright as it lights** (since L2c, `glows.wgsl`): the event horizon, the kawoosh, the chevrons, the DHD's keys and dome in cd/m², the numbers their light on the land comes from (`sim/src/gate_light.rs` `SHOWN`), and lit by the day as anything else. By night each is seen as it is painted (the eye that looks at it has settled to it), by day as it truly is.
 - **The glow** (since L2e, `glow.rs`, timed as `glow`, just before `tone`): what the screen cannot give of a light is scattered round it as the eye scatters it, by the sun's glare's own law; the suns left out, whose glare is `sunInEye_`.
+- **What is scattered in the eye** (the sun's glare, its rays, the glow) is laid by `tone` over all that is seen, after the curve and by its law, each colour lifting its own and lowering none: summed before the curve, which keeps a bright light's hue, a red sun's glare took the green out of the sky round it (a pink ring round a pale disc, on Chulak, 2026-12-24).
 - **The picture kept from frame to frame** follows the eye as it opens (since L2d, `Smooth::open`): what was kept is told by how much.
 - **What is still painted** (the rays' colour) is mixed in the screen's numbers, then `painted`: the light that is shown so, the curve and the encoding undone (0.01 of 255 on the mean, 1.8 at worst; white comes back as 9.2). What is laid over the rest by its cover: `paintedOver`; what is added to it: `paintedOn`, none where it is painted black (the encoding shows all light under 0.0008 as black: that much was added over a whole view).
-- Both ends' programs are made as the game opens; F1 waits for those it turns to.
+- **The picture is of eight bits a colour with the switch off**, of floats with it on (`pictures::colour`), so the programs that draw into it are made for one end: the one the game opens with (`Trust::light`). F1 asks for the other's, for every world made ahead too, whatever for (`Flown::all_ahead`; `Scene::light_ready`: those another scene has are its own), and turns once they are there (`light_turned`); both are kept from then on. One that cannot be made is said, and the light left as it is.
 
 ## What is modular
 
@@ -50,8 +54,12 @@ A new program that only lights ends in `dithered(asSeen(light))` and is right in
 
 ## Why so
 
-- A switch by a number, not by two programs: nothing is compiled twice, and it turns while one looks.
-- The scene's picture is of floats in both: that is what keeps today's look while the work goes on.
+- A switch by a number, not by two texts: one text is read, whichever end is drawn, and it costs 0.1 ms at the most.
+- The picture was of floats in both till 2026-12-24: with the switch off that took more than the plan allowed (below).
+
+## Cost
+
+2026-12-24, 2560 x 1440, RTX 4060 Ti, Direct3D 12. Off: 0.1 ms at the most over the game before it. On: 0.25 to 0.6 ms more, 1.1 in the mountains: the glow 0.15 to 0.21, `smoothLight` 0.27 to 0.33, `raysLight` 0.31, `tone` 0.08 to 0.30, in place of `smooth` (0.20 to 0.32), `rays` and `shafts`; the colour pass 0.2 to 0.55 more, its picture of floats twice as wide.
 
 ## State
 

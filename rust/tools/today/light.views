@@ -22,3 +22,4 @@
 14-far-trees       43.782,-52.106     4.2   250,0,8
 15-dhd             gate:-4.6,6.0      22    1.7,-15,28    on=foot dialled=5000
 16-trip            gate               12    1.7,0,0       dialled=20000 trip=2.5
+17-red-sun         gate:0,-3          16.3  1.7,180,6     on=foot world=1700000203

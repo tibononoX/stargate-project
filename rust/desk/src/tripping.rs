@@ -59,7 +59,7 @@ impl Going {
 pub struct Trip {
     /// The world the open gate leads to: its seed, and it, being made.
     aimed: Option<(u32, WorldId)>,
-    ahead: Making,
+    pub(crate) ahead: Making,
     /// The tunnel to it, worked out meanwhile.
     tunnel: Option<Asked<Tunnelled>>,
     /// How far before the gate one was at the last frame, m.

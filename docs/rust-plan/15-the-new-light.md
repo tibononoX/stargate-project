@@ -1,7 +1,7 @@
 # 15. The new light: everything lit the same way, the colours set once at the end
 
 Part of [RUST_PLAN](../RUST_PLAN.md); a phase of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
-Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **L1 is done** (2026-12-24, World - New light: the owner, "Start a session for new light plan then, yes", the first step only); **all the steps left were given the owner's word the same day** ("Continue onto the plan until it's done, you have my green light"), but for the yes on the look, at L5: **all of L2 is built, L3a comes next**. Where each step stands is said
+Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **L1 is done** (2026-12-24, World - New light: the owner, "Start a session for new light plan then, yes", the first step only); **all the steps left were given the owner's word the same day** ("Continue onto the plan until it's done, you have my green light"), but for the yes on the look, at L5: **all of L2 and L3a are built, L3b comes next**. Where each step stands is said
 in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 
 ## The owner's words

@@ -1,7 +1,7 @@
 //! uses: made/blocks, made/globe
 
-// The light that falls on a place, one text for all that is drawn (docs/rust-plan/15-the-new-light/02-the-design.md): the only one that reads the lights' numbers. What
-// stands in its way is `falls/shade`'s, the lamps' are `falls/lamps`'s; what a thing makes of it is its own.
+// The light that falls on a place, one text for all that is drawn (docs/rust-plan/15-the-new-light/02-the-design.md): the only one that reads how strong the
+// lights are (their way alone is asked by others too: for a glint, for the side a shade lies on). What stands in its way is `falls/shade`'s, the lamps' are `falls/lamps`'s; what a thing makes of it is its own.
 
 // The strongest light's way and its colour (one shines, the others' in the sky's: `starLitAt`), the sky's from above, the sunlit ground's from below; all as the eye
 // is open now.

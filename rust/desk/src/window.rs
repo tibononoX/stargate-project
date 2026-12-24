@@ -152,6 +152,8 @@ struct Running {
     grounds: crate::skyward::Skyward,
     /// A mark asked for by the player (F12), left at the next chance.
     marks: bool,
+    /// Which way the new light is being turned (F1), till the programs of that end are made.
+    turns: Option<bool>,
     /// `--drive`: its orders.
     #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
@@ -237,7 +239,6 @@ impl Running {
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
-        scene.light_turned(&screen.card.queue, o.told.new_light);
         scene.glow_as(o.told.glow.unwrap_or(1.0));
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
@@ -290,6 +291,7 @@ impl Running {
             pads: Default::default(),
             paced: Instant::now(),
             marks: false,
+            turns: None,
         })
     }
 
@@ -308,8 +310,8 @@ impl Running {
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?;
-                next.light_turned(&card.queue, scene.new_light());
+                let by = crate::told::By { light: scene.new_light(), ..o.told.by };
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, by, &o.root.join("cache")))?;
                 next.glow_as(scene.glows());
                 next
             }
@@ -363,6 +365,7 @@ impl Running {
                 crate::web::said(&_wrong.1);
             }
         }
+        self.light(o)?;
         let asked = self.draw(o);
         // (Right after the beats this picture shows: before the next one's, a step was heard a picture late.)
         if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
@@ -370,6 +373,32 @@ impl Running {
             h.beat(f, o.began.elapsed().as_secs_f64());
         }
         asked
+    }
+
+    /// The new light turned as asked, in the worlds made ahead too, once all their programs are there; left as it is if one cannot be made (a shader saved wrong).
+    fn light(&mut self, o: &Opened) -> Result<(), String> {
+        let (Some(on), Some(scene)) = (self.turns, &mut self.scene) else { return Ok(()) };
+        let card = &self.screen.card;
+        // (This one's first: the others have theirs from it.)
+        let ready = match scene.light_ready(&card.device, &o.pool, on, None) {
+            Ok(true) => self.flown.as_mut().map_or(Ok(true), |f| f.light_ready(card, &o.pool, scene, on)),
+            other => other,
+        };
+        if let Err(wrong) = &ready {
+            println!("the light is left as it is: {wrong}");
+            self.turns = None;
+        }
+        if ready == Ok(true) {
+            scene.light_turned((&card.device, &card.queue), on)?;
+            match &mut self.flown {
+                Some(f) => f.light_turned(card, on)?,
+                // (Those others draw for meanwhile, as a view is opened: flown over a world, asked for beat by beat.)
+                None => _ = scene.programs.more(&o.pool, usize::MAX),
+            }
+            self.turns = None;
+            println!("the {}", if on { "new light" } else { "light as today's" });
+        }
+        Ok(())
     }
 
     fn draw(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
@@ -533,17 +562,8 @@ impl Running {
             KeyCode::F9 => s.card.lose(),
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
             KeyCode::F1 if self.screened.ui.dev.1 => {
-                if let Some(scene) = &mut self.scene {
-                    let on = !scene.new_light();
-                    // (Its programs asked with the rest as the game opened: a moment, the first time.)
-                    if scene.lacks_with(true, on) {
-                        println!("the light as asked: its programs are still being made");
-                    } else {
-                        scene.light_turned(&s.card.queue, on);
-                        self.flown.iter_mut().for_each(|f| f.light_turned(&s.card.queue, on));
-                        println!("the {}", if on { "new light" } else { "light as today's" });
-                    }
-                }
+                // (Turned by a frame once its programs are there: `light`.)
+                self.turns = if self.turns.is_some() { None } else { self.scene.as_ref().map(|s| !s.new_light()) };
             }
             KeyCode::F2 if self.screened.ui.dev.1 => {
                 if let Some(scene) = &mut self.scene {

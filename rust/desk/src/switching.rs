@@ -166,11 +166,26 @@ impl Flown {
         worlds_near(at, ahead, &own, bodies, &may, &mut o.near);
         Some(aloft.is_some())
     }
-    /// The new light turned, in the scenes of the worlds made ahead too: what they draw is laid into this one's, in its own numbers.
-    pub fn light_turned(&mut self, queue: &wgpu::Queue, on: bool) {
-        for a in self.others.ahead.all_mut() {
-            a.scene.light_turned(queue, on);
+    /// Every world made ahead, whatever for: neared by ship, past the open gate, opened by its name, made again as it was saved.
+    fn all_ahead(&mut self) -> impl Iterator<Item = &mut Ahead> {
+        let more = [&mut self.trip.ahead, &mut self.opening.ahead, &mut self.remade.ahead];
+        self.others.ahead.all_mut().chain(more.into_iter().flat_map(Making::all_mut))
+    }
+    /// Whether the new light can be turned in the scenes of the worlds made ahead (`Scene::light_ready`), each asked, with what this one's (`scene`) has for it.
+    pub fn light_ready(&mut self, card: &Card, pool: &Pool, scene: &Scene, on: bool) -> Result<bool, String> {
+        let mut ready = true;
+        for a in self.all_ahead() {
+            ready &= a.scene.light_ready(&card.device, pool, on, Some(scene))?;
         }
+        Ok(ready)
+    }
+    /// It turned in them: what they draw is laid into this one's, in its own numbers, and told to it anew, their pictures being others.
+    pub fn light_turned(&mut self, card: &Card, on: bool) -> Result<(), String> {
+        for a in self.all_ahead() {
+            a.scene.light_turned((&card.device, &card.queue), on)?;
+        }
+        self.others.bound = false;
+        Ok(())
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
@@ -186,7 +201,6 @@ impl Flown {
         // (A ride's tunnel goes on over the new one from this very frame.)
         scene.trip_from(&mut was_drawn);
         self.look_from_high(old.light.sky.from_high, card, scene);
-        scene.light_turned(&card.queue, was_drawn.new_light());
         self.tint_levels(old.light.sky.tinted);
         let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)
