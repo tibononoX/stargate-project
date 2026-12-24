@@ -75,8 +75,14 @@ looks, laid by the place**, and the other ten kinds' propositions (T3) are made 
 | One grey from end to end | A tone only darkens or lightens one colour | A scale of colours, read by the tone: hollows darker and warmer, worn tops paler and drier, a stone the colour of the world's own stone |
 | Rock's cracks like loose scratches, their edges soft | Each lay alone, as long as the hexagons that cut it | Joints that meet and part the rock in blocks, shorter than a hexagon, with chipped edges |
 | Rock in layers with beads along its edges, and dear to paint (20 ms) | Five beds each worked out whole | One pavement whose blocks each lie on a bed of their own |
-| Smooth sand with nothing to look at; pebbles laid on sand as on a table | Nothing says that wind made it | A tail of sand behind each pebble, all one way; ripples with a sharp crest that fork |
+| Smooth sand with nothing to look at; pebbles laid on sand as on a table | Nothing says that wind made it | Ripples with a sharp crest that fork and die out. The pebbles' tails looked like nails: smooth sand has no pebble now, they are laid on it |
 | The same busyness everywhere | Shapes spread evenly | Quiet places between the crowded ones |
+| Rock's net of cracks, like dried mud | Blocks cut from one pavement all have the same corners | **Rock A is blocks of three sizes locked against one another**, flat faces that meet at sharp edges, dark between them; rock B's cracks are few, long, and thin out to nothing; rock C has fewer, broader, ragged steps |
+| A crack as wide as a ditch, metres long | A kind's first face is laid 1.7 m wide and 31 m wide too | No crack in earth's first face: they are in its second |
+| Grey patches on brown soil | The colours' scale made a stone of all that was pale | Dry soil keeps its own hue; only what is much paler than any soil is a stone |
+| Small dents like worms | A noise cut off at a height | Each dent is one of its own, at a place and of a size of its own |
+
+**All nine painted again, 2026-12-24**, and a first calm snow (of T3's), for the stones to lie on. In the Texture Viewer alone; seen so far only in a small painter of the session's own, not yet in the viewer.
 
 **Where each would lie** (T4 lays them, with G4): earth crumbly under trees and in the damp, packed on open flats, stony on slopes and thin soils; sand rippled in the wind, smooth in the lee and by the water,
 pebbly where the wind has carried the fine away; rock broken on young steep ranges, worn on old and low ones, in layers by the region. A look costs 2.8 MB and its painting once, nothing in a frame; a world paints only those it has.
@@ -132,7 +138,7 @@ above, in the same afternoon light, then one with the sun low. What each would t
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
 | **T1. The Texture Viewer** | [Its page](../../ascended-editor-plan/09-the-texture-viewer.md). **Moved**: it counts there, as AT1 | Today's eleven kinds, turned under a good light | Each kind in it is the game's own, to a step of 255; the owner has used it | 7 to 11 |
-| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner keeps **all nine**, for variety, and wants them better: [in hand](#all-nine-made-better), with a first try of [stones as a layer](#in-layers-things-laid-on-a-ground) on earth, sand and snow; [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner is happy with the nine; the colours' mean holds at every distance | 8 to 13 |
+| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner keeps **all nine**, for variety, and wanted them better: [painted again](#all-nine-made-better) that day, to be seen in the viewer, timed, and shown; [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner is happy with the nine; the colours' mean holds at every distance | 8 to 13 |
 | **T3. The others** (after [part 10](10-in-layers.md#the-steps)'s M1, which takes 4 to 7 hours of it) | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt; without the stones, twigs and leaves that will be laid on them | Pictures, a batch at a time | Every kind chosen | 8 to 13 |
 | **T4. Into the game** | The chosen rules in the game's paint, the stars laid by the place, the broad size; before and after | The game's ground, before and after | The test of numbers; what it costs to paint when a world is made, timed; nothing more in a frame | 4 to 7 |
 
@@ -148,6 +154,7 @@ Timed on 2026-12-24, alone on the machine (RTX 4060 Ti, the desktop's build): a 
 | **Sand** | 0.3; 0.5 | 0.3; 0.3 | 0.5; 0.2 | 1.6; 1.8 |
 | **Rock** | 1.1; 1.2 | 3.3; 2.2 | 1.9; 0.8 | **19.6; 12.4** |
 
+- **These are the first nine's**, before they were painted again: the new ones are to be timed.
 - **All but rock C can go in as they are.** Rock C is longer than a frame at 60 a second (16.7 ms): a world made while one plays or rides the wormhole would miss a frame at each of its two layers. If it is
   the one chosen, its rule is made lighter first, or its layer painted in parts, a beat each; its look need not change for it.
 - **Not timed: the browser version.** Its card does the same sums, but its program is made by the browser. To be timed with the kinds chosen, in T4.

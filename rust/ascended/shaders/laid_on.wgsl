@@ -75,7 +75,7 @@ fn pieceIn_(cell: vec2i, k: i32, much: vec2f, deep: f32) -> Piece_ {
   o.which = i32((own >> 12u) & 15u);
   o.shade = f32((own >> 16u) & 0xffu) / 255.0;
   o.tall = 0.68 * o.wide * mix(0.35, 0.65, more.x);
-  // (Most stand out a little, a few clear of the ground, one in ten only as a stain of its colour.)
+  // (Most stand out a little, a few clear of the ground; one in ten lies just under it, seen only where the ground is low, or through snow.)
   o.stand = min(ON_TOP_, 0.75 * o.tall) * mix(-0.12, 1.0, pow(more.y, 1.3)) - deep;
   return o;
 }
@@ -97,9 +97,10 @@ fn onSheet_(p: vec2f, k: i32, much: vec2f, deep: f32) -> OnSheet_ {
 fn onLayer_(k: i32) -> i32 { return select(1, 0, k == 0); }
 // How high a piece stands there over the ground's mean, m, by its sheet's height; how near the place is to it, 1 at its foot, 0 some way off.
 fn onHigh_(o: Piece_, h: f32) -> f32 { return o.stand - o.tall * (1.0 - 2.0 * max(h - 0.5, 0.0) + 4.0 * max(0.5 - h, 0.0)); }
-// (Told from where it leaves the ground, not from its outline, which may lie deep under it. `level`: how high the ground is there, m.)
+// (Told from where it leaves the ground, not from its outline, which may lie deep under it; little of it round a low one, whose ground is washed over it: it
+// would be a ring drawn round nothing. `level`: how high the ground is there, m.)
 fn onNear_(o: Piece_, h: f32, level: f32) -> f32 {
-  return (1.0 - smoothstep(0.0, 0.002 + 0.4 * o.tall, level - onHigh_(o, h))) * smoothstep(0.0, 0.008, o.stand - level);
+  return (1.0 - smoothstep(0.0, 0.002 + 0.4 * o.tall, level - onHigh_(o, h))) * smoothstep(0.003, 0.018, o.stand - level);
 }
 // What the wind leaves behind the larger ones: a low tail, a hollow scooped before them; m.
 fn onTails_(p: vec2f, kind: i32, much: vec2f, deep: f32) -> f32 {
@@ -192,7 +193,8 @@ fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: 
   let soft: f32 = max(0.0016, 0.5 * px);
   seen.cover = smoothstep(-0.3 * soft, soft, over);
   let lie: f32 = 0.55 * onDrift_(p / 0.06, 93u) + 0.45 * onDrift_(p / 0.018, 94u) - 0.5;
-  seen.through = 0.25 * smoothstep(-0.004, 0.0, over + 0.003 * lie);
+  // (Through a few millimetres of snow; soil and sand hide all that is under them.)
+  seen.through = select(0.0, 0.25 * smoothstep(-0.004, 0.0, over + 0.003 * lie), kind == 5);
   seen.foot = ON_FOOT_[kind] * near * near * (1.0 - smoothstep(0.004, 0.03, -over) * 0.4);
   // (The ground's own colour over its lower part, ragged; and on what is flat of its top.)
   let wash: f32 = ON_WASH_[kind];
