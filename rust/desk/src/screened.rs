@@ -129,7 +129,7 @@ impl Screened {
     pub fn book_key(&self, key: KeyCode, flown: Option<&mut Flown>) {
         let Some(name) = crate::controls::named(key) else { return };
         let c = self.ui.settings.controls.controls();
-        let shows = |f: &Flown| f.hud_takes()[0] && c.binds.buttons[sim::binds::DISPLAYS..].iter().flatten().any(|p| *p == sim::binds::Press::Key(name));
+        let shows = |f: &Flown| f.hud_takes()[0] && c.binds.buttons[sim::binds::DISPLAYS..sim::binds::ORBIT].iter().flatten().any(|p| *p == sim::binds::Press::Key(name));
         if name == c.own[3]
             && let Some(f) = flown
             && !shows(f)
