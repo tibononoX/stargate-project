@@ -194,7 +194,7 @@ impl<'a> Glass<'a> {
         taken.1 = n + 1;
     }
     /// Whether a box so far round (px) lies on one kept.
-    fn kept(&self, b: [f64; 4], round: f64) -> bool {
+    pub fn kept(&self, b: [f64; 4], round: f64) -> bool {
         let boxes = self.boxes.borrow();
         boxes.0[..boxes.1].iter().any(|k| b[0] - round < k[2] && b[2] + round > k[0] && b[1] - round < k[3] && b[3] + round > k[1])
     }

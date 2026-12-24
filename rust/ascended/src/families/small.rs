@@ -20,6 +20,7 @@ use crate::families::rows::{fact, pick, stepped, ticks, words};
 use crate::families::standing::{CLEARING, SPOT};
 use crate::tab::Host;
 use crate::textures::faced::{ROCKS, Want};
+use crate::textures::mossed::moss_of;
 use crate::view::Grown;
 
 /// A form of a family: its place in the family's list, and in its second one (how a stone came; 0 where there is none).
@@ -111,6 +112,8 @@ pub struct Small<F: Family> {
     changed: bool,
     frame: bool,
     stand: Stand<F::Kind>,
+    /// Its world's mosses (`textures::mossed::moss_of`), once its paints are shown.
+    moss: Option<[i32; 2]>,
 }
 
 impl<F: Family> Page for Small<F> {
@@ -133,6 +136,7 @@ impl<F: Family> Page for Small<F> {
             changed: true,
             frame: true,
             stand: Stand::default(),
+            moss: None,
         }
     }
     fn kept(&self) -> Value {
@@ -212,7 +216,9 @@ impl<F: Family> Small<F> {
         let paints = F::SHOWN[self.shown].1 == Show::Paints;
         if !(paints && self.stand.waits()) {
             let faced = self.stand.kinds.first().filter(|_| paints).and_then(F::faced);
-            view.faced.ask(host.root, faced.map(|(rock, worn)| Want { rock, first: view.flown.shown_kinds().start, worn }));
+            let moss = &mut self.moss;
+            let want = faced.map(|(rock, worn)| Want { rock, first: view.flown.shown_kinds().start, worn, moss: *moss.get_or_insert_with(|| moss_of(&place.mapped.facts)) });
+            view.faced.ask(host.root, want);
         }
     }
     /// Its form, its second list's, how it is shown, by which seed, with the world's grass or not.
