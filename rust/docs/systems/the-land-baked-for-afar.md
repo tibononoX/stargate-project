@@ -10,6 +10,7 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 
 - `world/src/pieces/afar.rs`
 - `draw/src/afar.rs`
+- `desk/src/far_land.rs`
 - `draw/shaders/pass/baked.wgsl`
 - `world/rules/farPages.wgsl`
 - `desk/tests/pages.rs`
@@ -19,7 +20,7 @@ asks for it in the place of `groundAt`), all laid by `tools/today/lean.mjs`; and
 
 **Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `hurried`: more baked in a beat, nobody seeing it, `BAKES` pages at most; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `all`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`made`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_there`, `Scene::afar_given`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
 
-Door sum: `03a5b1d2`
+Door sum: `98e9e13f`
 
 ## In and out
 
@@ -65,7 +66,7 @@ table the shaders read the pages by (each place's page, how far each page has co
 - Its table told by its rows that changed; how far pages have come in, each beat while any is coming.
 - Baked again as the season turns, each shown as it was meanwhile.
 - A world drawn beside one's own (`desk/src/beside.rs`) has its own too (the owner, 2026-12-24, shown a planet from its moon with and without: "Yes, give it"), so it looks as from its own orbit: its
-  pages made on a job's thread as soon as one is wanted (`Ahead::far_land`, `draw::afar::Afar::made`, `Scene::afar_given`), its squares asked for with its own (`Made::beat`), one world baking a beat, one's own first.
+  pages made on a job's thread as soon as one is wanted (`desk/src/far_land.rs`, `Ahead::far_land`, `draw::afar::Afar::made`, `Scene::afar_given`), its squares asked for with its own (`Made::beat`), one world baking a beat, one's own first.
   As one flies over to it they stay with its scene; the world left takes its own with it to the scene that draws it from then on (`Scene::pieces_from`), its table told whole (`Afar::all`), none baked again.
 - What the bakes read of a scene (`Bound`) is bound again whenever the scene's own groups are (`Scene::regroup`): bound once, it kept what the scene had let go of.
 - With `--old-look`, or on a world held to today's game, none is baked or read: its far land is today's.

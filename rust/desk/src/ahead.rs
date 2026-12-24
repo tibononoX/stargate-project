@@ -34,8 +34,8 @@ pub struct Ahead {
     pub(crate) whole: bool,
     pub(crate) wants_whole: bool,
     making_whole: Option<base::jobs::Asked<draw::ground::WholeMade>>,
-    /// The pages its land is baked for afar in, being made on a job's thread (`far_land`); the season it was last baked by.
-    making_far: Option<base::jobs::Asked<draw::afar::Afar>>,
+    /// What its land seen from afar is kept in, being made on a job's thread (`far_land.rs`); the season it was last baked by.
+    pub(crate) far: crate::far_land::FarLand,
     pub(crate) season: Option<f64>,
     /// Its woods, and what lies among them, once begun (`grow`).
     pub(crate) forest: Option<Forest>,
@@ -47,26 +47,6 @@ impl Ahead {
         if self.forest.is_none() {
             self.forest = Some(Forest::new(self.over.place(), pool));
         }
-    }
-    /// The pages its land is baked for afar in (`draw::afar`, some 188 MB of the card's), so that it is seen from another world as from its own orbit (the
-    /// owner, 2026-12-24: "Yes, give it"): made on a job's thread as soon as one is wanted, then put in their place.
-    pub fn far_land(&mut self, card: &Card, pool: &Pool) -> Result<(), String> {
-        if self.scene.afar_there() || !self.scene.afar_able() || self.over.land.afar.asks.is_empty() {
-            return Ok(());
-        }
-        let made = match self.making_far.as_mut().map(base::jobs::Asked::take) {
-            None => {
-                let (device, queue) = (card.device.clone(), card.queue.clone());
-                self.making_far = Some(crate::card::beside(pool, Need::Ahead, move || draw::afar::Afar::made(&device, &queue)));
-                return Ok(());
-            }
-            Some(State::Waiting) => return Ok(()),
-            Some(State::Done(made)) => made,
-            // (Not made there: made here.)
-            Some(State::Failed) => draw::afar::Afar::made(&card.device, &card.queue),
-        };
-        self.making_far = None;
-        self.scene.afar_given(&card.device, made)
     }
     /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on, room for all its pieces. What it lacks for it (some
     /// 400 MB of the card's: 66 ms made in a frame) made on a job's thread first (`Scene::whole_asked`), asked the first time; then put in its
@@ -174,7 +154,7 @@ impl Making {
         if self.made.capacity() == 0 {
             self.made.reserve(SCENES);
         }
-        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, making_far: None, season: None, forest: None });
+        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, far: Default::default(), season: None, forest: None });
         Ok(())
     }
     /// The world left at a switch kept as made, its sky and its land as they were (`over`): its land drawn beside the one gone over to from the

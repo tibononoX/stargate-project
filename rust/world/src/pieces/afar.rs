@@ -300,11 +300,7 @@ impl Afar {
             self.table[PIXEL] = pixel_bits;
             self.rows.push(PIXEL);
         }
-        let mut budget = match (self.able, self.hurried) {
-            (true, true) => A_BEAT_HURRIED,
-            (true, false) => A_BEAT,
-            _ => 0,
-        };
+        let mut budget = if self.able { [A_BEAT, A_BEAT_HURRIED][usize::from(self.hurried)] } else { 0 };
         // (A page begun in a beat before, its next rows first.)
         if let Some(b) = self.begun
             && budget > 0

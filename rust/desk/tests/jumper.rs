@@ -232,6 +232,18 @@ fn lit_off(was: &[u8], now: &[u8]) -> (f64, u8) {
     (sum / many.max(1) as f64, most)
 }
 impl Watch {
+    /// How long a beat took, ms: the slowest one's parts kept, and the one another world was made whole in.
+    fn took(&mut self, f: &Flown, took: f64) {
+        if self.beats.iter().all(|b| *b < took) {
+            let mut parts: Vec<_> = f.parts.iter().map(|p| (p.2.as_secs_f64() * 1000.0, *p.0)).collect();
+            parts.sort_by(|a, b| b.0.total_cmp(&a.0));
+            self.slowest = parts.iter().take(3).map(|(ms, name)| format!("{name} {ms:.1}")).collect::<Vec<_>>().join(", ");
+        }
+        self.beats.push(took);
+        if let Some(p) = f.parts.iter().find(|p| *p.0 == desk::ahead::WHOLE) {
+            self.whole = Some((p.2.as_secs_f64() * 1000.0, took));
+        }
+    }
     /// A frame drawn (`gone`: the switches before its beat; `down`: the flight comes down on the moon, nothing watched after the switch).
     fn drawn(&mut self, f: &Flown, card: &desk::card::Card, scene: &draw::scene::Scene, gone: u32, down: bool) {
         // (From its first beat on: it was nowhere then, a frame of 200 ms.)
@@ -354,15 +366,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             f.sent(&mut scene);
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
             let took = timed.elapsed().as_secs_f64() * 1000.0;
-            if seen.beats.iter().all(|b| *b < took) {
-                let mut parts: Vec<_> = f.parts.iter().map(|p| (p.2.as_secs_f64() * 1000.0, *p.0)).collect();
-                parts.sort_by(|a, b| b.0.total_cmp(&a.0));
-                seen.slowest = parts.iter().take(3).map(|(ms, name)| format!("{name} {ms:.1}")).collect::<Vec<_>>().join(", ");
-            }
-            seen.beats.push(took);
-            if let Some(p) = f.parts.iter().find(|p| *p.0 == desk::ahead::WHOLE) {
-                seen.whole = Some((p.2.as_secs_f64() * 1000.0, took));
-            }
+            seen.took(&f, took);
             if gone < f.others.gone {
                 seen.far = f.far_beside(left).map(|(kept, _)| (far, kept));
             }

@@ -472,9 +472,9 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let part = (&"the land told the card", Instant::now());
         scene.afar_before(encoder);
-        if !scene.land(&card.queue, encoder, &place, squares, &self.over.land) {
-            // (What its land baked for afar told this beat, not taken: all of it the next.)
-            self.over.land.afar.all = true;
+        // (What its land baked for afar told this beat, not taken: all of it the next.)
+        self.over.land.afar.all = !scene.land(&card.queue, encoder, &place, squares, &self.over.land);
+        if self.over.land.afar.all {
             return Ok(false);
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
