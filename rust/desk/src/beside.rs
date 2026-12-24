@@ -153,13 +153,11 @@ impl Flown {
         for n in o.near.iter().filter(|n| lands && matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.stays.contains(&n.id))) {
             let Some(a) = o.ahead.ready(n.id).filter(|_| o.beside.len() < SCENES_MOST) else { continue };
             // (Its sky never asked yet: its hour told first, or on its first beat beside, the eye over it stood at its middle: ticket 30.)
-            let first = a.over.light.hour.heavens.axes == [[0.0; 3]; 3];
-            if first {
+            if a.over.light.hour.heavens.axes == [[0.0; 3]; 3] {
                 crate::clocked::hour_told(&mut a.over, &self.when);
             }
             let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
             let at = seen_there(&self.at, (&chart, r, &axes), (n.b.at, &a.over.under.chart, r_there, &axes_there));
-            if std::env::var_os("PROBE").is_some() && first { eprintln!("PROBE {}: first beside, axes {:?}, eye {:.0} km up", n.id, axes_there[0], at.y / 1000.0); }
             let high = (at.y - a.over.under.high).max(0.0) / self.finer;
             let on = Eye { at: a.over.place().globe.to_map(at.up).map(|v| v * (1.0 + at.y / r_there)), high, reach: REACH };
             let shown = in_view(&self.at, (&chart, r), (n.b.at, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);

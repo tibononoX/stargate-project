@@ -125,7 +125,7 @@ fn an_eye_put_far_off_stands_over_its_own_ground_and_sees_it() {
         drawn(&card, &mut scene);
         let far = ahead(&card, &scene);
         let light = lightness(&card, &mut scene, &far);
-        let (near, farther) = (light(0.0, 60.0), light(130.0, 1000.0));
+        let (near, farther) = (light(0.0, 60.0), light(130.0, 50_000.0));
         println!("world {seed}: its land {near:.0} of 255 within 60 m, {farther:.0} past 130 m");
         assert!(near > 0.6 * farther && farther > 40.0, "world {seed}: its land {near:.0} of 255 near, {farther:.0} farther");
     }
