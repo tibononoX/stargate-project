@@ -19,9 +19,9 @@ const STARTS: &str = "Those in line start again, in their order.";
 /// What a mode lets the sessions take.
 fn takes(mode: Mode) -> &'static str {
     match mode {
-        Mode::Slow => "Half of the processor for the sessions, the rest yours. One game at a time, no timing.",
-        Mode::Normal => "Three quarters of the processor for the sessions. A third job while there is room.",
-        Mode::Full => "All of the processor for the sessions. A third job nearly always.",
+        Mode::Slower => "Half of the processor for the sessions, the rest yours. One game at a time, no timing.",
+        Mode::Slow => "Three quarters of the processor for the sessions. A third job while there is room.",
+        Mode::Normal => "All of the processor for the sessions. A third job nearly always.",
     }
 }
 /// Its place, while two run or fewer.
@@ -88,7 +88,7 @@ fn lower(r: Rect, by: f32) -> Rect {
     Rect::from_min_max(pos2(r.left(), (r.top() + by * UNIT).min(r.bottom())), r.max)
 }
 
-/// How much of the computer the sessions may take, three buttons side by side, Slow first, laid from the right (the owner, 2026-12-24: "Don't make dropdowns
+/// How much of the computer the sessions may take, three buttons side by side, Slower first, laid from the right (the owner, 2026-12-24: "Don't make dropdowns
 /// for the mode but rather 3 buttons next to each other in the right order").
 pub(super) fn modes(ui: &mut Ui, v: &View, shown: &mut Shown) {
     ui.spacing_mut().item_spacing.x = 0.25 * UNIT;

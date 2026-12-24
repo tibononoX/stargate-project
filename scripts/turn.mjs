@@ -256,7 +256,7 @@ const ready = (dir) => read(dir, Date.now(), false).filter((t) => t.started || !
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const said1 = (t) => `${t.who.padEnd(12)} ${t.timing ? 'timing' : 'heavy '} ${t.started ? `since ${clock(t.started)}` : `waits since ${clock(t.asked)}`}  ${(t.purpose ?? t.what).slice(0, 160)}${t.copies?.length && !t.started ? ` (waits for the open copies of ${t.copies.join(', ')} to be closed)` : ''}${t.kept && t.started && !t.play ? ' (its copy is open)' : ''}`;
 
-const SLOW = `the owner has the turns in slow mode: ${MODES.slow.cap} % of the processor's threads for all of them, one game at a time, no timing until it is over`;
+const SLOW = `the owner has the turns in the mode Slower: ${MODES.slow.cap} % of the processor's threads for all of them, one game at a time, no timing until it is over`;
 const PAUSED = 'the owner has paused the turns: what runs ends, nothing new starts until they start them again';
 
 /** The notes' lines, and how many of them `who` was shown. */
@@ -577,7 +577,7 @@ async function main() {
   });
   clearInterval(beat);
   clearInterval(slows);
-  if (t.timing && me.slow) console.log('[turn] the owner put the turns in slow mode during this timing: its figures do not count. Ask for it again; it waits until that is over.');
+  if (t.timing && me.slow) console.log('[turn] the owner put the turns in the mode Slower during this timing: its figures do not count. Ask for it again; it waits until that is over.');
   const load = seen();
   const kept = left(dir, me);
   if (kept.length) {

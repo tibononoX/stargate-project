@@ -620,8 +620,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             _ if !alone && !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
             Some(t) if !alone => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
             None if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
-            None if late => Some("Slow: timings wait until you pick another mode. Others go on.".into()),
-            None if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slow: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
+            None if late => Some("Slower: timings wait until you pick another mode. Others go on.".into()),
+            None if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slower: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
             // (While one runs its card says it takes all turns, and the line has what follows.)
             _ => None,
         },

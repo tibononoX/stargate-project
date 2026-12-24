@@ -56,12 +56,12 @@ fn the_line_is_in_the_order_it_is_to_start() {
     let running = Ticket { started: Some(1), ..ticket("a", "main", 1) };
     let timing = Ticket { timing: true, ..ticket("c", "load", 3) };
     let all = [running, ticket("b", "main", 2), timing, ticket("d", "plants", 4)];
-    let ids = |now| queue(&all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let ids = |now| queue(&all, now, Mode::Slow).into_iter().map(|t| t.id).collect::<Vec<_>>();
     assert_eq!(ids(10), ["d", "b", "c"]);
     assert_eq!(ids(3 + GATHER_MS), ["c", "d", "b"]);
     // Beside a timing nothing starts: the next one follows it, whoever asked before.
     let timed = [Ticket { timing: true, started: Some(1), ..ticket("a", "main", 1) }, ticket("b", "other", 2), Ticket { timing: true, ..ticket("c", "load", 3) }];
-    assert_eq!(queue(&timed, 10, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>(), ["c", "b"]);
+    assert_eq!(queue(&timed, 10, Mode::Slow).into_iter().map(|t| t.id).collect::<Vec<_>>(), ["c", "b"]);
 }
 
 /// Two runs of pictures are kept apart for a while, and a merge of the overview goes before all, as in scripts/turn.test.mjs.
@@ -70,7 +70,7 @@ fn pictures_are_spread_and_the_overview_s_merge_goes_first() {
     let of = |kind: &str, t: Ticket| Ticket { kind: kind.into(), ..t };
     let running = Ticket { started: Some(1), ..of("pictures", ticket("a", "main", 1)) };
     let mut all = vec![running, of("pictures", ticket("b", "plants", 2)), of("tests", ticket("c", "editor", 3))];
-    let ids = |all: &[Ticket], now| queue(all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let ids = |all: &[Ticket], now| queue(all, now, Mode::Slow).into_iter().map(|t| t.id).collect::<Vec<_>>();
     assert_eq!(ids(&all, 10), ["c", "b"]);
     assert_eq!(ids(&all, 2 + PASSED_MS), ["b", "c"]);
     all.push(Ticket { timing: true, ..ticket("d", "load", 4) });
@@ -115,7 +115,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("export const WITH_ROOM = {};", turns::WITH_ROOM)));
     let load = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turnLoad.mjs")).expect("scripts/turnLoad.mjs");
     for m in Mode::ALL {
-        let line = load.lines().find(|l| l.trim_start().starts_with(&format!("{}: {{ cap: {},", m.name().to_lowercase(), m.cap()))).unwrap_or_else(|| panic!("{}", m.name()));
+        let line = load.lines().find(|l| l.trim_start().starts_with(&format!("{}: {{ cap: {},", m.word(), m.cap()))).unwrap_or_else(|| panic!("{}", m.name()));
         assert!(line.contains(&format!("games: {}, timings: {} }}", m.games(), m.timings())) && line.contains(&format!("third: {},", m.third())), "{line}");
         assert!(m.cap() == 0 || overview::pages::help(overview::pages::Page::Turns).contains(&format!("{} %", m.cap())));
     }
@@ -148,11 +148,11 @@ fn those_in_line_should_start_as_those_before_them_end() {
     let timing = || Ticket { timing: true, ..of("t", None) };
     // a ends at 100, b at 40: c from 40 to 70, the timing alone at 100, till 120.
     let running = [of("a", Some(0)), of("b", Some(0))];
-    assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10, Mode::Normal), [Some(40), Some(100), Some(120)]);
-    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Normal), [Some(87)], "past its time: nearly half as long again as it ran to go");
-    assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10, Mode::Normal), [Some(100), None], "one of which nothing is known");
-    assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10, Mode::Normal), [None, Some(40)]);
-    assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10, Mode::Normal), [Some(10), Some(10), Some(50)]);
+    assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10, Mode::Slow), [Some(40), Some(100), Some(120)]);
+    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Slow), [Some(87)], "past its time: nearly half as long again as it ran to go");
+    assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10, Mode::Slow), [Some(100), None], "one of which nothing is known");
+    assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10, Mode::Slow), [None, Some(40)]);
+    assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10, Mode::Slow), [Some(10), Some(10), Some(50)]);
 }
 
 /// What the computer did meanwhile is told of the turns that kept it; those before say nothing.

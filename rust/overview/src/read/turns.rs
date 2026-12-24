@@ -13,18 +13,23 @@ pub const AT_ONCE: usize = 2;
 /// One more, where the processor has room for it.
 pub const WITH_ROOM: usize = 3;
 /// How much of the computer the sessions may take, as the owner picks it (2026-12-24: "there'll be 3 modes "Slow, normal, full" to cap how much the sessions
-/// can use from the computer"): scripts/turnLoad.mjs, `MODES`, whose figures these are. Windows holds them under it (scripts/turnCap.ps1).
+/// can use from the computer"; the same day, their names: "Rename those in Slower, Slow, Normal"): scripts/turnLoad.mjs, `MODES`, whose figures these are.
+/// Windows holds them under it (scripts/turnCap.ps1).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
-    Slow,
+    Slower,
     #[default]
+    Slow,
     Normal,
-    Full,
 }
 impl Mode {
-    pub const ALL: [Mode; 3] = [Mode::Slow, Mode::Normal, Mode::Full];
+    pub const ALL: [Mode; 3] = [Mode::Slower, Mode::Slow, Mode::Normal];
     pub fn name(self) -> &'static str {
-        ["Slow", "Normal", "Full"][self as usize]
+        ["Slower", "Slow", "Normal"][self as usize]
+    }
+    /// Its word in the turns' script and in `mode.json`: those it had first, for a file or a script of before to be read right.
+    pub fn word(self) -> &'static str {
+        ["slow", "normal", "full"][self as usize]
     }
     /// The share of the processor's threads they are held to, percent; all of them, 0.
     pub fn cap(self) -> u32 {
@@ -34,9 +39,9 @@ impl Mode {
     pub fn games(self) -> usize {
         [1, 2, 2][self as usize]
     }
-    /// Slow, no timing starts, and those that wait hold nobody back.
+    /// In the first, no timing starts, and those that wait hold nobody back.
     pub fn timings(self) -> bool {
-        self != Mode::Slow
+        self != Mode::Slower
     }
     /// A third turn may start while the processor stays under this, percent; never, 0.
     pub fn third(self) -> i64 {
@@ -113,7 +118,7 @@ pub struct Load {
     pub free: i64,
     pub card: Option<i64>,
     pub room: i64,
-    /// The processor while nothing ran beside it, percent; none, where that was never or slow mode held it.
+    /// The processor while nothing ran beside it, percent; none, where that was never or the slower mode held it.
     pub alone: Option<i64>,
 }
 fn load(v: &Value) -> Option<Load> {
@@ -393,8 +398,8 @@ pub const MODE: &str = "mode.json";
 pub fn pick(dir: &Path, mode: Mode, now: i64) -> std::io::Result<()> {
     let file = dir.join(MODE);
     match mode {
-        Mode::Normal => std::fs::remove_file(file),
-        _ => std::fs::create_dir_all(dir).and_then(|()| std::fs::write(file, serde_json::json!({ "mode": mode.name().to_lowercase(), "at": now }).to_string())),
+        Mode::Slow => std::fs::remove_file(file),
+        _ => std::fs::create_dir_all(dir).and_then(|()| std::fs::write(file, serde_json::json!({ "mode": mode.word(), "at": now }).to_string())),
     }
 }
 
@@ -447,7 +452,7 @@ impl Reading {
             self.names.dedup();
         }
         let told = std::fs::read_to_string(dir.join(MODE)).ok().and_then(|t| serde_json::from_str(&t).ok()).map_or(String::new(), |v| text(&v, "mode"));
-        let mode = Mode::ALL.into_iter().find(|m| m.name().to_lowercase() == told).unwrap_or_default();
+        let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
         let next = queue(&tickets, now, mode);
         let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
         let timings = next.iter().filter(|t| t.timing && !t.play).map(|t| t.asked).min();
