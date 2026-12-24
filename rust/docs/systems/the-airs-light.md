@@ -3,7 +3,7 @@
 ## Job
 
 What a world's air does to its star's light: what each part of it scatters and takes by height, how much is left anywhere, what the whole sky sends down to the land; its glow at night, its fog, its aurora; how bright its day is; how another planet's air looks from far off.
-**Not its job**: where the bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); who shines on a world at an hour, and the cards' numbers ([a sky at an hour](a-sky-at-an-hour.md)).
+**Not its job**: where the bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); what a star is like itself ([a sun's face](a-suns-face.md)); who shines on a world at an hour, and the cards' numbers ([a sky at an hour](a-sky-at-an-hour.md)).
 
 ## Owns
 
@@ -16,9 +16,9 @@ What a world's air does to its star's light: what each part of it scatters and t
 - `rules/tests/skies.rs`
 - `rules/tests/air_from_above.rs`
 
-**Door**: `optics`, `star_color`, `night_glow`, `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `spread_of`, `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `SUN_CD`.
+**Door**: `optics`, `star_color`, `night_glow`, `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `spread_of`, `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `written`, `SUN_CD`.
 
-Door sum: `d21f22b5`
+Door sum: `66687f41`
 
 ## In and out
 

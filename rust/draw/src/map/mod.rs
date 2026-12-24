@@ -60,7 +60,7 @@ fn texts(p: Program) -> [&'static str; 2] {
         Program::Marks => [include_str!("../../shaders/map/marks.wgsl"); 2],
     }
 }
-const GLOW: [&str; 2] = [include_str!("../../shaders/map/made/glow_corners.wgsl"), include_str!("../../shaders/map/made/glow.wgsl")];
+const GLOW: [&str; 2] = [include_str!("../../shaders/map/made/glow_corners.wgsl"), include_str!("../../shaders/map/glow.wgsl")];
 const HALVE: &str = include_str!("../../shaders/map/halve.wgsl");
 
 /// A draw's numbers laid into its block, by their names: a list's each on a four of floats, a matrix by columns of four.

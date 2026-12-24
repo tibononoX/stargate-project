@@ -1,7 +1,7 @@
 # 19. The suns: each kind of star its own sight, from a planet, in space and from close
 
 Part of [RUST_PLAN](../RUST_PLAN.md); the plan of the phase "The suns" of [finishing the game](14-finishing-the-game.md), which comes right
-after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; step 1 begun on 2026-12-24; the owner took every choice
+after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; step 1 done on 2026-12-24, with [the measures asked for before step 2](19-the-suns/04-the-steps.md#to-measure-first); the owner took every choice
 as recommended, the same day.** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
 into account stargate's lore"; and 2026-12-21 ([06](06-the-phases.md), "To do after phase 9"): rework the sun as it is drawn, its colour and its
 light in space, and how it lights the ground; there realism may give way a little, for worlds that look more of science fiction.
@@ -67,7 +67,7 @@ and whether flares may be in from the first step that draws (recommended: yes, t
 
 Six, the overview's five names kept, one added first, "from close" moved last ([why](19-the-suns/04-the-steps.md#the-cut)):
 
-1. **One description of a sun**, in the rules, read by the sky and the star map. **Begun**, 2026-12-24.
+1. **One description of a sun**, in the rules, read by the star map, and by the sky from step 2. **Done**, 2026-12-24.
 2. **From a planet**: its disc, edge, face, corona, glare, dawn and dusk, its light on the land.
 3. **In space**: from a point to a disc, its glare, the corona behind a world.
 4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows.
@@ -81,6 +81,6 @@ All of it behind the new light's switch until that yes.
 - **[The new light](15-the-new-light.md)**: nothing of its design. It uses the three places it kept: `falls` looping over the suns, the eye's
   white, the disc's own glare past the ceiling.
 - **[The weather](../RUST_WEATHER_PLAN.md)**: its clouds will shade each sun; nothing to change there now.
-- **The star map** (`ui/src/map`): its stars' colours move in step 1.
+- **The star map** (`ui/src/map`): its stars' colours moved in step 1.
 - **Every world's land, air and orbits**: untouched. Where a seeded number is added (a hot star's spin), it has a stream of its own.
 - **The rules' tests held to today's answers**: untouched; the face is a new thing beside them.

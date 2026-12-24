@@ -1,4 +1,4 @@
-// Today's systems known on the galaxy (glGalaxy.ts VS_MARK, FS_MARK), each a quad of the point's size: a small crisp sun, pale in its middle, its
+// Today's systems known on the galaxy (glGalaxy.ts VS_MARK, FS_MARK), each a quad of the point's size: a small crisp sun of its own colour, its
 // light round it; a ring when its gate can't be reached.
 struct MapMarks {
   u_lens: vec4f,
@@ -29,6 +29,5 @@ fn pixels(b: Between) -> @location(0) vec4f {
     disc = clamp((0.55 - abs(d - b.v_mark.x + 0.55)) * mp.u_dpr + 0.5, 0.0, 1.0);
   }
   let far = clamp(1.0 - d / b.v_mark.y, 0.0, 1.0);
-  let c = mix(b.v_color.rgb, vec3f(1.0), select(0.8 * (1.0 - smoothstep(0.2, 0.95, d / b.v_mark.x)), 0.0, b.v_mark.z > 0.5));
-  return vec4f(c * disc + b.v_color.rgb * (0.5 * far * far * far * (1.0 - disc) * (1.0 - b.v_mark.z)), disc) * b.v_color.a;
+  return vec4f(b.v_color.rgb * (disc + 0.5 * far * far * far * (1.0 - disc) * (1.0 - b.v_mark.z)), disc) * b.v_color.a;
 }
