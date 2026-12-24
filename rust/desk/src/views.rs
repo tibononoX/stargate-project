@@ -359,8 +359,9 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
             // (Alone, as its last frame was drawn, the jumper and the worlds beside each in its own picture as in play; then one frame more, no time gone by.)
             write(".rgba", &if alone { bench::seen(card, scene) } else { bench::picture(card, scene) }?)?;
             if asks.alike {
-                drawn(card, pool, f, scene, 0.0)?;
-                write(".next.rgba", &bench::seen(card, scene)?)?;
+                // (Of the trip, all of it on the move, the same one drawn again.)
+                let next = if v.with.trip.is_none() && drawn(card, pool, f, scene, 0.0)? { bench::seen(card, scene) } else { bench::next(card, scene) };
+                write(".next.rgba", &next?)?;
             }
         }
         println!("{to}-{}: {:.1} m over its ground, {:.1} s; {}", v.name, f.high(), from.elapsed().as_secs_f64(), f.over.land.told());
