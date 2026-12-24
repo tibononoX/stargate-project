@@ -41,7 +41,7 @@ fn iceWay_(p: vec2f, k: i32) -> vec2f {
   return vec2f(cos(a) * p.x + sin(a) * p.y, cos(a) * p.y - sin(a) * p.x);
 }
 // Crevasses across that way: one a cell of 34 by 110 m at most, whole within the four cells nearest, drawn out to nothing at both ends, bowed a little, their lips
-// broken; .x how much of a pixel one is, .y how far down one sees there, 0 at its lips to 1. `by`: how wide they open there, 0 to 1 (they close: never seen half through).
+// broken; .x how much of a pixel one is, .y how deep its blue is there, 0 at its lips to 1. `by`: how wide they open there, 0 to 1 (they close: never seen half through).
 fn crevasses_(p: vec2f, k: i32, by: f32, px: f32) -> vec2f {
   var most: vec2f = vec2f(0.0);
   if (by <= 0.02) {
@@ -72,7 +72,7 @@ fn crevasses_(p: vec2f, k: i32, by: f32, px: f32) -> vec2f {
     let e: f32 = 0.5 * px + 0.02 + 0.03 * w;
     let cover: f32 = (1.0 - smoothstep(w - e, w + e, from_)) * min(1.0, 2.0 * w / max(px, 1e-3));
     if (cover > most.x) {
-      // (A narrow one's walls meet sooner; seen whole in a pixel or two, its mean.)
+      // (Less in a narrow one; seen whole in a pixel or two, its mean.)
       let down: f32 = smoothstep(0.0, 0.75, 1.0 - from_ / max(w, 1e-3)) * smoothstep(0.05, 0.9, w);
       most = vec2f(cover, mix(down, 0.45, smoothstep(0.3, 1.0, px / w)));
     }
@@ -166,8 +166,8 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     let other: vec2f = crevasses_(p, (k + 1) & 15, sets * smoothstep(0.5, 0.65, between), px);
     let split: vec2f = select(one, other, other.x > one.x);
     let into: f32 = split.x * mix(0.4 * (1.0 - 0.6 * snowed), 0.92, open_) * (1.0 - smoothstep(6.0, 12.0, px));
-    // (Its walls blue at its lips, dark where they go down; weathered ice, nothing seen into it.)
-    c = mix(c, mix(vec3f(0.20, 0.50, 0.60), vec3f(0.02, 0.12, 0.19), split.y), into);
+    // (Healed, flush with the ice: paler at its lips, deeper blue between them, never a dark hole, which would be seen for paint; weathered ice, nothing seen into it.)
+    c = mix(c, mix(vec3f(0.26, 0.55, 0.64), vec3f(0.06, 0.28, 0.39), split.y), into);
     iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), into);
   }
   return c;

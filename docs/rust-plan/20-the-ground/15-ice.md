@@ -23,7 +23,9 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
   tongue a place is, from side to side. No number more is kept, nothing more read [C: `waterPacked`].
 - **One rule of its colour, `iceSeen_`** (`world/rules/ice.wgsl`), asked wherever ice was `u_snow`: its snow, its bare ice, its bands of stones, its crevasses, its dust. Each part fades to its mean as it gets
   smaller than a pixel, so near and far agree, and what the globe is painted by from space is that mean.
-- **Crevasses run across the way the ice falls**, by its slope, their pieces held to the ground and never drawn as one long curve. **They are blue, flush, soft-edged**: a dark hole painted flat would be seen for what it is under one's feet.
+- **Crevasses run across the way the ice falls**, by its slope, their pieces held to the ground and never drawn as one long curve. **They are blue and flush, healed**: a dark hole painted flat would be seen for what it is under one's feet.
+  Up close (2026-12-24) their lips are broken, a stride's pieces and a hand's, and they narrow to nothing where they end: faded, they had been half seen through, two sets crossing.
+- **Its sides meet the ground gently**, under what its valley shed on them: with a sharp fold there the mesh rose and fell by half a metre from a point to the next, seen as teeth all along its edge. The frozen ground's net of cracks stays under it.
 - **A tongue bares in summer**: its snow is asked of the warmth its place would have without it. In winter it is white again.
 - **A ground of its own in the Texture Viewer**, "Ice", four propositions, all to be kept: **A**, weathered, a white crust and blue holes; **B**, clear, a glacier's; **C**, dusty and windswept; **D**, a frozen lake's, in plates. In the game (T4) it is a kind of its
   own, two layers more (1.4 MB each) for each kept.
