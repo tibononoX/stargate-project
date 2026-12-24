@@ -89,6 +89,7 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
     println!("its ground there after {:.1} s", since.elapsed().as_secs_f64());
+    assert!(f.over.light.hour.planets.iter().any(|p| p.near.is_some()), "the ground of the planet before one never came");
     for phase in [30.0, 90.0, 130.0, 155.0] {
         f.others.balls_only = false;
         let (laid, own) = seen(&mut f, 60, 2.4, phase);
