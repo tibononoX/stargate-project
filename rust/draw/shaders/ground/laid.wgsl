@@ -1,4 +1,4 @@
-//! uses: bound, clusters, ground/drift, ground/laid_by, made/groundPaint
+//! uses: bound, clusters, ground/drift, ground/laid_by, ground/stone, made/groundPaint
 
 // Things laid on a ground one by one (rust-plan/20, part 10): each a piece of a sheet of sixteen, painted alone, at a place, a turn, a size and a depth of its
 // own; it shows where it stands higher than the ground there, whatever ground that is. Its reader (ground/laid_by.wgsl) gives `onRead(uv, layer, dx, dy)` and
@@ -53,9 +53,14 @@ struct Much_ {
   gathers: vec3f,
   // How many of them are worn round, 0 to 1 (under 0: the middle and small ones).
   worn: f32,
+  // How high the tops of its sheets' pieces come, of the tallest a sheet can hold: a slab's a third of the way.
+  rise: f32,
   // How many of the last of them, as they thin out, sink into the ground on the way: where their number changes across a piece, it goes under there, never cut.
   soft: f32,
 }
+// Of its world's stone, or the one asked for: measured on the sheets of the six (2026-12-24: 0.38 for slate to 0.80 for quartz, a fifth more or less from piece to
+// piece). Taken as 1, slabs lay whole under the soil they were to stand out of.
+fn onRise_() -> f32 { return 0.22 + 0.75 * itsStone_().tall; }
 // How far each size is lost in a pixel so wide, 0 to 1.
 fn onLost_(px: f32) -> vec3f { return smoothstep(0.07 * ON_CELL_, 0.3 * ON_CELL_, vec3f(px)); }
 // The piece of a cell of grid `k`: whether there is one; its middle, in the grid's metres; how wide its square is, how tall it is, how high its top stands over
@@ -104,11 +109,16 @@ fn pieceIn_(cell: vec2i, k: i32, much: Much_, deep: f32, by: vec2f, reach: f32) 
   o.there = true;
   o.turn = 6.28318530718 * f32(own & 0xfffu) / 4096.0;
   o.which = i32((own >> 12u) & 15u);
-  o.sheet = select(select(0, 1, f32(own >> 24u) < 255.5 * much.worn), select(1, 0, k == 0), much.worn < 0.0);
+  // (How worn it is changes from place to place: where it would change sheet it is sunk away, or it was cut across, half of each.)
+  let own_: f32 = 0.04 + 0.92 * f32(own >> 24u) / 255.0;
+  o.sheet = select(select(0, 1, own_ < much.worn), select(1, 0, k == 0), much.worn < 0.0);
   o.shade = f32((own >> 16u) & 0xffu) / 255.0;
   o.tall = 0.68 * o.wide * mix(0.35, 0.65, more.x);
-  // (Most stand out a little, a few clear of the ground; one in ten lies just under it, seen only where the ground is low, or through snow.)
-  o.stand = min(ON_TOP_, 0.75 * o.tall) * mix(-0.12, 1.0, pow(more.y, 1.3)) - deep - o.tall * (1.0 - smoothstep(0.0, 1.0, (chance - one.x) / max(much.soft * chance, 1e-6)));
+  // (Most sit on it, some sunk to their shoulders, one in twenty all but under. By a spread that left most of them low, a fifth of their outlines was seen,
+  // measured on six stones and four soils: a stony field had next to none.)
+  let its: f32 = o.tall * much.rise;
+  o.stand = min(ON_TOP_ - 0.12 * o.tall, 0.9 * its) * mix(-0.05, 1.0, pow(more.y, 0.45)) - deep - its * (1.0 - smoothstep(0.0, 1.0, (chance - one.x) / max(much.soft * chance, 1e-6)))
+    - 1.2 * its * (1.0 - smoothstep(0.0, 0.03, abs(own_ - much.worn)));
   return o;
 }
 // A piece as a place reads it, that of the `i`th of the four cells nearest: where on its sheet, whether it reaches there (its sheet's square is read in a
@@ -126,12 +136,12 @@ fn onSheet_(p: vec2f, k: i32, i: i32, much: Much_, deep: f32) -> OnSheet_ {
   let at: vec2f = spun * (g - q.mid) / q.wide;
   return OnSheet_(q, (vec2f(f32(q.which & 3), f32(q.which >> 2u)) + 0.5 + at) * 0.25, spun * onSpun_(onTurned_(k)), q.there);
 }
-// How high a piece stands there over the ground's mean, m, by its sheet's height; how near the place is to it, 1 at its foot, 0 some way off.
-fn onHigh_(o: Piece_, h: f32) -> f32 { return o.stand - o.tall * (1.0 - 2.0 * max(h - 0.5, 0.0) + 4.0 * max(0.5 - h, 0.0)); }
+// How high a piece stands there over the ground's mean, m, by its sheet's height (`rise`: how high its tops come there); how near the place is to it, 1 at its foot, 0 some way off.
+fn onHigh_(o: Piece_, h: f32, rise: f32) -> f32 { return o.stand - o.tall * (rise - 2.0 * max(h - 0.5, 0.0) + 4.0 * max(0.5 - h, 0.0)); }
 // (Told from where it leaves the ground, not from its outline, which may lie deep under it; little of it round a low one, whose ground is washed over it: it
 // would be a ring drawn round nothing. `level`: how high the ground is there, m.)
-fn onNear_(o: Piece_, h: f32, level: f32) -> f32 {
-  return (1.0 - smoothstep(0.0, 0.002 + 0.4 * o.tall, level - onHigh_(o, h))) * smoothstep(0.003, 0.018, o.stand - level);
+fn onNear_(o: Piece_, h: f32, rise: f32, level: f32) -> f32 {
+  return (1.0 - smoothstep(0.0, 0.002 + 0.4 * o.tall, level - onHigh_(o, h, rise))) * smoothstep(0.003, 0.018, o.stand - level);
 }
 // What the wind leaves behind the larger ones: a low tail, m. (No longer than a cell, so that the four cells nearest half its length upwind have all that reach a
 // place: asked of nine, with a hollow scooped before them, it cost two to three times the stones.)
@@ -172,8 +182,8 @@ fn onGround(p: vec2f, kind: i32, own: f32, sole: f32, much: Much_, deep: f32, px
       continue;
     }
     let h: f32 = onAt(o.uv, o.piece.sheet, clamp(log2(px * 128.0 / o.piece.wide), 0.0, 4.0)).y;
-    high = max(high, onHigh_(o.piece, h));
-    bare = max(bare, onNear_(o.piece, h, sole * (own - 0.5)));
+    high = max(high, onHigh_(o.piece, h, much.rise));
+    bare = max(bare, onNear_(o.piece, h, much.rise, sole * (own - 0.5)));
   }
   return max(high, sole * (own - 0.5) + onLies_(kind).bank * bare + onTails_(p, kind, much, deep));
 }
@@ -200,7 +210,7 @@ struct On_ {
 }
 fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: Much_, deep: f32, px: f32) -> On_ {
   var seen: On_ = On_(0.0, 1.0, vec3f(1.0), vec2f(0.0), 0.0, 0.0, 0.0, -1.0, 0.0);
-  // (Each size goes into its mean as it is lost.)
+  // (Each size goes into its mean as it is lost, and under the ground: one half lost over a larger one was a hole in it.)
   let left: vec3f = 1.0 - onLost_(px);
   var there: f32 = 0.0;
   var near: f32 = 0.0;
@@ -217,8 +227,8 @@ fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: 
     let q: Piece_ = o.piece;
     let by: f32 = 0.25 / q.wide;
     let t: vec4f = onRead(o.uv, q.sheet, o.spun * dx * by, o.spun * dy * by);
-    near = max(near, left[k] * onNear_(q, t.y, sole * (own - 0.5)));
-    let h: f32 = onHigh_(q, t.y);
+    near = max(near, left[k] * onNear_(q, t.y, much.rise, sole * (own - 0.5)));
+    let h: f32 = onHigh_(q, t.y, much.rise) - (1.0 - left[k]) * q.tall;
     if (h > high && t.y > 0.5) {
       high = h;
       there = left[k];
@@ -230,7 +240,10 @@ fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: 
   }
   let lies: Lies_ = onLies_(kind);
   seen.high = high;
-  seen.bank = lies.bank * near + onTails_(p, kind, much, deep) * left.y;
+  seen.bank = lies.bank * near;
+  if (left.y > 0.0) {
+    seen.bank += left.y * onTails_(p, kind, much, deep);
+  }
   let bare: f32 = sole * (own - 0.5) + seen.bank;
   // (Soft over two pixels, and never harder than a thin edge of soil.)
   let over: f32 = high - bare;

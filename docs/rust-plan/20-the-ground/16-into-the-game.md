@@ -34,7 +34,9 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
 - **Its colours by the scale**, about its mean, so that near is as far ([ice](15-ice.md) is so already).
 - **The small stones** (2026-12-24, written, not seen yet): `rust/draw/shaders/ground/stones_laid.wgsl`. Two layers more, 60 in all. Asked for once a pixel, laid in the rings with their height; where the ground is worked out anew, in its
   colour alone. The soil between them is its cover's colour less theirs, so nothing is laid past the rings and near is as far. Their tails of sand ask four cells of a grid where they asked nine, and the hollow scooped before
-  a stone left with it. **Left for later**: frost's rings, whose painted stones lie at their mean, not on the rings the solid ones lie on (G5, what lies where by the land's shape).
+  a stone left with it. **Read by a fresh helper, mended and measured by the rule's own text, no card** (the same day): most stones lay under the soil, a tenth or less of their outlines seen where four fifths were told; they sit
+  on it now, a quarter to two thirds seen by their size and their stone, and as many are laid as show what the law has. Near is as light as far within 1 % on earth, 3 % on sand; on scree over dark humus near is 4 to 5 % darker, and
+  a mid distance (pixels of 4 cm) 12 % lighter: to be looked at. **Left for later**: frost's rings, whose painted stones lie at their mean, not on the rings the solid ones lie on (G5, what lies where by the land's shape).
 - **The fallen leaves** (2026-12-24, written, not seen yet): `rust/draw/shaders/ground/leaves_laid.wgsl`, how many by `rust/world/rules/shed.wgsl`. Four layers more, 64 in all, some 90 MB. A wood of broad leaves sheds in its autumn, half of a savanna's, a
   swamp's and a river's trees with it; a jungle, a mediterranean land and a rainforest a few all the year; firs their needles always. A mixed wood has both, by its share of firs. A wood's floor seen from afar takes their mean colour.
   **Left for later**: a savanna's by its dry season; leaves gathered in hollows and behind stones; larger ones in a jungle.

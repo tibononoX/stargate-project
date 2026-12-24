@@ -51,6 +51,17 @@ fn stoneGathered_(even: f32, many: f32, group: f32, peak: f32) -> f32 {
   return many + min(many, max(0.0, 1.0 - even - many) / (peak - 1.0)) * (group - 1.0);
 }
 
+// Whether any of a cover's are thrown out of craters: how much of them lies there is dear to tell (craters.wgsl).
+fn stonesThrown_(cover: i32) -> bool {
+  for (var i: i32 = 0; i < min(i32(world_.stoneMany_), 16); i++) {
+    let r: vec4f = world_.stoneKinds_[5 * i + 4];
+    if (world_.stoneUnder_[i].x > 0.0 && (i32(r.z) & 7) == 2 && stoneOn_(r, cover)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // The share of the ground under the stones it is painted with, at a place: its large ones (14 cm to where things begin), its middle ones (6 to 14), its small
 // ones (2 to 6); how round they are, 0 as they broke to 1. Asked as stoneLies_, once stony_ and scree_ are known there; group: how many small ones gather
 // there (clusters.wgsl `gathered_(q).many.x`; 1: on the mean).
