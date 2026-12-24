@@ -71,6 +71,11 @@ Seen in the game then, twenty-five places standing and from 14, 60 and 200 m: sc
 over two. Seen again: gone from 60 m; from 14 m a softer slanting line was left, crisp before it and paler beyond, where two rings met over a hundred of their points. They meet over 230 now
 (`rust/draw/shaders/rings.wgsl`), and the finest size begins to go one ring later (`G_GOES`).
 
+A second reading (2026-12-24, before the hand-over): no layer without its painter; the ground worked out as it is seen (3.4 m round the gate, steep slopes) told its soft patches by another measure of the pixel than
+the kept ground beside it (`kFine`, `made/near_kept.wgsl`: now the same), up to 6 % of light along a circle; the grass's three bands went within one ring. Seen after: no circle round the gates of Worlds 27 and 3000.
+
+Ticket 149, steep scree standing in round domes of facets: that was the old scree's second face. The new one there is loose stones among finer ones.
+
 ## A first start [half as long, 2026-12-24]
 
 All these rules were one program, more to make than any other: a first start of World 3000 waited 52 s for it. It is nine now, 26 s for the whole start (the longest of the nine 14 s, rock's; what is waited for now is the near land's,

@@ -35,12 +35,12 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
   all of it: pale blurred discs. A stone has a hard edge now, its shade at its foot and darker sides (`overBy_`, `ground/looks.wgsl`), and one part of a ground laid beside another shows the higher of the two
   (`onTop_`, `groundPaint.wgsl`). Drawn by the rule's own text; to be seen in the game.
 - **Its colours by the scale**, about its mean, so that near is as far ([ice](15-ice.md) is so already).
-- **The small stones** (2026-12-24, written, not seen yet): `rust/draw/shaders/ground/stones_laid.wgsl`. Two layers more, 60 in all. Asked for once a pixel, laid in the rings with their height; where the ground is worked out anew, in its
+- **The small stones** (2026-12-24, seen in the game): `rust/draw/shaders/ground/stones_laid.wgsl`. Two layers more, 60 in all. Asked for once a pixel, laid in the rings with their height; where the ground is worked out anew, in its
   colour alone. The soil between them is its cover's colour less theirs, so nothing is laid past the rings and near is as far. Their tails of sand ask four cells of a grid where they asked nine, and the hollow scooped before
   a stone left with it. **Read by a fresh helper, mended and measured by the rule's own text, no card** (the same day): most stones lay under the soil, a tenth or less of their outlines seen where four fifths were told; they sit
   on it now, a quarter to two thirds seen by their size and their stone, and as many are laid as show what the law has. Near is as light as far within 1 % on earth, 3 % on sand; on scree over dark humus near is 4 to 5 % darker, and
   a mid distance (pixels of 4 cm) 12 % lighter: to be looked at. **Left for later**: frost's rings, whose painted stones lie at their mean, not on the rings the solid ones lie on (G5, what lies where by the land's shape).
-- **The fallen leaves** (2026-12-24, written, not seen yet): `rust/draw/shaders/ground/leaves_laid.wgsl`, how many by `rust/world/rules/shed.wgsl`. Four layers more, 64 in all, some 90 MB. A wood of broad leaves sheds in its autumn, half of a savanna's, a
+- **The fallen leaves** (2026-12-24, in the game, its autumn wood still to be looked at): `rust/draw/shaders/ground/leaves_laid.wgsl`, how many by `rust/world/rules/shed.wgsl`. Four layers more, 64 in all, some 90 MB. A wood of broad leaves sheds in its autumn, half of a savanna's, a
   swamp's and a river's trees with it; a jungle and an evergreen wood a few all the year; firs their needles always, a taiga's, a rainforest's, some of a mediterranean land's. A mixed wood has both, by its share of firs. A wood's floor
   seen from afar takes their mean colour. **Read by a fresh helper, mended and measured by the rule's own text** (the same day): they were laid twice from 130 to 235 m, near and in the far land's colour; cut across at a wood's edge
   (they are smaller there now, whole); an evergreen wood shed needles of firs it has none of; 8 to 16 m off the ground was 7 % darker than nearer or further (within 3 % now, all distances alike).
@@ -54,11 +54,11 @@ Each is looked at in the game in the same places before and after, timed, read b
 
 | Piece | What goes in | Looked at where |
 |---|---|---|
-| **1. Earth, sand, rock** (written, 2026-12-24; to be built once the ice is handed over) | Three looks each; the world's stone told to the paint | A meadow's bare patches, a desert, a beach, a cliff; two stones |
-| **2. Scree, gravel, crust, mud, snow** (written, 2026-12-24; to be built after the first) | Two looks each | A mountain's foot, a river's bar, a cold desert, a bog, a snow field |
-| **3. Grass, litter, humus** (written, 2026-12-24; to be built after the second) | Two looks each; the grass's straw from the kind that stands there | A meadow, a wood, a heath; a world whose grass is not green |
-| **4. The stones laid** (M4), with World - Plant generator (written, 2026-12-24; to be built after the third) | The painted stones in the place of today's small ones, by `stonesUnder_` and the groups; their mean past where they are seen; their tails of sand made lighter first; the flat flecks strewn today leave | Stony soil, a desert, scree's foot, snow |
-| **5. The leaves fallen** (M3's, in the game; written, 2026-12-24; to be built last) | Broad leaves and needles, by the wood and the season | One wood in four seasons, a taiga, a jungle, a desert (none) |
+| **1. Earth, sand, rock** (built and seen, 2026-12-24) | Three looks each; the world's stone told to the paint | A meadow's bare patches, a desert, a beach, a cliff; two stones |
+| **2. Scree, gravel, crust, mud, snow** (built and seen, 2026-12-24) | Two looks each | A mountain's foot, a river's bar, a cold desert, a bog, a snow field |
+| **3. Grass, litter, humus** (built and seen, 2026-12-24) | Two looks each; the grass's straw from the kind that stands there | A meadow, a wood, a heath; a world whose grass is not green |
+| **4. The stones laid** (M4), with World - Plant generator (built and seen, 2026-12-24) | The painted stones in the place of today's small ones, by `stonesUnder_` and the groups; their mean past where they are seen; their tails of sand made lighter first; the flat flecks strewn today leave | Stony soil, a desert, scree's foot, snow |
+| **5. The leaves fallen** (M3's, in the game; built, 2026-12-24) | Broad leaves and needles, by the wood and the season | One wood in four seasons, a taiga, a jungle, a desert (none) |
 
 Then [M5 with G5](10-in-layers.md#the-steps), what lies where by the land's shape. **Small sticks painted in the ground** stay out until the owner has seen them in pictures (part 10, "For the owner").
 
