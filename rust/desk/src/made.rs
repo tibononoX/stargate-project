@@ -25,6 +25,13 @@ pub struct Made {
     id: Id<World>,
     stars: Option<Asked<Option<GalaxySky>>>,
 }
+impl crate::switching::Others {
+    /// The worlds beside, the eye over each, the squares its land's pieces wait for and those its land baked for afar asks for.
+    pub(crate) fn asks(&self) -> impl Iterator<Item = (Id<World>, Eye, [&[world::tiles::TileKey]; 2])> {
+        let of = |b: &crate::beside::Beside| self.ahead.get(b.id).map(|a| (b.world, b.on, [&a.over.land.wanted[..], &a.over.land.afar.asks[..]]));
+        self.beside.iter().filter_map(of)
+    }
+}
 impl Made {
     /// Waited for, with room for so many squares; its land today's game's, without its mountains' ranges, where `today_s` says.
     /// `keeper`: who keeps what takes long; none: all is made.

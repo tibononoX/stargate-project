@@ -460,9 +460,7 @@ impl Flown {
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
         self.beside_at();
-        let ahead = &self.others.ahead;
-        let its = self.others.beside.iter().filter_map(|b| ahead.get(b.id).map(|a| (b.world, b.on, [&a.over.land.wanted[..], &a.over.land.afar.asks[..]])));
-        self.made.beat(on, (&self.over.land.wanted, &self.over.land.afar.asks), its, pool);
+        self.made.beat(on, (&self.over.land.wanted, &self.over.land.afar.asks), self.others.asks(), pool);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the land chosen", Instant::now());
