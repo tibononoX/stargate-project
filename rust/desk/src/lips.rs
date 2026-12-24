@@ -13,13 +13,14 @@ use world::patch::trees::Tile;
 
 /// How many lips the block holds; its grid's cells a side, how many of them a cell keeps; how far round the eye it reaches, m.
 const MOST: usize = 96;
-const GRID: usize = 16;
+const GRID: usize = 32;
 const SLOTS: usize = 4;
-const HALF: f64 = 16.0;
+const HALF: f64 = 12.0;
 /// Room for so many tiles of rocks from the start: the list is kept while the eye is too high for any (ticket 13).
 const TILES: usize = 256;
-/// A cell's side, m.
+/// A cell's side, m; how far the eye goes before the block is told again.
 const CELL: f64 = 2.0 * HALF / GRID as f64;
+const STEP: f64 = 2.0;
 /// The least lip that counts and the highest, m; how high one is, of how deep its rock lies and of how wide it is.
 const LEAST: f64 = 0.004;
 const TOP: f64 = 0.1;
@@ -29,6 +30,10 @@ const BY: f64 = 0.025;
 const INSET: f64 = 0.8;
 const WIDE: f64 = 0.5625;
 const PLUS: f64 = 0.03;
+/// The lowest a lip is seen, m; how wide round a stone its ground is changed (its ripples dying down, `stoneBy`), of where its lip starts, and a little more, m.
+const SEEN: f64 = 0.0015;
+const ROUND: f64 = 0.55;
+const MORE: f64 = 0.02;
 /// How far sideways the land's pixels look for one at the most, m.
 const SIDEWAYS: f64 = 0.3;
 /// How high over its ground the eye may be for them to be told at all, m: the land's relief in depth ends 10 m from it.
@@ -39,6 +44,8 @@ pub fn soil(cover: u8) -> bool {
     !matches!(COVERS.get(usize::from(cover)), Some(Cover::Map(Q::BareRock | Q::LavaPlain) | Cover::FreshLava))
 }
 
+/// The share of its height under its ground past which a stone pushes it up no more.
+const DEEP: f64 = 0.35;
 /// What a form covers of its ground, of a stone 1 m across, in its own frame: its middle, the way it is longest, half its length and half its width;
 /// how deep it goes under its ground.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -67,6 +74,8 @@ pub fn footing(shape: &Shape, buried: f64) -> Footing {
     let (mean, off) = (0.5 * (xx + zz), (0.5 * (xx - zz)).hypot(xz));
     let turned = 0.5 * (2.0 * xz).atan2(xx - zz);
     let top = shape.heights.iter().copied().fold(0.0, f32::max);
+    // (No higher a lip for one deeper than this: it has lain there long, and its ground has settled round it.)
+    let buried = buried.min(DEEP);
     Footing {
         middle,
         along: [turned.cos(), turned.sin()],
@@ -85,6 +94,17 @@ pub struct Lip {
 /// How wide a lip is by where it starts, m.
 fn wide(from: f64) -> f64 {
     WIDE * from + PLUS
+}
+/// How far from where it starts a stone shows on its ground, m: its lip over `SEEN`, its ripples dying down (the shader's `lipReach_`).
+fn reach(l: &Lip) -> f64 {
+    (wide(l.from) * (l.high / SEEN).ln().max(0.0).sqrt()).max(1.9 * (ROUND * l.from + MORE))
+}
+/// How much it shows `d` m from where it starts: its lip's height, m, and what else it does there, as much for a small stone as for a great one.
+fn shown(l: &Lip, d: f64) -> f64 {
+    if d > reach(l) {
+        return 0.0;
+    }
+    l.high * (-(d / wide(l.from)).powi(2)).exp() + 0.03 * (-(d / (ROUND * l.from + MORE)).powi(2)).exp()
 }
 /// A rock's lips as it is met where it lies: `at` on the chart, its size, its turn, its ground's lean.
 pub fn laid(foot: &Footing, lies: sim::met::Lies, (at, size, turn, lean): ([f64; 2], f64, f64, [f64; 2])) -> impl Iterator<Item = Lip> + use<> {
@@ -114,39 +134,55 @@ pub fn lips(foot: &Footing, (at, size): ([f64; 2], f64), to: &[f64; 9]) -> impl 
     })
 }
 
-/// The corner of the grid round the eye, on whole cells: the same cells while it moves within one.
+/// The corner of the grid round the eye, on whole steps: the same cells while it moves within one.
 fn corner(eye: [f64; 2]) -> [f64; 2] {
-    eye.map(|e| (e / CELL).floor() * CELL - HALF)
+    eye.map(|e| (e / STEP).floor() * STEP - HALF)
 }
+/// Each cell's lips, their numbers from 1, 0 for none.
+type Cells = [[u8; SLOTS]; GRID * GRID];
 /// The block's numbers, of the nearest of some lips (sorted by it, the farthest let go).
 fn block(all: &mut Vec<Lip>, eye: [f64; 2], out: &mut Mounds_) {
     let off = |l: &Lip| (l.at[0] - eye[0]).hypot(l.at[1] - eye[1]) - l.from;
-    all.retain(|l| off(l) < HALF);
+    // (Those that show within the grid wherever the eye goes before the block is told again: by less, one came all at once.)
+    all.retain(|l| off(l) < HALF + 1.5 * STEP + reach(l));
     all.sort_unstable_by(|a, b| off(a).total_cmp(&off(b)));
+    // (How far from the eye none is missing, wherever it goes before the block is told again.)
+    let left = all.iter().skip(MOST).map(|l| off(l) - reach(l)).fold(f64::INFINITY, f64::min);
+    let whole = if all.is_empty() { 0.0 } else { (left - 1.5 * STEP).clamp(1.0, HALF - STEP) };
     all.truncate(MOST);
     *out = Mounds_::zeroed();
     let from = corner(eye);
-    out.moundsAt_ = V4::new(from[0] as f32, from[1] as f32, CELL as f32, all.len() as f32);
+    let mut told: Cells = [[0; SLOTS]; GRID * GRID];
+    out.moundsAt_ = V4::new(from[0] as f32, from[1] as f32, CELL as f32, whole as f32);
     for (k, l) in all.iter().enumerate() {
         out.mound_[k] = V4::new(l.at[0] as f32, l.at[1] as f32, l.from as f32, l.high as f32);
-        // (In each cell it reaches, the land's pixels looking so far sideways: over its lowest, if the cell is full.)
-        let reach = l.from + 3.0 * wide(l.from) + SIDEWAYS;
+        // (In each cell it reaches, the land's pixels looking so far sideways: over the one that shows the least there, if the cell is full. The lowest
+        // went first, and a stone beside a full cell had its lip cut along a straight line; so had its ripples, by a great one's lip alone.)
+        let reach = l.from + reach(l) + SIDEWAYS;
         let cells = |a: usize| {
             let on = |v: f64| ((v - from[a]) / CELL).floor().clamp(0.0, GRID as f64 - 1.0) as usize;
             on(l.at[a] - reach)..=on(l.at[a] + reach)
         };
         for j in cells(1) {
             for i in cells(0) {
-                let cell = &mut out.moundCell_[j * GRID + i];
-                let mut slots = [cell.x, cell.y, cell.z, cell.w];
-                let high = |s: i32| if s == 0 { -1.0 } else { all[s as usize - 1].high };
+                let slots = &mut told[j * GRID + i];
+                let shows = |l: &Lip| {
+                    let off = |a: usize, n: usize| {
+                        let least = from[a] + n as f64 * CELL;
+                        (least - SIDEWAYS - l.at[a]).max(l.at[a] - least - CELL - SIDEWAYS).max(0.0)
+                    };
+                    shown(l, (off(0, i).hypot(off(1, j)) - l.from).max(0.0))
+                };
+                let high = |s: u8| if s == 0 { 0.0 } else { shows(&all[usize::from(s) - 1]) };
                 let low = (0..SLOTS).min_by(|a, b| high(slots[*a]).total_cmp(&high(slots[*b]))).unwrap_or(0);
-                if high(slots[low]) < l.high {
-                    slots[low] = k as i32 + 1;
-                    *cell = V4::new(slots[0], slots[1], slots[2], slots[3]);
+                if high(slots[low]) < shows(l) {
+                    slots[low] = k as u8 + 1;
                 }
             }
         }
+    }
+    for (four, cells) in out.moundCell_.iter_mut().zip(told.chunks_exact(4)) {
+        *four = V4::new(i32::from_le_bytes(cells[0]), i32::from_le_bytes(cells[1]), i32::from_le_bytes(cells[2]), i32::from_le_bytes(cells[3]));
     }
 }
 
@@ -185,7 +221,7 @@ impl Lips {
         self.tiles.extend(tiles());
         self.all.clear();
         let all = &mut self.all;
-        gather(&mut |l| all.push(l), HALF + 4.0);
+        gather(&mut |l| all.push(l), HALF + 6.0);
         block(&mut self.all, eye, &mut self.block);
         Some(&self.block)
     }
@@ -195,15 +231,19 @@ impl Lips {
 mod tests {
     use super::*;
 
+    /// A cell's lips, as the shader reads them.
+    fn cell(b: &Mounds_, n: usize) -> [u8; SLOTS] {
+        let c = b.moundCell_[n / 4];
+        [c.x, c.y, c.z, c.w][n % 4].to_le_bytes()
+    }
     /// What the shader works out at a place of the chart (`moundAt` of its cell's).
     fn high_at(b: &Mounds_, p: [f64; 2]) -> f64 {
         let g = [0, 1].map(|a| (p[a] - f64::from([b.moundsAt_.x, b.moundsAt_.y][a])) / f64::from(b.moundsAt_.z));
         if b.moundsAt_.w < 0.5 || g.iter().any(|v| *v < 0.0 || *v >= GRID as f64) {
             return 0.0;
         }
-        let c = b.moundCell_[g[1] as usize * GRID + g[0] as usize];
-        [c.x, c.y, c.z, c.w].iter().filter(|k| **k > 0).fold(0.0, |most: f64, k| {
-            let m = b.mound_[*k as usize - 1];
+        cell(b, g[1] as usize * GRID + g[0] as usize).iter().filter(|k| **k > 0).fold(0.0, |most: f64, k| {
+            let m = b.mound_[usize::from(*k) - 1];
             let d = ((p[0] - f64::from(m.x)).hypot(p[1] - f64::from(m.y)) - f64::from(m.z)).max(0.0);
             most.max(f64::from(m.w) * (-(d / wide(f64::from(m.z))).powi(2)).exp())
         })
@@ -250,13 +290,31 @@ mod tests {
         block(&mut all, eye, &mut b);
         assert_eq!(all.len(), MOST);
         assert!(all.windows(2).all(|w| (w[0].at[0] - eye[0]).hypot(w[0].at[1] - eye[1]) <= (w[1].at[0] - eye[0]).hypot(w[1].at[1] - eye[1])));
-        let kept = b.moundCell_.iter().flat_map(|c| [c.x, c.y, c.z, c.w]).all(|k| (0..=MOST as i32).contains(&k));
-        assert!(kept);
+        assert!((0..GRID * GRID).flat_map(|n| cell(&b, n)).all(|k| usize::from(k) <= MOST));
         // (One alone, by the edge of its cell, is there from the next cell too: no step where two meet.)
-        let mut one = vec![Lip { at: [1.98, 0.5], from: 0.3, high: 0.05 }];
+        let edge = 2.0 * CELL;
+        let mut one = vec![Lip { at: [edge - 0.02, 0.5], from: 0.3, high: 0.05 }];
         block(&mut one, [0.5, 0.5], &mut b);
-        let (this, next) = (high_at(&b, [1.999, 1.0]), high_at(&b, [2.001, 1.0]));
+        let (this, next) = (high_at(&b, [edge - 0.001, 1.0]), high_at(&b, [edge + 0.001, 1.0]));
         assert!(this > 0.01 && (this - next).abs() < 1e-3, "{this} {next}");
+    }
+    #[test]
+    fn a_full_cell_keeps_the_lips_that_show_there() {
+        // (Five high ones that hardly reach a cell, a low one in its midst.)
+        let mut all: Vec<Lip> = [[1.65, 0.5], [-0.9, 0.5], [0.5, 1.65], [0.5, -0.9], [1.65, 0.7]].map(|at| Lip { at, from: 0.3, high: 0.1 }).to_vec();
+        all.push(Lip { at: [0.5, 0.5], from: 0.15, high: 0.02 });
+        let mut b = Mounds_::zeroed();
+        block(&mut all, [0.5, 0.5], &mut b);
+        let n = (HALF / CELL) as usize;
+        assert!(cell(&b, n * GRID + n).iter().all(|k| *k > 0), "not full");
+        assert!(high_at(&b, [0.5, 0.5]) > 0.019 && b.moundsAt_.w == (HALF - STEP) as f32, "{}", high_at(&b, [0.5, 0.5]));
+        // (As the shader reads them.)
+        let shader = include_str!("../../draw/shaders/made/bulges.wgsl");
+        assert!(shader.contains(&format!("c.y * {} + (c.x >> 2u)", GRID / 4)) && shader.contains(&format!("g.x >= {GRID}.0")));
+        for part in [format!("{WIDE} * m.z + {PLUS}"), format!("{ROUND} * m.z + {MORE}"), format!("m.w / {SEEN}")] {
+            assert!(shader.contains(&part), "{part}");
+        }
+        assert!(shader.contains("vec4i(own & 255, (own >> 8u) & 255, (own >> 16u) & 255, (own >> 24u) & 255)"));
     }
     #[test]
     fn the_block_is_told_again_only_when_the_eye_s_cell_or_the_tiles_change() {

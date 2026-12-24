@@ -27,6 +27,8 @@ pub struct Quarry {
     pub stones: crate::stones::Stones,
     /// The kinds whose pictures are still to be painted, once their models are on the card.
     unpainted: Vec<usize>,
+    /// Whether pictures its stones wear are being painted.
+    dressing: bool,
     /// The window's size (px) as those seen by their pictures were last told it.
     window: Option<[f32; 2]>,
 }
@@ -52,21 +54,43 @@ impl Quarry {
             Quarried { stones: (stones, forms), grain, sown: (own, sown) }
         });
         let sown = crate::sown::Sown::new(world::numbers::own_forms::blooms_of(seed));
-        Quarry { asked: Some(asked), sown, stones: Default::default(), unpainted: Vec::new(), window: None }
+        Quarry { asked: Some(asked), sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts)), unpainted: Vec::new(), dressing: false, window: None }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
         self.asked.is_some()
     }
-    /// Whether some kinds' pictures are still to be painted.
+    /// Whether some kinds' pictures are still to be painted, or some its stones wear.
     pub fn unpainted(&self) -> bool {
-        !self.unpainted.is_empty()
+        self.dressing || !self.unpainted.is_empty()
     }
-    /// Its kinds' pictures painted, `most` of them at a time, once what paints them is there. True: none is left.
-    pub fn paint(&mut self, card: &Card, scene: &mut Scene, most: usize) -> bool {
+    /// The pictures its stones wear painted, then its kinds' own, seen from afar, `most` of them at a time, once what paints them is there. True: none is left.
+    pub fn paint(&mut self, card: &Card, scene: &mut Scene, pool: &Pool, most: usize) -> bool {
+        if let Some(all) = self.stones.to_wear() {
+            scene.looks_asked(&card.device, pool, all);
+            self.dressing = true;
+        }
+        if self.dressing {
+            // (Played on meanwhile, one a beat, as its ground's are.)
+            match scene.looks_painted((&card.device, &card.queue), if most == LAYERS { LAYERS } else { 1 }) {
+                Ok(false) => {}
+                Ok(true) => {
+                    self.stones.worn(&card.queue, scene);
+                    self.dressing = false;
+                }
+                Err(e) => {
+                    eprintln!("the stones' pictures: {e}");
+                    self.dressing = false;
+                }
+            }
+        }
         for _ in 0..most {
             let Some(kind) = self.unpainted.last().copied() else { break };
             let (slot, by, of, ball) = if let Some((of, ball)) = self.stones.painted(kind) {
+                // (Seen from afar in what it wears: its plants', which come first, wait for none of it.)
+                if self.dressing {
+                    break;
+                }
                 (draw::stones::slot(kind, 0, draw::stones::Level::Full), Paints::Stone, of, ball)
             } else {
                 (self.sown.pictured(kind), Paints::Plant, self.sown.painted(kind), self.sown.ball(kind))
@@ -76,7 +100,7 @@ impl Quarry {
             }
             self.unpainted.pop();
         }
-        self.asked.is_none() && self.unpainted.is_empty()
+        self.asked.is_none() && !self.unpainted()
     }
     /// The window's size told to what is seen by its pictures, once and as it changes.
     pub fn windowed(&mut self, card: &Card, scene: &Scene, window: [f32; 2]) {

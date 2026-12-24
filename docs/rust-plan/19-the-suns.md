@@ -60,8 +60,10 @@ light in space, and how it lights the ground; there realism may give way a littl
    site that shows them could be read, and none of the owner's pictures was asked for. **Recommended: a dozen pictures tagged by the owner
    before step 4**, so the show's worlds are drawn with them at hand. Asked for on 2026-12-23 by seven tags in the frame tiles (amber until a picture has them).
 
-Smaller, and not put to the owner yet: whether hot stars that spin fast may be drawn oval with brighter poles (true; it adds one seeded number and moves no world),
-and whether flares may be in from the first step that draws (recommended: yes, they come from the storms the rules already time).
+Smaller, put to the owner on 2026-12-24 and not answered yet: whether hot stars that spin fast may be drawn oval with brighter poles (true; it adds one seeded number and
+moves no world; wanted by step 4), and whether red dwarfs have small flares by the day, the great ones being too rare to meet (recommended: yes; wanted by step 2).
+
+**Settled on 2026-12-24**: nothing of step 2 or after is built before the new light, not even what could be ("Wait for the light").
 
 ## The steps, in short
 

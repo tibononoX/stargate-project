@@ -115,7 +115,7 @@ impl Data {
             pictures.insert(p.name.clone(), view);
         }
         // (What a mean is taken of: a point, till a tree's pictures are made.)
-        for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES).chain(crate::pictured::FAR_NAMES).chain(crate::pictured::SMALL).chain(crate::specks::NAMES).chain([crate::meadow::PICTURES]) {
+        for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES).chain(crate::pictured::FAR_NAMES).chain(crate::pictured::SMALL).chain(crate::specks::NAMES).chain([crate::looks::NAME, crate::meadow::PICTURES]) {
             let t = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(name),
                 size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },

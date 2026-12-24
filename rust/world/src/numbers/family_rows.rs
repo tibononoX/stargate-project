@@ -221,14 +221,6 @@ table! { ROCK_ROWS, rock_numbers, rock_with, Rock;
     range "corners" (corners) "Corners off" "How many of its corners broke off." [0.0, 12.0] 1.0 "";
     one "rough" (rough) "Rough" "How uneven weather leaves it." [0.0, 0.2] 0.005 "";
     one "rounds" (rounds) "Wears round" "How fast it wears round." [0.0, 1.0] 0.05 "";
-    one "flecks" (grain[0]) "Crystals" "How flecked with crystals it is." [0.0, 2.0] 0.05 "";
-    one "pits" (grain[1]) "Pits" "How pitted it is." [0.0, 2.0] 0.05 "";
-    one "patches" (grain[2]) "Patches" "How uneven its broad patches are." [0.0, 2.0] 0.05 "";
-    one "rust" (grain[3]) "Rust" "How much it rusts, where the air has oxygen." [0.0, 1.5] 0.05 "";
-    range "beds apart" (beds[0]) "Lines apart" "How far apart its beds, or the cracks it splits along, are painted, m." [0.01, 1.0] 0.005 "m";
-    range "beds unlike" (beds[1]) "Lines unlike" "How unlike one another those are." [0.0, 0.5] 0.01 "";
-    range "beds dark" (beds[2]) "Lines' dark" "How dark the line between two is." [0.0, 1.0] 0.05 "";
-    one "bands" (bands) "Bands" "How strong its straight bands are." [0.0, 1.0] 0.05 "";
     one "sheen" (sheen) "Sheen" "How much it shines." [0.0, 1.0] 0.05 "";
 }
 

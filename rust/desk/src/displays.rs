@@ -433,6 +433,7 @@ impl Displays {
         if self.called.came(Icon::Under) {
             self.under.called();
         }
+        self.under.kept(f.body.over_floor());
         self.under.step(dt, (f.mode, f.high));
         self.ship.step(dt, &f.parts, f.body);
     }
