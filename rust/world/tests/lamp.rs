@@ -250,8 +250,6 @@ fn a_room_opens_the_eye_under_a_lamp_too() {
 fn a_lamp_by_night_is_seen_by_an_eye_used_to_it() {
     let pool = Pool::for_this_computer();
     let sun = rules::light::SUN_CD;
-    // (As bright on what gives back a quarter of it as the picture is told, a 1 all but white; and its true cd/m².)
-    let seen = |lux: f64, open: f64| 0.25 * lux / sun / std::f64::consts::PI * open;
     for hour in [12.0, 1.0] {
         let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, hour);
         let mut m = Moment::default();
@@ -264,7 +262,10 @@ fn a_lamp_by_night_is_seen_by_an_eye_used_to_it() {
         for _ in 0..400 {
             beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
         }
-        let open = over.light.open()[1];
+        let (open, pale) = (over.light.open()[1], over.light.gives_back());
+        // (As bright on the land round it as the picture is told, a 1 two thirds of white; and its true cd/m².)
+        let seen = |lux: f64, open: f64| pale * lux / sun / std::f64::consts::PI * open;
+        println!("the land gives back {pale:.3}");
         let none = over.light.used_to([0.0; 3]);
         assert!(none.open.to_bits() == open.to_bits() && none.cd == 0.0, "nothing lit: {none:?}, the eye {open}");
         for lux in [10.0, 66.0, 400.0, 2000.0] {

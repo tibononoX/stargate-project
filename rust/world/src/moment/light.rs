@@ -25,9 +25,11 @@ pub const CARRIED: (f64, f64) = (0.25, 2.0);
 /// How much of the way (in its log) the eye is used to a lamp's own light, where that lights the night: the gate's, his flashlight's, the jumper's headlight's. As open as it
 /// is to the dark, it saw the ground 5 m before an open gate eleven times brighter than white (ticket 139; the owner, 2026-12-24); closed for the
 /// lamp, all else went black (the owner, 2026-12-22, `CARRIED`). So each is seen by an eye used to it, as one's sight settles by where one looks.
-pub const USED: f64 = 0.8;
+pub const USED: f64 = 0.7;
 /// What a lit thing gives back of a lamp's light, on the whole: for how bright it is.
 const GIVES: f64 = 0.2;
+/// What the eye takes the land for where a lamp's light opens it (`Sky::opened_by_lamp`), and the least the land round it is taken to give back.
+const METERED: (f64, f64) = (0.25, 0.03);
 
 /// How a lamp's light is told: by how much, as `Light::open`'s second; how many cd/m² more a thing lit by a 1 of it is than its picture says.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -169,11 +171,17 @@ impl Light {
     pub fn open(&self) -> [f64; 2] {
         [self.opened.adapt, self.sky.exposure * self.opened.adapt]
     }
+    /// What the land round the eye gives back, on the whole.
+    pub fn gives_back(&self) -> f64 {
+        lum(self.around)
+    }
     /// How a lamp's light is told, `light` what it throws where it shines, a share of the Sun's by colour: for an eye used to it most of the way
-    /// (`USED`), where the eye is more open than that; else, by day, as all light is.
+    /// (`USED`), where the eye is more open than that; else, by day, as all light is. It is used to it on the land round it, as pale as that is: by one
+    /// strength for all, a jungle's floor was lost in the beam or snow was white in it.
     pub fn used_to(&self, light: V3) -> Used {
         let open = self.open()[1];
-        let its = self.sky.exposure * self.sky.opened_by_lamp(light, 0.0);
+        let pale = self.gives_back().max(METERED.1) / METERED.0;
+        let its = self.sky.exposure * self.sky.opened_by_lamp(light.map(|c| c * pale), 0.0);
         if its >= open {
             return Used { open, cd: 0.0 };
         }
@@ -191,7 +199,7 @@ impl Light {
         self.look_round(here);
         if let Some(t) = &back.light {
             let lamps = self.lamp.map_or([0.0; 3], |l| l.round(self.sky.star));
-            let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
+            let round = Round { reflects: self.gives_back(), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
             let mut want = self.sky.wanted(&self.hour, e, t, back.read, &round);
             // (The lamps one carries close it a little: some of the way, `CARRIED`, never to less than a share of how open it is without them.)
             if self.carried != [0.0; 3] {
