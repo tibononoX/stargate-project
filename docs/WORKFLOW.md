@@ -80,7 +80,7 @@ A message sent to a session is read only when its turn ends, which can be hours.
   rule. Where both changed the same thing, read the other's commit, and leave its session a note if it does not say enough.
 - Never in the middle of a step, and never a `rebase`: others know your commits by their hash. So the merging session has only what came in since to settle.
 
-## 4. One kind of build
+## 4. One kind of build, and a folder kept clear
 
 `--profile live` for the game, the editor and their tests: built again by parts, as fast as release. The debug build only to look for a fault it alone shows; no `--release`.
 Each kind is a whole copy of some 330 libraries, 6 to 20 GB. Never two checkouts on one target folder. The launcher's Caches window (F2) lists and deletes the old ones.
@@ -90,6 +90,13 @@ under it, with nothing to do. What it keeps is in `stargate-build/sccache`, 15 G
 stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools/sccache`, must stay. Both are this computer's own, not in the repository. Our own crates are
 built by parts as before, never from it. A build that behaves oddly: once with `RUSTC_WRAPPER=` (empty) before the command, which leaves it out; if that mends it, a note to
 `merging`.
+
+**Clear up after yourself** (the owner, 2026-12-24: "Add a rule for sessions to cleanup their work folders whenever they don't need stuff anymore"; that day `stargate-build` held 161 GB). As soon as nothing
+waits for it any more, and at the latest once a piece is merged, delete what you made: in your folder under `stargate-build`, in your scratchpad (on C:), and any throwaway worktree or copy.
+
+- **It goes**: copies of the game kept for a before and after, builds of another kind or for a try, worlds, pictures and recordings made for a check, downloads once measured.
+- **It stays**: the one build you work with; what the owner has still to look at, listen to or try; what a doc, a test or another session's note names.
+- **Only your own**, looked at first, by its full path, no wildcard, nothing running from it. What seems left behind by another: a note to its session, or to `stargate-game` if it is gone.
 
 ## 5. One open copy, driven
 
@@ -126,7 +133,7 @@ Two or three that build. More only for what builds nothing: research, plans, wri
   Once their work in hand is done the editor, the overview and the two docs' sessions rest, and begin nothing new until the owner asks, or a note about what is theirs. It is the work that stays, not the conversation: one grown too long writes its hand-over, and a fresh one
   takes its place and its short name. All others last as long as their goal.
 - **Its end** (the same day: "when a sub-session's work is completed and checked, have it deleted to save space and declutter"): once its work is merged and checked, the merging
-  session tells Stargate Galaxy, which has it deleted, its folder and its branch with it. It cannot be undone, so the merging session first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does
+  session tells Stargate Galaxy, which has it deleted, its folder, its branch and its folder under `stargate-build` with it. It cannot be undone, so the merging session first looks: nothing uncommitted, nothing unmerged, no file worth keeping that git does
   not follow, nothing waiting for the owner's word, and what others need is in the docs. The app shows the owner a card with their names, and deletes on their yes. One that is on
   hold, or whose work the owner has still to try, stays.
 
