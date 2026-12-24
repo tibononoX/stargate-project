@@ -31,13 +31,13 @@ impl Random {
 
 /// A light's colour as a screen has it, its strongest full.
 pub fn on_screen(light: V3) -> C3 {
-    let top = light.into_iter().fold(1e-9, f64::max);
+    let top = light.into_iter().fold(f64::MIN_POSITIVE, f64::max);
     light.map(|v| written(v / top))
 }
 /// The coolest and the hottest star painted, K, and how many are worked out from one to the other.
 const HEATS: (f64, f64, usize) = (2500.0, 20_000.0, 64);
-/// The colour of a star painted by its heat alone, the galaxy's and those far behind a system: its light's, as every star of the map has it
-/// (`star_light::glow_color`), read from a table: there are 57,000 of them.
+/// The colour of a star painted by its heat alone, the galaxy's and those far behind a system: a black body's, as the map's giants have it
+/// (`star_light::glow_color`: what is seen of a galaxy is mostly them), read from a table: there are 57,000 of them.
 pub fn heat_colour(kelvin: f64) -> C3 {
     static TOLD: LazyLock<Vec<C3>> = LazyLock::new(|| (0..=HEATS.2).map(|i| on_screen(glow_color(HEATS.0 * (HEATS.1 / HEATS.0).powf(i as f64 / HEATS.2 as f64)))).collect());
     let at = ((kelvin / HEATS.0).ln() / (HEATS.1 / HEATS.0).ln()).clamp(0.0, 1.0) * HEATS.2 as f64;
@@ -105,12 +105,14 @@ pub fn lens(seen: &Seen) -> Told {
     ]
 }
 
-/// Space behind the map, nearly black, a little blue; `sky`, how much of the band of far light and the far stars show (0: none, as the galaxy's).
+/// Space behind the map, nearly black, a little blue; `sky`, how much of the band of far light and the far stars show (0: none, as the galaxy's, whose
+/// space is black: what light lies between its arms would be blue on it).
 pub fn space(seen: &Seen, seed: u32, sky: f64, stars: Option<&Arc<Vec<f32>>>, scale: f32) -> Vec<Draw> {
-    let band = band_of(seed);
+    // (No band there, the program takes from everywhere the blue it would add in it: a band of no way is all round.)
+    let (band, show) = if sky > 0.0 { (band_of(seed), sky) } else { ([0.0; 3], -1.0) };
     let mut told = lens(seen);
     told.push(("u_band", Value::F(band.map(|c| c as f32).to_vec())));
-    told.push(("u_show", Value::F(vec![sky as f32])));
+    told.push(("u_show", Value::F(vec![show as f32])));
     let mut out = vec![Draw::Quad { program: Program::Space, meets: Meets::Over, told }];
     if let (Some(stars), true) = (stars, sky > 0.0) {
         let mut told = lens(seen);
@@ -310,7 +312,7 @@ pub fn star_cloud() -> Vec<f32> {
             let rose = random.next() < 0.3;
             let z = height(&mut random, 130.0);
             let wide = 130.0 + 420.0 * random.next().powi(2);
-            let colour = cluster_colour(if rose { 0.45 + 0.45 * random.next() } else { 0.0 });
+            let colour = cluster_colour(if rose { 0.72 + 0.24 * random.next() } else { 0.0 });
             ([r * a.cos(), r * a.sin(), z], wide, colour)
         })
         .collect();

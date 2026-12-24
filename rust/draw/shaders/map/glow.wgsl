@@ -1,5 +1,5 @@
-// The galaxy's glow, drawn once. Its shape is today's (glGalaxy.ts FS_PICTURE); its colours are its stars' own light, worked out as every star's of the
-// map is (ui/src/map/painted.rs holds the two below to it): from outside it is white, a little warm, its arms bluer, its dust brown.
+// The galaxy's glow, drawn once. Its shape is today's (glGalaxy.ts FS_PICTURE); its colours are its stars' own light, worked out as the map's
+// giants' are (ui/src/map/painted.rs holds the two below to it): from outside it is white, a little warm, its arms bluer, its dust brown.
 /// The light of old stars, 4300 K: its middle, its bar, what lies between its arms near them.
 const OLD = vec3f(1.0, 0.908, 0.770);
 /// Of an arm's young ones among them, 7000 K.
@@ -68,8 +68,9 @@ fn main_() {
   let heart: f32 = exp(-r / 2100.0);
   var c: vec3f = light * through * mix(OLD * 0.74, YOUNG * 0.6, smoothstep(3000.0, 15000.0, r) * (0.45 + 0.55 * ridge));
   c += OLD * (0.258 * bar + 0.38 * heart);
-  // (Bright parts held back, so the heart stays warm and never burns out.)
-  o = vec4f(sqrt(1.0 - exp(-1.15 * c)), 1.0);
+  // (Bright parts held back by their strongest colour, the others with it: the heart keeps its own and never burns out.)
+  let top: f32 = max(max(c.x, max(c.y, c.z)), 1e-6);
+  o = vec4f(sqrt(c * ((1.0 - exp(-1.15 * top)) / top)), 1.0);
 }
 
 @fragment

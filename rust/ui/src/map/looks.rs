@@ -9,7 +9,7 @@ use rules::environment::Biome;
 use rules::face::{HoleDisc, SPOTS_MOST, color_of, face_of};
 use rules::giant::{GiantKind, giant_colors, ring_colors};
 use rules::light::star_light::{SUN_SURFACE, eye_share, glow_color, surface};
-use rules::light::written;
+use rules::light::{V3, written};
 use rules::moons::MoonSurface;
 use rules::sky::BodyAir;
 use rules::stars::{Star, StellarKind};
@@ -68,12 +68,17 @@ const BETWEEN: (f64, f64, f64) = (1.4, 0.4, 0.2);
 pub fn light_of(star: &Star) -> C3 {
     on_screen(color_of(star))
 }
-/// The colour of all a system's stars' light together, as it is seen from too far to tell them apart: each by how bright it is to an eye.
+/// The colour of all a system's stars' light together, as it is seen from too far to tell them apart: each by how bright it is to an eye; where none
+/// gives any, its first one's.
 pub fn light_of_all(stars: &[Star]) -> C3 {
-    on_screen(stars.iter().fold([1e-12; 3], |all, s| {
+    let all = stars.iter().fold([0.0; 3], |all: V3, s| {
         let (c, k) = (color_of(s), s.luminosity * eye_share(s.temperature));
         [all[0] + c[0] * k, all[1] + c[1] * k, all[2] + c[2] * k]
-    }))
+    });
+    match stars.first() {
+        Some(first) if all.iter().all(|v| *v <= 0.0) => light_of(first),
+        _ => on_screen(all),
+    }
 }
 fn ember(surface: f64) -> f64 {
     (1.0 + DIMS.0 * (surface * SUN_SURFACE / DAZZLES).max(1e-30).log10()).clamp(DIMS.1, 1.0)
