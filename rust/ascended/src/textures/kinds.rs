@@ -91,7 +91,9 @@ mod tests {
     /// and its rock; the covers their colours are of are there; the sizes named are the game's; its stones are in the paint's order.
     #[test]
     fn they_are_the_games() {
-        assert_eq!(2 * (ICE + 9), world::moment::LAYERS);
+        assert_eq!(2 * (ICE + 9) + 2, world::moment::LAYERS);
+        let cracked = std::fs::read_to_string("../draw/shaders/ground/cracked.wgsl").unwrap_or_default();
+        assert!(cracked.contains(&format!("const CRACKED_: i32 = {};", world::moment::LAYERS / 2 - 1)), "the cracks are the last");
         assert!(STONES.iter().enumerate().all(|(i, s)| s.1 as usize == i), "the ground is painted by its stone's place among them");
         assert!(KINDS.iter().enumerate().all(|(k, kind)| kind.paints == if k == ICE { 5 } else { k }));
         assert!(KINDS.iter().all(|k| (0..32).contains(&k.cover)));

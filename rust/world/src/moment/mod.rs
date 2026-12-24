@@ -59,8 +59,8 @@ pub struct Back {
     /// How much of the sun's disc all that stands leaves seen, 0 to 1, once read (draw/src/sunseen.rs).
     pub sun_seen: Option<f64>,
 }
-/// Fourteen materials of the ground, two ways each.
-pub const LAYERS: usize = 40;
+/// The ground's looks (draw/shaders/ground/looks.wgsl `LOOKS_`), two ways each; then the two that clear ice's cracks are read from (cracked.wgsl).
+pub const LAYERS: usize = 42;
 /// All a frame is given. `sky`: the sky's own pass's, which on foot is not the land's.
 pub struct Moment {
     pub frame: Box<Frame>,
