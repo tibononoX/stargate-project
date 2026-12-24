@@ -38,7 +38,7 @@ fn trip(there: V3, radius: f64, mass: f64, throttle: f64) -> (Vec<(f64, Option<f
         nearest = nearest.min(length(off));
         if k % 60 == 0 {
             let rules = Rules::of(&EARTH, &bodies, throttle, &FLIGHT);
-            let route = Route::of(at, &to, &rules);
+            let route = Route::told(at, &to, &rules);
             let speed = f.goes(EARTH.spin).map_or(length(f.ship.v), length);
             let v = f.goes(EARTH.spin).unwrap_or_else(|| {
                 let frame = chart.frame_at(chart.way_to([f.ship.at[0], f.ship.at[2]]));
@@ -71,7 +71,7 @@ fn trip(there: V3, radius: f64, mass: f64, throttle: f64) -> (Vec<(f64, Option<f
         let left = length(off) - to.from_middle;
         if left <= LEVELS {
             let rules = Rules::of(&EARTH, &bodies, throttle, &FLIGHT);
-            return (told, t + time_left(&Route::of(at, &to, &rules), f.goes(EARTH.spin).unwrap(), &rules).unwrap(), nearest);
+            return (told, t + time_left(&Route::told(at, &to, &rules), f.goes(EARTH.spin).unwrap(), &rules).unwrap(), nearest);
         }
         let throttle = f.space.map_or(throttle, |m| throttle.min(left / NEARS_OUT / m.0));
         let ask = sim::ship::Ask { throttle, ..steered(&f, &chart, unit(off), false) };

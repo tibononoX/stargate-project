@@ -43,7 +43,8 @@ tells of something wrong first; held 0.2 s, the ring (`ring.rs`): pushed towards
 most. A binding of its own for each too, unset till the player sets it.
 
 **In light** (`small.rs`, drawn by [the HUD](the-jumpers-hud.md)'s `draw::solids`): the jumper, the gate, a piece of land, a world, drawn by the card into a picture of their own (4 samples, a depth), in three corners of it
-(`Room`), then laid as a mark; formed by a line of light in 0.45 s, the words not waiting for it. The jumper is the game's own, cut down and its edges found (`lit.rs`).
+(`Room`), then laid as a mark; formed by a line of light in 0.45 s, the words not waiting for it. The jumper is the game's own, cut down and its edges found (`forms/src/jumper/lit.rs`); the gate is made
+from our own gate's measures, what is too small to be read there left out (`forms/src/gate/lit.rs`): its frame, its symbol ring with its 39 places, turned as the gate's own is now, its chevrons, each its V, its shoulders and its lamp, lit as it locks.
 
 **Where to go** (`go.rs`): the Stargate, one's own marks, the 24 nearest of the land's places, the 32 nearest of the sky's bodies; eight rows shown, faded where there is more; the icons over it
 keep a part of them. No more than three of a kind of place where all is listed (`EACH`), and none whose top is under the sea. The row in hand is large, its fact and its time there, and seen in small: the gate with its chevrons, a world, the land itself there (`heights.rs`, 96 by 96 heights). Picked,

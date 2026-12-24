@@ -17,8 +17,10 @@ const OVER: f64 = 2.4;
 const SLIDES: f64 = 0.5;
 const BEFORE: [f64; 3] = [0.0, 5.0, 7.0];
 /// At so many places of its way out from the jumper the land is looked at, and passed so high, m.
-const PLACES: u32 = 4;
+const PLACES: usize = 4;
 const OVER_LAND: f64 = 1.0;
+/// It rises over the land between in some so long, s, and comes back down in the second.
+const OVERS: [f64; 2] = [0.12, 0.6];
 /// Held nearer than such a share of its way out by what stands behind, it rises so far over the jumper's roof, m, whole at the second: or that would hide
 /// all that is ahead.
 const HELD: [f64; 2] = [0.8, 0.45];
@@ -50,6 +52,7 @@ pub struct Chased {
     trail: Option<Trail>,
     chase: Option<Follow>,
     outside: Outside,
+    over: Over,
     /// What stands near its way out.
     pub keeps: Keeps,
     /// How much wider each half of the view is now, radians.
@@ -62,7 +65,7 @@ pub struct Chased {
 }
 impl Default for Chased {
     fn default() -> Chased {
-        Chased { orbit: [0.0, ORBIT_PITCH], idle: 9.0, trail: None, chase: None, outside: Outside::default(), keeps: Keeps::default(), wider: 0.0, out: 0.0, back: false, motion: 1.0 }
+        Chased { orbit: [0.0, ORBIT_PITCH], idle: 9.0, trail: None, chase: None, outside: Outside::default(), over: Over::default(), keeps: Keeps::default(), wider: 0.0, out: 0.0, back: false, motion: 1.0 }
     }
 }
 impl Chased {
@@ -106,7 +109,7 @@ impl Chased {
         let over = out_of(&m, [0.0, OVER, 0.0]);
         let middle = [0, 1, 2].map(|k| foot[k] + over[k]);
         let out = [0, 1, 2].map(|k| middle[k] - place[2][k] * far + up[k] * high + pushed[k]);
-        let lift = if p.high.is_some_and(|h| h < LOW + far) { lifted(middle, out, &ground) } else { 0.0 };
+        let lift = self.over.beat(p.high.is_some_and(|h| h < LOW + far).then_some((middle, out)), &ground, dt);
         let mut at = self.keeps.kept(middle, [out[0], out[1] + lift, out[2]], goes, dt);
         // (Kept near it by what stands behind, over its roof.)
         let from_it = |p: V3| length([0, 1, 2].map(|k| p[k] - middle[k]));
@@ -114,7 +117,9 @@ impl Chased {
         let near = ((HELD[0] - share) / (HELD[0] - HELD[1])).clamp(0.0, 1.0);
         let rises = OVER_ROOF * near;
         at = [0, 1, 2].map(|k| at[k] + up[k] * rises);
-        at[1] = at[1].max(ground(at[0], at[2]) + OVER_LAND);
+        if p.high.is_some() {
+            at[1] = at[1].max(ground(at[0], at[2]) + OVER_LAND);
+        }
         let [yaw, pitch, roll] = eye_turn(nose, port.map(|v| -v));
         // (Over a hill, or over its roof, looking down on it as much more.)
         let pitch = pitch + lift.atan2((out[0] - middle[0]).hypot(out[2] - middle[2]).max(1.0)) + rises.atan2(from_it(at));
@@ -137,14 +142,34 @@ impl Chased {
         At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }
     }
 }
-/// How much higher the eye is to be so that its way out from the jumper passes over the land between, m.
-fn lifted(from: V3, to: V3, ground: impl Fn(f64, f64) -> f64) -> f64 {
-    let over = |k: u32| {
-        let s = f64::from(k) / f64::from(PLACES);
-        let [x, y, z] = [0, 1, 2].map(|i| from[i] + (to[i] - from[i]) * s);
-        (ground(x, z) + OVER_LAND - y) / s
-    };
-    (1..=PLACES).map(over).fold(0.0, f64::max).min(sim::outside::WHEEL[0])
+/// How much higher the eye is so that its way out from the jumper passes over the land between, m: what each of its places asked for as it was last looked
+/// at, one a beat in its turn (a height of the land is most of what this camera costs); whose turn it is; where it has come to, sooner up than down.
+#[derive(Default)]
+struct Over {
+    asks: [f64; PLACES],
+    turn: usize,
+    now: f64,
+}
+impl Over {
+    /// `dt` s on, along its way out; none: it is too high for any land to be between.
+    fn beat(&mut self, way: Option<(V3, V3)>, ground: impl Fn(f64, f64) -> f64, dt: f64) -> f64 {
+        if let Some((from, to)) = way {
+            self.asks[self.turn] = lifted(from, to, self.turn, ground);
+            self.turn = (self.turn + 1) % PLACES;
+        } else {
+            self.asks = [0.0; PLACES];
+        }
+        let to = self.asks.iter().copied().fold(0.0, f64::max).min(sim::outside::WHEEL[0]);
+        let time = if to > self.now { OVERS[0] } else { OVERS[1] };
+        self.now += (to - self.now) * (1.0 - (-dt / time).exp());
+        self.now
+    }
+}
+/// How much higher its way's end is to be to pass over the land at one of its places, m.
+fn lifted(from: V3, to: V3, place: usize, ground: impl Fn(f64, f64) -> f64) -> f64 {
+    let s = (place + 1) as f64 / PLACES as f64;
+    let [x, y, z] = [0, 1, 2].map(|i| from[i] + (to[i] - from[i]) * s);
+    (ground(x, z) + OVER_LAND - y) / s
 }
 impl crate::flown::Flown {
     /// The wheel, seen from outside: so many notches nearer. Whether it is.
@@ -163,15 +188,33 @@ impl crate::flown::Flown {
 
 #[cfg(test)]
 mod tests {
-    use super::lifted;
+    use super::{Over, PLACES, V3};
 
     /// Over flat land its way out is as it was; with a hill between or under it, it goes over that.
     #[test]
     fn it_goes_over_the_land_between() {
-        let (from, to) = ([0.0, 5.0, 0.0], [0.0, 6.0, -20.0]);
-        assert_eq!(lifted(from, to, |_, _| 0.0), 0.0);
-        assert!((lifted(from, to, |_, z| if z < -9.0 && z > -11.0 { 6.0 } else { 0.0 }) - 3.0).abs() < 1e-9);
-        assert!((lifted(from, to, |_, z| if z < -19.0 { 8.0 } else { 0.0 }) - 3.0).abs() < 1e-9);
-        assert_eq!(lifted(from, to, |_, _| f64::NEG_INFINITY), 0.0, "its height not known there");
+        const DT: f64 = 1.0 / 120.0;
+        let way: (V3, V3) = ([0.0, 5.0, 0.0], [0.0, 6.0, -20.0]);
+        let lifted = |ground: &dyn Fn(f64, f64) -> f64| {
+            let mut o = Over::default();
+            let looks = std::cell::Cell::new(0);
+            let looked = |x: f64, z: f64| {
+                looks.set(looks.get() + 1);
+                ground(x, z)
+            };
+            let all: Vec<f64> = (0..240).map(|_| o.beat(Some(way), looked, DT)).collect();
+            assert!(looks.get() == 240 && all.windows(2).all(|w| w[1] >= w[0] && w[1] - w[0] < 0.4), "one look a beat; up with no jump");
+            assert!((all[239] - all[60]).abs() < 0.1, "there within half a second");
+            for _ in 0..600 {
+                o.beat(None, looked, DT);
+            }
+            assert!(o.now < 0.01, "back down, high over any land");
+            all[239]
+        };
+        assert_eq!(lifted(&|_, _| 0.0), 0.0);
+        assert!((lifted(&|_, z| if z < -9.0 && z > -11.0 { 6.0 } else { 0.0 }) - 3.0).abs() < 1e-3);
+        assert!((lifted(&|_, z| if z < -19.0 { 8.0 } else { 0.0 }) - 3.0).abs() < 1e-3);
+        assert_eq!(lifted(&|_, _| f64::NEG_INFINITY), 0.0, "its height not known there");
+        assert_eq!(PLACES, 4);
     }
 }

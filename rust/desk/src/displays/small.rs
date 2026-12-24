@@ -432,11 +432,11 @@ impl Small {
                 let fresh = if since >= 0.0 { (-since * 3.0).exp() } else { 0.0 };
                 // (Its colour, how much of the lamp's light falls on it, how strong its lines are.)
                 let (colour, body, line) = match part {
-                    FRAME => (times(light(CYAN), 0.55), 0.55, 0.55),
-                    RING => (times(light(CYAN), 0.36), 0.45, 0.42),
+                    FRAME => (times(light(CYAN), 0.72), 0.75, 0.6),
+                    RING => (times(light(CYAN), 0.5), 0.6, 0.42),
                     _ if since >= 0.0 => ([1.25 + fresh, 0.42 + 0.7 * fresh, 0.08 + 0.6 * fresh], 1.5, 0.9),
-                    _ if part >= LAMPS => ([0.30, 0.62, 0.74], 1.0, 0.7),
-                    _ => (times(light(CYAN), 0.75), 0.7, 0.6),
+                    _ if part >= LAMPS => ([0.34, 0.70, 0.82], 1.0, 0.7),
+                    _ => (times(light(CYAN), 0.8), 0.8, 0.65),
                 };
                 self.parts.push(Part { at: f32s(at), colour: four(colour, 1.0), light: [body, 1.0, 0.78, if lines { line } else { 0.0 }] });
             }

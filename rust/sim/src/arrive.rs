@@ -53,6 +53,9 @@ const STOPS: [f64; 2] = [1_800.0, 14.5];
 fn minus(a: V3, b: V3) -> V3 {
     add(a, b, -1.0)
 }
+fn times(a: V3, k: f64) -> V3 {
+    a.map(|c| c * k)
+}
 fn unit(a: V3) -> V3 {
     let n = length(a);
     if n > 0.0 { a.map(|c| c / n) } else { [0.0, 1.0, 0.0] }
@@ -113,8 +116,15 @@ pub struct Route {
     pub long: f64,
 }
 impl Route {
-    /// From a place to another, by what the trip is gone down by.
+    /// From a place to another, by what the trip is gone down by: the way it is flown by.
     pub fn of(from: V3, to: &To, rules: &Rules) -> Route {
+        Route::by(from, to, rules, 0.0)
+    }
+    /// The way it goes as it flies that one, for how long it takes: too fast to turn down where that does, it goes straight on for so long, and comes down steeper.
+    pub fn told(from: V3, to: &To, rules: &Rules) -> Route {
+        Route::by(from, to, rules, LAGS)
+    }
+    fn by(from: V3, to: &To, rules: &Rules, lags: f64) -> Route {
         let mut r = Route { pieces: [Piece::Straight(from, from); PIECES], count: 0, end: from, ground: to.ground, long: 0.0 };
         let home = rules.met().find(|(b, _)| b.key == to.on);
         let middle = home.map_or([0.0; 3], |(b, _)| b.at);
@@ -130,7 +140,10 @@ impl Route {
             if radius + high > is + 1.0 {
                 r.climb(middle, unit(here), (up, apart), [is, radius + high]);
             }
-            r.round(r.end, back(LAST + (high - LOW).max(0.0), high), rules, low);
+            let down = back(LAST + (high - LOW).max(0.0), high);
+            // (As fast as it may go there, level.)
+            let on = if lags > 0.0 { lags * rules.may(down, unit(minus(up, times(unit(down), dot(up, unit(down)))))).most } else { 0.0 };
+            r.round(r.end, back(LAST + (high - LOW - on).max(0.0), high), rules, low);
             if high > LOW && apart * radius > LAST {
                 r.put(back(LAST, LOW));
             }
@@ -310,7 +323,7 @@ const LOOKS: usize = 96;
 const STEPS: usize = 4;
 /// A look farther than where it must be far slower is halved so many times at the most.
 const HALVES: usize = 6;
-/// Out of the air, it turns after its way does by some so long, s.
+/// It turns down after its way does by some so long, s.
 const LAGS: f64 = 1.2;
 /// Longer than this, s, it is not said: none.
 const LONGEST: f64 = 6.0 * 3600.0;
@@ -319,7 +332,7 @@ const LONGEST: f64 = 6.0 * 3600.0;
 fn stops(speed: f64) -> f64 {
     STOPS[1] * (speed / STOPS[0]).min(1.0).sqrt()
 }
-/// How long the way still is, to a stop, s, at the throttle there is, from how one goes (m/s): none where one would not come there.
+/// How long the way still is (`Route::told`), to a stop, s, at the throttle there is, from how one goes (m/s): none where one would not come there.
 pub fn time_left(route: &Route, goes: V3, rules: &Rules) -> Option<f64> {
     // (Beside a place of the ground it is there; over a body, the last of it is its stop.)
     let long = route.long - if route.ground { BESIDE } else { LEVELS };
@@ -329,14 +342,8 @@ pub fn time_left(route: &Route, goes: V3, rules: &Rules) -> Option<f64> {
     // (Its speed the way it is to go in a second: a last little climb before it is not where it goes.)
     let ahead = route.at(length(goes)).1;
     let (mut gone, mut v, mut time) = (0.0, dot(goes, ahead).max(1.0), 0.0);
-    let first = if length(goes) > 1.0 { unit(goes) } else { ahead };
-    let see = |gone: f64, v: f64| {
-        // (Out of the air it goes too fast to turn where its way does: straight on from where it was as long ago as it takes to turn.)
-        let on = (v * LAGS).min(gone);
-        let (was, went) = route.at(gone - on);
-        let went = if on < gone || on <= 0.0 { went } else { first };
-        let high = length(was) - rules.sea >= rules.home.top;
-        let (at, ahead) = if high { (add(was, went, on), went) } else { route.at(gone) };
+    let see = |gone: f64| {
+        let (at, ahead) = route.at(gone);
         let may = rules.may(at, ahead);
         let left = route.long - gone;
         // (Out of the air, nothing slows it for a place of the ground yet.)
@@ -349,7 +356,7 @@ pub fn time_left(route: &Route, goes: V3, rules: &Rules) -> Option<f64> {
         };
         May { most: may.most.min(slows), ..may }
     };
-    let mut here = see(0.0, v);
+    let mut here = see(0.0);
     for k in 0..LOOKS {
         let left = long - gone;
         if left <= 0.0 || time > LONGEST {
@@ -357,14 +364,14 @@ pub fn time_left(route: &Route, goes: V3, rules: &Rules) -> Option<f64> {
         }
         // (A share of what is left, and no farther than some seconds at what may be gone: what holds it back is as far as that.)
         let mut far = if k + 1 == LOOKS { left } else { (0.4 * left).min(4.0 * here.most.max(v)).max(0.6 * here.most).max(1.0).min(left) };
-        let mut there = see(gone + far, v);
+        let mut there = see(gone + far);
         // (Far slower there, as down into the air: looked at nearer by halves, or all the slow way down would be reckoned gone as fast as here.)
         for _ in 0..HALVES {
             if there.most > 0.3 * here.most || k + 1 == LOOKS {
                 break;
             }
             far *= 0.5;
-            there = see(gone + far, v);
+            there = see(gone + far);
         }
         let ds = far / STEPS as f64;
         for i in 0..STEPS {

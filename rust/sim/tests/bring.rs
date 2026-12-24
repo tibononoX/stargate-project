@@ -28,11 +28,14 @@ struct Came {
     told: Vec<(f64, f64)>,
 }
 impl Came {
-    /// How far off the time told was at the most, of what was left, past four seconds: from a tenth of the way on.
+    /// How far off the time told was at the most, of what was left, past four seconds: from a tenth of the way on, till it says it is there; it is then
+    /// so soon still and level.
     fn off(&self) -> f64 {
+        let there = self.told.iter().position(|(_, l)| *l <= 0.0).unwrap_or(self.told.len());
+        assert!(there == self.told.len() || self.took - self.told[there].0 < 6.0, "there, and still not");
         let of = |(t, l): &(f64, f64)| ((l - (self.took - t)).abs() - 4.0) / (self.took - t).max(1.0);
-        let off = self.told.iter().filter(|(t, _)| *t > 0.1 * self.took).map(of).fold(0.0, f64::max);
-        let worst = self.told.iter().filter(|(t, _)| *t > 0.1 * self.took).max_by(|a, b| of(a).total_cmp(&of(b))).unwrap();
+        let off = self.told[..there].iter().filter(|(t, _)| *t > 0.1 * self.took).map(of).fold(0.0, f64::max);
+        let worst = self.told[..there].iter().filter(|(t, _)| *t > 0.1 * self.took).max_by(|a, b| of(a).total_cmp(&of(b))).unwrap();
         println!("the time told, off by {:.0} % at the most past four seconds: at {:.0} s, told {:.1}, true {:.1}", 100.0 * off, worst.0, worst.1, self.took - worst.0);
         off
     }
@@ -65,7 +68,7 @@ fn brought(from: V3, to: &To, bodies: &[space::Body], set: f64, ground: &dyn Fn(
         let rules = Rules::of(&EARTH, bodies, set, &FLIGHT);
         let (gives, stands) = hand.beat(&Sees { flying: &f, at, v, frame, high, ground: &under, rules: &rules, to }, dt);
         if k % 60 == 0 {
-            let route = Route::of(at, to, &rules);
+            let route = Route::told(at, to, &rules);
             told.push((k as f64 * dt, time_left(&route, v, &rules).unwrap()));
         }
         if k % 600 == 0 {

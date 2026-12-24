@@ -149,12 +149,14 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
 /// key, and back by it; then from one's eyes again, the windshield's.
 fn outside(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Asked) {
     let goes = |f: &mut Flown, does: u8| {
+        let from = std::time::Instant::now();
         for k in 0..360 {
             let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1];
             f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, (-4.0 * nose).clamp(-1.0, 1.0), 0.0], does: if k == 0 { does } else { 0 }, throttle: 0.5, ..*sat });
         }
+        from.elapsed() / 360
     };
-    goes(f, sim::beat::VIEW);
+    let a_beat = goes(f, sim::beat::VIEW);
     let laid = pictured(card, pool, (f, s), "outside");
     println!("from outside: {laid} marks, laid in {:?}", f.hud_took());
     assert!(laid > 60, "from outside, its HUD: {laid} marks");
@@ -169,7 +171,7 @@ fn outside(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Ask
         f.hud_act(Act::Outside);
         assert_eq!(pictured(card, pool, (f, s), "outside-off") > 60, on, "by its key");
     }
-    goes(f, sim::beat::VIEW);
+    println!("a beat from outside {a_beat:?}, from its seat {:?}", goes(f, sim::beat::VIEW));
     assert!(!f.outside_wheel(0.0), "from one's eyes again");
 }
 

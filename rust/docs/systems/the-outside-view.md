@@ -28,8 +28,8 @@ In: the jumper flown (`Piloting`: its body, its way, its mode, its height, what 
 **How far, how wide** (`Outside`): the wheel sets 12 to 90 m, 1.15 times a notch, 22 at first, kept as the game starts itself again. Hovering, 0.7 of that, eased over 1.5 s. Its speed widens the view twice as much as from the seat (`felt`, up to 10° in all), and the eye nears by as much as
 keeps the jumper as wide on the window.
 
-**Where it looks** (`Trail`): after the jumper, on a spring damped just enough, 0.45 s behind as that turns steadily, its bank by the same spring as the rest: it starts from still with no jerk and never goes past. The place it looks from is two thirds as far behind as the view, so that the
-jumper slides to the inside of its turns, 7 to 10 % of the window's width at the fastest it turns; the jumper sits a third of the way from the window's middle to its foot. It is kept as how far it is turned from the jumper, so that nothing is put right as the chart under both moves on. As the
+**Where it looks** (`Trail`): after the jumper, on a spring damped just enough, 0.45 s behind as that turns steadily, its bank by the same spring as the rest: it starts from still with no jerk and never goes past. The place it looks from is two thirds as far behind as the view, a fifth as it yaws, so that the
+jumper slides to the inside of its turns, 7 to 10 % of the window's width at the fastest it pulls or banks, some 20 % at the fastest it yaws; the jumper sits a third of the way from the window's middle to its foot. It is kept as how far it is turned from the jumper, so that nothing is put right as the chart under both moves on. As the
 jumper speeds up, it is pushed back a little (`views::followed`, its push alone; a third of it sideways and up, or the jumper would slide too far as it turns). Coming down, it looks down 0.4 of how steeply, up to 10° more. Hovering under 15 m and hardly moving over the ground, it rises and looks down by up to 26° at 3 m, the jumper then in the window's middle, so that its
 feet and the ground under them are seen. Turned round it by hand (free view), it stays there a second, then comes back behind by itself, going ahead.
 
@@ -45,7 +45,7 @@ Another thing to go round is another `Solid`, or another line of `hud_stands::ar
 
 ## What must hold
 
-- It turns after the jumper by as much whichever way that turns, starts softly, never goes past it, the jumper as far to the inside as in the owner's video, rigid at no comfort asked for: `it_turns_after_the_jumper`; so too as that turns all ways at once:
+- It turns after the jumper by as much whichever way that turns, starts softly, never goes past it, the jumper as far to the inside as in the owner's video, over twice as far in a yaw, rigid at no comfort asked for: `it_turns_after_the_jumper`; so too as that turns all ways at once:
   `it_turns_after_it_all_ways_at_once`.
 - The jumper is as wide on the window, and as low, however wide its speed makes the view: `the_jumper_keeps_its_size`; its feet are looked at as it lands, not as it goes on low: `it_looks_down_as_it_lands`.
 - It stops a ball short of a trunk, a crown, a rock: `it_stops_before_what_stands_behind`; goes through the gate's ring, not its side: `it_follows_through_the_ring`; never in anything going past a wood, nearing sooner than it leaves:
@@ -57,7 +57,7 @@ Another thing to go round is another `Solid`, or another line of `hud_stands::ar
 ## Why so
 
 It trails, its bank with it, because the owner asked for it with a video of a jet in Microsoft Flight Simulator 2024 (2026-12-24): "Maybe just a little bit more stiff, and with roll following the jumper instead of being locked to the horizon"; what looked into a turn before the jumper,
-written first, was the contrary of it. The rules are pure, in `sim`, so that a camera can be tried in a test with a wood round it. The comfort asked for quiets all that moves the view by itself, but nearing a
+written first, was the contrary of it. Then, having seen it: "When yawing the jumper should move more towards the left/right part of the screen". The rules are pure, in `sim`, so that a camera can be tried in a test with a wood round it. The comfort asked for quiets all that moves the view by itself, but nearing a
 tree: going through one is worse.
 
 ## Cost

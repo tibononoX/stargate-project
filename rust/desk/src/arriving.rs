@@ -188,7 +188,7 @@ impl Piloting {
         let rules = Rules::of(self.here()?, self.bodies(), throttle, &FLIGHT);
         let to = self.to(aim, &rules)?;
         let [at, v] = self.from_middle(radius);
-        let route = Route::of(at, &to, &rules);
+        let route = Route::told(at, &to, &rules);
         time_left(&route, v, &rules)
     }
     /// The most it may go here.
