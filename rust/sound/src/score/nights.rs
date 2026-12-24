@@ -1,5 +1,5 @@
 //! The night's callers near (`nights`): each a point in its own place, where the land has its kind: insects in what grows, frogs at the fresh water's edge or on
-//! wet ground. Only those that have a voice of their own (`own`), tried by a tool or saved: else a chorus is its wide sound only.
+//! wet ground. Only those that have a voice of their own (`own`), as all have in the game: else a chorus is its wide sound only.
 use base::glam::Vec3;
 
 use super::{Hearing, How, Ticket, named};
@@ -137,7 +137,7 @@ impl Hearing {
         let how = How { layer: Layer::Birds, voice: Named::Song(kind), ..How::of(named("song"), false) };
         self.start(named("song"), at, db, source, how)
     }
-    fn none_near(&mut self) {
+    pub(super) fn none_near(&mut self) {
         for k in 0..MOST {
             if let Some(one) = self.nights.kept[k].take() {
                 self.stop(one.ticket);

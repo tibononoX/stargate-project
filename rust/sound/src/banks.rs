@@ -1,6 +1,6 @@
 //! Where the waters near the ear meet their land: a brook's nearest reach, a still water's shore, the sea's beach, as a few places along each, told from the ring
-//! the land was asked on (`beds`); and what is to be heard there (`flowing`; docs/rust-plan/21-the-sound/06-the-steps.md, S4). Not in the game: `Hearing` asks for it
-//! only where a water has a voice of its own (`own`), tried by a tool or saved.
+//! the land was asked on (`beds`); and what is to be heard there (`flowing`; docs/rust-plan/21-the-sound/06-the-steps.md, S4). `Hearing` asks for it only where
+//! a water has a voice of its own (`own`), as all have in the game.
 use base::glam::Vec3;
 
 use crate::beds::{DIRS, DISTS, Of, Patch, Ring, Water, asked, breaks, dir_of};

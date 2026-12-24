@@ -223,8 +223,8 @@ impl Own {
             _ => own,
         }
     }
-    /// All of what the code proposes.
-    pub fn proposed() -> Own {
+    /// What the game is heard by before anything saved: every voice the code has.
+    pub fn game() -> Own {
         Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, ..Own::default() }
     }
 }

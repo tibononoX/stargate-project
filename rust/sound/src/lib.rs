@@ -16,6 +16,7 @@ pub mod flowing;
 pub mod foley;
 pub mod frame;
 pub mod gates;
+pub mod grains;
 pub mod hides;
 pub mod layers;
 pub mod life;
@@ -28,14 +29,18 @@ pub mod mixer;
 pub mod nights;
 pub mod own;
 pub mod place;
+pub mod rates;
 pub mod render;
 pub mod ride;
 pub mod score;
 pub mod spectrum;
 pub mod table;
+pub mod top;
+pub mod treads;
 pub mod two;
 pub mod voiced;
 pub mod wind;
+pub mod worn;
 
 /// Samples a block.
 pub const BLOCK: usize = 128;

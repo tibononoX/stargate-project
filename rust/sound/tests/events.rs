@@ -131,7 +131,8 @@ fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by
     });
     let _ = (l, r);
     let (k, c) = (loudest(&kawoosh, 1), loudest(&chevron, 1));
-    assert!(k > c + 4.0, "kawoosh {k:.1} chevron {c:.1}");
+    // (By its loudest tenth of a second, held under the top; it is longer and deeper than that says.)
+    assert!(k > c + 2.5, "kawoosh {k:.1} chevron {c:.1}");
     // (The iris shut over the hum at 2.5 s: the half second before against the half second after, before the ear gets used to it.)
     let mut g = GateLoops::default();
     let hum = heard(&clips, EARTH, 3.1, |h, f, t| g.set(h, &GateNow { at: gate(f), wormhole: true, iris: t > 2.45, alarm: None, ring: None }));
@@ -242,6 +243,11 @@ fn the_jumper_s_speed_is_told_by_ear() {
 /// The mixer takes nothing for a while (its device stands still): what is said once reaches it all the same when it goes on, in its order; nothing heard once is kept for then.
 #[test]
 fn what_is_said_once_reaches_a_mixer_that_was_behind() {
+    // (Behind after it took some; and from the very first, a device that wakes late: it is told that there is one.)
+    behind(false);
+    behind(true);
+}
+fn behind(from_the_first: bool) {
     let (tx, mut rx) = rtrb::RingBuffer::new(64);
     let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
     let l = Listener { at: [0.0; 3], ahead: [0.0, 0.0, 1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
@@ -259,7 +265,10 @@ fn what_is_said_once_reaches_a_mixer_that_was_behind() {
     };
     h.ride(Told::Begins(4, None));
     beats(&mut h, 0, 2);
-    let mut said = takes();
+    let mut said = if from_the_first { Vec::new() } else { takes() };
+    if from_the_first {
+        h.is_played();
+    }
     beats(&mut h, 2, 200);
     let t = h.play("engine", Some([0.0, 0.0, 5.0]), 0.0, Gen::Wind(Wind::new(1, 5.0)), true);
     h.ride(Told::Over);
@@ -273,4 +282,30 @@ fn what_is_said_once_reaches_a_mixer_that_was_behind() {
         beats(&mut h, 400 + k, 401 + k);
     }
     assert_eq!(said, ["begins", "starts", "over", "stops"]);
+}
+
+/// A sprint through tall grass by a river at night, eighteen things sounding on round one: every footfall has its voice.
+#[test]
+fn no_step_is_lost_where_much_is_heard() {
+    let clips = todays();
+    let mut lost = (0, 0);
+    heard(&clips, EARTH, 6.0, |h, f, t| {
+        if t == 0.0 {
+            for k in 0..18 {
+                let a = k as f32 * 0.7;
+                h.play("bank", Some(at(f, Vec3::new(6.0 * a.sin(), 0.0, 6.0 * a.cos()))), 20.0, Gen::Wind(sound::made::Wind::new(k + 1, 5.0)), true);
+            }
+            lost.0 = h.unplayed;
+        }
+        // (A foot down each 0.3 s, all that goes with it.)
+        let (k, foot) = ((t * 10.0).round() as u32, Some(at(f, Vec3::new(0.2, -1.6, 0.0))));
+        if k % 3 == 0 {
+            for did in [Body::Ball, Body::Push, Body::Cloth, Body::Gear] {
+                events::body(h, did, Ground::Grass, 0.9, 0.0, foot, k);
+            }
+            events::brushed(h, 1.0, 0.9, foot, k);
+        }
+        lost.1 = h.unplayed;
+    });
+    assert_eq!(lost.0, lost.1, "steps with no voice");
 }

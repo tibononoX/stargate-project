@@ -17,7 +17,7 @@ use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::{ClipPlay, Drone, DroneKind, Engine, Gen, Leaves, River, Sea, Surf, Wind};
 use sound::meter::Meter;
-use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides};
+use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides, bed};
 use sound::nights;
 use sound::place::{EARTH, Nothing};
 use sound::render::{Between, render};
@@ -117,7 +117,7 @@ fn full(m: &mut Mixer) {
     }
     for b in 0..WIDE {
         let gens = std::array::from_fn(|k| if b % 2 == 0 { Gen::Sea(Sea::new((b * 4 + k) as u32, 9.0, RATE)) } else { Gen::Surf(Surf::new((b * 4 + k) as u32, 8.0, 0.5)) });
-        m.order(Order::Bed(b, gens, Sides { send: 0.2, ..round() }));
+        bed(b, gens, Sides { send: 0.2, ..round() }).for_each(|o| m.order(o));
     }
     let mut room = sound::echoes::OPEN;
     (room.tail, room.tail_gain) = (1.5, 0.3);
@@ -165,7 +165,7 @@ fn main() {
         line(&format!("a point: {name}"), &|e| (percent((c, e), &start, &|m, b| if ends && b % (long / LONG) as usize == 0 { start(m) }) - bare(e)) / POINTS as f32);
     }
     for (name, make) in wides() {
-        let start = |m: &mut Mixer| (0..WIDE).for_each(|i| m.order(Order::Bed(i, std::array::from_fn(|k| make((i * STREAMS + k) as u32 + 1)), round())));
+        let start = |m: &mut Mixer| (0..WIDE).for_each(|i| bed(i, std::array::from_fn(|k| make((i * STREAMS + k) as u32 + 1)), round()).for_each(|o| m.order(o)));
         line(&format!("a wide sound, four sides: {name}"), &|e| (percent((c, e), &start, &|_, _| {}) - bare(e)) / WIDE as f32);
     }
     line("the full scene of the test", &|e| full_minute(c, e).min(full_minute(c, e)) / 0.6);

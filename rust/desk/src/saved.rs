@@ -48,9 +48,9 @@ pub fn read(files: &[(&str, &str, &str)]) -> (Saved, Vec<String>) {
     (saved, refused)
 }
 
-/// The sound's among them: what a hearing is heard by over the code's (`Hearing::heard_by`). What could not be laid, in words.
+/// The sound's among them, over every voice the code has (`Own::game`): what a hearing is heard by over the table's (`Hearing::heard_by`). What could not be laid, in words.
 pub fn heard_in(files: &[(&str, &str, &str)]) -> (Own, Vec<String>) {
-    let (mut own, mut refused) = (Own::default(), Vec::new());
+    let (mut own, mut refused) = (Own::game(), Vec::new());
     for (family, file, text) in files.iter().filter(|f| HEARD.contains(&f.0)) {
         let said = |r| format!("{family}/{file}.json: {r}");
         let Some(thing) = things(family).into_iter().find(|t| file_of(t) == *file) else {
@@ -151,12 +151,12 @@ mod tests {
     /// The sound's are read for its hearing alone, by the same files: a world's saved never sees them, nor it a world's.
     #[test]
     fn a_sound_saved_is_the_hearings_and_no_worlds() {
-        let files = [("sounds", "step", r#"{"level": 60}"#), ("wind-voices", "a-gully", "{}"), ("sounds", "thunder", "{}"), ("grass", "hay-meadow", r#"{"stiff": 1.4}"#)];
+        let files = [("sounds", "step", r#"{"level": 60}"#), ("wind-voices", "a-gully", r#"{"from m/s": 3.5}"#), ("sounds", "thunder", "{}"), ("grass", "hay-meadow", r#"{"stiff": 1.4}"#)];
         let (own, refused) = heard_in(&files);
         assert_eq!(refused, ["sounds/thunder.json: not a thing the game has"]);
-        assert_eq!((own.named("step").spl, own.voices.iter().flatten().count()), (60.0, 1));
-        assert!(own.voice(sound::blown::Through::Gully).is_some());
+        assert_eq!((own.named("step").spl, own.voices.iter().flatten().count()), (60.0, 11));
+        assert!(own.voice(sound::blown::Through::Gully).is_some_and(|n| n.from == 3.5));
         assert_eq!(read(&files).1, Vec::<String>::new());
-        assert_eq!(heard_in(&[]).0, Own::default());
+        assert_eq!(heard_in(&[]).0, Own::game());
     }
 }

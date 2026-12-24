@@ -1,5 +1,4 @@
-//! The night's callers, one by one: **propositions, not in the game** (docs/rust-plan/21-the-sound/06-the-steps.md, S6), whose choruses are wide sounds with no place
-//! (`calls::Chorus`) and whose owl is a few pure notes (`calls::Phrase`). Made by rule, no recording: a cricket's wing rung by its file, a bush cricket's teeth
+//! The night's callers, one by one (docs/rust-plan/21-the-sound/06-the-steps.md, S6), near, over the wide choruses that have no place (`calls::Chorus`). Made by rule, no recording: a cricket's wing rung by its file, a bush cricket's teeth
 //! drawn one by one, a frog's sac rung by each beat of its throat, after the web game's (`lib/ambience/creatures.ts`, `vocal.ts`). A caller is a point that stays
 //! where it is, sings in bouts, by the warmth, and falls silent as one comes near; a frog answers its neighbour.
 use crate::calls::{Call, ChorusKind, Pulse, SongKind};

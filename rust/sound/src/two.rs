@@ -9,7 +9,7 @@ use crate::ears::Ears;
 use crate::mixer::{HUSHED, Mixer, Order};
 
 /// Orders each way's ring holds.
-const ORDERS: usize = 4096;
+const ORDERS: usize = 2048;
 
 pub struct Two {
     ways: [(Mixer, rtrb::Consumer<Order>); 2],

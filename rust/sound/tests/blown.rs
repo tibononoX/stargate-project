@@ -1,5 +1,5 @@
-//! The wind's voices proposed (`blown.rs`), held to what they are made from: a pitch that rises with the wind, each its own colour, each as loud as today's
-//! leaves, so that they are judged by their voice alone.
+//! The wind's voices (`blown.rs`), held to what they are made from: a pitch that rises with the wind, each its own colour, each as loud as the plain
+//! hiss (`made::Leaves`), so that one is told from another by its voice alone.
 use rules::environment::Season;
 use sound::RATE;
 use sound::blown::{ALL, Blown, OF_COVERS, Through, nature, pitch};

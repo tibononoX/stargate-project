@@ -67,7 +67,7 @@ impl Scene {
                 "water" => Own::whole(WATER),
                 "hides" => Own::whole(HIDES),
                 "night" => Own::whole(NIGHT),
-                _ => Own::proposed(),
+                _ => Own::game(),
             },
             also: |_, _| {},
         }
