@@ -463,15 +463,15 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 fn branches(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let n = |k: usize| v.tree.counts.get(k).map_or(0, |c| c.0);
     let words = if v.tree.trunk.tag.starts_with("Merging") { v.tree.trunk.tag.clone() } else { String::new() };
-    let place = block(ui, r, "Branches", &words, Page::Branches, shown);
+    let place = block(ui, r, "Game", &words, Page::Game, shown);
     let (top, rest) = under(place, 3.9);
-    let all = [(n(0) + n(1), "To merge", false), (n(2), "Committed", false), (n(4), "Left, not merged", true), (n(5), "Commits today", false)];
+    let all = [(n(0) + n(1), "To merge", false), (n(2), "Committed", false), (n(4), "Left, not merged", true), (n(5), "New to play", false)];
     figures(ui.painter(), top, all.map(|(n, word, look_at)| (n.to_string(), word, some(n, look_at))));
     rows(ui, rest, |ui| {
-        for k in v.tree.knots.iter().filter(|k| k.merge).take(room(rest)) {
+        for k in v.tree.knots.iter().filter(|k| k.merge && k.kind == crate::read::git::Kind::Game).take(room(rest)) {
             let (_, seen) = row(ui, &k.row.when, &k.row.who, &k.row.text, 0.0);
             if seen.on_hover_ui(|ui| tip(ui, &k.row.whole)).clicked() {
-                (shown.page, shown.branch) = (Page::Branches, Some(k.id.clone()));
+                (shown.page, shown.branch) = (Page::Game, Some(k.id.clone()));
             }
         }
     });
