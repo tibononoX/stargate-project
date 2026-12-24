@@ -1,6 +1,6 @@
 # 16. Flying better: the jumper's speeds, feel, outside camera, displays, and what lies on the land
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Agreed by the owner on 2026-12-23, the whole of it, the outside camera first: given to "UI - Jumper HUD", which begins it once the HUD's own plan ([12](12-the-jumpers-hud.md)) is done. Nothing is built.** The owner: "Let's brainstorm a plan to improve the feeling and speeds of the jumper's flights, its UX and how we
+Part of [RUST_PLAN](../RUST_PLAN.md). **Agreed by the owner on 2026-12-23, the whole of it, and given to "UI - Jumper HUD". Its displays (phase 4) were built first and have the owner's OK, 2026-12-24: "Jumper has my okay, have it start working on the better flight plan, starting with speed, then camera". So now: the feel of speed (phase 2), speed that is read and the arrival (phase 3), then the outside camera (phase 1), one after the other with no OK waited for between them; on the land (phase 5) has no go yet.** The owner, when it was first asked for: "Let's brainstorm a plan to improve the feeling and speeds of the jumper's flights, its UX and how we
 can bring it on par with modern space games (like Elite and its menus's fluidity, layout etc, and how supercruise speeds scales up or down smoothly etc ...), ideas, how could we improve its
 current HUD, should information be directly overlayed on land for example?"; then: "Oh and add "better external camera" to your reserarch too, it really needs improvements".
 
@@ -11,7 +11,7 @@ current HUD, should information be directly overlayed on land for example?"; the
 | [03-the-outside-camera.md](16-flying-better/03-the-outside-camera.md) | Phase 1 step by step: what there is to build on, five steps, what must hold |
 | [04-the-feel-of-speed.md](16-flying-better/04-the-feel-of-speed.md) | Phase 2 step by step: one set of numbers for speed; the view, the seat, the air, the sound, space |
 | [05-speed-read-and-the-arrival.md](16-flying-better/05-speed-read-and-the-arrival.md) | Phase 3 step by step: a true time left, the quicker way in, one bar, the jumper that brings itself in |
-| [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring |
+| [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring; how they are organised, drawn three times ([mockup](16-flying-better/displays/mockup.html)); its third round agreed and being built, 2026-12-23 |
 | [07-on-the-land.md](16-flying-better/07-on-the-land.md) | Phase 5 step by step: where to set down, the way, seeing in the dark, names, the sweep |
 
 ## In short
@@ -22,15 +22,15 @@ current HUD, should information be directly overlayed on land for example?"; the
 
 ## The phases
 
-One at a time, each tried in the open game by orders, then the owner's eyes. Hours are guesses.
+One at a time, each tried in the open game by orders, handed over as it is finished, with a line in the owner's overview on what to fly and look at. In the order they are done (the owner, 2026-12-24: "starting with speed, then camera"; phase 3 before the camera is how "speed" was read, both being about it). Hours are guesses.
 
 | | Phase | Ends when | Time |
 |---|---|---|---|
-| 1 | **The outside camera** ([its five steps](16-flying-better/03-the-outside-camera.md#the-steps)) | hovering by the gate, crossing a forest low and leaving for space, the jumper is always seen whole, never through a tree, and the speed is seen | 6 to 7 h |
+| 4 | **Displays as quick as Elite's** ([its eight steps](16-flying-better/06-the-displays.md#the-steps)). **Done**, 2026-12-24: all eight steps, flown nine times and mended, the owner's OK on them that day | a target picked in under two seconds, with the keys alone or the mouse alone | 15 to 18 h |
 | 2 | **The feel of speed** ([its five steps](16-flying-better/04-the-feel-of-speed.md#the-steps)) | with the figures hidden, 100 m/s, 1 km/s and a cruise are told apart from the seat; nothing moves at 0 % of the comfort slider | 4 to 6 h |
 | 3 | **Speed that is read, and the arrival** ([its six steps](16-flying-better/05-speed-read-and-the-arrival.md#the-steps)) | from one planet to another and down to a gate with no figure to work out | 5 to 6 h |
-| 4 | **Displays as quick as Elite's** ([its six steps](16-flying-better/06-the-displays.md#the-steps)) | a target picked in under two seconds, with the keys alone or the mouse alone | 6 to 7 h |
-| 5 | **On the land** ([its five steps](16-flying-better/07-on-the-land.md#the-steps)) | at night, from 20 km, down onto a spot chosen by the marks on the ground | 6 to 8 h |
+| 1 | **The outside camera** ([its five steps](16-flying-better/03-the-outside-camera.md#the-steps)) | hovering by the gate, crossing a forest low and leaving for space, the jumper is always seen whole, never through a tree, and the speed is seen | 6 to 7 h |
+| 5 | **On the land**, no go yet ([its five steps](16-flying-better/07-on-the-land.md#the-steps)) | at night, from 20 km, down onto a spot chosen by the marks on the ground | 6 to 8 h |
 
 Before them, the nine faults of the HUD found on 2026-12-23 ([12, part 7](12-the-jumpers-hud/07-the-polish.md)), the owner to say which: they are the HUD plan's own.
 The steps of phases 2 to 5 were written on 2026-12-23 (the owner: "Write the steps for the other four phases"), read against the code of that day: look them over again as each begins, the HUD's nine mends having moved some of it. Phase 3 changes the flight's rules (`sim`), today the same as the web game's to the last figure: its comparisons with today's
@@ -38,5 +38,5 @@ The steps of phases 2 to 5 were written on 2026-12-23 (the owner: "Write the ste
 
 ## For the owner to say
 
-1. Which phase first. **Settled, 2026-12-23: "The outside camera".**
-2. Whether the rest is to be built. **Settled, the same day: "Have [UI - Jumper HUD] work on that whole plan when it's done with its current one".** In the table's order. The figures in part 2 are first guesses, for the owner's eyes at each phase's end.
+1. Which phase first. **Settled, 2026-12-23: "The outside camera"; changed 2026-12-24: "starting with speed, then camera".**
+2. Whether the rest is to be built. **Settled, the same day: "Have [UI - Jumper HUD] work on that whole plan when it's done with its current one".** In the table's order, phase 5 when they say so. The figures in part 2 are first guesses, for the owner's eyes at each phase's end.

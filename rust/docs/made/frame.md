@@ -20,7 +20,7 @@ Made from the code by `tools docs`, never by hand.
 | 14 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
 | 15 | rays | rays | View | Shafts |  | Always |
 | 16 | shafts | shafts | Shafts | View, as it was left |  | Always |
-| 17 | hud | hud |  | View, as it was left | Depth, read | Always |
+| 17 | hud | hud | Depth | View, as it was left | Depth, read | Always |
 | 18 | keep | keep | Smoothed | History |  | Always |
 | 19 | show | show | View | Screen |  | Shown |
 

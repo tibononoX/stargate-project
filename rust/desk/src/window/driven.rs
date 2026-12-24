@@ -189,7 +189,8 @@ impl Drives for Playing<'_> {
         match self.flown() {
             Ok((r, f)) => {
                 let shown = r.screened.ui.shown.map_or(String::new(), |s| format!("\n{s:?} open"));
-                self.seen.over.told(f, r.caught.on, all) + &walks + &shown
+                let glass = if all { f.hud_said() } else { String::new() };
+                self.seen.over.told(f, r.caught.on, all) + &walks + &shown + &glass
             }
             Err(e) => e,
         }

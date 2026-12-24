@@ -78,7 +78,7 @@ pub struct Here {
     /// Its latitude and longitude, degrees, and how high, m; none in space.
     pub on: Option<[f64; 3]>,
     /// What the keys do here, at this moment: a key's name, what it does.
-    pub hints: Vec<(String, &'static str)>,
+    pub hints: Vec<(help::Verb, String, &'static str)>,
     /// What the star map shows; none, no map yet.
     pub map: Option<Map>,
     /// The star map's level that fits where one is.
@@ -547,9 +547,9 @@ impl Screens {
         let mut y = screen.bottom() - 1.6 * look::UNIT;
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();
-        let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(k, d)| (k.as_str(), *d)).collect() } else { Vec::new() };
-        for (k, does) in menu_hints.iter().copied().chain(game_hints) {
-            look::hint(p, pos2(right, y), k, does, 1.0);
+        let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
+        for (verb, k, does) in menu_hints.iter().map(|(k, d)| (help::Verb::Press, *k, *d)).chain(game_hints) {
+            look::hinted(p, pos2(right, y), verb.word(), k, does, 1.0);
             y -= 2.0 * look::UNIT;
         }
         // (While a menu is switched on or off, it is drawn each frame.)
