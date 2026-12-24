@@ -134,3 +134,13 @@ each stone laid down with its own size, turn, lean and shade. So a shape comes b
 5. **The rules** go from `rust/ascended/shaders/faced.wgsl` and `moss.wgsl` and `ascended/textures/stones/` into `rust/draw/shaders/stones/`; the editor then shows the game's own, with no text of its own to keep in step.
 6. **From far** (`stonePainter`, `stones/far.wgsl`): their pictures painted by the same rules; the tint of their moss their world's.
 7. **Timed** before and after, alone, on a field of stones; then before and after pictures for the owner. Today's paint is taken out once they have said yes to what they see.
+
+**T4 as built** (2026-12-24):
+
+- **Which look a stone wears** (`rust/forms/src/rocks/looks.rs` `worn_by`): the table of T1 and the "Shared out" lines above, as they stand; where they say nothing (granite, basalt and gneiss that a river, a shore or ice rounded; quartz worn), by its
+  world's seed, one body of rock alike. Slate has veins on 35 in a hundred of its stones ~. Every look is worn somewhere: tested.
+- **What a world paints** (`rust/desk/src/dress.rs`, `rust/draw/src/looks.rs`): only what its kinds wear, and where anything lives two pictures of lichens and two of moss: an array of its own (`u_looks`), 1.4 MB a picture. All painted before the
+  world is shown; were some still to come, a layer a beat, the stone in its old paint till then. The far pictures are painted after them, by the same rules, their moss's colour the world's own.
+- **How it is laid** (`rust/draw/shaders/stones/dressed.wgsl`, `faced.wgsl`, `grown.wgsl`; the looks in `stones/looks/`): moved from the Ascended Editor, which has no copy left: its Nature Viewer shows the game's stones ("Its rock's looks" under "shown").
+- **The dots** (6): the change from one model to the next goes over 8 pixels of a stone's width in place of 25, some half a metre of walking for a stone a metre wide (`LEVELS`, `rust/desk/src/stones.rs`); to its far picture over 2 in place of 6 (`stoneGone_`).
+- **Today's paint is still there** (`stonePaint_`, `rust/draw/shaders/stones/paint.wgsl`), for what has no picture yet: it goes once the owner has said yes, with its flecks, pits and beds in the kinds' rows that nothing else reads.

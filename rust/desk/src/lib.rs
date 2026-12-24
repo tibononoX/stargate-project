@@ -83,6 +83,7 @@ pub mod pops;
 pub mod posed;
 pub mod reference;
 pub mod remade;
+pub mod dress;
 pub mod quarry;
 pub mod specked;
 pub mod sped;

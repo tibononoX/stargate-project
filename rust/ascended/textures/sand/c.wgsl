@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, textures/stone
 // Its colours by the scale.
 
 // Coarse: what the wind could not lift lies on top, pebbles and grit thick here and thin there, the larger with a tail of sand behind them; its second face,

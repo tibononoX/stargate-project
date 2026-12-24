@@ -1,4 +1,4 @@
-//! uses: bound, textures/painting
+//! uses: bound, ground/painting
 
 // Fallen leaves (rust-plan/20, part 12): the shape of one, for the sheets they are laid from and for the litter they make when they lie thick.
 struct Leaf_ {

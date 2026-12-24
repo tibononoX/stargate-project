@@ -6,7 +6,7 @@ use base::bytemuck;
 
 /// The block, as the shaders name it; how many rows a kind has in it.
 pub const BLOCK: &str = "stoneKinds";
-pub const ROWS: usize = 9;
+pub const ROWS: usize = 10;
 /// A kind's forms at the most.
 pub const FORMS: usize = 4;
 /// Its models' levels: whole; folded, its outline kept; in a few faces, for the sun's far map alone.

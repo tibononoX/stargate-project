@@ -57,6 +57,8 @@ pub struct Scene {
     /// What lies among the trees: the kinds' models, those lying this frame; their pictures, once made; those far off, by the tile.
     pub things: crate::strewn::Things,
     pub(crate) specks: Option<crate::specks::Specks>,
+    /// The pictures its world's stones are to wear, while they are painted.
+    pub(crate) looks: Option<crate::looks::Painting>,
     /// Those of a world's own kinds far off, by the tile (`sown.rs`).
     pub sown_far: crate::specks::Tiles,
     /// Its own stones far off, by the tile (`stones.rs`).
@@ -167,6 +169,7 @@ impl Scene {
             suns: None,
             things: Default::default(),
             specks: None,
+            looks: None,
             sown_far: Default::default(),
             stone_far: Default::default(),
             grass: Default::default(),

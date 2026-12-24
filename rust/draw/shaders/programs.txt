@@ -17,7 +17,7 @@ tile 8 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet m
 # 4 and 5 once more, where all of a tile is past the near ground: none of that one's rings, colours and depth.
 tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet feet=no_feet made/pass_colour=made/near_kept
 tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet made/pass_colour=made/near_kept
-# program: its vertices, its pixels, by which kinds
+# program: its vertices, its pixels, by which kinds; a module in the place of another in it alone, by `a=b`
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
 draw coarse pass/window pass/coarse world
@@ -33,6 +33,30 @@ draw shade pass/shade_corners -
 # The ground's textures: draw/src/paint.rs.
 draw paint pass/window pass/paint
 draw halve pass/window pass/halve
+# The pictures a world's stones wear, a look each in the place of `stones/look`: each made for a world that wears it alone (draw/src/looks.rs).
+draw look.granite.a pass/window pass/look stones/look=stones/looks/granite/a
+draw look.granite.b pass/window pass/look stones/look=stones/looks/granite/b
+draw look.granite.c pass/window pass/look stones/look=stones/looks/granite/c
+draw look.basalt.a pass/window pass/look stones/look=stones/looks/basalt/a
+draw look.basalt.b pass/window pass/look stones/look=stones/looks/basalt/b
+draw look.basalt.c pass/window pass/look stones/look=stones/looks/basalt/c
+draw look.sandstone.a pass/window pass/look stones/look=stones/looks/sandstone/a
+draw look.sandstone.b pass/window pass/look stones/look=stones/looks/sandstone/b
+draw look.limestone.a pass/window pass/look stones/look=stones/looks/limestone/a
+draw look.limestone.b pass/window pass/look stones/look=stones/looks/limestone/b
+draw look.slate.a pass/window pass/look stones/look=stones/looks/slate/a
+draw look.slate.b pass/window pass/look stones/look=stones/looks/slate/b
+draw look.quartz.a pass/window pass/look stones/look=stones/looks/quartz/a
+draw look.quartz.b pass/window pass/look stones/look=stones/looks/quartz/b
+draw look.scoria.a pass/window pass/look stones/look=stones/looks/scoria/a
+draw look.scoria.b pass/window pass/look stones/look=stones/looks/scoria/b
+draw look.scoria.c pass/window pass/look stones/look=stones/looks/scoria/c
+draw look.gneiss.a pass/window pass/look stones/look=stones/looks/gneiss/a
+draw look.gneiss.b pass/window pass/look stones/look=stones/looks/gneiss/b
+draw look.conglomerate.a pass/window pass/look stones/look=stones/looks/conglomerate/a
+draw look.conglomerate.b pass/window pass/look stones/look=stones/looks/conglomerate/b
+draw look.lichen.a pass/window pass/look stones/look=stones/looks/lichen/a
+draw look.moss.a pass/window pass/look stones/look=stones/looks/moss/a
 # The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs.
 draw globed pass/window pass/globed world
 # The land baked for afar, a page at a time: draw/src/afar.rs.

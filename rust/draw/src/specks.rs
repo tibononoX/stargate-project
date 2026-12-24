@@ -111,6 +111,10 @@ impl Tiles {
     }
 }
 
+/// What a program binds of its own.
+fn own_of(name: &str) -> Result<&'static [crate::bound::Bind], String> {
+    made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"))
+}
 impl Specks {
     /// Room for so many kinds' pictures.
     pub fn new(device: &wgpu::Device, data: &Data, programs: &Programs, layers: u32) -> Result<Specks, String> {
@@ -132,13 +136,24 @@ impl Specks {
         let pictures = ["the things' colours", "the things' ways"].map(|n| picture(n, side, layers.max(2), SIZES, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC));
         let fine = ["a thing drawn fine", "its ways drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING));
         let deep = picture("a thing's depth", drawn, 1, 1, wgpu::TextureFormat::Depth32Float, U::RENDER_ATTACHMENT).create_view(&Default::default());
-        let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
-        let of = |name: &str| Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a thing's sides", &programs.own[name], own(name)?);
-        let lists = [of(Paints::Plant.program())?, of(Paints::Stone.program())?];
+        let lists = Specks::lists(device, data, programs)?;
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
         let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
-        let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a thing drawn fine", &programs.own["mean4"], own("mean4")?)?;
+        let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a thing drawn fine", &programs.own["mean4"], own_of("mean4")?)?;
         Ok(Specks { pictures, fine, deep, lists, first })
+    }
+
+    fn lists(device: &wgpu::Device, data: &Data, programs: &Programs) -> Result<[wgpu::BindGroup; 2], String> {
+        let of = |by: Paints| {
+            let name = by.program();
+            Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a thing's sides", &programs.own[name], own_of(name)?)
+        };
+        Ok([of(Paints::Plant)?, of(Paints::Stone)?])
+    }
+    /// What they are painted with is another now: the pictures its stones wear (`looks.rs`).
+    pub(crate) fn painted_with(&mut self, device: &wgpu::Device, data: &Data, programs: &Programs) -> Result<(), String> {
+        self.lists = Specks::lists(device, data, programs)?;
+        Ok(())
     }
 
     /// Each side's own numbers for a kind: how its ball (its middle, how far round) is seen flat from there, with its kind's own (`of`).

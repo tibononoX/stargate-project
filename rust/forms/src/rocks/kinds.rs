@@ -8,6 +8,7 @@ use rules::environment::Rock;
 
 use super::families::{Breaks, Family, Ranges, Rocks};
 use super::laws::{Law, Lot, PAINTED, UNDER, UNDER_MOST, floor_of, lots};
+use super::looks::{Worn, worn_by};
 use super::{V3, whole};
 use crate::species::seed_in;
 use crate::things::Ball;
@@ -173,6 +174,8 @@ pub struct Stone {
     pub under: [f64; 3],
     pub round: f64,
     pub paint: Paint,
+    /// Which of its rock's pictures it wears: a world's own by its world's seed, not by its kind's.
+    pub wears: Worn,
 }
 /// How far from a big one's middle nothing else stands, times its size.
 pub const ROOM: f64 = 0.55;
@@ -283,6 +286,7 @@ impl Stone {
             under: if least > PAINTED { [0.0; 3] } else { under_of(way, law, sized[0], seed) },
             round: 1.0 - exp(-f64::from(if g.breaks == Breaks::Lumps { wear.max(2) } else { wear }) / 3.0),
             paint: paint_of(seed, (family, way), place, (its_own, oxygen), g),
+            wears: worn_by(seed, (family, way), (wide, wear > 0), oxygen),
         }
     }
     /// How big it is a share of the way from its least to its most: by the logarithm of its size, as its seven bits keep it.
@@ -396,7 +400,8 @@ pub fn stones_in(seed: u32, grounds: &Grounds, table: &Rocks) -> Vec<Stone> {
         };
         for (n, family) in families.into_iter().enumerate() {
             let own = seed_in(seed_in(seed, NTH), (*way as u32) * 64 + of as u32 * 1024 + family as u32);
-            let k = Stone { of, ..Stone::of_in(own, (family, *way), place, (family == bedrock, grounds.oxygen), &table[family as usize]) };
+            let mut k = Stone { of, ..Stone::of_in(own, (family, *way), place, (family == bedrock, grounds.oxygen), &table[family as usize]) };
+            k.wears = worn_by(seed, (family, *way), (k.wide, k.wear > 0), grounds.oxygen);
             // (Two of one way and one rock, no differently worn, are one: the first, wherever either lies.)
             if out.iter().any(|(_, o)| o.way == k.way && o.family == k.family && o.wear.abs_diff(k.wear) < 2) {
                 continue;

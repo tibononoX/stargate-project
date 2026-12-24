@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, textures/stone
 // Its colours by the scale.
 
 // Salt or lime: a pan of wide plates, most of them six-sided, whose edges grew into raised ragged rims, crumbling, split along their tops, the plates blistered

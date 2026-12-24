@@ -1,8 +1,9 @@
-//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/light, made/strewn, relief, stones/kinds, stones/paint
+//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/light, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/paint
 
-// A world's own stone lit, a pixel: as today's rocks are (made/pass_things), in the trees' light as their wood; painted by its kind (stones/paint); then
-// its polish and its sheen, where its star shines off it.
+// A world's own stone lit, a pixel: as today's rocks are (made/pass_things), in the trees' light as their wood; painted by its kind, in its rock's pictures
+// (stones/dressed), or without them where it has none yet (stones/paint); then its polish and its sheen, where its star shines off it.
 var<private> v_at: vec3f;
+var<private> v_itsSide: f32;
 
 fn main_() {
   if (!shownBy(v_shown)) {
@@ -14,7 +15,14 @@ fn main_() {
   let cut_: f32 = rockCut(v_rocky.x, v_spot);
   let left_: f32 = v_rocky.y;
   var bent_: vec3f = n * v_to;
-  var c: vec3f = stonePaint_(kind, v_spot, &bent_, v_rocky.x, v_color, v_moss.xyz, v_grows.xy, v_rocky.z, left_, v_grows.w, spotPx_, n.y, dot(n, fr.u_shady), v_spot.y / v_moss.w, cut_);
+  let on_: On_ = On_(v_spot, dpdx(v_spot), dpdy(v_spot), vec3f(v_rocky.x, dpdx(v_rocky.x), dpdy(v_rocky.x)), vec2f(dpdx(v_rocky.z), dpdy(v_rocky.z)), stoneSide_(v_itsSide));
+  let wears_: i32 = faceOf_(kind, v_grows.w);
+  var c: vec3f;
+  if (wears_ < 0) {
+    c = stonePaint_(kind, v_spot, &bent_, v_rocky.x, v_color, v_moss.xyz, v_grows.xy, v_rocky.z, left_, v_grows.w, spotPx_, n.y, dot(n, fr.u_shady), v_spot.y / v_moss.w, cut_);
+  } else {
+    c = stoneDressed_(kind, wears_, on_, &bent_, v_color, v_grows.xy, v_rocky.z, left_, v_grows.w, spotPx_, n.y, dot(n, fr.u_shady), v_spot.y / v_moss.w);
+  }
   n = normalize(v_to * bent_);
   let ragged_: f32 = 0.5 * (rockRelief(v_spot, 6.0).x - 0.5);
   // (Its foot, its ground's colour over it.)

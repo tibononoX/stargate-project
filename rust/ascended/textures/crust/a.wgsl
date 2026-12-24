@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // A dry crust broken in plates a hand or two wide, their edges lifted and curled, fine cracks across them, dust in the gaps; its second face, broad.

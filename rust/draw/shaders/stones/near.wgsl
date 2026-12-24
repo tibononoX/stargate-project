@@ -16,7 +16,7 @@ fn main_() {
   let n: vec3f = to * a_out;
   let px: f32 = 2.0 * ball.w * a_place.w * fr.u_focal / max(length(a_place.xyz + to * ball.xyz * a_place.w - fr.u_eyeAt), 0.01);
   let less: f32 = stoneLess_(px);
-  v_shown = select(vec2f(less, 1.0), vec2f(givenWay(1, px), less), stoneLevel_(a_own.x) == 1);
+  v_shown = select(vec2f(less, 1.0), vec2f(stoneGone_(px), less), stoneLevel_(a_own.x) == 1);
   v_spot = a_at * a_place.w;
   v_to = to;
   // (Its ground at its foot, as the ground at one's feet has it there: its soil under its grass, its woods' floor, its soil, its stones, its snow.)

@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, textures/stone
 // Its colours by the scale.
 
 // What wears into each stone's smooth face: a limestone's flutes, where rain ran down it side by side; a sandstone's hollows; a slate's fine straight edges;
