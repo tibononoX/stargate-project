@@ -110,7 +110,7 @@ struct Moved<'a> {
 
 impl Scene {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
-        Scene::made(device, queue, pool, given, (screen, trust), false)
+        Scene::made(device, queue, pool, given, (screen, trust), None)
     }
     /// One drawn only to be laid into another's (`beside`) till it is taken over (`take_over`): its colour and its depth, its land and its air
     /// round it; none of its smoothing over frames, what it keeps of them, its sun's rays; an airless world's sky none either (phase 9a a, the

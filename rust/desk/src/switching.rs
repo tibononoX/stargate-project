@@ -53,6 +53,8 @@ pub struct Others {
     pub(crate) stays: Vec<u32>,
     /// Whether each is drawn over all of the window, not only in its part of it: for a test to compare.
     pub whole_window: bool,
+    /// None drawn beside, each its ball in the sky: to compare the two, a test's.
+    pub balls_only: bool,
 }
 impl Others {
     /// Whether that world is one of those held beside its own (a world opened in place may be the same one: `opening.rs`).

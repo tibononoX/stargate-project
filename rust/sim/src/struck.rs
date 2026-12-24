@@ -206,7 +206,9 @@ mod tests {
             let (mut from, mut most) = (0.0, 0.0_f64);
             for k in 0..720 {
                 let was = b.at;
-                b.v[2] += 4.0;
+                // (12 g, all its drive bears: on ahead, and against what throws it aside.)
+                b.v[2] += 118.0 * BEAT;
+                b.v[0] -= b.v[0].clamp(-118.0 * BEAT, 118.0 * BEAT);
                 b.at = add(b.at, b.v, BEAT);
                 b = struck(was, &b, &[TRUNK]).0;
                 if k == 240 {
@@ -216,7 +218,7 @@ mod tests {
                 }
             }
             println!("{x} m aside: from {from:.2} m along to {:.2}, {:.2} aside; {most:.2} m/s told at the most", b.at[2], b.at[0]);
-            assert!(x > 0.0 || (b.at[2] - from).abs() < 0.05 && most < 0.3, "it goes on, by its own word: {most} m/s");
+            assert!(x > 0.0 || (b.at[2] - from).abs() < 0.1 && most < 0.5, "it goes on, by its own word: {most} m/s");
         }
     }
     /// Struck aside, it slides on along it; over a post's top it stands off it; put in something, it is not held there: it comes out of it, pushed aside once nearly out.

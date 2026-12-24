@@ -480,8 +480,7 @@ impl Flown {
         self.clocks_on(s);
         let squares = self.made.squares().ok_or("no world")?;
         // (The sun's maps of its trees: drawn again as they come.)
-        (self.over.suns.on, self.over.suns.stood) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood());
-        self.over.suns.unmade = !scene.suns_there();
+        (self.over.suns.on, self.over.suns.stood, self.over.suns.unmade) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood(), !scene.suns_there());
         let part = (&"the moment, its light and air", Instant::now());
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });

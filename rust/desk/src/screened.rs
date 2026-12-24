@@ -318,3 +318,22 @@ impl Screened {
 pub fn plays(t: &crate::told::Told) -> bool {
     t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.level.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.
+    #[test]
+    fn full_screen_by_a_word_holds_till_its_setting_is_changed() {
+        let mut s = Screened::new(None, false);
+        s.ui.settings.graphics.full_screen = false;
+        assert!(!s.asked_full(), "in a window as its settings have it");
+        s.full = Some(false);
+        assert!(s.asked_full() && s.asked_full(), "full screen as it was asked, and stays so");
+        s.ui.settings.graphics.full_screen = true;
+        assert!(s.asked_full(), "by its setting now");
+        s.ui.settings.graphics.full_screen = false;
+        assert!(!s.asked_full(), "back in its window by its setting");
+    }
+}
