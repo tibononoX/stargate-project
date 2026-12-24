@@ -3,7 +3,7 @@
 ## Job
 
 The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to some half a kilometre a cell (a small moon fewer: `finest`): what each tile is worked out from, then its land and its water.
-**Not its job**: the map itself ([a planet's map](a-planets-map.md)); the hills between these cells ([relief](relief.md)); which tiles are wanted, and keeping them (who asks).
+**Not its job**: the map itself ([a planet's map](a-planets-map.md)); what roughens its ridges and the hills between these cells ([relief](relief.md)); which tiles are wanted, and keeping them (who asks).
 
 ## Owns
 
@@ -24,23 +24,25 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 
 **Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has.
 
-Door sum: `bde33c01`
+Door sum: `4710fa4d`
 
 ## In and out
 
 In: a world's map and plan, its `Planes`, a key (level 1 to 4, face, along, down). `Lists` and `TileNumbers` are the caller's, one of each a thread, filled again. Out, 66 by 66 cells, one more all round than the tile's: `land`, height (m over the sea), warmth (°C), rain (m a year), mountains; `water`, its surface (m),
-how much of it a river covers, its salt, its gravel, then the same room again for each of the three rivers beside a cell: how far off (m), how wide, its bed, which it is. Under each bed, six bits of room: the first's, how far the land's relief is let be by the map's lakes, a 63rd at a time; the second's, its lake district's share of lake (to 0.126, a 63rd of it at a time), the third's its kind (1 the ice's, 2 the frozen ground's): what the near land draws its smallest lakes by (9b, q, `meres.wgsl`).
+how much of it a river covers, its salt, its gravel, then the same room again for each of the three rivers beside a cell: how far off (m), how wide, its bed, which it is. Under each bed, six bits of room: the first's, how far the land's relief is let be by the map's lakes, a 63rd at a time; the second's, its lake district's share of lake (to 0.126, a 63rd of it at a time), the third's its kind (1 the ice's, 2 the frozen ground's): what the near land draws its smallest lakes by (9b, q, `meres.wgsl`). And `lies`: the way up the land's slope there (three numbers, the map's frame, rise over run; out of the ground, which a slope never is, how high the place stands over its stream's bed, km) and what share of its side's climb that is (0 on the bed, 1 from half way up): what the relief goes by (`overBeds.wgsl`), on the card a layer more a square.
 
 ## How it is built
 
 1. `Planes`: the map's six planes as the rule reads them, where each cell's river wanders, all its small volcanoes: worked out once, changed by nobody, read by any number of threads.
 2. `set_up`: which of the map's cells, and of its streams' cells, the tile's own may fall in once led aside; for each of those the pieces of river round it; the volcanoes, fans and mouths that reach the tile. All in one list, four numbers at a time, its beginnings in `Tile_`.
 3. Streams (`Twigs`): two levels under the map's rivers. A cell's sixteen children each send their water to the one beside it nearer their parent's rivers; none crosses another river; one that meets a river's source goes on as it.
+   **A world's own mountains are what its streams leave** (rust-plan/18, A5): the land stands over the nearest stream's bed by how far it is, up to the slope its rock holds and no steeper, up to the summit its map tells of (`map/valleys.rs`: `summit_over`, `bed_under`, `wall_of`), so a ridge is where the sides of two streams meet: the divide between them. By two sizes of stream, 26 and 6.5 km apart; a third, 1.6 km apart, stood in teeth. A stream begins some half of its relief under its summits (`BEGINS`: less, and the valleys' sides are too gentle to be seen from above), and always falls to the one it runs into (`FALLS`: level with it, it lay in basins one after another). A stream near its parent's edge joins a nearer river over that edge (`OVER`), or every divide had followed the cells' rows. A valley's foot is round over a cell and a half and more, by its floor's width.
+   **They go along the mountains** (rust-plan/18, A6): a length across a range counts for up to 1.8 of itself to a stream that looks for its way or its river, one along it for a fifth (`GRAIN`, `far`; which way it lies: `MapPlan::grain`, [the map](a-planets-map.md)). So long valleys and ridges lie with their range and bend with it; the map's own rivers, 104 km apart, do not, and cross it through gaps. A stream wanders up to 0.42 of a cell off its cell's middle there (`WANDERS`; 0.3 where a tile is held to today's): by less, valleys lay along the cells' rows.
 4. The rule, `world/rules/tile.wgsl`, eight cells at once: the plates again with finer noises, the sea, the volcanoes, the valleys cut in, lakes, deltas, benches; then the rivers beside. A small moon's cells: its shape alone (`rockAt`), its heights over its lowest place.
 5. A world's own new land (`Facts::ranges`; not one held to today's) is one land at every level (`levels.rs`; rust-plan/13, step 1; the owner, 2026-12-22: "There is still that weird issue where coastlines changes A LOT from further away"): each cell is the mean of its sixteen of the next level.
    - The second level is the root, the coarsest whose lists hold all its world's streams (`lay`'s `next`: a tile's lists with what the next level first shows). A cell is what its rule says at its middle, but where the land bends within it (a shelf's brink, a coast, a gorge: `BENDS`), whose middle is not its mean: there it is the mean of the third level's sixteen in it, each read finer in its turn where it bends.
    - The first level is the mean of the second's, all of them worked out, once a world and only where it is drawn.
-   - The third and the fourth are worked out in the same way, then given what their parent has over their own mean (`hold`): first where they are steep, a quarter of a cell's step at most (`TAKES`), the rest laid over them smoothly, a parabola across each parent that meets the next one's (`SHARES`). A lake's cells take none at any level, nor at the finest the cells by a river's bed, less and less up to two and a half cells off it: those stand where the map has them. At an edge of the cube's faces nothing is taken, so the two faces' lands meet as their rule has them.
+   - The third and the fourth are worked out in the same way, then given what their parent has over their own mean (`hold`): first where they are steep, a quarter of a cell's step at most (`TAKES`), the rest laid over them smoothly, a parabola across each parent that meets the next one's (`SHARES`). A lake's cells take none at any level, nor at the finest the cells by a river's bed, less and less up to two and a half cells off it: those stand where the map has them. In mountains a parent, which knows none of their valleys, is only held near its cells' mean (`near`: 350 m at a sixth of mountains, not at all from a third on; never by a coast): held closer, a valley's floor, which falls some metres a km, was moved by a hundred and held hollows all along it; held to 350 m in the highest too, what was over was taken by the few cells a gorge left free, which stood in blocks along it. The finest cells' folds are rounded over a cell there (`rounded`): a sharp ridge that runs slantwise over the cells stood in teeth. At an edge of the cube's faces nothing is taken, so the two faces' lands meet as their rule has them.
    - What a cell is too wide to show stands in it as its mean (`Tile_::meant`): a loess's gullies, scablands' channels, inselbergs, a stepped slope's treads, a volcano's crater.
    - A mean counts a metre under 300 m of sea as a hundredth (`told`): the sea looks the same from there down, and a trench by the metre dragged the shelf beside it under.
    - The land's warmth and rain are worked out again at the height it ends with (`landHeld`); its water is its own rule's.
@@ -57,11 +59,12 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 - A tile's numbers, its planes and its lists are today's to the bit, 76 tiles of the eight kept worlds: `a_tile_s_lists_are_today_s`.
 - A tile made from its seed is today's, within a metre but for 6 cells in 331,000: `a_tile_made_here_is_today_s`.
 - The rule by itself, from today's own lists, by one and by eight, the same bits: `a_tile_is_today_s_by_one_and_by_eight`.
-- A level averaged is its parent, to 2 cm, over 24 tiles a level of four worlds: at the second and the third level all of them but 2 of 49,152 parents (1.3 m at most), at the finest all but 182 of 24,576, by rivers (27 m at most): `a_level_averaged_is_its_parent`.
+- A level averaged is its parent, to 2 cm, over 24 tiles a level of four worlds: at the second and the third level all of them but 2 of 49,152 parents (1.3 m at most), at the finest all but 182 of 24,576, by rivers (27 m at most); in mountains near it, no further than `near` has it, nineteen in twenty of the highest under 600 m at the third level, under 100 m at the finest: `a_level_averaged_is_its_parent`.
+- A square tells how its land lies as its heights have it: `a_square_tells_how_its_land_lies`.
 - A tile told from its kept heights is the tile first made, to the bit, and so is one made by a world that kept none: `a_tile_kept_is_the_tile_made`.
 - A finest square is made once, whoever asks: `a_square_is_made_once_whoever_asks`.
 - Every level's squares meet along their edges, their borders their neighbours' own to the bit, over world 3000's shelf: `the_squares_meet_along_their_edges`.
-- Across the cube's edges a border is off its neighbour's own by no more than half as much again as by its rule alone (0.4 m rms at the finest level, where a cell is 6 off the next): `a_level_goes_on_across_the_cube_s_edges`.
+- Across the cube's edges a border is off its neighbour's own by no more than half as much again as by its rule alone (0.4 m rms at the finest level, where a cell is 6 off the next), or than three tenths of what a cell is off the next: `a_level_goes_on_across_the_cube_s_edges`.
 
 ## Why so
 

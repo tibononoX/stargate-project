@@ -1,10 +1,10 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, GATHER_MS, PASSED_MS, copies, copyOpened, doorClosed, kindOf, mayStart, opens, paused, read, stuck, told, unread } from './turn.mjs';
-import { joined, summed } from './turnLoad.mjs';
+import { AT_ONCE, GATHER_MS, PASSED_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, mayStart, mode, opens, paused, read, stuck, told, unread } from './turn.mjs';
+import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
 
@@ -195,11 +195,21 @@ test('nobody waits for its own open copy: a timing beside it, or a job when open
   expect(stuck([mine, { ...job, timing: true }], 'c')).toBe(true);
 });
 
-test('one copy is open at a time: a second waits even beside a free turn, the others go on', () => {
+test('two turns run the game at once, each session one copy, where the card has the room; a third waits, the others go on', () => {
   const copy = { kind: 'open' };
   const all = [t('a', 'plants', 1, { started: 1, ...copy }), t('b', 'sea', 2, copy), t('c', 'land', 3, { kind: 'tests' })];
   expect(['b', 'c'].filter((id) => mayStart(all, id, 10))).toEqual(['c']);
-  expect(mayStart(all.slice(0, 2), 'b', 10)).toBe(false);
+  expect(MODES.normal.games).toBe(2);
+  expect(mayStart(all.slice(0, 2), 'b', 10)).toBe(true);
+  expect(mayStart(all.slice(0, 2).map((o) => ({ ...o, who: 'plants' })), 'b', 10)).toBe(false);
+  expect(mayStart([all[0], { ...all[1], full: true }], 'b', 10)).toBe(false);
+  // One that saw the card full gives its place in line, and is not held once no other runs the game.
+  const full = [t('a', 'plants', 1, { started: 1, kind: 'pictures' }), t('b', 'sea', 2, { ...copy, full: true }), t('c', 'land', 9e9, { kind: 'tests' })];
+  expect(['b', 'c'].filter((id) => mayStart(full, id, 9e9))).toEqual(['c']);
+  expect(mayStart(full.slice(1), 'b', 9e9)).toBe(true);
+  // A third game, pictures or a copy, waits beside a free place, which goes to the next.
+  const two = [all[0], t('b', 'sea', 2, { started: 2, kind: 'pictures' }), t('d', 'land', 3, copy), t('e', 'hud', 4, { kind: 'pictures' }), t('f', 'sound', 5, { kind: 'build' })];
+  expect(['d', 'e', 'f'].filter((id) => mayStart(two, id, 9e9, { most: WITH_ROOM }))).toEqual(['f']);
   expect(['b', 'c'].filter((id) => mayStart(all.slice(1), id, 10))).toEqual(['b', 'c']);
   // One's own second would wait for the first without end.
   expect(stuck([{ ...all[0], kept: [7] }, t('d', 'plants', 4, copy)], 'd')).toBe(true);
@@ -247,6 +257,7 @@ test('a turn that leaves a copy open is held until the copy is closed, then writ
     const held = JSON.parse(readFileSync(path.join(at, tickets()[0]), 'utf8'));
     [copy] = held.kept;
     expect([held.who, held.kind, held.started > 0, readdirSync(at).includes('done.jsonl')]).toEqual(['sea', 'open', true, false]);
+    if (process.platform === 'win32') expect(execFileSync('powershell', ['-NoProfile', '-Command', `Start-Sleep 2; (Get-Process -Id ${copy}).PriorityClass`], { encoding: 'utf8' }).trim(), 'held still, by what keeps the turn').toBe('BelowNormal');
     process.kill(copy);
     copy = undefined;
     await until(() => !tickets().length);
@@ -283,7 +294,7 @@ test('paused, what runs ends and nothing starts but their own game, until they s
     rmSync(at, { recursive: true, force: true });
   }
   const all = [t('b', 'merging', 2, { first: true }), t('c', 'plants', 3, { timing: true }), t('d', 'land', 4)];
-  const go = (tickets) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, 10, true));
+  const go = (tickets) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, 10, { stopped: true }));
   expect(go(all)).toEqual([]);
   expect(go([...all, t('g', 'owner', 9, { timing: true, play: true })])).toEqual(['g']);
 });
@@ -369,6 +380,120 @@ test('the game waits for a turn that runs, tells the session whose copy is open,
     expect(JSON.parse(readFileSync(path.join(at, 'done.jsonl'), 'utf8'))).toMatchObject({ who: 'owner', play: true, timing: true, code: 0 });
   } finally {
     shut.kill();
+    rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});
+
+test('a third job starts beside two only where there is room for it, in its turn', () => {
+  const all = [t('a', 'main', 1, { started: 1 }), t('b', 'plants', 2, { started: 2 }), t('c', 'editor', 3), t('d', 'land', 4)];
+  const room = { most: WITH_ROOM };
+  expect(['c', 'd'].filter((id) => mayStart(all, id, 10))).toEqual([]);
+  expect(['c', 'd'].filter((id) => mayStart(all, id, 10, room))).toEqual(['c']);
+  expect(mayStart([...all.slice(0, 2), { ...all[2], started: 5 }, all[3]], 'd', 10, room)).toBe(false);
+  // Never beside a timing, nor while two of those wait, nor paused.
+  expect(mayStart([t('z', 'load', 1, { timing: true, started: 1 }), all[2]], 'c', 10, room)).toBe(false);
+  expect(mayStart([...all, t('y', 'load', 5, { timing: true }), t('z', 'sea', 6, { timing: true })], 'c', 10, room)).toBe(false);
+  expect(mayStart(all, 'c', 10, { ...room, stopped: true })).toBe(false);
+});
+
+test('there is room by the processor of late, what has just started and what the job takes, under the share of the mode', () => {
+  const at = { busy: 50, young: [], need: 25, free: 30, third: MODES.normal.third };
+  expect(roomy(at)).toBe(false);
+  expect(roomy({ ...at, third: MODES.full.third })).toBe(true);
+  expect(roomy({ ...at, busy: 40 })).toBe(true);
+  expect(roomy({ ...at, busy: 40, young: [10] })).toBe(false);
+  expect(roomy({ ...at, busy: undefined })).toBe(false);
+  expect(roomy({ ...at, busy: 10, free: 8 })).toBe(false);
+});
+
+test("what a job takes is told by those before it, its session's own first, measured alone", () => {
+  const d = (who, kind, alone, more = {}) => ({ who, kind, load: { alone }, ...more });
+  const past = [d('sea', 'tests', 38), d('sea', 'tests', 40), d('sea', 'tests', 90, { slow: true }), d('sea', 'tests', undefined), d('sea', 'build', 90), ...[18, 18, 28, 28, 28].map((a) => d('land', 'tests', a))];
+  expect(takes(past, { who: 'sea', kind: 'tests' })).toBe(20);
+  expect(takes([...past, d('sea', 'tests', 48)], { who: 'sea', kind: 'tests' })).toBe(32);
+  expect(takes([], { who: 'sea', kind: 'tests' })).toBe(26);
+});
+
+test('the processor of late is the mean of the last half minute, unknown before it was watched as long', () => {
+  let now = 0;
+  let work = 0;
+  const busy = lately(() => ({ work, all: now }), () => now);
+  const goes = (ms, share) => ((now += ms), (work += ms * share), busy());
+  expect(busy()).toBeUndefined();
+  expect(goes(LATELY_MS / 2, 1)).toBeUndefined();
+  expect(goes(LATELY_MS / 2, 0)).toBeCloseTo(50);
+  goes(LATELY_MS / 2, 0);
+  expect(goes(LATELY_MS / 2, 0)).toBeCloseTo(0);
+});
+
+test('one more game has room on the card with those that open meanwhile counted; none where nothing tells', () => {
+  expect([cardRoomy(0, () => 5000), cardRoomy(1, () => 5000), cardRoomy(1, () => 9000), cardRoomy(0, () => 11_000), cardRoomy(0, () => undefined)]).toEqual([true, true, false, false, false]);
+});
+
+test('the mode is the one the owner picked, as usual where nothing is told', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'mode-'));
+  try {
+    const picked = (text) => (writeFileSync(path.join(at, 'mode.json'), text), mode(at));
+    expect(mode(at)).toBe('normal');
+    expect([picked('{"mode":"slow"}'), picked('{"mode":"full","at":1}'), picked('{"mode":"toString"}'), picked('{')]).toEqual(['slow', 'full', 'normal', 'normal']);
+    expect(MODES.slow.cap).toBe(50);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test("in the owner's slow mode: two jobs, one game among them, no timing starts nor holds the others back", () => {
+  const slow = { how: 'slow' };
+  const late = 2 + GATHER_MS;
+  const all = [t('a', 'main', 1, { started: 1, kind: 'open' }), t('b', 'load', 2, { timing: true }), t('c', 'sea', 3, { timing: true }), t('d', 'land', 4, { kind: 'pictures' }), t('e', 'hud', 5, { kind: 'build' }), t('f', 'sound', 6, { kind: 'tests' })];
+  const go = (tickets) => tickets.filter((o) => mayStart(tickets, o.id, late, slow)).map((o) => o.id);
+  expect(go(all)).toEqual(['e']);
+  expect(go(all.slice(0, 4))).toEqual([]);
+  expect(go(all.slice(1, 3))).toEqual([]);
+  expect(go([all[0], { ...all[4], started: 5 }, all[5]])).toEqual([]);
+  // Over, the timings are first again.
+  expect(mayStart(all.slice(1), 'b', late)).toBe(true);
+  // Their own game goes as ever.
+  expect(mayStart([t('g', 'owner', 9, { play: true, timing: true })], 'g', late, slow)).toBe(true);
+});
+
+test.runIf(process.platform === 'win32')('for real: what a turn runs is held to the threads of the mode, whatever started it, and let go of', { timeout: 60_000 }, async () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'held-'));
+  const file = path.join(at, 'mode.json');
+  writeFileSync(file, '{"mode":"slow"}');
+  // (One that another starts, which is over at once: nothing leads from the turn to it any more.)
+  const last = "setTimeout(() => {}, 50000)";
+  const between = `const c = require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(last)}], { detached: true, stdio: 'ignore' }); c.unref(); console.log('at work ' + c.pid); setTimeout(() => process.exit(0), 1500)`;
+  const job = `require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(between)}], { stdio: 'inherit' }); setTimeout(() => {}, 50000)`;
+  const c = spawn(process.execPath, [path.join(import.meta.dirname, 'turn.mjs'), '--who=load', '--', process.execPath, '-e', job], { env: { ...process.env, STARGATE_TURNS: at } });
+  let out = '';
+  c.stdout.on('data', (d) => (out += d));
+  const pid = () => Number(/at work (\d+)/.exec(out)?.[1]);
+  const goes = () => {
+    const [first, threads] = execFileSync('powershell', ['-NoProfile', '-Command', `$p = Get-Process -Id ${pid()}; "$($p.PriorityClass) $($p.ProcessorAffinity.ToInt64())"`], { encoding: 'utf8' }).trim().split(' ');
+    return [first, [...BigInt(threads).toString(2)].filter((b) => b === '1').length];
+  };
+  const all = os.cpus().length;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a test's own wait.
+  try {
+    for (let k = 0; k < 200 && !pid(); k++) await pause(100);
+    expect(out).not.toContain('could not be held');
+    expect(goes()).toEqual(['BelowNormal', Math.round((all * MODES.slow.cap) / 100)]);
+    expect(read(at, Date.now(), false)[0].slow).toBe(true);
+    await pause(2500);
+    writeFileSync(file, '{"mode":"full"}');
+    await pause(2500);
+    expect(goes()).toEqual(['Normal', all]);
+    rmSync(file);
+    await pause(2500);
+    expect(goes()).toEqual(['BelowNormal', Math.round((all * MODES.normal.cap) / 100)]);
+    // The turn over, what outlives it is let go of.
+    process.kill(c.pid);
+    await pause(2500);
+    expect(goes()).toEqual(['Normal', all]);
+  } finally {
+    for (const id of [c.pid, pid()]) spawnSync('taskkill', ['/PID', String(id), '/T', '/F'], { stdio: 'ignore' });
+    await pause(1500); // (Its helper ends with it.)
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

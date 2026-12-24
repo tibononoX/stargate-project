@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth, openSea
+//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth, openSea, overBeds
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -15,15 +15,33 @@ fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
   return mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y);
 }
 
+// The same with how it changes there, a cell.
+fn same3Of(c: vec3i, p: vec3f, n: i32) -> vec4f {
+  let cell: vec3f = floor(p);
+  let i: vec3i = c + vec3i(cell);
+  let g: vec3f = p - cell;
+  let f: vec3f = g * g * (3.0 - 2.0 * g);
+  let by: vec3f = 6.0 * g * (1.0 - g);
+  let a: vec4f = vec4f(one3(i, n), one3(i + vec3i(1, 0, 0), n), one3(i + vec3i(0, 1, 0), n), one3(i + vec3i(1, 1, 0), n));
+  let b: vec4f = vec4f(one3(i + vec3i(0, 0, 1), n), one3(i + vec3i(1, 0, 1), n), one3(i + vec3i(0, 1, 1), n), one3(i + vec3i(1, 1, 1), n));
+  let m: vec4f = mix(a, b, f.z);
+  let low: f32 = mix(m.x, m.y, f.x);
+  let high: f32 = mix(m.z, m.w, f.x);
+  let d: vec4f = b - a;
+  return vec4f(mix(low, high, f.y), by * vec3f(mix(m.y - m.x, m.w - m.z, f.y), high - low, mix(mix(d.x, d.y, f.x), mix(d.z, d.w, f.x), f.y)));
+}
+
 fn same3(p: vec3f, n: i32) -> f32 {
   return same3In(vec3i(0), p, n);
 }
 
 // Its map read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight (globeMap.ts aside); q in the map's frame.
+// By how much of a planet's radius (ways.rs WARP): enough to bend a cell's edge by a third of a cell, too little to squash the land it moves.
+const ASIDE_: f32 = 0.01;
 fn asideOf(q: vec3f) -> vec3f {
   let k: vec3f = q * world_.warpK_;
   let aside: vec3f = vec3f(same3(k, 72), same3(k + 7.0, 73), same3(k + 15.0, 74)) - 0.5;
-  return normalize(q + 0.03 * aside);
+  return normalize(q + ASIDE_ * aside);
 }
 
 // The flat land's place (m) the way d, and back.
@@ -69,55 +87,123 @@ fn ruggedAt(d: vec3f, m: vec4f) -> f32 {
   return cutBy(same3(d * world_.cutK_ + 4.4, 76), m);
 }
 
+// Which face of the cube a way of the map is on, where on it, 0 to 1 (globeMap.ts wayFace).
+fn onCube_(q: vec3f, face: ptr<function, i32>) -> vec2f {
+  let a: vec3f = abs(q);
+  var st: vec2f;
+  if (a.x >= a.y && a.x >= a.z) {
+    *face = select(1, 0, q.x > 0.0);
+    st = vec2f(select(q.z, -q.z, q.x > 0.0), -q.y) / a.x;
+  } else if (a.y >= a.z) {
+    *face = select(3, 2, q.y > 0.0);
+    st = vec2f(q.x, select(-q.z, q.z, q.y > 0.0)) / a.y;
+  } else {
+    *face = select(5, 4, q.z > 0.0);
+    st = vec2f(select(-q.x, q.x, q.z > 0.0), -q.y) / a.z;
+  }
+  return st * 0.5 + 0.5;
+}
+
+// How much of a level's square shows at a place of a face, `off` the eye's own way (0: it is not there; under 0: neither it nor a finer one reaches so
+// far), and where its picture holds it.
+fn squareAt_(l: i32, face: i32, st: vec2f, off: f32, there: ptr<function, vec3f>) -> f32 {
+  let r: f32 = fr.u_levelReach[l];
+  let w_: f32 = select(0.0, (1.0 - smoothstep(0.55 * r, 0.85 * r, off)) * fr.u_levelSeen[l], r > 0.0);
+  if (w_ <= 0.0) {
+    return -1.0;
+  }
+  let size: f32 = 96.0 * exp2(2.0 * f32(l + 1));
+  // (To its face's very edge: a tile's cells one more all round are the next face's there, lod.ts Lod.at.)
+  let x: vec2f = st * size - 0.5;
+  let tile: vec2i = clamp(vec2i(floor(x / 64.0)), vec2i(0), vec2i(i32(size) / 64 - 1));
+  let slot: u32 = fetch_u_where(vec3i(tile, l * 6 + face), 0).x;
+  if (slot == 0u) {
+    return 0.0;
+  }
+  let at: vec2f = x - vec2f(tile) * 64.0 + 1.0;
+  *there = vec3f((at + 0.5) / 66.0, f32(slot - 1u));
+  let s_: i32 = i32(slot) - 1;
+  return w_ * fr.u_fade[s_ >> 2u][s_ & 3];
+}
+
 // Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight; its finer levels
 // over it round where one is, each within its reach, as lod.ts Lod.at has them; its water there in w, read the same way.
+// (How its land lies there with it: overBeds.wgsl.)
 fn mapAt(d: vec3f, w: ptr<function, vec4f>) -> vec4f {
-  let q: vec3f = asideOf(fr.u_toMap * d);
+  let from_: vec3f = fr.u_toMap * d;
+  let q: vec3f = asideOf(from_);
+  var lie: vec4f = levelAt_(q);
   var m: vec4f = look_u_map(q, 0.0);
   *w = look_u_water(q, 0.0);
   pondsOnMap(w);
   let off: f32 = length(q - fr.u_mapFocus);
   if (fr.u_levelReach.x <= 0.0 || off >= 0.85 * fr.u_levelReach.x) {
+    lieAside_(from_, lie, m.x);
     return m;
   }
-  // (Which face of the cube it is on, where on it: globeMap.ts wayFace.)
-  let a: vec3f = abs(q);
   var face: i32;
-  var st: vec2f;
-  if (a.x >= a.y && a.x >= a.z) {
-    face = select(1, 0, q.x > 0.0);
-    st = vec2f(select(q.z, -q.z, q.x > 0.0), -q.y) / a.x;
-  } else if (a.y >= a.z) {
-    face = select(3, 2, q.y > 0.0);
-    st = vec2f(q.x, select(-q.z, q.z, q.y > 0.0)) / a.y;
-  } else {
-    face = select(5, 4, q.z > 0.0);
-    st = vec2f(select(-q.x, q.x, q.z > 0.0), -q.y) / a.z;
-  }
-  st = st * 0.5 + 0.5;
+  let st: vec2f = onCube_(q, &face);
   for (var l: i32 = 0; l < 4; l++) {
-    let r: f32 = fr.u_levelReach[l];
-    let w_: f32 = select(0.0, (1.0 - smoothstep(0.55 * r, 0.85 * r, off)) * fr.u_levelSeen[l], r > 0.0);
-    if (w_ <= 0.0) {
+    var st3: vec3f;
+    let k: f32 = squareAt_(l, face, st, off, &st3);
+    if (k < 0.0) {
       break;
     }
-    let size: f32 = 96.0 * exp2(2.0 * f32(l + 1));
-    // (To its face's very edge: a tile's cells one more all round are the next face's there, lod.ts Lod.at.)
-    let x: vec2f = st * size - 0.5;
-    let tile: vec2i = clamp(vec2i(floor(x / 64.0)), vec2i(0), vec2i(i32(size) / 64 - 1));
-    let slot: u32 = fetch_u_where(vec3i(tile, l * 6 + face), 0).x;
-    if (slot == 0u) {
+    if (k == 0.0) {
       continue;
     }
-    let at: vec2f = x - vec2f(tile) * 64.0 + 1.0;
-    let st3: vec3f = vec3f((at + 0.5) / 66.0, f32(slot - 1u));
-    let s_: i32 = i32(slot) - 1;
-    let k: f32 = w_ * fr.u_fade[s_ >> 2u][s_ & 3];
     m = mix(m, tileRead(st3), k);
+    if (world_.ranges_ > 0.0) {
+      lie = mix(lie, tileRead(st3 + vec3f(0.0, 0.0, f32(LIES_))), k);
+    }
     *w = mix((*w), tileRead(st3 + vec3f(0.0, 0.0, 128.0)), k);
-    pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(size), k);
+    pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(96.0 * exp2(2.0 * f32(l + 1))), k);
   }
+  lieAside_(from_, lie, m.x);
   return m;
+}
+
+// How its land lies alone, its map so high there.
+fn lieAt(d: vec3f, high: f32) {
+  if (world_.ranges_ <= 0.0) {
+    return;
+  }
+  let from_: vec3f = fr.u_toMap * d;
+  let q: vec3f = asideOf(from_);
+  var lie: vec4f = levelAt_(q);
+  var face: i32;
+  let st: vec2f = onCube_(q, &face);
+  let off: f32 = length(q - fr.u_mapFocus);
+  for (var l: i32 = 0; l < 4; l++) {
+    var st3: vec3f;
+    let k: f32 = squareAt_(l, face, st, off, &st3);
+    if (k < 0.0) {
+      break;
+    }
+    if (k > 0.0) {
+      lie = mix(lie, tileRead(st3 + vec3f(0.0, 0.0, f32(LIES_))), k);
+    }
+  }
+  lieAside_(from_, lie, high);
+}
+
+// The same as a square tells it, the way q, by the three noises that move it aside (`asideOf`) there and their slopes: a slope read aside, turned as
+// the way there is, then to the land's frame.
+fn lieBy_(told: vec4f, high: f32, q: vec3f, a: vec4f, b: vec4f, c: vec4f) {
+  let at: vec3f = normalize(q + ASIDE_ * (vec3f(a.x, b.x, c.x) - 0.5));
+  let over: f32 = dot(told.xyz, at);
+  let up: vec3f = told.xyz - over * at;
+  uphill_ = transpose(fr.u_toMap) * (up + ASIDE_ * world_.warpK_ * (up.x * a.yzw + up.y * b.yzw + up.z * c.yzw));
+  overBed_ = told.w;
+  bedUnder_ = max(0.0, 1000.0 * over);
+  mapHigh_ = high;
+}
+fn lieAside_(q: vec3f, lie: vec4f, high: f32) {
+  if (world_.ranges_ <= 0.0) {
+    return;
+  }
+  let k: vec3f = q * world_.warpK_;
+  lieBy_(lie, high, q, same3Of(vec3i(0), k, 72), same3Of(vec3i(0), k + 7.0, 73), same3Of(vec3i(0), k + 15.0, 74));
 }
 
 // How much of what is seen there is its woods' crowns, how thick they stand.

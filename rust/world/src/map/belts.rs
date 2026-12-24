@@ -160,7 +160,7 @@ impl Belts {
         Across {
             high: b.tall
                 * (0.5 * crest * (0.9 + 0.7 * knot) + zone * (0.155 + 0.21 * b.plateau + 0.21 * ranges * (1.0 - 0.4 * b.plateau)) + 0.18 * rim * (1.0 + 0.8 * ranges)),
-            rough: (0.5 + 0.5 * b.age) * (0.78 * crest * (1.0 + 0.3 * knot) + zone * (0.24 + 0.4 * ranges) * (1.0 - 0.35 * b.plateau) + 0.45 * rim * (1.0 + ranges)),
+            rough: (0.35 + 0.65 * b.age) * (1.15 * crest * (1.0 + 0.3 * knot) + zone * (0.36 + 0.75 * ranges) * (1.0 - 0.35 * b.plateau) + 0.7 * rim * (1.0 + ranges)),
             end: 1.2 * far,
         }
     }

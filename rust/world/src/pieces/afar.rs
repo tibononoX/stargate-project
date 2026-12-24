@@ -83,7 +83,7 @@ impl Leaf {
         BEGINS[self.level as usize] + (self.face as usize * n + self.j as usize) * n + self.i as usize
     }
     /// The map's squares of a level (`from_level`) it is baked from, some of them told more than once: those its map is read in, which is read aside of its
-    /// place (`aside`, as the shaders' `asideOf`: up to 0.015 radii, some three of the fourth level's squares). By ways over it a quarter of it apart, and
+    /// place (`aside`, as the shaders' `asideOf`: up to 0.005 radii, one of the fourth level's squares). By ways over it a quarter of it apart, and
     /// those as far round each as half the way to the next and a little more, as wide as that reading may stretch them.
     pub fn from(self, level: u32, radius_km: f64, mut put: impl FnMut(TileKey)) {
         let (n, across) = (f64::from(level_size(level) / TILE), f64::from(ACROSS[self.level as usize]));

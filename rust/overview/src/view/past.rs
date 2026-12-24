@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::runs::Span;
 use super::{Read, Tile, many, turned};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, span, took};
-use crate::read::turns::{AT_ONCE, Past, SEVERAL, Turns};
+use crate::read::turns::{AT_ONCE, WITH_ROOM, Past, SEVERAL, Turns};
 
 /// The times they are looked at over, by the menu's line.
 pub const OVER: [(Span, &str); 5] =
@@ -20,7 +20,7 @@ pub struct Stretch {
     pub from: i64,
     /// "09:30", or the day.
     pub when: String,
-    /// The part of the two turns that was taken.
+    /// The part of the two turns that was taken; more, with a third beside.
     pub taken: f32,
     /// How long was waited, by all together, ms.
     pub waited: i64,
@@ -130,7 +130,7 @@ fn tiles(all: &[&Past], stretches: &[Stretch], from: i64, now: i64) -> Vec<Tile>
         tile("Turns ended", all.len().to_string(), if failed == 0 { "none failed".into() } else { format!("{failed} failed") }),
         tile("Usual wait in line", took(middle(waits.clone()).unwrap_or(0)), format!("{} longest, {} in all", took(waits.iter().copied().max().unwrap_or(0)), took(waits.iter().sum()))),
         tile("Usual length", took(middle(ran.clone()).unwrap_or(0)), format!("{} longest, {} in all", took(ran.iter().copied().max().unwrap_or(0)), took(ran.iter().sum()))),
-        tile("Taken of the two turns", percent((taken / long.max(1) as f64) as f32), format!("over {}", span(long))),
+        tile("Turns at once", format!("{:.1}", AT_ONCE as f64 * taken / long.max(1) as f64), format!("a timing for two, over {}", span(long))),
     ];
     match processor(all.iter().copied()) {
         Some(cpu) => {
@@ -194,7 +194,7 @@ fn stretches(turns: &Turns, all: &[&Past], from: i64, clock: Clock, now: i64) ->
     }
     let lengths: Vec<i64> = out.iter().map(|s| (s.from + step).min(now) - s.from.max(from)).collect();
     for ((s, [taken, waited, cpu, read]), long) in out.iter_mut().zip(sums).zip(lengths) {
-        s.taken = (taken as f32 / (AT_ONCE as i64 * long.max(1)) as f32).min(1.0);
+        s.taken = (taken as f32 / (AT_ONCE as i64 * long.max(1)) as f32).min(WITH_ROOM as f32 / AT_ONCE as f32);
         s.waited = waited;
         s.processor = (read > 0).then(|| cpu as f32 / read as f32 / 100.0);
         let to = s.from + step;
@@ -204,7 +204,7 @@ fn stretches(turns: &Turns, all: &[&Past], from: i64, clock: Clock, now: i64) ->
             (n, f) => format!("{} ended, {f} failed", many(n, "turn")),
         };
         let busy = s.processor.map_or(String::new(), |c| format!("\nThe processor at {} while they ran", percent(c)));
-        s.tip = format!("{when}\n\n{} of the two turns taken\n{} waited, all sessions together\n{ended}{busy}", percent(s.taken), took(s.waited));
+        s.tip = format!("{when}\n\n{:.1} turns at once\n{} waited, all sessions together\n{ended}{busy}", AT_ONCE as f32 * s.taken, took(s.waited));
     }
     out
 }
