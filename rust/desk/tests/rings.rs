@@ -13,6 +13,8 @@ use desk::told::By;
 use world::worlds::Which;
 
 const SIDE: usize = 2048;
+/// So wide and high a picture that the finest ring is not too fine to be seen in it (`rings::Over`): then it is painted.
+const SEEN: [u32; 2] = [960, 540];
 /// How many of the coarser ring's points to a block, each way: what the eye takes for one tone.
 const BLOCK: usize = 16;
 
@@ -29,7 +31,7 @@ static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| {
     let at = |(name, on): (&'static str, [f64; 2])| {
         let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
         let from = From { place: [0.0, 0.0, 2.0, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
-        let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([160, 90], common::PLAIN), trust).expect("a world");
+        let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SEEN, common::PLAIN), trust).expect("a world");
         flown.look_from_high(true, &card, &scene);
         flown.settled(&card, &pool, &mut scene).expect("settled");
         let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
