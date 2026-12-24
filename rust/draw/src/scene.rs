@@ -245,12 +245,12 @@ impl Scene {
         self.regroup(device)
     }
     /// Which of its sky's planets each of those laid in is (`Light::hour.planets`), for the ring of its air (`pass/others.wgsl`): none, below
-    /// nought.
-    pub fn beside_airs(&self, queue: &wgpu::Queue, which: [i32; BESIDE]) {
+    /// nought; how much more open the eye is over this world than over each of theirs, by which the light they drew is seen.
+    pub fn beside_airs(&self, queue: &wgpu::Queue, which: [i32; BESIDE], open: [f32; BESIDE]) {
         if let Some(b) = self.data.buffers.get(BESIDES) {
-            let mut all = [-1.0f32; 4];
-            for (a, w) in all.iter_mut().zip(which) {
-                *a = w as f32;
+            let mut all = [[-1.0f32; 4], [1.0; 4]];
+            for k in 0..BESIDE {
+                (all[0][k], all[1][k]) = (which[k] as f32, open[k]);
             }
             queue.write_buffer(b, 0, bytemuck::bytes_of(&all));
         }

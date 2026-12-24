@@ -362,6 +362,7 @@ impl Order {
             "pages" => crate::pages::targets(),
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
+            "overLight" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::ADDED), ..t })).collect(),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
             "shafts" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::shafts::SCREEN), ..t })).collect(),
             "sunseen" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
@@ -399,7 +400,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "overLight" | "dots" | "sownFar" | "stoneFar" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -515,7 +516,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     let face = |compare, pass_op| wgpu::StencilFaceState { compare, fail_op: S::Keep, depth_fail_op: S::Keep, pass_op };
     let marks = |compare, pass_op, read_mask, write_mask| wgpu::StencilState { front: face(compare, pass_op), back: face(compare, pass_op), read_mask, write_mask };
     // (What lies over the land is told at no depth: it is drawn where something is nearer.)
-    let writes = matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen");
+    let writes = matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "overLight" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen");
     let stencil = match base {
         "pack" => marks(C::Always, S::Replace, 0xff, 0xff),
         // (A tile's own pixels, 1 in their two lowest bits, given their kind above them.)
@@ -532,7 +533,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
         depth_write_enabled: Some(writes),
-        depth_compare: Some(if base == "over" {
+        depth_compare: Some(if matches!(base, "over" | "overLight") {
             C::Less
         } else if matches!(base, "trees" | "sown") {
             // (Lit where its own depth, drawn first, is the nearest.)
@@ -578,7 +579,7 @@ mod tests {
         assert_eq!(standing.iter().map(|p| p.name).collect::<Vec<_>>(), ["things", "early", "trees", "afar", "dots"]);
         for (base, p) in standing.iter().flat_map(|p| p.programs.iter().map(move |b| (*b, *p))).filter(|(b, _)| *b != "sunseen") {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
-            assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
+            assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "sped" | "hud" | "over" | "overLight") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
             let clears = of.stencil.front.pass_op == (if base == "gate" { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)

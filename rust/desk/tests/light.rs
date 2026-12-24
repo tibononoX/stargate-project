@@ -10,6 +10,7 @@ use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
 use desk::told::By;
+use draw::layers::{Layer, Layers};
 use draw::smooth::Edges;
 use world::worlds::Which;
 
@@ -20,6 +21,7 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
 }
 
 /// World 3000's gate at dusk, the sun low in the view, then at night by his flashlight: the eye wide open before a lamp, the most light there is in its units.
+/// The sun in the eye is added as the light it is, no more laid as a screen: weaker than today's, and all that moves at dusk.
 #[test]
 fn the_light_is_given_to_the_screen_at_the_end() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -27,8 +29,9 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     let from = From { place: [0.0, 14.0, 1.7, 45.0, -6.0], hour: Some(17.6), now: Some(0.0), clear: true, ..From::default() };
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     scene.smoothing().edges = Edges::Off;
-    for (name, later, lit, most) in [("dusk", 0.0, false, 0.25), ("night", 5.0, true, 0.1)] {
+    for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 4.0), ("night", 5.0, true, true, 0.1)] {
         f.later(later);
+        scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare));
         f.torch.lit = lit;
         f.settled(&card, &pool, &mut scene).expect("settled");
         let today = desk::bench::picture(&card, &mut scene).expect("today's");
@@ -49,6 +52,8 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         assert_eq!(wrong, 0, "{name}: numbers without end, below nought or none at all");
         assert!(lit || brightest > 0x3c00, "{name}: it holds light, which passes 1");
         assert!(mean < most, "{name}: {mean} of 255 from today's");
+        let sum = |p: &[u8]| p.iter().map(|v| u64::from(*v)).sum::<u64>();
+        assert!(!glare || lit || (mean > 0.25 && sum(&new) < sum(&today)), "{name}: the sun's glare is its own light, weaker than a screen's");
         // (And back: today's to the last bit.)
         scene.light_turned(&card.queue, false);
         assert_eq!(apart(&today, &desk::bench::picture(&card, &mut scene).expect("today's again")), (0.0, 0), "{name}: turned back");

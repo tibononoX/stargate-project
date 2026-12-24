@@ -44,6 +44,8 @@ pub struct Others {
     pub(crate) beside: Vec<crate::beside::Beside>,
     pub(crate) laid: [Option<crate::beside::Laid>; SCENES_MOST],
     pub(crate) airs: [i32; SCENES_MOST],
+    /// How much more open the eye is over this world than over each of theirs, as the scene was last told.
+    pub(crate) opens: [f32; SCENES_MOST],
     /// Whether the scene was told those laid in: not yet, the switch after (the one gone over to is the scene now).
     pub(crate) bound: bool,
     /// How many times one went over to another world.

@@ -798,8 +798,23 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   return c;
 }
 
+// A light over what is there, both as `asSeen` gives them: added, as light is; by the screen's numbers, one laid over the other as a screen, which made the
+// added one up to three and a half times what it is (docs/render-tricks/07-light-in-true-amounts.md, 15.3).
+fn lightOver(c: vec3f, shines: vec3f) -> vec3f {
+  if (inLight()) {
+    return c + shines;
+  }
+  return 1.0 - (1.0 - min(c, vec3f(1.0))) * (1.0 - shines);
+}
+// What an air lets through of what is seen behind it, by colour: as it is on light; on the screen's numbers mostly grey, or what is behind turned orange.
+fn letThrough(through: vec3f) -> vec3f {
+  if (inLight()) {
+    return through;
+  }
+  return mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25);
+}
 fn throughAir(c: vec3f, through: vec3f, shines: vec3f) -> vec3f {
-  return 1.0 - (1.0 - min(c * through, vec3f(1.0))) * (1.0 - shines);
+  return lightOver(c * through, shines);
 }
 
 // All of the planet and its air the way d (as the planet has it), over what is behind it; px: how much of the way a pixel is.
@@ -832,8 +847,7 @@ fn globeOver(behind: vec3f, d: vec3f, px: f32) -> vec3f {
       through *= far;
     }
   }
-  through = mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25);
-  return throughAir(behind, through, shown(fr.u_globe.z * light));
+  return throughAir(behind, letThrough(through), asSeen(fr.u_globe.z * light));
 }
 
 fn ruggedHere(x: vec3f, m: vec4f) -> f32 {

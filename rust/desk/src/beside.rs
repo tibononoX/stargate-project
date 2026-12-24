@@ -191,9 +191,12 @@ impl Flown {
         }
         let planets = &self.over.light.hour.planets;
         let airs = laid.map(|l| l.and_then(|l| planets.iter().position(|p| p.body == Some(l.0 as usize))).map_or(-1, |k| k as i32));
-        if airs != o.airs {
-            scene.beside_airs(&card.queue, airs);
-            o.airs = airs;
+        // (Their light, told by the eye of each over its own world, as this world's eye sees it: it is one eye.)
+        let open = self.over.light.open()[1];
+        let opens = laid.map(|l| l.and_then(|l| o.ahead.get(l.0)).map_or(1.0, |a| (open / a.over.light.open()[1]) as f32));
+        if (airs, opens) != (o.airs, o.opens) {
+            scene.beside_airs(&card.queue, airs, opens);
+            (o.airs, o.opens) = (airs, opens);
         }
         Ok(())
     }

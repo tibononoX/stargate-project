@@ -11,6 +11,12 @@ pub const OVER: wgpu::BlendState = {
     wgpu::BlendState { color: screen, alpha: screen }
 };
 
+/// The same over a picture of light: added, what the picture tells besides (how fast what is there goes) kept.
+pub const ADDED: wgpu::BlendState = wgpu::BlendState {
+    color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add },
+    alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add },
+};
+
 pub struct Aurora {
     into: wgpu::TextureView,
 }

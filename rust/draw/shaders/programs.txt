@@ -30,6 +30,7 @@ draw skyview pass/window pass/skyview
 # Northern lights: draw/src/aurora.rs.
 draw aurora pass/sky_corners pass/aurora
 draw over pass/sky_corners pass/over
+draw overLight pass/sky_corners pass/over
 # The land's own shadow: draw/src/shade.rs.
 draw shade pass/shade_corners -
 # The ground's textures: draw/src/paint.rs. A painter for each family of its grounds, made side by side: one for all of them was the longest there is, 31 s, and held a first start up (2026-12-24).

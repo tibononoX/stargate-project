@@ -149,6 +149,7 @@ fn main_() {
   shade *= seenAs_;
   more *= seenAs_;
   added *= curve_;
+  v_group.y = bitcast<u32>(1.0 / curve_);
   v_tone = 1.0 / bright_;
   // (A group's picture has the brightest of its trees' tops in front, more so the higher the eye: its light held to its trees' own when each is drawn alone.)
   if (group_ >= 0) {

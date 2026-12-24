@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/flora, made/light, relief
+//! uses: made/blocks, made/flora, made/globe, made/light, relief
 
 fn main_() {
   // Engraved: the stone under it darker; a worn edge: paler.
@@ -12,6 +12,13 @@ fn main_() {
   let here_: vec3f = fr.u_ambient + fr.u_direct * open_ + lampsOn_2_gateLines(v_world, v_world - fr.u_eyeAt, n_, 0.0);
   let lit_: f32 = dot(here_, vec3f(0.2126, 0.7152, 0.0722));
   var over_: f32 = lit_ / max(whole_, 1e-4);
+  if (inLight()) {
+    // (The light it was told, out of what a mid-grey is seen as under it (`seen_grey`); what is worn reflects of it, by the light that is here; its air.)
+    let told_: vec3f = -log(max(1.0 - unencoded(0.4 * gt.u_light), vec3f(1e-4))) / 0.13287;
+    let seen_: vec3f = select(vec3f(0.0), reflects(gt.u_worn) * told_ * over_, pale) * v_shine_gateLines.xyz + v_air_gateLines.xyz;
+    o = vec4f(asSeen(seen_), o.w);
+    return;
+  }
   // (By a lamp at night, hundreds of times the night's own light: through the curve gt.u_light went through (forms/src/gate/told.rs `seen_grey`), as the
   // stone beside it goes through the eye's.)
   if (lampSeen_ > 0.0) {

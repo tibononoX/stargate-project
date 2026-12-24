@@ -301,7 +301,7 @@ impl Scene {
             }
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
             "sunseen" => {}
-            "over" if !self.northern => {}
+            "over" | "overLight" if !self.northern || self.new_light != (base == "overLight") => {}
             "rays" | "raysLight" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
@@ -313,7 +313,7 @@ impl Scene {
                         "coarse" => COARSE,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "overLight") { 4 } else { 3 }, 0..1);
                 }
             }
         }
