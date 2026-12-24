@@ -96,15 +96,19 @@ pub struct Tree {
     pub counts: Vec<(usize, &'static str)>,
 }
 
-/// Whose work a folder holds: the session that has it open, else that known by its branch's name.
+/// Whose work a folder holds: the session that has it open, else that known by its branch's name, else by the folder's own.
 pub(super) fn session<'a>(r: &Read<'a>, b: &Branch) -> Option<&'a Session> {
-    rooted(r, &b.tree.to_string_lossy()).or_else(|| named(r, &b.name))
+    rooted(r, &b.tree.to_string_lossy()).or_else(|| named(r, &b.name)).or_else(|| named(r, &b.tree.file_name()?.to_string_lossy()))
 }
 fn title(r: &Read, b: &Branch) -> String {
     let bare = |n: &str| first_large(&n.rsplit('/').next().unwrap_or(n).replace('-', " "));
     session(r, b).map_or_else(|| bare(&b.name), |s| s.title.clone())
 }
 
+/// A session's step beside what the session is for: "Read the rules" alone says nothing of what is on its way.
+fn about(title: &str, step: &str) -> String {
+    title.split_once(" - ").map_or(step.into(), |(_, of)| format!("{of}: {}", first_small(step)))
+}
 /// The first words of a commit that say what it is about: "Clear ice lighter: cracks out of sight let go first" is "Clear ice lighter".
 pub fn brief(text: &str) -> String {
     let mut t = text.trim();
@@ -152,7 +156,7 @@ fn at_work(r: &Read, title: &str, step: &str) -> Vec<String> {
     let phases = r.trunk.plans.iter().flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now && own(&p.name, &x.name)).map(|x| format!("{}: {}", p.name, first_small(&brief(&x.name)))));
     let mut out: Vec<String> = phases.take(2).collect();
     if out.is_empty() {
-        out.push(if step.is_empty() { "Nothing told yet".into() } else { brief(step) });
+        out.push(if step.is_empty() { "Nothing told yet".into() } else { about(title, &brief(step)) });
     }
     out
 }
@@ -275,10 +279,23 @@ fn trunk(r: &Read, now: i64) -> Stem {
     Stem { name: own.name, title: "The game".into(), stand: Stand::Merging, tag: merging.unwrap_or_default(), under: under.join(", "), turn, files, facts, ..Stem::default() }
 }
 
+/// A session's feature told once, where it is the nearest to the game: of branches made one on another, each has the work of those before it.
+fn once(stems: &mut [Stem]) {
+    let near = |s: Stand| [Stand::Merging, Stand::Waits, Stand::Committed, Stand::Left, Stand::Written].iter().position(|x| *x == s);
+    let mut order: Vec<usize> = (0..stems.len()).collect();
+    order.sort_by_key(|k| near(stems[*k].stand));
+    let mut told = std::collections::BTreeSet::new();
+    for k in order {
+        let who = stems[k].title.clone();
+        stems[k].features.retain(|f| told.insert((who.clone(), f.to_lowercase())));
+    }
+}
+
 pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     let mut stems: Vec<(i64, Stem)> = r.trunk.branches.iter().filter_map(|b| stem(r, b, clock, now).map(|s| (b.at, s))).collect();
     stems.sort_by_key(|(at, s)| (s.stand, -at));
-    let stems: Vec<Stem> = stems.into_iter().map(|s| s.1).collect();
+    let mut stems: Vec<Stem> = stems.into_iter().map(|s| s.1).collect();
+    once(&mut stems);
     let played = super::runs::played(r);
     let fresh = |at: i64| played.is_some_and(|p| at > p);
     let whose: BTreeMap<&str, &Branch> = r.trunk.branches.iter().map(|b| (b.name.as_str(), b)).collect();
@@ -300,9 +317,10 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
         },
         brought: c.brought.iter().map(|c| line(c, clock, now)).collect(),
     });
-    let of = |s: Stand| stems.iter().filter(|x| x.stand == s).count();
+    // (What each brings, as the page Game counts them, not the branches they are in: the first page said 6 where that one said 16.)
+    let of = |s: Stand| stems.iter().filter(|x| x.stand == s).map(|x| x.features.len()).sum::<usize>();
     let knots: Vec<Knot> = knots.collect();
-    let new = knots.iter().filter(|k| k.fresh && k.kind == Kind::Game).count();
+    let new = knots.iter().filter(|k| k.fresh && k.kind == Kind::Game).flat_map(|k| &k.features).collect::<std::collections::BTreeSet<_>>().len();
     let counts = vec![
         (of(Stand::Merging), "being merged"),
         (of(Stand::Waits), "waiting to be merged"),
