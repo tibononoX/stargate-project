@@ -8,6 +8,7 @@ use crate::flowing::Flowing;
 use crate::nights::{Bird, Caller};
 use crate::rare::Rare;
 use crate::shore::{Open, Shore};
+use crate::swarm::Swarm;
 use crate::songs::Song;
 pub use crate::craft::Engine;
 use crate::foley::Hit;
@@ -45,6 +46,8 @@ pub enum Gen {
     /// What is made under the gate's and the DHD's recordings (`gates.rs`).
     Great(Great),
     Pool(Pool),
+    /// A crowd of insects afar (`swarm.rs`).
+    Swarm(Swarm),
     /// The sea from afar: a shore, the open water (`shore.rs`).
     Shore(Shore),
     Open(Open),
@@ -99,6 +102,7 @@ impl Gen {
             Gen::Pool(g) => g.fill(out, rate),
             Gen::Rare(g) => g.fill(out, rate),
             Gen::Shore(g) => g.fill(out, rate),
+            Gen::Swarm(g) => g.fill(out, rate),
             Gen::Open(g) => g.fill(out, rate),
         }
     }
@@ -115,6 +119,7 @@ impl Gen {
             Gen::River(g) => g.flow = d.a,
             Gen::Drone(g) => g.wind = d.a,
             Gen::Chorus(g) => g.pace = d.a.max(0.1),
+            Gen::Swarm(g) => g.pace = d.a.max(0.1),
             Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
             _ => {}
         }

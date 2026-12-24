@@ -11,7 +11,7 @@ use crate::layers::{Layer, Voice as Named};
 use crate::life::{self, ChorusOf, Moment, Singer};
 use crate::made::{Drive, Gen};
 use crate::nights::{Bird, Caller, Callers, Nature, Voice};
-use crate::place::Around;
+use crate::place::{Around, Trees};
 use crate::songs::Song;
 
 /// So many at once at the most, of all kinds.
@@ -95,12 +95,22 @@ impl Hearing {
                 let Some(free) = self.nights.kept.iter().position(Option::is_none) else { return };
                 let Some(at) = self.perch(&r, i, of.0, callers, (which, *many)) else { continue };
                 let ground = around.ground(at.x, at.z).unwrap_or(-high.max(0.0));
-                let over = if of.0 == Voice::BushCricket { 1.5 } else { 0.15 };
-                let at = self.here + at + Vec3::Y * (ground + over);
+                let over = match of.0 {
+                    Voice::BushCricket => 1.5,
+                    Voice::Cicada => 5.0,
+                    Voice::Grasshopper => 0.3,
+                    _ => 0.15,
+                };
+                // (A cicada is on a tree that stands there, halfway up.)
+                let at = match if of.0 == Voice::Cicada { around.tree([at.x, at.z], callers.near[0]) } else { Trees::Untold } {
+                    Trees::Tree(foot, tall) => self.here + foot + Vec3::Y * (0.5 * tall),
+                    Trees::Untold => self.here + at + Vec3::Y * (ground + over),
+                    Trees::Later | Trees::None => continue,
+                };
                 let row = named(if of.0 == Voice::Frog { "a frog" } else { "an insect" });
                 let source = Gen::Caller(Caller::new(*of, c.call, (c.seed, which), self.now, life::pace(c.warmth, m.celsius)));
                 let how = How { layer: Layer::sung(c.class), voice: Named::Chorus(c.kind), ..How::of(row, true) };
-                let ticket = self.start(row, Some(at), 0.0, source, how);
+                let ticket = self.start(row, Some(at), of.0.over(), source, how);
                 self.nights.kept[free] = Some(Kept { ticket, of: *of, crowd: i, which, at, hushed: 0.0 });
             }
         }

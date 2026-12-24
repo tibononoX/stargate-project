@@ -75,7 +75,7 @@ fn a_huge_sound_is_loud_and_then_the_ear_is_used_to_it() {
 fn a_full_scene_plays_with_no_gap_under_a_twentieth_of_a_core() {
     for ears in [Ears::Headphones(HEADS[1]), Ears::Speakers(Layout::Seven1)] {
         let most = if cfg!(debug_assertions) { 30.0 } else { 3.0 };
-        // (The least of five at the most, as `examples/cost.rs`: other sessions share this machine, and it takes 4.8 % by itself.)
+        // (The least of five at the most, as `examples/cost`: other sessions share this machine, and it takes 4.8 % by itself.)
         let mut took = f32::MAX;
         for _ in 0..5 {
             took = took.min(full_minute(ears));

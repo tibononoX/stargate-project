@@ -1,0 +1,71 @@
+# The animals' voices
+
+## Job
+
+Who lives there, one by one, **in the game since 2026-12-24**: the night's callers (crickets, bush crickets, frogs, owls, nightjars), the day's insects, the crowds of insects afar, the day's birds in their trees; and the hush a loud sound leaves behind.
+**Not its job**: what lives on a world and in which cover (`life.rs`, `covers.rs`: [what is heard](what-is-heard.md)); the land's own sounds and their numbers by name ([the land's voices](the-lands-voices.md)); the plain choruses and phrases (`calls.rs`: [sounds made](sounds-made.md)).
+
+## Owns
+
+- `sound/src/nights.rs`: the night's callers
+- `sound/src/swarm.rs`: the crowds of insects afar
+- `sound/src/songs.rs`: the day's birds
+- `sound/src/score/nights.rs`: where the night's stand, and when they fall silent
+- `sound/src/score/crowds.rs`: the wide choruses, from the sides their land lies on
+- `sound/src/score/calm.rs`: what a loud sound does to all who live there
+- `sound/tests/nights.rs`
+- `sound/tests/days.rs`: the day's insects, the crowds
+- `sound/tests/songs.rs`
+- `sound/tests/perches.rs`: birds in their trees, their answers, the hush
+- `desk/tests/perches.rs`: that those trees are the game's
+- `sound/examples/days_heard.rs`: them, a file each
+- `sound/examples/songs_heard.rs`: the day's birds', a file a kind
+
+**Door**: `nights`: `Voice` (`of`, `over`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `swarm`: `Swarm` (`new`, `fill`); `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`.
+
+Door sum: `a7c99f19`
+
+## In and out
+
+The game's hearing has every one of them; without the family `night-callers` (`own.rs`), only the plain wide choruses and phrases. Each is told the moment (the sun's height, the warmth, the season) and asks what lies round the ear (`Ring`), and `Around` for the ground and the trees.
+
+## How it is built
+
+**The night's** (`nights.rs`, `score/nights.rs`, S6, 2026-12-24): each caller near is one animal in its own place, its call its world's own (`calls::call_of`), the wide chorus of its kind held down beside them. A cricket's wing rings a tone, each pulse of a chirp louder than the last; a bush cricket's teeth are drawn one by one; a frog's sac is rung by each beat of its throat. They sing in bouts, quicker in the warmth; the frogs of one water keep one beat, each in the silence of the one before. Insects stand in what grows, frogs along the nearest fresh water's edge or on wet ground; one who walks near silences them for eight seconds or more. An owl's phrase is its own kind's (a wood owl's three calls, a great owl's fixed rhythm) with its breath in it, a nightjar's a long churr of knocks in two gears. Nine callers at the most.
+
+**The day's insects** (`nights.rs`, 2026-12-24): a cicada halfway up a tree that stands there (`Around::tree`), whose drum buckles in and springs back some hundreds of times a second, never quite evenly, ringing its hollow body; its song, 7 to 16 s, a whine, a rattle that runs together or waves that sink, by its kind (`drummed`); one of the loudest of insects (10 dB over its row, `Voice::over`). A grasshopper in the grass, its leg drawn over its wing, nine pegs a stroke, soft, in short songs that grow; one kind in three goes on and on.
+
+**Their crowds afar** (`swarm.rs`), of every insect that has a caller of its own: a shimmer of all their pitches that never stops, five on each side heard through it in their own time, the whole swelling by chance; as loud as the plain chorus was, with neither its beat nor its silences, at a sixth of its cost.
+
+**The day's birds** (`songs.rs`, S5 by made ways, 2026-12-24): eight kinds (whistle, trill, warble, chirps, coo, caw, cry, pipe). What a bird sings is drawn once from its species' seed, which its world and its cover gave it: its notes, their rhythm, the three to six tunes a whistler has, the figures a warbler runs through. Each time it sings one of them again with small changes, so it can be known by ear and no two worlds' woods share a voice. Before, each phrase's notes were drawn from nothing: no bird was ever the same bird. A note glides (three pitches), sways a little, has a breath in it at its own pitch, a second voice beside it in some; a crow's is bent till it is rich and goes through an open mouth. Every song is as loud as the phrase it takes the place of. In a hearing with `Own::songs` (the game's); without it, the phrases.
+
+**Its place** (`living.rs` `settled`, `perched`, S8, 2026-12-24). First a stretch of land: its middle is drawn once round the ear, 18 to 120 m off and more often near, and is the bird's if the land there is its kind's (else none, until the ear is 0.3 of the way elsewhere: so as many of a kind live round one as there is land for them); its mates' lie 0.3 of the way off. It is kept while the ear is within 1.25 times as far. Then a place on it, within 25 m of its middle and on its own cover: the tree that stands nearest to it within 12 m is asked of the game (`Around::tree`, `Forest::stands_near`: the woods' near tiles, by their cells first), and it sits a share of that tree's height up, by its kind (`habit`). No tree there after eight looks, it sings over the open ground; the trees still to come, it waits, at the most sixty looks. It goes to another place of its own after a song in ten, once that song is over. Two looks at the land (half a second) between which the ear has moved by 0.15 m or more: whoever is within 14 m flies off, its song cut (`birds_stop`), and is silent for 20 to 60 s. A place that fails is looked for again: only the stretch is drawn once, or a wood's edge would lose its birds one by one.
+
+**The hush** (`score/calm.rs`, S8): each beat the loudest of the gate's, the jumper's and the weather's sounds as they are outside, at the ear. It silences a share of all who live there, none at 88 dB, all at 100; from 0.6 of them on, the birds' songs under way are cut too. Each class stays as silent as the loudest made it (insects 8 s, frogs 15, birds 25, far beasts 60, times that share), then comes back over 30 to 120 s: `lives`, its hour's and season's activity times what is left, which the choruses, the single callers, the bees and the singers all go by. A lesser bang after a greater one neither calls them back nor sends them off anew. One's own jumper, heard as one's own (`With`), startles nobody.
+
+## What is modular
+
+- **A caller of the night**: its `Voice`, its line in `nature`, its name in `voiced.rs`; which chorus or bird it is, in `Voice::of` and `Voice::bird`; its level by what `tests/nights.rs` prints.
+- **Where a kind of bird sits**: its line in `living::habit`; who falls silent for how long: `calm::TAKES`.
+
+## What must hold
+
+- A bird sings from a tree that stands there, again and again from the same: `a_bird_sings_from_a_tree_that_stands_there_and_stays_in_it`; what the game gives it is the nearest of the trees drawn: `a_bird_is_given_a_tree_that_stands_there` (`desk/tests/perches.rs`).
+- It is answered by another, not by itself, and all in all sings as often as its pace has it: `a_bird_is_answered_by_another_of_its_kind`, `they_sing_no_more_nor_less_for_answering`; it flies off as one comes, its song cut, and not as one creeps: `a_bird_flies_off_as_one_walks_up_and_not_as_one_creeps`, `a_bird_s_song_is_cut_as_one_comes_upon_it`; where only a part of the land is its own, none is lost: `a_wood_s_edge_does_not_empty_as_one_lingers_there`.
+- The kawoosh silences the wood, which is back within minutes: `the_kawoosh_silences_the_wood_and_it_comes_back_within_minutes`, `the_night_s_insects_stop_too_are_back_the_first_and_mind_a_lesser_bang_less`.
+- By day cicadas sing from trees that stand there, grasshoppers in the grass, none by night: `cicadas_sing_from_trees_that_stand_there_and_grasshoppers_in_the_grass_by_day`; a crowd afar is as loud as the plain chorus, never stops, keeps no beat: `a_crowd_is_as_loud_as_the_plain_chorus_never_stops_and_keeps_no_beat`.
+- One bird's songs lie nearer to each other than to another bird's of its kind, never two alike: `a_bird_is_known_by_its_song_and_never_sings_it_twice_alike`; in a bird's band, from silence to silence, as loud as before: the rest of `sound/tests/songs.rs`.
+- Each of the night's is near its level, a bird near today's phrase, with no click: `each_calls_near_its_level_and_has_no_click`; a cricket is quicker in the warmth and a frog answers its neighbour: `a_cricket_chirps_quicker_in_the_warmth_and_a_frog_answers_its_neighbour`.
+- Frogs are at the water's edge, none on dry ground, no cricket under 5 °C: `frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold`; each stays where it is and one come near is silent: `they_stay_where_they_are_as_one_walks_and_one_come_near_is_silent`.
+
+## Why so
+
+A caller in its place and a crowd afar, not one wide chorus: what tells a meadow is that one can walk up to a cricket and it stops. The crowd is noise shaped, not many callers: past thirty metres no ear tells them apart, and it costs a fifth.
+
+## Cost
+
+Timed alone, 2026-12-24, headphones, per cent of one core (`sound/examples/cost`): a cricket, a cicada, a grasshopper, a frog as a point 0.05 to 0.13 each, nine at the most; a crowd afar, all four sides, 0.24 for crickets, 0.14 for the others (the plain chorus 1.2 and 0.6); a plain chorus of frogs, which still goes on, 1.1.
+
+## State
+
+Works, by its tests, and plays in the game. **The owner has not heard it yet.** Frogs afar are the plain chorus still, as are the alien woods' (clicks, ticks, glass). No whine of flies over a tundra or a bog.

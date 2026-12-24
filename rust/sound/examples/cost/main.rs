@@ -1,32 +1,30 @@
 //! What the mixer costs, a part at a time, of one core and with no device: nothing playing, a point of each kind of source, a wide sound of each, the
 //! full scene its test plays, the same once all of it has gone quiet; and the game's side, a beat. To be run alone on the machine:
 //! `node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --timing -- cargo run --profile live -p sound --example cost`.
+mod kinds;
+
 use std::sync::Arc;
 use std::time::Instant;
 
 use base::glam::{Quat, Vec3};
-use base::stream::Stream;
 use rules::environment::Biome;
 use rules::system::Life;
 use sound::beds::{BARE, Land, Patch, Water};
-use sound::calls::{Chorus, ChorusKind, Phrase, SongKind, call_of};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
-use sound::flowing::{Flowing, Voice, nature};
 use sound::life::Moment;
 use sound::loudness::Range;
-use sound::made::{ClipPlay, Drone, DroneKind, Engine, Gen, Leaves, River, Sea, Surf, Wind};
+use sound::made::{Gen, Wind};
 use sound::meter::Meter;
 use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides, bed};
-use sound::nights;
 use sound::place::{EARTH, Nothing};
-use sound::rare::{Event, Rare};
 use sound::render::{Between, render};
 use sound::score::{Listener, World};
 use sound::shore::{Open, Shore};
-use sound::songs::Song;
 use sound::wind::{BREEZE, Spot};
 use sound::{BLOCK, RATE};
+
+use kinds::{points, wides};
 
 /// s of sound a setup is timed over, and how many times: the least is kept.
 const LONG: f32 = 4.0;
@@ -63,54 +61,6 @@ fn about(i: usize) -> Placing {
 }
 fn round() -> Sides {
     Sides { sides: std::array::from_fn(|k| (Vec3::new((k as f32).sin(), 0.0, (k as f32).cos()), 0.5)), spread: 0.3, gain: 0.3, cut: 8000.0, send: 0.05, lfe: 0.1 }
-}
-fn phrase(kind: SongKind) -> Gen {
-    Gen::Phrase(Phrase::new(kind, 2000.0, 7))
-}
-fn chorus(kind: ChorusKind, k: u32) -> Gen {
-    Gen::Chorus(Chorus::new(call_of(kind, &mut Stream::new(9, 1)), 3, k, RATE))
-}
-fn caller(v: nights::Voice, kind: ChorusKind, k: u32) -> Gen {
-    Gen::Caller(nights::Caller::new((v, nights::nature(v)), call_of(kind, &mut Stream::new(k, 1)), (9, k), 0.0, 1.0))
-}
-type Make = Box<dyn Fn(u32) -> Gen>;
-fn points(clips: &Arc<Clips>) -> Vec<(&'static str, Make)> {
-    let clips = clips.clone();
-    vec![
-        ("a recording", Box::new(|_| Gen::Clip(ClipPlay { clip: 0, at: 0.0, pitch: 1.0, looped: true }))),
-        ("a whistled song", Box::new(|_| phrase(SongKind::Whistle))),
-        ("a coo (four tones)", Box::new(|_| phrase(SongKind::Coo))),
-        ("a caw (rough)", Box::new(|_| phrase(SongKind::Caw))),
-        ("a bird's own song", Box::new(|k| Gen::Song(Song::new(SongKind::Whistle, 2700.0, (k, 7))))),
-        ("a crow's own", Box::new(|k| Gen::Song(Song::new(SongKind::Caw, 700.0, (k, 7))))),
-        ("a rockfall", Box::new(|k| Gen::Rare(Rare::new(Event::Rockfall, k)))),
-        ("a dune that booms", Box::new(|k| Gen::Rare(Rare::new(Event::Dune, k)))),
-        ("the wind on a thing", Box::new(|k| Gen::Wind(Wind::new(k, 6.0)))),
-        ("a tree's leaves", Box::new(|k| Gen::Leaves(Leaves::new(k, 6.0, RATE)))),
-        ("three crickets", Box::new(|k| chorus(ChorusKind::Crickets, k))),
-        ("three frogs", Box::new(|k| chorus(ChorusKind::Frogs, k))),
-        ("a brook", Box::new(|k| Gen::River(River::new(k, 0.6, RATE)))),
-        ("a brook's reach, proposed", Box::new(|k| Gen::Flowing(Flowing::new((Voice::Brook, nature(Voice::Brook)), k, 0.15, 0.0, RATE)))),
-        ("a shingle beach's wash, proposed", Box::new(|k| Gen::Flowing(Flowing::beach((Voice::Shingle, nature(Voice::Shingle)), (k, 11), 0.6, 9.0, 0.0, RATE)))),
-        ("a cricket, proposed", Box::new(|k| caller(nights::Voice::Cricket, ChorusKind::Crickets, k))),
-        ("a frog, proposed", Box::new(|k| caller(nights::Voice::Frog, ChorusKind::Frogs, k))),
-        ("the jumper", Box::new(move |k| Gen::Engine(Engine::new(&clips, 0, true, k, RATE)))),
-    ]
-}
-fn wides() -> Vec<(&'static str, Make)> {
-    vec![
-        ("the wind", Box::new(|k| Gen::Wind(Wind::new(k, 6.0)))),
-        ("leaves", Box::new(|k| Gen::Leaves(Leaves::new(k, 6.0, RATE)))),
-        ("the sea", Box::new(|k| Gen::Sea(Sea::new(k, 9.0, RATE)))),
-        ("surf", Box::new(|k| Gen::Surf(Surf::new(k, 9.0, 0.5)))),
-        ("the open water", Box::new(|k| Gen::Open(Open::new(k, 6.0, 9.0, RATE)))),
-        ("a shore afar", Box::new(|k| Gen::Shore(Shore::new((k, 11), 0.5, 9.0, 0.0, RATE)))),
-        ("a river", Box::new(|k| Gen::River(River::new(k, 0.6, RATE)))),
-        ("crickets", Box::new(|k| chorus(ChorusKind::Crickets, k))),
-        ("cicadas", Box::new(|k| chorus(ChorusKind::Cicadas, k))),
-        ("frogs", Box::new(|k| chorus(ChorusKind::Frogs, k))),
-        ("bees", Box::new(|k| Gen::Drone(Drone::new(DroneKind::Bees(220.0), k, RATE)))),
-    ]
 }
 /// The scene of `a_full_scene_plays_with_no_gap_under_a_twentieth_of_a_core`, s of a core for a minute of it.
 fn full_minute(clips: &Arc<Clips>, ears: Ears) -> f32 {

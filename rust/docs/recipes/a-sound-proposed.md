@@ -14,7 +14,7 @@ How a layer of the game's sound is heard (the leaves, the water, the birds) is n
    Only what it changes; the rest stays the game's.
    - `sounds`: a row of the table by its name: `level` (dB at a metre), `width` (m), `air`, `body`, `low`, `echo` (0 to 1). A sound of all round (`wind`, `leaves`, `surf`, `sea`, `river`) has its `level` alone.
    - `wind-voices`: `needles`, `broad leaves`, `bare twigs`, `hard leaves`, `reeds`, `stiff grass`, `soft grass`, `heather`, `blown sand`, `rock edges`, `a gully`. Each is in the game, heard wherever its cover grows: one named here has these numbers in place of the code's.
-   - `water-voices`: `running water`, `lapping`, `a sand beach`, `a shingle beach`, `a rocky shore`; `what-hides`: `woods`, `things`; `night-callers`: `cricket`, `bush cricket`, `frog`, `owl`, `nightjar` ([the land's voices](../systems/the-lands-voices.md)): the same.
+   - `water-voices`: `running water`, `lapping`, `a sand beach`, `a shingle beach`, `a rocky shore`; `what-hides`: `woods`, `things`; `night-callers`: `cricket`, `bush cricket`, `frog`, `owl`, `nightjar`, `cicada`, `grasshopper` ([the land's voices](../systems/the-lands-voices.md)): the same.
    - All the numbers of a family, to begin from: `cargo run --profile live -p sound --example voices_file water-voices` writes them as the code has them (with no name, the wind's).
    - `without`: a list of those four families (`["wind-voices"]`): their voices are left out, and it sounds as before the game had them; one named beside it is heard alone. The A there is for each: today's, beside what it was. It cannot be chosen "for the game".
    - `recorded`: a file beside it (mp3), for one of the sounds of all round. It is brought to the level its row says.

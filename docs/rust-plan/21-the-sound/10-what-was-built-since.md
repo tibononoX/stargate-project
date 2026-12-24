@@ -5,7 +5,7 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
 
 ## What S5 does
 
-2026-12-24, by made ways only (the recordings still wait for the owner's yes). How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md).
+2026-12-24, by made ways only (the recordings still wait for the owner's yes). How: [the animals' voices](../../../rust/docs/systems/the-animals-voices.md).
 
 - **Each bird has its own songs**, its species' for good, sung a little otherwise each time; each world's and each cover's birds have others. Eight kinds: whistlers, trillers, warblers, sparrows' chirps, doves, crows, gulls' cries, shore birds' pipes.
 - **To judge**: whether a wood at dawn sounds of birds or of a machine; whether one's song comes back too often; the crow, the least sure of them.
@@ -28,7 +28,7 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
 
 ## What S8 does
 
-2026-12-24. How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md), "Its place".
+2026-12-24. How: [the animals' voices](../../../rust/docs/systems/the-animals-voices.md), "Its place".
 
 - **A bird is in a tree that stands there**: the nearest to where it is drawn, as it is drawn on the screen, each kind at its own height (a crow at the top, sparrows low, a nightjar near the ground);
   over open land larks sing in the air, the rest from the ground. Before, a bird hung 4 to 12 m over one's ear, wherever that was. It stays there as long as one is near, and moves after a song in ten.
@@ -63,8 +63,21 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
   the wind: nearly silent in a breeze, its crests breaking from some 3 m/s on. The near beach's waves topple in a third of a second in place of a twentieth.
 - **Heard in an open copy**, world 500's shore 770 m from its gate, a breeze: at the water's edge the waves 69 dB, the shore beyond 64, the open water 60 (74 before); from 300 m the shore 61, under the savanna's insects by day (74).
 - **It costs what it did.** To judge: how long the far shore's hiss lasts, how great the great waves are (`wave_of`).
-- **Seen there, for later**: the day's insects (cicadas, grasshoppers, katydids) are the loudest thing in a summer savanna and still the plain choruses: they swell together, on a beat, with a comb of lines in
-  their buzz. They come next.
+- **Seen there**: the day's insects were the loudest thing in a summer savanna and still the plain choruses, swelling together, on a beat: done next, below.
+
+## The day's insects
+
+2026-12-24, what S6 had left out ("the day's cicadas"). How: [the animals' voices](../../../rust/docs/systems/the-animals-voices.md).
+
+- **A cicada is in its tree**, halfway up one that stands there, up to three near, silent as one comes within 5 m; its song is its kind's: a whine that shimmers, a rattle that runs together, or waves that sink. **A grasshopper
+  is in the grass**, up to four within 14 m, soft, in short songs.
+- **The crowds afar no longer pulse.** Crickets, bush crickets, cicadas and grasshoppers beyond those near are one shimmer that swells by chance; before, eight animals sang on a beat, with silences between and a buzz as
+  even as a machine's. As loud as before.
+- **It gives back room**: a crowd of crickets costs 0.24 % of a core where the chorus cost 1.2, cicadas 0.14 for 0.6.
+- **Heard in an open copy**: world 500's savanna, 300 m from its shore. At noon one stands at 69 dB, 76 before: two grasshoppers 6 and 8 m off, a cicada 28 m off, their crowds 65 and 57. At ten in
+  the evening three crickets 7 to 16 m off, their crowd 59, a branch falling 71 m away. World 3000's jungle at two: two cicadas 11 m off, 66 dB each, their crowd as loud.
+- **To judge**: how loud a cicada near is (90 dB a metre off, `Voice::over`), how many (`nature` in `nights.rs`), how much the crowds swell (`how` in `swarm.rs`).
+- **Left**: frogs afar and the alien woods' choruses are still the plain ones; flies whining over a tundra or a bog.
 
 ## What S11 does
 

@@ -28,8 +28,6 @@ pub(super) struct Banked {
 pub(super) struct Waters {
     pub(super) places: [Option<Banked>; PLACES],
     less: [f32; 2],
-    /// The sea from afar goes by its own voice.
-    shore: bool,
     /// What the river's wide sound was made as; none: as today.
     bed: Option<Nature>,
 }
@@ -115,11 +113,6 @@ impl Hearing {
         let db = base + less[1] + self.spl("surf") + 6.0 * (rough - 0.5);
         // (Where a beach has a voice of its own, the shore beyond it and the open water have theirs, of the same swell.)
         let own = self.own.flows(Voice::Sand).is_some();
-        if own != self.banks.shore {
-            self.let_go(SURF);
-            self.let_go(SEA);
-        }
-        self.banks.shore = own;
         let now = self.now;
         let made = |_, seed| if own { Gen::Shore(Shore::new((seed, SWELLS), rough, SWELL, now, crate::RATE)) } else { Gen::Surf(Surf::new(seed, SWELL, rough)) };
         self.bed(SURF, surf, db, made, [Drive { a: rough, ..Drive::default() }; STREAMS]);
