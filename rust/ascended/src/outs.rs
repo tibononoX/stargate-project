@@ -42,7 +42,7 @@ impl Outs {
         self.windows.retain(|w| layout.out.iter().any(|o| o.which == w.which));
         for o in &layout.out {
             if self.windows.iter().all(|w| w.which != o.which) {
-                let window = Arc::new(events.create_window(attributes(o, owner)).map_err(|e| e.to_string())?);
+                let window = Arc::new(events.create_window(attributes(o, owner, layout.whose.as_ref())).map_err(|e| e.to_string())?);
                 let (surface, config) = surface(card, &window, format)?;
                 self.windows.push(Win {
                     which: o.which,
@@ -103,9 +103,9 @@ pub fn redraws(asked: ViewportId, outs: &[Out]) -> Vec<ViewportId> {
     if asked == ViewportId::ROOT { all.collect() } else { all.filter(|v| *v == asked).collect() }
 }
 
-fn attributes(o: &Out, owner: &Window) -> winit::window::WindowAttributes {
+fn attributes(o: &Out, owner: &Window, whose: Option<&[String; 2]>) -> winit::window::WindowAttributes {
     let mut a = Window::default_attributes()
-        .with_title(format!("Ascended Editor: {}", o.which.name()))
+        .with_title(crate::whose::titled(o.which.name(), whose))
         .with_inner_size(winit::dpi::PhysicalSize::new(o.size[0], o.size[1]))
         .with_decorations(false);
     if let Some([x, y]) = o.at {
