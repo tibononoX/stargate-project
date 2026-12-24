@@ -14,7 +14,6 @@ use base::bytemuck::{self, Zeroable};
 use base::num::{Pad, V4};
 use base::sums::smooth;
 use packet::{Stood, eye};
-use rules::environment::rock_of;
 
 use crate::given::{Frame, Lattices};
 use crate::pieces::shade::{By, Shade};
@@ -98,7 +97,7 @@ pub struct Over {
     pub land: Land,
     pub shade: Shade,
     pub back: Back,
-    /// The stone its ground is painted of (rules' `Rock`, in its order); whether things grow on it, 1 or 0.
+    /// What its ground is painted of (`Placed::stuff`).
     pub stuff: (i32, f32),
     /// Seconds told so far.
     clock: f64,
@@ -108,9 +107,7 @@ pub struct Over {
 impl Over {
     /// None: its system cannot say where it is. Some tenth of a second's work: aside.
     pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
-        let facts = &place.mapped.facts;
-        let stuff = (rock_of(&facts.env, facts.seed) as i32, if place.mapped.map.kit.no_plants < 0.5 { 1.0 } else { 0.0 });
-        Some(Over { light: Light::new(&place)?, under: Under::new(place), land, stuff, shade: Shade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
+        Some(Over { light: Light::new(&place)?, stuff: place.stuff(), under: Under::new(place), land, shade: Shade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
     }
     pub fn place(&self) -> &Arc<Placed> {
         &self.under.place
