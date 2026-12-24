@@ -73,7 +73,7 @@ fn every_key_hinted_is_in_the_helpbook() {
     }
 }
 
-/// A bar of the Audio Tuner is held on while the first move of it brings a row over it: the mouse goes on moving it.
+/// A bar of the Audio Tuner is held on while the first move of it brings a row over it: the mouse goes on moving it (one with no name of its own is let go of).
 #[test]
 fn a_bar_is_held_on_as_a_row_comes_over_it() {
     use ascended::families::rows::{fact, lasting, number};
@@ -81,24 +81,29 @@ fn a_bar_is_held_on_as_a_row_comes_over_it() {
     let ctx = egui::Context::default();
     ui::look::set(&ctx);
     let at = std::cell::Cell::new(Pos2::ZERO);
-    let frame = |rows: usize, events: Vec<Event>| {
+    let frame = |named: bool, rows: usize, events: Vec<Event>| {
         let mut to = None;
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(500.0, 400.0))), events, ..Default::default() };
         let _ = ctx.run_ui(input, |ui| {
             (0..rows).for_each(|_| fact(ui, "A row", "more", ui::look::TEXT));
             let top = ui.cursor().top();
-            to = lasting(ui, "A bar", |ui| number(ui, "A bar", ("0", "", ui::look::TEXT), 0.5));
+            let bar = |ui: &mut egui::Ui| number(ui, "A bar", ("0", "", ui::look::TEXT), 0.5);
+            to = if named { lasting(ui, "A bar", bar) } else { bar(ui) };
             at.set(pos2(250.0, (top + ui.cursor().top()) / 2.0));
         });
         to
     };
     let press = |pressed| Event::PointerButton { pos: at.get(), button: PointerButton::Primary, pressed, modifiers: Default::default() };
-    frame(1, Vec::new());
-    frame(1, vec![Event::PointerMoved(at.get())]);
-    frame(1, vec![press(true)]);
-    let first = frame(1, vec![Event::PointerMoved(at.get() + vec2(20.0, 0.0))]).expect("it moves");
-    let then = frame(2, vec![Event::PointerMoved(at.get() + vec2(60.0, 0.0))]).expect("and goes on with a row over it");
-    assert!(then > first, "{first} {then}");
+    let held = |named: bool| {
+        frame(named, 1, Vec::new());
+        frame(named, 1, vec![Event::PointerMoved(at.get())]);
+        frame(named, 1, vec![press(true)]);
+        let first = frame(named, 1, vec![Event::PointerMoved(at.get() + vec2(20.0, 0.0))]).expect("it moves");
+        let then = frame(named, 2, vec![Event::PointerMoved(at.get() + vec2(60.0, 0.0))]);
+        frame(named, 1, vec![press(false)]);
+        then.map(|then| then > first)
+    };
+    assert_eq!((held(true), held(false)), (Some(true), None));
 }
 
 /// The owner, 2026-12-24: "In the AE, hide the control tips under a ? display on hover": the "?" alone in the view's corner, its keys while it is pointed at.
