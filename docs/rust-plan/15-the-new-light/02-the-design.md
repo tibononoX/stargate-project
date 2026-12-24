@@ -37,7 +37,7 @@ techniques and their sources: [RENDER_TRICKS, sections 15 and 16](../../RENDER_T
 | **smooth** | In light: reads the scene, the depth, the kept picture **times this frame's exposure over the last one's**; writes `Smoothed` alone. Its sum: below |
 | **glow** (new, 4 to 6 small passes) | `Smoothed` halved again and again, then brought back up: the eye's glare for every source. From a quarter of the size if half is too dear |
 | rays | Reads `Smoothed` in place of the shown picture; finds the light by its amount, the same test without the curve: between about 0.93 and 2.42 of the eye's unit, which is what today's 0.8 and 0.96 of white are through it |
-| **tone** (in the place of `shafts`) | One triangle over the view: `Smoothed` + the glow's share + the rays + the sun's own glare (its sum as today, since its disc is past what a float holds); under water, each colour lost with depth, here and exactly; then `asSeen`; then the noise, triangular, one step each way; into `View`, 8 bits |
+| **tone** (in the place of `shafts`) | One triangle over the view: `Smoothed` + the glow's share + the rays + the sun's own glare (its sum as today, since its disc is past what a float holds); under water, each colour lost with depth, here and exactly; then today's curve; then today's noise; into `View`, 8 bits |
 | hud, keep, show | As now. The HUD, the menus and the trip through the gate stay painted, after the curve: a display's brightness follows the eye as a real one's dimmer does, and nothing of the world is in the trip |
 
 The count of passes over the whole picture stays the same: `tone` takes `shafts`'s place, and `smooth` no longer writes two pictures.
@@ -86,7 +86,9 @@ them its halo, with no drawing of lights alone.
   their squares; the fires'. It is written as a loop over the bodies that light the place, however many, so that phase 8's suns are more of the same. **It gives each light's way, its colour and how
   open the place is to it, not one sum**: a crown, a wet stone, a hull ask where the light comes from. Today one light shines and the rest are folded into the sky's
   (`land_light`, `starLitAt`: [part 01](01-what-there-is.md)): at L3a the loop turns once, to the number; the suns' step 2 gives it more. It is the only text that reads `u_direct`, `u_ambient`,
-  `u_groundLight`, the shadow pictures and the lamps' lists (23 files do today, and the processor for the DHD, the gate's lines and the jumper).
+  `u_groundLight`, the shadow pictures and the lamps' lists (23 files do today, and the processor for the DHD, the gate's lines and the jumper), but for two that light nothing: the sea's depth, in
+  `tone`, by the day over it; and `sort`, which looks where the lamps reach. The texts it takes the place of are not alike ([part 01](01-what-there-is.md): how the land's shadow is read, the lava among the
+  lamps): **it is told how to ask**, as each did, so that L3a stays to the number; that they all ask one way is L3b's, shown.
 - **A thing is lit by where it is, never by the ground below it**: `falls` is asked at a place, in the air or out of it. Out of the air: the sun's own
   from there, no sky's, the planet's by how much of the view it fills, as the web game's `spaceLit` has it for the jumper (ticket 97 was this case:
   a ship black in space over the night side). The mend made for the ticket is on the processor (`space_lit`, `sim/src/aboard/lamps.rs`), which tells the jumper its
@@ -116,7 +118,15 @@ Two halves ([section 16.3](../../render-tricks/08-one-light-lamps-and-shade-in-t
    shade lying in the air behind it. In the far air's picture, summed **each frame in flight, never on foot** (there the land's air is a plain law of distance, and this changes nothing); no pass more.
    **The land's shadow is too short for it**: 40 km under 28 km up, while the far air's 64 distances go to some 410 km from the ground and 780 from 10 km up; from there the first 40 km are
    under one's feet, and what shades from farther toward a low sun is cut off too. So L4a makes a second, coarser one for the air alone (a guess: 1024² over 250 km, by the same code), and
-   the map of the horizon stays the step after. The sky's own tables must not ask it: they hold a stand-in that reads as all shade (`airPlaced_` in `fromHigh.wgsl` is the guard there is).
+   the map of the horizon stays the step after. What to mind there (read on 2026-12-24):
+   - The air is lit by the star and by up to six more, each along its own way, and the land's shadow is aimed along one, the strongest's at the eye: **only that one's own share is cut**, and only its
+     light scattered once, or a moon's shadow falls on the sun's light.
+   - The sky's own tables must not ask it: they hold a stand-in that reads as all shade. `airPlaced_` (`fromHigh.wgsl`) tells them from the far air's picture, but not the dots, which sum their own air
+     and leave it false; set there, it would change their haze too: a variable of its own.
+   - `airLight` steps in the planet's frame, in its radii; `u_landSee` works from the eye, in the eye's ways, in metres: a turn and a scale a step.
+   - The picture is made only while its light is over the eye's own level: from a height the sun still lights the air when it is some degrees under it, the best minutes there are. The second one goes by the
+     land's level.
+   - `Shade` (`world/src/pieces/shade.rs`, `draw/src/shade.rs`) has its size, its reach and its name as constants: they become what it is told. A stand-in is bound for the sky's tables, as `u_landMap`'s.
 2. **Rays at a pixel**, at half size, some 16 steps through the same shadow picture with a noise, smoothed over frames, cutting the sun's share alone;
    run only when the sun stands low enough for a peak's shade to cross the view; added in `tone`.
 

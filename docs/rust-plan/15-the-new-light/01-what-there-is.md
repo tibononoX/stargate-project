@@ -8,7 +8,7 @@ A part of [15, the new light](../15-the-new-light.md). Read in the code of `rust
 Light is already worked out in true amounts, in the eye's own units: what the sun, the sky, the ground and the lamps give, times the exposure the eye
 has chosen, as plain numbers that can pass 1. Nearly every program keeps it so to its last line, and there calls one curve, `asSeen`, then adds a
 noise, and writes the screen's numbers into a picture of 8 bits. **What is missing is not a light but a place**: the curve is called on 40 lines
-of 21 files (three programs more have one of their own: the far trees' dots, the gate's lines, the smoothing under water), and all that is laid over a thing after its own curve (a glow, a pane, a glare, the next frame) is mixed in the screen's numbers.
+of 21 files (some have one of their own besides: the far trees' dots, the smoothing under water; the gate's lines, the horizon's sheet and the kawoosh for the air before them), and all that is laid over a thing after its own curve (a glow, a pane, a glare, the next frame) is mixed in the screen's numbers.
 
 ## The eye
 
@@ -28,7 +28,7 @@ of 21 files (three programs more have one of their own: the far trees' dots, the
 | Things, stones, specks, the person, grass | `stones/lit.wgsl`; `made/pass_specks`, `pass_person`; `grass/blade_pixels`, `card_pixels` | Light, the air added | nothing |
 | Trees, plants, far trees | `made/flora.wgsl` `aired` | Light, the air added | nothing |
 | Far trees as dots | `made/pass_dots`, `pass_dots_corners` | Light | The curve at a dot's corners, the encoding at each pixel |
-| The jumper, its glass, its glows | `made/flora.wgsl` (`paint_ship`, `seen__ship`, `asSeen_ship`), `made/pass_ship` | Light, all of it: its lamps are true amounts (headlight and nozzles 20,000 cd/m², a lit panel 4,000, the drive 3,000) | The glass and the glows are laid over, each toned first; the cabin's pool of light added; the ramp and the windshield's frame mixed of two toned colours |
+| The jumper, its glass, its glows | `made/flora.wgsl` (`paint_ship`, `seen__ship`, `asSeen_ship`), `made/pass_ship` | Light, all of it: its lamps are true amounts (headlight and nozzles 20,000 cd/m², a lit panel 4,000, the drive 3,000) | The glass and the glows are laid over, each toned first; the ramp and the windshield's frame mixed of two toned colours |
 | The gate, the DHD | `made/pass_gate`, `pass_dhd` | Light | **The chevrons' and keys' glow is added after the curve**, held under 1 |
 | The gate's engraved lines | `made/pass_gateLines` | Its own ratio of light | Laid over by a share (alpha), with a stand-in for the air's curve (`airSeen`, a square root) |
 | The sky | `made/pass_sky`, `pass_skyview`; `world/rules/made/sky.wgsl` | Light, the air added | **From 500 m up, the planet's own air laid over by "screen"** (`globeOver`, `throughAir`), mixed in by `u_globe.x`; **the aurora by "screen" only from above it**: from the ground it is added in light, with the stars. The sun's glare is laid at the end alone (`pass/shafts.wgsl`) |
@@ -56,32 +56,33 @@ shown: the same. `Smoothed` and `History`, the smoothing's: 16-bit floats alread
 | What | Where | |
 |---|---|---|
 | The sun's, the sky's, the ground's | `fr.u_direct`, `u_ambient`, `u_groundLight` (`landDirect_`, `landAmbient_`, `landGround_`) | **Four sets, not one**: the frame's, at the eye (all things); the land's own at each pixel, by the star's height there (`starLitAt`); the jumper's block (the frame's, or its place's out of the air: `sim/src/aboard/lamps.rs` `space_lit`); the DHD's block, its light from straight up bent to the sun, and the gate's lines, toned on the processor (`seen_grey`) |
-| The sun's shadows | `draw/shaders/made/light.wgsl`: `openAt` (three pictures: 4096² over 30 m, 90 in flight; 2048² over 170 m and more; one's own, 1024²: trees, rocks, the gate, the DHD, the ship, the person cast), `landOpen` and the sea's `seaOpen` (the land's own, 2048², 40 km each way up to 28 km high, then 1.4 × the eye's height, 2,600 km at most). All aimed along one way, the strongest light's at the eye | The jumper has a sun picture of its own, 2048² |
-| The lamps | `made/lamps.wgsl`: a torch, the gate's disc as 12 points, the kawoosh as a ball, up to 9 chevrons, patches of lava; the ten nearest volcanoes' fires apart, painted into the ground's own glow (no campfire is a lamp yet) | **21 copies** of its two functions besides their two originals, one a program (`lampsOn_1_afar`, `_blades`, `_cards`, `_dhd`, `_dots`, `_gate`, `_gateLines`, `_person`, `_plant`, `_ship`, `_specks`, `_things`, `_trees`, and `lampsOn_2_…`), made by the translator from the web game's one |
+| The sun's shadows | `draw/shaders/made/light.wgsl`: `openAt` (three pictures: 4096² over 30 m, 90 in flight; 2048² over 170 m and more; one's own, 1024²: trees, rocks, the gate, the DHD, the ship, the person cast), `landOpen` and the sea's `seaOpen` (the land's own, 2048², 40 km each way up to 28 km high, then 1.4 × the eye's height, 2,600 km at most; made only while that light is over the eye's own level). All aimed along one way, the strongest light's at the eye. **`landOpen`'s 15 copies are not one text**: the land reads it softened and by its own width; trees, far trees, dots and things with a hard step; grass, the gate, the DHD, people and the ship with a hard step and 30 m off the ground at any width; the sea has its own | The jumper has a sun picture of its own, 2048² |
+| The lamps | `made/lamps.wgsl`: a torch, the gate's disc as 12 points, the kawoosh as a ball, up to 9 chevrons, patches of lava; the ten nearest volcanoes' fires apart, painted into the ground's own glow (no campfire is a lamp yet) | **21 copies** of its two functions besides their two originals, one a program (`lampsOn_1_afar`, `_blades`, `_cards`, `_dhd`, `_dots`, `_gate`, `_gateLines`, `_person`, `_plant`, `_ship`, `_specks`, `_things`, `_trees`, and `lampsOn_2_…`), made by the translator from the web game's one. **Not alike either**: the land's has no lava in it (it paints its own glow), the others' have |
 | The gate's lights, dimmed | `sim/src/gate_light.rs` `DIMMED` (the owner, 2026-12-20) | The one place: the horizon × 0.03 (300 cd/m², a bright screen's), the kawoosh × 0.06, a chevron × 0.01 (1.5 cd). **It dims what they cast**; what is drawn of them is still painted |
 | The land's answer | Written out in `pass_colour`, `near_kept`, `ring_paint` and in `world/rules/made/globe.wgsl` `litBy`; `world/rules/fromHigh.wgsl` `bandsOver` | Its bands: four texts of one answer |
-| Leaves and crowns | `world/rules/made/crowns.wgsl`: `litLight` (a sunlit leaf's yellow-green glow, the light through it, `richer`, 1.1 of saturation), `crownLight` (a wood lit as one mass) | `litLight` has six copies (trees, plants, afar, dots, specks, things), `litBy` five, `litTree` three |
+| Leaves and crowns | `world/rules/made/crowns.wgsl`: `litLight` (a sunlit leaf's yellow-green glow, the light through it, `richer`, 1.1 of saturation), `crownLight` (a wood lit as one mass) | `litLight` has six copies (trees, plants, afar, dots, specks, things), `litBy` five, `litTree` two |
 | Stone | `stone` | Six copies: `stone_gate`, `_person`, `_specks`, `_things` (no program takes it), `_blades`, `_cards` |
 | Skin and cloth | `world/rules/made/ground.wgsl` `person` | Four tones, a rim |
 | A hull | `made/flora.wgsl` `paint_ship` | |
 
 **More than one light**: the strongest (with those within 3 degrees of it) is the one that shines and casts; every other, moons and suns alike, up to six, is folded into the sky's by its height
-(`world/src/sky/light.rs` `land_light` for things, `starLitAt` for the land). No shader sees a second light with a way of its own; the six are in the frame's block (`u_bodyLight`, `u_bodyAt`).
+(`world/src/sky/light.rs` `land_light` for things, `starLitAt` for the land). No surface sees a second light with a way of its own. **The air does**: `airLight` lights each step of it by the star and by each of
+the six (`u_bodyLight`, `u_bodyAt`) along its own way, for the far air, the sky's tables, the limb, the dots and the worlds beside.
 
 **Lit differently from the land, as counted on 2026-12-24** (L3's list, from the code):
 
-- Grass: the eye's light, plain bands, half the land's contrast between them. Stones: as wood, with a sheen, not `stone`. Shrubs and rocks far off: two hard steps.
+- Grass: the eye's light, plain bands, half the land's contrast between them. Stones: as wood, with a sheen, not `stone`; far off, without the sheen. Bushes and ferns far off: as leaves; the rest there (stumps, tufts, flowers, heather): two narrow steps.
 - People: four tones; their clothes two hard steps. The far trees' dots: lit at their corners, by the land's shadow alone.
 - The gate: `stone` with a hard edge. The DHD: two tones, its highlights painted; not as the gate.
-- The jumper: plain. The hills' shade falls on it (one value for the hull), not that of trees, rocks or the gate; its lamps do not light its pilot; its cabin has a sun picture of its own.
-- The open sea: no lamp lights it. The horizon, the kawoosh, the trip: painted, as bright on the screen at noon as at midnight, a rule of their own for the night in all but name.
+- The jumper: plain. The hills' shade falls on it (asked at its corners), not that of trees, rocks or the gate; its lamps do not light its pilot; its cabin has a sun picture of its own.
+- The open sea's own program has no lamps, and needs none: `sort` gives the land's every tile the torch reaches, or within 110 m of the open gate. The horizon, the kawoosh, the trip: painted, as bright on the screen at noon as at midnight, a rule of their own for the night in all but name.
 
 Tickets 97 (the jumper black in space) and 91 (the frozen sea, by the land's shadow on it) are mended.
 
 ## The shaders are still made from the web game's
 
-`world/rules/made/` and `draw/shaders/made/` were written by `tools/today/modules.mjs` from the web game's GLSL ("Made from the game's shaders"). **It cannot be run any more**: since 2026-12-23 it stops half way, the made
-files already deleted, and sixteen of them hold changes it knows nothing of. They are their own source now; what the Rust game changes in them is laid in by `tools/today/lean.mjs` (the look from high up went in so, with `desk --old-look` as its way back:
+`world/rules/made/` and `draw/shaders/made/` were written by `tools/today/modules.mjs` from the web game's GLSL ("Made from the game's shaders"). **It must not be run any more**: it deletes the made files before it
+writes them, since 2026-12-23 it stops in between, and sixteen of them hold changes it knows nothing of. They are their own source now; what the Rust game changes in them is laid in by `tools/today/lean.mjs` (the look from high up went in so, with `desk --old-look` as its way back:
 [part 11](../11-planets-from-space.md)). The new light's own modules are written as the game's own from the first; what it changes in a made one goes in
 by `lean.mjs`, or the module leaves `made/` for good ([the recipe](../../../rust/docs/recipes/leaving-todays-game.md)). The web game itself is not touched.
 
