@@ -278,6 +278,14 @@ fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
   return smoothstep(-e, e, ice);
 }
 
+// How far under its edge (`floesBy`'s t, under 0) no floe of it can lie, whatever its noise, for a pixel so wide.
+fn floesPast(px: f32) -> f32 {
+  let l0: f32 = lost(px, 60000.0);
+  let la: f32 = lost(px, 9000.0);
+  let e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
+  return min(2.0, 1.38 + 2.0 * e);
+}
+
 // The ice of its water near the eye (nearWaterPaint.wgsl waterOver), as the far land has it (globe.wgsl groundAt: the same warmth, the same floes at the same
 // places): its water's summer's warmth and what it is now, how deep it is, how high its surface stands over the sea's. Before, near, the sea froze over
 // evenly along a band of warmth, with no floe, and the floes seen from afar went as one came down.

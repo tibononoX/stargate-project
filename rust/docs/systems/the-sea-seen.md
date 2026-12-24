@@ -10,7 +10,7 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 - `world/rules/sea.wgsl`
 - `world/rules/openSea.wgsl`
 
-**Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `openSea` (a way, its place, a pixel's width, its map and its water there; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two.
+**Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `seaFirst` (a way, its place, a pixel's width, its surface's up, its map and its water there; out: what is told of it before its floor), then `openSea` (that, how high its floor stands, the same place; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two.
 
 Door sum: `4fd0bfc1`
 
@@ -32,8 +32,10 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
   water's own light added; its surface from below is the sky in a round window 41 degrees off the level and steeper, the water's own dark beside it. The star's glare is left out there.
 - With the old look (`--old-look`) none of it: the glint as it was.
 
-- **By itself where nothing else shows** (`openSea`, drawn by [the land's](land.md) tiles of open sea): its floor's relief, the dearest part, is worked out only where it is seen or could tell of
-  ice: neither from a kilometre down in warm water.
+- **By itself where nothing else shows** (`openSea`, drawn by [the land's](land.md) tiles of open sea): its floor's relief, the dearest part, is worked out only where it shows or tells of its ice
+  (`seaFirst`, 2026-12-24). Its long swells and its first hills are read, the rest of it known to lie within some tens of metres of them, more in mountains (`floorStands`); so is told, for less,
+  whether it lies all over a kilometre down, where the water's own colour is all there is, and whether it is surely all ice, or none, some way off the ice's edges (`floesPast`). The hills of the floor
+  move those edges, a kilometre down too: near them it is worked out as before. Before that day only warm deep water did without it, its floor taken to stray by up to 2 km.
 
 ## What is modular
 
@@ -46,6 +48,8 @@ A wind: `windOver`. More or fewer sizes of waves: `SEA_WAVES_`, `SEA_LONGEST_`, 
 - The table of its waves is their rule's: `the_waves_told_are_those_of_their_rule`.
 - From 40 m, 4 km and 20 km up the star's path lies on it and the sea beside is the sky's, never black: `the_open_sea_gives_back_its_star_and_its_sky`.
 
+- Its floor lies within what is told of it first: `the_sea_s_floor_lies_within_what_is_told_of_it_first`.
+
 No weave, no rings, no contour lines in its waves at any height, and frozen water left as ice: looked at, no test.
 
 ## Why so
@@ -54,7 +58,7 @@ A dead calm mirror with one hard spot stood under 20 km, black where no star was
 
 ## Cost
 
-The land's colour, ms a frame, 2560 by 1440, RTX 4060 Ti, 2026-12-23: over open sea from 1 km up 5.7, where it was 24.4 before its own small program (its land and its planet were worked out under it at each pixel); most of what is left is its waves. Standing at a river's bank 8.6, its waves some 1.3 of them (2.1 before their groups went without dividing whole numbers). The eye under water costs nothing over it (the bank 9.8 with it or without); from 3 m under the sea over its shelf 11.8, 68 frames a second.
+The land's colour, ms a frame, 2560 by 1440, RTX 4060 Ti, 2026-12-23: over open sea from 1 km up 5.7, where it was 24.4 before its own small program (its land and its planet were worked out under it at each pixel); most of what is left was its floor. Without the floor where it cannot show (2026-12-24, ms before and after, frames a second): standing by a cold sea 4.4 to 2.7 (151 to 205), over it from 1 km 5.2 to 3.0 (106 to 138), a warm sea from 200 m 6.0 to 2.8 (119 to 193), a frozen one from 300 m 6.1 to 3.3 (115 to 174), a planet of seas from 900 km 4.2 to 2.4 (125 to 161). By the edges of its ice, as at 62 N, nothing. Standing at a river's bank 8.6, its waves some 1.3 of them (2.1 before their groups went without dividing whole numbers). The eye under water costs nothing over it (the bank 9.8 with it or without); from 3 m under the sea over its shelf 11.8, 68 frames a second.
 
 ## State
 
