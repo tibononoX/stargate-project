@@ -149,7 +149,7 @@ fn those_in_line_should_start_as_those_before_them_end() {
     // a ends at 100, b at 40: c from 40 to 70, the timing alone at 100, till 120.
     let running = [of("a", Some(0)), of("b", Some(0))];
     assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10, Mode::Normal), [Some(40), Some(100), Some(120)]);
-    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Normal), [Some(86)], "past its time: two thirds of it to go");
+    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Normal), [Some(87)], "past its time: nearly half as long again as it ran to go");
     assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10, Mode::Normal), [Some(100), None], "one of which nothing is known");
     assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10, Mode::Normal), [None, Some(40)]);
     assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10, Mode::Normal), [Some(10), Some(10), Some(50)]);

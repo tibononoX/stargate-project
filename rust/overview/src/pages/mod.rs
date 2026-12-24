@@ -207,10 +207,10 @@ Its answer is its last one whole, under what you last told it. A line of its wor
 Slow: 50 % of the processor at most, one game at a time, no timing. Normal: 75 %. Full: all of it. It holds what runs already too.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
 A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
-Estimated: by the time the session itself told, put right by how its last ones turned out. Two in three are within twice.\n\n\
+Estimated: by the time its session told, put right by how its last ones went. Two in three are within twice; past it, reckoned anew.\n\n\
 Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
 Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
-The computer is read every second while seen."
+The computer is read every second."
         }
         Page::Plans => {
             "Finishing the game is the sum of every plan left, in nine categories: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \

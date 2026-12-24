@@ -205,7 +205,7 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     assert_eq!(v.next[0].starts, None, "how long the one that runs takes is not known");
     let ran = Ticket { started: Some(NOW - 5 * MINUTE), ..all.turns.running[0].clone() };
     all.turns.done = vec![Done { ticket: ran, ended: NOW - MINUTE, good: true, load: None }];
-    assert_eq!(all.view(NOW).next[0].starts, Some(NOW - NOW.rem_euclid(MINUTE) + 2 * 4 * MINUTE / 3), "as that one should end: over half of its four minutes gone, two thirds of them left");
+    assert_eq!(all.view(NOW).next[0].starts, Some(NOW + MINUTE), "as that one should end: three of its four minutes gone");
     all.turns.done.clear();
     all.turns.gather = Some(NOW + 14 * MINUTE);
     assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
