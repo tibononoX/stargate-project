@@ -476,7 +476,7 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
   writeFileSync(starts, `import { spawn } from 'node:child_process';
 import { openSync, writeFileSync } from 'node:fs';
 const to = openSync(${JSON.stringify(said)}, 'w');
-const c = spawn(process.execPath, ${JSON.stringify(args)}, { env: ${JSON.stringify({ ...process.env, STARGATE_TURNS: at })}, stdio: ['ignore', to, to], windowsHide: true });
+const c = spawn(process.execPath, ${JSON.stringify(args)}, { env: { ...process.env, STARGATE_TURNS: ${JSON.stringify(at)} }, stdio: ['ignore', to, to], windowsHide: true });
 writeFileSync(${JSON.stringify(own)}, String(c.pid));
 `);
   const quoted = `"${process.execPath}" "${starts}"`.replaceAll("'", "''");
