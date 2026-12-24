@@ -38,9 +38,9 @@ impl Mode {
     pub fn timings(self) -> bool {
         self != Mode::Slow
     }
-    /// A third turn may start.
-    pub fn third(self) -> bool {
-        self != Mode::Slow
+    /// A third turn may start while the processor stays under this, percent; never, 0.
+    pub fn third(self) -> i64 {
+        [0, 70, 95][self as usize]
     }
 }
 /// The session that merges every branch (scripts/workflowHook.mjs), by its short name; those that did before it, whose notes still stand.
@@ -55,6 +55,12 @@ pub const PASSED_MS: i64 = 5 * 60_000;
 const DEAD_MS: i64 = 100_000;
 /// A copy opened to be driven.
 pub const OPENS: &str = "open";
+/// What the script goes by for a third turn (scripts/turnLoad.mjs): "of late", the memory free it wants, what the owner's own programs take of the processor,
+/// what a job of which nothing is known does.
+pub const LATELY_MS: i64 = 30_000;
+pub const FREE_GB: f32 = 12.0;
+pub const REST: i64 = 8;
+pub const UNKNOWN: i64 = 26;
 pub fn plays(t: &Ticket) -> bool {
     t.kind == "pictures" || t.kind == OPENS
 }
@@ -107,10 +113,12 @@ pub struct Load {
     pub free: i64,
     pub card: Option<i64>,
     pub room: i64,
+    /// The processor while nothing ran beside it, percent; none, where that was never or slow mode held it.
+    pub alone: Option<i64>,
 }
 fn load(v: &Value) -> Option<Load> {
     let of = |key: &str| whole(v, key);
-    Some(Load { cpu: of("cpu")?, high: of("high")?, free: of("free")?, card: of("card"), room: of("room").unwrap_or(0) })
+    Some(Load { cpu: of("cpu")?, high: of("high")?, free: of("free")?, card: of("card"), room: of("room").unwrap_or(0), alone: of("alone") })
 }
 /// A turn done, by its figures alone: a month of them is kept.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -421,7 +429,7 @@ impl Reading {
                 (self.done, self.past) = Default::default();
             }
             if !added.is_empty() {
-                let done = |v: &Value| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load) };
+                let done = |v: &Value| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load).map(|l| Load { alone: l.alone.filter(|_| !yes(v, "slow")), ..l }) };
                 let added: Vec<Done> = added.iter().map(done).collect();
                 let past = Arc::make_mut(&mut self.past);
                 past.extend(added.iter().map(Done::past));
