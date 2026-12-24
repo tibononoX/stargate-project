@@ -156,6 +156,14 @@ impl Sky {
         }
         self.planets(space.then_some(at), (eye.up, eye.y), out);
     }
+    /// How its world is turned at a time and where its sky's bodies are, alone, before the rest of its hour is told (`at`): an eye over another
+    /// world is carried over to it by them.
+    pub fn turned(&self, time: f64, out: &mut Hour) {
+        if out.time != time {
+            out.time = time;
+            self.system.at(time, self.latitude, self.facing, self.longitude, &mut out.heavens);
+        }
+    }
     /// An other sun's light, unhidden, a share of the sun's.
     fn sun_tint(&self, s: &SunNow, share: f64) -> V3 {
         let own = star_color(s.temperature);

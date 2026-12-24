@@ -234,6 +234,8 @@ fn lit_off(was: &[u8], now: &[u8]) -> (f64, u8) {
 impl Watch {
     /// A frame drawn (`gone`: the switches before its beat; `down`: the flight comes down on the moon, nothing watched after the switch).
     fn drawn(&mut self, f: &Flown, card: &desk::card::Card, scene: &draw::scene::Scene, gone: u32, down: bool) {
+        // (From its first beat on: it was nowhere then, a frame of 200 ms.)
+        assert!(f.eyes_beside().all(|at| at.up.iter().all(|v| v.is_finite()) && at.y.is_finite()), "an eye over a world beside is nowhere");
         let (switched, after) = (gone == 0 && f.others.gone == 1, gone == 1 && !down);
         // (After the switch, while the world left is drawn beside, the frames it is in view; once it is not, its ball stands for it.)
         let ball = after && self.to_ball.is_none() && !f.drawn_beside() && !f.beside_unseen() && self.after.1 > 0;

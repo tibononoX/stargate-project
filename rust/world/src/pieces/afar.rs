@@ -88,11 +88,18 @@ impl Leaf {
     pub fn from(self, level: u32, radius_km: f64, mut put: impl FnMut(TileKey)) {
         let (n, across) = (f64::from(level_size(level) / TILE), f64::from(ACROSS[self.level as usize]));
         let round = 1.1 * n / across / f64::from(OVER);
+        // (A hundred places in a few squares: one told among the last few is not told again, each being looked up by who asks.)
+        let (mut last, mut told) = ([None; 8], 0);
         for (a, b) in (0..=OVER).flat_map(|b| (0..=OVER).map(move |a| (a, b))) {
             let at = |of: u16, k: u32| (f64::from(of) + f64::from(k) / f64::from(OVER)) / across;
             let (face, s, t) = way_face(aside(face_way(self.face as usize, at(self.i, a), at(self.j, b)), radius_km));
             for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
-                put(there_past(TileKey { level, face: face as u32, i: 0, j: 0 }, [s * n + round * x, t * n + round * y].map(|v| v.floor() as i64)));
+                let key = there_past(TileKey { level, face: face as u32, i: 0, j: 0 }, [s * n + round * x, t * n + round * y].map(|v| v.floor() as i64));
+                if !last.contains(&Some(key)) {
+                    last[told % last.len()] = Some(key);
+                    told += 1;
+                    put(key);
+                }
             }
         }
     }

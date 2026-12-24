@@ -140,7 +140,7 @@ impl Flown {
     /// view: a ball and its world's own scene are not lit alike yet (a crescent with air, BUGS.md), so that it changes where none sees it.
     pub(crate) fn beside_at(&mut self) {
         let (chart, r, axes) = (self.over.under.chart, self.over.radius(), self.over.light.hour.heavens.axes);
-        let wide = f64::from(self.wide());
+        let (wide, time) = (f64::from(self.wide()), self.over.light.hour.time);
         let o = &mut self.others;
         if o.beside.capacity() == 0 {
             o.beside.reserve(SCENES_MOST);
@@ -151,6 +151,9 @@ impl Flown {
         o.beside.clear();
         for n in o.near.iter().filter(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.stays.contains(&n.id))) {
             let Some(a) = o.ahead.ready(n.id).filter(|_| o.beside.len() < SCENES_MOST) else { continue };
+            // (Turned as it is at this land's own moment: told before its first beat, whose eye was nowhere, all the planet's land looked through for
+            // its far land's pages, a frame of 200 ms; and out of the view, where its own moment is not told, it is turned on.)
+            a.over.light.sky.turned(time, &mut a.over.light.hour);
             let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
             let at = seen_there(&self.at, (&chart, r, &axes), (n.b.at, &a.over.under.chart, r_there, &axes_there));
             let high = (at.y - a.over.under.high).max(0.0) / self.finer;
@@ -250,6 +253,10 @@ impl Flown {
         let a = self.others.ahead.get(id)?;
         let far = &a.over.land.afar;
         Some((far.pages(), !a.scene.afar_there() || far.waits() || !far.asks.is_empty()))
+    }
+    /// The eye over each of the worlds beside, as their lands have it.
+    pub fn eyes_beside(&self) -> impl Iterator<Item = &At> {
+        self.others.beside.iter().map(|b| &b.at)
     }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {
