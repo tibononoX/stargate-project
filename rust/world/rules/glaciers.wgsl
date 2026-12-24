@@ -60,18 +60,21 @@ var<private> glacierAcross_: f32 = 0.0;
 var<private> glacierInside_: f32 = -2.0;
 var<private> glacierRead_: f32 = -1.0;
 
-// How far inside a glacier's edge it is, in cells of what draws it: 1 inside by a cell or more, 0 on the edge, -1 outside by as much. across: how far
+// How far inside a glacier's edge it is, in cells of what draws it: 3 inside by three cells or more, 0 on the edge, -3 outside by as much. across: how far
 // inside its side, m; under_: how much colder than its snout's end, °C (its floor taken as falling 1 in 5); thick: its ice along its middle, m.
 fn glacierIn(across: f32, under_: f32, thick: f32, px: f32) -> f32 {
   let cell: f32 = max(px, 0.5);
-  return clamp(min(min(across / cell, under_ / max(0.2 * cell * fr.u_land.z, 1e-4)), thick - 1.0), -1.0, 1.0);
+  return clamp(min(min(across / cell, under_ / max(0.2 * cell * fr.u_land.z, 1e-4)), thick - 1.0), -3.0, 3.0);
 }
 
-// How much colder than its land's summer a glacier keeps it so far inside its edge, °C: the snow line's (-1 °C) on the edge itself, -8 °C a cell inside,
-// its land's own a cell outside. Its cover, worked out between the points of what draws it, turns to ice on that edge: with ice or none at each point,
-// all at once, it followed the mesh, in teeth as long as a cell (ticket 121).
+// How much colder than its land's summer a glacier keeps it so far inside its edge, °C: the snow line's (-1 °C) on the edge itself, from there as much colder a
+// cell inside as warmer a cell outside, 6 °C at most, up to its land's own; -8 °C two cells and more inside. Its cover, worked out between the points of what draws it,
+// turns to ice on that edge: with ice or none at each point, all at once, it followed the mesh, in teeth as long as a cell (ticket 121); with one slope inside and
+// another outside, in teeth of a fifth to two fifths of one.
 fn glacierKeeps(summer: f32, inside: f32) -> f32 {
-  return max(0.0, summer - select(mix(-1.0, summer, -inside), mix(-1.0, -8.0, inside), inside >= 0.0));
+  let falls: f32 = clamp(summer + 1.0, 1.0, 7.0);
+  let k: f32 = inside / 1.2;
+  return max(0.0, summer - mix(-1.0 - falls * min(k, 1.0), -8.0, clamp(k - 1.0, 0.0, 1.0)));
 }
 // How deep its valley is there, m: how far its map's heights 900 m round it stand over its own on the mean (landAt's ring, shapeFrom); and its
 // relief's, by its river: within some 800 m of a river its relief is held to `lowOf` its mean (rivers.wgsl hilly), 0.4 of that mean and 20 m under
@@ -106,7 +109,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     return h;
   }
   var worn: f32 = 0.0;
-  var inside: f32 = -1.0;
+  var inside: f32 = -3.0;
   var most: f32 = -30000.0;
   for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
     let r: vec4f = w.r[i];
@@ -128,8 +131,8 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     // (Flat across, falling to its edges; over its ground as worn, below.)
     let ice: f32 = abs(r.x) / iced;
     let stands: f32 = thick * max(0.0, 1.0 - ice * ice * ice * ice);
-    // (How far across the one whose ice stands highest there, outside them all the nearest: by which it is the furthest inside, each a cell or more in, one point took
-    // another's than those beside it, and its streaks were cut in lozenges.)
+    // (How far across the one whose ice stands highest there, outside them all the nearest: by which it is the furthest inside, told no further than some cells, it hung on
+    // which came first.)
     let own: f32 = stands + min(0.0, iced - abs(r.x));
     if (own > most) {
       most = own;
@@ -145,8 +148,8 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   }
   glacierCold_ = glacierKeeps(summer, inside);
   glacierInside_ = inside;
-  // (Told as far as a cell outside too: worked out between the points of what draws it, the ice had a white rim there.)
-  glacierBare_ = select(0.0, 1.0 - along, inside > -1.0);
+  // (Told as far as a cell and a half outside too: worked out between the points of what draws it, the ice had a white rim there.)
+  glacierBare_ = select(0.0, 1.0 - along, inside > -1.5);
   return out;
 }
 

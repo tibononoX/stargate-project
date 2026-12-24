@@ -1,5 +1,5 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
-use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, Press};
+use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, ORBIT, Press};
 use ui::help::Verb;
 
 use crate::displays::ship::engine_does;
@@ -55,9 +55,10 @@ impl Hinted {
             let out = hud.is_some_and(|h| h.1 == Free::Shown || h.0.iter().flatten().any(|(with, _)| matches!(with, With::Push)));
             let flies = [(Verb::Press, key(&b[ENGINE]), engine_does(engine)), (Verb::Press, own(1), "Change the view")];
             let from_outside = outside.map(|on| (Verb::Press, key(&b[HUD_OUTSIDE]), if on { "HUD off" } else { "HUD on" }));
+            let round = outside.map(|_| (Verb::Hold, key(&b[ORBIT]), "Look round the jumper"));
             [(Verb::Hold, key(&b[LEAVE]), "Leave the seat")]
                 .into_iter()
-                .chain(flies.into_iter().chain(from_outside).filter(|_| pilots))
+                .chain(flies.into_iter().chain(round).chain(from_outside).filter(|_| pilots))
                 .filter(|_| !out)
                 .chain(shows)
                 .chain(cursor)

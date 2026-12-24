@@ -178,13 +178,13 @@ impl Files {
 /// Where the stones' paint goes on to those proposed (`faced.rs`, ascended/shaders/faced.wgsl): their colour, their relief, their edges, their
 /// lichens and their moss in the place of the game's; their stains as the game has them.
 const FACED: [Place; 6] = [
-    at("pass/stones", "  gl_FragCoord = in.at;\n", "  gl_FragCoord = in.at;\n  facedMiddle_ = 0.5 - floor(in.at.xy) % 2.0;\n"),
+    at("pass/stones", "  gl_FragCoord = in.at;\n", "  gl_FragCoord = in.at;\n  facedSide_ = stoneSide_(in.v_shown.w);\n"),
     at("stones/paint", "//! uses: ", "//! uses: textures/faced, "),
-    at("stones/paint", "  rockPx_ = px;\n", "  rockPx_ = px;\n  let facedX_: vec3f = dpdx(at);\n  let facedY_: vec3f = dpdy(at);\n  facedBed_ = vec3f(bed, dpdx(bed), dpdy(bed));\n  facedTurnX_ = dpdxCoarse(*n);\n  facedTurnY_ = dpdyCoarse(*n);\n  facedRim_ = vec2f(dpdxCoarse(edge_), dpdyCoarse(edge_));\n"),
+    at("stones/paint", "  rockPx_ = px;\n", "  rockPx_ = px;\n  let facedX_: vec3f = dpdx(at);\n  let facedY_: vec3f = dpdy(at);\n  facedBed_ = vec3f(bed, dpdx(bed), dpdy(bed));\n  facedRim_ = vec2f(dpdx(edge_), dpdy(edge_));\n"),
     at(
         "stones/paint",
         "  // Its relief: uneven, as the light shows it",
-        "  if (facedIs_(kind)) { c = facedStone_(kind, at, *n, stone, own, edge_, worn.y, broad, facedX_, facedY_); }\n  // Its relief: uneven, as the light shows it",
+        "  if (facedIs_(kind)) { c = facedStone_(kind, at, *n, stone, own, edge_, worn.y, wide, facedX_, facedY_); }\n  // Its relief: uneven, as the light shows it",
     ),
     at("stones/paint", "  climb = climb * aslant;\n", "  climb = climb * aslant;\n  if (facedIs_(kind)) { climb = facedClimb_; }\n"),
     at(
