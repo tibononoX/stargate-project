@@ -21,7 +21,7 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
 }
 
 /// World 3000's gate at dusk, the sun low in the view, then at night by his flashlight: the eye wide open before a lamp, the most light there is in its units.
-/// The sun in the eye is added as the light it is, no more laid as a screen: weaker than today's, and all that moves at dusk.
+/// The sun in the eye is added as the light it is, no more laid as a screen: never more than today's.
 #[test]
 fn the_light_is_given_to_the_screen_at_the_end() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -31,7 +31,7 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     scene.smoothing().edges = Edges::Off;
     // (The eye's own glow round what is brighter than the screen shows is what the new light adds: by itself, below.)
     scene.glow_as(0.0);
-    for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 4.0), ("night", 5.0, true, true, 0.1)] {
+    for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 1.0), ("night", 5.0, true, true, 0.1)] {
         f.later(later);
         scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare));
         f.torch.lit = lit;
@@ -55,16 +55,20 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         assert!(lit || brightest > 0x3c00, "{name}: it holds light, which passes 1");
         assert!(mean < most, "{name}: {mean} of 255 from today's");
         let sum = |p: &[u8]| p.iter().map(|v| u64::from(*v)).sum::<u64>();
-        assert!(!glare || lit || (mean > 0.25 && sum(&new) < sum(&today)), "{name}: the sun's glare is its own light, weaker than a screen's");
-        // (With the glow: a little more light round what shines, and no more than that.)
-        scene.glow_as(1.0);
-        let glowing = desk::bench::picture(&card, &mut scene).expect("with its glow");
-        scene.glow_as(0.0);
-        let (more, at_most) = apart(&new, &glowing);
-        println!("{name}: its glow {more:.3} of 255, {at_most} at the most");
-        assert!(more < 1.5 && sum(&glowing) >= sum(&new), "{name}: its glow {more} of 255");
+        let brighter = (sum(&new) as f64 - sum(&today) as f64) / new.len() as f64;
+        assert!(brighter < 0.05, "{name}: {brighter} of 255 brighter: the sun's glare is its own light, never more than a screen's");
         // (And back: today's to the last bit.)
         scene.light_turned(&card.queue, false);
         assert_eq!(apart(&today, &desk::bench::picture(&card, &mut scene).expect("today's again")), (0.0, 0), "{name}: turned back");
+        // (Then the glow, told with the next frame: a little more light round what shines, no less anywhere.)
+        scene.light_turned(&card.queue, true);
+        scene.glow_as(1.0);
+        f.settled(&card, &pool, &mut scene).expect("settled");
+        let glowing = desk::bench::picture(&card, &mut scene).expect("with its glow");
+        let (more, at_most) = apart(&new, &glowing);
+        println!("{name}: its glow {more:.3} of 255, {at_most} at the most");
+        assert!(more > 0.0 && more < 1.5 && sum(&glowing) > sum(&new), "{name}: its glow {more} of 255");
+        scene.glow_as(0.0);
+        scene.light_turned(&card.queue, false);
     }
 }
