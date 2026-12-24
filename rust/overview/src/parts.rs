@@ -198,9 +198,9 @@ pub fn counting(p: &Painter, at: Pos2, text: &str, font: FontId, colour: Color32
     x
 }
 /// What is said beside a timing's session.
-pub const BOTH: &str = "Timing, takes both turns";
+pub const ALL: &str = "Timing, takes all turns";
 /// The same, beside the owner's own game.
-pub const YOURS: &str = "Your game, keeps both turns";
+pub const YOURS: &str = "Your game, keeps all turns";
 pub const OPEN: &str = "Its copy of the game or the editor is open: the turn is kept until it is closed";
 /// A row: when, whose over what, the last word at its right and what goes under it; a faint line under it. All of it shows as it is pointed at.
 pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
@@ -223,7 +223,7 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
         p.rect_filled(r, 0.0, look::faded(look::AMBER, 0.1));
         p.rect_filled(Rect::from_min_max(r.min, pos2(r.left() + 0.25 * UNIT, r.bottom())), 0.0, look::AMBER);
         let name = who.as_ref().map_or(0.0, |g| g.size().x);
-        p.text(pos2(left + shape.when * UNIT + icon + name + 0.8 * UNIT, top), Align2::LEFT_TOP, if row.play { YOURS } else { BOTH }, look::read(0.95), look::AMBER);
+        p.text(pos2(left + shape.when * UNIT + icon + name + 0.8 * UNIT, top), Align2::LEFT_TOP, if row.play { YOURS } else { ALL }, look::read(0.95), look::AMBER);
     }
     p.text(pos2(left, top), Align2::LEFT_TOP, &row.when, look::read(0.95), if row.timing { look::AMBER } else { look::LIME });
     let right = pos2(r.right() - (0.2 + shape.pad) * UNIT, top);

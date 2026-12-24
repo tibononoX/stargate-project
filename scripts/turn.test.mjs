@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, GATHER_MS, PASSED_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, mayStart, mode, opens, paused, read, stuck, told, unread } from './turn.mjs';
+import { AT_ONCE, GATHER_MS, PASSED_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
@@ -227,6 +227,11 @@ test('a script that opens a copy is known as one by what it holds', () => {
   } finally {
     rmSync(at, { recursive: true, force: true });
   }
+});
+
+test('a turn that tells no time is asked to', () => {
+  expect(['Built, two minutes', 'Half a minute', 'some 3 min'].map(tellsTime)).toEqual([true, true, true]);
+  expect([undefined, '', 'A second look at the sea'].map(tellsTime)).toEqual([false, false, false]);
 });
 
 test('two stretches of a turn are told as one, each by how long it was', () => {

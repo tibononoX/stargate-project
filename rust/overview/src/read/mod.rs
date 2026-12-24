@@ -2,6 +2,7 @@
 //! the owner's own tickets (`issues`).
 pub mod docs;
 pub mod git;
+pub mod guess;
 pub mod issues;
 pub mod kept;
 pub mod logs;
