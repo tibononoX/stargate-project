@@ -24,6 +24,7 @@ costs and trying to keep it low".
 | [11-by-its-stone.md](20-the-ground/11-by-its-stone.md) | **Asked for and begun on 2026-12-24**: what of the ground follows a world's stone (granite, basalt, sandstone, limestone, slate, quartz) and what does not yet; what each does to bare rock, scree, gravel and small stones |
 | [12-fallen-leaves.md](20-the-ground/12-fallen-leaves.md) | **Asked for and begun on 2026-12-24**: fallen leaves by the wood and the season, thick under a broadleaf wood in autumn; what lies there today and goes; how many, when and where, land by land |
 | [13-small-stones.md](20-the-ground/13-small-stones.md) | **Asked for on 2026-12-24, settled with World - Plant generator, the owner's yes, begun**: solid stones from 5 cm out of the ground (0.3 m wide, slate wider), painted ones under that, and one spread for all sizes: gathered in groups, bare ground between |
+| [14-what-layers-change.md](20-the-ground/14-what-layers-change.md) | What the ground in layers (part 10) changes in the plan's other parts, step by step |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
