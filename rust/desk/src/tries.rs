@@ -1,7 +1,7 @@
 //! One view with several versions of its shaders, from one start of the game: what a change costs and what it changes, without a build and a world's loading
 //! for each. A version is a folder of `--tries`' one, with `draw/shaders` and `world/rules` whole in it (`tools/today/tries.mjs` lays them out); they are gone
 //! through in the order of their names, the shaders built in first and last, so that a card grown warm or slowed is told from a change.
-//! What was painted before (the rings, the pages baked for afar, the trees' pictures) stays as it was painted.
+//! The ground's textures and the near ground's rings are painted again for each; the pages baked for afar and the trees' pictures stay as they were painted.
 use std::path::Path;
 
 use base::jobs::Pool;
@@ -11,9 +11,10 @@ use draw::scene::Scene;
 use make::programs::Programs;
 
 use crate::card::Card;
+use crate::flown::Flown;
 use crate::{bench, open};
 
-pub fn gone_through(card: &Card, pool: &Pool, scene: &mut Scene, folder: &Path, (frames, shot): (Option<usize>, Option<&str>)) -> Result<(), String> {
+pub fn gone_through(card: &Card, pool: &Pool, (flown, scene): (&mut Flown, &mut Scene), folder: &Path, (frames, shot): (Option<usize>, Option<&str>)) -> Result<(), String> {
     let wrong = |e: std::io::Error| format!("{}: {e}", folder.display());
     let mut all: Vec<_> = std::fs::read_dir(folder).map_err(wrong)?.filter_map(|e| Some(e.ok()?.path())).filter(|p| p.is_dir()).collect();
     all.sort();
@@ -26,6 +27,14 @@ pub fn gone_through(card: &Card, pool: &Pool, scene: &mut Scene, folder: &Path, 
             std::fs::write(&to, bench::picture(card, scene)?).map_err(|e| format!("{to}: {e}"))?;
         }
         Ok(())
+    };
+    // (The rings after the textures: they are painted from them. Without the second they were the first version's in every picture, 128 m round the eye.)
+    let mut painted = |scene: &mut Scene| -> Result<(), String> {
+        scene.textures_anew();
+        flown.over.back.ground = None;
+        flown.settled(card, pool, scene)?;
+        scene.ground_anew();
+        flown.settled(card, pool, scene)
     };
     let built = |name: &str| {
         let of = made::PROGRAMS.iter().find(|p| p.name == name)?;
@@ -41,9 +50,11 @@ pub fn gone_through(card: &Card, pool: &Pool, scene: &mut Scene, folder: &Path, 
         let n = scene.programs.ask(&card.device, pool, &scene.trust, Some(&|name: &str| crate::watch::texts(&p, name)));
         open::waited(scene, pool).map_err(|e| format!("{name}: {e}"))?;
         println!("{name}: {n} programs of its own");
+        painted(scene)?;
         one(scene, &name)?;
     }
     scene.programs.ask(&card.device, pool, &scene.trust, Some(&built));
     open::waited(scene, pool)?;
+    painted(scene)?;
     one(scene, "built-again")
 }

@@ -7,8 +7,11 @@ use crate::data::Data;
 use crate::programs::{Made, Programs};
 use crate::groups::Groups;
 
-/// A patch's tufts in the table; room for so many patches' numbers, and for so many tufts'.
-pub const TUFTS: usize = 512;
+/// A patch's tufts in the table: 128 a square metre, all of them shown to `WHOLE` m, then fewer the farther (`grass/tuft.wgsl` `there`), 32 at 20 m, which was
+/// all there were (the owner, 2026-12-24: "we'll need denser grass (the real one, not the ground flat texture)"). Room for so many patches' numbers, and for
+/// so many tufts'.
+pub const TUFTS: usize = 2048;
+pub const WHOLE: f64 = 5.0;
 pub const PATCHES: usize = 1024;
 pub const ROOM: usize = 1 << 18;
 /// A patch's numbers, and a tuft's, in bytes.

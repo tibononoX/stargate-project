@@ -9,6 +9,7 @@ use rules::light::V3;
 
 use crate::map::ways::{face_way, way_face};
 use crate::moment::Chart;
+use crate::numbers::grass::GRASSY;
 use crate::pieces::nodes::{GRID, LEAF, across};
 use crate::worlds::{Covered, Ground, Placed, Squares};
 
@@ -219,4 +220,11 @@ pub fn pack_covers(four: [&Covered; 4], place: Option<[f64; 2]>) -> [f32; 2] {
     let thin = four.iter().map(|v| f64::from(v.thin)).sum::<f64>() / 4.0;
     let first = top as f64 + 32.0 * (second as f64 + 32.0 * (base::sums::round(15.0 * f64::from(a.north)) + 16.0 * (of[0] + 32.0 * of[1])));
     [first as f32, (base::sums::round(255.0 * thin.clamp(0.0, 1.0)) + 256.0 * (of[2] + 32.0 * of[3])) as f32]
+}
+
+/// Whether any grass can stand on a patch (its numbers): one of its two covers, as `pack_covers` told them, has some. On none, the card is not told of it:
+/// each tuft worked out there would be of no height (`grass/tuft.wgsl`, `grassyOf`).
+pub fn grows(patch: &[f32; NUMBERS]) -> bool {
+    let covers = patch[NUMBERS - 2] as u32;
+    [covers & 31, (covers >> 5) & 31].iter().any(|c| GRASSY[*c as usize] > 0.0)
 }

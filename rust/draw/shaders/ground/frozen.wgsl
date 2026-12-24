@@ -51,8 +51,9 @@ fn standing_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, deep: f32) ->
         continue;
       }
       let k: i32 = i32(floor(5.0 * s));
-      let from_: f32 = dice_(cell + vec2i(7 * k, 0), 4096, salt + 3).x;
-      let to: f32 = dice_(cell + vec2i(7 * k + 7, 0), 4096, salt + 3).x;
+      let on: vec2i = ((cell % n) + n) % n;
+      let from_: f32 = dice_(on + vec2i(7 * k, 0), 4096, salt + 3).x;
+      let to: f32 = dice_(on + vec2i(7 * k + 7, 0), 4096, salt + 3).x;
       let off: f32 = cos(way) * r.y - sin(way) * r.x - 0.07 * l * (mix(from_, to, 5.0 * s - f32(k)) - 0.5);
       let ends: f32 = 1.0 - pow(abs(2.0 * s - 1.0), 4.0);
       let thin: f32 = f32(n) * (0.0028 + 0.0028 * c.x * c.x);

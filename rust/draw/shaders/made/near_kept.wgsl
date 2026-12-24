@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: rings, bound, feet, craters, fires, ground/ice_flat, ground/ice_tones, ice, kit, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/rivers, made/turf, planet, relief, world
+//! uses: bound, craters, feet, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, rings, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -55,6 +55,9 @@ fn main_() {
   kdx_ = dpdx(v_at.xz);
   kdy_ = dpdy(v_at.xz);
   let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
+  // (How fine its colours are where they are worked out here: as the ring that would hold them has them, chosen by a pixel's narrow way, so that no circle shows
+  // round the gate where the one gives way to the other. Never under an eighth of its long way: a third of a patch, the finest of them left there.)
+  let kFine: f32 = max(0.7 * kNarrow, 0.125 * px);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
   let kTop: f32 = groundPlanes(mesh).x;
   if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz, off) && !(drowned() && pieceWater_.x > 0.0)) {
@@ -139,7 +142,7 @@ fn main_() {
       wood = ringMore(ring_, v_at.xz).y;
     }
     if (atFeet() && ring_ < 0 && off < fr.u_nearGround.y) {
-      c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, lines_, &wood);
+      c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, kFine, lines_, &wood);
     }
     if (!atFeet() || off > fr.u_nearGround.x) {
       let far_: f32 = pastFeet(off);
@@ -285,26 +288,43 @@ fn main_() {
     gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));
     let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
-    littered(gBareE * gGrav, gRock, gSnow + gMud + gGround * gBare * gSand + saltK_ + waterK_, px);
+    // (Its small stones: hardly one in the grass and the litter, which hide them; none in mud, in water, on salt: ground/stones_laid.wgsl.)
+    stonesTold_(q_, v_at.xz, normalize(v_way), mesh.y, (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
     let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
+    // (Each kind of its ground in two or three looks, by the place: ground/looks.wgsl.)
+    if (gGround + gRock + gSnow > 0.01) {
+      looksBy_(q_, px, PlaceOf_(clamp(standsC_ * crownsC_, 0.0, 1.0), clamp(0.6 * gRainy + gMarsh + gSeep, 0.0, 1.0), gRainy, stony_, saltK_, cw0_ * (1.0 - snowNow_), 1.0 - mesh.y, summerOwn(v_at.y)));
+    }
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
-    var gA: i32 = 0;
-    var gB: i32 = 0;
+    var gKa: i32 = 0;
+    var gKb: i32 = 0;
     var gWa: f32 = -1.0;
     var gWb: f32 = -1.0;
-    for (var i: i32 = 0; i < 14; i++) {
+    var gWc: f32 = 0.0;
+    for (var k: i32 = 0; k < KINDS_; k++) {
       // (Snow, and past the eleventh the three ices: ground/ice_tones.wgsl.)
-      let w: f32 = select(select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, i == 9), gBareE * gGrav, i == 8), gBareE * gHum * (1.0 - gMud), i == 7), gGround * gBare * gSand, i == 6), 0.0, i == 5), gRock * (1.0 - gSteep), i == 4), gRock * gSteep, i == 3), gGround * gLitter, i == 2), gBareE * gEarth * (1.0 - gMud), i == 1), gGround * gGrass, i == 0), iceShare_(i, gSnow), i == 5 || i > 10);
+      let w: f32 = select(select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, k == 9), gBareE * gGrav, k == 8), gBareE * gHum * (1.0 - gMud), k == 7), gGround * gBare * gSand, k == 6), 0.0, k == 5), gRock * (1.0 - gSteep), k == 4), gRock * gSteep, k == 3), gGround * gLitter, k == 2), gBareE * gEarth * (1.0 - gMud), k == 1), gGround * gGrass, k == 0), iceShare_(k, gSnow), k == 5 || k > 10);
       if (w > gWa) {
+        gWc = max(gWc, gWb);
         gWb = gWa;
-        gB = gA;
+        gKb = gKa;
         gWa = w;
-        gA = i;
+        gKa = k;
       } else if (w > gWb) {
+        gWc = max(gWc, gWb);
         gWb = w;
-        gB = i;
+        gKb = k;
+      } else {
+        gWc = max(gWc, w);
       }
     }
+    // (Then which looks of theirs: ground/looks.wgsl.)
+    let gPair: Pair_ = pairOf_(gKa, gKb, twoOf_(gWa, gWb, gWc), v_at.xz, px);
+    let gA: i32 = gPair.a;
+    let gB: i32 = gPair.b;
+    gWa = gPair.by.x;
+    gWb = gPair.by.y;
+    gKb = kindOfLook_(gB);
     let gPlanes: vec3f = groundPlanes(mesh);
     // (Its relief in depth near, docs/land-up-close-plan/16 phases 2 and 3: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
     // surface, and over it what stands up from the ground near (the berm round the gate's legs and the DHD, bulges.ts; the lips round the rocks, mounds.ts),
@@ -322,12 +342,12 @@ fn main_() {
     let gDeep: f32 = select(0.0, 1.0 - smoothstep(0.6 * fr.u_parallax, fr.u_parallax, off), fr.u_parallax > 0.0);
     let gDown: f32 = -dot(way, n);
     if (atFeet() && gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {
-      var gbS: f32 = select(0.0, gWb, gWb > 0.30);
+      var gbS: f32 = gWb * smoothstep(0.20, 0.40, gWb);
       let gaS: f32 = gWa / max(gWa + gbS, 1e-6);
       gbS = 1.0 - gaS;
       let gAlong: vec2f = way.xz / gDown;
       let gSole: f32 = gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB];
-      let gAmp: f32 = min(gDeep * (gSole + litterTop_), 0.50 / max(length(gAlong), 1e-4));
+      let gAmp: f32 = min(gDeep * (gSole + laidTop_), 0.50 / max(length(gAlong), 1e-4));
       // (How high what stands up may be round here: the berm's highest on this world (its block's numbers), a lip's; none, and it is as before.)
       let gGate: vec2f = v_at.xz - fr.u_gateAt;
       let gBerm: bool = length(gGate) < 3.31 || length(gGate - vec2f(-4.10, 4.60)) < 1.19;
@@ -363,7 +383,7 @@ fn main_() {
           t6_ = hA;
         }
         let hB: f32 = t6_;
-        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);
+        var h: f32 = laidGround_(gaS * hA + gbS * hB, gSole);
         if (gLooking) {
           gHa = hA;
           gHb = hB;
@@ -440,41 +460,38 @@ fn main_() {
     let gLin: f32 = gWa / max(gWa + max(gWb, 0.0), 1e-5);
     var gBy: f32 = gLin;
     if (gWb > 0.01 && gHa >= 0.0) {
-      let ha: f32 = gHa + gLin;
-      let hb: f32 = gHb + 1.0 - gLin;
-      let top: f32 = max(ha, hb) - 0.20;
-      gBy = max(ha - top, 0.0) / max(max(ha - top, 0.0) + max(hb - top, 0.0), 1e-5);
-      let colA: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gA == 9), mix(soilC_, stone_, 0.4), gA == 8), soilC_ * 0.58, gA == 7), soilC_ * 1.05, gA == 6), fr.u_snow, gA == 5), mix(stone_, soilC_, 0.35), gA == 4), stone_, gA == 3), fr.u_floor, gA == 2), soilC_, gA == 1), meadow_, gA == 0), iceMean_(gA), gA > 10);
-      let colB: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gB == 9), mix(soilC_, stone_, 0.4), gB == 8), soilC_ * 0.58, gB == 7), soilC_ * 1.05, gB == 6), fr.u_snow, gB == 5), mix(stone_, soilC_, 0.35), gB == 4), stone_, gB == 3), fr.u_floor, gB == 2), soilC_, gB == 1), meadow_, gB == 0), iceMean_(gB), gB > 10);
+      let gOver: vec2f = overBy_(gA, gB, gHa, gHb, gLin, px);
+      gBy = gOver.x;
+      c *= gOver.y;
+      let colA: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gKa == 9), mix(soilC_, stone_, 0.4), gKa == 8), soilC_ * 0.58, gKa == 7), soilC_ * 1.05, gKa == 6), fr.u_snow, gKa == 5), mix(stone_, soilC_, 0.35), gKa == 4), stone_, gKa == 3), fr.u_floor, gKa == 2), soilC_, gKa == 1), meadow_, gKa == 0), iceMean_(gKa), gKa > 10);
+      let colB: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gKb == 9), mix(soilC_, stone_, 0.4), gKb == 8), soilC_ * 0.58, gKb == 7), soilC_ * 1.05, gKb == 6), fr.u_snow, gKb == 5), mix(stone_, soilC_, 0.35), gKb == 4), stone_, gKb == 3), fr.u_floor, gKb == 2), soilC_, gKb == 1), meadow_, gKb == 0), iceMean_(gKb), gKb > 10);
       c *= mix(colB, colA, gBy) / max(mix(colB, colA, gLin), vec3f(0.02));
     }
     // (Its bare ground's own colour: humus darker, gravel greyer, a crust paler, mud darker.)
-    c *= mix(select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gB == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gB == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gB == 8), vec3f(0.76, 0.73, 0.7), gB == 7), select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gA == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gA == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gA == 8), vec3f(0.76, 0.73, 0.7), gA == 7), gBy);
-    let gLie: vec4f = litterLaid(gAt.xz, px);
-    c = mix(mix(c, meadow_ * vec3f(0.80, 0.96, 0.60), gMoss), mix(c, stone_, 0.8) * mix(0.55, 1.0, gLie.y), gLie.x);
-    var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
-    gT = mix(gT, vec4f(0.5 + 0.5 * gT.x, gLie.z, 0.0, gLie.w), gLie.x);
+    c *= mix(select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gKb == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gKb == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gKb == 8), vec3f(0.76, 0.73, 0.7), gKb == 7), select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gKa == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gKa == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gKa == 8), vec3f(0.76, 0.73, 0.7), gKa == 7), gBy);
+    c = mix(c, meadow_ * vec3f(0.80, 0.96, 0.60), gMoss);
+    var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, kFine);
     // (Round the stones near, its wind's ripples die down, sand alone; made/bulges `stonesBy`, gone before the lips told end.)
     let gStones: vec2f = stonesBy(gAt.xz) * stonesNear(off);
-    gT = mix(gT, vec4f(1.0, 0.0, 0.0, 0.0), 0.85 * gStones.y * (gBy * f32(gA == 6) + (1.0 - gBy) * f32(gB == 6)));
+    gT = mix(gT, vec4f(1.0, 0.0, 0.0, 0.0), 0.85 * gStones.y * (gBy * f32(gKa == 6) + (1.0 - gBy) * f32(gKb == 6)));
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
-    c = iceToned_(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);
+    if (gKa == 0 || gKb == 0) {
+      swardHere_(soilC_, summerOwn(v_at.y));
+    }
+    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);
+    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);
+    leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), kFine);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     // (And against the stones near.)
     c *= (1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt)) * (1.0 - 0.3 * gStones.x);
-    // (Its tone and warmth over a few sizes, broad and soft, their mean as before (VARY): damper and drier patches, warmer and cooler; faded as its textures
-    // fade, so that nothing ends at a line.)
+    // (Its tone and warmth over a few sizes, broad and soft: ground's own patches, stains.wgsl.)
+    c = broadly_(c, v_at.xz, gKa, gKb, gBy, kFine);
     let gKeep: f32 = 1.0 - smoothstep(1.29, 2.58, px);
-    let gV1: f32 = same(v_at.xz / 2.6, 81);
-    let gV2: f32 = same(v_at.xz / 11.0, 82);
-    let gV3: f32 = same(v_at.xz / 29.0, 83);
-    c *= 1.0 + gKeep * 0.16 * (0.4 * (gV1 - 0.5) + 0.6 * (gV2 - 0.5));
-    c *= mix(vec3f(1.0), mix(vec3f(0.96, f32(1), 1.04), vec3f(1.04, f32(1), 0.96), gV3), gKeep);
     // (Wetter ground darker, its hollows first, by its climate's rain and its material (WET: mud, humus and earth the most, snow none), a soft glint of
     // the sun on the wettest.)
-    let gSoaks: f32 = select(select(select(0.7, 0.4, gA == 3 || gA == 4 || gA == 6 || gA == 8), 0.0, gA == 5 || gA > 10), 1.0, gA == 10 || gA == 7 || gA == 1);
+    let gSoaks: f32 = select(select(select(0.7, 0.4, gKa == 3 || gKa == 4 || gKa == 6 || gKa == 8), 0.0, gKa == 5 || gKa > 10), 1.0, gKa == 10 || gKa == 7 || gKa == 1);
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
-    let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gA != 10)), 0.0, 1.0) * gKeep;
+    let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gKa != 10)), 0.0, 1.0) * gKeep;
     c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
@@ -702,7 +719,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
   let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
-  let open: vec3f = among(among(meadow_, bare_, soil_), fr.u_floor, floor_);
+  let open: vec3f = among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;

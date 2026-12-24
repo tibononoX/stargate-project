@@ -148,13 +148,13 @@ fn things_(uv: vec2f, n: i32, salt: i32, o: Things_) -> Laid_ {
         continue;
       }
       let there: f32 = o.crowd.x + (1.0 - o.crowd.x) * smoothstep(o.crowd.y, o.crowd.z, swell_((vec2f(cell) + a.xy) / f32(n), o.crowdN, salt + 9));
-      if (a.z > o.share * there) {
+      if (a.z >= o.share * there) {
         continue;
       }
       let c: f32 = cos(TAU_ * b.y);
       let s: f32 = sin(TAU_ * b.y);
       let r: vec2f = vec2f((c * away.x + s * away.y) / long_, c * away.y - s * away.x) / half_;
-      let s_: vec2f = shaped_(r, cell, salt, b, o);
+      let s_: vec2f = shaped_(r, ((cell % n) + n) % n, salt, b, o);
       let out: f32 = s_.x;
       if (out >= 1.0) {
         best.foot = max(best.foot, 1.0 - clamp((out - 1.0) * half_ / o.foot, 0.0, 1.0));
@@ -307,8 +307,9 @@ fn splitsFrom_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32, 
         continue;
       }
       let k: i32 = i32(floor(5.0 * s));
-      let from_: f32 = dice_(cell + vec2i(7 * k, 0), 4096, salt + 2).x;
-      let to: f32 = dice_(cell + vec2i(7 * k + 7, 0), 4096, salt + 2).x;
+      let on: vec2i = ((cell % n) + n) % n;
+      let from_: f32 = dice_(on + vec2i(7 * k, 0), 4096, salt + 2).x;
+      let to: f32 = dice_(on + vec2i(7 * k + 7, 0), 4096, salt + 2).x;
       let off: f32 = abs(cos(way) * r.y - sin(way) * r.x - 0.09 * l * (mix(from_, to, 5.0 * s - f32(k)) - 0.5));
       let own: f32 = wide * (1.0 - pow(abs(2.0 * s - 1.0), 3.0));
       let w: f32 = max(own, least);
@@ -530,17 +531,6 @@ fn strands_(uv: vec2f, n: i32, salt: i32, o: Strands_) -> Strand_ {
   return best;
 }
 
-// A second face, laid 7.3 m wide and again 31 m (a point of it is 14 mm, then 6 cm: no line nor stone holds in it): long swells, with lumps on them so rough,
-// patches so stained where water runs or the ground lies damp, specks so many where what the first face has is thick.
-fn broad_(uv: vec2f, salt: i32, rough: f32, stain: f32, specks: f32) -> vec2f {
-  let low: f32 = swells_(uv, 4, salt, 3);
-  let mid: f32 = swells_(bent_(uv, 0.02, 7, salt + 4), 13, salt + 6, 4);
-  let fine: f32 = swells_(uv, 64, salt + 11, 3);
-  let wet: f32 = smoothstep(0.0, 0.36, swells_(bent_(uv, 0.03, 6, salt + 15), 6, salt + 17, 3));
-  let speck: f32 = smoothstep(0.12, 0.34, swells_(uv, 38, salt + 21, 2)) * smoothstep(-0.12, 0.25, swell_(uv, 5, salt + 23));
-  return vec2f(0.5 + 0.08 * low + 0.09 * mid + 0.1 * rough * fine - 0.1 * stain * wet + 0.11 * specks * speck,
-    clamp(0.5 + 0.36 * low + 0.2 * mid + 0.09 * rough * fine + 0.05 * specks * speck, 0.0, 1.0));
-}
 // A grain of sand to each of the picture's points.
 fn grain_(uv: vec2f, salt: i32) -> f32 {
   return dice_(vec2i(floor(uv * 512.0)), 512, salt).x - 0.5;

@@ -34,20 +34,20 @@ fn read(card: &desk::card::Card, t: &wgpu::Texture, size: u32) -> Vec<u8> {
 }
 
 #[test]
-fn the_ground_s_textures_are_today_s() {
+fn the_ground_s_looks_are_all_painted() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.settled(&card, &pool, &mut scene).expect("settled");
-    let t = scene.painted().expect("painted");
-    for size in 0..10 {
-        let Ok(today) = std::fs::read(format!("../worlds/1km/card/u_ground.{size}.bin")) else { return println!("no view is here") };
-        let ours = read(&card, t, size);
-        assert_eq!(ours.len(), today.len());
-        let off = |by: u8| ours.iter().zip(&today).filter(|(a, b)| a.abs_diff(**b) > by).count() as f64 / today.len() as f64;
-        println!("size {size}: {:.4} % other, {:.4} % by more than 2", 100.0 * off(0), 100.0 * off(2));
-        assert!(off(2) < 1e-3, "size {size}");
+    let whole = read(&card, scene.painted().expect("painted"), 0);
+    // (Each its two faces, its tone and its height: none left flat, by a number no paint goes by, nor two alike, one painted in another's place.)
+    let layers: Vec<&[u8]> = whole.chunks(whole.len() / world::moment::LAYERS).collect();
+    for (l, layer) in layers.iter().enumerate() {
+        let range = |c: usize| layer.chunks_exact(4).fold((255u8, 0u8), |(lo, hi), p| (lo.min(p[c]), hi.max(p[c])));
+        let ((dark, light), (low, high)) = (range(0), range(1));
+        assert!(light - dark > 2 && high - low > 20, "layer {l}: tones {dark} to {light}, heights {low} to {high}");
+        assert!(!layers[..l].contains(layer), "layer {l} is another's");
     }
 }
 

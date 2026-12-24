@@ -60,7 +60,7 @@ how many layers a game affords, what a tile costs, and how a thing is made to si
 | Reads for one thing | 1 to 3 a size | 1 a size |
 | Limit | | Not for ground that is **all** stones or leaves: that stays a base |
 
-**Half of it is there**: the game's small stones are laid so [C: `world/rules/littered.wgsl`], one at most to a cell and wholly inside it, so that one cell is read for each size. They are drawn by a
+**Half of it is there**: the game's small stones are laid so [C: `world/rules/littered.wgsl`, gone since the fourth piece of part 16], one at most to a cell and wholly inside it, so that one cell is read for each size. They are drawn by a
 short formula; a painted piece takes its place.
 
 ### What a sheet holds

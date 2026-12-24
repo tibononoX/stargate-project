@@ -6,10 +6,10 @@ use std::time::Duration;
 use web_time::Instant;
 
 use base::stream::Stream;
-use draw::grass::{MANY, TUFTS};
+use draw::grass::{MANY, TUFTS, WHOLE};
 use draw::scene::Scene;
 use world::moment::Chart;
-use world::turf::{NUMBERS, PATCH, Turf};
+use world::turf::{NUMBERS, PATCH, Turf, grows};
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
@@ -20,6 +20,11 @@ use crate::sight::Sight;
 const REACH: f64 = 32.0;
 const BANDS: [f64; MANY] = [11.0, 20.0, REACH];
 const BLADES: usize = 6;
+/// So many of a patch's tufts worked out in a band: those that show where it begins, and those half grown past them (`grass/tuft.wgsl`).
+fn each(band: usize) -> u32 {
+    let from = if band == 0 { 0.0 } else { BANDS[band - 1] };
+    (TUFTS as f64 * (1.12 * WHOLE / from).min(1.0)).ceil() as u32
+}
 /// How long its patches may take to make a beat, the nearest first: those not made yet are not drawn.
 const PATCHES_TIME: Duration = Duration::from_millis(3);
 /// So many patches kept at the most.
@@ -116,7 +121,7 @@ impl Turfed {
         for l in &self.lists {
             self.told.extend_from_slice(l);
         }
-        let bands = [0, 1, 2].map(|k| ((self.lists[k].len() / NUMBERS) as u32, TUFTS as u32));
+        let bands = [0, 1, 2].map(|k| ((self.lists[k].len() / NUMBERS) as u32, each(k)));
         scene.grass_told(&card.queue, &self.told, bands);
     }
     /// Whether some patches within reach are still to be made.
@@ -124,9 +129,9 @@ impl Turfed {
         !self.wanted.is_empty() && self.wanted.iter().any(|w| !self.patches.contains_key(&(w.1, w.2)))
     }
 }
-/// A patch in view, into its band's list: by how far its middle is. Its middle, and its corner as the card is told it, moved onto the chart now by `by`.
+/// A patch in view on which grass grows, into its band's list: by how far its middle is. Its middle, and its corner as the card is told it, moved onto the chart now by `by`.
 fn show(lists: &mut [Vec<f32>; MANY], patch: &[f32; NUMBERS], (middle, by): ([f64; 2], [f64; 2]), off: f64, sight: &Sight) {
-    if !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {
+    if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {
         return;
     }
     if let Some(band) = (0..MANY).find(|b| off - 0.7 * PATCH <= BANDS[*b]) {
@@ -134,5 +139,23 @@ fn show(lists: &mut [Vec<f32>; MANY], patch: &[f32; NUMBERS], (middle, by): ([f6
         lists[band].extend_from_slice(patch);
         lists[band][at] = (f64::from(patch[0]) + by[0]) as f32;
         lists[band][at + 1] = (f64::from(patch[1]) + by[1]) as f32;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use draw::grass::ROOM;
+
+    #[test]
+    fn every_tuft_shown_is_worked_out_and_all_round_the_eye_there_is_room_for_them() {
+        let text = include_str!("../../draw/shaders/grass/tuft.wgsl");
+        assert!(text.contains(&format!("let share_: f32 = clamp({WHOLE:.1} / off, ")), "the shader thins them from another distance");
+        assert!(text.contains("smoothstep(0.0, 0.12, 1.12 - order / share_)"), "and by another rule");
+        assert_eq!(each(0), TUFTS as u32);
+        // (A patch is in the band its nearest corner is in: every patch that touches it, all round.)
+        let wide = |r: f64| std::f64::consts::PI * (r + 0.7 * PATCH).powi(2) / PATCH.powi(2);
+        let all: f64 = (0..MANY).map(|k| (wide(BANDS[k]) - if k == 0 { 0.0 } else { wide(BANDS[k - 1]) }) * f64::from(each(k))).sum();
+        assert!(all < 0.95 * ROOM as f64, "{all:.0} tufts of {ROOM}");
     }
 }

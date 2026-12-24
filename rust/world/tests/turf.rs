@@ -94,6 +94,27 @@ fn a_squares_covers_are_packed_as_today_s() {
     assert!(all.len() >= 100);
 }
 
+/// A patch is left out of what the card is told only where neither of its covers has any grass: a cover alone, or one beside another, whichever has more.
+#[test]
+fn a_patch_none_of_whose_covers_has_grass_is_left_out() {
+    use world::numbers::grass::GRASSY;
+    use world::turf::{NUMBERS, grows, pack_covers};
+    use world::worlds::Covered;
+    let of = |shares: &[(usize, f32)]| {
+        let mut c = Covered { shares: [0.0; 32], only: if shares.len() == 1 { shares[0].0 as i32 } else { -1 }, north: 0.4, thin: 1.0 };
+        shares.iter().for_each(|(k, v)| c.shares[*k] = *v);
+        let mut patch = [0f32; NUMBERS];
+        [patch[NUMBERS - 2], patch[NUMBERS - 1]] = pack_covers([&c, &c, &c, &c], None);
+        patch
+    };
+    let (grassy, bare): (Vec<usize>, Vec<usize>) = (0..32).partition(|k| GRASSY[*k] > 0.0);
+    for a in 0..32 {
+        assert_eq!(grows(&of(&[(a, 1.0)])), GRASSY[a] > 0.0, "cover {a} alone");
+    }
+    assert!(grows(&of(&[(bare[0], 0.8), (grassy[0], 0.2)])) && grows(&of(&[(bare[0], 0.2), (grassy[0], 0.8)])));
+    assert!(!grows(&of(&[(bare[0], 0.6), (bare[1], 0.4)])));
+}
+
 /// Far from the gate its grass grows by its own place's climate (before 2026-12-22 by the gate's, read once a world: BUGS.md): its chart laid anew
 /// where the eye is, the summer (as it would be at the gate's ground's height), rain and dry edge it is told are its middle's.
 #[test]

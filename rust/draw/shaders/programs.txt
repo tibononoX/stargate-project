@@ -32,8 +32,16 @@ draw aurora pass/sky_corners pass/aurora
 draw over pass/sky_corners pass/over
 # The land's own shadow: draw/src/shade.rs.
 draw shade pass/shade_corners -
-# The ground's textures: draw/src/paint.rs.
-draw paint pass/window pass/paint
+# The ground's textures: draw/src/paint.rs. A painter for each family of its grounds, made side by side: one for all of them was the longest there is, 31 s, and held a first start up (2026-12-24).
+draw paint.0 pass/window pass/paint ground/faces=ground/parts/earth
+draw paint.1 pass/window pass/paint ground/faces=ground/parts/rock
+draw paint.2 pass/window pass/paint ground/faces=ground/parts/sand
+draw paint.3 pass/window pass/paint ground/faces=ground/parts/broken
+draw paint.4 pass/window pass/paint ground/faces=ground/parts/skin
+draw paint.5 pass/window pass/paint ground/faces=ground/parts/ice
+draw paint.6 pass/window pass/paint ground/faces=ground/parts/grown
+draw paint.7 pass/window pass/paint ground/faces=ground/parts/laid
+draw paint.8 pass/window pass/paint made/pass_paint=ground/parts/cracked
 draw halve pass/window pass/halve
 # The pictures a world's stones wear, a look each in the place of `stones/look`: each made for a world that wears it alone (draw/src/looks.rs).
 draw look.granite.a pass/window pass/look stones/look=stones/looks/granite/a

@@ -1,4 +1,4 @@
-//! uses: made/groundPaint, ground/clear, ground/cracked, textures/laid_on
+//! uses: made/groundPaint, ground/clear, ground/cracked, ground/laid
 
 // A frozen lake's ice, seen into (rust-plan/20, part 15; the owner's fourth picture, 2026-12-24): a slab half a metre thick, parted into plates that touch.
 // Frost is heaped along each seam, which goes down as a wall, milky and scuffed, as deep as the slab is thick; under its foot, clear water and the lake's bed:
