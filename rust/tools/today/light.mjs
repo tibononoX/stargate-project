@@ -17,7 +17,7 @@ const SIZE = [2560, 1440];
 /** World 3000 at a moment of its own, the plan's window. */
 const START = ['--world=3000', '--now=1765000000000', `--size=${SIZE.join('x')}`, '--alike'];
 /** Frames timed, a view. */
-const FRAMES = 200;
+const FRAMES = 120;
 
 /** The list's views, or those named alone: each its name and its line. */
 export function listed(text, names) {
@@ -38,14 +38,15 @@ export function sized(raw, name, [w, h] = SIZE) {
   if (raw.every((v, k) => k % 4 === 3 || v === raw[k % 4])) throw new Error(`${name}: one colour all over: nothing was drawn`);
   return raw;
 }
-/** The plan's table: a view, all its passes, the slowest five, how still. */
-export function table({ views }) {
+/** The plan's table: a view, where and when it is (its line of the list), all its passes, the slowest four, how still. */
+export function table({ views }, lines = new Map()) {
   const rows = Object.entries(views).map(([name, v]) => {
     const passes = Object.entries(v.passes ?? {}).sort((a, b) => b[1] - a[1]);
     const all = passes.reduce((n, p) => n + p[1], 0);
-    return `| ${name} | ${passes.length ? all.toFixed(2) : ''} | ${passes.slice(0, 5).map(([p, ms]) => `${p} ${ms.toFixed(2)}`).join(', ')} | ${v.still ? `${v.still.mean.toFixed(3)}, ${v.still.worst}` : ''} |`;
+    const at = lines.get(name)?.trim().split(/\s+/).slice(1).join(' ');
+    return `| ${name} | ${at ? `\`${at}\`` : ''} | ${passes.length ? all.toFixed(2) : ''} | ${passes.slice(0, 4).map(([p, ms]) => `${p} ${ms.toFixed(2)}`).join(', ')} | ${v.still ? `${v.still.mean.toFixed(3)}, ${v.still.worst}` : ''} |`;
   });
-  return ['| View | The card, ms | Its slowest passes | Still: mean, worst |', '|---|---|---|---|', ...rows].join('\n');
+  return ['| View | Its place, hour, height, turn, and what else | The card, ms | Its slowest passes | Still: mean, worst |', '|---|---|---|---|---|', ...rows].join('\n');
 }
 
 function gone(what, folder, rest) {
@@ -85,7 +86,7 @@ function gone(what, folder, rest) {
 
 if (process.argv[1] === import.meta.filename) {
   const [what, folder, ...rest] = process.argv.slice(2);
-  if (what === 'table') console.log(table(JSON.parse(readFileSync(join(folder, 'figures.json'), 'utf8'))));
+  if (what === 'table') console.log(table(JSON.parse(readFileSync(join(folder, 'figures.json'), 'utf8')), new Map(listed(readFileSync(LIST, 'utf8')))));
   else if (folder && (what === 'take' || what === 'time')) gone(what, folder, rest);
   else throw new Error('take, time or table, and a folder: see the first lines of tools/today/light.mjs');
 }

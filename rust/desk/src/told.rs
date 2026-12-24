@@ -195,6 +195,11 @@ pub fn title(program: &str, who: Option<&str>, what: Option<&str>, figures: &str
     if figures.is_empty() { name } else { format!("{name} | {figures}") }
 }
 
+/// `2560x1440`.
+fn sized(value: &str) -> Option<[u32; 2]> {
+    let (w, h) = value.split_once('x')?;
+    Some([w.parse().ok()?, h.parse().ok()?])
+}
 impl Told {
     /// The session whose copy it is, and what it opened it for as its turn at the computer says it (`scripts/turn.mjs`), empty if that is not
     /// said; none: the owner's own.
@@ -295,10 +300,7 @@ impl Told {
                 "--at" => (t.from.on, t.fly) = (Some(numbers(value).ok_or_else(wrong)?), true),
                 "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
-                "--size" => {
-                    let (w, h) = value.split_once('x').ok_or_else(wrong)?;
-                    t.size = Some([w.parse().map_err(|_| wrong())?, h.parse().map_err(|_| wrong())?]);
-                }
+                "--size" => t.size = Some(sized(value).ok_or_else(wrong)?),
                 "--eye" => t.eye = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 view if !view.starts_with("--") => t.view = view.into(),
                 _ => return Err(wrong()),

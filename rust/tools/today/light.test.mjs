@@ -21,6 +21,6 @@ test('a picture off the card is turned upright, its fourth number left out', () 
 });
 
 test('the table has a view a row, its slowest passes first', () => {
-  const told = table({ views: { gate: { passes: { sky: 0.5, colour: 3, dots: 0.1 }, still: { mean: 0.0123, worst: 4 } }, sea: {} } });
-  assert.deepEqual(told.split('\n').slice(2), ['| gate | 3.60 | colour 3.00, sky 0.50, dots 0.10 | 0.012, 4 |', '| sea |  |  |  |']);
+  const told = table({ views: { gate: { passes: { sky: 0.5, colour: 3, dots: 0.1 }, still: { mean: 0.0123, worst: 4 } }, sea: {} } }, new Map([['gate', 'gate   0,14  10 1.7,0,-6 on=foot']]));
+  assert.deepEqual(told.split('\n').slice(2), ['| gate | `0,14 10 1.7,0,-6 on=foot` | 3.60 | colour 3.00, sky 0.50, dots 0.10 | 0.012, 4 |', '| sea |  |  |  |  |']);
 });
