@@ -8,6 +8,7 @@ mod hour;
 pub mod light;
 pub mod neighbours;
 pub mod seasons;
+pub mod shed;
 
 pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, horizon_dip, moon_face, turned, under};
 pub use colors::Colors;

@@ -16,9 +16,10 @@ The trees already change with the year, and **the game already knows every wood'
 |---|---|---|---|---|
 | **Broadleaf wood** | A few, old and brown, in hollows | **Thick: from scattered to the whole ground, the colours of the trees over it**, fresh ones on brown ones | Brown, flat, dark with wet; under the snow | Fewer, grey-brown, half rotted |
 | **Mixed wood** | As above, by its share of broad leaves; needles under the rest | | | |
-| **Taiga, evergreen wood** | Needles, all the year; hardly a leaf | | | |
+| **Taiga, temperate rain forest** | Needles, all the year; hardly a leaf | | | |
+| **Evergreen wood** (gums, laurels, tree ferns: no fir) | A few leaves, all the year | | | |
 | **Jungle** | A few large ones, brown, all the year: they rot in weeks | | | |
-| **Savanna, dry woods** | They fall in the dry season, not in autumn | | | |
+| **Savanna, dry woods** | They fall in the dry season, not in autumn (in the game in autumn, till its rains are told by the season) | | | |
 | **Mediterranean** | Small and leathery under the shrubs, most after the dry summer | | | |
 | **Swamp forest, mangrove** | Few, dark, stuck in the mud | More in a swamp forest | | |
 | **Meadow, steppe, tundra, desert, beach, rock** | None, but some blown out past a wood's edge | More of those | | |
@@ -39,4 +40,5 @@ The trees already change with the year, and **the game already knows every wood'
 
 1. The sheet of leaves and a season to choose, in the Texture Viewer: pictures of one ground in four seasons. 2. Litter painted with the same leaves; needles. 3. In the game with M4 and M5: by wood and time of year.
 **1 is done, 2026-12-24**, tested and seen in the Texture Viewer: broad leaves and needles over any ground, in four seasons, by how much of a wood is over them, in the colours the world's trees have then; far off
-they come to the colour they have near. **Of 2, litter and needles are painted**, but not of the leaves' own sheets. They gather at random yet, not in hollows nor behind stones.
+they come to the colour they have near. **Of 2, litter and needles are painted**, but not of the leaves' own sheets. They gather at random yet, not in hollows nor behind stones. **3 is written, 2026-12-24**, not built yet
+([part 16](16-into-the-game.md), its fifth piece).

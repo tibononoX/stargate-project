@@ -16,7 +16,7 @@ const fn at(module: &'static str, words: &'static str, put: &'static str) -> Pla
     Place { module, words, until: None, put }
 }
 const NEAR: &str = "made/near_kept";
-const PLACES: [Place; 23] = [
+const PLACES: &[Place] = &[
     at(NEAR, "//! uses: ", "//! uses: textures/told, "),
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
@@ -31,39 +31,33 @@ const PLACES: [Place; 23] = [
     // Which kinds are there: those laid.
     at(NEAR, "    let gSteep: f32 = smoothstep(0.25, 0.45, 1.0 - mesh.y);\n", "    let gSteep: f32 = steepTold(smoothstep(0.25, 0.45, 1.0 - mesh.y));\n"),
     at(NEAR, "    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n", "    soilsTold(&gHum, &gGrav, &gCrust);\n    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n"),
-    at(NEAR, "    littered(gBareE * gGrav,", "    gMud = mudTold(gMud);\n    littered(gBareE * gGrav,"),
-    // (A proposition is seen by itself, no ice of the game's own among it, however dry its place.)
-    at(NEAR, "    // (The two strongest, in groundPaint.ts", "    iceTold();\n    // (The two strongest, in groundPaint.ts"),
+    at(NEAR, "    stonesTold_(q_,", "    gMud = mudTold(gMud);\n    stonesTold_(q_,"),
+    // (A proposition is seen by itself, no ice of the game's own among it, however dry its place, nor another look of its kind.)
+    at(NEAR, "    // (The two strongest, in groundPaint.ts", "    looksTold();\n    // (The two strongest, in groundPaint.ts"),
     // What is laid on it, in the place of the game's small stones; its colours by its tone.
     at(NEAR, "    let gMoss: f32 = mossed(", "    topTold();\n    let gMoss: f32 = mossed("),
-    at(NEAR, "        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gB, gA, gaS >= 0.5), px);\n"),
+    at(NEAR, "        var h: f32 = laidGround_(gaS * hA + gbS * hB, gSole);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gKb, gKa, gaS >= 0.5), px);\n"),
     at(
         NEAR,
-        "    c = iceToned_(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n",
-        "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
+        "    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);\n",
+        "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);\n",
     ),
+    at(NEAR, "    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);\n", "    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);\n    fellTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, kFine);\n"),
     // (How clear ice shines, as wet ground does.)
     at(NEAR, "  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)", "  c += shineTold(look_, from_, landAmbient_ * sky, landDirect_ * open_);\n  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)"),
     at("made/ground", "//! uses: ", "//! uses: textures/told, "),
     at("made/ground", "  *wood = turf.y;\n", "  turf = turfTold(turf);\n  *wood = turf.y;\n"),
-    // (The flat flecks strewn over bare ground: none on a proposition.)
-    at("made/ground", "  return vec3f(smoothstep(-e, e, w - abs(q.y)) *", "  return vec3f(strewnTold() * smoothstep(-e, e, w - abs(q.y)) *"),
     // What is looked at under it: one of its sizes alone, its hexagons.
     at("made/groundPaint", "//! uses: ", "//! uses: textures/told, "),
     at(
         "made/groundPaint",
-        "    let keep: f32 = 1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px);\n",
-        "    let keep: f32 = sizeTold(s) * (1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px));\n",
+        "    let keep: f32 = comes * (1.0 - clamp(log2(max(px, 1e-5) / G_GOES[s]) / 3.0, 0.0, 1.0));\n",
+        "    let keep: f32 = sizeTold(s) * comes * (1.0 - clamp(log2(max(px, 1e-5) / G_GOES[s]) / 3.0, 0.0, 1.0));\n",
     ),
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
-    // A proposition laid its own way: which of its two faces at which size, which its depth is read of, how deep it is.
-    at("made/groundPaint", "  let uv: vec2f = r * p * k;\n", "  let layer: i32 = layerTold(own_, m, s);\n  let uv: vec2f = r * p * k;\n"),
-    at("made/groundPaint", "  let s: i32 = select(1, 0, m == 6 || m > 10);\n", "  let s: i32 = deepAtTold(select(1, 0, m == 6 || m > 10));\n"),
-    at("made/groundPaint", "  let lod: f32 = max(0.0, log2(", "  let layer: i32 = layerTold(own_, m, s);\n  let lod: f32 = max(0.0, log2("),
-    at(NEAR, "gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB];", "gaS * depthTold(G_DEPTH[gA], gA) + gbS * depthTold(G_DEPTH[gB], gB);"),
 ];
 /// Whole modules in the place of others: the land's tiles of no fire, nothing far (`draw/shaders/programs.txt`, tile 4), no air between, no ring, no shade, no lamp.
-const SWAPS: [(&str, &str); 11] = [
+const SWAPS: [(&str, &str); 12] = [
     ("sums", "sums_card"),
     ("fires", "no_fire"),
     ("made/fire", "no_fire"),
@@ -73,12 +67,11 @@ const SWAPS: [(&str, &str); 11] = [
     ("made/airNear", "no_air"),
     ("made/airFar", "no_air"),
     ("rings", "textures/no_rings"),
+    ("ground/laid_by", "textures/laid_by"),
     ("made/light", "textures/no_shade"),
     ("made/lamps", "textures/no_lamps"),
 ];
 
-/// The rule that paints a kind, in the module that has it: the game's goes by another name where a proposition takes its place.
-const PAINTED: Place = at("made/inputs", "fn painted(uv: vec2f) -> vec2f {\n", "fn paintedToday(uv: vec2f) -> vec2f {\n");
 const PROPOSED: &str = "textures/proposed";
 
 /// The game's shaders and the viewer's, by their names, as they are on the disk.
@@ -92,16 +85,6 @@ impl Files {
         Ok(Files(all))
     }
 
-    /// The two places that say which face is laid, alike, their number told by another name for `PLACES` to choose from.
-    fn faces(&mut self) -> Result<(), String> {
-        let (_, text) = self.0.iter_mut().find(|m| m.0 == "made/groundPaint").ok_or("no made/groundPaint")?;
-        let own = "  let layer: i32 = m * 2 + ";
-        if text.matches(own).count() != 2 {
-            return Err(format!("made/groundPaint: \"{}\" is not there twice: the Texture Viewer's cut is to follow it", own.trim()));
-        }
-        *text = text.replace(own, "  let own_: i32 = m * 2 + ");
-        Ok(())
-    }
     fn cut(&mut self, p: &Place) -> Result<(), String> {
         let (_, text) = self.0.iter_mut().find(|(n, _)| n == p.module).ok_or(format!("{}.wgsl is not there: ascended/src/textures/cut.rs", p.module))?;
         let first = || p.words.trim().lines().next().unwrap_or("").to_string();
@@ -134,16 +117,14 @@ impl Files {
         l.joined_with("pass/colour", &["pixels"], true, &swaps_of(&SWAPS[..8]))
     }
     pub fn written(mut self) -> Result<Joined, String> {
-        self.faces()?;
-        for p in &PLACES {
+        for p in PLACES {
             self.cut(p)?;
         }
         self.whole()?.joined_with("textures/written", &["pixels"], true, &swaps_of(&SWAPS))
     }
     /// What draws the piece of ground: its corners, its pixels.
     pub fn ground(mut self) -> Result<[Joined; 2], String> {
-        self.faces()?;
-        for p in &PLACES {
+        for p in PLACES {
             self.cut(p)?;
         }
         let l = self.whole()?;
@@ -153,19 +134,19 @@ impl Files {
     pub fn paint(self, proposed: Option<&str>) -> Result<[Joined; 3], String> {
         self.painted(proposed, false)
     }
-    /// So too for what is laid on a kind, a sheet of things: its slopes are of heights much taller for its side (`laid_on.wgsl` `ON_RELIEF_`).
+    /// So too for what is laid on a kind, a sheet of things: its slopes are of heights much taller for its side (`ground/laid.wgsl` `ON_RELIEF_`).
     pub fn paint_things(self, sheet: &str) -> Result<[Joined; 3], String> {
         self.painted(Some(sheet), true)
     }
     fn painted(mut self, proposed: Option<&str>, things: bool) -> Result<[Joined; 3], String> {
         if things {
-            self.cut(&at("made/pass_paint", "  let relief: f32 = 0.012;\n", "  let relief: f32 = 0.16;\n"))?;
+            self.cut(&at("made/pass_paint", "select(0.012, 0.16, fr.u_paint_material >= LAID_)", "0.16"))?;
         }
         if let Some(text) = proposed {
-            self.cut(&PAINTED)?;
+            self.cut(&at("made/pass_paint", "groundFace_(fr.u_paint_material, ", "painted("))?;
             self.cut(&at("made/pass_paint", "//! uses: ", "//! uses: textures/proposed, "))?;
             // (What the game's rules are made of may be used in it, whether it says so or not: after its own lines, which keep their numbers.)
-            let uses = if text.contains("//! uses:") { "" } else { "\n//! uses: bound, made/blocks, made/groundPaint, made/inputs\n" };
+            let uses = if text.contains("//! uses:") { "" } else { "\n//! uses: bound, ground/faces, ground/painting, made/blocks\n" };
             self.0.push((PROPOSED.into(), format!("{}{uses}", text.replace("\r\n", "\n"))));
         }
         let l = self.whole()?;
@@ -217,7 +198,7 @@ mod tests {
     /// A proposition's rule paints in the place of the game's, may use what that is made of, and what is wrong with it is said by its own line.
     #[test]
     fn a_proposition_paints_in_its_kinds_place() {
-        let good = "fn painted(uv: vec2f) -> vec2f {\n  return vec2f(0.5 + 0.2 * (fbm(uv, 12, 3) - 0.5), paintedToday(uv).y);\n}\n";
+        let good = "fn painted(uv: vec2f) -> vec2f {\n  return vec2f(0.5 + 0.2 * swells_(uv, 12, 3, 3), groundFace_(6, uv).y);\n}\n";
         let [_, paint, halve] = Files::read(root()).and_then(|f| f.paint(Some(good))).unwrap_or_else(|e| panic!("{e}"));
         checked("the paint", &paint).unwrap_or_else(|e| panic!("{e}"));
         checked("its half sizes", &halve).unwrap_or_else(|e| panic!("{e}"));

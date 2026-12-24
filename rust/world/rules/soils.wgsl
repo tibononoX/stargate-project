@@ -1,4 +1,4 @@
-//! uses: lattice, littered, made/blocks, made/turf
+//! uses: lattice, made/blocks, made/turf
 
 // What a place's ground is made of, by what made it (rust-plan/13, N3): where one cover gives way to another, and where soil cannot hold.
 

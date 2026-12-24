@@ -126,7 +126,7 @@ grass. So the grass's second face changes its heights alone, and what is lighter
 **Not beans, and its seed's colour** (the owner, the same day: "The grass kinda looks like beans, which is a problem, but it got much better with these last iterations. Also, make sure it can be colored by the seed like the actual
 grass does"). What made beans of them: short for their width (7 to 1), one width to a blunt end, an outline and a relief that rounded them, each lying its own way. Now some 25 to 1, drawn out to a point, flat (a layer a hair over the
 last one), three out of one root and spreading, neighbours more or less one way. And **no colour of its own**: its green is its cover's plants' tone (`u_tones`, what the standing grass takes), its straw its world's kinds' (`grassKinds_`
-row 3, by their shares at this summer: `strawTold_`), its soil the cover's, browned by what rots of that straw (a meadow's soil may be olive: the gaps were seen as green); it is made drier only towards that straw. In the game (T4) a place's straw and tint are those of the kind that stands there (`grassKindOf`).
+row 3, by their shares at this summer: `strawHere_`), its soil the cover's, browned by what rots of that straw (a meadow's soil may be olive: the gaps were seen as green); it is made drier only towards that straw. In the game (T4) a place's straw and tint are those of the kind that stands there (`grassKindOf`).
 
 ## Checked by numbers, then by eye
 

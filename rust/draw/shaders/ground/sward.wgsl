@@ -1,7 +1,7 @@
 //! uses: bound, made/blocks, ground/painting
 
 // Grass lying down (rust-plan/20, part 9, "The grass again"): flat blades over one another, layer by layer, each in the shade of those over it, and what is seen
-// between them, soil and dead needles. Its tone says two things (textures/scale `sward_` reads them): which of three a place is, by the band it is in, and how
+// between them, soil and dead needles. Its tone says two things (ground/sward_tones `sward_` reads them): which of three a place is, by the band it is in, and how
 // light, by where in its band. Soil's is 0.27 to 0.34; the grass's 0.16 wide from its sheet's own `g`; straw's 0.72 to 0.80; the sheet's mean near 0.42, or
 // they are read one for another: a thinner sward has its grass's band higher.
 
@@ -120,10 +120,4 @@ fn thatch_(uv: vec2f, salt: i32, low: f32, g: f32) -> vec2f {
     at = laidDown_(at, b, select(asSoil_(1.15 * b.id - 0.05 + 0.25 * (b.along - 0.5)), 0.72, b.id > 0.95), 0.16 + 0.12 * low + 0.012 * f32(k), 0.3, g);
   }
   return at;
-}
-// Its second face, broad: its heights alone, or a blade would be read as soil in a dark patch; its patches are the scale's.
-fn swardBroad_(uv: vec2f, salt: i32) -> vec2f {
-  let low: f32 = swells_(uv, 4, salt, 3);
-  let mid: f32 = swells_(bent_(uv, 0.02, 7, salt + 4), 13, salt + 6, 4);
-  return vec2f(0.5 + 0.02 * mid, clamp(0.5 + 0.36 * low + 0.2 * mid, 0.0, 1.0));
 }

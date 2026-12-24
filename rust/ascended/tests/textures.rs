@@ -295,7 +295,7 @@ fn own_ground() {
         assert!(k == ICE || seen.iter().all(|s| apart(s, &p).1 > 10_000), "{} is another's", kind.name);
         seen.push(p);
     }
-    propositions(&mut b, &seen);
+    propositions(&mut b);
     laid_on(&b, &seen);
     fallen_on(&b, &seen);
     lichens(&b);
@@ -353,8 +353,8 @@ fn fallen_on(b: &Bench, today: &[Vec<u8>]) {
     assert!(apart(&autumn, &on(1, 1, 1.0)).1 > 20_000, "needles are not leaves");
 }
 
-/// One that paints what the game paints is the game's; another is not, its kind alone changed; one that is wrong says its line, what was painted kept.
-fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
+/// One that paints what the game paints is as light and as high as the game's; another is not, its kind alone changed; one that is wrong says its line, what was painted kept.
+fn propositions(b: &mut Bench) {
     let sand = 6;
     let file = std::env::temp_dir().join(format!("ascended-proposition-{}", std::process::id())).join("a.wgsl");
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -376,16 +376,19 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
         }
         println!("a proposition saved, read, made and painted: {:.2} s", from.elapsed().as_secs_f64());
     };
-    painted(b, &mut p, "fn painted(uv: vec2f) -> vec2f { return paintedToday(uv); }\n");
+    painted(b, &mut p, "//! uses: ground/sand_faces\nfn painted(uv: vec2f) -> vec2f { return sandFace_(fr.u_paint_material, uv); }\n");
     assert_eq!(p.wrong, None);
+    // (By its layers' means: seen, the game's own sand lies in its three looks, a proposition alone.)
+    let (own, its) = (b.view.flown.moment.frame.u_groundMeans, p.layers().expect("painted").1);
+    let off = (0..2).flat_map(|v| own[2 * sand + v].array().into_iter().zip(its[2 * sand + v].array())).fold(0.0, |m: f32, (a, b)| m.max((a - b).abs()));
+    println!("the game's rule as a proposition: its means {off:.4} off at the most");
+    assert!(off < 0.005);
     let look = |kind| Look { kind, ..Look::default() };
-    let (n, off, most) = apart(&today[sand], &b.viewed(&look(sand), p.layers()));
-    println!("today's rule as a proposition: {off} of {n} more than a step apart, {most} at the most");
-    assert!((off as f64) < 0.001 * n as f64);
+    let was = [sand, 3].map(|k| b.viewed(&look(k), p.layers()));
     painted(b, &mut p, "fn painted(uv: vec2f) -> vec2f {\n  let w = 0.5 + 0.5 * sin(6.2831853 * 40.0 * uv.x);\n  return vec2f(w, w);\n}\n");
     let another = b.viewed(&look(sand), p.layers());
-    assert!(apart(&today[sand], &another).1 > 50_000, "it is another sand");
-    assert!(apart(&today[3], &b.viewed(&look(3), p.layers())).1 < 200, "the rock is today's");
+    assert!(apart(&was[0], &another).1 > 50_000, "it is another sand");
+    assert!(apart(&was[1], &b.viewed(&look(3), p.layers())).1 < 200, "the rock is as it was");
     painted(b, &mut p, "fn painted(uv: vec2f) -> vec2f {\n  return uvv;\n}\n");
     let wrong = p.wrong.clone().unwrap_or_default();
     println!("a wrong one: {wrong}");

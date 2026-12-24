@@ -5,6 +5,11 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  // (None of it there, or gone so far off: left out before anything else is worked out for it. Most of a patch's farther tufts, and all of those a bare place has none of.)
+  if (a_tone.w <= 0.0 || a_lie.z <= 0.0) {
+    gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
   let w_: f32 = fract(a_form.z + a_blade.z * 0.618 + a_blade.w);
   let c_: f32 = cos(a_form.y);
   let s_: f32 = sin(a_form.y);
@@ -84,8 +89,8 @@ fn main_() {
   gateOn(v_at, normalize(v_out - 0.5 * vec3f(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), &t1_, &t2_);
   v_blue = t1_;
   v_orange = t2_;
-  // (None of it there, or a blade past those of the six its kind shows: left out.)
-  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), v_fade > 0.0 && a_blade.z * 6.0 + 0.5 < k1.w);
+  // (A blade past those of the six its kind shows: left out.)
+  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), a_blade.z * 6.0 + 0.5 < k1.w);
 }
 
 // How wide a head of its form is near, of an open panicle's, as its pictures paint them (forms::grass::paint `head_line`): an ear of wheat slender,

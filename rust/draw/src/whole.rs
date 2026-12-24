@@ -58,7 +58,7 @@ impl Scene {
             mapped_at_creation: false,
         });
         let tables = Tables::new(device, &self.programs, &mut self.data, o.light.sky.air.top)?;
-        let paint = Paint::new(device, queue, &self.programs, &mut self.data, o.light.sky.seed)?;
+        let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.light.sky.seed, o.stuff))?;
         let shade = Shade::new(device, &self.programs, &mut self.data)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.live_for(device, queue, o.place(), o.land.room())?;
@@ -78,6 +78,12 @@ impl Scene {
     /// How many tiles of the near ground's rings were painted so far: for timings.
     pub fn tiles_painted(&self) -> usize {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0, |r| r.painted)
+    }
+    /// The ground's textures to be painted again, by the shaders as they are now (`crate::paint`); the near ground kept is of the old ones till `ground_anew`.
+    pub fn textures_anew(&mut self) {
+        if let Some(w) = &mut self.whole {
+            w.paint.anew();
+        }
     }
     /// The near ground to be painted again, all of it.
     pub fn ground_anew(&mut self) {

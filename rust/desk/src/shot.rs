@@ -79,7 +79,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     }
     #[cfg(feature = "watch")]
     if let Some(folder) = &t.tries {
-        return crate::tries::gone_through(&card, &pool, &mut scene, Path::new(folder), (t.time, t.shot.as_deref()));
+        return crate::tries::gone_through(&card, &pool, (&mut flown, &mut scene), Path::new(folder), (t.time, t.shot.as_deref()));
     }
     if let Some(n) = t.time.filter(|_| t.views.is_none()) {
         println!("{}\n{}", bench::timed(&card, &mut scene, n)?.told(), flown.over.land.told());

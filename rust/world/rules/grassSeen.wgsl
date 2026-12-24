@@ -93,16 +93,48 @@ fn grassShare(cover: i32) -> f32 {
   }
 }
 
+// Which of them there are, a bit a cover.
+fn grassCovers_() -> u32 {
+  return select(0u, 4u, cw2_ > 0.0) | select(0u, 16u, cw4_ > 0.0) | select(0u, 32u, cw5_ > 0.0) | select(0u, 64u, cw6_ > 0.0)
+    | select(0u, 128u, cw7_ > 0.0) | select(0u, 1048576u, cw20_ > 0.0) | select(0u, 2097152u, cw21_ > 0.0) | select(0u, 4194304u, cw22_ > 0.0)
+    | select(0u, 8388608u, cw23_ > 0.0) | select(0u, 16777216u, cw24_ > 0.0) | select(0u, 67108864u, cw26_ > 0.0) | select(0u, 268435456u, cw28_ > 0.0)
+    | select(0u, 536870912u, cw29_ > 0.0) | select(0u, 2147483648u, cw31_ > 0.0);
+}
+
+// The straw of the grass that stands there, what its kinds' dead blades are (their row 3): its covers' by their shares, a cover's kinds' by theirs at this summer, as
+// its tufts pick them; past every kind's summers, that of the largest share; `none` where no grass is.
+fn strawHere_(summer: f32, none: vec3f) -> vec3f {
+  var sum: vec4f = vec4f(0.0);
+  var left: u32 = grassCovers_();
+  while (left != 0u) {
+    let cover: i32 = i32(firstTrailingBit(left));
+    left &= left - 1u;
+    var own: vec4f = vec4f(0.0);
+    var most: vec4f = vec4f(0.0);
+    for (var s: i32 = 0; s < 4; s++) {
+      let slot: vec4f = world_.grassSlots_[cover * 4 + s];
+      if (slot.x < 0.5) {
+        break;
+      }
+      let straw: vec3f = world_.grassKinds_[(i32(slot.x + 0.5) - 1) * 8 + 3].xyz;
+      if (slot.y > most.w) {
+        most = vec4f(straw, slot.y);
+      }
+      let w: f32 = slot.y * smoothstep(slot.z - 1.5, slot.z + 1.5, summer) * (1.0 - smoothstep(slot.w - 1.5, slot.w + 1.5, summer));
+      own += w * vec4f(straw, 1.0);
+    }
+    let its: vec3f = select(most.xyz, own.xyz / max(own.w, 1e-6), own.w > 1e-3);
+    sum += select(0.0, grassShare(cover), most.w > 0.0) * vec4f(its, 1.0);
+  }
+  return select(none, sum.xyz / max(sum.w, 1e-6), sum.w > 1e-3);
+}
+
 // What grass makes of the open ground's colour own there, its covers' shares being what they are, seen so steeply (up, the sine), so much of it
 // under its trees (wood): on a wooded cover the wood's floor is seen as its ground, as today's. One cover after another of those
 // there are, one or two at nearly every place: written out for each of the fourteen, they held the card's places for all of them (0.15 to 0.3 ms).
 fn grassed(own: vec3f, up: f32, summer: f32, wood: f32) -> vec3f {
   var g: GrassSeen = GrassSeen(vec2f(1.0, 0.0), vec3f(0.0));
-  // (A bit a cover.)
-  var left: u32 = select(0u, 4u, cw2_ > 0.0) | select(0u, 16u, cw4_ > 0.0) | select(0u, 32u, cw5_ > 0.0) | select(0u, 64u, cw6_ > 0.0)
-    | select(0u, 128u, cw7_ > 0.0) | select(0u, 1048576u, cw20_ > 0.0) | select(0u, 2097152u, cw21_ > 0.0) | select(0u, 4194304u, cw22_ > 0.0)
-    | select(0u, 8388608u, cw23_ > 0.0) | select(0u, 16777216u, cw24_ > 0.0) | select(0u, 67108864u, cw26_ > 0.0) | select(0u, 268435456u, cw28_ > 0.0)
-    | select(0u, 536870912u, cw29_ > 0.0) | select(0u, 2147483648u, cw31_ > 0.0);
+  var left: u32 = grassCovers_();
   while (left != 0u) {
     let cover: i32 = i32(firstTrailingBit(left));
     left &= left - 1u;
