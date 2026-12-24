@@ -100,7 +100,7 @@ fn fetch_u_fineRivers(p: vec2i, lod: i32) -> vec4u { return making[makingAt_(p, 
 const DENSE_: f32 = 1.2;
 // Where a page has a place of its quarter (0 to 1 each way), and the half size, as a pixel so many of its points wide sees it (their logarithm).
 fn pagedAt_(page: u32, at: vec2f, wide: f32) -> vec3f {
-  let by: f32 = f32((page >> 12u) & 15u);
+  let by: f32 = f32((page >> 12u) & 7u);
   return vec3f((at + vec2f(f32((page >> 16u) & 255u), f32(page >> 24u))) / exp2(by), clamp(wide - by, 0.0, f32(textureNumLevels(u_pages) - 1u)));
 }
 fn slopesKept_(page: u32, at: vec2f, wide: f32) -> vec2f {
