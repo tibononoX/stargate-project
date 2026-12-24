@@ -67,6 +67,38 @@ fn a_district_s_lakes_are_whole_and_flat() {
     assert!(told.is_empty(), "{told:#?}");
 }
 
+/// Its shores run smoothly between the map's cells: of its cells that stand alone out of one, water with land on three sides or land with water on three (an
+/// island is one), fewer than there were till 2026-12-24, 668 of 17,227, square corners all, their bends finer than the cells. And no river's bed by a
+/// lake's shore lies under its water: its valley stood full of it, cut off at its end.
+#[test]
+fn its_shores_are_smooth_and_no_river_drains_it() {
+    let pool = Pool::for_this_computer();
+    let p = frame::world(Which::gate(3000), &pool).0;
+    let (m, mut lists, mut t) = (&p.mapped, Lists::default(), TileNumbers::default());
+    let (mut water, mut alone, mut beds, mut under) = (0, 0, 0, 0);
+    for (key, _) in districts(m, 4, 60) {
+        make(&m.plan, &m.map, &m.planes, key, &mut lists, &mut t, true);
+        let wet = |x: usize, y: usize| t.water[at(x, y)] > t.land[at(x, y)] && t.water[at(x, y)] > 0.5;
+        for (x, y) in (1..=TILE as usize).flat_map(|y| (1..=TILE as usize).map(move |x| (x, y))) {
+            let all = [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)];
+            let beside = all.into_iter().filter(|c| wet(c.0, c.1)).count();
+            water += usize::from(wet(x, y));
+            alone += usize::from(if wet(x, y) { beside <= 1 } else { beside >= 3 });
+            // (By a district's lake alone: its relief is let be there, the first river's spare room.)
+            let first = 4 * CELLS + at(x, y);
+            let by = t.water[first + 2] % 64.0 < 1.0;
+            if let Some(c) = all.into_iter().find(|c| by && beside > 0 && !wet(x, y) && wet(c.0, c.1) && t.water[first + 1] != 0.0) {
+                let bed = f64::from((t.water[first + 2] / 64.0).floor()) / 8.0 - 12_000.0;
+                beds += 1;
+                under += usize::from(bed < f64::from(t.water[at(c.0, c.1)]) - 1.0);
+            }
+        }
+    }
+    println!("of {water} cells of water and their shores' {alone} stand alone; of {beds} beds by a shore {under} lie under its water");
+    assert!(water > 5000 && 100 * alone < 3 * water, "{alone} of {water}");
+    assert!(beds > 100 && 50 * under < beds, "{under} of {beds}");
+}
+
 /// World 3000's lake district at 53 N, 38 W, as one stands on it, 120 m from point to point over 19 km: the land goes up from its big lakes as hills do. It
 /// stood round each in a wall, straight along the map's cells: 148 of these steps over 40 % and 29 over 60 %, till 2026-12-24.
 #[test]
