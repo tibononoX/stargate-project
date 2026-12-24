@@ -542,9 +542,6 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, targ
             break;
         }
     }
-    // (Where it is seen from, for an open copy's `go`.)
-    let [lat, lon] = world::other_world::lat_lon_on_planet(home.seed, f.over.place().globe.to_map(f.at.up)).map(f64::to_degrees);
-    println!("{size:?}, over {lat:.4},{lon:.4} {:.0}", f.at.y);
     println!("{size:?}, the world {target} from {:.0} km: laid in {laid} beats; on the card {:.3} ms ({}); its memory {:.1} MB opened, {:.1} MB since", over / 1e3, passes.iter().map(|p| p.1).sum::<f64>(), passes.iter().map(|(n, ms)| format!("{n} {ms:.3}")).collect::<Vec<_>>().join(", "), memory[0] as f64 / 1e6, memory[1] as f64 / 1e6);
     (passes, memory)
 }

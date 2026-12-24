@@ -171,7 +171,7 @@ impl Scene {
         for (r, new) in colours {
             let layers: &[wgpu::TextureView] = match r {
                 Res::Packed => &self.pictures.layers,
-                Res::FarAir => self.data.airs.as_ref().map_or(&[], |a| a),
+                Res::FarAir => &self.data.airs,
                 _ => &[],
             };
             if !layers.is_empty() {

@@ -10,8 +10,8 @@ use crate::given::{Format, Given, Picture};
 pub struct Data {
     pub buffers: HashMap<String, wgpu::Buffer>,
     pub pictures: HashMap<String, wgpu::TextureView>,
-    /// The air's picture's two layers, as its pass draws into them; none where no shader reads it.
-    pub(crate) airs: Option<[wgpu::TextureView; 2]>,
+    /// The air's picture's two layers, as its pass draws into them.
+    pub(crate) airs: [wgpu::TextureView; 2],
     pub samplers: HashMap<&'static str, wgpu::Sampler>,
     pub pieces: wgpu::Buffer,
     pub grid: wgpu::Buffer,
@@ -103,15 +103,10 @@ impl Data {
         let index = buffer("the grid's triangles", &g.index, wgpu::BufferUsages::INDEX);
         let mut pictures = HashMap::new();
         let mut depths = None;
-        let mut airs = None;
-        for p in &g.pictures {
-            // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
-            if p.name == DRAWN {
-                let (whole, layers) = air(device);
-                pictures.insert(p.name.clone(), whole);
-                airs = Some(layers);
-                continue;
-            }
+        // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
+        let (whole, airs) = air(device);
+        pictures.insert(DRAWN.to_string(), whole);
+        for p in g.pictures.iter().filter(|p| p.name != DRAWN) {
             let (view, size) = match p.format {
                 Format::Depth => depths.get_or_insert_with(|| Depths::new(device)).made(device, queue, p)?,
                 Format::Colour(format, each) => picture(device, queue, p, format, each)?,
