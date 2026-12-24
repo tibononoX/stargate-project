@@ -4,7 +4,7 @@
 use forms::jumper::told::{Parked, out_of_ship};
 use sim::aboard::lamps::HEADLAMP;
 use sim::ship::{STANDS, matrix_of};
-use sim::torch::{AIM, BeamMeter, Lit, ON_BODY, TORCH, beam_of, eased_beam, numbers, torch_pool};
+use sim::torch::{AIM, BRIGHTER, BeamMeter, HEAD_FAR, Lit, ON_BODY, TORCH, as_sun, beam_of, eased_beam, in_its_beam, meets, numbers, settled, torch_pool};
 
 /// His flashlight on or off (its key: the player's fifth own, T), its beam as it eases; the jumper's headlight switched on (lit while its power
 /// is, its engine on or off: its lights key at its controls, T), its pool as the eye's meter reads it, ray by ray.
@@ -14,6 +14,8 @@ pub struct Torch {
     pub head: bool,
     beam: Option<[f64; 3]>,
     meter: BeamMeter,
+    /// How bright the one lit is where it lands, lux, as the eye has settled to it.
+    lands: Option<f64>,
     told: [f32; 20],
 }
 impl Torch {
@@ -52,16 +54,33 @@ impl crate::flown::Flown {
         if his.is_none() {
             self.torch.beam = None;
         }
-        let lit = head.or(his);
-        self.torch.told = numbers(lit.as_ref(), eye, self.over.light.open()[1]);
-        scene.torch_light(queue, &self.torch.told);
         // (Its pool on the land before the eye: the headlight's read ray by ray where its beam meets the land, his where it meets the view's middle.)
         let (under, squares) = (&mut self.over.under, self.made.squares());
-        let ground = |x: f64, z: f64| {
+        let mut ground = |x: f64, z: f64| {
             let way = chart.way([x, z], r);
             squares.and_then(|s| under.floor(way, s)).unwrap_or_else(|| under.coarse(way))
         };
-        let pool = self.torch.meter.pool(head.is_some(), &HEADLAMP, head.map_or(([0.0; 3], [0.0, 0.0, 1.0]), |h| (h.at, h.to)), ground, dt);
+        if let Some(h) = &head {
+            self.torch.meter.just_lit(&h.lamp, (h.at, h.to), &mut ground);
+        }
+        let pool = self.torch.meter.pool(head.is_some(), &HEADLAMP, head.map_or(([0.0; 3], [0.0, 0.0, 1.0]), |h| (h.at, h.to)), &mut ground, dt);
+        // (Told for an eye used to its light where that lands, `Light::used_to`: his where its middle meets the land, the headlight's by its rays.)
+        let lands = match (&head, &his) {
+            (Some(h), _) => Some(self.torch.meter.lands().max(in_its_beam(&h.lamp, HEAD_FAR))),
+            (None, Some(h)) => Some(in_its_beam(&h.lamp, meets(h.at, h.to, &mut ground))),
+            (None, None) => None,
+        };
+        self.torch.lands = lands.map(|lux| settled(self.torch.lands, lux, dt));
+        self.torch.told = match (head.as_ref().or(his.as_ref()), self.torch.lands) {
+            (Some(lit), Some(lux)) => {
+                let used = self.over.light.used_to(as_sun(&lit.lamp, lux));
+                let mut told = numbers(Some(lit), eye, used.open);
+                told[BRIGHTER] = used.cd as f32;
+                told
+            }
+            _ => numbers(None, eye, 0.0),
+        };
+        scene.torch_light(queue, &self.torch.told);
         self.over.light.carried = if head.is_some() { pool } else { torch_pool(his.is_some(), &TORCH, AIM) };
     }
 }

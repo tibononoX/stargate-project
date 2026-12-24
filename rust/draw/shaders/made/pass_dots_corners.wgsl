@@ -156,7 +156,7 @@ fn main_() {
   }
   // (The eye's night sight at its mean light, as asSeen has it at each pixel of all else: its colours going to a blue-grey in the dark. Left out
   // with the curve, the far trees stayed green in the moonlight, 2026-12-14.)
-  let cd_: f32 = select(1e9, mean_ * fr.u_adapted.y, fr.u_adapted.y > 0.0);
+  let cd_: f32 = select(1e9, mean_ * fr.u_adapted.y + lampSeen_, fr.u_adapted.y > 0.0);
   v_rods = select(0.0, 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945)), cd_ < 3.1623);
   v_light = vec4u(in30(shade * left), in30(more * left), in30(added), ((u32(clamp((line + 1.5) / 2.5, 0.0, 1.0) * 255.0 + 0.5) | (u32(clamp(0.5 * always, 0.0, 1.0) * 255.0 + 0.5) << 8u)) | (u32(kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1)) << 16u)) | (u32(look_.w * 255.0 + 0.5) << 24u));
 }

@@ -361,9 +361,9 @@ fn stone_things(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32
 
 fn lampsOn_1_things(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn litLight_things(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {

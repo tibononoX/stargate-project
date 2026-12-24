@@ -13,7 +13,8 @@ fn main_() {
     let far: f32 = length(v_local_ship.xy);
     let ahead: f32 = dot(normalize(v_normal), normalize(shp.u_shipEye - v_world));
     var glow: vec3f = vec3f(1.0, 0.95, 0.84) * pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.1, 0.7, ahead) * shp.u_head * 0.8;
-    glow = seen__ship(((reflects(glow) * 20000.0) * shp.u_cd), 0.0);
+    // (Never by more than an eye open as by day has it: by the night's it was white to its rim, a slab two metres wide.)
+    glow = seen__ship(((reflects(glow) * 20000.0) * min(shp.u_cd, 1e-3)), 0.0);
     o = vec4f(glow, 0.0);
     return;
   }

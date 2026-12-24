@@ -24,7 +24,11 @@ In `world/rules/made/globe.wgsl`, by entries of `tools/today/lean.mjs`:
 - `tone` is taken as a function's name (`world/rules/made/cover.wgsl`), `u_light` as a field in the gate's, the DHD's, the ship's and the trip's blocks: no clash, but a search mixes them.
 - `modules.mjs` **must not be run any more** (it deletes the made files before it writes them, and since 2026-12-23 it stops in between): a made text is changed by `lean.mjs` alone (`node tools/today/lean.mjs`,
   then count by a search what each entry changed: one that no longer fits is passed over in silence). `nearPacked.mjs` cuts at `  o = vec4f(dithered(c), 1.0);` and `salted`
-  (`draw/src/programs.rs`) at `  return o;\n}`: keep both forms.
+  (`draw/src/programs.rs`) at `  return o;\n}`: keep both forms. (Since 2026-12-24 the other sessions change made texts by hand; `lean.mjs` run again passes over what no longer fits.)
+- **The lamps by night, since 2026-12-24** (ticket 139): `asSeen`'s blue-grey goes by `dot(x, grey) * fr.u_adapted.y + lampSeen_`, a private number of the pixel's own that `lampsSeen` sets. `rodded`
+  keeps it as it is with the switch off. **With it on, `tone` lays the blue-grey once for the whole picture and does not have that number**: what a lamp lights would go grey by night (at 66 lux, half
+  of the way). To settle before the first line of L2a: the number carried in the scene's fourth channel where that is free, or the lamp-lit pixel's blue-grey undone beforehand in `asSeen`. Views 5 and 15
+  show it, and a look at the flashlight by night, which no view has.
 
 ## 1. The switch and its number
 

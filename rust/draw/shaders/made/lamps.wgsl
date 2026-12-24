@@ -81,8 +81,15 @@ fn torchOn(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   return lit;
 }
 
+// The lamps' light here, the torch's and the gate's, and how much brighter it truly is than it is told (`lampSeen_`).
+fn lampsSeen(torch: vec3f, gate: vec3f) -> vec3f {
+  let grey: vec3f = vec3f(0.2126, 0.7152, 0.0722);
+  lampSeen_ = dot(torch, grey) * torch_.torchMore_.y + dot(gate, grey) * gate_.gatePlume_.z;
+  return torch + gate;
+}
+
 fn lampsOn_1(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn gateLight_2(at: vec3f, n: vec3f) -> vec3f {

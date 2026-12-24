@@ -54,7 +54,7 @@ impl crate::flown::Flown {
             gated.doing = dialled.beat(&dhd.keys, now, &mut dhd.look);
         }
         crate::posed::gate_posed(self.posed, (&mut gated.doing, gated.dhd.as_mut()));
-        scene.gate_light(&card.queue, &if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), now, self.over.light.open()[1]) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]).flat() });
+        scene.gate_light(&card.queue, &if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), now, &self.over.light) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]).flat() });
         let wormhole = dialled.moves.and_then(|m| m.wormhole).map(|w| (w.passage, w.vortex));
         gated.horizon.beat(card, scene, wormhole, (now, self.when.since), here.as_ref().filter(|_| in_view));
         gated.kawoosh.beat(card, scene, wormhole, now, here.as_ref().filter(|_| in_view), gated.horizon.bent);

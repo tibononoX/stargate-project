@@ -243,3 +243,41 @@ fn a_room_opens_the_eye_under_a_lamp_too() {
     assert!((under_it / inside - 1.0).abs() < 0.02, "all it sees, the room: {under_it} under a lamp, {inside} without");
     assert!(outside < 0.5 * inside, "none of it seen, the lamp's: {outside} against {inside}");
 }
+
+/// The gate's light, his flashlight and the headlight are told for an eye used to them by night: lit ground some of the way to white, near it at the most, and its
+/// colours kept; by day and with nothing lit, to the bit as all light is (`Light::used_to`; ticket 139, the owner, 2026-12-24).
+#[test]
+fn a_lamp_by_night_is_seen_by_an_eye_used_to_it() {
+    let pool = Pool::for_this_computer();
+    let sun = rules::light::SUN_CD;
+    // (As bright on what gives back a quarter of it as the picture is told, a 1 all but white; and its true cd/m².)
+    let seen = |lux: f64, open: f64| 0.25 * lux / sun / std::f64::consts::PI * open;
+    for hour in [12.0, 1.0] {
+        let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, hour);
+        let mut m = Moment::default();
+        let read = if hour == 1.0 { 1e-6 } else { 0.3 };
+        over.back.read = Some(world::sky::eye::Read { sky: read, below: read });
+        if hour == 1.0 {
+            // (No light from its sky: the table's flat one gives a twentieth of the Sun's at any hour.)
+            over.back.light = Some(rules::light::sky_light::SkyLight { values: vec![[0.0; 3]; 64 * 16], top: 1.0 });
+        }
+        for _ in 0..400 {
+            beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+        }
+        let open = over.light.open()[1];
+        let none = over.light.used_to([0.0; 3]);
+        assert!(none.open.to_bits() == open.to_bits() && none.cd == 0.0, "nothing lit: {none:?}, the eye {open}");
+        for lux in [10.0, 66.0, 400.0, 2000.0] {
+            let used = over.light.used_to([lux / sun; 3]);
+            println!("at {hour} h, {lux} lux: {:.3} of white, {:.3} by the eye as it is", seen(lux, used.open), seen(lux, open));
+            if hour == 12.0 {
+                assert!(used.open.to_bits() == open.to_bits() && used.cd == 0.0, "by day, as all light: {used:?}, the eye {open}");
+            } else {
+                let is = seen(lux, used.open);
+                assert!(is > 0.02 && is < if lux < 1000.0 { 1.0 } else { 1.5 } && (lux < 50.0 || seen(lux, open) > 1.5), "by night, {lux} lux: {is}");
+                let cd = 0.2 * lux / sun / std::f64::consts::PI * (used.open * sun / open + used.cd / 0.2 * used.open);
+                assert!((cd / (0.2 * lux / std::f64::consts::PI) - 1.0).abs() < 1e-6, "its true brightness: {cd} cd/m²");
+            }
+        }
+    }
+}

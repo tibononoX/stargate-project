@@ -118,6 +118,35 @@ pub fn light_at(n32: &[f32; 20], rel: V3, n: V3, wrap: f64) -> V3 {
     [v(8) * k, v(9) * k, v(10) * k]
 }
 
+/// How far from the lamp its beam's middle meets the land (`ground`: its height on the chart), m: no farther than `AIM`.
+pub fn meets(at: V3, to: V3, mut ground: impl FnMut(f64, f64) -> f64) -> f64 {
+    let mut over = |d: f64| at[1] + to[1] * d - ground(at[0] + to[0] * d, at[2] + to[2] * d);
+    let (mut last, mut was) = (0.0, over(0.0).max(0.0));
+    while last < AIM {
+        let d = f64::min(AIM, last * 1.25 + 0.25);
+        let now = over(d);
+        if now <= 0.0 {
+            // (Between its last two steps, so that it never jumps as he turns.)
+            return last + (d - last) * if was - now > 1e-6 { was / (was - now) } else { 1.0 };
+        }
+        (last, was) = (d, now);
+    }
+    AIM
+}
+/// How bright its light is in its beam's middle so far off, on what faces it, lux.
+pub fn in_its_beam(lamp: &Beam, far: f64) -> f64 {
+    lamp.candela / (far * far + lamp.soft)
+}
+/// How bright a lamp's light is where it lands (lux), as an eye settles to it: at once as it is lit, then in so many seconds, by how many times.
+pub const SETTLES: f64 = 0.3;
+pub fn settled(was: Option<f64>, lux: f64, dt: f64) -> f64 {
+    was.map_or(lux, |was| exp(log(was) + (log(lux) - log(was)) * (1.0 - exp(-dt / SETTLES))))
+}
+/// The headlight's, where it lands nowhere near: as so far off, m.
+pub const HEAD_FAR: f64 = 200.0;
+/// Where `numbers` leaves room for how many cd/m² more a thing lit by a 1 of it is than its picture says (`world::moment::Used`).
+pub const BRIGHTER: usize = 17;
+
 /// His flashlight's pool on the land before him, as the eye's meter takes it, a share of the Sun's light from the Earth by colour: its light where
 /// its beam meets the view's middle (`far`), its middle's and its spill's, on half of the land in view. What the eye closes for, looking into it.
 pub fn torch_pool(on: bool, lamp: &Beam, far: f64) -> V3 {
@@ -173,7 +202,8 @@ fn ray_lux(lamp: &Beam, at: V3, to: V3, ground: &mut impl FnMut(f64, f64) -> f64
     }
     0.0
 }
-fn as_sun(lamp: &Beam, lux: f64) -> V3 {
+/// So many lux of a lamp as a share of the Sun's light from the Earth, by colour.
+pub fn as_sun(lamp: &Beam, lux: f64) -> V3 {
     lamp.color.map(|c| c * lux / SUN_LUX)
 }
 /// Its pool read all at once, as a share of the Sun's light from the Earth, by colour.
@@ -221,5 +251,20 @@ impl BeamMeter {
         self.lux = exp(from + (to_ - from) * (1.0 - exp(-dt / eases))) - LEAST;
         self.lit += dt;
         as_sun(lamp, self.lux)
+    }
+    /// All its rays read at once, if none is yet: a lamp just lit, told at once for where it lands.
+    pub fn just_lit(&mut self, lamp: &Beam, (at, to): (V3, V3), mut ground: impl FnMut(f64, f64) -> f64) {
+        if self.read.iter().all(|read| *read < 0.0) {
+            self.read = core::array::from_fn(|k| ray_lux(lamp, at, to, &mut ground, ray(k)));
+        }
+    }
+    /// How bright its light is where it lands, on what faces it, lux: its rays' on the whole, each counting by its light, so that what it lights most
+    /// says it. None met the land: 0.
+    pub fn lands(&self) -> f64 {
+        let (mut sum, mut by) = (0.0, 0.0);
+        for (k, read) in self.read.iter().enumerate().filter(|(_, read)| **read > 0.0) {
+            (sum, by) = (sum + read, by + read * read / ray(k).1);
+        }
+        if sum > 0.0 { by / sum } else { 0.0 }
     }
 }
