@@ -23,6 +23,8 @@ const OVER_LAND: f64 = 1.0;
 /// all that is ahead.
 const HELD: [f64; 2] = [0.8, 0.45];
 const OVER_ROOF: f64 = 1.5;
+/// Its push as the jumper speeds up: whole ahead; sideways and up, where that is its turning, less, or it would slide too far.
+const PUSHED: V3 = [0.35, 0.35, 1.0];
 
 /// What the player has of it now: how far off the wheel set it, m; half his view's own width, radians; how his head is turned from ahead in free view
 /// (none: [0, 0]), radians.
@@ -99,21 +101,23 @@ impl Chased {
         let c = followed(self.chase.as_ref(), b, round, p.gravity(), dt, &CHASE, self.motion);
         let [view, place] = self.trail.get_or_insert(Trail::with(b.w)).step(b.w, self.motion, dt).map(|lag| ways_in(times(times(b.q, lag), round)));
         let [port, up, nose] = view;
+        let pushed = out_of(&m, [0, 1, 2].map(|k| c.push[k] * PUSHED[k]));
         let foot = foot_of(b);
         let over = out_of(&m, [0.0, OVER, 0.0]);
         let middle = [0, 1, 2].map(|k| foot[k] + over[k]);
-        let out = [0, 1, 2].map(|k| middle[k] - place[2][k] * far + up[k] * high + c.shove[k]);
+        let out = [0, 1, 2].map(|k| middle[k] - place[2][k] * far + up[k] * high + pushed[k]);
         let lift = if p.high.is_some_and(|h| h < LOW + far) { lifted(middle, out, &ground) } else { 0.0 };
         let mut at = self.keeps.kept(middle, [out[0], out[1] + lift, out[2]], goes, dt);
         // (Kept near it by what stands behind, over its roof.)
         let from_it = |p: V3| length([0, 1, 2].map(|k| p[k] - middle[k]));
         let share = from_it(at) / from_it([out[0], out[1] + lift, out[2]]).max(1e-6);
         let near = ((HELD[0] - share) / (HELD[0] - HELD[1])).clamp(0.0, 1.0);
-        at = [0, 1, 2].map(|k| at[k] + up[k] * OVER_ROOF * near);
+        let rises = OVER_ROOF * near;
+        at = [0, 1, 2].map(|k| at[k] + up[k] * rises);
         at[1] = at[1].max(ground(at[0], at[2]) + OVER_LAND);
         let [yaw, pitch, roll] = eye_turn(nose, port.map(|v| -v));
-        // (Over a hill, looking down on it as much more.)
-        let pitch = pitch + lift.atan2((out[0] - middle[0]).hypot(out[2] - middle[2]).max(1.0));
+        // (Over a hill, or over its roof, looking down on it as much more.)
+        let pitch = pitch + lift.atan2((out[0] - middle[0]).hypot(out[2] - middle[2]).max(1.0)) + rises.atan2(from_it(at));
         self.chase = Some(c);
         // (At no comfort asked for, a cut.)
         let step = if self.motion > 0.0 { dt / SLIDES } else { 1.0 };

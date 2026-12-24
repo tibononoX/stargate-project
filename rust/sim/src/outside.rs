@@ -22,7 +22,7 @@ const PLACE: f64 = 2.0 / 3.0;
 /// Under so little of it, rigid.
 const RIGID: f64 = 0.03;
 /// The jumper so far under the middle of the window, as a share of half its width.
-const LOW: f64 = 0.17;
+const LOW: f64 = 0.14;
 /// Going down it looks down by so much of how steeply, so far at the most, radians; from the first speed on, whole at the second, m/s.
 const DOWN: [f64; 2] = [0.4, 10.0 * RAD];
 const DOWN_FROM: [f64; 2] = [20.0, 45.0];
