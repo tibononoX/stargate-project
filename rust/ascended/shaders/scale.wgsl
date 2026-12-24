@@ -54,6 +54,10 @@ fn scaled_(c: vec3f, stone: vec3f, t: f32, how: i32) -> vec3f {
   // (As light as its tone says, whatever it is tinted by.)
   var warm: f32 = 1.45;
   var pale: vec3f = richer_(c, 0.55);
+  if (how == 0 || how == 2) {
+    // (What grows, and what it sheds, pales to straw, never to grey.)
+    pale = richer_(c, 0.85) * vec3f(1.1, 1.0, 0.78);
+  }
   if (how == 1 || how == 7 || how == 10) {
     // (Dry soil is dusty and a little yellower; only what is much paler than any soil is a stone.)
     pale = mix(richer_(c, 0.92), stone * own / max(dot(stone, LIGHT_), 1e-3), 0.75 * smoothstep(1.3, 1.8, t));

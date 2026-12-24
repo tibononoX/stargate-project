@@ -72,8 +72,20 @@ other**. (Not from the block of the rocks' lips, as first thought: it holds the 
   stones too. Part 10's pieces go by it in the viewer: to be put right with M4.
 
 **Sketched on 2026-12-24**, 40 m of flat ground from above, a dot a stone, today's rule beside groups for a field, broken rock, a fall and a river: as now, one sees a stony half and a bare half, and even dots in the
-stony one; gathered, groups with their blocks in them and bare ground between. Groups of one size look like stamps: most are small, a few large. In a full group the middle-sized stand in rows, the cells' own: they are to
-be shaken more, or the solid ones begun wider (0.45 m), which empties three cells in four.
+stony one; gathered, groups with their blocks in them and bare ground between. Groups of one size look like stamps: most are small, a few large.
+
+**No grid (the owner, 2026-12-24, on that sketch: "Some faint grid-like pattern is still visible")**. The cause: a stone was kept wholly inside its cell. Measured as how far their places keep the cells' own step (1: all
+in rows; by chance: under 0.01 for the small, 0.04 for the middle-sized), on 20 m of stony ground in groups:
+
+| Cells | Kept inside | Their middle anywhere in the cell |
+|---|---|---|
+| 5.6 m, the large solid ones | 0.16 to 0.26 (chance 0.13) | 0.07 to 0.10 |
+| 1.4 m, the small solid ones | 0.35 to 0.40 | 0.03 to 0.07 |
+| 36 cm, painted | 0.62 | 0.002 to 0.008 |
+| 17 cm, painted | 0.54 | 0.002 to 0.005 |
+
+So **a stone's middle is anywhere in its cell, and it may cross the edge**. The painted ones and the fallen leaves: a place reads the four cells nearest it, what cannot reach it let go first (written). The solid ones: of two that
+would lie in one another, the one whose number is higher gives way, 1 in 500 at 30 % full in the sketch (proposed to World - Plant generator, whose file it is).
 
 ## Who does what
 
@@ -86,5 +98,5 @@ be shaken more, or the solid ones begun wider (0.45 m), which empties three cell
 
 ## The order
 
-1. The owner's word on the spread (**yes, 2026-12-24**). 2. The floors timed: 0.3 m or 0.45. 3. The groups' rule, round ones (**begun**). 4. The solid ones by it. 5. The painted ones by it. 6. Pictures for the owner. 7. The groups drawn out along a bed, a
+1. The owner's word on the spread (**yes, 2026-12-24**). 2. The floors timed: 0.3 m or 0.45. 3. The groups' rule, round ones (**written**, `clusters.wgsl`), and no grid (**the painted ones written, the solid ones asked for**). 4. The solid ones by it. 5. The painted ones by it. 6. Pictures for the owner. 7. The groups drawn out along a bed, a
 slope, the water.

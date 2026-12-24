@@ -78,7 +78,7 @@ one thing (a stone, a stick) or **a handful** (a wisp of straw, a few leaves), s
 
 ### How it is laid
 
-1. **Two grids for each thing**, one of large cells and one of small, askew of each other so that pieces overlap. A cell has one piece or none, wholly inside it.
+1. **Two grids for each thing**, one of large cells and one of small, askew of each other so that pieces overlap. A cell has one piece or none, its middle anywhere in it (wholly inside it at first: they stood in rows, [part 13](13-small-stones.md)).
 2. **Each cell's own numbers**: which of the sixteen, its turn, its size (few large, many small), how deep it is sunk, a shade of its own, one in ten or so of another tint.
 3. **How many**: the thing's amount there, times a crowding by patches of some 2 to 3 m, so that calm ground is left. A piece comes or goes whole, never half faded.
 4. **Which shows**: the piece's foot is set at the base's mean level less its sink, and the higher of the two is seen, over a soft band as where two bases meet. **The base's level can be raised**:

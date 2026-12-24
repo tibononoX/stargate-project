@@ -14,9 +14,11 @@ fn painted(uv: vec2f) -> vec2f {
   let wide: f32 = 0.012 + 0.04 * curl;
   let up: f32 = smoothstep(wide, wide + 0.03, p.edge);
   let lift: f32 = curl * (1.0 - smoothstep(wide, 0.3, p.edge));
-  let j: vec3f = joints_(at, 31, 1061, 0.45, 0.05);
+  // (A finer net of them, broken: only here and there.)
+  let net: Plate_ = plates_(at, 24, 1061);
+  let j: f32 = (1.0 - smoothstep(0.0, 0.055, net.edge)) * smoothstep(0.0, 0.16, swell_(uv, 6, 1063));
   let fine: f32 = swells_(uv, 46, 1065, 4);
   let pit: f32 = pits_(uv, 70, 1067, 0.18);
-  return vec2f(0.5 + 0.08 * low + 0.1 * (p.id - 0.5) + 0.13 * fine + 0.12 * lift - 0.26 * (1.0 - up) - up * (0.13 * j.x + 0.08 * pit),
-    clamp(0.16 + 0.12 * low + up * (0.3 + 0.32 * lift + 0.06 * leaning_(p) + 0.05 * fine - 0.07 * j.x - 0.05 * pit), 0.0, 1.0));
+  return vec2f(0.5 + 0.08 * low + 0.1 * (p.id - 0.5) + 0.13 * fine + 0.12 * lift - 0.26 * (1.0 - up) - up * (0.13 * j + 0.08 * pit),
+    clamp(0.16 + 0.12 * low + up * (0.3 + 0.32 * lift + 0.06 * leaning_(p) + 0.05 * fine - 0.07 * j - 0.05 * pit), 0.0, 1.0));
 }

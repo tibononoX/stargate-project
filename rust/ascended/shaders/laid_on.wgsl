@@ -5,7 +5,8 @@
 // tone, height (over a half: the piece's; under it, how far outside its outline), slopes; two sheets, the large ones' and the small ones'.
 
 // Three grids, askew of each other so that their pieces lie over one another: how wide their cells are, m, and how each is turned. A cell has one piece or none,
-// wholly inside it: one cell is read for each grid.
+// its middle anywhere in it (kept wholly inside, they stood in rows: the owner saw the grid, 2026-12-24), none wider than it: the four cells nearest a place
+// have all that reach it.
 const ON_CELL_: vec3f = vec3f(0.36, 0.17, 0.072);
 const ON_TURN_: vec3f = vec3f(0.35, 1.31, 2.53);
 // The highest any stands out of the ground, m: the ground's own relief is cut down from the surface feet stand on, and goes deeper by as much.
@@ -67,7 +68,8 @@ struct Piece_ {
   which: i32,
   shade: f32,
 }
-fn pieceIn_(cell: vec2i, k: i32, much: vec2f, deep: f32) -> Piece_ {
+// `by`: the place it is read for, in the grid's metres; none where that is further from its middle than `reach` of its width.
+fn pieceIn_(cell: vec2i, k: i32, much: vec2f, deep: f32, by: vec2f, reach: f32) -> Piece_ {
   var o: Piece_ = Piece_(false, vec2f(0.0), 1.0, 0.0, -1.0, 0.0, 0, 0.0);
   let some: f32 = select(select(much.x, 0.5 * (much.x + much.y), k == 1), much.y, k == 0);
   let c: vec2u = vec2u(cell + 1048576);
@@ -79,7 +81,10 @@ fn pieceIn_(cell: vec2i, k: i32, much: vec2f, deep: f32) -> Piece_ {
   let two: vec2f = onTwo_(gMixed(vec3u(c, u32(321 + k))));
   // (Few large, many small.)
   o.wide = size * mix(0.38, 1.0, pow(one.y, 1.6));
-  o.mid = (vec2f(cell) + 0.5) * size + (two - 0.5) * (size - o.wide);
+  o.mid = (vec2f(cell) + two) * size;
+  if (length(by - o.mid) > reach * o.wide) {
+    return o;
+  }
   // (Crowds, and calm ground between: all of them only where plenty is asked for.)
   let there: vec2f = onSpun_(-ON_TURN_[k]) * o.mid;
   let crowd: f32 = smoothstep(0.32, 0.66, 0.65 * onDrift_(there / 2.6, 91u) + 0.35 * onDrift_(there / 0.8, 92u));
@@ -97,20 +102,20 @@ fn pieceIn_(cell: vec2i, k: i32, much: vec2f, deep: f32) -> Piece_ {
   o.stand = min(ON_TOP_, 0.75 * o.tall) * mix(-0.12, 1.0, pow(more.y, 1.3)) - deep;
   return o;
 }
-// A piece as a place reads it: where on its sheet, whether it reaches there.
+// A piece as a place reads it, that of the `i`th of the four cells nearest: where on its sheet, whether it reaches there (its sheet's square is read in a
+// round: however it is turned, it is no wider than its cell).
 struct OnSheet_ {
   piece: Piece_,
   uv: vec2f,
   spun: mat2x2f,
   here: bool,
 }
-fn onSheet_(p: vec2f, k: i32, much: vec2f, deep: f32) -> OnSheet_ {
+fn onSheet_(p: vec2f, k: i32, i: i32, much: vec2f, deep: f32) -> OnSheet_ {
   let g: vec2f = onSpun_(ON_TURN_[k]) * p;
-  let q: Piece_ = pieceIn_(vec2i(floor(g / ON_CELL_[k])), k, much, deep);
+  let q: Piece_ = pieceIn_(vec2i(floor(g / ON_CELL_[k] - 0.5)) + vec2i(i & 1, i >> 1u), k, much, deep, g, 0.49);
   let spun: mat2x2f = onSpun_(q.turn);
   let at: vec2f = spun * (g - q.mid) / q.wide;
-  let here: bool = q.there && max(abs(at.x), abs(at.y)) < 0.49;
-  return OnSheet_(q, (vec2f(f32(q.which & 3), f32(q.which >> 2u)) + 0.5 + at) * 0.25, spun * onSpun_(ON_TURN_[k]), here);
+  return OnSheet_(q, (vec2f(f32(q.which & 3), f32(q.which >> 2u)) + 0.5 + at) * 0.25, spun * onSpun_(ON_TURN_[k]), q.there);
 }
 fn onLayer_(k: i32) -> i32 { return select(1, 0, k == 0); }
 // How high a piece stands there over the ground's mean, m, by its sheet's height; how near the place is to it, 1 at its foot, 0 some way off.
@@ -133,7 +138,7 @@ fn onTails_(p: vec2f, kind: i32, much: vec2f, deep: f32) -> f32 {
     let wind: vec2f = onSpun_(ON_TURN_[k]) * ON_WIND_;
     let cell: vec2i = vec2i(floor(g / ON_CELL_[k]));
     for (var i: i32 = 0; i < 9; i++) {
-      let q: Piece_ = pieceIn_(cell + vec2i(i % 3 - 1, i / 3 - 1), k, much, deep);
+      let q: Piece_ = pieceIn_(cell + vec2i(i % 3 - 1, i / 3 - 1), k, much, deep, g, 1.6);
       if (!q.there || q.stand <= 0.0) {
         continue;
       }
@@ -141,7 +146,8 @@ fn onTails_(p: vec2f, kind: i32, much: vec2f, deep: f32) -> f32 {
       let off: vec2f = (g - q.mid) / r;
       let along: f32 = dot(off, wind);
       let across: f32 = off.x * wind.y - off.y * wind.x;
-      let s: f32 = clamp(along / 4.5, 0.0, 1.0);
+      // (No longer than a cell: only those next to a place are read.)
+      let s: f32 = clamp(along * r / min(1.35 * q.wide, ON_CELL_[k]), 0.0, 1.0);
       let w: f32 = across / (1.05 - 0.7 * s);
       high = max(high, 0.6 * q.stand * (1.0 - s) * (1.0 - s * s) * exp(-1.9 * w * w) * smoothstep(-0.8, 0.4, along));
       let before: vec2f = off + 1.35 * wind;
@@ -155,8 +161,9 @@ fn onTails_(p: vec2f, kind: i32, much: vec2f, deep: f32) -> f32 {
 fn onGround(p: vec2f, kind: i32, own: f32, sole: f32, much: vec2f, deep: f32, px: f32) -> f32 {
   var bare: f32 = 0.0;
   var high: f32 = -1.0;
-  for (var k: i32 = 0; k < 3; k++) {
-    let o: OnSheet_ = onSheet_(p, k, much, deep);
+  for (var n: i32 = 0; n < 12; n++) {
+    let k: i32 = n / 4;
+    let o: OnSheet_ = onSheet_(p, k, n & 3, much, deep);
     if (!o.here) {
       continue;
     }
@@ -188,8 +195,9 @@ fn onSeen(p: vec2f, dx: vec2f, dy: vec2f, kind: i32, own: f32, sole: f32, much: 
   var seen: On_ = On_(0.0, 1.0, vec3f(1.0), vec2f(0.0), 0.0, 0.0, 0.0);
   var near: f32 = 0.0;
   var high: f32 = -1.0;
-  for (var k: i32 = 0; k < 3; k++) {
-    let o: OnSheet_ = onSheet_(p, k, much, deep);
+  for (var n: i32 = 0; n < 12; n++) {
+    let k: i32 = n / 4;
+    let o: OnSheet_ = onSheet_(p, k, n & 3, much, deep);
     if (!o.here) {
       continue;
     }
