@@ -1,6 +1,6 @@
 # 22, part 6: the steps, the risks, the owner's choices, what was not found
 
-Part of [how plants look](../22-how-plants-look.md). **Agreed by the owner on 2026-12-24, all five choices as recommended; no step is started: PL1 is done once the new light is merged** (the owner, the same day: "New light's getting done, so do that later after it's merged"), so that it measures plants as they will be lit. Hours and costs are guesses. What each step takes from the light and the ground, and the order: [part 7](07-on-the-light-and-the-ground.md).
+Part of [how plants look](../22-how-plants-look.md). **Agreed by the owner on 2026-12-24, all five choices as recommended; no step is started: PL1 waits for the new light to be merged** (the owner, the same day: "New light's getting done, so do that later after it's merged"), so that it measures plants as they will be lit. Hours and costs are guesses. What each step takes from the light and the ground, and the order: [part 7](07-on-the-light-and-the-ground.md).
 
 ## The order
 
