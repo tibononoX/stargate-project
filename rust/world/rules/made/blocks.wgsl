@@ -149,6 +149,8 @@ struct Frame {
   u_planetCount: i32,
   // (The stone the ground is painted of, rules' `Rock` in its order. In a hole between two numbers: nothing after it moved.)
   u_paint_rock: i32,
+  // (1 on a world where things grow, 0 on a lifeless one: no lichen there. In the same hole.)
+  u_paint_life: f32,
   u_planetLight: array<vec4f, 17>,
   u_planets: array<vec4f, 17>,
   u_planetSun: array<vec4f, 17>,

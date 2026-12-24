@@ -105,7 +105,7 @@ impl Bench {
         let from = std::time::Instant::now();
         while p.layers().is_none() {
             let mut encoder = self.card.device.create_command_encoder(&Default::default());
-            let world = (&self.view.scene, &*self.view.flown.moment.frame, self.view.flown.over.light.sky.seed, 0);
+            let world = (&self.view.scene, &*self.view.flown.moment.frame, self.view.flown.over.light.sky.seed, (0, true));
             p.beat((&self.card, &self.pool, &self.root), &mut encoder, world, false).unwrap();
             self.card.queue.submit([encoder.finish()]);
             self.card.device.poll(wgpu::PollType::Poll).ok();
@@ -253,6 +253,30 @@ fn it_is_the_games_own_ground() {
     propositions(&mut b, &seen);
     laid_on(&b, &seen);
     fallen_on(&b, &seen);
+    lichens(&b);
+}
+
+/// A worn rock has its lichens where things grow, none on a lifeless world.
+fn lichens(b: &Bench) {
+    let mut p = Proposed::at(3, b.root.join("ascended/textures/rock/b.wgsl"));
+    let [living, lifeless] = [true, false].map(|grows| {
+        let from = std::time::Instant::now();
+        loop {
+            let mut encoder = b.card.device.create_command_encoder(&Default::default());
+            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed, (0, grows));
+            p.beat((&b.card, &b.pool, &b.root), &mut encoder, world, false).unwrap();
+            b.card.queue.submit([encoder.finish()]);
+            b.card.device.poll(wgpu::PollType::Poll).ok();
+            assert!(p.wrong.is_none() && from.elapsed().as_secs() < 60, "{:?}", p.wrong);
+            if p.layers().is_some() && !p.waits() {
+                break b.viewed(&Look { kind: 3, ..Look::default() }, p.layers());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    });
+    let (n, off, _) = apart(&living, &lifeless);
+    println!("a worn rock on a lifeless world: {off} of {n} points another");
+    assert!(20 * off > n, "its lichens are still there");
 }
 
 /// None laid on it, a ground is the game's; laid on it they are seen, on any kind; the deeper it lies over them the fewer, at last none.
@@ -295,7 +319,7 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
         let from = std::time::Instant::now();
         for k in 0.. {
             let mut encoder = b.card.device.create_command_encoder(&Default::default());
-            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed, 0);
+            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed, (0, true));
             p.beat((&b.card, &b.pool, &b.root), &mut encoder, world, k == 0).unwrap();
             b.card.queue.submit([encoder.finish()]);
             b.card.device.poll(wgpu::PollType::Poll).ok();

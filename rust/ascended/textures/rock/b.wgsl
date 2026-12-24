@@ -35,7 +35,7 @@ fn worn_(uv: vec2f) -> vec2f {
 // stained where water runs, lichen in patches.
 fn painted(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 621, 0.8, 1.0, 1.0);
+    return broad_(uv, 621, 0.8, 1.0, mix(0.2, 1.0, fr.u_paint_life));
   }
   let own: vec2f = grained_(uv, itsStone_());
   let low: f32 = swells_(uv, 3, 121, 2);
@@ -44,8 +44,8 @@ fn painted(uv: vec2f) -> vec2f {
   let worn: vec2f = worn_(uv);
   let j: f32 = splits_(bent_(bent_(bent_(uv, 0.03, 5, 124), 0.007, 18, 125), 0.002, 60, 126), 4, 127, 0.3, 2.4, 0.015) * smoothstep(-0.3, 0.12, swell_(uv, 14, 128));
   let fresh: f32 = smoothstep(-0.05, 0.3, swell_(uv, 6, 129));
-  // (Lichen: rounds with a ragged rim, paler to their edge, some grown into one another; hardly any on quartz, which has nothing for it.)
-  let much: f32 = select(0.7, 0.12, fr.u_paint_rock == 5);
+  // (Lichen: rounds with a ragged rim, paler to their edge, some grown into one another; hardly any on quartz, which has nothing for it; none on a lifeless world.)
+  let much: f32 = select(0.7, 0.12, fr.u_paint_rock == 5) * fr.u_paint_life;
   let r: Laid_ = things_(bent_(bent_(uv, 0.006, 26, 131), 0.003, 70, 132), 13, 130, Things_(much, 0.15, 1.0, 2.0, 1.2, 9, 0.9, 1.0, 0.0, 0.0, 6.0, 0.05, vec3f(0.02, -0.05, 0.3), 4, 0.0));
   let grown: f32 = smoothstep(0.0, 0.12, r.h) * (1.0 - j);
   let ring: f32 = 1.0 - smoothstep(0.45, 0.95, r.h / max(r.top, 1e-4));

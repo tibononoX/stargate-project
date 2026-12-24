@@ -229,11 +229,12 @@ impl Textures {
             }
         }
         let seed = world.flown.over.light.sky.seed;
-        let facts = &world.flown.over.place().mapped.facts;
+        let mapped = &world.flown.over.place().mapped;
+        let (facts, grows) = (&mapped.facts, mapped.map.kit.no_plants < 0.5);
         self.stone = kinds::stone(rules::environment::rock_of(&facts.env, facts.seed));
         let stone = self.look.stone.unwrap_or(self.stone);
         for p in self.proposed.iter_mut().chain(self.laid.iter_mut().flatten().map(|t| &mut t.1)) {
-            p.beat((card, pool, root), encoder, (&world.scene, numbers, seed, stone), all)?;
+            p.beat((card, pool, root), encoder, (&world.scene, numbers, seed, (stone, grows)), all)?;
         }
         let since = self.moved.map_or(1.0 / 60.0, |m| m.elapsed().as_secs_f64()).min(0.1);
         self.eye = self.eye.towards(self.look.eye, since);

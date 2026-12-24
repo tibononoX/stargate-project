@@ -3,10 +3,10 @@
 
 // Broken: blocks of every size locked against one another, flat faces that meet at edges and lean every way, dark and deep between them, each stone's in the
 // shape it breaks in: a granite's heavy and rounded, a basalt's even and square, a sandstone's and a slate's in slabs, a quartz's in splinters. Its second face,
-// broad: stained, lichen in patches.
+// broad: stained, lichen in patches where things grow.
 fn painted(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broad_(uv, 591, 0.9, 0.8, 0.8);
+    return broad_(uv, 591, 0.9, 0.8, mix(0.2, 0.8, fr.u_paint_life));
   }
   let s: Stone_ = itsStone_();
   let own: vec2f = grained_(uv, s);
