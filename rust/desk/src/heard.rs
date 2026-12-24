@@ -114,6 +114,10 @@ impl Heard {
             self.aloud.hearing.world(&there.world);
             (self.heard_to, self.was) = (f64::INFINITY, None);
             self.gate.stop(&mut self.aloud.hearing);
+            // (Flown there in it, it goes on; else what stands there is another.)
+            if !f.seated {
+                self.no_ship();
+            }
         }
         // (As life goes it moves some hundred-thousandth of a degree a frame, and none while the clock is held: which way it last went.)
         if there.sun != self.sun {
@@ -132,8 +136,9 @@ impl Heard {
         }
     }
     fn gate_heard(&mut self, f: &Flown, now: f64) {
-        let Some(g) = &f.gated else { return };
-        let Some(d) = &g.dialled else { return };
+        let Some((g, d)) = f.gated.as_ref().and_then(|g| Some((g, g.dialled.as_ref()?))) else {
+            return self.gate.stop(&mut self.aloud.hearing);
+        };
         let gate = [0.0, g.horizon.centre(), 0.0];
         let dhd = [forms::dhd::told::SPOT[0], g.dhd_high.unwrap_or(0.0) + 1.0, forms::dhd::told::SPOT[1]];
         let stands = Stands::upright(gate, dhd);
@@ -170,7 +175,10 @@ impl Heard {
         let now = t.riding();
         h.ride(Told::Goes(now));
         for b in t.passes(told, f64::from(now.t) + TOLD_AHEAD) {
-            h.ride(Told::Passes(b));
+            // (Taken up on its way, by another device: those gone by are left.)
+            if b.at > now.t {
+                h.ride(Told::Passes(b));
+            }
             told += 1;
         }
         self.ride = Some(told);

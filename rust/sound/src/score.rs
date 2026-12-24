@@ -3,6 +3,7 @@
 mod near;
 mod nights;
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 
 use base::glam::Vec3;
@@ -141,6 +142,8 @@ impl Levels {
 
 pub struct Hearing {
     tx: rtrb::Producer<Order>,
+    /// Said once, and not taken yet by a mixer that is behind.
+    owed: VecDeque<Order>,
     /// The player's volumes, applied at each sound's next placing.
     pub levels: Levels,
     /// The layers heard: all of them, but in a tool. One silenced is worked out as ever, and the ear used to it.
@@ -196,6 +199,7 @@ impl Hearing {
     pub fn new(tx: rtrb::Producer<Order>, ears: Ears, range: Range, clips: Arc<Clips>) -> Hearing {
         Hearing {
             tx,
+            owed: VecDeque::new(),
             levels: Levels::default(),
             layers: Layers::ALL,
             own: Own::default(),
@@ -232,9 +236,33 @@ impl Hearing {
             unplayed: 0,
         }
     }
+    /// To the mixer. What is said again next beat is dropped where the mixer is behind, a part of the ring kept free of it for what is said once; that waits its turn.
     fn send(&mut self, o: Order) {
-        // (The ring full: the mixer is behind; what is dropped is said again next beat.)
-        let _ = self.tx.push(o);
+        if self.tx.is_abandoned() {
+            return;
+        }
+        let again = matches!(o, Order::Place(..) | Order::Drive(..) | Order::BedSides(..) | Order::BedDrive(..) | Order::Head(_) | Order::Room(_) | Order::Ride(ride::Told::Goes(_)));
+        if again {
+            if !self.behind() {
+                let _ = self.tx.push(o);
+            }
+            return;
+        }
+        self.owed.push_back(o);
+        self.pay();
+    }
+    /// What was said once and did not reach the mixer yet, in its order.
+    fn pay(&mut self) {
+        while let Some(o) = self.owed.pop_front() {
+            if let Err(rtrb::PushError::Full(o)) = self.tx.push(o) {
+                self.owed.push_front(o);
+                return;
+            }
+        }
+    }
+    /// The mixer takes nothing just now (its device stands still a while).
+    fn behind(&self) -> bool {
+        !self.tx.is_abandoned() && (!self.owed.is_empty() || self.tx.slots() < self.tx.buffer().capacity() / 4)
     }
     pub fn clips(&self) -> &Clips {
         &self.clips
@@ -249,6 +277,7 @@ impl Hearing {
     /// Another device (the last one lost): its mixer begun anew, all that played gone with the old one; what lasts is asked for again by the game.
     pub fn anew(&mut self, tx: rtrb::Producer<Order>, ears: Ears) {
         self.tx = tx;
+        self.owed.clear();
         self.ears = ears;
         self.slots.clear();
         self.voices = [None; POINTS];
@@ -343,7 +372,8 @@ impl Hearing {
             Gen::Hit(_) => 2.0,
             _ => f64::INFINITY,
         };
-        if self.slots.len() >= COUNTED {
+        // (Nor what is heard once, where the mixer takes nothing: it would be heard long after.)
+        if self.slots.len() >= COUNTED || (!how.looped && self.behind()) {
             self.unplayed += 1;
             return Ticket(ticket);
         }
@@ -424,6 +454,7 @@ impl Hearing {
     pub fn beat(&mut self, now: f64, l: &Listener, around: &dyn Around, land: &dyn Land, moment: &Moment, spot: &Spot) {
         let dt = (now - self.now).clamp(0.0, 0.5) as f32;
         self.now = now;
+        self.pay();
         self.air = l.air;
         let moved_far = self.frame.is_none_or(|f| f.local(l.at).length() > KEPT as f32);
         if moved_far {

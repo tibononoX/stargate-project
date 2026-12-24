@@ -50,7 +50,11 @@ pub struct Engine {
     vent: [Biquad; 2],
     swells: [Swell; 3],
     phase: [f32; 2],
+    /// The rate its filters are made for.
+    rate: f32,
 }
+/// How fast each of what it is told is followed, Hz.
+const EASES: [f32; 6] = [2.0, 6.0, 6.0, 3.0, 0.7, 3.0];
 impl Engine {
     /// One side of it, its loops among those read (`made::recording`); silent of them where they are not.
     pub fn new(clips: &Clips, side: usize, aboard: bool, seed: u32, rate: f32) -> Engine {
@@ -61,7 +65,6 @@ impl Engine {
             // (Begun in the middle of it for one of its sides: the two never meet.)
             ClipPlay { clip, at: clips.pcm.get(clip).map_or(0.0, |p| 0.37 * side as f64 * p.len() as f64), pitch: 1.0, looped: true }
         };
-        let per = rate / BLOCK as f32;
         let swells = [Swell::new(0.13, 0.12, &mut noise), Swell::new(0.21, 0.14, &mut noise), Swell::new(2.6, 0.3, &mut noise)];
         let mut e = Engine {
             strain: 0.0,
@@ -73,17 +76,27 @@ impl Engine {
             aboard,
             apart: 1.0 + APART * (2.0 * side as f32 - 1.0),
             loops: [of("jumper/hum"), of("jumper/drive")],
-            eased: [2.0, 6.0, 6.0, 3.0, 0.7, 3.0].map(|hz| OnePole::new(hz, per)),
+            eased: Default::default(),
             noise,
             whine: Biquad::default(),
             rush: Default::default(),
-            walls: [(WALLS, 0.6), (1.4 * WALLS, 0.6), (HULL, 0.6)].map(|(hz, q)| Biquad::new(Kind::Low, hz, q, rate)),
-            vent: [Biquad::new(Kind::High, 380.0, 0.6, rate), Biquad::new(Kind::Low, 3200.0, 0.5, rate)],
+            walls: Default::default(),
+            vent: Default::default(),
             swells,
             phase: [0.0; 2],
+            rate,
         };
+        e.tune(rate);
         e.eased[2].y = 1.0;
         e
+    }
+    /// Its filters for the rate it is played at.
+    fn tune(&mut self, rate: f32) {
+        self.rate = rate;
+        self.eased.iter_mut().zip(EASES).for_each(|(e, hz)| e.k = OnePole::new(hz, rate / BLOCK as f32).k);
+        self.walls[2].set(Kind::Low, HULL, 0.6, rate);
+        self.vent[0].set(Kind::High, 380.0, 0.6, rate);
+        self.vent[1].set(Kind::Low, 3200.0, 0.5, rate);
     }
     /// The same, as it is when it is first heard: at a hatch, it is not started again.
     pub fn as_it_is(mut self, d: Drive) -> Engine {
@@ -93,6 +106,9 @@ impl Engine {
         self
     }
     pub fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
+        if rate != self.rate {
+            self.tune(rate);
+        }
         let asked = [self.strain, self.press, self.up, self.pods, self.moves, self.open];
         let was: [f32; 6] = std::array::from_fn(|k| self.eased[k].y);
         let now: [f32; 6] = std::array::from_fn(|k| self.eased[k].low(asked[k].clamp(0.0, 1.0)));

@@ -13,10 +13,15 @@ const WINDS_DOWN: f64 = 2.2;
 const HOVERS: f64 = 12.0;
 const ALOFT: f64 = 0.4;
 impl super::Heard {
+    /// None there, or another: nothing of the last one winds down in it.
+    pub(super) fn no_ship(&mut self) {
+        self.wound = (0.0, f64::INFINITY);
+        self.jumper.gone(&mut self.aloud.hearing);
+    }
     pub(super) fn ship_heard(&mut self, f: &Flown, s: f64) {
         let Some(p) = &f.ship else {
             self.aloud.hearing.shut_in(0.0);
-            return self.jumper.gone(&mut self.aloud.hearing);
+            return self.no_ship();
         };
         let b = p.flying.ship;
         // (Up as its power comes up, from where it still was; down by its own time.)

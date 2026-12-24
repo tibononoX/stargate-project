@@ -206,7 +206,7 @@ impl Drives for Playing<'_> {
         {
             let Some(h) = &mut r.heard else {
                 r.heard = Some(crate::heard::Heard::taped(&o.root));
-                return Poll::Ready(Ok("heard from now on".into()));
+                return Poll::Ready(Ok("kept from now on: ask again for what is heard".into()));
             };
             return Poll::Ready(match order {
                 Order::Sounds(_, to) => h.written(&self.seen.folder.join(to)),

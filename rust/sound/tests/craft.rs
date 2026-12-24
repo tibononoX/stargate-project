@@ -109,6 +109,11 @@ fn what_lasts_has_no_seam_and_does_not_come_back() {
     for name in ["jumper/hum 0", "jumper/hum 1", "jumper/drive 0", "jumper/drive 1"] {
         let x = of(name);
         let step = x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
+        // (Over its seam: no larger a step, nor a sharper bend, than anywhere else.)
+        let round: Vec<f32> = x[x.len() - 480..].iter().chain(&x[..480]).copied().collect();
+        let bend = |x: &[f32]| x.windows(3).map(|w| (w[2] - 2.0 * w[1] + w[0]).abs()).fold(0.0f32, f32::max);
+        let still = |x: &[f32]| x.chunks_exact(120).map(|c| level(&c.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>())).fold(0.0f32, f32::min);
+        assert!(bend(&round) <= bend(&x) && still(&round) > still(&x) - 3.0, "{name}: {} {}, {} {}", bend(&round), bend(&x), still(&round), still(&x));
         let seam = (x[0] - x[x.len() - 1]).abs();
         // (How like itself it is so long after, by how loud its upper noise is: as its notes last, they are always like themselves.)
         let loud: Vec<f32> = x.chunks(1200).map(level).collect();

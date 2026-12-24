@@ -233,6 +233,15 @@ pub struct Jumper {
     /// What it did as it was last told, its ramp's sound on its way.
     did: Option<Does>,
     ramp: [Option<Ticket>; 2],
+    /// What of it is heard once from within it, or by who follows it: turned with it as it goes.
+    once: [Option<Once>; 8],
+}
+/// One of those: from where it is heard; to its left, over it, to its nose.
+#[derive(Clone, Copy, Debug)]
+struct Once {
+    ticket: Ticket,
+    from: Whence,
+    off: [f64; 3],
 }
 /// What the jumper does now: how far up its engine is wound (0: stopped), heard from its cabin (`aboard`) or outside, where, how hard it strains and how
 /// hard the air presses on it (each 0 to 1).
@@ -272,8 +281,10 @@ const PODS: f64 = 1.9;
 const HINGE: f64 = 3.5;
 /// Followed, it is heard so much under what it is at a metre, dB: as some fifteen metres off, wherever the camera is.
 const FOLLOWED: f32 = -19.0;
-fn along(from: [f64; 3], ways: [([f64; 3], f64); 2]) -> [f64; 3] {
-    std::array::from_fn(|k| from[k] + ways.iter().map(|(w, by)| w[k] * by).sum::<f64>())
+/// Its left side and its right as it lasts: from within, the ways to them; else its pods.
+fn sides_off(from: Whence, k: usize) -> [f64; 3] {
+    let side = if k == 0 { 1.0 } else { -1.0 };
+    if from == Whence::Within { [0.94 * side, 0.0, -0.34] } else { [PODS * side, 0.0, 0.0] }
 }
 impl Jumper {
     /// More of how it is now, for what is told next.
@@ -302,7 +313,7 @@ impl Jumper {
             self.sides = want.map(|from| {
                 let side = |k: usize| {
                     let g = Gen::Engine(Engine::new(h.clips(), k, from == Whence::Within, seed, crate::RATE).as_it_is(d));
-                    let way = self.way(h, j, from, k);
+                    let way = self.way(h, j, from, sides_off(from, k));
                     match from {
                         Whence::Outside => h.play("engine", Some(way), 0.0, g, true),
                         Whence::Within => h.with_one("cabin", way, (0.0, 20_000.0), g, true),
@@ -313,25 +324,27 @@ impl Jumper {
             });
             were.iter().flat_map(|w| w.1).for_each(|t| h.stop(t));
         }
+        for k in 0..self.once.len() {
+            let Some(o) = self.once[k].filter(|o| h.playing(o.ticket)) else {
+                self.once[k] = None;
+                continue;
+            };
+            h.turned(o.ticket, self.way(h, j, o.from, o.off));
+        }
         let Some((from, sides)) = self.sides else { return };
         for (k, t) in sides.into_iter().enumerate() {
-            let way = self.way(h, j, from, k);
+            let way = self.way(h, j, from, sides_off(from, k));
             if from == Whence::Outside { h.moved(t, way) } else { h.turned(t, way) }
             h.drive(t, d);
         }
     }
-    /// Where one of its sides is, or the way to it.
-    fn way(&self, h: &Hearing, j: &JumperNow, from: Whence, k: usize) -> [f64; 3] {
-        let (m, side) = (&self.more, if k == 0 { 1.0 } else { -1.0 });
-        let pod = along(j.at, [(m.left, PODS * side), (m.nose, 0.0)]);
-        match from {
-            Whence::Outside => pod,
-            Whence::Within => along([0.0; 3], [(m.left, 0.94 * side), (m.nose, -0.34)]),
-            Whence::Followed => {
-                let ear = h.ear_at();
-                std::array::from_fn(|k| pod[k] - ear[k])
-            }
-        }
+    /// Where something of it is, so far to its left, over it and to its nose (m); or the way to it, for who is in it or follows it.
+    fn way(&self, h: &Hearing, j: &JumperNow, from: Whence, [left, over, nose]: [f64; 3]) -> [f64; 3] {
+        let ([lx, ly, lz], [nx, ny, nz]) = (self.more.left, self.more.nose);
+        let up = [ny * lz - nz * ly, nz * lx - nx * lz, nx * ly - ny * lx];
+        let ear = if from == Whence::Followed { h.ear_at() } else { [0.0; 3] };
+        let at = if from == Whence::Within { [0.0; 3] } else { j.at };
+        std::array::from_fn(|k| at[k] - ear[k] + self.more.left[k] * left + up[k] * over + self.more.nose[k] * nose)
     }
     /// What it does now: what of it is heard once, as it begins.
     pub fn does(&mut self, h: &mut Hearing, j: &JumperNow, now: Does) {
@@ -345,11 +358,42 @@ impl Jumper {
             if matches!(shot, Shot::Ramp | Shot::RampStops) {
                 self.ramp.iter_mut().filter_map(Option::take).for_each(|t| h.stop(t));
             }
-            let sounds = shot_heard(h, j, &self.more, from, shot);
+            let sounds = self.shot_heard(h, j, from, shot);
             if shot == Shot::Ramp {
                 self.ramp = sounds;
             }
         });
+    }
+    /// What of it is heard once: from each of its sides where it has two, from where it is on it, or round who is in it.
+    fn shot_heard(&mut self, h: &mut Hearing, j: &JumperNow, from: Whence, shot: Shot) -> [Option<Ticket>; 2] {
+        let (row, name, aboard, clear) = shot.told();
+        let ([left, over, nose], two) = shot.from_within();
+        let ramp = matches!(shot, Shot::Ramp | Shot::RampStops);
+        [0, 1].map(|k| {
+            if k == 1 && !two {
+                return None;
+            }
+            let side = if k == 0 { 1.0 } else { -1.0 };
+            let clip = h.clips().find(&if two { format!("{name} {k}") } else { name.to_string() })?;
+            let source = Gen::Clip(ClipPlay { clip, at: 0.0, pitch: 1.0, looped: false });
+            // (Of its two sides, each its half.)
+            let half = if two { -3.0 } else { 0.0 };
+            let off = match from {
+                Whence::Within => [left * side, over, nose],
+                _ if ramp => [0.8 * side, 0.0, -HINGE],
+                _ => [PODS * side, 0.0, 0.0],
+            };
+            let way = self.way(h, j, from, off);
+            let ticket = match from {
+                Whence::Outside => return Some(h.play(row, Some(way), half, source, false)),
+                Whence::Within => h.with_one(row, way, (half + aboard, if clear { 20_000.0 } else { THROUGH_WALLS }), source, false),
+                Whence::Followed => h.with_one(row, way, (half + FOLLOWED, 20_000.0), source, false),
+            };
+            if let Some(free) = self.once.iter_mut().find(|o| o.is_none()) {
+                *free = Some(Once { ticket, from, off });
+            }
+            Some(ticket)
+        })
     }
     /// Gone (another world, no jumper there): what it did is told anew.
     pub fn gone(&mut self, h: &mut Hearing) {
@@ -362,35 +406,6 @@ impl Jumper {
     pub fn mode(&self, h: &mut Hearing, hz: f32, seed: u32) -> Ticket {
         h.play("mode", None, 0.0, Gen::Hit(Hit::new(HitKind::Shift(hz), seed, crate::RATE)), false)
     }
-}
-/// What of the jumper is heard once: from each of its sides where it has two, from where it is on it, or round who is in it.
-fn shot_heard(h: &mut Hearing, j: &JumperNow, m: &More, from: Whence, shot: Shot) -> [Option<Ticket>; 2] {
-    let (row, name, aboard, clear) = shot.told();
-    let ([left, over, nose], two) = shot.from_within();
-    let ramp = matches!(shot, Shot::Ramp | Shot::RampStops);
-    [0, 1].map(|k| {
-        if k == 1 && !two {
-            return None;
-        }
-        let side = if k == 0 { 1.0 } else { -1.0 };
-        let clip = h.clips().find(&if two { format!("{name} {k}") } else { name.to_string() })?;
-        let source = Gen::Clip(ClipPlay { clip, at: 0.0, pitch: 1.0, looped: false });
-        // (Of its two sides, each its half.)
-        let half = if two { -3.0 } else { 0.0 };
-        let pod = along(j.at, [(m.left, side * if ramp { 0.8 } else { PODS }), (m.nose, if ramp { -HINGE } else { 0.0 })]);
-        Some(match from {
-            Whence::Outside => h.play(row, Some(pod), half, source, false),
-            Whence::Within => {
-                let mut way = along([0.0; 3], [(m.left, left * side), (m.nose, nose)]);
-                way[1] += over;
-                h.with_one(row, way, (half + aboard, if clear { 20_000.0 } else { THROUGH_WALLS }), source, false)
-            }
-            Whence::Followed => {
-                let ear = h.ear_at();
-                h.with_one(row, std::array::from_fn(|k| pod[k] - ear[k]), (half + FOLLOWED, 20_000.0), source, false)
-            }
-        })
-    })
 }
 /// What the body did, as the sim says (`sim::person::body::Cue`), for sound's own use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

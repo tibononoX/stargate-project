@@ -200,6 +200,8 @@ pub struct Pool {
     goes: [Ripple; RIPPLES],
     breath: [Biquad; 2],
     slow: [f32; 2],
+    /// The rate its breath is made for.
+    rate: f32,
 }
 const RIPPLES: usize = 6;
 #[derive(Clone, Copy, Debug, Default)]
@@ -214,9 +216,15 @@ impl Pool {
         let mut noise = Noise::new(seed);
         let slow = [noise.share(), noise.share()];
         let goes = std::array::from_fn(|k| Ripple { hz: [reach(k)[0]; 2], k: [0.0; 2], t: 0.2 * noise.share(), over: 0.2 });
-        Pool { noise, bands: [Biquad::default(); RIPPLES], goes, breath: [Biquad::new(Kind::High, 2600.0, 0.6, rate), Biquad::new(Kind::Low, 9000.0, 0.6, rate)], slow }
+        Pool { noise, bands: [Biquad::default(); RIPPLES], goes, breath: Pool::breath(rate), slow, rate }
+    }
+    fn breath(rate: f32) -> [Biquad; 2] {
+        [Biquad::new(Kind::High, 2600.0, 0.6, rate), Biquad::new(Kind::Low, 9000.0, 0.6, rate)]
     }
     pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
+        if rate != self.rate {
+            (self.rate, self.breath) = (rate, Pool::breath(rate));
+        }
         out.fill(0.0);
         let dt = out.len() as f32 / rate;
         for (i, (r, b)) in self.goes.iter_mut().zip(&mut self.bands).enumerate() {

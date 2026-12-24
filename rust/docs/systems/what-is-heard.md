@@ -47,6 +47,8 @@ For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound h
 
 **What is over is let go**: a sound heard once ends by its own length, by the clock `beat` is given, which must only ever go on. Till 2026-12-24 desk gave it one set back twice a second: no step was ever over, and after some twenty of them no bird had a voice left. `Heard` keeps its own.
 
+**Said once, never lost**: where the mixer takes nothing for a while (its device stands still), what is said again each beat is dropped and a quarter of the ring kept for what is said once, which then waits its turn (`owed`); what would be heard once is not kept for later.
+
 **Sat in the jumper** (`shut_in`): the world outside comes through its walls, softer and dull, by how far its ramp is up. The ear gets less used to a ship's own sounds than to the rest (`A_SHIP`): it is to be heard all the time.
 
 **In a copy given orders** no device plays anything: `Aloud::given` hands what is sent to a mixer that `Taped` runs by the frame's clock and keeps, for the orders `sound` and `sounds a.wav` ([a copy driven](a-copy-driven.md)).
@@ -71,6 +73,7 @@ Another line of a cover's voices: its row in `covers.rs`, and what would be fals
 - Each gate cue plays today's clip, each clip of the table is there: `each_gate_cue_plays_todays_clip_and_each_clip_of_the_table_is_there`.
 - The gate is heard from its place, its kawoosh over a chevron, its hum hushed by the iris, nothing without air: `the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by_the_iris_and_nothing_without_air`.
 - One's own steps and the interface are heard without air, the jumper from outside and aboard: `ones_own_steps_and_the_interface_are_heard_without_air_and_the_jumper_from_outside_and_aboard`.
+- What is said once reaches a mixer that was behind, in its order: `what_is_said_once_reaches_a_mixer_that_was_behind`; one's left and right bank with the ship (`At::overhead`: `what_is_overhead_is_the_views_own_top`).
 - Its engine winds up from nothing in 1.5 s and down in 2.2, goes on as it went through a hatch, and stopped, the air over it is still heard: `the_jumper_s_engine_winds_up_and_down`.
 
 ## Why so

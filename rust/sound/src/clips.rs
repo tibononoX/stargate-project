@@ -47,7 +47,8 @@ impl Clips {
                     })
                 })
                 .collect();
-            hands.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
+            let none = |_| vec![(many, (Clips::default(), Some("some of the recordings: what read them failed".into())))];
+            hands.into_iter().flat_map(|h| h.join().unwrap_or_else(none)).collect()
         });
         all.sort_by_key(|(k, _)| *k);
         let (mut clips, mut wrong) = (Clips::default(), Vec::new());

@@ -109,13 +109,15 @@ fn lasting(lines: &[&str], seed: u32) -> [Vec<f32>; 2] {
         for [hz, db, wanders] in &notes {
             // (Its pitch and its loudness go by turns that end where they began.)
             let turns: [[f32; 3]; 6] = std::array::from_fn(|k| [1.0 + (k % 3) as f32 * 4.0 + (4.0 * noise.share()).floor(), noise.share(), 0.6 + 0.4 * noise.share()]);
-            let whole = (hz * long).round() / long;
+            let mut whole = (hz * long).round() / long;
             let (mut at, a) = (noise.share(), 1.414 * gain(*db));
             const BY: usize = 64;
+            let of = |b: usize, r: &[[f32; 3]]| r.iter().map(|[n, p, d]| d * (TAU * (n * (b * BY) as f32 / ROUND as f32 + p)).sin()).sum::<f32>() / 1.4;
+            // (What its wandering leaves of a round at its end is taken off all along it: it meets its beginning.)
+            let left = (0..ROUND.div_ceil(BY)).map(|b| f64::from(wanders * of(b, &turns[..3])) * BY as f64).sum::<f64>() / f64::from(RATE);
+            whole -= (left - left.round()) as f32 / long;
             for (b, part) in out.chunks_mut(BY).enumerate() {
-                let u = (b * BY) as f32 / ROUND as f32;
-                let of = |r: &[[f32; 3]]| r.iter().map(|[n, p, d]| d * (TAU * (n * u + p)).sin()).sum::<f32>() / 1.4;
-                let (f, loud) = (whole + wanders * of(&turns[..3]), a * (1.0 + 0.3 * of(&turns[3..])));
+                let (f, loud) = (whole + wanders * of(b, &turns[..3]), a * (1.0 + 0.3 * of(b, &turns[3..])));
                 let (ds, dc) = (TAU * f / RATE).sin_cos();
                 let (mut s, mut c) = (TAU * at).sin_cos();
                 for o in part.iter_mut() {
@@ -124,13 +126,6 @@ fn lasting(lines: &[&str], seed: u32) -> [Vec<f32>; 2] {
                 }
                 at = (at + f * part.len() as f32 / RATE).fract();
             }
-        }
-        // (What its pitch's turns leave of a round at its end: a crossing of a hundredth.)
-        let n = (0.01 * RATE) as usize;
-        for k in 0..n {
-            let t = k as f32 / n as f32;
-            let j = out.len() - n + k;
-            out[j] = out[j] * (1.0 - t) + out[0] * t;
         }
     }
     sides

@@ -88,6 +88,8 @@ struct Point {
     ending: bool,
     /// How much of it is let out, 0 to 1: what lasts comes and goes over `COMES`.
     shown: f32,
+    /// s since its source was over.
+    over: f32,
     to: Placing,
     now: Placing,
     lp: Biquad,
@@ -147,6 +149,7 @@ impl Mixer {
             source: Gen::Silent,
             live: false,
             ending: false,
+            over: 0.0,
             shown: 0.0,
             to: HERE,
             now: HERE,
@@ -209,13 +212,10 @@ impl Mixer {
             Order::Ears(e) => {
                 if let Ears::Headphones(h) = e {
                     for p in &mut self.points {
-                        p.ear = Binaural::new(h, self.rate);
-                        p.flanks.iter_mut().for_each(|f| f.ear = Binaural::new(h, self.rate));
+                        p.ear.worn(h, Vec3::Z);
+                        p.flanks.iter_mut().for_each(|f| f.ear.worn(h, Vec3::Z));
                     }
-                    for (d, b) in &mut self.virtuals {
-                        *b = Binaural::new(h, self.rate);
-                        b.toward(*d);
-                    }
+                    self.virtuals.iter_mut().for_each(|(d, b)| b.worn(h, *d));
                 }
                 self.ears = e;
             }
@@ -227,6 +227,7 @@ impl Mixer {
                     p.source = source;
                     p.live = true;
                     p.ending = false;
+                    p.over = 0.0;
                     p.shown = if p.source.lasts() { 0.0 } else { 1.0 };
                     p.to = at;
                     p.now = Placing { gain: 0.0, body: 0.0, ..at };
@@ -299,7 +300,9 @@ impl Mixer {
         self.ride.run(&self.clips);
         self.world = [self.world[1], self.ride.world()];
         for i in 0..self.points.len() {
-            self.point(i);
+            if self.points[i].live {
+                self.point(i);
+            }
         }
         // (In the wormhole the wide sounds wait where they are: none of them is anywhere in itself.)
         if self.world != [0.0; 2] {
@@ -318,9 +321,6 @@ impl Mixer {
     fn point(&mut self, i: usize) {
         let (rate, head, ears) = (self.rate, self.head, self.ears);
         let p = &mut self.points[i];
-        if !p.live {
-            return;
-        }
         let sounding = p.source.fill(&mut self.buf, &self.clips, rate);
         let [h0, h1] = if p.to.own { [1.0; 2] } else { self.world };
         // (Not heard in the wormhole, it goes on all the same: a recording begun before is over after.)
@@ -409,7 +409,9 @@ impl Mixer {
             self.lfe[k] += all * p.to.lfe;
         }
         p.now = Placing { dir: p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z), late: l1 / rate, ..p.to };
-        if (p.ending && s1 <= 0.0 && loud < 1e-5) || (!sounding && loud < 1e-5 && p.now.late * rate < 1.0) {
+        // (Its source over, what of it is still on its way is let come.)
+        p.over = if sounding { 0.0 } else { p.over + n / rate };
+        if (p.ending && s1 <= 0.0 && loud < 1e-5) || (loud < 1e-5 && p.over > p.now.late + 0.05) || p.over > LATEST + 1.0 {
             p.live = false;
             p.source = Gen::Silent;
         }

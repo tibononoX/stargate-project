@@ -4,7 +4,7 @@ use base::glam::Vec3;
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
 use sound::loudness::{Ear, Range};
-use sound::made::{Drive, Gen, Leaves, Sea, Surf, Wind};
+use sound::made::{ClipPlay, Drive, Gen, Leaves, Sea, Surf, Wind};
 use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides};
 use sound::render::{band, channel, level, longest_gap, render, worst_click};
 use sound::{BLOCK, RATE};
@@ -180,4 +180,25 @@ fn what_comes_round_one_has_the_pitches_of_a_point() {
     println!("round one over a point, dB by octaves from 62 Hz: {:?}", apart.map(|a| (a * 10.0).round() / 10.0));
     let (least, most) = apart.iter().fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), x| (a.min(*x), b.max(*x)));
     assert!(most - least < 3.0, "{apart:?}");
+}
+
+/// What is heard once lets go of its point once all of it has come, from however far.
+#[test]
+fn a_sound_that_is_over_leaves_its_point_free() {
+    let mut c = Clips::default();
+    c.add("a knock".into(), (0..4800).map(|k| (k as f32 * 0.2).sin() * (1.0 - k as f32 / 4800.0)).collect(), RATE);
+    for (late, ears) in [(0.0, Ears::Headphones(HEADS[1])), (0.4, Ears::Headphones(HEADS[1])), (0.4, Ears::Speakers(Layout::Stereo))] {
+        let mut m = Mixer::new(ears, RATE, Arc::new(c.clone()));
+        m.order(Order::Start(3, Gen::Clip(ClipPlay { clip: 0, at: 0.0, pitch: 1.0, looped: false }), Placing { late, ..at(Vec3::X) }));
+        let mut freed = None;
+        let pcm = render(&mut m, 2.0, |m, t| {
+            if t > 0.01 && freed.is_none() && m.free(3) {
+                freed = Some(t);
+            }
+        });
+        let x = channel(&pcm, 2, 1);
+        let last = x.iter().rposition(|v| v.abs() > 1e-4).unwrap_or(0) as f32 / RATE;
+        println!("late by {late} s: heard till {last:.2} s, let go at {freed:?}");
+        assert!((last - (late + 0.1)).abs() < 0.03 && freed.is_some_and(|f| f < late + 0.3), "{last} {freed:?}");
+    }
 }

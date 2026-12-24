@@ -15,7 +15,7 @@ mod now_and_then;
 pub mod parts;
 mod whoosh;
 use now_and_then::{Sweep, Tone};
-use parts::{COMES, END_LONG, ENTRY_LONG, LEAD, MOUTH, PARTS, Playing, STARS, STARS_LONG, TURNS, When};
+use parts::{CLOSE_LONG, COMES, DRAWN, END_LONG, ENTRY_LONG, LEAD, MOUTH, PARTS, Playing, STARS, STARS_LONG, TURNS, When};
 use whoosh::Whoosh;
 
 /// A band of light in the tunnel's wall: when it passes the eye (the trip's s), which way and how fast (radii a second, over 0 going ahead), how long, how bright.
@@ -76,6 +76,8 @@ const COMES_UP: [[f32; 2]; 5] = [[0.0, 0.0], [0.03, 0.75], [0.5, 0.85], [1.2, 0.
 /// Drawn up as the end comes, then gone in so long, s.
 const DRAWN_UP: f32 = 1.5;
 const DIES: f32 = 0.16;
+/// Told nothing of the trip for so long, s (its picture stands still), it goes on no more.
+const WAITS: f32 = 0.5;
 /// The world one leaves is gone in so long; the one there comes up out of the white from and to so long after it, s.
 const LEAVES: f32 = 0.1;
 const THERE: [f32; 2] = [0.05, 0.9];
@@ -134,6 +136,10 @@ pub struct Ride {
     t: f32,
     told: f32,
     now: Riding,
+    /// Begun and not told yet how it stands; when the tunnel last closed again, till that is heard out; how far it is let go of, 0 to 1.
+    fresh: bool,
+    closed: Option<f32>,
+    leaves: f32,
     noise: Noise,
     roar: Roar,
     leans: f32,
@@ -189,6 +195,9 @@ impl Ride {
             t: 0.0,
             told: 0.0,
             now: STILL,
+            fresh: false,
+            closed: None,
+            leaves: 0.0,
             roar,
             leans: 0.0,
             bend: 0.0,
@@ -224,7 +233,7 @@ impl Ride {
             return 1.0;
         }
         let back = self.now.white.map_or(0.0, |w| smooth(w + THERE[0], w + THERE[1], self.t));
-        if self.dropped && self.now.white.is_none() { 1.0 - self.loud } else { (1.0 - smooth(0.0, LEAVES, self.t)).max(back) }
+        (1.0 - smooth(0.0, LEAVES, self.t)).max(back).max(self.leaves)
     }
     pub fn told(&mut self, told: Told) {
         match told {
@@ -235,14 +244,20 @@ impl Ride {
                 self.sweeps.fill(None);
                 self.tones.fill(None);
                 self.whooshes.iter_mut().for_each(|w| w.live = false);
+                (self.fresh, self.closed, self.leaves) = (true, None, 0.0);
                 self.next = [0.5, 0.2, 0.1, 1.4, 5.0, 3.5, 0.9, 0.4].map(|s| s * (0.6 + 0.8 * self.noise.share()));
-                self.zip();
             }
             Told::Goes(now) => {
                 (self.now, self.told) = (now, now.t);
                 if (self.told - self.t).abs() > 1.5 {
                     self.t = self.told;
                 }
+                // (Not where another device takes it up on its way.)
+                if std::mem::take(&mut self.fresh) && now.t < DRAWN {
+                    self.zip();
+                }
+                // (The trip has done with its closing before it is heard out.)
+                self.closed = now.closes.or(self.closed.filter(|c| (0.0..CLOSE_LONG).contains(&(now.t - c))));
             }
             Told::Passes(b) => {
                 if let Some(place) = self.bands.iter_mut().find(|b| b.is_none()) {
@@ -263,14 +278,17 @@ impl Ride {
             return;
         }
         // (Its time goes on by itself; off the trip's, it is made up a little faster or slower, never by a jump that would be heard.)
+        // (Told nothing for longer than that, it waits there with what is seen.)
         let dt = BLOCK as f32 / self.rate;
-        self.told += dt;
-        self.t += dt * (1.0 + 2.0 * (self.told - self.t)).clamp(0.4, 2.0);
+        let waits = !self.dropped && self.told > self.now.t + WAITS;
+        self.told += if waits { 0.0 } else { dt };
+        self.t += dt * if waits { (5.0 * (self.told + 0.2 - self.t)).clamp(0.0, 1.0) } else { (1.0 + 2.0 * (self.told - self.t)).clamp(0.4, 2.0) };
         let ends = self.now.white.is_some_and(|w| self.t > w + END_LONG);
         let gone = self.dropped && self.now.white.is_none_or(|w| self.t < w);
         let was = self.loud;
         self.loud = if gone { (self.loud - dt / 0.2).max(0.0) } else { self.loud + (self.now.loud - self.loud) * (dt / 0.05).min(1.0) };
-        if ends || (gone && self.loud <= 0.0) {
+        self.leaves = if gone { (self.leaves + dt / 0.2).min(1.0) } else { 0.0 };
+        if ends || self.leaves >= 1.0 {
             self.live = false;
             return;
         }
@@ -353,7 +371,7 @@ impl Ride {
             let (at, long, level) = match part.when {
                 When::Entry => (Some(t), ENTRY_LONG, DB.entry),
                 When::Stars => (n.stars.map(|s| t - s + LEAD), LEAD + STARS_LONG / n.pace, DB.stars),
-                When::Close => (n.closes.map(|c| t - c), parts::CLOSE_LONG, DB.stars),
+                When::Close => (self.closed.map(|c| t - c), CLOSE_LONG, DB.stars),
                 When::End => (n.white.map(|w| t - w + COMES), COMES + END_LONG, DB.arrival),
             };
             let Some(at) = at.filter(|at| (0.0..long).contains(at)) else { continue };
@@ -361,7 +379,8 @@ impl Ride {
             if self.alone.is_some_and(|a| a != i) || (part.when == When::Stars && n.white.zip(n.stars).is_some_and(|(w, s)| s >= w)) {
                 continue;
             }
-            let k = part.loud / part.raw * gain(level);
+            // (Its last tenth of a second dies away, whatever is left of it.)
+            let k = part.loud / part.raw * gain(level) * (10.0 * (long - at)).min(1.0);
             for (l, p) in part.layers.iter().zip(playing) {
                 let Some(pan) = p.run(l, (at, (at - LEAD) * n.pace), k, &mut self.noise, self.rate, &mut self.two) else { continue };
                 let deep = l.takes == parts::Takes::Low;

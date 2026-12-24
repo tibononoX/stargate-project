@@ -34,6 +34,7 @@ A level: `DB`. The tube's notes: `NOTES`. A set moment: its strokes in `parts.rs
 
 - Each part is as loud as said: `each_part_is_as_loud_as_said`; it rises over the world, ends on its white and gives the world back: `a_ride_rises_over_the_world_ends_on_its_white_and_gives_the_world_back`.
 - A frame that takes long makes no click, on any ears: `a_ride_held_up_a_moment_goes_on_with_no_click_on_every_kind_of_ears`; a band of light goes from ahead to behind: `a_band_of_light_goes_by_from_ahead_to_behind`; cut short, the world is there at once: `a_ride_let_go_of_gives_the_world_back_at_once`.
+- The tube's closing is heard out though the trip has done with it: `the_tube_s_closing_is_heard_out`; a picture that stands still is waited for: `a_ride_whose_picture_stands_still_waits_for_it`; taken up on its way by another device, one does not step in again: `a_ride_taken_up_on_its_way_does_not_begin_again`.
 
 ## Why so
 

@@ -17,6 +17,8 @@ use sound::render::{band, channel, level, render};
 use sound::score::{Hearing, Listener};
 use sound::table::{Src, TABLE};
 use sound::wind::{BREEZE, Spot};
+use sound::made::{Gen, Wind};
+use sound::ride::Told;
 use sound::RATE;
 
 const ALL: [CueName; 17] = [
@@ -235,4 +237,36 @@ fn the_jumper_s_speed_is_told_by_ear() {
     let (note, none) = (with(true), with(false));
     println!("the note at its height, then two seconds on: {note:.1?}; without it {none:.1?}");
     assert!(note[0] > none[0] + 5.0 && note[0] < pushes.0 + 8.0 && (note[1] - none[1]).abs() < 1.0, "{note:?}, without it {none:?}");
+}
+
+/// The mixer takes nothing for a while (its device stands still): what is said once reaches it all the same when it goes on, in its order; nothing heard once is kept for then.
+#[test]
+fn what_is_said_once_reaches_a_mixer_that_was_behind() {
+    let (tx, mut rx) = rtrb::RingBuffer::new(64);
+    let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
+    let l = Listener { at: [0.0; 3], ahead: [0.0, 0.0, 1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
+    let beats = |h: &mut Hearing, from: usize, to: usize| (from..to).for_each(|k| h.beat(k as f64 / 60.0, &l, &Nothing, &Flat, &NOON, &CALM));
+    h.ride(Told::Begins(4, None));
+    beats(&mut h, 0, 200);
+    let t = h.play("engine", Some([0.0, 0.0, 5.0]), 0.0, Gen::Wind(Wind::new(1, 5.0)), true);
+    h.ride(Told::Over);
+    for _ in 0..40 {
+        events::body(&mut h, Body::Step, Ground::Grass, 0.5, 0.0, None, 1);
+    }
+    beats(&mut h, 200, 400);
+    h.stop(t);
+    let mut said = Vec::new();
+    for k in 0..200 {
+        while let Ok(o) = rx.pop() {
+            said.push(match o {
+                Order::Ride(Told::Begins(..)) => "begins",
+                Order::Ride(Told::Over) => "over",
+                Order::Start(..) => "starts",
+                Order::Stop(_) => "stops",
+                _ => continue,
+            });
+        }
+        beats(&mut h, 400 + k, 401 + k);
+    }
+    assert_eq!(said, ["begins", "starts", "over", "stops"]);
 }
