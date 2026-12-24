@@ -78,6 +78,20 @@ fn main_() {
     let dusted_: vec3f = footed_(v_color, v_soil.xyz, v_at, 9.0, 0.5, up_.y, takes_).xyz;
     v_color = mix(dusted_, footed_(v_color, v_soil.xyz, v_at, over_, 0.5, up_.y, takes_).xyz, aside_) * (1.0 - 0.3 * aside_ * exp(-max(over_ - line_, 0.0) / (0.06 * v_ball.x)));
   }
+  // (What is left on the ground: its earth, but for its moss, its ground on its foot, as near (made/pass_plant): how high that climbs by how far its foot is
+  // under its middle, over its ground's slope. Seen from the side alone: from above, what is low in its picture is its near side, not its foot.)
+  if (!rock_ && v_soil.w > 0.5) {
+    let of_: i32 = i32(v_soil.w * 0.25);
+    let under_: f32 = -(v_soil.w - 4.0 * f32(of_) - 2.0) * v_ball.x;
+    let high_: f32 = clamp(0.17 * max(min(under_ + v_ball.x, 2.0 * under_), 0.01), 0.02, 0.35);
+    let from_: vec3f = v_at - v_centre;
+    let over_: f32 = dot(from_, v_to[1]) + under_ - dot(v_much, from_.xz);
+    if (kind == 23 || kind == 32) {
+      v_color = mix(v_color, earthOf_(v_color, v_soil.xyz), (1.0 - v_snow) * (1.0 - smoothstep(0.1, 0.5, 2.0 * t_.x / c_.w)));
+    }
+    let foot_: vec3f = footed_(v_color, v_soil.xyz, v_at, over_, 0.5, normalize(v_out).y, Foot_(high_, 0.15 * (1.0 - smoothstep(1.0, 2.2, over_ / high_)), 0.6, 1.4 * v_ball.x * exp2(v_cell.w) / 32.0)).xyz;
+    v_color = mix(v_color, foot_, 1.0 - smoothstep(0.12, 0.35, dot(normalize(fr.u_eyeAt - v_centre), v_to[1])));
+  }
   v_thin_specks = select(select(0.0, 0.4, kind == 13), 0.6, kind == 0 || kind == 10 || kind == 18);
   let n: vec3f = normalize(v_out);
   var c: vec3f = v_color;

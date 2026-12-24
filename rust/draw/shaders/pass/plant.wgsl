@@ -16,7 +16,8 @@ fn pixels(in: Sprung) -> @location(0) vec4f {
   v_at = in.v_at;
   v_k_plant = in.v_k;
   v_h = in.v_h;
-  v_foot = in.v_foot;
+  v_foot = in.v_foot.xy;
+  v_snowed = in.v_foot.z;
   v_air_plant = in.v_air;
   v_shine_plant = in.v_shine;
   v_leaf = in.v_leaf;
