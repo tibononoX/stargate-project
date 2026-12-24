@@ -7,14 +7,15 @@ struct Way_ {
   high: f32,
   foot: f32,
 }
-// In flat layers, stepped: beds one on another, broken back block by block, each bed its own tone. A granite's are few and thick, sheets that peel.
-fn layered_(uv: vec2f, many: f32, n: i32) -> Way_ {
+// In flat layers, stepped: beds one on another, broken back block by block, each bed its own tone, pale along its broken lip, dark at the
+// foot of the next (`strong`: how much). A granite's are few and thick, sheets that peel.
+fn layered_(uv: vec2f, many: f32, n: i32, strong: f32) -> Way_ {
   let at: vec2f = bent_(bent_(bent_(uv, 0.02, 7, 145), 0.008, 24, 143), 0.003, 70, 144);
   let a: vec4f = beds_(at, n, 151, many, 0.24);
   let b: vec4f = beds_(at, 15, 161, 2.0, 0.24);
   let bed: f32 = fract(0.37 + 0.382 * floor(a.x + 0.5));
   let step_: f32 = 0.84 / (many + 0.6);
-  return Way_(0.17 * (bed - 0.5) + 0.06 * (a.y - 0.5) + 0.03 * (b.y - 0.5) + 0.02 * max(a.w, 0.2 * b.w), 0.06 + step_ * (a.x + 0.22 * b.x), max(a.z, 0.35 * b.z));
+  return Way_(strong * (0.19 * (bed - 0.5) + 0.07 * a.w * a.w - 0.09 * a.z * a.z) + 0.06 * (a.y - 0.5) + 0.05 * (b.y - 0.5) + 0.03 * b.w * b.w, 0.06 + step_ * (a.x + 0.22 * b.x), max(a.z, 0.35 * b.z));
 }
 // A basalt's columns, seen from above: each its own height, its top a little hollow, some broken lower.
 fn columned_(uv: vec2f) -> Way_ {
@@ -46,13 +47,13 @@ fn onItsEdge_(uv: vec2f) -> Way_ {
   let high: f32 = 0.24 + 0.5 * a.id + 0.12 * b.id + 0.1 * (a.in_.x - 0.5);
   return Way_(0.2 * (fract(a.id * 7.7) - 0.5) + 0.1 * (b.id - 0.5) + 0.12 * (a.id - 0.5) - 0.12 * (1.0 - gap), high * (0.75 + 0.25 * gap), 0.7 * smoothstep(0.6, 0.0, a.id));
 }
-// A quartz's: long broken faces that lean every way, over larger ones, hairlines through them.
+// A quartz's: broken faces that lean every way, over larger ones, each as bright as it leans, their edges glassy, hairlines through them.
 fn splintered_(uv: vec2f) -> Way_ {
   let at: vec2f = bent_(uv, 0.005, 20, 411);
-  let a: vec3f = faces_(at, 6, 412, 0.3, 0.34);
-  let b: vec3f = faces_(at, 17, 414, 0.14, 0.12);
+  let a: vec3f = faces_(at, 6, 412, 0.4, 0.4);
+  let b: vec3f = faces_(at, 17, 414, 0.17, 0.14);
   let line: f32 = splits_(uv, 5, 416, 0.7, 1.9, 0.02);
-  return Way_(0.16 * (a.y - 0.5) + 0.1 * (b.y - 0.5) + 0.14 * a.x - 0.13 * line, 0.42 + a.x + b.x - 0.04 * line, 0.0);
+  return Way_(0.24 * (a.y - 0.5) + 0.14 * (b.y - 0.5) + 0.2 * a.x + 0.1 * (1.0 - smoothstep(0.0, 0.05, a.z)) + 0.05 * (1.0 - smoothstep(0.0, 0.06, b.z)) - 0.13 * line, 0.42 + a.x + b.x - 0.04 * line, 0.0);
 }
 // Its own way: sheets, columns, ledges, a pavement, leaves on edge or splinters, by its stone; crumbs at their feet; its second face, broad.
 fn painted(uv: vec2f) -> vec2f {
@@ -65,11 +66,11 @@ fn painted(uv: vec2f) -> vec2f {
   var w: Way_;
   switch (fr.u_paint_rock) {
     case 1: { w = columned_(uv); }
-    case 2: { w = layered_(uv, 4.0, 6); }
+    case 2: { w = layered_(uv, 4.0, 6, 1.6); }
     case 3: { w = paved_(uv); }
     case 4: { w = onItsEdge_(uv); }
     case 5: { w = splintered_(uv); }
-    default: { w = layered_(uv, 3.0, 4); }
+    default: { w = layered_(uv, 3.0, 4, 1.15); }
   }
   let n: i32 = 50;
   let p: Laid_ = things_(uv, n, 149, Things_(0.95, 0.35, 1.4, 1.8, 1.5, 5, 0.3, 0.8, 0.15, 0.4, 2.2, 0.12, vec3f(1.0, 0.0, 1.0), 4, 0.9));
