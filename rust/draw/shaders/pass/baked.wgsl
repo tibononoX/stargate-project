@@ -91,9 +91,7 @@ fn pixels(@builtin(position) at: vec4f) -> Baked {
     let bed: bool = lastWater.x > 0.0 && lastWater.y > 0.0118;
     let deep: f32 = select(lastWater.x, -60.0, bed);
     let river: f32 = select(max(a.x, b.x), 1.0, bed && max(a.x, b.x) > 0.5);
-    // (What a glacier's ice tells there is how far across it, no salt: half of each was painted a salt lake's white.)
-    let brine: f32 = select(lastWater.z, 0.0, lastWater.x < -60.0);
-    glacierRead_ = clamp(0.5 + glacierInside_, 0.0, 1.0);
+    let brine: f32 = glacierSalt_(lastWater);
     let gravel: f32 = select(max(max(0.0, mapGravel_), max(a.y, b.y)), -1.0, seaHere_ && h <= fr.u_land.x + 0.5);
     // (From its piece's middle, where its noises are read from.)
     v_way = d;

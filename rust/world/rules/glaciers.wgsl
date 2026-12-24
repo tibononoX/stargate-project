@@ -144,6 +144,13 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   return out;
 }
 
+// A place of the land read for the far land's pages (its water `w`): how much of it is its ice, kept for glacierTongues; its salt: none on that ice, which tells how
+// far across it is there (half of each was painted a salt lake's white).
+fn glacierSalt_(w: vec4f) -> f32 {
+  glacierRead_ = clamp(0.5 + glacierInside_, 0.0, 1.0);
+  return select(w.z, 0.0, w.x < -60.0);
+}
+
 // How bare its ice is and how far across, told with a point of the land in the place of the water that is not there: how deep, 60 m under it (none, as anywhere dry) to 64; its salt (made/pieces
 // waterPacked keeps both; ice.wgsl iceRead reads them). A place that has none of it is told as it was.
 fn iceTold_(bare: f32, across: f32, salt: f32) -> vec4f {
