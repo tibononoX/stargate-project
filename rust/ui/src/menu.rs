@@ -16,11 +16,17 @@ fn inside(ui: &mut Ui, r: Rect, words: f32, add: impl FnOnce(&mut Ui)) {
     });
 }
 
+/// How far from the left the paused menu is, and how wide, in units; how wide the options are.
+pub(crate) const PAUSED: [f32; 2] = [5.0, 27.0];
+pub(crate) fn options_wide(screen: Rect) -> f32 {
+    (82.0 * UNIT).min(screen.width() * 0.66)
+}
+
 pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel): (f32, f32, bool), asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
     // (At the left, halfway down, as the mockup the owner saw.)
     // (Four buttons: as high again as three needed, by one button and its gap. Between two gates (`tunnel`), three: there is nowhere to go back to.)
     let high = if tunnel { 20.0 } else { 24.0 };
-    let r = Rect::from_min_size(pos2(screen.left() + 5.0 * UNIT, screen.center().y - 0.5 * high * UNIT), vec2(27.0 * UNIT, high * UNIT));
+    let r = Rect::from_min_size(pos2(screen.left() + PAUSED[0] * UNIT, screen.center().y - 0.5 * high * UNIT), vec2(PAUSED[1] * UNIT, high * UNIT));
     look::frame(ui, r, open);
     if words <= 0.0 {
         return;
@@ -54,7 +60,7 @@ pub struct Options<'a> {
 /// `(open, words, slide)`: how far the frame is switched on, its words come, the page's rows slid in, 0 to 1. The frame at the left, the
 /// screen's height; its head (Back, the title, the page back to its defaults) over the tabs down its left and the page at their right.
 pub fn options(ui: &mut Ui, screen: Rect, (open, words, slide): (f32, f32, f32), o: &mut Options, asked: &mut Asked) {
-    let width = (82.0 * UNIT).min(screen.width() * 0.66);
+    let width = options_wide(screen);
     let r = Rect::from_min_max(pos2(screen.left() + 2.0 * UNIT, screen.top() + 2.0 * UNIT), pos2(screen.left() + 2.0 * UNIT + width, screen.bottom() - 2.0 * UNIT));
     look::frame(ui, r, open);
     if words <= 0.0 {
