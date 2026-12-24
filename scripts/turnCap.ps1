@@ -2,13 +2,15 @@
 # have the others to themselves, go first. How many goes by the mode they picked in their overview (scripts/turnLoad.mjs, MODES; mode.json, beside the turns),
 # looked at every second, so that what already runs is held too, and let go of again. scripts/turn.mjs starts one of these beside each turn that runs, which
 # ends with it; it says "held" once the turn is, before its command is started: whatever is started is held as what started it.
-#   -Of      the turn's program: it, and all that comes of it, whatever became of those between      -Also   copies of the game it keeps open, by their numbers
+#   -Of      the turn's program: it, and all that comes of it      -Also   copies of the game it keeps open, by their numbers
+#   -Ticket  its ticket's name, which all that it starts has in its environment: so what was started by a program over between two looks is known as well (Git Bash
+#            starts most of what it runs so: on 2026-12-24 four turns that worked were lost sight of, and stopped as hung)
 #   -Slow, -Normal, -Full   the shares of the processor, percent; 0, all of it
 # It also stops what the turn runs where that hangs (the owner, 2026-12-24: "Prevent sessions from having hanging stuff like this"): the turn then ends, and its
 # session is told by that. The reason goes in <-Of>.stopped, beside the turns.
 #   -Still   so many seconds with next to nothing done by any of it; 0, never      -Long   so many seconds in all; 0, never
 # (Not a group of Windows' own, a job object: Node ties what it starts to itself by one, and with another around it an open game was closed with its turn.)
-param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [int]$Still, [int]$Long)
+param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [string]$Ticket, [int]$Still, [int]$Long)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -66,6 +68,54 @@ public static class Turns {
             System.Threading.Thread.Sleep(200);
         }
     }
+    [DllImport("kernel32.dll")] static extern bool ReadProcessMemory(IntPtr h, IntPtr at, byte[] into, IntPtr size, out IntPtr read);
+    [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int what, IntPtr[] into, int size, out int read);
+    static byte[] Read(IntPtr h, long at, int size) {
+        byte[] into = new byte[size];
+        IntPtr read;
+        return ReadProcessMemory(h, new IntPtr(at), into, new IntPtr(size), out read) ? into : null;
+    }
+    // Whether a program's environment holds `mark`; null, it cannot be read, or not yet. (Its block, by the addresses Windows keeps in 64 bits.)
+    public static bool? Has(uint id, byte[] mark) {
+        IntPtr h = OpenProcess(0x1010, false, id);
+        if (h == IntPtr.Zero) return null;
+        try {
+            IntPtr[] about = new IntPtr[6];
+            int n;
+            if (NtQueryInformationProcess(h, 0, about, 6 * IntPtr.Size, out n) != 0) return null;
+            byte[] at = Read(h, about[1].ToInt64() + 0x20, 8);
+            if (at == null) return null;
+            long told = BitConverter.ToInt64(at, 0);
+            byte[] where = Read(h, told + 0x80, 8), size = Read(h, told + 0x3F0, 8);
+            if (where == null || size == null) return null;
+            long many = BitConverter.ToInt64(size, 0);
+            if (many <= 0 || many > 1 << 20) return null;
+            byte[] all = Read(h, BitConverter.ToInt64(where, 0), (int)many);
+            if (all == null) return null;
+            return System.Text.Encoding.Unicode.GetString(all).Contains(System.Text.Encoding.Unicode.GetString(mark));
+        } finally { CloseHandle(h); }
+    }
+    static byte[] mark;
+    static long began;
+    public static void Marked(string ticket, uint first) { mark = System.Text.Encoding.Unicode.GetBytes("STARGATE_TICKET=" + ticket + "\0"); began = Made(first); }
+    // Those looked at, and when each was made: none is asked twice.
+    static readonly Dictionary<uint, long> asked = new Dictionary<uint, long>();
+    // Adds those that carry the turn's ticket, whoever started them.
+    static void Carry(List<Entry> all, Dictionary<uint, long> there) {
+        if (mark == null || IntPtr.Size != 8) return;
+        HashSet<uint> now = new HashSet<uint>();
+        long time = DateTime.UtcNow.ToFileTimeUtc();
+        foreach (Entry e in all) {
+            now.Add(e.Id);
+            long made = ours.ContainsKey(e.Id) ? 0 : Made(e.Id), was;
+            if (made < began || made == 0 || (asked.TryGetValue(e.Id, out was) && was == made)) continue;
+            bool? has = Has(e.Id, mark);
+            // (One just made may have none yet: looked at again for a few seconds.)
+            if (has != null || time - made > 5 * 10000000L) asked[e.Id] = made;
+            if (has == true) { ours[e.Id] = there[e.Id] = made; used.Remove(e.Id); shared.Remove(e.Id); }
+        }
+        foreach (uint id in new List<uint>(asked.Keys)) if (!now.Contains(id)) asked.Remove(id);
+    }
     static long Made(uint id) {
         IntPtr h = OpenProcess(0x1000, false, id);
         if (h == IntPtr.Zero) return 0;
@@ -114,6 +164,7 @@ public static class Turns {
                 if (made != 0 && Came(parent, now, made)) { ours[e.Id] = there[e.Id] = made; more = true; used.Remove(e.Id); if (shared.Contains(e.Parent)) shared.Add(e.Id); else shared.Remove(e.Id); }
             }
         }
+        Carry(all, there);
         foreach (uint id in new List<uint>(ours.Keys)) { long now; if (!there.TryGetValue(id, out now) || (now != 0 && now != ours[id])) { ours.Remove(id); shared.Remove(id); used.Remove(id); } }
     }
     // Holds them to `share` percent of the threads, the last ones; 0, all of them.
@@ -143,6 +194,7 @@ public static class Turns {
 $turn = [Diagnostics.Process]::GetProcessById($Of)
 [void]$turn.Handle
 if (-not [Turns]::Add($Of)) { throw 'no such turn' }
+if ($Ticket) { [Turns]::Marked($Ticket, $Of) }
 foreach ($id in ($Also -split ',' | Where-Object { $_ })) { [void][Turns]::Add([uint32]$id) }
 $file = Join-Path $Dir 'mode.json'
 $mode = ''

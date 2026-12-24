@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
-import { asked, ended, long, timeTold, what } from './turnTold.mjs';
+import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while the processor has room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
 export const WITH_ROOM = 3;
@@ -61,6 +61,11 @@ export const FAIR_MS = 20 * 60_000;
 /** Where a turn stands by that, among `all` that wait: 0 before 1. */
 const fair = (t, all, now) => (t.fav || now - t.asked >= FAIR_MS || !all.some((o) => o.fav) ? 0 : 1);
 
+/** What waited this long is passed no more by the short jobs (`brief`, scripts/turnTold.mjs; the owner's yes, 2026-12-24: 89 turns under a minute had run 51
+ *  minutes and waited 8 hours that morning; the same turns replayed with these first: half their wait, a minute more for the others). */
+export const SOON_MS = 15 * 60_000;
+const quick = (t, all, now) => (t.brief || now - t.asked >= SOON_MS || !all.some((o) => o.brief) ? 0 : 1);
+
 /** Whether the waiting timings hold back the heavy jobs that have not started. One that waits for open copies (`copies`, whose they are) holds back
  *  nothing but the opening of one more: `opening`. Beside a timing that runs nothing starts, so the next one follows it at once. */
 export function doorClosed(tickets, now, opening = false) {
@@ -101,7 +106,7 @@ export function kindOf(purpose, command) {
   return undefined;
 }
 
-/** Those that wait in the order they go, each chosen beside those before it: those the owner put first; the overview's merge; the sessions they favour; then a run of pictures lets the others by while
+/** Those that wait in the order they go, each chosen beside those before it: those the owner put first; the overview's merge; the sessions they favour; the short jobs; then a run of pictures lets the others by while
  *  another runs; then a session with a job lets those with none go. */
 export function line(waits, running, now) {
   const left = [...waits];
@@ -110,7 +115,7 @@ export function line(waits, running, now) {
   while (left.length) {
     const late = (t) => (plays(t) && now - t.asked < PASSED_MS && beside.some(plays) ? 1 : 0);
     const has = (t) => (beside.some((r) => r.who === t.who) ? 1 : 0);
-    left.sort((a, b) => rank(a) - rank(b) || fair(a, waits, now) - fair(b, waits, now) || late(a) - late(b) || has(a) - has(b) || byAsked(a, b));
+    left.sort((a, b) => rank(a) - rank(b) || fair(a, waits, now) - fair(b, waits, now) || quick(a, waits, now) - quick(b, waits, now) || late(a) - late(b) || has(a) - has(b) || byAsked(a, b));
     beside.push(left[0]);
     out.push(left.shift());
   }
@@ -395,10 +400,10 @@ function stopped(dir, purpose) {
 }
 
 /** Has this program, and all that it starts, the open copies `kept` too, held to the mode's share of the processor (scripts/turnCap.ps1). Without it the turn goes on, not held. */
-async function holds(dir, timing, kept = [], purpose = undefined) {
+async function holds(dir, timing, { kept = [], ticket = '', purpose } = {}) {
   if (process.platform !== 'win32') return;
   // (By `start`, on its own: it outlives the turn by a moment, to let go of what does too, where Node ends what it started itself.)
-  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : ['-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose) / 1000))])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : ['-Ticket', ticket, '-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose) / 1000))])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   const held = await new Promise((done) => {
     child.on('error', () => done(false));
     child.stdout.once('end', () => done(false));
@@ -419,7 +424,7 @@ async function keep(dir, id) {
   let over = !me.play;
   process.on('exit', () => over && rmSync(file, { force: true }));
   // (Before the turn is taken over: its helper ends with the program that ran it.)
-  if (!me.play) await holds(dir, false, me.kept);
+  if (!me.play) await holds(dir, false, { kept: me.kept });
   write();
   const from = Date.now();
   const seen = watch(() => ready(dir), id, false);
@@ -555,7 +560,9 @@ async function main() {
   const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : opens(t.command) ? 'open' : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));
-  const off = asked(doneOf(dir), me);
+  const past = doneOf(dir);
+  me.brief = brief(past, me);
+  const off = asked(past, me);
   if (off) console.log(off);
   // (The owner's game: its place goes with its window, not with this program.)
   let over = !t.play;
@@ -589,6 +596,7 @@ async function main() {
       const on = ways(me, all, now);
       if (mayStart(all, me.id, now, on)) {
         me.started = now;
+        me.mode = on.how; // (The one it began in: what the turns do is compared by it.)
         me.slow = on.how === 'slow' || undefined;
         write();
       } else if (stuck(all, me.id)) own = true;
@@ -609,7 +617,7 @@ async function main() {
   const env = { ...process.env, STARGATE_TURN: t.who, STARGATE_TICKET: me.id, STARGATE_FOR: t.play ? '' : what(me.purpose), CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? String(THREADS), RUST_TEST_THREADS: process.env.RUST_TEST_THREADS ?? String(THREADS), VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? String(THREADS) };
   // (A timing keeps the threads the game has for the owner.)
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
-  await holds(dir, t.timing, [], me.purpose);
+  await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose });
   const beat = setInterval(write, 30_000);
   const slows = setInterval(() => (me.slow ||= mode(dir) === 'slow' || undefined), BEAT_MS); // Not an animation: a script's own look.
   const seen = watch(() => ready(dir), me.id, t.timing);

@@ -30,7 +30,7 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 
 **Door**: `overview`, the window. `tools/overview.ps1`, from `rust/`: builds it in a turn and copies it to `stargate-build/overview`, beside the repository, where it is opened from; `-Shortcut` puts its shortcut on the desktop, `-Open` opens it, `-Built` copies the one built last without a build. `--shot=<file.ppm>` with `--page=sessions|turns|plans|branches|issues|telemetry|tokens`, `--size=`, `--all`, `--plan=<name, _ for a space>`, `--phase=<its place>`, `--menu=n`, `--ticket=n`, `--new`, `--branch=<name or commit>`, `--run=<part of its file's way>`, `--span=<its place in the menu>`, `--point=x,y`: one page in a picture, no window opened. `--time`: how long a look and a picture take, in `overview-time.txt`. `--tickets --who=<short name>`: the bugs of the docs that are none yet, made tickets; one that is already is left as it is. `--repo=<folder>`: another repository. What nothing else says is told by [scripts/tell.mjs](../../../scripts/tell.mjs), and a session's tickets are written by [scripts/issue.mjs](../../../scripts/issue.mjs) ([WORKFLOW](../../../docs/WORKFLOW.md), 8).
 
-Door sum: `cd33ad3c`
+Door sum: `ee2c35e8`
 
 ## In and out
 

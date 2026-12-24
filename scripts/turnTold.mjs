@@ -67,3 +67,12 @@ export function ended(me, now) {
   const took = `[turn] it took ${long(now - me.started)}`;
   return told ? `${took}, you had told ${long(told)}` : `${took}: tell that, last in --for, for the next one like it`;
 }
+
+const BRIEF_MS = 60_000;
+/** Whether it is a short job, by what it tells put right by how its session's last ones turned out: those told a minute that take four are none. */
+export function brief(done, me) {
+  const told = timeTold(me.purpose);
+  if (!told || me.timing || me.play) return undefined;
+  const out = me.kind === 'open' ? undefined : turnedOut(done, me);
+  return told * Math.max(out?.times ?? 1, 1) <= BRIEF_MS || undefined;
+}

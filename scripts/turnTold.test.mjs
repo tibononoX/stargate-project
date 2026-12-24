@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
-import { asked, ended, long, timeTold, turnedOut, what } from './turnTold.mjs';
+import { asked, brief, ended, long, timeTold, turnedOut, what } from './turnTold.mjs';
 
 const d = (purpose, seconds, more = {}) => ({ who: 'sea', purpose, started: 1000, ended: 1000 + seconds * 1000, code: 0, ...more });
 
@@ -68,3 +68,13 @@ test('for real: a turn says both, as it is asked for and as it ends', () => {
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }, 30_000);
+
+test('a job is short by what it tells, put right by how its session\'s last ones turned out', () => {
+  const me = (purpose, more = {}) => ({ who: 'sea', kind: 'tests', purpose, ...more });
+  const past = (times) => [1, 2, 3].map(() => ({ who: 'sea', kind: 'tests', code: 0, purpose: 'x, one minute', started: 0, ended: times * 60_000 }));
+  expect(brief([], me('The tests, 40 seconds'))).toBe(true);
+  expect(brief([], me('The tests, a minute'))).toBe(true);
+  expect([brief([], me('The tests, two minutes')), brief([], me('The tests')), brief([], me('x, 20 seconds', { timing: true }))]).toEqual([undefined, undefined, undefined]);
+  expect(brief(past(4), me('The tests, a minute'))).toBe(undefined);
+  expect(brief(past(0.3), me('The tests, two minutes'))).toBe(undefined);
+});
