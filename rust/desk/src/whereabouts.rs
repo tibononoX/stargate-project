@@ -192,9 +192,9 @@ fn dev_lines(f: &Flown, w: &mut Watch, (here, gate): ([f64; 2], [f64; 2])) -> Ve
             let b = &p.flying.ship;
             out.push(Head("THE JUMPER"));
             out.push(Row("Power", if f.power.on { "on" } else { "off" }.into()));
-            out.push(Row("Engine", format!("{}, {}", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" })));
+            out.push(Row("Engine", format!("{}, {}, wound up {:.0} %", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" }, b.drive * 100.0)));
             out.push(Row("Speed", speed(p.speed(r))));
-            out.push(Row("Throttle", format!("{:.0} %", b.drive * 100.0)));
+            out.push(Row("Throttle", format!("{:.0} %", f.controls.throttle() * 100.0)));
             out.extend(f.hud.modes.arriving.told(p, r).map(|t| Row("Goes to", t)));
             out.push(Row("Radar", p.high.map_or("none".into(), |h| m(h.max(0.0)))));
             let g = f.moment.frame.u_groundLight;
