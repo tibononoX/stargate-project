@@ -132,6 +132,15 @@ const GROWS: usize = 12;
 /// A world, and those beside it, waited for so long each at the most.
 const LONG: Duration = Duration::from_secs(60);
 
+/// A frame as play has it, `s` seconds on: its beat, then its scene drawn (`Flown::frame` alone draws nothing). False: something of it is not there yet.
+fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, s: f64) -> Result<bool, String> {
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    let there = f.beat(card, pool, scene, &mut encoder, s)? && scene.draw(&card.queue, &mut encoder, None, None);
+    card.queue.submit([encoder.finish()]);
+    f.sent(scene);
+    card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+    Ok(there)
+}
 /// As if nothing had been seen yet: this world opened in place, the one it is over too, and all of it in (its woods, its pieces of land and their shadow kept
 /// from the view before moved a picture by some steps of 255, 2026-12-24); its gate as a start told `dialled` has it; no frame before.
 fn anew(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (world, dialled, now): (Which, Option<f64>, f64)) -> Result<(), String> {
@@ -236,7 +245,9 @@ fn held(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) -> Result<()
     let edges = std::mem::take(scene.smoothing()).edges;
     scene.smoothing().edges = edges;
     for _ in 0..LAST {
-        f.frame(card, pool, scene, BEAT)?;
+        if !drawn(card, pool, f, scene, BEAT)? {
+            return Err("something it is drawn with is not there yet".into());
+        }
     }
     Ok(())
 }
@@ -252,7 +263,7 @@ fn ridden(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, s: f64) ->
         f.frame(card, pool, scene, BEAT)?;
         if f.trip.going() {
             for _ in 0..(s / BEAT).round() as usize {
-                f.frame(card, pool, scene, BEAT)?;
+                drawn(card, pool, f, scene, BEAT)?;
             }
             return Ok(());
         }
@@ -348,7 +359,7 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
             // (Alone, as its last frame was drawn, the jumper and the worlds beside each in its own picture as in play; then one frame more, no time gone by.)
             write(".rgba", &if alone { bench::seen(card, scene) } else { bench::picture(card, scene) }?)?;
             if asks.alike {
-                f.frame(card, pool, scene, 0.0)?;
+                drawn(card, pool, f, scene, 0.0)?;
                 write(".next.rgba", &bench::seen(card, scene)?)?;
             }
         }

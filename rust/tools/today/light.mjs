@@ -32,9 +32,10 @@ export function upright(raw, [w, h]) {
   for (let y = 0; y < h; y++) for (let x = 0, to = 3 * w * y, from = 4 * w * (h - 1 - y); x < w; x++, to += 3, from += 4) [rgb[to], rgb[to + 1], rgb[to + 2]] = [raw[from], raw[from + 1], raw[from + 2]];
   return rgb;
 }
-/** A picture off the card, of the size all are taken at. */
+/** A picture off the card, of the size all are taken at, with something in it (four sets were once told equal, all black: nothing had been drawn). */
 export function sized(raw, name, [w, h] = SIZE) {
   if (raw.length !== 4 * w * h) throw new Error(`${name}: ${raw.length} bytes, not a picture of ${w} x ${h}`);
+  if (raw.every((v, k) => k % 4 === 3 || v === raw[k % 4])) throw new Error(`${name}: one colour all over: nothing was drawn`);
   return raw;
 }
 /** The plan's table: a view, all its passes, the slowest five, how still. */

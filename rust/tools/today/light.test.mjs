@@ -15,7 +15,8 @@ test('the new light has its sixteen views, each named once, and one is taken aga
 
 test('a picture off the card is turned upright, its fourth number left out', () => {
   assert.deepEqual([...upright(Buffer.from([1, 2, 3, 0, 4, 5, 6, 0]), [1, 2])], [4, 5, 6, 1, 2, 3]);
-  assert.equal(sized(Buffer.alloc(8), 'gate', [1, 2]).length, 8);
+  assert.equal(sized(Buffer.from([1, 2, 3, 0, 1, 2, 4, 0]), 'gate', [1, 2]).length, 8);
+  assert.throws(() => sized(Buffer.from([1, 2, 3, 0, 1, 2, 3, 9]), 'gate', [1, 2]), /gate: one colour all over/);
   assert.throws(() => sized(Buffer.alloc(8), 'gate', [2, 2]), /gate: 8 bytes, not a picture of 2 x 2/);
 });
 
