@@ -82,8 +82,14 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     if (told && px < 9.0) {
       dust = mix(iceDust_(p, k & 15, px), iceDust_(p, (k + 1) & 15, px), near);
     }
-    // (Bluer and whiter in streaks the way it flows, not in spots.)
-    let streaked: f32 = 1.1 * (dust - 0.5) + 0.25 * mid + 0.35 * small + 0.35 * fine;
+    // (Bluer and whiter in streaks the way it flows, not in spots: on a tongue by how far across it one is, which holds along its whole course.)
+    var flows: f32 = 1.1 * (dust - 0.5);
+    if (acrossIce_ < 1.5) {
+      let x: f32 = acrossIce_ + 0.03 * mid + 0.012 * small;
+      let slow: f32 = 1.2 * wide;
+      flows = 1.5 * mix(0.6 * same(vec2f(9.0 * x, slow), 4743) + 0.4 * same(vec2f(26.0 * x, 1.7 * slow), 4744) - 0.5, 0.0, lost(px, 9.0));
+    }
+    let streaked: f32 = flows + 0.12 * mid + 0.22 * small + 0.3 * fine;
     var ice: vec3f = mix(vec3f(0.42, 0.61, 0.70), vec3f(0.85, 0.90, 0.92), smoothstep(-0.36, 0.26, streaked));
     // (Its dust is its land's own stone, ground small; the more the lower.)
     let ground: vec3f = mix(vec3f(0.42, 0.43, 0.43), stone * 0.8, 0.6);
