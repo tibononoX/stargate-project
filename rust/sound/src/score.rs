@@ -136,6 +136,7 @@ pub struct Hearing {
     through: Option<(Through, blown::Nature)>,
     crowns: f32,
     banks: near::Waters,
+    stands: near::Stands,
     pub ear: Ear,
     pub ears: Ears,
     clips: Arc<Clips>,
@@ -178,6 +179,7 @@ impl Hearing {
             through: None,
             crowns: 0.0,
             banks: near::Waters::default(),
+            stands: near::Stands::default(),
             ear: Ear::new(range),
             ears,
             clips,
@@ -356,6 +358,7 @@ impl Hearing {
                 for b in self.banks.places.iter_mut().flatten() {
                     b.to = new.local(old.planet(b.to));
                 }
+                self.stands = near::Stands::default();
             }
             self.frame = Some(new);
         }
@@ -375,6 +378,7 @@ impl Hearing {
             self.living.round(&ring, self.here, &mut self.stream);
             self.ring = Some(ring);
             self.along_banks(around, spot);
+            self.look_round(around);
         }
         self.follow_banks(dt);
         self.ended();
@@ -424,7 +428,7 @@ impl Hearing {
         }
         let spl = s.row.spl + s.db;
         s.way = match s.at {
-            Some(at) => way(at - self.here, spl, s.row.width, &self.air, around),
+            Some(at) => self.veiled(at - self.here, way(at - self.here, spl, s.row.width, &self.air, around)),
             None => Way { spl: if self.air.carries() { spl - 6.0 } else { UNHEARD }, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 },
         };
         s.heard = s.way.spl.max(if s.row.ways.body > 0.0 { spl - 12.0 } else { UNHEARD });

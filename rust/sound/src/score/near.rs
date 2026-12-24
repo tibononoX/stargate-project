@@ -9,8 +9,9 @@ use crate::beds::{self, Ring, Spread, Water};
 use crate::blown::{self, Blown};
 use crate::dsp::smooth;
 use crate::flowing::{Flowing, Nature, Voice};
+use crate::hides::{self, Thing, Veil};
 use crate::made::{Drive, Gen, Leaves, River, Sea, Surf};
-use crate::place::Around;
+use crate::place::{Around, Way};
 use crate::proposed::Set;
 use crate::wind::Spot;
 
@@ -36,7 +37,41 @@ const HIGH: (f32, f32) = (30.0, 80.0);
 const LEAPS: f32 = 30.0;
 const FOLLOWS: f32 = 0.5;
 
+/// The plain things that stand near, where they were when last asked (in the frame).
+pub(super) type Stands = [Option<Thing>; 12];
+
 impl Hearing {
+    /// What stands near, asked anew with the ring: the nearest dozen. None but as proposed.
+    pub(super) fn look_round(&mut self, around: &dyn Around) {
+        self.stands = Stands::default();
+        if self.proposed.hides.is_none() {
+            return;
+        }
+        let (all, here) = (&mut self.stands, self.here);
+        around.things(&mut |t| {
+            let far = |t: &Thing| t.middle().distance_squared(here);
+            let t = t.moved(here);
+            let last = all.iter_mut().max_by(|a, b| a.as_ref().map_or(f32::INFINITY, far).total_cmp(&b.as_ref().map_or(f32::INFINITY, far)));
+            if let Some(last) = last.filter(|l| l.as_ref().is_none_or(|l| far(l) > far(&t))) {
+                *last = Some(t);
+            }
+        });
+    }
+    /// A way with what is proposed to hide it: the woods between, the things near. As it was, in the game.
+    pub(super) fn veiled(&self, at: Vec3, mut w: Way) -> Way {
+        let Some(set) = self.proposed.hides else { return w };
+        let of = |v: Veil| set.among(v, |x| x == v).1;
+        if let Some(r) = &self.ring {
+            hides::through(&mut w, hides::woods(r, at), &of(Veil::Woods));
+        }
+        let here = self.here;
+        let (mut near, mut n) = ([Thing::Ball(Vec3::ZERO, 0.0); 12], 0);
+        for t in self.stands.iter().flatten() {
+            (near[n], n) = (t.moved(-here), n + 1);
+        }
+        hides::past(&mut w, at, &near[..n], &of(Veil::Things), &self.air);
+        w
+    }
     /// What the wind blows through: today's one hiss; or, asked by a tool, its cover's own voice as proposed (one for all the land near, not yet each side's).
     pub(super) fn leaves(&mut self, r: &Ring, base: f32, season: Option<Season>) {
         let set = self.proposed.wind;

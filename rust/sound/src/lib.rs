@@ -14,6 +14,7 @@ pub mod events;
 pub mod flowing;
 pub mod foley;
 pub mod frame;
+pub mod hides;
 pub mod layers;
 pub mod life;
 pub mod living;

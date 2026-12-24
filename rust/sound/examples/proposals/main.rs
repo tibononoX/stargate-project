@@ -1,7 +1,8 @@
 //! What is proposed for the sound (`sound/src/proposed.rs`), beside today's, to listen to: the same small place, hour and walk heard twice, first as the game plays
-//! it, then as proposed, the second brought to the first's loudness so that neither wins by being louder; a file each, and how far apart the two were. No window,
-//! no world, no device.
-//! `cargo run --profile live -p sound --example proposals -- <folder> [water]`: a family, or all of them.
+//! it, then as proposed, its own family alone; the second brought to the first's loudness so that neither wins by being louder, but for what hides, which is heard by
+//! how much it takes; a file each, and how far apart the two were. No window, no world, no device.
+//! `cargo run --profile live -p sound --example proposals -- <folder> [water|hides]`: a family, or all of them.
+mod hides;
 mod water;
 
 use std::path::Path;
@@ -19,7 +20,7 @@ use sound::life::Moment;
 use sound::loudness::Range;
 use sound::meter::Meter;
 use sound::place::{Around, EARTH, Nothing};
-use sound::proposed::Proposed;
+use sound::proposed::{Proposed, Set};
 use sound::render::{Between, write_wav};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot, rough_of};
@@ -60,7 +61,12 @@ impl Scene {
             world: World { biome: Biome::Plains, variant: None, lives: Life::None, habitability: 0.0, seed: 11 },
             moment: Moment { sun: 40.0, rising: Some(true), season: None, celsius: 15.0, wind: 3.0 },
             breeze: BREEZE,
-            proposed: Proposed::ALL,
+            // (Its own family alone: what is heard to change is that.)
+            proposed: match family {
+                "water" => Proposed { water: Some(Set::OWN), ..Proposed::default() },
+                "hides" => Proposed { hides: Some(Set::OWN), ..Proposed::default() },
+                _ => Proposed::ALL,
+            },
             also: |_, _| {},
         }
     }
@@ -97,7 +103,7 @@ fn main() -> std::io::Result<()> {
     let folder = std::env::args().nth(1).unwrap_or_else(|| ".".into());
     let family = std::env::args().nth(2);
     std::fs::create_dir_all(&folder)?;
-    for s in water::scenes().into_iter().filter(|s| family.as_ref().is_none_or(|f| f == s.family)) {
+    for s in water::scenes().into_iter().chain(hides::scenes()).filter(|s| family.as_ref().is_none_or(|f| f == s.family)) {
         let loud = |x: &[f32]| {
             let mut m = Meter::new(EARS, RATE);
             m.hear(x);
@@ -105,8 +111,8 @@ fn main() -> std::io::Result<()> {
         };
         let (today, mut new) = (s.heard(Proposed::default()), s.heard(s.proposed));
         let (a, b) = (loud(&today), loud(&new));
-        // (Where one of the two is all but silent, that is the difference: left as it is.)
-        let apart = if a > -60.0 && b > -60.0 { a - b } else { 0.0 };
+        // (Where one of the two is all but silent, that is the difference: left as it is; and what a thing hides is.)
+        let apart = if a > -60.0 && b > -60.0 && s.family != "hides" { a - b } else { 0.0 };
         new.iter_mut().for_each(|x| *x *= gain(apart));
         let peak = today.iter().chain(&new).fold(0.0f32, |p, x| p.max(x.abs()));
         println!("{} {}: today's {a:.1} LUFS, proposed {b:.1}; highest {:.1} dBFS", s.family, s.name, 20.0 * peak.max(1e-6).log10());

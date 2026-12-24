@@ -6,6 +6,7 @@ use rules::environment::Biome;
 use sound::beds::{BARE, Land, Of, Patch, Ring, Water};
 use sound::covers::COVERS;
 use sound::foley::Ground;
+use sound::hides::Thing;
 use sound::life::Moment;
 use sound::place::{Air, Around, Met, NO_AIR, Stuff};
 use sound::score::{Listener, World};
@@ -91,13 +92,15 @@ pub struct Round<'a> {
     pub sea: Option<f64>,
     /// How far the ground under the ear stands over its map's coarse height there, m: the hills between two of the map's cells.
     lift: f64,
+    /// The world whose things stand round the ear: none where a tool made the land alone.
+    stands: Option<&'a Flown>,
 }
 /// m from the ear at which the map's own heights are as good as what is known of the ground under it.
 const KNOWN: f64 = 400.0;
 impl<'a> Round<'a> {
     /// Round an ear on its chart (east, up over the gate's ground, south).
     pub fn new(under: &'a Under, lay: &'a Lay, ear: [f64; 3]) -> Round<'a> {
-        let mut land = Round { under, lay, chart: under.chart, r: under.radius(), ear, sea: under.sea(), lift: 0.0 };
+        let mut land = Round { under, lay, chart: under.chart, r: under.radius(), ear, sea: under.sea(), lift: 0.0, stands: None };
         // (Over its sea the ground read is its top: none of it is a hill; nor is one known where its map is not at hand.)
         land.lift = if lay.at(0.0, 0.0).is_none() || land.sea.is_some_and(|s| under.high <= s) { 0.0 } else { under.high - land.coarse(0.0, 0.0) };
         land
@@ -132,6 +135,11 @@ impl Around for Round<'_> {
         let high = self.high(f64::from(east), f64::from(north));
         Some((self.sea.map_or(high, |s| high.max(s)) - self.ear[1]) as f32)
     }
+    fn things(&self, each: &mut dyn FnMut(Thing)) {
+        if let Some(f) = self.stands {
+            crate::between::things(f, self.ear, each);
+        }
+    }
 }
 
 /// All a world flown over tells its sound: where the ear is and looks, in what air, over what land; its world; its sun.
@@ -161,7 +169,7 @@ impl There<'_> {
         let ear = [ex, f.at.y, ez];
         let look = f.at.in_sky();
         let celsius = f.lay.warmth().unwrap_or(place.gate.place.warmth as f32);
-        let land = Round::new(under, &f.lay, ear);
+        let land = Round { stands: Some(f), ..Round::new(under, &f.lay, ear) };
         let ground = land.high(0.0, 0.0);
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, land.sea.is_some_and(|w| ear[1] < w));
         There {

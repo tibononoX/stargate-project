@@ -1,5 +1,5 @@
 //! Sounds proposed beside today's, for the owner to judge in the Audio Tuner: **none of it is in the game**, whose `Hearing::proposed` is always the default, today's
-//! sounds (docs/rust-plan/21-the-sound/06-the-steps.md). A family at a time: what the wind blows through (`blown`), water (`flowing`, along its `banks`). A
+//! sounds (docs/rust-plan/21-the-sound/06-the-steps.md). A family at a time: what the wind blows through (`blown`), water (`flowing`, along its `banks`), what hides a sound (`hides`). A
 //! proposition is a few lines of text, so that one is made or changed with nothing built again: its family and its voice, then only the numbers that part from the
 //! code's own. What reads the files, and shows them, is the tuner's.
 //!
@@ -12,27 +12,31 @@
 //! Under `own`, in place of a voice, the family is as the code has it: each cover its own wind, each beach its own wash.
 use crate::blown::{self, Through};
 use crate::flowing::{self, Voice};
+use crate::hides::{self, Veil};
 
 /// What is proposed now, a family each; none: as the game has it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Proposed {
     pub wind: Option<Set<Through>>,
     pub water: Option<Set<Voice>>,
+    pub hides: Option<Set<Veil>>,
 }
 /// One family's proposition.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Proposition {
     Wind(Set<Through>),
     Water(Set<Voice>),
+    Hides(Set<Veil>),
 }
 impl Proposed {
     /// All of what the code proposes.
-    pub const ALL: Proposed = Proposed { wind: Some(Set::OWN), water: Some(Set::OWN) };
+    pub const ALL: Proposed = Proposed { wind: Some(Set::OWN), water: Some(Set::OWN), hides: Some(Set::OWN) };
     /// The same with one family's in it.
     pub fn with(self, p: Proposition) -> Proposed {
         match p {
             Proposition::Wind(s) => Proposed { wind: Some(s), ..self },
             Proposition::Water(s) => Proposed { water: Some(s), ..self },
+            Proposition::Hides(s) => Proposed { hides: Some(s), ..self },
         }
     }
 }
@@ -70,7 +74,8 @@ pub fn read(text: &str) -> Result<Proposition, String> {
     match first[0].as_str() {
         "wind" => set(*n, &voice, rest).map(Proposition::Wind),
         "water" => set(*n, &voice, rest).map(Proposition::Water),
-        other => Err(format!("line {n}: no family \"{other}\": wind or water")),
+        "hides" => set(*n, &voice, rest).map(Proposition::Hides),
+        other => Err(format!("line {n}: no family \"{other}\": wind, water or hides")),
     }
 }
 fn set<V: Voiced>(n: usize, voice: &str, lines: &[(usize, Vec<String>)]) -> Result<Set<V>, String> {
@@ -108,6 +113,7 @@ pub fn written(p: &Proposition) -> String {
     match p {
         Proposition::Wind(s) => text("wind", s),
         Proposition::Water(s) => text("water", s),
+        Proposition::Hides(s) => text("hides", s),
     }
 }
 fn text<V: Voiced>(family: &str, s: &Set<V>) -> String {
@@ -188,5 +194,24 @@ impl Voiced for Voice {
         each("rush", one(&mut n.rush));
         each("stones", one(&mut n.stones));
         each("level", one(&mut n.k));
+    }
+}
+impl Voiced for Veil {
+    type Nature = hides::Nature;
+    const ALL: &'static [Veil] = &hides::ALL;
+    fn name(self) -> &'static str {
+        match self {
+            Veil::Woods => "woods",
+            Veil::Things => "things",
+        }
+    }
+    fn nature(self) -> hides::Nature {
+        hides::nature(self)
+    }
+    fn numbers(n: &mut hides::Nature, each: &mut dyn FnMut(&'static str, &mut [f32])) {
+        let one = core::slice::from_mut::<f32>;
+        each("loss", one(&mut n.loss));
+        each("highs", one(&mut n.highs));
+        each("most", one(&mut n.most));
     }
 }

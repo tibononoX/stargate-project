@@ -1,6 +1,6 @@
 # 21, part 6: the steps
 
-Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game; S3's voices and S4's water are proposed, for the same ear.** Each step is a whole, heard by itself; the hours
+Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game; S3's voices, S4's water and S9's what hides are proposed, for the same ear.** Each step is a whole, heard by itself; the hours
 and the costs of the steps after S1 are guesses, by what [S1 measured](#what-s1-measured). Where the plan comes among the game's other work is the owner's.
 
 ## The order: the tuner first, and nothing new in the game before it is heard
@@ -40,7 +40,7 @@ The tuner's two phases are AS1 and AS2, 14 to 21 hours, on [its page](../../asce
 | S6 | **The night's voices**: crickets and their like as single callers by the warmth, frogs at the water's edge, the night's birds | A warm night by a pond: where each caller is can be pointed at | Chosen in the tuner; a test: no cricket under 5 °C, no frog on dry ground | 5 to 9 points on a warm wet night | 4 to 6 |
 | S7 | **Steps by the ground**: each kind by small real pieces put together by rule, three kinds first (grass, gravel, rock); then the rest, then wet and frozen as the ground's plan gives its states | One's own walk, today's beside the new, on each ground | Chosen kind by kind; never the same step twice running | None | 7 to 10 |
 | S8 | **Voices in their places**: perches kept, a singer to its stretch of land, neighbours answering, the hush as one comes near and after a loud sound | A bird that is in that tree, falls silent as one walks under it, and is answered from across the clearing | A test: a perch is always a tree that stands there; the kawoosh silences the wood, which comes back within minutes | A draw a voice | 6 to 9 |
-| S9 | **What hides**: woods that dull, the gate, the DHD, the jumper and boulders as plain shapes, the fine land near | Behind the gate the far side is dulled; a voice deep in a wood is soft | A test each; heard in the game round the gate | Under 0.1 % of a core | 3 to 5 |
+| S9, **proposed** 2026-12-24 ([what is proposed](#what-s9-proposes)) | **What hides**: woods that dull, the gate, the DHD, the jumper and boulders as plain shapes, the fine land near | Behind the gate the far side is dulled; a voice deep in a wood is soft | A test each; heard in the game round the gate | Under 0.1 % of a core | 3 to 5 |
 | S10 | **Rare events and silence**: by cover (ice, stone, sand, a branch, a rockfall, a far call), minutes apart; one's own small sounds in a still place | In a dead still desert, after a minute, one stone ticks | The owner's ear on three covers; a test: never two within the least gap, none on a beat | One voice | 4 to 6 |
 | S11 | **The mix**: the level set to what the owner chooses, a true limiter in place of the soft guard, what must be heard kept above the rest | A half hour of play at one setting of the volume, the kawoosh loud but never painful, the DHD's voice never lost | The half hour measures at the chosen figure, give or take 2; no peak over -1 dB | Under 0.1 % of a core | 3 to 5 |
 
@@ -138,6 +138,21 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
 - **How sure**: a bubble's pitch and how it dies are measured science (Minnaert; van den Doel 2005); how many, how grouped, how loud against the rush, and the
   whole of the shingle and the rocks, are reasoned from the web game's recipes, the least sure.
 - **Not there**: rapids and falls, the land does not tell how steep a river runs; a rock in a brook as a thing of its own; ice that creaks (S10).
+
+## What S9 proposes
+
+2026-12-24, on the branch of Game - Sound: **a proposition only; in the game only the hills hide.** How it works: [sounds proposed](../../../rust/docs/systems/sounds-proposed.md).
+
+- **The woods between take a sound's highs**, by how many metres of them lie on its way: a bird 100 m off with 68 m of wood
+  between is 3.4 dB softer and keeps its highs up to 2.9 kHz, where the air alone leaves it 5.
+- **The gate, its DHD, the jumper and boulders** are plain shapes a sound bends round: over them, past both sides, through the gate's ring while nothing fills
+  it. A brook straight behind an open gate loses 15 dB, and what is over 2 kHz; behind a gate at rest, nothing; walking past, a jumper takes 12 dB at the
+  most, a boulder of 1.8 m 10. Small things hide only the highs.
+- **To judge**: five places in `sound/examples/proposals`: a walk behind a gate open and at rest, behind a jumper, behind a boulder; a bird deep in a wood.
+- **How sure**: the bending is measured science (Maekawa), used as three ways added up, which is an estimate; what a wood takes is a published figure for thick
+  leaves (ISO 9613-2), made harder in the highs by reasoning.
+- **Not done**: trees' trunks one by one (the wood stands for them); the fine land within 100 m, which the plan lets drop: the hills are still the map's coarse
+  ones, lifted under the ear; the wide sounds (leaves, the sea) are not hidden; not tried in a world yet.
 
 ## The line with the weather's sound
 

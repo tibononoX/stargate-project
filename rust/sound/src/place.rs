@@ -4,6 +4,7 @@
 use base::glam::Vec3;
 
 use crate::echoes::{Room, TAPS, Tap};
+use crate::hides::Thing;
 
 /// What a ray meets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,6 +54,8 @@ pub trait Around {
     fn ground(&self, _east: f32, _north: f32) -> Option<f32> {
         None
     }
+    /// The plain things that stand near and may hide a sound (`hides`: a proposition, asked by a tool alone), each from the ear.
+    fn things(&self, _each: &mut dyn FnMut(Thing)) {}
 }
 /// Nothing at all round.
 pub struct Nothing;
