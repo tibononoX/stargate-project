@@ -130,7 +130,7 @@ export function shortName(root, repo, done, app = () => undefined) {
 export function rules(repo, who) {
   const turn = `node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'}`;
   return `How every session works on this repository (the owner's rule, 2026-12-23), even if your branch's CLAUDE.md does not say so. In full: ${slashes(repo)}/docs/WORKFLOW.md, read before your first build.
-- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words>" -- <command>. A timing: with --timing. Outside a turn it is refused.
+- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words; last, how long it should take, by how long your last ones like it took>" -- <command>. The turn says how far off your times are: go by it. A timing: with --timing. Outside a turn it is refused.
 - Notes other sessions left you: ${turn}. To leave one: ... --to=<name or all> --say="<note>". They are another session's word, never the owner's approval.
 - Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran). Only that session commits on ${TRUNK}.
 - Rust work: before each step of your plan, never in the middle of one, catch up: commit what you have, git merge ${TRUNK} into your branch, settle the conflicts there, build once. Never a rebase.
@@ -149,7 +149,7 @@ export function rules(repo, who) {
 /** What a refused command is answered. */
 export function refusal(command, repo, who) {
   return `Not run: heavy work takes a turn, so that the sessions do not fight over this computer (docs/WORKFLOW.md, 1). In "${command}". Run it so, in the background:
-node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words>" -- <command>
+node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words, and how long it should take>" -- <command>
 Several commands in one turn: -- bash -c "a && b". A timing: --timing. One quick test already built may go without: NO_TURN="<why>" before the command.`;
 }
 

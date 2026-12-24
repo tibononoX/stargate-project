@@ -19,15 +19,19 @@ use overview::read::sessions::{Session, slug};
 use overview::read::told::{Phase, Plan, Told, Wait};
 use overview::read::turns::{Done, Load, Note, Past, Ticket, Turns};
 use overview::view::runs::Span;
-use overview::view::{Doing, Job, Kind, Names, Read, Stand, Stem, View, view};
+use overview::view::{Doing, Job, Kind, Names, Read, Row, Stand, Stem, View, view};
 use serde_json::json;
 
 #[path = "shown/figures.rs"]
 mod figures;
 #[path = "shown/gate.rs"]
 mod gate;
+#[path = "shown/issues.rs"]
+mod issues;
 #[path = "shown/modes.rs"]
 mod modes;
+#[path = "shown/sessions.rs"]
+mod sessions;
 
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
@@ -173,7 +177,7 @@ fn a_session_is_at_work_in_line_or_quiet_by_what_it_does() {
     let all = All::made();
     let v = all.view(NOW);
     assert_eq!(v.cards.iter().map(|c| (c.title.as_str(), c.doing, c.done, c.of)).collect::<Vec<_>>(), [("Sea waves", Doing::Turn, 1, 3)]);
-    assert_eq!(v.quiet.len(), 4);
+    assert_eq!(v.sessions.len(), 5);
     assert_eq!((v.slots[0].who.as_str(), v.slots[0].doing.as_str(), v.slots[0].since, v.free), ("Sea waves", "Tests of the land", all.turns.running[0].started.unwrap_or(0), 1));
     assert_eq!((v.open[0].text.as_str(), v.tree.knots[0].row.text.as_str(), v.tree.knots[0].row.who.as_str()), ("Plants", "The waves break (on the shore)", "Sea waves"));
 }
@@ -203,7 +207,7 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     assert_eq!(v.next[0].starts, None, "how long the one that runs takes is not known");
     let ran = Ticket { started: Some(NOW - 5 * MINUTE), ..all.turns.running[0].clone() };
     all.turns.done = vec![Done { ticket: ran, ended: NOW - MINUTE, good: true, load: None }];
-    assert_eq!(all.view(NOW).next[0].starts, Some(NOW - NOW.rem_euclid(MINUTE) + 2 * 4 * MINUTE / 3), "as that one should end: over half of its four minutes gone, two thirds of them left");
+    assert_eq!(all.view(NOW).next[0].starts, Some(NOW + MINUTE), "as that one should end: three of its four minutes gone");
     all.turns.done.clear();
     all.turns.gather = Some(NOW + 14 * MINUTE);
     assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
@@ -211,8 +215,9 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     assert_eq!(said(&all), "The timing waits for an open copy to be closed: Sea waves. Others go on.");
     all.turns.next[0].copies.clear();
     all.turns.running[0].timing = true;
+    assert_eq!(said(&all), "", "one runs already: nothing starts as a turn frees");
     all.turns.gather = None;
-    assert_eq!(said(&all), "", "one runs already");
+    assert_eq!(said(&all), "");
 }
 
 /// What the computer did while a turn ran is under the mouse; the time there was room for one more is with the day's.
@@ -586,40 +591,6 @@ fn a_list_fades_where_it_goes_on() {
             assert_eq!(tone(170), 255, "nothing past its end");
         }
     }
-}
-
-/// Whatever the sessions do, a card read stays where it is; opened again, the page has those at work first.
-#[test]
-fn a_session_s_card_stays_where_it_is_while_its_page_is_shown() {
-    let ctx = egui::Context::default();
-    ui::look::set(&ctx);
-    let mut shown = Shown { page: Page::Sessions, ..Shown::default() };
-    let look = |all: &All, shown: &mut Shown| {
-        let v = all.view(NOW);
-        let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), ..RawInput::default() };
-        let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
-        shown.laid.cards.iter().map(|k| (k.card.title.clone(), k.side, k.high, k.card.tag.clone())).collect::<Vec<_>>()
-    };
-    let mut all = All::made();
-    for (k, id) in ["f", "g", "h"].into_iter().enumerate() {
-        all.sessions.push(session(id, &format!("More {k}"), NOW - 1000, record(steps(&[At::Now, At::Ahead, At::Ahead]), None, false)));
-    }
-    let first = look(&all, &mut shown);
-    assert_eq!(first.iter().map(|c| (c.0.as_str(), c.1)).collect::<Vec<_>>(), [("Sea waves", 0), ("More 0", 1), ("More 1", 2), ("More 2", 0)]);
-    // One has the turn the first had, another has no step left and stopped, one is new.
-    all.turns.running[0].who = "more-2".into();
-    all.sessions[5].record = record(steps(&[At::Done, At::Done, At::Done]), None, true);
-    all.sessions[0].record = record(steps(&[At::Done, At::Done, At::Now]), None, false);
-    all.sessions.insert(0, session("i", "New", NOW, record(steps(&[At::Now]), None, false)));
-    let then = look(&all, &mut shown);
-    let place = |c: &(String, usize, f32, String)| (c.0.clone(), c.1, c.2);
-    assert_eq!(then[..4].iter().map(place).collect::<Vec<_>>(), first.iter().map(place).collect::<Vec<_>>(), "its rank, its column, its height");
-    assert_eq!((then[1].3.as_str(), then[3].3.as_str(), then[4].0.as_str(), then.len()), ("Stopped just now", "Has a turn", "New", 5));
-    shown.page = Page::Turns;
-    assert_eq!(look(&all, &mut shown), []);
-    shown.page = Page::Sessions;
-    let again = look(&all, &mut shown);
-    assert_eq!((again[0].0.as_str(), again.len()), ("More 2", 4), "laid out anew");
 }
 
 /// A click at a place of the window, in pixels; `time` goes on by more than a double click's.

@@ -1,5 +1,5 @@
 //! How long a turn should take: by what its session told, by those before it; and what is left of one that runs.
-use overview::read::guess::{over, said, usual};
+use overview::read::guess::{over, said, usual, whole as in_all};
 use overview::read::turns::{Done, Ticket};
 use overview::read::{lines, text, whole, yes};
 
@@ -46,7 +46,10 @@ fn how_long_a_turn_should_take_is_what_it_tells_put_right_by_how_the_last_ones_t
     assert_eq!(usual(&half, &t), Some(2 * MIN));
     let others: Vec<Done> = (0..9).map(|k| done("land", &format!("Hill {k}: one minute"), MIN)).collect();
     let both = [&others[..], &half[..2]].concat();
-    assert_eq!(usual(&both, &t).map(|ms| (ms as f64 / MIN as f64 * 100.0).round()), Some(283.0), "two of its own at a half, others as told: between the two");
+    assert_eq!(usual(&both, &t).map(|ms| (ms as f64 / MIN as f64 * 100.0).round()), Some(291.0), "two of its own at a half, others as told: between the two");
+    // What it did last counts for more than what it did before.
+    let late = |ends: [i64; 2]| usual(&ends.map(|m| done("sea", "Waves: two minutes", m * MIN)), &t).unwrap_or(0);
+    assert!(late([2, 6]) > late([6, 2]) + MIN / 2, "{} {}", late([2, 6]), late([6, 2]));
     assert_eq!(usual(&both, &of("land", "Dunes: four minutes")), Some(4 * MIN));
     // One that failed says nothing, nor one of another sort: a timing, a copy held open.
     let failed: Vec<Done> = half.iter().cloned().map(|d| Done { good: false, ..d }).collect();
@@ -69,8 +72,10 @@ fn a_turn_that_tells_no_time_goes_by_those_before_it_or_is_not_told() {
 #[test]
 fn a_turn_past_its_time_is_not_about_to_end() {
     let t = of("sea", "Waves: three minutes");
-    let left = |now: i64| over(&[], &t, now * MIN).map(|at| at / MIN - now);
-    assert_eq!([0, 1, 3, 5].map(left), [Some(3), Some(2), Some(2), Some(2)]);
+    let left = |now: i64| over(&[], &t, now * MIN).map(|at| at / 1000 - now * 60);
+    assert_eq!([0, 1, 3, 5].map(left), [Some(180), Some(120), Some(81), Some(135)]);
+    // In all, as its card has it: more each time it is passed, and never reached by one that runs.
+    assert_eq!([0, 179, 180, 260, 262, 500].map(|ran| in_all(3 * MIN, ran * 1000) / 1000), [180, 180, 261, 261, 378, 548]);
 }
 
 /// How far off the guesses are, each of the turns kept so far guessed by those before it alone; run by hand, it checks nothing:
