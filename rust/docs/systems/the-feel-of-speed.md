@@ -14,10 +14,10 @@ read by the flight); its figures and the edge itself ([the HUD](the-jumpers-hud.
 - `draw/src/sped.rs`
 - `draw/shaders/sped.wgsl`, `draw/shaders/pass/sped_corners.wgsl`, `draw/shaders/pass/sped.wgsl`
 
-**Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode`, `Feeling` (`step`, one beat), `WIDEST`, `SEAT`, `seat_push`, `trembles`, `own_ways`, `seated_body`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
+**Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode`, `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `SEAT`, `seat_push`, `trembles`, `own_ways`, `seated_body`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
 `Flown::sped_laid`. `draw::sped`: `Block`, `Mark`, `MOST`, `BLOCK`, `MARKS`; `Scene::sped_put`, `sped_has`, `sped_told`.
 
-Door sum: `00000000`
+Door sum: `4734200a`
 
 ## In and out
 
@@ -61,8 +61,10 @@ No glow of heat on it and no hot air over its glass: the owner's word (2026-12-2
 
 ## Cost
 
-COST
+On the card, the pass `hud`, the grains of a cruise and the HUD's marks in it: 0.04 ms, as in flight without them (0.04; in space 0.07; `desk/tests/hud.rs`, 2026-12-24, timed alone, 1584 × 861). No memory a frame: the
+grains' list is made once. The three numbers are worked out once a beat of the simulation, a few sums and one logarithm.
 
 ## State
 
-STATE
+Built and flown in an open copy on 2026-12-24 (world 3000, from the ground to 242 c, down from 82 to 9.6 km at 2.5 km/s): the view 92° to 96° wide at 100 % comfort, still at 0 %; the grains faint streaks at 14 to 242 c. **Not
+heard by an ear**: its sounds go by their levels, measured. Near 1 c the grains are held by their test alone. The outside camera has none of it yet (plan 16, phase 1).

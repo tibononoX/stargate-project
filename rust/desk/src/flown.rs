@@ -337,8 +337,8 @@ impl Flown {
     }
     /// The tangent of half its view's width now: the player's, a little more from a seat of the jumper as its speed widens it (`sim::felt`).
     pub fn wide(&self) -> f32 {
-        let more = self.ship.as_ref().filter(|_| self.seated && self.chased.is_none()).map_or(0.0, |p| p.feeling.wide * self.motion);
-        if more > 0.0 { (self.wide.atan() + (0.5 * sim::felt::WIDEST * more).to_radians() as f32).tan() } else { self.wide }
+        let more = self.ship.as_ref().filter(|_| self.seated && self.chased.is_none()).map_or(0.0, |p| p.feeling.half_wider(self.motion));
+        if more > 0.0 { (self.wide.atan() + more as f32).tan() } else { self.wide }
     }
     /// The same as the player set it: what is made for a width, or steered by it, keeps to this one.
     pub fn own_wide(&self) -> f32 {

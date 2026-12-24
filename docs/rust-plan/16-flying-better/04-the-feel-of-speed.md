@@ -1,6 +1,6 @@
 # 16, part 4: the feel of speed, step by step
 
-Part of [16. Flying better](../16-flying-better.md), its phase 2, **the first since 2026-12-24** (the owner: "starting with speed, then camera"). In hand since that day. The ideas: [part 2](02-the-ideas.md#the-feel-of-speed). Every figure is a first guess, tuned in the open game.
+Part of [16. Flying better](../16-flying-better.md), its phase 2, **the first since 2026-12-24** (the owner: "starting with speed, then camera"). **Done**, all five steps, flown four times and mended, that day; its figures are the owner's to judge from the seat. How it is built: [the feel of speed](../../../rust/docs/systems/the-feel-of-speed.md). The ideas: [part 2](02-the-ideas.md#the-feel-of-speed). Every figure is a first guess, tuned in the open game.
 
 ## What there is to build on
 
@@ -15,11 +15,11 @@ Part of [16. Flying better](../16-flying-better.md), its phase 2, **the first si
 
 | | Step | What it does | Ends when | Time |
 |---|---|---|---|---|
-| 1 | **One set of numbers for speed** | A pure rule in `sim`: from its speed, the air and what is asked of it, three numbers from 0 to 1: how fast it feels (by the logarithm of its speed, so that 100 m/s, 1 km/s and a cruise each count), how hard it is pushed, how hard the air presses. All the rest reads these, the outside camera too | its test: the three speeds a clear step apart; all of them nothing at rest | 30 min |
-| 2 | **The view and the seat** | The view widens by up to 5° as one is pushed and eases back as one slows. The seat gives up to 3° and 8 cm. The change of the HUD's letters above | pushed from 100 m/s to full, one feels thrown back; the HUD's figures stay as sharp and where they were | 1 h |
-| 3 | **The air** | A tremble by how hard the air presses: two or three slow waves of different lengths laid together, 0.15° and 4 mm at most, never a random shake; none in space. **No glow, no hot air over the glass** (the owner, 2026-12-24, with a page that says a jumper has no noticeable heat of re-entry: it comes down under control, its dampers and engines sparing it the air's friction). Both were built and flown, and are out | a fast dive into the air is felt begin, peak and end; at 0 % comfort nothing trembles | 1 to 2 h |
-| 4 | **What is heard** | The engine's strain by how hard it is pushed, no longer by its speed; the air's rush by how hard the air presses, so silence comes by itself as one leaves it; a low note as the mode changes | eyes shut, one tells pushing from coasting, and air from space | 1 h |
-| 5 | **Space moves, and the change of mode** | A few hundred faint grains drawn as short streaks in a box round the jumper that comes along with it, as long as its speed makes them, only while cruising. As the mode changes, a light runs along the glass's edge in 0.4 s and the seat gives one soft push | with the figures hidden, a cruise at 1 c and at 50 c are told apart | 1 h |
+| 1 | **One set of numbers for speed**. **Done** | A pure rule in `sim`: from its speed, the air and what is asked of it, three numbers from 0 to 1: how fast it feels (by the logarithm of its speed, so that 100 m/s, 1 km/s and a cruise each count), how hard it is pushed, how hard the air presses. All the rest reads these, the outside camera too | its test: the three speeds a clear step apart; all of them nothing at rest | 30 min |
+| 2 | **The view and the seat**. **Done** | The view widens by up to 5° as one is pushed and eases back as one slows. The seat gives up to 3° and 8 cm. The change of the HUD's letters above | pushed from 100 m/s to full, one feels thrown back; the HUD's figures stay as sharp and where they were | 1 h |
+| 3 | **The air**. **Done** | A tremble by how hard the air presses: two or three slow waves of different lengths laid together, 0.15° and 4 mm at most, never a random shake; none in space. **No glow, no hot air over the glass** (the owner, 2026-12-24, with a page that says a jumper has no noticeable heat of re-entry: it comes down under control, its dampers and engines sparing it the air's friction). Both were built and flown, and are out | a fast dive into the air is felt begin, peak and end; at 0 % comfort nothing trembles | 1 to 2 h |
+| 4 | **What is heard**. **Done**, by its levels, measured; not heard by an ear yet | The engine's strain by how hard it is pushed, no longer by its speed; the air's rush by how hard the air presses, so silence comes by itself as one leaves it; a low note as the mode changes | eyes shut, one tells pushing from coasting, and air from space | 1 h |
+| 5 | **Space moves, and the change of mode**. **Done** | A few hundred faint grains drawn as short streaks in a box round the jumper that comes along with it, as long as its speed makes them, only while cruising. As the mode changes, a light runs along the glass's edge in 0.4 s and the seat gives one soft push | with the figures hidden, a cruise at 1 c and at 50 c are told apart | 1 h |
 
 In all some 4 to 6 h.
 

@@ -93,14 +93,14 @@ rim: its rise before the eye and its notches are gone; it only goes over the two
 
 Asked by the owner on 2026-12-24, while the feel of speed was being flown:
 
-- **"Have the hover mode's ground hologram turn off when above 200meters in hover mode"**: written the same day. It fades out in a third of a second over 200 m, is neither read nor drawn there, and comes back under 195 m.
+- **"Have the hover mode's ground hologram turn off when above 200meters in hover mode"**: **done**, flown the same day. It fades out in a third of a second over 200 m, is neither read nor drawn there, and comes back under 195 m.
   With "What is under it" out up there, that display shows the land ahead, as in flight.
-- **"Yeah you can remove the minimum height limitation too to enter flight mode"**: written the same day. X enters flight at any height, set down too: nearer the land than the 7 m flight keeps, the jumper climbs there by itself.
+- **"Yeah you can remove the minimum height limitation too to enter flight mode"**: **done**, flown the same day. X enters flight at any height, set down too: nearer the land than the 7 m flight keeps, the jumper climbs there by itself.
 - **"when you seat on the jumper's pilot/copilot seat, the HUD turns on with power off (will need some UI change to visually show the player its engines are off)"**, then **"rename "power on/off" to "engine on/off",
-  keep a power on/off state for the jumper tho but it's automatically controlled by the jumper itself (we'll add deeper control by player in ship's submenus later on)"**. To make, next, in five steps:
+  keep a power on/off state for the jumper tho but it's automatically controlled by the jumper itself (we'll add deeper control by player in ship's submenus later on)"**: **done**, steps 1 to 4 flown the same day; the fifth is for later:
   1. The key (U), the hints, the Controls page and the jumper's own display say "Engine", on or off; what an open copy is ordered says it too.
   2. The jumper's power is a state of its own that it holds by itself: up while anyone sits in one of its two front seats or its engine is on, down a few seconds after neither. The HUD, the headlight and the dashboard go by it.
-  3. With the engine off the HUD says so at a glance: its mode's tab reads ENGINE OFF in amber, its rail is thin and dim, no throttle, no hologram of the ground; its speed and its height stay (it may be falling), and so do
+  3. With the engine off the HUD says so at a glance: its mode's tab reads ENGINE OFF in amber, its rail is dim, no throttle, no hologram of the ground; its speed and its height stay (it may be falling), and so do
      where to go and the displays.
   4. As the engine comes on, light runs along the rail from that tab, as at a change of mode, and the rail comes up to its full strength behind it.
   5. Later, not now: the player's own say over the power, in the menus of the jumper's display.

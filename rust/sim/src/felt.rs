@@ -96,6 +96,10 @@ pub const WIDEST: f64 = 5.0;
 const WIDENS: [f64; 2] = [0.55, 0.45];
 const WIDER: [f64; 2] = [0.5, 1.1];
 impl Feeling {
+    /// How much wider each half of the view is by it, radians, at so much of the player's comfort (0 to 1).
+    pub fn half_wider(&self, motion: f64) -> f64 {
+        (0.5 * WIDEST * self.wide * motion).to_radians()
+    }
     /// A beat on, `dt` s: how it goes (`grows` worked out here, from how fast it went the beat before), its mode.
     pub fn step(&self, going: &Going, mode: Mode, air: Option<&Air>, dt: f64) -> Feeling {
         if dt <= 0.0 {

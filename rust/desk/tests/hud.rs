@@ -19,11 +19,11 @@ use world::worlds::Which;
 const SIZE: [u32; 2] = [1584, 861];
 
 /// A few frames drawn as the window would, the last read and written there; the longest the HUD took to lay in them and the middle one, told; the
-/// hologram's pass on the card and its speed's, where they are drawn and the card tells the time.
+/// hologram's pass on the card and its own (the grains of a cruise in it), where they are drawn and the card tells the time.
 fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &str) -> usize {
     let mut took = [std::time::Duration::ZERO; 12];
     let mut times = draw::times::Times::new(&card.device, &card.queue);
-    let mut passes = [("hologram", Vec::new()), ("sped", Vec::new())];
+    let mut passes = [("hologram", Vec::new()), ("hud", Vec::new())];
     // (From high up some of its land may still be waited for: drawn as it is.)
     if let Err(e) = f.settled(card, pool, s) {
         println!("{name}: {e}");
