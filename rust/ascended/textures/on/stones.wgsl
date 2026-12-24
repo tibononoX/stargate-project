@@ -27,7 +27,8 @@ fn painted(uv: vec2f) -> vec2f {
   let up: f32 = clamp(s.y * min(1.0, 1.5 * w.tall), 0.0, 1.0);
   // (Its bands across it, its crystals, its bubbles.)
   let band: f32 = w.bands * (bands_(uv, vec2i(1, 2), 34, salt + 21) + 0.6 * bands_(uv, vec2i(1, 2), 71, salt + 22));
-  let c: f32 = w.crystals * (crystal_(uv, 110, salt + 23) - 0.5);
+  let grains: vec3f = grains_(uv, 110, salt + 23);
+  let c: f32 = w.crystals * (0.4 * (grains.x - grains.y) + 0.3 * grains.z);
   let hole: f32 = w.bubbles * pits_(uv, 60, salt + 24, 0.05);
   return vec2f(clamp(0.5 + 0.12 * (smoothstep(0.1, 0.8, s.y) - 0.7) + 0.2 * grain + 0.12 * broad - 0.09 * pit + 0.2 * band + 0.16 * c - 0.14 * hole, 0.0, 1.0),
     0.5 + 0.5 * clamp(rim * (up + 0.045 * grain * smoothstep(0.1, 0.5, up) - 0.04 * pit - 0.05 * hole), 0.01, 1.0));

@@ -84,23 +84,22 @@ fn heaped_(at: vec2f, n: vec3i, salt: i32, few: vec3f, least: vec3f, most: vec3f
   return Heap_(on, l.id, rounded_(l), max(1.0 - smoothstep(0.02, 0.24, on), 0.7 * under * step(on, 0.6)));
 }
 
-// The number of the grain a place is in, 0 to 1, some `n` of them a square across, locked together with no gap.
-fn crystal_(uv: vec2f, n: i32, salt: i32) -> f32 {
+// The grains of a place, some `n` of them a square across, locked together with no gap: how much it is a pale one's, a dark one's, and their shade about 0. Each
+// goes into the next over some third of its width: they are three points of a sheet wide, and cut sharp they were seen as its points, square ones.
+fn grains_(uv: vec2f, n: i32, salt: i32) -> vec3f {
   let p: vec2f = uv * f32(n);
   let at: vec2i = vec2i(floor(p));
-  var near: f32 = 9.0;
-  var id: f32 = 0.0;
+  var all_: f32 = 1e-6;
+  var g: vec3f = vec3f(0.0);
   for (var k: i32 = 0; k < 9; k++) {
     let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
     let a: vec4f = dice_(cell, n, salt);
     let off: vec2f = vec2f(cell) + a.xy - p;
-    let d: f32 = dot(off, off);
-    if (d < near) {
-      near = d;
-      id = a.z;
-    }
+    let w: f32 = exp(-7.0 * dot(off, off));
+    all_ += w;
+    g += w * vec3f(step(0.7, a.z), 1.0 - step(0.2, a.z), fract(a.z * 7.0) - 0.5);
   }
-  return id;
+  return g / all_;
 }
 // Straight bands, each its own shade about 0, so many of them along `way` (whole steps across and up a square: they meet at its edges).
 fn bands_(uv: vec2f, way: vec2i, n: i32, salt: i32) -> f32 {
@@ -133,10 +132,8 @@ fn streaks_(p: vec2f, n: vec2i, salt: i32) -> f32 {
 fn grained_(uv: vec2f, s: Stone_) -> vec2f {
   var g: vec2f = vec2f(0.0);
   if (s.crystals > 0.0) {
-    let c: f32 = crystal_(uv, 150, 301);
-    let pale: f32 = step(0.7, c);
-    let dark: f32 = 1.0 - step(0.2, c);
-    g += s.crystals * vec2f(0.12 * pale - 0.17 * dark + 0.09 * (fract(c * 7.0) - 0.5), 0.03 * pale - 0.02 * dark);
+    let c: vec3f = grains_(uv, 150, 301);
+    g += s.crystals * vec2f(0.12 * c.x - 0.17 * c.y + 0.09 * c.z, 0.03 * c.x - 0.02 * c.y);
   }
   if (s.bubbles > 0.0) {
     g -= s.bubbles * vec2f(0.12, 0.07) * pits_(uv, 104, 303, 0.13);

@@ -34,7 +34,7 @@ fn closeDepth_(kind: i32) -> f32 {
     case 1: { return 0.035; }
     case 2: { return 0.03; }
     case 3: { return 0.06; }
-    case 4: { return 0.08; }
+    case 4: { return 0.06; }
     case 5: { return 0.03; }
     case 6: { return 0.015; }
     case 7: { return 0.03; }
@@ -43,11 +43,13 @@ fn closeDepth_(kind: i32) -> f32 {
     default: { return 0.03; }
   }
 }
-fn scaled_(c: vec3f, stone: vec3f, t: f32, how: i32) -> vec3f {
-  let plain: vec3f = c * t;
+fn scaled_(c: vec3f, stone: vec3f, tone: f32, how: i32) -> vec3f {
   if (how < 0) {
-    return plain;
+    return c * tone;
   }
+  // (A pale ground lights its own hollows, light going from side to side of them, and nothing is paler than white: the paler, the less its tone changes it, about
+  // the same mean. Snow is painted faint already.)
+  let t: f32 = 1.0 + (tone - 1.0) * select(1.0 - 0.55 * smoothstep(0.16, 0.55, dot(c, LIGHT_)), 1.0, how == 5);
   let low: f32 = 1.0 - smoothstep(0.45, 1.0, t);
   let high: f32 = smoothstep(1.0, 1.45, t);
   let own: f32 = dot(c, LIGHT_);
