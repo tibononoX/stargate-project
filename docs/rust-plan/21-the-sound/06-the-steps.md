@@ -165,6 +165,8 @@ is its wide choruses and today's birds.** How it works: [sounds proposed](../../
 - **To judge**: seven places in `sound/examples/proposals`: a meadow warm, cool, and walked through; a pond; a jungle; an owl; a nightjar.
 - **How sure**: how each is made follows how the animal makes it, by the web game's numbers; the levels (80 dB a metre off for an insect, 88 for a frog) are of the
   order published for loud kinds, not measured here.
+- **What it costs**: 0.13 % of a core a cricket, 0.09 a frog, nine at the most, over the choruses, which go on. The full scene of the test is still 4.8 %, against
+  the 5 the owner chose: little is left for more.
 - **Not done**: owls and nightjars by recordings, which the list has; the day's cicadas and birds (S5, S8); not tried in a world yet.
 
 ## What S9 proposes

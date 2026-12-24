@@ -72,7 +72,7 @@ Text and not code, so that a tool, or the owner, changes one with nothing built 
 
 ## Cost
 
-Not timed yet (`sound/examples/cost.rs` has a line for each). A place asks two to nine of the 24 points.
+Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/examples/cost.rs`): a brook's place 0.17, a beach's 0.19, a cricket 0.13, a frog 0.09; today's brook as a point 0.19. A place asks two to nine of the 24 points: nine callers of the night are some 1 %, over their wide choruses, which go on (1.2 each). What hides is worked out on the game's side, twice a second for the things near and with each sound's way: not timed.
 
 ## State
 
