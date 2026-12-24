@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 
 // Moss on a stone (docs/plant-maker-plan/23-rocks-painted-better.md, T3), laid shoot by shoot as the new grass is (textures/sward): feathery shoots over one
 // another, each in the shade of those over it; creeping one way, or spreading down the sides of tufts. Widths are of the square's side, whose picture has 512 points.
