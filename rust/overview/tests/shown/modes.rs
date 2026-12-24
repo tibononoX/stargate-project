@@ -119,7 +119,9 @@ fn the_third_turn_says_what_opens_it() {
     let normal = all(Mode::Slow, &two, std::slice::from_ref(&build));
     assert_eq!(told(&normal, &quiet), of(true, "processor at 40 %, shuts over 48 %"));
     assert_eq!(told(&normal, &live(0.61, 30.0)), of(false, "processor at 61 %, opens under 48 %"));
-    assert_eq!(told(&all(Mode::Normal, &two, std::slice::from_ref(&build)), &live(0.61, 30.0)), of(true, "processor at 61 %, shuts over 73 %"));
+    assert_eq!(told(&all(Mode::Normal, &two, std::slice::from_ref(&build)), &live(0.61, 30.0)), of(true, "processor at 61 %, shuts over 98 %"));
+    let light = Turns { done: vec![ran("c", 12); 3], ..all(Mode::Normal, &two, std::slice::from_ref(&build)) };
+    assert_eq!(told(&light, &live(1.0, 30.0)), of(true, "processor at 100 %, room for one more"));
     assert_eq!(told(&normal, &live(0.4, 9.0)), of(false, "9 GB of memory free, opens from 12"));
     assert_eq!(told(&normal, &Live::default()), of(false, "the computer is being read"));
     let young = [two[0].clone(), on("c", "build", 5000)];
@@ -192,10 +194,16 @@ fn one_in_line_is_put_first_by_hand() {
 /// The kinds of sessions the owner favours: theirs go before the others, as scripts/turn.mjs has it, which knows them by the names written for it here.
 #[test]
 fn a_kind_of_session_is_favoured_in_line() {
-    use overview::read::turns::{FAIR_MS, FAVOUR, Favour, favour};
+    use overview::read::turns::{FAIR_MS, FAVOUR, Favour, SOON_MS, favour};
     let line = [Ticket { started: Some(1), ..ticket("a", "a", 1) }, ticket("b", "b", 2), Ticket { fav: true, ..ticket("c", "hud", 3) }, Ticket { first: true, ..ticket("m", "merging", 4) }];
     let ids = |now| queue(&line, now, Mode::Normal).into_iter().map(|t| t.id).collect::<String>();
     assert_eq!([ids(9), ids(2 + FAIR_MS)], ["mcb", "mbc"], "one that has waited long is passed no more");
+
+    // A short job goes before the longer ones, after those: as in scripts/turn.test.mjs.
+    let short = [line[0].clone(), line[1].clone(), Ticket { brief: true, ..ticket("s", "sea", 5) }];
+    let ids = |all: &[Ticket], now| queue(all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<String>();
+    assert_eq!([ids(&short, 9), ids(&short, 2 + SOON_MS)], ["sb", "bs"]);
+    assert_eq!(ids(&[&short[..], &line[2..]].concat(), 9), "mcsb");
 
     let mut seen = All::made();
     seen.sessions[0].title = "UI - Sea waves".into();

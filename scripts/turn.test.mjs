@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
+import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
@@ -424,6 +424,8 @@ test('there is room by the processor of late, what has just started and what the
   const at = { busy: 50, young: [], need: 25, free: 30, third: MODES.normal.third };
   expect(roomy(at)).toBe(false);
   expect(roomy({ ...at, third: MODES.full.third })).toBe(true);
+  expect(roomy({ ...at, busy: 90, third: MODES.full.third })).toBe(true);
+  expect(roomy({ ...at, busy: 90, young: [20], third: MODES.full.third })).toBe(false);
   expect(roomy({ ...at, busy: 40 })).toBe(true);
   expect(roomy({ ...at, busy: 40, young: [10] })).toBe(false);
   expect(roomy({ ...at, busy: undefined })).toBe(false);
@@ -565,6 +567,17 @@ test('what is put first is read from the file their overview writes, and a spoil
   }
 });
 
+test('a short job goes before the longer ones, but not before one that has waited long, nor those the owner favours', () => {
+  const all = [t('a', 'main', 1, { started: 1 }), t('b', 'plants', 2), t('c', 'hud', 3, { brief: true })];
+  const go = (tickets, now = 10) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, now));
+  expect(go(all)).toEqual(['c']);
+  expect(go(all, 2 + SOON_MS)).toEqual(['b']);
+  expect(go([...all, t('d', 'sea', 4, { fav: true })])).toEqual(['d']);
+  expect(go([...all, t('m', 'merging', 4, { first: true })])).toEqual(['m']);
+  // (A timing whose time has come is passed by none.)
+  expect(go([...all, t('z', 'load', 5, { timing: true }), t('y', 'sea', 6, { timing: true })])).toEqual([]);
+});
+
 test('the sessions the owner favours go before the others that wait, but not before one that has waited long, nor a merge of the overview', () => {
   const fav = { fav: true };
   const all = [t('a', 'main', 1, { started: 1 }), t('b', 'plants', 2), t('c', 'hud', 3, fav)];
@@ -593,7 +606,12 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
     // (The one that hangs is the child of a child, as a test's program is.)
     const still = `require('node:child_process').spawnSync(process.execPath,['-e','console.log("inner "+process.pid);setInterval(()=>{},1e6)'],{stdio:'inherit'})`;
     const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<400);if(Date.now()-t<9000)setTimeout(f,100)};f()`;
-    const [hung, worked] = await Promise.all([runs('sea', still), runs('land', works)]);
+    // (Started by one that is over at once, as Git Bash starts most of what it runs: what waits for it does nothing itself. On 2026-12-24 four such turns were stopped as they worked.)
+    const lost = (code) => `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(`require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(code)}],{detached:true,stdio:'inherit'}).unref()`)}],{stdio:'inherit'});setTimeout(()=>{},9500)`;
+    const [hung, worked, away, gone] = await Promise.all([runs('sea', still), runs('land', works), runs('far', lost(works)), runs('gone', lost('console.log("inner "+process.pid);setInterval(()=>{},1e6)'))]);
+    expect([away[0], away[1].includes('STOPPED')]).toEqual([0, false]);
+    expect([gone[0], gone[1].includes('STOPPED: it hung')]).toEqual([124, true]);
+    expect(() => process.kill(Number(/inner (\d+)/.exec(gone[1])[1]), 0)).toThrow();
     expect(hung[0]).toBe(124);
     expect(hung[1]).toContain('STOPPED: it hung');
     expect(() => process.kill(Number(/inner (\d+)/.exec(hung[1])[1]), 0)).toThrow();
