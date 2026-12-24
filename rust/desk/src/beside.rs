@@ -252,7 +252,7 @@ impl Flown {
     pub fn far_beside(&self, id: u32) -> Option<(usize, bool)> {
         let a = self.others.ahead.get(id)?;
         let far = &a.over.land.afar;
-        Some((far.pages(), !a.scene.afar_there() || far.waits() || !far.asks.is_empty()))
+        Some((far.pages(), a.wants_far() && (!a.scene.afar_there() || far.waits() || !far.asks.is_empty())))
     }
     /// The eye over each of the worlds beside, as their lands have it.
     pub fn eyes_beside(&self) -> impl Iterator<Item = &At> {

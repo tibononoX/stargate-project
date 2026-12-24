@@ -67,6 +67,8 @@ table the shaders read the pages by (each place's page, how far each page has co
 - Baked again as the season turns, each shown as it was meanwhile.
 - A world drawn beside one's own (`desk/src/beside.rs`) has its own too (the owner, 2026-12-24, shown a planet from its moon with and without: "Yes, give it"), so it looks as from its own orbit: its
   pages made on a job's thread as soon as one is wanted (`desk/src/far_land.rs`, `Ahead::far_land`, `draw::afar::Afar::made`, `Scene::afar_given`), its squares asked for with its own (`Made::beat`), one world baking a beat, one's own first.
+  A world without air has them only as one nears it (`Ahead::wants_far`): from 1,500 and 3,000 km a moon costs the same with and without. On the card (2026-12-24, world 3000 from its
+  moon, 9,000 km off): 4.24 to 2.17 ms a frame at 1600x900, 9.26 to 4.67 at 2560x1440, its colours 3.08 to 0.99 and 7.00 to 2.36.
   As one flies over to it they stay with its scene; the world left takes its own with it to the scene that draws it from then on (`Scene::pieces_from`), its table told whole (`Afar::all`), none baked again.
 - What the bakes read of a scene (`Bound`) is bound again whenever the scene's own groups are (`Scene::regroup`): bound once, it kept what the scene had let go of.
 - With `--old-look`, or on a world held to today's game, none is baked or read: its far land is today's.
@@ -92,7 +94,7 @@ shrunk matched the 754 km view. Drawing finely and averaging is what holds, and 
 
 ## Cost
 
-Some 134 MB of the card's once a page is baked (512 pages, twelve bytes a point, with their half sizes; six bytes and 67 MB before step 2), and 54 for the squares they are baked from; the same for each world drawn beside. On the owner's card (RTX 4060 Ti,
+Some 134 MB of the card's once a page is baked (512 pages, twelve bytes a point, with their half sizes; six bytes and 67 MB before step 2), and 54 for the squares they are baked from; 211 MB more measured for a world drawn beside (its map's squares come in with them), against 0 to 28 without. On the owner's card (RTX 4060 Ti,
 2026-12-22) a beat's bakes take some 1 to 2.5 ms while pages come in, 4.7 to 5.3 at most on world 3000 (717 ms over 386 beats on the pop flight at 1280 by 720,
 195 pages wanted at most), 10.9 at most on world 66 with other work on the card; nothing once they are baked. Reading 8 by 8 places a point took three times longer
 than as many readings of other pages: too few points at once. Timed on the card a beat at a time (`Took`: a mark before the land's own work of the beat, one before the bakes, one after), told at the end of

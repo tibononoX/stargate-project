@@ -1,4 +1,4 @@
-//! The land baked for afar of a world made ahead or drawn beside one's own (`draw::afar`): what it is kept in, some 188 MB of the card's, made on a job's
+//! The land baked for afar of a world made ahead or drawn beside one's own (`draw::afar`): what it is kept in, some 210 MB of the card's, made on a job's
 //! thread, so that it is seen from another world as from its own orbit (the owner, 2026-12-24: "Yes, give it").
 use base::jobs::{Asked, Need, Pool, State};
 use draw::afar::Afar;
@@ -11,9 +11,14 @@ use crate::card::Card;
 pub struct FarLand(Option<Asked<Afar>>);
 
 impl Ahead {
+    /// Whether it is to have its far land: a world with air from the first it is seen (half the card's time saved); one without only once its
+    /// frame nears the ship or its relief is about to be wanted, so that it is there before one is over it: from afar it is drawn as quickly without.
+    pub(crate) fn wants_far(&self) -> bool {
+        self.wants_whole || !self.over.light.sky.airless()
+    }
     /// Its far land's pages made as soon as one is wanted, then put in their place in its scene. Once a frame.
     pub fn far_land(&mut self, card: &Card, pool: &Pool) -> Result<(), String> {
-        if self.scene.afar_there() || !self.scene.afar_able() || self.over.land.afar.asks.is_empty() {
+        if !self.wants_far() || self.scene.afar_there() || !self.scene.afar_able() || self.over.land.afar.asks.is_empty() {
             return Ok(());
         }
         let made = match self.far.0.as_mut().map(Asked::take) {
