@@ -59,7 +59,7 @@ pub struct Back {
     /// How much of the sun's disc all that stands leaves seen, 0 to 1, once read (draw/src/sunseen.rs).
     pub sun_seen: Option<f64>,
 }
-/// Eleven materials of the ground, two ways each.
+/// Fourteen materials of the ground, two ways each.
 pub const LAYERS: usize = 28;
 /// All a frame is given. `sky`: the sky's own pass's, which on foot is not the land's.
 pub struct Moment {

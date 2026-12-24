@@ -2,8 +2,10 @@
 
 // Clear ice near, seen into (rust-plan/20, part 15): in the place of ice_flat.wgsl in the program of the tiles that hold some (pass/sort.wgsl `ICE`), no other land's
 // paying for it. Its ground is painted with the mean of what is seen into it, `ICE_INTO_`; here, that goes out and what is seen into it there comes in.
+// How much of it is worked out there: none by a pixel 0.11 m wide, short of where its tiles end (pass/sort.wgsl).
+fn iceNear_(px: f32) -> f32 { return iceInto_ * (1.0 - smoothstep(0.02, 0.11, px)); }
 fn iceDeep_(c: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
-  let much: f32 = iceInto_ * (1.0 - smoothstep(0.02, 0.11, px));
+  let much: f32 = iceNear_(px);
   if (much <= 0.004) {
     return c;
   }
@@ -11,12 +13,13 @@ fn iceDeep_(c: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
   return max(c + much * (clearIce_(p, rel, sun, px) - ICE_INTO_), vec3f(0.0));
 }
 // Smoother than wet ground: more of the sky from low over it, and the star itself, small and bright.
-fn iceGlint_(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
-  if (iceInto_ <= 0.004) {
+fn iceGlint_(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f, px: f32) -> vec3f {
+  let much: f32 = iceNear_(px);
+  if (much <= 0.004) {
     return vec3f(0.0);
   }
   let n: vec3f = normalize(mix(v_out, g_n, 0.35));
   let low: f32 = pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 4.0);
   let glint: f32 = pow(max(dot(n, normalize(look + sun)), 0.0), 900.0);
-  return 0.85 * iceInto_ * (0.55 * low * ambient + 1.6 * glint * direct);
+  return 0.85 * much * (0.55 * low * ambient + 1.6 * glint * direct);
 }

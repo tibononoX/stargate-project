@@ -383,7 +383,7 @@ fn main_() {
     ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5 + 0.25 * gT.z);
     let rSole: f32 = rA * G_DEPTH[gA] + rB * G_DEPTH[gB];
     ring1 = vec4f(0.5 + 0.25 * gT.y, 0.5 + 0.25 * gT.w, litterOver(rH, rSole, v_at.xz), 4.0 * (rSole + litterTop_));
-    ring2 = vec4f(iceGloss_(gWet), ringWood_, 0.0, 0.0);
+    ring2 = vec4f(iceGloss_(gWet, 0.0), ringWood_, 0.0, 0.0);
     return;
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);

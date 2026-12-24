@@ -207,8 +207,11 @@ fn main_() {
     let kColour: vec4f = ringColour(ring_, gAt, kdx_, kdy_);
     let kShape: vec4f = ringShape(ring_, gAt, kdx_, kdy_);
     c = 2.0 * kColour.xyz * kColour.xyz * (1.0 - 0.15 * gHollow * gDeep);
-    let gWet: f32 = ringMore(ring_, gAt).x;
-    iceKept_(gWet);
+    var gWet: f32 = ringMore(ring_, gAt).x;
+    if (iceKeeps_()) {
+      iceKept_(ringMoreSeen(ring_, gAt, kdx_, kdy_).x);
+      gWet = iceGloss_(0.0, px);
+    }
     let kLean: vec3f = 4.0 * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(n - kLean), fr.u_sunTo);
@@ -471,7 +474,7 @@ fn main_() {
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
-      wetGround_ = iceGloss_(gWet) * (1.0 - gShadow);
+      wetGround_ = iceGloss_(gWet, px) * (1.0 - gShadow);
       wetN_ = normalize(gN - gT.yzw);
     } else {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
@@ -552,7 +555,7 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
-  c += (1.0 - planet) * iceGlint_(look_, from_, landAmbient_ * sky, landDirect_ * open_);
+  c += (1.0 - planet) * iceGlint_(look_, from_, landAmbient_ * sky, landDirect_ * open_, px);
   if (wetGround_ > 0.0) {
     c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_, wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
   }

@@ -107,10 +107,10 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   var kind = all_ & 7u;
   if ((all_ & OTHER) == 0u) {
     kind = SEA;
-  } else if ((all_ & (NEAR | FIRES | FEET)) == NEAR) {
-    kind = PAST + (all_ & PLANET);
   } else if ((all_ & (NEAR | FIRES | ICE)) == (NEAR | ICE)) {
     kind = INTO;
+  } else if ((all_ & (NEAR | FIRES | FEET)) == NEAR) {
+    kind = PAST + (all_ & PLANET);
   }
   burning[tile.y * ((textureDimensions(marks).x + 7u) / 8u) + tile.x] = atomicLoad(&fires);
   let n = atomicAdd(&drawn[kind].many, 1u);

@@ -50,7 +50,8 @@ fn toned_(c: vec3f, t: f32, kind: i32, share: f32, p: vec2f, px: f32) -> vec3f {
   var frost: f32;
   let to: vec3f = iceOf_(kind - 10, t, p, px, ICE_INTO_, &frost);
   iceInto_ += share * (1.0 - frost);
-  return c * to / iceMean_(kind);
+  // (Its mean once its paint is smaller than a pixel: clear ice's holds its thin frost, which a tone of 1 alone tells nothing of.)
+  return c * mix(to / iceMean_(kind), vec3f(1.0), smoothstep(0.3, 1.3, px));
 }
 // A ground's colour `c` by its tone: times it, but where one of its two kinds, `a` (so much of it, `by`) and `b`, is an ice.
 fn iceToned_(c: vec3f, t: f32, a: i32, b: i32, by: f32, p: vec2f, px: f32) -> vec3f {
@@ -59,6 +60,12 @@ fn iceToned_(c: vec3f, t: f32, a: i32, b: i32, by: f32, p: vec2f, px: f32) -> ve
   }
   return mix(toned_(c, t, b, 1.0 - by, p, px), toned_(c, t, a, by, p, px), by);
 }
-// How wet a ground shines, clear ice with it: kept so in its rings, where on the bare ice between a tongue's sides it is how much of clear ice shows, nothing being wet there.
-fn iceGloss_(wet: f32) -> f32 { return max(wet, 0.85 * min(iceInto_, 1.0)); }
-fn iceKept_(gloss: f32) { iceInto_ = select(0.0, min(1.0, gloss / 0.85), bareIce_ > 0.004 && abs(acrossIce_) < 0.8); }
+// How wet a ground shines, clear ice with it, which shines no more where a pixel is too wide for it (so that it ends at no line); `px` 0 as it is kept in its rings.
+// Between a tongue's sides, bare, what is kept is how much of clear ice shows, nothing else: no ground shines as wet there, nor in the strip beside it that is
+// still told of its ice (glaciers.wgsl: as far as a cell outside).
+fn iceGloss_(wet: f32, px: f32) -> f32 {
+  let beside: f32 = max(smoothstep(0.8, 0.95, abs(acrossIce_)), 1.0 - smoothstep(0.04, ICE_CLEARS_, bareIce_));
+  return max(select(wet * beside, 0.0, iceInto_ > 0.0), 0.85 * min(iceInto_, 1.0) * (1.0 - smoothstep(0.9, 2.58, px)));
+}
+fn iceKeeps_() -> bool { return bareIce_ > ICE_CLEARS_ && abs(acrossIce_) < 0.8; }
+fn iceKept_(gloss: f32) { iceInto_ = min(1.0, gloss / 0.85); }

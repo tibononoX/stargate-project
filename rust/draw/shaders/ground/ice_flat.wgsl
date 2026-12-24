@@ -2,4 +2,4 @@
 
 // Where no clear ice is near, or a volcano's fire is: nothing is seen into it (in its place where some is: ice_deep.wgsl).
 fn iceDeep_(c: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f { return c; }
-fn iceGlint_(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f { return vec3f(0.0); }
+fn iceGlint_(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f, px: f32) -> vec3f { return vec3f(0.0); }

@@ -14,6 +14,8 @@ var<private> iceDry_: f32 = 0.0;
 var<private> iceGrounds_: vec3f = vec3f(0.0);
 // Clear ice's own colour, its thin frost with it: deep blue from the air, where nothing is seen into it.
 const ICE_CLEAR_: vec3f = vec3f(0.16, 0.42, 0.52);
+// How bare its ice is where clear ice begins.
+const ICE_CLEARS_: f32 = 0.12;
 
 // Read from what a point of the land tells of its water (glaciers.wgsl iceTold_); `rain`: its climate's, m a year.
 fn iceRead(rain: f32) {
@@ -107,8 +109,9 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     let ground: vec3f = mix(vec3f(0.42, 0.43, 0.43), stone * 0.8, 0.6);
     let dusted: f32 = 0.6 * smoothstep(0.35, 0.85, dust + 0.5 * wide) * (0.4 + 0.6 * bareIce_);
     // (Clear in the bluest of those streaks, short of its sides: what the wind and the water have swept.)
-    var clear: f32 = (1.0 - smoothstep(-0.24, 0.1, streaked)) * smoothstep(0.02, 0.12, bareIce_) * (1.0 - smoothstep(0.15, 0.45, dusted));
-    clear *= select(0.0, 1.0 - smoothstep(0.6, 0.76, abs(acrossIce_)), acrossIce_ < 1.5);
+    var clear: f32 = (1.0 - smoothstep(-0.24, 0.1, streaked)) * smoothstep(ICE_CLEARS_, 0.25, bareIce_) * (1.0 - smoothstep(0.15, 0.45, dusted));
+    // (From afar, how far across not being told, as much as over the whole of its width.)
+    clear *= select(0.68, 1.0 - smoothstep(0.6, 0.76, abs(acrossIce_)), acrossIce_ < 1.5);
     ice = mix(mix(ice, ICE_CLEAR_, clear), ground, dusted * (1.0 - clear));
     var stones: f32 = 0.08;
     if (acrossIce_ < 1.5) {
