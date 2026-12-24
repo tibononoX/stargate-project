@@ -156,8 +156,23 @@ pub struct Limit {
     pub used: f64,
     pub resets: i64,
 }
+/// What the owner is to act on soon, or asked to be told: shown over every page until they put it away.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Alert {
+    pub id: String,
+    /// When it was first told, and last.
+    pub at: i64,
+    pub last: i64,
+    pub who: String,
+    pub title: String,
+    pub text: String,
+    /// A page of the web or a folder; none, empty.
+    pub open: String,
+    pub until: Option<i64>,
+}
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Told {
+    pub alerts: Vec<Alert>,
     /// The first plan, as it was brought.
     pub plans: Vec<Plan>,
     /// What is new, for a player, the newest first.
@@ -248,6 +263,9 @@ impl Told {
         } else if has("settled") {
             let id = text(v, "settled");
             self.waits.retain(|w| w.id != id);
+            self.alerts.retain(|a| a.id != id);
+        } else if has("alert") {
+            self.alert(v);
         } else if has("new") {
             self.news.push(line(v, "new"));
         } else if has("figure") {
@@ -256,6 +274,17 @@ impl Told {
             let one = Limit { at: whole(v, "at").unwrap_or(0), of: text(v, "of"), used, resets };
             self.limits.retain(|l| l.of != one.of);
             self.limits.push(one);
+        }
+    }
+
+    /// The same words of the same session, within an hour of the last or while they still held, are the one notice, put away or not.
+    fn alert(&mut self, v: &Value) {
+        let at = whole(v, "at").unwrap_or(0);
+        let one = Alert { id: text(v, "id"), at, last: at, who: text(v, "who"), title: text(v, "alert"), text: text(v, "text"), open: text(v, "open"), until: whole(v, "until") };
+        let same = |a: &&mut Alert| a.who == one.who && a.title == one.title && at < a.until.unwrap_or(0).max(a.last + crate::clock::HOUR);
+        match self.alerts.iter_mut().rev().find(same) {
+            Some(old) => *old = Alert { id: old.id.clone(), at: old.at, ..one },
+            None => self.alerts.push(one),
         }
     }
 

@@ -30,7 +30,7 @@ The owner's own window on the whole Rust project (the owner, 2026-12-23: "an act
 
 **Door**: `overview`, the window. `tools/overview.ps1`, from `rust/`: builds it in a turn and copies it to `stargate-build/overview`, beside the repository, where it is opened from; `-Shortcut` puts its shortcut on the desktop, `-Open` opens it, `-Built` copies the one built last without a build. `--shot=<file.ppm>` with `--page=sessions|turns|plans|branches|issues|telemetry|tokens`, `--size=`, `--all`, `--plan=<name, _ for a space>`, `--phase=<its place>`, `--menu=n`, `--ticket=n`, `--new`, `--branch=<name or commit>`, `--run=<part of its file's way>`, `--span=<its place in the menu>`, `--point=x,y`: one page in a picture, no window opened. `--time`: how long a look and a picture take, in `overview-time.txt`. `--tickets --who=<short name>`: the bugs of the docs that are none yet, made tickets; one that is already is left as it is. `--repo=<folder>`: another repository. What nothing else says is told by [scripts/tell.mjs](../../../scripts/tell.mjs), and a session's tickets are written by [scripts/issue.mjs](../../../scripts/issue.mjs) ([WORKFLOW](../../../docs/WORKFLOW.md), 8).
 
-Door sum: `b51f8df0`
+Door sum: `cd33ad3c`
 
 ## In and out
 
@@ -66,7 +66,7 @@ Out: the window; and there, `away.json`, what the owner took off the list of wha
 
 - **A page**: a file in `pages/`, a name in `PAGES`.
 - **Something read**: a file in `read/`, with its own `Reading` that keeps the marks of its files; its beat in `reader.rs`; its words in `view.rs`.
-- **Something told**: an option in [scripts/tell.mjs](../../../scripts/tell.mjs), its line read in `read/told.rs`.
+- **Something told**: an option in [scripts/tell.mjs](../../../scripts/tell.mjs), its line read in `read/told.rs`. A notice (`--alert`; "it needs to catch my attention no matter which tab I'm on", the owner, 2026-12-24) is a bar over every page (`view/alerts.rs`, `pages/alerts.rs`) and the taskbar's button flashing, until it is put away; `told.jsonl` is watched each 2 s, the window unseen too: `a_notice_stands_over_every_page_until_it_is_put_away`.
 - **Something a ticket can be**: `State` and `Kind` in `read/issues.rs`, the same names in [scripts/issue.mjs](../../../scripts/issue.mjs), its step in `view/tickets.rs`, the buttons in `pages/ticket.rs`.
 - **Something opened**: a line of `opens::ALL`, its icon in `pages/openers.rs`. **A kind of job at the computer**: `Job` in `view.rs`, its icon in `pages/jobs.rs`, its words in `view::about`.
 
