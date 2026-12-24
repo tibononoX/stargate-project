@@ -1,0 +1,10 @@
+{
+  "about": "Water heard from places along its banks: a brook, a lake's edge, a beach by what it is of",
+  "water-voices": {
+    "running water": {"runs a second": 7, "lone bubbles a second": 60, "bubbles mm": [1, 4.5], "ring longer": 1, "splashes a second": 20, "splash": 0.5, "rush": 0.4, "stones a second": 0, "level": 0.91},
+    "lapping": {"runs a second": 2, "lone bubbles a second": 3, "bubbles mm": [1.4, 6], "ring longer": 1, "splashes a second": 0.4, "splash": 0.7, "rush": 1, "stones a second": 0, "level": 2.95},
+    "a sand beach": {"runs a second": 0, "lone bubbles a second": 900, "bubbles mm": [0.3, 1.2], "ring longer": 1, "splashes a second": 60, "splash": 1, "rush": 1, "stones a second": 0, "level": 2.07},
+    "a shingle beach": {"runs a second": 0, "lone bubbles a second": 500, "bubbles mm": [0.4, 1.6], "ring longer": 1, "splashes a second": 70, "splash": 1, "rush": 0.5, "stones a second": 900, "level": 1.46},
+    "a rocky shore": {"runs a second": 1.2, "lone bubbles a second": 350, "bubbles mm": [4, 13], "ring longer": 1, "splashes a second": 520, "splash": 1.7, "rush": 0.2, "stones a second": 0, "level": 1.6}
+  }
+}

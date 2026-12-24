@@ -295,8 +295,10 @@ fn the_plan_s_week_is_followed_to_its_end() {
     assert_eq!((w.used, w.ends.round(), w.leads, w.goal), (48.0, 84.0, Leads::Spare, 98));
     assert!((w.even - 56.0).abs() < 1e-6 && w.says == "Ends at 84 %: 16 % of the plan lost" && !w.warns(), "{w:?}");
     assert!(w.days.starts_with("12 % in the last 24 hours") && w.days.contains("17 % a day") && w.others.starts_with("Fable alone 11 %"), "{w:?}");
+    assert_eq!(w.pace.map(|p| (p.level.word(), p.at, p.figures)), Some(("more", now, [48, 84, 98, 12, 17])));
     let w = of(47.0, now - 2 * HOUR, resets, None);
     assert!((w.used - 48.0).abs() < 1e-6, "two hours since it was told, half a percent each: {}", w.used);
+    assert_eq!(of(96.5, now, now + 6 * HOUR, None).pace.map(|p| p.level.word()), Some("save"), "all but at the goal");
     let w = of(72.0, now, resets, None);
     assert!(w.leads == Leads::Out && w.warns() && w.says.starts_with("Used up"), "18 a day, 28 left: {w:?}");
     assert_eq!(of(55.0, now, resets, None).leads, Leads::Right);
@@ -305,4 +307,26 @@ fn the_plan_s_week_is_followed_to_its_end() {
     assert!(w.used < 20.0 && w.used > 1.0, "started again twelve hours ago: {}", w.used);
     all.told.limits.clear();
     assert!(week(&all.read(None), Clock::default(), now).is_none());
+}
+
+/// How freely the sessions are to use the plan: it follows what a day may take, neither comes and goes nor waits where the plan runs out.
+#[test]
+fn the_sessions_are_told_by_the_plan_s_pace() {
+    use overview::read::turns::{Level, Pace, Reading, pace};
+    use overview::view::week::level;
+    let was = |level, since| Some(Pace { level, since, ..Pace::default() });
+    let of = |times, was: Option<Pace>| level(times, was.as_ref(), NOW);
+    assert_eq!([of(1.5, None), of(1.0, None), of(0.7, None)], [Level::More, Level::Usual, Level::Save]);
+    let long = NOW - 3 * HOUR;
+    assert_eq!([of(1.15, was(Level::More, long)), of(1.05, was(Level::More, long)), of(1.15, was(Level::Usual, long))], [Level::More, Level::Usual, Level::Usual]);
+    assert_eq!([of(0.85, was(Level::Save, long)), of(0.95, was(Level::Save, long))], [Level::Save, Level::Usual]);
+    assert_eq!([of(1.0, was(Level::More, NOW - HOUR)), of(0.7, was(Level::More, NOW - HOUR))], [Level::More, Level::Save], "two hours at least, but to save");
+
+    let dir = std::env::temp_dir().join(format!("pace-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("made");
+    let one = Pace { level: Level::More, since: 5, at: 9, figures: [46, 81, 99, 13, 19] };
+    pace(&dir, &one).expect("written");
+    assert_eq!(Reading::default().read(&dir, NOW).pace, Some(one));
+    assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"used":46}"#);
+    std::fs::remove_dir_all(&dir).ok();
 }
