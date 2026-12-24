@@ -57,6 +57,10 @@ pub struct Others {
     pub balls_only: bool,
 }
 impl Others {
+    /// Whether another world is being made still, ahead of its being gone to.
+    pub fn making(&self) -> bool {
+        self.ahead.busy()
+    }
     /// Whether that world is one of those held beside its own (a world opened in place may be the same one: `opening.rs`).
     pub(crate) fn holds(&self, world: WorldId) -> bool {
         self.held.iter().any(|h| h.world == world)
