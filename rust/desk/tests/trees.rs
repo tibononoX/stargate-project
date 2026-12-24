@@ -40,9 +40,10 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
     let drawn = forms::mesh::tree::made(&trees.wholes[k], 0, forms::age::Age::Ancient).foot * tree.size;
     let [tx, tz] = tree.on(&place, &chart).0;
     println!("an ancient tree {:.1} m off, its trunk drawn {drawn:.3} m thick at its foot, today's number {:.3}", away(&tree), world::woods::trunk_of(&trees.foot, tree.tree) * tree.size);
-    // (Run at it, turned to its middle every beat, till he stops.)
+    // (Run at it, turned to its middle every beat, till he stops: as long as it is off, wherever the climate has it stand, and two seconds more.)
+    let beats = (away(&tree) / 4.0 * 120.0) as u32 + 240;
     let mut nearest = f64::INFINITY;
-    for _ in 0..900 {
+    for _ in 0..beats {
         let [x, _, z] = f.walking.feet().expect("on foot");
         nearest = nearest.min((x - tx).hypot(z - tz));
         f.step(&Asked { walks: true, foot: [0.0, -1.0], yaw: (-(tx - x)).atan2(-(tz - z)), pace: 2, ..Asked::default() });
