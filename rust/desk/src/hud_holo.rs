@@ -59,7 +59,7 @@ pub struct Shown {
     pub at: [f64; 2],
     pub ahead: [f64; 2],
     pub high: f64,
-    pub gate: [f64; 2],
+    pub gate: Option<[f64; 2]>,
     pub landing: Option<Landing>,
 }
 
@@ -598,7 +598,7 @@ pub(crate) mod tests {
     use super::*;
 
     pub(crate) fn view(radius: f64) -> View {
-        let shown = Shown { at: [100.0, 50.0], ahead: [0.0, -1.0], high: 2.0, gate: [88.0, 52.0], landing: None };
+        let shown = Shown { at: [100.0, 50.0], ahead: [0.0, -1.0], high: 2.0, gate: Some([88.0, 52.0]), landing: None };
         View::of(radius, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], 1.0), shown, 0.0)
     }
 
@@ -678,7 +678,7 @@ pub(crate) mod tests {
         let (high, _) = v.seen(v.at([3.0, 4.0], 3.0)).expect("seen");
         let (far, d1) = v.seen(v.at([3.0, 12.0], 0.0)).expect("seen");
         assert!(high[1] < low[1] - 10.0 && far[1] < low[1] && d1 > d0, "higher {high:?}, farther {far:?} and deeper than {low:?}");
-        let g = v.own(v.shown.gate);
+        let g = v.own(v.shown.gate.unwrap());
         assert!(g[0] < -10.0, "the gate to its left: {g:?}");
         // (Its ground falling away: the whole of it higher, its lowest still over the sill.)
         let mut v = v;
