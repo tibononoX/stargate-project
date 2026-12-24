@@ -18,7 +18,7 @@ use sound::life::Moment;
 use sound::loudness::Range;
 use sound::meter::Meter;
 use sound::place::{EARTH, Nothing};
-use sound::proposed::{Proposed, Set};
+use sound::own::Own;
 use sound::render::{Between, write_wav};
 use sound::score::{Listener, World};
 use sound::wind::{BREEZE, Spot, crown, rough_of};
@@ -62,7 +62,7 @@ fn main() -> std::io::Result<()> {
         let l = Listener { at: [0.0, 1.7, 0.0], ahead: [0.0, 0.0, -1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
         let pcm = b.render(2.0 * HALF, |h, t| {
             let t = t as f32;
-            h.proposed = if t >= HALF { Proposed { wind: Some(Set::OWN), ..Proposed::default() } } else { Proposed::default() };
+            h.heard_by(&if t >= HALF { Own::voiced() } else { Own::default() });
             let share = (t % HALF) / HALF;
             let wind = BREEZE * (RISES.0 + (RISES.1 - RISES.0) * share);
             // (In a wood the ear is told as high as its crowns: both halves are then blown by the wind up there, so that the voice alone differs.)

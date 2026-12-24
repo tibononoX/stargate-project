@@ -32,9 +32,10 @@ mod pressed;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
-U its power, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode from 7 m up (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
+U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; F11; Escape.";
+F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
@@ -381,9 +382,10 @@ impl Running {
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         let pads = self.profiler.span(Lane::Frame, &"the pads");
-        if o.told.drive.is_none() {
+        if o.told.drive.is_none() || o.told.pads {
             self.pads.read(&mut self.screened.input.pad);
             self.pads.shown(&mut self.screened.input.pads);
+            self.screened.input.may_ask = self.pads.may_ask();
         }
         drop(pads);
         if self.holding {
@@ -437,7 +439,12 @@ impl Running {
     /// What the screens asked put to work.
     fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Asked) {
         if a.quit {
+            #[cfg(target_arch = "wasm32")]
+            crate::web::left();
             events.exit();
+        }
+        if a.device {
+            self.pads.ask();
         }
         if a.respawn {
             self.flown.iter_mut().for_each(Flown::respawn);
@@ -572,6 +579,7 @@ impl Running {
                     println!("the far land coloured by its levels {}: {LEVELS_TOLD}", if on { "on" } else { "off" });
                 }
             }
+            KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
             KeyCode::F7 => {
                 if let Some(scene) = &mut self.scene {
                     println!("edges smoothed {}", scene.smoothing().turned());

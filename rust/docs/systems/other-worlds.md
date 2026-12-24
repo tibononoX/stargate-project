@@ -33,7 +33,7 @@ A body more: a name in `Body`, what makes its `OwnWorld` in `world_of`. `Worlds`
 
 - Every planet and moon of 60 systems and more is today's, name by name: `what_a_body_is_is_today_s`.
 - Of six (three moons, a rock, a Titan, a lava; a frozen, a dusty, a burning planet), every list of their maps to the bit: `a_body_s_map_is_today_s`.
-- Their place, drawn or told, is today's, and their block of numbers to the byte: `one_comes_down_on_a_body_where_today_s_does`.
+- Their place, drawn or told, is what it was (the Rust's own answers, kept, since the mountains of 2026-12-23), and, where today's answers are written out, their block of numbers to the byte: `one_comes_down_on_a_body_where_it_did`.
 - Bodies of one seed are worlds apart, to `Worlds` and to who reads their ground: `bodies_of_one_system_are_told_apart`.
 
 ## Why so

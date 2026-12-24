@@ -272,3 +272,66 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
     assert!(p.layers().is_some(), "as it last was");
     std::fs::remove_dir_all(file.parent().unwrap()).ok();
 }
+
+/// What each proposition takes the card to paint, beside the game's own rule for its kind: a layer painted 40 times over, the least of six such runs; and
+/// how long its program takes to make, whose first time alone counts (the card keeps it after). A timing: by hand, alone on the machine.
+#[test]
+#[ignore = "a timing"]
+fn what_a_layer_costs_to_paint() {
+    const TIMES: u32 = 40;
+    let Some(b) = Bench::new() else { return };
+    let (d, scene) = (&b.card.device, &b.view.scene);
+    let side = scene.painted().unwrap().width();
+    let into = d.create_texture(&wgpu::TextureDescriptor {
+        label: None,
+        size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: F::Rgba8Unorm,
+        usage: U::RENDER_ATTACHMENT,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let (into, nothing) = (into.create_view(&Default::default()), layout(d, "nothing", &[]));
+    let none = d.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &nothing, entries: &[] });
+    println!("a layer of {side} by {side} points");
+    for (k, kind) in KINDS.iter().enumerate() {
+        let mut files: Vec<PathBuf> = std::fs::read_dir(b.root.join("ascended/textures").join(kind.folder)).into_iter().flatten().flatten().map(|e| e.path()).collect();
+        files.sort();
+        let rules: Vec<Option<PathBuf>> = if files.is_empty() { vec![] } else { [None].into_iter().chain(files.into_iter().map(Some)).collect() };
+        for rule in rules {
+            let text = rule.as_ref().map(|f| std::fs::read_to_string(f).unwrap());
+            let [_, pixels, _] = Files::read(&b.root).unwrap().paint(text.as_deref()).unwrap();
+            let from = std::time::Instant::now();
+            let program = b.program(&pixels.text, &nothing, &[F::Rgba8Unorm]);
+            let made = from.elapsed().as_secs_f64();
+            let least = [0, 1].map(|v| {
+                let mut frame = Look::default().frame(&b.view.flown.moment.frame, None);
+                (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant) = (b.view.flown.over.light.sky.seed, k as i32, v);
+                let told = b.block(bytemuck::bytes_of(&*frame));
+                let shared: Vec<wgpu::BindGroup> =
+                    scene.programs.shared.iter().zip(draw::alone::SHARED).map(|(l, binds)| scene.lent(d, ("a layer's", l, binds), &[("fr", &told)], &[]).unwrap()).collect();
+                let run = || {
+                    let mut encoder = d.create_command_encoder(&Default::default());
+                    for _ in 0..TIMES {
+                        let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
+                        let colours = [Some(wgpu::RenderPassColorAttachment { view: &into, depth_slice: None, resolve_target: None, ops })];
+                        let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: None, color_attachments: &colours, ..Default::default() });
+                        p.set_pipeline(&program);
+                        shared.iter().chain([&none]).enumerate().for_each(|(g, group)| p.set_bind_group(g as u32, group, &[]));
+                        p.draw(0..3, 0..1);
+                    }
+                    let sent = encoder.finish();
+                    let from = std::time::Instant::now();
+                    b.card.queue.submit([sent]);
+                    d.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+                    from.elapsed().as_secs_f64() * 1000.0 / f64::from(TIMES)
+                };
+                (0..6).map(|_| run()).fold(f64::MAX, f64::min)
+            });
+            let name = rule.map_or("today's".into(), |f| f.file_stem().unwrap().to_string_lossy().to_uppercase());
+            println!("{}, {name}: {:.3} ms its first face, {:.3} its second; its program made in {made:.2} s", kind.name, least[0], least[1]);
+        }
+    }
+}

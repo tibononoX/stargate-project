@@ -48,7 +48,7 @@ pub struct Callers {
     /// dB the wide chorus of its kind is held down beside them.
     pub far: f32,
 }
-/// A voice's numbers, each of which a proposition may change (`proposed`).
+/// A voice's numbers, each of which a proposition may change (`voiced`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Nature {
     /// None: a bird's, which sings a phrase now and then from its perch.

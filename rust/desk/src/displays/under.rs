@@ -117,9 +117,20 @@ fn strip(long: f64, v: f64, [high, climb]: P2, ground: &dyn Fn(f64) -> f64) -> S
     s
 }
 
+/// Hovering higher over the ground than this, m, its hologram is off (the owner, 2026-12-24: "turn off when above 200meters in hover mode"); on again under
+/// the second; how long it takes to go or to come, s.
+const LOW: [f64; 2] = [200.0, 195.0];
+const GOES: f64 = 0.3;
+
 #[derive(Default)]
 pub struct State {
+    /// The mode it is laid for: hovering too high for the ground's hologram, flight's, the land ahead.
     mode: Option<Mode>,
+    /// Flight mode itself: what it meets ahead is told as wrong in that alone.
+    flies: bool,
+    /// Low enough for the hologram; how much of it there is, 0 to 1.
+    low: bool,
+    pub holo: f64,
     /// Which of its reaches, and how far it has come to it; how far ahead it looks (0 to 1) and where that goes.
     zoom: usize,
     at: f64,
@@ -177,13 +188,22 @@ impl State {
     }
     /// In how long it meets the ground ahead, s: as the last frame had it.
     pub fn meets(&self) -> Option<f64> {
-        self.strip.filter(|_| self.mode == Some(Mode::Flight)).and_then(|s| s.hits).map(|h| h[1])
+        self.strip.filter(|_| self.flies).and_then(|s| s.hits).map(|h| h[1])
     }
     /// Which reach of its three it has.
     pub fn reach(&self) -> f64 {
         self.at
     }
-    pub fn step(&mut self, dt: f64, mode: Mode) {
+    /// The mode it is laid for.
+    pub fn mode(&self) -> Mode {
+        self.mode.unwrap_or(Mode::Flight)
+    }
+    /// So much later, in its mode, so high over the ground (m; none: far from any).
+    pub fn step(&mut self, dt: f64, (mode, high): (Mode, Option<f64>)) {
+        self.low = high.is_some_and(|h| h <= LOW[usize::from(!self.low)]);
+        self.holo = if self.low { (self.holo + dt / GOES).min(1.0) } else { (self.holo - dt / GOES).max(0.0) };
+        self.flies = mode == Mode::Flight;
+        let mode = if mode == Mode::Hover && !self.low { Mode::Flight } else { mode };
         if self.mode != Some(mode) {
             self.mode = Some(mode);
             self.strip = None;
@@ -305,7 +325,9 @@ impl Facts {
 /// It, so far out and so formed, in hand or not; its land read in flight whether it is out or not. A place marked, if that was asked.
 pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, hand): (f64, f64, bool), t: &Told<'_>, (n, marks): (&go::Near<'_>, &mut go::State), b: &Below<'_>) {
     let (v, all) = (soft(out), said(out));
-    let along = (t.mode == Mode::Flight).then(|| s.along(b, out > 0.01)).flatten();
+    let mode = s.mode();
+    // (Flying, read whether it is out or not: what it meets is told either way.)
+    let along = (s.flies || (mode == Mode::Flight && out > 0.01)).then(|| s.along(b, out > 0.01)).flatten();
     if core::mem::take(&mut s.ask)
         && let Some((g, strip, _)) = &along
     {
@@ -317,11 +339,11 @@ pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, han
         return;
     }
     let mut told = None;
-    if t.mode != Mode::Hover {
+    if mode != Mode::Hover {
         h.alpha(all, |h| {
-            let (y, half) = if t.mode == Mode::Flight { (606.0, 118.0) } else { (610.0, 90.0) };
+            let (y, half) = if mode == Mode::Flight { (606.0, 118.0) } else { (610.0, 90.0) };
             shaft(h, [y, half], form);
-            told = match (&along, t.mode) {
+            told = match (&along, mode) {
                 (Some(a), _) => Some(flight(h, small, s, a, form, (n, marks), (t, b))),
                 (None, Mode::Space) => Some(super::globe::globe(h, small, [between(&BALL, s.at), s.look[0]], form, t, b)),
                 _ => {
@@ -341,7 +363,7 @@ pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, han
                 s.wide = if s.wide > 0.0 { eased(s.wide, to, s.dt, 0.25) } else { to };
             }
             if hand {
-                steps(h, s, t.mode);
+                steps(h, s, mode);
             }
         });
     });
@@ -569,7 +591,7 @@ mod tests {
         assert_eq!([0.0, 1.0, 2.0].map(|k| between(&FAR, k).round()), FAR);
         assert!((between(&FAR, 0.5) - 10_000.0).abs() < 1e-6);
         let mut s = State::default();
-        s.step(0.1, Mode::Flight);
+        s.step(0.1, (Mode::Flight, Some(500.0)));
         assert_eq!(s.zoom, 1);
         s.on(-1);
         s.on(-1);
@@ -581,9 +603,26 @@ mod tests {
         for _ in 0..20 {
             s.aside(1.0);
         }
-        s.step(9.0, Mode::Flight);
+        s.step(9.0, (Mode::Flight, Some(500.0)));
         assert!((s.look[0] - 1.0).abs() < 1e-6);
-        s.step(0.1, Mode::Space);
+        s.step(0.1, (Mode::Space, None));
         assert_eq!((s.look, s.zoom), ([0.0; 2], 1), "another mode, from its start");
+    }
+    /// Hovering, the hologram of the ground is there up to 200 m, gone soon after, back under 195; over it, what is shown is the land ahead, and what it
+    /// would meet is told of as nothing wrong.
+    #[test]
+    fn hovering_high_its_hologram_goes() {
+        let mut s = State::default();
+        let mut at = |high: f64| {
+            for _ in 0..30 {
+                s.step(1.0 / 60.0, (Mode::Hover, Some(high)));
+            }
+            (s.holo, s.mode() == Mode::Hover)
+        };
+        assert_eq!([0.0, 199.0, 201.0, 198.0, 194.0, 200.0].map(&mut at), [(1.0, true), (1.0, true), (0.0, false), (0.0, false), (1.0, true), (1.0, true)]);
+        s.strip = Some(Strip { long: 1.0, v: 9.0, hits: Some([5.0, 0.5]), top: [0.0; 2], clear: 0.0, need: 0.0 });
+        s.step(0.01, (Mode::Hover, Some(300.0)));
+        s.strip = Some(Strip { long: 1.0, v: 9.0, hits: Some([5.0, 0.5]), top: [0.0; 2], clear: 0.0, need: 0.0 });
+        assert_eq!(s.meets(), None);
     }
 }

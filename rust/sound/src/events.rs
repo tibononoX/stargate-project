@@ -134,24 +134,25 @@ impl GateLoops {
         }
     }
 }
-/// The jumper: its engine from outside (or its cabin's hum from inside), by throttle and speed.
+/// The jumper: its engine from outside (or its cabin's hum from inside), by how hard it strains and how hard the air presses on it.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Jumper {
     engine: Option<Ticket>,
     cabin: Option<Ticket>,
 }
-/// What the jumper does now: running or not, heard from its cabin (`aboard`) or outside, where, its throttle (0 to 1) and speed (m/s).
+/// What the jumper does now: running or not, heard from its cabin (`aboard`) or outside, where, how hard its engines strain and how hard the air presses
+/// on it (each 0 to 1).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct JumperNow {
     pub running: bool,
     pub aboard: bool,
     pub at: [f64; 3],
-    pub throttle: f32,
-    pub speed: f32,
+    pub strain: f32,
+    pub press: f32,
 }
 impl Jumper {
     pub fn set(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
-        let (at, d) = (j.at, Drive { a: j.throttle, b: j.speed });
+        let (at, d) = (j.at, Drive { a: j.strain, b: j.press });
         let want = (j.running && !j.aboard, j.running && j.aboard);
         for (on, slot, row) in [(want.0, &mut self.engine, "engine"), (want.1, &mut self.cabin, "cabin")] {
             match (on, *slot) {
@@ -172,6 +173,10 @@ impl Jumper {
                 h.drive(t, d);
             }
         }
+    }
+    /// Its mode changed, felt through its hull from its cabin: a low note, Hz, of its own for each.
+    pub fn mode(&self, h: &mut Hearing, hz: f32, seed: u32) -> Ticket {
+        h.play("mode", None, 0.0, Gen::Hit(Hit::new(HitKind::Shift(hz), seed, crate::RATE)), false)
     }
     /// Its ramp or hatch met its stop.
     pub fn ramp(&self, h: &mut Hearing, at: [f64; 3], seed: u32) -> Ticket {

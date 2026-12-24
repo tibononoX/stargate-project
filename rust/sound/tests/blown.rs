@@ -3,6 +3,7 @@
 use rules::environment::Season;
 use sound::RATE;
 use sound::blown::{ALL, Blown, OF_COVERS, Through, nature, pitch};
+use sound::beds::{BARE, Of, Patch, Water};
 use sound::covers::COVERS;
 use sound::made::{Gen, Leaves};
 use sound::render::{band, level, worst_click};
@@ -81,6 +82,10 @@ fn each_cover_s_wind_is_its_own_and_a_winter_wood_has_no_leaves() {
         let ground = matches!(t, None | Some(Through::Sand | Through::Edges | Through::Gully));
         assert!(!ground || c.trees < 0.2, "{}: {t:?}, with trees {}", c.name, c.trees);
     }
+    // (A beach's sand blows; its sea, of the same cover, does not.)
+    let beach = COVERS.iter().position(|c| c.name == "beach").unwrap_or(0) as u8;
+    let of = |water| sound::blown::at(&Patch { water, of: Of::Cover(beach), ..BARE }).map(|t| t.1);
+    assert_eq!((of(Water::Dry), of(Water::Sea)), (Some(0.3), Some(0.0)));
     assert_eq!(Through::BroadLeaves.in_season(Some(Season::Winter)), Through::BareTwigs);
     assert_eq!(Through::Needles.in_season(Some(Season::Winter)), Through::Needles);
 }

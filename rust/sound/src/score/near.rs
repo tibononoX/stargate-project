@@ -1,5 +1,5 @@
-//! What is proposed for the land near (`proposed`), played beside today's or in its place: what the wind blows through, by its cover; the waters' banks as places
-//! along them (`banks`). Asked by a tool alone: in the game each of these goes today's way.
+//! What the land near is heard by where it has voices of its own (`own`), beside today's sounds or in their place: what the wind blows through, by its cover; the
+//! waters' banks as places along them (`banks`); what hides a sound. Tried by a tool, or saved by its owner: with none, each of these goes today's way.
 use base::glam::Vec3;
 use rules::environment::Season;
 
@@ -12,7 +12,6 @@ use crate::flowing::{Flowing, Nature, Voice};
 use crate::hides::{self, Thing, Veil};
 use crate::made::{Drive, Gen, Leaves, River, Sea, Surf};
 use crate::place::{Around, Way};
-use crate::proposed::Set;
 use crate::wind::Spot;
 
 /// A place of a bank that sounds: its sound, what it was made as, where along its bank it goes (in the frame).
@@ -41,10 +40,10 @@ const FOLLOWS: f32 = 0.5;
 pub(super) type Stands = [Option<Thing>; 12];
 
 impl Hearing {
-    /// What stands near, asked anew with the ring: the nearest dozen. None but as proposed.
+    /// What stands near, asked anew with the ring: the nearest dozen. None where nothing hides by its own numbers.
     pub(super) fn look_round(&mut self, around: &dyn Around) {
         self.stands = Stands::default();
-        if self.proposed.hides.is_none() {
+        if self.own.veils(Veil::Things).is_none() {
             return;
         }
         let (all, here) = (&mut self.stands, self.here);
@@ -57,62 +56,61 @@ impl Hearing {
             }
         });
     }
-    /// A way with what is proposed to hide it: the woods between, the things near. As it was, in the game.
+    /// A way with what hides it: the woods between, the things near, each where it has its numbers.
     pub(super) fn veiled(&self, at: Vec3, mut w: Way) -> Way {
-        let Some(set) = self.proposed.hides else { return w };
-        let of = |v: Veil| set.among(v, |x| x == v).1;
-        if let Some(r) = &self.ring {
-            hides::through(&mut w, hides::woods(r, at), &of(Veil::Woods));
+        if let Some((r, n)) = self.ring.as_ref().zip(self.own.veils(Veil::Woods)) {
+            hides::through(&mut w, hides::woods(r, at), &n);
         }
+        let Some(things) = self.own.veils(Veil::Things) else { return w };
         let here = self.here;
         let (mut near, mut n) = ([Thing::Ball(Vec3::ZERO, 0.0); 12], 0);
         for t in self.stands.iter().flatten() {
             (near[n], n) = (t.moved(-here), n + 1);
         }
-        hides::past(&mut w, at, &near[..n], &of(Veil::Things), &self.air);
+        hides::past(&mut w, at, &near[..n], &things, &self.air);
         w
     }
-    /// What the wind blows through: today's one hiss; or, asked by a tool, its cover's own voice as proposed (one for all the land near, not yet each side's).
+    /// What the wind blows through: today's one hiss, or, where it has them, its cover's own voice (one for all the land near, not yet each side's).
     pub(super) fn leaves(&mut self, r: &Ring, base: f32, season: Option<Season>) {
-        let set = self.proposed.wind;
-        let through = set.and_then(|s| s.0.or_else(|| blown::most(r).map(|t| s.of(t.in_season(season)))));
+        let through = blown::most(r).map(|t| t.in_season(season)).filter(|t| self.own.voice(*t).is_some());
         if through != self.through {
             self.let_go(LEAVES);
         }
         self.through = through;
         let v = if through.is_some() { self.crowns } else { self.wind.speed };
-        let much = |p: &beds::Patch| match (through, set.is_some_and(|s| s.0.is_some())) {
-            (Some((t, _)), true) => blown::much(t, p),
-            (Some(_), false) => blown::at(p).map_or(p.trees + 0.3 * p.grass, |t| t.1),
-            (None, _) => p.trees + 0.3 * p.grass,
-        };
-        let make = |seed| through.map_or_else(|| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), |(_, n)| Gen::Blown(Blown::new(n, seed, v, crate::RATE)));
-        self.bed(LEAVES, beds::over_area(r, much, 60.0, 1.0), base + 20.0 + 30.0 * v.max(0.5).log10(), 0.0, make, Drive { a: v, b: 0.0 });
+        let much = |p: &beds::Patch| blown::at(p).filter(|_| through.is_some()).map_or(p.trees + 0.3 * p.grass, |t| t.1);
+        let voice = through.and_then(|t| self.own.voice(t));
+        let make = |seed| voice.map_or_else(|| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), |n| Gen::Blown(Blown::new(n, seed, v, crate::RATE)));
+        let db = base + self.spl("leaves") + 20.0 + 30.0 * v.max(0.5).log10();
+        self.bed(LEAVES, beds::over_area(r, much, 60.0, 1.0), db, 0.0, make, Drive { a: v, b: 0.0 });
     }
-    /// The waters' wide sounds, `base` dB over their rows' levels in a wind of `v` m/s: the surf, the sea, the rivers; as proposed, what their banks leave of them.
+    /// The waters' wide sounds, `base` dB over their rows' levels in a wind of `v` m/s: the surf, the sea, the rivers; less where their banks have voices of their own.
     pub(super) fn waters(&mut self, r: &Ring, base: f32, v: f32) {
-        let set = self.proposed.water;
         let less = self.banks.less;
         let rough = heavy(v);
-        let surf = beds::heard(r, Spread::Line(if set.is_some() { beds::shore } else { beds::breaks }));
-        self.bed(SURF, surf, base + less[1] + named("surf").spl + 6.0 * (rough - 0.5), 0.0, |seed| Gen::Surf(Surf::new(seed, SWELL, rough)), Drive { a: rough, b: 0.0 });
+        // (A still water that laps by its own voice is no part of the surf's.)
+        let surf = beds::heard(r, Spread::Line(if self.own.flows(Voice::Lap).is_some() { beds::shore } else { beds::breaks }));
+        let db = base + less[1] + self.spl("surf") + 6.0 * (rough - 0.5);
+        self.bed(SURF, surf, db, 0.0, |seed| Gen::Surf(Surf::new(seed, SWELL, rough)), Drive { a: rough, b: 0.0 });
         let sea = beds::heard(r, Spread::Area(beds::shore, 300.0, 1.0));
-        self.bed(SEA, sea, base + named("sea").spl, 0.0, |seed| Gen::Sea(Sea::new(seed, SWELL, crate::RATE)), Drive::default());
+        self.bed(SEA, sea, base + self.spl("sea"), 0.0, |seed| Gen::Sea(Sea::new(seed, SWELL, crate::RATE)), Drive::default());
         let flow = r.flow().unwrap_or(0.6);
-        let far = set.map(|s| s.among(Voice::Brook, |v| v == Voice::Brook));
-        if far.map(|f| f.1) != self.banks.bed {
+        let far = self.own.flows(Voice::Brook);
+        if far != self.banks.bed {
             self.let_go(RIVER);
         }
-        self.banks.bed = far.map(|f| f.1);
+        self.banks.bed = far;
+        let river = base + self.spl("river");
         match far {
             None => {
-                let river = beds::heard(r, Spread::Line(beds::river));
-                self.bed(RIVER, river, base + named("river").spl, 0.0, |seed| Gen::River(River::new(seed, flow, crate::RATE)), Drive { a: flow, b: 0.0 });
+                let from = beds::heard(r, Spread::Line(beds::river));
+                self.bed(RIVER, from, river, 0.0, |seed| Gen::River(River::new(seed, flow, crate::RATE)), Drive { a: flow, b: 0.0 });
             }
-            Some(of) => {
-                let river = beds::along_line(r, |p| if matches!(p.water, Water::River(_)) { 1.0 } else { 0.0 });
-                let db = base + named("river").spl - 3.0 + banks::loud(flow) + less[0];
-                self.bed(RIVER, river, db, 0.0, |seed| Gen::Flowing(Flowing::new(of, seed, flow, 0.0, crate::RATE).far()), Drive { a: flow, b: 0.0 });
+            Some(n) => {
+                let from = beds::along_line(r, |p| if matches!(p.water, Water::River(_)) { 1.0 } else { 0.0 });
+                let db = river - 3.0 + banks::loud(flow) + less[0];
+                let made = |seed| Gen::Flowing(Flowing::new((Voice::Brook, n), seed, flow, 0.0, crate::RATE).far());
+                self.bed(RIVER, from, db, 0.0, made, Drive { a: flow, b: 0.0 });
             }
         }
     }
@@ -123,23 +121,23 @@ impl Hearing {
             self.send(crate::mixer::Order::BedStop(b));
         }
     }
-    /// The waters' banks near, asked anew with the ring: each place's sound begun, moved on along its bank, let go. None but as proposed.
+    /// The waters' banks near, asked anew with the ring: each place's sound begun, moved on along its bank, let go. Only those whose water has a voice of its own.
     pub(super) fn along_banks(&mut self, around: &dyn Around, spot: &Spot) {
-        let set = self.proposed.water.filter(|_| self.air.carries() && !self.air.under_water && spot.high < HIGH.1);
-        let (Some(set), Some(r)) = (set, self.ring) else {
+        let any = self.own.water.iter().any(Option::is_some) && self.air.carries() && !self.air.under_water && spot.high < HIGH.1;
+        let Some(r) = self.ring.filter(|_| any) else {
             self.off_banks();
             return;
         };
-        let near = banks::near(&r, spot.breeze, self.wind.from);
+        let near = banks::near(&r, spot.breeze, self.wind.from).only(|v| self.own.flows(v).is_some());
         let high = 20.0 * (1.0 - smooth(HIGH.0, HIGH.1, spot.high)).max(1e-3).log10();
         self.banks.less = near.beds;
         for (k, want) in near.wants.into_iter().enumerate() {
             let was = self.banks.places[k].take();
-            let Some(w) = want else {
+            let Some((w, n)) = want.and_then(|w| Some((w, self.own.flows(w.voice)?))) else {
                 self.leave(was);
                 continue;
             };
-            let of = voice(&set, w.voice);
+            let of = (w.voice, n);
             let down = around.ground(w.at.x, w.at.z).unwrap_or(-spot.high.max(0.0));
             let to = self.here + w.at + Vec3::Y * (down + OVER);
             let db = w.db + high;
@@ -155,7 +153,7 @@ impl Hearing {
                     Voice::Lap => (0, "lapping"),
                     _ => (SWELLS, "wash"),
                 };
-                let seed = self.stream.whole();
+                let seed = self.nears.whole();
                 let of_it = if row == 0 {
                     Flowing::new(of, seed, w.much, w.every, crate::RATE)
                 } else {
@@ -191,12 +189,3 @@ impl Hearing {
 }
 /// What tells one beach's waves from another's: all of one swell.
 const SWELLS: u32 = 11;
-/// The voice a place has, or the one proposed if it is of its kind.
-fn voice(set: &Set<Voice>, own: Voice) -> (Voice, Nature) {
-    let kind = |v: Voice| match v {
-        Voice::Brook => 0,
-        Voice::Lap => 1,
-        _ => 2,
-    };
-    set.among(own, |v| kind(v) == kind(own))
-}

@@ -6,6 +6,7 @@ use base::num::V4;
 
 use super::ground::Ground;
 use super::mapped::{Gate, Mapped, Stand};
+use super::trodden::Trodden;
 use crate::given::World_;
 use crate::kept::Kept;
 use crate::map::crew::Crew;
@@ -35,23 +36,21 @@ impl Placed {
     pub fn new(mapped: Arc<Mapped>, at: Stand, crew: Crew<'_>) -> Placed {
         let m = &*mapped;
         let places = m.places(crew);
-        let (gate, mut first) = m.stand(&places, at);
+        let mut p = match at {
+            Stand::Drawn => Trodden::drawn(&mapped, &places),
+            Stand::Landing(at) => Placed::standing(mapped.clone(), m.landing(&places, at)),
+            Stand::At(up, facing) => Placed::standing(mapped.clone(), m.stated(&places, up, facing)),
+        };
         drop(places);
-        let globe = Globe::new(&m.map, to_map(&gate.place), 0.0, m.carved());
-        let lattice = Lattice::new(globe.radius);
-        let mut around = Vec::new();
-        lattice.reads(tile_at(lattice, globe.to_map(UP)).0, &mut around);
+        p.lattice.reads(tile_at(p.lattice, p.globe.to_map(UP)).0, &mut p.around);
         let mut lists = Lists::default();
-        for key in &around {
-            if !first.iter().any(|t| t.0 == *key) {
+        for key in &p.around {
+            if !p.first.iter().any(|t| t.0 == *key) {
                 let mut tile = TileNumbers::default();
                 m.tile(*key, &mut lists, &mut tile);
-                first.push((*key, tile));
+                p.first.push((*key, tile));
             }
         }
-        let fours = |v: &[f32]| bytemuck::cast_slice(v).to_vec();
-        let (cells, climate) = (fours(&m.map.cells), fours(&m.map.climate));
-        let mut p = Placed { gate, globe, numbers: m.numbers(), lattice, cells, climate, around, first, kept: OnceLock::new(), mapped: mapped.clone() };
         // Its sea as far under the gate as the gate's own ground is over it: the gate stands where its land is, nothing made for it.
         let mut ground = Ground::new(p.mapped.map.size);
         if ground.hold(&p, UP, |k| p.first.iter().find(|t| t.0 == k).map(|t| &t.1)) {
@@ -59,8 +58,22 @@ impl Placed {
         }
         p
     }
+    /// The same before its squares are made and its sea is told: its gate there.
+    pub(super) fn standing(mapped: Arc<Mapped>, gate: Gate) -> Placed {
+        let m = &*mapped;
+        let fours = |v: &[f32]| bytemuck::cast_slice(v).to_vec();
+        let (cells, climate) = (fours(&m.map.cells), fours(&m.map.climate));
+        let globe = Globe::new(&m.map, to_map(&gate.place), 0.0, m.carved());
+        let (numbers, lattice) = (m.numbers(), Lattice::new(globe.radius));
+        Placed { gate, globe, numbers, lattice, cells, climate, around: Vec::new(), first: Vec::new(), kept: OnceLock::new(), mapped }
+    }
 }
 impl Placed {
+    /// Its gate elsewhere.
+    pub(super) fn stands(&mut self, gate: Gate) {
+        self.globe = Globe::new(&self.mapped.map, to_map(&gate.place), 0.0, self.mapped.carved());
+        self.gate = gate;
+    }
     /// What lays its ground on its ball in the star map (today's groundFrame.ts): its prime meridian (the gate's), its east and its north
     /// (`gate_basis`) on its map's frame, by columns.
     pub fn ground_frame(&self) -> [f64; 9] {

@@ -164,12 +164,12 @@ impl Played<'_> {
 fn the_jumper_is_boarded_from_its_nose_by_one_order() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let (mut p, mut d, folder) = opened(&card, &pool, "boards");
-    let (said, took) = p.done(&mut d, "sit \"the pilot's seat\"\npower on");
+    let (said, took) = p.done(&mut d, "sit \"the pilot's seat\"\nengine on");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("done 2 of 2") && p.f.pilots() && p.f.ship.as_ref().unwrap().flying.ship.on, "{said}\n{}", p.here(false));
-    assert!(said.contains("you: sat in the pilot's seat") && said.contains("the ramp: down") && said.contains("the power: on"), "{said}");
+    assert!(said.contains("you: sat in the pilot's seat") && said.contains("the ramp: down") && said.contains("the engine: on"), "{said}");
     // (Up again, back to raise the ramp from within it; then the DHD, which is outside.)
-    let (said, took) = p.done(&mut d, "power off\nleave\nuse \"the ramp\"\nwalk \"the DHD\"");
+    let (said, took) = p.done(&mut d, "engine off\nleave\nuse \"the ramp\"\nwalk \"the DHD\"");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("stopped at 4 of 4") && said.contains("the ramp: up") && said.contains("no way to its DHD") && said.contains("the jumper between"), "{said}");
     // (Out of it again, to the DHD.)

@@ -17,7 +17,7 @@ pub enum Voice {
 }
 pub const ALL: [Voice; 5] = [Voice::Brook, Voice::Lap, Voice::Sand, Voice::Shingle, Voice::Rocks];
 
-/// A voice's numbers, each of which a proposition may change (`proposed`).
+/// A voice's numbers, each of which a proposition may change (`voiced`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Nature {
     /// Runs of bubbles a second (a bank's: after each wave); lone small bubbles a second (a beach's: its foam's, at a wave's height).

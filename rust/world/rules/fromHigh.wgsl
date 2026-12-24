@@ -1,4 +1,4 @@
-//! uses: bound, farPages, lattice, made/blocks, made/cover, made/look, north, relief, soils, world
+//! uses: bound, farPages, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -276,6 +276,14 @@ fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
     }
   }
   return smoothstep(-e, e, ice);
+}
+
+// How far under its edge (`floesBy`'s t, under 0) no floe of it can lie, whatever its noise, for a pixel so wide.
+fn floesPast(px: f32) -> f32 {
+  let l0: f32 = lost(px, 60000.0);
+  let la: f32 = lost(px, 9000.0);
+  let e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
+  return min(2.0, 1.38 + 2.0 * e);
 }
 
 // The ice of its water near the eye (nearWaterPaint.wgsl waterOver), as the far land has it (globe.wgsl groundAt: the same warmth, the same floes at the same
@@ -654,6 +662,7 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   let was: f32 = byShore_;
   byShore_ = hilled(finerLie_.z);
   gullyUp_ = normalize(v_way);
+  lieAt(gullyUp_, finerLie_.z);
   // (What the pixel sees over what the mesh holds, as pass_relief tells its slopes: its points 0.44 of their spacing apart in its slopes' reads.)
   finerRise_ = fade * reliefRise(q, finerLie_.xy, px, 0.44 * spacing);
   byShore_ = was;

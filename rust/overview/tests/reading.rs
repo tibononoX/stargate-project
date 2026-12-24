@@ -8,7 +8,7 @@ use overview::read::plans::{INDEX, hands, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::{self, told};
-use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, PASSED_MS, Ticket, plain, queue, starts, usual};
+use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, Mode, PASSED_MS, Ticket, plain, queue, starts};
 use overview::read::written::names;
 use serde_json::{Value, json};
 
@@ -56,7 +56,7 @@ fn the_line_is_in_the_order_it_is_to_start() {
     let running = Ticket { started: Some(1), ..ticket("a", "main", 1) };
     let timing = Ticket { timing: true, ..ticket("c", "load", 3) };
     let all = [running, ticket("b", "main", 2), timing, ticket("d", "plants", 4)];
-    let ids = |now| queue(&all, now).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let ids = |now| queue(&all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>();
     assert_eq!(ids(10), ["d", "b", "c"]);
     assert_eq!(ids(3 + GATHER_MS), ["c", "d", "b"]);
 }
@@ -67,7 +67,7 @@ fn pictures_are_spread_and_the_overview_s_merge_goes_first() {
     let of = |kind: &str, t: Ticket| Ticket { kind: kind.into(), ..t };
     let running = Ticket { started: Some(1), ..of("pictures", ticket("a", "main", 1)) };
     let mut all = vec![running, of("pictures", ticket("b", "plants", 2)), of("tests", ticket("c", "editor", 3))];
-    let ids = |all: &[Ticket], now| queue(all, now).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let ids = |all: &[Ticket], now| queue(all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>();
     assert_eq!(ids(&all, 10), ["c", "b"]);
     assert_eq!(ids(&all, 2 + PASSED_MS), ["b", "c"]);
     all.push(Ticket { timing: true, ..ticket("d", "load", 4) });
@@ -98,19 +98,6 @@ fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
     assert_eq!(ids(), ["play", "load", "tests", "open"]);
 }
 
-/// One copy is open at a time: the second is after all that may go meanwhile, and starts once the first should be closed.
-#[test]
-fn a_second_copy_waits_for_the_first_to_be_closed() {
-    let open = |id: &str, asked: i64, started: Option<i64>| Ticket { kind: "open".into(), started, ..ticket(id, id, asked) };
-    let ids = |all: &[Ticket]| queue(all, 9).into_iter().map(|t| t.id).collect::<Vec<_>>();
-    let tests = ticket("tests", "land", 5);
-    assert_eq!(ids(&[open("a", 1, Some(1)), open("b", 2, None), tests.clone()]), ["tests", "b"]);
-    assert_eq!(ids(&[open("b", 2, None), open("c", 3, None), tests.clone()]), ["b", "tests", "c"]);
-    let done = [Done { ticket: Ticket { kept: true, ..open("a", 0, Some(0)) }, ended: 100, good: true, load: None }];
-    assert_eq!(starts(&[open("a", 1, Some(10))], &[open("b", 2, None)], &done, 20), [Some(110)], "though a turn is free");
-    assert_eq!(starts(&[open("new", 1, Some(10))], &[open("b", 2, None), tests], &done, 20), [None, Some(20)]);
-}
-
 /// Its numbers are those of the script that gives the turns.
 #[test]
 fn the_rules_of_the_turns_are_the_scripts_own() {
@@ -121,6 +108,18 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("const FIRST = ['{MERGES}'")));
     assert!(script.contains(&format!("const OWNER = '{}';", turns::OWNER)));
     assert!(script.contains(&format!("path.join(dir, '{}')", turns::PAUSED)));
+    assert!(script.contains(&format!("path.join(dir, '{}')", turns::MODE)));
+    assert!(script.contains(&format!("export const WITH_ROOM = {};", turns::WITH_ROOM)));
+    let load = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turnLoad.mjs")).expect("scripts/turnLoad.mjs");
+    for m in Mode::ALL {
+        let line = load.lines().find(|l| l.trim_start().starts_with(&format!("{}: {{ cap: {},", m.name().to_lowercase(), m.cap()))).unwrap_or_else(|| panic!("{}", m.name()));
+        assert!(line.contains(&format!("games: {}, timings: {} }}", m.games(), m.timings())) && line.contains(&format!("third: {},", m.third())), "{line}");
+        assert!(m.cap() == 0 || overview::pages::help(overview::pages::Page::Turns).contains(&format!("{} %", m.cap())));
+    }
+    for said in ["LATELY_MS = 30_000;".into(), format!("FREE_GB = {};", turns::FREE_GB), format!("REST = {};", turns::REST), format!("UNKNOWN = {};", turns::UNKNOWN)] {
+        assert!(load.contains(&said), "{said}");
+    }
+    assert_eq!(turns::LATELY_MS, 30_000);
     let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
     assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
 }
@@ -136,26 +135,6 @@ fn a_piece_is_handed_over_to_the_session_that_merges_or_did_before() {
     assert_eq!(told.iter().map(|n| n.from.as_str()).collect::<Vec<_>>(), ["land", "sea", "sky"]);
 }
 
-#[test]
-fn how_long_a_turn_usually_takes_comes_from_those_before_it_or_is_not_told() {
-    let of = |what: &str| Ticket { what: what.into(), started: Some(0), ..ticket("", "main", 0) };
-    let done = |ms, good| Done { ticket: of("cargo test -p world"), ended: ms, good, load: None };
-    let t = of("cargo test -p world --test sea");
-    assert_eq!(usual(&[done(10, true), done(30, true), done(20, true), done(1, false)], &t), Some(20));
-    assert_eq!(usual(&[], &t), None);
-    // By another command: by the kind, of the same session; timings by timings.
-    let kind = |t: Ticket, kind: &str| Ticket { kind: kind.into(), ..t };
-    let tests = [Done { ticket: kind(of("bash a.sh"), "tests"), ended: 70, good: true, load: None }];
-    assert_eq!(usual(&tests, &kind(of("bash b.sh"), "tests")), Some(70));
-    assert_eq!(usual(&tests, &kind(of("bash b.sh"), "build")), None);
-    assert_eq!(usual(&tests, &Ticket { who: "sea".into(), ..kind(of("bash b.sh"), "tests") }), None);
-    assert_eq!(usual(&tests, &Ticket { timing: true, ..of("bash b.sh") }), None);
-    // One that opens a copy, by those that kept their turn until theirs was closed, not by how long one took to open.
-    let opened = |ms, kept| Done { ticket: Ticket { kept, ..kind(of("node drive.mjs"), "open") }, ended: ms, good: true, load: None };
-    assert_eq!(usual(&[opened(900, true), opened(40, false)], &kind(of("node drive.mjs"), "open")), Some(900));
-    assert_eq!(usual(&[opened(40, false)], &kind(of("node drive.mjs"), "open")), None);
-}
-
 /// When those in line should start: as the turns before them end, a timing once all have, and none said past what is not known.
 #[test]
 fn those_in_line_should_start_as_those_before_them_end() {
@@ -166,11 +145,11 @@ fn those_in_line_should_start_as_those_before_them_end() {
     let timing = || Ticket { timing: true, ..of("t", None) };
     // a ends at 100, b at 40: c from 40 to 70, the timing alone at 100, till 120.
     let running = [of("a", Some(0)), of("b", Some(0))];
-    assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10), [Some(40), Some(100), Some(120)]);
-    assert_eq!(starts(&running, &[of("c", None)], &done, 60), [Some(60)], "past its time: about to end");
-    assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10), [Some(100), None], "one of which nothing is known");
-    assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10), [None, Some(40)]);
-    assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10), [Some(10), Some(10), Some(50)]);
+    assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10, Mode::Normal), [Some(40), Some(100), Some(120)]);
+    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Normal), [Some(86)], "past its time: two thirds of it to go");
+    assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10, Mode::Normal), [Some(100), None], "one of which nothing is known");
+    assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10, Mode::Normal), [None, Some(40)]);
+    assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10, Mode::Normal), [Some(10), Some(10), Some(50)]);
 }
 
 /// What the computer did meanwhile is told of the turns that kept it; those before say nothing.
@@ -182,7 +161,7 @@ fn a_finished_turn_tells_what_the_computer_did_meanwhile() {
     two["load"] = json!({"cpu": 70, "high": 90, "alone": 45, "beside": 1, "free": 12, "room": 65});
     f.write("done.jsonl", &format!("{one}\n{two}\n"));
     let done = turns::Reading::default().read(&f.0, 10).done;
-    assert_eq!(done.iter().map(|d| d.load.clone()).collect::<Vec<_>>(), [None, Some(turns::Load { cpu: 70, high: 90, free: 12, card: None, room: 65 })]);
+    assert_eq!(done.iter().map(|d| d.load.clone()).collect::<Vec<_>>(), [None, Some(turns::Load { cpu: 70, high: 90, free: 12, card: None, room: 65, alone: Some(45) })]);
 }
 
 /// The figures of a month of turns are kept, only what is added being read: a line being written waits for its end, another file is read anew.

@@ -27,6 +27,12 @@ pub const POND: ([f32; 2], f32) = ([-21.0, -21.0], 12.0);
 /// Half its brook's width, m; how much a river so wide carries on the land, to the ear (`desk::lay::carried`).
 pub const HALF: f32 = 2.0;
 pub const CARRIES: f32 = 0.13;
+/// How far west its edge with another cover lies, m, north to south; the walk across it, from so far east to so far, and how fast, m/s.
+pub const EDGE: f32 = -30.0;
+pub const WALK: [f32; 2] = [45.0, -90.0];
+pub const PACE: f32 = 1.4;
+/// How far from its middle the ear may be taken, m.
+pub const STRAYS: f32 = 200.0;
 /// The gate and the jumper, east and north, where the world has none: before the ear as it opens.
 pub const GATE: [f64; 2] = [0.0, 25.0];
 pub const JUMPER: [f64; 2] = [-14.0, 8.0];
@@ -130,24 +136,33 @@ pub enum By {
 /// A piece of flat land, by how much of it are trees and grass, with the water asked for.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Small {
+    /// How much of it are trees and grass, which cover it is; the same of the land past its edge, if it has one.
     pub trees: f32,
     pub grass: f32,
+    pub of: Of,
+    pub beyond: Option<(f32, f32, Of)>,
     pub shore: bool,
     pub brook: bool,
     pub pond: bool,
-    /// Its cover, if it is heard by it; what the cold does there (a biome's knew none).
-    pub of: Of,
+    /// What the cold does to its ground and its waters, where it is heard by its cover (a biome's knew none).
     pub frost: Frost,
+    /// Where the ear is on it, m east and north of its middle: what is asked of it is asked from there.
+    pub from: [f32; 2],
 }
+/// Bare ground, dry, no edge to it, the ear in its middle.
+pub const OPEN: Small =
+    Small { trees: 0.0, grass: 0.0, of: Of::Biome, beyond: None, shore: false, brook: false, pond: false, frost: Frost { snow: false, fresh: false, salt: false }, from: [0.0; 2] };
 impl Small {
-    /// How far its brook's edge is from a place so far north, m, as the land tells a river's (`River::away`).
+    /// How far its brook's edge is from a place so far north of its middle, m, as the land tells a river's (`River::away`).
     fn away(north: f32) -> f32 {
         ((north - BROOK).abs() - HALF).max(0.0)
     }
-    /// What lies so far east and north, a water taken `more` m wider than it is.
+    /// What lies so far east and north of the ear, a water taken `more` m wider than it is.
     fn within(&self, east: f32, north: f32, more: f32) -> Patch {
         let ([x, y], wide) = POND;
-        if let Of::Cover(of) = self.of {
+        let (east, north) = (east + self.from[0], north + self.from[1]);
+        let (trees, grass, of) = self.beyond.filter(|_| east < EDGE).unwrap_or((self.trees, self.grass, self.of));
+        if let Of::Cover(of) = of {
             let pond = self.pond && (east - x).hypot(north - y) <= wide + more;
             let still = if self.shore && east > SHORE { Water::Sea } else if pond { Water::Lake } else { Water::Dry };
             let river = (self.brook && still != Water::Sea && Small::away(north) <= more).then_some((CARRIES, HALF));
@@ -161,11 +176,9 @@ impl Small {
         } else if self.pond && (east - x).hypot(north - y) <= wide + more {
             Patch { water: Water::Lake, ..BARE }
         } else {
-            Patch { trees: self.trees, grass: self.grass, ..BARE }
+            Patch { trees, grass, of, ..BARE }
         }
     }
-}
-impl Small {
     /// As it is drawn: its waters as wide as they are (its brook, narrower than what is drawn of the land, a line of its own).
     pub fn drawn(&self, east: f32, north: f32) -> Patch {
         Small { brook: false, ..*self }.within(east, north, 0.0)
@@ -180,7 +193,7 @@ impl Land for Small {
     /// nearest, or it would not be heard at all.)
     fn at(&self, east: f32, north: f32) -> Patch {
         let far = east.hypot(north);
-        if self.brook && self.pond && Small::away(north) > 0.4 * far {
+        if self.brook && self.pond && Small::away(north + self.from[1]) > 0.4 * far {
             return Small { brook: false, ..*self }.within(east, north, 0.2 * far);
         }
         self.within(east, north, if self.brook { 0.4 } else { 0.2 } * far)
@@ -195,6 +208,12 @@ impl Around for Small {
     }
 }
 
+/// Where the ear is after so long a walk across the edge, to and fro, m east of the middle; how far it has gone.
+pub fn along(seconds: f64) -> f32 {
+    let long = f64::from(WALK[0] - WALK[1]);
+    let gone = (seconds * f64::from(PACE)).rem_euclid(2.0 * long);
+    WALK[0] - gone.min(2.0 * long - gone) as f32
+}
 /// All a place tells the game's sound.
 pub struct Set {
     pub land: Small,
@@ -215,7 +234,7 @@ pub fn set(by: By, (shore, brook, pond): (bool, bool, bool), (pressure, celsius)
         By::Biome(b) => (b, Of::Biome, cover(b)),
     };
     let frost = if of == Of::Biome { Frost::default() } else { Frost::at(celsius.into()) };
-    let land = Small { trees, grass, shore, brook, pond, of, frost };
+    let land = Small { trees, grass, shore, brook, pond, of, frost, ..OPEN };
     let up = [0.0, 1.0, 0.0];
     let lives = lives.map_or((Life::None, 0.0), |h| (Life::Complex, h));
     Set {
@@ -228,10 +247,17 @@ pub fn set(by: By, (shore, brook, pond): (bool, bool, bool), (pressure, celsius)
 }
 /// The place asked for, its voices the world's (`own`) but where others are.
 pub fn of(l: &Look, own: u32) -> Set {
-    let by = l.biome.map_or(By::Cover(l.cover.unwrap_or(0)), By::Biome);
+    let k = l.cover.unwrap_or(0);
     let world = (LIVES[l.life].1, l.seed.unwrap_or(own));
-    let s = set(by, (l.shore, l.brook, l.pond), (AIRS[l.air].1, l.celsius), world, (l.turned, l.wind));
-    Set { sun: sun(l.hour, SEASONS[l.season].1), ..s }
+    let of = |by: By| set(by, (l.shore, l.brook, l.pond), (AIRS[l.air].1, l.celsius), world, (l.turned, l.wind));
+    let s = of(l.biome.map_or(By::Cover(k), By::Biome));
+    let past = l.beyond.map(|k| of(By::Cover(k)));
+    let beyond = past.as_ref().map(|p| (p.land.trees, p.land.grass, p.land.of));
+    // (The land one stands on slows the wind, the other's over some 30 m: over dry ground, as if there were no water.)
+    let spot = past.map_or(s.spot, |p| Spot { rough: s.spot.rough + (p.spot.rough - s.spot.rough) * l.crossed(), ..s.spot });
+    let at = [f64::from(l.stands[0]), EAR, -f64::from(l.stands[1])];
+    let land = Small { beyond, from: l.stands, ..s.land };
+    Set { land, spot, listener: Listener { at, ..s.listener }, sun: sun(l.hour, SEASONS[l.season].1), ..s }
 }
 impl Set {
     pub fn moment(&self, season: Option<Season>, wind: f32) -> Moment {
@@ -272,7 +298,7 @@ mod tests {
     #[test]
     fn a_water_is_heard_where_it_lies() {
         for own in [Of::Biome, Of::Cover(5)] {
-            waters(Small { trees: 0.0, grass: 0.8, shore: false, brook: false, pond: false, of: own, frost: Frost::default() });
+            waters(Small { grass: 0.8, of: own, ..OPEN });
         }
     }
     fn waters(dry: Small) {
@@ -310,5 +336,19 @@ mod tests {
         let before = place(By::Biome(Biome::Forest), -10.0);
         assert!(sound::beds::ring(&before.land).all().all(|(p, _)| p.of == Of::Biome) && before.land.bed().water == Water::River(CARRIES));
         assert_eq!((before.land.trees, before.land.grass), (0.7, 0.4));
+    }
+
+    /// Past its edge it is another cover; the ear taken there has it round itself, the first at its other side.
+    #[test]
+    fn an_edge_is_crossed_by_walking() {
+        let l = Look { beyond: Some(5), ..Look::default() };
+        let from = |east: f32| of(&Look { stands: [east, 0.0], ..l }, 1).land;
+        let at = |s: Small, east: f32| s.at(east, 0.0).of;
+        assert_eq!([at(from(0.0), 0.0), at(from(0.0), -100.0), at(from(-60.0), 0.0), at(from(-60.0), 100.0)], [4, 5, 5, 4].map(Of::Cover));
+        assert_eq!([along(0.0), along(f64::from((WALK[0] - WALK[1]) / PACE))], WALK);
+        assert!((along(10.0) - (WALK[0] - 10.0 * PACE)).abs() < 1e-3 && WALK[0] < SHORE && WALK[1] < EDGE);
+        let heard = of(&Look { stands: [-60.0, 0.0], ..l }, 1);
+        assert_eq!((heard.listener.at, heard.world.biome), ([-60.0, EAR, 0.0], Biome::Forest));
+        assert!(heard.spot.rough < of(&l, 1).spot.rough, "a meadow's wind is freer than a wood's");
     }
 }

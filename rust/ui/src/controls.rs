@@ -66,7 +66,7 @@ pub const AXES: [&str; 6] = ["Forward / back", "Left / right", "Up / down", "Yaw
 /// Each pair's two ways, as they are said: the minus, the plus.
 pub const WAYS: [[&str; 2]; 6] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"]];
 pub const BUTTONS: [&str; 16] = [
-    "Power on / off",
+    "Engine on / off",
     "Hover / flight mode",
     "Throttle reverse",
     "Headlight on / off",

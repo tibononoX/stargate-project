@@ -16,7 +16,7 @@ const ENTRIES: &[Entry] = &[
 /// The rules by what asks for them: each a file of its own.
 const ASKED: &[(&str, &[Entry])] = &[
     ("land", ENTRIES),
-    ("tile", &[Entry { name: "tileCell", same: &["b"] }, Entry { name: "landHeld", same: &["b"] }]),
+    ("tile", &[Entry { name: "tileCell", same: &["b"] }, Entry { name: "landHeld", same: &["b"] }, Entry { name: "uphillAt", same: &["b"] }]),
     ("places", &[Entry { name: "grownCell", same: &["b"] }]),
     ("roof", &[Entry { name: "roofCell", same: &["b"] }]),
     ("under", &[Entry { name: "underCell", same: &["b"] }]),

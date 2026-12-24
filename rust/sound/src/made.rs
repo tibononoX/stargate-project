@@ -24,13 +24,14 @@ pub enum Gen {
     Phrase(Phrase),
     Engine(Engine),
     Hit(Hit),
-    /// Propositions, not in the game (`blown.rs`, `flowing.rs`).
+    /// A cover's own voice of the wind, heard where it was tried or saved alone (`blown.rs`, `own.rs`); water, the night's callers and birds, the same (`flowing.rs`,
+    /// `nights.rs`).
     Blown(Blown),
     Caller(Caller),
     Bird(Bird),
     Flowing(Flowing),
 }
-/// What drives one as it plays: a wind's speed, an engine's throttle and speed; each maker reads its own.
+/// What drives one as it plays: a wind's speed, how hard an engine strains and the air presses on it; each maker reads its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Drive {
     pub a: f32,
@@ -72,7 +73,7 @@ impl Gen {
             Gen::River(g) => g.flow = d.a,
             Gen::Drone(g) => g.wind = d.a,
             Gen::Chorus(g) => g.pace = d.a.max(0.1),
-            Gen::Engine(g) => (g.throttle, g.speed) = (d.a, d.b),
+            Gen::Engine(g) => (g.strain, g.press) = (d.a, d.b),
             _ => {}
         }
     }

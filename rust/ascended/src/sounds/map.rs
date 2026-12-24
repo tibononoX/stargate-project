@@ -8,7 +8,7 @@ use ui::look;
 
 use super::Sounds;
 use super::look::{Figures, LAYERS, LINGERS, Look, Mark};
-use super::places::{BROOK, HALF, SEASONS, Small, TIMES, hour_of, names};
+use super::places::{BROOK, EDGE, PACE, SEASONS, Small, TIMES, hour_of, names};
 use crate::families::rows::words;
 
 /// The land drawn, so many rings out and ways round.
@@ -53,6 +53,7 @@ pub fn name(t: &Told) -> String {
         Voice::None => said(t.row.name),
         Voice::Song(k) => words(&format!("{k:?}")),
         Voice::Chorus(k) => words(&format!("{k:?}")),
+        Voice::Blown(t) => said(t.name()),
         other => words(&format!("{other:?}")),
     }
 }
@@ -90,16 +91,12 @@ pub fn hour(h: f64) -> String {
 }
 /// What is heard, in a line: the cover, what it is heard as, the hour, the wind.
 pub fn title(l: &Look, f: &Figures) -> [String; 2] {
-    let place = l.cover.map_or("The world opened, where its eye is".into(), |k| names().swap_remove(k));
+    let mut place = l.cover.map_or("The world opened, where its eye is".into(), |k| names().swap_remove(k));
+    place.extend(l.beyond.filter(|_| l.cover.is_some()).map(|k| format!(" and {}", names().swap_remove(k).to_lowercase())));
     let (sun, wind) = (f.sun, f.wind);
     let when = if l.cover.is_some() { format!("{}, ", hour(l.hour)) } else { String::new() };
     let sun = format!("the sun {:.0}° {}, {}", sun.0.abs(), if sun.0 < 0.0 { "under the horizon" } else { "up" }, if sun.1 { "rising" } else { "going down" });
-    let by = match f.biome {
-        Some(b) => format!("as {}", words(&format!("{b:?}")).to_lowercase()),
-        None if l.cover.is_some() => "by its cover".into(),
-        None => "by its land".into(),
-    };
-    [format!("{place}, heard {by}"), format!("{when}{sun}; wind {wind:.1} m/s at the ear")]
+    [format!("{place}, heard as {}", words(&format!("{:?}", f.biome)).to_lowercase()), format!("{when}{sun}; wind {wind:.1} m/s at the ear")]
 }
 
 /// Where the map is and how much of the land it shows: from ways of the head to places of the window.
@@ -149,7 +146,7 @@ impl Sounds {
         let there = self.look.cover.is_none().then(|| desk::round::There::of(world));
         let whose = match (&there, self.land) {
             (Some(t), _) => Err((t.world.seed, t.listener.at.map(|v| v.round() as i64))),
-            (None, Some(small)) => Ok(small),
+            (None, Some(small)) => Ok(Small { from: self.look.stands, ..small }),
             _ => return,
         };
         let of = Some((whose, self.look.reach));
@@ -186,8 +183,10 @@ impl Sounds {
             self.grounded(world);
         }
         let column = 15.0 * u;
-        let map = Rect::from_min_max(pos2(r.left() + column, r.top() + 3.0 * u), pos2(r.right(), r.bottom() - 1.0 * u));
+        let strip = r.bottom() - self.over(r).bottom();
+        let map = Rect::from_min_max(pos2(r.left() + column, r.top() + 3.0 * u), pos2(r.right(), r.bottom() - 1.0 * u - strip));
         let seen = Seen { middle: map.center(), radius: (0.5 * map.width().min(map.height()) - 5.5 * u).max(3.0 * u), reach: self.look.reach as f32, turned: self.look.turned };
+        self.drawn = Some(seen.radius);
         self.drawn_land(&p, &seen);
         // (No name over the ear, over a sound, nor under what lies over the map.)
         let mut said = self.ground.taken.clone();
@@ -199,7 +198,10 @@ impl Sounds {
         let [place, when] = title(&self.look, &f);
         p.text(r.min + vec2(u, u), Align2::LEFT_TOP, place, look::titled(0.8), look::TEXT);
         p.text(r.min + vec2(u, 2.6 * u), Align2::LEFT_TOP, when, look::read(0.9), look::SECOND);
-        self.layered(ui, Rect::from_min_size(r.min + vec2(u, 5.0 * u), vec2(column - u, r.height() - 6.0 * u)), &f);
+        self.layered(ui, Rect::from_min_size(r.min + vec2(u, 5.0 * u), vec2(column - u, r.height() - 6.0 * u - strip)), &f);
+        if strip > 0.0 {
+            self.strip(ui, Rect::from_min_max(pos2(r.left() + u, r.bottom() - strip), pos2(r.right() - u, r.bottom() - 0.6 * u)));
+        }
         if !self.look.on {
             p.text(seen.middle + vec2(0.0, 2.2 * u), Align2::CENTER_TOP, "SILENCED", look::titled(0.8), look::AMBER);
         }
@@ -210,6 +212,12 @@ impl Sounds {
 
     /// The mouse and the keys over it.
     fn used(&mut self, ui: &egui::Ui, held: &egui::Response, ppp: f32) {
+        if held.dragged_by(PointerButton::Secondary) && self.look.cover.is_some() && !self.look.walks {
+            // (The land slid under one's head: what is drawn at the left comes nearer as it is drawn to the right.)
+            let by = self.look.reach as f32 / self.radius(held.rect).max(1.0) * held.drag_delta();
+            let to = in_head(Vec3::new(-by.x, 0.0, by.y), -self.look.turned);
+            self.moved([to.x, to.z]);
+        }
         let l = &mut self.look;
         if held.dragged_by(PointerButton::Primary) {
             l.turned = (l.turned + TURN * f64::from(held.drag_delta().x * ppp)).rem_euclid(360.0);
@@ -224,6 +232,18 @@ impl Sounds {
         if ui.input(|i| i.key_pressed(Key::Space)) {
             l.on = !l.on;
         }
+        if ui.input(|i| i.key_pressed(Key::X)) {
+            l.other = !l.other;
+        }
+        // (Walked where one looks, at a walking pace.)
+        let on = |k| f32::from(u8::from(ui.input(|i| i.key_down(k))));
+        let (ahead, right) = (on(Key::W) - on(Key::S), on(Key::D) - on(Key::A));
+        if (ahead, right) != (0.0, 0.0) && l.cover.is_some() && !l.walks {
+            let by = PACE * ui.input(|i| i.stable_dt).min(0.1) / ahead.hypot(right);
+            let to = in_head(Vec3::new(right * by, 0.0, ahead * by), -l.turned);
+            self.moved([to.x, to.z]);
+        }
+        let l = &mut self.look;
         for (k, key) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4].into_iter().enumerate().take(TIMES.len()) {
             if l.cover.is_some() && ui.input(|i| i.key_pressed(key)) {
                 l.hour = hour_of(k, SEASONS[l.season].1);
@@ -231,6 +251,16 @@ impl Sounds {
         }
     }
 
+    /// The map's part of the view, over its measures, where there is room for them.
+    pub fn over(&self, r: Rect) -> Rect {
+        let strip = super::strip::HIGH * look::UNIT;
+        let there = self.look.measured && r.height() > 3.2 * strip;
+        Rect::from_min_max(r.min, pos2(r.right(), r.bottom() - if there { strip } else { 0.0 }))
+    }
+    /// How large the map is drawn in the view, px of the interface: as `ui` has it.
+    fn radius(&self, r: Rect) -> f32 {
+        self.drawn.unwrap_or(0.4 * r.height().min(r.width()))
+    }
     fn drawn_land(&self, p: &egui::Painter, seen: &Seen) {
         let u = look::UNIT;
         if self.ground.colours.len() == (RINGS + 1) * WAYS {
@@ -250,12 +280,20 @@ impl Sounds {
             p.add(Shape::mesh(m));
         }
         // (The brook, narrower than between two of the land's own points.)
-        if let Some(small) = self.land.filter(|s| self.look.cover.is_some() && s.brook && seen.reach > BROOK) {
-            let half = (seen.reach * seen.reach - BROOK * BROOK).sqrt() * 0.999;
-            let ends = [-half, half].map(|e| seen.at(Vec3::new(e, 0.0, BROOK)).0);
-            p.line_segment(ends, Stroke::new((2.0 * HALF * seen.radius / seen.reach).max(1.5), land(&small.bed())));
+        let stands = self.look.stands;
+        let (brook, edge) = (BROOK - stands[1], EDGE - stands[0]);
+        if self.look.cover.is_some() && self.look.brook && seen.reach > brook.abs() {
+            let half = (seen.reach * seen.reach - brook * brook).sqrt() * 0.999;
+            let ends = [-half, half].map(|e| seen.at(Vec3::new(e, 0.0, brook)).0);
+            p.line_segment(ends, Stroke::new((3.0 * seen.radius / seen.reach).max(1.5), land(&Patch { water: Water::Lake, ..sound::beds::BARE })));
         }
         let faint = Stroke::new(1.0, look::faded(look::LINE, 0.28));
+        if let Some(k) = self.look.beyond.filter(|_| self.look.cover.is_some() && seen.reach > edge.abs()) {
+            let half = (seen.reach * seen.reach - edge * edge).sqrt() * 0.999;
+            p.line_segment([-half, half].map(|n| seen.at(Vec3::new(edge, 0.0, n)).0), Stroke::new(1.5, look::faded(look::TEXT, 0.4)));
+            let (at, _) = seen.at(Vec3::new(edge - 0.12 * seen.reach, 0.0, -0.5 * half));
+            p.text(at, Align2::CENTER_CENTER, names().swap_remove(k), look::read(0.85), look::faded(look::TEXT, 0.7));
+        }
         for k in 1..=3 {
             let d = k as f32 / 3.0;
             p.circle_stroke(seen.middle, seen.radius * d, faint);

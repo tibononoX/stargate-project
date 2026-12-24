@@ -17,11 +17,13 @@ scripts/earth/        the real Earth and Mars for the climate map's check (docs/
                       the repository, each checked by its SHA-256; coarse.mjs makes from them rust/world/tests/given/earth and given/mars;
                       read.mjs reads netCDF, GeoTIFF and netCDF-4 with Node alone.
 scripts/mountains/    where the worlds' mountains stand, measured beside the Earth's (docs/terrain/2.15, 2.16): measure.mjs, the one command, prints the tables and
-                      draws each planet lit; measures.mjs the measures; grids.mjs reads what rust/world/examples/heights.rs wrote; its test beside it
-scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
+                      draws each planet lit; measures.mjs the measures; ranges.mjs six real ranges beside six of ours, on one grid; grids.mjs reads what
+                      rust/world/examples/heights.rs wrote; its test beside it
+scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a third with room, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
 scripts/issue.mjs     the owner's tickets, for the sessions: lists, opens, answers, gives to review and closes them, with pictures, videos and logs; its test beside it
 scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a question, a thing to try, what is new, a figure; its test beside it
-scripts/turnLoad.mjs  what each turn took of the computer, written with it once it ends; tested in turn.test.mjs
+scripts/turnLoad.mjs  what each turn took of the computer, written with it once it ends; whether one more has room, and the three modes' figures; tested in turn.test.mjs
+scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs
 scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told (docs/WORKFLOW.md, 7); its test beside it
 scripts/bench/        the benches and shots run in a browser of their own; browser.mjs starts every such browser (`launchBrowser`, or

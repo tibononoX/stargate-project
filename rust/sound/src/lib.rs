@@ -23,11 +23,14 @@ pub mod made;
 pub mod meter;
 pub mod mixer;
 pub mod nights;
+pub mod own;
 pub mod place;
-pub mod proposed;
 pub mod render;
 pub mod score;
+pub mod spectrum;
 pub mod table;
+pub mod two;
+pub mod voiced;
 pub mod wind;
 
 /// Samples a block.

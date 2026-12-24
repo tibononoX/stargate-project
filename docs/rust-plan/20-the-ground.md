@@ -20,6 +20,7 @@ costs and trying to keep it low".
 | [07-risks-measures-choices.md](20-the-ground/07-risks-measures-choices.md) | What this research did not do; the risks; what to measure first; the owner's eleven choices |
 | [08-what-stands-and-what-crosses.md](20-the-ground/08-what-stands-and-what-crosses.md) | How the ground marks what stands on it and what crosses it (the owner, 2026-12-23: "trees at their roots, footsteps, the gate"): what is drawn today and for which things, what really happens by cause, prints, one rule for every thing, what can be worked out and what must be saved, its cost, how dirty the gate may get |
 | [09-making-the-textures.md](20-the-ground/09-making-the-textures.md) | **Comes first** (the owner, 2026-12-23): how to make textures that look good and never look the same twice, why today's look alike, the numbers that check them; the propositions a kind, shown in pictures and chosen by the owner before anything goes in the game; its steps T1 to T4 |
+| [10-in-layers.md](20-the-ground/10-in-layers.md) | **Proposed on 2026-12-24** (the owner: "modular so you can have like "stones texture" that can mix with snow/dirt/sand"): a base and up to two kinds of things laid on it one by one (stones, sticks, leaves, needles, straw), one sheet of stones for every base; how each pair sits; which cover has what; its cost; steps M1 to M5; what it changes in the other parts |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
@@ -50,6 +51,8 @@ costs and trying to keep it low".
   blown up for the broad size. [Part 9](20-the-ground/09-making-the-textures.md) says how to make better ones, seen first in a Texture Viewer.
 - **Some 31 to 51 hours for the textures, the viewer among them; 23 to 36 for the ground itself (29 to 44 before the textures had steps of their own), 8 to 12 more with the weather, 14 to 21 for what stands on it** (guesses); most of the weather's share is the
   ground's part of the weather's own phase 8.
+
+- **Proposed since, 2026-12-24: the ground in layers**, a base and what lies on it, so that one sheet of stones serves earth, sand and snow ([part 10](20-the-ground/10-in-layers.md)); nothing built, to be judged from its first pictures.
 
 ## The owner's choices
 

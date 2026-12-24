@@ -149,7 +149,9 @@ impl ByMode {
                 crate::hud_flight::flight(painter, (laid, glass), edged, &seen);
             }
             Mode::Hover => {
-                let Some(squares) = land.squares else { return };
+                // (High over the ground it is off, and nothing of it read.)
+                let Some(squares) = land.squares.filter(|_| shows.under.holo > 0.01) else { return };
+                let from = painter.marks.len();
                 let reader = self.ground.get_or_insert_with(|| Ground::new(place.mapped.map.size));
                 let (chart, radius, sea) = (land.chart, land.radius, land.sea);
                 // (Its ground's height there, raised to the sea, and whether it is the sea.)
@@ -183,6 +185,9 @@ impl ByMode {
                 crate::hud_holo::holo(painter, (laid, edged.sign), (&self.relief, &shown), &mut self.holo);
                 if let Some(v) = &self.holo.view {
                     clear.lay(painter, v, &self.relief, out);
+                }
+                if shows.under.holo < 1.0 {
+                    painter.dimmed(from, shows.under.holo as f32);
                 }
             }
             Mode::Space => {}

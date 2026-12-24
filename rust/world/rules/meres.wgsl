@@ -1,4 +1,4 @@
-//! uses: gullies, kit, lattice, made/blocks, made/globe, made/inputs, made/pieces, made/relief, made/rivers, relief, world
+//! uses: gullies, kit, lattice, made/blocks, made/globe, made/inputs, made/pieces, made/relief, made/rivers, overBeds, relief, world
 
 // A lake district's smallest lakes drawn near (9b, q; the owner: the same lakes from orbit and on the ground). A district's lakes come in three sizes,
 // 16, 4 and 1 km apart, each some 0.165 of its land where there is one (tileShapes.wgsl districtLake); a level of the map draws a lake only where it is
@@ -250,6 +250,9 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   placeBy(x);
   let there: vec4f = mapThere(level);
   let water: vec2f = mereMiddle();
+  let thereAt: vec2i = readAt_;
+  let thereIn: vec2f = readIn_;
+  let thereRead: i32 = read_;
   way_ = kept.xyz;
   readCell_ = kept.w;
   axis_ = keptAt.x;
@@ -263,15 +266,29 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
     return;
   }
   // (Its ground there with its broadest hills, landAt's: its finer ones calmed round it.)
+  // (As its own land lies; the place's put back.)
   gullyUp_ = d;
+  let lies: vec4f = vec4f(uphill_, overBed_);
+  let high: vec2f = vec2f(mapHigh_, bedUnder_);
+  readAt_ = thereAt;
+  readIn_ = thereIn;
+  read_ = thereRead;
+  lieThere(x, there.x + fr.u_high);
+  read_ = keptAt.y;
+  readAt_ = keptAt.zw;
+  readIn_ = keptIn.zw;
   mereHill_ = mereBroad(x, land, 0.44 * px);
+  uphill_ = lies.xyz;
+  overBed_ = lies.w;
+  mapHigh_ = high.x;
+  bedUnder_ = high.y;
   mereLevel_ = there.x + shored(overWater(there.x + fr.u_high, water.x, water.y), midHere(x, 0.44 * px) * water.y, mereHill_, mereHill_);
   mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_;
 }
 
 // Its broadest hills at a step q from the frame's middle (m), its map's land (landAt's up) there and a piece so fine (relief.wgsl reliefOf's, the
-// same, down to its crests of 2.1 km: its rolling hills of 1.9 km, its crests of 9 and 3.7 km where its land is rugged, its ranges, their spurs and
-// its mountains' crests of 5.2 and 2.1 km where there are some): what its finer ones rise and fall about, by a mere so many some 860, 620, 340 and 210 m
+// same, down to its crests of 2.1 km: its rolling hills of 1.9 km, its uplands where its land is rugged, its mountains' side valleys where there are
+// some; today's its crests of 9, 5.2, 3.7 and 2.1 km): what its finer ones rise and fall about, by a mere so many some 860, 620, 340 and 210 m
 // across, and as many under it as over it.
 var<private> mereHill_: f32 = 0.0;
 
@@ -285,14 +302,20 @@ fn mereBroad(q: vec3f, land_: vec2f, px: f32) -> f32 {
   for (var k: i32 = 0; k < 4 + lattices.zero; k++) {
     let i: i32 = Q_LAT_[k];
     Q[k] = vec4f(0.5, 0.0, 0.0, 0.0);
-    if (k == 0 || land.x > 0.0 || land.y > 0.0) {
+    if (k == 0 || ((land.x > 0.0 || land.y > 0.0) && !carved_())) {
       Q[k] = latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], q, Q_SEED_[k], px, k);
     }
   }
   let A: vec4f = softFrom_(Q[0], 1900.0, px);
   let o: vec3f = vec3f(0.0);
-  var z: Rise_ = Rise_(hk * 400.0 * (A.x - 0.34), hk * 400.0 * A.yzw, sq_(hk * 400.0, A.yzw), hk * 400.0 * A.yzw, land.x, o, 0.0, o, o);
+  var z: Rise_ = Rise_(hk * 400.0 * (A.x - 0.34), hk * 400.0 * A.yzw, sq_(hk * 400.0, A.yzw), hk * 400.0 * A.yzw, land.x, 0.0, o, o);
   if (land.x <= 0.0 && land.y <= 0.0) {
+    return z.h;
+  }
+  let was: f32 = mean_;
+  if (carved_()) {
+    roughened_(q, land, px, &z);
+    mean_ = was;
     return z.h;
   }
   var w: vec3f = q;
@@ -305,8 +328,7 @@ fn mereBroad(q: vec3f, land_: vec2f, px: f32) -> f32 {
       W[k] = latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], w, W_SEED_[k], px, 7 + k);
     }
   }
-  let was: f32 = mean_;
-  risen_(q, land, px, J, rangesRead_(w, land, px), &W, &z);
+  risen_(q, land, px, J, &W, &z);
   mean_ = was;
   return z.h;
 }

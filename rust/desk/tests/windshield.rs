@@ -13,7 +13,7 @@ use desk::open;
 use desk::start::From;
 use desk::told::By;
 use draw::scene::Scene;
-use sim::beat::{Asked, MODE, POWER, VIEW};
+use sim::beat::{Asked, MODE, ENGINE, VIEW};
 use world::worlds::Which;
 
 const SIZE: [u32; 2] = [1584, 861];
@@ -63,7 +63,7 @@ fn through_the_windshield_the_land_is_as_outside() {
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&sat);
     f.sit();
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     for _ in 0..400 {
         f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
     }

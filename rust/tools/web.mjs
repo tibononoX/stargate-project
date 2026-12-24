@@ -64,7 +64,9 @@ writeFileSync(join(sounds, 'list.json'), JSON.stringify(names));
 
 // The licences of all it is made with, which most of them ask to go with it: each library by its name, then each text once (/legal sends to it).
 {
-  const { stdout } = spawnSync('cargo', ['metadata', '--format-version=1', '--locked', '--offline', '--filter-platform', 'wasm32-unknown-unknown'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 30 });
+  // (It asks for the libraries of every crate here, the page's or not: a computer that has only ever built the page downloads the others now.)
+  const { stdout, status, error } = spawnSync('cargo', ['metadata', '--format-version=1', '--locked', '--filter-platform', 'wasm32-unknown-unknown'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'inherit'] });
+  if (error || status !== 0) throw new Error(`cargo metadata failed${error ? `: ${error.message}` : ''}`);
   const { packages, resolve: { nodes } } = JSON.parse(stdout);
   const [byId, uses] = [new Map(packages.map((p) => [p.id, p])), new Map(nodes.map((n) => [n.id, n.deps.filter((d) => d.dep_kinds.some((k) => k.kind === null)).map((d) => d.pkg)]))];
   const met = new Set();

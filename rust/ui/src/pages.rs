@@ -113,7 +113,7 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
     changed |= row(
         ui,
         "Motion of the view",
-        "For comfort: how much the view moves with what one does: one's head with one's steps, the views from the jumper behind it as it turns and speeds up. 100 % as the game has it; at 0 % the view is still, and the screens open and shut at once.",
+        "For comfort: how much the view moves with what one does: one's head with one's steps; in the jumper, the seat as it turns and is pushed, its tremble as the air presses on it, the view widening with speed. 100 % as the game has it; at 0 % the view is still, and the screens open and shut at once.",
         |ui| bar(ui, &mut g.motion, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
     );
     look::heading(ui, "Units");
@@ -166,9 +166,12 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
         "How the edges of what is drawn are smoothed: Off, sharp and stepped; Simple, each frame by itself; Several frames, the last frames' pictures joined, the smoothest (DLSS comes later).",
         |ui| choices(ui, &mut g.edges, &Edges::ALL.map(|e| (e, e.name()))),
     );
-    changed |= row(ui, "Graphics API", "How the game speaks to the graphics card: Direct3D 12 or Vulkan. Takes effect at the next start.", |ui| {
-        choices(ui, &mut g.api, &[(Api::Direct3D12, "Direct3D 12"), (Api::Vulkan, "Vulkan")])
-    });
+    // (A page has its browser's WebGPU: nothing to choose.)
+    if !cfg!(target_arch = "wasm32") {
+        changed |= row(ui, "Graphics API", "How the game speaks to the graphics card: Direct3D 12 or Vulkan. Takes effect at the next start.", |ui| {
+            choices(ui, &mut g.api, &[(Api::Direct3D12, "Direct3D 12"), (Api::Vulkan, "Vulkan")])
+        });
+    }
     changed
 }
 

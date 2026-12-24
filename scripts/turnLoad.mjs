@@ -2,13 +2,73 @@
 // the computer"), kept with the turn once it ends (scripts/turn.mjs, done.jsonl). It is the whole computer that is measured, the other turn and the
 // owner's own programs with it: `alone` is what was measured with no other turn beside. Costs a third of a millisecond a look; the graphics card is
 // asked by a program of its driver, a tenth of a second, seldom, and never beside a timing.
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import os from 'node:os';
 
 export const LOOK_MS = 5000;
 const CARD_EVERY = 4;
 /** Under this share of the processor, percent, with somebody in line, there was room for one more. */
 export const ROOM = 60;
+
+/** How much of the computer the sessions may take, which the owner picks in their overview (2026-12-24: "there'll be 3 modes "Slow, normal, full" to cap how much
+ *  the sessions can use from the computer, I'll let you decide the figures"; of slow: "maximum of 50% of everything [...] so I can continue using the computer").
+ *    cap    the share of the processor's threads, percent, that Windows holds all the turns' programs to (scripts/turnCap.ps1), the others left to the
+ *           owner's own; 0, all of them. A timing is held in slow mode only, where none starts: its figures would be wrong.
+ *    third  a third job starts beside two while the processor, by what it did of late and what such a job takes, stays under this; 0, never
+ *    games  turns that run the game at once: nothing can hold the graphics card under a share; one copy takes 14 to 46 % of it
+ *  (Replayed on the 589 turns before it, with their waits of 66 h: a third job and a second game together take away a quarter to a third of them, either
+ *  one alone 3 and 10 %, a fourth job nothing more: the processor has 8 cores for its 16 threads.) */
+export const MODES = {
+  slow: { cap: 50, third: 0, games: 1, timings: false },
+  normal: { cap: 75, third: 70, games: 2, timings: true },
+  full: { cap: 0, third: 95, games: 2, timings: true },
+};
+/** How far back "of late" goes. */
+export const LATELY_MS = 30_000;
+/** What Windows and the owner's own programs take, percent, which each `alone` holds too; a job never measured. */
+const REST = 8;
+const UNKNOWN = 26;
+/** The memory that must be left for a third, GB; the card's held at most with one more copy of the game, which takes some 3 of its 16 GB, MB. */
+const FREE_GB = 12;
+const CARD_MB = 13_000;
+const GAME_MB = 3_000;
+
+/** What such a turn takes of the processor by itself, percent: the middle one of the last five of its session and kind measured alone, else of its kind. */
+export function takes(done, t) {
+  const like = (of, n) => done.filter((d) => d.kind === t.kind && !d.timing && !d.slow && d.load?.alone !== undefined && of(d)).slice(-n).map((d) => d.load.alone).sort((a, b) => a - b);
+  const own = like((d) => d.who === t.who, 5);
+  const all = own.length >= 3 ? own : like(() => true, 40);
+  return all.length ? Math.max(all[Math.floor(all.length / 2)] - REST, 5) : UNKNOWN;
+}
+
+/** Whether there is room for one more job that takes `need`: `busy`, the processor of late, undefined until it was watched long enough; `young`, what those
+ *  take that started since, which it does not show yet; `free`, GB; `third`, the mode's. */
+export const roomy = ({ busy, young, need, free, third }) => busy !== undefined && free >= FREE_GB && busy + young.reduce((a, b) => a + b, 0) + need <= third;
+
+/** The processor's mean of late, percent, looked at each time it is asked; undefined until it was looked at long enough. */
+export function lately(look = spent, now = Date.now) {
+  const looks = [];
+  return () => {
+    looks.push({ at: now(), ...look() });
+    while (looks.length > 2 && looks.at(-1).at - looks[1].at >= LATELY_MS) looks.shift();
+    const [a, b] = [looks[0], looks.at(-1)];
+    return b.at - a.at >= LATELY_MS && b.all > a.all ? (100 * (b.work - a.work)) / (b.all - a.all) : undefined;
+  };
+}
+
+/** Whether the graphics card has the memory for one more copy of the game, with the `opening` that may not have taken theirs yet; not, where nothing tells. */
+export function cardRoomy(opening, held = cardHeld) {
+  const now = held();
+  return now !== undefined && now + (opening + 1) * GAME_MB <= CARD_MB;
+}
+function cardHeld() {
+  try {
+    const mb = Number(execFileSync('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits'], { encoding: 'utf8', windowsHide: true, timeout: 4000 }).split('\n')[0]);
+    return Number.isFinite(mb) && mb > 0 ? mb : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const mean = (all) => (all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : undefined);
 

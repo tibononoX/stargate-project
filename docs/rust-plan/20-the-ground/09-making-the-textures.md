@@ -3,7 +3,7 @@
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-23: "In the plan, include how to generate good looking textures that aren't repetitive for grounds"; then:
 "Texture viewer will be needed in the AE too, so I can check each types properly under decent lighting condition, before even thinking of implementing it in game. Also,
 I should get pictures of propositions for each textures before going further in the ground work". Marks: **[C]** read in our shaders that day; [R] a page read that day (named at the
-foot); [M] from memory, a guess. Hours and costs are guesses. **T1 was agreed the same day ("Yes, start it") and given to Tool - Ascended Editor, which built it that day ([how to use it](../../../rust/docs/recipes/a-ground-texture-proposed.md)); T2 and T3 are not begun.**
+foot); [M] from memory, a guess. Hours and costs are guesses. **T1 was agreed the same day ("Yes, start it") and given to Tool - Ascended Editor, which built it that day ([how to use it](../../../rust/docs/recipes/a-ground-texture-proposed.md)); T2 begun on 2026-12-24: its pictures are made and with the owner, who chooses; T3 is not begun.**
 
 ## The order, which comes before every other step of the ground's look
 
@@ -103,13 +103,26 @@ above, in the same afternoon light, then one with the sun low. What each would t
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
 | **T1. The Texture Viewer** | [Its page](../../ascended-editor-plan/09-the-texture-viewer.md). **Moved**: it counts there, as AT1 | Today's eleven kinds, turned under a good light | Each kind in it is the game's own, to a step of 255; the owner has used it | 7 to 11 |
-| **T2. The tools, and the first three** | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner has chosen, or said what to change; the colours' mean holds at every distance | 8 to 13 |
+| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner has yet to choose; [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner has chosen, or said what to change; the colours' mean holds at every distance | 8 to 13 |
 | **T3. The others** | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt | Pictures, a batch at a time | Every kind chosen | 12 to 20 |
 | **T4. Into the game** | The chosen rules in the game's paint, the stars laid by the place, the broad size; before and after | The game's ground, before and after | The test of numbers; what it costs to paint when a world is made, timed; nothing more in a frame | 4 to 7 |
 
 **31 to 51 hours**, of which some 6 to 8 were already counted: G4 no longer has its second faces to make over (3 to 5 hours left of 5 to 8), nor G7 its two pictures (2 to 3 left of 6 to 8).
 
-A layer's rule may cost several times today's: it is painted once, one a beat, while the world is made. To be timed in T2, in the browser version too.
+### What a layer costs to paint
+
+Timed on 2026-12-24, alone on the machine (RTX 4060 Ti, the desktop's build): a layer of 512 by 512 points, its first face then its second, ms. It is painted once, one a beat, while the world is made; nothing of it is in a frame after.
+
+| | Today's | A | B | C |
+|---|---|---|---|---|
+| **Earth** | 1.0; 1.0 | 3.8; 4.0 | 1.4; 1.5 | 2.6; 2.9 |
+| **Sand** | 0.3; 0.5 | 0.3; 0.3 | 0.5; 0.2 | 1.6; 1.8 |
+| **Rock** | 1.1; 1.2 | 3.3; 2.2 | 1.9; 0.8 | **19.6; 12.4** |
+
+- **All but rock C can go in as they are.** Rock C is longer than a frame at 60 a second (16.7 ms): a world made while one plays or rides the wormhole would miss a frame at each of its two layers. If it is
+  the one chosen, its rule is made lighter first, or its layer painted in parts, a beat each; its look need not change for it.
+- **Not timed: the browser version.** Its card does the same sums, but its program is made by the browser. To be timed with the kinds chosen, in T4.
+- By hand, in a turn with `--timing`: `cargo test --profile live -p ascended --test textures -- --ignored --nocapture what_a_layer_costs_to_paint`.
 
 ## Sources
 

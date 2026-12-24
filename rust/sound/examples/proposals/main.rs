@@ -1,4 +1,4 @@
-//! What is proposed for the sound (`sound/src/proposed.rs`), beside today's, to listen to: the same small place, hour and walk heard twice, first as the game plays
+//! What is proposed for the sound (`sound/src/own.rs`), beside today's, to listen to: the same small place, hour and walk heard twice, first as the game plays
 //! it, then as proposed, its own family alone; the second brought to the first's loudness so that neither wins by being louder, but for what hides, which is heard by
 //! how much it takes; a file each, and how far apart the two were. No window, no world, no device.
 //! `cargo run --profile live -p sound --example proposals -- <folder> [water|hides|night]`: a family, or all of them.
@@ -21,7 +21,7 @@ use sound::life::Moment;
 use sound::loudness::Range;
 use sound::meter::Meter;
 use sound::place::{Around, EARTH, Nothing};
-use sound::proposed::{Proposed, Set};
+use sound::own::{HIDES, NIGHT, Own, WATER};
 use sound::render::{Between, write_wav};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot, rough_of};
@@ -45,7 +45,7 @@ pub struct Scene {
     pub world: World,
     pub moment: Moment,
     pub breeze: f32,
-    pub proposed: Proposed,
+    pub proposed: Own,
     /// What else plays there, begun once and moved (a sound of the table, say): called a beat, with the time.
     pub also: fn(&mut Hearing, f64),
 }
@@ -64,19 +64,19 @@ impl Scene {
             breeze: BREEZE,
             // (Its own family alone: what is heard to change is that.)
             proposed: match family {
-                "water" => Proposed { water: Some(Set::OWN), ..Proposed::default() },
-                "hides" => Proposed { hides: Some(Set::OWN), ..Proposed::default() },
-                "night" => Proposed { night: Some(Set::OWN), ..Proposed::default() },
-                _ => Proposed::ALL,
+                "water" => Own::whole(WATER),
+                "hides" => Own::whole(HIDES),
+                "night" => Own::whole(NIGHT),
+                _ => Own::proposed(),
             },
             also: |_, _| {},
         }
     }
     /// All of it once, as today or as proposed.
-    fn heard(&self, proposed: Proposed) -> Vec<f32> {
+    fn heard(&self, own: &Own) -> Vec<f32> {
         let mut b = Between::new(EARS, Range::Normal, Arc::new(Clips::default()), RATE);
         b.hearing.world(&self.world);
-        b.hearing.proposed = proposed;
+        b.hearing.heard_by(own);
         // (A few seconds before it begins: the ear settled, the sounds in their course.)
         const BEFORE: f64 = 4.0;
         let pcm = b.render(self.lasts + BEFORE as f32, |h, t| {
@@ -111,7 +111,7 @@ fn main() -> std::io::Result<()> {
             m.hear(x);
             m.over(0, m.steps()).whole
         };
-        let (today, mut new) = (s.heard(Proposed::default()), s.heard(s.proposed));
+        let (today, mut new) = (s.heard(&Own::default()), s.heard(&s.proposed));
         let (a, b) = (loud(&today), loud(&new));
         // (Where one of the two is all but silent, that is the difference: left as it is; and what a thing hides is.)
         let apart = if a > -60.0 && b > -60.0 && s.family != "hides" { a - b } else { 0.0 };

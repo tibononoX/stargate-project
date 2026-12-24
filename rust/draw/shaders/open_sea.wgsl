@@ -51,16 +51,27 @@ fn main_() {
   if (k > 0.0) {
     page_ = page;
   }
+  let held: bool = k >= 0.9 || (k > 0.0 && h >= fr.u_land.x + 0.5);
+  // (Its floor's relief, its dearest number, only where it is not told without: a held pixel's, water surely under the sea's level, is of no use to its light.)
+  var first: Sea_;
+  if (!held || page_.lies.w > 0.0) {
+    first = seaFirst(d, v_q, px, n.y, m, w);
+  }
+  let under: bool = page_.lies.w > 0.0 && max(20.0, first.stands.y) < -m.x && fr.u_mist.x + fr.u_mist.z <= 0.0;
+  var floor_: f32 = fr.u_land.x;
+  if (!select(first.told, under, held)) {
+    floor_ = reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px);
+  }
   var g: vec4f;
   var high: f32 = fr.u_land.x;
   crownUp_ = clamp(look.y, 0.0, 1.0);
-  if (k >= 0.9 || (k > 0.0 && h >= fr.u_land.x + 0.5)) {
+  if (held) {
     pageShare_ = 1.0;
-    high = reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px);
+    high = floor_;
     g = vec4f(unreflected(page_.lies.xyz + page_.stands.xyz), page_.lies.w);
   } else {
     pageShare_ = k;
-    g = openSea(d, v_q, px, n.y, m, w);
+    g = openSea(first, floor_, d, v_q, px, m, w);
     g.w = mix(g.w, page_.lies.w, k);
   }
   var c: vec3f = litBy(g, d, high, n, px, look, m, open_);
@@ -68,7 +79,11 @@ fn main_() {
   let middle_: vec3f = fr.u_origin[1];
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(d, middle_)), dot(d, middle_)));
   var through_: vec3f;
-  let air: vec4f = airAt(v_at, way, off, home, &through_);
+  // (The near land's only where any of it is seen: past some height it is the far land's alone.)
+  var air: vec4f;
+  if (fr.u_globe.x < 1.0) {
+    air = airAt(v_at, way, off, home, &through_);
+  }
   let lin_: vec3f = c;
   c = asSeen(c * through_ + air.xyz);
   if (fr.u_globe.x > 0.0) {

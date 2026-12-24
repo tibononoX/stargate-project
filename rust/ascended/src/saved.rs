@@ -3,6 +3,7 @@
 //! from the files there, not from what this copy was built with.
 use std::path::{Path, PathBuf};
 
+use sound::own::Own;
 use world::saved::{Saved, file_of, rows_of};
 
 /// `rust/saved/`, `root` being `rust/`.
@@ -25,6 +26,16 @@ pub fn write(root: &Path, family: &str, thing: &str, saved: &Saved) -> Result<Pa
         let v: Vec<f64> = v.iter().map(|x| row.snapped(*x)).collect();
         m.insert(key.into(), if row.range { serde_json::json!(v) } else { serde_json::json!(v[0]) });
     }
+    written(root, (family, thing), m)
+}
+/// One of the sound's own families (`sound::own`), a thing's numbers as this has them, written whole the same way.
+pub fn write_heard(root: &Path, own: &Own, family: &str, thing: &str) -> Result<PathBuf, String> {
+    let numbers = own.numbers_of(family, thing).ok_or(format!("{family}: no {thing}"))?;
+    let m = numbers.into_iter().map(|(n, v)| (n.to_string(), if let [one] = v[..] { serde_json::json!(one) } else { serde_json::json!(v) })).collect();
+    written(root, (family, thing), m)
+}
+/// Beside, then renamed over.
+fn written(root: &Path, (family, thing): (&str, &str), m: serde_json::Map<String, serde_json::Value>) -> Result<PathBuf, String> {
     let to = file(root, family, thing);
     let beside = to.with_extension("json.new");
     let failed = |e: std::io::Error| format!("{}: {e}", to.display());

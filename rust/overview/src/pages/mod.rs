@@ -79,6 +79,8 @@ pub enum Asked {
     Pin(Option<String>),
     /// The turns at the computer paused, or started again.
     Pause(bool),
+    /// How much of the computer they may take.
+    Mode(crate::read::turns::Mode),
     /// A file or a picture, in the program Windows opens it with.
     Show(PathBuf),
     /// Files to add to a ticket, chosen from the disk.
@@ -189,23 +191,24 @@ pub fn help(page: Page) -> &'static str {
         Page::Home => {
             "The essentials of every page; a heading opens its page, a line opens what it tells of. All of it is read from what is on this computer; the overview stops and deletes nothing.\n\n\
 Waits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. The cross takes one away from here and changes nothing for its session.\n\n\
-The gate: the plan followed now, or the one you pinned on the page Plans. A chevron a phase, orange once done, amber in hand; where it has not nine phases, its nine chevrons are the share of them done.\n\n\
+The gate: the sum of every plan left, or the plan you pinned on the page Plans. A chevron locks at each ninth of it that is done, by its hours, in the order of the show; the ninth once all of it is.\n\n\
 Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
         }
         Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
 sorted again, those at work first, each time it is opened.",
         Page::Turns => {
-            "Two heavy jobs run at once, a timing alone. Pause: what runs ends, nothing new starts until you press Start. Your own game goes first, once what runs is done, and keeps both turns until its window is closed. A session's open copy holds its turn until it is closed, one at a time.\n\n\
-A timing lets others start for 15 minutes at most, or until a second one waits; it also waits for the sessions' open copies.\n\n\
-Estimated: how long such a job of that session took before, which the bar fills up to; in line, how long is left before it starts. Often off by a third.\n\n\
-Finished: put the mouse on one to read what the computer did meanwhile. To spare: how long somebody waited while the processor was under 60 %.\n\n\
-Statistics, further down: a timing counts for both turns; several in one: a turn that builds, tests or runs the game, more than one of them.\n\n\
+            "Two jobs run at once, a third while the processor has room for it (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
+Slow: 50 % of the processor at most, one game at a time, no timing. Normal: 75 %. Full: all of it. It holds what runs already too.\n\n\
+Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
+A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
+Estimated: by the time the session itself told, put right by how its last ones turned out. Two in three are within twice.\n\n\
+Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
+Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
 The computer is read every second while seen."
         }
         Page::Plans => {
-            "Finishing the game is the sum of every plan left, in nine categories, a chevron of the gate each: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
-category by itself. Its bar and share go by hours; a step nobody guessed counts as the mean of its plan's.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first \
-page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
+            "Finishing the game is the sum of every plan left, in nine categories: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
+category by itself. Bars and shares go by hours; a step nobody guessed counts as the mean of its plan's.\n\nThe gate: a chevron locks at each ninth of the whole that is done, not one a category.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }
         Page::Branches => {
             "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \

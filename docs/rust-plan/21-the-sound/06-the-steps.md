@@ -145,11 +145,11 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
 
 ## How a proposition is written and heard
 
-Settled between Game - Sound and Tool - Ascended Editor, 2026-12-24, as the owner asked for them to work together; not built on this branch yet. **One
-holder** (`sound/src/own.rs`), one file, JSON, in `rust/ascended/sounds/<layer>/<letter>.json`: the wind's voices, then water's, what hides and the night's, each
-voice by its numbers' names, or a whole family by one word. The text of `proposed.rs` goes. The tuner's phase 2 merges first; Game - Sound then settles
-`sound/` on its own branch, and Tool - Ascended Editor shows the families in the tuner. S2 stays held through all of it. The listening page goes once
-the tuner has all of its families.
+Settled between Game - Sound and Tool - Ascended Editor, 2026-12-24, as the owner asked for them to work together. **One holder** (`sound/src/own.rs`) and one
+file, JSON, in `rust/ascended/sounds/<layer>/<letter>.json`: the wind's voices, water's, what hides, the night's, each voice by its numbers' names; one that
+is not named stays as it is today ([a sound proposed](../../../rust/docs/recipes/a-sound-proposed.md)). The tuner's phase 2 is merged, and the sound's side
+fitted to it on the branch of Game - Sound: **done, 2026-12-24**. **Next, Tool - Ascended Editor's**: the three families shown in the tuner, S2's covers in its
+words. S2 stays held through all of it. The listening page goes once the tuner has all of its families.
 
 ## What S6 proposes
 

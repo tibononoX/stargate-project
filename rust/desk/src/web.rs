@@ -84,6 +84,13 @@ impl Waits {
     }
 }
 
+/// Quit: the site's first page in its place, as Play in 3D's did; the game stopped alone left its last picture there, its menu on it, answering nothing.
+pub fn left() {
+    let Some(w) = web_sys::window() else { return };
+    let whole = w.top().ok().flatten().unwrap_or(w);
+    let _ = whole.location().assign("/");
+}
+
 /// The page's title: what a window's would be.
 pub fn titled(text: &str) {
     if let Some(d) = web_sys::window().and_then(|w| w.document()) {

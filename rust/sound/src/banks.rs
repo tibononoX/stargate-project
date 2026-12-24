@@ -1,6 +1,6 @@
 //! Where the waters near the ear meet their land: a brook's nearest reach, a still water's shore, the sea's beach, as a few places along each, told from the ring
-//! the land was asked on (`beds`); and what is to be heard there, as proposed (`flowing`; docs/rust-plan/21-the-sound/06-the-steps.md, S4). Not in the game: `Hearing`
-//! asks for it only where a tool does.
+//! the land was asked on (`beds`); and what is to be heard there (`flowing`; docs/rust-plan/21-the-sound/06-the-steps.md, S4). Not in the game: `Hearing` asks for it
+//! only where a water has a voice of its own (`own`), tried by a tool or saved.
 use base::glam::Vec3;
 
 use crate::beds::{DIRS, DISTS, Of, Patch, Ring, Water, asked, breaks, dir_of};
@@ -162,6 +162,18 @@ pub struct Want {
 pub struct Near {
     pub wants: [Option<Want>; PLACES],
     pub beds: [f32; 2],
+}
+impl Near {
+    /// Only the places whose voice there is: the others' water is left to its wide sound, as loud as it was.
+    pub fn only(mut self, has: impl Fn(Voice) -> bool) -> Near {
+        self.wants = self.wants.map(|w| w.filter(|w| has(w.voice)));
+        for (bed, places) in [(0, 0..3), (1, 5..PLACES)] {
+            if self.wants[places].iter().all(Option::is_none) {
+                self.beds[bed] = 0.0;
+            }
+        }
+        self
+    }
 }
 /// dB: a river's loudness by what it carries, a brook's 0. More water falls louder, until it runs deep and wide and slow: nearly silent.
 pub fn loud(carries: f32) -> f32 {

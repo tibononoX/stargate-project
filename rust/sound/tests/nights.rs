@@ -18,7 +18,7 @@ use sound::made::Gen;
 use sound::mixer::Order;
 use sound::nights::{Bird, Caller, Voice, nature};
 use sound::place::{EARTH, Nothing};
-use sound::proposed::{Proposed, Proposition, Set, read, written};
+use sound::own::{NIGHT, Own};
 use sound::render::{longest_gap, worst_click};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::Spot;
@@ -141,11 +141,11 @@ struct Night {
     t: f64,
 }
 impl Night {
-    fn new(kinds: &[ChorusKind], proposed: Proposed) -> Night {
+    fn new(kinds: &[ChorusKind], own: &Own) -> Night {
         let (tx, rx) = rtrb::RingBuffer::new(8192);
         let mut h = Hearing::new(tx, Ears::Speakers(Layout::Stereo), Range::Normal, Arc::new(Clips::default()));
         h.world(&with(kinds));
-        h.proposed = proposed;
+        h.heard_by(own);
         Night { h, rx, t: 0.0 }
     }
     fn beat(&mut self, at: [f32; 2], pond: bool, celsius: f32) {
@@ -161,13 +161,13 @@ impl Night {
         self.h.told().iter().filter(|t| t.row.name == row).filter_map(|t| if let Place::At(at) = t.place { Some(at) } else { None }).collect()
     }
 }
-const NIGHT: Proposed = Proposed { night: Some(Set::OWN), wind: None, water: None, hides: None };
 
 #[test]
 fn frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold_nor_in_the_game() {
     let both = [ChorusKind::Crickets, ChorusKind::Frogs];
-    let after = |proposed, pond, celsius| {
-        let mut n = Night::new(&both, proposed);
+    let night = Own::whole(NIGHT);
+    let after = |own: &Own, pond, celsius| {
+        let mut n = Night::new(&both, own);
         for _ in 0..600 {
             n.beat([0.0; 2], pond, celsius);
         }
@@ -183,27 +183,27 @@ fn frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold_nor_
         }
         (n.callers("an insect"), n.callers("a frog"))
     };
-    let (insects, frogs) = after(NIGHT, true, 21.0);
+    let (insects, frogs) = after(&night, true, 21.0);
     println!("by a pond at 21 degrees: insects {insects:.0?}, frogs {frogs:.0?}");
     assert!(insects.len() >= 2 && frogs.len() >= 2 && insects.len() + frogs.len() <= 9);
     // (Halfway to the first place asked in the water: its edge within a few steps.)
     assert!(frogs.iter().all(|f| (f.x - 9.0).abs() < 4.0), "a frog off the water's edge");
     assert!(insects.iter().all(|i| i.x < 13.0), "a cricket in the water");
-    let (insects, frogs) = after(NIGHT, false, 21.0);
+    let (insects, frogs) = after(&night, false, 21.0);
     println!("on a dry meadow: insects {insects:.0?}");
     assert!(!insects.is_empty() && frogs.is_empty(), "a frog on dry ground");
     // (All round, not in a heap.)
     let apart = |a: &Vec3| insects.iter().filter(|b| *b != a).map(|b| b.distance(*a)).fold(f32::INFINITY, f32::min);
     assert!(insects.len() >= 3 && insects.iter().all(|a| apart(a) > 2.0) && insects.iter().any(|i| i.x > 0.0) && insects.iter().any(|i| i.x < 0.0), "crickets in a heap");
-    let (insects, frogs) = after(NIGHT, true, 4.0);
+    let (insects, frogs) = after(&night, true, 4.0);
     assert!(insects.is_empty() && frogs.is_empty(), "a cricket or a frog under 5 degrees");
-    let (insects, frogs) = after(Proposed::default(), true, 21.0);
+    let (insects, frogs) = after(&Own::default(), true, 21.0);
     assert!(insects.is_empty() && frogs.is_empty(), "the game has them");
 }
 
 #[test]
 fn they_stay_where_they_are_as_one_walks_and_one_come_near_is_silent() {
-    let mut n = Night::new(&[ChorusKind::Crickets], NIGHT);
+    let mut n = Night::new(&[ChorusKind::Crickets], &Own::whole(NIGHT));
     for _ in 0..300 {
         n.beat([0.0; 2], false, 21.0);
     }
@@ -229,14 +229,4 @@ fn they_stay_where_they_are_as_one_walks_and_one_come_near_is_silent() {
     assert!(played(Gen::Caller(c), 20.0).iter().all(|x| *x == 0.0));
     c.hushed = false;
     assert!(played(Gen::Caller(c), 40.0).iter().any(|x| x.abs() > 0.01));
-}
-
-#[test]
-fn the_night_is_proposed_in_words_too() {
-    let p = read("night frog\nmany 6\nnear 4 30\nhushes 8\n").unwrap();
-    let Proposition::Night(s) = p else { panic!("{p:?}") };
-    assert_eq!(s.among(Voice::Frog, |v| v == Voice::Frog).1.callers.unwrap().near, [4.0, 30.0]);
-    assert_eq!(read(&written(&p)).unwrap(), p);
-    assert!(read("night owl\nmany 3\n").is_err_and(|e| e.contains("line 2")), "an owl has no such number");
-    assert_eq!(Proposed::default().night, None);
 }

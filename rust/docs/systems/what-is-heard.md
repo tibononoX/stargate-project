@@ -14,6 +14,7 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `sound/src/living.rs`
 - `sound/src/events.rs`
 - `sound/src/layers.rs`
+- `sound/src/own.rs`
 - `sound/tests/score.rs`
 - `sound/tests/events.rs`
 - `sound/tests/covers.rs`
@@ -23,9 +24,9 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `desk/examples/land_walk/*`: a walk on a real world with no window, heard by its biome and by its land
 - `desk/src/aloud.rs`
 
-**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `proposed` (a tool's: [sounds proposed](sounds-proposed.md) in place of today's; the game's is its default), `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `within`, `REACH`, `UNDERFOOT`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper`, `JumperNow`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `ground_of`, `boots`, `cover`, `spot_over`, `spot_on`, `spot_in`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `warmth`, `whole`), `patch`, `told`, `underfoot`, `number`, `carried`; `cold`: `Year` (`of`), `warmth`, `snowed`, `iced`, `Frost` (`at`); `aloud`: `Aloud` (`of`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
+**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `own`, `heard_by`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `within`, `REACH`, `UNDERFOOT`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper` (`mode`: its drive going over), `JumperNow` (how hard it strains, how hard the air presses), `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `ground_of`, `boots`, `cover`, `spot_over`, `spot_on`, `spot_in`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `warmth`, `whole`), `patch`, `told`, `underfoot`, `number`, `carried`; `cold`: `Year` (`of`), `warmth`, `snowed`, `iced`, `Frost` (`at`); `aloud`: `Aloud` (`of`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `63e676cd`
+Door sum: `0f5441ca`
 
 ## In and out
 
@@ -40,6 +41,8 @@ Places are kept in the ear's frame (east, up, north), taken anew past 2 km. Up t
 **Who lives where** (`covers.rs`, `living.rs`): the 32 covers, a line each of [the plan's table](../../../docs/rust-plan/21-the-sound/04-the-covers.md): its trees and low growth, its ground, its birds, its night's, its beasts, insects, frogs, bees, with today's voices only. A world has three kinds or so of each voice, drawn from its seed, and deals them to its covers: the same bird may live in the wood and on the moor. A singer's places are on its own cover alone; a chorus is as thick as its cover is there; frogs are at fresh water and on wet ground. The worlds whose life is made (undersea, caves, fungal, fronds, lanterns, floaters, spires) keep theirs whatever their covers. A land that names no cover (`Of::Biome`, the Audio Tuner's flat ones) is heard by its world's biome as before (`life_of`, today's `life.ts`).
 
 For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound has its layer (`layers.rs`), one silenced by a gain of none on what is sent, all else worked out as ever; `told` gives all that plays now, its level and its place as the mixer is told them. `silence` stops the way out where it is, for a world that waits (the editor's, not shown).
+
+**By what it is heard** (`own.rs`): a hearing has the table's figures and the code's voices, over which `Own` lays others (`heard_by`): a row's level, width and shares, a voice of the wind for what it blows through, of water, of what hides a sound, of the night's callers ([proposed](sounds-proposed.md)), a recording in the place of a wide sound, a layer let out louder. The game's is what was saved in the editor, a thing at a time (`rust/saved/<family>/`), read by desk when it is built (`desk::saved::heard_built`); a game that is open does not read them again. A cover's voice is heard where the land says its cover (`Patch::of`, `Of::Cover`), as desk's does here (`lay.rs`).
 
 ## What is modular
 
@@ -56,6 +59,7 @@ Another line of a cover's voices: its row in `covers.rs`, and what would be fals
 - The sea is heard on its side, and stays there as the head turns: `the_sea_is_heard_on_its_side_and_stays_there_as_the_head_turns`.
 - Every biome with complex life is heard, none without; birds sing by day: `every_biome_with_complex_life_is_heard_none_without_and_its_birds_sing_by_day`.
 - A forest's birds call from round the ear by day, and hush at night: `a_forests_birds_call_from_round_the_ear_by_day_and_hush_at_night`.
+- What is saved of a sound is laid over its row alone, what is not the sound's is refused: `a_sound_saved_is_heard_by_its_own_figures_and_the_others_by_the_tables`, `what_is_not_the_sounds_is_refused_and_nothing_of_it_laid`; no world is made of it: `a_sound_saved_is_the_hearings_and_no_worlds`.
 - One layer alone is as loud as among the others, and they are silent: `one_layer_alone_is_as_loud_as_among_the_others_and_they_are_silent`; what is told is what is heard: `a_call_is_told_as_near_and_as_loud_as_it_is`.
 - Each gate cue plays today's clip, each clip of the table is there: `each_gate_cue_plays_todays_clip_and_each_clip_of_the_table_is_there`.
 - The gate is heard from its place, its kawoosh over a chevron, its hum hushed by the iris, nothing without air: `the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by_the_iris_and_nothing_without_air`.

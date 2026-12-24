@@ -37,9 +37,7 @@ fn every_cover_is_heard_at_each_hour_as_the_game_would() {
             heard(&mut s, 4.0);
             assert!(s.settled(), "{name}, {hour}");
             let f = s.figures.unwrap_or_else(|| panic!("{name}: nothing"));
-            assert_eq!(f.biome, by, "{name}");
-            let how = by.map_or("heard by its cover".to_string(), |b| format!("heard as {b:?}").to_lowercase());
-            assert!(s.said().to_lowercase().starts_with(&format!("{}, {how}", name.to_lowercase())), "{}", s.said());
+            assert_eq!(f.biome, biome_of(COVERS[k]), "{name}");
             assert!(f.lasting.is_finite() && f.lasting > 0.0 && f.wind > 0.0, "{name}, {hour}: {f:?}");
             let level = |l: Layer| s.levels[LAYERS.iter().position(|o| *o == l).unwrap_or(0)];
             // (The leaves by the cover's own trees and grass, none of it under snow, or by a biome's; the water by its sea: here where the cover lies by it.)

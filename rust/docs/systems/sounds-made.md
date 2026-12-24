@@ -14,9 +14,9 @@ The sounds themselves: today's clips read, and those made by code (wind, leaves,
 - `sound/src/table.rs`
 - `sound/tests/made.rs`
 
-**Door**: `Gen` (`fill`, `drive`), `Drive`, `ClipPlay`, the makers (`Wind`, `Leaves`, `Sea`, `Surf`, `River`, `Drone`, `DroneKind`); `Ground`, `GROUNDS`, `HitKind`, `Hit`, `Engine`; `ChorusKind`, `SongKind`, `Call`, `call_of`, `Chorus`, `Phrase`; `Clips` (`read`, `add`, `find`, `seconds`), `decode`, `loudest`; `TABLE`, `Row`, `Family`, `Src`, `Ways`, `row`, `takes`.
+**Door**: `Gen` (`fill`, `drive`), `Drive`, `ClipPlay`, the makers (`Wind`, `Leaves`, `Sea`, `Surf`, `River`, `Drone`, `DroneKind`); `Ground`, `GROUNDS`, `HitKind` (`Shift`: the jumper's drive going over to another mode), `Hit`, `Engine` (the jumper's, by how hard it `strain`s and the air `press`es on it: [the feel of speed](the-feel-of-speed.md)); `ChorusKind`, `SongKind`, `Call`, `call_of`, `Chorus`, `Phrase`; `Clips` (`read`, `add`, `find`, `seconds`), `decode`, `loudest`; `TABLE`, `Row`, `Family`, `Src`, `Ways`, `row`, `takes`.
 
-Door sum: `ea3d4afb`
+Door sum: `d824e9dd`
 
 ## In and out
 
@@ -25,6 +25,8 @@ A `Gen` fills a block (not adds to it) and says whether it goes on; a `Drive` se
 ## How it is built
 
 No heap in a `Gen`: it goes whole to the sound thread. Noise (white, pink, brown) through filters: the wind's body by its speed with a whistle at edges, leaves a hiss by gusts, the sea's swell and surf's breaking by their period, rivers by their bubbles. Animals from today's `life.ts`: 25 kinds of phrase made of notes, 8 kinds of chorus of pulses, each varied by its seed. Steps by a recipe per ground (heel, sole, what lies on it), each a little other each time. Levels at a metre as heard in the world (a chevron's lock 106 dB, a kawoosh 122, a step 66); the gate's from the show.
+
+The wind has one hiss through all that grows (`Leaves`); its voices cover by cover, water's places, the night's callers one by one are [proposed](sounds-proposed.md), not the game's before the owner has chosen.
 
 ## What is modular
 

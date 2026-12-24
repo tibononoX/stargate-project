@@ -6,7 +6,7 @@ use sound::calls::{ChorusKind, Phrase, SongKind};
 use sound::covers::{COVERS, lot_of};
 use sound::life::Moment;
 use sound::made::Gen;
-use sound::nights::{Bird, Voice, nature};
+use sound::nights::{Bird, Voice};
 use sound::score::{Hearing, World};
 
 use crate::Scene;
@@ -32,8 +32,8 @@ fn world(cover: &str, kind: ChorusKind) -> World {
 fn sings(h: &mut Hearing, t: f64, kind: SongKind, pitch: f32) {
     if t % 9.0 < 0.05 && h.told().iter().all(|x| x.row.name != "song") {
         let take = 1 + (t / 9.0) as u32;
-        let bird = h.proposed.night.zip(Voice::bird(kind));
-        let source = bird.map_or_else(|| Gen::Phrase(Phrase::new(kind, pitch, take)), |(_, v)| Gen::Bird(Bird::new((v, nature(v)), pitch, (4, take))));
+        let bird = Voice::bird(kind).and_then(|v| Some((v, h.own().calls(v)?)));
+        let source = bird.map_or_else(|| Gen::Phrase(Phrase::new(kind, pitch, take)), |of| Gen::Bird(Bird::new(of, pitch, (4, take))));
         h.play("song", Some([18.0, 8.0, -30.0]), 3.0, source, false);
     }
 }

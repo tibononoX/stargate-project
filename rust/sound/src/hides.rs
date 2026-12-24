@@ -17,7 +17,7 @@ pub enum Thing {
     /// The gate: the way it faces, its radius, its hole's (none once something fills it: an iris, an event horizon).
     Hoop(Vec3, Vec3, f32, f32),
 }
-/// How much each hides, which a proposition may change (`proposed`).
+/// How much each hides, which a proposition may change (`voiced`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Nature {
     /// dB a hundred metres of thick wood take from all of a sound, and from 4 kHz besides; a thing: how many times its rule's loss.

@@ -108,6 +108,10 @@ impl Ground {
         self.at = Some((which, tile));
         true
     }
+    /// Its world's gate stands elsewhere: its tile's numbers are to be told again.
+    pub(super) fn moved(&mut self) {
+        self.at = None;
+    }
     /// Another world's squares forgotten.
     fn fresh(&mut self, p: &Placed) {
         let which = p.mapped.facts.which;

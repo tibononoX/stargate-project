@@ -9,8 +9,8 @@ mod common;
 use std::sync::Arc;
 
 use base::jobs::Pool;
-use world::map::crew::Crew;
 use world::map::craters::{CRATER_SHAPE, CraterSurface, complex_from, shallower};
+use world::map::crew::Crew;
 use world::map::rock::{self, RockShape};
 use world::map::ways::face_way;
 use world::tiles::{Lists, SIDE, TILE, TileKey, TileNumbers, finest, level_size};
@@ -180,10 +180,13 @@ fn a_small_moon_has_no_hills() {
     assert!(world.R_ >= 300_000.0);
     let most = |world: &world::given::World_| {
         let mut s = world::land::one::State::new(world, &lattices);
-        common::points(world, 2000).iter().map(|p| {
-            let v = s.slopesHere(p.q, p.land, p.over, p.climate, 2.0, 150.0, p.up);
-            s.reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0, p.up).abs().max(v.x.abs().max(v.y.abs()).max(v.z.abs()))
-        }).fold(0.0f32, f32::max)
+        common::points(world, 2000)
+            .iter()
+            .map(|p| {
+                let v = s.slopesHere(p.q, p.land, p.over, p.climate, 2.0, 150.0, p.up, p.lies);
+                s.reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0, p.up, p.lies).abs().max(v.x.abs().max(v.y.abs()).max(v.z.abs()))
+            })
+            .fold(0.0f32, f32::max)
     };
     let big = most(&world);
     world.R_ = 125_000.0;

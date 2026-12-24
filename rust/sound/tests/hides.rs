@@ -15,7 +15,7 @@ use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::Gen;
 use sound::place::{Around, EARTH, Met, NO_AIR, Nothing, Way, way};
-use sound::proposed::{Proposed, Proposition, Set, read, written};
+use sound::own::{HIDES, Own};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::Spot;
 
@@ -111,18 +111,6 @@ fn a_voice_deep_in_a_wood_is_soft_and_dull() {
     assert!(woods(&r, Vec3::new(60.0, -300.0, 80.0)) < 0.1 * deep.0);
 }
 
-#[test]
-fn what_hides_is_proposed_in_words_too() {
-    let p = read("hides woods # thicker\nloss 8\nhighs 20\n").unwrap();
-    let Proposition::Hides(s) = p else { panic!("{p:?}") };
-    assert_eq!(s.among(Veil::Woods, |v| v == Veil::Woods).1.loss, 8.0);
-    // (The other kind keeps its own.)
-    assert_eq!(s.among(Veil::Things, |v| v == Veil::Things).1, nature(Veil::Things));
-    assert_eq!(read(&written(&p)).unwrap(), p);
-    assert_eq!(read("hides own").unwrap(), Proposition::Hides(Set::OWN));
-    assert_eq!(Proposed::default().hides, None);
-}
-
 /// An open gate six metres north; how often what stands there was asked.
 struct Gate(Cell<u32>);
 impl Around for Gate {
@@ -142,11 +130,11 @@ impl Land for Flat {
 }
 #[test]
 fn the_game_does_not_ask_what_stands_near_and_a_tool_hears_it() {
-    let heard = |proposed| {
+    let heard = |own: Own| {
         let (tx, mut rx) = rtrb::RingBuffer::new(4096);
         let mut h = Hearing::new(tx, Ears::Speakers(Layout::Stereo), Range::Normal, Arc::new(Clips::default()));
         h.world(&World { biome: Biome::Plains, variant: None, lives: Life::None, habitability: 0.0, seed: 3 });
-        h.proposed = proposed;
+        h.heard_by(&own);
         let gate = Gate(Cell::new(0));
         let l = Listener { at: [0.0, 1.7, 0.0], ahead: [0.0, 0.0, -1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
         let m = Moment { sun: 30.0, rising: None, season: None, celsius: 15.0, wind: 1.0 };
@@ -160,9 +148,9 @@ fn the_game_does_not_ask_what_stands_near_and_a_tool_hears_it() {
         }
         (h.told().iter().find(|t| t.row.name == "bank").unwrap().spl, gate.0.get())
     };
-    let (today, asked) = heard(Proposed::default());
+    let (today, asked) = heard(Own::default());
     assert_eq!(asked, 0, "the game asks what stands near");
-    let (new, asked) = heard(Proposed { hides: Some(Set::OWN), ..Proposed::default() });
+    let (new, asked) = heard(Own::whole(HIDES));
     println!("a brook behind an open gate: {today:.1} dB as today, {new:.1} as proposed, asked {asked} times in two seconds");
     assert!(today - new > 8.0 && (2..=6).contains(&asked));
 }

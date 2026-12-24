@@ -27,7 +27,7 @@ One at a time, each tried in the open game by orders, handed over as it is finis
 | | Phase | Ends when | Time |
 |---|---|---|---|
 | 4 | **Displays as quick as Elite's** ([its eight steps](16-flying-better/06-the-displays.md#the-steps)). **Done**, 2026-12-24: all eight steps, flown nine times and mended, the owner's OK on them that day | a target picked in under two seconds, with the keys alone or the mouse alone | 15 to 18 h |
-| 2 | **The feel of speed** ([its five steps](16-flying-better/04-the-feel-of-speed.md#the-steps)) | with the figures hidden, 100 m/s, 1 km/s and a cruise are told apart from the seat; nothing moves at 0 % of the comfort slider | 4 to 6 h |
+| 2 | **The feel of speed** ([its five steps](16-flying-better/04-the-feel-of-speed.md#the-steps)). **Done**, 2026-12-24, its figures the owner's to judge from the seat | with the figures hidden, 100 m/s, 1 km/s and a cruise are told apart from the seat; nothing moves at 0 % of the comfort slider | 4 to 6 h |
 | 3 | **Speed that is read, and the arrival** ([its six steps](16-flying-better/05-speed-read-and-the-arrival.md#the-steps)) | from one planet to another and down to a gate with no figure to work out | 5 to 6 h |
 | 1 | **The outside camera** ([its five steps](16-flying-better/03-the-outside-camera.md#the-steps)) | hovering by the gate, crossing a forest low and leaving for space, the jumper is always seen whole, never through a tree, and the speed is seen | 6 to 7 h |
 | 5 | **On the land**, no go yet ([its five steps](16-flying-better/07-on-the-land.md#the-steps)) | at night, from 20 km, down onto a spot chosen by the marks on the ground | 6 to 8 h |

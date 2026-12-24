@@ -127,10 +127,12 @@ pub struct Flown {
     /// baked for afar shown.
     pub(crate) reference: bool,
     /// His flashlight and the jumper's headlight (`torch.rs`).
+    /// The jumper's power, held by itself, and its engine as the HUD shows it.
+    pub power: sim::aboard::power::Power,
     pub torch: crate::torch::Torch,
     /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
     pub before_air: bool,
-    /// The jumper's HUD, from the seat it is flown from.
+    /// The jumper's HUD, from the seat it is flown from; what is seen of its speed with it.
     pub(crate) hud: crate::hud::Hud,
     /// A world being opened in place (the Ascended Editor's: `opening.rs`).
     pub(crate) opening: crate::opening::Opening,
@@ -218,7 +220,7 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let (when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -336,8 +338,13 @@ impl Flown {
     pub fn forest(&self) -> &crate::forest::Forest {
         &self.forest
     }
-    /// The tangent of half its view's width.
+    /// The tangent of half its view's width now: the player's, a little more from a seat of the jumper as its speed widens it (`sim::felt`).
     pub fn wide(&self) -> f32 {
+        let more = self.ship.as_ref().filter(|_| self.seated && self.chased.is_none()).map_or(0.0, |p| p.feeling.half_wider(self.motion));
+        if more > 0.0 { (self.wide.atan() + more as f32).tan() } else { self.wide }
+    }
+    /// The same as the player set it: what is made for a width, or steered by it, keeps to this one.
+    pub fn own_wide(&self) -> f32 {
         self.wide
     }
     /// The window lost the keys: all let go.
@@ -404,7 +411,7 @@ impl Flown {
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
-        let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.walks && !self.seated, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let part = (&"the worlds beside", Instant::now());
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
@@ -436,7 +443,7 @@ impl Flown {
             self.over.light.galaxy = Some(g);
         }
         let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
-        let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.walks && !self.seated, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
@@ -478,7 +485,7 @@ impl Flown {
             self.over.land.afar.anew();
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
-        // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
+        // (Its trees: a metre's pixels a metre away, at the player's own width, not its speed's; the year's moment for its north, how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)

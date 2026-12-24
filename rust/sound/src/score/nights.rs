@@ -1,5 +1,5 @@
-//! The night's callers near, as proposed (`nights`): each a point in its own place, where the land has its kind: insects in what grows, frogs at the fresh water's
-//! edge or on wet ground. Asked by a tool alone: in the game a chorus is its wide sound only.
+//! The night's callers near (`nights`): each a point in its own place, where the land has its kind: insects in what grows, frogs at the fresh water's edge or on
+//! wet ground. Only those that have a voice of their own (`own`), tried by a tool or saved: else a chorus is its wide sound only.
 use base::glam::Vec3;
 
 use super::{Hearing, How, Ticket, named};
@@ -52,8 +52,8 @@ const SILENT: (f64, f64) = (8.0, 9.0);
 impl Hearing {
     /// Asked anew with the ring: those whose land is left behind let go, those missing placed, one of a kind at a time; each told how warm it is, and who comes.
     pub(super) fn call_near(&mut self, around: &dyn Around, m: &Moment, high: f32) {
-        let set = self.proposed.night.filter(|_| self.air.carries() && !self.air.under_water && high < HIGH);
-        let (Some(set), Some(r)) = (set, self.ring) else {
+        let any = self.own.night.iter().any(Option::is_some) && self.air.carries() && !self.air.under_water && high < HIGH;
+        let Some(r) = self.ring.filter(|_| any) else {
             self.none_near();
             return;
         };
@@ -63,7 +63,7 @@ impl Hearing {
         let kinds: [Option<(ChorusOf, (Voice, Nature), Callers, usize)>; CROWDS] = std::array::from_fn(|i| {
             let c = self.living.crowd(i)?;
             let v = Voice::of(c.kind)?;
-            let of = set.among(v, |x| x == v);
+            let of = (v, self.own.calls(v)?);
             let callers = of.1.callers?;
             let thick = r.all().filter(|(_, d)| *d <= callers.near[1] * 1.2).map(|(p, _)| self.living.crowded(i, p)).fold(0.0, f32::max);
             let on = life::activity(c.class, c.active, m) * rich;
@@ -79,7 +79,7 @@ impl Hearing {
                 continue;
             };
             if comes && far < callers.hushes {
-                one.hushed = self.now + SILENT.0 + SILENT.1 * self.stream.share();
+                one.hushed = self.now + SILENT.0 + SILENT.1 * self.nears.share();
             }
             self.drive(one.ticket, Drive { a: life::pace(c.warmth, m.celsius), b: f32::from(u8::from(self.now < one.hushed)) });
             self.nights.kept[k] = Some(one);
@@ -110,7 +110,7 @@ impl Hearing {
         // (A frog's: along the nearest fresh water's edge, a step from it on either side.)
         let bank = if v == Voice::Frog { banks::reach(r).map(|b| b.0).or_else(|| banks::shore(r, false, 2).map(|b| b.0)).filter(|b| b.far < c.near[1]) } else { None };
         for _ in 0..6 {
-            let [a, b, d] = [(); 3].map(|()| self.stream.share() as f32);
+            let [a, b, d] = [(); 3].map(|()| self.nears.share() as f32);
             let a = (which as f32 + a) / many.max(1) as f32;
             let at = match bank.and_then(|b| b.at[0].zip(b.at[1])) {
                 Some((near, next)) => {
@@ -142,9 +142,9 @@ impl Hearing {
         self.nights.less[crowd] += (near - self.nights.less[crowd]) * (dt / 1.5).min(1.0);
         self.nights.less[crowd]
     }
-    /// A singer's phrase: today's, or a night bird's as proposed.
+    /// A singer's phrase: today's, or a night bird's own.
     pub(super) fn sung(&mut self, s: &Singer, pitch: f32, seed: u32) -> Gen {
-        let bird = self.proposed.night.zip(Voice::bird(s.kind)).map(|(set, v)| set.among(v, |x| x == v));
+        let bird = Voice::bird(s.kind).and_then(|v| Some((v, self.own.calls(v)?)));
         bird.map_or_else(|| Gen::Phrase(Phrase::new(s.kind, pitch, seed)), |of| Gen::Bird(Bird::new(of, pitch, (s.seed, seed))))
     }
 }

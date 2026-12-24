@@ -90,6 +90,17 @@ impl Called {
     pub fn ringing(&self) -> bool {
         self.ring.to > 0.0
     }
+    /// Its key held, the ring not there yet, and one of the ways pressed: the ring at once, for that way.
+    pub fn hurried(&mut self) {
+        if self.held.is_some() && !self.ringing() {
+            self.begins();
+        }
+    }
+    /// The ring comes, all as it is now kept.
+    fn begins(&mut self) {
+        let was = DISPLAYS.map(|k| self.is_out(k));
+        self.ring = Ring { v: self.ring.v, to: 1.0, way: None, push: [0.0; 2], at: [0.0; 2], was, order: self.order, hand: self.hand };
+    }
     /// Whether it has come out anew since it was last asked.
     pub fn came(&mut self, k: Icon) -> bool {
         core::mem::take(&mut self.came[k as usize])
@@ -229,8 +240,7 @@ impl Called {
         if let Some(t) = &mut self.held {
             *t += dt;
             if *t >= HELD && !self.ringing() {
-                let was = DISPLAYS.map(|k| self.is_out(k));
-                self.ring = Ring { v: self.ring.v, to: 1.0, way: None, push: [0.0; 2], at: [0.0; 2], was, order: self.order, hand: self.hand };
+                self.begins();
             }
         }
         for o in &mut self.out {

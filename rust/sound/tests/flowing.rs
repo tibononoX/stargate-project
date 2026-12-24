@@ -19,7 +19,7 @@ use sound::loudness::Range;
 use sound::made::{Gen, River, Surf};
 use sound::mixer::Order;
 use sound::place::{EARTH, Nothing};
-use sound::proposed::{Proposed, Proposition, Set, read, written};
+use sound::own::{Own, WATER};
 use sound::render::{band, level, longest_gap, worst_click};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot};
@@ -110,10 +110,10 @@ fn hears(h: &mut Hearing, now: f64, at: [f32; 2], land: &dyn Land, breeze: f32) 
     let m = Moment { sun: 40.0, rising: Some(true), season: None, celsius: 15.0, wind: 3.0 };
     h.beat(now, &l, &Nothing, land, &m, &Spot { breeze, high: 1.7, rough: 0.03, rise: 0.0, from: Vec3::Z });
 }
-fn hearing(proposed: Proposed) -> (Hearing, rtrb::Consumer<Order>) {
+fn hearing(own: Own) -> (Hearing, rtrb::Consumer<Order>) {
     let (tx, rx) = rtrb::RingBuffer::<Order>::new(4096);
     let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
-    h.proposed = proposed;
+    h.heard_by(&own);
     h.world(&World { biome: Biome::Plains, variant: None, lives: Life::None, habitability: 0.0, seed: 11 });
     (h, rx)
 }
@@ -122,7 +122,7 @@ fn hearing(proposed: Proposed) -> (Hearing, rtrb::Consumer<Order>) {
 fn a_brook_is_followed_by_ear_along_its_bank() {
     // (A brook winding east; the ear walks beside it, some way south, for a hundred metres.)
     let runs = |e: f32| 9.0 * (e / 22.0).sin();
-    let (mut h, mut rx) = hearing(Proposed::ALL);
+    let (mut h, mut rx) = hearing(Own::proposed());
     let (mut worst, mut mean, mut n) = (0.0f32, 0.0, 0);
     for k in 0..700 {
         let now = f64::from(k) * 0.1;
@@ -242,8 +242,8 @@ fn the_game_has_none_of_what_is_proposed() {
     let land = |e: f32, n: f32| {
         if e > 30.0 { Patch { water: Water::Sea, over: 30.0 - e, of: number("beach"), ..BARE } } else { Patch { trees: 0.5, grass: 0.4, ..brook(0.2, 2.0, |_| 10.0)(e, n) } }
     };
-    let made = |proposed| {
-        let (mut h, mut rx) = hearing(proposed);
+    let made = |own| {
+        let (mut h, mut rx) = hearing(own);
         let mut all = Vec::new();
         for k in 0..60 {
             hears(&mut h, f64::from(k) * 0.1, [0.0, 0.0], &Lies(land, [0.0, 0.0]), BREEZE);
@@ -258,17 +258,17 @@ fn the_game_has_none_of_what_is_proposed() {
         assert!(h.told().iter().any(|t| t.layer == Layer::Water));
         all.into_iter().filter(|g| matches!(g, Gen::Flowing(_) | Gen::Blown(_))).count()
     };
-    assert_eq!(made(Proposed::default()), 0);
-    assert!(made(Proposed::ALL) >= 7 + 8);
+    assert_eq!(made(Own::default()), 0);
+    assert!(made(Own::proposed()) >= 7 + 8);
 }
 
 #[test]
 fn what_is_proposed_goes_away_as_it_came() {
     let land = brook(0.15, 2.0, |_| 10.0);
-    let (mut h, mut rx) = hearing(Proposed::ALL);
+    let (mut h, mut rx) = hearing(Own::proposed());
     let banks = |h: &Hearing| h.told().iter().filter(|t| t.row.name == "bank").count();
     for k in 0..60 {
-        h.proposed = if (20..40).contains(&k) { Proposed::default() } else { Proposed::ALL };
+        h.heard_by(&if (20..40).contains(&k) { Own::default() } else { Own::proposed() });
         hears(&mut h, f64::from(k) * 0.1, [0.0, 0.0], &Lies(&land, [0.0, 0.0]), BREEZE);
         while rx.pop().is_ok() {}
         if k == 19 || k == 59 {
@@ -280,33 +280,27 @@ fn what_is_proposed_goes_away_as_it_came() {
     }
 }
 
+/// One water with a voice of its own, the others go today's way, as loud as they were.
 #[test]
-fn a_proposition_is_a_few_lines_of_text() {
-    let p = read("# A brook that babbles less, over a fuller rush.\nwater brook\n\nruns 4   # were 7\nsize 1.5 5\n").unwrap();
-    let Proposition::Water(Set(Some((Voice::Brook, n)))) = p else { panic!("{p:?}") };
-    assert_eq!((n.runs, n.size, n.rush), (4.0, [1.5, 5.0], nature(Voice::Brook).rush));
-    assert_eq!(read(&written(&p)), Ok(p));
-    assert_eq!(read("wind own"), Ok(Proposition::Wind(Set::OWN)));
-    assert_eq!(written(&Proposition::Wind(Set::OWN)), "wind own\n");
-    // (Every voice of the code, written out and read again.)
-    for v in ALL {
-        let p = Proposition::Water(Set(Some((v, nature(v)))));
-        assert_eq!(read(&written(&p)), Ok(p));
-    }
-    for t in sound::blown::ALL {
-        let p = Proposition::Wind(Set(Some((t, sound::blown::nature(t)))));
-        assert_eq!(read(&written(&p)), Ok(p));
-    }
-    for (text, wrong) in [
-        ("", "nothing in it"),
-        ("fire", "line 1: no family \"fire\""),
-        ("water brok", "line 1: no voice \"brok\""),
-        ("water brook\nruns", "line 2: \"runs\" is 1 number"),
-        ("water brook\n\nleaves 3", "line 3: brook has no \"leaves\""),
-        ("water brook\nruns -1", "line 2: \"-1\" is not a number"),
-        ("water own\nruns 3", "line 2: \"own\" has no numbers"),
-    ] {
-        let e = read(text).unwrap_err();
-        assert!(e.starts_with(wrong), "{text:?}: {e}");
-    }
+fn one_water_proposed_leaves_the_others_as_they_are() {
+    let land = |e: f32, n: f32| if e > 30.0 { Patch { water: Water::Sea, over: 30.0 - e, of: number("beach"), ..BARE } } else { brook(0.2, 2.0, |_| 10.0)(e, n) };
+    let heard = |own: Own| {
+        let (mut h, mut rx) = hearing(own);
+        for k in 0..60 {
+            hears(&mut h, f64::from(k) * 0.1, [0.0, 0.0], &Lies(land, [0.0, 0.0]), BREEZE);
+            while rx.pop().is_ok() {}
+        }
+        let told = h.told();
+        let wide = |name: &str| told.iter().find(|t| t.row.name == name).map_or(0.0, |t| t.spl);
+        let many = |name: &str| told.iter().filter(|t| t.row.name == name).count();
+        ((wide("river"), wide("surf")), (many("bank"), many("wash")))
+    };
+    let mut brook_alone = Own::default();
+    assert!(brook_alone.lay(WATER, "running water", &[]).is_empty());
+    let (today, one, all) = (heard(Own::default()), heard(brook_alone), heard(Own::whole(WATER)));
+    println!("river and surf, dB; places of a bank and of a beach: today {today:?}, a brook alone {one:?}, all {all:?}");
+    assert_eq!((today.1, one.1), ((0, 0), (3, 0)));
+    assert!(all.1.0 == 3 && all.1.1 >= 3);
+    assert!((one.0.1 - today.0.1).abs() < 0.01 && all.0.1 < today.0.1 - 5.0, "the surf's own level");
+    assert!(one.0.0 < today.0.0 - 5.0, "the river's wide sound is left to its bank");
 }
