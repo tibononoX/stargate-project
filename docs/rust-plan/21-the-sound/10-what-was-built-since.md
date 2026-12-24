@@ -35,9 +35,12 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
 - **Its own stretch of land**: two of a kind keep some 36 m apart. **A neighbour answers** two songs in five, once the first is over; they sing no more in all than before.
 - **It falls silent as one walks up**, within 14 m, and sings again elsewhere 20 to 60 s later; standing still under one scares nobody.
 - **The kawoosh silences everyone.** Heard in an open copy, 6 m from a gate in a jungle, 105 dB: every voice stops with it; the insects begin again after 14 s and are all there at 40; the first bird
-  at 74; as before by two minutes. A chevron does not: what is under 88 dB at the ear startles nobody.
-- **To judge**: whether two minutes is too long for who dials often (`takes` in `score/calm.rs`); whether a bird that stays sounds alive or like a loudspeaker in a tree (`MOVES` in `living.rs`).
-- **Not done**: a jumper that passes low scares the birds only by how loud it is; far beasts have no place of their own.
+  at 74; as before by two minutes. A softer blow silences only some of them: a chevron heard from the DHD
+  makes the insects falter, one from 20 m startles nobody (88 dB at the ear, none; 100, all).
+- **To judge**: whether two minutes is too long for who dials often (`TAKES` in `score/calm.rs`); whether a bird that stays sounds alive or like a loudspeaker in a tree (`MOVES` in `living.rs`).
+- **A fresh read** found faults, mended before it went in: a wood's edge that lost its birds one by one, a sound just over 88 dB that silenced everything, a lesser bang that called back or sent off again those the
+  kawoosh had silenced, a bird 6 m from the ear, birds heard from high in the air.
+- **Not done**: one's own jumper startles nobody, seen from outside too; another's that passes low scares the birds only by how loud it is; far beasts have no place of their own.
 
 ## What S11 does
 

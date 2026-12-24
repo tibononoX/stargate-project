@@ -95,6 +95,8 @@ pub struct Round<'a> {
     /// The world whose things stand round the ear: none where a tool made the land alone.
     stands: Option<&'a Flown>,
 }
+/// m: a tree of less is no bird's.
+const PERCHED: f64 = 3.0;
 /// m from the ear at which the map's own heights are as good as what is known of the ground under it.
 const KNOWN: f64 = 400.0;
 impl<'a> Round<'a> {
@@ -141,7 +143,13 @@ impl Around for Round<'_> {
         }
     }
     fn tree(&self, at: [f32; 2], within: f32) -> Trees {
-        self.stands.map_or(Trees::Untold, |f| crate::between::tree(f, self.ear, at, f64::from(within)))
+        let Some(f) = self.stands else { return Trees::Untold };
+        let on = [self.ear[0] + f64::from(at[0]), self.ear[2] - f64::from(at[1])];
+        match f.forest().stands_near(f.over.place(), &self.chart, on, (f64::from(within), PERCHED)) {
+            None => Trees::Later,
+            Some(None) => Trees::None,
+            Some(Some(([x, foot, z], high))) => Trees::Tree(Vec3::new((x - self.ear[0]) as f32, (foot - self.ear[1]) as f32, (self.ear[2] - z) as f32), high as f32),
+        }
     }
 }
 

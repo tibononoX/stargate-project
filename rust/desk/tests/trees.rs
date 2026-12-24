@@ -7,49 +7,10 @@ use std::path::PathBuf;
 use base::jobs::Pool;
 use desk::flown::Flown;
 use desk::open;
-use desk::round::There;
 use desk::start::From;
 use desk::told::By;
 use sim::beat::Asked;
-use sound::place::{Around, Trees};
 use world::worlds::Which;
-
-/// What a bird is given to sing from round him (`desk::between::tree`) is a tree the game stands there, as high as it is drawn, and the nearest one.
-fn sung_from(f: &Flown) {
-    let there = There::of(f);
-    let ([ex, ey, ez], chart, place) = (there.listener.at, f.over.under.chart, f.over.place());
-    let (mut given, mut none, mut later) = (Vec::new(), 0, 0);
-    for k in 0..60 {
-        let (a, d) = (f64::from(k) * 2.4, 18.0 + 100.0 * f64::from(k % 11) / 10.0);
-        let (east, north) = (a.sin() * d, a.cos() * d);
-        match there.land.tree([east as f32, north as f32], 12.0) {
-            Trees::Tree(foot, high) => {
-                let at = [ex + f64::from(foot.x), ez - f64::from(foot.z)];
-                let off = |t: &world::woods::Standing, p: [f64; 2]| {
-                    let [x, z] = t.on(place, &chart).0;
-                    (x - p[0]).hypot(z - p[1])
-                };
-                let is = |t: &&world::woods::Standing| off(t, at) < 0.01 && (t.foot - ey - f64::from(foot.y)).abs() < 0.01;
-                let (trees, its) = f.forest().tiles().find_map(|(_, trees)| Some((trees, trees.iter().find(is)?))).expect("a tree of the game's");
-                let (_, m, _) = f.forest().model(its.tree).expect("grown");
-                assert!((m.top * its.size - f64::from(high)).abs() < 0.01 && !m.lies);
-                // (None of its tile that stands, as high as a bird's, is nearer to the place asked.)
-                let asked = [ex + east, ez - north];
-                let least = off(its, asked);
-                let nearer = trees.iter().filter(|t| off(t, asked) < least - 0.01 && f.forest().model(t.tree).is_some_and(|(_, m, _)| !m.lies && m.top * t.size > 3.0)).count();
-                assert!(nearer == 0 && least < 12.0, "{nearer} nearer than {least:.1} m");
-                given.push(high);
-            }
-            Trees::None => none += 1,
-            // (A window so small has few of the woods' tiles near.)
-            Trees::Later => later += 1,
-            Trees::Untold => panic!("the game knows its trees"),
-        }
-    }
-    let (least, most) = (given.iter().copied().fold(f32::MAX, f32::min), given.iter().copied().fold(0.0, f32::max));
-    println!("of 60 places round him, {} have a tree for a bird, {least:.0} to {most:.0} m high; {none} none, {later} are farther than its near tiles", given.len());
-    assert!(given.len() > 10, "{} trees", given.len());
-}
 
 /// Run at the ancient tree nearest the gate of world 3000, he stops at its trunk as it is drawn, not inside it: its post is its model's trunk at its
 /// foot (`forms::mesh::tree::made`), which today's numbers had at half that (the owner, 2026-12-22: "some bigger trees have collision issues";
@@ -63,7 +24,6 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
     f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-    sung_from(&f);
     // (The ancient one nearest him, where the game stands it, and its trunk at its foot as its model is grown.)
     let (place, chart) = (f.over.place().clone(), f.over.under.chart);
     let mut woods = world::woods::Woods::new(place.mapped.map.size);

@@ -7,6 +7,7 @@ use base::stream::Stream;
 use rules::environment::Biome;
 use rules::system::Life as Lives;
 use sound::beds::{BARE, Land, Of, Patch, ring};
+use sound::calls::SongKind;
 use sound::clips::Clips;
 use sound::covers::{COVERS, lot_of};
 use sound::ears::{Ears, HEADS};
@@ -135,98 +136,207 @@ fn a_bird_is_answered_by_another_of_its_kind() {
     assert!(others > 2 * own && others as f32 > 0.2 * sung.len() as f32, "{others} by another, {own} by its own, of {}", sung.len());
 }
 
-#[test]
-fn it_falls_silent_as_one_comes_near_and_not_as_one_stands() {
-    // (Ten seconds still, then straight at the nearest that sings, at a walk, and on under it.)
-    let to = std::cell::Cell::new(None::<([f32; 2], Voice)>);
-    let from = std::cell::Cell::new([0.0f32; 2]);
-    let was = std::cell::Cell::new(0.0f64);
-    let closest = std::cell::Cell::new(f32::MAX);
-    let sung = songs(
-        HERE,
-        90.0,
-        |t, told| {
-            let dt = (t - was.replace(t)) as f32;
-            let at = from.get();
-            if t > 10.0 && to.get().is_none() {
-                let near = told.iter().filter(|s| s.layer == Layer::Birds).filter_map(|s| if let Place::At(p) = s.place { Some((p, s.voice)) } else { None });
-                to.set(near.map(|(p, v)| ([p.x + at[0], p.z + at[1]], v)).next());
-            }
-            if let Some((b, _)) = to.get() {
-                let (e, n) = (b[0] - at[0], b[1] - at[1]);
-                let d = e.hypot(n);
-                closest.set(closest.get().min(d));
-                if d > 1.0 {
-                    from.set([at[0] + e / d * 1.4 * dt, at[1] + n / d * 1.4 * dt]);
-                }
-            }
-            from.get()
-        },
-        |_, _| (),
-    );
-    let (b, voice) = to.get().unwrap_or_else(|| panic!("none sang in ten seconds"));
-    assert!(closest.get() < 2.0, "never under it: {} m", closest.get());
-    let its: Vec<f64> = sung.iter().filter(|s| (s.at.x - b[0]).hypot(s.at.z - b[1]) < 0.5).map(|s| s.t).collect();
-    let near: Vec<f64> = sung.iter().filter(|s| s.t > 10.0 && s.at.y > 0.0).map(|s| s.t).collect();
-    println!("{voice:?} sang there at {its:?}; {} songs in all, {} since one set off", sung.len(), near.len());
-    assert!(its.last().is_some_and(|t| *t < 85.0) && near.len() > 5);
+/// Those who live in a wood, asked by themselves: each song from where it is, as the ear goes; those that flew off.
+struct Birds {
+    living: Living,
+    stream: Stream,
+    now: f64,
+    sung: Vec<(SongKind, Vec3)>,
+    flown: Vec<Vec3>,
+}
+impl Birds {
+    fn new(seed: u32) -> Birds {
+        let mut living = Living::default();
+        living.world(&World { biome: Biome::Forest, variant: None, lives: Lives::Complex, habitability: 0.8, seed });
+        Birds { living, stream: Stream::new(seed, 3), now: 0.0, sung: Vec::new(), flown: Vec::new() }
+    }
+    /// Half a second at a place of a land, each kind singing so many times a second.
+    fn on(&mut self, land: &(impl Land + Around), at: [f32; 2], per_s: f32) {
+        self.now += 0.5;
+        let here = Vec3::new(at[0], 0.0, at[1]);
+        self.flown = self.living.round(&ring(land), (here, self.now), land, &mut self.stream);
+        let mut due = Vec::new();
+        for _ in 0..5 {
+            self.living.calls(0.1, &mut self.stream, |s| if s.class == Class::Bird { per_s } else { 0.0 }, &mut due);
+        }
+        self.sung = due.into_iter().map(|(s, at)| (s.kind, at)).collect();
+    }
+}
+/// How far a place is over the ground, m.
+fn over(a: Vec3, at: [f32; 2]) -> f32 {
+    (a.x - at[0]).hypot(a.z - at[1])
 }
 
-/// The kawoosh, 12 m from the ear, as loud as the gate's.
-fn blast(h: &mut Hearing) -> Ticket {
-    h.play("kawoosh", Some([0.0, 1.7, -12.0]), 0.0, Gen::Wind(Wind::new(3, 5.0)), true)
+#[test]
+fn a_bird_flies_off_as_one_walks_up_and_not_as_one_creeps() {
+    let (mut flew, mut stayed) = (0, 0);
+    for seed in 11..19 {
+        let mut b = Birds::new(seed);
+        // Walked straight on, 0.7 m each half second: none sings from within 13 m, and those one comes by fly off.
+        let mut at = [0.0; 2];
+        for _ in 0..600 {
+            at[0] += 0.7;
+            b.on(&Wood { at, ..HERE }, at, 1.0);
+            flew += b.flown.len();
+            assert!(b.flown.iter().all(|f| over(*f, at) < 14.0));
+            assert!(b.sung.iter().all(|(_, p)| over(*p, at) > 13.0), "{:?} from {at:?}", b.sung);
+        }
+        // Crept on, 0.1 m each half second: nobody minds, and they sing right over one.
+        for _ in 0..1200 {
+            at[0] += 0.1;
+            b.on(&Wood { at, ..HERE }, at, 1.0);
+            assert!(b.flown.is_empty());
+            stayed += b.sung.iter().filter(|(_, p)| over(*p, at) < 13.0).count();
+        }
+    }
+    println!("{flew} flew off in 3.4 km walked; {stayed} songs from within 13 m in 960 m crept");
+    assert!(flew > 20 && stayed > 20, "{flew} flew off, {stayed} songs from near");
+}
+
+/// Strips of wood 30 m wide between others of meadow.
+struct Strips(Wood);
+impl Land for Strips {
+    fn at(&self, east: f32, _: f32) -> Patch {
+        let wood = ((self.0.at[0] + east) / 30.0).rem_euclid(2.0) < 1.0;
+        Land::at(&Wood { cover: if wood { WOODS } else { MEADOWS }, ..self.0 }, 0.0, 0.0)
+    }
+}
+impl Around for Strips {
+    fn ray(&self, _: Vec3, _: Vec3, _: f32) -> Option<sound::place::Met> {
+        None
+    }
+    fn ground(&self, east: f32, north: f32) -> Option<f32> {
+        self.0.ground(east, north)
+    }
+    fn tree(&self, at: [f32; 2], within: f32) -> Trees {
+        self.0.tree(at, within)
+    }
+}
+/// They move after a song and fly off as one comes: none of that may lose them, where only a part of the land is theirs.
+#[test]
+fn a_wood_s_edge_does_not_empty_as_one_lingers_there() {
+    let mut hours = [0usize; 3];
+    for seed in 11..19 {
+        let mut b = Birds::new(seed);
+        for k in 0..21_600u32 {
+            // (To and fro, 20 m of it, at a walk; a stop at each end.)
+            let at = [(k as f32 * 0.05).sin().clamp(-0.8, 0.8) * 12.5, 0.0];
+            b.on(&Strips(Wood { at, ..HERE }), at, 0.1);
+            hours[k as usize / 7200] += b.sung.len();
+        }
+    }
+    println!("songs in each of three hours at a wood's edge, eight worlds: {hours:?}");
+    assert!(hours[2] as f32 > 0.85 * hours[0] as f32 && hours[0] > 1000, "{hours:?}");
+}
+
+/// A sound of the gate's, 12 m from the ear, some 101 dB there and so much softer, dB.
+fn blast(h: &mut Hearing, less: f32) -> Ticket {
+    h.play("kawoosh", Some([0.0, 1.7, -12.0]), -less, Gen::Wind(Wind::new(3, 5.0)), true)
+}
+fn heard(h: &Hearing, l: Layer) -> Vec<u32> {
+    h.told().iter().filter(|s| s.layer == l).map(|s| s.id).collect()
 }
 #[test]
 fn the_kawoosh_silences_the_wood_and_it_comes_back_within_minutes() {
-    let mut open = None;
-    let mut loud = 0.0f32;
+    let (mut open, mut loud, mut was, mut cut) = (None, 0.0f32, Vec::new(), None);
+    let mut from = 0.0;
     let sung = songs(
         HERE,
-        330.0,
+        360.0,
         |_, _| [0.0; 2],
         |t, h| {
-            if t > 120.0 && t < 123.0 && open.is_none() {
-                open = Some(blast(h));
-            }
-            if t > 123.0
-                && let Some(k) = open.filter(|k| h.playing(*k))
-            {
+            let now = heard(h, Layer::Birds);
+            if let Some(k) = open.filter(|k| h.playing(*k)) {
+                // (A beat after it began, what was being sung is no more.)
+                cut.get_or_insert(now.len());
                 loud = h.told().iter().filter(|s| s.layer == Layer::Gate).map(|s| s.spl).fold(loud, f32::max);
-                h.stop(k);
+                if t > from + 3.0 {
+                    h.stop(k);
+                }
             }
+            // (Just as one begins to sing.)
+            if t > 120.0 && open.is_none() && now.iter().any(|id| !was.contains(id)) {
+                (open, from) = (Some(blast(h, 0.0)), t);
+            }
+            was = now;
         },
     );
-    let in_all = |from: f64, to: f64| sung.iter().filter(|s| (from..to).contains(&s.t)).count();
-    let (before, hushed, soon, back) = (in_all(30.0, 120.0), in_all(120.2, 143.0), in_all(143.0, 188.0), in_all(240.0, 330.0));
-    println!("the kawoosh {loud:.0} dB at the ear; songs: {before} in the 90 s before, {hushed} in the 23 s after, {soon} in the next 45, {back} in 90 s two minutes later");
-    assert!(before > 12 && hushed == 0 && soon < before / 2 + 4 && back * 2 > before, "{before}, {hushed}, {soon}, {back}");
-    assert!(sung.iter().any(|s| (143.0..215.0).contains(&s.t)), "none back within a minute and a half");
+    let in_all = |a: f64, b: f64| sung.iter().filter(|s| (from + a..from + b).contains(&s.t)).count();
+    let (before, hushed, soon, back) = (in_all(-90.0, 0.0), in_all(0.05, 27.0), in_all(27.0, 70.0), in_all(125.0, 215.0));
+    println!("the kawoosh {loud:.0} dB at the ear; songs: {before} in the 90 s before, {hushed} in the 27 s after, {soon} in the next 43, {back} in 90 s two minutes later");
+    assert_eq!((cut, hushed), (Some(0), 0));
+    assert!(before > 8 && soon <= before / 2 + 3 && back * 2 > before, "{before}, {hushed}, {soon}, {back}");
+    assert!(sung.iter().any(|s| (from + 27.0..from + 95.0).contains(&s.t)), "none back within a minute and a half");
 }
 
 #[test]
-fn the_night_s_insects_stop_too_and_are_back_the_first() {
-    let mut open = None;
-    let mut insects = Vec::new();
+fn a_bird_s_song_is_cut_as_one_comes_upon_it() {
+    // (As one begins to sing, the ear is 8 m from it at once; or stays where it is.)
+    let lasts = |comes: bool| {
+        let (from, whose, beats) = (std::cell::Cell::new([0.0f32; 2]), std::cell::Cell::new(None::<u32>), std::cell::Cell::new(0));
+        let was = std::cell::RefCell::new(Vec::<u32>::new());
+        songs(
+            HERE,
+            60.0,
+            |t, told| {
+                let now: Vec<_> = told.iter().filter(|s| s.layer == Layer::Birds).collect();
+                if let Some(id) = whose.get() {
+                    beats.set(beats.get() + i32::from(now.iter().any(|s| s.id == id)));
+                } else if let Some(s) = now.iter().find(|s| t > 20.0 && s.voice != Voice::Song(SongKind::Chirps) && !was.borrow().contains(&s.id))
+                    && let Place::At(p) = s.place
+                {
+                    whose.set(Some(s.id));
+                    if comes {
+                        from.set([p.x + 8.0, p.z]);
+                    }
+                }
+                *was.borrow_mut() = now.iter().map(|s| s.id).collect();
+                from.get()
+            },
+            |_, _| (),
+        );
+        beats.get()
+    };
+    let (left, cut) = (lasts(false), lasts(true));
+    println!("a song of {left} tenths of a second left alone is of {cut} with one 8 m from it");
+    assert!(left > 7 && cut <= 6, "{left} left alone, {cut} come upon");
+}
+
+/// How loud a meadow's insects are at night, the loudest from one time to another, with a sound of the gate's of 2 s at each of some times, so much softer.
+fn at_night(bangs: &[(f64, f32)]) -> impl Fn(f64, f64) -> f32 {
+    let (mut insects, mut open) = (Vec::new(), None);
     songs(
         Wood { sun: -30.0, cover: MEADOWS, ..HERE },
-        100.0,
+        110.0,
         |_, _| [0.0; 2],
         |t, h| {
-            if t > 40.0 && open.is_none() {
-                open = Some(blast(h));
-            }
-            if t > 42.0
-                && let Some(k) = open.filter(|k| h.playing(*k))
-            {
-                h.stop(k);
+            let bang = bangs.iter().find(|b| t >= b.0 && t < b.0 + 2.0);
+            match (bang, open) {
+                (Some(b), None) => open = Some(blast(h, b.1)),
+                (None, Some(k)) => {
+                    h.stop(k);
+                    open = None;
+                }
+                _ => {}
             }
             insects.push((t, h.told().iter().filter(|s| s.layer == Layer::Insects).map(|s| s.spl).fold(0.0, f32::max)));
         },
     );
-    let loud = |from: f64, to: f64| insects.iter().filter(|i| (from..to).contains(&i.0)).map(|i| i.1).fold(0.0, f32::max);
-    let (before, hushed, back) = (loud(30.0, 40.0), loud(45.0, 49.0), loud(85.0, 100.0));
-    println!("insects at night: {before:.0} dB before the kawoosh, {hushed:.0} just after, {back:.0} three quarters of a minute after");
+    move |a, b| insects.iter().filter(|i| (a..b).contains(&i.0)).map(|i| i.1).fold(0.0, f32::max)
+}
+#[test]
+fn the_night_s_insects_stop_too_are_back_the_first_and_mind_a_lesser_bang_less() {
+    let one = at_night(&[(40.0, 0.0)]);
+    let (before, hushed, back) = (one(30.0, 40.0), one(45.0, 49.0), one(85.0, 100.0));
+    // Some 90 dB in place of 101: they falter, no more.
+    let lesser = at_night(&[(40.0, 11.0)])(43.0, 49.0);
+    // The great one, then the lesser, which neither calls them back nor sends them off again.
+    let two = at_night(&[(40.0, 0.0), (45.0, 11.0), (75.0, 11.0)]);
+    let (still, again) = (two(48.0, 50.0), two(77.0, 80.0));
+    println!("insects at night: {before:.1} dB before the kawoosh, {hushed:.1} just after, {back:.1} three quarters of a minute after; {lesser:.1} after a lesser one");
+    println!("a lesser one 5 s after the great one: {still:.1}; 35 s after: {again:.1}");
     assert!(before > 30.0 && hushed < before - 15.0 && back > before - 3.0, "{before}, {hushed}, {back}");
+    assert!(lesser > before - 3.0 && still < before - 15.0 && again > before - 4.0, "{lesser}, {still}, {again}");
 }
 
 /// Answers and all, each kind sings as often as its own pace has it.

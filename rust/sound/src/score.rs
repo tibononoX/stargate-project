@@ -645,7 +645,7 @@ impl Hearing {
                 continue;
             };
             // (Nobody falls silent at once, all together, as a season turns or a line is flown over.)
-            let to = self.lives(c.class, c.active, m) * rich;
+            let to = self.fright.lives(c.class, c.active, m) * rich;
             let on = self.lively[i].map_or(to, |was| was + (to - was) * (dt / 1.2).min(1.0));
             self.lively[i] = Some(on);
             let (hush, over) = if c.class == life::Class::Frog { (120.0, 0.0) } else { (150.0, 0.4) };
@@ -661,7 +661,7 @@ impl Hearing {
                 continue;
             };
             let (kind, (hush, over), on) = match d {
-                life::DroneOf::Bees(hz) => (DroneKind::Bees(hz), (30.0, 0.5), self.lives(life::Class::Insect, Active::Day, m)),
+                life::DroneOf::Bees(hz) => (DroneKind::Bees(hz), (30.0, 0.5), self.fright.lives(life::Class::Insect, Active::Day, m)),
                 life::DroneOf::Bladders(p) => (DroneKind::Bladders(p), (150.0, 0.5), 1.0),
                 life::DroneOf::Pipes(p, q) => (DroneKind::Pipes(p, q), (250.0, 0.0), 1.0),
             };
@@ -712,9 +712,9 @@ impl Hearing {
     fn life_calls(&mut self, m: &Moment, dt: f32) {
         let rich = 0.5 + 0.5 * self.living.richness;
         self.due.clear();
-        self.startles();
-        let (fright, now) = (self.fright, self.now);
-        self.living.calls(dt, &mut self.stream, |s| s.rate / 60.0 * fright.lives(s.class, s.active, m, now) * rich, &mut self.due);
+        self.startles(dt);
+        let fright = self.fright;
+        self.living.calls(dt, &mut self.stream, |s| s.rate / 60.0 * fright.lives(s.class, s.active, m) * rich, &mut self.due);
         for i in 0..self.due.len() {
             let (s, at) = self.due[i];
             let level = life::song(s.kind).3;
