@@ -11,6 +11,9 @@ The game in a Chromium browser, built to WebAssembly: the same `desk` window, it
 - `base/src/memory.rs`
 - `base/src/held.rs`
 - `desk/src/packed.rs`
+- `desk/src/pads/paged.rs`
+- `desk/src/pads/sticks.js`
+- `desk/src/pads/whole.rs`
 - `site/build.rs`
 - `site/page/page.js`
 - `site/page/hand.js`
@@ -18,14 +21,15 @@ The game in a Chromium browser, built to WebAssembly: the same `desk` window, it
 - `site/page/serve.mjs`
 - `site/tests/page.rs`
 - `desk/tests/in_a_page.rs`
+- `desk/tests/sticks.rs`
 - `tools/page.mjs`
 - `tools/web.mjs`
 
 Beside them: `site/page/index.html` and `page.css`; `tools/web.ps1`, which builds it by `tools/web.mjs`, as GitHub does, and serves it with `serve.mjs`. What desk has for a page is the window's ([the window and the devices](window-and-devices.md)): `desk/src/web.rs`, `Card::for_canvas`, `window::Page`, `files::text`, `files::keep`, `Heard::of`.
 
-**Door**: `site::Starting` (`new`, `clip`; `had`, a world's pack; `hands`, its threads; `making`), `site::Making` (`to_keep`, `worlds`), `site::live`, `site::start`; `base::held::held` (a lock the frame's thread may take); `base::memory` (`Memory`, `room`); `desk::packed::Packs` (`had`, `taken`, `asked`, `keeper`).
+**Door**: `site::Starting` (`new`, `clip`; `had`, a world's pack; `hands`, its threads; `making`), `site::Making` (`to_keep`, `worlds`), `site::live`, `site::start`; `base::held::held` (a lock the frame's thread may take); `base::memory` (`Memory`, `room`); `desk::packed::Packs` (`had`, `taken`, `asked`, `keeper`); `pads::whole` (`Item`, `Layout`: a device read whole, `met` before it has sent anything; `browsers`: as a browser's gamepads have it).
 
-Door sum: `23595971`
+Door sum: `75be4da3`
 
 ## In and out
 
@@ -50,7 +54,7 @@ In: the page's address, as desk's command line (`?world=3000&hour=10` is `--worl
 - **What is read back of the card** is asked for and taken once it has come (`draw::pictures::Asked`), never waited for: a page's browser gives it between two frames, so what waits finds nothing there, and nothing says so. The woods' colour from afar was read so, and never came: from 400 m up the page's far woods were greener than the desktop's (seen 2026-12-23, the two side by side). `desk/tests/in_a_page.rs` holds the game's sources to it.
 - **The sound**: cpal's Web Audio (its `wasm-bindgen` feature), fed on the page's thread. Chromium starts it on the click on Play.
 - **Quit** leaves for the site's first page, as Play in 3D's did (`web::left`); the options have no choice of Direct3D or Vulkan there.
-- **The pads**: gilrs's own for the web (the browser's Gamepad API). **The mouse**: caught by pointer lock (winit), as on a computer.
+- **The controllers** are read by the page itself (`desk/src/pads/paged.rs`, its script `sticks.js`), not by gilrs, which takes every device of a browser for a standard pad: the owner's Virpil did nothing right (2026-12-24). A browser's gamepads show 32 buttons and one hat of a device at most, and nothing before one of its buttons is pressed; so on the Controls page one is added ("Add a device…"), once, in the browser's own list, and read whole from what it says of itself and sends (WebHID; `desk/src/pads/whole.rs`, `Layout`), by the same numbers, so that what is bound to it stays. The browser remembers it for the site: it is there from then on as the page opens, untouched (the owner: "make it notice by default"), its axes none until its first report, never half way. **The mouse**: caught by pointer lock (winit), as on a computer.
 
 ## What is modular
 

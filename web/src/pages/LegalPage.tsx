@@ -207,7 +207,9 @@ export function LegalPage() {
             <li>
               <strong>What Stargate Galaxy keeps</strong>, the 3D game: its settings, and what it worked out of the last worlds
               you went to (what grows and lies where, their heights), up to 400 MB, so that they open faster the next time.
-              Stored in your own browser, never sent to the server; emptying this website&apos;s data there removes it.
+              Stored in your own browser, never sent to the server; emptying this website&apos;s data there removes it. What your
+              game controllers do is read in your browser alone and never sent; one you pick to be read whole is remembered by
+              your browser, which can forget it in its settings for this website.
             </li>
             <li>
               <strong>A performance log</strong>, off unless you turn it on (Settings &gt; Display), to find what slows the
