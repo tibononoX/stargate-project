@@ -165,7 +165,7 @@ fn going([at, to]: [f64; 2], names: [&str; 4]) -> String {
     names[k].into()
 }
 /// The gate, where one's gate stands.
-fn gate(f: &Flown) -> Option<String> {
+pub fn gate(f: &Flown) -> Option<String> {
     let d = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).filter(|_| f.over.under.chart.at_gate)?;
     let phase = d.machine.gate(d.here).map_or("idle".into(), |g| {
         let lit = if g.dialed.is_empty() && g.chevrons == 0 { String::new() } else { format!(", {} symbols, {} chevrons lit", g.dialed.len(), g.chevrons) };

@@ -20,6 +20,9 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/screened.rs`
 - `desk/src/hinted.rs`
 - `desk/src/whereabouts.rs`
+- `desk/src/watched.rs`
+- `desk/src/spot.rs`
+- `desk/src/built.rs`
 - `desk/src/memory.rs`
 - `desk/src/pads.rs`
 - `desk/src/pads/still.rs`

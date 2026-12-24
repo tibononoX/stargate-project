@@ -151,6 +151,8 @@ struct Running {
     paced: Instant,
     /// The worlds' grounds kept on the card, for the map and the sky.
     grounds: crate::skyward::Skyward,
+    /// A mark asked for by the player (F12), left at the next chance.
+    marks: bool,
     /// `--drive`: its orders.
     #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
@@ -258,6 +260,9 @@ impl Running {
             screened.heard(h);
         }
         let telemetry = crate::telemetry::Telemetry::open(&o.reports, o.told.who.as_deref(), &screen.card.name, size);
+        if screened.ui.dev.1 {
+            (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));
+        }
         Ok(Running {
             heard,
             window,
@@ -285,6 +290,7 @@ impl Running {
             driven: driven::Driving::new(&o.told)?,
             pads: Default::default(),
             paced: Instant::now(),
+            marks: false,
         })
     }
 
@@ -310,6 +316,7 @@ impl Running {
         self.scene.iter_mut().for_each(|s| o.reports.watch(s));
         o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
         self.telemetry.said(&format!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
+        self.screened.watch.said("the card was lost");
         println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
         Ok(())
     }
@@ -319,10 +326,12 @@ impl Running {
         if self.began > 0 && began - self.began > LATE {
             println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
             self.telemetry.late(began - self.began, &self.profiler.since(self.began));
+            self.screened.watch.late(began - self.began, &self.profiler.since(self.began));
         }
         // (The last frame's times on the processor, for the developer's panel while it is open.)
         if self.began > 0 && self.screened.ui.dev.0 {
             self.screened.watch.cpu_add(&self.profiler.since(self.began), began - self.began);
+            self.flown.iter().for_each(|f| self.screened.watch.looks(f, &o.pool));
         }
         self.began = began;
         // (Told to lose it: once, some seconds in.)
@@ -509,6 +518,9 @@ impl Running {
     fn tell(&mut self, o: &Opened) {
         let view = &o.told.view;
         let since = self.told.elapsed();
+        if std::mem::take(&mut self.marks) {
+            self.logged(o, true);
+        }
         if since < TELL {
             return;
         }
@@ -552,6 +564,7 @@ impl Running {
         }
         self.longest.0 = Duration::ZERO;
         self.kept(o, false);
+        self.logged(o, false);
         self.told = Instant::now();
         self.frames = 0;
     }
@@ -563,6 +576,17 @@ impl Running {
         }
     }
 
+    /// Where it is kept in the run's log too, in a development build: `--from-run` starts there. With a mark of the player's (`mark`), told in the panel.
+    fn logged(&mut self, o: &Opened, mark: bool) {
+        let Some(f) = self.flown.as_ref().filter(|f| self.screened.ui.dev.1 && f.loading().is_none()) else { return };
+        let here = crate::resume::Resume::logged(f, &self.screened, &o.told);
+        let mark = mark.then(|| (self.screened.watch.marked(), crate::spot::Spot::of(f).told().join(" ")));
+        if let Some((n, spot)) = &mark {
+            println!("mark {n}: {spot}");
+        }
+        self.telemetry.here(&here, mark);
+    }
+
     fn pressed(&mut self, key: KeyCode) {
         let s = &mut self.screen;
         match key {
@@ -572,6 +596,7 @@ impl Running {
             KeyCode::PageDown if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
             KeyCode::F9 => s.card.lose(),
+            KeyCode::F12 => self.marks = self.screened.ui.dev.1,
             KeyCode::F4 => {
                 if let Some(f) = &mut self.flown {
                     let on = !f.levels_tinted();

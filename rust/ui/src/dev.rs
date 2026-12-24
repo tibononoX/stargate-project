@@ -27,6 +27,8 @@ pub enum Do {
     Levels,
     /// The jumper's HUD hidden, or not (F5).
     Hud,
+    /// A numbered mark left in the run's log, with where one is (F12).
+    Mark,
 }
 
 /// A line of the panel: a group's heading, a figure, its name and its value, or a small graph of the figure over it, its last values oldest
@@ -39,7 +41,8 @@ pub enum DevLine {
 }
 
 /// Its buttons, short, with their keys.
-const BUTTONS: [(Do, &str); 9] = [
+const BUTTONS: [(Do, &str); 10] = [
+    (Do::Mark, "F12 mark"),
     (Do::Walk, "F6 foot/fly"),
     (Do::Later, "PgUp +1 h"),
     (Do::Sooner, "PgDn -1 h"),

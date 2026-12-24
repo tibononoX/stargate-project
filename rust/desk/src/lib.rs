@@ -105,6 +105,9 @@ pub mod underfoot;
 pub mod views;
 pub mod walking;
 pub mod whereabouts;
+pub mod watched;
+pub mod spot;
+pub mod built;
 pub mod tour;
 #[cfg(feature = "watch")]
 pub mod tries;

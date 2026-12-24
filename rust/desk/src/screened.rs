@@ -32,6 +32,7 @@ pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
         ui::Do::Lose => KeyCode::F9,
         ui::Do::Levels => KeyCode::F4,
         ui::Do::Hud => KeyCode::F5,
+        ui::Do::Mark => KeyCode::F12,
     }
 }
 
@@ -49,7 +50,7 @@ pub struct Screened {
     /// The world last named for the map, and the body its system's map calls it.
     galaxy: Option<(world::other_world::Which, Option<String>)>,
     /// What the developer's panel is told of the frames and of how fast one goes.
-    pub watch: crate::whereabouts::Watch,
+    pub watch: crate::watched::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.
     pub aim: bool,
 }
@@ -167,6 +168,7 @@ impl Screened {
             }
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
+                self.watch.open = self.ui.shown;
                 self.here.pace = self.ui.dev.0.then(|| f.pace());
                 crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0.then_some(&mut self.watch), size));
             }
