@@ -1,5 +1,5 @@
 //! What stands round one in a world driven by orders, and in what state, in few words: what the use key would do now, the seat one is in, the jumper's
-//! ramp, door and power, the gate. What an order changed is told of these (`Drives::states`); `here` tells them with how far each is.
+//! ramp, door and engine, the gate. What an order changed is told of these (`Drives::states`); `here` tells them with how far each is.
 use forms::jumper::cabin::bulkhead_at;
 use forms::jumper::ramp::hinge;
 use forms::jumper::told::into_ship;
@@ -141,12 +141,12 @@ fn off_ship(f: &Flown) -> Option<(f64, &'static str)> {
     Some((out.hypot(along), side))
 }
 
-/// Its ramp, its door, its power, how it goes: each by its name.
+/// Its ramp, its door, its engine, how it goes: each by its name.
 fn jumper(f: &Flown) -> Vec<(&'static str, String)> {
     let (Some(ship), Some(boarding)) = (&f.ship, &f.boarding) else { return Vec::new() };
     let b = &ship.flying.ship;
     let [ramp, door] = boarding.goes();
-    let mut all = vec![("the ramp", going(ramp, ["up", "going up", "going down", "down"])), ("the door", going(door, ["shut", "shutting", "opening", "open"])), ("the power", if b.on { "on" } else { "off" }.into())];
+    let mut all = vec![("the ramp", going(ramp, ["up", "going up", "going down", "down"])), ("the door", going(door, ["shut", "shutting", "opening", "open"])), ("the engine", if b.on { "on" } else { "off" }.into())];
     if b.on {
         all.push(("its mode", if b.flies { "flight" } else { "hover" }.into()));
         all.push(("it stands", if b.touching { "on the ground" } else { "in the air" }.into()));

@@ -25,10 +25,10 @@ const BEHIND: f64 = 0.686;
 const TURN: f64 = PI / 4.0;
 /// Its hull's colour.
 const HULL: V3 = [0.07, 0.62, 0.82];
-pub const POWER: usize = 0;
+pub const ENGINE: usize = 0;
 pub const LIGHTS: usize = 1;
 pub const RAMP: usize = 2;
-pub const NAMES: [&str; 3] = ["Power", "Lights", "Ramp"];
+pub const NAMES: [&str; 3] = ["Engine", "Lights", "Ramp"];
 
 fn row(i: usize) -> f64 {
     ROWS[0] + ROWS[1] * i as f64
@@ -37,7 +37,7 @@ fn row(i: usize) -> f64 {
 /// What of it is on, open or wrong.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Parts {
-    pub power: bool,
+    pub engine: bool,
     pub lights: bool,
     /// How far down its ramp is, and where it goes (0 shut, 1 open).
     pub ramp: [f64; 2],
@@ -45,14 +45,14 @@ pub struct Parts {
 impl Parts {
     fn is(&self, k: usize) -> bool {
         match k {
-            POWER => self.power,
+            ENGINE => self.engine,
             LIGHTS => self.lights,
             _ => self.ramp[1] > 0.0,
         }
     }
 }
 
-/// What the display keeps: the row in hand, how far the hand's band has come to it, how far it is turned about and to where; its power and its lights as they come up; the
+/// What the display keeps: the row in hand, how far the hand's band has come to it, how far it is turned about and to where; its engine and its lights as they come up; the
 /// way its picture is headed.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct State {
@@ -61,14 +61,15 @@ pub struct State {
     turn: P2,
     parts: P2,
     heading: f64,
-    /// Where its ramp goes, 0 or 1.
+    /// Where its ramp goes, 0 or 1; whether its engine runs.
     ramp: f64,
+    engine: bool,
 }
 impl State {
     /// What Enter does to the part in hand, as the hints say it.
     pub fn does(&self) -> &'static str {
         match (self.hand, self.ramp > 0.0) {
-            (POWER, _) => "Power",
+            (ENGINE, _) => engine_does(self.engine),
             (LIGHTS, _) => "Lights",
             (_, false) => "Open the ramp",
             (_, true) => "Shut the ramp",
@@ -82,14 +83,14 @@ impl State {
     }
     pub fn step(&mut self, dt: f64, parts: &Parts, b: &Body) {
         self.lit = eased(self.lit, self.hand as f64, dt, 0.045);
-        self.ramp = parts.ramp[1];
+        (self.ramp, self.engine) = (parts.ramp[1], parts.engine);
         self.turn[0] = eased(self.turn[0], self.turn[1], dt, 0.12);
         if self.turn[1].abs() > PI {
             let whole = self.turn[1].signum() * TAU;
             self.turn = self.turn.map(|t| t - whole);
         }
         let on = |v: bool| f64::from(u8::from(v));
-        self.parts = [eased(self.parts[0], on(parts.power), dt, 0.15), eased(self.parts[1], on(parts.lights && parts.power), dt, 0.06)];
+        self.parts = [eased(self.parts[0], on(parts.engine), dt, 0.15), eased(self.parts[1], on(parts.lights), dt, 0.06)];
         // (It is seen from behind itself: turned with its nose's way over the land, which goes about as its nose goes over the top: no faster than a turn's.)
         let nose = ways_in(b.q)[2];
         if nose[0].hypot(nose[2]) > 1e-3 {
@@ -98,6 +99,10 @@ impl State {
             self.heading += gone(0.0, off, dt, 1.0 / 6.0);
         }
     }
+}
+/// What its key does to the engine, as the hints say it.
+pub fn engine_does(on: bool) -> &'static str {
+    if on { "Engine off" } else { "Engine on" }
 }
 /// The row a place of the sheet is on.
 pub fn row_at([x, y]: P2) -> Option<usize> {
@@ -125,9 +130,9 @@ pub fn behind(h: &mut Hand<'_>, v: f64) {
 fn why(k: usize, t: &Told<'_>) -> Words {
     let mut w = Words::default();
     let _ = match (k, t.mode) {
-        (POWER, _) if !t.parts.power => write!(w, "pods folded"),
-        (POWER, Mode::Hover) => write!(w, "pods folded · hovering"),
-        (POWER, _) => write!(w, "pods out · {:.0} %", t.throttle * 100.0),
+        (ENGINE, _) if !t.parts.engine => write!(w, "pods folded"),
+        (ENGINE, Mode::Hover) => write!(w, "pods folded · hovering"),
+        (ENGINE, _) => write!(w, "pods out · {:.0} %", t.throttle * 100.0),
         (LIGHTS, Mode::Space) => write!(w, "nothing near to light"),
         (LIGHTS, _) => write!(w, "{} outside", if t.day { "day" } else { "night" }),
         _ => match t.air {
@@ -220,7 +225,7 @@ fn picture(small: &mut Small, view: &View, model: &super::small::M4, s: &State, 
     };
     let (out, push) = (t.body.pods.at * power, if fly { 0.6 + 0.8 * t.throttle } else { 0.5 });
     let gold = times(light(GOLD), out * push);
-    let pods = times([0, 1, 2].map(|k| gold[k] + hull[k] * (1.0 - out)), if held(POWER) { 0.9 + 0.3 * more } else { 1.0 });
+    let pods = times([0, 1, 2].map(|k| gold[k] + hull[k] * (1.0 - out)), if held(ENGINE) { 0.9 + 0.3 * more } else { 1.0 });
     let glass = times([0.35, 0.95, 1.1], mix(0.3, 1.0, power));
     small.ship(view, model, &Ship { ramp: t.parts.ramp[0], pods: t.body.pods.at, colours: [hull, glass, ramp, pods], lines: 1.0, formed: form });
 }

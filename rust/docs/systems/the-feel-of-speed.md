@@ -1,0 +1,70 @@
+# The feel of speed
+
+## Job
+
+What tells the jumper's pilot how fast it goes, besides its figures: three numbers of its speed, and all that is moved, lit or heard by them. Its view
+widens, its seat gives, trembles and pushes; in a cruise grains go by; its
+engines strain and the air rushes; as its mode changes a light runs along the glass's edge. [Plan 16, phase 2](../../../docs/rust-plan/16-flying-better/04-the-feel-of-speed.md). **Not its job**: how it flies ([play](play.md): nothing here is
+read by the flight); its figures and the edge itself ([the HUD](the-jumpers-hud.md)); how a sound is made and reaches the ear ([sounds made](sounds-made.md), [what is heard](what-is-heard.md)).
+
+## Owns
+
+- `sim/src/felt.rs`
+- `desk/src/sped.rs`
+- `draw/src/sped.rs`
+- `draw/shaders/sped.wgsl`, `draw/shaders/pass/sped_corners.wgsl`, `draw/shaders/pass/sped.wgsl`
+
+**Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode`, `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `SEAT`, `seat_push`, `trembles`, `own_ways`, `seated_body`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
+`Flown::sped_laid`. `draw::sped`: `Block`, `Mark`, `MOST`, `BLOCK`, `MARKS`; `Scene::sped_put`, `sped_has`, `sped_told`.
+
+Door sum: `4734200a`
+
+## In and out
+
+In: the jumper each beat of the simulation (`Piloting`: its speed over the land, its engines' push, its height, its mode), its world's air (`sim::air`), the player's comfort (`motion`, the setting
+"Motion of the view"); each frame, the frame's own eye. Out: `Piloting::feeling`, which the view's width (`Flown::wide`), the seat (`Piloting::eye_from`), the
+HUD's running light (`hud_edge::runs`) and the sound (`heard.rs`) read; a list of marks on the card, none where there is nothing to see.
+
+## How it is built
+
+**Three numbers** (`felt`), 0 to 1, nothing at rest: how **fast** it feels, by the logarithm of its speed (100 m/s 0.26, 1 km/s 0.50, 1 c 0.81, 50 c 0.91); how hard it is **pushed** ahead by its own
+engines (its space drive's push counted by the share its speed grows by), swelling in 0.18 s; how hard the air **presses**, 1 at the most speed that air lets it have, whatever the height
+(coming down over an Earth at full throttle, pressed most some 10 km up). **None for heat**: a jumper does not glow nor trail hot air as it comes in (the owner, 2026-12-24; a glow and streaks were built, flown and taken out that day).
+
+**The view** widens by up to 5°, 55 % of it by how fast it feels and 45 % by how hard it is pushed; there in 0.5 s, back in 1.1. All the frame is drawn with it; what steers, and the size the HUD's letters
+are made at, go by the player's own width (`Flown::own_wide`). **The seat** gives up to 3° and 8 cm (`SEAT`, beside today's `COCKPIT`), a soft push at a change of mode; it **trembles** by how hard the air presses: three slow
+waves laid together, 0.15° and 4 mm at the most. All of it times the player's comfort: none at 0 %.
+
+**On the card** (pass `sped`, after `shafts`, before the HUD's marks): the grains, 130 to 380 of them, in a tube round the jumper's way that comes along with it: they go by faster and are longer the
+faster it cruises, and are put ahead again once past. Each a line in the eye's frame, laid on the window by its two ends, its light added, hidden by what is nearer. None within 3° of the middle of the view, nor at its sides.
+
+**Heard**: the engine's hum and whine by how hard it strains whichever way it pushes (`Feeling::strain`), the rush by how hard the air presses, so silent in space; a low note felt through the hull as its mode changes, one a mode.
+
+**The change of mode**: a light runs from the mode's tab both ways along the rail in 0.4 s and dies (`hud_edge::runs`), at any comfort. Back and forth over the edge of space within 4 s is no change.
+
+## What is modular
+
+Anything else that goes by speed reads `Feeling`: never the speed itself. The outside camera's own widening is to be a number beside `WIDEST`. Each figure is a constant with its meaning over it, at the top of its file.
+
+## What must hold
+
+- Three speeds a clear step apart, nothing at rest, `three_speeds_are_told_apart_and_rest_is_nothing`; the air presses by its limit and not in space, `the_air_presses_by_its_limit_and_not_in_space`.
+- The seat of the web game is kept to the last figure, `its_views_follow_as_today`: ours is beside it.
+- Nothing is drawn where there is nothing to see, `nothing_is_drawn_where_there_is_nothing_to_see`; none in the middle of the view, and 1 c told from 50 c, `a_cruise_at_1_c_and_at_50_c_are_told_apart`; the grains turn as it turns, `they_turn_as_it_turns`.
+- Pushing is told from coasting and air from space by ear, `the_jumper_s_speed_is_told_by_ear`.
+- A frame of it asks for no memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`: the grains' list is made once, `a_cruise_at_1_c_and_at_50_c_are_told_apart`.
+
+## Why so
+
+One set of numbers, so that all that is felt agrees: the view, the seat, the light and the sound begin and end together. A logarithm, since the jumper goes from 1 m/s to thousands of times light: by the speed itself nothing would be felt till the end.
+No glow of heat on it and no hot air over its glass: the owner's word (2026-12-24), a jumper comes down under its own drive. Never a strong blur, which makes one feel slower; never a tunnel of stars, which is the gate's.
+
+## Cost
+
+On the card, the pass `hud`, the grains of a cruise and the HUD's marks in it: 0.04 ms, as in flight without them (0.04; in space 0.07; `desk/tests/hud.rs`, 2026-12-24, timed alone, 1584 × 861). No memory a frame: the
+grains' list is made once. The three numbers are worked out once a beat of the simulation, a few sums and one logarithm.
+
+## State
+
+Built and flown in an open copy on 2026-12-24 (world 3000, from the ground to 242 c, down from 82 to 9.6 km at 2.5 km/s): the view 92° to 96° wide at 100 % comfort, still at 0 %; the grains faint streaks at 14 to 242 c. **Not
+heard by an ear**: its sounds go by their levels, measured. Near 1 c the grains are held by their test alone. The outside camera has none of it yet (plan 16, phase 1).

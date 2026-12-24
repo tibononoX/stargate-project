@@ -4,11 +4,12 @@
 use std::cell::RefCell;
 
 use rules::heavens::Round;
-use sim::drive::{GroundFrame, ground_frame_of};
+use sim::drive::{GroundFrame, ground_frame_of, nose_of};
+use sim::felt::{self, Feeling, Going, Mode};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::ship::{Ask, Body, FLIGHT, LONG, WIDE, out_of};
 use sim::space::{self, Which};
-use sim::views::{COCKPIT, Follow, eye_turn, followed, foot_of, ways_in};
+use sim::views::{Follow, eye_turn, followed, foot_of, ways_in};
 use world::moment::{At, Chart, Over};
 use world::worlds::Squares;
 
@@ -36,6 +37,8 @@ pub struct Piloting {
     grounds: Vec<(Which, GroundFrame)>,
     /// How much the view from the cockpit moves with it, the player's comfort: 1 as the game has it, 0 rigid.
     pub motion: f64,
+    /// What its speed feels like now (`sim::felt`).
+    pub feeling: Feeling,
 }
 impl Piloting {
     /// Parked there, its foot on the highest ground under its hull (`ground`: the land's height on the chart).
@@ -50,7 +53,7 @@ impl Piloting {
             }
         }
         let flying = Flying::new(Body::parked([x, high, z], yaw));
-        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0 }
+        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default() }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {
@@ -96,7 +99,47 @@ impl Piloting {
         self.high = self.flying.aloft.is_none().then(|| self.flying.ship.height_over(&radio));
         let at = self.flying.ship.at;
         self.up = chart.way([at[0], at[2]], r);
-        self.cockpit = Some(followed(self.cockpit.as_ref(), &self.flying.ship, [1.0, 0.0, 0.0, 0.0], here.gravity, step, &COCKPIT, self.motion));
+        self.feels(r, sea, step);
+    }
+    /// What its speed feels like, a beat on, and its seat with it.
+    fn feels(&mut self, r: f64, sea: Option<f64>, step: f64) {
+        let (Some(here), b) = (self.here, self.flying.ship) else { return };
+        let down = r / (r + b.at[1]).max(1.0);
+        let pull = here.gravity * down * down;
+        let [felt, pushed] = felt::own_ways(&self.flying, pull);
+        let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude: b.at[1] - sea.unwrap_or(0.0) };
+        self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
+        let sat = felt::seated_body(&b, felt, felt::seat_push(&self.feeling), pull);
+        self.cockpit = Some(followed(self.cockpit.as_ref(), &sat, [1.0, 0.0, 0.0, 0.0], pull, step, &felt::SEAT, self.motion));
+    }
+    /// The mode it flies in.
+    pub fn mode(&self) -> Mode {
+        match (self.flying.ship.flies, self.flying.space) {
+            (false, _) => Mode::Hover,
+            (true, None) => Mode::Flight,
+            (true, Some(_)) => Mode::Space,
+        }
+    }
+    /// What its space drive adds along its nose, m/s: none but in space mode.
+    pub fn driven(&self) -> f64 {
+        if self.flying.space.is_some() { self.flying.drive } else { 0.0 }
+    }
+    /// How it goes as the land sees it, on the chart, m/s: its own speed, across stretched to its height (as today's `seenOf`), and its drive's part.
+    pub fn goes(&self, radius: f64) -> [f64; 3] {
+        let b = &self.flying.ship;
+        let (nose, k, drive) = (ways_in(b.q)[2], (radius + b.at[1]) / radius, self.driven());
+        [b.v[0] * k + nose[0] * drive, b.v[1] + nose[1] * drive, b.v[2] * k + nose[2] * drive]
+    }
+    /// How fast that is, m/s.
+    pub fn speed(&self, radius: f64) -> f64 {
+        let long = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+        match &self.flying.aloft {
+            Some(a) => {
+                let (nose, drive) = (nose_of(a.q), self.driven());
+                long([0, 1, 2].map(|k| a.v[k] + nose[k] * drive))
+            }
+            None => long(self.goes(radius)),
+        }
     }
     /// The sky's bodies told again as they are from its world now: the switch's beat, over to another (`Flown::over_to`).
     pub fn told_again(&mut self, over: &Over) {
@@ -147,8 +190,12 @@ impl Piloting {
         };
         let (foot, shove) = (foot_of(b), self.cockpit.map_or([0.0; 3], |c| c.shove));
         let seat = out_of(&sim::ship::matrix_of(b.q), eye.unwrap_or_else(|| sim::seated::eyes_of(place, EYES)));
-        let at = [0, 1, 2].map(|k| foot[k] + seat[k] + shove[k]);
+        // (His seat trembles as the air presses on it: himself in it, his head with him.)
+        let ([dips, rounds, rolls], [aside, lifts]) = felt::trembles(&self.feeling, self.motion);
+        let at = [0, 1, 2].map(|k| foot[k] + seat[k] + shove[k] + port[k] * aside + up[k] * lifts);
+        let (yaw, pitch) = (yaw + rounds, pitch + dips);
         let [yaw, pitch, roll] = eye_turn(along([-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()]), along([-yaw.cos(), 0.0, -yaw.sin()]));
+        let roll = roll + rolls;
         At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }
     }
 }

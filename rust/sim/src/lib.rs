@@ -9,6 +9,7 @@ pub mod bob;
 pub mod clock;
 pub mod dhd_use;
 pub mod drive;
+pub mod felt;
 pub mod flying;
 pub mod foot;
 pub mod gate_light;
