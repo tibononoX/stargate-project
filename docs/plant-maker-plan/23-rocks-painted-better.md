@@ -195,7 +195,7 @@ How each is mended:
 - **Timed** (alone, each twice, 2560 x 1440 or as `go72` has it, the game before all of T4 to T6 and after): a stony desert 116 frames a second, 178 after; a jungle 88, 101 after. Trunks' ground costs 0.12 ms of the jungle's.
 - **Far wood and mounds too**, the same evening: a stump, driftwood and a mound keep it where they turn to flat pictures (`sownLeft`, `rust/draw/shaders/sown/kinds.wgsl`; `sown/far.wgsl`, `made/pass_specks.wgsl`), seen from the side alone, as a stone's.
 - **In snow** (world 27's woods in their winter): a trunk's foot is banked in it and a stone wears it; a mound lay bare and dark on it, and now wears it too, with stumps and driftwood (`v_lain`, `sown/near.wgsl`; `v_snowed`, `made/pass_plant.wgsl`). What grows still wears none.
-- **A mound's earth is the ground it came out of** (`earthOf_`, `foot.wgsl`): half way to its colour, near and far. Its world's rust red alone, it was a dark red heap on a brown slope (world 53).
+- **A mound's earth is the ground it came out of** (`earthOf_`, `foot.wgsl`): half way to its colour, near and far, its snow's left out. Its world's rust red alone, it was a dark red heap on a brown slope (world 53).
 - **The pale rim** under a big stone, seen on world 28 once the ground had its new paint: the bank was lighter than the ground is where it meets a stone. As dark now, as the far pictures had it (`stones/lit.wgsl`).
 - **Not done**: a trunk that lies has soil at its root's end alone.
 - **A small stone's ripples were cut along a straight line** beside a great one: a full cell kept the four highest lips, and the ripples went with them. It now counts both.

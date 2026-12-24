@@ -35,8 +35,8 @@ fn main_() {
   v_how = vec4f(atan2(to[0].z, to[0].x), a_how.y, shown);
   v_at = at;
   round__plant(at);
-  // (Its leaves in their own colours, made for its star already: not the world's tint over today's green ones, which would be twice.)
   v_lain = select(0.0, snow, sownLeft(i));
+  // (Its leaves in their own colours, made for its star already: not the world's tint over today's green ones, which would be twice.)
   v_leaf = vec3f(1.0);
   // (A mound's: its ground's colour in their place, for its earth, seen from farther than its ground is kept: made/pass_plant.)
   if (i == 23 || i == 32) {

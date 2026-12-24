@@ -69,7 +69,7 @@ fn main_() {
   let bend: f32 = up * up * tall;
   // (A stem's stalk thin; its head's triangle wide enough for the head cut out of it, a plain blade's corners 1.15 out as wide as a bent one's: heads.wgsl.)
   let form: f32 = grassRow(kind, 4).w;
-  // (Three quarters as wide as painted: its pictures' are now and then seen edge-on, this one never.)
+  // (Three quarters as wide as painted: as wide, near the eye, they were clubs.)
   let shape: f32 = select(1.0, select(0.35, 0.75 * headWide_(i32(form + 0.5)) * select(1.0, 0.87, plain) / HEAD_, head), stem);
   v_head = vec4f(0.0);
   if (stem && (head || up > 0.99)) {

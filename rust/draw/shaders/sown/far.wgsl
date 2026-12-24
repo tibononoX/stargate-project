@@ -1,7 +1,7 @@
 //! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, sown/kinds, stones/seated
 
 // A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
-// its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, never a rock's, wearing no snow.
+// its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, or what is left on the ground, never a rock's.
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
   v_px = 1.0;

@@ -36,13 +36,14 @@ fn main_() {
   var soiled_: f32 = 0.0;
   if ((v_foot.x < 2.2 * v_foot.y || earthy_) && foliage < 1.0) {
     var kept_: vec4f = groundKept_(v_at.xz);
-    // (A mound's earth is that ground's: foot. Past where it is kept, by what its corners say.)
+    let low_: f32 = barkLow_(col, ownWood_(col / max(v_how.y, 0.1)) * v_how.y);
+    // (A mound's earth is that ground's: foot. Past where it is kept, by what its corners say; not its snow's, that whitened its bare walls.)
     if (earthy_) {
       kept_ = vec4f(mix(v_leaf, kept_.xyz, kept_.w), 1.0);
-      col = mix(col, earthOf_(col, kept_.xyz), 1.0 - foliage);
+      col = mix(col, earthOf_(col, kept_.xyz), (1.0 - foliage) * (1.0 - v_snowed));
     }
     if (kept_.w > 0.0) {
-      let foot_: vec4f = footed_(col, kept_.xyz, v_at, v_foot.x, barkLow_(col, ownWood_(col / max(v_how.y, 0.1)) * v_how.y), normalize(spin(n, v_how.x)).y, Foot_(v_foot.y, 0.15 * (1.0 - smoothstep(1.0, 2.2, v_foot.x / v_foot.y)), 0.6, footPx_));
+      let foot_: vec4f = footed_(col, kept_.xyz, v_at, v_foot.x, low_, normalize(spin(n, v_how.x)).y, Foot_(v_foot.y, 0.15 * (1.0 - smoothstep(1.0, 2.2, v_foot.x / v_foot.y)), 0.6, footPx_));
       col = mix(col, foot_.xyz * (1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.05, v_foot.x))), kept_.w * (1.0 - foliage));
       soiled_ = foot_.w * kept_.w * (1.0 - foliage);
     }
