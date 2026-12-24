@@ -14,6 +14,6 @@ fn corners(t: Thing) -> Lain {
   if (!all(gl_Position == vec4f(2.0, 2.0, 2.0, 1.0))) {
     gl_Position = dr.u_see * vec4f(v_at - fr.u_eyeAt, 1.0);
   }
-  return Lain(placed(gl_Position), v_at, v_out, vec4f(v_color, v_thin_things), vec3f(v_snow, v_shown), v_ground, v_spot, v_rocky, v_grows, v_moss, v_to[0], v_to[1], v_to[2], v_air_things, v_shine_things, vec4f(v_blue, v_over.x), vec4f(v_orange, v_over.y));
+  return Lain(placed(gl_Position), v_at, v_out, vec4f(v_color, v_thin_things), vec4f(v_snow, v_shown, a_color.z), v_ground, v_spot, v_rocky, v_grows, v_moss, v_to[0], v_to[1], v_to[2], v_air_things, v_shine_things, vec4f(v_blue, v_over.x), vec4f(v_orange, v_over.y));
 }
 var<private> gl_Position: vec4f;

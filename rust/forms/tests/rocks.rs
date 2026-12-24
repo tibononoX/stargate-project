@@ -7,7 +7,7 @@ use std::time::Instant;
 use forms::rocks::families::{Breaks, FAMILIES, Family};
 use forms::rocks::kinds::{ALL_FORMS, FORMS_MOST, Grounds, MOST, Place, Stone, WAYS, Way, stones, whose};
 use forms::rocks::laws::{CAPS, FLOOR, PAINTED};
-use forms::rocks::whole::{CORNER, FULL_MOST, Form, MIDDLE_MOST, Mesh, form_of};
+use forms::rocks::whole::{CORNER, FULL_MOST, Form, MIDDLE_MOST, Mesh, edged, form_of};
 use rules::environment::Rock;
 use serde_json::json;
 use today::lines;
@@ -216,4 +216,65 @@ fn the_rocks_grain_is_today_s() {
     println!("the grain in {:.0} ms", 1000.0 * began.elapsed().as_secs_f64());
     assert_eq!(json!({ "relief": bytes(relief.iter().copied()), "marks": bytes(marks.iter().copied()), "n": relief.len() }), all[0]);
     assert_eq!(forms::rocks::grain::smaller(&relief, 64).len(), 4 * 32 * 32 * 32);
+}
+
+/// What a corner tells of its side, as the card reads it (draw/shaders/stones/kinds.wgsl `stoneSide_`).
+fn side_of(told: f32) -> Option<[f64; 3]> {
+    let way = told as i32 >> 8;
+    let p = [way & 255, way >> 8].map(|v| (f64::from(v) - 1.0) / 127.0 - 1.0);
+    let deep = 1.0 - p[0].abs() - p[1].abs();
+    let [x, y] = p.map(|v| v - (-deep).max(0.0) * if v < 0.0 { -1.0 } else { 1.0 });
+    let all = (x * x + y * y + deep * deep).sqrt();
+    (way > 0).then_some([x / all, y / all, deep / all])
+}
+/// Every way out told comes back within a degree, how much of an edge with it, each in a number the card reads whole.
+#[test]
+fn a_side_s_way_out_comes_back_as_it_was_told() {
+    for i in 0..400 {
+        let (up, turn) = (1.0 - (f64::from(i) + 0.5) / 200.0, f64::from(i) * 2.399963);
+        let flat = (1.0 - up * up).sqrt();
+        let n = [flat * turn.cos(), up, flat * turn.sin()];
+        let edge = f64::from(i % 11) / 10.0;
+        let told = edged(edge, Some(n)) as f32;
+        assert!(told < 16_777_216.0 && (f64::from(told as i32 & 255) / 255.0 - edge).abs() < 0.003);
+        let back = side_of(told).expect("a side");
+        let along: f64 = (0..3).map(|k| n[k] * back[k]).sum();
+        assert!(along > 0.9998, "{n:?} came back as {back:?}");
+    }
+    assert!(side_of(edged(1.0, None) as f32).is_none());
+}
+/// A broken stone's every triangle is told its side by its first corner: within a side (all three of its corners off every edge) their own way out; one that is worn, or in lumps, has none.
+#[test]
+fn a_broken_stone_s_triangles_know_their_side() {
+    let place = Place { mean: 10.0, half: 8.0, wets: 0.4, share: 0.2 };
+    let (mut flat, mut all) = (0, 0);
+    for (_, f) in FAMILIES {
+        // (What breaks in lumps is round all over, broken too: scoria, conglomerate.)
+        for (w, broken) in [(Way::Fallen, f.ranges().breaks != Breaks::Lumps), (Way::River, false)] {
+            let k = Stone::of(3000, (f, w), &place, (true, true));
+            for form in forms(&k) {
+                for m in [&form.full, &form.middle] {
+                    let corner = |i: u16| &m.corners[usize::from(i) * CORNER..][..CORNER];
+                    for t in m.triangles.chunks_exact(3) {
+                        let side = side_of(corner(t[0])[8]);
+                        if !broken {
+                            assert!(side.is_none(), "{}: a worn stone with sides", k.name());
+                            continue;
+                        }
+                        let side = side.unwrap_or_else(|| panic!("{}: a triangle that knows no side", k.name()));
+                        all += 1;
+                        // (Within a side its corners' own way out is their side's, but for how uneven broken rock is: 0.1 each way, `skinned`.)
+                        if t.iter().all(|i| corner(*i)[8] as i32 & 255 == 0) && std::ptr::eq(m, &form.full) {
+                            flat += 1;
+                            for i in t {
+                                let along: f64 = (0..3).map(|k| f64::from(corner(*i)[3 + k]) * side[k]).sum();
+                                assert!(along > 0.984, "{}: {along}", k.name());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(flat > 200 && all > flat, "{flat} of {all}");
 }
