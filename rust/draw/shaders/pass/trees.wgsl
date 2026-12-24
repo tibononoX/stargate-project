@@ -16,6 +16,7 @@ fn pixels(in: Leafed) -> @location(0) vec4f {
   v_at = in.v_at;
   v_k_trees = in.v_k;
   v_h = in.v_h;
+  v_foot = in.v_foot;
   v_air_trees = in.v_air;
   v_shine_trees = in.v_shine;
   tr = treesOf[in.which];

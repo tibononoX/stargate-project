@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: dhd, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/light, things
+//! uses: dhd, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/light, things, foot
 
 var<private> v_at: vec3f;
 
@@ -187,7 +187,7 @@ fn main_() {
     return;
   }
   let hollow_: f32 = select(select(select(0.0, 0.35, v_part_dhd == 9), 0.45, v_part_dhd == 0), 0.75, v_part_dhd == 4);
-  c = footed_dhd(aged_dhd(c, v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n).y, 0.25, hollow_), v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n).y, 0.25, hollow_);
+  c = standsIn_(c, v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.25, hollow_, 0.7 * length(fwidth(v_world)), dh.u_foot, dh.u_aged, dh.u_moss);
   tone *= openAt(v_world, mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n) * v_shine_dhd.w;
   // (What it reflects: docs/real-sky-plan/05 phase 2.)
   c = reflects(c);

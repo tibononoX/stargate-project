@@ -3827,42 +3827,6 @@ fn footAt(at: vec3f, size: f32) -> f32 {
   return 0.5 * footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * size) + 0.5 * footNoise(vec2f(at.z - 0.6 * at.x, at.y - 0.3 * at.x) * size + 17.0);
 }
 
-// (hollow: how shut in a place of it is, 0 open to the sky, 1 deep in a groove, a glyph, a corner: what the wind and rain leave there stays.)
-fn footed_gate(c: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
-  let over: f32 = at.y - gt.u_foot.w;
-  // (Wholly its ground at the very base; up from it less and less, ragged at every size, higher in its hollows; a few flecks higher, splashed.)
-  let e: f32 = over / high + 0.35 * (footAt(at, 3.0) - 0.5) + 0.175 * (footAt(at, 11.0) - 0.5) - 0.6 * hollow;
-  var k: f32 = pow(1.0 - clamp(e, 0.0, 1.0), 1.6);
-  k = max(k, (1.0 - smoothstep(0.0, 0.25 * high, over)));
-  k = max(k, 0.6 * smoothstep(0.78, 0.86, footAt(at, 31.0)) * (1.0 - smoothstep(0.0, 1.3 * high, over)));
-  // (Darker where it is thickest, as packed soil is; uneven as the ground.)
-  let ground: vec3f = gt.u_foot.xyz * (0.66 + 0.3 * footAt(at, 5.0)) * mix(1.0, 0.8, k * k) * mix(1.0, 0.75, hollow);
-  // (Darker still where it meets the ground, shut in there: CONTACT_STONE; the ground's own, bulges.ts contactAt.)
-  return mix(c, ground, 0.97 * k) * (1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.06, over)));
-}
-
-fn aged(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
-  var c = c_in;
-  let low: f32 = 1.0 - smoothstep(0.0, 3.0 * high, at.y - gt.u_foot.w);
-  let patches: f32 = footAt(at, 1.7);
-  let facing: f32 = max(up, 0.0);
-  // Grime in its corners, at the feet of its walls: anywhere, thick low down, faint and broken higher.
-  let grime: f32 = hollow * mix(0.35 * smoothstep(0.35, 0.65, footAt(at, 4.0)), 1.0, low);
-  c = mix(c, gt.u_foot.xyz * (0.5 + 0.2 * footAt(at, 7.0)), 0.6 * grime);
-  // A desert's dark skin, on what faces the sky.
-  c *= 1.0 - 0.2 * gt.u_aged.z * smoothstep(-0.2, 0.6, up) * (0.5 + 0.5 * patches);
-  // Dust and soil settled on what faces up, more low down.
-  c = mix(c, gt.u_foot.xyz * (0.85 + 0.3 * footAt(at, 8.0)), 0.3 * smoothstep(0.5, 0.95, up) * (0.4 + 0.6 * hollow) * (0.2 + 0.8 * low));
-  // Moss: only low down, from its foot and up its corners, in patches.
-  let moss: f32 = gt.u_aged.x * low * smoothstep(0.55, 0.65, 0.35 * patches + 0.15 * footAt(at, 6.0) + 0.4 * low + 0.35 * hollow + 0.1 * facing);
-  c = mix(c, gt.u_moss * (0.7 + 0.35 * footAt(at, 9.0)), 0.9 * moss);
-  // Lichens: round crusts, pale, a few rust yellow, sparse, a few more low down.
-  // (On its open faces, where the light is: not down in its hollows.)
-  let crust: f32 = gt.u_aged.y * (1.0 - hollow) * smoothstep(0.9, 0.94, footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * 14.0) + 0.06 * low + 0.06 * (patches - 0.5));
-  c = mix(c, mix(vec3f(0.63, 0.66, 0.56), vec3f(0.66, 0.5, 0.24), step(0.7, footAt(at, 3.3))) * (0.6 + 0.3 * patches), 0.6 * crust);
-  return c;
-}
-
 fn gateFace(r: f32) -> f32 {
   if (r < 0.779) {
     return -1.0;
@@ -4144,42 +4108,6 @@ fn gateLight_2_dhd(at: vec3f, n: vec3f) -> vec3f {
 
 fn lampsOn_2_dhd(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   return lampsOn_1_dhd(rel, n, wrap, gateLight_2_dhd(at, n));
-}
-
-// (hollow: how shut in a place of it is, 0 open to the sky, 1 deep in a groove, a glyph, a corner: what the wind and rain leave there stays.)
-fn footed_dhd(c: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
-  let over: f32 = at.y - dh.u_foot.w;
-  // (Wholly its ground at the very base; up from it less and less, ragged at every size, higher in its hollows; a few flecks higher, splashed.)
-  let e: f32 = over / high + 0.35 * (footAt(at, 3.0) - 0.5) + 0.175 * (footAt(at, 11.0) - 0.5) - 0.6 * hollow;
-  var k: f32 = pow(1.0 - clamp(e, 0.0, 1.0), 1.6);
-  k = max(k, (1.0 - smoothstep(0.0, 0.25 * high, over)));
-  k = max(k, 0.6 * smoothstep(0.78, 0.86, footAt(at, 31.0)) * (1.0 - smoothstep(0.0, 1.3 * high, over)));
-  // (Darker where it is thickest, as packed soil is; uneven as the ground.)
-  let ground: vec3f = dh.u_foot.xyz * (0.66 + 0.3 * footAt(at, 5.0)) * mix(1.0, 0.8, k * k) * mix(1.0, 0.75, hollow);
-  // (Darker still where it meets the ground, shut in there: CONTACT_STONE; the ground's own, bulges.ts contactAt.)
-  return mix(c, ground, 0.97 * k) * (1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.06, over)));
-}
-
-fn aged_dhd(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
-  var c = c_in;
-  let low: f32 = 1.0 - smoothstep(0.0, 3.0 * high, at.y - dh.u_foot.w);
-  let patches: f32 = footAt(at, 1.7);
-  let facing: f32 = max(up, 0.0);
-  // Grime in its corners, at the feet of its walls: anywhere, thick low down, faint and broken higher.
-  let grime: f32 = hollow * mix(0.35 * smoothstep(0.35, 0.65, footAt(at, 4.0)), 1.0, low);
-  c = mix(c, dh.u_foot.xyz * (0.5 + 0.2 * footAt(at, 7.0)), 0.6 * grime);
-  // A desert's dark skin, on what faces the sky.
-  c *= 1.0 - 0.2 * dh.u_aged.z * smoothstep(-0.2, 0.6, up) * (0.5 + 0.5 * patches);
-  // Dust and soil settled on what faces up, more low down.
-  c = mix(c, dh.u_foot.xyz * (0.85 + 0.3 * footAt(at, 8.0)), 0.3 * smoothstep(0.5, 0.95, up) * (0.4 + 0.6 * hollow) * (0.2 + 0.8 * low));
-  // Moss: only low down, from its foot and up its corners, in patches.
-  let moss: f32 = dh.u_aged.x * low * smoothstep(0.55, 0.65, 0.35 * patches + 0.15 * footAt(at, 6.0) + 0.4 * low + 0.35 * hollow + 0.1 * facing);
-  c = mix(c, dh.u_moss * (0.7 + 0.35 * footAt(at, 9.0)), 0.9 * moss);
-  // Lichens: round crusts, pale, a few rust yellow, sparse, a few more low down.
-  // (On its open faces, where the light is: not down in its hollows.)
-  let crust: f32 = dh.u_aged.y * (1.0 - hollow) * smoothstep(0.9, 0.94, footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * 14.0) + 0.06 * low + 0.06 * (patches - 0.5));
-  c = mix(c, mix(vec3f(0.63, 0.66, 0.56), vec3f(0.66, 0.5, 0.24), step(0.7, footAt(at, 3.3))) * (0.6 + 0.3 * patches), 0.6 * crust);
-  return c;
 }
 
 var<private> v_p_horizon: vec2f;

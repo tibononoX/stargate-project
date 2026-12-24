@@ -12,6 +12,7 @@ What lies and grows among the trees, on the card and in the picture, each world'
 - `draw/shaders/plants.wgsl`
 - `draw/src/sway.rs`
 - `draw/shaders/sway.wgsl`
+- `draw/shaders/foot.wgsl`
 - `draw/shaders/pass/plant.wgsl`
 - `draw/src/specks.rs`
 - `draw/shaders/specks.wgsl`
@@ -43,10 +44,12 @@ What lies and grows among the trees, on the card and in the picture, each world'
 - `draw/shaders/pass/stoneFar_corners.wgsl`
 - `draw/shaders/pass/stoneShade_corners.wgsl`
 - `draw/shaders/pass/stonePainter.wgsl`
+- `draw/src/looks.rs`
+- `draw/shaders/pass/look.wgsl`
 
 **Door**: `Scene::grain` (the rocks' grain given: its two blocks with their smaller ones), `strewn::GRAIN`, `strewn::LOTS` (the most lots a list of them may have, one a model: its room, made once); `Scene.things` (`Things`): `put` (a kind's model: its corners, its `Triangles`, which programs draw it, `Drawn`), `has`, `lie` (those lying this frame, by lots of a kind), `count`; `Lain`, `Lot`; the pass `things`; each kind's own numbers are in the trees' list from `trees::PLANTS_AT` on. Their pictures (`specks.rs`): `Scene::thing_pictured` (a kind's, painted into its layer: its own numbers, `made::Painted`, its ball), `Scene::things_specks` (the window's size, told those seen by their pictures), `Scene::things_pictures`; `specks::Tiles` (the things far off, by the tile): `put`, `gone`, `show`, `count`; `specks::Specks` (the pictures themselves), `specks::Far` (a thing far off), `FRAMES`, `PX`, `SIZES`, `LIST`, `NAMES`, `OWN`, `painted`. A world's own kinds (`sown.rs`): `sown::AT`, `MANY`, `BLOCK`, `Kinds` (their block), `Turned`, `Scene::sown_told`, `Scene.sown_far` (those far off, by the tile), their programs `sown`, `sownFar`, `sownShade`. A world's stones (`stones.rs`): `BLOCK`, `ROWS`, `FORMS`, `Level`, `Kinds`, `slot` (a form's model at a level), `Scene::stones_told`, `Scene.stone_far`, their programs `stones`, `stoneFar`, `stoneShade`, `stonePainter`; `specks::Paints` (which paints a kind's pictures); `sway` (`Scene::supple_told`, `LIST`, `BYTES`).
 
-Door sum: `edb37c26`
+Door sum: `ffab6399`
 
 ## In and out
 
@@ -66,16 +69,21 @@ Their depth is drawn first (`sown_early`, in the trees' `early` pass, the same p
 
 **What grows moves in the wind** (`sway.wgsl`; docs/plant-maker-plan/21-the-wind.md, 2026-12-23): in the corners of the trees and of a world's own kinds near, a point is seen moved from where it stands at rest, by the grass's own wind and gusts (`u_wind`): the whole leans from its foot, its boughs swing by how far out they reach, its twigs flutter, each as much as its kind is supple (`forms::flora::supple`), told by its place in the trees' list (`Scene::supple_told`, 8 KB a world; not told: still). It is painted, lit and shaded at rest, and the sun's maps have it at rest: shadows stay still. Their pictures farther off are moved as a whole, less and less from 110 to 170 m, still past that. How fast it goes along the wind is told in the picture's fourth channel (`swift.wgsl`, [smooth edges](smooth-edges.md)), which no other program writes but the land's (`frame::kept_swift`).
 
-**A world's own stones** (the plant maker's slice 5; `desk/src/stones.rs`): kinds 1 to 8, 11, 12 and 50 to 55 (`forms::things::STONES`), by programs of their own. Their models are in slots past the kinds (`stones::slot`: a kind's four forms, three levels each); which form one is, by a chance of its own. Whole down to 130 pixels across, its middle level from there, each giving way to the other over 25 pixels by the same dither (`stoneLess_`, `desk::stones::LEVELS`), its pictures under 22. Their block (`stoneKinds`, `stones/kinds.wgsl`: nine rows a kind) tells their ball, colour, grain, beds, how each comes to lie on its slope (`stoneLaid_`, the same as `sim::met::laid`) and its skin; `stones/paint.wgsl` paints them: patches, beds and cracks, flecks and pits, its rubbed edges, furrows and dark runs down it, ice's scratches, a desert's varnish, salt, lichens of its rock's two colours, moss by its cover; then its ground's colour at its foot. Marks run straight, never round it in waves.
+**What stands takes its ground on its foot** (`foot.wgsl`; docs/rust-plan/20, G14, 2026-12-24): one rule for the stones, the trees' trunks, what grows and what a wood leaves, the gate and its DHD. Its ground's own colour, read under it from the coarsest kept ring (`groundKept_`), lies in the low places of the thing's own skin first (a stone's by its picture's height, a bark's by its dark, the gate's by how shut in it is), on what stands out last, so that it thins out up it by that skin's grain; specks thrown higher, a wash of its hue, its dust (`footed_`). Leaves take none.
+
+**A world's own stones** (the plant maker's slice 5; `desk/src/stones.rs`): kinds 1 to 8, 11, 12 and 50 to 55 (`forms::things::STONES`), by programs of their own. Their models are in slots past the kinds (`stones::slot`: a kind's four forms, three levels each); which form one is, by a chance of its own. Whole down to 130 pixels across, its middle level from there, each giving way to the other over 8 pixels by the same dither (25 until 2026-12-24: one stood there in dots for as long as one stood still) (`stoneLess_`, `desk::stones::LEVELS`), its pictures under 22. Their block (`stoneKinds`, `stones/kinds.wgsl`: ten rows a kind) tells their ball, colour, grain, beds, how each comes to lie on its slope (`stoneLaid_`, the same as `sim::met::laid`) and its skin; until their pictures are there `stones/paint.wgsl` paints them: patches, beds and cracks, flecks and pits, its rubbed edges, furrows and dark runs down it, ice's scratches, a desert's varnish, salt, lichens of its rock's two colours, moss by its cover; then its ground's colour at its foot. Marks run straight, never round it in waves.
+
+**What they wear** (`draw/src/looks.rs`; docs/plant-maker-plan/23-rocks-painted-better.md): twenty-one looks of nine rocks, each a file of `draw/shaders/stones/looks/<rock>/`, a freshly broken and a worn picture each; which a kind wears is [its maker's](rocks-made.md) (`rocks::looks`). Those a world's kinds wear alone (`desk/src/dress.rs`), and where things live its lichens' and its moss's two each, are painted into an array of their own (`u_looks`, 512 points a side, 1.4 MB a layer with its half sizes), each by a program made for it alone (`look.<rock>.<letter>` in `programs.txt`, `Alone`), a layer a beat; a kind's tenth row then says which are its own, and `stones/dressed.wgsl` dresses it: `faced.wgsl` lays its rock's picture (a broken stone's face by face with chips off its edges, a worn or lumpy one's from three sides; beds, bands and rinds drawn straight through the stone), `grown.wgsl` what grows on it, lichens, then moss, whose pictures' height says what comes first, so that little or much grows from the same one. Its two mosses' colours are its world's own (`forms::pigment::mosses`). The painter of its far pictures does the same, with nothing growing; `stones/far.wgsl` lays its moss's colour over it. `stones/seated.wgsl` seats it, near and far: its ground's own colour, read from the kept rings, in a thin ragged line at its foot and as dust on what faces up.
 
 Their shadows: what is big within a sun's map's reach is drawn into it after the trees, its depth alone (the programs `sownShade` and `stoneShade`, a stone by its middle level near, by its rough copy far: told no focal, so that a thing is its model there however far the eye is); in the near map the ferns and the stones over 0.45 m within 50 m too, in the far one only what is wider than 0.9 m ([trees drawn](trees-drawn.md), "Their shadows": `Scene::trees_shade_near`, `trees_shade_far` take them; `desk/src/lying.rs` `cast` lists them).
 
 ## What is modular
 
-A kind of thing: its model and its number; nothing here.
+A kind of thing: its model and its number; nothing here. A rock's look: its file in `draw/shaders/stones/looks/<rock>/`, its line in `programs.txt`, its number in `forms::rocks::looks::PAINTED` and which stones wear it (`worn_by`).
 
 ## What must hold
 
+- Each look is a program that binds nothing of its own and is none of a frame's: `a_look_is_a_program_of_no_frame`. No stone wears a picture that is not painted yet: `each_kind_is_told_its_pictures_once_they_are_painted` (in `desk`).
 - With nothing lying, the frame is as before: `whole_worlds_are_drawn_as_today` (in `desk`).
 
 ## Why so

@@ -156,7 +156,13 @@ impl Lying {
     pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
         match forms {
             Some(f) => self.meadow.regrow(p, pool, f),
-            None => self.meadow.again(p, pool),
+            // (Another card: none of its models is there either, nor the pictures its stones wear, nor what lies far off.)
+            None => {
+                self.away();
+                self.quarry = crate::quarry::Quarry::new(p, pool);
+                self.quarry.sown.leave_out(self.left);
+                self.meadow.again(p, pool);
+            }
         }
         self.lips = Default::default();
     }
@@ -253,7 +259,7 @@ impl Lying {
         self.quarry.windowed(card, scene, window);
         self.quarry.sown.looks(&card.queue, scene, (phase, later));
         self.quarry.sown.blows(&card.queue, scene, world::bend::lee_on(p, chart, at.up));
-        self.quarry.paint(card, scene, if all { crate::quarry::LAYERS } else { 2 });
+        self.quarry.paint(card, scene, pool, if all { crate::quarry::LAYERS } else { 2 });
         lap(&mut self.parts, &"what lies: stones, plants");
         // (Those far off: none from higher than any of its kind is drawn.)
         self.far_tiles((card, scene, pool), p, (at, chart), high, (sight, all));

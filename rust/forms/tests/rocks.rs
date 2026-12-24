@@ -54,7 +54,9 @@ fn roundness(m: &Mesh) -> f64 {
 fn sound(m: &Mesh, k: &Stone, (most, over): (usize, f64)) {
     let (n, name) = (m.corners.len() / CORNER, k.name());
     assert!(m.triangles.len() / 3 <= most && !m.triangles.is_empty(), "{name}: {} triangles", m.triangles.len() / 3);
-    assert!(m.triangles.iter().all(|t| usize::from(*t) < n) && m.corners.iter().all(|v| v.is_finite()), "{name}");
+    assert!(m.triangles.iter().all(|t| usize::from(*t) < n), "{name}: a corner past its {n}");
+    let bad = m.corners.chunks_exact(CORNER).find(|c| c.iter().any(|v| !v.is_finite()));
+    assert!(bad.is_none(), "{name}, at most {most} triangles: {bad:?}");
     let ball = k.ball;
     for c in m.corners.chunks_exact(CORNER) {
         let d = [f64::from(c[0]), f64::from(c[1]) - ball.centre[1], f64::from(c[2])];
@@ -74,7 +76,8 @@ fn every_stone_is_whole_and_in_its_ball() {
         for (_, way) in WAYS {
             let k = Stone::of(4100 + family as u32 * 16 + way as u32, (family, way), &WOODS, (false, true));
             assert!((1..=FORMS_MOST).contains(&k.forms));
-            for f in forms(&k) {
+            for (n, f) in forms(&k).into_iter().enumerate() {
+                println!("{} {n}: {:.2} in its ground, dipped {:.2}", k.name(), f.buried, f.dip);
                 sound(&f.full, &k, (FULL_MOST, 2e-3));
                 sound(&f.middle, &k, (MIDDLE_MOST, 2e-3));
                 // (Its few faces stand a little out of it: seen by the sun alone.)
@@ -85,6 +88,57 @@ fn every_stone_is_whole_and_in_its_ball() {
             }
         }
     }
+}
+
+/// Stones look as if they had lain there for long (the owner, 2026-12-24: "way more rocks needs to be a bit burried"): every form in its ground by a tenth
+/// at least, some of a kind deeper than others, most of them by a third and more; heaps and bedrock apart.
+#[test]
+fn stones_lie_well_down_in_their_ground_each_its_own_way() {
+    let (mut deep, mut all, mut alike, mut kinds) = (0, 0, 0, 0);
+    for (_, family) in FAMILIES {
+        for (_, way) in WAYS.into_iter().filter(|w| w.1 != Way::InPlace) {
+            let k = Stone::of(4100 + family as u32 * 16 + way as u32, (family, way), &WOODS, (false, true));
+            let heaps = matches!(way, Way::Fallen | Way::Lava | Way::Crater);
+            let depths: Vec<f64> = forms(&k).iter().enumerate().filter(|(n, _)| !(heaps && n % 3 == 2)).map(|(_, f)| f.buried).collect();
+            // (A block that leans may lie deeper than its kind's own: none of its ends over its ground.)
+            assert!(depths.iter().all(|d| (k.buried[0] - 1e-9..0.95).contains(d) && *d > 0.1), "{}: {depths:?}", k.name());
+            kinds += 1;
+            alike += usize::from(depths.windows(2).all(|d| (d[0] - d[1]).abs() < 0.02));
+            deep += depths.iter().filter(|d| **d > 0.33).count();
+            all += depths.len();
+        }
+    }
+    // (Two that lean as much may lie as deep, by chance: seldom.)
+    println!("{deep} of {all} by a third and more, {alike} of {kinds} kinds as deep all");
+    assert!(alike * 10 < kinds, "{alike} of {kinds} kinds as deep all");
+    assert!(deep * 10 > all * 6, "{deep} of {all} by a third and more");
+}
+
+/// No end of a broken stone stands clear of its ground, thin plates and heaps too (the owner, the same day: "right now they look like they're floating"):
+/// leaning as far as its kind does, how low what is outermost comes, all round.
+#[test]
+fn no_end_of_a_broken_stone_stands_clear_of_its_ground() {
+    let mut worst = (0.0, String::new());
+    for (_, family) in FAMILIES {
+        for way in [Way::Fallen, Way::Crater, Way::Lava, Way::Field, Way::OldCrater] {
+            for seed in 0..3 {
+                let k = Stone::of(4100 + 977 * seed + family as u32 * 16 + way as u32, (family, way), &WOODS, (false, true));
+                for (n, f) in forms(&k).into_iter().enumerate() {
+                    let at: Vec<[f64; 3]> = f.full.corners.chunks_exact(CORNER).map(|c| [c[0], c[1], c[2]].map(f64::from)).collect();
+                    for a in (0..16).map(|i| f64::from(i) * std::f64::consts::TAU / 16.0) {
+                        let out = |p: &[f64; 3]| p[0] * a.cos() + p[2] * a.sin();
+                        let far = at.iter().map(out).fold(f64::NEG_INFINITY, f64::max);
+                        let low = at.iter().filter(|p| out(p) > far - 0.12).map(|p| p[1] + k.lean * out(p)).fold(f64::INFINITY, f64::min);
+                        if low > worst.0 {
+                            worst = (low, format!("{} {n}, seed {seed}", k.name()));
+                        }
+                        assert!(low < 0.05, "{} {n}, seed {seed}: {low:.3} m clear of its ground, a stone 1 m long, thick {:.2}", k.name(), k.thick);
+                    }
+                }
+            }
+        }
+    }
+    println!("the clearest end: {:.3} m, {}", worst.0, worst.1);
 }
 
 /// A river's and a shore's are round, what fell or frost split has its edges, whatever the rock; what the ice left is between.

@@ -441,7 +441,7 @@ const HIGH = [
   // too, their bumps over 9 cm deep: painted anew, a faint double of each stone showed, their walls' textures in place while their top's was shifted by its depth;
   // read from the rings, none, and softer cracks (the owner, 2026-12-24: "Use the new version").)
   // (And round its rocks, all but where a lip may be met: rings.wgsl.)
-  ['length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0', 'length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz)'],
+  ['length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0', 'length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz, off)'],
   ['groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4', 'kTop > 0.5 && length(kGate) > 3.4'],
   ['  let kGate: vec2f = v_at.xz - fr.u_gateAt;\n', '  let kGate: vec2f = v_at.xz - fr.u_gateAt;\n  let kTop: f32 = groundPlanes(mesh).x;\n'],
   ['    // (Their bumps: the light as on its finer slopes, R2.)\n    let gFacing: f32 = dot(normalize(n - vec3f(4.0 * (kShape.x - 0.5), 0.0, 4.0 * (kShape.y - 0.5))), fr.u_sunTo);\n',

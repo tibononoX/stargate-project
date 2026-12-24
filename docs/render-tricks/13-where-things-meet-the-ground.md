@@ -32,7 +32,7 @@ need kept and in whether they hold from a boot's distance to a kilometre.
 
 ## 21.3 Which suit us
 
-**Ours already** (`made/flora.wgsl` `footed_gate`, `aged`; `made/strewn.wgsl` `footShare`; `made/bulges.wgsl`), for the gate, the DHD and the rocks: the layer
+**Ours already** (`foot.wgsl` since 2026-12-24, trunks and plants too then; before, `footed_gate` and `aged`; `made/bulges.wgsl`), for the gate, the DHD and the rocks: the layer
 by height, ragged at three sizes with flecks higher, darker where thickest and where it meets the ground; dust on what faces up; grime, moss and lichen by
 hollows kept with the model; the ground raised round the foot. **Trunks, plants, the jumper and the walker have none of it.**
 
