@@ -96,7 +96,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | how light goes through an air, an aurora | [the air's light](systems/the-airs-light.md) |
 | the night's stars, the Milky Way | [the galaxy's sky](systems/the-galaxys-sky.md) |
 | another planet of a system, a moon, as a world | [other worlds](systems/other-worlds.md) |
-| stars, planets, moons, where they are, an eclipse; where a sky's bodies are, from any world | [star systems](systems/star-systems.md); [the bodies of a sky](systems/the-bodies-of-a-sky.md) |
+| what a star looks like, its colour, its flares; stars, planets, moons, where they are, an eclipse; where a sky's bodies are, from any world | [a sun's face](systems/a-suns-face.md); [star systems](systems/star-systems.md); [the bodies of a sky](systems/the-bodies-of-a-sky.md) |
 | the weather, the wind, lightning, wet ground | [weather and wet ground](systems/weather-and-ground.md) |
 | what a gate does, a glyph, an address | [the gates' engine](systems/the-gates-engine.md) |
 | the colour of a world's plants, rock and soil | [the land's colours](systems/the-lands-colours.md) |
