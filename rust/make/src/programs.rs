@@ -61,9 +61,11 @@ impl Programs {
         for w in &t.programs {
             let by =
                 |k: &str, all: &[(&str, Swaps)]| if w.contains(&k) { all.iter().map(|(n, s)| (format!(".{n}"), s.clone())).collect() } else { vec![(String::new(), Swaps::new())] };
+            // (Modules in the place of others in this one alone, told on its own line.)
+            let own: Swaps = w[2..].iter().filter_map(|s| s.split_once('=')).map(|(a, b)| (a.to_string(), b.to_string())).collect();
             for (world, ws) in by("world", &t.worlds) {
                 for (tile, ts) in by("tile", &t.tiles) {
-                    let swaps: Swaps = t.every.iter().chain(&ws).chain(&ts).cloned().collect();
+                    let swaps: Swaps = own.iter().chain(&t.every).chain(&ws).chain(&ts).cloned().collect();
                     list.push(one(&library, w, format!("{}{world}{tile}", w[1]), &swaps)?);
                 }
             }
@@ -123,7 +125,7 @@ pub fn placed(said: &str, j: &Joined) -> String {
 mod tests {
     use super::*;
 
-    const TABLE: &str = "world wet\nworld dry sea=no_sea\ntile 0\ndraw land corners land world\nrun sort sort.tiles\n";
+    const TABLE: &str = "world wet\nworld dry sea=no_sea\ntile 0\ndraw land corners land world\ndraw pond corners land sea=no_sea\nrun sort sort.tiles\n";
 
     fn programs() -> Result<Programs, String> {
         let files = [
@@ -141,6 +143,7 @@ mod tests {
         let p = programs().expect("read");
         let text = |n: &str| p.get(n).and_then(|p| p.pixels.as_ref()).expect("there").text.clone();
         assert!(text("land.wet").contains("deep") && !text("land.dry").contains("deep"));
+        assert!(!text("pond").contains("deep"), "a line's own swap");
         p.list.iter().for_each(|p| drop(p.checked().expect("right")));
     }
 

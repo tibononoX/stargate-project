@@ -35,13 +35,16 @@ fn holds<F: Family>(m: &Mapped, game: &[F::Kind]) -> (F::Read, Made<F::Kind>) {
             assert!(shown.kinds.iter().all(|k| F::which(k) == (form, second)), "{what}: {form} {second} asked");
             assert!(shown.facts.iter().all(|(n, v)| !n.is_empty() && !v.is_empty() && !v.contains("NaN")), "{what}: {:?}", shown.facts);
             for (_, show) in F::SHOWN {
-                let laid = laid_out(&shown.kinds, 0, *show);
+                let looks = if *show == Show::Looks { F::looks(&shown.kinds[0]) } else { Vec::new() };
+                let laid = laid_out(if looks.is_empty() { &shown.kinds } else { &looks }, 0, *show);
                 assert_eq!(
                     laid.len(),
                     match show {
                         Show::One => 1,
                         Show::Twelve => 12,
-                        Show::Side | Show::Paints => 5,
+                        Show::Side => 5,
+                        // (Two at the least of every rock.)
+                        Show::Looks => looks.len().max(2),
                         Show::Forms => shown.kinds[0].forms(),
                     }
                 );

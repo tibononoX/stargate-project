@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, stones/kinds, stones/paint
+//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, stones/grown, stones/kinds, stones/paint, stones/seated
 
 // A world's own stone lying far, seen by its kind's pictures (their layer its kind), as today's rocks were (made/pass_specks_corners): its ball, how it
 // lies, its colour, its lichens and its dark skin on the whole, its kind's.
@@ -16,6 +16,7 @@ fn main_() {
   v_lies = vec2f(0.0, 1.0);
   v_snow = 0.0;
   v_much = vec2f(0.0);
+  v_soil = vec4f(0.0);
   v_shown = vec2f(0.0);
   v_shine_specks = vec4f(0.0);
   v_air_specks = v_shine_specks;
@@ -41,7 +42,7 @@ fn main_() {
   let px: f32 = 2.0 * r * fr.u_focal / max(off, 0.01);
   // Its share of the dither: from where its model gives way; gone as it is too small to be seen, and by how far they are drawn, each a little its own.
   let gone: f32 = clamp((px - 0.9) / 0.5, 0.0, 1.0) * (1.0 - clamp((off / a_more.z - 0.8 - 0.14 * a_more.x) / 0.06, 0.0, 1.0));
-  let shown: f32 = min(givenWay(1, px), gone);
+  let shown: f32 = min(stoneGone_(px), gone);
   let clip: vec4f = dr.u_see * vec4f(centre - fr.u_eyeAt, 1.0);
   let edge: vec2f = clip.w + 2.0 * px / sp.u_window * clip.w;
   if (shown <= 0.0 || clip.w <= 0.0 || any((abs(clip.xy) > edge))) {
@@ -75,8 +76,12 @@ fn main_() {
   let stone: vec3f = stoneColour_(kind) * a_how.y;
   // (Its lichens on the whole, as its model has them one by one; how much moss and dark skin it has.)
   v_tintA = mix(stone, mix(stoneTold_(kind, 7).xyz, stoneTold_(kind, 8).xyz, 0.15) * (0.45 + 0.6 * dot(stone, vec3f(0.34))), 0.12 * grows.y * worn.z);
-  v_tintB = tintOf(4, cover, south, foot.xz) * a_how.y;
+  // (Its moss its world's own, as near, once it wears its rock's pictures.)
+  v_tintB = select(tintOf(4, cover, south, foot.xz), mossFar_(kind), stoneTold_(kind, 9).x >= 0.0) * a_how.y;
   v_much = vec2f(grows.x * worn.w, skin.x);
+  // (Its ground over its foot, as near: its colour; how far its foot is under its ball's middle, of its radius, out from that ground, and what that ground is made of.)
+  let soil_: vec4f = groundAt_(cover, south, snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u), foot.xz);
+  v_soil = vec4f(soil_.xyz, 4.0 * soil_.w + 2.0 + clamp(dot(foot - centre, to[1]) / r, -1.9, 1.9));
   v_snow = snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u);
   v_shown = vec2f(0.0, shown);
   round__specks(centre);

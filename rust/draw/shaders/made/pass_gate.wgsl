@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/flora, made/globe, made/inputs, made/lamps
+//! uses: made/blocks, made/flora, made/globe, made/inputs, made/lamps, foot
 
 var<private> v_at: vec3f;
 
@@ -83,7 +83,7 @@ fn main_() {
   }
   let sky: f32 = t1_;
   let hollow_: f32 = gateHollow(v_at, n);
-  c = footed_gate(aged(c, v_world, normalize(mat3x3f(gt.u_place[0].xyz, gt.u_place[1].xyz, gt.u_place[2].xyz) * vec3f(n.xy, n.z * gt.u_side)).y, 0.45, hollow_), v_world, 0.0, 0.45, hollow_);
+  c = standsIn_(c, v_world, normalize(mat3x3f(gt.u_place[0].xyz, gt.u_place[1].xyz, gt.u_place[2].xyz) * vec3f(n.xy, n.z * gt.u_side)), 0.45, hollow_, 0.7 * length(fwidth(v_world)), gt.u_foot, gt.u_aged, gt.u_moss);
   let out_: vec3f = vec3f(n.xy, n.z * gt.u_side);
   // (What it reflects, lit, through the eye's curve: docs/real-sky-plan/05 phase 2.)
   // (The place's lamps with it, on what it reflects, before the eye's curve: lamps.ts, the gate's own light on its stone_gate as on all else; none of it on its

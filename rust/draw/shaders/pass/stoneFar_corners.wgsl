@@ -21,6 +21,6 @@ fn corners(s: Speck) -> Specked {
   }
   // (Where a pixel is on it: as today's point has it, from its left, from its top.)
   let on: vec2f = vec2f(0.5 + 0.5 * c.x, 0.5 - 0.5 * c.y);
-  return Specked(at, v_centre, v_ball, v_to[0], v_to[1], v_to[2], v_right, v_up, v_cell, vec4f(v_lies, v_much), vec4f(v_tintA, v_snow), v_tintB, v_shown, v_air_specks, v_shine_specks, vec4f(v_blue, on.x), vec4f(v_orange, on.y));
+  return Specked(at, v_centre, v_ball, vec4f(v_to[0], v_soil.x), vec4f(v_to[1], v_soil.y), vec4f(v_to[2], v_soil.z), v_right, v_up, v_cell, vec4f(v_lies, v_much), vec4f(v_tintA, v_snow), vec4f(v_tintB, v_soil.w), v_shown, v_air_specks, v_shine_specks, vec4f(v_blue, on.x), vec4f(v_orange, on.y));
 }
 var<private> gl_Position: vec4f;

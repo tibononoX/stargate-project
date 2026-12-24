@@ -59,8 +59,6 @@ pub struct View {
     pub stood: crate::stood::Stood,
     /// Its grass as the Nature Viewer's grass page asks: a kind's numbers tried, it alone, its pictures painted anew.
     pub sown: crate::families::sown::Sown,
-    /// Its rocks by the paints proposed, beside the game's own (the Nature Viewer's stones).
-    pub faced: crate::textures::faced::Faced,
     /// Its land's pages for afar read back, for the Planet Viewer.
     pub paged: crate::planet::pages::Paged,
     /// A viewer's: its eye turned round a spot.
@@ -120,7 +118,6 @@ impl View {
         self.stood.turned(false);
         self.flown.show_things(&[]);
         self.sown.alone(None);
-        self.faced.ask(Path::new(""), None);
         if let Some(o) = &mut self.orbit {
             o.close = false;
         }
@@ -168,7 +165,6 @@ impl View {
             screened,
             stood: Default::default(),
             sown: Default::default(),
-            faced: Default::default(),
             paged: Default::default(),
             ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
             orbit: orbit.map(crate::orbit::Orbit::new),
@@ -206,7 +202,6 @@ impl View {
         self.screened.lost();
         self.stood.again();
         self.sown.again();
-        self.faced.again();
         (self.bounded, self.kept) = (None, None);
         (self.over, self.lent, self.grounds) = (None, None, Skyward::default());
         Ok(())
@@ -265,9 +260,6 @@ impl View {
         }
         self.stood.beat(card, &mut self.scene, &mut self.flown);
         self.sown.beat(card, &mut self.scene);
-        if !loads {
-            self.faced.beat((card, pool), encoder, &mut self.scene, self.flown.over.place().mapped.facts.seed)?;
-        }
         if let Some(o) = &mut self.orbit {
             if let Some(framed) = self.stood.framing.take() {
                 o.home(framed);

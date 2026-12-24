@@ -35,16 +35,21 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
   }
   return -1;
 }
-// Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart: one of its square's four begins no farther than a pixel looks
-// sideways through the ground's depth, or up towards the sun from there (0.5 m each at the most). Its square alone was asked, 2 m a side, and most of a
-// heath's ground round its rocks was painted anew though no lip was near.
-fn lipMet(p: vec2f) -> bool {
+// Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart, `off` m from the eye: one of its square's four stands over 1.5 mm
+// no farther than a pixel looks sideways there, by how low it looks, through the ground's depth, or up towards the sun (0.5 m each at the most). None past
+// where they end (stonesEnd_). What is met is painted anew, dear: asked for three widths and half a metre round each, wherever it lay, a stony desert's
+// ground was painted anew nearly all (2.1 ms of its frame, 2026-12-24).
+fn lipMet(p: vec2f, off: f32) -> bool {
+  if (off > stonesEnd_()) { return false; }
   let near = moundsNear(p);
+  let to = p - fr.u_eyeAt.xz;
+  let along = length(to) / max(sqrt(max(off * off - dot(to, to), 0.0)), 0.05 * off);
+  let sunward = length(fr.u_sunTo.xz) / max(fr.u_sunTo.y, 0.05);
   for (var i = 0; i < 4; i++) {
     let k = select(select(select(near.w, near.z, i == 2), near.y, i == 1), near.x, i == 0);
     if (k <= 0) { continue; }
     let m = mounds_.mound_[k - 1];
-    if (length(p - m.xy) - m.z < 3.0 * (0.5625 * m.z + 0.03) + 0.5) { return true; }
+    if (length(p - m.xy) - m.z < lipReach_(m) + min(0.5, (m.w + 0.06) * along) + min(0.5, m.w * sunward)) { return true; }
   }
   return false;
 }
