@@ -16,6 +16,8 @@ pub const BEAT: f64 = sim::beat::BEAT;
 #[derive(Default)]
 pub struct Paced {
     beats: Beats,
+    /// Where all was after the last two, for the frames drawn between them.
+    pub(crate) between: crate::evenly::Between,
     kept: Option<Vec<Asked>>,
 }
 impl Flown {
@@ -34,8 +36,11 @@ impl Flown {
             let mouse = core::mem::take(&mut held.mouse);
             let mut a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
             self.brought(&mut a, BEAT);
+            let was = self.stands();
             self.step(&a);
+            self.paced.between.last = Some((was, self.stands()));
         }
+        self.paced.between.share = self.paced.beats.share();
     }
     /// What is asked kept from now on, beat by beat; and what was kept, as a file's bytes.
     pub fn keep(&mut self) {

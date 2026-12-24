@@ -5,7 +5,7 @@
 //! the map is laid in: x and y in it, z its north, as the Earth's orbit is the ecliptic.
 
 use base::stream::Stream;
-use base::sums::{cos, exp, log, sin, sqrt};
+use base::sums::{atan2, cos, exp, log, sin, sqrt};
 
 use crate::sky::SystemMotion;
 use crate::system::{StarSystem, around_both, around_one};
@@ -49,7 +49,7 @@ impl Lie {
     /// Its nearest point's angle round the plane's north from x, radians: what a body's angle round the plane, as the system's motion tells it
     /// (`PlanetMotion`), takes off to be round its own orbit from its nearest point.
     pub fn nearest(&self) -> f64 {
-        self.p[1].atan2(self.p[0])
+        atan2(self.p[1], self.p[0])
     }
 }
 
@@ -180,7 +180,7 @@ pub fn ahead_of_even(mean: f64, e: f64) -> f64 {
         }
     }
     let half = big / 2.0;
-    2.0 * (sqrt(1.0 + e) * sin(half)).atan2(sqrt(1.0 - e) * cos(half)) - m
+    2.0 * atan2(sqrt(1.0 + e) * sin(half), sqrt(1.0 - e) * cos(half)) - m
 }
 
 /// When along its year a world is nearest its sun, radians of its year from its northern summer's solstice, as it goes round on `lie`'s way
@@ -192,6 +192,6 @@ pub fn nearest_season(lie: &Lie, axis: Vec3) -> f64 {
     if length3(flat) < 1e-12 {
         return 0.0;
     }
-    let solstice = dot3(flat, lie.q).atan2(dot3(flat, lie.p)) + TURN / 2.0;
+    let solstice = atan2(dot3(flat, lie.q), dot3(flat, lie.p)) + TURN / 2.0;
     (-solstice).rem_euclid(TURN)
 }
