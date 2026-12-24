@@ -50,7 +50,8 @@ worlds were woods one knows, and a made world that sounds stranger than the show
 ## The owner's choices
 
 **All nine taken as recommended on 2026-12-23** ("Yes, all of them"). The table is kept as it was asked. **Two things still ask the owner each time**: the list of recordings, with each one's page
-and licence, before any is fetched; and their ear, before any new sound goes in the game.
+and licence, before any is fetched; and their ear, before any new sound goes in the game. **The second no longer since 2026-12-24**: "No it's okay just improve the sounds and put them in, I still haven't check most of them so
+keep iterating for now".
 
 | | The choice | Recommended | Why |
 |---|---|---|---|

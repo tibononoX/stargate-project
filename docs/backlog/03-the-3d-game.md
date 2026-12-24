@@ -12,8 +12,8 @@ One travels to the canon world dialled since 2026-12-12. Left out of it:
 - **Firefox (Floorp)**: a trip takes over a minute there, each world's page compiling its shader programs again (Firefox keeps none between pages; Edge
   takes 12 s). The programs are the same for every world now, so the next world could be drawn on the same canvas, its programs kept;
 - **players' gates, and travelling together**: the server's gates in place of the page's;
-- **the wormhole's look and its sound** (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later"):
-  in the Rust game the tunnel has no sound of its own yet (the web's is `lib/wormhole/sound.ts` and `tunnelSound.ts`).
+- **the wormhole's look** (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later"; its sound was
+  asked for and made on 2026-12-24).
 Waits on: the owner.
 
 ### Play in 3D heard from where things are (docs/sound-plan/06-the-spatial-sound-engine.md, "Next")

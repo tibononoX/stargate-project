@@ -139,3 +139,28 @@ is its wide choruses and today's birds.** How it works: [sounds proposed](../../
   leaves (ISO 9613-2), made harder in the highs by reasoning.
 - **Not done**: trees' trunks one by one (the wood stands for them); the fine land within 100 m, which the plan lets drop: the hills are still the map's coarse
   ones, lifted under the ear; the wide sounds (leaves, the sea) are not hidden; not tried in a world yet.
+
+## What S12 to S16 do
+
+Made on 2026-12-24, straight into the game, by the owner's word that day ("just improve the sounds and put them in"). **None of it heard by the owner yet**; each is
+measured from what comes out, and there to be made better as they hear it.
+
+- **The gate and the DHD (S12).** Why they sounded closed: one channel of sound at one point, no lows and no highs in it, nothing given back by the air round it.
+  Now each stands as wide as it is (the kawoosh over the ring's 6.7 m, a chevron over less, a key as wide as a hand), its two flanks unlike each other; the air close
+  round it answers within some 60 ms, never as a late echo in the open; and what its recordings lack is made under them: a chevron's weight and ring, the kawoosh's
+  blow and spray, the wormhole drawn back, the DHD's keys and dome. The open wormhole has water-like glints over its hum. How alike the two ears are (1: one
+  place, shut in): a kawoosh at 6 m 0.23, at 20 m 0.55, at 150 m 0.96, one place again; a chevron at 8 m 0.52, a key 0.33.
+- **The ride through the wormhole (S13).** The web's trip and the owner's own levels, all round one: the plunge, the tunnel's roar from four sides, a whoosh for each band of
+  light that goes by, from ahead to behind, far voices, the stars closing in, the blow as all turns white. Made as it is heard, so that a longer loading
+  stretches the roar and never the end; no two rides alike. How: [the ride heard](../../../rust/docs/systems/the-ride-heard.md).
+- **The recordings (S15).** All 40 checked: 19 had been cut from the show too loud, the tops of their waves sliced flat, up to two thirds of the way across: harsh and shut
+  in. Those tops are worked out again from the sound round them; what lies under hearing is taken out, silences before a sound (up to 0.37 s) dropped, ends that stopped short
+  faded, hiss sunk, no seam in what goes round. Done as they are read, so the 2D game's files are as they were. What the mp3 threw away over 16 kHz does not come back.
+  How: [the recordings](../../../rust/docs/systems/the-recordings.md).
+- **The jumper (S16).** The web's hum and drive, never brought over before, made again from the notes measured in the show, a side to each ear: 0.30 alike hovering and
+  0.5 flown hard, 1.0 before. Its power up and down, its pods, its ramp and its lamps are heard, from the cabin and from outside; its walls muffle it and the world outside,
+  less with its ramp down; seen from behind, it is heard whole. How: [the jumper heard](../../../rust/docs/systems/the-jumper-heard.md).
+- **A fault found on the way, there since the sound came into the program**: nothing heard once was ever let go. The clock it was told by was set back twice a second, so
+  that after some twenty steps the birds had no voice left, and the land round the ear was asked too seldom. Mended: it has a clock of its own.
+- **Next for each, by the owner's ear**: is the gate wide enough or too much so (`bloom` and the width of its rows in `table.rs`); the ride's levels (`DB` in `ride.rs`);
+  the jumper's level aboard (the row `cabin`) and how muffled it is there (`WALLS` in `craft.rs`).

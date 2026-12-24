@@ -247,6 +247,16 @@ impl Trip {
     pub fn arrives_in(&self) -> Option<f64> {
         self.ready_at.map(|_| most(0.0, self.ends_at() + ARRIVAL.held - self.time))
     }
+    /// Its bands of light, as they pass; its seed; how hard it bends now, 0 to 1 (as the eye leans into it): what its sound is made by.
+    pub fn bands(&self) -> &[Band] {
+        &self.bands
+    }
+    pub fn seed(&self) -> u32 {
+        self.seed
+    }
+    pub fn bends(&self) -> f64 {
+        (self.lean.abs() / (self.p.leans.to_radians() * 1.25).max(1e-6)).min(1.0)
+    }
     /// The stars closing in, as their sound needs it.
     pub fn slit_heard(&self) -> SlitHeard {
         SlitHeard { first: self.slit.filter(|_| self.comes), closes: self.closes }

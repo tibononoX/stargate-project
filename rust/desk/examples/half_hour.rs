@@ -155,7 +155,7 @@ impl Player {
         // (One's own gate alone, as the game hears it.)
         let from = self.heard_to;
         for c in self.dialling.cues.iter().filter(|c| c.planet_id == HERE && c.at > from && c.at <= now) {
-            events::cue(h, c.name, c.n, (c.at as u32).wrapping_mul(2_654_435_761), GATE, DHD);
+            events::cue(h, c.name, c.n, (c.at as u32).wrapping_mul(2_654_435_761), &events::Stands::upright(GATE, DHD));
         }
         self.heard_to = now;
         let open = self.dialling.gate(HERE).is_some_and(|g| g.phase == rules::gate::GatePhase::Open);

@@ -173,7 +173,7 @@ impl There<'_> {
         let ground = land.high(0.0, 0.0);
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, land.sea.is_some_and(|w| ear[1] < w));
         There {
-            listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air },
+            listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: f.at.overhead(), up: [0.0, 1.0, 0.0], air },
             spot: land.spot((ear[1] - ground).max(0.0) as f32, facts.seed),
             world: World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed: facts.seed },
             ground,

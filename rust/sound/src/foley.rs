@@ -1,5 +1,5 @@
 //! What one's body and hands make: steps on each ground, cloth, gear, breath; keys and beeps; and the jumper's drive.
-use crate::dsp::{Biquad, Kind, Noise, OnePole, hann, smooth, turn};
+use crate::dsp::{Biquad, Kind, Noise, hann, smooth, turn};
 
 /// What lies underfoot, as it sounds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -146,58 +146,5 @@ impl Hit {
             self.t += 1.0 / rate;
         }
         self.t < end
-    }
-}
-
-/// The jumper's drive: a deep hum, higher and rougher the harder it strains, its turbines' whine with it, quiet as it coasts however fast; wound up from
-/// nothing as it starts and down again as it stops, its turbines heard doing it; the air over its hull, by how hard it presses there (`sim::felt`), its
-/// engine on or off: none in space.
-#[derive(Clone, Copy, Debug)]
-pub struct Engine {
-    /// How hard it strains, how hard the air presses on it, each 0 to 1.
-    pub strain: f32,
-    pub press: f32,
-    /// How far up it is wound, 0 stopped to 1.
-    pub up: f32,
-    winds: OnePole,
-    noise: Noise,
-    whine: Biquad,
-    rush: Biquad,
-    hum: OnePole,
-    phase: [f32; 6],
-}
-impl Engine {
-    pub fn new(seed: u32, rate: f32) -> Engine {
-        Engine { strain: 0.0, press: 0.0, up: 1.0, winds: OnePole { y: 1.0, ..OnePole::new(6.0, rate) }, noise: Noise::new(seed), whine: Biquad::default(), rush: Biquad::default(), hum: OnePole::new(2.0, rate), phase: [0.0; 6] }
-    }
-    /// The same, wound so far up as it is first heard: at a hatch, it is not started again.
-    pub fn wound(mut self, up: f32) -> Engine {
-        (self.up, self.winds.y) = (up, up);
-        self
-    }
-    pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
-        let up = self.up.clamp(0.0, 1.0);
-        let t = self.strain.clamp(0.0, 1.0);
-        // (As its speed is to the most that air lets it go: what presses goes by the square of it.)
-        let over = self.press.clamp(0.0, 1.0).sqrt();
-        self.whine.set(Kind::Band, (2200.0 + 1800.0 * t) * (0.2 + 0.8 * self.winds.y), 10.0, rate);
-        self.rush.set(Kind::Low, 280.0 + 5000.0 * over, 0.6, rate);
-        let air = smooth(0.02, 0.95, over);
-        for o in out.iter_mut() {
-            let (now, u) = (self.hum.low(t), self.winds.low(up));
-            let f = (46.0 + 38.0 * now) * (0.3 + 0.7 * u);
-            let mut s = 0.0;
-            for h in 1..=4 {
-                s += turn(&mut self.phase[h - 1], f * h as f32 * (1.0 + 0.004 * h as f32), rate) / h as f32;
-            }
-            // (It labours: some twenty beats a second in its hum, as deep as it strains.)
-            let beat = 0.85 + 0.15 * turn(&mut self.phase[5], 0.7 + 0.5 * t, rate) + 0.22 * now * turn(&mut self.phase[4], 17.0 + 7.0 * t, rate);
-            let n = self.noise.white();
-            let whines = (0.08 + 0.92 * now) * u + 1.2 * u * (1.0 - u);
-            let all = s * 0.32 * beat * (0.3 + 0.7 * now) * u * u.sqrt() + self.whine.run(n) * 0.9 * whines + self.rush.run(self.noise.pink()) * 3.2 * air;
-            // (Its loudest rounded off, both at their hardest.)
-            *o = (0.92 * all).tanh();
-        }
-        true
     }
 }

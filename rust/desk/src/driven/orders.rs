@@ -52,6 +52,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     now. \"A\": the leaves' proposition A let out beside today's (\"of Water\": whose). A copy given orders is silent
   sounds woods.png [\"Woods\" \"Dawn\" A \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
                     by pitch, its figures (.txt); today's and the proposition both, at one loudness
+  sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
+  sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
   close             the program closed";
 
 /// A place of the window: px, or what is so named (which of several, from 1).
