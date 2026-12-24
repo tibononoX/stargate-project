@@ -10,5 +10,5 @@ fn painted(uv: vec2f) -> vec2f {
   let big: vec2f = scoops_(bent_(uv, 0.006, 24, 942), 6, 943, 0.34);
   let some: f32 = smoothstep(-0.1, 0.14, swell_(uv, 4, 945));
   let broke: vec2f = (1.0 - worn) * some * vec2f(0.05 * (big.y - 0.5), big.x);
-  return vec2f(0.5 + broke.x + 0.1 * low + 0.06 * rough + 0.1 * shell + 0.13 * vein, 0.5 + broke.y + 0.6 * low + 0.12 * rough + (0.1 + 0.12 * worn) * shell + 0.1 * vein);
+  return vec2f(0.5 + broke.x + 0.1 * low + 0.06 * rough + 0.1 * shell + 0.13 * vein, 0.5 + broke.y + 0.6 * low + 0.07 * rough + (0.1 + 0.12 * worn) * shell + 0.1 * vein);
 }

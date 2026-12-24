@@ -72,4 +72,11 @@ that meet at every angle, **B** its grains first, few faces, **C** sheets come o
 flaked off its dark core (`rust/ascended/textures/stones/basalt/`). Shared out ~: A on what is freshly broken (fallen, frost's, a crater's); B on what a lava broke off or its vent threw; C on what lay long in the soil or
 stands in place; what is worn, smooth or bubbled, by the world's seed, as its flow was. A column's own marks, small steps across its sides as it cooled, are not painted: they would have to follow its length.
 
+**Sandstone, limestone, slate, quartz, as built** (2026-12-24, in the editor alone, two looks each, broken and worn; for the owner to look at): sandstone **A** laid bare, **B** honeycombed by salt and wind; limestone **A** shelly,
+**B** eaten by rain; slate **A** split clean, **B** veined with quartz; quartz (quartzite too) **A** glassy, in scoops, **B** splintered. Learned with them:
+
+- **Beds are not in the pictures**: `layers_` (`rust/ascended/shaders/faced.wgsl`) lays them as straight planes through the stone, from how deep in its beds each point is, so that they run on round its corners.
+- **A hard line ran along a block's rims**: the paint was turned by each triangle's lean; it is turned by the way out there, which passes softly from one side to the next.
+- Hollows that wind or rain made have no corners (`hollows_`), scoops struck out differ in size (`scoops_`): even cells side by side looked like a football or the moon.
+
 **Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.

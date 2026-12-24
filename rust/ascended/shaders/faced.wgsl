@@ -76,14 +76,17 @@ fn facedStone_(kind: i32, at: vec3f, n: vec3f, stone: vec3f, own: f32, edge_: f3
   var f: vec3f = normalize(cross(dx, dy));
   f = select(f, -f, dot(f, n) < 0.0);
   if (FACED_WORN_ == 0) {
-    // Broken: each flat face its own piece of it, turned its own way; it breaks off where the next begins.
-    let u0: vec3f = normalize(cross(select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(f.y) > 0.8), f));
-    let turn: f32 = 2.7 * f.x + 1.9 * f.z + 6.2832 * own;
-    let u: vec3f = cos(turn) * u0 + sin(turn) * cross(f, u0);
-    s = sideOf_(at, dx, dy, u, cross(f, u), by, layer);
+    // Broken: each flat face its own piece of it, turned its own way; it breaks off where the next begins. (Turned by the way out there, a face's own all over it
+    // and passing softly to the next's along its rim: by each triangle's, a hard line ran where the rim begins.)
+    let u0: vec3f = normalize(cross(select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(n.y) > 0.8), n));
+    let turn: f32 = 2.7 * n.x + 1.9 * n.z + 6.2832 * own;
+    let u: vec3f = cos(turn) * u0 + sin(turn) * cross(n, u0);
+    s = sideOf_(at, dx, dy, u, cross(n, u), by, layer);
   }
   // Worn round, or the soft rim along a broken one's edges: from three sides, each where it faces.
-  let round_: f32 = select(smoothstep(0.0, 0.15, edge_), 1.0, FACED_WORN_ == 1);
+  // (A layered rock's sides are hardly aslant to one another: they pass softly from one to the next, their rims less uneven.)
+  let round_: f32 = select(smoothstep(0.0, select(0.15, 0.4, FACED_BEDS_ > 0), edge_), 1.0, FACED_WORN_ == 1);
+  let calm_: f32 = select(1.0, 0.55, FACED_BEDS_ > 0 && FACED_WORN_ == 0);
   if (round_ > 0.0) {
     let w0: vec3f = pow(abs(n), vec3f(6.0));
     let w: vec3f = w0 / (w0.x + w0.y + w0.z);
@@ -91,7 +94,7 @@ fn facedStone_(kind: i32, at: vec3f, n: vec3f, stone: vec3f, own: f32, edge_: f3
     let b: Side_ = sideOf_(at, dx, dy, vec3f(0.8, 0.0, 0.6), vec3f(-0.6, 0.0, 0.8), by.yx, layer);
     let c: Side_ = sideOf_(at, dx, dy, vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), by + 0.37, layer);
     s.tone = mix(s.tone, w.x * a.tone + w.y * b.tone + w.z * c.tone, round_);
-    s.climb = mix(s.climb, w.x * a.climb + w.y * b.climb + w.z * c.climb, round_);
+    s.climb = mix(s.climb, calm_ * (w.x * a.climb + w.y * b.climb + w.z * c.climb), round_);
   }
   var laid: Side_ = Side_(0.0, vec3f(0.0));
   if (FACED_BEDS_ > 0) { laid = layers_(at, dx, dy, f, own); }

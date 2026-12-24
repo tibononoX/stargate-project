@@ -101,10 +101,41 @@ fn needles_(uv: vec2f, n: i32, salt: i32, many: f32) -> f32 {
   }
   return most;
 }
-// Shallow scoops side by side, some `n` a square across, that meet in sharp ridges, as steep as `steep` there: its height about 0, a scoop's own number.
+// Scoops struck out of it, wide and narrow, some `n` a square across, that meet in sharp curved ridges, as steep as `steep` there: its height about 0, a scoop's own
+// number.
 fn scoops_(uv: vec2f, n: i32, salt: i32, steep: f32) -> vec2f {
-  let own: Plate_ = plates_(uv, n, salt);
-  return vec2f((dot(own.in_, own.in_) - 0.16) * steep / (0.012 * f32(n)), own.id);
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var low: vec2f = vec2f(9.0, 0.0);
+  for (var k: i32 = 0; k < 25; k++) {
+    let cell: vec2i = at + vec2i(k % 5 - 2, k / 5 - 2);
+    let a: vec4f = dice_(cell, n, salt);
+    let r: vec2f = p - vec2f(cell) - a.xy;
+    // (One struck deeper takes from its neighbours.)
+    let h: f32 = dot(r, r) + 0.9 * a.z;
+    low = select(low, vec2f(h, a.w), h < low.x);
+  }
+  return vec2f((low.x - 0.5) * steep / (0.012 * f32(n)), low.y);
+}
+// Round hollows side by side, a cell each of `n` a square across, so many of the cells hollowed: how deep in one, 0 to 1; walls stand between them.
+fn hollows_(uv: vec2f, n: i32, salt: i32, many: f32) -> f32 {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var most: f32 = 0.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
+    let a: vec4f = dice_(cell, n, salt);
+    if (a.z > many) {
+      continue;
+    }
+    let b: vec4f = dice_(cell, n, salt + 1);
+    let r: vec2f = p - vec2f(cell) - 0.5 - 0.42 * (a.xy - 0.5);
+    let wide: f32 = mix(0.3, 0.56, b.x);
+    let way: f32 = TAU_ * b.z;
+    let q: f32 = length(vec2f((cos(way) * r.x + sin(way) * r.y) / (1.0 + 0.3 * b.y), cos(way) * r.y - sin(way) * r.x)) / wide;
+    most = max(most, wide / 0.56 * (1.0 - smoothstep(0.35, 1.0, q)));
+  }
+  return most;
 }
 // Short arcs, a cell each of `n` a square across, so many of them there: how much on one, 0 to 1; every way, or all near one way (`alike`).
 fn arcs_(uv: vec2f, n: i32, salt: i32, many: f32, alike: f32) -> f32 {
