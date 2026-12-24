@@ -1,7 +1,7 @@
 //! "Finishing the game" is the sum of every plan left, in nine categories; the gate has a chevron locked for each ninth of a plan that is done.
 use std::path::PathBuf;
 
-use overview::read::plans::{INDEX, categories, plans};
+use overview::read::plans::{INDEX, categories, phases, plans};
 use overview::read::record::At;
 use overview::read::told::{Gone, Phase, Plan, Step, Sum, Under, WHOLE, percent};
 use overview::view::Doing;
@@ -135,4 +135,15 @@ fn what_is_moved_or_dropped_counts_no_more() {
     let said = |of: &[overview::read::told::Phase]| of.iter().map(|p| (p.label.clone(), p.at(), p.gone)).collect::<Vec<_>>();
     assert_eq!(said(&all[0].phases), [("2".into(), At::Ahead, None), ("4".into(), At::Done, None), ("5".into(), At::Done, None)]);
     assert_eq!(all[0].gone.iter().map(|p| (p.label.as_str(), p.gone)).collect::<Vec<_>>(), [("1", Some(Gone::Dropped)), ("3", Some(Gone::Moved))]);
+}
+
+/// Where a phase stands is told by its square: its name is without it, and still names it whole where the word is part of it.
+#[test]
+fn a_phase_is_named_without_where_it_stands() {
+    let page = "| | What | Time |\n|---|---|---|\n| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine made ([how](a.md), so)) | x | 2 h |\n| **G1. What each part costs** (**Done**, 2026-12-23) | x | 2 h |\n\
+        | **G2. One description of a sun**. **Begun**, 2026-12-24 | x | 2 h |\n| **G3. The land, built of tiles** | x | 2 h |\n| **G4. A house built (of stone)** | x | 2 h |\n";
+    let all: Vec<_> = phases(page).into_iter().map(|p| (p.name.clone(), p.at())).collect();
+    let is = |name: &str, at| (name.to_string(), at);
+    assert_eq!(all[..3], [is("The tools, and the first three", At::Now), is("What each part costs", At::Done), is("One description of a sun", At::Now)]);
+    assert_eq!([&all[3].0, &all[4].0], ["The land, built of tiles", "A house built (of stone)"]);
 }

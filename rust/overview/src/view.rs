@@ -283,7 +283,16 @@ fn named<'a>(r: &Read<'a>, name: &str) -> Option<&'a Session> {
         let mut all = r.sessions.iter().filter(|s| s.short.starts_with(&head));
         all.next().filter(|_| all.next().is_none())
     };
-    itself.or_else(own).or_else(turns).or_else(begins)
+    itself.or_else(own).or_else(turns).or_else(begins).or_else(|| lent(r, bare))
+}
+/// Whose a folder or a branch is that no session was opened in: the one that last had a turn from there, or whose name for the turns it begins with. (The
+/// session that makes things faster was opened in the main folder, and works in one it made: all it did was told by that folder's name.)
+fn lent<'a>(r: &Read<'a>, name: &str) -> Option<&'a Session> {
+    let tail = format!("/{name}");
+    let last = r.turns.running.iter().chain(&r.turns.next).chain(r.turns.done.iter().rev().map(|d| &d.ticket)).find(|t| key(&t.root).ends_with(&tail));
+    let asked = last.and_then(|t| r.sessions.iter().find(|s| s.called == t.who));
+    let begins = |s: &&Session| !s.called.is_empty() && name.strip_prefix(s.called.as_str()).is_some_and(|rest| rest.starts_with('-'));
+    asked.or_else(|| r.sessions.iter().filter(begins).max_by_key(|s| s.called.len()))
 }
 fn rooted<'a>(r: &Read<'a>, root: &str) -> Option<&'a Session> {
     r.sessions.iter().find(|s| s.trees.contains(&key(root)))
