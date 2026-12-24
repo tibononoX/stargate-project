@@ -220,7 +220,7 @@ fn a_timing_that_waits_says_whether_others_still_start() {
 fn a_finished_turn_says_what_the_computer_did_meanwhile() {
     let mut all = All::made();
     let ticket = Ticket { what: "cargo test".into(), asked: NOW - 5 * MINUTE, started: Some(NOW - 5 * MINUTE), ..Ticket::default() };
-    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125 };
+    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125, alone: None };
     all.turns.done = vec![Done { ticket: ticket.clone(), ended: NOW - 1000, good: true, load: Some(load) }, Done { ticket, ended: NOW, good: true, load: None }];
     all.turns.past = Arc::new(all.turns.done.iter().map(Done::past).collect());
     let v = all.view(NOW);

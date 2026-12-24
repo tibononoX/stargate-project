@@ -113,9 +113,13 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     let load = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turnLoad.mjs")).expect("scripts/turnLoad.mjs");
     for m in Mode::ALL {
         let line = load.lines().find(|l| l.trim_start().starts_with(&format!("{}: {{ cap: {},", m.name().to_lowercase(), m.cap()))).unwrap_or_else(|| panic!("{}", m.name()));
-        assert!(line.contains(&format!("games: {}, timings: {} }}", m.games(), m.timings())) && line.contains("third: 0,") != m.third(), "{line}");
+        assert!(line.contains(&format!("games: {}, timings: {} }}", m.games(), m.timings())) && line.contains(&format!("third: {},", m.third())), "{line}");
         assert!(m.cap() == 0 || overview::pages::help(overview::pages::Page::Turns).contains(&format!("{} %", m.cap())));
     }
+    for said in ["LATELY_MS = 30_000;".into(), format!("FREE_GB = {};", turns::FREE_GB), format!("REST = {};", turns::REST), format!("UNKNOWN = {};", turns::UNKNOWN)] {
+        assert!(load.contains(&said), "{said}");
+    }
+    assert_eq!(turns::LATELY_MS, 30_000);
     let hook = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/workflowHook.mjs")).expect("scripts/workflowHook.mjs");
     assert!(hook.contains(&format!("const MERGER = '{MERGES}';")));
 }
@@ -157,7 +161,7 @@ fn a_finished_turn_tells_what_the_computer_did_meanwhile() {
     two["load"] = json!({"cpu": 70, "high": 90, "alone": 45, "beside": 1, "free": 12, "room": 65});
     f.write("done.jsonl", &format!("{one}\n{two}\n"));
     let done = turns::Reading::default().read(&f.0, 10).done;
-    assert_eq!(done.iter().map(|d| d.load.clone()).collect::<Vec<_>>(), [None, Some(turns::Load { cpu: 70, high: 90, free: 12, card: None, room: 65 })]);
+    assert_eq!(done.iter().map(|d| d.load.clone()).collect::<Vec<_>>(), [None, Some(turns::Load { cpu: 70, high: 90, free: 12, card: None, room: 65, alone: Some(45) })]);
 }
 
 /// The figures of a month of turns are kept, only what is added being read: a line being written waits for its end, another file is read anew.

@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
@@ -470,10 +470,21 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
   const last = "setTimeout(() => {}, 50000)";
   const between = `const c = require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(last)}], { detached: true, stdio: 'ignore' }); c.unref(); console.log('at work ' + c.pid); setTimeout(() => process.exit(0), 1500)`;
   const job = `require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(between)}], { stdio: 'inherit' }); setTimeout(() => {}, 50000)`;
-  const c = spawn(process.execPath, [path.join(import.meta.dirname, 'turn.mjs'), '--who=load', '--', process.execPath, '-e', job], { env: { ...process.env, STARGATE_TURNS: at } });
-  let out = '';
-  c.stdout.on('data', (d) => (out += d));
-  const pid = () => Number(/at work (\d+)/.exec(out)?.[1]);
+  // (Started by Windows itself, or the turn this test runs in would hold it too, to the mode the owner has picked.)
+  const [starts, said, own] = ['starts.mjs', 'said.txt', 'pid.txt'].map((f) => path.join(at, f));
+  const args = [path.join(import.meta.dirname, 'turn.mjs'), '--who=load', '--', process.execPath, '-e', job];
+  writeFileSync(starts, `import { spawn } from 'node:child_process';
+import { openSync, writeFileSync } from 'node:fs';
+const to = openSync(${JSON.stringify(said)}, 'w');
+const c = spawn(process.execPath, ${JSON.stringify(args)}, { env: ${JSON.stringify({ ...process.env, STARGATE_TURNS: at })}, stdio: ['ignore', to, to], windowsHide: true });
+writeFileSync(${JSON.stringify(own)}, String(c.pid));
+`);
+  const quoted = `"${process.execPath}" "${starts}"`.replaceAll("'", "''");
+  const hidden = 'New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }';
+  execFileSync('powershell', ['-NoProfile', '-Command', `[void](Invoke-CimMethod Win32_Process -MethodName Create -Arguments @{ CommandLine = '${quoted}'; ProcessStartupInformation = (${hidden}) })`]);
+  const told = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
+  const turn = () => Number(told(own)) || undefined;
+  const pid = () => Number(/at work (\d+)/.exec(told(said))?.[1]) || undefined;
   const goes = () => {
     const [first, threads] = execFileSync('powershell', ['-NoProfile', '-Command', `$p = Get-Process -Id ${pid()}; "$($p.PriorityClass) $($p.ProcessorAffinity.ToInt64())"`], { encoding: 'utf8' }).trim().split(' ');
     return [first, [...BigInt(threads).toString(2)].filter((b) => b === '1').length];
@@ -482,7 +493,7 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
   const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a test's own wait.
   try {
     for (let k = 0; k < 200 && !pid(); k++) await pause(100);
-    expect(out).not.toContain('could not be held');
+    expect(told(said)).not.toContain('could not be held');
     expect(goes()).toEqual(['BelowNormal', Math.round((all * MODES.slow.cap) / 100)]);
     expect(read(at, Date.now(), false)[0].slow).toBe(true);
     await pause(2500);
@@ -493,11 +504,11 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
     await pause(2500);
     expect(goes()).toEqual(['BelowNormal', Math.round((all * MODES.normal.cap) / 100)]);
     // The turn over, what outlives it is let go of.
-    process.kill(c.pid);
+    process.kill(turn());
     await pause(2500);
     expect(goes()).toEqual(['Normal', all]);
   } finally {
-    for (const id of [c.pid, pid()]) spawnSync('taskkill', ['/PID', String(id), '/T', '/F'], { stdio: 'ignore' });
+    for (const id of [turn(), pid()].filter(Boolean)) spawnSync('taskkill', ['/PID', String(id), '/T', '/F'], { stdio: 'ignore' });
     await pause(1500); // (Its helper ends with it.)
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
