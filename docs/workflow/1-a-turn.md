@@ -43,6 +43,12 @@ A build, a test run, a run of pictures, a full check:
   Never stop a turn to make room, nor go round one with `NO_TURN` while the owner plays or has paused the turns. The launcher itself and the owner's Ascended Editor open at once.
 - **The owner may pause the turns** (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"), by a button of their overview: what runs ends, everything else waits in line, a merge and
   a timing too, until they press Start. Your waiting command says so and keeps its place: leave it there, write on meanwhile. The pause is theirs alone (`paused.json`, beside the turns): never write it nor take it away.
+- **What hangs is stopped** (2026-12-24: "Prevent sessions from having hanging stuff like this, make them check on their turn"; a timing had hung for thirteen minutes, seven jobs waiting): where nothing of a turn used
+  the processor for 3 minutes, or it goes on past four times what you told (15 minutes at least, 30 where nothing was told), all it runs is ended, and your command ends with 124 and the words "STOPPED". Find out why before
+  you ask again; whatever may wait without end (a test on the card, a page to load, a loop until a file is there) gets a time limit of its own. Past the time you told, look at its log.
+- **The owner may put a job in line first** (2026-12-24: "a button for me to do that manually when needed"), by the arrow on its card: before a merge of the overview and the timings too; a timing put first waits
+  for no other to join it. `first.json`, beside the turns, is theirs alone as well. By the buttons beside "Next in line" they favour kinds of
+  sessions ("UI", "Debug", by their titles' tags): those go before the others, but not before one that has waited 20 minutes (`favour.json`, the same). A job whose command waited since before this was merged does not know of it.
 
 **A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
 tests go on meanwhile. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare

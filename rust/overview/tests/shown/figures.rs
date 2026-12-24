@@ -268,3 +268,41 @@ fn what_the_owner_played_is_told_apart_from_the_sessions_tests() {
     kinds.sort_by_key(|k| std::cmp::Reverse(k.1));
     assert_eq!(kinds[..2], [(by(Job::Copy), 3, Some(Job::Copy)), (by(Job::Yours), 2, Some(Job::Yours))]);
 }
+
+/// The plan's week: what is used since it was told, by what the sessions cost; whether it lasts, or some of it is lost.
+#[test]
+fn the_plan_s_week_is_followed_to_its_end() {
+    use overview::clock::DAY;
+    use overview::read::prices::cost;
+    use overview::read::told::Limit;
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::week::{Leads, week};
+    let mut all = All::made();
+    let now = (NOW).div_euclid(HOUR) * HOUR;
+    // (Four days in, the same cost each hour.)
+    let one = Spent { written: 1_000_000, answers: 1, ..Spent::default() };
+    for k in 1..=96 {
+        all.tokens.by.insert(Of { hour: now - k * HOUR, who: "a".into(), model: "claude-opus-5-6".into(), ..Of::default() }, one);
+    }
+    assert!(cost(all.tokens.by.keys().next().expect("one"), &one).is_some());
+    let resets = now + 3 * DAY;
+    let mut of = |used: f64, at: i64, resets: i64, goal: Option<i64>| {
+        all.told.limits = vec![Limit { at, of: String::new(), used, resets }, Limit { at, of: "Fable".into(), used: 11.0, resets }];
+        all.told.goal = goal;
+        week(&all.read(None), Clock::default(), now).expect("told")
+    };
+    let w = of(48.0, now, resets, None);
+    assert_eq!((w.used, w.ends.round(), w.leads, w.goal), (48.0, 84.0, Leads::Spare, 98));
+    assert!((w.even - 56.0).abs() < 1e-6 && w.says == "Ends at 84 %: 16 % of the plan lost" && !w.warns(), "{w:?}");
+    assert!(w.days.starts_with("12 % in the last 24 hours") && w.days.contains("17 % a day") && w.others.starts_with("Fable alone 11 %"), "{w:?}");
+    let w = of(47.0, now - 2 * HOUR, resets, None);
+    assert!((w.used - 48.0).abs() < 1e-6, "two hours since it was told, half a percent each: {}", w.used);
+    let w = of(72.0, now, resets, None);
+    assert!(w.leads == Leads::Out && w.warns() && w.says.starts_with("Used up"), "18 a day, 28 left: {w:?}");
+    assert_eq!(of(55.0, now, resets, None).leads, Leads::Right);
+    assert_eq!((of(48.0, now, resets, Some(100)).leads, of(50.0, now, resets, Some(90)).leads), (Leads::Spare, Leads::Right));
+    let w = of(72.0, now - DAY, now - 12 * HOUR, None);
+    assert!(w.used < 20.0 && w.used > 1.0, "started again twelve hours ago: {}", w.used);
+    all.told.limits.clear();
+    assert!(week(&all.read(None), Clock::default(), now).is_none());
+}
