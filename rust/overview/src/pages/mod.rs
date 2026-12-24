@@ -12,9 +12,11 @@ pub mod sessions;
 pub mod telemetry;
 mod together;
 mod tokens;
+mod ticket;
 mod trends;
 mod turns;
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use egui::{Align2, Key, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
@@ -124,14 +126,19 @@ pub struct Shown {
     /// The plan opened, by its name (none, the first), and its phase.
     pub plan: Option<String>,
     pub phase: Option<usize>,
-    /// Which issues, by their menu's line; the one opened, what is being written to it.
+    /// Which issues, by their button; the words sought among them, what they are about (none, anything); the one opened, which the list is to go to.
     pub which: usize,
+    pub sought: String,
+    pub about: Option<String>,
     pub issue: Option<issues::Picked>,
+    pub reveal: bool,
     /// The one after it in the list: opened once it is closed.
     pub next: Option<issues::Picked>,
     /// The last ticket to review said opened: it is said once.
     pub seen: Option<String>,
+    /// What is being written to the one opened, and what was to others, not sent yet.
     pub reply: Draft,
+    pub replies: BTreeMap<u32, Draft>,
     /// A new ticket being written, and whose it is to be; none, whoever takes it.
     pub draft: Option<Draft>,
     pub whose: Option<Person>,
@@ -221,8 +228,11 @@ category by itself. Bars and shares go by hours; a step nobody guessed counts as
 ring, how many commits. A green foot is a branch that came in.\n\nHanded over: its session left a note naming its last commit to the one that merges. A click opens one, another closes it."
         }
         Page::Issues => {
-            "The tickets you and the sessions open, and the bugs of docs/BUGS.md that are none yet. A new one is told to the session you choose, or to the one that looks after them; so is \
-what you say of it. Either of you can close it, and open it again.\n\nTo review: what no session could check itself, with why at its top. The number by the page's name: those you have not opened yet.\n\nIts pictures, videos and logs are copied beside it, on this computer alone."
+            "The tickets you and the sessions open. A new one is told to the session you choose, or to the one that looks after them; so is what you say of it. Either of you can close it, and open it again.\n\n\
+Yours to check: what no session could check itself, why at its top. The number by the page's name: those you have not opened yet.\n\n\
+Always in the same order: the newest first, those closed by when they were. The search looks in their words, their numbers and all that was said.\n\n\
+The bar: the way of a ticket, green for what is done, amber for where it is. A session's name under it opens that session.\n\n\
+Words you leave unsent stay with their ticket. Its pictures, videos and logs are copied beside it, on this computer alone."
         }
         Page::Telemetry => {
             "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\nPlay alone counts: \
@@ -277,7 +287,8 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the sessions", 0.85);
     }
     if shown.page == Page::Issues {
-        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
+        let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
+        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the tickets", 0.85);
     }
     if shown.page == Page::Turns && shown.at < 1.0 {
         look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to the statistics", 0.85);

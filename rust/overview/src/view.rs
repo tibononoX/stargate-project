@@ -11,6 +11,7 @@ pub mod past;
 pub mod runs;
 pub mod sessions;
 pub mod third;
+pub mod tickets;
 pub mod tokens;
 pub mod trend;
 pub use branches::{Knot, Stand, Stem, Tree};
@@ -62,19 +63,6 @@ pub struct Wait {
     pub answers: Vec<String>,
     pub since: String,
     pub ticket: Option<u32>,
-}
-/// A ticket in words: whose it is, when.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Ticket {
-    pub issue: Issue,
-    pub by: String,
-    pub hand: String,
-    pub opened: String,
-    pub since: String,
-    /// Why it is the owner's to check, where it is; and the name that being looked at is kept under, until it is.
-    pub why: String,
-    pub new: Option<String>,
-    pub said: Vec<Row>,
 }
 /// A session a ticket can be given to: its title, the short name its notes are read by.
 #[derive(Clone, Debug, PartialEq)]
@@ -207,7 +195,7 @@ pub struct View {
     pub tree: Tree,
     pub plans: Vec<plans::Planned>,
     pub told: Told,
-    pub tickets: Vec<Ticket>,
+    pub tickets: Vec<tickets::Ticket>,
     pub people: Vec<Person>,
     /// The games' logs: when, whose, what it says of itself, where it lies.
     pub logs: Vec<Row>,
@@ -633,7 +621,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         tree,
         plans,
         told: r.told.clone(),
-        tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),
+        tickets: r.issues.iter().map(|i| tickets::ticket(r, i, clock, now)).collect(),
         people: people(r),
         logs: r
             .logs
@@ -665,28 +653,6 @@ fn unseen(r: &Read, i: &Issue) -> Option<String> {
     let brought = !i.bug.is_empty() && given(i) == i.at;
     let own = i.state == State::Review && i.moved != OWNER && !brought;
     own.then(|| format!("seen{}@{}", i.n, given(i))).filter(|name| !r.told.away.contains(name))
-}
-fn ticket(r: &Read, i: &Issue, clock: Clock, now: i64) -> Ticket {
-    let person = |who: &str| if who == OWNER { "You".to_string() } else { called(r, who) };
-    let does = |to: State| match to {
-        State::Open => "opened it again",
-        State::Hand => "has it in hand",
-        State::Review => "to review",
-        State::Fixed => "fixed",
-        State::Dropped => "dropped it",
-    };
-    let said = i.said.iter().map(|s| Row {
-        when: clock.when(s.at, now),
-        who: person(&s.who),
-        text: s.text.clone(),
-        end: s.to.map_or(String::new(), |t| does(t).into()),
-        good: true,
-        ..Row::default()
-    });
-    // (Those made from docs/BUGS.md were opened by nobody: that page is said.)
-    let by = if i.bug.is_empty() || i.by == OWNER { person(&i.by) } else { "docs/BUGS.md".into() };
-    let why = i.given().map_or(String::new(), |s| s.text.clone());
-    Ticket { why, new: unseen(r, i), by, hand: person(&i.hand), opened: clock.when(i.at, now), since: ago(now - i.last), said: said.collect(), issue: i.clone() }
 }
 /// The sessions, the last at work first, each by the short name it is known by in the turns, else its title's.
 fn people(r: &Read) -> Vec<Person> {

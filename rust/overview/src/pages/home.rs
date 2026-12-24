@@ -3,7 +3,7 @@
 use egui::{Align2, Color32, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::issues::{Picked, at_right};
+use super::issues::at_right;
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
@@ -142,7 +142,7 @@ fn waiting(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let one = |ui: &mut Ui, shown: &mut Shown, w: &Wait| {
         let wide = ui.available_width() - if all { 0.8 * UNIT } else { 0.0 };
         let (r, _) = ui.allocate_exact_size(vec2(wide, if all { WAIT_ALL } else { WAIT } * UNIT), Sense::hover());
-        wait(ui, r, w, shown);
+        wait(ui, r, v, w, shown);
         ui.add_space(if all { 0.6 } else { 0.4 } * UNIT);
     };
     scrolled(ui, place, "waits", |ui| {
@@ -155,7 +155,7 @@ fn waiting(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     });
 }
 
-fn wait(ui: &mut Ui, r: Rect, w: &Wait, shown: &mut Shown) {
+fn wait(ui: &mut Ui, r: Rect, v: &View, w: &Wait, shown: &mut Shown) {
     let id = ui.scope_id().with(&w.id);
     let seen = ui.interact(r, id, Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     let (colour, tag) = match w.kind {
@@ -186,8 +186,7 @@ fn wait(ui: &mut Ui, r: Rect, w: &Wait, shown: &mut Shown) {
     } else if seen.clicked() {
         match w.ticket {
             Some(n) => {
-                (shown.page, shown.which, shown.draft) = (Page::Issues, 1, None);
-                super::issues::pick(shown, Some(Picked::Ticket(n)));
+                super::issues::show(shown, v, n);
             }
             None => shown.asked.push(Asked::Claude),
         }
@@ -491,8 +490,7 @@ fn issues(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             let (word, colour) = if t.issue.state == State::Hand { ("In hand", look::AMBER) } else { ("Open", look::SECOND) };
             ui.painter().text(r.right_top(), Align2::RIGHT_TOP, word, look::read(0.95), colour);
             if seen.clicked() {
-                (shown.page, shown.which, shown.draft) = (Page::Issues, 0, None);
-                super::issues::pick(shown, Some(Picked::Ticket(t.issue.n)));
+                super::issues::show(shown, v, t.issue.n);
             }
         }
     });

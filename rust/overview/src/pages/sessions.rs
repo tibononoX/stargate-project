@@ -6,7 +6,7 @@ use egui::{Align2, Color32, Key, Painter, Rect, Response, Sense, Shape, Stroke, 
 use ui::look::{self, UNIT};
 
 use super::home::figures;
-use super::issues::{self, Picked};
+use super::issues;
 use super::{Asked, Page, Shown, jobs, openers, turns};
 use crate::clock::{HOUR, ago, left, now, since};
 use crate::parts::{self, clicked, columns, counting, heading, laid, none, say, scrolled, step, steps, tip, under};
@@ -392,10 +392,6 @@ fn go(ui: &mut Ui, row: &Row, to: &To, v: &View, shown: &mut Shown) {
         To::Nothing => {}
         To::Plan(name) => (shown.page, shown.plan, shown.phase) = (Page::Plans, Some(name.clone()), None),
         To::Branch(name) => (shown.page, shown.branch) = (Page::Branches, Some(name.clone())),
-        To::Ticket(n) => {
-            let review = v.tickets.iter().any(|t| t.issue.n == *n && t.issue.state == crate::read::issues::State::Review);
-            (shown.page, shown.which, shown.draft) = (Page::Issues, usize::from(review), None);
-            issues::pick(shown, Some(Picked::Ticket(*n)));
-        }
+        To::Ticket(n) => issues::show(shown, v, *n),
     }
 }

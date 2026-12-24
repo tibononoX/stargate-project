@@ -26,6 +26,8 @@ use serde_json::json;
 mod figures;
 #[path = "shown/gate.rs"]
 mod gate;
+#[path = "shown/issues.rs"]
+mod issues;
 #[path = "shown/modes.rs"]
 mod modes;
 #[path = "shown/sessions.rs"]
