@@ -13,6 +13,7 @@ use crate::hides::{self, Thing, Veil};
 use crate::made::{Drive, Gen, Leaves, River, Sea, Surf};
 use crate::mixer::STREAMS;
 use crate::place::{Around, Way};
+use crate::shore::{Open, Shore};
 use crate::wind::{Spot, gust_at};
 
 /// A place of a bank that sounds: its sound, what it was made as, where along its bank it goes (in the frame).
@@ -27,6 +28,8 @@ pub(super) struct Banked {
 pub(super) struct Waters {
     pub(super) places: [Option<Banked>; PLACES],
     less: [f32; 2],
+    /// The sea from afar goes by its own voice.
+    shore: bool,
     /// What the river's wide sound was made as; none: as today.
     bed: Option<Nature>,
 }
@@ -110,9 +113,21 @@ impl Hearing {
         // (A still water that laps by its own voice is no part of the surf's.)
         let surf = beds::heard(r, Spread::Line(if self.own.flows(Voice::Lap).is_some() { beds::shore } else { beds::breaks }));
         let db = base + less[1] + self.spl("surf") + 6.0 * (rough - 0.5);
-        self.bed(SURF, surf, db, |_, seed| Gen::Surf(Surf::new(seed, SWELL, rough)), [Drive { a: rough, ..Drive::default() }; STREAMS]);
+        // (Where a beach has a voice of its own, the shore beyond it and the open water have theirs, of the same swell.)
+        let own = self.own.flows(Voice::Sand).is_some();
+        if own != self.banks.shore {
+            self.let_go(SURF);
+            self.let_go(SEA);
+        }
+        self.banks.shore = own;
+        let now = self.now;
+        let made = |_, seed| if own { Gen::Shore(Shore::new((seed, SWELLS), rough, SWELL, now, crate::RATE)) } else { Gen::Surf(Surf::new(seed, SWELL, rough)) };
+        self.bed(SURF, surf, db, made, [Drive { a: rough, ..Drive::default() }; STREAMS]);
         let sea = beds::heard(r, Spread::Area(beds::shore, 300.0, 1.0));
-        self.bed(SEA, sea, base + self.spl("sea"), |_, seed| Gen::Sea(Sea::new(seed, SWELL, crate::RATE)), [Drive::default(); STREAMS]);
+        let made = |_, seed| if own { Gen::Open(Open::new(seed, v, SWELL, crate::RATE)) } else { Gen::Sea(Sea::new(seed, SWELL, crate::RATE)) };
+        // (Open water is nearly silent until the wind breaks its crests: its row's level is a gale's, and on a beach it is the waves that break one hears.)
+        let still = if own { 20.0 * (v / GALE).clamp(0.12, 1.0).log10() } else { 0.0 };
+        self.bed(SEA, sea, base + still + self.spl("sea"), made, [Drive { a: v, ..Drive::default() }; STREAMS]);
         let flow = r.flow().unwrap_or(0.6);
         let far = self.own.flows(Voice::Brook);
         if far != self.banks.bed {
@@ -206,5 +221,7 @@ impl Hearing {
         }
     }
 }
+/// m/s: the wind in which the open water is as loud as its row says.
+const GALE: f32 = 20.0;
 /// What tells one beach's waves from another's: all of one swell.
 const SWELLS: u32 = 11;

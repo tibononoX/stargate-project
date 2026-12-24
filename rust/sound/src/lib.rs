@@ -35,6 +35,7 @@ pub mod render;
 pub mod rare;
 pub mod ride;
 pub mod score;
+pub mod shore;
 pub mod spectrum;
 pub mod table;
 pub mod top;

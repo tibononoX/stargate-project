@@ -7,6 +7,7 @@ use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
 use crate::flowing::Flowing;
 use crate::nights::{Bird, Caller};
 use crate::rare::Rare;
+use crate::shore::{Open, Shore};
 use crate::songs::Song;
 pub use crate::craft::Engine;
 use crate::foley::Hit;
@@ -44,6 +45,9 @@ pub enum Gen {
     /// What is made under the gate's and the DHD's recordings (`gates.rs`).
     Great(Great),
     Pool(Pool),
+    /// The sea from afar: a shore, the open water (`shore.rs`).
+    Shore(Shore),
+    Open(Open),
     /// One of the land's rare sounds (`rare.rs`).
     Rare(Rare),
 }
@@ -94,6 +98,8 @@ impl Gen {
             Gen::Great(g) => g.fill(out, rate),
             Gen::Pool(g) => g.fill(out, rate),
             Gen::Rare(g) => g.fill(out, rate),
+            Gen::Shore(g) => g.fill(out, rate),
+            Gen::Open(g) => g.fill(out, rate),
         }
     }
     pub fn drive(&mut self, d: Drive) {
@@ -102,6 +108,8 @@ impl Gen {
             Gen::Leaves(g) => g.speed = d.a,
             Gen::Blown(g) => (g.speed, g.passing) = (d.a, d.b),
             Gen::Surf(g) => g.heavy = d.a,
+            Gen::Shore(g) => g.heavy = d.a,
+            Gen::Open(g) => g.wind = d.a,
             Gen::Flowing(g) => (g.much, g.every) = (d.a, d.b),
             Gen::Caller(g) => (g.pace, g.hushed) = (d.a.max(0.1), d.b > 0.0),
             Gen::River(g) => g.flow = d.a,

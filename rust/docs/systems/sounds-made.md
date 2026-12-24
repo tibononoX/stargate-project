@@ -30,7 +30,7 @@ No heap in a `Gen`: it goes whole to the sound thread. Noise (white, pink, brown
 
 **Under the gate and the DHD** (`gates.rs`, 2026-12-24): their recordings are one channel from the show, with no lows and no highs to speak of, which is a good part of why they sounded shut in. Under each goes what is missing, made: strokes (a note or a breath of air, how it comes and dies, how its pitch goes) for a chevron's lock and clack, the kawoosh (its blow, what is thrown, what is drawn back), the wormhole's end, a blow on the iris, a key, the dome, a dialling refused; each falls with its recording and stays under it. The open wormhole has its pool (`Pool`): water-like glints, over the recording's hum.
 
-The wind through what grows (`Leaves`, one hiss), the river and the surf here are the plain ones: where the land has a voice of its own for them, as the game's has everywhere, they are [the land's voices](the-lands-voices.md).
+The wind through what grows (`Leaves`, one hiss), the river, the surf and the sea here are the plain ones: where the land has a voice of its own for them, as the game's has everywhere, they are [the land's voices](the-lands-voices.md).
 
 ## What is modular
 
