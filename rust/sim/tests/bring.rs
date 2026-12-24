@@ -32,7 +32,8 @@ impl Came {
     fn off(&self) -> f64 {
         let of = |(t, l): &(f64, f64)| ((l - (self.took - t)).abs() - 4.0) / (self.took - t).max(1.0);
         let off = self.told.iter().filter(|(t, _)| *t > 0.1 * self.took).map(of).fold(0.0, f64::max);
-        println!("the time told, off by {:.0} % at the most past four seconds", 100.0 * off);
+        let worst = self.told.iter().filter(|(t, _)| *t > 0.1 * self.took).max_by(|a, b| of(a).total_cmp(&of(b))).unwrap();
+        println!("the time told, off by {:.0} % at the most past four seconds: at {:.0} s, told {:.1}, true {:.1}", 100.0 * off, worst.0, worst.1, self.took - worst.0);
         off
     }
 }

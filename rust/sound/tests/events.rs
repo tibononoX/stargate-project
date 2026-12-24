@@ -202,8 +202,10 @@ fn the_jumper_s_engine_winds_up_and_down() {
     println!("out of the hatch at four seconds: {:.0?}", &hatch[17..26]);
     // (Louder out of it, till the ear is used to it; never from nothing again.)
     assert!(hatch[20..].iter().all(|l| *l > hatch[30] - 4.0), "it goes on as it went");
-    let (none, falls) = (of(EARTH, &|_| 0.0, 0.0, 99.0), of(EARTH, &|_| 0.0, 0.8, 99.0));
-    assert!(falls[20] > none[20] + 6.0, "the air over it, its engine off");
+    // (By itself, with nothing else to be heard.)
+    let (none, falls) = (of(NO_AIR, &|_| 0.0, 0.0, 99.0), of(NO_AIR, &|_| 0.0, 0.8, 99.0));
+    println!("its engine off, fallen through air: {:.0} dB; not: {:.0}", falls[20], none[20]);
+    assert!(falls[20] > -60.0 && none[20] < -200.0, "the air over it, its engine off");
 }
 
 /// Eyes shut in the jumper's cabin: its engines pushing are told from its coasting, the air it goes through from space; its change of mode is one low note, gone in

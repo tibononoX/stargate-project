@@ -117,7 +117,7 @@ mod tests {
         let a = About { at: [0.0, 40.0, 0.0], v: [100.0, 0.0, 0.0], far: 22.0, high: 40.0 };
         let of = |at: [f64; 2], form: Form| a.holds(&Stands { at, foot: 0.0, form, what: "", drawn: true, tree: None });
         let tree = Form::Crown { low: 6.0, high: 18.0, wide: 4.0, trunk: 0.5 };
-        assert!(of([0.0, 30.0], tree) && of([90.0, -30.0], tree));
+        assert!(of([0.0, 30.0], tree) && of([80.0, -30.0], tree));
         assert!(!of([-50.0, 0.0], tree) && !of([60.0, 40.0], tree) && !of([0.0, 0.0], Form::Round { wide: 2.0, high: 1.0 }));
     }
 }

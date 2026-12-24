@@ -42,6 +42,8 @@ pub const HOVERS: f64 = 220.0;
 pub const BESIDE: f64 = 25.0;
 pub const EASES: f64 = 2.0;
 const CREEPS: f64 = 1.0;
+/// Hovering in, it is there as if it took what is left in so long, s: what it asks for, and its engines after it.
+const SETTLES: f64 = 3.0;
 /// Out of the air it goes no faster than would take it to where it stops in so long, s. Over a body, so near where it stops, m, it turns level and comes to a
 /// stop: from so fast, m/s, in so long, s; from less, by the root of it.
 pub const NEARS_OUT: f64 = 2.5;
@@ -275,7 +277,7 @@ impl<'a> Rules<'a> {
     /// The fastest it nears a place of the ground it is to stop at, so far from it, so high over the sea, m/s.
     pub fn nears(&self, left: f64, altitude: f64) -> f64 {
         if left <= HOVERS {
-            return COMES.min(((left - BESIDE) / EASES).max(CREEPS));
+            return COMES.min(((left - BESIDE) / SETTLES).max(CREEPS));
         }
         (COMES * COMES + 2.0 * SLOWS * self.level(altitude)[1] / self.flight.open_reach * (left - HOVERS)).sqrt()
     }
@@ -358,6 +360,10 @@ pub fn time_left(route: &Route, goes: V3, rules: &Rules) -> Option<f64> {
         }
         let ds = far / STEPS as f64;
         for i in 0..STEPS {
+            // (Down into the air its drive lets go of it: flight mode's speed there.)
+            if i == STEPS / 2 && here.hard <= 0.0 && there.hard > 0.0 {
+                v = v.min(there.most.max(1.0));
+            }
             let to = here.most + (there.most - here.most) * (i as f64 + 1.0) / STEPS as f64;
             let next = rules.on(v, to, if i < STEPS / 2 { &here } else { &there }, ds).max(0.5);
             time += 2.0 * ds / (v + next);
