@@ -179,13 +179,19 @@ Timed on 2026-12-24, alone on the machine (RTX 4060 Ti, the desktop's build): a 
 
 | | Today's | A | B | C |
 |---|---|---|---|---|
-| **Earth** | 1.0; 1.0 | 3.8; 4.0 | 1.4; 1.5 | 2.6; 2.9 |
-| **Sand** | 0.3; 0.5 | 0.3; 0.3 | 0.5; 0.2 | 1.6; 1.8 |
-| **Rock** | 1.1; 1.2 | 3.3; 2.2 | 1.9; 0.8 | **19.6; 12.4** |
+| **Grass** | 0.8; 0.8 | 6.0; 0.4 | 4.0; 0.4 | |
+| **Earth** | 1.0; 1.0 | 4.0; 0.7 | 2.8; 0.7 | 1.6; 0.8 |
+| **Litter** | 1.0; 1.1 | 1.1; 0.8 | 1.9; 0.8 | |
+| **Rock** (granite) | 1.2; 1.2 | 3.2; 0.8 | 2.5; 0.8 | 3.5; 0.8 |
+| **Scree** | 0.7; 0.8 | 2.6; 0.8 | 2.5; 0.8 | |
+| **Snow** | 0.6; 0.8 | 0.5; 0.5 | 0.8; 0.3 | |
+| **Sand** | 0.3; 0.5 | 0.4; 0.4 | 0.6; 0.3 | 1.7; 1.6 |
+| **Humus** | 0.8; 0.8 | 2.7; 0.8 | 2.0; 0.8 | |
+| **Gravel** | 0.7; 0.7 | 3.0; 0.8 | 2.0; 0.8 | |
+| **Crust** | 0.7; 0.7 | 2.9; 0.8 | 2.4; 0.8 | |
+| **Mud** | 0.7; 0.7 | 0.6; 0.7 | 3.1; 0.7 | |
 
-- **These are the first nine's**, before they were painted again: the new ones are to be timed.
-- **All but rock C can go in as they are.** Rock C is longer than a frame at 60 a second (16.7 ms): a world made while one plays or rides the wormhole would miss a frame at each of its two layers. If it is
-  the one chosen, its rule is made lighter first, or its layer painted in parts, a beat each; its look need not change for it.
+- **All can go in as they are**: the dearest, the grass's six, is a third of a frame at 60 a second, once. (Rock C was 19.6 before it was painted again.)
 - **Not timed: the browser version.** Its card does the same sums, but its program is made by the browser. To be timed with the kinds chosen, in T4.
 - By hand, in a turn with `--timing`: `cargo test --profile live -p ascended --test textures -- --ignored --nocapture what_a_layer_costs_to_paint`.
 
