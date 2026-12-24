@@ -307,7 +307,7 @@ fn what_a_layer_costs_to_paint() {
             let program = b.program(&pixels.text, &nothing, &[F::Rgba8Unorm]);
             let made = from.elapsed().as_secs_f64();
             let least = [0, 1].map(|v| {
-                let mut frame = Box::new(<world::given::Frame as bytemuck::Zeroable>::zeroed());
+                let mut frame = Look::default().frame(&b.view.flown.moment.frame, None);
                 (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant) = (b.view.flown.over.light.sky.seed, k as i32, v);
                 let told = b.block(bytemuck::bytes_of(&*frame));
                 let shared: Vec<wgpu::BindGroup> =
