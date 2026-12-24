@@ -178,7 +178,7 @@ fn bits_(uv: vec2f, n: i32, salt: i32, many: f32, round_: f32) -> vec3f {
     // (Its flat sides: five, each its own way and as far off as it is.)
     var sides: f32 = 0.0;
     for (var s: i32 = 0; s < 5; s++) {
-      let c: vec4f = dice_(cell * vec2i(3, 5) + vec2i(s, 0), 4096, salt + 2);
+      let c: vec4f = dice_(((cell % n + n) % n) * vec2i(3, 5) + vec2i(s, 0), 4096, salt + 2);
       let turn: f32 = TAU_ * (f32(s) + 0.8 * (c.x - 0.5)) / 5.0;
       sides = max(sides, dot(r, vec2f(cos(turn), sin(turn))) / (0.62 + 0.4 * c.y));
     }
@@ -209,4 +209,40 @@ fn crust_(uv: vec2f, n: i32, salt: i32) -> vec2f {
     }
   }
   return vec2f((next.x - near.x) / (2.0 * max(length(next.zw - near.zw), 0.05)), fract((near.y + next.y) * 57.31));
+}
+// Crusts that grow each from its own middle, a cell each of `n` a square across, so many of them there, up to `most` cells round, until they meet: how far within one,
+// 1 its middle, 0 its rim or none; its own number; how far on the next one is. `lobed`: how uneven their rims; `ring`: how many died in their middle.
+fn thalli_(uv: vec2f, n: i32, salt: i32, many: f32, most: f32, lobed: f32, ring: f32) -> vec3f {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var best: vec2f = vec2f(0.0);
+  var next: f32 = 0.0;
+  for (var k: i32 = 0; k < 25; k++) {
+    let cell: vec2i = at + vec2i(k % 5 - 2, k / 5 - 2);
+    let a: vec4f = dice_(cell, n, salt);
+    if (a.z > many) {
+      continue;
+    }
+    let b: vec4f = dice_(cell, n, salt + 1);
+    let r: vec2f = p - vec2f(cell) - 0.5 - 0.7 * (a.xy - 0.5);
+    let round_: f32 = 17.0 * (atan2(r.y, r.x) / TAU_ + 0.5);
+    let lobe: i32 = i32(floor(round_));
+    let own: vec2i = ((cell % n + n) % n) * vec2i(1, 37);
+    let from_: f32 = dice_(own + vec2i(97 * (lobe % 17), 0), 4096, salt + 2).x;
+    let to: f32 = dice_(own + vec2i(97 * ((lobe + 1) % 17), 0), 4096, salt + 2).x;
+    let d: f32 = length(r) / (most * mix(0.3, 1.0, b.x * b.x) * (1.0 + lobed * (mix(from_, to, smoothstep(0.0, 1.0, round_ - f32(lobe))) - 0.5)));
+    var q: f32 = 1.0 - d;
+    if (b.y < ring) {
+      q = min(q, 1.6 * (d - 0.34));
+    }
+    // (Some come later than others.)
+    q *= mix(0.6, 1.0, b.w);
+    if (q > best.x) {
+      next = best.x;
+      best = vec2f(q, b.z);
+    } else {
+      next = max(next, q);
+    }
+  }
+  return vec3f(best, select(1.0, best.x - next, next > 0.0));
 }

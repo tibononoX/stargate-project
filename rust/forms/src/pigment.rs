@@ -47,6 +47,20 @@ pub fn green_of(straw: f64) -> V3 {
     times(mix(plants_of(5778.0, 1.0), STRAW, straw), 1.06 + 0.2 * straw)
 }
 
+/// The salt of a world's mosses, among the plant maker's for the stones (`rocks/kinds.rs`).
+const MOSSES: u32 = 6087;
+/// The two mosses of a world's stones, the one in mats and the one in tufts: each a green of its own by the world's `seed`, from deep to golden, in its
+/// world's pigment by its star as its leaves are; the same all year, no moss turns in autumn (docs/flora/21-sources.md, F249).
+pub fn mosses(seed: u32, w: &TreeWorld) -> [V3; 2] {
+    let mut r = Stream::new(seed, MOSSES);
+    [0.86, 0.96].map(|all| {
+        let [straw, hue, light]: [f64; 3] = std::array::from_fn(|_| r.share());
+        let own = held(times(turned(in_world(green_of(0.02 + 0.24 * straw), w), 30.0 * (hue - 0.5)), all * (0.85 + 0.3 * light)));
+        // (Dark under a dim red star, as its leaves, never black: its shoots would not be seen.)
+        times(own, 1f64.max(0.24 / own[0].max(own[1]).max(own[2]).max(1e-3)))
+    })
+}
+
 /// What sets a species' leaves apart from its world's others: wax, silver hairs, another colour all year; or nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
