@@ -77,8 +77,9 @@ fn waterIn_(by_: vec4u, w: vec2f) -> vec4f {
 }
 // How much deeper its water is from one pixel to the next, m: how soft its edge is drawn. None where a glacier's ice ends, told 60 m under it: its flank was wet there.
 fn waterStep_() -> f32 {
-  let ends: f32 = fwidth(select(0.0, 1.0, pieceWater_.x < -60.02));
-  return select(fwidth(pieceWater_.x), 0.0, ends > 0.0);
+  // (Kept by a name first: the slope of two bare numbers' choice is a double's to the card's compiler, which it has none of.)
+  let iced: f32 = select(0.0, 1.0, pieceWater_.x < -60.02);
+  return select(fwidth(pieceWater_.x), 0.0, fwidth(iced) > 0.0);
 }
 
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
