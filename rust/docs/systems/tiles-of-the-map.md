@@ -25,7 +25,7 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 
 **Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has.
 
-Door sum: `4710fa4d`
+Door sum: `318a3183`
 
 ## In and out
 
@@ -50,7 +50,7 @@ how much of it a river covers, its salt, its gravel, then the same room again fo
    - The heights of the coarser levels' tiles are kept (`Levels`: all 216 of the first, 256 each of the second and the third, some 11 MB at most a world), for the tiles under them. A tile asked for by several threads is made by one, the others wait; a level waits only for a coarser one.
 6. A world's own lake districts' lakes (`lakes.rs`, ticket 42, 2026-12-24) are laid on a square once its land is finished, on the third and the finest level, the two whose cells can show them. Each cell asked for its own before (`districtLake`, which today's land keeps): two side by side could answer otherwise, and a lake was cut straight along the map's cells, in walls of water.
    - A lake stands or not by its middle alone, whichever square asks: its district's share there (`OFTEN` times as many are tried as the share asks), no wider one near whose land would reach it (`find`), its ground neither steep nor by a sea or another lake (`level_of`), told by the finest level's rule at 24 places; its water a quarter up of what lies within its shore.
-   - Then laid, the smallest first (`Lake::on`): its floor or its islands within its shore; round it the land held (`held`), its hollows filled, its rises no steeper than `SLOPE`, going over into its own; its water told a little past its shore, never over lower land.
+   - Then laid, the smallest first (`Lake::on`): its floor or its islands within its shore; round it the land held (`held`; 2.8 cells of it at the least), its hollows filled, its rises no steeper than `SLOPE`, going over into its own; its water told a little past its shore, never over lower land, then further and further under it, to under the sea where the land is let go: the land's hills go by how high it stands over water told (`overWater`), and stood up in a step along the cells where it was told no more.
    - A square's lists go on past it as far as those lakes' middles lie (`margin`). The levels' heights kept for those under them have no lake.
 7. The finest squares trees and things read (`near.rs`, `Mapped::square`): each made once and shared by whichever threads read it, 32 kept a world. One is some 24 km wide on a planet, a tile of trees 358 m; until 2026-12-23 each tile made its own, twice, 17 ms of its 50.
 8. How many levels (`finest`): all four for any world of 300 km and more; a small moon's map holds its shape, which finer levels would only tell again, so it has those whose squares are wider than what a tile of what lies reads round it (3.3 km), four of them read at most: none for one of 12 km, two for one of 125 km.
@@ -65,7 +65,7 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 - A tile made from its seed is today's, within a metre but for 6 cells in 331,000: `a_tile_made_here_is_today_s`.
 - The rule by itself, from today's own lists, by one and by eight, the same bits: `a_tile_is_today_s_by_one_and_by_eight`.
 - A level averaged is its parent, to 2 cm, over 24 tiles a level of four worlds: at the second and the third level all of them but 2 of 49,152 parents (1.3 m at most), at the finest all but 182 of 24,576, by rivers (27 m at most); in mountains near it, no further than `near` has it, nineteen in twenty of the highest under 600 m at the third level, under 100 m at the finest: `a_level_averaged_is_its_parent`.
-- A district's lakes are whole: no water over dry land beside it, nor over another's, by over a metre; the square beside tells the cells they share the same to the bit; as many as its share, give or take a half: `a_district_s_lakes_are_whole_and_flat`; their land goes over into its own: `its_land_goes_over_into_its_own`.
+- A district's lakes are whole: its water over dry land beside it, or over another's, by over a metre at no more than one cell of its water in 500 (20 of some 57,000 on worlds 3000, 201 and 12); the square beside tells the cells they share the same to the bit; as many as its share, give or take a half: `a_district_s_lakes_are_whole_and_flat`; their land goes over into its own: `its_land_goes_over_into_its_own`.
 - A square tells how its land lies as its heights have it: `a_square_tells_how_its_land_lies`.
 - A tile told from its kept heights is the tile first made, to the bit, and so is one made by a world that kept none: `a_tile_kept_is_the_tile_made`.
 - A finest square is made once, whoever asks: `a_square_is_made_once_whoever_asks`.

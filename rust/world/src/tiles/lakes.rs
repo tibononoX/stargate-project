@@ -35,6 +35,8 @@ const APART: f64 = 0.12;
 const SLOPE: f64 = 0.12;
 /// Its water is told so far over its shore at least, m: what the land's own bumps round it are kept over.
 const OVER: f64 = 0.5;
+/// How far under the sea its water is told where it holds its land no more, m: from there on its land stands over the sea alone.
+const SUNK: f64 = 30.0;
 
 /// Where its middle is, half its width (m), which of the lattices it is of, which there; whether the ice left it; its water's height, m.
 #[derive(Clone, Copy, Debug)]
@@ -48,8 +50,8 @@ struct Lake {
     /// How far from its shore it holds its land, m: on the widest cells that show it, for which gives way to which; on this square's, as it is laid.
     room: f64,
     holds: f64,
-    /// How far from its shore its land's relief is whole again, m: well before its water is told no more (`overWater`, rivers.wgsl).
-    calms: f64,
+    /// How wide this square's cells are, m.
+    cell: f64,
 }
 fn holds_of(r: f64, cell: f64) -> f64 {
     (HOLDS * r).max(CELLS_HELD * cell)
@@ -111,7 +113,7 @@ impl Lakes {
             let (r, room) = (HALF[1] * step, holds_of(HALF[1] * step, widest(step, HALF[1] * step)));
             self.gather(of, scale, middle, reach + (3.0 * SHORE * r + 2.0 * room) / radius);
         }
-        self.near.iter_mut().for_each(|l| (l.room, l.holds, l.calms) = (holds_of(l.r, widest(DISTRICT_SCALES[l.scale], l.r)), holds_of(l.r, cell), holds_of(l.r, cell) - 1.5 * cell));
+        self.near.iter_mut().for_each(|l| (l.room, l.holds, l.cell) = (holds_of(l.r, widest(DISTRICT_SCALES[l.scale], l.r)), holds_of(l.r, cell), cell));
         self.near.sort_unstable_by(|a, b| a.scale.cmp(&b.scale).then(b.r.total_cmp(&a.r)).then(a.id.cmp(&b.id)));
         for (n, l) in self.near.iter().enumerate().rev() {
             let land = SHORE * l.r + l.holds;
@@ -141,7 +143,7 @@ impl Lakes {
                     continue;
                 }
                 let ice = 2.0 * four.mix(|c| if shapes.district[c] == 1 { f64::from(shapes.lake_share[c]) } else { 0.0 }) >= share;
-                self.near.push(Lake { at, r: step * (HALF[0] + (HALF[1] - HALF[0]) * own(3)), scale, id, ice, level: 0.0, room: 0.0, holds: 0.0, calms: 0.0 });
+                self.near.push(Lake { at, r: step * (HALF[0] + (HALF[1] - HALF[0]) * own(3)), scale, id, ice, level: 0.0, room: 0.0, holds: 0.0, cell: 0.0 });
             }
         }
     }
@@ -212,17 +214,16 @@ impl Lake {
         let Some(c) = c else { return };
         if shore < 0.0 {
             (out.water[c], out.water[c + 1]) = (self.level as f32, 0.0);
-        } else if high >= self.level + OVER.min(0.03 * shore) {
-            // (Told past its shore, so that it is found between the cells; never over land lower than it.)
-            out.water[c] = self.level as f32;
         } else {
-            // (Under its land there, told all the same: where a cell beside tells none, the land's relief is whole at once, in a step along the cells.)
-            out.water[c] = (high - OVER).min(self.level) as f32;
+            // (Told past its shore, so that it is found between the cells, never over lower land; then under its land, further and further to under the sea:
+            // its land's relief goes by how high it stands over water told, `overWater`, and stood up in a step along the cells where it was told no more.)
+            let stands = if high >= self.level + OVER.min(0.03 * shore) { self.level } else { (high - OVER).min(self.level) };
+            out.water[c] = (stands + (stands.min(0.0) - SUNK - stands) * smooth(0.5 * holds, holds - self.cell, shore)) as f32;
         }
         // (How far its land's relief is let be: a 63rd at a time, in the spare room of the first river beside, `besideOf`.)
         let z = &mut out.water[4 * CELLS + c + 2];
         let whole = (*z / 64.0).floor() * 64.0;
-        *z = whole + (*z - whole).min((63.0 * smooth(0.0, self.calms, shore) + 0.5).floor() as f32);
+        *z = whole + (*z - whole).min((63.0 * smooth(0.0, holds - 1.5 * self.cell, shore) + 0.5).floor() as f32);
     }
     /// Its floor, or an island of it.
     fn floor(&self, edge: f64, noise: &impl Fn(f64, i32) -> f64) -> f64 {
