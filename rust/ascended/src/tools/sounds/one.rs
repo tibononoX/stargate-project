@@ -53,14 +53,21 @@ impl One {
         let (k, row) = (self.row, &TABLE[self.row]);
         fact(ui, "From", if matches!(row.src, Src::Clip(_)) { "a recording" } else { "made as it plays" }, look::TEXT);
         let game = s.ways.game.rows[k];
-        // (Over the proposition's, if it has this one.)
-        let begun = s.hearing_other().map_or(game, |own| own.rows[k]);
+        // (As tried, at once: the hearing has it at its next beat. Else over the proposition's, if it has this one.)
+        let tried = s.ways.tried.iter().find(|t| t.0 == k).map(|t| t.1);
+        let begun = tried.unwrap_or_else(|| s.hearing_other().map_or(game, |own| own.rows[k]));
         let mut f: Figures = begun;
         let mut moved = false;
         for (n, of) in FIGURES[..figures_of(row)].iter().enumerate() {
             let now = f64::from(f.values()[n]);
             let own = format!("the game's: {}", figure(game.values()[n].into(), of.unit));
-            if let Some(to) = between(ui, of.name, (&figure(now, of.unit), &own), (now, of.ends)) {
+            // (What is all round has no metre to be told at; the wind's and the leaves' level is the wind's to make: more of it or less.)
+            let (name, ends) = match (wide(row), row.spl == 0.0) {
+                (true, true) => ("Louder or softer", [-20.0, 20.0]),
+                (true, false) => ("Its level", of.ends),
+                _ => (of.name, of.ends),
+            };
+            if let Some(to) = between(ui, name, (&figure(now, of.unit), &own), (now, ends)) {
                 f.set(n, of.snapped(to) as f32);
                 moved = true;
             }
