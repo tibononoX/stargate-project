@@ -73,6 +73,9 @@ World 3000 unless said; its hours as the gate's page uses them.
 | The budget: 1 ms was left at the gate, none is since 2026-12-23 ([timed](../../plant-maker-plan/22-what-it-costs.md)), and the weather wants some | "Speed" done first, L1's figures taken after it; The curve taken out of every program gives some back; the bloom from a quarter; the rays only at a low sun and only if agreed. If the sum is still over, the session of [the phase "Speed"](../14-finishing-the-game.md) is told before L5, not after |
 | The bloom softens the whole picture | No threshold but a small share; shown with and without; one number |
 
+**What comes on top of it**: [how plants look](../22-how-plants-look/07-on-the-light-and-the-ground.md) (agreed on 2026-12-24). L3a gives the leaves' answer its one place, with room for a leaf's own slope and its own shade, both nought at first; the plants
+change that answer after it, on the switch's new side, and nothing else of their look before L5's yes. A ground that changes a view of L1 meanwhile: that view is taken again at its merge.
+
 **The way back**: the tag of L1; the switch, off by default until the yes and kept as `--old-light` after it; each lettered step its own commits,
 so that one can be undone without the others.
 

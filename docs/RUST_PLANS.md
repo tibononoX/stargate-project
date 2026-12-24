@@ -35,6 +35,7 @@ What grows and lives on each world, its own kinds; animals too, once they have a
 | The plant maker | Grass, cacti, bamboo, mushrooms, stones, bushes, small plants and climbers, each world its own | [slices](PLANT_MAKER_PLAN.md#the-slices) | Slices 0 to 8 done, and all that was left of them (2026-12-23). |
 | Trees from a seed | Each world its own species of trees, no two alike | [phases](SEEDED_TREES_PLAN.md#the-phases) | Phases 1 to 4 and 7 done: the trees are in the game, and all that grows was the plant maker's. Left: trees that glow at night (5), after the new light, and trees that never look like their neighbour (6). |
 | Trees that bend, sag and fall | Trees that lean to the light and the wind, boughs that sag, fallen trunks laid along the ground | [phases](seeded-trees-plan/10-light-wind-and-weight.md#phases) | |
+| How plants look | Plants at home on the new ground: lit by its rule, shade in them and under them, a little inside each leaf and bark, no two alike; the far grass with no line where it changes | [steps](rust-plan/22-how-plants-look/06-steps-risks-choices.md#the-steps), [in short](rust-plan/22-how-plants-look.md) | Researched and agreed on 2026-12-24, all five choices as recommended. Built on top of the new light and the ground ([the order](rust-plan/22-how-plants-look/07-on-the-light-and-the-ground.md#the-order)): only its measure (PL1) waits for nothing; what one sees is shown in the editor first. |
 
 ## 3. Light, suns and space
 
@@ -113,8 +114,8 @@ Only those given to a session, and not finished.
 
 | Plan | Whose |
 |---|---|
-| Where mountains stand | Game - Rust conversion |
 | The ground | Game - Rust conversion |
+| How plants look | World - Plant generator |
 | The plant maker | World - Plant generator |
 | The jumper's HUD | UI - Jumper HUD |
 | Flying better | UI - Jumper HUD |
