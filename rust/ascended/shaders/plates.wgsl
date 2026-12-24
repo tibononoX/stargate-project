@@ -1,4 +1,4 @@
-//! uses: made/groundPaint, ground/clear, textures/laid_on
+//! uses: made/groundPaint, ground/clear, ground/cracked, textures/laid_on
 
 // A frozen lake's ice, seen into (rust-plan/20, part 15; the owner's fourth picture, 2026-12-24): a slab half a metre thick, parted into plates that touch.
 // Frost is heaped along each seam, which goes down as a wall, milky and scuffed, as deep as the slab is thick; under its foot, clear water and the lake's bed:
@@ -7,6 +7,23 @@
 const SLAB_: f32 = 0.5;
 const PLATE_: f32 = 2.7;
 
+// A soft cloud, ragged: down to forms of some 2 cm, as many of them as can be seen.
+fn fineIn_(p: vec2f, wide: f32, k: u32, px: f32) -> f32 {
+  var sum: f32 = 0.0;
+  var by: f32 = 0.448;
+  var left: f32 = 1.0;
+  var size: f32 = wide;
+  for (var i: u32 = 0u; i < 5u; i++) {
+    if (px > 0.5 * size) {
+      break;
+    }
+    sum += by * mix(onDrift_(onSpun_(0.4 + 2.2 * f32(i)) * p / size, k + i), 0.5, smoothstep(size / 6.0, size / 2.0, px));
+    left -= by;
+    by *= 0.56;
+    size *= 0.46;
+  }
+  return sum + 0.5 * left;
+}
 // The middle of a plate, one to a cell; how much more room it takes than its neighbours.
 fn plate_(c: vec2i) -> vec3f {
   let e: u32 = iceMixed_(c, 931u);

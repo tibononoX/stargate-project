@@ -1,9 +1,10 @@
-//! uses: ground/drift, made/groundPaint
+//! uses: ground/cracked, ground/drift
 
 // Clear ice, seen into (rust-plan/20, part 15; the owner's pictures, 2026-12-24): turquoise, darker where it is deep and nothing in it gives the light back,
 // clouds of fine bubbles at two depths, and cracks that stand in it, kinked and forked. A crack is a wall going straight down from its line on top, some 0.5 to 2 m: one sees it
 // through the ice, hanging like a curtain on one's own side of that line, and it swings under it as one walks ("the cracks ... are going down in the ground
-// and should have some kind [of] parallax effect to them"). Where the way one looks meets each wall is worked out, never marched.
+// and should have some kind [of] parallax effect to them"). Where the way one looks meets each wall is worked out, never marched. The lines themselves
+// and what hangs in the walls are painted once for a world (ground/cracked.wgsl): worked out here at each point, they were 8 ms of a frame.
 
 // What is met on the way down: how white the lines on top are; what the walls give back and how much of it; the light left past them all.
 struct Into_ {
@@ -24,44 +25,6 @@ fn iceAgain_(e: u32, k: u32) -> u32 {
   let m: u32 = ((e + k) ^ (e >> 15u)) * 2246822519u;
   return (m ^ (m >> 13u)) * 3266489917u;
 }
-// A noise along a line, 0 to 1.
-fn alongIt_(x: f32, k: u32) -> f32 {
-  let i: f32 = floor(x);
-  let t: f32 = x - i;
-  let e: u32 = u32(i32(i)) * 374761393u + k * 2246822519u;
-  return mix(onStep_(e), onStep_(e + 374761393u), t * t * (3.0 - 2.0 * t));
-}
-// A broken line: straight runs between corners set unevenly, some one apart; -0.5 to 0.5.
-fn cornerIn_(i: i32, k: u32) -> vec2f {
-  var e: u32 = u32(i) * 668265263u + k * 2246822519u;
-  e = (e ^ (e >> 13u)) * 1274126177u;
-  e ^= e >> 16u;
-  return vec2f(f32(i) + 0.7 * (f32(e & 0xffffu) / 65536.0 - 0.5), f32(e >> 16u) / 65536.0 - 0.5);
-}
-fn brokenIn_(x: f32, k: u32) -> f32 {
-  // (The nearest corner, then the one on the other side of `x`: two are worked out, never three.)
-  let i: i32 = i32(round(x));
-  let a: vec2f = cornerIn_(i, k);
-  let b: vec2f = cornerIn_(i + select(1, -1, x < a.x), k);
-  return mix(a.y, b.y, clamp((x - a.x) / (b.x - a.x), 0.0, 1.0));
-}
-// How far a crack strays from straight, `u` m along it: long straight runs with sudden kinks, those kinked in their turn, down to a few cm ("the crack lines
-// themselves needs to look like cracks, not just curved lines"). 0.139 of `long_` at most (STRAYS_). `sizes`: how many of its four sizes of kinks.
-const STRAYS_: f32 = 0.139;
-fn strays_(u: f32, long_: f32, k: u32, px: f32, sizes: u32) -> f32 {
-  var sum: f32 = 0.0;
-  var size: f32 = 0.55 * long_;
-  var by: f32 = 0.17 * long_;
-  for (var i: u32 = 0u; i < sizes; i++) {
-    if (size < max(2.0 * px, 0.02)) {
-      break;
-    }
-    sum += by * brokenIn_(u / size, k + i);
-    size *= 0.33;
-    by *= 0.4;
-  }
-  return sum;
-}
 // One crack: from `from_` to `long_` m along it (a fork begins at 0, where it leaves its own); how deep it goes; half its line's width; how much its wall
 // shows; how much the sun is on it.
 struct Crack_ {
@@ -72,6 +35,7 @@ struct Crack_ {
   much: f32,
   lit: f32,
   k: u32,
+  row: f32,
 }
 fn thins_(u: f32, q: Crack_) -> f32 { return select(1.0 - select(u, abs(u), q.from_ < 0.0) / q.long_, 0.0, u < q.from_); }
 fn hairOf_(off: f32, half_: f32, px: f32) -> f32 { return (1.0 - smoothstep(0.5 * half_, half_ + 0.9 * px, off)) * min(1.0, 1.9 * half_ / max(px, 1e-4)); }
@@ -93,24 +57,21 @@ fn aside_(to: vec2f, run: vec2f) -> f32 { return length(to - run * clamp(dot(to,
 // `at`: where one looks at the top, along the crack and beside it; `way`: how far one's sight goes along it and across it for each metre it runs.
 fn crackIn_(at: vec2f, way: vec2f, slant: f32, q: Crack_, px: f32, o: ptr<function, Into_>) {
   let far: f32 = q.deep * slant;
-  var first: f32 = 0.0;
-  if (q.from_ >= 0.0) {
-    first = strays_(0.0, q.long_, q.k, px, 4u);
-  }
-  let off: f32 = at.y - strays_(at.x, q.long_, q.k, px, 4u) + first;
+  let top: vec4f = strayed_(at.x, q.long_, q.row, px);
+  let off: f32 = at.y - top.x;
   let left: f32 = thins_(at.x, q);
   if (left > 0.0 && abs(off) < 0.08 + 2.0 * px) {
-    let slope: f32 = (strays_(at.x + 0.006, q.long_, q.k, px, 4u) - strays_(at.x - 0.006, q.long_, q.k, px, 4u)) / 0.012;
+    let slope: f32 = (strayed_(at.x + 0.006, q.long_, q.row, px).x - strayed_(at.x - 0.006, q.long_, q.row, px).x) / 0.012;
     (*o).line = max((*o).line, lineOf_(at, off, sqrt(1.0 + slope * slope), left, q, px));
   }
-  // Where one looks through its wall: between which two of five places its side changes, by its two largest kinks; then nearer twice, by three of them, by all.
+  // Where one looks through its wall: between which two of five places its side changes, by its two largest kinks; then nearer twice, by all.
   var a: f32 = 0.0;
-  var ga: f32 = off;
+  var ga: f32 = at.y - top.y;
   var b: f32 = 0.0;
-  var gb: f32 = off;
+  var gb: f32 = ga;
   for (var i: i32 = 1; i <= 4; i++) {
     b = 0.25 * far * f32(i);
-    gb = at.y + way.y * b - strays_(at.x + way.x * b, q.long_, q.k, px, 2u) + first;
+    gb = at.y + way.y * b - strayed_(at.x + way.x * b, q.long_, q.row, px).y;
     if (ga * gb <= 0.0) {
       break;
     }
@@ -120,9 +81,9 @@ fn crackIn_(at: vec2f, way: vec2f, slant: f32, q: Crack_, px: f32, o: ptr<functi
   if (ga * gb > 0.0 || far <= 0.0) {
     return;
   }
-  for (var i: u32 = 0u; i < 2u; i++) {
+  for (var i: i32 = 0; i < 2; i++) {
     let s1: f32 = a - ga * (b - a) / select(gb - ga, 1e-6, abs(gb - ga) < 1e-6);
-    let g1: f32 = at.y + way.y * s1 - strays_(at.x + way.x * s1, q.long_, q.k, px, 3u + i) + first;
+    let g1: f32 = at.y + way.y * s1 - strayed_(at.x + way.x * s1, q.long_, q.row, px).x;
     if (g1 * ga > 0.0) {
       a = s1;
       ga = g1;
@@ -141,13 +102,11 @@ fn crackIn_(at: vec2f, way: vec2f, slant: f32, q: Crack_, px: f32, o: ptr<functi
   }
   // (Its face: a flat facet to each run, that takes the sun its own way; milky veils that hang from its line, fine scuffs in them straight down, blue
   // between; ragged at its foot.)
-  let turned: f32 = (strays_(u + 0.02, q.long_, q.k, px, 3u) - strays_(u - 0.02, q.long_, q.k, px, 3u)) / 0.04;
-  let lit: f32 = clamp(q.lit + 1.1 * turned, 0.0, 1.0);
-  let milk: f32 = fineIn_(vec2f(u, 0.42 * d), 0.36, q.k + 11u, px);
-  let scuff: f32 = mix(alongIt_(u / 0.013 + 1.2 * milk, q.k + 5u) * (0.4 + 0.9 * alongIt_(u / 0.09, q.k + 6u)), 0.35, smoothstep(0.004, 0.014, px));
-  let ragged: f32 = mix(alongIt_(u / max(0.33, 0.8 * q.deep), q.k + 7u), alongIt_(u / max(0.06, 0.35 * q.deep), q.k + 8u), 0.35);
-  let body: f32 = 1.0 - smoothstep(0.15, 1.0, d / (most * (0.45 + 0.55 * ragged)));
-  let veil: f32 = 0.55 * smoothstep(0.42, 0.62, milk) + 0.7 * scuff * smoothstep(0.34, 0.56, milk);
+  let after: vec4f = strayed_(u + 0.02, q.long_, q.row, px);
+  let lit: f32 = clamp(q.lit + 1.1 * (after.x - strayed_(u - 0.02, q.long_, q.row, px).x) / 0.04, 0.0, 1.0);
+  let wall: vec2f = walled_(u, d, q.k, px);
+  let body: f32 = 1.0 - smoothstep(0.15, 1.0, d / (most * (0.45 + 0.55 * after.z)));
+  let veil: f32 = 0.55 * smoothstep(0.42, 0.62, wall.x) + 0.7 * wall.y * smoothstep(0.34, 0.56, wall.x);
   let white: f32 = clamp(veil + 0.25 * exp(-d / 0.03) + 0.3 * (lit - 0.5), 0.0, 1.0);
   let met: f32 = clamp(q.much * body * (0.16 + 0.8 * white) * smoothstep(0.0, 0.3, there), 0.0, 0.92);
   let blue: vec3f = mix(vec3f(0.06, 0.44, 0.56), vec3f(0.34, 0.72, 0.81), lit);
@@ -197,6 +156,8 @@ fn oneIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, c: vec2i, to: vec2f) ->
   let deep: f32 = all_.deep * (0.35 + 0.65 * highOf_(e2, 60013u)) * smoothstep(0.2, 1.2, half_ / all_.long_ + 0.4);
   return One_((p - middle) * turn, runs, half_, deep, 1.0 - smoothstep(0.8, 1.0, apart), 0.35 + 0.5 * abs(turn[0].x * to.y - turn[0].y * to.x), e, e2);
 }
+// The row its line is painted in (crack_faces.wgsl): the first half for whole ones, the second for forks, which begin on their straight line.
+fn rowOf_(e: u32, fork: bool) -> f32 { return f32((e >> 7u) % 256u + select(0u, 256u, fork)); }
 // Its `f`th fork leaves it to one side or the other, shorter and shallower: from where along it, how long, how deep, its slope from its own (20 to 52 degrees).
 fn forkOf_(o: One_, all_: Cracks_, f: u32) -> vec4f {
   let e3: u32 = iceAgain_(o.e2, 7919u * f + all_.k);
@@ -235,8 +196,11 @@ fn nearIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32) ->
     if (dot(off, off) >= far * far || aside_(to_, run) > select(1.03, 1.4, all_.forks > 0u) * all_.long_ * (0.35 + 0.65 * highOf_(e, 30011u)) + leans) {
       continue;
     }
-    if (highOf_(e, 50021u) > 0.35 + 1.1 * onDrift_((to_ + p) / 7.0, all_.k + 4u)) {
-      continue;
+    let whole: f32 = highOf_(e, 50021u);
+    if (whole > 0.35) {
+      if (whole > 0.35 + 1.1 * onDrift_((to_ + p) / 7.0, all_.k + 4u)) {
+        continue;
+      }
     }
     let q: One_ = oneIn_(p, h, slant, all_, c, to);
     let bit: u32 = 1u << u32(i);
@@ -331,15 +295,17 @@ fn cracksIn_(p: vec2f, h: vec2f, slant: f32, to: vec2f, px: f32, under_: ptr<fun
     let k: u32 = q.e2 % 65521u;
     let thin_: f32 = highOf_(q.e2, 35353u);
     let thick: f32 = q.there * (0.0018 + 0.0065 * thin_ * thin_ * thin_);
-    var its: Crack_ = Crack_(-q.half_, q.half_, q.deep, thick, q.there * all_.much, q.lit, k);
+    let row: f32 = rowOf_(q.e2, false);
+    var its: Crack_ = Crack_(-q.half_, q.half_, q.deep, thick, q.there * all_.much, q.lit, k, row);
     var at: vec2f = q.at;
     var runs: vec2f = q.runs;
     if (f > 0u) {
       let fork: vec4f = forkOf_(q, all_, f);
       let turn: mat2x2f = sloped_(fork.w);
-      at = (at - vec2f(fork.x, strays_(fork.x, q.half_, k, fine, 4u))) * turn;
+      at = (at - vec2f(fork.x, strayed_(fork.x, q.half_, row, fine).x)) * turn;
       runs = runs * turn;
-      its = Crack_(0.0, fork.y, fork.z, 0.8 * told * thick, 0.8 * told * its.much, q.lit + 0.1, iceAgain_(q.e2, 7919u * f + all_.k) % 65521u);
+      let e4: u32 = iceAgain_(q.e2, 7919u * f + all_.k);
+      its = Crack_(0.0, fork.y, fork.z, 0.8 * told * thick, 0.8 * told * its.much, q.lit + 0.1, e4 % 65521u, rowOf_(e4, true));
     }
     var each: Into_ = Into_(0.0, vec3f(0.0), 0.0, 1.0);
     crackIn_(at, runs, slant, its, fine, &each);
@@ -362,23 +328,6 @@ fn cloudIn_(p: vec2f, wide: f32, k: u32, px: f32) -> f32 {
     size *= 0.47;
   }
   return sum;
-}
-// The same, ragged: down to forms of some 2 cm, as many of them as can be seen.
-fn fineIn_(p: vec2f, wide: f32, k: u32, px: f32) -> f32 {
-  var sum: f32 = 0.0;
-  var by: f32 = 0.448;
-  var left: f32 = 1.0;
-  var size: f32 = wide;
-  for (var i: u32 = 0u; i < 5u; i++) {
-    if (px > 0.5 * size) {
-      break;
-    }
-    sum += by * mix(onDrift_(onSpun_(0.4 + 2.2 * f32(i)) * p / size, k + i), 0.5, smoothstep(size / 6.0, size / 2.0, px));
-    left -= by;
-    by *= 0.56;
-    size *= 0.46;
-  }
-  return sum + 0.5 * left;
 }
 // Bubbles that hang at three depths, few and small, in crowds.
 fn bubblesIn_(p: vec2f, along: vec2f, px: f32) -> f32 {

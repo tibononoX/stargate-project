@@ -188,7 +188,7 @@ fn deepAtTold(own: i32) -> i32 { return select(own, 0, aloneTold_()); }
 fn depthTold(own: f32, m: i32) -> f32 { return select(own, closeDepth_(m), aloneTold_()); }
 // The ground's colour by its tone, as the game has it or by the scale, its patches with it; its two kinds, so much of the first.
 fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, at: vec3f, planes: vec3f, px: f32) -> vec3f {
-  if (!aloneTold_()) { return groundToned_(c, stone_, t, a, b, by, at, planes, px); }
+  if (!aloneTold_()) { return groundToned_(c, stone_, t, a, b, by, 1.0, at, planes, px); }
   let p = at.xz;
   return mix(scaledOne_(c, t, b, p, px), scaledOne_(c, t, a, p, px), by);
 }
@@ -234,7 +234,7 @@ fn laidTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: v
   }
 }
 fn lyingTold_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {
-  let kind = select(b, a, by >= 0.5);
+  let kind = kindOfLook_(select(b, a, by >= 0.5));
   let own = mix(groundHeight(b, p, px), groundHeight(a, p, px), by);
   let o = onSeen(p, dx, dy, kind, own, mix(depthTold(G_DEPTH[b], b), depthTold(G_DEPTH[a], a), by), pieceTold_.on.xy, pieceTold_.on.w, px);
   let bare = *c;

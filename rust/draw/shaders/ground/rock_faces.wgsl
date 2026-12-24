@@ -133,7 +133,7 @@ fn onItsEdge_(uv: vec2f) -> Way_ {
   let b: Plate_ = onEdge_(p, vec2i(2 * n.x, 2 * n.y + 5), 405);
   let gap: f32 = smoothstep(0.0, RIM_, a.edge);
   let high: f32 = 0.24 + 0.5 * a.id + 0.12 * b.id + 0.1 * (a.in_.x - 0.5);
-  return Way_(0.2 * (fract(a.id * 7.7) - 0.5) + 0.1 * (b.id - 0.5) + 0.12 * (a.id - 0.5) - 0.12 * (1.0 - gap), high * (0.75 + 0.25 * gap), 0.7 * smoothstep(0.6, 0.0, a.id));
+  return Way_(0.2 * (fract(a.id * 7.7) - 0.5) + 0.1 * (b.id - 0.5) + 0.12 * (a.id - 0.5) - 0.12 * (1.0 - gap), high * (0.75 + 0.25 * gap), 0.7 * (1.0 - smoothstep(0.0, 0.6, a.id)));
 }
 // A quartz's: broken faces that lean every way, over larger ones, each as bright as it leans, their edges glassy, hairlines through them.
 fn splintered_(uv: vec2f) -> Way_ {
