@@ -25,6 +25,7 @@ scripts/tell.mjs      tells the owner's overview (rust/overview) what it can rea
 scripts/turnLoad.mjs  what each turn took of the computer, written with it once it ends; whether one more has room, and the three modes' figures; tested in turn.test.mjs
 scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs
 scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
+scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told (docs/WORKFLOW.md, 7); its test beside it
 scripts/docsCheck.mjs what is wrong in the docs: links that lead nowhere, pages no link leads to or too long to be read, days with no journal; before a commit by hand,
                       at each merge by workflowHook.mjs; its test beside it
