@@ -98,6 +98,7 @@ While a screen is open, play hears none of the keys, the mouse or the pads (`Run
 - In the wormhole (`Here::tunnel`) nothing shows over it but Esc's menu, without its Respawn, and its pages: `over_the_tunnel_only_esc_s_menu_shows`.
 - The settings written are read again the same: `settings_are_written_and_read_again`; every slot of the list: `every_slot_is_read_and_set_the_same_way`.
 - A click on Options opens them and draws them: `options_is_opened_by_a_click`.
+- Over a system of the star map the pointer is a hand, over nothing as it is: `the_pointer_is_a_hand_over_a_system_of_the_star_map`.
 - Esc opens the menu and shuts it, a step at a time: `esc_opens_the_menu_and_shuts_it`; with no motion, at once: `the_menus_open_at_once_without_motion`.
 - Every screen is drawn on the card, and draws nothing where it is not; the star map's levels but the ground, space over all the view: `every_screen_is_drawn` (its pictures left in `out/screens-*.rgba`).
 - Today's map programs are good WGSL: `today_s_map_programs_are_good_wgsl`; their numbers laid where the blocks have them: `numbers_are_laid_where_the_block_has_them`; today's seeded numbers and star colours: `today_s_seeded_numbers`, `heat_colours_are_today_s`.
