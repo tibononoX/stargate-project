@@ -168,6 +168,10 @@ impl Grown {
     pub fn grows(&self) -> bool {
         !self.asked.is_empty()
     }
+    /// Whether its world has no tree at all, none growing either.
+    pub fn treeless(&self) -> bool {
+        self.asked.is_empty() && self.models.iter().all(Option::is_none)
+    }
     /// How much of them is there (their models, their pictures), how many are growing.
     pub fn come(&self) -> (usize, usize) {
         (self.there(), self.asked.len())

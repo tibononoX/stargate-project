@@ -45,6 +45,9 @@ pub struct Draws {
 }
 #[derive(Default)]
 pub struct Suns {
+    /// Its maps are not on the card yet: nothing is read as in their shadow, and they are drawn at every beat till they are. (Read all the same, the
+    /// land round the eye was all in shade, black on a moon without air, where no tree's pictures ever came to have them made: ticket 1.)
+    pub unmade: bool,
     /// Told by who draws what stands: on while trees are drawn; a number that changes as those near come.
     pub on: bool,
     pub stood: u64,
@@ -88,6 +91,9 @@ impl Suns {
             self.keys = [None; 2];
             return;
         }
+        if self.unmade {
+            self.keys = [None; 2];
+        }
         let turned = |a: V3, b: V3| dot3(a, b).clamp(-1.0, 1.0).acos();
         let from = *self.from.get_or_insert(back);
         let from = if turned(from, back) > TURN { back } else { from };
@@ -128,7 +134,7 @@ impl Suns {
     /// What the shaders are told: how each map sees; none of one's own shadow yet (its map sees nothing). Off, none read: turned off in a run
     /// (the Ascended Editor's), they are gone, not frozen.
     pub fn give(&self, f: &mut Frame) {
-        if !self.on || self.keys[0].is_none() {
+        if !self.on || self.unmade || self.keys[0].is_none() {
             f.u_shaded = 0.0;
             return;
         }
@@ -176,6 +182,22 @@ mod tests {
         assert!(s.draws[0].is_some() && s.draws[1].is_none(), "not both at once");
         s.beat(back, 1.0, [10.5, 0.0, 0.0], 0.0, true);
         assert!(s.draws[0].is_none() && s.draws[1].is_some());
+    }
+
+    /// Not on the card yet, they are drawn at every beat and shade nothing; once there, they do, drawn as they were the beat before.
+    #[test]
+    fn maps_that_are_not_there_shade_nothing() {
+        let mut s = Suns { on: true, unmade: true, ..Suns::default() };
+        let mut f: Box<Frame> = Box::new(bytemuck::Zeroable::zeroed());
+        for _ in 0..2 {
+            s.beat([0.0, 1.0, 0.0], 1.0, [0.0; 3], 0.0, true);
+            s.give(&mut f);
+            assert!(s.draws[0].is_some() && s.draws[1].is_some() && f.u_shaded == 0.0);
+        }
+        s.unmade = false;
+        s.beat([0.0, 1.0, 0.0], 1.0, [0.0; 3], 0.0, true);
+        s.give(&mut f);
+        assert!(s.draws == [None; 2] && f.u_shaded == 1.0);
     }
 
     /// Timed, both are drawn at every beat, the eye still.

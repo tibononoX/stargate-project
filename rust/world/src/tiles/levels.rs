@@ -28,9 +28,9 @@ const ROOT: u32 = 2;
 const ROUND: usize = 8;
 const ROOTS: usize = 4;
 /// So many cells round a tile are kept of its heights.
-const KEPT: usize = 2;
+pub(super) const KEPT: usize = 2;
 const WIDE: usize = TILE as usize + 2 * ROUND;
-const KEPT_SIDE: usize = TILE as usize + 2 * KEPT;
+pub(super) const KEPT_SIDE: usize = TILE as usize + 2 * KEPT;
 /// The parents of all those, along a side.
 const ABOVE: usize = WIDE / 4;
 
@@ -131,6 +131,7 @@ fn meant(of: Of<'_>, key: TileKey, lists: &mut Lists, round: u32) -> Tile_ {
 pub fn make(of: Of<'_>, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
     let mut room = core::mem::take(&mut lists.room);
     out.room();
+    lists.lakes.find(of, key);
     let t = if key.level >= last(of) {
         heights(of, key, lists, &mut room, Some(out))
     } else {
@@ -144,6 +145,11 @@ pub fn make(of: Of<'_>, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) 
         ruled(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), (1, [0, 0, SIDE, SIDE]), |s, at, lanes| water(out, s, at, lanes));
         t
     };
+    if lists.lakes.any() {
+        // (By the finest level's ground, whichever this one is: the same stand at every level.)
+        let (fine, Lists { texels, lakes, .. }) = (finer(of.plan, &t, last(of)), &mut *lists);
+        lakes.lay(of, key, &mut State::new(&fine, &of.planes.cells, texels, &of.plan.summers), &mut room.last, out);
+    }
     land(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), &room, out);
     lists.room = room;
 }

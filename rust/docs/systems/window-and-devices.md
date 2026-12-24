@@ -40,7 +40,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **For the Ascended Editor** (2026-12-22, [its page](the-ascended-editor.md)): the window's world beaten through the world's frame door, `desk::played::beat`, the editor's too; `window::Maker` (a world made on a thread of its own: `new`, its `loading` told meanwhile, `there`, `taken`), the game's and the editor's; `Screened::reading` (the game's screens for another program's view, the player's settings read, never written) and `Screened::applied` (the settings in the world and its scene, not the window; `apply` the window's full screen with it).
 
-Door sum: `674bd108`
+Door sum: `158d4e88`
 
 ## In and out
 
@@ -48,7 +48,7 @@ Door sum: `674bd108`
 
 ## How it is built
 
-Its main thread, where the window and all it draws run, has 8 MB of stack (`desk/build.rs`, for Windows' compiler): Windows gives a first thread 1 MB, which a release build overflowed as its window opened (2026-12-21). A world is made beside it (`coming.rs`), on a thread of its own with as much stack, so that the window answers all the while: moved, sized, closed, its loading screen drawn at the player's frame rate (the owner, 2026-12-23: "During loading even tho the windows actually works fine, the window hangs visually"). Closed, it waits for no job in hand: a shader left for later may be 20 s from its end. Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, the world's beat ([flown over](a-world-flown-over.md)) or a view's `look`, `draw`, sent. `Screen` holds what is the card's own, and is made anew with it.
+Its main thread, where the window and all it draws run, has 8 MB of stack (`desk/build.rs`, for Windows' compiler): Windows gives a first thread 1 MB, which a release build overflowed as its window opened (2026-12-21). A world is made beside it (`coming.rs`), on a thread of its own with as much stack, so that the window answers all the while: moved, sized, closed, its loading screen drawn at the player's frame rate (the owner, 2026-12-23: "During loading even tho the windows actually works fine, the window hangs visually"). Closed, it waits for no job in hand: a shader left for later may be 20 s from its end. Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, the world's beat ([flown over](a-world-flown-over.md)) or a view's `look`, `draw`, sent. The mouse's pointer looks as what is under it asks (`ui::Screens::pointer`, `caught::looks`; the Ascended Editor's too). `Screen` holds what is the card's own, and is made anew with it.
 
 ## What is modular
 
@@ -57,6 +57,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 ## What must hold
 
 - The key hints name the keys as they are bound, `the_hints_name_the_keys_as_they_are_bound`.
+- `--full` starts it full screen whatever its settings have, till that setting is changed: `full_screen_by_a_word_holds_till_its_setting_is_changed`.
 - What is told and not known is refused: `what_is_not_known_is_refused`.
 - Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
 - A card lost on purpose is met: `a_lost_card_is_met`.

@@ -204,7 +204,7 @@ impl Forest {
     /// The sun's maps to be drawn again this beat (`world::moment::suns`): the near one with the trees standing in it, each at its middle level;
     /// the far one with the tiles of trees in it.
     fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 2]) {
-        let (card, points) = ((&card.device, &card.queue), [NEAR_POINTS, FAR_POINTS]);
+        let (card, points) = ((&card.device, &card.queue), ([NEAR_POINTS, FAR_POINTS], self.grown.treeless()));
         let (lists, stood, runs, tiles) = &mut self.shaded;
         let mut from = Instant::now();
         let mut lap = |parts: &mut Vec<_>, name: &'static &'static str| {

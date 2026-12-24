@@ -21,6 +21,7 @@ pub mod stored;
 mod toast;
 pub mod told;
 mod tune;
+pub use egui::CursorIcon;
 pub use toast::Toast;
 
 use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
@@ -192,6 +193,8 @@ pub struct Screens {
     typing: bool,
     /// What the last frame showed, as text, once asked (`tells`): for whoever drives the game by orders.
     pub told: Option<told::Screen>,
+    /// How the pointer is to look over what the last frame showed: a hand over a star of the map, for the window to show.
+    pub pointer: CursorIcon,
 }
 
 impl Screens {
@@ -209,6 +212,7 @@ impl Screens {
             paged: 0.0,
             page: Page::Game,
             booked: false,
+            pointer: CursorIcon::Default,
             dev_at: None,
             mapped: map::State::default(),
             fits: MapLevel::System,
@@ -371,6 +375,7 @@ impl Screens {
         asked.holds = here.tunnel;
         if !self.anything(here) {
             self.told.iter_mut().for_each(told::Screen::clear);
+            self.pointer = CursorIcon::Default;
             input_cleared(input);
             return (&self.out, asked);
         }
@@ -378,6 +383,7 @@ impl Screens {
         let ctx = self.ctx.clone();
         let before = self.shown;
         let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
+        self.pointer = full.platform_output.cursor_icon;
         self.shown_told(&ctx, &mut full, here.compass.is_some());
         // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
         if self.shown != before {

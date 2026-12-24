@@ -2,11 +2,28 @@
 //! kept in the window and brought back to its middle), and it turns the view with no button; a menu, Esc, the window left or the DHD's use free
 //! it. Freed by the window left, a click takes it again; freed by a menu or the DHD, it comes back by itself once that lets it go. In a page the
 //! browser holds it, and Esc is the browser's while it does: it lets the mouse go and tells the game of no key (`let_go`).
+use ui::CursorIcon;
 use winit::dpi::PhysicalPosition;
 use winit::window::{CursorGrabMode, Window};
 
 /// A browser that does not hold the mouse so long after it was asked to has refused: it does for a second or so after Esc, s.
 const REFUSED: f64 = 0.5;
+
+/// The pointer's look as the screens ask for it (ticket 53: the star map's hand was asked for and never shown): the window's own name for it.
+pub fn looks(c: CursorIcon) -> winit::window::CursorIcon {
+    use winit::window::CursorIcon as W;
+    match c {
+        CursorIcon::PointingHand => W::Pointer,
+        CursorIcon::Text => W::Text,
+        CursorIcon::ResizeHorizontal | CursorIcon::ResizeColumn => W::EwResize,
+        CursorIcon::ResizeVertical | CursorIcon::ResizeRow => W::NsResize,
+        CursorIcon::ResizeNeSw => W::NeswResize,
+        CursorIcon::ResizeNwSe => W::NwseResize,
+        CursorIcon::Grab => W::Grab,
+        CursorIcon::Grabbing => W::Grabbing,
+        _ => W::Default,
+    }
+}
 
 #[derive(Default)]
 pub struct Caught {
@@ -20,6 +37,8 @@ pub struct Caught {
     pub at: [f64; 2],
     /// Driven by orders: the computer's own mouse stays its owner's, never held nor hidden.
     apart: bool,
+    /// How the pointer looks now (`looks`).
+    look: CursorIcon,
     /// In a page: when the browser was asked for it, and whether it has held it since.
     asked: Option<web_time::Instant>,
     held: bool,
@@ -29,6 +48,13 @@ impl Caught {
     /// Driven by orders (`apart`), or not.
     pub fn driven(apart: bool) -> Caught {
         Caught { apart, ..Caught::default() }
+    }
+    /// The pointer's look, as the screens ask for it this frame.
+    pub fn look(&mut self, window: &Window, look: CursorIcon) {
+        if look != self.look {
+            self.look = look;
+            window.set_cursor(looks(look));
+        }
     }
     /// Each frame: caught if it is wanted and nothing else has the mouse (`free`: a menu or the DHD has it).
     pub fn keep(&mut self, window: &Window, free: bool) {
