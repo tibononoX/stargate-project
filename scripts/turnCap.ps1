@@ -3,7 +3,7 @@
 # looked at every second, so that what already runs is held too, and let go of again. scripts/turn.mjs starts one of these beside each turn that runs, which
 # ends with it; it says "held" once the turn is, before its command is started: whatever is started is held as what started it.
 #   -Of      the turn's program: it, and all that comes of it      -Also   copies of the game it keeps open, by their numbers
-#   -Ticket  its ticket's name, which all that it starts has in its environment: so what was started by a program over between two looks is known as well (Git Bash
+#   -Ticket  its ticket's name, which all that it starts has in its environment (STARGATE_TICKETS, with those of the turns it runs in): so what was started by a program over between two looks is known as well (Git Bash
 #            starts most of what it runs so: on 2026-12-24 four turns that worked were lost sight of, and stopped as hung)
 #   -Slow, -Normal, -Full   the shares of the processor, percent; 0, all of it
 # It also stops what the turn runs where that hangs (the owner, 2026-12-24: "Prevent sessions from having hanging stuff like this"): the turn then ends, and its
@@ -97,7 +97,7 @@ public static class Turns {
     }
     static byte[] mark;
     static long began;
-    public static void Marked(string ticket, uint first) { mark = System.Text.Encoding.Unicode.GetBytes("STARGATE_TICKET=" + ticket + "\0"); began = Made(first); }
+    public static void Marked(string ticket, uint first) { mark = System.Text.Encoding.Unicode.GetBytes(";" + ticket + ";"); began = Made(first); }
     // Those looked at, and when each was made: none is asked twice.
     static readonly Dictionary<uint, long> asked = new Dictionary<uint, long>();
     // Adds those that carry the turn's ticket, whoever started them.
