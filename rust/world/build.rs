@@ -24,6 +24,7 @@ const ASKED: &[(&str, &[Entry])] = &[
     ("lies", &[Entry { name: "liesCell", same: &["b"] }]),
     ("mapCover", &[Entry { name: "coverMost", same: &[] }]),
     ("clusters", &[Entry { name: "gathersAt", same: &[] }]),
+    ("stonesUnder", &[Entry { name: "stonesUnder_", same: &[] }]),
     (
         "gateLand",
         &[

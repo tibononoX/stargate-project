@@ -15,7 +15,7 @@ macro_rules! made {
         }
     )* };
 }
-made!(land tile places roof under lies ground gateLand mapCover clusters);
+made!(land tile places roof under lies ground gateLand mapCover clusters stonesUnder);
 pub mod bend;
 pub mod kept;
 pub mod map;
