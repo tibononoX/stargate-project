@@ -289,6 +289,14 @@ impl Land {
         let held = self.held.told();
         format!("its land: {} pieces drawn ({} quarters), {} held of {}, {} in its shadow, {} it lacks there; {:.2} times finer from so high, {:.2} of it", self.drawn.len(), self.quarters.len(), held.ready, held.room, self.boxed.len(), self.shading.len(), self.finer, self.share)
     }
+    /// To what share of its detail it is drawn for want of room (`share_for`).
+    pub fn share(&self) -> f64 {
+        self.share
+    }
+    /// Grown again from this share, by its own steps: it stays where room was wanting last, which is another place by the order its pieces came in (a picture's).
+    pub fn share_from(&mut self, share: f64) {
+        self.share = share;
+    }
     /// How many pieces wait to be made.
     pub fn waiting(&self) -> usize {
         self.missing.len() + usize::from(self.pages.worth_waiting().is_some())

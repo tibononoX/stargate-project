@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { listed, table, upright } from './light.mjs';
+import { listed, sized, table, upright } from './light.mjs';
 
 test('the new light has its sixteen views, each named once, and one is taken again by its name', () => {
   const text = readFileSync(new URL('light.views', import.meta.url), 'utf8');
@@ -15,6 +15,8 @@ test('the new light has its sixteen views, each named once, and one is taken aga
 
 test('a picture off the card is turned upright, its fourth number left out', () => {
   assert.deepEqual([...upright(Buffer.from([1, 2, 3, 0, 4, 5, 6, 0]), [1, 2])], [4, 5, 6, 1, 2, 3]);
+  assert.equal(sized(Buffer.alloc(8), 'gate', [1, 2]).length, 8);
+  assert.throws(() => sized(Buffer.alloc(8), 'gate', [2, 2]), /gate: 8 bytes, not a picture of 2 x 2/);
 });
 
 test('the table has a view a row, its slowest passes first', () => {

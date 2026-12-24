@@ -71,7 +71,7 @@ pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> 
     Ok(Timed { passes, frames: n as f64 / started.elapsed().as_secs_f64() })
 }
 
-/// The view as it was last drawn, read back: a frame of a flight, as the eye had it.
+/// The view as it was last drawn, read back: a frame of a flight, as the eye had it, with all that has pictures of its own in it (the jumper, a world beside).
 pub fn seen(card: &Card, scene: &Scene) -> Result<Vec<u8>, String> {
     draw::pictures::read(&card.device, &card.queue, scene.picture())
 }

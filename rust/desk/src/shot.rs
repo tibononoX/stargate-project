@@ -104,7 +104,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     if let Some(list) = &t.views {
         let text = std::fs::read_to_string(list).map_err(|e| format!("{list}: {e}"))?;
         let to = t.shot.as_deref().ok_or("--views: with --shot, what its pictures are named")?;
-        return crate::views::seen(&card, &pool, &mut flown, &mut scene, &crate::views::listed(&text)?, (to, t.time));
+        return crate::views::seen(&card, &pool, &mut flown, &mut scene, &crate::views::listed(&text)?, &crate::views::Asks { to, time: t.time, alike: t.alike });
     }
     if let Some(heights) = &t.reference {
         println!("{}", crate::reference::measured(&card, &pool, (&mut flown, over), &mut scene, heights, (t.shot.as_deref(), t.again))?);

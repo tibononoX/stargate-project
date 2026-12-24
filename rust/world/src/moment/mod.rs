@@ -113,6 +113,14 @@ impl Over {
     pub fn radius(&self) -> f64 {
         self.under.radius()
     }
+    /// As if `s` seconds had been told so far, whatever was waited for: a picture's. The sea's waves go by them, and so does what came at a second of them (a
+    /// square come at a later one than now had less than none of itself in the land); the shadows it keeps are drawn again from where the eye is now.
+    pub fn told_so_far(&mut self, s: f64) {
+        self.under.came_by(s - self.clock);
+        self.clock = s;
+        self.shade = Shade::default();
+        self.suns.again();
+    }
     /// The eye carried to the chart that is its own there (`Chart::follow`); the sun's maps of what stands moved onto it, not
     /// drawn again (the woods' shadows were gone for two beats each time, 2026-12-21).
     pub fn follow(&mut self, at: &mut At) {

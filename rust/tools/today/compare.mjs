@@ -3,9 +3,9 @@
 //   node tools/today/compare.mjs 1km [out/1km.rgba] [trees.rgba: the game's picture with its trees]
 // Or our own pictures against our own of before, a folder each as tools/today/light.mjs takes them (the new light's views, rust-plan/15): for each view the mean
 // and the worst difference, the share of its pixels more than 2 apart, how still each was, what each took the card; <after>/apart-<view>.png where they differ,
-// sixteen times brighter. It ends with 1 where a view is further apart than --worst (1 if not said):
+// sixteen times brighter. It ends with 1 where a view is further apart than --worst (1 if not said), and stops where one of the sets lacks a view of the other's:
 //   node tools/today/compare.mjs --sets <before> <after> [--worst=2] [view,view]
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 
@@ -75,26 +75,33 @@ export function setsTold(views) {
   };
   return views.map(line).join('\n');
 }
-function sets(args) {
+/** Two sets of views compared and told; the names of those further apart than `--worst`. */
+export function sets(args) {
   const [worst, [before, after, names]] = [Number(args.find((a) => a.startsWith('--worst='))?.slice(8) ?? 1), args.filter((a) => !a.startsWith('--'))];
+  if (!(worst >= 0)) throw new Error('--worst: a number of 255');
   const [was, is] = [before, after].map((f) => JSON.parse(readFileSync(join(f, 'figures.json'), 'utf8')));
-  const views = names?.split(',') ?? Object.keys(is.views).filter((n) => existsSync(join(after, `${n}.png`)));
+  // (Every view either set has a picture of.)
+  const views = names?.split(',') ?? [...new Set([was, is].flatMap((s) => Object.keys(s.views).filter((n) => s.views[n].still)))];
+  if (!views.length) throw new Error('no picture in either');
   const told = views.map((name) => {
-    if (!was.views[name] || !is.views[name]) throw new Error(`${name}: not in both`);
+    if (!was.views[name]?.still || !is.views[name]?.still) throw new Error(`${name}: not in both`);
     const [a, b] = [before, after].map((f) => unpng(readFileSync(join(f, `${name}.png`))));
     if (a.width !== b.width || a.height !== b.height) throw new Error(`${name}: ${a.width} x ${a.height} and ${b.width} x ${b.height}`);
     const by = apart(a.rgb, b.rgb, a.width, 3);
-    if (by.most) writeFileSync(join(after, `apart-${name}.png`), png(a.width, a.height, a.rgb.map((v, k) => Math.min(255, 16 * Math.abs(v - b.rgb[k])))));
+    const apartIn = join(after, `apart-${name}.png`);
+    if (!by.most) rmSync(apartIn, { force: true });
+    else writeFileSync(apartIn, png(a.width, a.height, a.rgb.map((v, k) => Math.min(255, 16 * Math.abs(v - b.rgb[k])))));
     return { name, ...by, before: was.views[name], after: is.views[name] };
   });
-  console.log(`${was.commit} > ${is.commit}\n${setsTold(told)}`);
+  const by = [before, after].map((_, k) => [...new Set(told.map((v) => [v.before, v.after][k].by))].join(', '));
+  console.log(`${by.join(' > ')}\n${setsTold(told)}`);
   const off = told.filter((v) => v.most > worst).map((v) => v.name);
   console.log(off.length ? `over ${worst}: ${off.join(', ')}` : `all ${told.length} within ${worst} of 255`);
-  process.exitCode = off.length ? 1 : 0;
+  return off;
 }
 
 if (process.argv[1] === import.meta.filename) {
-  if (process.argv[2] === '--sets') sets(process.argv.slice(3));
+  if (process.argv[2] === '--sets') process.exitCode = sets(process.argv.slice(3)).length ? 1 : 0;
   else compared(...process.argv.slice(2));
 }
 

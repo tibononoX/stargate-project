@@ -10,13 +10,16 @@ pictures of Claude's own**; the owner's eyes are asked once, at L5, and whenever
 
 ## How a step is judged
 
-- **The views** (L1 makes them): the same seed, place, clock and window (2560 × 1440), the smoothing settled, taken in one open copy driven by
-  orders ([the recipe](../../../rust/docs/recipes/driving-an-open-copy.md)) or by `desk --shot`; kept out of git, their figures in this plan.
+- **The views** (L1 made them; [below](#the-16-views-of-l1)): the same seed, place, clock and window (2560 × 1440), the smoothing settled; kept out of git, their
+  figures in this plan. Taken with no window, by one tool, and not in a copy driven by orders: a copy's clock, its sea and its trees go on between two orders, so
+  that two pictures of the same build differ by more than a step may move. ([WORKFLOW](../../WORKFLOW.md), 5, leaves a picture against another build's out of its rule.) What a step
+  looks like as one walks through it is still tried [in an open copy](../../../rust/docs/recipes/driving-an-open-copy.md).
 - **Against today's**: `tools/today/compare.mjs`, picture against picture: the mean and the worst difference of 255, the share of pixels more than 2
   apart, and a picture of the difference. Switch off: within 1 at worst, at every step. Switch on: the step says what may move and by how much, from
   the sums of [section 15.3](../../render-tricks/07-light-in-true-amounts.md); anything else that moved is a fault.
 - **Stillness**: two frames one after the other with the eye still, their mean difference. A bloom or a smoothing that flickers shows there as a number.
-- **Cost**: each pass's time on the card in each view, alone (`--timing`, one game open), before and after.
+- **Cost**: each pass's time on the card in each view, alone (`--timing`, one game open), before and after. The eye and the clock stand still meanwhile: what is
+  drawn again only as one moves or as it goes on (the land's pages, the horizon's water, the kawoosh, a world beside) is not in it.
 
 ## The steps
 

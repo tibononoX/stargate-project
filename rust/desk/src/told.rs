@@ -57,6 +57,10 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
+                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), jumper=inside or jumper=31 (m), trip=2.5 (s);
+                    with --time=200 what each pass takes in each, in the place of its picture
+  --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
+                    before it, for twice the time; and the frame after each, no time gone by
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
@@ -129,6 +133,7 @@ pub struct Told {
     pub scales: Option<Vec<f64>>,
     /// `--views`: the list of the views to take one after another (`views.rs`).
     pub views: Option<String>,
+    pub alike: bool,
     /// `--reference`: straight down at so many heights (km), each view as drawn against its reference (`reference.rs`).
     pub reference: Option<Vec<f64>>,
     /// `--again`: its references read from where `--shot` wrote them before.
@@ -262,6 +267,7 @@ impl Told {
                 "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--views" => t.views = Some(value.into()),
+                "--alike" => t.alike = true,
                 "--again" => t.again = true,
                 "--before-air" => t.before_air = true,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
@@ -343,7 +349,8 @@ mod tests {
         assert!(of("--world=3000 --pops-finer=31 --at=-75,10").is_ok_and(|t| t.pops_finer == Some(31) && t.from.on == Some([-75.0, 10.0]) && !t.window()));
         assert!(of("--pops=30 --at=-75").is_err());
         assert!(of("--world=3000 --scales=150,400 --at=-75,10").is_ok_and(|t| t.scales == Some(vec![150.0, 400.0]) && !t.window()));
-        assert!(of("--world=3000 --views=out/list.txt --shot=out/v").is_ok_and(|t| t.views.is_some() && !t.window()));
+        assert!(of("--world=3000 --views=out/list.txt --shot=out/v").is_ok_and(|t| t.views.is_some() && !t.window() && !t.alike));
+        assert!(of("--world=3000 --views=out/list.txt --alike --shot=out/v").is_ok_and(|t| t.alike));
         assert!(of("--world=3000 --reference=250,1100 --at=0.71,41.05").is_ok_and(|t| t.reference == Some(vec![250.0, 1100.0]) && !t.window()));
     }
 }
