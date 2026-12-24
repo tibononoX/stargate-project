@@ -19,7 +19,7 @@ struct On_ {
 }
 // Its picture's layer (none: it has none yet), by its kind's own or, on some of them, by `chance`, its other one.
 fn faceOf_(kind: i32, chance: f32) -> i32 {
-  let row: vec4f = stoneTold_(kind, 9);
+  let row: vec4f = stoneTold_(kind, 7);
   return i32(round(select(row.x, row.y, fract(chance * 61.7) < row.z)));
 }
 // How its rock is painted: worn; in lumps, round all over, no flat face: laid from three sides broken too (by its way out, which turns all along it, the picture folded in
@@ -33,7 +33,7 @@ struct Rock_ {
   beds: i32,
 }
 fn rockOf_(kind: i32) -> Rock_ {
-  let how: i32 = i32(stoneTold_(kind, 9).w + 0.5);
+  let how: i32 = i32(stoneTold_(kind, 7).w + 0.5);
   return Rock_((how & 1) == 1, (how & 2) == 2, (how & 4) == 4, how >> 3u);
 }
 // How high the picture last read stands there.

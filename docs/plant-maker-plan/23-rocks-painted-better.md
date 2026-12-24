@@ -10,7 +10,7 @@ chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictur
 |---|---|---|
 | 1 | Faces smooth as plastic or clay, though broken rock is chipped, stepped and cracked | The relief is one soft noise at three sizes: nothing in it has a shape [C: `draw/shaders/stones/paint.wgsl`, `forms/src/rocks/grain.rs`] |
 | 2 | Edges as straight as if sawn | A piece is what is left inside flat sides; its edges get a narrow soft rim, never a chip [C: `solid.rs`, `skin.rs`] |
-| 3 | Every rock of one stuff, told apart by its colour | One rule for all nine rocks; what changes is how much of each mark [C: `stonePaint_`] |
+| 3 | Every rock of one stuff, told apart by its colour | One rule for all nine rocks; what changes is how much of each mark [C: `stonePaint_`, out since] |
 | 4 | Lichens like stickers: flat round spots of one colour with a clean edge | A spot cut off at one height, one colour in it, its grain hardly touched [C] |
 | 5 | A stone and the ground it broke from do not look alike | Two paints that share nothing but the colour |
 | 6 | Dots all over a stone some 105 to 130 pixels wide, and they stay as long as one stands there | There its full model gives way to the middle one, dot by dot [C: `kinds.wgsl` `stoneLess_`]; the same where the middle one gives way to the picture |
@@ -142,12 +142,12 @@ each stone laid down with its own size, turn, lean and shade. So a shape comes b
 - **Which look a stone wears** (`rust/forms/src/rocks/looks.rs` `worn_by`): the table of T1 and the "Shared out" lines above, as they stand; where they say nothing (granite, basalt and gneiss that a river, a shore or ice rounded; quartz worn), by its
   world's seed, one body of rock alike. Slate has veins on 35 in a hundred of its stones ~. Every look is worn somewhere: tested.
 - **What a world paints** (`rust/desk/src/dress.rs`, `rust/draw/src/looks.rs`): only what its kinds wear, and where anything lives two pictures of lichens and two of moss: an array of its own (`u_looks`), 1.4 MB a picture. All painted before the
-  world is shown; were some still to come, a layer a beat, the stone in its old paint till then. The far pictures are painted after them, by the same rules, their moss's colour the world's own.
+  world is shown; were some still to come, a layer a beat, the stone plain, in its own colour, till then. The far pictures are painted after them, by the same rules, their moss's colour the world's own.
 - **How it is laid** (`rust/draw/shaders/stones/dressed.wgsl`, `faced.wgsl`, `grown.wgsl`; the looks in `stones/looks/`): moved from the Ascended Editor, which has no copy left: its Nature Viewer shows the game's stones ("Its rock's looks" under "shown").
 - **The dots** (6): the change from one model to the next goes over 8 pixels of a stone's width in place of 25, some half a metre of walking for a stone a metre wide (`LEVELS`, `rust/desk/src/stones.rs`); to its far picture over 2 in place of 6 (`stoneGone_`).
 - **No rust without oxygen**: basalt's brown rind is worn only where the air has some; elsewhere what stood long in the open wears A or B, by its world's seed. No lichen, no moss where nothing lives [P: world 33].
 - **After a lost card** (F9, or a driver that fell) no stone, no plant nor their pictures had ever come back in the game: made again now (`rust/desk/src/lying.rs` `regrow`).
-- **Today's paint is still there** (`stonePaint_`, `rust/draw/shaders/stones/paint.wgsl`), for what has no picture yet: it goes once the owner has said yes, with its flecks, pits and beds in the kinds' rows that nothing else reads.
+- **The paint before is out** (2026-12-24, after the owner's yes): its program, and the grain, beds and bands of a kind that it alone read (eight rows a kind, not ten), with their eight bars in the Ascended Editor's stones, which moved nothing any more; a kind's other numbers are drawn from its seed as before, so that no stone changed.
 - **Timed** (2026-12-24, alone, 2560 x 1440, twice each by turns): 0.09 ms more a frame on a field of limestone (world 28), 0.07 on granite in a jungle (3000): what was allowed.
 
 **T5, seated in their ground** (2026-12-24, its design):

@@ -11,7 +11,7 @@ fn unpacked_(told: f32) -> vec3f {
   return vec3f(f32(c & 255), f32((c >> 8u) & 255), f32((c >> 16u) & 255)) / 255.0;
 }
 // Its world's moss from afar, its mats and its tufts together.
-fn mossFar_(kind: i32) -> vec3f { return 0.6 * (unpacked_(stoneTold_(kind, 7).w) + unpacked_(stoneTold_(kind, 8).w)); }
+fn mossFar_(kind: i32) -> vec3f { return 0.6 * (unpacked_(stoneTold_(kind, 5).w) + unpacked_(stoneTold_(kind, 6).w)); }
 
 // A moss's picture there: its tone, how high it stands, how it climbs. Laid from above, from its sides where it is steep (`w`), the higher over the lower: it
 // runs on over the stone's edges.
@@ -68,7 +68,7 @@ fn mossed_(kind: i32, c_in: vec3f, o: On_, n: ptr<function, vec3f>, n0: vec3f, m
     return c;
   }
   // Dark and of its own hue between its shoots, paler at their tips; lighter and darker in broad lumps, thinner at its rim; more golden the more sun it has.
-  let moss: vec3f = mix(unpacked_(stoneTold_(kind, 7).w), unpacked_(stoneTold_(kind, 8).w), round_) * (0.9 + 0.2 * fract(own * 29.7));
+  let moss: vec3f = mix(unpacked_(stoneTold_(kind, 5).w), unpacked_(stoneTold_(kind, 6).w), round_) * (0.9 + 0.2 * fract(own * 29.7));
   let x: f32 = t.tone + 0.12 * (smoothstep(0.0, 0.5, in_) - 0.6) + 0.3 * (near.x - 0.5);
   let light: f32 = dot(moss, vec3f(0.3, 0.55, 0.15));
   let sunny: f32 = clamp(faces.x * (0.55 + 0.45 * faces.y) - 0.8 * faces.z, 0.0, 1.0);
@@ -95,7 +95,7 @@ fn crusted_(kind: i32, c_in: vec3f, o: On_, n: ptr<function, vec3f>, stone: vec3
   let soft: f32 = clamp(10.0 * px, 0.015, 0.4);
   let light: f32 = 0.45 + 0.6 * dot(stone, vec3f(0.34));
   // The common one: a dark line round it if it is the map lichen, yellow-green; else its rim paler, and it a little darker than a pale stone.
-  let hue: vec3f = stoneTold_(kind, 7).xyz;
+  let hue: vec3f = stoneTold_(kind, 5).xyz;
   let in1: f32 = one.y - 1.0 + min(2.6 * often, 0.94);
   let on1: f32 = smoothstep(-soft, soft, in1);
   let rim1: f32 = 1.0 - smoothstep(0.03, 0.09 + soft, in1);
@@ -103,7 +103,7 @@ fn crusted_(kind: i32, c_in: vec3f, o: On_, n: ptr<function, vec3f>, stone: vec3
   // The rarer: rosettes, most where birds sit.
   let in2: f32 = two.y - 1.0 + min(2.4 * often * smoothstep(0.5, 0.72, marks.x + 0.12 * up), 0.94);
   let on2: f32 = smoothstep(-soft, soft, in2);
-  c = mix(c, stoneTold_(kind, 8).xyz * light * (0.6 + 0.8 * two.x), 0.9 * on2);
+  c = mix(c, stoneTold_(kind, 6).xyz * light * (0.6 + 0.8 * two.x), 0.9 * on2);
   // (They stand a little out of the stone: their rims catch the light.)
   let k1: f32 = 0.7 * on1 * (1.0 - on2) * rim1;
   let k2: f32 = 1.1 * on2 * (1.0 - smoothstep(0.03, 0.2 + soft, in2));
