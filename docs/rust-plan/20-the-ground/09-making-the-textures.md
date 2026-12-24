@@ -3,7 +3,7 @@
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-23: "In the plan, include how to generate good looking textures that aren't repetitive for grounds"; then:
 "Texture viewer will be needed in the AE too, so I can check each types properly under decent lighting condition, before even thinking of implementing it in game. Also,
 I should get pictures of propositions for each textures before going further in the ground work". Marks: **[C]** read in our shaders that day; [R] a page read that day (named at the
-foot); [M] from memory, a guess. Hours and costs are guesses. **T1 was agreed the same day ("Yes, start it") and given to Tool - Ascended Editor, which built it that day ([how to use it](../../../rust/docs/recipes/a-ground-texture-proposed.md)); T2 begun on 2026-12-24: its pictures are made and with the owner, who chooses; T3 is not begun.**
+foot); [M] from memory, a guess. Hours and costs are guesses. **T1 was agreed the same day ("Yes, start it") and given to Tool - Ascended Editor, which built it that day ([how to use it](../../../rust/docs/recipes/a-ground-texture-proposed.md)); T2 begun on 2026-12-24: its first pictures were shown that day. The owner: "They're already much better, but please improve them even more", then "And I think we'll need all those anyway, for variety": all nine are kept, and all are being made better ([below](#all-nine-made-better)). T3 is not begun.**
 
 ## The order, which comes before every other step of the ground's look
 
@@ -64,6 +64,23 @@ In order of what each is worth for its price. None adds a read of a picture in a
 **Not taken**: laying nine turned copies a pixel (nine reads [R: Quilez]); pictures of more points (the finest ring has a point each 3.9 mm, the picture 3.3: more would not be seen);
 photographs (every world paints its own); tiles with matching edges, which the hexagons make needless.
 
+## All nine, made better
+
+The owner, 2026-12-24, of the first nine: "They're already much better, but please improve them even more" and "I think we'll need all those anyway, for variety". So nothing is thrown away: **a kind has three
+looks, laid by the place**, and the other ten kinds' propositions (T3) are made to be kept too. What still looked wrong in the pictures, and its mend:
+
+| What one saw | Why | Its mend |
+|---|---|---|
+| Stones and clods as flat discs with a line round them | Their height was cut off at the same level for all, so only their rims had a slope | Each keeps its own round shape, lower if it is wide; its sides are painted a little darker, its top paler |
+| One grey from end to end | A tone only darkens or lightens one colour | A scale of colours, read by the tone: hollows darker and warmer, worn tops paler and drier, a stone the colour of the world's own stone |
+| Rock's cracks like loose scratches, their edges soft | Each lay alone, as long as the hexagons that cut it | Joints that meet and part the rock in blocks, shorter than a hexagon, with chipped edges |
+| Rock in layers with beads along its edges, and dear to paint (20 ms) | Five beds each worked out whole | One pavement whose blocks each lie on a bed of their own |
+| Smooth sand with nothing to look at; pebbles laid on sand as on a table | Nothing says that wind made it | A tail of sand behind each pebble, all one way; ripples with a sharp crest that fork |
+| The same busyness everywhere | Shapes spread evenly | Quiet places between the crowded ones |
+
+**Where each would lie** (T4 lays them, with G4): earth crumbly under trees and in the damp, packed on open flats, stony on slopes and thin soils; sand rippled in the wind, smooth in the lee and by the water,
+pebbly where the wind has carried the fine away; rock broken on young steep ranges, worn on old and low ones, in layers by the region. A look costs 2.8 MB and its painting once, nothing in a frame; a world paints only those it has.
+
 ## Checked by numbers, then by eye
 
 The viewer works these out for a kind, and a test holds the game's to them once it is chosen. The limits are first guesses, to be set on the first three kinds.
@@ -103,7 +120,7 @@ above, in the same afternoon light, then one with the sun low. What each would t
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
 | **T1. The Texture Viewer** | [Its page](../../ascended-editor-plan/09-the-texture-viewer.md). **Moved**: it counts there, as AT1 | Today's eleven kinds, turned under a good light | Each kind in it is the game's own, to a step of 255; the owner has used it | 7 to 11 |
-| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner has yet to choose; [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner has chosen, or said what to change; the colours' mean holds at every distance | 8 to 13 |
+| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner keeps **all nine**, for variety, and wants them better: [in hand](#all-nine-made-better); [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner is happy with the nine; the colours' mean holds at every distance | 8 to 13 |
 | **T3. The others** | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt | Pictures, a batch at a time | Every kind chosen | 12 to 20 |
 | **T4. Into the game** | The chosen rules in the game's paint, the stars laid by the place, the broad size; before and after | The game's ground, before and after | The test of numbers; what it costs to paint when a world is made, timed; nothing more in a frame | 4 to 7 |
 
