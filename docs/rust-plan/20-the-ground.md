@@ -23,6 +23,7 @@ costs and trying to keep it low".
 | [10-in-layers.md](20-the-ground/10-in-layers.md) | **Proposed on 2026-12-24** (the owner: "modular so you can have like "stones texture" that can mix with snow/dirt/sand"): a base and up to two kinds of things laid on it one by one (stones, sticks, leaves, needles, straw), one sheet of stones for every base; how each pair sits; which cover has what; its cost; steps M1 to M5; what it changes in the other parts |
 | [11-by-its-stone.md](20-the-ground/11-by-its-stone.md) | **Asked for and begun on 2026-12-24**: what of the ground follows a world's stone (granite, basalt, sandstone, limestone, slate, quartz) and what does not yet; what each does to bare rock, scree, gravel and small stones |
 | [12-fallen-leaves.md](20-the-ground/12-fallen-leaves.md) | **Asked for and begun on 2026-12-24**: fallen leaves by the wood and the season, thick under a broadleaf wood in autumn; what lies there today and goes; how many, when and where, land by land |
+| [13-small-stones.md](20-the-ground/13-small-stones.md) | **Asked for on 2026-12-24, being settled with World - Plant generator**: which stones are solid and which painted (the line between 0.3 and 0.45 m), and one spread for all sizes: clusters by how the stones came there, pieces round each block, bare ground between |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
