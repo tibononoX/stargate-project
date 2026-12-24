@@ -76,7 +76,7 @@ fn looksBy_(q: vec3f, px: f32, l: PlaceOf_) {
   // a pan of salt where a sea has dried, of lime in a few patches elsewhere. Mud: drying at the edge of what soaks it, where it rains little. Snow: eaten by the sun where it stays all year,
   // settled where it is this winter's.
   seconds_ = secondOf_(vec4f(0.6 * smoothstep(0.06, 0.26, l.steep) - 0.3 + b, 0.34 - 0.8 * l.stony + a, l.salt - 0.34 + b, 0.5 - 0.6 * l.rain - 0.6 * l.damp + a));
-  snowOld2_ = secondOf_(vec4f(0.55 * l.old - 0.28 + b)).x;
+  snowOld2_ = secondOf_(vec4f(0.55 * l.old - 0.28 + b * min(1.0, 2.0 * l.old))).x;
   rockLooks_ = sharesOf_(0.16 - 0.55 * smoothstep(0.28, 0.6, l.steep) + 0.25 * l.damp + a, select(-1.0, 0.02 + 0.2 * smoothstep(0.28, 0.6, l.steep) + b, own));
 }
 // How much of a kind is laid in each of its looks: all of it in the first, where it has but one; and which those are.
