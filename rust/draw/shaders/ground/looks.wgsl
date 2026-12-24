@@ -110,6 +110,21 @@ fn lookOf_(k: i32, n: i32) -> i32 {
   }
 }
 fn mostOf_(c: vec3f) -> i32 { return select(select(2, 1, c.y >= c.z), 0, c.x >= max(c.y, c.z)); }
+// A ground made of stones: scree and gravel, in each of their looks.
+fn isStones_(look: i32) -> bool { return look == 4 || look == 8 || look == 20 || look == 21; }
+// Where two looks meet, the higher of them shows, by their heights there (`ha`, `hb`) and their shares (`lin`: the first's): how much of the first is seen; how light it is there, 1
+// off their edge. Softly between soils; a stone by a hard edge, with its shade on the ground at its foot and darker sides (by a band as wide as its top is high, those that stood out of a
+// meadow by a scree were pale blurred discs, 2026-12-24); softly again once a stone is a few pixels.
+fn overBy_(a: i32, b: i32, ha: f32, hb: f32, lin: f32, px: f32) -> vec2f {
+  let fine: f32 = select(0.0, 1.0 - smoothstep(0.012, 0.05, px), isStones_(a) != isStones_(b));
+  let band: f32 = mix(0.20, 0.05, fine);
+  let over: f32 = ha + lin - (hb + 1.0 - lin);
+  let one: f32 = max(0.0, band - max(-over, 0.0));
+  let two: f32 = max(0.0, band - max(over, 0.0));
+  let out_: f32 = select(-over, over, isStones_(a));
+  let foot: f32 = smoothstep(-0.24, -0.03, out_) * (1.0 - smoothstep(0.02, 0.22, out_));
+  return vec2f(one / max(one + two, 1e-5), 1.0 - 0.34 * fine * foot);
+}
 // The two looks laid at a place, and how strong each: `ka` and `kb`, its two strongest kinds, `by` how strong; `p`: the place, for what crumbles their edges.
 // Two paints are read at a place, no more. A kind by itself is laid in two of its looks where they meet. Beside another kind, its second look gives way to that one,
 // and its looks change over along a ragged edge, a hand to a stride deep. (All looks ranked together, a kind split between two of its own was overtaken by the

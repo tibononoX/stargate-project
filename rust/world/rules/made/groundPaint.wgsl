@@ -43,6 +43,11 @@ fn gPart(corner: vec2i, s: i32, m: i32) -> vec2f {
 
 // One plane's reading of material m at size s, p its place on that plane (m), dx and dy its steps a pixel: its brightness's step from its mean
 // (vec3.x) and its slope along the plane's two axes (vec3.yz).
+// How much one part of a ground counts where it meets another: the higher over the lower, or stones and leaves of both were seen through one another.
+fn onTop_(h: f32) -> f32 {
+  let k: f32 = (0.25 + h) * (0.25 + h);
+  return k * k;
+}
 fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
   let c: f32 = cos(G_TURN[s]);
   let sn: f32 = sin(G_TURN[s]);
@@ -70,19 +75,19 @@ fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
   // it indexes as it runs in its registers). Where two meet, the higher shapes over the lower.)
   if (sharp.x >= 0.02) {
     let tx: vec4f = lookBy_u_ground(vec3f(uv + gPart(base + vec2i(up, up), s, m), f32(layer)), gx, gy);
-    let kx: f32 = sharp.x * (0.5 + tx.y);
+    let kx: f32 = sharp.x * onTop_(tx.y);
     sum += kx * vec3f(tx.x, tx.zw);
     total += kx;
   }
   if (sharp.y >= 0.02) {
     let ty: vec4f = lookBy_u_ground(vec3f(uv + gPart(base + vec2i(up, 1 - up), s, m), f32(layer)), gx, gy);
-    let ky: f32 = sharp.y * (0.5 + ty.y);
+    let ky: f32 = sharp.y * onTop_(ty.y);
     sum += ky * vec3f(ty.x, ty.zw);
     total += ky;
   }
   if (sharp.z >= 0.02) {
     let tz: vec4f = lookBy_u_ground(vec3f(uv + gPart(base + vec2i(1 - up, up), s, m), f32(layer)), gx, gy);
-    let kz: f32 = sharp.z * (0.5 + tz.y);
+    let kz: f32 = sharp.z * onTop_(tz.y);
     sum += kz * vec3f(tz.x, tz.zw);
     total += kz;
   }
@@ -115,19 +120,19 @@ fn groundHeight(m: i32, p: vec2f, px: f32) -> f32 {
   var total: f32 = 0.0;
   if (sharp.x >= 0.02) {
     let hx: f32 = look_u_ground(vec3f(uv + gPart(base + vec2i(up, up), s, m), f32(layer)), lod).y;
-    let kx: f32 = sharp.x * (0.5 + hx);
+    let kx: f32 = sharp.x * onTop_(hx);
     sum += kx * hx;
     total += kx;
   }
   if (sharp.y >= 0.02) {
     let hy: f32 = look_u_ground(vec3f(uv + gPart(base + vec2i(up, 1 - up), s, m), f32(layer)), lod).y;
-    let ky: f32 = sharp.y * (0.5 + hy);
+    let ky: f32 = sharp.y * onTop_(hy);
     sum += ky * hy;
     total += ky;
   }
   if (sharp.z >= 0.02) {
     let hz: f32 = look_u_ground(vec3f(uv + gPart(base + vec2i(1 - up, up), s, m), f32(layer)), lod).y;
-    let kz: f32 = sharp.z * (0.5 + hz);
+    let kz: f32 = sharp.z * onTop_(hz);
     sum += kz * hz;
     total += kz;
   }
