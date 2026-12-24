@@ -336,7 +336,8 @@ fn tileCell(a: i32, b: i32) {
   let C: vec4f = plane(SALTS_, own);
   var district: i32 = 0;
   if (C.z > 0.0) { district = i32(cell(SALTS_, cellIn(own, tile_.size)).w + 0.5); }
-  districtLake(own, C.z, district, tile_.cellM, tile_.radiusKm * 1000.0);
+  // (A world's own land's are laid once its tile is whole: tiles/lakes.rs.)
+  districtLake(own, C.z, select(district, 0, tile_.meant > 0), tile_.cellM, tile_.radiusKm * 1000.0);
   // A lake district's lake by it stands at its ground's level at its own middle: worked out first, the same way.
   var level: f32 = -BIG;
   for (var turn: i32 = select(1, 0, p_here); turn < 2; turn++) {

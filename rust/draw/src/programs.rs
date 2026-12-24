@@ -139,6 +139,17 @@ impl Programs {
         Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen, since: None }
     }
 
+    /// Those another scene has made from the same texts, bound the same, drawn with here too, none of them made again (ticket 34: the world left at a
+    /// switch was not drawn beside the new one till all of its own were, some 9 s after a new build): before the rest are asked for.
+    pub fn share(&mut self, of: &Programs) {
+        if of.screen != self.screen {
+            return;
+        }
+        for s in self.slots.iter_mut().filter(|s| s.ready.is_none() && of.binds.get(s.base) == self.binds.get(s.base)) {
+            let own = of.slots.iter().find(|o| o.program.name == s.program.name && o.texts == s.texts);
+            s.ready = own.and_then(|o| o.ready.clone());
+        }
+    }
     /// Asked for again wherever its text is not the one it was made from: what the land is made with, then the longest first, which take the longest;
     /// those another draws for meanwhile left for later (`more`). Answers how many were asked.
     pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {

@@ -339,7 +339,7 @@ impl Program {
             d.shown(&s.card, &frame.texture, self.views.as_ref().and_then(Views::rect));
         }
         s.card.queue.present(frame);
-        window.set_cursor(cursor(self.edge.map_or(full.platform_output.cursor_icon, ui::chrome::sizing)));
+        window.set_cursor(desk::caught::looks(self.edge.map_or(full.platform_output.cursor_icon, ui::chrome::sizing)));
         if self.framed(asked, whole) {
             self.quit();
             events.exit();
@@ -697,21 +697,6 @@ fn bgra_to_rgba(mut v: Vec<u8>) -> Vec<u8> {
         p.swap(0, 2);
     }
     v
-}
-
-pub(crate) fn cursor(c: egui::CursorIcon) -> winit::window::CursorIcon {
-    use winit::window::CursorIcon as W;
-    match c {
-        egui::CursorIcon::PointingHand => W::Pointer,
-        egui::CursorIcon::Text => W::Text,
-        egui::CursorIcon::ResizeHorizontal | egui::CursorIcon::ResizeColumn => W::EwResize,
-        egui::CursorIcon::ResizeVertical | egui::CursorIcon::ResizeRow => W::NsResize,
-        egui::CursorIcon::ResizeNeSw => W::NeswResize,
-        egui::CursorIcon::ResizeNwSe => W::NwseResize,
-        egui::CursorIcon::Grab => W::Grab,
-        egui::CursorIcon::Grabbing => W::Grabbing,
-        _ => W::Default,
-    }
 }
 
 impl ApplicationHandler<egui::ViewportId> for Program {

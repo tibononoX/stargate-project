@@ -235,7 +235,7 @@ fn mereMiddle() -> vec2f {
 // is put back as it was.
 fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   mereHeld_ = 0.0;
-  if (world_.meres_ <= 0.0 || mereShare_ <= 0.0 || mereKind_ < 0.5 || w.a.x > -1000.0) {
+  if (world_.meres_ <= 0.0 || mereShare_ <= 0.0 || mereKind_ < 0.5 || w.a.x > -0.5) {
     return;
   }
   let face: i32 = mereNearest(fr.u_toMap * d);
@@ -261,7 +261,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   local_ = keptIn.xy;
   readIn_ = keptIn.zw;
   let land: vec2f = vec2f(there.w * fr.u_land.y, ruggedHere(x, there + vec4f(fr.u_high, 0.0, 0.0, 0.0)));
-  if (there.x + fr.u_high <= 2.0 || water.x > -1000.0 || water.y < 0.999 || land.x > MERE_MOUNTAINS_) {
+  if (there.x + fr.u_high <= 2.0 || water.x > -0.5 || water.y < 0.999 || land.x > MERE_MOUNTAINS_) {
     mereHeld_ = 0.0;
     return;
   }
