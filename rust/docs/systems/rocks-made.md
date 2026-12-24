@@ -22,11 +22,11 @@ A world's own rocks and stones: which kinds its grounds call for, each a rock co
 
 **Door**: `rocks::kinds`: `stones` (a world's: from its seed and its `Grounds`: its bedrock, what its crust makes, its ways with each one's `Place`; `stones_in`: from a table of ranges told), `Stone` (`of`: one of any rock and any way, askable by name; `of_in`, its rock's ranges told, as the Ascended Editor saved them; `name`, `size_at`), `WAYS`, `Way`, `Turned`, `Paint`, `whose`, `ROOM`, `MOST` (16 kinds), `FORMS_MOST`, `ALL_FORMS` (40); `rocks::families`: `FAMILIES`, `Family`, `Ranges`, `Breaks`, `RANGES` and its type `Rocks`; `rocks::laws`: `Law`, `lots`, `Lot`, `KNOTS`, `FLOOR` (0.3 m), `BIG` (0.6 m), `CAPS`; `rocks::whole`: `form_of` (a kind's form: `Form`, its `full`, `middle` and `rough` `Mesh`, its `shape` for whoever walks), `CORNER`, `ACROSS`, `FULL_MOST`, `MIDDLE_MOST`; `rocks::shape`: `Shape`, `shape_of`, `SIDE`; `rocks::grain`: `grain_blocks` (the two blocks every rock is painted with), `smaller`, `SIDE`.
 
-Door sum: `fb4fd4b4`
+Door sum: `55e299a0`
 
 ## In and out
 
-In: a world's seed and its grounds. Out: its kinds (`Stone`: numbers alone), and for each form its meshes: nine 32-bit numbers a corner (its place, its way out; how far up its rock's beds it is, how light it is there, how much of an edge it is), three corners a triangle (16 bits). Its foot at y 0, a metre long; what of it is over its ground lies in its kind's ball (`Stone::ball`).
+In: a world's seed and its grounds. Out: its kinds (`Stone`: numbers alone), and for each form its meshes: nine 32-bit numbers a corner (its place, its way out; how far up its rock's beds it is, how light it is there; how much of an edge it is, with its side's own way out: `edged`), three corners a triangle (16 bits). Its foot at y 0, a metre long; what of it is over its ground lies in its kind's ball (`Stone::ball`).
 
 ## How it is built
 
@@ -35,8 +35,8 @@ In: a world's seed and its grounds. Out: its kinds (`Stone`: numbers alone), and
 3. **How it lies** (`ways.rs`): a stone turned, dipped and settled into its ground; every third of the fallen, a volcano's and a crater's a heap of three to five; the bedrock itself as it stands (granite in tiers, basalt in columns, sandstone in ledges, limestone in blocks with gaps, slate on its edge, quartzite in spires).
 4. **How it breaks** (`breaks.rs`): blocks cut by three pairs of flat sides nearly square, corners and edges off (`block`); beds (`bedded`), columns of three to eight sides (`column`), splinters (`splinter`); lumps, some 26 sides round it (`lump`), for what rolled, bubbled or has no crack to follow; facets where wind or ice ground it.
 5. **Its faces** (`solid.rs`): what is inside all of a piece's sides, cut out of a great cube side by side; corners closer than a splinter joined.
-6. **Its skin** (`skin.rs`): each face flat but for a narrow rim along its edges, where it turns softly into the next; no triangle's edge too long (`split`). Worn (`weather`): each corner drawn to the middle of those round it, then made uneven by a soft noise, as many rounds as its wear.
-7. **The whole** (`whole.rs`): fitted to its ball; the light left at each corner (forty ways over half a sphere: what its ground and its other pieces hide), finer where it goes quickly; what is deeper than its ground left out. Its middle level is the same skin folded edge by edge to a quarter of its triangles (`folded`, the trees' `mesh::fold`); its rough copy, sixteen flat sides that just hold it, for the sun's far map.
+6. **Its skin** (`skin.rs`): each face flat but for a narrow rim along its edges, where it turns softly into the next; no triangle's edge too long (`split`). Each corner knows the side it is of (`Skin.side`; one on an edge, two sides': none). Worn (`weather`): each corner drawn to the middle of those round it, then made uneven by a soft noise, as many rounds as its wear.
+7. **The whole** (`whole.rs`): fitted to its ball; the light left at each corner (forty ways over half a sphere: what its ground and its other pieces hide), finer where it goes quickly; what is deeper than its ground left out. The first corner of each triangle is one of its side alone, and tells that side's own way out in the number of its edge (`edged`; a worn stone's sides are gone: none), so that the paint finds where one side ends and the next begins without the screen's own steps, which came out as a comb of fine lines. Its middle level is the same skin folded edge by edge to a quarter of its triangles (`folded`, the trees' `mesh::fold`); its rough copy, sixteen flat sides that just hold it, for the sun's far map.
 8. **Their grain** (`grain.rs`, today's `rocks/grain.ts`): two blocks of 64 numbers a side, four bytes a place, the same for every rock of every world: a soft noise and how it climbs along each axis; round spots strewn in space, a fleck's own number, two more soft noises. Each goes on past its sides. The card reads them in place of some forty sums a pixel, their smaller ones farther off (`smaller`).
 
 ## What is modular
@@ -48,6 +48,7 @@ A rock: one more of `Family` with its row of `Ranges`. A way: one more of `Way`,
 - Every rock come every way is whole, in its ball, within 3,300 triangles, 800 at its middle level and 240 rough, its middle level as high as itself within 5 cm: `every_stone_is_whole_and_in_its_ball`.
 - A river's and a shore's are rounder than what fell or frost split, whatever the rock: `a_stone_is_as_worn_as_the_way_it_came`.
 - A world's kinds are its grounds', 16 at the most, 40 forms, the same seed the same: `a_world_s_kinds_are_as_its_grounds_call_for`; made in time: `a_world_s_stones_are_made_in_time`.
+- Each triangle of a broken stone tells its own side's way out, a worn one's none, at both levels: `a_side_s_way_out_comes_back_as_it_was_told`, `a_broken_stone_s_triangles_know_their_side`.
 - A law's stones as many as the plan's table has them: `a_law_lies_as_the_plan_has_it`; what they cover, each one's disc summed: `a_law_covers_what_its_stones_do`.
 - Where a kind's things begin its ground's paint ends, none between: `under_a_kind_s_floor_its_ground_is_painted_with_it`, `a_flat_one_begins_wider`.
 - The grain's two blocks are today's to the byte: `the_rocks_grain_is_today_s`.

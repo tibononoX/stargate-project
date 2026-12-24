@@ -30,7 +30,7 @@ fn main_() {
   }
   v_ground = vec4f(ground_, f32(mat_));
   v_over = vec2f(at.y - a_place.y - a_how.z * (at.x - a_place.x) - a_how.w * (at.z - a_place.z), ball.w * a_place.w);
-  v_rocky = vec3f(a_color.x * a_place.w, a_color.yz);
+  v_rocky = vec3f(a_color.x * a_place.w, a_color.y, stoneEdge_(a_color.z));
   v_grows = vec4f(growsOn(cover), clamp((a_how.y - 0.82) / 0.34, 0.001, 0.999));
   v_moss = vec4f(tintOf(4, cover, south, a_place.xz), a_place.w);
   v_color = stoneColour_(kind) * a_how.y;
