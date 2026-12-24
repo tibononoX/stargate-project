@@ -284,7 +284,9 @@ fn slabs_(uv: vec2f, n: i32, salt: i32, from_: f32) -> Slab_ {
 }
 
 // Long cracks, each a run of five pieces that turn a little where they meet, thinner to its ends, lying near one of two ways: how deep in one, 0 to 1.
-fn splits_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32) -> f32 {
+fn splits_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32) -> f32 { return splitsFrom_(uv, n, salt, share, long_, wide, 1e-4); }
+// The same, drawn no thinner than `least` (in cells), only fainter: a pale line thinner than its picture's points came out in beads.
+fn splitsFrom_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32, least: f32) -> f32 {
   let p: vec2f = uv * f32(n);
   let at: vec2i = vec2i(floor(p));
   let reach: i32 = i32(ceil(0.5 * long_ + 0.3));
@@ -308,8 +310,9 @@ fn splits_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32) -> f
       let from_: f32 = dice_(cell + vec2i(7 * k, 0), 4096, salt + 2).x;
       let to: f32 = dice_(cell + vec2i(7 * k + 7, 0), 4096, salt + 2).x;
       let off: f32 = abs(cos(way) * r.y - sin(way) * r.x - 0.09 * l * (mix(from_, to, 5.0 * s - f32(k)) - 0.5));
-      let w: f32 = wide * (1.0 - pow(abs(2.0 * s - 1.0), 3.0));
-      most = max(most, 1.0 - smoothstep(0.3 * w, max(w, 1e-4), off));
+      let own: f32 = wide * (1.0 - pow(abs(2.0 * s - 1.0), 3.0));
+      let w: f32 = max(own, least);
+      most = max(most, min(1.0, own / w) * (1.0 - smoothstep(0.3 * w, w, off)));
     }
   }
   return most;

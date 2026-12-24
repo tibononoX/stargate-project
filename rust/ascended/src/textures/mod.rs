@@ -20,6 +20,7 @@ pub mod figures;
 pub mod kinds;
 pub mod laid;
 pub mod look;
+pub mod mossed;
 pub mod proposed;
 
 use kinds::KINDS;

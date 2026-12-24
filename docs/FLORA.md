@@ -36,7 +36,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [18](flora/18-bare-fire-and-strange-worlds.md) | Phases 1, 9, 11: what stands on worlds with microbes alone; badlands, lava, ash, hot springs; where nothing grows | 81 |
 | [19](flora/19-alien-life.md) | Phase 10's places: the five alien families, layer by layer, and how much of each | 104 |
 | [20](flora/20-alien-plants.md) | Their plants: columns, lit bells, fronds, fans, lanterns, pitchers, floaters, spires | 106 |
-| [21](flora/21-sources.md) | Every source with its link: read, abstract alone, or quoted by a search; the plant maker's sources, F148 to F199 and F201 to F227 | 204 |
+| [21](flora/21-sources.md) | Every source with its link: read, abstract alone, or quoted by a search; the plant maker's sources, F148 to F199 and F201 to F249 | 226 |
 | [22](flora/22-made.md) | What was made, kind by kind: heights and triangles at three ages, the year, how they are drawn | 125 |
 | [23](flora/23-shrubs-dry.md) | Twenty-five real shrubs of dry lands, dry summers, savannas and the rainforest's floor, measured: heights, stems, lean, how they branch, leaves, flowers, thorns, life; its sources in [24](flora/24-shrubs-dry-sources.md) | 132 |
 | [25](flora/25-shrubs-cool.md) | Twenty shrubs of cool lands, the same; its sources in [26](flora/26-shrubs-cool-sources.md) | 178 |

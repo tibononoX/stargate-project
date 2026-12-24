@@ -343,6 +343,11 @@ fn what_is_in_the_game_is_read_with_when_it_came() {
     let told: Vec<_> = all[0].features.iter().map(|f| (f.name.as_str(), f.words.as_str(), f.since)).collect();
     assert_eq!(told, [("Seas", "waves", None), ("Caves", "dark: very", Some(200_000))], "new words are no new feature");
 
+    let many: String = (0..9).map(|k| format!("+- **Seas {k}**: waves\n")).collect();
+    let again = areas("## 1. The land\n- **Seas 3**: waves\n- To come: caves (Better land); animals\n", &format!("@300\n{many}@100\n+- **Seas**: waves\n"));
+    assert_eq!(again[0].features[0].since, None, "the page written again: nothing new");
+    assert_eq!(again[0].to_come, [("caves".to_string(), "Better land".to_string()), ("animals".into(), String::new())]);
+
     let commit = |id: &str, text: &str| Commit { id: id.into(), text: text.into(), ..Commit::default() };
     let mut trunk = [commit("a", "the sea"), commit("b", "the tuner. Nothing changes for a player."), commit("c", "the overview"), commit("d", "a plan"), commit("e", "a tool's crate"), commit("f", "Tests alone, a tree's")];
     kinds(&mut trunk, "@a\n\ndocs/x.md\nrust/draw/src/sea.rs\n@b\n\nrust/sound/src/a.rs\n@c\nrust/overview/src/view.rs\nrust/docs/y.md\n@d\ndocs/x.md\n@e\nrust/Cargo.lock\nrust/ascended/src/a.rs\n@f\nrust/world/src/a.rs\n");
@@ -434,4 +439,38 @@ fn what_comes_into_the_game_is_told_by_its_features() {
     assert_eq!(came(&all), ["The waves break"]);
     all.trunk.commits[0].brought[1].features = vec!["Breaking waves".into()];
     assert_eq!(came(&all), ["Breaking waves"]);
+}
+
+/// What an area lacks is being built or comes later by the plan that brings it; the page itself keeps to what the cards have room for.
+#[test]
+fn an_area_says_what_is_being_built_and_what_comes() {
+    use overview::read::features::{Area, areas};
+    use overview::read::plans;
+    use overview::read::told::Under;
+    let mut all = All::made();
+    all.trunk.plans.clone_from(&all.told.plans);
+    all.trunk.plans[0].under = Under::Category(1);
+    let brings = |plan: &str| vec![("caves".to_string(), plan.to_string()), ("animals".into(), String::new())];
+    let of = |all: &All| (all.view(NOW).tree.areas[0].now.clone(), all.view(NOW).tree.areas[0].later.clone());
+    all.trunk.features = vec![Area { n: 1, to_come: brings("Now"), ..Area::default() }];
+    assert_eq!(of(&all), (vec!["caves".to_string()], vec!["animals".to_string()]));
+    all.trunk.features[0].to_come = brings("Another");
+    assert_eq!(of(&all), (vec!["Now".to_string()], vec!["caves".to_string(), "animals".into()]), "a plan in hand nothing is said of, by its name");
+    all.trunk.features[0].to_come = brings("Now");
+    all.trunk.plans[0].phases.truncate(1);
+    assert_eq!(of(&all), (Vec::new(), vec!["animals".to_string()]), "what a finished plan brought is there");
+
+    let page = |name: &str| std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs").join(name)).expect("the docs beside the workspace");
+    let index = page("RUST_PLANS.md");
+    let real = areas(&page("IN_THE_GAME.md"), "");
+    assert_eq!(real.iter().map(|a| (a.n, a.name.clone())).collect::<Vec<_>>(), plans::categories(&index).iter().map(|c| (c.n, c.name.clone())).collect::<Vec<_>>());
+    for a in &real {
+        assert!((1..=7).contains(&a.features.len()), "{}: seven lines at most", a.name);
+        for name in a.features.iter().map(|f| &f.name).chain(a.to_come.iter().map(|t| &t.0)) {
+            assert!(name.chars().count() <= 40, "over 40 letters: {name}");
+        }
+        for (words, plan) in &a.to_come {
+            assert!(plan.is_empty() || index.contains(&format!("\n| {plan} |")), "{words}: no such plan, {plan}");
+        }
+    }
 }
