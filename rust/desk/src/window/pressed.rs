@@ -15,10 +15,10 @@ impl Running {
             None => self.caught.wanted = true,
         }
     }
-    /// The wheel: at the jumper's controls, its displays'; else how fast the free camera goes.
+    /// The wheel: at the jumper's controls, its displays'; how far off one sees it from outside; else how fast the free camera goes.
     pub(super) fn wheeled(&mut self, delta: MouseScrollDelta) {
         let (y, held) = (crate::fly::lines(delta), self.screened.ui.holds() || self.screened.tunnel());
-        if !held && !self.flown.as_mut().is_some_and(|f| f.hud_wheel(f64::from(y))) {
+        if !held && !self.flown.as_mut().is_some_and(|f| f.hud_wheel(f64::from(y)) || f.outside_wheel(f64::from(y))) {
             self.fly.faster(y);
         }
     }

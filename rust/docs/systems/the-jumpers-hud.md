@@ -15,13 +15,13 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 - `draw/src/solids.rs`, `draw/shaders/solids.wgsl`, `draw/shaders/pass/solid.wgsl`, `draw/shaders/pass/solid_corners.wgsl`
 - `draw/shaders/pass/solid_land.wgsl`, `draw/shaders/pass/solid_land_corners.wgsl`, `draw/shaders/pass/solid_world.wgsl`, `draw/shaders/pass/solid_world_corners.wgsl`
 - `desk/src/hud.rs`, `desk/src/hud_lens.rs`, `desk/src/hud_edge.rs`, `desk/src/hud_flight.rs`, `desk/src/hud_modes.rs`, `desk/src/hud_painter.rs`
-- `desk/src/hud_relief.rs`, `desk/src/hud_stands.rs`, `desk/src/hud_holo.rs`, `desk/src/hud_pictured.rs`, `desk/src/hud_solids.rs`, `desk/src/hud_words.rs`
+- `desk/src/hud_relief.rs`, `desk/src/hud_stands.rs`, `desk/src/hud_holo.rs`, `desk/src/hud_pictured.rs`, `desk/src/hud_solids.rs`, `desk/src/hud_words.rs`, `desk/src/hud_outside.rs`
 - `ui/src/letters.rs`, `desk/tests/hud.rs`
 
 **Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`, `CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
 `Scene::holo_sized`, `holo_size`, `holo_told`. `draw::solids` (the displays' solids in their picture): `Solid`, `Part`, `Corner`, `Spot`, `Form`, `Mesh`, `Drawn`, `Solids`, `SAMPLES`, `MOST`, `PARTS_MOST`, `HIGHS_MOST`;
 `Scene::solids_put`, `solids_has`, `solids_sized`, `solids_size`, `solids_high`, `solids_told`. `desk::hud_lens`: `Lens` (`of`, `turned`, `on_window`, `way`), `Pane` (`at`), by `desk::hud` too; `desk::hud`: `Hud` (`hid`: F5), `POINTS`, `SIZES`;
-`Flown::hud_marks`, `hud_took`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, `seated_at`, the seats for tests. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`, `Engine` (`RUNS`, `of`), `runs`,
+`Flown::hud_marks`, `hud_took`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, `seated_at`, the seats for tests. `desk::hud_outside`: `Outside` (`on`, `turned`, `unit`), `moved`. `desk::hud_edge`: `Rail` (`of`, `foot`, `at_across`, `at_up`), `Mode`, `Flight`, `Engine` (`RUNS`, `of`), `runs`,
 `Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`.
 `desk::hud_modes`: `ByMode` (`lay`, `pictured`, `path`: its path in space, [in space](the-jumpers-hud-space.md); `places`), `Land` (what the land is read by, a frame).
 `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `stands_round`,
@@ -29,10 +29,9 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 `projected`, `window`, `seen`), `Sink` (`new`, `face`, `line`), `holo`, `SIDE`, `EASE`, `P3`, `add`, `sub`, `scale`, `dot`. `desk::hud_pictured`: `Pictured`
 (`begin`, `tree`, `told`, `mark`), `see`. `desk::hud_solids`: `stands`, `gate`, `jumper`, `THING`, `IN_ROOM`. `desk::hud_stands`: `Stands`, `Tree`, `Form` (`top`, `reach`, `reaches`), `Near` (`of`), `Room` (`holds`, `points`), `around`, `SHARES`, `LOW`, `LONG`, `WIDE`, `TALL`, `ROOM`, `HEADROOM`.
 `desk::hud_painter`: `Painter` (`begin`, `own` and `wider`: its width against the player's; `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`; the displays': `solid`, `fade`, `round`, `grown`, `pane_piece`, `pane_quad`, `thrown`, `dimmed`, `dimmed_by`), `Pen`
-(`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `desk::hud_words` (the words on the glass read back from its marks, for a copy driven, `here all`, and the tests): `words` (`Said`), `told`, `over_each_other`; `Flown::hud_said`, `hud_crossed`. `ui::letters`:
-`Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
+(`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `desk::hud_words` (the words on the glass read back from its marks, for a copy driven, `here all`, and the tests): `words` (`Said`), `told`, `over_each_other`; `Flown::hud_said`, `hud_crossed`. `ui::letters`: `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `d18751a8`
+Door sum: `e1dc9a22`
 
 ## In and out
 
@@ -46,12 +45,13 @@ each frame; hovering, the hologram's own picture; the letters' picture, once a w
 
 **On the CPU, each frame** (`Flown::hud_beat`): from either pilot's seat, up with its power (its brightness), its engine on or off, from the frame's own eye. The
 rail (`Rail`: the near pillar, then the sill) is the glass's outline seen in the face's plane, laid a few pixels inward, straight along the rim (the owner, 2026-12-23: no
-bump, no notch) (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each level on the highest of the sill under it though that steps: the mode and the throttle, speed and both heights past the axis; tabs and displays over faint soft panes. Where it goes (gold, in
+bump, no notch) (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each level on the highest of the sill under it though that steps: the mode and its bar (`bar`: how much of the most it may go here it goes, the throttle's own mark, its notch, at its end who holds it back, or that most), speed (small under the time left with a place picked) and both heights past the axis (near where flight and space mode change, a small bar up to there); [what they read](the-arrival.md); tabs and displays over faint soft panes. Where it goes (gold, in
 brackets; the nose unmarked) is a way at infinity (level part grown by `(R + h)/R`); figures written on the stack (`Words`); 771 px a radian.
 
-**Its engine off** (`hud_edge::Engine`; the owner, 2026-12-24): the mode's tab reads ENGINE OFF in amber, beating as it falls, no throttle; the rail is faint (`FAINT`); no hologram; speed, height, places and
+**Its engine off** (`hud_edge::Engine`; the owner, 2026-12-24): the mode's tab reads ENGINE OFF in amber, beating as it falls, no bar; the rail is faint (`FAINT`); no hologram; speed, height, places and
 displays stay. As it comes on, light runs from that tab along the rail (`runs`), whole behind it (`Run::strong`).
 
+**From outside** (`hud_outside.rs`; the owner, 2026-12-24: "a version of the HUD for external view as well, toggleable one"): seen from [outside](the-outside-view.md), the same laid on the window itself, a pane a metre before the eye with no outline: its rail a level line along the window's foot, fading at both ends (`Rail::foot`), the same two tabs on it, the heading told between them and no horizon, the marks and docks up to the window's edges but the keys' hints; the displays' sheet flat on the window (`Sheet::flat`), where to go and the jumper moved to its sides, what is under it down to its foot. Hovering, no hologram till its display is called: whether it may set down is said alone. As large however wide the view. The key O (`binds::HUD_OUTSIDE`) or the option "HUD from outside" turns it on or off, one choice, kept with the settings.
 **In flight** (`hud_flight.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the heading and
 the sill's tabs; ticks every 10° from north. On the glass alone: while the level is behind the sill (its nose high) the heading is told between the sill's two tabs. Its track on the land, a line every 15 s, was taken off (the owner, 2026-12-23): what is ahead is for a display to say.
 

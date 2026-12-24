@@ -351,7 +351,7 @@ mod tests {
             let (rail, (lens, rim)) = (Rail::of(&forms::jumper::windshield::glass(), side), crate::hud::seated_at(side));
             let mut p = Painter { letters: letters(), ..Painter::default() };
             p.begin(1.0);
-            let flight = Flight { mode: Mode::Flight, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 532.2, height: (None, 12_794.0), under: Some(("R", 12_272.0)), engine: Engine::RUNS };
+            let flight = Flight { mode: Mode::Flight, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 532.2, height: (None, 12_794.0), under: Some(("R", 12_272.0)), engine: Engine::RUNS, read: Default::default() };
             let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut Vec::new(), line: &mut Vec::new(), fades: &mut Vec::new() };
             let tabs = edge(&mut p, &mut laid, &flight).tabs.expect("its tabs");
             let mut many = [0; 3];
@@ -390,7 +390,7 @@ mod tests {
         let rail = Rail::of(&forms::jumper::windshield::glass(), 1.0);
         let mut p = Painter { letters: Some(ui::letters::made(&crate::hud::SIZES.map(|s| s as f32))), ..Painter::default() };
         let (mut on, mut line, mut fades) = (Vec::new(), Vec::new(), Vec::new());
-        let flight = Flight { mode: Mode::Space, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 3_870.0, height: (None, 106_900.0), under: Some(("AP", 412_200.0)), engine: Engine::RUNS };
+        let flight = Flight { mode: Mode::Space, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 3_870.0, height: (None, 106_900.0), under: Some(("AP", 412_200.0)), engine: Engine::RUNS, read: Default::default() };
         p.begin(1.0);
         let edged = edge(&mut p, &mut Laid { lens: &lens, rim: &rim, across: 0.56, rail: &rail, on: &mut on, line: &mut line, fades: &mut fades }, &flight);
         let rails: Vec<_> = p.marks.iter().filter(|m| m[3][0] == 0.0).copied().collect();

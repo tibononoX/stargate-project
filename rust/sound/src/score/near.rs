@@ -82,7 +82,7 @@ impl Hearing {
         let voice = through.and_then(|t| self.own.voice(t));
         let make = |seed| voice.map_or_else(|| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), |n| Gen::Blown(Blown::new(n, seed, v, crate::RATE)));
         let db = base + self.spl("leaves") + 20.0 + 30.0 * v.max(0.5).log10();
-        self.bed(LEAVES, beds::over_area(r, much, 60.0, 1.0), db, 0.0, make, Drive { a: v, b: 0.0 });
+        self.bed(LEAVES, beds::over_area(r, much, 60.0, 1.0), db, 0.0, make, Drive { a: v, ..Drive::default() });
     }
     /// The waters' wide sounds, `base` dB over their rows' levels in a wind of `v` m/s: the surf, the sea, the rivers; less where their banks have voices of their own.
     pub(super) fn waters(&mut self, r: &Ring, base: f32, v: f32) {
@@ -91,7 +91,7 @@ impl Hearing {
         // (A still water that laps by its own voice is no part of the surf's.)
         let surf = beds::heard(r, Spread::Line(if self.own.flows(Voice::Lap).is_some() { beds::shore } else { beds::breaks }));
         let db = base + less[1] + self.spl("surf") + 6.0 * (rough - 0.5);
-        self.bed(SURF, surf, db, 0.0, |seed| Gen::Surf(Surf::new(seed, SWELL, rough)), Drive { a: rough, b: 0.0 });
+        self.bed(SURF, surf, db, 0.0, |seed| Gen::Surf(Surf::new(seed, SWELL, rough)), Drive { a: rough, ..Drive::default() });
         let sea = beds::heard(r, Spread::Area(beds::shore, 300.0, 1.0));
         self.bed(SEA, sea, base + self.spl("sea"), 0.0, |seed| Gen::Sea(Sea::new(seed, SWELL, crate::RATE)), Drive::default());
         let flow = r.flow().unwrap_or(0.6);
@@ -104,13 +104,13 @@ impl Hearing {
         match far {
             None => {
                 let from = beds::heard(r, Spread::Line(beds::river));
-                self.bed(RIVER, from, river, 0.0, |seed| Gen::River(River::new(seed, flow, crate::RATE)), Drive { a: flow, b: 0.0 });
+                self.bed(RIVER, from, river, 0.0, |seed| Gen::River(River::new(seed, flow, crate::RATE)), Drive { a: flow, ..Drive::default() });
             }
             Some(n) => {
                 let from = beds::along_line(r, |p| if matches!(p.water, Water::River(_)) { 1.0 } else { 0.0 });
                 let db = river - 3.0 + banks::loud(flow) + less[0];
                 let made = |seed| Gen::Flowing(Flowing::new((Voice::Brook, n), seed, flow, 0.0, crate::RATE).far());
-                self.bed(RIVER, from, db, 0.0, made, Drive { a: flow, b: 0.0 });
+                self.bed(RIVER, from, db, 0.0, made, Drive { a: flow, ..Drive::default() });
             }
         }
     }
@@ -144,7 +144,7 @@ impl Hearing {
             let goes_on = was.filter(|b| b.of == of && self.slots.iter().any(|s| s.ticket == b.ticket.0 && s.playing.is_some() && s.at.is_some_and(|at| at.distance(to) < LEAPS)));
             let ticket = if let Some(b) = goes_on {
                 self.louder(b.ticket, db);
-                self.drive(b.ticket, Drive { a: w.much, b: w.every });
+                self.drive(b.ticket, Drive { a: w.much, b: w.every, ..Drive::default() });
                 b.ticket
             } else {
                 self.leave(was);

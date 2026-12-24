@@ -94,6 +94,14 @@ fn clipped(at: [f64; 2], along: [f64; 2], least: [f64; 2], most: [f64; 2]) -> Op
 /// Flight mode's marks, this frame: the edge's laid first (its rail's points on the window), through the glass alone.
 pub fn flight(p: &mut Painter, (l, glass): (&Laid<'_>, &Glass<'_>), edged: &Edged, s: &Seen) {
     let u = p.unit;
+    let level = s.going.map(|g| [g[0], 0.0, g[2]]).filter(|g| g[0].hypot(g[2]) > 1e-6);
+    // (From outside, how it lies is seen: its heading alone, between the tabs.)
+    if l.rail.foot {
+        if let (Some(at), Some(g)) = (edged.between, level) {
+            named(p, at, degrees(g, s.north, s.east));
+        }
+        return;
+    }
     let Some(h) = horizon(l.lens, l.rail.side) else { return };
     let (mut h, cross) = oriented(l, edged.sign, h);
     if let Some((c, n)) = cross.filter(|(c, _)| glass.through(h.place(h.along_to(*c) + PAST * u))) {
@@ -104,7 +112,6 @@ pub fn flight(p: &mut Painter, (l, glass): (&Laid<'_>, &Glass<'_>), edged: &Edge
         h.from = h.from.max(h.along_to(c) + PAST * u);
     }
     // (Its heading: where the level part of its way meets the horizon.)
-    let level = s.going.map(|g| [g[0], 0.0, g[2]]).filter(|g| g[0].hypot(g[2]) > 1e-6);
     let heading = level.and_then(|g| l.lens.way(g)).map(|at| (at, h.along_to(at)));
     // (Broken round the heading, and across the sill's two tabs where it comes down to them, its end ticks with it.)
     let gap = heading.map(|(_, s)| (s - BREAK * u, s + BREAK * u));
@@ -249,17 +256,20 @@ pub fn degrees(way: [f64; 3], north: [f64; 3], east: [f64; 3]) -> u32 {
 /// figures, its figure between the sill's tabs.
 fn said((p, glass): (&mut Painter, &Glass<'_>), h: &Horizon, (at, between): (Option<[f64; 2]>, Option<[f64; 2]>), heading: u32) {
     let u = p.unit;
-    let mut w = Words::default();
-    let _ = core::fmt::Write::write_fmt(&mut w, format_args!("{heading:03}"));
-    let ink = Ink { size: SAID, colour: PALE, alpha: 1.0, spacing: 0.0 };
     let off = |at: [f64; 2], down: f64, along: f64| [at[0] + (h.down[0] * down + h.along[0] * along) * u, at[1] + (h.down[1] * down + h.along[1] * along) * u];
     if let Some(at) = at.filter(|at| [-14.0, 14.0].iter().all(|x| clear(glass, off(*at, 38.0, *x)) && clear(glass, off(*at, 24.0, *x)))) {
         p.path(&[off(at, 12.5, 0.0), off(at, 17.5, -3.5), off(at, 17.5, 3.5)], &Pen::of(CYAN, 1.0, 1.4), true);
         p.line(off(at, 14.0, 0.0), off(at, 17.0, 0.0), &Pen::of(CYAN, 1.0, 2.6));
-        p.word(off(at, 34.0, 0.0), w.as_str(), &ink, Align::Middle);
+        named(p, off(at, 34.0, 0.0), heading);
     } else if let Some(place) = between.filter(|q| glass.through(*q)) {
-        p.word(place, w.as_str(), &ink, Align::Middle);
+        named(p, place, heading);
     }
+}
+/// A heading, degrees, its middle there.
+fn named(p: &mut Painter, at: [f64; 2], heading: u32) {
+    let mut w = Words::default();
+    let _ = core::fmt::Write::write_fmt(&mut w, format_args!("{heading:03}"));
+    p.word(at, w.as_str(), &Ink { size: SAID, colour: PALE, alpha: 1.0, spacing: 0.0 }, Align::Middle);
 }
 
 #[cfg(test)]

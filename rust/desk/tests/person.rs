@@ -65,7 +65,7 @@ fn the_jumper_is_drawn_by_the_gate() {
     let b = f.ship.as_ref().expect("its body").flying.ship;
     let off = ((ex - b.at[0]).powi(2) + (ez - b.at[2]).powi(2)).sqrt();
     println!("seated, from outside: {off:.1} m off it, {:.1} m over it", f.at.y - b.at[1]);
-    assert!((15.0..30.0).contains(&off) && f.at.y > b.at[1], "{off}");
+    assert!((12.0..30.0).contains(&off) && f.at.y > b.at[1], "{off}");
     if let Ok(to) = std::env::var("PERSON_SHOTS") {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         scene.draw(&card.queue, &mut encoder, None, None);

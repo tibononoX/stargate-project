@@ -5,7 +5,7 @@ use base::glam::Vec3;
 use super::{Hearing, How, Ticket, named};
 use crate::banks;
 use crate::beds::Ring;
-use crate::calls::Phrase;
+use crate::calls::{Phrase, SongKind};
 use crate::covers::CROWDS;
 use crate::layers::{Layer, Voice as Named};
 use crate::life::{self, ChorusOf, Moment, Singer};
@@ -81,7 +81,7 @@ impl Hearing {
             if comes && far < callers.hushes {
                 one.hushed = self.now + SILENT.0 + SILENT.1 * self.nears.share();
             }
-            self.drive(one.ticket, Drive { a: life::pace(c.warmth, m.celsius), b: f32::from(u8::from(self.now < one.hushed)) });
+            self.drive(one.ticket, Drive { a: life::pace(c.warmth, m.celsius), b: f32::from(u8::from(self.now < one.hushed)), ..Drive::default() });
             self.nights.kept[k] = Some(one);
         }
         for (i, kind) in kinds.iter().enumerate() {
@@ -128,6 +128,14 @@ impl Hearing {
             }
         }
         None
+    }
+    /// One bird's phrase from a place on the planet, as the game's sing: its kind, its pitch (Hz), its take. For a tool, which hears one where it wants it.
+    pub fn sings(&mut self, (kind, pitch, take): (SongKind, f32, u32), at: [f64; 3], db: f32) -> Ticket {
+        let bird = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?)));
+        let source = bird.map_or_else(|| Gen::Phrase(Phrase::new(kind, pitch, take)), |of| Gen::Bird(Bird::new(of, pitch, (4, take))));
+        let at = self.frame.map(|f| f.local(at));
+        let how = How { layer: Layer::Birds, voice: Named::Song(kind), ..How::of(named("song"), false) };
+        self.start(named("song"), at, db, source, how)
     }
     fn none_near(&mut self) {
         for k in 0..MOST {

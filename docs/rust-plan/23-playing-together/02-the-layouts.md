@@ -38,9 +38,12 @@ harms nobody but the evening; a small server shared with another site.
 
 ## Recommended: A, the site's own server, as the 2D game does
 
+**Chosen by the owner on 2026-12-24**: "Our own server works for me".
+
 - **Each player's machine has the last word on its own body, and on the jumper it pilots.** It tells the server where they are, some 20 times a second.
 - **The server passes it on** to those in the same world, and **has the last word on what can only be one**: each gate and its DHD (it runs them already, by the very rule the Rust game carries), who
-  holds which seat, a ramp, a door, a jumper's power. It checks each message's size and rate, and passes movement on unread: no speed is checked in this plan ([part 5](05-the-limits.md), 7).
+  holds which seat, a ramp, a door, a jumper's power, and who holds each jumper. It checks each message's size and rate, and passes movement on unread: no speed is checked in this plan
+  ([part 5](05-the-limits.md), 7).
 - **The others are shown a little late and smoothly**, by the same body rules ([part 4](04-what-is-shared.md)).
 - It is the first shape written on 2026-12-17 ([the living parts](../04-the-living-parts.md)), and what the code found since agrees with it.
 

@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use base::stream::Stream;
-use sim::binds::{AxisBind, Binds, DEAD, Feet, Key, Now, Pad, Source, TUNING, Throttle, Tuning, flight_of, held_of, recentred, stick_moved};
+use sim::binds::{AxisBind, Binds, DEAD, Feet, Key, Now, Pad, Source, TUNING, Throttle, Tuning, NOTCH, flight_of, held_of, recentred, stick_moved};
 use sim::foot::Pace;
 
 const KEYS: [&str; 15] = ["KeyW", "KeyS", "KeyA", "KeyD", "Space", "KeyC", "KeyQ", "KeyE", "ShiftLeft", "ShiftRight", "KeyU", "KeyX", "KeyT", "KeyK", "KeyY"];
@@ -126,6 +126,36 @@ fn looking_round_is_asked_as_today() {
     let half = walk_curved([0.0, -0.5], 1.4);
     assert!((half[1] + 0.5f64.powf(1.4)).abs() < 1e-12 && half[0] == 0.0);
     assert_eq!(walk_curved([0.6, -0.8], 1.4), [0.6, -0.8]);
+}
+
+/// Its keys stop at the notch until pressed again, whichever way they push; past it they go on; a device's lever goes through it.
+#[test]
+fn its_keys_stop_at_the_notch_until_pressed_again() {
+    let b = Binds::default();
+    let mut t = Throttle::notched();
+    let push = |t: &mut Throttle, key: &str, s: f64| {
+        let keys = [Key::of(key)];
+        for _ in 0..(s * 120.0) as usize {
+            t.on(&b, &Now { keys: if key.is_empty() { &[] } else { &keys }, mouse: [0.0; 2], pads: &[] }, 1.0 / 120.0);
+        }
+        t.set
+    };
+    assert_eq!(push(&mut t, "KeyW", 5.0), NOTCH, "held on, it stays there");
+    push(&mut t, "", 0.1);
+    assert_eq!(push(&mut t, "KeyW", 5.0), 1.0, "pressed again, all of it");
+    assert_eq!(push(&mut t, "KeyS", 5.0), NOTCH, "down, the same");
+    assert!(push(&mut t, "KeyW", 0.2) > NOTCH, "turned back from there at once");
+    push(&mut t, "", 0.1);
+    push(&mut t, "KeyS", 0.5);
+    push(&mut t, "", 0.1);
+    assert_eq!(push(&mut t, "KeyS", 5.0), 0.0);
+    let mut own = Binds::default();
+    own.axes[0].push(AxisBind::Axis(Source::Axis(Some(Arc::from("Lever")), 0), Tuning { dead: DEAD[0], full: true, ..TUNING }));
+    for (lever, least, most) in [(0.3, 0.55, 0.74), (0.95, 0.9, 1.0)] {
+        let axes = [lever];
+        t.on(&own, &Now { keys: &[], mouse: [0.0; 2], pads: &[Pad { id: "Lever", standard: false, axes: &axes, seen: &[true], buttons: &[] }] }, 1.0 / 120.0);
+        assert!((least..=most).contains(&t.set), "{lever}: {}", t.set);
+    }
 }
 
 /// (The owner, 2026-12-24: "if I don't touch my virpil and get into the jumper, it'll have its throttle set at 50% until I move it a little (then it jumps to

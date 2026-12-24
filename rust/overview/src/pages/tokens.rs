@@ -9,6 +9,7 @@ use crate::read::prices::Cost;
 use crate::read::tokens::Spent;
 use crate::view::past::OVER;
 use crate::view::tokens::{Part, Stretch, Used, count, money};
+use crate::read::turns::Level;
 use crate::view::week::{GOALS, Leads, Week};
 use crate::view::{Tile, View};
 
@@ -113,7 +114,15 @@ fn plan(ui: &mut Ui, r: Rect, w: &Week, shown: &mut Shown) {
         p.rect_filled(Rect::from_center_size(pos2(to(at), bar.center().y), vec2(0.16, 1.5) * UNIT), 0.0, colour);
     }
     let low = bar.bottom() + 1.25 * UNIT;
-    p.text(pos2(inside.left(), low), Align2::LEFT_CENTER, &w.days, look::read(1.0), look::TEXT);
+    let days = p.text(pos2(inside.left(), low), Align2::LEFT_CENTER, &w.days, look::read(1.0), look::TEXT);
+    if let Some(pace) = &w.pace {
+        let (words, tone) = match pace.level {
+            Level::More => ("Sessions: told to use more", look::LIME),
+            Level::Usual => ("Sessions: as usual", look::GREEN),
+            Level::Save => ("Sessions: told to go easy", look::AMBER),
+        };
+        p.text(pos2(days.right() + 2.4 * UNIT, low), Align2::LEFT_CENTER, words, look::strong(1.0), tone);
+    }
     p.text(pos2(inside.right(), low), Align2::RIGHT_CENTER, &w.others, look::read(0.95), look::SECOND);
     let names = GOALS.map(|g| format!("Goal: {g} %"));
     let was = GOALS.iter().position(|g| *g == w.goal).unwrap_or(0);

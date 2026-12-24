@@ -5,6 +5,7 @@ use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
 
+pub use crate::chased::{Chased, Far};
 use crate::controls::{Held, Seen};
 use crate::flown::{Flown, Hands};
 use crate::piloting::Piloting;
@@ -31,7 +32,8 @@ impl Flown {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
             let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes() };
             let mouse = core::mem::take(&mut held.mouse);
-            let a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
+            let mut a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
+            self.brought(&mut a, BEAT);
             self.step(&a);
         }
     }
@@ -77,26 +79,34 @@ impl Flown {
             let from = web_time::Instant::now();
             ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
+            // (Whoever is aboard it with it.)
+            self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), BEAT);
             if self.seated {
-                // (The view key: from one's eyes or from outside it, as today's seated.)
+                // (The view key: from one's eyes or from outside it, as today's seated; pressed on the way, back.)
                 if a.does & VIEW != 0 {
-                    self.chased = if self.chased.is_some() { None } else { Some(Default::default()) };
+                    let c = self.chased.get_or_insert_with(|| Chased::begun());
+                    c.back = !c.back;
                 }
                 let (chart, r) = (self.over.under.chart, self.over.radius());
                 self.at = match &mut self.chased {
                     Some(c) => {
                         let under = core::cell::RefCell::new(&mut self.over.under);
                         c.motion = self.motion;
-                        c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), a.head, BEAT)
+                        let asks = crate::chased::Asks { far: self.outside_far.0, half: f64::from(self.wide.atan()), head: a.head };
+                        let seat = ship.eye_from(&chart, r, if c.back { [0.0; 2] } else { a.head }, (place, eye));
+                        c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), &asks, seat, BEAT)
                     }
                     None => ship.eye_from(&chart, r, a.head, (place, eye)),
                 };
+                self.chased = self.chased.take().filter(|c| !c.is_in());
                 return;
             }
         }
         (self.at.yaw, self.at.pitch) = (a.yaw, a.pitch);
         if self.walks {
             if !moves {
+                // (Set down into its seat, one goes on with it as it flies.)
+                self.at = self.walking.carried(&self.at, (&self.over.under.chart, self.over.radius())).unwrap_or(self.at);
                 return;
             }
             return self.timed(&"play: on foot", |f| f.afoot(a));
@@ -178,8 +188,13 @@ impl Flown {
         let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
         let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
-        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));
+        let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| {
+            let (now, chart, r) = (crate::boarding::parked_of(&s.flying.ship), self.over.under.chart, self.over.radius());
+            self.walking.boards(b.floors(), &now, &mut self.at, (&chart, r));
+            let [x, z] = chart.flat(self.at.up, r);
+            let (stands, by) = self.walking.meets(&now, [x, self.at.y - crate::walking::EYES, z]);
+            b.ground(stands, by)
+        });
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;

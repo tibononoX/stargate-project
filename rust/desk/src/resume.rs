@@ -57,8 +57,8 @@ pub struct Resume {
     pub view: usize,
     pub jumper: Option<Jumper>,
     pub seated: bool,
-    /// Seated, seen from outside it.
-    pub chased: bool,
+    /// Seated, seen from outside it, from so far off, m.
+    pub chased: Option<f64>,
     pub shown: Option<Shown>,
     /// The developer's panel.
     pub panel: bool,
@@ -122,7 +122,7 @@ impl Resume {
             view: View::ALL.iter().position(|v| *v == f.walking.view).unwrap_or(0),
             jumper,
             seated: f.seated,
-            chased: f.chased.is_some(),
+            chased: f.chased.as_ref().map(|_| f.outside_far.0),
             shown: screened.ui.shown,
             panel: screened.ui.dev.0,
         }
@@ -139,7 +139,7 @@ impl Resume {
             (None, Some(c)) => format!("clock: {}\n", numbers(&c)),
             (None, None) => String::new(),
         };
-        text += &format!("walks: {}\nview: {}\nseated: {}\nchased: {}\npanel: {}\n", b(self.walks), self.view, b(self.seated), b(self.chased), b(self.panel));
+        text += &format!("walks: {}\nview: {}\nseated: {}\nchased: {}\npanel: {}\n", b(self.walks), self.view, b(self.seated), self.chased.unwrap_or(0.0), b(self.panel));
         if let Some(j) = self.jumper {
             let [r, u, a] = j.chart.turn;
             let all = [&j.up[..], &r, &u, &a, &[f64::from(u8::from(j.chart.at_gate))], &j.at, &j.q, &[f64::from(u8::from(j.on)), f64::from(u8::from(j.flies))]].concat();
@@ -175,7 +175,7 @@ impl Resume {
             view: one("view").map_or(0, |v| v as usize).min(View::ALL.len() - 1),
             jumper,
             seated: yes("seated"),
-            chased: yes("chased"),
+            chased: one("chased").filter(|far| *far > 0.0),
             shown: said(text, "shown").and_then(shown_of),
             panel: yes("panel"),
         })
@@ -199,7 +199,9 @@ impl Resume {
         f.walking.view = View::ALL[self.view.min(View::ALL.len() - 1)];
         if let Some(j) = self.jumper {
             jumper_at(f, j, self.seated && self.walks);
-            f.chased = (f.seated && self.chased).then(Default::default);
+            if let Some(far) = self.chased.filter(|_| f.seated) {
+                f.seen_from(far);
+            }
         }
         screened.ui.show(self.shown);
         screened.ui.dev.0 = self.panel && screened.ui.dev.1;
@@ -223,7 +225,8 @@ fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
 pub(crate) fn sat_in(f: &mut Flown, place: usize) {
     use sim::seated::{Stood, places, seat_of};
     let Some(b) = f.ship.as_ref().map(|p| p.flying.ship) else { return };
-    let seat = seat_of(&places()[place], &crate::boarding::parked_of(&b), sim::ship::STANDS, 1.0, [0.0; 2]);
+    let own = f.walking.aboard(&crate::boarding::parked_of(&b)).own;
+    let seat = seat_of(&places()[place], &own, sim::ship::STANDS, 1.0, [0.0; 2]);
     let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };
     let boarding = f.boarding.get_or_insert_with(Default::default);
     boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place, eye: None });
@@ -315,7 +318,7 @@ mod tests {
             view: 2,
             jumper: Some(Jumper { up: [0.0, 1.0, 0.0], chart, at: [11.0, 3.5, 2.0], q: [0.0, 0.7, 0.0, 0.7], on: true, flies: false }),
             seated: true,
-            chased: true,
+            chased: Some(31.5),
             shown: Some(Shown::Options(Page::Sound)),
             panel: true,
         }

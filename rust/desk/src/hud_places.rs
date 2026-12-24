@@ -13,7 +13,7 @@ use world::worlds::{Placed, Which};
 
 use crate::hud_dock::{Glass, Marked, dock};
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
-use crate::hud_space::{From, time};
+use crate::hud_space::{From, Soon, time};
 
 /// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.
 const NEAR: f64 = 400_000.0;
@@ -68,6 +68,8 @@ pub struct Here<'a> {
     pub going: Option<[f64; 3]>,
     /// The body kept as the target (a display's row picked): marked even where it is not seen.
     pub kept: Option<u32>,
+    /// How soon it is there (`arriving.rs`).
+    pub soon: Soon,
 }
 
 impl Places {
@@ -171,19 +173,20 @@ fn is_docked(h: &Here<'_>, at: [f64; 3]) -> bool {
 }
 
 /// A destination (its place from the planet's middle; its name and radius, m): bracketed where it is seen through the glass, its name, how far to it
-/// (to its ground) and, closing on it, how soon; else docked on the glass's edge, the same said.
+/// (to its ground) and how soon one is there, where that is known; else docked on the glass's edge, the same said.
 pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, radius): (&str, f64)) {
     let (lens, u) = (h.glass.lens, p.unit);
     let e = h.from.way(at);
     let far = (length(e) - radius).max(0.0);
     let mut said = Words::default();
     distance(far, &mut said);
-    if let Some(v) = h.going {
-        let closing = dot(v, e) / length(e).max(1e-9);
-        if closing > CLOSING && far / closing < SOON {
-            let _ = write!(said, " · ");
-            time(far / closing, &mut said);
-        }
+    let soon = match h.soon {
+        Soon::Told(of) => of.filter(|t| t.0 == at).map(|t| t.1),
+        Soon::Closing => h.going.map(|v| far / (dot(v, e) / length(e).max(1e-9)).max(0.0)).filter(|t| *t < SOON.min(far / CLOSING)),
+    };
+    if let Some(t) = soon {
+        let _ = write!(said, " · ");
+        time(t, &mut said);
     }
     let t = lens.turned(e);
     match h.glass.marked_clear(t) {

@@ -85,6 +85,8 @@ pub struct Kept {
     pub view: Option<View>,
     /// How far out the display that shows the clear places is, 0 to 1: what stands is seen through the more.
     pub through: f64,
+    /// Its words alone, no hologram.
+    pub bare: bool,
 }
 impl Kept {
     /// The radius it shows now (m), eased toward the one its height asks (`to`), by as much of the way, in proportion, as `ZOOM` makes of the time
@@ -270,6 +272,9 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     let ln = n[0].hypot(n[1]).max(1e-9);
     let up = [n[0] / ln, n[1] / ln];
     let right = if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] };
+    if kept.bare {
+        return said(p, (foot, right, up), shown.landing, (kept.word, kept.nearest));
+    }
     let now = web_time::Instant::now();
     let part = kept.part(now);
     let radius = kept.zoomed(kept.wide.unwrap_or(RADII[of.2]), now);

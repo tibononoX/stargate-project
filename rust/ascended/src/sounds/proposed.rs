@@ -1,5 +1,6 @@
 //! Propositions (docs/ascended-editor-plan/10-the-audio-tuner.md; rust/docs/recipes/a-sound-proposed.md): a layer's sounds by other numbers than the game's, or by
-//! a recording in the place of a wide sound, from a file of the editor's own, `ascended/sounds/<layer>/<letter>.json`. Heard again as it is saved; nothing of it
+//! a recording in the place of a wide sound; what hides a sound; the night's callers: from a file of the editor's own, `ascended/sounds/<layer>/<letter>.json`
+//! (`hides` and `night` beside the layers). Heard again as it is saved; nothing of it
 //! is in the game nor in a player's build.
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -9,8 +10,9 @@ use base::jobs::{Asked, Need, Pool, State};
 use desk::saved::numbers_in;
 use serde_json::Value;
 use sound::clips::{Clips, decode};
-use sound::layers::Layer;
-use sound::own::{FAMILIES, Own, WIDE};
+use sound::own::{FAMILIES, HIDES, Own, WIDE};
+
+use super::look::Whose;
 
 type Numbers = Vec<(String, Vec<f64>)>;
 /// What a file proposes.
@@ -24,6 +26,10 @@ pub struct Read {
     pub recorded: Vec<(usize, Arc<(Vec<f32>, f32)>)>,
 }
 impl Read {
+    /// Whether it says what hides a sound.
+    pub fn hides(&self) -> bool {
+        self.laid.iter().any(|l| l.0 == HIDES)
+    }
     /// Laid over what a hearing is heard by; `clips`: the hearing's, its own recordings among them (`with`).
     pub fn over(&self, own: &mut Own, clips: &Clips, name: &str) {
         for (family, thing, numbers) in &self.laid {
@@ -60,18 +66,14 @@ pub struct Proposed {
     pub times: u32,
 }
 
-/// A layer's folder's name.
-pub fn folder(layer: Layer) -> String {
-    format!("{layer:?}").to_lowercase()
-}
-/// The propositions a layer has, by their files' letters.
-pub fn of(root: &Path, layer: Layer) -> Vec<PathBuf> {
-    let there = std::fs::read_dir(root.join("ascended/sounds").join(folder(layer))).into_iter().flatten().flatten().map(|e| e.path());
+/// The propositions there are, by their files' letters.
+pub fn of(root: &Path, whose: Whose) -> Vec<PathBuf> {
+    let there = std::fs::read_dir(root.join("ascended/sounds").join(whose.folder())).into_iter().flatten().flatten().map(|e| e.path());
     let mut files: Vec<PathBuf> = there.filter(|p| p.extension().is_some_and(|x| x == "json") && letter(p).is_some()).collect();
     files.sort();
     files
 }
-fn letter(file: &Path) -> Option<char> {
+pub fn letter(file: &Path) -> Option<char> {
     let mut all = file.file_stem()?.to_str()?.chars();
     all.next().filter(|c| c.is_ascii_alphabetic() && all.next().is_none()).map(|c| c.to_ascii_uppercase())
 }
@@ -82,7 +84,7 @@ pub fn read(file: &Path) -> Result<Read, String> {
     let v: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     let mut out = Read::default();
     let mut tried = Own::default();
-    for (key, v) in v.as_object().ok_or("not an object: \"about\", \"sounds\", \"wind-voices\", \"recorded\"")? {
+    for (key, v) in v.as_object().ok_or("not an object: \"about\", \"recorded\", a family's name (\"sounds\", \"wind-voices\")")? {
         if key == "about" {
             out.about = v.as_str().ok_or("about: not a text")?.into();
             continue;
@@ -140,7 +142,9 @@ impl Proposed {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sound::blown::{Through, VOICES};
+    use sound::blown::Through;
+    use sound::layers::Layer;
+    use sound::own::{NIGHT, VOICED, WATER};
 
     fn file(name: &str, text: &str) -> PathBuf {
         let to = std::env::temp_dir().join(format!("ascended sounds {} {name}.json", std::process::id()));
@@ -174,22 +178,27 @@ mod tests {
         }
     }
 
-    /// The propositions there are in the repository are read whole; the wind's first is the eleven voices as Game - Sound made them.
+    /// The propositions there are in the repository are read whole; the first of each family is its voices as Game - Sound made them.
     #[test]
     fn the_propositions_there_are_can_be_heard() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        for layer in super::super::look::LAYERS {
-            for f in of(&root, layer) {
+        for whose in Whose::all() {
+            for f in of(&root, whose) {
                 let r = read(&f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
                 assert!(!r.about.is_empty(), "{}: what it is after is not said", f.display());
             }
         }
-        let a = of(&root, Layer::Leaves).into_iter().find(|f| letter(f) == Some('A')).unwrap_or_else(|| panic!("the wind's voices are there"));
-        let mut own = Own::default();
-        read(&a).unwrap_or_else(|e| panic!("{e}")).over(&mut own, &Clips::default(), "A");
-        for (k, v) in own.voices.iter().enumerate() {
-            let v = v.unwrap_or_else(|| panic!("{k} has no voice"));
-            assert!(v.numbers().iter().zip(VOICES[k].numbers()).all(|(a, b)| a.0 == b.0 && a.1.iter().zip(&b.1).all(|(x, y)| (x - y).abs() <= 1e-5 * y.abs())), "{v:?}");
+        for (whose, family) in [(Whose::Of(Layer::Leaves), VOICED), (Whose::Of(Layer::Water), WATER), (Whose::Hides, HIDES), (Whose::Night, NIGHT)] {
+            let a = of(&root, whose).into_iter().find(|f| letter(f) == Some('A')).unwrap_or_else(|| panic!("{family} is there"));
+            let r = read(&a).unwrap_or_else(|e| panic!("{e}"));
+            assert_eq!(r.hides(), family == HIDES);
+            let mut own = Own::default();
+            r.over(&mut own, &Clips::default(), "A");
+            for thing in sound::own::things(family) {
+                let [its, code] = [&own, &Own::whole(family)].map(|o| o.numbers_of(family, thing).unwrap_or_else(|| panic!("{thing} has no voice")));
+                let near = |a: &[f64], b: &[f64]| a.iter().zip(b).all(|(x, y)| (x - y).abs() <= 1e-5 * y.abs());
+                assert!(its.len() == code.len() && its.iter().zip(&code).all(|(a, b)| a.0 == b.0 && near(&a.1, &b.1)), "{thing}: {its:?}");
+            }
         }
     }
 }
