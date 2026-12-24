@@ -16,21 +16,24 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 - `sound/src/songs.rs`: the day's birds
 - `sound/src/score/near.rs`: what the game's side plays of them
 - `sound/src/score/nights.rs`: where the night's stand, and when they fall silent
+- `sound/src/score/calm.rs`: what a loud sound does to all who live there
 - `sound/tests/blown.rs`
 - `sound/tests/wind.rs`: the gusts, and each side's voice
 - `sound/tests/flowing.rs`
 - `sound/tests/hides.rs`
 - `sound/tests/nights.rs`
 - `sound/tests/songs.rs`
+- `sound/tests/perches.rs`: birds in their trees, their answers, the hush
+- `desk/tests/perches.rs`: that those trees are the game's
 - `sound/examples/wind_voices.rs`: the wind's beside today's, a file each
 - `sound/examples/songs_heard.rs`: the day's birds', a file a kind
 - `sound/examples/voices_file.rs`: a family's voices written as a proposition's file
 - `sound/examples/proposals/*`: the other families', each heard twice in a small place of its own
-- `desk/src/between.rs`: the gate, its DHD, the jumper and the boulders near, as plain shapes
+- `desk/src/between.rs`: the gate, its DHD, the jumper and the boulders near, as plain shapes; the tree nearest a place, for a bird
 
 **Door**: `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`; desk's `between`: `things`.
 
-Door sum: `5ffb70b9`
+Door sum: `f0bdc6cd`
 
 ## In and out
 
@@ -54,17 +57,25 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 
 **The day's birds** (`songs.rs`, S5 by made ways, 2026-12-24): eight kinds (whistle, trill, warble, chirps, coo, caw, cry, pipe). What a bird sings is drawn once from its species' seed, which its world and its cover gave it: its notes, their rhythm, the three to six tunes a whistler has, the figures a warbler runs through. Each time it sings one of them again with small changes, so it can be known by ear and no two worlds' woods share a voice. Before, each phrase's notes were drawn from nothing: no bird was ever the same bird. A note glides (three pitches), sways a little, has a breath in it at its own pitch, a second voice beside it in some; a crow's is bent till it is rich and goes through an open mouth. Every song is as loud as the phrase it takes the place of. In a hearing with `Own::songs` (the game's); without it, the phrases.
 
+**Its place** (`living.rs` `settled`, `perched`, S8, 2026-12-24). First a stretch of land: its middle is drawn once round the ear, 18 to 120 m off and more often near, and is the bird's if the land there is its kind's (else none, until the ear is 0.3 of the way elsewhere: so as many of a kind live round one as there is land for them); its mates' lie 0.3 of the way off. It is kept while the ear is within 1.25 times as far. Then a place on it, within 25 m of its middle and on its own cover: the tree that stands nearest to it within 12 m is asked of the game (`Around::tree`, `Forest::stands_near`: the woods' near tiles, by their cells first), and it sits a share of that tree's height up, by its kind (`habit`). No tree there after eight looks, it sings over the open ground; the trees still to come, it waits, at the most sixty looks. It goes to another place of its own after a song in ten, once that song is over. Two looks at the land (half a second) between which the ear has moved by 0.15 m or more: whoever is within 14 m flies off, its song cut (`birds_stop`), and is silent for 20 to 60 s. A place that fails is looked for again: only the stretch is drawn once, or a wood's edge would lose its birds one by one.
+
+**The hush** (`score/calm.rs`, S8): each beat the loudest of the gate's, the jumper's and the weather's sounds as they are outside, at the ear. It silences a share of all who live there, none at 88 dB, all at 100; from 0.6 of them on, the birds' songs under way are cut too. Each class stays as silent as the loudest made it (insects 8 s, frogs 15, birds 25, far beasts 60, times that share), then comes back over 30 to 120 s: `lives`, its hour's and season's activity times what is left, which the choruses, the single callers, the bees and the singers all go by. A lesser bang after a greater one neither calls them back nor sends them off anew. One's own jumper, heard as one's own (`With`), startles nobody.
+
 ## What is modular
 
 - **A thing the wind blows through**: its `Through`, its line in `nature`, its name in `Through::name`, the covers that have it in `OF_COVERS`; its level by what `tests/blown.rs` prints.
 - **A water's voice**: its `Voice`, its line in `nature`, its name in `voiced.rs`; its level by what `tests/flowing.rs` prints; where it is heard, in `banks::near`.
 - **A thing that hides**: its line in desk's `between::things`; another shape, in `hides::Thing` (its middle, how far it reaches along a way).
 - **A caller of the night**: its `Voice`, its line in `nature`, its name in `voiced.rs`; which chorus or bird it is, in `Voice::of` and `Voice::bird`; its level by what `tests/nights.rs` prints.
+- **Where a kind of bird sits**: its line in `living::habit`; who falls silent for how long: `calm::TAKES`.
 - **A number of a voice**: its field in the family's `Nature`, its line in `Voiced::each`: its name, with its unit, and between what it may be.
 - **A family**: a `Voiced` for its voices; in `own.rs` its field, its name in `FAMILIES`, its lines in `things`, `lay`, `numbers_of` and `whole`; its scenes in `examples/proposals`, today's first.
 
 ## What must hold
 
+- A bird sings from a tree that stands there, again and again from the same: `a_bird_sings_from_a_tree_that_stands_there_and_stays_in_it`; what the game gives it is the nearest of the trees drawn: `a_bird_is_given_a_tree_that_stands_there` (`desk/tests/perches.rs`).
+- It is answered by another, not by itself, and all in all sings as often as its pace has it: `a_bird_is_answered_by_another_of_its_kind`, `they_sing_no_more_nor_less_for_answering`; it flies off as one comes, its song cut, and not as one creeps: `a_bird_flies_off_as_one_walks_up_and_not_as_one_creeps`, `a_bird_s_song_is_cut_as_one_comes_upon_it`; where only a part of the land is its own, none is lost: `a_wood_s_edge_does_not_empty_as_one_lingers_there`.
+- The kawoosh silences the wood, which is back within minutes: `the_kawoosh_silences_the_wood_and_it_comes_back_within_minutes`, `the_night_s_insects_stop_too_are_back_the_first_and_mind_a_lesser_bang_less`.
 - What the wind stirs swells and sinks, never held and let go (sand's hiss was, and sounded switched on and off): `sand_and_needles_swell_and_are_never_cut`.
 - One bird's songs lie nearer to each other than to another bird's of its kind, never two alike: `a_bird_is_known_by_its_song_and_never_sings_it_twice_alike`; in a bird's band, from silence to silence, as loud as before: the rest of `sound/tests/songs.rs`.
 - The bare table has no voice and the game has them all: `the_bare_table_has_no_voice_and_the_game_has_them_all`; they go as they came: `what_is_proposed_goes_away_as_it_came`.

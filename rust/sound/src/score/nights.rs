@@ -67,7 +67,7 @@ impl Hearing {
             let of = (v, self.own.calls(v)?);
             let callers = of.1.callers?;
             let thick = r.all().filter(|(_, d)| *d <= callers.near[1] * 1.2).map(|(p, _)| self.living.crowded(i, p)).fold(0.0, f32::max);
-            let on = life::activity(c.class, c.active, m) * rich;
+            let on = self.fright.lives(c.class, c.active, m) * rich;
             Some((c, of, callers, if on > 0.02 { (callers.many * thick * on.sqrt()).ceil() as usize } else { 0 }))
         });
         for k in 0..MOST {

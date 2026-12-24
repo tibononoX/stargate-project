@@ -332,6 +332,27 @@ impl Forest {
             }
         }
     }
+    /// The tree standing nearest to a place of the chart, of those near within so many m of it and at least so high: where its foot is (x, its height, z) and
+    /// how high it stands, as it is drawn: for the birds. None: its tile is not there yet, or its model not grown.
+    pub fn stands_near(&self, p: &Placed, chart: &Chart, at: [f64; 2], (within, least): (f64, f64)) -> Option<Option<([f64; 3], f64)>> {
+        use world::patch::trees::{CELL, tile_at};
+        let way = p.globe.to_map(chart.way(at, p.globe.radius));
+        let (tile, (_, i, j)) = (tile_at(p.lattice, way).0, p.lattice.cell(way));
+        let (_, trees) = self.woods.tiles().find(|(t, _)| *t == tile)?;
+        // (By its cells first, which are as wide as this or somewhat less: a tile has thousands of trees.)
+        let (most, mut nearest, mut off, mut grows) = (within / (0.7 * CELL), None, within, false);
+        for t in trees.iter().filter(|t| (t.cell[0] - i).abs() < most && (t.cell[1] - j).abs() < most) {
+            let ([x, z], _) = t.on(p, chart);
+            let far = (x - at[0]).hypot(z - at[1]);
+            match self.grown.model(t.tree) {
+                _ if far >= off => {}
+                None => grows = true,
+                Some((_, m)) if !m.lies && m.top * t.size >= least => (nearest, off) = (Some(([x, t.foot, z], m.top * t.size)), far),
+                Some(_) => {}
+            }
+        }
+        if nearest.is_none() && grows { None } else { Some(nearest) }
+    }
     /// How thick a tree of the pool is at its foot, m in its model's size: its drawn model's trunk, else today's number.
     pub fn trunk(&self, tree: usize) -> f64 {
         self.grown.model(tree).map_or_else(|| world::woods::trunk_of(self.grown.feet(), tree), |(_, m)| m.foot)
