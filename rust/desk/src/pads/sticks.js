@@ -60,7 +60,7 @@ export function look() {
       continue;
     }
     let it = pads.get(g.index);
-    if (it?.id !== g.id) pads.set(g.index, it = { number: ++last, id: g.id, name: g.id.replace(/ *\((STANDARD GAMEPAD *)?(Vendor: .*)?\) *$/i, '').trim(), kind: +(g.mapping === 'standard') });
+    if (it?.id !== g.id) pads.set(g.index, it = { number: ++last, id: g.id, name: g.id.replace(/ *\([^()]*(STANDARD GAMEPAD|Vendor: )[^()]*\) *$/i, '').trim(), kind: +(g.mapping === 'standard') });
     it.gamepad = g;
     now.push(it);
   }
