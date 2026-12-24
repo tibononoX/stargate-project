@@ -344,16 +344,18 @@ impl Walking {
         }
     }
     /// Flying the free camera, the ground's view over it (today's CameraTrial `groundView`, free): over where it is, moved by hand, as high over the
-    /// ground there as asked, at the map's tilt, its heading the camera's. `land`: the ground at a place of the chart, m. None: the map's ground is
-    /// not open.
-    pub fn aloft(&mut self, at: &At, (chart, r): (&Chart, f64), mut land: impl FnMut(f64, f64) -> f64, s: f64) -> Option<At> {
+    /// ground there as asked, at the map's tilt, its heading the camera's. `amid`: the place under the camera in the middle of the
+    /// view, as he is on foot (sat in the jumper). `land`: the ground at a place of the chart, m. None: the map's ground is not open.
+    pub fn aloft(&mut self, (at, amid): (&At, bool), (chart, r): (&Chart, f64), mut land: impl FnMut(f64, f64) -> f64, s: f64) -> Option<At> {
         Self::homes(self.map, (&mut self.high, &mut self.pan, &mut self.homing), s);
         let Some(high) = self.map else {
             self.map_eye = None;
             return None;
         };
         let [x, z] = chart.flat(at.up, r);
-        let (x, z) = (x + self.pan[0], z + self.pan[1]);
+        // (Its look meets the ground so far ahead of it.)
+        let behind = if amid { high / RIG.map_tilt.to_radians().tan() } else { 0.0 };
+        let (x, z) = (x + self.pan[0] + behind * at.yaw.sin(), z + self.pan[1] + behind * at.yaw.cos());
         let under = land(x, z);
         let e = Eye { at: [x, under + high, z], yaw: at.yaw, pitch: RIG.map_tilt.to_radians(), roll: 0.0 };
         let [gx, gz] = chart.flat(world::sky::UP, r);
@@ -486,15 +488,20 @@ mod tests {
         let at = At { up: chart.way([120.0, -40.0], r), y: 2500.0, yaw: 0.7, pitch: -0.1, roll: 0.0 };
         let land = |x: f64, _z: f64| 100.0 + 0.1 * x;
         let mut w = Walking { map: Some(900.0), ..Walking::default() };
-        let seen = w.aloft(&at, (&chart, r), land, 1.0 / 60.0).expect("over it");
+        let seen = w.aloft((&at, false), (&chart, r), land, 1.0 / 60.0).expect("over it");
         let [x, z] = chart.flat(seen.up, r);
         assert!((x - 120.0).abs() < 1e-6 && (z + 40.0).abs() < 1e-6, "{x} {z}");
         assert!((seen.y - (112.0 + 900.0)).abs() < 1e-9 && seen.yaw == 0.7 && (seen.pitch - 72f64.to_radians()).abs() < 1e-12);
         assert!(w.map_eye.is_some_and(|(_, under, _)| (under - 112.0).abs() < 1e-9));
         w.panned([0.0, -40.0], false, 800.0);
-        let moved = w.aloft(&at, (&chart, r), land, 1.0 / 60.0).expect("over it");
+        let moved = w.aloft((&at, false), (&chart, r), land, 1.0 / 60.0).expect("over it");
         assert!(chart.flat(moved.up, r)[0] != 120.0 || chart.flat(moved.up, r)[1] != -40.0, "moved by hand");
+        // (Sat in the jumper, moved by nothing: what is under it is in the middle of the view.)
+        w.pan = [0.0; 2];
+        let sat = w.aloft((&at, true), (&chart, r), land, 1.0 / 60.0).expect("over it");
+        let ([x, z], far) = (chart.flat(sat.up, r), 900.0 / 72f64.to_radians().tan());
+        assert!((x - far * at.yaw.sin() - 120.0).abs() < 1e-6 && (z - far * at.yaw.cos() + 40.0).abs() < 1e-6, "behind it: {x} {z}");
         w.map = None;
-        assert!(w.aloft(&at, (&chart, r), land, 1.0 / 60.0).is_none() && w.map_eye.is_none());
+        assert!(w.aloft((&at, false), (&chart, r), land, 1.0 / 60.0).is_none() && w.map_eye.is_none());
     }
 }
