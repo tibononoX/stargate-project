@@ -88,6 +88,10 @@ impl Trip {
     pub(crate) fn lost(&mut self) {
         self.ahead.let_go(ID);
     }
+    /// For the developer's panel: how long since one stepped into the wormhole, s, and since the world there is, unseen.
+    pub fn told(&self) -> Option<(f64, Option<f64>)> {
+        self.going.as_ref().map(|g| (g.began.elapsed().as_secs_f64(), g.there.as_ref().map(|t| t.since.elapsed().as_secs_f64())))
+    }
     /// Whether one is over the world there already, unseen, the tunnel still all one sees.
     pub fn there(&self) -> bool {
         self.going.as_ref().is_some_and(|g| g.there.is_some())

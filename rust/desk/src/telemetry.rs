@@ -83,6 +83,7 @@ pub struct Telemetry {
     lines: Option<Sender<Value>>,
     thread: Option<JoinHandle<()>>,
     began: Instant,
+    name: String,
     /// Since the last line: when it was, its frames, the longest, ms; the card's frames read and the processor's frames told, each part summed, ms.
     since: Instant,
     frames: u32,
@@ -103,7 +104,8 @@ impl Telemetry {
         let head = json!({ "at": crate::reports::now(), "t": seconds(reports.black.ran()), "who": who, "size": size, "facts": facts });
         let (lines, taken) = channel();
         let card = card.to_string();
-        let to = folder.join(format!("{}.jsonl", crate::reports::stamp()));
+        let name = crate::reports::stamp();
+        let to = folder.join(format!("{name}.jsonl"));
         let thread = std::thread::Builder::new().name("telemetry".into()).spawn(move || written(&to, &head, &card, &taken)).ok();
         let now = Instant::now();
         let began = now.checked_sub(reports.black.ran()).unwrap_or(now);
@@ -111,6 +113,7 @@ impl Telemetry {
             lines: Some(lines),
             thread,
             began,
+            name: name.trim_start_matches('0').to_string(),
             since: now,
             frames: 0,
             longest: 0.0,
@@ -145,6 +148,18 @@ impl Telemetry {
         of.sort_by_key(|s| std::cmp::Reverse(s.took));
         let of: Value = of.iter().take(MOST).map(|s| json!([s.name, thousandth(ms(s.took))])).collect();
         self.tell(json!({ "late": thousandth(ms(took)), "of": of }));
+    }
+    /// Where one is, as `--resume` keeps it, for `--from-run` to start there: once a second in a development build. A mark of the player's (F12), and the
+    /// spot it was left at.
+    pub fn here(&self, resume: &str, mark: Option<(u32, String)>) {
+        match mark {
+            Some((n, spot)) => self.tell(json!({ "here": resume, "mark": n, "spot": spot })),
+            None => self.tell(json!({ "here": resume })),
+        }
+    }
+    /// Its name, as its file's, and when it began.
+    pub fn run(&self) -> (String, Instant) {
+        (self.name.clone(), self.began)
     }
     /// Something that happened (a lost card met).
     pub fn said(&self, what: &str) {

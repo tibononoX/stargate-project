@@ -5,6 +5,7 @@ use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
 
+pub use crate::chased::{Chased, Far};
 use crate::controls::{Held, Seen};
 use crate::flown::{Flown, Hands};
 use crate::piloting::Piloting;
@@ -31,7 +32,8 @@ impl Flown {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
             let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes() };
             let mouse = core::mem::take(&mut held.mouse);
-            let a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
+            let mut a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
+            self.brought(&mut a, BEAT);
             self.step(&a);
         }
     }
@@ -80,19 +82,23 @@ impl Flown {
             // (Whoever is aboard it with it.)
             self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), BEAT);
             if self.seated {
-                // (The view key: from one's eyes or from outside it, as today's seated.)
+                // (The view key: from one's eyes or from outside it, as today's seated; pressed on the way, back.)
                 if a.does & VIEW != 0 {
-                    self.chased = if self.chased.is_some() { None } else { Some(Default::default()) };
+                    let c = self.chased.get_or_insert_with(|| Chased::begun());
+                    c.back = !c.back;
                 }
                 let (chart, r) = (self.over.under.chart, self.over.radius());
                 self.at = match &mut self.chased {
                     Some(c) => {
                         let under = core::cell::RefCell::new(&mut self.over.under);
                         c.motion = self.motion;
-                        c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), a.head, BEAT)
+                        let asks = crate::chased::Asks { far: self.outside_far.0, half: f64::from(self.wide.atan()), head: a.head };
+                        let seat = ship.eye_from(&chart, r, if c.back { [0.0; 2] } else { a.head }, (place, eye));
+                        c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), &asks, seat, BEAT)
                     }
                     None => ship.eye_from(&chart, r, a.head, (place, eye)),
                 };
+                self.chased = self.chased.take().filter(|c| !c.is_in());
                 return;
             }
         }

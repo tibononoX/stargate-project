@@ -14,7 +14,7 @@
 
 | | What it offers |
 |---|---|
-| **The place** | A dropdown: the 32 covers, each on a small flat land of its own; a shore, a brook and a pond by it, a box each; or the world opened, where its view's eye is. Heard by its own cover; or as a biome, the one the game took for its whole world marked "as before". An edge with a neighbour comes with the walk (AS2) |
+| **The place** | A dropdown: the 32 covers, each on a small flat land of its own; a shore, a brook, a pond and a lake by it, a box each; or the world opened, where its view's eye is. Heard by its own cover; or as a biome, the one the game took for its whole world marked "as before". An edge with a neighbour comes with the walk (AS2) |
 | **The hour, the season** | The hour by a slider; dawn, noon, dusk and midnight by a key each; the season by its name, or none, as the game tells its sound today |
 | **The weather** | Still; a breeze (the game's, 6 m/s everywhere), a wind, a gale; the warmth; then rain, snow, a storm as the weather's plan brings them |
 | **The world** | Its richness of life, none at all, its air (none, thin, ours, thick), its seed: another seed deals other voices |
@@ -49,7 +49,7 @@ Guesses. AS1 is what the sound's steps wait for; AS2 is needed before the first 
 
 Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tuner.md). Opened from Windows › Tools › Audio Tuner; the map is "Sound" over the View.
 
-- **There**: the place (32 covers, or the world opened), heard by its own cover or as a biome, a shore, a brook, a pond; the hour by a bar and four keys, the season, the wind, the warmth, the
+- **There**: the place (32 covers, or the world opened), heard by its own cover or as a biome, a shore, a brook, a pond, a lake; the hour by a bar and four keys, the season, the wind, the warmth, the
   richness of life, the air, other voices dealt; one layer alone or any silenced, by the tab or a click on its level; one's steps, a gate open, a jumper running; any recording
   of the game's played alone; the ears, the range, the volume; the map, the land under it, what is pointed at said with its distance and what hides it.
 - **By order**, silent, for a session: `sound "Woods" "Dawn" "only Birds"` puts the ear there and says what is heard, each sound with its level, its distance and its side.
@@ -71,8 +71,7 @@ Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tun
 - **Saved**: a sound's row, or a proposition chosen, "for the game": `rust/saved/sounds/`, `rust/saved/wind-voices/`. A game that is open hears it once it is built again.
 - **To a file**: `sounds woods.png "Woods" "Dawn" A "30 s"` in an open copy, or `ascended --hear=woods.png ...` with no window: each way's sound, one picture, the figures.
 - **What the keys do** is behind the "?" of the view's corner, as in every view of the editor (the owner, 2026-12-24); it was drawn over the picture of the last 20 s.
-- **Not there, and why**: *one cover's line saved* waits for the sound's S2, which makes that table; *a voice saved* has no effect in the game until then, as the game tells its sound its biome and not its
-  covers; *a step towards a perch* waits for the birds' hush (the sound's plan), a kawoosh and a jumper overhead are there; *a recording chosen* is shipped with the game's own by hand.
+- **Not there, and why**: *one cover's line saved* (the table is there since the sound's S2; next, if the owner wants it); *a step towards a perch* waits for the birds' hush (the sound's plan), a kawoosh and a jumper overhead are there; *a recording chosen* is shipped with the game's own by hand.
 
 ### With Game - Sound (2026-12-24)
 
@@ -81,14 +80,25 @@ The owner, that day: "Make sure you're working with Game - Sound to coordinate y
 - **One way to hold and to write a proposition**: `sound/src/own.rs` and the JSON files above. Game - Sound's own (`proposed.rs`, a few lines of text) goes.
 - **Who edits what**: the tuner, its tab and `desk/src/aloud.rs` here; `sound/` there, but for `own.rs`, `two.rs` and `spectrum.rs`.
 - **The order**: AS2 is merged (`366e921d`). Game - Sound has fitted `sound/` to it (`3e559216`), with what it proposes there: water, what hides a sound, the night's callers; the blown
-  sand heard over a beach's sea is mended. Then they are shown in the tuner, by this session, with S2's covers and its 4 m brook: **begun** (`claude/ascended-editor-sound`). The sound's S2
-  (each cover and river heard where it lies) goes in the game on the owner's "Put it in" (2026-12-24).
+  sand heard over a beach's sea is mended. They are shown in the tuner, by this session, with S2's covers and its 4 m brook: **done**, the same day (below). The sound's S2 (each cover and
+  river heard where it lies) is in the game since `a19794da`, on the owner's "Put it in" (2026-12-24). S2 alone: the propositions wait for the owner's ear.
 - **"Brought to one" is off for what hides**: it is judged by how much it takes, and matched it would undo itself.
 - **To judge what hides, by the ear**: a brook 10 m beyond the thing, the ear 5 m on this side, walked past 10 m each way. The things: the gate, open then at rest; the jumper, its long side
   across; a boulder of 1.8 m radius and one of 0.8; the DHD at 2 m, where hardly anything should change. For the woods, a singer 90 m off among trees.
 - **"Save for the game" is the owner's hand only**: no session leaves anything in `rust/saved/`.
 - **Why A is the louder by itself under trees**, some 10 dB in woods: today's hiss follows the wind at the ear, the voices the wind up in the crowns (Game - Sound's reading). Which is right is for
   the owner to hear, with "Brought to one" on, then off.
+
+### Water, what hides and the night in the tuner (2026-12-24)
+
+- **Whose**: beside the layers, "What hides a sound" and "The night's callers"; the dropdown says which have a proposition. A of each is Game - Sound's voices as it made them.
+- **Where to hear it**: 29 places by name, for each family those that let it out: a voice of the wind each; a brook, a lake's edge, a beach of sand, of shingle, of rock; past each thing;
+  a meadow's crickets, warm then cool, a pond's frogs, a jungle's bush crickets, an owl, a nightjar. By order too: `sound "Past a jumper" A`.
+- **What stands before one**: a gate open or at rest, a jumper, two boulders, the DHD, a brook's sound 10 m behind it; "Walk past it" goes 10 m to each side and back. A bird 90 m off among trees.
+  Drawn on the map by their outlines.
+- **The lake** is 400 m across and heard in a light breeze: the pond's 24 m raised no waves, and in a fresher wind the wind itself covers the lapping (26 dB against 24 now).
+- **Seen in an open copy**, 2026-12-24: each family in places of its own, both ways by X, the map, the dropdowns. What they sound like nobody has judged: the owner's ear.
+- **By its own cover**: the ground under one's steps, the brook as wide as it is, ice in the cold; "as before" is the biome the game took until then.
 
 ## What it needs of the game
 

@@ -167,9 +167,9 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
 fn gate(h: &mut Hand<'_>, small: &mut Small, s: &State, ([x, y], form): (P2, f64), t: &Told<'_>) {
     let ([hx, hy], corner) = (t.head, [x - 90.0, y - 90.0]);
     let busy = s.dial.lit > 0 || s.dial.open;
-    let view = View::of(Room::Sight, [hx * 1.6, 1.2 - hy, 15.5], [0.0, -0.35, 0.0], 0.68, 0.0);
+    let view = View::of(Room::Sight, [hx * 1.6, 1.2 - hy, 13.0], [0.0, -0.35, 0.0], 0.68, 0.0);
     let turn = if busy { 0.32 + 0.06 * (t.now * 0.6).sin() } else { 0.5 * (t.now * 0.5).sin() };
-    small.gate(&view, &Gate { locked: s.ages, open: s.open }, (turn, form, t.now));
+    small.gate(&view, &Gate { locked: s.ages, open: s.open, ring: s.dial.ring }, (turn, form, t.now));
     small.lay(h, Room::Sight, corner);
     let mut w = Words::default();
     let colour = if s.dial.open {
@@ -281,7 +281,7 @@ fn to_it(h: &mut Hand<'_>, s: &State, r: &Row, [x, y]: P2, t: &Told<'_>, n: &Nea
     let g = n.here.glass;
     let e = g.lens.turned(n.here.from.way(at));
     let seen = g.lens.on_window(e).filter(|w| g.clear_at(*w));
-    let Some([tx, ty]) = seen.and_then(|w| h.s.point(w)) else {
+    let Some([tx, ty]) = seen.and_then(|w| h.point(w)) else {
         // (The gate's and what is picked have their own at the edge already.)
         if r.of != Of::Gate
             && !chosen
@@ -336,11 +336,13 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
     let g = n.here.glass;
     let on = |h: &Hand<'_>, at: V3| n.here.from.seen(at).and_then(|e| g.lens.on_window(g.lens.turned(e))).filter(|w| g.clear_at(*w)).and_then(|w| h.s.point(w));
     // (Where each is seen, how far; what is picked before all of them.)
-    let mut seen = [None; MARKS];
+    let mut seen = [None; MARKS + 1];
     for (p, m) in seen.iter_mut().zip(&s.marks) {
         let far = if s.picked == Some(Of::Mark(m.n)) { 0.0 } else { length(n.here.from.way(m.at)) };
         *p = on(h, m.at).map(|p| (p, far));
     }
+    // (The gate's own name before any mark's.)
+    seen[MARKS] = on(h, n.here.gate).map(|p| (p, 0.0));
     for (k, m) in s.marks.iter().enumerate().take(MARKS) {
         let chosen = s.picked == Some(Of::Mark(m.n));
         if let Some(([x, y], _)) = seen[k] {

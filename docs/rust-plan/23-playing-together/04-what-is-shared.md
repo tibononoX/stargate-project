@@ -43,7 +43,8 @@ chart each walks on ([part 1](01-what-holds-today.md), promise 4). The cell is t
 - **Up, from one player**: 30 bytes 20 times a second, 56 when he pilots; with what the line adds to each message (some 75 bytes [M]) about **2 kB a second, 17 kbit/s**.
 - **Down, to one player among N in one world**: the others' latest moves gathered into one message every 50 ms by the server (TG6): a move waits there up to 50 ms, 25 on average. Four together: 3.3 kB
   a second each. Eight: 5.7 kB. Sixteen: 10.5 kB.
-- **Out of the server, in all**: four together 13 kB a second; eight 46; sixteen 168 (1.3 Mbit/s).
+- **Out of the server, in all**: four together 13 kB a second; eight 46; sixteen 168 (1.3 Mbit/s). Measured since, by a relay as TG6 plans it: 8, 37 and 156 at 16 rounds a second for the 20
+  asked, so some 10, 46 and 195 at 20; with its limits in [part 5](05-the-limits.md), 5.
 - **In a frame**: reading and writing a few dozen bytes; what costs is drawing and moving each other body ([part 5](05-the-limits.md)).
 
 Gathering, numbers packed to what they need and sending only what changed could take it to a third [R: Fiedler's figures]; at these sizes it is not worth its work before sixteen play together.

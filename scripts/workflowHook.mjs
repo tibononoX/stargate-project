@@ -243,6 +243,45 @@ export function planAsked(repo, turns, who, now) {
   return `The owner's overview follows how much of the Claude plan is used, and only a session can read it. With your next calls, in passing: mcp__ccd_session_mgmt__get_usage (by ToolSearch if it is not loaded), then ${tell} --plan=<percentUsed of "Weekly, all models"> --resets=<its resetsAt>, and for each model's own weekly limit the same with --of=<the model>. It needs no report of its own. No such tool, or no figures: leave it.`;
 }
 
+/** Those of the trial of efforts and those it is held against (docs/workflow/9-tokens.md): told no level until its figures are read. */
+const TRIAL = ['overview', 'tickets', 'browser', 'ascended-editor', 'optimization'];
+const TRIAL_ENDS = Date.UTC(2026, 11, 25, 8);
+/** The overview writes the pace anew each half hour while it is open: one older than this says nothing. */
+const PACE_OLD = 3 * 60 * 60_000;
+const COMMON = 'Reading that stands alone goes to a helper, so that it never fills your conversation.';
+const PACES = {
+  more: `use more of it, for better work, not for more words.
+- Before a risky piece is handed over, one fresh helper reads the change, without your opinion of it; plans, research and the causes of tickets are looked into ahead. Two helpers at once at most, no review by many.
+- The computer is what is short: more reading, checking and planning, not more builds and pictures.
+- The next step begins at once, inside the phase the owner agreed; another phase, and what is on hold, waits for their word. Nothing nobody asked for.`,
+  save: `go easy.
+- The piece in hand is finished and handed over; the next begins if the owner asked for it or waits for it. No helper but one that saves more than it costs; think-hard only for a cause not found; short answers.
+- Never fewer tests, checks, or looks in the open copy.`,
+  usual: 'back to the usual way of working.',
+};
+/** What a session is told of the plan's pace (the owner, 2026-12-24: "Some kind of automatic throttling of each sessions"), or undefined: as it starts, `anew`,
+ *  unless all is as usual; then once each time the level changes. The overview reckons it (rust/overview/src/view/week.rs). */
+export function paceTold(turns, id, who, now, anew = false) {
+  if (!/^[\w-]+$/.test(id ?? '')) return undefined;
+  let p;
+  try {
+    p = JSON.parse(readFileSync(path.join(turns, 'pace.json'), 'utf8'));
+  } catch {
+    return undefined;
+  }
+  if (!Object.hasOwn(PACES, p.level) || !(now - p.at < PACE_OLD)) return undefined;
+  const mark = path.join(turns, 'paced', id);
+  const last = existsSync(mark) ? readFileSync(mark, 'utf8') : 'usual';
+  if (last === p.level && !(anew && p.level !== 'usual')) return undefined;
+  // (`who` is asked only now: it may take git, and this runs before every command.)
+  if (now < TRIAL_ENDS && TRIAL.includes(who())) return undefined;
+  if (last !== p.level) {
+    mkdirSync(path.dirname(mark), { recursive: true });
+    writeFileSync(mark, p.level);
+  }
+  return `The Claude plan's pace, for every session (the owner's wish, 2026-12-24; docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %. So ${PACES[p.level]}${p.level === 'usual' ? '' : `\n- ${COMMON}`}`;
+}
+
 /** What Claude Code is answered for one event, or undefined. */
 export function answer(event, repo, turns) {
   if (!ours(event.cwd, repo)) return undefined;
@@ -280,7 +319,9 @@ export function answer(event, repo, turns) {
       // (Read from git's own file, at no cost to speak of: this runs before every command.)
       const tip = trunkTip(repo);
       const mark = kept && path.join(turns, 'behind', event.session_id);
-      const plan = kept && planAsked(repo, turns, own, Date.now());
+      // (Not to a helper: its session would never see it.)
+      const main = kept && !event.agent_id;
+      const plan = main && [planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, name, Date.now())].filter(Boolean).join('\n\n');
       const says = (text) => (text ? { hookSpecificOutput: { hookEventName: kind, additionalContext: text } } : undefined);
       if (!tip || !mark || (existsSync(mark) && readFileSync(mark, 'utf8') === `${tip} ${event.cwd}`)) return says(plan);
       const text = [lacks(), plan].filter(Boolean).join('\n\n');
@@ -290,7 +331,7 @@ export function answer(event, repo, turns) {
     }
     return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: refusal(command, repo, name()) } };
   }
-  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [rules(repo, name()), lacks()].filter(Boolean).join('\n- ') } };
+  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [[rules(repo, name()), lacks()].filter(Boolean).join('\n- '), paceTold(turns, event.session_id, name, Date.now(), true)].filter(Boolean).join('\n\n') } };
   if (kind === 'Stop') {
     docsHeld(repo, turns);
     const on = branch();

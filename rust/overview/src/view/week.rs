@@ -3,8 +3,9 @@
 //! used: a session tells it once an hour (`scripts/workflowHook.mjs`); since, it is reckoned by what the sessions cost, a percent for so many dollars of
 //! this week's.
 use super::Read;
-use crate::clock::{Clock, DAY, HOUR, ago, span};
+use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span};
 use crate::read::prices::cost;
+use crate::read::turns::{Level, Pace};
 
 /// What the goals are to pick from, percent; the one there is until the owner picks.
 pub const GOALS: [i64; 5] = [90, 95, 98, 99, 100];
@@ -12,6 +13,24 @@ pub const GOAL: i64 = 98;
 const WEEK: i64 = 7 * DAY;
 /// So near the goal is on pace, percent.
 const NEAR: f64 = 5.0;
+
+/// A level holds this long at least, and what the sessions are told is written anew this often.
+const HOLDS: i64 = 2 * HOUR;
+const ANEW: i64 = 30 * MINUTE;
+
+/// How freely the sessions are to use the plan: by how many times what the last 24 hours took a day may take (`times`), with a margin before it goes back, so
+/// that it does not come and go; at once, where the plan is about to run out.
+pub fn level(times: f64, was: Option<&Pace>, now: i64) -> Level {
+    let old = was.map_or(Level::Usual, |p| p.level);
+    let new = match old {
+        Level::More if times > 1.1 => Level::More,
+        Level::Save if times < 0.9 => Level::Save,
+        _ if times > 1.2 => Level::More,
+        _ if times < 0.8 => Level::Save,
+        _ => Level::Usual,
+    };
+    if new != Level::Save && was.is_some_and(|p| now - p.since < HOLDS) { old } else { new }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Leads {
@@ -37,6 +56,8 @@ pub struct Week {
     pub says: String,
     pub days: String,
     pub others: String,
+    /// What the sessions are told by it; none, until the records are read.
+    pub pace: Option<Pace>,
 }
 
 impl Week {
@@ -87,6 +108,16 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
         Leads::Right => format!("On pace: ends at {ends:.0} %"),
         Leads::Spare => format!("Ends at {ends:.0} %: {:.0} % of the plan lost", 100.0 - ends),
     };
+    let was = r.turns.pace.as_ref();
+    let pace = (!part).then(|| {
+        // (All but there: what is left is little, and at a hundred everybody stops.)
+        let times = if used >= (goal - 2) as f64 { 0.0 } else { may / day.max(0.1) };
+        let level = level(times, was, now);
+        let same = was.filter(|p| p.level == level);
+        let whole = [used, ends, goal as f64, day, may].map(|f| f.round() as i64);
+        // (The same one until it is due again: it is written for each that differs.)
+        same.filter(|p| now - p.at < ANEW).copied().unwrap_or(Pace { level, since: same.map_or(now, |p| p.since), at: now, figures: whole })
+    });
     let today = each * spent(clock.midnight(now), now);
     let others: Vec<String> = r.told.limits.iter().filter(|l| !l.of.is_empty() && l.resets > now).map(|l| format!("{} alone {:.0} %", l.of, l.used)).collect();
     Some(Week {
@@ -105,5 +136,6 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
         says,
         days: format!("{}To reach the goal: {may:.0} % a day for {left:.1} days", if part { String::new() } else { format!("{day:.0} % in the last 24 hours, {today:.0} % today. ") }),
         others: [others, vec![format!("told {}", ago(now - last.at))]].concat().join(", "),
+        pace,
     })
 }

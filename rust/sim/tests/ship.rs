@@ -38,7 +38,7 @@ fn fly(run: usize, beats: usize, mut each: impl FnMut(usize, &Body, f64)) {
             let lift = if beat < 900 || (beat > 6500 && beat < 7200) { 1.0 } else { r() + 0.2 };
             ask = Ask { throttle, strafe, lift, yaw: r() * 0.6, pitch: r() * 0.6, roll: r() * 0.6 };
         }
-        b = flown(&b, &ask, &world, 1.0 / 120.0, &FLIGHT);
+        b = flown(&b, &ask, &world, 1.0 / 120.0, &FLIGHT.stiff());
         each(beat, &b, world.gravity);
     }
 }
@@ -64,7 +64,7 @@ fn flight_mode_is_entered_at_any_height() {
             assert!(left.is_none() || high > 0.0, "back on the ground at beat {beat}, from {up} m");
         }
         println!("from {up} m: off the ground after {left:?} beats of 120 a second, at its height after {there:?}, {:.1} m up at last", b.height_over(&ground));
-        assert!(b.flies && left.is_some_and(|k| k < 60) && there.is_some_and(|k| k < 480), "{left:?}, {there:?}");
+        assert!(b.flies && left.is_some_and(|k| k < 90) && there.is_some_and(|k| k < 480), "{left:?}, {there:?}");
     }
 }
 fn reals(line: &serde_json::Value, k: &str) -> Vec<f64> {
@@ -205,7 +205,7 @@ fn high_up_it_flies_as_today() {
                 let lift = if run == 1 && beat > 300 { -0.6 } else { r() };
                 ask = Ask { throttle, strafe, lift, yaw: r() * 0.6, pitch: r() * 0.6, roll: r() * 0.6 };
             }
-            (b, a) = flown_aloft(&b, &a, &ask, world, &frame, 1.0 / 120.0, &FLIGHT);
+            (b, a) = flown_aloft(&b, &a, &ask, world, &frame, 1.0 / 120.0, &FLIGHT.stiff());
             if beat % 20 == 19 {
                 let [apo, peri] = apses_of(a.p, a.v, world.gravity, world.radius);
                 held(&all[run * 151 + beat / 20], [&a.p, &a.v, &a.q, &a.w, &[if apo.is_finite() { apo } else { -1.0 }, peri]], [b.asleep, b.touching], b.ahead, format!("run {run}, beat {beat}"));

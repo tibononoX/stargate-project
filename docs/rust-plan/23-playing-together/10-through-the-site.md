@@ -45,6 +45,7 @@ game's socket goes on as it is. No table is added; one column is, by an appended
 - **Budget**: out of the server, 13 kB a second for four in a list and 46 for eight ([part 4](04-what-is-shared.md)). Its work: one message to each player 20 times a second, 160 sends a second
   for eight. A copy of each move sent at once to each other player would be 1,120 sends, and with what a line adds to each some 25 kB a second for four and 119 for eight. **What gathering
   costs**: a move waits at the server up to 50 ms, 25 on average, added to how late the others are seen. One timer of 50 ms while a list holds two or more, one for those gone silent.
+  Measured ahead on a desktop's processor: some 1 % of one core for eight in a world ([part 5](05-the-limits.md), 5).
 - **Not in it**: gates (TG12), ships and seats (TG14, TG16), any check of a place told against what a walker can do, anything kept on disk beyond the site's own sessions.
 
 ### The program signed in (TG7)

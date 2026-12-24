@@ -13,7 +13,7 @@ use crate::groups::Source;
 use crate::programs::{Made, Programs};
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-const NAME: &str = "u_ground";
+pub(crate) const NAME: &str = "u_ground";
 const SIDE: u32 = 512;
 const SIZES: u32 = SIDE.ilog2() + 1;
 const ROW: u64 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as u64;

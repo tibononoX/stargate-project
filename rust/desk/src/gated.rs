@@ -80,7 +80,7 @@ impl Gated {
         let Some(d) = &self.dialled else { return Default::default() };
         let open = d.moves.is_some_and(|m| m.wormhole.is_some());
         let left = d.machine.gate(d.here).and_then(|g| g.until).filter(|_| open).map(|t| ((t - now) / 1000.0).max(0.0));
-        crate::displays::go::Dial { lit: (self.doing.lit.max(0) as usize + usize::from(self.doing.lock_lit)).min(7), open, left }
+        crate::displays::go::Dial { lit: (self.doing.lit.max(0) as usize + usize::from(self.doing.lock_lit)).min(7), open, left, ring: self.doing.ring.to_radians() }
     }
     /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `in_view`: whether it
     /// is drawn (out of the view it still casts its shadow).

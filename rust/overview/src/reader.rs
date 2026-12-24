@@ -202,8 +202,12 @@ impl Reader {
         };
         let seen = view(&read, self.clock, now);
         // (A session favoured by its kind is new, or named anew: the turns' script knows its name alone.)
-        if seen.favour != self.turns.1.favour {
+        // (By the window alone, never by a picture of it.)
+        if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();
+        }
+        if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
+            turns::pace(&place.turns, &pace).ok();
         }
         Some(seen)
     }

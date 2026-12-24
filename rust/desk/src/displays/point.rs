@@ -17,7 +17,7 @@ use crate::hud_painter::{PALE, WHITE, Words};
 use crate::hud_places::Here;
 
 /// No farther than so far, m; no more steps than so many.
-const FAR: f64 = 120_000.0;
+pub const FAR: f64 = 120_000.0;
 const STEPS: usize = 400;
 /// Its whole map's land is what is read so high over it, m: near it the ground itself.
 const COARSE: f64 = 1_500.0;
@@ -55,7 +55,7 @@ pub fn small(name: &str) -> Words {
 }
 
 /// A way looked along: from the eye (m from the planet's middle), a unit way.
-type Ray = (V3, V3);
+pub type Ray = (V3, V3);
 struct Room {
     reads: Reads,
     ask: Option<(Arc<Placed>, Ray)>,
@@ -130,23 +130,25 @@ fn length(a: V3) -> f64 {
 }
 /// The job: along the way in steps of about half as far as the ground is, till it is under it; then the place between the last two.
 fn look(r: &mut Room, wanted: &Wanted<'_>) {
-    let Some((place, (eye, way))) = r.ask.take() else { return };
+    let Some((place, ray)) = r.ask.take() else { return };
+    r.met = met_along(&mut r.reads, &place, ray, wanted).map(|(far, way, g)| Met { way, high: g.bed + g.water.max(0.0), far, cover: g.cover, sea: g.sea, wet: g.water > 0.0 });
+}
+/// Where a way looked along meets the ground: how far, the way there from the planet's middle, what is there. None: nowhere so near, or not to be read.
+pub fn met_along(reads: &mut Reads, place: &Placed, (eye, way): Ray, wanted: &Wanted<'_>) -> Option<(f64, V3, world::worlds::Here)> {
     let radius = place.globe.radius;
     let at = |t: f64| -> (V3, f64) {
         let p: V3 = core::array::from_fn(|k| eye[k] + way[k] * t);
         let l = length(p);
         (p.map(|v| v / l), l - radius)
     };
-    let reads = &mut r.reads;
     let mut over = |t: f64| -> Option<f64> {
         let (d, high) = at(t);
         let coarse = high - place.high(d) - place.globe.land[0];
-        if coarse > COARSE { Some(coarse - 0.5 * COARSE) } else { reads.at(&place, d).map(|h| high - h.0) }
+        if coarse > COARSE { Some(coarse - 0.5 * COARSE) } else { reads.at(place, d).map(|h| high - h.0) }
     };
-    let met = met(&mut over, &|| wanted.still());
-    let Some(t) = met else { return };
+    let t = met(&mut over, &|| wanted.still())?;
     let (d, _) = at(t);
-    r.met = r.reads.here(&place, d).map(|g| Met { way: d, high: g.bed + g.water.max(0.0), far: t, cover: g.cover, sea: g.sea, wet: g.water > 0.0 });
+    reads.here(place, d).map(|g| (t, d, g))
 }
 /// How far along a way the ground is met, `over` how high the way is over it there; none: it is not, or it cannot be read.
 fn met(over: &mut dyn FnMut(f64) -> Option<f64>, still: &dyn Fn() -> bool) -> Option<f64> {

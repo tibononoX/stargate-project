@@ -121,6 +121,10 @@ impl<'a> Hand<'a> {
     pub fn on(&self, p: P2) -> Option<P2> {
         self.s.on([p[0] + self.shift[0], p[1] + self.shift[1]])
     }
+    /// And back: which point is at a place of the window (px).
+    pub fn point(&self, w: P2) -> Option<P2> {
+        self.s.point(w).map(|p| [p[0] - self.shift[0], p[1] - self.shift[1]])
+    }
     fn all<const N: usize>(&self, p: [P2; N]) -> Option<[P2; N]> {
         let mut o = [[0.0; 2]; N];
         for (o, p) in o.iter_mut().zip(p) {
@@ -313,6 +317,12 @@ impl<'a> Hand<'a> {
         self.line(&[[a, y], [a + 10.0, y - 12.0], [a + 10.0 + w, y - 12.0], [a + 20.0 + w, y]], &Look::of(BLUE, 1.8));
         self.word([a + 0.5 * (w + 20.0), y], word, &say.to(Align::Middle));
         self.line(&[[a + 14.0, y + 5.0], [a + 14.0 + w, y + 5.0]], &Look::of(GOLD, 1.0).op(0.65).glow(2.0));
+    }
+    /// The same where that display is; from outside there is no pillar for the two at the sides to leave.
+    pub fn lit_there(&mut self, k: Icon, v: f64, colour: [f32; 3]) {
+        if !self.s.flat || k == Icon::Under {
+            self.moved(self.s.moves(k), |h| h.lit(k, v, colour));
+        }
     }
     /// The light along the rail where a display leaves it, as it comes: gone again once it is out.
     pub fn lit(&mut self, icon: Icon, v: f64, colour: [f32; 3]) {

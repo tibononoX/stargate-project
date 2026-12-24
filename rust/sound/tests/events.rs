@@ -171,12 +171,41 @@ fn ones_own_steps_and_the_interface_are_heard_without_air_and_the_jumper_from_ou
     assert!(loudest(&chat, 0) > -32.0, "the chat's note, without air {:.1}", loudest(&chat, 0));
     let jumper = |aboard| {
         let mut j = Jumper::default();
-        let pcm = heard(&clips, EARTH, 2.0, |h, f, _| j.set(h, &JumperNow { running: true, aboard, at: at(f, Vec3::new(0.0, 0.0, 20.0)), strain: 0.6, press: 0.05 }, 9));
+        let pcm = heard(&clips, EARTH, 2.0, |h, f, _| j.set(h, &JumperNow { up: 1.0, aboard, at: at(f, Vec3::new(0.0, 0.0, 20.0)), strain: 0.6, press: 0.05 }, 9));
         sides(&pcm[RATE as usize * 2..])
     };
     let (outside, aboard) = (jumper(false), jumper(true));
     assert!(outside.0 > -40.0 && aboard.0 > -50.0, "the jumper outside {outside:?}, aboard {aboard:?}");
     let _ = Alarm::Dialling;
+}
+
+/// Its engine started, then stopped, heard from its seat: it winds up from nothing and down to nothing, with no step as loud as itself; gone out of the hatch
+/// as it runs, it is not started again; stopped and falling, the air over it is heard.
+#[test]
+fn the_jumper_s_engine_winds_up_and_down() {
+    let clips = todays();
+    let of = |air: Air, up: &dyn Fn(f32) -> f32, press: f32, out: f32| {
+        let mut j = Jumper::default();
+        let pcm = heard(&clips, air, 8.0, |h, f, t| j.set(h, &JumperNow { up: up(t), aboard: t < out, at: at(f, Vec3::new(0.0, 0.0, 3.0)), strain: 0.0, press }, 9));
+        let each = |from: f32| level(&channel(&pcm[(from * RATE) as usize * 2..((from + 0.2) * RATE) as usize * 2], 2, 0));
+        (0..38).map(|k| each(0.2 * k as f32)).collect::<Vec<_>>()
+    };
+    // (On at one second, up in 1.5; off at five, down in 2.2.)
+    let wound = |t: f32| if t < 5.0 { ((t - 1.0) / 1.5).clamp(0.0, 1.0) } else { (1.0 - (t - 5.0) / 2.2).clamp(0.0, 1.0) };
+    // (In space, where nothing else is heard.)
+    let engine = of(NO_AIR, &wound, 0.0, 99.0);
+    println!("each fifth of a second, dB: {engine:.0?}");
+    let runs = engine[20];
+    assert!(runs > -60.0 && engine[3] < runs - 30.0 && engine[37] < runs - 30.0, "heard as it runs, not before nor after");
+    assert!([7, 9, 28].iter().all(|&k| (runs - 25.0..runs + 6.0).contains(&engine[k])), "heard as it winds");
+    let hatch = of(EARTH, &|_| 1.0, 0.0, 4.0);
+    println!("out of the hatch at four seconds: {:.0?}", &hatch[17..26]);
+    // (Louder out of it, till the ear is used to it; never from nothing again.)
+    assert!(hatch[20..].iter().all(|l| *l > hatch[30] - 4.0), "it goes on as it went");
+    // (By itself, with nothing else to be heard.)
+    let (none, falls) = (of(NO_AIR, &|_| 0.0, 0.0, 99.0), of(NO_AIR, &|_| 0.0, 0.8, 99.0));
+    println!("its engine off, fallen through air: {:.0} dB; not: {:.0}", falls[20], none[20]);
+    assert!(falls[20] > -60.0 && none[20] < -200.0, "the air over it, its engine off");
 }
 
 /// Eyes shut in the jumper's cabin: its engines pushing are told from its coasting, the air it goes through from space; its change of mode is one low note, gone in
@@ -186,7 +215,7 @@ fn the_jumper_s_speed_is_told_by_ear() {
     let clips = todays();
     let of = |strain: f32, press: f32| {
         let mut j = Jumper::default();
-        let pcm = heard(&clips, EARTH, 3.0, |h, f, _| j.set(h, &JumperNow { running: true, aboard: true, at: at(f, Vec3::ZERO), strain, press }, 9));
+        let pcm = heard(&clips, EARTH, 3.0, |h, f, _| j.set(h, &JumperNow { up: 1.0, aboard: true, at: at(f, Vec3::ZERO), strain, press }, 9));
         let one = channel(&pcm[RATE as usize * 2..], 2, 0);
         (level(&one), band(&one, 250.0, 1200.0, RATE))
     };

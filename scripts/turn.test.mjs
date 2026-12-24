@@ -508,6 +508,11 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
   };
   const all = os.cpus().length;
   const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a test's own wait.
+  // (The helper looks each second or so, later where the computer is busy: waited for, up to 10 s.)
+  const comes = async (what) => {
+    for (let k = 0; k < 20 && String(goes()) !== String(what); k++) await pause(500);
+    expect(goes()).toEqual(what);
+  };
   try {
     for (let k = 0; k < 200 && !pid(); k++) await pause(100);
     expect(told(said)).not.toContain('could not be held');
@@ -515,15 +520,12 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
     expect(read(at, Date.now(), false)[0].slow).toBe(true);
     await pause(2500);
     writeFileSync(file, '{"mode":"full"}');
-    await pause(2500);
-    expect(goes()).toEqual(['Normal', all]);
+    await comes(['Normal', all]);
     rmSync(file);
-    await pause(2500);
-    expect(goes()).toEqual(['BelowNormal', Math.round((all * MODES.normal.cap) / 100)]);
+    await comes(['BelowNormal', Math.round((all * MODES.normal.cap) / 100)]);
     // The turn over, what outlives it is let go of.
     process.kill(turn());
-    await pause(2500);
-    expect(goes()).toEqual(['Normal', all]);
+    await comes(['Normal', all]);
   } finally {
     for (const id of [turn(), pid()].filter(Boolean)) spawnSync('taskkill', ['/PID', String(id), '/T', '/F'], { stdio: 'ignore' });
     await pause(1500); // (Its helper ends with it.)

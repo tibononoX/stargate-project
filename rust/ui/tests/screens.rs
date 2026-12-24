@@ -201,6 +201,34 @@ fn the_developer_s_panel_has_the_pointer_over_it_alone() {
     assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
 }
 
+/// The paused menu open, the panel stands beside it: a click on its buttons is the menu's (seen on a picture, 2026-12-24: it lay over them).
+#[test]
+fn the_developer_s_panel_stands_beside_the_menu() {
+    let mut s = Screens::new(Settings::default(), true);
+    s.dev.0 = true;
+    s.show(Some(Shown::Paused));
+    let lines = (0..45).map(|_| ui::DevLine::Row("Frames", "60 a second".into())).collect();
+    let here = Here { dev: Some(lines), ..Here::default() };
+    let mut t = 0.0;
+    let mut at = |s: &mut Screens, y: f32, clicks: Vec<(usize, bool)>| {
+        t += 0.05;
+        // (In its buttons' left half, where the panel lay.)
+        let mut i = Input { size: [1920, 1080], time: t, pointer: Some([200.0, y]), clicks, ..Input::default() };
+        s.frame(&mut i, &here).1.quit
+    };
+    for _ in 0..20 {
+        at(&mut s, 0.0, Vec::new());
+    }
+    // (Quit is under the view's middle, the last of them: clicked every 6 px up from the bottom, till it is met.)
+    let quits = (90..180).rev().any(|k| {
+        let y = k as f32 * 6.0;
+        at(&mut s, y, Vec::new());
+        at(&mut s, y, vec![(0, true)]);
+        at(&mut s, y, vec![(0, false)])
+    });
+    assert!(quits, "the menu's Quit is clicked");
+}
+
 /// The worlds' clock is the developer's alone: its pace and its hour in the panel of a development build, by a dropdown and a bar; nowhere in what a
 /// player opens, their options' Game page or the panel's own key in a game for players.
 #[test]

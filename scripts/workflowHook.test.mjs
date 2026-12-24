@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { behind, commands, heavy, named, ours, planAsked, shortName, unfinished, untold } from './workflowHook.mjs';
+import { behind, commands, heavy, named, ours, paceTold, planAsked, shortName, unfinished, untold } from './workflowHook.mjs';
 
 // (Each of these starts programs, and beside two builds a start takes seconds: the usual 5 s and 10 s are too short there.)
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -289,5 +289,32 @@ test('the plan\'s figures are asked of one session an hour, where there is an ov
     expect(planAsked('F:/r', turns, 'land', 1e12 + 60 * 60_000)).toContain('--who=land');
   } finally {
     rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('the plan\'s pace is told as a session starts and once at each change, never an old one, nor to those of the trial while it lasts', () => {
+  const turns = mkdtempSync(path.join(os.tmpdir(), 'pace-'));
+  const now = Date.UTC(2026, 11, 24, 12);
+  const pace = (level, at = now) => writeFileSync(path.join(turns, 'pace.json'), JSON.stringify({ level, at, used: 46, day: 13, may: 19, goal: 99 }));
+  try {
+    expect(paceTold(turns, 'a', () => 'sea', now, true)).toBeUndefined();
+    pace('usual');
+    expect(paceTold(turns, 'a', () => 'sea', now, true)).toBeUndefined();
+    pace('more');
+    expect(paceTold(turns, 'a', () => 'sea', now)).toMatch(/46 % used, 13 % in the last 24 hours, 19 % a day.*goal of 99 %. So use more/);
+    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
+    expect(paceTold(turns, 'a', () => 'sea', now, true)).toContain('use more');
+    expect(paceTold(turns, 'b', () => 'tickets', now)).toBeUndefined();
+    expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toBeUndefined();
+    pace('save', now + 864e5);
+    expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toContain('Never fewer tests');
+    pace('usual');
+    expect(paceTold(turns, 'a', () => 'sea', now)).toContain('back to the usual');
+    pace('more', now - 4 * 36e5);
+    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
+    writeFileSync(path.join(turns, 'pace.json'), '{"lev');
+    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
+  } finally {
+    rmSync(turns, { recursive: true, force: true });
   }
 });
