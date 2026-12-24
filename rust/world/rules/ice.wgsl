@@ -36,14 +36,14 @@ fn iceNoise_(i: i32, q: vec3f, n: i32, px: f32) -> f32 {
   return softFrom_(latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], q, n, px, 0), SIZE_ALL_[i], px).x - 0.5;
 }
 // How much warmer or colder than told a place by its edge is, °C: some 6 °C are lost across one cell of what draws the land there, and ice begins within a tenth of
-// one, so that its edge ran straight from side to side of each triangle, in a row of teeth on a rock's foot. Ragged by lumps of 3 m and under a metre, it follows
-// none of them; none far inside it or out of it are cold or warm enough to change.
+// one, so that its edge ran straight from side to side of each triangle, in a row of teeth on a rock's foot. Ragged by lumps of 13 m, of 3 and under a metre, it goes
+// further than a cell to either side and follows none of them (by the two smaller alone, a third of a cell: its teeth were seen still); none far inside it or out of it are cold or warm enough to change.
 fn iceEdge_(q: vec3f, p: vec2f, px: f32) -> f32 {
   if (bareIce_ < 0.004) {
     return 0.0;
   }
   let fine: f32 = mix(same(p / 0.9, 4709), 0.5, lost(px, 0.9)) - 0.5;
-  return smoothstep(0.0, 0.1, bareIce_) * clamp(11.0 * iceNoise_(3, q, 4710, px) + 3.5 * fine, -5.0, 5.0);
+  return smoothstep(0.0, 0.1, bareIce_) * clamp(18.0 * iceNoise_(2, q, 4711, px) + 14.0 * iceNoise_(3, q, 4710, px) + 3.5 * fine, -5.0, 5.0);
 }
 // A place by the `k`th of sixteen ways round: m along it, m to its left.
 fn iceWay_(p: vec2f, k: i32) -> vec2f {

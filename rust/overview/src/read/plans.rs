@@ -262,13 +262,21 @@ fn name(text: &str) -> String {
     let at = [": ", "; ", " (", ". "].iter().filter_map(|e| t.find(e)).min().unwrap_or(t.len());
     capital(t[..at].trim_end_matches('.'))
 }
+/// A phase's name without where it stands, which its square shows: "What each part costs (Done, 2026-12-23)", "One description of a sun. Begun, 2026-12-24".
+fn unsaid(name: &str) -> &str {
+    let low = name.to_ascii_lowercase();
+    let ends = |rest: &str| rest.is_empty() || rest.starts_with([',', ':', ';', ')', '.']) || rest.starts_with(" 20");
+    let told = |at: usize, word: &str| [" (", ". ", ", ", ": "].iter().find(|by| low[..at].ends_with(**by)).filter(|_| ends(&low[at + word.len()..])).map(|by| at - by.len());
+    let first = words(&low, &STANDS).filter_map(|(n, _)| STANDS.iter().filter(|(w, _)| low[n..].starts_with(w)).find_map(|(w, _)| told(n, w))).min();
+    name[..first.filter(|n| *n > 0).unwrap_or(name.len())].trim_end()
+}
 fn capital(text: &str) -> String {
     let mut c = text.chars();
     c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
 fn phase(id: &str, name: String, plain: String, at: At) -> Phase {
     let n = id.trim_matches(|c: char| !c.is_ascii_digit()).parse().unwrap_or(0);
-    Phase { n, label: id.into(), name, plain, closed: at == At::Done, hand: at == At::Now, ..Phase::default() }
+    Phase { n, label: id.into(), name: unsaid(&name).into(), plain, closed: at == At::Done, hand: at == At::Now, ..Phase::default() }
 }
 
 /// The phases a part of a page lists, in their order there: its headings and its tables' rows; with neither, its numbered list.
