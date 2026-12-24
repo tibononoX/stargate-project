@@ -72,11 +72,14 @@ fn bulgeAt(p: vec2f) -> f32 {
 
 fn moundsNear(p: vec2f) -> vec4i {
   let g: vec2f = (p - mounds_.moundsAt_.xy) / mounds_.moundsAt_.z;
-  if (mounds_.moundsAt_.w < 0.5 || g.x < 0.0 || g.y < 0.0 || g.x >= 16.0 || g.y >= 16.0) {
+  if (mounds_.moundsAt_.w < 0.5 || g.x < 0.0 || g.y < 0.0 || g.x >= 32.0 || g.y >= 32.0) {
     return vec4i(0);
   }
+  // (Four cells in each, their four lips' numbers in eight bits apiece: desk/src/lips.rs `Cells`.)
   let c: vec2i = vec2i(g);
-  return mounds_.moundCell_[c.y * 16 + c.x];
+  let four: vec4i = mounds_.moundCell_[c.y * 8 + (c.x >> 2u)];
+  let own: i32 = four[c.x & 3];
+  return vec4i(own & 255, (own >> 8u) & 255, (own >> 16u) & 255, (own >> 24u) & 255);
 }
 
 fn moundOne(k: i32, p: vec2f) -> f32 {
@@ -87,6 +90,29 @@ fn moundOne(k: i32, p: vec2f) -> f32 {
   let w: f32 = 0.5625 * m.z + 0.03;
   let d: f32 = max(0.0, length(p - m.xy) - m.z);
   return select(m.w * exp(-(d / w) * (d / w)), 0.0, d > 3.0 * w);
+}
+
+// What the ground does round a stone near (docs/plant-maker-plan/23, T5): how shut in it is against it (x), how far its wind's ripples have died down
+// there (y), 0 to 1. From where its lip starts, under it (desk/src/lips.rs INSET): none is as round as this, and from its side it stood out as a dark crescent.
+fn stoneBy(k: i32, p: vec2f) -> vec2f {
+  if (k == 0) {
+    return vec2f(0.0);
+  }
+  let m: vec4f = mounds_.mound_[k - 1];
+  let d: f32 = max(0.0, length(p - m.xy) - m.z);
+  let w: vec2f = vec2f(d) / vec2f(0.34 * m.z + 0.01, 1.1 * m.z + 0.05);
+  return exp(-w * w);
+}
+
+// How much of that is left so far from the eye: none where the lips told end, 13.5 m away or nearer where there are more than the block holds.
+fn stonesNear(off: f32) -> f32 {
+  let far: f32 = clamp(mounds_.moundsAt_.w, 1.0, 13.5);
+  return 1.0 - smoothstep(0.74 * far, far, off);
+}
+
+fn stonesBy(p: vec2f) -> vec2f {
+  let near: vec4i = moundsNear(p);
+  return max(max(stoneBy(near.x, p), stoneBy(near.y, p)), max(stoneBy(near.z, p), stoneBy(near.w, p)));
 }
 
 fn moundAt(p: vec2f, near: vec4i) -> f32 {

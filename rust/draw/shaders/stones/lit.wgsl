@@ -1,4 +1,4 @@
-//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/light, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/paint
+//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/light, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/paint, stones/seated
 
 // A world's own stone lit, a pixel: as today's rocks are (made/pass_things), in the trees' light as their wood; painted by its kind, in its rock's pictures
 // (stones/dressed), or without them where it has none yet (stones/paint); then its polish and its sheen, where its star shines off it.
@@ -25,25 +25,21 @@ fn main_() {
   }
   n = normalize(v_to * bent_);
   let ragged_: f32 = 0.5 * (rockRelief(v_spot, 6.0).x - 0.5);
-  // (Its foot, its ground's colour over it.)
-  let footDx_: vec3f = dpdx(v_at);
-  let footDy_: vec3f = dpdy(v_at);
-  let footPx_: f32 = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
-  let foot_: f32 = footShare(v_over.x, v_over.y, n.y, (noise_things(v_at.xz * 9.0) + 0.5 * noise_things(v_at.xz * 23.0)) / 1.5 - 0.5);
-  if (foot_ > 0.001) {
-    var grain_: f32 = 1.0;
-    if (fr.u_groundOn > 0.5) {
-      grain_ = groundOf(vec2i(i32(v_ground.w + 0.5), 0), vec2f(1.0, 0.0), 0.0, vec3f(v_at.x, 0.0, v_at.z), footDx_, footDy_, vec3f(1.0, 0.0, 0.0), footPx_).x;
-    }
-    c = mix(c, v_ground.xyz * grain_, foot_);
-  }
+  // (Seated in its ground, stones/seated: its dust on what faces up and just over the bank at its foot, darker there, shut in.)
+  let out_: vec3f = normalize(v_out);
+  let loose_: vec2f = LOOSE_[clamp(i32(v_ground.w + 0.5), 0, 10)];
+  let bank_: vec2f = banked_(v_at, out_, v_over.x, v_over.y, loose_.x, spotPx_);
+  let dust_: f32 = loose_.y * (0.34 * smoothstep(0.25, 0.95, n.y + ragged_) + 0.4 * bank_.y * bank_.y);
+  c = mix(c, v_ground.xyz, dust_) * (1.0 - 0.42 * bank_.y);
   // (The season's snow on it, as on the ground round it.)
   let snowed_: f32 = v_snow * smoothstep(0.2, 0.65, n.y + ragged_);
   c = mix(c, fr.u_snow, snowed_);
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   let facing: f32 = dot(n, fr.u_sunTo);
   let open_: f32 = openAt(v_at, n) * v_shine_things.w;
-  let own_: vec3f = c;
+  // (The bank itself: its ground, a little darker for being shut in, its grain finer than its ripples.)
+  let sand_: vec3f = v_ground.xyz * (1.0 + 0.16 * (rockRelief(v_at, 9.0).x - 0.5)) * 0.82;
+  let own_: vec3f = mix(c, sand_, bank_.x);
   if (fr.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
     return;
@@ -53,7 +49,10 @@ fn main_() {
   if (how_.z + how_.w > 0.01) {
     let back_: f32 = max(0.0, dot(reflect(way, normalize(mix(normalize(v_out), n, 0.5))), fr.u_sunTo));
     let shine_: f32 = 0.05 * how_.z * smoothstep(0.55, 1.0, back_) + 0.09 * how_.w * smoothstep(0.9, 0.985, back_);
-    c += fr.u_direct * open_ * shine_ * smoothstep(0.0, 0.1, facing) * (1.0 - foot_) * (1.0 - snowed_);
+    c += fr.u_direct * open_ * shine_ * smoothstep(0.0, 0.1, facing) * (1.0 - snowed_);
+  }
+  if (bank_.x > 0.0) {
+    c = mix(c, bankLit_(sand_, bankWay_(out_, v_to[1], v_over.x, v_over.y), open_), bank_.x);
   }
   c += reflects(min(own_, vec3f(1.0))) * lampsOn_1_things(v_at - fr.u_eyeAt, n, 0.0, gateLight_1(v_at, v_blue, v_orange));
   c = asSeen(c * v_shine_things.xyz + v_air_things.xyz);

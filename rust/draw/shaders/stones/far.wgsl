@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, stones/grown, stones/kinds, stones/paint
+//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, stones/grown, stones/kinds, stones/paint, stones/seated
 
 // A world's own stone lying far, seen by its kind's pictures (their layer its kind), as today's rocks were (made/pass_specks_corners): its ball, how it
 // lies, its colour, its lichens and its dark skin on the whole, its kind's.
@@ -16,6 +16,7 @@ fn main_() {
   v_lies = vec2f(0.0, 1.0);
   v_snow = 0.0;
   v_much = vec2f(0.0);
+  v_soil = vec4f(0.0);
   v_shown = vec2f(0.0);
   v_shine_specks = vec4f(0.0);
   v_air_specks = v_shine_specks;
@@ -78,6 +79,9 @@ fn main_() {
   // (Its moss its world's own, as near, once it wears its rock's pictures.)
   v_tintB = select(tintOf(4, cover, south, foot.xz), mossFar_(kind), stoneTold_(kind, 9).x >= 0.0) * a_how.y;
   v_much = vec2f(grows.x * worn.w, skin.x);
+  // (Its ground over its foot, as near: its colour; how far its foot is under its ball's middle, of its radius, out from that ground, and what that ground is made of.)
+  let soil_: vec4f = groundAt_(cover, south, snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u), foot.xz);
+  v_soil = vec4f(soil_.xyz, 4.0 * soil_.w + 2.0 + clamp(dot(foot - centre, to[1]) / r, -1.9, 1.9));
   v_snow = snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u);
   v_shown = vec2f(0.0, shown);
   round__specks(centre);

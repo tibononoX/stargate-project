@@ -42,9 +42,9 @@ fn stoneDressed_(kind: i32, layer: i32, o: On_, n: ptr<function, vec3f>, stone: 
   *n = normalize(n0 - climb + n0 * dot(n0, climb));
   // A desert's dark skin, on what sees the sky.
   c = mix(c, c * vec3f(0.62, 0.52, 0.45), skin.x * smoothstep(-0.2, 0.5, up + 0.9 * (broad - 0.5)));
-  // Its foot, stained by its soil, or white with its ground's salt.
+  // Its foot, stained a little by its soil (its ground itself lies over it: stones/seated), or white with its ground's salt.
   let low: f32 = 1.0 - smoothstep(0.0, 0.15, foot + 0.12 * (mid - 0.5));
-  c = mix(c, c * vec3f(0.74, 0.68, 0.57), 0.65 * low * (1.0 - skin.y));
+  c = mix(c, c * vec3f(0.74, 0.68, 0.57), 0.3 * low * (1.0 - skin.y));
   c = mix(c, vec3f(0.78, 0.75, 0.69), 0.55 * skin.y * low * smoothstep(0.35, 0.65, close.x + 0.3 * mid));
   // What grows on it: moss on its tops, in its hollows, on its shaded side (`rockMoss_`: how ready it is for it, kept with its pictures for afar).
   rockMoss_ = 0.82 * up + 0.26 * shade + 0.6 * (1.0 - light) + 0.33 * (mid - 0.5) + 0.22 * (close.x - 0.5) + 0.75 * (broad - 0.5);

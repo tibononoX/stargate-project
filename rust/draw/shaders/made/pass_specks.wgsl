@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/light, made/specked, made/strewn, specks
+//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/light, made/specked, made/strewn, specks, stones/seated
 
 var<private> v_at: vec3f;
 
@@ -7,6 +7,7 @@ fn main_() {
   // (Whether it is a rock; how much light is left in its hollows.)
   var rock_: bool = false;
   var left_: f32 = 1.0;
+  var soiled_: f32 = 0.0;
   if (!shownBy(v_shown)) {
     discard;
   }
@@ -35,7 +36,11 @@ fn main_() {
   take_specks(cell_ + a_, 1.0 - max(in_.x, in_.y), spot_, &c_, &n_, &t_);
   take_specks(cell_ + b_, abs(in_.x - in_.y), spot_, &c_, &n_, &t_);
   take_specks(cell_ + d_, min(in_.x, in_.y), spot_, &c_, &n_, &t_);
-  filled_ = c_.w * v_ball.z;
+  // (A rock's edge no wider than a pixel, its inside whole: as soft as its pictures', three of them mixed, it was a fringe of dots all round it, like legs.
+  // As it was where a pixel is wider than a few of their points, and what is left is how much of it is rock.)
+  let edged_: f32 = clamp((c_.w - 0.5) / clamp(fwidth(c_.w), 0.05, 1.0) + 0.5, 0.0, 1.0);
+  let sharp_: f32 = select(0.0, 1.0 - smoothstep(1.2, 2.4, v_cell.w), rocky(i32(v_cell.z + 0.5)));
+  filled_ = mix(c_.w, edged_, sharp_) * v_ball.z;
   var t1_: f32;
   if (sp.u_smooth > 0.5) {
     t1_ = 0.02;
@@ -59,6 +64,16 @@ fn main_() {
     // (Its dark skin on what sees the sky, as on its model: rocks/paint.ts.)
     let skin_: vec3f = mix(vec3f(1.0), vec3f(0.62, 0.52, 0.45), v_much.y * smoothstep(-0.2, 0.5, up_.y));
     v_color = mix(2.0 * c_.xyz / c_.w * v_tintA * skin_, 0.86 * v_tintB, 0.95 * mossOn(ready_, v_much.x));
+    // (Its ground's dust on it, its ground over its foot, as near: stones/seated, the line's own mean.)
+    let of_: i32 = i32(v_soil.w * 0.25);
+    let loose_: vec2f = LOOSE_[clamp(of_, 0, 10)];
+    // (How high over its ground a place of its picture is, seen from the side alone: from above, what is low in it is its near side, not its foot.)
+    let aside_: f32 = 1.0 - smoothstep(0.12, 0.35, dot(normalize(fr.u_eyeAt - v_centre), v_to[1]));
+    let over_: f32 = dot(v_at - v_centre, v_to[1]) - (v_soil.w - 4.0 * f32(of_) - 2.0) * v_ball.x;
+    let line_: f32 = 0.5 * clamp(v_ball.x * (0.02 + 0.06 * loose_.x), 0.006, 0.06);
+    let wide_: f32 = max(0.2 * line_, 1.4 * v_ball.x * exp2(v_cell.w) / 32.0);
+    soiled_ = (1.0 - smoothstep(line_ - wide_, line_ + wide_, over_)) * aside_;
+    v_color = mix(v_color, v_soil.xyz, 0.34 * loose_.y * smoothstep(0.25, 0.95, up_.y)) * (1.0 - 0.3 * aside_ * exp(-max(over_ - line_, 0.0) / (0.06 * v_ball.x)));
   }
   v_thin_specks = select(select(0.0, 0.4, kind == 13), 0.6, kind == 0 || kind == 10 || kind == 18);
   let n: vec3f = normalize(v_out);
@@ -113,7 +128,7 @@ fn main_() {
   // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
   // (Its light on level ground, as much as it faces the ground: light.ts groundLight. Before, the colour as it is shown, three times what it reflects.)
   light += fr.u_groundLight * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
-  let own_: vec3f = c;
+  let own_: vec3f = mix(c, 0.74 * v_soil.xyz, soiled_);
   if (fr.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
     return;
@@ -132,13 +147,16 @@ fn main_() {
       t5_ = reflects(c) * light;
     }
     c = t5_;
+    if (soiled_ > 0.0) {
+      c = mix(c, bankLit_(0.74 * v_soil.xyz, bankWay_(normalize(v_out), vec3f(0.0, 1.0, 0.0), 0.1 * v_ball.x, v_ball.x), open_), soiled_);
+    }
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
   c += reflects(min(own_, vec3f(1.0))) * lampsOn_1_specks(v_at - fr.u_eyeAt, n, 0.5, gateLight_1(v_at, v_blue, v_orange));
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_specks.xyz + v_air_specks.xyz);
-  o = vec4f(dithered(c), partly(filled_));
+  o = vec4f(dithered(c), select(partly(filled_), filled_, sharp_ > 0.5));
 }
 
 var<private> o: vec4f;
