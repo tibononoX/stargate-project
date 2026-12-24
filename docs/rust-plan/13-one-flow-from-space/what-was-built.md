@@ -239,6 +239,21 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
   The picture: the same in all seven views looked at, two values in a million apart by 1 of 255 at most. Tried and not kept: the noises' numbers made another way (no quicker); its water, craters, lamps and
   waves left out in turn (0.1 ms at most each). The trees do not cut the land up into slivers dear to draw: 3 to 7 % more points worked out than seen.
+- **The land's fine relief from high up** (2026-12-24): from some 900 m up more pages of it were wanted than there are, and the nearest ground had none: its light lost its finest slopes, its young craters
+  their pale dust, and each pixel worked its height out again. From there a page holds a whole piece, not a quarter of one ([the land's pieces](../../../rust/docs/systems/the-lands-pieces.md)): as sharp on
+  the screen, four times fewer. Seed 3000 and its airless moon, 2560x1440, frames a second with nothing to wait for:
+
+  | | before | after |
+  |---|---|---|
+  | 1.5 km up | 122 | 133 |
+  | 12 km up | 75 | 104 |
+  | 40 km up | 70 | 91 |
+  | 150 km up | 105 | 115 |
+  | the moon, 3 km up | 162 | 169 |
+  | the moon, 30 km up | 119 | 140 |
+
+  On foot and at 4 km, the same as before. The look: the same but where a page was missing, whose relief and dust are back. Flown from 3,000 km to the ground and back in a minute: 24 frames of 3,600 with a jump, 21
+  before, none where the pages change sort.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from

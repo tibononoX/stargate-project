@@ -18,12 +18,15 @@ fn pixels(in: Packed) -> Buffer {
   // (How much higher it stands over its own mesh, by its own page and its parent's, no other's: those lie over coarser meshes. Without them it is worked
   // out (6e4), as where a pixel is wider than their coarsest half size.)
   var rise: f32 = 6e4;
-  if (in.pages.x != 0u && ((in.pages.x >> 12u) & 15u) == 0u && wide < f32(textureNumLevels(u_rises)) - 0.9) {
+  if ((in.pages.x & 0x8000u) != 0u && wide - f32((in.pages.x >> 12u) & 7u) < f32(textureNumLevels(u_rises)) - 0.9) {
     if (v_abk.z <= 0.0) {
       rise = riseKept_(in.pages.x, at, wide);
-    } else if (((in.pages.y >> 12u) & 15u) == 1u) {
+    } else if ((in.pages.y & 0x8000u) != 0u) {
       rise = mix(riseKept_(in.pages.x, at, wide), riseKept_(in.pages.y, at, wide), v_abk.z);
     }
+  } else if (in.pages.x == 0u && (in.pages.y & 0x8000u) != 0u && wide < f32(textureNumLevels(u_rises)) - 0.9) {
+    // (The finest that turn into pieces with a page: nothing of their own to keep, their parent's as far as they have turned.)
+    rise = v_abk.z * riseKept_(in.pages.y, at, wide);
   }
   return withFiner_(kept, rise, freshKept_(select(in.pages.x, in.pages.y, in.pages.x == 0u), at, wide - 0.7));
 }
