@@ -65,7 +65,7 @@ pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint (held)"
 pub const AXES: [&str; 6] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)"];
 /// Each pair's two ways, as they are said: the minus, the plus.
 pub const WAYS: [[&str; 2]; 6] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"]];
-pub const BUTTONS: [&str; 16] = [
+pub const BUTTONS: [&str; 17] = [
     "Engine on / off",
     "Hover / flight mode",
     "Throttle reverse",
@@ -82,6 +82,7 @@ pub const BUTTONS: [&str; 16] = [
     "Where to go",
     "The jumper",
     "What is under it",
+    "HUD from outside, on / off",
 ];
 
 /// The rows of the list, in the order it shows them.

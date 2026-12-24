@@ -9,9 +9,10 @@ use ui::look;
 use crate::families::rows::{buttons, fact, fact_helped, lasting, number, pick, ticks, words};
 use crate::sounds::Sounds as Heard;
 use crate::sounds::asked::OPENED;
-use crate::sounds::look::{GUST, HELD, LAYERS, Look, RANGES, WARM, recorded};
+use crate::sounds::look::{GUST, HELD, LAYERS, Look, RANGES, WARM, Whose, recorded};
 use crate::sounds::map::{REACH, hour, said};
 use crate::sounds::places::{AIRS, LIVES, SEASONS, TIMES, WINDS, biome_of, biomes, hour_of, names};
+use crate::sounds::stands::{BETWEEN, SINGERS};
 use crate::tab::{Group, Host, Tab};
 
 mod one;
@@ -31,11 +32,11 @@ pub struct Sounds {
 fn heard_of(l: &Look) -> serde_json::Value {
     let named = |b| words(&format!("{b:?}"));
     serde_json::json!({
-        "cover": l.cover.map(|k| names().swap_remove(k)), "biome": l.biome.map(named), "water": [l.shore, l.brook, l.pond], "hour": l.hour, "season": SEASONS[l.season].0,
+        "cover": l.cover.map(|k| names().swap_remove(k)), "biome": l.biome.map(named), "water": l.waters(), "hour": l.hour, "season": SEASONS[l.season].0,
         "wind": l.wind, "celsius": l.celsius, "life": LIVES[l.life].0, "air": AIRS[l.air].0, "seed": l.seed,
         "out": LAYERS.into_iter().filter(|o| !l.layers.has(*o)).map(|o| format!("{o:?}")).collect::<Vec<_>>(), "alone": l.alone.map(|o| format!("{o:?}")),
         "also": [l.steps, l.gate, l.jumper], "turned": l.turned, "reach": l.reach, "ears": l.out, "range": RANGES[l.range].0, "whole": l.whole, "on": l.on,
-        "beyond": l.beyond.map(|k| names().swap_remove(k)), "whose": format!("{:?}", l.family), "proposed": l.proposed, "other": l.other, "matched": l.matched,
+        "beyond": l.beyond.map(|k| names().swap_remove(k)), "whose": l.family.folder(), "between": l.between.map(|k| BETWEEN[k]), "sings": l.sings.map(|k| SINGERS[k].name), "proposed": l.proposed, "other": l.other, "matched": l.matched,
         "measured": l.measured, "held": l.held, "volumes": l.kinds,
     })
 }
@@ -52,7 +53,10 @@ fn heard_as(k: &serde_json::Value) -> Look {
         l.cover = None;
     }
     l.biome = text("biome").and_then(|n| biomes().find(|b| words(&format!("{b:?}")) == n));
-    [l.shore, l.brook, l.pond] = boxes("water").unwrap_or([l.shore, l.brook, l.pond]);
+    // (Kept without its lake, before there was one.)
+    let wet = |n: usize, own: bool| k["water"].get(n).and_then(serde_json::Value::as_bool).unwrap_or(own);
+    let own = l.waters();
+    l.wet(std::array::from_fn(|n| wet(n, own[n])));
     [l.steps, l.gate, l.jumper] = boxes("also").unwrap_or_default();
     l.hour = figure("hour", l.hour, [0.0, 24.0]);
     l.season = one("season", l.season, &SEASONS.map(|s| s.0));
@@ -70,7 +74,9 @@ fn heard_as(k: &serde_json::Value) -> Look {
     let ticked = |n: &str, own: bool| k.get(n).and_then(serde_json::Value::as_bool).unwrap_or(own);
     (l.on, l.other, l.matched, l.measured) = (ticked("on", l.on), ticked("other", l.other), ticked("matched", l.matched), ticked("measured", l.measured));
     l.beyond = text("beyond").and_then(|n| names().iter().position(|c| c == n));
-    l.family = text("whose").and_then(layer).unwrap_or(l.family);
+    l.family = text("whose").and_then(|n| Whose::all().find(|w| w.folder().eq_ignore_ascii_case(n))).unwrap_or(l.family);
+    l.between = text("between").and_then(|n| BETWEEN.iter().position(|b| *b == n));
+    l.sings = text("sings").and_then(|n| SINGERS.iter().position(|o| o.name == n));
     l.proposed = text("proposed").and_then(|c| c.chars().next());
     l.held = figure("held", l.held, HELD);
     l.kinds = k.get("volumes").and_then(|v| serde_json::from_value::<[f32; 5]>(v.clone()).ok()).unwrap_or(l.kinds).map(|v| v.clamp(0.0, 1.0));
@@ -86,12 +92,17 @@ impl Tab for Sounds {
             Part { name: "Place", does: "One of the game's 32 covers, flat ground all round and one's ear 1.7 m over it; or the world opened, where its view's eye was left, by its own hour and air." },
             Part {
                 name: "Heard as",
-                does: "What lives in a place, and how much of it are trees and grass, the game takes from the biome of its gate, not from the cover one stands on: 13 biomes for the 32 covers. To begin with, the one it gives a gate on this cover; any other can be tried.",
+                does: "Its own cover: what stands, grows, lives and lies underfoot there is that cover's own, as the game asks it of its land. A biome: all of the place is heard as that one. The one \"as before\" is what the game took from a gate on this cover, for its whole world, until its sound was told the land: 13 biomes for the 32 covers.",
             },
-            Part { name: "Water", does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 25 m to the north, a pond to the south-west. The game itself hears the sea alone today." },
+            Part {
+                name: "Water",
+                does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 4 m wide, 25 m to the north, a pond to the south-west, 24 m across, or a lake there, 400 m across, on which the wind raises waves that lap. Heard by its cover, they are ice and silent in the cold, as in the game: the fresh ones under 0.5 °C, the sea under -1.7. Heard as a biome they never freeze.",
+            },
             Part { name: "Beyond", does: "Another cover from 30 m to the west on, to hear one give way to the other: the leaves and the wind are each side's own, what calls is the place's. Walk crosses the edge and comes back, at a walking pace; or move the ear by hand." },
+            Part { name: "Before one", does: "A thing 5 m to the north (the DHD 2 m), and a brook's sound 10 m behind it, always the same: what stands between takes some of it, in a proposition of what hides alone. Walk goes past it, 10 m to each side, and back: its shadow is where the sound sinks." },
+            Part { name: "Who sings", does: "One bird from a place of its own, again and again: a whistle 90 m off, through a wood if one stands in it; or an owl or a nightjar, 35 m off, for which one would wait long." },
             Part { name: "Time of day", does: "Dawn is the sun 2° up, when most birds sing; dusk, 1° under the horizon. Any other hour by the bar under it. The place lies 45° north." },
-            Part { name: "Season", does: "The game tells its living things no season today: every one of them calls all year. Another can be tried." },
+            Part { name: "Season", does: "The game tells its living things no season, only how warm it is there now: insects and frogs call while it is mild, birds but in a hard frost. A season can be tried." },
             Part { name: "Wind", does: "Over open ground, 10 m up. The game's is 6 m/s everywhere, always. What reaches the ear is less, much less under trees." },
             Part { name: "Life", does: "How habitable its world is: how many kinds call, and how often. None: a world with nothing that calls." },
             Part { name: "Air", does: "The denser, the louder and the farther everything is heard; without any, only what comes through one's own body." },
@@ -99,12 +110,13 @@ impl Tab for Sounds {
             Part { name: "Alone", does: "One layer without the others, exactly as loud as among them: the ear stays used to all of it." },
             Part { name: "Heard", does: "The layers that are, when none is alone." },
             Part { name: "Also", does: "What one's own presence adds: one's steps on this ground, a gate with its wormhole open 25 m to the north, a jumper with its engine running 16 m away. In the world opened, its own gate where it stands." },
-            Part { name: "Whose", does: "The layer whose propositions are heard beside today's: only what is that layer's is measured to bring the two to one loudness." },
+            Part { name: "Whose", does: "The layer whose propositions are heard beside today's, with the letters there are: only what is that layer's is measured to bring the two to one loudness. Beside the layers: what hides a sound; and the night's callers, the insects, the frogs and the birds at once." },
+            Part { name: "Where to hear it", does: "Places where what is proposed is what one hears: the cover, the hour, the wind and the animals that let it out. X there swaps it with today's." },
             Part {
                 name: "Proposition",
-                does: "That layer by other numbers, or by a recording, from a file of the editor's: ascended/sounds/<layer>/a.json. Heard again within a second or two of its being saved; one that is wrong stays as it last was. X swaps it with today's, at the same moment of the same wind and the same calls.",
+                does: "That layer by other numbers, or by a recording, from a file of the editor's: ascended/sounds/<layer>/a.json (hides and night beside the layers). Heard again within a second or two of its being saved; one that is wrong stays as it last was. X swaps it with today's, at the same moment of the same wind and the same calls.",
             },
-            Part { name: "Loudness", does: "The louder of two sounds passes for the better one. Each is heard by itself first and measured, and the softer brought up to the louder. Not ticked: each as loud as it would be in the game." },
+            Part { name: "Loudness", does: "The louder of two sounds passes for the better one. Each is heard by itself first and measured, and the softer brought up to the louder. Not ticked: each as loud as it would be in the game. What hides a sound is never brought to today's: how much softer it is, is what one judges." },
             Part { name: "For the game", does: "Writes it to rust/saved/, for the game to be built with: a game that is open hears it once it is built and opened again. A recording is not written this way: it has to be shipped with the game's own first." },
             Part { name: "Which sound", does: "One row of the game's table of sounds. Its bars change what is heard on the other side, not today's: X swaps them. A sound of all round has its level alone: the land says the rest." },
             Part { name: "Voice", does: "One of those the place has. Each square is half an hour of a day in one season, the lighter the more often it calls in this wind and warmth; the line is the hour heard." },
@@ -115,7 +127,7 @@ impl Tab for Sounds {
             Part { name: "Range", does: "How far apart the quiet and the loud are: Night brings them together, Cinema leaves them nearly as they are." },
             Part {
                 name: "The map",
-                does: "In the View: the place from above, the head in its middle, what it looks at up the map. A sound at a place is a dot, larger when louder, gone a second after it ends; past the edge, a point at the rim. A sound of all round is an arc at the rim, brighter on the sides more of it comes from. Hollow or faint: not played. At the left, each layer's level: one clicked is heard alone.",
+                does: "In the View: the place from above, the head in its middle, what it looks at up the map. A sound at a place is a dot, larger when louder, gone a second after it ends; past the edge, a point at the rim. A sound of all round is an arc at the rim, brighter on the sides more of it comes from. Hollow or faint: not played. What stands there is drawn by its outline. At the left, each layer's level: one clicked is heard alone.",
             },
         ],
         keys: &[
@@ -179,6 +191,10 @@ fn help(name: &str) -> &'static str {
 fn all<T, const N: usize>(of: &[(&str, T); N]) -> Vec<String> {
     of.iter().map(|o| o.0.to_string()).collect()
 }
+/// A dropdown's names after "none".
+fn or_none(of: &[&str]) -> Vec<String> {
+    std::iter::once("None").chain(of.iter().copied()).map(String::from).collect()
+}
 /// A figure by its bar, between two; gives it moved.
 fn between(ui: &mut Ui, name: &str, (said, own): (&str, &str), (now, [low, high]): (f64, [f64; 2])) -> Option<f64> {
     lasting(ui, name, |ui| number(ui, name, (said, own, look::TEXT), (now - low) / (high - low))).map(|to| low + to * (high - low))
@@ -195,13 +211,13 @@ fn place(ui: &mut Ui, l: &mut Look, looks: [f64; 3]) {
     }
     if let Some(k) = l.cover {
         let own = biome_of(world::numbers::covers::COVERS[k]);
-        let mut heard: Vec<String> = biomes().map(|b| words(&format!("{b:?}"))).collect();
-        heard.insert(0, format!("As the game: {}", words(&format!("{own:?}")).to_lowercase()));
+        let named = |b| words(&format!("{b:?}")) + if b == own { ", as before" } else { "" };
+        let heard: Vec<String> = std::iter::once("Its own cover".to_string()).chain(biomes().map(named)).collect();
         let at = l.biome.and_then(|b| biomes().position(|o| o == b)).map_or(0, |k| k + 1);
         if let Some(k) = pick(ui, ("sounds biome", "Heard as"), &heard, at, help("Heard as")) {
             l.biome = k.checked_sub(1).and_then(|k| biomes().nth(k));
         }
-        ticks(ui, "Water", &mut [("A shore", Some(&mut l.shore)), ("A brook", Some(&mut l.brook)), ("A pond", Some(&mut l.pond))], help("Water"));
+        ticks(ui, "Water", &mut [("A shore", Some(&mut l.shore)), ("A brook", Some(&mut l.brook)), ("A pond", Some(&mut l.pond)), ("A lake", Some(&mut l.lake))], help("Water"));
         look::heading(ui, "Its hour and its air");
         let season = SEASONS[l.season].1;
         let mut times = all(&TIMES);
@@ -249,22 +265,29 @@ fn place(ui: &mut Ui, l: &mut Look, looks: [f64; 3]) {
     }
 }
 
-/// The land past an edge, and the ear's place on it.
+/// Where the ear is, and what is before it: the land past an edge, a thing with water running behind it, one who sings.
 fn beyond(ui: &mut Ui, s: &mut Heard) {
     let Some(own) = s.look.cover else { return };
-    look::heading(ui, "An edge to cross");
+    look::heading(ui, "Where one stands");
     let mut covers: Vec<String> = names();
     covers.insert(0, "None: the same all round".into());
     if let Some(k) = pick(ui, ("sounds beyond", "Beyond"), &covers, s.look.beyond.map_or(0, |k| k + 1), help("Beyond")) {
         s.look.beyond = k.checked_sub(1).filter(|k| *k != own);
+    }
+    if let Some(k) = pick(ui, ("sounds between", "Before one"), &or_none(&BETWEEN), s.look.between.map_or(0, |k| k + 1), help("Before one")) {
+        s.look.between = k.checked_sub(1);
+    }
+    if let Some(k) = pick(ui, ("sounds sings", "Who sings"), &or_none(&SINGERS.each_ref().map(|o| o.name)), s.look.sings.map_or(0, |k| k + 1), help("Who sings")) {
+        s.look.sings = k.checked_sub(1);
     }
     let [east, north] = s.look.stands;
     let way = |v: f32, on: &str, back: &str| format!("{:.0} m {}", v.abs(), if v < 0.0 { back } else { on });
     let middle = east.hypot(north) < 0.5;
     fact(ui, "One stands", &if middle { "in its middle".into() } else { format!("{}, {}", way(east, "east", "west"), way(north, "north", "south")) }, look::TEXT);
     let walks = s.look.walks;
+    let walk = if s.look.between.is_some() { "Walk past it" } else { "Walk across" };
     buttons(ui, |ui| {
-        if look::button(ui, if walks { "Stand still" } else { "Walk across" }, true, walks).clicked() {
+        if look::button(ui, if walks { "Stand still" } else { walk }, true, walks).clicked() {
             s.walk(!walks);
         }
         if look::button(ui, "Back to the middle", !middle || walks, false).clicked() {
@@ -377,13 +400,15 @@ mod tests {
         (l.biome, l.brook, l.shore, l.hour, l.season, l.wind, l.celsius) = (Some(Biome::Swamp), true, false, 21.5, 3, 11.0, -4.0);
         (l.life, l.air, l.seed, l.alone, l.gate, l.turned, l.reach) = (1, 3, Some(77), Some(Layer::Frogs), true, 200.0, 400.0);
         (l.out, l.range, l.whole, l.on) = (3, 2, 0.5, false);
-        (l.beyond, l.family, l.proposed, l.other, l.matched, l.measured, l.held) = (Some(5), Layer::Water, Some('B'), true, false, false, 12.0);
+        (l.beyond, l.family, l.proposed, l.other, l.matched, l.measured, l.held) = (Some(5), Whose::Hides, Some('B'), true, false, false, 12.0);
         l.kinds[1] = 0.25;
+        (l.between, l.sings) = (Some(2), Some(1));
         l.layers.set(Layer::Wind, false);
         assert_eq!(heard_as(&heard_of(&l)), l);
         let opened = Look { cover: None, ..Look::default() };
         assert_eq!(heard_as(&heard_of(&opened)).cover, None);
-        let odd = heard_as(&serde_json::json!({ "cover": "Lava", "hour": 99.0, "wind": -5.0, "ears": 12, "life": "Teeming" }));
+        let odd = heard_as(&serde_json::json!({ "cover": "Lava", "hour": 99.0, "wind": -5.0, "ears": 12, "life": "Teeming", "whose": "Leaves" }));
         assert_eq!((odd.cover, odd.hour, odd.wind, odd.out, odd.life), (Look::default().cover, 24.0, 0.0, 3, 3), "within its bounds");
+        assert_eq!(odd.family, Whose::Of(Layer::Leaves), "as it was kept before there were more than layers");
     }
 }

@@ -2,7 +2,7 @@
 //! shares of air, body, deep and echo), the wind's voices, water's, what hides a sound, the night's callers, a recording in the place of a wide sound. The game's are what its owner saved, a thing at a
 //! time (`rust/saved/<family>/`: desk reads them); a tool's, what it tries. Empty, all is as the code has it.
 use crate::blown::{ALL, Nature, Through, VOICES};
-use crate::layers::Layer;
+use crate::layers::Layers;
 use crate::table::{Row, TABLE};
 use crate::voiced::{self, Voiced};
 use crate::{flowing, hides, nights};
@@ -89,8 +89,8 @@ pub struct Own {
     pub night: [Option<nights::Nature>; nights::ALL.len()],
     /// A recording of the hearing's clips for one of `WIDE`.
     pub recorded: [Option<usize>; WIDE.len()],
-    /// A layer let out louder or softer by so many dB, the ear used to what it was: how two ways are brought to one loudness.
-    pub brought: Option<(Layer, f32)>,
+    /// These layers let out louder or softer by so many dB, the ear used to what they were: how two ways are brought to one loudness.
+    pub brought: Option<(Layers, f32)>,
 }
 impl Default for Own {
     fn default() -> Own {

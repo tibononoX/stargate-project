@@ -84,6 +84,28 @@ not say: seen by a session's context before and after. On 2026-12-24, before: 24
 connectors' tools the same; the claude.ai skills are still listed. To be looked at again in a session begun or summed up since. If they do not, the skills are the owner's to turn off
 in claude.ai, for all their projects at once.
 
+## By the plan's pace
+
+The owner, 2026-12-24: "can you tie this up so sessions becomes more inclined to used tokens (use workers etc) when we're short of where we should be to hit the target, and slow down a bit when
+we're ahead? Some kind of automatic throttling of each sessions". Agreed between Tool - Overview app and Doc - Research and plans the same day.
+
+The overview reckons a level by what a day may take to reach the owner's goal over what the last 24 hours took (`rust/overview/src/view/week.rs`, `level`), and writes it in `pace.json` beside the
+turns while it is open. `scripts/workflowHook.mjs` tells it to each session as it starts, then once each time it changes; one older than 3 hours counts for nothing.
+
+| Level | When | What a session does |
+|---|---|---|
+| **More** | A day may take over 1.2 times as much | One fresh helper reads a risky piece before it is handed over, given the change and not one's opinion; plans, research and tickets' causes looked into ahead; the next step begun at once, inside the phase agreed. Two helpers at once at most, no review by many |
+| **As usual** | Between | Nothing changes |
+| **Save** | Under 0.8 times, or within 2 % of the goal | The piece in hand finished; the next if the owner asked for it or waits for it; helpers only where they save more than they cost. **Never fewer tests, checks or looks in the open copy** |
+
+- At every level, reading that stands alone goes to a helper: it never fills the main conversation.
+- "More" is for better work, never padding or what nobody asked for. The computer is shorter than the tokens: it goes to reading, checking and planning, not to builds and pictures.
+- A level holds two hours at least, and goes back only past a margin (1.1, 0.9), so that it does not come and go; "save" begins at once.
+- The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
+- **Nobody's effort setting is touched.** If the trial above says `medium` holds, "save" could be `medium` and the others `high`: the owner's to say, with its result.
+- **Until the trial is read** (2026-12-25, 09:00) its three sessions and the two they are held against are told no level: it would spoil the comparison.
+- It wakes no session that rests or waits for the owner.
+
 ## Measuring it again
 
 By session, against itself: **cost a merged piece** (its cost over its branch's merges in the same time). Never one session against another: a page of docs and a renderer are not the

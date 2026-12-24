@@ -38,6 +38,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   frames [5]        how many frames a second, and the longest, over so many seconds
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
+  spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
+                    the eye put there, turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
@@ -117,6 +119,8 @@ pub enum Order {
     World(Which),
     /// Latitude, longitude, degrees; how high, m.
     Go([f64; 2], f64),
+    /// The eye put at a spot read off a picture of the developer's panel.
+    Spot(crate::spot::Spot),
     /// Put at once in a seat, or before the gate.
     Be(String),
     Hour(f64),
@@ -287,6 +291,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             let named = w.text("which world")?;
             Order::World(crate::told::which(&named).ok_or(format!("no world named {named}"))?)
         }
+        "spot" => Order::Spot(crate::spot::Spot::read(&w.rest().join(" "))?),
         "go" => {
             let named = w.text("where")?;
             Order::Go(pair(&named).ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
@@ -478,6 +483,10 @@ mod tests {
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
             ("world 3000", Order::World(Which::gate(3000))),
             ("go 25.871,41.296", Order::Go([25.871, 41.296], 60.0)),
+            (
+                "spot \"3000 5.5N 29.25W 1.7m h94.5 d12.5 t29561280 foot\"",
+                Order::Spot(crate::spot::Spot { which: Which::gate(3000), on: [5.5, -29.25], high: 1.7, facing: 94.5, up: -12.5, time: 29_561_280.0, walks: true }),
+            ),
             ("hour 14.5", Order::Hour(14.5)),
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
@@ -529,7 +538,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "hour",
+            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
             "state", "close",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

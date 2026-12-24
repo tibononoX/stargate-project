@@ -1,4 +1,4 @@
-//! uses: bound, ship, made/pass_ship
+//! uses: bound, ship, swift, made/pass_ship
 
 var<private> gl_FragCoord: vec4f;
 
@@ -16,5 +16,6 @@ fn pixels(in: ShipSeen) -> @location(0) vec4f {
   v_air_ship = in.v_air;
   v_shine_ship = in.v_shine;
   main_();
-  return o;
+  // (Told as going with it: pass/smooth.wgsl. Its glass and its glows, laid over what is behind them, do not write that channel.)
+  return vec4f(o.rgb, select(o.a, RIDES_, shp.u_pass == 0));
 }

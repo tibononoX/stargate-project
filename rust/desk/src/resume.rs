@@ -57,8 +57,8 @@ pub struct Resume {
     pub view: usize,
     pub jumper: Option<Jumper>,
     pub seated: bool,
-    /// Seated, seen from outside it.
-    pub chased: bool,
+    /// Seated, seen from outside it, from so far off, m.
+    pub chased: Option<f64>,
     pub shown: Option<Shown>,
     /// The developer's panel.
     pub panel: bool,
@@ -74,7 +74,7 @@ pub fn named(w: Which) -> String {
     }
 }
 
-fn shown_named(s: Shown) -> String {
+pub(crate) fn shown_named(s: Shown) -> String {
     match s {
         Shown::Paused => "paused".into(),
         Shown::Options(p) => format!("options {}", p.name()),
@@ -122,10 +122,33 @@ impl Resume {
             view: View::ALL.iter().position(|v| *v == f.walking.view).unwrap_or(0),
             jumper,
             seated: f.seated,
-            chased: f.chased.is_some(),
+            chased: f.chased.as_ref().map(|_| f.outside_far.0),
             shown: screened.ui.shown,
             panel: screened.ui.dev.0,
         }
+    }
+
+    /// Where `f` is now, for the run's log: at its own moment even where that is the real one, which will have gone on when it is read.
+    pub fn logged(f: &Flown, screened: &Screened, t: &Told) -> String {
+        let mut r = Resume::of(f, screened, t);
+        if r.held.is_none() && r.clock.is_none() {
+            r.clock = Some([f.now(), 1.0]);
+        }
+        r.written()
+    }
+
+    /// Where a run was at a second of it, from its log (`--from-run=1798094635123:84.2`, as the developer's panel names both; its file, or its folder's
+    /// name for it): the last it kept up to then.
+    pub fn of_run(asked: &str, logs: &Path) -> Result<Resume, String> {
+        // (The last `:` parts them: a path has one of its own after its disk's letter.)
+        let (run, second) = asked.rsplit_once(':').and_then(|(r, s)| Some((r, s.parse::<f64>().ok()?))).ok_or(format!("{asked}: a run and a second of it: 1798094635123:84.2"))?;
+        let file = if run.ends_with(".jsonl") { PathBuf::from(run) } else { logs.join("runs").join(format!("{:0>14}.jsonl", run)) };
+        let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+        let kept = |line: &str| {
+            let v: serde_json::Value = serde_json::from_str(line).ok()?;
+            (v["t"].as_f64()? <= second).then(|| Resume::read(v["here"].as_str()?)).flatten()
+        };
+        text.lines().filter(|l| l.contains("\"here\"")).filter_map(kept).last().ok_or(format!("{}: it did not keep where it was by then", file.display()))
     }
 
     pub fn written(&self) -> String {
@@ -139,7 +162,7 @@ impl Resume {
             (None, Some(c)) => format!("clock: {}\n", numbers(&c)),
             (None, None) => String::new(),
         };
-        text += &format!("walks: {}\nview: {}\nseated: {}\nchased: {}\npanel: {}\n", b(self.walks), self.view, b(self.seated), b(self.chased), b(self.panel));
+        text += &format!("walks: {}\nview: {}\nseated: {}\nchased: {}\npanel: {}\n", b(self.walks), self.view, b(self.seated), self.chased.unwrap_or(0.0), b(self.panel));
         if let Some(j) = self.jumper {
             let [r, u, a] = j.chart.turn;
             let all = [&j.up[..], &r, &u, &a, &[f64::from(u8::from(j.chart.at_gate))], &j.at, &j.q, &[f64::from(u8::from(j.on)), f64::from(u8::from(j.flies))]].concat();
@@ -175,7 +198,7 @@ impl Resume {
             view: one("view").map_or(0, |v| v as usize).min(View::ALL.len() - 1),
             jumper,
             seated: yes("seated"),
-            chased: yes("chased"),
+            chased: one("chased").filter(|far| *far > 0.0),
             shown: said(text, "shown").and_then(shown_of),
             panel: yes("panel"),
         })
@@ -199,7 +222,9 @@ impl Resume {
         f.walking.view = View::ALL[self.view.min(View::ALL.len() - 1)];
         if let Some(j) = self.jumper {
             jumper_at(f, j, self.seated && self.walks);
-            f.chased = (f.seated && self.chased).then(Default::default);
+            if let Some(far) = self.chased.filter(|_| f.seated) {
+                f.seen_from(far);
+            }
         }
         screened.ui.show(self.shown);
         screened.ui.dev.0 = self.panel && screened.ui.dev.1;
@@ -223,7 +248,8 @@ fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
 pub(crate) fn sat_in(f: &mut Flown, place: usize) {
     use sim::seated::{Stood, places, seat_of};
     let Some(b) = f.ship.as_ref().map(|p| p.flying.ship) else { return };
-    let seat = seat_of(&places()[place], &crate::boarding::parked_of(&b), sim::ship::STANDS, 1.0, [0.0; 2]);
+    let own = f.walking.aboard(&crate::boarding::parked_of(&b)).own;
+    let seat = seat_of(&places()[place], &own, sim::ship::STANDS, 1.0, [0.0; 2]);
     let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };
     let boarding = f.boarding.get_or_insert_with(Default::default);
     boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place, eye: None });
@@ -233,6 +259,9 @@ pub(crate) fn sat_in(f: &mut Flown, place: usize) {
 /// Where none is resumed: on foot, the camera, the screen open, as the command line asked (`--walk`, `--camera`, `--open`); on foot through
 /// his eyes unless it asked to fly (`--fly`, `--from`; the owner, 2026-12-21: "make 1st person spawn by default, not camera mode").
 pub fn asked(t: &Told, f: &mut Flown, screened: &mut Screened) {
+    if let Some(s) = t.spot {
+        s.turned(f);
+    }
     if (t.walk || !t.fly) != f.walks {
         f.walk();
     }
@@ -249,6 +278,18 @@ pub const VIEWS: [&str; 4] = ["near", "middle", "far", "eyes"];
 
 /// The run told `--resume`: what it starts from; none, the file is not there or not of this making (the run starts as it was told).
 pub fn started(t: &mut Told, root: &Path) {
+    if let Some(run) = t.run.clone() {
+        let logs = t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from);
+        match Resume::of_run(&run, &logs) {
+            Ok(r) if r.told(t) => {
+                println!("as it was at {run}: {}", r.world);
+                t.resumed = Some(r);
+            }
+            Ok(r) => println!("{run}: {} is no world", r.world),
+            Err(e) => println!("{e}; started as told"),
+        }
+        return;
+    }
     if t.resume != Some(true) {
         return;
     }
@@ -315,10 +356,23 @@ mod tests {
             view: 2,
             jumper: Some(Jumper { up: [0.0, 1.0, 0.0], chart, at: [11.0, 3.5, 2.0], q: [0.0, 0.7, 0.0, 0.7], on: true, flies: false }),
             seated: true,
-            chased: true,
+            chased: Some(31.5),
             shown: Some(Shown::Options(Page::Sound)),
             panel: true,
         }
+    }
+
+    #[test]
+    fn a_run_s_second_is_found_in_its_log() {
+        let logs = std::env::temp_dir().join(format!("stargate-runs-{}", std::process::id()));
+        std::fs::create_dir_all(logs.join("runs")).unwrap();
+        let line = |t: f64, k: f64| serde_json::json!({ "t": t, "here": Resume { eye: [k; 6], ..one() }.written() }).to_string();
+        let text = ["{\"at\":1}".into(), line(1.0, 1.0), "{\"t\":1.5,\"frames\":60}".into(), line(2.0, 2.0), line(3.0, 3.0)].join("\n");
+        std::fs::write(logs.join("runs/01798094635123.jsonl"), text).unwrap();
+        let at = |asked: &str| Resume::of_run(asked, &logs).map(|r| r.eye[0]);
+        assert_eq!((at("1798094635123:2.9"), at("1798094635123:3"), at("1798094635123:900")), (Ok(2.0), Ok(3.0), Ok(3.0)));
+        assert!(at("1798094635123:0.5").is_err() && at("1798094635123").is_err() && at("5:1").is_err());
+        let _ = std::fs::remove_dir_all(&logs);
     }
 
     #[test]

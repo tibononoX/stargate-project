@@ -342,10 +342,10 @@ impl Scene {
     }
 }
 
-/// What a program writes of the picture: its fourth channel, how fast what sways goes (`swift.wgsl`), is the swaying programs' and the land's, which
-/// clears what was said; every other leaves it as it is.
+/// What a program writes of the picture: its fourth channel, how fast what sways goes and what goes with the jumper (`swift.wgsl`), is the swaying
+/// programs', the jumper's, the person's and the land's, which clears what was said; every other leaves it as it is.
 pub fn kept_swift(base: &str, colours: &[(Res, bool)], mut targets: Vec<Option<wgpu::ColorTargetState>>) -> Vec<Option<wgpu::ColorTargetState>> {
-    if colours.iter().any(|(r, _)| *r == Res::Colour) && !matches!(base, "colour" | "trees" | "sown") {
+    if colours.iter().any(|(r, _)| *r == Res::Colour) && !matches!(base, "colour" | "trees" | "sown" | "ship" | "person") {
         targets.iter_mut().flatten().for_each(|t| t.write_mask &= wgpu::ColorWrites::COLOR);
     }
     targets

@@ -37,6 +37,8 @@ pub enum Show {
     Twelve,
     Side,
     Forms,
+    /// The chosen kind as the game paints it, then once by each paint proposed (`textures::faced`), side by side.
+    Paints,
 }
 
 /// Where each stands, m from the spot: which of `kinds`, its offset east and south, its size and its turn; none in another.
@@ -52,7 +54,7 @@ pub fn laid_out<K: Little>(kinds: &[K], chosen: usize, shown: Show) -> Vec<(usiz
             let room = room(k.across(k.at(1.0)));
             (0..12).map(|i| (chosen, [spread(6, room, i % 6), (i / 6) as f64 * room], k.at(((7 * i) % 12) as f64 / 11.0), i as f64 * golden)).collect()
         }
-        Show::Side => {
+        Show::Side | Show::Paints => {
             let room = room(kinds.iter().map(|k| k.across(k.alone())).fold(0.0, f64::max));
             kinds.iter().enumerate().map(|(i, k)| (i, [spread(kinds.len(), room, i), 0.0], k.alone(), 0.0)).collect()
         }
@@ -142,7 +144,7 @@ impl<K: Little> Stand<K> {
             let place = [spot[0] + x, spot[1] + z];
             // (The land's height where it stands; none till its squares are there: asked again next frame.)
             let Some(foot) = crate::stood::land_at(&view.flown, reader, place) else { return };
-            let model = if matches!(shown, Show::One | Show::Side) { self.kinds[k].itself() } else { None };
+            let model = if matches!(shown, Show::One | Show::Side | Show::Paints) { self.kinds[k].itself() } else { None };
             things.push(ShownThing { kind: at + k, at: place, foot, size, turn, model, south });
             (reach, tallest) = (reach.max(x.hypot(z) + 0.5 * self.kinds[k].across(size)), tallest.max(self.kinds[k].high(size)));
         }

@@ -2,13 +2,18 @@
 use sound::layers::{Layer, Layers, Place};
 
 use super::Sounds;
-use super::look::{GUST, LAYERS, Look, RANGES, WARM};
+use super::look::{GUST, LAYERS, Look, RANGES, WARM, Whose};
 use super::file::brought;
 use super::map::{LEANS, far, hour, in_head, lean, name, side, title};
-use super::places::{AIRS, LIVES, SEASONS, STRAYS, TIMES, WINDS, biomes, hour_of, names};
+use super::places::{AIRS, LIVES, SEASONS, STRAYS, TIMES, WINDS, biome_of, biomes, hour_of, names};
+use super::scenes::SCENES;
+use super::stands::{BETWEEN, SINGERS};
 use crate::families::rows::words;
+use world::numbers::covers::COVERS;
 
 pub const OPENED: &str = "The world opened";
+/// Why what hides is not brought to today's loudness.
+pub const APART: &str = "each at its own: what hides is judged by how much it takes";
 
 /// The first of some names that begins so, whatever its capitals.
 fn begun<'a>(names: impl IntoIterator<Item = &'a str>, word: &str) -> Option<usize> {
@@ -36,7 +41,10 @@ pub fn phrase(l: &Look) -> String {
     all.extend(l.cover.map(|_| hour(l.hour)));
     all.extend((l.season > 0).then(|| SEASONS[l.season].0.to_lowercase()));
     all.push(format!("{:.0} m/s of wind", l.wind));
-    all.extend([(l.brook, "a brook"), (l.pond, "a pond"), (l.walks, "walking across")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
+    all.extend([(l.brook, "a brook"), (l.pond, "a pond"), (l.lake, "a lake")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
+    all.extend(l.between.map(|k| format!("water running behind {}", BETWEEN[k].to_lowercase())));
+    all.extend(l.sings.map(|k| SINGERS[k].name.to_lowercase()));
+    all.extend(l.walks.then(|| if l.between.is_some() { "walking past it" } else { "walking across" }.to_string()));
     match l.alone {
         Some(o) => all.push(format!("only {}", format!("{o:?}").to_lowercase())),
         None if l.layers != Layers::ALL => all.push(format!("without {}", LAYERS.into_iter().filter(|o| !l.layers.has(*o)).map(|o| format!("{o:?}").to_lowercase()).collect::<Vec<_>>().join(", "))),
@@ -45,16 +53,42 @@ pub fn phrase(l: &Look) -> String {
     all.join(", ")
 }
 
-/// What the words ask for: a cover first (or the world opened), then as many as wanted, all else as it is when the tuner opens.
+/// One of a proposition's places by its name.
+fn scene(word: &str) -> Option<&'static super::scenes::Scene> {
+    SCENES.iter().find(|s| s.name.eq_ignore_ascii_case(word.trim()))
+}
+/// The first word, a place: a cover, the world opened, one of the propositions' places.
+fn place(first: &str) -> Result<Look, String> {
+    if let Some(k) = names().iter().position(|n| n.eq_ignore_ascii_case(first.trim())) {
+        let mut l = Look::default();
+        l.placed(k);
+        return Ok(l);
+    }
+    if first.eq_ignore_ascii_case(OPENED) {
+        return Ok(Look { cover: None, ..Look::default() });
+    }
+    let its = scene(first).ok_or_else(|| format!("no place \"{first}\": {OPENED}, {}; or, of a proposition's, {}", names().join(", "), SCENES.iter().map(|s| format!("\"{}\"", s.name)).collect::<Vec<_>>().join(", ")))?;
+    Ok(Look { family: its.whose, ..its.look() })
+}
+/// What stands before the ear, who sings, by an order's words; whether these are any.
+fn put(l: &mut Look, low: &str) -> bool {
+    if let Some(k) = low.strip_prefix("behind ").and_then(|n| BETWEEN.iter().position(|b| b.eq_ignore_ascii_case(n.trim()))) {
+        l.between = Some(k);
+    } else if let Some(k) = SINGERS.iter().position(|s| s.name.eq_ignore_ascii_case(low)) {
+        l.sings = Some(k);
+    } else if let Some(n) = low.strip_prefix("seed ").and_then(|n| n.trim().parse().ok()) {
+        l.seed = Some(n);
+    } else {
+        return false;
+    }
+    true
+}
+
+/// What the words ask for: a place first, then as many as wanted, all else as it is when the tuner opens (in a proposition's place, as it has it).
 pub fn read(all: &[String]) -> Result<Look, String> {
     let first = all.first().ok_or_else(|| format!("where? {OPENED}, {}", names().join(", ")))?;
-    let mut l = Look::default();
-    if first.eq_ignore_ascii_case(OPENED) {
-        l.cover = None;
-    } else {
-        l.placed(names().iter().position(|n| n.eq_ignore_ascii_case(first.trim())).ok_or_else(|| format!("no cover \"{first}\": {OPENED}, {}", names().join(", ")))?);
-    }
-    let mut time = Some(0);
+    let mut l = place(first)?;
+    let mut time = scene(first).is_none().then_some(0);
     for w in &all[1..] {
         let low = w.trim().to_lowercase();
         if let Some(c) = low.chars().next().filter(|c| low.len() == 1 && c.is_ascii_alphabetic()) {
@@ -71,6 +105,9 @@ pub fn read(all: &[String]) -> Result<Look, String> {
             l.celsius = c.clamp(WARM[0], WARM[1]) as f32;
         } else if let Some(k) = SEASONS[1..].iter().position(|s| s.0.eq_ignore_ascii_case(&low)) {
             l.season = k + 1;
+        } else if put(&mut l, &low) {
+        } else if let ("as before", Some(k)) = (&*low, l.cover) {
+            l.biome = Some(biome_of(COVERS[k]));
         } else if let Some(b) = low.strip_prefix("as ").and_then(|n| biomes().find(|b| words(&format!("{b:?}")).eq_ignore_ascii_case(n))) {
             l.biome = Some(b);
         } else if let Some(k) = low.strip_prefix("life ").and_then(|n| begun(LIVES.iter().map(|v| v.0), n)) {
@@ -81,7 +118,7 @@ pub fn read(all: &[String]) -> Result<Look, String> {
             l.alone = Some(o);
         } else if let Some(o) = low.strip_prefix("no ").and_then(layer) {
             l.layers.set(o, false);
-        } else if let Some(o) = low.strip_prefix("of ").and_then(layer) {
+        } else if let Some(o) = low.strip_prefix("of ").and_then(|n| Whose::all().find(|w| w.folder() == n.trim())) {
             l.family = o;
         } else if let Some(k) = low.strip_prefix("beyond ").and_then(|n| names().iter().position(|c| c.eq_ignore_ascii_case(n.trim()))) {
             l.beyond = Some(k);
@@ -95,13 +132,14 @@ pub fn read(all: &[String]) -> Result<Look, String> {
                 "no shore" => l.shore = false,
                 "a brook" => l.brook = true,
                 "a pond" => l.pond = true,
+                "a lake" => l.lake = true,
                 "steps" => l.steps = true,
                 "a gate" => l.gate = true,
                 "a jumper" => l.jumper = true,
                 "today's" => l.other = false,
                 "own loudness" => l.matched = false,
                 "walks" => l.walks = true,
-                _ => return Err(format!("\"{w}\" is none of what the Audio Tuner's tab says: an hour (Dawn, Noon, Dusk, Midnight, \"6.5 h\"), a wind (Still, \"A gale\", \"8 m/s\"), \"12 °C\", a season, \"as Swamp\", \"life Poor\", \"air Thick\", \"only Birds\", \"no Wind\", \"facing 90\", a shore, a brook, a pond, \"beyond Meadows\", \"at -20,5\", walks, steps, a gate, a jumper; a proposition by its letter, \"of Leaves\" (whose), today's (it heard, the proposition beside), \"own loudness\"")),
+                _ => return Err(format!("\"{w}\" is none of what the Audio Tuner's tab says: an hour (Dawn, Noon, Dusk, Midnight, \"6.5 h\"), a wind (Still, \"A gale\", \"8 m/s\"), \"12 °C\", a season, \"as before\" (the biome of a gate there), \"as Swamp\", \"life Poor\", \"air Thick\", \"only Birds\", \"no Wind\", \"facing 90\", a shore, a brook, a pond, a lake, \"beyond Meadows\", \"at -20,5\", walks, \"behind a jumper\" (water running behind it; {}), who sings there ({}), \"seed 12\" (its voices), steps, a gate, a jumper; a proposition by its letter, \"of Leaves\" (whose; \"of hides\", \"of night\"), today's (it heard, the proposition beside), \"own loudness\"", BETWEEN.join(", ").to_lowercase(), SINGERS.each_ref().map(|s| s.name).join(", ").to_lowercase())),
             }
         }
     }
@@ -114,8 +152,10 @@ pub fn read(all: &[String]) -> Result<Look, String> {
 impl Sounds {
     /// Heard so at once, by the ears and as loud as it was.
     pub fn ask(&mut self, words: &[String]) -> Result<(), String> {
-        let was = self.look;
-        self.look = Look { out: was.out, range: was.range, whole: was.whole, on: was.on, reach: was.reach, seed: was.seed, measured: was.measured, held: was.held, ..read(words)? };
+        let (was, asked) = (self.look, read(words)?);
+        // (A proposition's place has its own voices, and its own reach.)
+        let (reach, seed) = if words.first().is_some_and(|w| scene(w).is_some()) { (asked.reach, asked.seed) } else { (was.reach, asked.seed.or(was.seed)) };
+        self.look = Look { out: was.out, range: was.range, whole: was.whole, on: was.on, measured: was.measured, held: was.held, reach, seed, ..asked };
         self.asked = true;
         self.walk(self.look.walks);
         self.again();
@@ -162,9 +202,10 @@ impl Sounds {
         if let Some(c) = l.proposed {
             let p = self.ways.proposed.iter().find(|p| p.letter == c);
             let about = p.map_or("not there".into(), |p| p.read.as_ref().map_or("not read yet".into(), |r| r.about.clone()));
-            out += &format!("\n{c} of the {}: {about}; heard now: {}", super::proposed::folder(l.family), if self.other { c.to_string() } else { "today's".into() });
+            out += &format!("\n{c} of {}: {about}; heard now: {}", l.family.said(), if self.other { c.to_string() } else { "today's".into() });
             out.extend(p.and_then(|p| p.wrong.as_ref()).map(|w| format!("\n{c} as last saved is wrong: {w}")));
-            out.extend(self.ways.matched(l).filter(|_| l.matched).map(|m| format!("\n{}", brought(&c.to_string(), m))));
+            out.extend(self.ways.matched(l).map(|m| format!("\n{}", brought(&c.to_string(), m))));
+            out.extend((l.matched && self.ways.picked(l).is_some() && self.ways.brings(l).is_none()).then(|| format!("\n{APART}")));
         }
         out.extend(self.ways.refused.iter().map(|r| format!("\nsaved, left out: {r}")));
         out
@@ -189,12 +230,19 @@ mod tests {
         assert!(l.shore && l.brook && !l.pond && l.gate && !l.steps && l.hour > 19.0, "{l:?}");
         let l = asked(&["Woods", "6.5 h", "8 m/s", "-3 °C", "no wind"]).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!((l.hour, l.wind, l.celsius, l.layers.has(Layer::Wind), l.layers.has(Layer::Birds)), (6.5, 8.0, -3.0, false, true));
+        assert!(asked(&["Woods", "as before"]).is_ok_and(|l| l.biome == Some(Biome::Forest)) && asked(&["Beach", "As before"]).is_ok_and(|l| l.biome == Some(Biome::Beach)));
+        assert!(asked(&["the world opened", "as before"]).is_err(), "its land is all it is heard by");
+        let l = asked(&["Meadows", "behind a jumper", "an owl", "seed 12", "a", "of hides"]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!((l.between, l.sings, l.seed, l.family), (Some(2), Some(1), Some(12), Whose::Hides));
+        // (A proposition's place is its own hour, and more may be asked of it.)
+        let l = asked(&["past a jumper", "A", "11 m/s"]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!((l.between, l.hour, l.wind, l.family, l.proposed, l.walks), (Some(2), 12.0, 11.0, Whose::Hides, Some('A'), true));
         assert!(asked(&["the world opened"]).is_ok_and(|l| l.cover.is_none()));
         assert!(asked(&["Lava"]).is_err() && asked(&[]).is_err());
         let l = asked(&["Woods", "a", "of water", "beyond meadows", "at -20, 5", "own loudness"]).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!((l.proposed, l.other, l.family, l.beyond, l.stands, l.matched), (Some('A'), true, Layer::Water, Some(5), [-20.0, 5.0], false));
+        assert_eq!((l.proposed, l.other, l.family, l.beyond, l.stands, l.matched), (Some('A'), true, Whose::Of(Layer::Water), Some(5), [-20.0, 5.0], false));
         let l = asked(&["Woods", "B", "today's", "walks"]).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!((l.proposed, l.other, l.family, l.walks), (Some('B'), false, Layer::Leaves, true));
+        assert_eq!((l.proposed, l.other, l.family, l.walks), (Some('B'), false, Whose::Of(Layer::Leaves), true));
         assert_eq!(phrase(&asked(&["Woods", "Noon", "a gale", "winter", "only leaves"]).unwrap_or_default()), "Woods, 12:00, winter, 19 m/s of wind, only leaves");
     }
 
@@ -222,6 +270,18 @@ mod tests {
         }
         for n in names() {
             assert!(asked(&[&n]).is_ok(), "{n}");
+        }
+        for (k, n) in BETWEEN.iter().enumerate() {
+            assert_eq!(one(&format!("behind {n}")).between, Some(k), "{n}");
+        }
+        for (k, s) in SINGERS.iter().enumerate() {
+            assert_eq!(one(s.name).sings, Some(k), "{}", s.name);
+        }
+        for w in Whose::all() {
+            assert_eq!(one(&format!("of {}", w.folder())).family, w);
+        }
+        for s in &SCENES {
+            assert!(asked(&[s.name]).is_ok_and(|l| super::super::scenes::is(&l, s) && l.family == s.whose), "{}", s.name);
         }
     }
 }

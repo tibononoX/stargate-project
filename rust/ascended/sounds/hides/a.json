@@ -1,0 +1,7 @@
+{
+  "about": "Woods, and what stands near, hide what is behind them",
+  "what-hides": {
+    "woods": {"loss": 5, "highs": 12, "most dB": 12},
+    "things": {"loss": 1, "highs": 1, "most dB": 20}
+  }
+}

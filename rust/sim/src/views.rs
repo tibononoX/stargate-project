@@ -32,7 +32,7 @@ pub struct Follow {
     pub shove: V3,
 }
 /// A turn of a way times its angle (radians).
-fn turn_of_way(v: V3) -> Q {
+pub(crate) fn turn_of_way(v: V3) -> Q {
     let a = length(v);
     if a < 1e-12 {
         return [1.0, 0.0, 0.0, 0.0];

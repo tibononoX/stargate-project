@@ -170,7 +170,7 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
 
 /// Sat at the jumper's controls, powered, hovering, then flown in flight mode over a whole world: a frame of it, its HUD laid and drawn on the glass
 /// (hovering, its relief under it read and laid; in flight its horizon, and its track on the land, the land's heights read there: flown low toward hills,
-/// its lines are hidden, but read), asks for no memory once it has had what it needs (the HUD's letters and its reader of the land made with its first).
+/// its lines are hidden, but read; then seen from outside, what stands round it looked at), asks for no memory once it has had what it needs (the HUD's letters and its reader of the land made with its first).
 #[test]
 fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     let pool = Pool::new(6);
@@ -221,9 +221,10 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { sim::beat::MODE } else { 0 }, throttle: 0.5, ..sat });
     }
     let mut laid = 0;
-    for k in 0..300 {
-        for _ in 0..2 {
-            f.step(&Asked { throttle: 0.5, ..sat });
+    for k in 0..420 {
+        // (From outside from the 300th on; its first frames there not told.)
+        for j in 0..2 {
+            f.step(&Asked { throttle: 0.5, does: if (k, j) == (300, 0) { sim::beat::VIEW } else { 0 }, ..sat });
         }
         // (The list called for the frames told, gone through; a place marked: a run of this test keeps none.)
         match k {
@@ -233,7 +234,7 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
             250 => f.hud_act(Act::Do),
             _ => {}
         }
-        framed(&mut f, &mut s, k > 150 && k % 7 == 0);
+        framed(&mut f, &mut s, k > 150 && !(300..360).contains(&k) && k % 7 == 0);
         laid = laid.max(f.hud_marks());
         std::thread::sleep(Duration::from_millis(2));
     }

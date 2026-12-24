@@ -30,8 +30,11 @@ pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
         Some((_, to)) => *to,
         None => super::things::middle(f, name)?,
     };
-    let (far, right) = aside(f.over.under.chart.flat(f.at.up, f.over.radius()), f.at.yaw, [to[0], to[2]]);
-    Ok([right, (to[1] - f.at.y).atan2(far).to_degrees() - way(f)[1]])
+    let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+    // (As he is reckoned, aboard: the mouse turns him in it, however it is tilted.)
+    let d = f.walking.own_way([to[0] - x, to[1] - f.at.y, to[2] - z]);
+    let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
+    Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]])
 }
 
 /// How far a place of the chart is from another, m, and how much one looking that way (`yaw`) turns right to face it, degrees.

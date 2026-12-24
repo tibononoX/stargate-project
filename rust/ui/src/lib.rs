@@ -535,7 +535,13 @@ impl Screens {
             menu::where_one_is(ui, screen, here, &self.settings, words);
         }
         if self.dev.0 && !here.tunnel {
-            self.dev_at = Some(dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), asked));
+            // (Beside a menu, which is at the left too: over it neither could be read.)
+            let left = match self.drawn {
+                Some(Shown::Paused) => menu::PAUSED[0] + menu::PAUSED[1] + 1.5,
+                Some(Shown::Options(_)) => menu::options_wide(screen) / look::UNIT + 3.5,
+                _ => 1.2,
+            };
+            self.dev_at = Some(dev::panel(ui, screen.left() + left * look::UNIT, here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), asked));
         } else {
             self.dev_at = None;
         }

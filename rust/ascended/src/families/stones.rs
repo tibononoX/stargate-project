@@ -12,6 +12,7 @@ use world::worlds::Mapped;
 
 use crate::families::little::{Little, Show};
 use crate::families::small::{Family, Which, listed};
+use crate::textures::faced::ROCKS;
 
 /// The ways by name, in `WAYS`' order.
 const WAY_NAMES: [&str; WAYS.len()] = {
@@ -69,7 +70,7 @@ impl Family for Stones {
     const FORM: (&'static str, &'static str) = ("Rock", "Stones: the rock");
     const SECOND: Option<(&'static str, &'static str, &'static [&'static str])> = Some(("How it came", "Stones: how it came", &WAY_NAMES));
     const SHOWN: &'static [(&'static str, Show)] =
-        &[("One stone", Show::One), ("Its shapes", Show::Forms), ("Twelve, at the sizes it lies at", Show::Twelve), ("Five of its kind, each its seed", Show::Side)];
+        &[("One stone", Show::One), ("Its shapes", Show::Forms), ("Twelve, at the sizes it lies at", Show::Twelve), ("Five of its kind, each its seed", Show::Side), ("Its paints: the game's, then those proposed", Show::Paints)];
     const MOST: [usize; 2] = [FULL_MOST, MIDDLE_MOST];
 
     fn read(mapped: &Mapped) -> Read {
@@ -89,6 +90,18 @@ impl Family for Stones {
     fn made(r: &Read, table: &Rocks, (rock, way): Which, seed: u32) -> Stone {
         let family = FAMILIES[rock].1;
         Stone::of_in(seed, (family, WAYS[way].1), &r.place(way), (family == Rock::of(r.grounds.rock), r.grounds.oxygen), &table[rock])
+    }
+    fn faced(k: &Stone) -> Option<(usize, bool)> {
+        let folder = match k.family {
+            Rock::Plutonic => "granite",
+            Rock::Volcanic => "basalt",
+            Rock::Clastic => "sandstone",
+            Rock::Carbonate => "limestone",
+            Rock::Foliated => "slate",
+            Rock::Quartzite => "quartz",
+            Rock::Pyroclastic | Rock::Conglomerate | Rock::Gneiss => return None,
+        };
+        ROCKS.iter().position(|r| r.folder == folder).map(|rock| (rock, k.wear > 0))
     }
     fn triangles(k: &Stone) -> [usize; 2] {
         let f = form_of(k, 0);

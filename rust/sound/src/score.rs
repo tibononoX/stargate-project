@@ -494,7 +494,7 @@ impl Hearing {
     }
     /// What a sound of a layer is multiplied by: whether it is heard at all, and how it is brought to another way's loudness.
     fn let_out(&self, l: Layer) -> f32 {
-        self.layers.gain(l) * self.own.brought.filter(|b| b.0 == l).map_or(1.0, |b| crate::dsp::gain(b.1))
+        self.layers.gain(l) * self.own.brought.filter(|b| b.0.has(l)).map_or(1.0, |b| crate::dsp::gain(b.1))
     }
     fn spl(&self, name: &str) -> f32 {
         self.own.named(name).spl
@@ -512,7 +512,7 @@ impl Hearing {
             s.1 *= 1.0 + 0.6 * s.0.dot(up);
         }
         wind_h.db = 18.0 + self.spl("wind") + 40.0 * v.max(0.5).log10();
-        self.bed(WIND, wind_h, air, 0.0, |seed| Gen::Wind(WindGen::new(seed, v)), Drive { a: v, b: 0.0 });
+        self.bed(WIND, wind_h, air, 0.0, |seed| Gen::Wind(WindGen::new(seed, v)), Drive { a: v, ..Drive::default() });
         self.leaves(&r, air + ground, m.season);
         self.waters(&r, air + ground, v);
         self.choruses(&r, m, air + ground, dt);
@@ -530,7 +530,7 @@ impl Hearing {
             let db = base + self.spl("chorus") + 20.0 * (c.level / 0.07).log10() + 10.0 * on.max(1e-6).log10() - self.beside(i, dt);
             let pace = life::pace(c.warmth, m.celsius);
             let (call, many) = (c.call, c.many as usize);
-            self.bed(CHORUSES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Chorus(Chorus::new(call, many.div_ceil(STREAMS).max(1), seed ^ c.seed, crate::RATE)), Drive { a: pace, b: 0.0 });
+            self.bed(CHORUSES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Chorus(Chorus::new(call, many.div_ceil(STREAMS).max(1), seed ^ c.seed, crate::RATE)), Drive { a: pace, ..Drive::default() });
         }
         for i in 0..HUMS {
             let Some(d) = self.living.drone(i) else {
@@ -545,7 +545,7 @@ impl Hearing {
             let h = beds::over_area(r, |p| self.living.hums(i, p), hush, over);
             let db = base + self.spl("drone") + 10.0 * (on * rich).max(1e-6).log10();
             let w = self.wind.speed;
-            self.bed(DRONES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Drone(crate::made::Drone::new(kind, seed, crate::RATE)), Drive { a: w, b: 0.0 });
+            self.bed(DRONES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Drone(crate::made::Drone::new(kind, seed, crate::RATE)), Drive { a: w, ..Drive::default() });
         }
     }
     /// One wide sound: begun where it is heard, its sides and level kept, let go where it is not.
