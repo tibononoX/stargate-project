@@ -60,7 +60,7 @@ impl What {
             What::Game => "",
             What::Editor => " -Program ascended",
         };
-        // (The owner's own game takes both turns, once what runs is done, until that window is closed: scripts/turn.mjs, `--play`.)
+        // (The owner's own game takes all turns, once what runs is done, until that window is closed: scripts/turn.mjs, `--play`.)
         let turn = match (self, rust(repo).parent()) {
             (What::Game, Some(tree)) => {
                 let script = quoted(&tree.join("scripts").join("turn.mjs").to_string_lossy().replace('/', "\\"));

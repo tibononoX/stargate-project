@@ -28,7 +28,7 @@ export const PASSED_MS = 5 * 60_000;
 /** Who may ask to go first: `merging`, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"); and a session whose feature the owner
  *  puts before the rest, until that is merged (the same day, of the worlds' clock at real time, merged since: "Can you move it as a priority feature?"): none now. */
 const FIRST = ['merging'];
-/** Who plays: their game goes before all, waits for what runs, then has both turns until it is closed (the owner, 2026-12-23: "it should wait for current turn to end
+/** Who plays: their game goes before all, waits for what runs, then has all turns until it is closed (the owner, 2026-12-23: "it should wait for current turn to end
  *  and then open the game for me, keeping both slots frozen until I close it"). To the rest it is a timing: nothing beside it. */
 const OWNER = 'owner';
 /** A game that fell leaves its window open: with no game open nor built for this long, nobody plays. Long enough for a build that failed on a merge half
@@ -398,7 +398,7 @@ async function handed(dir, file, me) {
   child.kill();
   return false;
 }
-/** The owner's own game: what runs is waited for, unless they press Enter, then both turns are kept until its window is closed. What starts it goes on once this ends. */
+/** The owner's own game: what runs is waited for, unless they press Enter, then all turns are kept until its window is closed. What starts it goes on once this ends. */
 async function played(dir, me, write, file) {
   let now = false;
   if (process.stdin.isTTY) process.stdin.once('data', () => (now = true));
@@ -535,7 +535,7 @@ async function main() {
       }
     });
     if (own) {
-      console.error(`[turn] NOT RUN: ${t.timing ? 'your own open copy holds a turn, and a timing needs both' : me.kind === 'open' ? 'your own copy is open, and one is open at a time' : 'open copies hold both turns, and one is yours'}. Close it, then ask again.`);
+      console.error(`[turn] NOT RUN: ${t.timing ? 'your own open copy holds a turn, and a timing needs all' : me.kind === 'open' ? 'your own copy is open, and one is open at a time' : 'open copies hold both turns, and one is yours'}. Close it, then ask again.`);
       return 1;
     }
     if (!me.started) await wait(BEAT_MS);
