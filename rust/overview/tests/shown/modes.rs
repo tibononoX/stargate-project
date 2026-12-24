@@ -66,7 +66,7 @@ fn a_mode_tells_what_starts_and_what_waits() {
     assert!(!told(Mode::Normal, vec![Ticket { started: on, ..timing }], vec![]).1, "it is alone");
 }
 
-/// The menu beside the pause, clicked where it stands, then one of its lines.
+/// Three buttons beside the pause, Slow first, clicked where they stand; the one picked already asks nothing.
 #[test]
 fn a_mode_is_picked_beside_the_pause() {
     let size = [2000, 1100];
@@ -84,14 +84,15 @@ fn a_mode_is_picked_beside_the_pause() {
         }
         shown.asked.iter().find_map(|a| if let pages::Asked::Mode(m) = a { Some(*m) } else { None })
     };
-    let mut picked = Vec::new();
-    for k in 0..40 {
-        for down in [30.0, 55.0, 80.0, 105.0, 130.0] {
-            let at = Pos2::new(300.0 + 12.0 * k as f32, 90.0);
-            click(at, &mut shown);
-            picked.extend(click(at + vec2(0.0, down), &mut shown));
+    let mut across = |y: f32| {
+        let mut picked = Vec::new();
+        for k in 0..80 {
+            picked.extend(click(Pos2::new(300.0 + 8.0 * k as f32, y), &mut shown));
             shown.asked.clear();
         }
-    }
-    assert!(picked.contains(&Mode::Slow) && picked.contains(&Mode::Full), "{picked:?}");
+        picked.dedup();
+        picked
+    };
+    let picked = [80.0, 90.0, 100.0, 110.0].into_iter().map(&mut across).find(|p| !p.is_empty());
+    assert_eq!((v.mode, picked), (Mode::Normal, Some(vec![Mode::Slow, Mode::Full])), "from the left");
 }

@@ -1,4 +1,5 @@
 //! The turns at the computer, who has one, who waits, what just finished; beside them the computer itself, live; under them, the turns looked back on.
+use egui::epaint::{PathShape, PathStroke};
 use egui::{Align2, Color32, Painter, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
@@ -6,13 +7,21 @@ use super::{Asked, Shown, issues::at_right, jobs, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
-use crate::parts::{BOTH, OPEN, Shape, YOURS, bar, columns, counting, dropdown, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::parts::{BOTH, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::read::turns::Mode;
 use crate::view::{Row, Slot, View};
 
 /// What the button does, under the mouse.
 const PAUSES: &str = "What runs goes on to its end; nothing new starts until you press Start. Your own game still opens.";
 const STARTS: &str = "Those in line start again, in their order.";
+/// What a mode lets the sessions take.
+fn takes(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Slow => "Half of the processor for the sessions, the rest yours. One game at a time, no timing.",
+        Mode::Normal => "Three quarters of the processor for the sessions. A third job while there is room.",
+        Mode::Full => "All of the processor for the sessions. A third job nearly always.",
+    }
+}
 /// Its place, while two run or fewer.
 pub(super) const THIRD: &str = "A third, while the processor has room";
 /// The room left round the words of a turn's row, units.
@@ -80,17 +89,26 @@ fn lower(r: Rect, by: f32) -> Rect {
 
 /// Those that run, those that wait, those done: how many of these stand here, and where it all ends.
 fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
-    let button = Rect::from_min_size(pos2(r.right() - 8.0 * UNIT, r.top()), vec2(8.0, 1.8) * UNIT);
-    let does = if v.paused { "Start" } else { "Pause" };
-    if at_right(ui, button, |ui| look::button(ui, does, false, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked()) {
-        shown.asked.push(Asked::Pause(!v.paused));
-    }
-    let names = Mode::ALL.map(|m| m.name().to_string());
-    let mut mode = v.mode as usize;
-    dropdown(ui, Rect::from_min_size(button.min + vec2(-6.4, 0.15) * UNIT, vec2(8.6, 2.0) * UNIT), "mode", &names, &mut mode);
-    if mode != v.mode as usize {
-        shown.asked.push(Asked::Mode(Mode::ALL[mode]));
-    }
+    at_right(ui, Rect::from_min_size(pos2(r.right() - 24.0 * UNIT, r.top()), vec2(24.0, 1.8) * UNIT), |ui| {
+        ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
+        let does = if v.paused { "Start" } else { "Pause" };
+        if look::button(ui, does, false, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked() {
+            shown.asked.push(Asked::Pause(!v.paused));
+        }
+        ui.add_space(1.2 * UNIT);
+        // (The owner, 2026-12-24: "Don't make dropdowns for the mode but rather 3 buttons next to each other in the right order". Laid from the right.)
+        for mode in Mode::ALL.into_iter().rev() {
+            let on = mode == v.mode;
+            let seen = look::button(ui, mode.name(), true, on).on_hover_ui(|ui| tip(ui, takes(mode)));
+            if !on {
+                let edge = PathShape::closed_line(look::cut_two(seen.rect.shrink(0.5), 0.4 * UNIT), PathStroke::new(1.0, look::faded(look::LINE, 0.6)));
+                ui.painter().add(edge);
+            }
+            if seen.clicked() && !on {
+                shown.asked.push(Asked::Mode(mode));
+            }
+        }
+    });
     let mut rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 1.0);
     for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
         let (one, below) = under(rest, match s {
