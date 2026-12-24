@@ -59,7 +59,7 @@ What makes Elite's fluid: each panel has **one place that never moves**, one key
 
 1. **Where one can set down**: hovering, the jumper's own outline drawn on the true ground under it, green where it fits, amber and hatched where it does not and why (too steep, a trunk, water). The hologram already works
    it out; this lays it where one looks.
-2. **The way to the target**: a gold ribbon through the air, only when one is off it, gone when on it; a small jumper of light flying it some seconds ahead, to follow in to a gate. The best of NASA's.
+2. (Let go: the owner had the paths taken off the glass on 2026-12-23, and the go for this phase, 2026-12-25, is without it.) **The way to the target**: a gold ribbon through the air, only when one is off it, gone when on it; a small jumper of light flying it some seconds ahead, to follow in to a gate. The best of NASA's.
 3. **Seeing in the dark**: at night, in fog or cloud, the land's shape as fine lines of light along its ridges and breaks (never lines of equal height: the owner's rule), shaded by how steep it is, only as strong as the eye lacks light. By day nothing.
 4. **Names that lie on things**: a river's along the river, a range's along its crest, large and faint from high up, gone as one comes down.
 5. **A sweep**: calling THE LAND sends one ring of light out over the ground, and what it crosses lights up for a moment (water, cliffs, where the gate stands), then goes.
