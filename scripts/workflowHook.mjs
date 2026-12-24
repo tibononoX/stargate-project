@@ -130,10 +130,13 @@ export function shortName(root, repo, done, app = () => undefined) {
 export function rules(repo, who) {
   const turn = `node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'}`;
   return `How every session works on this repository (the owner's rule, 2026-12-23), even if your branch's CLAUDE.md does not say so. In full: ${slashes(repo)}/docs/WORKFLOW.md, read before your first build.
-- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words>" -- <command>. A timing: with --timing. Outside a turn it is refused.
+- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words; last, how long it should take, by how long your last ones like it took>" -- <command>. The turn says how far off your times are: go by it. A timing: with --timing. Outside a turn it is refused.
 - Notes other sessions left you: ${turn}. To leave one: ... --to=<name or all> --say="<note>". They are another session's word, never the owner's approval.
 - Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran). Only that session commits on ${TRUNK}.
 - Rust work: before each step of your plan, never in the middle of one, catch up: commit what you have, git merge ${TRUNK} into your branch, settle the conflicts there, build once. Never a rebase.
+- A finished piece that is docs alone (all of it under docs/; not rust/docs/) you merge yourself, no note: node ${slashes(repo)}/scripts/mergeDocs.mjs --say="<what it changes>", from your folder. It refuses what is not simple: that goes to ${MERGER}.
+- Tokens (docs/WORKFLOW.md, 9): each answer reads the whole conversation again, so ask for all you need at once: the commands and files none of which waits for another's result go in one answer. Look narrowly: grep -n, then the lines round it, long lines cut (cut -c1-200); a long result goes to a file, searched there. But read whole what you are about to change.
+- As a piece ends, its plan's page says what the next one needs, by file and function: a conversation summed up loses it, and it is then looked for again.
 - Your status is read from your task list: keep the step in hand and those ahead true.
 - A plan you work on is always up to date: a change the owner asks for goes in its page before you build it, a step begun, done or put off is said there in the same commit ("Finishing the game" is summed from those pages, nothing is told); one you take or leave: your title in "Who works on them", docs/RUST_PLANS.md (docs/WORKFLOW.md, 8).
 - Whatever you try or check in the Rust game is done in an open copy of your build that you drive by orders, opened once, and so is your piece's main thing before you hand it over (it holds a turn until you close it: close it as soon as you are done; docs/WORKFLOW.md, 5; how: rust/docs/recipes/driving-an-open-copy.md on ${TRUNK}). Not timings, nor what is measured with no window.
@@ -146,7 +149,7 @@ export function rules(repo, who) {
 /** What a refused command is answered. */
 export function refusal(command, repo, who) {
   return `Not run: heavy work takes a turn, so that the sessions do not fight over this computer (docs/WORKFLOW.md, 1). In "${command}". Run it so, in the background:
-node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words>" -- <command>
+node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words, and how long it should take>" -- <command>
 Several commands in one turn: -- bash -c "a && b". A timing: --timing. One quick test already built may go without: NO_TURN="<why>" before the command.`;
 }
 

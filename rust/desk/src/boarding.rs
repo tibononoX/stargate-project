@@ -5,11 +5,11 @@ use forms::jumper::hull::make_jumper;
 use forms::jumper::ramp::{EASE, SECONDS, ramp_down, ramp_end};
 use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
-use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
+use forms::jumper::solid::{Floor, ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked, out_of_ship};
 use sim::aboard::lamps::{LAMPS_ALL, LAMPS_DARK, Lamps, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, does_to, looked_at, looked_within};
-use sim::aboard::{PARKED_LOOK, blocks_near, blocks_near_in, down, floor_at, floors_near, floors_near_in};
+use sim::aboard::{PARKED_LOOK, blocks_near, blocks_near_in, down, floor_at, floors_near, floors_near_in, ship_room};
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, STANDS, Way, matrix_of, way_on};
@@ -32,13 +32,26 @@ pub struct Sitting {
 pub struct ShipGround {
     pub solids: Vec<Solid>,
     pub blocks: Vec<Solid>,
-    walked: Vec<forms::jumper::solid::Floor>,
     parked: Parked,
 }
-impl ShipGround {
+/// The jumper as who walks near it or in it meets it, where he is reckoned (`sim::aboard::within`): that, and what stops a camera behind him.
+pub struct ShipMet<'a> {
+    pub ground: &'a ShipGround,
+    pub now: &'a Now,
+    solid: &'a ShipSolid,
+}
+impl ShipMet<'_> {
     pub fn floor(&self, x: f64, z: f64) -> f64 {
-        floor_at(&self.walked, &self.parked, x, z)
+        floor_at(walked(self.now, self.solid), &self.ground.parked, x, z)
     }
+    /// How far a camera can go back from a place along a way before it meets it, at most `far` (ticket 134: it went through its hull).
+    pub fn room(&self, from: [f64; 3], way: [f64; 3], far: f64) -> f64 {
+        ship_room(self.solid, &self.now.moving, &self.ground.parked, from, way, far)
+    }
+}
+/// What of its floors one walks on: not its tops, the last of them.
+fn walked<'a>(now: &'a Now, solid: &ShipSolid) -> &'a [Floor] {
+    &now.floors[..now.floors.len() - solid.tops.len()]
 }
 pub struct Boarding {
     pub solid: ShipSolid,
@@ -106,7 +119,7 @@ impl Boarding {
     pub fn with(solid: ShipSolid) -> Boarding {
         let now = solid_now(&solid, 0.0, 1.0);
         // (As today's parks it: its ramp up, its door open.)
-        Boarding { solid, now, ramp: (Way { at: 0.0, speed: 0.0 }, 0.0), door: (Way { at: 1.0, speed: 0.0 }, 1.0), kept: LampsKept::default(), lamps: LAMPS_DARK, sitting: None, ground: ShipGround { solids: Vec::new(), blocks: Vec::new(), walked: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] } }, at: [0.0, 1.0] }
+        Boarding { solid, now, ramp: (Way { at: 0.0, speed: 0.0 }, 0.0), door: (Way { at: 1.0, speed: 0.0 }, 1.0), kept: LampsKept::default(), lamps: LAMPS_DARK, sitting: None, ground: ShipGround { solids: Vec::new(), blocks: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] } }, at: [0.0, 1.0] }
     }
     /// A beat of `dt` s: its ramp and door on their way, its lamps as asked (`feet`: where one's feet are; `seated` in a pilot's seat), what
     /// one walks on in it as they are.
@@ -178,20 +191,23 @@ impl Boarding {
     }
     /// The floor of it under a place of the chart where it stands turned off square (`ShipGround::floor`); none there: -∞.
     pub fn floor_at(&self, b: &Body, x: f64, z: f64) -> f64 {
-        floor_at(&self.now.floors[..self.now.floors.len() - self.solid.tops.len()], &parked_of(b), x, z)
+        floor_at(self.floors(), &parked_of(b), x, z)
     }
-    /// What one walks on near `at` (on the chart), its floors only where it stands square on the ground.
-    pub fn ground(&mut self, b: &Body, at: [f64; 2]) -> &ShipGround {
-        let (g, parked) = (&mut self.ground, parked_of(b));
+    /// What of its floors one walks on, in its own frame.
+    pub fn floors(&self) -> &[Floor] {
+        walked(&self.now, &self.solid)
+    }
+    /// What one walks on near `at`, it standing so (`parked`: as it is; for who is aboard, as he is reckoned), its floors only where that is square
+    /// to the chart.
+    pub fn ground(&mut self, parked: Parked, at: [f64; 2]) -> ShipMet<'_> {
+        let g = &mut self.ground;
         // (Room for all of it the first time.)
         g.solids.reserve(self.now.floors.len());
         g.blocks.reserve(self.now.boxes.len());
-        g.walked.clear();
-        g.walked.extend_from_slice(&self.now.floors[..self.now.floors.len() - self.solid.tops.len()]);
         floors_near_in(&mut g.solids, &self.now.floors, &parked, ([0.0; 2], at), NEAR);
         blocks_near_in(&mut g.blocks, &self.now.boxes, &parked, ([0.0; 2], at), NEAR);
         g.parked = parked;
-        g
+        ShipMet { ground: &self.ground, now: &self.now, solid: &self.solid }
     }
     /// What the use key would do to what one looks at from `eye` along `way`, as the key hints say it: by where its ramp and its door were last
     /// sent, as today's (ticket 94). None: nothing there.

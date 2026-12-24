@@ -2,12 +2,16 @@
 //! stumps and trees' trunks near him and what of the gate stands there. The way asked is the eye's own, level.
 use std::cell::{Cell, RefCell};
 
+use forms::jumper::told::Parked;
+use sim::aboard::within::{Held, Lean, UPRIGHT, Within, back, share};
 use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::rocks_top;
 use sim::bob::{Bob, bob_eye, bobbed, head_from};
 use sim::rig::{Ask, Eye, RIG, Rig, View, Who, eye_for, rigged};
 use world::moment::{At, Chart, Under};
 use world::worlds::{Placed, Squares};
+
+use crate::boarding::ShipMet;
 
 /// An eye on foot is so high over its feet, m (today's `bob.ts`); crouched, so much lower.
 pub const EYES: f64 = 1.68;
@@ -16,12 +20,23 @@ const CROUCHED: f64 = 0.5;
 /// `OVER_GROUND`).
 const NEAR_ROCKS: f64 = 5.0;
 const OVER_GROUND: f64 = 0.008;
+/// Aboard, the land is where it is under the jumper while that is no higher over it than this, m, and no more on its side than this (its up's own
+/// up); else nothing one could come down on, so far under it.
+const BY_LAND: f64 = 30.0;
+const ON_SIDE: f64 = 0.5;
 /// So far under the land, m, a walker is not where he could be (more than a step down into it), but was put there before its ground came.
 const UNDER_LAND: f64 = 1.0;
 /// How much the view moves with his head through his eyes (today's setting at its default, its most).
 const HEAD_BOB: f64 = 0.75;
 /// The ground's view goes no farther off him by hand, m (today's CameraTrial `PAN_MOST`).
 const PAN_MOST: f64 = 40_000.0;
+
+/// What is kept of him as his world is made again: where he stands, how he is seen, the map's height, what he is aboard.
+pub(crate) type Stands = (Option<Mover>, View, Option<f64>, Option<Within>);
+/// An eye told as the world is.
+fn told(e: &Eye, chart: &Chart, r: f64) -> At {
+    At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll }
+}
 
 /// Him, and what he meets near him, gathered where he last was (on the chart): the rocks as they lie, and all he bumps into.
 pub struct Walking {
@@ -49,6 +64,14 @@ pub struct Walking {
     high: f64,
     /// The ground's view as drawn: its eye, the ground under it, where the gate is (on the chart, 4 m over its ground); none, not up at the map.
     pub map_eye: Option<(Eye, f64, [f64; 3])>,
+    /// Aboard the jumper, on foot or sat: where he is reckoned and where that is now (`sim::aboard::within`). None: on the world's own ground.
+    aboard: Option<Within>,
+    /// How far he leans yet from the upright of what he stands on, just come aboard or ashore.
+    lean: Lean,
+    /// The eye the view is drawn from and his own, where they are reckoned: as he is set down into a seat nothing else tells them.
+    own_eye: Option<(Eye, [f64; 3])>,
+    /// How far his eyes are aside of his feet on the chart, m, off the jumper and still leaning from its upright: his feet are found from them.
+    aside: [f64; 2],
 }
 impl Walking {
     /// The map open by the beat's asks (today's M, at any of its levels): the view up, at the height last asked, if the ground's view has not set one.
@@ -70,7 +93,7 @@ impl Walking {
         *self = Walking::with(person);
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -80,14 +103,141 @@ impl Walking {
         if let Some(p) = &mut self.person {
             p.stood();
         }
-        (self.rig, self.bob) = (None, None);
+        (self.rig, self.bob, self.aside) = (None, None, [0.0; 2]);
     }
-    /// Where he stands, how he is seen, the map's height: what is kept of him as his world is made again under him (`remade.rs`).
-    pub(crate) fn stands(&self) -> (Option<Mover>, View, Option<f64>) {
-        (self.walker, self.view, self.map)
+    /// Where he stands, how he is seen, the map's height, what he is aboard: what is kept of him as his world is made again under him (`remade.rs`).
+    pub(crate) fn stands(&self) -> Stands {
+        (self.walker, self.view, self.map, self.aboard)
     }
-    pub(crate) fn stands_so(&mut self, stands: (Option<Mover>, View, Option<f64>)) {
-        (self.walker, self.view, self.map) = stands;
+    pub(crate) fn stands_so(&mut self, stands: Stands) {
+        (self.walker, self.view, self.map, self.aboard) = stands;
+    }
+    /// Aboard the jumper as it is (`now`), from now on if he was not: where he is reckoned.
+    pub(crate) fn aboard(&mut self, now: &Parked) -> Within {
+        *self.aboard.get_or_insert_with(|| Within::of(now))
+    }
+    pub fn is_aboard(&self) -> bool {
+        self.aboard.is_some()
+    }
+    /// Up from a seat of the jumper as it is, aboard it on foot from here: how it would stand level.
+    pub(crate) fn stands_up(&mut self, now: &Parked) -> Parked {
+        self.stood();
+        let within = Within::of(now);
+        (self.aboard, self.lean, self.own_eye) = (Some(within), Lean(UPRIGHT), None);
+        within.own
+    }
+    pub(crate) fn stands_at(&mut self, at: [f64; 3], facing: f64) {
+        self.walker = Some(Mover::standing(at, facing));
+    }
+    /// His eyes on the chart, just stood up there, and the way he looks, as he is reckoned: the way he looked on the chart, or as he faces.
+    pub(crate) fn stood_eye(&self, looked: Option<[f64; 3]>, facing: f64) -> ([f64; 3], [f64; 3]) {
+        let held = self.held();
+        let eyes = self.walker.map_or([0.0; 3], |m| [m.x, m.y + EYES, m.z]);
+        let way = looked.map_or([facing.sin(), 0.0, facing.cos()], |v| held.map_or(v, |h| h.back_way(v)));
+        (held.map_or(eyes, |h| h.at(eyes)), way)
+    }
+    /// From where he is reckoned to the chart, leaning as he does; none: he is on it, upright.
+    fn held(&self) -> Option<Held> {
+        let held = self.aboard.and_then(|w| w.held());
+        self.walker.map_or(held, |m| Held::leaning(held, [m.x, m.y, m.z], self.lean.0))
+    }
+    /// A way he looks or goes, on the chart.
+    pub fn way(&self, v: [f64; 3]) -> [f64; 3] {
+        self.held().map_or(v, |h| h.way(v))
+    }
+    /// A way on the chart, as he is reckoned.
+    pub fn own_way(&self, v: [f64; 3]) -> [f64; 3] {
+        self.held().map_or(v, |h| h.back_way(v))
+    }
+    /// The jumper gone on to where it is now, he with it if he is aboard (ticket 133: it slid away under him); told each beat, after its own.
+    pub(crate) fn goes_with(&mut self, now: &Parked, s: f64) {
+        self.lean.beat(s);
+        if let Some(w) = &mut self.aboard {
+            w.now = *now;
+        }
+        self.keeps();
+    }
+    /// His body's joints told where he is reckoned.
+    fn keeps(&mut self) {
+        let held = self.held();
+        if let Some(p) = &mut self.person {
+            p.held = held;
+        }
+    }
+    /// His eye on the chart where it is now, and the one the view is drawn from, nothing of him moving but what he is aboard: as he is set down into
+    /// a seat. None: he is not aboard.
+    pub(crate) fn carried(&mut self, at: &At, (chart, r): (&Chart, f64)) -> Option<At> {
+        self.aboard?;
+        let ((drawn, eyes), held) = (self.own_eye?, self.held());
+        let e = held.map_or(drawn, |h| h.eye(drawn));
+        self.drawn = Some(told(&e, chart, r));
+        let [x, y, z] = held.map_or(eyes, |h| h.at(eyes));
+        Some(At { up: chart.way([x, z], r), y, ..*at })
+    }
+    /// Come aboard as he stands over its floors (`floors`, in its own frame; `now`: as it is), ashore past them, where he is and as he is, but
+    /// that he leans over to the other upright (today's `CameraTrial.tsx`, `aboardAt`). `at`: his eye, its way turned as he is.
+    pub(crate) fn boards(&mut self, floors: &[forms::jumper::solid::Floor], now: &Parked, at: &mut At, (chart, r): (&Chart, f64)) {
+        let (tilt, by, turned) = if let Some(w) = self.aboard {
+            let Some(m) = self.walker else { return };
+            if sim::aboard::aboard_at(floors, &w.own, [m.x, m.y, m.z]) {
+                return;
+            }
+            let ((turned, tilt), feet) = (w.turned(), w.held().map_or([m.x, m.y, m.z], |h| h.at([m.x, m.y, m.z])));
+            self.aboard = None;
+            self.lean.ashore(tilt);
+            // (The eye told is where it was in the jumper, tilted: his feet are not under it. He was shoved so far down the slope as he left the ramp.)
+            let [ex, ez] = chart.flat(at.up, r);
+            self.aside = [ex - feet[0], ez - feet[2]];
+            (tilt, [feet[0] - m.x, feet[1] - m.y, feet[2] - m.z], turned)
+        } else {
+            // (Where the eye is on the chart, which may have been laid anew since: `step`.)
+            let ([x, z], y) = (self.under_eye(chart.flat(at.up, r)), self.walker.map_or(at.y - EYES, |m| m.y));
+            if !sim::aboard::aboard_at(floors, now, [x, y, z]) {
+                return;
+            }
+            let w = Within::of(now);
+            let tilt = w.turned().1;
+            self.aboard = Some(w);
+            let own = w.held().map_or([x, y, z], |h| h.back([x, y, z]));
+            match &mut self.walker {
+                Some(m) => {
+                    (m.x, m.z) = (x, z);
+                    self.lean.aboard(tilt);
+                }
+                // (Stood anew: `step` puts him there, upright in it.)
+                None => self.lean = Lean(UPRIGHT),
+            }
+            (tilt, [own[0] - x, own[1] - y, own[2] - z], 0.0)
+        };
+        self.gathered = [f64::NAN; 2];
+        if by == [0.0; 3] && turned == 0.0 && tilt == UPRIGHT {
+            return;
+        }
+        let (sin, cos) = turned.sin_cos();
+        let round = |[x, z]: [f64; 2]| [x * cos + z * sin, z * cos - x * sin];
+        if let Some(m) = &mut self.walker {
+            (m.x, m.y, m.z, m.facing) = (m.x + by[0], m.y + by[1], m.z + by[2], m.facing + turned);
+            ([m.vx, m.vz], m.go) = (round([m.vx, m.vz]), round(m.go));
+        }
+        if let Some(rig) = &mut self.rig {
+            rig.at = [0, 1, 2].map(|k| rig.at[k] + by[k]);
+            (rig.yaw, rig.yaw_to) = (rig.yaw + turned, rig.yaw_to + turned);
+        }
+        at.yaw += turned;
+        // (His body with him; turned round since he came aboard, stood anew there.)
+        if let Some(p) = &mut self.person {
+            if turned == 0.0 { p.shifted(by) } else { p.stood() }
+        }
+    }
+    /// Where the jumper stands for what he meets of it: as he is reckoned aboard it, as it is else; and where he is by that.
+    pub(crate) fn meets(&self, now: &Parked, [x, y, z]: [f64; 3]) -> (Parked, [f64; 2]) {
+        let Some(w) = self.aboard else { return (*now, [x, z]) };
+        let [x, _, z] = self.walker.map_or_else(|| w.held().map_or([x, 0.0, z], |h| h.back([x, y, z])), |m| [m.x, m.y, m.z]);
+        (w.own, [x, z])
+    }
+    /// Where his feet are under his eye there.
+    fn under_eye(&self, [x, z]: [f64; 2]) -> [f64; 2] {
+        [x - self.aside[0], z - self.aside[1]]
     }
     /// Whether he is seen from behind him, not through his eyes.
     pub fn behind(&self) -> bool {
@@ -95,7 +245,8 @@ impl Walking {
     }
     /// Where his feet are, on the chart.
     pub fn feet(&self) -> Option<[f64; 3]> {
-        self.walker.map(|m| [m.x, m.y, m.z])
+        let own = self.walker.map(|m| [m.x, m.y, m.z])?;
+        Some(self.aboard.and_then(|w| w.held()).map_or(own, |h| h.at(own)))
     }
     /// How fast he goes over the ground, m/s; none: not on it, in the air.
     pub fn goes(&self) -> Option<f64> {
@@ -103,9 +254,12 @@ impl Walking {
     }
     /// Which way he faces (radians: his way `[sin, cos]` on the chart).
     pub fn facing(&self) -> Option<f64> {
-        self.walker.map(|m| m.facing)
+        let m = self.walker?;
+        let Some(h) = self.held() else { return Some(m.facing) };
+        let [x, _, z] = h.way([m.facing.sin(), 0.0, m.facing.cos()]);
+        Some(x.atan2(z))
     }
-    /// How he stands now, for sitting down from it.
+    /// How he stands now, where he is reckoned, for sitting down from it.
     pub fn stood_at(&self) -> Option<sim::seated::Stood> {
         let m = self.walker?;
         self.person.as_ref()?.standing(forms::person::pose::Spot { x: m.x, y: m.y, z: m.z, facing: m.facing })
@@ -173,52 +327,73 @@ impl Walking {
     }
     /// A beat of `s` seconds: where the eye is after it. `forest`: the trees and what lies among them, if any is drawn; `gate`: whether the gate
     /// stands on the chart (its own), and its wormhole not calm yet: what of it stops him (`sim::met::gate_built`); `asked`: the way he is asked
-    /// to go as he faces (to his right, back), how fast, a jump, a crouch.
-    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (forest, ship, gate): (Option<&crate::forest::Forest>, Option<&crate::boarding::ShipGround>, Option<bool>), at: &At, asked: &Input, s: f64) -> At {
+    /// to go as he faces (to his right, back), how fast, a jump, a crouch. Aboard the jumper all of it is reckoned in that, as if it stood level
+    /// (`boards`), the land under it too, nothing else of the world met.
+    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (forest, ship, gate): (Option<&crate::forest::Forest>, Option<ShipMet<'_>>, Option<bool>), at: &At, asked: &Input, s: f64) -> At {
         let (r, chart) = (place.globe.radius, under.chart);
-        let [x, z] = chart.flat(at.up, r);
+        let (ship, held) = (ship.as_ref(), self.aboard.and_then(|w| w.held()));
+        let aboard = self.aboard;
+        let [x, z] = self.under_eye(chart.flat(at.up, r));
+        let [x, y, z] = match (aboard, self.walker) {
+            (Some(_), Some(m)) => [m.x, m.y, m.z],
+            _ => held.map_or([x, at.y - EYES, z], |h| h.back([x, at.y - EYES, z])),
+        };
+        let mapped = self.map.is_some() || self.rig.as_ref().is_some_and(|r| r.map > 0.0);
         let under = RefCell::new(under);
         let last = Cell::new(at.y - EYES);
         // (Where its squares are not there yet, the ground as it last was.)
         // (No water holds him up: he walks on its bed, `Under::bottom`.)
-        let land = |x: f64, z: f64| {
+        let bed = |x: f64, z: f64| {
             if let Some(ground) = under.borrow_mut().bottom(chart.way([x, z], r), squares) {
                 last.set(ground);
             }
             last.get()
         };
+        // (Aboard, as it lies under the jumper: none one could come down on, high over it or that on its side.)
+        let none = aboard.filter(|w| w.now.turn[4] < ON_SIDE || w.now.at[1] - bed(w.now.at[0], w.now.at[2]) > BY_LAND).map(|w| w.own.at[1] - BY_LAND);
+        // (Seen from the map's height, as it lies: far off along a tilted floor would be far under it.)
+        let lies = aboard.filter(|_| mapped).map_or(held, |w| Held::leaning(held, [x, y, z], back(w.turned().1)));
+        let land = |x: f64, z: f64| match (none, &lies) {
+            (Some(none), _) => none,
+            (None, Some(h)) => h.land(&bed, [x, z], y),
+            (None, None) => bed(x, z),
+        };
         // (What he meets, gathered again once he has gone a metre, or the chart was laid anew: the rocks, stumps and trunks within reach.)
-        if let Some(forest) = forest.filter(|_| !((self.gathered[0] - x).abs() < 1.0 && (self.gathered[1] - z).abs() < 1.0)) {
+        if let Some(forest) = forest.filter(|_| aboard.is_none() && !((self.gathered[0] - x).abs() < 1.0 && (self.gathered[1] - z).abs() < 1.0)) {
             self.gathered = [x, z];
             self.met.gather(forest.things(), place, &chart, [x, z], NEAR_ROCKS + 1.5);
             forest.trunks(place, &chart, [x, z], NEAR_ROCKS + 1.5, |x, z, r, foot| self.met.post(x, z, r, foot));
         }
-        let rocks = &self.met.rocks;
+        let rocks = if aboard.is_some() { &[][..] } else { &self.met.rocks[..] };
         // (Where the jumper stands turned off square, its floors are the ground there.)
         let floor = |x: f64, z: f64| ship.map_or(f64::NEG_INFINITY, |g| g.floor(x, z));
-        let earth = |x: f64, z: f64| land(x, z).max(rocks_top(rocks, x, z)).max(floor(x, z)) + OVER_GROUND;
+        let earth = |x: f64, z: f64| {
+            // (Over its floors the land is under them, not asked for.)
+            let floor = floor(x, z);
+            if aboard.is_some() && floor.is_finite() { floor + OVER_GROUND } else { land(x, z).max(rocks_top(rocks, x, z)).max(floor) + OVER_GROUND }
+        };
         let (sin, cos) = (at.yaw.sin(), at.yaw.cos());
         let input = Input { x: asked.x * cos + asked.z * sin, z: -asked.x * sin + asked.z * cos, ..*asked };
         // (The chart may have been laid anew since: he is where the eye is on it. Under the Earth's pull on every world, as today's game has him.)
         // (With what of the gate stands there, and the jumper's, in the room they had.)
         self.joined.clear();
-        self.joined.extend(self.met.blocks.iter().chain(ship.map_or(&[][..], |g| &g.blocks)).cloned());
-        if let Some(shut) = gate {
+        self.joined.extend(self.met.blocks.iter().filter(|_| aboard.is_none()).chain(ship.map_or(&[][..], |g| &g.ground.blocks)).cloned());
+        if let Some(shut) = gate.filter(|_| aboard.is_none()) {
             sim::met::gate_built(shut, &mut self.joined);
         }
-        let ground = Ground { earth: &earth, solids: ship.map_or(&[][..], |g| &g.solids), blocks: &self.joined };
+        let ground = Ground { earth: &earth, solids: ship.map_or(&[][..], |g| &g.ground.solids), blocks: &self.joined };
         // (Stood anew: on what is under his feet there, the jumper's floors too. And never under the land: where its ground came only after he was
         // put there (a place far from the gate, its squares made after), he is stood on it, his body with him (docs/BUGS.md, the owner twice,
         // 2026-12-22: "You're still under the ground").)
         let was = match self.walker.take() {
-            Some(w) if w.y < land(w.x, w.z) + OVER_GROUND - UNDER_LAND => {
+            Some(w) if aboard.is_none() && w.y < land(w.x, w.z) + OVER_GROUND - UNDER_LAND => {
                 if let Some(p) = &mut self.person {
                     p.stood();
                 }
                 Mover::standing([x, ground.surface_at(x, z, land(x, z) + OVER_GROUND + 0.3), z], w.facing)
             }
             Some(w) => w,
-            None => Mover::standing([x, ground.surface_at(x, z, at.y - EYES + 0.3), z], 0.0),
+            None => Mover::standing([x, ground.surface_at(x, z, y + 0.3), z], 0.0),
         };
         let was = self.person.as_ref().map_or(was, |p| p.drive(&was));
         let m = moved(&Mover { x, z, ..was }, &input, &ground, s, 1.0);
@@ -231,8 +406,7 @@ impl Walking {
         }
         self.walker = Some(m);
         // (The map's view is over the sea, not over its floor.)
-        let mapped = self.map.is_some() || self.rig.as_ref().is_some_and(|r| r.map > 0.0);
-        let top = |x: f64, z: f64| land(x, z).max(under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY));
+        let top = |x: f64, z: f64| if aboard.is_some() { land(x, z) } else { land(x, z).max(under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY)) };
         let over = |x: f64, z: f64| if mapped { earth(x, z).max(top(x, z)) } else { earth(x, z) };
         // (The camera after him: the mouse turned the eye's way, which is the rig's, and the way he goes is the rig's, as today's.)
         // (The map's ground: the rig up over him as high as asked, the view moved by hand going back over him once asked, or shut.)
@@ -242,15 +416,28 @@ impl Walking {
         let drag = [(rig.yaw_to - at.yaw) / (0.0026 * RIG.mouse), (at.pitch - rig.pitch_to) / (0.0026 * RIG.mouse)];
         let ask = Ask { turn: 0.0, way: 0.0, drag, view: self.view, map: self.map.is_some() };
         let who = Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
-        *rig = rigged(rig, &rigs, &who, &ask, &over, s, None);
+        let room = |from: [f64; 3], way: [f64; 3], far: f64| ship.map_or(far, |g| g.room(from, way, far));
+        *rig = rigged(rig, &rigs, &who, &ask, &over, s, Some(&room));
         let (yaw, pitch) = (rig.yaw_to, rig.pitch_to);
         let eyes = m.y + if m.crouched { EYES - CROUCHED } else { EYES };
-        let head = self.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
+        let head = self.person.as_ref().and_then(|p| p.own_head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
         self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
         let up = rig.map > 0.004;
-        let e = if self.view == View::Eyes && !up { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &rigs, &over, false, None) };
+        let e = if self.view == View::Eyes && !up { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &rigs, &over, false, Some(&room)) };
         // (His view at the map moved by hand, as high over the land it looks at as over his.)
-        let [px, pz] = self.pan.map(|v| v * rig.map);
+        // (Up at the map one looks down on the world, not on the jumper's floor: its own upright by and by, `held`.)
+        let feet = [m.x, m.y, m.z];
+        let from_afar = rig.map;
+        let held = Held::leaning(held, feet, self.lean.0);
+        let seen_from = match aboard.filter(|_| from_afar > 0.0) {
+            Some(w) => {
+                let upright = back(w.turned().1);
+                Held::leaning(held, feet, share(upright, sim::rig::smooth(0.0, 0.5, from_afar)))
+            }
+            None => held,
+        };
+        let [px, pz] = self.pan.map(|v| v * from_afar);
+        let [px, _, pz] = held.map_or([px, 0.0, pz], |h| h.back_way([px, 0.0, pz]));
         let e = if px != 0.0 || pz != 0.0 {
             let (x, z) = (e.at[0] + px, e.at[2] + pz);
             Eye { at: [x, (top(x, z) + 10.0).max(e.at[1] + top(m.x + px, m.z + pz) - top(m.x, m.z)), z], ..e }
@@ -259,10 +446,15 @@ impl Walking {
         };
         self.map_eye = up.then(|| {
             let [gx, gz] = chart.flat(world::sky::UP, r);
-            (e, top(e.at[0], e.at[2]), [gx, land(gx, gz) + 4.0, gz])
+            let e = seen_from.map_or(e, |h| h.eye(e));
+            (e, bed(e.at[0], e.at[2]).max(under.borrow_mut().floor(chart.way([e.at[0], e.at[2]], r), squares).unwrap_or(f64::NEG_INFINITY)), [gx, bed(gx, gz) + 4.0, gz])
         });
-        self.drawn = Some(At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll });
-        At { up: chart.way([m.x, m.z], r), y: eyes, yaw, pitch, ..*at }
+        self.own_eye = Some((e, [m.x, eyes, m.z]));
+        self.drawn = Some(told(&seen_from.map_or(e, |h| h.eye(e)), &chart, r));
+        let [ex, ey, ez] = held.map_or([m.x, eyes, m.z], |h| h.at([m.x, eyes, m.z]));
+        self.aside = if aboard.is_some() { [0.0; 2] } else { [ex - m.x, ez - m.z] };
+        self.keeps();
+        At { up: chart.way([ex, ez], r), y: ey, yaw, pitch, ..*at }
     }
 }
 

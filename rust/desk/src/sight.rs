@@ -154,7 +154,7 @@ mod tests {
         let flown = include_str!("flown.rs");
         let at = |s: &str| flown.find(s).unwrap_or_else(|| panic!("flown.rs: {s}"));
         assert!(at("self.forest.occlude(&mut self.sight, &self.over.under.chart, r);") < at("self.sight.rise();"));
-        for later in ["self.gate_beat(", "self.jumper_beat(", "p.beat(card, scene, here, seen_him)", "self.forest.beat("] {
+        for later in ["self.gate_beat(", "self.jumper_beat(", "p.beat(card, scene, (here, aboard), seen_him)", "self.forest.beat("] {
             assert!(at("self.sight.rise();") < at(later), "{later} before the sight is risen");
         }
         assert!(include_str!("forest.rs").contains("self.afield.occlude(sight, chart, radius);"));

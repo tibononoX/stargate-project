@@ -4,6 +4,7 @@
 use base::glam::Vec3;
 
 use crate::echoes::{Room, TAPS, Tap};
+use crate::hides::Thing;
 
 /// What a ray meets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +50,12 @@ pub struct Met {
 /// What is round the ear, asked by rays: from a place (m, from the ear) toward a direction (a unit), the first thing met within `far`.
 pub trait Around {
     fn ray(&self, from: Vec3, dir: Vec3, far: f32) -> Option<Met>;
+    /// How high the ground is so far east and north of the ear, m over it (under 0: below); none: not known.
+    fn ground(&self, _east: f32, _north: f32) -> Option<f32> {
+        None
+    }
+    /// The plain things that stand near and may hide a sound (`hides`: a proposition, asked by a tool alone), each from the ear.
+    fn things(&self, _each: &mut dyn FnMut(Thing)) {}
 }
 /// Nothing at all round.
 pub struct Nothing;

@@ -1,0 +1,69 @@
+// What a session is told of the times it tells (the owner, 2026-12-24: "Make sure the sessions give a more accurate estimate too"): as it asks for a turn,
+// how its last ones turned out beside what it said; as the turn ends, how long it took. The owner's overview reads the same words (rust/overview/src/read/guess.rs).
+
+const ONES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const WORDS = { a: 1, an: 1, few: 3, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, ...Object.fromEntries(ONES.map((w, k) => [w, k + 1])) };
+const UNITS = { seconds: 1e3, minute: 6e4, minutes: 6e4, min: 6e4, hour: 36e5, hours: 36e5 };
+const number = (w) => WORDS[w] ?? (/^\d+(\.\d+)?$/.test(w ?? '') ? Number(w) : undefined);
+
+/** The time told in some words, ms, the last one told; undefined, none. */
+export function timeTold(words) {
+  const of = (words ?? '').toLowerCase().split(/[^\p{L}\p{N}.]+/u).map((w) => w.replace(/^\.+|\.+$/g, '')).filter(Boolean);
+  let out;
+  of.forEach((w, k) => {
+    const unit = Object.hasOwn(UNITS, w) && UNITS[w];
+    if (!unit) return;
+    const back = (n) => of[k - n];
+    let much;
+    if (back(2) === 'half' && /^an?$/.test(back(1))) much = 0.5;
+    else if (back(3) === 'and' && back(2) === 'a' && back(1) === 'half') much = number(back(4)) + 0.5;
+    else {
+      const to = number(back(1));
+      const from = /^(or|to)$/.test(back(2) ?? '') ? number(back(3)) : undefined;
+      much = from === undefined ? to : (from + to) / 2;
+    }
+    const more = of[k + 1] === 'and' && of[k + 2] === 'a' ? ({ half: 0.5, quarter: 0.25 }[of[k + 3]] ?? 0) : 0;
+    const ms = Math.trunc((much + more) * unit);
+    if (ms > 0) out = ms;
+  });
+  return out;
+}
+
+/** What a turn is for, the time told at its end left out: the title of the game's window opened in it. */
+export function what(purpose) {
+  const [, first, last] = /^(.*\S)\s*[:;,.]\s+(.+)$/s.exec(purpose ?? '') ?? [];
+  return (last && timeTold(last) && last.split(/\s+/).length <= 7 ? first : (purpose ?? '')).trim();
+}
+
+/** "45 s", "2 min 10 s": to five seconds, what a session can say. */
+export const long = (ms) => {
+  const s = Math.max(5, Math.round(ms / 5000) * 5);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
+};
+
+const LAST = 8;
+/** Fewer say nothing yet; nearer than a third is near enough. */
+const FEW = 3;
+const NEAR = 4 / 3;
+
+/** How many times as long as told a session's last turns of the same sort took, the middle one, with how many they are; undefined, too few to say. */
+export function turnedOut(done, me) {
+  const alike = (d) => d.who === me.who && d.code === 0 && !d.play && !d.kept && d.kind !== 'open' && !!d.timing === !!me.timing;
+  const times = done.filter((d) => alike(d) && timeTold(d.purpose)).slice(-LAST).map((d) => (d.ended - d.started) / timeTold(d.purpose));
+  return times.length < FEW ? undefined : { times: times.sort((a, b) => a - b)[Math.floor(times.length / 2)], of: times.length };
+}
+
+/** As it asks: where its times are off, by how much, and what this one's should then be. */
+export function asked(done, me) {
+  const told = timeTold(me.purpose);
+  const out = me.play || me.kind === 'open' || !told ? undefined : turnedOut(done, me);
+  if (!out || (out.times < NEAR && out.times > 1 / NEAR)) return undefined;
+  return `[turn] your last ${out.of} ${me.timing ? 'timings' : 'turns'} took ${out.times.toFixed(1)} times as long as you told: this one, told ${long(told)}, takes some ${long(told * out.times)} by that. Tell the next ones so`;
+}
+
+/** As it ends. */
+export function ended(me, now) {
+  const told = timeTold(me.purpose);
+  const took = `[turn] it took ${long(now - me.started)}`;
+  return told ? `${took}, you had told ${long(told)}` : `${took}: tell that, last in --for, for the next one like it`;
+}

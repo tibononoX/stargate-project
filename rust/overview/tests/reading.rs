@@ -56,9 +56,12 @@ fn the_line_is_in_the_order_it_is_to_start() {
     let running = Ticket { started: Some(1), ..ticket("a", "main", 1) };
     let timing = Ticket { timing: true, ..ticket("c", "load", 3) };
     let all = [running, ticket("b", "main", 2), timing, ticket("d", "plants", 4)];
-    let ids = |now| queue(&all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let ids = |now| queue(&all, now, Mode::Slow).into_iter().map(|t| t.id).collect::<Vec<_>>();
     assert_eq!(ids(10), ["d", "b", "c"]);
     assert_eq!(ids(3 + GATHER_MS), ["c", "d", "b"]);
+    // Beside a timing nothing starts: the next one follows it, whoever asked before.
+    let timed = [Ticket { timing: true, started: Some(1), ..ticket("a", "main", 1) }, ticket("b", "other", 2), Ticket { timing: true, ..ticket("c", "load", 3) }];
+    assert_eq!(queue(&timed, 10, Mode::Slow).into_iter().map(|t| t.id).collect::<Vec<_>>(), ["c", "b"]);
 }
 
 /// Two runs of pictures are kept apart for a while, and a merge of the overview goes before all, as in scripts/turn.test.mjs.
@@ -67,7 +70,7 @@ fn pictures_are_spread_and_the_overview_s_merge_goes_first() {
     let of = |kind: &str, t: Ticket| Ticket { kind: kind.into(), ..t };
     let running = Ticket { started: Some(1), ..of("pictures", ticket("a", "main", 1)) };
     let mut all = vec![running, of("pictures", ticket("b", "plants", 2)), of("tests", ticket("c", "editor", 3))];
-    let ids = |all: &[Ticket], now| queue(all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let ids = |all: &[Ticket], now| queue(all, now, Mode::Slow).into_iter().map(|t| t.id).collect::<Vec<_>>();
     assert_eq!(ids(&all, 10), ["c", "b"]);
     assert_eq!(ids(&all, 2 + PASSED_MS), ["b", "c"]);
     all.push(Ticket { timing: true, ..ticket("d", "load", 4) });
@@ -112,7 +115,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("export const WITH_ROOM = {};", turns::WITH_ROOM)));
     let load = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turnLoad.mjs")).expect("scripts/turnLoad.mjs");
     for m in Mode::ALL {
-        let line = load.lines().find(|l| l.trim_start().starts_with(&format!("{}: {{ cap: {},", m.name().to_lowercase(), m.cap()))).unwrap_or_else(|| panic!("{}", m.name()));
+        let line = load.lines().find(|l| l.trim_start().starts_with(&format!("{}: {{ cap: {},", m.word(), m.cap()))).unwrap_or_else(|| panic!("{}", m.name()));
         assert!(line.contains(&format!("games: {}, timings: {} }}", m.games(), m.timings())) && line.contains(&format!("third: {},", m.third())), "{line}");
         assert!(m.cap() == 0 || overview::pages::help(overview::pages::Page::Turns).contains(&format!("{} %", m.cap())));
     }
@@ -145,11 +148,11 @@ fn those_in_line_should_start_as_those_before_them_end() {
     let timing = || Ticket { timing: true, ..of("t", None) };
     // a ends at 100, b at 40: c from 40 to 70, the timing alone at 100, till 120.
     let running = [of("a", Some(0)), of("b", Some(0))];
-    assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10, Mode::Normal), [Some(40), Some(100), Some(120)]);
-    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Normal), [Some(86)], "past its time: two thirds of it to go");
-    assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10, Mode::Normal), [Some(100), None], "one of which nothing is known");
-    assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10, Mode::Normal), [None, Some(40)]);
-    assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10, Mode::Normal), [Some(10), Some(10), Some(50)]);
+    assert_eq!(starts(&running, &[of("c", None), timing(), of("a", None)], &done, 10, Mode::Slow), [Some(40), Some(100), Some(120)]);
+    assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Slow), [Some(87)], "past its time: nearly half as long again as it ran to go");
+    assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10, Mode::Slow), [Some(100), None], "one of which nothing is known");
+    assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10, Mode::Slow), [None, Some(40)]);
+    assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10, Mode::Slow), [Some(10), Some(10), Some(50)]);
 }
 
 /// What the computer did meanwhile is told of the turns that kept it; those before say nothing.
@@ -216,13 +219,24 @@ fn call(name: &str, input: &Value) -> String {
     json!({"type": "assistant", "timestamp": "2026-12-23T05:00:00Z", "message": {"content": [{"type": "tool_use", "name": name, "input": input}]}}).to_string()
 }
 const OWNER: &str = r#"{"type":"user","timestamp":"2026-12-23T05:01:00Z","origin":{"kind":"human"},"message":{"content":"yes"}}"#;
+fn closes(text: &str) -> String {
+    json!({"type": "assistant", "timestamp": "2026-12-23T05:02:00Z", "message": {"stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}}).to_string()
+}
 const PEER: &str = r#"{"type":"user","timestamp":"2026-12-23T05:01:00Z","origin":{"kind":"peer"},"message":{"content":"yes"}}"#;
 const END: &str = r#"{"type":"system","subtype":"stop_hook_summary"}"#;
 
 #[test]
 fn only_a_sessions_own_calls_count_not_the_same_words_elsewhere() {
     assert!(matches!(said(&call("mcp__ccd_turn__update_plan", &json!({"advance": true}))), Some((_, Said::List(_)))));
-    assert!(matches!(said(OWNER), Some((_, Said::Owner))));
+    assert!(matches!(said(OWNER), Some((_, Said::Owner(t))) if t == "yes"));
+    // (The app's own words before the owner's; one sent while it worked, another's sent so.)
+    let noted = json!({"type": "user", "timestamp": "2026-12-23T05:01:00Z", "origin": {"kind": "human"}, "message": {"content": [{"type": "text", "text": "<system-reminder>\nnow</system-reminder>\n\nGo on"}, {"type": "image"}]}});
+    assert!(matches!(said(&noted.to_string()), Some((_, Said::Owner(t))) if t == "Go on"));
+    let sent = |kind: &str| json!({"type": "attachment", "timestamp": "2026-12-23T05:01:00Z", "attachment": {"type": "queued_command", "prompt": "And that", "origin": {"kind": kind}}}).to_string();
+    assert!(matches!(said(&sent("human")), Some((_, Said::Owner(t))) if t == "And that"));
+    assert_eq!(said(&sent("task-notification")), None);
+    assert!(matches!(said(&closes("It is **done**.")), Some((_, Said::Closes(t))) if t == "It is **done**."));
+    assert_eq!((said(&closes("No response requested.")), said(&closes(""))), (None, None));
     assert_eq!(said(PEER), None);
     assert_eq!(said(&call("Bash", &json!({"command": "echo __update_plan"}))), None);
     assert_eq!(said(r#"{"type":"user","text":"__update_plan\""}"#), None);
@@ -255,9 +269,10 @@ fn a_record_is_followed_as_it_grows_and_a_question_stands_till_the_owner_speaks(
     add(&format!("{PEER}\n"));
     f.follow(&file);
     assert!(f.ask.is_some() && !f.stopped, "another session's words set it to work, and answer nothing");
-    add(&format!("{OWNER}\n"));
+    add(&format!("{OWNER}\n{}\n", closes("All of it.")));
     f.follow(&file);
     assert_eq!(f.ask, None);
+    assert_eq!((f.owner.as_ref().map(|w| w.1.as_str()), f.closing.as_ref().map(|w| w.1.as_str())), (Some("yes"), Some("All of it.")));
     // The same, read whole for the first time.
     let mut whole = Followed::default();
     whole.follow(&file);
@@ -717,8 +732,8 @@ fn an_answer_s_tokens_are_counted_once_and_kept() {
     let place = Place { records: f.0.join("records"), told: f.0.join("told"), ..Place::of(&repo) };
     std::fs::create_dir_all(&place.told).expect("a folder");
     let line = |id: &str, written: i64, helper: bool| {
-        let usage = json!({"input_tokens": 1, "cache_creation_input_tokens": 9, "cache_read_input_tokens": 50, "output_tokens": written});
-        json!({"type": "assistant", "timestamp": "2026-12-23T05:16:38.809Z", "isSidechain": helper, "message": {"id": id, "model": "claude-opus-5-6", "usage": usage}}).to_string() + "\n"
+        let usage = json!({"input_tokens": 1, "cache_creation_input_tokens": 9, "cache_creation": {"ephemeral_1h_input_tokens": 6}, "cache_read_input_tokens": 50, "output_tokens": written});
+        json!({"type": "assistant", "effort": "high", "timestamp": "2026-12-23T05:16:38.809Z", "isSidechain": helper, "message": {"id": id, "model": "claude-opus-5-6", "usage": usage}}).to_string() + "\n"
     };
     let one = format!("records/{project}/one.jsonl");
     let first = format!("{}{}{}", line("m1", 5, false), line("m1", 5, false), line("m2", 7, false));
@@ -728,13 +743,26 @@ fn an_answer_s_tokens_are_counted_once_and_kept() {
     f.write("records/another/three.jsonl", &line("m5", 1000, false));
     let sums = |t: &overview::read::tokens::Tokens| {
         let of = |helper: bool| t.by.iter().filter(|(o, _)| o.helper == helper).map(|(_, s)| s.written).sum::<i64>();
-        (of(false), of(true), t.by.values().map(|s| (s.new, s.again, s.answers)).fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2)))
+        (of(false), of(true), t.by.values().map(|s| (s.fresh(), s.again, s.answers)).fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2)))
     };
     let names = std::collections::BTreeMap::from([("one".to_string(), "Sea waves".to_string())]);
     let mut reading = Reading::default();
     assert_eq!(sums(reading.read(&place, &names, now)), (23, 100, (40, 200, 4)));
     f.write(&one, &(first + &line("m6", 2, false)));
     assert_eq!(sums(reading.read(&place, &names, now + 20 * overview::clock::MINUTE)), (25, 100, (50, 250, 5)));
+    let of = |s: &overview::read::tokens::Spent| (s.hour, s.five, s.plain);
+    let by = &reading.read(&place, &names, now).by;
+    assert_eq!(by.values().map(of).fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2)), (30, 15, 5), "kept an hour, five minutes, not at all");
+    assert!(by.keys().all(|o| o.effort == "high" && !o.fast && !o.large && !o.old));
+    // Kept by the version before: made anew from the records; of a session that has none left, as it was, with no price.
+    let v1 = json!({"by": [[0, "one", "claude-opus-5-6", false, 900, 900, 900, 900], [0, "lost", "claude-opus-5-6", false, 8, 70, 6, 2]], "names": {"lost": "Old"}, "read": {}, "seen": ""});
+    let before = Place { told: f.0.join("before"), ..Place { records: place.records.clone(), ..Place::of(&repo) } };
+    f.write("before/tokens.json", &v1.to_string());
+    let mut anew = Reading::default();
+    let told = anew.read(&before, &names, now);
+    assert_eq!(sums(told), (31, 100, (58, 320, 7)));
+    let lost = told.by.iter().find(|(o, _)| o.who == "lost").expect("it stays");
+    assert_eq!((overview::read::prices::cost(lost.0, lost.1), told.names["lost"].as_str()), (None, "Old"));
     std::fs::remove_dir_all(&place.records).expect("gone");
     let mut again = Reading::default();
     let told = again.read(&place, &std::collections::BTreeMap::new(), now);

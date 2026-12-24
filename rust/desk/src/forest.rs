@@ -378,6 +378,8 @@ impl Forest {
         let held = self.woods.held();
         if haste == Haste::Whole {
             self.woods.hold(p, at.up, most + 2.0, 9);
+            // (The one a played beat before asked of the jobs is held now, or is not wanted: waited for no more, or it was for ever.)
+            self.tiler.1 = None;
         } else {
             self.tile(pool, (p, chart), at.up, most + 2.0);
         }

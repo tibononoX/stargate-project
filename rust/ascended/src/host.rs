@@ -719,7 +719,7 @@ impl ApplicationHandler<egui::ViewportId> for Program {
         if self.window.is_some() {
             return;
         }
-        let title = self.o.told.who.as_ref().map_or_else(|| "Ascended Editor".into(), |w| format!("Ascended Editor ({w})"));
+        let title = self.o.told.titled("Ascended Editor", "");
         let screens: Vec<_> = events.available_monitors().map(|m| ([m.position().x, m.position().y], [m.size().width, m.size().height])).collect();
         let window = events.create_window(self.aside(self.attributes(title, &screens))).map_err(|e| e.to_string()).map(Arc::new);
         let made = window.and_then(|w| {

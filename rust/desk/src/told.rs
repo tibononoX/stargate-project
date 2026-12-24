@@ -179,7 +179,22 @@ fn numbers<const N: usize>(value: &str) -> Option<[f64; N]> {
     value.split(',').map(|v| v.parse().ok()).collect::<Option<Vec<f64>>>()?.try_into().ok()
 }
 
+/// What a window is called: a session's copy by whose it is and what it was opened for (the owner, 2026-12-24: "more contextual to describe what the
+/// session running it does"), any other by its program's name; then its figures, if there are any.
+pub fn title(program: &str, who: Option<&str>, what: Option<&str>, figures: &str) -> String {
+    let name = match (who, what.filter(|w| !w.is_empty())) {
+        (Some(w), Some(what)) => format!("{w}: {what}"),
+        (Some(w), None) => format!("{program} ({w})"),
+        (None, _) => program.to_string(),
+    };
+    if figures.is_empty() { name } else { format!("{name} | {figures}") }
+}
+
 impl Told {
+    /// Its window's title, with these figures; what it was opened for as its turn at the computer says it (`scripts/turn.mjs`).
+    pub fn titled(&self, program: &str, figures: &str) -> String {
+        title(program, self.who.as_deref(), std::env::var("STARGATE_FOR").ok().as_deref(), figures)
+    }
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
         for a in args {
@@ -290,6 +305,14 @@ impl Told {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_session_s_window_says_what_it_was_opened_for() {
+        let of = |who, what| title("Stargate Galaxy", who, what, "moon: 10 frames a second");
+        assert_eq!(of(Some("UI - Jumper HUD"), Some("The jumper from outside")), "UI - Jumper HUD: The jumper from outside | moon: 10 frames a second");
+        assert_eq!(of(Some("UI - Jumper HUD"), Some("")), "Stargate Galaxy (UI - Jumper HUD) | moon: 10 frames a second");
+        assert_eq!(of(None, Some("The sea")), "Stargate Galaxy | moon: 10 frames a second", "the owner's own");
+        assert_eq!(title("Ascended Editor", Some("A trial"), None, ""), "Ascended Editor (A trial)");
+    }
     #[test]
     fn what_is_not_known_is_refused() {
         let of = |a: &str| Told::of(a.split(' ').map(String::from));

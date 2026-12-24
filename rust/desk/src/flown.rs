@@ -1,4 +1,5 @@
 //! A world made from its seed, flown over freely from its ground to space, or walked on: all of it, its land, its sky and its light, by our own rules.
+use std::f64::consts::TAU;
 use std::time::Duration;
 use web_time::Instant;
 
@@ -97,6 +98,8 @@ pub struct Flown {
     pub(crate) forest: crate::forest::Forest,
     /// What the eye sees this beat: asked by all that is drawn into the view (`sight.rs`).
     pub(crate) sight: crate::sight::Sight,
+    /// How its land lies round the ear, for what is heard: asked of it a few places a frame (`lay.rs`).
+    pub lay: crate::lay::Lay,
     /// Its gate, once it is first seen on its own world.
     pub gated: Option<crate::gated::Gated>,
     /// The first world of the book dialled so long ago, ms (`--dialled`).
@@ -217,7 +220,7 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let (when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -331,6 +334,11 @@ impl Flown {
     pub fn squares(&self) -> Option<&world::worlds::Squares> {
         self.made.squares()
     }
+    /// How high the land is at a place of the chart, over the gate's ground, m, as one walks on it; none: not there yet.
+    pub fn land_at(&mut self, at: [f64; 2]) -> Option<f64> {
+        let way = self.over.under.chart.way(at, self.over.radius());
+        self.over.under.bottom(way, self.made.squares()?)
+    }
     /// Its forest: its trees standing near and their models (the Ascended Editor measures a patch's woods by them), read only.
     pub fn forest(&self) -> &crate::forest::Forest {
         &self.forest
@@ -413,6 +421,13 @@ impl Flown {
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
+        if let Some(squares) = self.made.squares() {
+            let part = (&"the land asked for what is heard", Instant::now());
+            let under = &self.over.under;
+            let season = (TAU * self.over.light.hour.season).cos();
+            self.lay.beat(&under.place, squares, &under.chart, (self.at.up, (self.at.y - under.high).max(0.0)), season);
+            self.parts.push((part.0, part.1, part.1.elapsed()));
+        }
         // (A page's programs come one by one behind the loading screen: a frame that lacks one is not drawn, whatever else of it is there. Its world
         // came sooner than they did, and it was black till the last: 2026-12-23.)
         self.drawn = matches!(there, Ok(true)) && !scene.lacks(true);
@@ -479,7 +494,7 @@ impl Flown {
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
-        self.trail.step((self.walks && !self.seated && !self.trip.going()).then(|| self.walking.feet()).flatten(), s);
+        self.trail.step((self.walks && !self.seated && !self.trip.going() && !self.walking.is_aboard()).then(|| self.walking.feet()).flatten(), s);
         scene.grass_trodden(&card.queue, &self.trail.told());
         if !self.bare {
             // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
@@ -505,12 +520,15 @@ impl Flown {
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.shipped = shipped;
             drawn?;
+            scene.smoothing().ridden = self.ridden();
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
-            let (here, behind) = ((self.walks || sits || posed) && !self.trip.going(), posed || self.walking.behind() || self.chased.is_some());
+            let (here, behind) = ((self.walks || sits || posed) && !self.trip.going(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
+            // (In a seat the view is from his eyes, however he was seen on foot: his cap hung in it.)
             // (Seen from behind, and where the eye sees him: his body's ball, 1.3 m round his middle.)
             let seen_him = behind && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
+            let aboard = self.walking.is_aboard();
             if let Some(p) = &mut self.walking.person {
-                p.beat(card, scene, here, seen_him)?;
+                p.beat(card, scene, (here, aboard), seen_him)?;
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());
