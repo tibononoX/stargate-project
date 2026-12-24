@@ -4,91 +4,88 @@ What a player of Stargate Galaxy meets today on `rust-conversion`, a line a feat
 the features present in the rust-conversion branch (the one I play)"; [the overview](../rust/docs/systems/the-overview.md)).
 
 - **A piece that gives the player something new, or takes it away, changes its line here in the same commit.** A piece that makes one better changes nothing here, unless its words are no longer true.
-- Only what is in the game as one plays it: nothing proposed, planned, in a tool alone or behind a switch. What is being built there comes from [the plans](RUST_PLANS.md) by itself.
-- A line: its name in bold, three words and some 20 letters at most, or it is cut there, then what the player sees, in one plain sentence. The nine areas are the plans' own, in the same words; never a tenth.
-- A name kept is a feature kept: the overview marks as new those whose name came in since the owner last played.
+- Only what is in the game as one plays it: nothing proposed, planned, in a tool alone or behind a switch.
+- A line: in bold what one can do or see, clear by itself to one who never read the rest (the owner, 2026-12-24, of "Aboard", "Its glass", "Wind": "those aren't clear"), 40 letters at most; then more of it, shown under
+  the mouse. Five lines an area or so, seven at most: put with a line what belongs to it. The nine areas are the plans' own, in the same words; never a tenth.
+- **"To come"**, one line an area: what is missing, in the player's words, 40 letters at most each, then its plan in brackets as [the plans](RUST_PLANS.md) name it. The overview says by the plan whether it is
+  being built now or comes later, and leaves out what a finished plan brought. Taken off as it comes in, by the piece that brings it.
+- A name kept is a feature kept: the overview marks as new those whose name came in since the owner last played (not where many change at once: the page is then only written again).
 
 ## 1. The land
 
-- **Worlds from a seed**: every gate leads to a whole planet of its own: its rock, air, warmth, seas and long history
-- **Orbit to ground**: one land all the way down, with no cover and no loading screen
-- **Mountain ranges**: each its own age, height and width, with ridges, side valleys, worn old ranges and plains at their feet
-- **Rivers and lakes**: the rain finds its way down to the sea and carves its valleys; salt flats where it finds none
-- **Seas and coasts**: waves and glint at every height, reefs, banks, tidal flats
-- **Under water**: walk down into rivers, lakes and the sea, onto their beds
-- **Ice and glaciers**: glaciers in the mountains, floes on cold seas
-- **Craters, volcanoes**: on every world whose past left them
-- **Climates**: warmth, rain and seasons worked out all over the planet, and 32 kinds of cover that follow
-- **The ground underfoot**: soils, stony slopes, wet banks, small stones, moss under damp woods
-- **Rocks and stones**: each world's own, by how they came there: fallen, carried by a river, by ice, by wind
+- **A whole planet behind every gate**: its own rock, air, warmth, seas and long history, all from one number
+- **From orbit to the ground, no loading**: one land all the way down, with no cover and no loading screen
+- **Mountains, volcanoes and craters**: ranges each with its age, height and width, side valleys, plains at their feet; volcanoes and craters where the world's past left them
+- **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys; waves, reefs and tidal flats; one walks down into the water, onto its bed
+- **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, floes on cold seas
+- **Soil, stones and moss underfoot**: stony slopes, wet banks, moss under damp woods; each world's own rocks, fallen or carried by a river, by ice, by wind
+- To come: more kinds of ground, puddles, frost (The ground); mountain ranges laid as on Earth (Where mountains stand)
 
 ## 2. Plants and wildlife
 
-- **Trees of each world**: species grown from the world's seed, with ages, old giants and dead wood
-- **Woods seen from afar**: forests that hold from the ground up to orbit
-- **Grass**: each world's own kinds, bent by the wind and by who walks there
-- **Bushes and reeds**: forty forms of bush, small plants, climbers, reeds, bamboo
-- **Cacti and mushrooms**: where the climate has them
-- **Stumps, driftwood**: and uprooted trees, termite mounds: what lies on the ground
-- **Leaves by season**: spring, summer, autumn and winter by the world's own year
+- **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood
+- **Forests seen from the ground to orbit**: they hold all the way up
+- **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
+- **Bushes, reeds, cacti and mushrooms**: forty forms of bush, small plants, climbers, bamboo, each where the climate has it
+- **Leaves that change with the seasons**: spring, summer, autumn and winter by the world's own year
+- **Stumps, fallen trees and driftwood**: and uprooted trees and termite mounds: what lies on the ground
+- To come: richer light on plants (How plants look); trees that glow at night (Trees from a seed); animals
 
 ## 3. Light, suns and space
 
-- **The clock at real time**: a day on Earth takes a day, every world its own length, the same moment for all
-- **Each world's own sky**: its colour by day and at dusk, by its air and its star
-- **Suns and moons**: where they really are at that moment, with their phases and eclipses
-- **Whole star systems**: every planet and moon is a world one can fly to and land on
-- **The night sky**: stars and the Milky Way as seen from where the world lies in the galaxy
-- **Northern lights**: on the worlds that have them
-- **Shade on the land**: cast on the land, from the ground up to orbit
+- **Day and night at their real length**: a day on Earth takes a day, every world its own length, the same moment for all
+- **A sky coloured by its air and its star**: by day and at dusk, each world's own
+- **Suns and moons where they really are**: at that moment, with their phases and eclipses
+- **Every planet and moon can be landed on**: whole star systems, each a world one can fly to
+- **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
+- **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit
+- To come: lamps and glows that light the night (The new light); suns with flares and a corona (The suns)
 
 ## 4. The weather
 
-- **Wind**: trees, bushes, reeds and grass sway in it, and it is heard
+- **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard
+- To come: clouds, rain, snow, fog and storms (The weather)
 
 ## 5. The gate and its travellers
 
-- **The Stargate**: its ring turns, its nine chevrons lock, each gate with its own point of origin
-- **The DHD**: dial by hand, key by key, with the gate's own symbols
-- **The wormhole**: it bursts out, settles, ripples and closes in time with its sounds
-- **The trip through**: the tunnel lasts as long as the world ahead takes to be ready, woods and plants too
-- **The person you play**: walks, runs, jumps, tires and breathes, feet on the ground as it is
-- **Two views on foot**: through one's own eyes, or from behind
-- **The star map**: the ground, the planet, its system and the galaxy
+- **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock
+- **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
+- **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is
+- **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy
+- To come: a better wormhole, and its sound (Through the gate); other players (Playing together)
 
 ## 6. The jumper
 
-- **Flying the jumper**: hover, flight and space, from world to world with no cut
-- **Aboard**: walk in, sit, get up and walk about as it flies; its floor holds
-- **Its glass**: speed, height, heading and places shown on the windshield
-- **Its displays**: where to go, the jumper itself, what lies under it; marks of your own that are kept
-- **The feel of speed**: the view widens, the seat gives, the engines strain, the air rushes
-- **It brings itself in**: to the place picked; any touch gives it back
-- **The camera outside**: trails the jumper and leans with it
-- **Pods and bays**: drive pods and weapon bays open and close as on the show
+- **Fly from the ground to other worlds**: hover, flight and space, with no cut
+- **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
+- **Speed, height and places on the glass**: heading too, shown on the windshield
+- **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept
+- **It lands itself at the place you pick**: it brings itself in; any touch gives it back
+- **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
+- To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)
 
 ## 7. The sound
 
-- **The land heard**: each kind of land its own birds, insects, frogs and leaves, by the hour
-- **Rivers and surf**: rivers, lakes, surf and the sea, from where they lie
-- **Sound by its medium**: thinner in thin air, dull under water, none in space but through the hull
-- **Echoes and cover**: hills and woods hide a sound, and the place round you sends its echo back
-- **Steps by the ground**: twelve grounds, one's clothes and one's breath
-- **Gate and jumper**: dialling, the wormhole, engines, ramp and cabin
+- **Birds, insects and frogs of each land**: each kind of land its own, by the hour, with its leaves
+- **Rivers, lakes and surf where they lie**: and the sea, each heard from its place
+- **Footsteps that follow the ground**: twelve grounds, one's clothes and one's breath
+- **Echoes, and hills that hide a sound**: woods too; the place round you sends its echo back
+- **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull
+- **The gate and the jumper**: dialling, the wormhole, engines, ramp and cabin
+- To come: fuller wind, water and animal voices (The sound)
 
 ## 8. The editor and its tools
 
-- **The Ascended Editor**: the game's world open beside every number it is made of
-- **Planet Viewer**: a planet's making, step by step, flat or as a globe
-- **Model Viewer**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
-- **Texture Viewer**: each kind of ground alone in a good light, beside propositions
-- **Audio Tuner**: any kind of land heard at any hour, one layer alone, beside propositions
+- **Edit a world while standing in it**: the Ascended Editor: the game's world open beside every number it is made of
+- **See how a planet is made (Planet Viewer)**: step by step, flat or as a globe
+- **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
+- **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
+- **Compare sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, beside propositions
 
 ## 9. Ready to play
 
-- **A world in seconds**: loaded or stepped into, the window answering all the while
-- **Smooth edges**: over several frames, in each alone, or none
-- **Options**: game, graphics, sound, controls and interface
-- **Your own controls**: keys, sticks, throttles and controllers, each bound as one likes
-- **In a web page**: the same game in Chrome or Edge; on this computer only, until it is put online
-- **Crash reports**: kept on the computer when the game stops
+- **A world loads in a few seconds**: or is stepped into, the window answering all the while
+- **Keyboard, controller, stick or throttle**: each bound as one likes
+- **Options for picture, sound and controls**: game and interface too; edges smoothed over several frames, in each alone, or none
+- **Crash reports kept on the computer**: written when the game stops
+- To come: more frames a second (Speed); play in a web page (In the browser); an installer (The finishing touches); DLSS (Smooth edges, DLSS, crash reports)

@@ -324,7 +324,7 @@ fn bare(name: &str) -> &str {
     let name = name.strip_prefix("claude/").unwrap_or(name);
     name.rsplit_once('-').filter(|(_, end)| end.len() == 6 && end.bytes().all(|b| b.is_ascii_hexdigit())).map_or(name, |n| n.0)
 }
-fn first_large(t: &str) -> String {
+pub fn first_large(t: &str) -> String {
     let mut c = t.chars();
     c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
