@@ -19,5 +19,5 @@ Made from the code by `tools docs`, never by hand.
 | `sound` | `base`, `rules` |  | 53 | 10099 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 94 | 10878 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 9212 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 9244 |
 | `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 217 | 37751 |

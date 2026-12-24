@@ -17,8 +17,8 @@ fn inside(ui: &mut Ui, r: Rect, words: f32, add: impl FnOnce(&mut Ui)) {
 }
 
 /// How far from the left the paused menu is, and how wide, in units; how wide the options are.
-pub const PAUSED: [f32; 2] = [5.0, 27.0];
-pub fn options_wide(screen: Rect) -> f32 {
+pub(crate) const PAUSED: [f32; 2] = [5.0, 27.0];
+pub(crate) fn options_wide(screen: Rect) -> f32 {
     (82.0 * UNIT).min(screen.width() * 0.66)
 }
 
