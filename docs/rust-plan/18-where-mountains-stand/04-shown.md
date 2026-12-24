@@ -2,7 +2,7 @@
 
 Part of [18. Where mountains stand](../18-where-mountains-stand.md); what steps 1 to 6 built is [part 03](03-what-was-built.md).
 
-**A7, begun on 2026-12-24: the pictures are for the owner's yes.** Four worlds' highest ranges (3000, 10, 2, 12), each at its own place then and now, from 1,500, 400, 100 and 9 km up.
+**A7, done on 2026-12-24. The owner, shown the pictures below and told that the new peaks are gentler than the old from 9 km: "Yes, put them in".** Four worlds' highest ranges (3000, 10, 2, 12), each at its own place then and now, from 1,500, 400, 100 and 9 km up.
 
 ## A fault the first pictures showed, mended
 
@@ -35,7 +35,7 @@ How much it varies within 24 pixels, the middle of all such squares that hold no
 | World 2 | too little snow to tell; 4.9 % | 3.2 %; 3.3 % | 3.9 %; 4.2 % |
 
 So a fifth more than after step 6, and **still some half of what the old land showed**, whose sides stood at 31 and 36 degrees on the mean on two of the four. From 400 km the lit and the shaded sides are
-seen on worlds 3000, 12 and 10; on world 2, its sun high, hardly. Whether that is enough is the owner's to say. If not: the summits' height over their land's mean (`SUMMIT`, 0.65 of the relief) is the number
+seen on worlds 3000, 12 and 10; on world 2, its sun high, hardly. The owner took it so. If more is ever wanted: the summits' height over their land's mean (`SUMMIT`, 0.65 of the relief) is the number
 to try first: the streams, begun as deep as they are, already lay in pits until they were made to fall.
 
 **The seventeen worlds beside the Earth** are where step 6 left them: rugged land 15.4 % of the land in the middle (the Earth 23.1), low plains 22.4 % (25.9), slopes one way 0.71 (0.61), on world 3000's finer grid 0.48 (0.60).
