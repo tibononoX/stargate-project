@@ -71,7 +71,7 @@ pub struct Tree {
 }
 
 /// Whose work a folder holds: the session that has it open, else that known by its branch's name.
-fn session<'a>(r: &Read<'a>, b: &Branch) -> Option<&'a Session> {
+pub(super) fn session<'a>(r: &Read<'a>, b: &Branch) -> Option<&'a Session> {
     rooted(r, &b.tree.to_string_lossy()).or_else(|| named(r, &b.name))
 }
 fn title(r: &Read, b: &Branch) -> String {
@@ -104,7 +104,7 @@ fn turn(r: &Read, b: &Branch, s: Option<&Session>) -> Option<(bool, String)> {
     })
 }
 
-fn line(c: &Commit, clock: Clock, now: i64) -> Row {
+pub(super) fn line(c: &Commit, clock: Clock, now: i64) -> Row {
     Row { when: clock.when(c.at, now), text: words(&c.text), whole: c.text.clone(), good: true, ..Row::default() }
 }
 

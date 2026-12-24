@@ -8,6 +8,7 @@ use crate::live::{Live, Point, SHOWN};
 use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
 use crate::parts::{ALL, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::read::guess::whole;
 use crate::read::turns::Mode;
 use crate::view::third::Told;
 use crate::view::{Row, Slot, View};
@@ -18,9 +19,9 @@ const STARTS: &str = "Those in line start again, in their order.";
 /// What a mode lets the sessions take.
 fn takes(mode: Mode) -> &'static str {
     match mode {
-        Mode::Slow => "Half of the processor for the sessions, the rest yours. One game at a time, no timing.",
-        Mode::Normal => "Three quarters of the processor for the sessions. A third job while there is room.",
-        Mode::Full => "All of the processor for the sessions. A third job nearly always.",
+        Mode::Slower => "Half of the processor for the sessions, the rest yours. One game at a time, no timing.",
+        Mode::Slow => "Three quarters of the processor for the sessions. A third job while there is room.",
+        Mode::Normal => "All of the processor for the sessions. A third job nearly always.",
     }
 }
 /// Its place, while two run or fewer.
@@ -87,7 +88,7 @@ fn lower(r: Rect, by: f32) -> Rect {
     Rect::from_min_max(pos2(r.left(), (r.top() + by * UNIT).min(r.bottom())), r.max)
 }
 
-/// How much of the computer the sessions may take, three buttons side by side, Slow first, laid from the right (the owner, 2026-12-24: "Don't make dropdowns
+/// How much of the computer the sessions may take, three buttons side by side, Slower first, laid from the right (the owner, 2026-12-24: "Don't make dropdowns
 /// for the mode but rather 3 buttons next to each other in the right order").
 pub(super) fn modes(ui: &mut Ui, v: &View, shown: &mut Shown) {
     ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
@@ -191,15 +192,16 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, idle: &str) {
     let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, 1);
     say(p, pos2(left, inside.top()), doing);
     let second = inside.top() + 1.6 * UNIT;
-    let usual = s.usual.map_or(String::new(), nearly);
-    p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, usual, look::read(0.95), look::SECOND);
+    // (Past its guess it is reckoned anew: the bar is never full of one that goes on.)
+    let long = s.usual.map(|ms| whole(near(ms), ran));
+    p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, long.map_or(String::new(), nearly), look::read(0.95), look::SECOND);
     let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 14.0 * UNIT, 1);
     say(p, pos2(left, second), who);
     if s.timing || s.kept {
         p.text(pos2(left, second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { ALL } else { OPEN }, look::strong(1.0), look::AMBER);
     }
-    if let Some(usual) = s.usual {
-        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(ran, near(usual)), look::AMBER);
+    if let Some(long) = long {
+        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(ran, long), look::AMBER);
     }
     ui.interact(r, ui.scope_id().with(("slot", &s.who, s.since)), Sense::hover()).on_hover_ui(|ui| tip(ui, &s.about));
 }

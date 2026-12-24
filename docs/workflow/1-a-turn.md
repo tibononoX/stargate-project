@@ -21,10 +21,13 @@ A build, a test run, a run of pictures, a full check:
   minute and what such a job takes, stays under the mode's limit. Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
 - **Three modes** (the same day: "there'll be 3 modes "Slow, normal, full" to cap how much the sessions can use from the computer"), which the owner picks beside the pause, theirs alone
   (`mode.json`, beside the turns: never write it). Windows holds all that the turns run, what runs already too, to that share of the processor's threads (`scripts/turnCap.ps1`), the
-  others left free for the owner, never their own game. **Slow**: 50 %, two jobs, one of them running the game, no timing until it is over (one that was running says that its figures don't count). **Normal**: 75 %, a
-  third job under 70. **Full**: no limit, a third under 95. A timing is not held in the last two. The figures: `MODES` in `scripts/turnLoad.mjs`.
+  others left free for the owner, never their own game. **Slower**: 50 %, two jobs, one of them running the game, no timing until it is over (one that was running says that its figures don't count). **Slow**: 75 %, a
+  third job under 70. **Normal**: no limit, a third under 95. A timing is not held in the last two. The figures: `MODES` in `scripts/turnLoad.mjs`, where they keep their first
+  names (slow, normal, full; "Rename those in Slower, Slow, Normal", 2026-12-24).
 - **Say last in `--for` how long it should take** ("..., two minutes"): the owner's overview tells by it when it ends and when the next ones start, put right by how your last ones
-  turned out. Two in three are then within twice of it; with nothing told, one in two.
+  turned out. Two in three are then within twice of it; with nothing told, one in two. **Go by how long your last ones like it took**, the wait for its world and its build with it, not by what
+  it should take at best (the owner, 2026-12-24: "Make sure the sessions give a more accurate estimate too"): the turn says how long it took beside what you told, and, as you ask for
+  one, by how much your last eight were off (`scripts/turnTold.mjs`).
 - Run it in the background, and write the next piece or its test meanwhile.
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
 - Without a turn: reading, git, formatting, one quick test already built, the orders to a copy that is open.

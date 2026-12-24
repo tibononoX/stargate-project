@@ -58,14 +58,18 @@ fn middle(mut of: Vec<f64>) -> Option<f64> {
     of.sort_by(f64::total_cmp);
     of.get(of.len() / 2).copied()
 }
-/// The mean of a session's own, drawn towards everybody's as if by `BY` more: a session of which little is known goes by the others.
+/// How much each turn counts beside the one that came after it.
+const LESS: f64 = 0.7;
+/// The mean of a session's own, the newest first, each counting for less than the one after it, drawn towards everybody's as if by `BY` more: a session
+/// of which little is known goes by the others.
 fn drawn(own: &[f64], all: f64) -> f64 {
     const BY: f64 = 2.0;
-    (own.iter().sum::<f64>() + BY * all) / (own.len() as f64 + BY)
+    let (sum, of) = own.iter().rev().fold((0.0, 0.0), |(sum, of), x| (x + LESS * sum, 1.0 + LESS * of));
+    (sum + BY * all) / (of + BY)
 }
 
-/// How long such a turn should take, of those done before it: by the time its session told, by as much as that session's own last eight took more or less
-/// than told; where none is told, the middle one of its last three for the same thing, else its last ones of that kind; none, where nothing is known.
+/// How long such a turn should take, of those done before it: by the time its session told, by as much as that session's own last eight, the latest
+/// the most, took more or less than told; where none is told, the middle one of its last three for the same thing, else its last ones of that kind; none, where nothing is known.
 pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
     if t.play {
         return None;
@@ -89,8 +93,20 @@ pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
     Some(guess.exp().round() as i64)
 }
 
-/// When one that runs should be over. One at its guess or past it has two thirds of it still to go, most often: 404 of 811 went past theirs, and the
-/// middle one of those ended at 1.6 times it; of the 139 past twice, at 2.9 times.
+/// How much longer than they had run already those went on for that were past their guess: of 739 turns the 380 past theirs ended at 1.48 times it, the
+/// middle one of them, the 189 past that at 1.43 times that, the 94 past that one at 1.41 times it again.
+const MORE: f64 = 1.45;
+/// How long one is reckoned to take in all once it has run for `ran`: its guess, and past that the next, by as much more as it goes on for.
+pub fn whole(guess: i64, ran: i64) -> i64 {
+    let mut all = guess.max(1000);
+    while all <= ran {
+        all = (all as f64 * MORE).round() as i64;
+    }
+    all
+}
+
+/// When one that runs should be over: at its guess; one near it or past it goes on for as much more as those before it did.
 pub fn over(done: &[Done], t: &Ticket, now: i64) -> Option<i64> {
-    usual(done, t).map(|ms| (t.started.unwrap_or(now) + ms).max(now + 2 * ms / 3))
+    let from = t.started.unwrap_or(now);
+    usual(done, t).map(|ms| (from + ms).max(now + ((now - from) as f64 * (MORE - 1.0)).round() as i64))
 }

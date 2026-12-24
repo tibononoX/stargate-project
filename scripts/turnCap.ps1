@@ -44,21 +44,28 @@ public static class Turns {
         CloseHandle(all);
         return list;
     }
-    // What came of them since the last look; those over are forgotten once nothing there is made by them.
+    // Whether one made at `made`, whose parent had the number that was given to the turn's own at `ours`, came of that one: not where another has the
+    // number since (`there`, when that one was made; 0, nobody).
+    public static bool Came(long ours, long there, long made) { return made >= ours && (there == ours || there == 0 || made < there); }
+    // What came of them since the last look. Those over are forgotten at once: Windows gives their numbers again, a build's by the hundred, and what those
+    // others start is not the turn's.
     static void Follow() {
         List<Entry> all = All();
         // (The server that compiles a library met for the first time, for every worktree: no turn started it, their builds are what it works for.)
         foreach (Entry e in all) if (e.Name == "sccache.exe" && !ours.ContainsKey(e.Id)) Add(e.Id);
+        Dictionary<uint, long> there = new Dictionary<uint, long>();
+        foreach (Entry e in all) if (ours.ContainsKey(e.Id)) there[e.Id] = Made(e.Id);
         for (bool more = true; more;) {
             more = false;
             foreach (Entry e in all) {
                 long parent;
                 if (ours.ContainsKey(e.Id) || !ours.TryGetValue(e.Parent, out parent)) continue;
-                // (One made before the program that has its parent's number now is no child of it.)
-                long made = Made(e.Id);
-                if (made >= parent) { ours[e.Id] = made; more = true; }
+                long made = Made(e.Id), now;
+                if (!there.TryGetValue(e.Parent, out now)) now = 0;
+                if (made != 0 && Came(parent, now, made)) { ours[e.Id] = there[e.Id] = made; more = true; }
             }
         }
+        foreach (uint id in new List<uint>(ours.Keys)) { long now; if (!there.TryGetValue(id, out now) || (now != 0 && now != ours[id])) ours.Remove(id); }
     }
     // Holds them to `share` percent of the threads, the last ones; 0, all of them.
     static bool Hold(uint id, long made, int share) {
