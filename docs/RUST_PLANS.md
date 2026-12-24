@@ -70,7 +70,7 @@ Flying it, reading it, looking at it.
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
 | The jumper's HUD | Flight, hover, space and places shown on the jumper's own glass | [phases](rust-plan/12-the-jumpers-hud.md#the-phases) | |
-| Flying better | The jumper: a better outside camera, speed that is felt and read, quicker displays, marks laid on the land | [phases](rust-plan/16-flying-better.md#the-phases), each phase's steps in its parts 3 to 7 | Agreed on 2026-12-23. Four of its five phases done on 2026-12-24: the displays, with the owner's OK, the feel of speed, the arrival, the outside camera, whose figures are theirs to judge from the seat. The marks on the land (5) wait for their word. |
+| Flying better | The jumper: a better outside camera, speed that is felt and read, quicker displays, marks laid on the land | [phases](rust-plan/16-flying-better.md#the-phases), each phase's steps in its parts 3 to 7 | Agreed on 2026-12-23. Four of its five phases done on 2026-12-24: the displays, with the owner's OK, the feel of speed, the arrival, the outside camera, whose figures are theirs to judge from the seat. The marks on the land (5) begun on 2026-12-25, on their word. |
 
 ## 7. The sound
 
