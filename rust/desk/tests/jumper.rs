@@ -215,6 +215,7 @@ struct Watch {
     /// Each beat's time, ms (the beat, the grounds, the draw, sent; the card not waited for); the world beside made whole: how long that took,
     /// and the beat it was in, ms.
     beats: Vec<f64>,
+    slowest: String,
     whole: Option<(f64, f64)>,
     /// The pages of its land baked for afar the world left had before the switch, and has beside after it.
     far: Option<(usize, usize)>,
@@ -351,6 +352,11 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             f.sent(&mut scene);
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
             let took = timed.elapsed().as_secs_f64() * 1000.0;
+            if seen.beats.iter().all(|b| *b < took) {
+                let mut parts: Vec<_> = f.parts.iter().map(|p| (p.2.as_secs_f64() * 1000.0, *p.0)).collect();
+                parts.sort_by(|a, b| b.0.total_cmp(&a.0));
+                seen.slowest = parts.iter().take(3).map(|(ms, name)| format!("{name} {ms:.1}")).collect::<Vec<_>>().join(", ");
+            }
             seen.beats.push(took);
             if let Some(p) = f.parts.iter().find(|p| *p.0 == desk::ahead::WHOLE) {
                 seen.whole = Some((p.2.as_secs_f64() * 1000.0, took));
@@ -371,7 +377,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     let mut sorted = w.beats.clone();
     sorted.sort_by(f64::total_cmp);
     let (median, slowest) = (sorted.get(sorted.len() / 2).copied().unwrap_or(0.0), sorted.last().copied().unwrap_or(0.0));
-    println!("the world beside made whole in {:.1?} ms, the beat it was in {:.1?} ms; the beats' median {median:.1} ms, the slowest {slowest:.1}", w.whole.map(|w| w.0), w.whole.map(|w| w.1));
+    println!("the world beside made whole in {:.1?} ms, the beat it was in {:.1?} ms; the beats' median {median:.1} ms, the slowest {slowest:.1} ({})", w.whole.map(|w| w.0), w.whole.map(|w| w.1), w.slowest);
     println!("after it, the world left drawn beside in {} frames of the {} it was in view, then its ball by {:.2?} (the frames after the switch {:.2?}); over the lit pixels, that frame {:.2?}, the one before {:.2?}", w.after.1, w.after.0, w.to_ball, w.later, w.lit_off[0], w.lit_off[1]);
     Flight { f, landed, seen }
 }
