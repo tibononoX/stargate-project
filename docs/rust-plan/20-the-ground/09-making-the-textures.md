@@ -119,6 +119,10 @@ among them; and within two steps the ground going from nearly all green to nearl
 
 **So**: the grass's ground has three colours, not one: its soil's in the gaps, its grass's, its straw's; a paint's tone says which. Patches a step or two wide, and others a hand wide, say how much of it is alive.
 
+**Both kept, for variety** (the owner, the same day, of the first drafts: "Better, but can do better still, keep both for variety too"). Made better: blades from thin to as wide as a finger's nail, their edges soft; each layer in the
+shade of those over it; five deep of dead needles on the soil. And the tone in **three bands** (soil, grass, straw), a place's light being where in its band it is: before, a blade in the shade was read as soil and soil in the light as
+grass. So the grass's second face changes its heights alone, and what is lighter, yellower or dead is said by the world's place, which never repeats.
+
 ## Checked by numbers, then by eye
 
 The viewer works these out for a kind, and a test holds the game's to them once it is chosen. The limits are first guesses, to be set on the first three kinds.
