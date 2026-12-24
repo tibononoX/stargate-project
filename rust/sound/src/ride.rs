@@ -5,8 +5,8 @@
 //! In the view's frame: x to its right, y up, z ahead. All of it follows the trip's own time as it is told, so that nothing drifts from what is seen.
 use base::glam::Vec3;
 
-use crate::dsp::{Biquad, Delay, Kind, Noise, Swell, Swept, db, even, gain, smooth, turn};
-use crate::ears::{Round, encode};
+use crate::dsp::{Biquad, Delay, Kind, Noise, Swell, Swept, db, even, gain, smooth};
+use crate::ears::encode;
 use crate::echoes::{Echoes, OPEN, Room};
 use crate::made::{ClipPlay, Gen};
 use crate::{BLOCK, clips::Clips};
@@ -81,7 +81,7 @@ const LEAVES: f32 = 0.1;
 const THERE: [f32; 2] = [0.05, 0.9];
 /// The far voices' space, 3.2 s long; how much of them comes straight.
 const SPACE: Room = Room { tail: 3.2, tail_gain: 0.5, bright: 4200.0, pre: 0.05, ..OPEN };
-const STRAIGHT: f32 = 0.45;
+pub(super) const STRAIGHT: f32 = 0.45;
 
 /// Its roar's four sides, degrees from ahead to the right.
 const SIDES: [f32; 4] = [-48.0, 48.0, 132.0, -132.0];

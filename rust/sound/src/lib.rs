@@ -22,6 +22,7 @@ pub mod living;
 pub mod loudness;
 pub mod made;
 pub mod meter;
+pub mod mend;
 pub mod mixer;
 pub mod nights;
 pub mod own;

@@ -14,7 +14,7 @@ use desk::reports::Reports;
 use desk::start::By;
 use desk::told::Told;
 use desk::web::{Page, said};
-use sound::clips::{Clips, decode};
+use sound::clips::Clips;
 use wasm_bindgen::prelude::*;
 
 /// The world a page opens on, unless its address names one.
@@ -79,9 +79,8 @@ impl Starting {
     }
     /// One of today's clips: its name under `web/src/assets/sounds` without `.mp3`, its bytes.
     pub fn clip(&mut self, name: String, mp3: &[u8]) {
-        match decode(mp3) {
-            Ok((pcm, rate)) => self.clips.add(name, pcm, rate),
-            Err(e) => said(&format!("sound: {name}: {e}")),
+        if let Err(e) = self.clips.take(&name, mp3) {
+            said(&format!("sound: {name}: {e}"));
         }
     }
     /// A world's pack as it was kept: how much of it is whole, where what comes next is to be written.

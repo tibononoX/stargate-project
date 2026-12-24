@@ -2,7 +2,7 @@
 //! highs only as it is close, the air it pushes; come from ahead of one, by on every side, gone behind, or the other way.
 use base::glam::Vec3;
 
-use super::parts::{MOUTH, STARS};
+use super::parts::{MOUTH, PARTS, STARS};
 use super::{Band, DB, Ride};
 use crate::BLOCK;
 use crate::dsp::{Delay, Noise, Swell, Swept, gain, smooth};

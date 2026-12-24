@@ -1,7 +1,7 @@
 //! What comes now and then in the ride, never twice alike: the body's swoops, the clouds' whooshes and their glass between the bands, the glints, the far voices; the
 //! film's zip as one steps in, the stars' metallic swell. Sweeps of noise and tones, each its own, set as its time comes.
 use super::parts::{LEAD, PARTS};
-use super::{DB, Ride, way};
+use super::{DB, Ride, STRAIGHT, way};
 use crate::BLOCK;
 use crate::dsp::{Swept, even, gain, smooth, turn};
 use crate::ears::{Round, encode};

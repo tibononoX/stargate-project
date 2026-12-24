@@ -99,16 +99,16 @@ fn under(h: &mut Hearing, name: CueName, n: Option<usize>, pick: u32, s: &Stands
     };
     let (weight, thrown) = ("gate's weight", "gate's air");
     match name {
-        // (A chevron's burst is 0.29 s into its recording; the Earth's, 0.05, its lock's 0.2 and 0.55.)
+        // (A chevron's burst is 0.29 s into its recording; the Earth's, 0.024, its lock's 0.2 and 0.55.)
         DhdChev | DhdLock => {
             let k = if name == DhdLock { 6 } else { nth(n) };
             plays("chevron's clack", s.chevron(k), if k == 6 { 2.0 } else { 0.0 }, Under::Clack, 0.29, 1.0);
             plays(weight, s.gate, if k == 6 { 2.0 } else { 0.0 }, Under::Chevron, 0.29, 1.0);
         }
         EarthChev => {
-            plays("chevron's clack", s.chevron(6), 0.0, Under::Clack, 0.05, 1.0);
-            plays(weight, s.gate, 0.0, Under::Chevron, 0.05, 1.0);
-            plays(weight, s.gate, -2.0, Under::Chevron, 1.22, 1.0);
+            plays("chevron's clack", s.chevron(6), 0.0, Under::Clack, 0.024, 1.0);
+            plays(weight, s.gate, 0.0, Under::Chevron, 0.024, 1.0);
+            plays(weight, s.gate, -2.0, Under::Chevron, 1.195, 1.0);
         }
         EarthLock | EarthLockFail => {
             plays("chevron's clack", s.chevron(6), 1.0, Under::Clack, 0.2, 1.0);
@@ -129,7 +129,7 @@ fn under(h: &mut Hearing, name: CueName, n: Option<usize>, pick: u32, s: &Stands
             }
         }
         IrisHit => plays(weight, s.gate, 2.0, Under::Struck, 0.0, 1.0),
-        IrisClose | IrisOpen => plays(weight, s.gate, -8.0, Under::Chevron, 0.08, 1.0),
+        IrisClose | IrisOpen => plays(weight, s.gate, -8.0, Under::Chevron, 0.04, 1.0),
         // (Each key its own note in the glass.)
         DhdInput => plays("dhd's stone", s.dhd, 0.0, Under::Key, 0.0, [1.0, 1.122, 1.189, 1.335, 1.498, 1.587, 1.782][nth(n)]),
         DhdOpen => plays("dhd's stone", s.dhd, 8.0, Under::Dome, 0.0, 1.0),

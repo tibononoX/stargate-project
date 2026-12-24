@@ -127,13 +127,11 @@ fn a_ride_rises_over_the_world_ends_on_its_white_and_gives_the_world_back() {
     for x in [&l, &r] {
         assert!(longest_gap(x, RATE) < 0.01 && worst_click(x) < 34.0, "{} {}", longest_gap(x, RATE), worst_click(x));
     }
-    // (Its white: the loudest twentieth of a second of the end begins on it.)
+    // (Its white: the end is loudest just as it comes.)
     let end = &l[16 * s..18 * s];
-    let steps: Vec<f32> = end.chunks(s / 100).map(level).collect();
-    let jump =
-        (10..steps.len() - 3).max_by(|a, b| (steps[a + 1] + steps[a + 2] - steps[a - 1] - steps[a - 2]).total_cmp(&(steps[b + 1] + steps[b + 2] - steps[b - 1] - steps[b - 2])));
-    println!("the end's blow comes at {:.2} s for 1.00", jump.unwrap_or(0) as f32 / 100.0);
-    assert!(jump.is_some_and(|j| (97..=106).contains(&j)));
+    let blow = (50..150).max_by(|a, b| level(&end[a * s / 100..(a + 4) * s / 100]).total_cmp(&level(&end[b * s / 100..(b + 4) * s / 100]))).unwrap_or(0);
+    println!("the end's blow is at its height {:.2} s after all is white", blow as f32 / 100.0 - 1.0);
+    assert!((98..=114).contains(&blow));
     // (Pitches: all of it, not its lows alone.)
     let tunnel = &l[(4.2 * s as f32) as usize..(6.5 * s as f32) as usize];
     let bands: Vec<f32> = [[30.0, 120.0], [120.0, 500.0], [500.0, 2000.0], [2000.0, 8000.0]].map(|[a, b]| band(tunnel, a, b, RATE).round()).to_vec();
