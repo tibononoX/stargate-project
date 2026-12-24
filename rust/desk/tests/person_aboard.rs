@@ -4,7 +4,7 @@ mod common;
 use std::path::PathBuf;
 
 use base::jobs::Pool;
-use parked_of;
+use desk::boarding::parked_of;
 use desk::flown::Flown;
 use forms::jumper::told::{into_ship, out_of_ship};
 use sim::beat::Asked;
