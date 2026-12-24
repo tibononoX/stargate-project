@@ -29,8 +29,8 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
     let r = rings.held[k];
     let t = abs(rings.points[k].x);
     // (A few points in from its edge: what reads it reaches as far along the pixel's long way. Then the next, coarser one takes over point by point across
-    // a hundred more, by chance, its bumps lower than the finer one's: where they met along a line, it was seen on snow, thin and straight, ticket 98.)
-    let in_ = select(24.0 + 104.0 * ringChance(p / max(4.0 * t, 1e-6)), 24.0, k == 5) * t;
+    // two hundred and thirty more, as far in as the finer one never lies, by chance, its bumps lower than the finer one's: where they met along a line, it was seen on snow, thin and straight, ticket 98; across a hundred, on scree from 14 m up.)
+    let in_ = select(24.0 + 232.0 * ringChance(p / max(4.0 * t, 1e-6)), 24.0, k == 5) * t;
     if (t > 0.0 && all(p > r.xy + in_) && all(p < r.zw - in_) && (2.0 * t >= narrow || k == 5)) { return select(-1, k, rings.points[k].x > 0.0); }
   }
   return -1;
