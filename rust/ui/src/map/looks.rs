@@ -6,7 +6,7 @@
 use rules::bodies::{Role, SystemBodies, SystemBody};
 use rules::color::{Hex, Rgb, rgb};
 use rules::environment::Biome;
-use rules::face::{HoleDisc, color_of, face_of};
+use rules::face::{HoleDisc, SPOTS_MOST, color_of, face_of};
 use rules::giant::{GiantKind, giant_colors, ring_colors};
 use rules::light::star_light::{SUN_SURFACE, glow_color, surface};
 use rules::light::{V3, written};
@@ -52,12 +52,14 @@ pub struct StarLook {
 /// Where on its disc a star's edge is read (the cosine µ of the angle its ground is seen at): some 3 % of its radius within it.
 const RIM: f64 = 0.24;
 /// The dimmest surface shown as bright as any star's, cd/m²: a lamp's that dazzles. Under it a star is an ember, a map's own: shown still, darker by
-/// so much each time it gives ten times less, down to a third.
+/// so much each time it gives ten times less, down to under a half.
 const DAZZLES: f64 = 1e5;
-const DIMS: (f64, f64) = (0.12, 0.3);
-/// How much of its face the most spots the map's program draws cover, and the most cells across a face that are seen on it.
-const SPOTTED: f64 = 0.032;
+const DIMS: (f64, f64) = (0.12, 0.45);
+/// The most spotted star the map's program is told of (1: a spot past the pole, which is nowhere); the most cells across a face that are seen on it, how much
+/// stronger than their own they are drawn, and how much darker the star between them, so that they show on a pale one.
+const SPOTTED: f64 = 0.9;
 const SEEN_CELLS: f64 = 20.0;
+const CELLS: (f64, f64) = (1.5, 0.4);
 
 /// A light's colour as a screen has it, its strongest full.
 fn on_screen(light: V3) -> C3 {
@@ -71,11 +73,12 @@ pub fn light_of(star: &Star) -> C3 {
 fn ember(surface: f64) -> f64 {
     (1.0 + DIMS.0 * (surface * SUN_SURFACE / DAZZLES).max(1e-30).log10()).clamp(DIMS.1, 1.0)
 }
-/// A black hole's disc, by heat: white-blue within, orange at its rim, darker as it is cooler (by the square root of what it gives, or nothing but its
-/// middle would be seen).
+/// A black hole's disc, by heat: blue-white within, white, then orange to its rim; cooler outwards as such a disc is (by its radius to the power -3/4), its
+/// middle tone where the map's program lays it, a third of the way out; a little darker as it is cooler (as it truly is, nothing but its middle would be seen).
 fn disc_colours(d: &HoleDisc) -> [C3; 3] {
-    [d.within, (d.within * d.rim).sqrt(), d.rim].map(|t| {
-        let shade = written((surface(t) / surface(d.within)).sqrt());
+    let wide = (d.within / d.rim).max(1.0).powf(4.0 / 3.0);
+    [d.within, d.within * (1.0 + 0.32 * (wide - 1.0)).powf(-0.75), d.rim].map(|t| {
+        let shade = written((surface(t) / surface(d.within)).powf(0.12));
         on_screen(glow_color(t)).map(|v| v * shade)
     })
 }
@@ -84,7 +87,8 @@ pub fn star_look(star: &Star, seed: u32, now: f64) -> StarLook {
     let face = face_of(star, seed, now);
     // (Its middle, and its edge as much darker and redder as its own light has it.)
     let top = face.color.into_iter().fold(1e-9, f64::max);
-    let shade = ember(face.surface);
+    let cells = face.cells.filter(|c| c.across < SEEN_CELLS).map_or(0.0, |c| c.bright);
+    let shade = ember(face.surface) * (1.0 - CELLS.1 * cells);
     let core = on_screen(face.color).map(|v| v * shade);
     let limb = [0, 1, 2].map(|c| written(face.color[c] / top * RIM.powf(face.edge.powers[c])) * shade);
     // (How far its light is drawn round it is the map's own: by its kind, and brighter for a hot one.)
@@ -100,7 +104,7 @@ pub fn star_look(star: &Star, seed: u32, now: f64) -> StarLook {
     };
     let disc = face.disc.as_ref().map(disc_colours);
     // (A hole with none: the ring of what light passes it, the stars'.)
-    let glow = if star.kind == StellarKind::BlackHole { disc.map_or([0.6, 0.68, 0.85], |d| d[1]) } else { core };
+    let glow = if star.kind == StellarKind::BlackHole { disc.map_or([0.6, 0.68, 0.85], |d| d[1]) } else { on_screen(face.color).map(|v| v * ember(face.surface)) };
     StarLook {
         kind: star.kind,
         core,
@@ -108,8 +112,8 @@ pub fn star_look(star: &Star, seed: u32, now: f64) -> StarLook {
         glow,
         shine,
         reach,
-        spots: face.spots.map_or(0.0, |s| (s.cover / SPOTTED).sqrt().min(1.0)),
-        cells: face.cells.filter(|c| c.across < SEEN_CELLS).map_or(0.0, |c| c.bright),
+        spots: face.spots.map_or(0.0, |s| SPOTTED * (s.cover / SPOTS_MOST).sqrt()),
+        cells: (CELLS.0 * cells).min(1.0),
         bands: face.bands,
         disc,
         seed: face.own,
@@ -521,6 +525,16 @@ mod tests {
                 let (look, face) = (star_look(star, seed, NOW), face_of(star, seed, NOW));
                 assert_eq!((look.seed, look.bands, look.disc.is_some()), (face.own, face.bands, face.disc.is_some()));
                 assert_eq!(look.spots > 0.0, face.spots.is_some());
+                // (Its great cells are paler than what is between them, by the program's own sum: star.wgsl.)
+                if look.cells > 0.3 {
+                    let paler = 0.4 * look.cells * ((1.0 - look.core[0]) + (0.94 - look.core[1]) + (0.8 - look.core[2]).max(0.0)) / 3.0;
+                    assert!(paler > 0.03, "seed {seed}: its cells are not seen, {paler}: {look:?}");
+                }
+                // (A hole's disc: blue-white within, no grey, orange at its rim.)
+                if let Some([hot, mid, cool]) = look.disc {
+                    assert!(hot[2] > hot[0] && mid.iter().all(|v| *v > 0.7), "seed {seed}: {look:?}");
+                    assert!(cool[0] > 0.6 && cool[2] < 0.6 * cool[0], "seed {seed}: {look:?}");
+                }
                 if star.kind != StellarKind::BlackHole {
                     // (Its colour is its light's, whatever shade the map shows it in.)
                     let (top, most) = (look.core.into_iter().fold(0.0, f64::max), face.color.into_iter().fold(0.0, f64::max));

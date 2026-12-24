@@ -4,10 +4,11 @@
 use base::stream::Stream;
 use base::sums::{exp, log, mix, pow, sin, smooth};
 
+use crate::ephemeris::EARTH_PACE;
 use crate::light::star_light::{SUN_K, dwarf_color, eye_share, glow_color, surface};
 use crate::light::{V3, each};
 use crate::stars::{HoleView, Star, StarLayout, StellarKind};
-use crate::system::{SpaceWeather, StarSystem, star_winds};
+use crate::system::{SpaceWeather, StarSystem, Storm, star_winds};
 use crate::{HOUR, MINUTE, TURN, clamp};
 
 /// A star's face at a moment. Plain numbers, in the star's own radii and shares of its own light: nothing here hangs on who looks.
@@ -82,7 +83,7 @@ const BOILS_UNDER: f64 = 6700.0;
 /// The warmest that has a corona, K: A stars have none.
 const CORONA_UNDER: f64 = 7500.0;
 /// The most of a face spots are seen to cover (four K and M dwarfs watched by Kepler: 2 to 8.5 %).
-const SPOTS_MOST: f64 = 0.085;
+pub const SPOTS_MOST: f64 = 0.085;
 /// The Sun's cells across it: 1,000 km each.
 const SUN_CELLS: f64 = 1400.0;
 /// A hole's disc in the sky, as `sky::star_size` has it.
@@ -135,14 +136,14 @@ fn cells_of(star: &Star) -> Option<Cells> {
     let boils = star.temperature < BOILS_UNDER;
     match star.kind {
         StellarKind::Main if boils => Some(Cells { across: SUN_CELLS / swollen(star), bright: 0.15 }),
-        // (A few great ones on a swollen star: 27 % of its width each on π¹ Gruis; fewer, the more it is swollen.)
+        // (A few great ones on a swollen star: 27 % of its width each on π¹ Gruis; no more than a dozen on any, or none would be seen on a giant.)
         StellarKind::Giant => Some(Cells { across: few_cells(star), bright: 0.5 }),
         StellarKind::Supergiant => Some(Cells { across: few_cells(star), bright: if boils { 0.7 } else { 0.12 } }),
         _ => None,
     }
 }
 fn few_cells(star: &Star) -> f64 {
-    clamp(SUN_CELLS / pow(swollen(star), 1.08), 3.7, 12.0)
+    clamp(SUN_CELLS / pow(swollen(star), 1.22), 3.7, 12.0)
 }
 fn corona_of(star: &Star, now: f64) -> Option<Corona> {
     (star.kind == StellarKind::Main && star.temperature < CORONA_UNDER).then(|| {
@@ -205,8 +206,10 @@ pub struct Flares {
     surface: f64,
     seed: u32,
 }
-/// What a flare's wind takes to cross an AU, ms, the greatest's and the least's: one to three days from the Sun to the Earth.
-const CROSSES: [f64; 2] = [24.0 * HOUR, 72.0 * HOUR];
+/// A second of life in the rules' clock's time, which runs its worlds so many times as fast (`EARTH_PACE`): what is told in life's hours and minutes below.
+const LIFE: f64 = 1.0 / EARTH_PACE;
+/// What a flare's wind takes to cross an AU, ms, the greatest's and the least's: one to three days of life from the Sun to the Earth.
+const CROSSES: [f64; 2] = [24.0 * HOUR * LIFE, 72.0 * HOUR * LIFE];
 /// Farther than this no wind of a star's brings a storm worth a flash, AU.
 const FARTHEST: f64 = 40.0;
 /// The most a flare adds, by the star's warmth, in tens to the power: 68 times its own light (Proxima, 2016) at 3,000 K, under a ten-thousandth on the Sun.
@@ -223,9 +226,9 @@ const PLACE: u32 = 2031;
 fn burst(t: f64) -> f64 {
     if t < 0.0 { smooth(-1.0, 0.0, t) } else { (0.69 * exp(-1.6 * t) + 0.31 * exp(-0.28 * t)) * (1.0 - smooth(7.0, 12.0, t)) }
 }
-/// How long a storm so strong keeps its flare over half its height, ms: some minutes.
+/// How long a storm so strong keeps its flare over half its height, ms: some minutes of life.
 fn lasts(strength: f64) -> f64 {
-    (1.5 + 4.5 * strength) * MINUTE
+    (1.5 + 4.5 * strength) * MINUTE * LIFE
 }
 
 impl Flares {
@@ -244,22 +247,27 @@ impl Flares {
         let at = system.stars.iter().position(|s| s.id == star.id)?;
         Some(Flares { weather: SpaceWeather::of(system, seed), star: at, distance, most, surface: surface(star.temperature), seed })
     }
-    /// How long after its flash a storm so strong reaches the gate's world, ms: the stronger, the sooner.
-    pub fn crosses(&self, strength: f64) -> f64 {
+    /// What its wind takes to reach the gate's world, ms: the stronger, the sooner.
+    fn crosses(&self, strength: f64) -> f64 {
         self.distance * mix(CROSSES[1], CROSSES[0], clamp(strength, 0.0, 1.0))
+    }
+    /// When the flash of a storm was, ms: its wind crosses, then the storm begins.
+    pub fn flash(&self, storm: &Storm) -> f64 {
+        storm.begins() - self.crosses(storm.strength)
     }
     /// How much light the flare of a storm so strong adds at its flash, the star's own = 1.
     pub fn of_strength(&self, strength: f64) -> f64 {
         self.most * pow(10.0, -LESSER * (1.0 - strength) / 0.65)
     }
-    /// The brightest of its flares at `now`, ms: each the flash of a storm that comes later, the very one the aurora will read.
+    /// The brightest of its flares at `now`, ms: each the flash of a storm that comes later, the very one the aurora will read. (Two at once: once in some
+    /// hundreds, and the lesser is not told.)
     pub fn at(&self, now: f64) -> Option<Flare> {
+        // (A storm is at its height in the slot that draws it, a slot after it begins at most.)
         let (soonest, latest) = (now - 12.0 * lasts(1.0) + self.crosses(1.0), now + lasts(1.0) + self.crosses(0.0));
         let mut best: Option<(f64, i64, f64)> = None;
-        for slot in SpaceWeather::slot(soonest)..=SpaceWeather::slot(latest) {
+        for slot in SpaceWeather::slot(soonest)..=SpaceWeather::slot(latest) + 1 {
             let Some(storm) = self.weather.from_its_star(slot) else { continue };
-            let flash = storm.peak - self.crosses(storm.strength);
-            let light = self.of_strength(storm.strength) * burst((now - flash) / lasts(storm.strength));
+            let light = self.of_strength(storm.strength) * burst((now - self.flash(&storm)) / lasts(storm.strength));
             if light > best.map_or(FAINTEST, |b| b.0) {
                 best = Some((light, slot, storm.strength));
             }

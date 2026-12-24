@@ -567,6 +567,12 @@ pub struct Storm {
     pub width: f64,
     pub strength: f64,
 }
+impl Storm {
+    /// When it comes over the quiet field's least, ms: what its star sent has just come.
+    pub fn begins(&self) -> f64 {
+        self.peak - 1.4 * self.width
+    }
+}
 impl SpaceWeather {
     /// By the strongest wind there.
     pub fn of(system: &StarSystem, seed: u32) -> SpaceWeather {
@@ -598,7 +604,8 @@ impl SpaceWeather {
         let tail = clamp(4.0 / (self.activity.sqrt() * self.violence), 1.2, 10.0);
         Some(Storm { peak, width, strength: 0.35 + 0.65 * pow(random.share(), tail) })
     }
-    /// The storm of a slot that its star sent, none of a giant's own field: the one its flare brings (`face::Flares`).
+    /// The storm of a slot that its star sent, none of a giant's own field: the one its flare brings (`face::Flares`). (Whether it comes is asked at its height,
+    /// where `at` asks at each moment: near a short cycle's quiet end the aurora may have the skirt of one that is not told here.)
     pub fn from_its_star(&self, slot: i64) -> Option<Storm> {
         self.storm(slot, |peak| self.chance(peak, (1.0, 0.0)))
     }

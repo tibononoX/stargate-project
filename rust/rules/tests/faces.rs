@@ -3,6 +3,7 @@
 
 use rules::bodies::{Role, system_bodies};
 use rules::environment::seeded_planet;
+use rules::ephemeris::EARTH_PACE;
 use rules::face::{Flares, SUN_EDGE, face_of, with_flare};
 use rules::light::star_light::{SUN_SURFACE, dwarf_color, eye_share, glow_color, surface};
 use rules::light::{V3, lum};
@@ -88,8 +89,8 @@ fn a_star_s_color_is_the_table_s() {
 #[test]
 fn each_kind_has_the_face_its_warmth_gives() {
     let sun = face_of(&sun(), 0, NOW);
-    for c in 0..3 {
-        near(sun.edge.powers[c], SUN_EDGE[c], 0.002, "the Sun's edge");
+    for (ours, theirs) in sun.edge.powers.into_iter().zip(SUN_EDGE) {
+        near(ours, theirs, 0.002, "the Sun's edge");
     }
     let spotted = sun.spots.expect("the Sun has spots").cover;
     assert!(spotted > 0.0 && spotted < 0.005, "the Sun's spots cover under half a hundredth: {spotted}");
@@ -119,9 +120,9 @@ fn each_kind_has_the_face_its_warmth_gives() {
     assert_eq!(seen.len(), 10, "every kind met: {seen:?}");
 }
 
-/// One star, one face: every sun of the gate's sky is, on the map, the very star of the same face.
+/// One star, one face: every sun of the gate's sky is, on the map, the very star of the same face. (The sky does not draw it yet: the suns' plan, step 2.)
 #[test]
-fn the_map_and_the_sky_read_the_same_face() {
+fn a_sun_of_the_sky_has_the_map_s_star_s_face() {
     for (seed, system) in systems(400) {
         let env = seeded_planet(seed);
         let (sky, map) = (system_sky(&system, &env, seed, NOW), system_bodies(&system, &env, seed));
@@ -147,8 +148,11 @@ fn a_flare_and_the_aurora_s_storm_are_of_one_clock() {
             // (At its height the aurora reads the storm whole, or a stronger one beside it.)
             let read = winds.at(storm.peak);
             assert!(read >= storm.strength - 1e-12, "seed {seed}: the aurora reads {read} of a storm of {}", storm.strength);
-            let flash = storm.peak - flares.crosses(storm.strength);
-            let days = (storm.peak - flash) / (24.0 * HOUR);
+            let flash = flares.flash(&storm);
+            // (At the flash nothing of it is in the sky yet: under the quiet field's least. It begins once its wind has crossed, in days of life.)
+            let yet = |t: f64| storm.strength * (-((t - storm.peak) / storm.width).powi(2)).exp();
+            assert!(yet(flash) < 0.142 && yet(storm.begins()) < 0.142, "seed {seed}: {} of it is there at its flash", yet(flash));
+            let days = (storm.begins() - flash) * EARTH_PACE / (24.0 * HOUR);
             assert!(days > 0.0, "the flash comes first");
             if (system.orbit.distance - 1.0).abs() < 0.1 {
                 assert!(days > 0.9 && days < 3.4, "seed {seed}: some one to three days from a sun as far as ours: {days}");
@@ -167,23 +171,36 @@ fn a_flare_and_the_aurora_s_storm_are_of_one_clock() {
     assert!(met > 1000 && doubled > 20, "{met} storms, {doubled} of them flares that double their star's light");
 }
 
-/// It rises once and falls once, with no step, over minutes: never a flicker (docs/LOOK_RULES.md, "Everything").
+/// It rises once and falls once, with no step, over minutes of life: never a flicker (docs/LOOK_RULES.md, "Everything").
 #[test]
 fn a_flare_rises_once_and_falls_once() {
     let mut watched = 0;
     for (seed, system) in systems(200) {
         let Some(flares) = Flares::of(&system, seed).filter(|f| system.stars[f.star].temperature < 3600.0) else { continue };
-        let lights: Vec<f64> = (0..4 * 3600).map(|s| flares.at(NOW + f64::from(s) * 1000.0).map_or(0.0, |f| f.light)).collect();
-        let whole = |k: usize| 1.0 + lights[k];
-        for k in 1..lights.len() {
-            assert!((whole(k) / whole(k - 1)).ln().abs() < 0.06, "seed {seed}: from {} to {} in a second", lights[k - 1], lights[k]);
+        let winds = SpaceWeather::of(&system, seed);
+        for slot in 0..60 {
+            let Some(storm) = winds.from_its_star(SpaceWeather::slot(NOW) + slot).filter(|s| flares.of_strength(s.strength) > 0.02) else { continue };
+            // (Second by second of life, from ten minutes before its flash to an hour and a half after.)
+            let flash = flares.flash(&storm);
+            let lights: Vec<f64> = (-600..5400).map(|s| flares.at(flash + f64::from(s) * 1000.0 / EARTH_PACE).map_or(0.0, |f| f.light)).collect();
+            for k in 1..lights.len() {
+                assert!(((1.0 + lights[k]) / (1.0 + lights[k - 1])).ln().abs() < 0.06, "seed {seed}: from {} to {} in a second", lights[k - 1], lights[k]);
+            }
+            let turns = lights.windows(3).filter(|w| w[1] > w[0] && w[1] >= w[2]).count();
+            assert_eq!(turns, 1, "seed {seed}: it burns {turns} times");
+            assert!(lights[0] == 0.0 && lights[5999] == 0.0, "seed {seed}: over within the hour and a half");
+            // (Minutes over half its height.)
+            let half = lights.iter().filter(|l| **l > 0.5 * flares.of_strength(storm.strength)).count();
+            assert!((60..900).contains(&half), "seed {seed}: {half} s over half its height");
+            // (One a system, a dozen in all: each is some thousands of moments.)
+            watched += 1;
+            break;
         }
-        // (How often it turns from growing to fading, in four hours.)
-        let turns = lights.windows(3).filter(|w| w[1] > w[0] && w[1] > w[2] && w[1] > 0.02).count();
-        assert!(turns <= 8, "seed {seed}: {turns} flares in four hours");
-        watched += turns;
+        if watched == 12 {
+            return;
+        }
     }
-    assert!(watched > 10, "{watched} flares watched");
+    panic!("{watched} flares watched");
 }
 
 /// A flare's light is in the star's: whiter and brighter, its patch no wider than asks.
@@ -195,8 +212,11 @@ fn a_flare_whitens_its_star_s_light() {
         let star = &system.stars[flares.star];
         let face = face_of(star, seed, NOW);
         assert_eq!(with_flare(&face, None), (face.color, 1.0));
-        for slot in 0..200 {
-            let Some(f) = flares.at(NOW + f64::from(slot) * 0.5 * HOUR) else { continue };
+        let winds = SpaceWeather::of(&system, seed);
+        for slot in 0..40 {
+            // (A minute of life after a storm's flash.)
+            let Some(storm) = winds.from_its_star(SpaceWeather::slot(NOW) + slot) else { continue };
+            let Some(f) = flares.at(flares.flash(&storm) + 60_000.0 / EARTH_PACE) else { continue };
             let (color, brighter) = with_flare(&face, Some(&f));
             assert!(brighter > 1.0 && (lum(color) - 1.0).abs() < 1e-9 && color[2] >= face.color[2] - 1e-9, "seed {seed}: {f:?}");
             assert!(f.wide > 0.0 && f.wide < 0.61 && f.at[0].hypot(f.at[1]) < 0.8, "seed {seed}: {f:?}");

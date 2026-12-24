@@ -13,11 +13,11 @@ Made from the code by `tools docs`, never by hand.
 | `make` |  |  | 13 | 2117 |
 | `overview` | `ui` |  | 77 | 17625 |
 | `packet` |  |  | 4 | 284 |
-| `rules` | `base` | `today` | 72 | 14611 |
+| `rules` | `base` | `today` | 76 | 15437 |
 | `sim` | `base`, `rules`, `forms` | `today` | 113 | 21613 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 441 |
 | `sound` | `base`, `rules` |  | 53 | 10143 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 94 | 10947 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 9320 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 219 | 38156 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 9393 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 219 | 38153 |

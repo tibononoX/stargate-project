@@ -15,16 +15,19 @@ The overview has five step names: from a planet; in space; from close; each kind
 
 ## To measure first
 
-Before step 2 begins, in the game, by its session (this research ran nothing):
+**Measured on 2026-12-24** by World - Suns, before step 2 as this page asked; what each decides is beside it. The counts are over the first 6,000 seeds' gate worlds, from the
+rules alone; the card is the owner's.
 
-| What | Why | How |
+| What | Found | What it decides |
 |---|---|---|
-| **A second sun's shadow picture**, in ms, in the five kinds of view | It decides whether two suns cast two shadows now or after "Speed" | One more near picture drawn from the second sun's way, timed alone (`--timing`) |
-| **How wide the suns are, over a few thousand seeds**: how many over 1°, over 3°, under a pixel | It says how many worlds a face is ever seen on, and sets the width below which none is drawn | A count from the rules, no window |
-| **How many gate worlds have a dark sun** (brown dwarf, neutron star, hole without a disc) and what light they are told | It weighs choice 3 | The same count |
-| **The sky's pass with a face over the whole view** | From close: its only cost | A draw of the ball alone, timed |
-| **Whether a jumper can reach or pass through a sun today** | So that step 5 knows what it starts from | Flown once in an open copy |
-| **The disc's brightness against the floats' ceiling** (60,000) for an O star and a red dwarf, at noon's opening | It says which suns keep "their own glare" and which sit in the picture | A sum from the block's numbers, read once |
+| **How wide the suns are** | Over 1°: 31 % of worlds; over 2°: 10 %; over 3°: 3 %; over 10°: 1.3 %, all brown dwarfs (their middle 9.6°, the widest 30°). Red dwarfs' middle 1.7°, K 0.8°, G 0.54°, giants 0.9°. Over 16 pixels wide: 36 % on a screen of 1,080 lines, 52 % on 1,440. Under one pixel: 3.6 % | The 16 pixels are kept: **a face is worth drawing, half the worlds have a sun wide enough to show one**. Under a pixel a sun is a point with all its light, for O, B, Wolf-Rayet and neutron stars |
+| **Gate worlds with a dark sun, and the light they are told** | **3.8 %**: brown dwarfs 2.7 %, pulsars 0.9 %, magnetars 0.2 %. All are told daylight, 0.2 to 1.7 of the Earth's. An eye would get some 3 lux under a brown dwarf (dusk; the warmest of them 8,000 lux), 20 under a pulsar (a lit street at night), 0.03 under a magnetar (a tenth of the full Moon's). A neutron star or a hole with no disc never lights a gate's world: the rules put the planet round its other sun | Choice 3's dusk is for one world in 26, and is the pulsars' too. It is **one number a star** (`eye_share`), no drawing. Told apart from it, not dark but dimmer: Wolf-Rayet stars' worlds (1 % of our light), O stars' (6 %), red dwarfs' (22 %), which the eye opens to |
+| **The disc's brightness against the floats' ceiling** (60,000), at noon, the eye open for it | The Sun's twin **44,000: just under**. Under it: K 28,000, giants 11,000, a hole's disc 14,000, red dwarfs 3,800, brown dwarfs 270. Over it: F 110,000, white dwarfs 93,000 (the hot small ones 2 million), A 250,000, B 1.4 million, **O 1.7 million**, neutron stars and Wolf-Rayet 1.3 to 2.4 million. With each star's own share for the eye the figures stay within 3 %: the eye opens as much as the light falls | **Suns cooler than ours sit in the picture whole; from F up a disc keeps its own glare.** The bloom sees a red dwarf's true amount, and a tenth or less of a hot star's: `glareAt` stays theirs |
+| **Two suns** (counted with the rest) | Two light the days of 19 % of worlds. The lesser gives over a hundredth of the light in half of them, over a tenth in a third: **6 % of all worlds**; over a third of it in 2.5 % | The second shadow, asked for past a tenth, is for 6 % of worlds |
+| **Flares** (counted with the rest) | FLARES | |
+| **A second sun's shadow picture**, in ms, in five kinds of view | SHADOW | |
+| **The sky's pass with a face over the whole view** | FACE | |
+| **Whether a jumper can reach or pass through a sun today** | JUMPER | |
 
 ## The steps
 
@@ -40,6 +43,30 @@ Each is behind the new light's switch; each ends with the tests held to today's 
 | **6. Before and after, for the owner's yes** | Pairs of pictures, switch off and on: six worlds at noon and dusk, an eclipse, two suns, each kind, space, from close; the two or three numbers left to the owner's eye set with them (the eye's white, the streaks, the glass) | The owner has looked and said yes, or what to change | The switch turned on | 2 to 3 |
 
 **In all 31 to 53 hours**, where the overview has 8 to 20 for the phase. Without "from close": 23 to 39.
+
+### What step 1 left, and what step 2 needs
+
+**Built** (2026-12-24; [a sun's face](../../../rust/docs/systems/a-suns-face.md)): `rules::face`: `face_of(star, seed, now)` gives a `Face`; `Flares::of(system, seed)`, `at(now)`, `with_flare`;
+`rules::light::star_light`: `eye_share`, `surface`, the two colours. The map's `star_look` reads it. **Not in it**: the hot fast stars' oval, never put to the owner; the far stars and the painted
+galaxy, which are scenery and keep the colours they had. **Settled while building**: a black hole's disc is 3,000 K at its rim; only the star whose wind the planet feels the most flares, since the
+rules time no other's storms; a flash comes before its storm begins by the time its wind takes, a day of life an AU for the strongest, some two for the least; a flare lasts minutes of life, over
+within an hour and a half (the rules' clock runs its worlds sixty times as fast: what is of life is written so). On the map alone, a giant is a little darker between its cells, or they would not
+show on its true pale colour, and a brown dwarf is shown darker the cooler it is, never under a half.
+
+**Step 2, place by place** (the lines as they were on 2026-12-24):
+
+| What | Where | What changes |
+|---|---|---|
+| Each sun's face at an hour | `world/src/sky/mod.rs` `Sky::new` (186 to 190: `star`, `star_color`); `sky/hour.rs` `Sun`, `SunOther`, `sun_tint` (161), `discs`, `seen_from_space` | The `Star` itself kept beside its light, its `Face` made again now and then, `Flares` made once and asked each beat |
+| Its light for an eye | The same `star`, times `eye_share`; `rules/src/light/atmosphere.rs` `sky_exposure` through `noon_sky`, which must be told the same light or the eye opens for another; `sky/eye.rs` `metered` follows by itself | Behind the switch: every number held to today's (`sky_hours`, `skies`) is this one's |
+| The disc | `draw/shaders/made/pass_sky.wgsl` 297 to 330: the Sun's edge is written in it twice (0.397, 0.503, 0.652) | Read from the block: a new number a sun beside `u_sunsLight` (`world/rules/made/blocks.wgsl`, written by `given.rs` `give_suns`): its edge's three powers and how soft |
+| The face on it | The same lines, past 16 pixels | A function of its own, the ball's place from `off` and the way round; its spots and cells from `Face::own`, by a scatter, never a noise |
+| The corona | The same pass: `beyond` before `glareAt`; what hides the disc is told as one share only (`Hour::eclipsed`, `Glare`'s way) | The hiding body's way and width told too (`hour.rs` `discs` has them in `covers` and drops them), so that the corona is cut by the true edge |
+| The glare's streaks | `world/rules/made/sky.wgsl` `glareAt`, and `draw/shaders/pass/shafts.wgsl` | In `tone`, once the new light has it (L2a) |
+| Each sun from its side | `sky/light.rs` `land_light` keeps one way and spreads the rest over the sky | `falls` (L3a) loops; `LandLight` holds one light a sun |
+| The eye's white | The new light's three numbers before the curve (L2a) | Set from the light's colour, part of the way (choice 2) |
+
+**It waits on the new light's L2a** (the floats and `tone`: the streaks, the eye's white), **L2d** (the ceiling) **and L3a** (`falls`: each sun from its side).
 
 ### The hours
 
