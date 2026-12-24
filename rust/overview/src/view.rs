@@ -65,6 +65,8 @@ pub struct Wait {
     pub answers: Vec<String>,
     pub since: String,
     pub ticket: Option<u32>,
+    /// Whose it is, by its name in the Claude app: a click opens it there.
+    pub session: Option<String>,
 }
 /// A session a ticket can be given to: its title, the short name its notes are read by.
 #[derive(Clone, Debug, PartialEq)]
@@ -359,6 +361,7 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
                     answers: ask.answers.clone(),
                     since: since(ask.at),
                     ticket: None,
+                    session: Some(s.id.clone()),
                 },
             ));
         } else if rec.stopped && left(&rec.list) && now - s.last < TOLD_FOR && !busy(r, s) {
@@ -374,6 +377,7 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
                 answers: Vec::new(),
                 since: since(s.last),
                 ticket: None,
+                session: Some(s.id.clone()),
             };
             out.push((Kind::Stopped, s.last, wait));
         }
@@ -383,7 +387,7 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
         out.push((
             kind,
             w.at,
-            Wait { id: w.id.clone(), kind, who: called(r, &w.who), text: w.text.clone(), more: String::new(), answers: Vec::new(), since: ago(now - w.at), ticket: None },
+            Wait { id: w.id.clone(), kind, who: called(r, &w.who), text: w.text.clone(), more: String::new(), answers: Vec::new(), since: ago(now - w.at), ticket: None, session: named(r, &w.who).map(|s| s.id.clone()) },
         ));
     }
     let name = |i: &Issue| format!("ticket{}@{}", i.n, given(i));
@@ -401,6 +405,7 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
             answers: Vec::new(),
             since: ago(now - given(i)),
             ticket: Some(i.n),
+            session: None,
         };
         out.push((Kind::Review, given(i), wait));
     }
@@ -408,7 +413,7 @@ pub fn waits(r: &Read, now: i64) -> Vec<Wait> {
         let text = format!("{} more tickets to review", many.len());
         let more = many.iter().take(8).map(|i| i.title.as_str()).collect::<Vec<_>>().join("\n");
         let (id, last) = (many.iter().map(|i| name(i)).collect::<Vec<_>>().join("\n"), given(first));
-        let wait = Wait { id, kind: Kind::Review, who: "Issues".into(), text, more, answers: Vec::new(), since: ago(now - last), ticket: Some(first.n) };
+        let wait = Wait { id, kind: Kind::Review, who: "Issues".into(), text, more, answers: Vec::new(), since: ago(now - last), ticket: Some(first.n), session: None };
         out.push((Kind::Review, last, wait));
     }
     out.retain(|(_, _, w)| !r.told.away.contains(&w.id));
