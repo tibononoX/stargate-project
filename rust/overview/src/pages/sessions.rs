@@ -1,5 +1,6 @@
 //! The sessions (the owner, 2026-12-24: "rethink/improve the sessions tab fully"): all of them at the left, by name, so that none ever moves; the one picked at
 //! the right in full: what it is at or asks, its day, its steps, its plans and tickets, what it last answered, what it committed.
+use egui::emath::GuiRounding as _;
 use egui::text::LayoutJob;
 use egui::{Align2, Color32, Key, Painter, Rect, Response, Sense, Shape, Stroke, StrokeKind, TextFormat, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
@@ -95,7 +96,8 @@ fn icon(p: &Painter, s: &One, c: egui::Pos2, size: f32) {
         How::Stopped => {
             for x in [-0.5, 0.18] {
                 // (On whole pixels, both as wide.)
-                p.rect_filled(Rect::from_min_size(at(x, -0.65), size * vec2(0.32, 1.3)).round_to_pixels(p.pixels_per_point()), 0.0, colour);
+                let ppp = p.pixels_per_point();
+                p.rect_filled(Rect::from_min_size(at(x, -0.65).round_to_pixels(ppp), (size * vec2(0.32, 1.3)).round_to_pixels(ppp)), 0.0, colour);
             }
         }
         How::Quiet => {
@@ -124,11 +126,12 @@ fn line(ui: &mut Ui, s: &One, on: bool) -> Response {
     if !s.list.is_empty() {
         p.text(r.right_top(), Align2::RIGHT_TOP, format!("{} of {}", s.done, s.list.len()), look::strong(0.95), look::WHITE);
         let bar = Rect::from_min_size(pos2(from, low + 0.42 * UNIT), vec2(far, 0.45 * UNIT));
-        if on {
-            // (The pieces ahead are of the colour the picked line is lit with.)
-            p.rect_filled(bar.expand(0.12 * UNIT), 0.0, look::GROUND);
-        }
         steps(p, bar, s.done, s.list.len());
+        if on {
+            // (The pieces ahead are of the colour the picked line is lit with: darker there.)
+            let ahead = bar.left() + bar.width() * s.done as f32 / s.list.len() as f32;
+            p.rect_filled(Rect::from_min_max(pos2(ahead, bar.top()), bar.max), 0.0, look::faded(look::GROUND, 0.6));
+        }
     }
     seen
 }

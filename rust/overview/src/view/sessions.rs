@@ -214,7 +214,7 @@ fn one(r: &Read, s: &Session, over: &[(&Past, String)], (next, stems, plans): (&
         How::Asks => ask.map(|a| a.text.clone()).unwrap_or_default(),
         How::Turn => runs.map(plain).unwrap_or_default(),
         How::Line => waits.map(|k| plain(&r.turns.next[k])).unwrap_or_default(),
-        How::Work => step(At::Now).or_else(|| step(At::Ahead)).unwrap_or_default(),
+        How::Work => step(At::Now).or_else(|| step(At::Ahead)).unwrap_or_else(|| s.report.clone()),
         How::Stopped => format!("Next: {}", step(At::Now).or_else(|| step(At::Ahead)).unwrap_or_default()),
         How::Quiet => s.report.clone(),
     };
