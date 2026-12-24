@@ -76,7 +76,7 @@ window's place.
   the program's file name (found by the load-time session, 2026-12-23): our own cache emptied, a copy of the game under a name it has met still finds the driver's, and one under a new name
   starts cold but leaves a set more in it. It **stays on C:** (the owner, 2026-12-24: "Leave it on C:"), and is emptied here. What made it grow by 16 to 19 GB a day was names: each test
   cargo builds has one of its own, `card-3952b0001908ed79.exe`, new with each build that differs, and each session's differ. Since 2026-12-24 `cargo test` runs a test under a name that stays,
-  `test-world-card.exe` (`tools/steady.cjs`, told to cargo in `.cargo/config.toml`), and a copy of the game or the editor keeps its program's name in a folder of its own
+  `test-world-card.exe` (`tools/steady.cjs`, told to cargo in rust/.cargo/config.toml), and a copy of the game or the editor keeps its program's name in a folder of its own
   ([the workflow](../../../docs/workflow/4-builds-and-clearing-up.md), 4). Measured on 2026-12-24 with `world`'s two card tests: the same tests from a second build folder, and from a build of another hash, add no set under that name; run by cargo's own name, a build of another hash adds one. (Another, for programs of low rights such as browsers, is in `AppData\LocalLow\NVIDIA`: 4.3 GB, not offered.)
 
 The rules are in `tools/caches.ps1`, and all looked at again right before a deletion:
