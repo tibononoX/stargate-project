@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Laid bare: grains of sand from edge to edge, soft uneven breaks; its layers are not in it (ascended/shaders/faced.wgsl lays them through the stone). Worn: the
 // same, rubbed even.
 fn painted(uv: vec2f) -> vec2f {

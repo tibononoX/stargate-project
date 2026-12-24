@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // What grows on a stone, whatever rock it is, 0.8 m a square: its height says how far within a crust one is, so that few or many are laid from one picture
 // (ascended/shaders/faced.wgsl `facedLife_`). First its common crust, cracked in small tiles, a dark line where two met; then ("worn") its rarer one, in
 // rosettes with lobes round them, the old ones bare in their middle.

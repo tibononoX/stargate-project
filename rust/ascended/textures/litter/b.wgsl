@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Needles lying thick, every way over one another, on their own dark mould, heaped a little here and there; its second face, broad.

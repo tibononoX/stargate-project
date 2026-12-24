@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Peat: black and spongy, matted fibres in soft lumps, wet and smooth between them; its second face, broad.

@@ -71,7 +71,7 @@ impl Tab for Textures {
     const HELP: Page = Page {
         about: "A piece of ground alone in the View, one kind at a time, drawn by the game's own rules: today's, beside propositions of the editor's own. It changes nothing in the game.",
         parts: &[
-            Part { name: "Kind", does: "Which of the eleven kinds of ground the game paints." },
+            Part { name: "Kind", does: "Which of the eleven kinds of ground the game paints, or ice, which it paints as snow today." },
             Part { name: "Colours of", does: "The land it is seen in: the game paints a kind in light and dark, and its colours are those of the land it lies in, of the world opened. To begin with, a land where the kind is much of the ground." },
             Part { name: "Its stone", does: "Which of the six stones a world may be made of: it changes how rock breaks and wears, the shape of the stones on a ground, their grain, and their colour. To begin with, that of the world opened. The propositions alone follow it: today's ground is one rock for all, in its stone's colour." },
             Part { name: "It meets", does: "Another kind beside it, and how wide their border is: they mix there by their heights, as in the game." },

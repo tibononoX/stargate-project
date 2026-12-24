@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Honeycombed: hollows side by side that salt and wind dug, thin walls left between, in patches. Worn: the same hollows, shallow.
 fn painted(uv: vec2f) -> vec2f {
   let worn: f32 = f32(fr.u_paint_variant);

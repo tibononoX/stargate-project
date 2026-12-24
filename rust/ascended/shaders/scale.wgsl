@@ -1,4 +1,4 @@
-//! uses: bound, textures/laid_on
+//! uses: bound, ground/clear, ground/drift, ground/ice_tones, made/inputs, textures/plates
 
 // The scale of colours of a proposed ground (rust-plan/20, part 9, rule 6): what its tone `t` (1 its mean) makes of its colour `c`, in the place of one times the
 // other: its hollows darker and warmer, its worn tops paler and drier, what is a stone the colour of its world's own stone. At 1 it is the colour itself: far off,
@@ -8,10 +8,6 @@ const LIGHT_: vec3f = vec3f(0.3, 0.55, 0.15);
 fn richer_(c: vec3f, by: f32) -> vec3f {
   let own: f32 = dot(c, LIGHT_);
   return max(vec3f(0.0), own + (c - own) * by);
-}
-// A soft noise of a place about 0, its cells `wide` m, turned so that none lies along another's; gone where a pixel is no longer small beside them.
-fn patches_(p: vec2f, wide: f32, turn: f32, k: u32, px: f32) -> f32 {
-  return (onDrift_(onSpun_(turn) * p / wide, k) - 0.5) * (1.0 - smoothstep(wide / 6.0, wide / 2.0, px));
 }
 // A ground's colour at a place, before its tone: patches a stride or two wide where its own hue is a little stronger, or greyer and nearer its world's stone,
 // and damp ones, darker; a hint of each, seen beside the next one and not by itself; about its own on the whole.
@@ -50,6 +46,22 @@ fn sward_(c: vec3f, soil: vec3f, straw: vec3f, t: f32, p: vec2f, px: f32) -> vec
   let to: vec3f = asLight_(mix(mix(blade, mix(asLight_(soil), rot, 0.6), inSoil), dry, inStraw));
   let lit: f32 = mix(mix(0.8 + 1.05 * g, 0.48 + 0.5 * clamp((t - 0.66) / 0.2, 0.0, 1.0), inSoil), 1.5 + 0.4 * clamp((t - 1.75) / 0.25, 0.0, 1.0), inStraw);
   return to * dot(c, LIGHT_) * wash * mix(t, lit, near);
+}
+// How much of clear ice's top is bare there, which shines as what is wet does: 0 where frost lies, or nothing of it is.
+var<private> iceShine_: f32 = 0.0;
+// Ice's colour by its tone `t`, 1 its mean, in the place of stained_ and scaled_: the game's own rule (draw/shaders/ground/ice_tones.wgsl), with what is seen into
+// clear ice (`how` 2) and a frozen lake's (4) worked out here at every point, however far. `c`: its snow's colour, as its world lights it.
+fn frozen_(c: vec3f, tone: f32, p: vec2f, px: f32, how: i32) -> vec3f {
+  let sun_: vec2f = fr.u_sunTo.xz / max(length(fr.u_sunTo.xz), 1e-3);
+  var into: vec3f = vec3f(0.0);
+  if (how == 2) { into = clearIce_(p, v_rel, sun_, px); }
+  if (how == 4) { into = platedIce_(p, v_rel, sun_, px); }
+  var frost: f32 = 1.0;
+  let to: vec3f = iceOf_(how, tone, p, px, into, &frost);
+  iceShine_ = 0.85 * (1.0 - frost);
+  // (Shown in grey: as light, no hue.)
+  let hued: f32 = step(1e-3, max(abs(c.x - c.y), abs(c.y - c.z)));
+  return c / 0.95 * mix(vec3f(dot(to, LIGHT_)), to, hued);
 }
 // A colour, its light made 1.
 fn asLight_(c: vec3f) -> vec3f { return c / max(dot(c, LIGHT_), 1e-4); }

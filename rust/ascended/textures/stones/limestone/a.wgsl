@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Shelly: pale and even, chipped in small curved breaks, bits of shells and stems in companies, a white vein or two. Worn: the shells left proud.
 fn painted(uv: vec2f) -> vec2f {
   let worn: f32 = f32(fr.u_paint_variant);

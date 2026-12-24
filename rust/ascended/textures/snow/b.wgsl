@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Old snow the sun has eaten: shallow cups a foot wide side by side, thin crests between them, coarse grains; its second face, broad: soft hollows.

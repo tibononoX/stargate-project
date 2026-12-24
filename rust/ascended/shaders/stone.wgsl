@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 
 // The stone a world is made of, as its ground is painted with it (rust-plan/20, part 11). Which of the six (rules' `Rock`, in its order: granite, basalt,
 // sandstone, limestone, slate, quartz) is a number of the block every shader reads, `fr.u_paint_rock`, never in a shader's text: 0 to 5.

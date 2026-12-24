@@ -9,7 +9,7 @@
 @group(3) @binding(33) var<storage, read_write> tiles: array<vec2u>;
 // How each kind's squares are drawn: their four corners, so many of them.
 struct Drawn { corners: u32, many: atomic<u32>, first: u32, from_: u32 }
-@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 11>;
+@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 12>;
 // Each tile's volcanoes, by its place in the window.
 @group(3) @binding(36) var<storage, read_write> burning: array<u32>;
 
@@ -23,6 +23,9 @@ const SEA = 8u;
 // Whether any of it is at one's feet (`feet.wgsl`). A near tile of none such, no volcano reaching it, is of two kinds more, after the sea's: far colours in it or not.
 const FEET = 32u;
 const PAST = 9u;
+// Whether any of it is a glacier's bare ice near enough to be seen into (ground/ice_deep.wgsl): a kind of its own, but where a volcano reaches it.
+const ICE = 64u;
+const INTO = 11u;
 
 var<workgroup> needs: atomic<u32>;
 var<workgroup> fires: atomic<u32>;
@@ -83,6 +86,8 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     let sea = waterKept() && !drowned() && !lamps && deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4;
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
     if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), local < vec2u(2u)))))))) { mine |= OTHER; }
+    // (An ice's water is told more than 60 m under it, the more the barer: world/rules/glaciers.wgsl iceTold_.)
+    if (waterKept() && deep.x < -60.02 && 0.7 * wide < 0.12) { mine |= ICE; }
     var burn = 0u;
     for (var n = 0; n < fr.u_fireCount; n++) {
       let A = fr.u_fires[21 * n];
@@ -102,10 +107,12 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   var kind = all_ & 7u;
   if ((all_ & OTHER) == 0u) {
     kind = SEA;
+  } else if ((all_ & (NEAR | FIRES | ICE)) == (NEAR | ICE)) {
+    kind = INTO;
   } else if ((all_ & (NEAR | FIRES | FEET)) == NEAR) {
     kind = PAST + (all_ & PLANET);
   }
   burning[tile.y * ((textureDimensions(marks).x + 7u) / 8u) + tile.x] = atomicLoad(&fires);
   let n = atomicAdd(&drawn[kind].many, 1u);
-  tiles[kind * (arrayLength(&tiles) / 11u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
+  tiles[kind * (arrayLength(&tiles) / 12u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
 }

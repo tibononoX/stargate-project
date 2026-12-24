@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Nearly smooth: long soft drifts, faint ripples that come and go, coarser grains gathered in the low places; its second face, broad: the drifts, wider.

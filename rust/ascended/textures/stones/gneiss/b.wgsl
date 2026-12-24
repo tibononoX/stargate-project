@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // With eyes: the same rock, coarser; its thin bands and the pale eyes that lie along them are laid through the stone (ascended/shaders/faced.wgsl).
 fn painted(uv: vec2f) -> vec2f {
   let worn: f32 = f32(fr.u_paint_variant);

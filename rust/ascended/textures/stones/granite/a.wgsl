@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Facets: broken in flat pieces that lean every way, large ones first and small ones in companies on them, their edges crisp; its grains quiet. Worn: the same
 // stone gone smooth, a few long cracks left, shallow swells.
 fn painted(uv: vec2f) -> vec2f {

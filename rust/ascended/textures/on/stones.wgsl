@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, textures/stone
 
 // Broken stones, in the shape their world's stone breaks in, to lie one by one on any ground (rust-plan/20, part 10): a sheet of sixteen, each alone in its own square, a quarter of the sheet a side; its
 // second face sixteen more, rounder, for the small ones. Its height tells more than a ground's: over a half, how high the stone stands there; under it, how far
