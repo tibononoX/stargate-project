@@ -142,12 +142,18 @@ fn areas(ui: &mut Ui, r: Rect, all: &[Area]) {
         return;
     }
     const GAP: f32 = 1.4;
-    let rows = all.len().div_ceil(3) as f32;
-    let high = (r.height() - (rows - 1.0) * GAP * UNIT) / rows;
+    // (A row of them as high as its fullest needs, in lines: its name's, what is being built, its features'.)
+    let lines = |a: &Area| 2.2 + f32::from(u8::from(!a.building.is_empty())) + a.features.len().div_ceil(2) as f32;
+    let needs: Vec<f32> = all.chunks(3).map(|row| row.iter().map(lines).fold(0.0, f32::max)).collect();
+    let room = r.height() - (needs.len() as f32 - 1.0) * GAP * UNIT;
     let wide = columns(r, [1.0; 3], GAP);
-    for (k, a) in all.iter().enumerate() {
-        let at = Rect::from_min_size(pos2(wide[k % 3].left(), r.top() + (k / 3) as f32 * (high + GAP * UNIT)), vec2(wide[0].width(), high));
-        area(ui, at, a);
+    let mut top = r.top();
+    for (row, need) in all.chunks(3).zip(&needs) {
+        let high = room * need / needs.iter().sum::<f32>();
+        for (a, at) in row.iter().zip(&wide) {
+            area(ui, Rect::from_min_size(pos2(at.left(), top), vec2(at.width(), high)), a);
+        }
+        top += high + GAP * UNIT;
     }
 }
 fn area(ui: &mut Ui, r: Rect, a: &Area) {
@@ -171,7 +177,7 @@ fn area(ui: &mut Ui, r: Rect, a: &Area) {
         // (In two columns, read down: the first has the odd one.)
         let half = a.features.len().div_ceil(2);
         for k in 0..half {
-            let (line, _) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, 1.75 * UNIT), Sense::hover());
+            let (line, _) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, 1.55 * UNIT), Sense::hover());
             for (f, r) in [a.features.get(k), a.features.get(half + k)].into_iter().zip(columns(line, [1.0; 2], 1.0)) {
                 let Some(f) = f else { continue };
                 let seen = ui.interact(r, ui.scope_id().with(&f.name), Sense::hover());
