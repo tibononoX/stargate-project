@@ -1,7 +1,7 @@
 //! His flashlight and the jumper's headlight against today's (`web/src/tuner/camera/torch.ts`, its figures read by node from that file, 2026-12-22):
 //! the block's numbers to the bit, the rest within the last bits of the sums the browser and `libm` work out apart.
 use sim::aboard::lamps::HEADLAMP;
-use sim::torch::{AIM, BeamMeter, Lit, TORCH, beam_of, beam_pool, eased_beam, in_its_beam, light_at, meets, numbers, settled, torch_pool};
+use sim::torch::{AIM, BeamMeter, Lit, TORCH, beam_of, beam_pool, eased_beam, head_lands, in_its_beam, light_at, meets, nearer, numbers, settled, torch_pool};
 
 fn near(a: [f64; 3], b: [f64; 3], what: &str) {
     for k in 0..3 {
@@ -107,6 +107,21 @@ fn its_beam_meets_the_land() {
     }
     assert!(most < 1.5, "raised by a tenth of a degree, it went {most} m farther at once");
     assert_eq!(meets(at, [0.0, 1.0, 0.0], |_, _| 0.0), AIM, "at the sky");
+    // (A trunk 2 m before him as he looks far, by night: told no more than some 5 times what the land is where its beam lands, 29 times as lit; by day as lit.)
+    let told = |far: f64, share: f64| {
+        let [z, by] = nearer(&TORCH, in_its_beam(&TORCH, AIM), share).map(f64::from);
+        let lit = 1.0 / (far * far + TORCH.soft);
+        lit * if by > 0.0 { (z / lit).min(1.0).powf(by) } else { 1.0 }
+    };
+    assert_eq!(nearer(&TORCH, 55.0, 1.0)[1], 0.0, "by day");
+    let mut was = f64::MAX;
+    for far in [0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 12.0, 20.0, 40.0] {
+        let (night, day) = (told(far, 0.02), told(far, 1.0));
+        assert!(night < was && night <= day && (far < AIM || (night / day - 1.0).abs() < 1e-6), "{far} m: {night}, {day} by day");
+        was = night;
+    }
+    let ratio = told(2.0, 0.02) / told(AIM, 0.02);
+    assert!(ratio > 4.0 && ratio < 6.0, "2 m before him, {ratio} times what the land is where it lands");
     let lux = in_its_beam(&TORCH, 3.0);
     assert!((lux - 800.0).abs() < 1.0, "3 m off: {lux} lux");
 }
@@ -132,6 +147,9 @@ fn the_headlight_lands() {
         last = lux;
     }
     assert_eq!(read(5.0, -1e6), 0.0, "over nothing");
+    let told = |high: f64, land: f64| head_lands(&HEADLAMP, read(high, land));
+    assert_eq!([told(5.0, -1e6), told(1.0, 0.0)], [200.0, 25.0].map(|far| in_its_beam(&HEADLAMP, far)), "over nothing; parked");
+    assert_eq!(told(10.0, 0.0), read(10.0, 0.0));
     // (Just lit, its nose up on level ground: read whole at once, though none of the first few rays meets the land.)
     let up = 0.4f64.to_radians();
     let up = ([0.0, 2.0, 0.0], [0.0, -up.sin(), up.cos()]);

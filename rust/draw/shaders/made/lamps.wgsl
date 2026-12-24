@@ -77,7 +77,11 @@ fn torchOn(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   let a: f32 = dot(l, torch_.torchTo_.xyz);
   let cone: f32 = torch_.torchMore_.x * smoothstep(torch_.torchCone_.x, torch_.torchCone_.y, a) + (1.0 - torch_.torchMore_.x) * smoothstep(torch_.torchCone_.z, torch_.torchCone_.w, a);
   let faces: f32 = clamp((wrap - dot(n, l)) / (1.0 + wrap), 0.0, 1.0);
-  let lit: vec3f = torch_.torchLight_.xyz * (cone * faces * (1.0 - smoothstep(0.5 * torch_.torchTo_.w, torch_.torchTo_.w, d)) * smoothstep(0.15, 0.4, d) / (d2 + torch_.torchAt_.w));
+  var lit: vec3f = torch_.torchLight_.xyz * (cone * faces * (1.0 - smoothstep(0.5 * torch_.torchTo_.w, torch_.torchTo_.w, d)) * smoothstep(0.15, 0.4, d) / (d2 + torch_.torchAt_.w));
+  // (By night, what stands nearer than where its beam lands, told dimmer, or a trunk before him is white: `sim::torch::nearer`.)
+  if (torch_.torchMore_.w > 0.0) {
+    lit *= pow(clamp((d2 + torch_.torchAt_.w) * torch_.torchMore_.z / max(cone, 1e-3), 1e-6, 1.0), torch_.torchMore_.w);
+  }
   return lit;
 }
 

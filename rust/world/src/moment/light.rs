@@ -10,10 +10,10 @@ use rules::weather::WeatherKind;
 use super::{Back, Crowns};
 use crate::given::Frame;
 use crate::numbers::covers::COVERS;
-use crate::sky::eye::{Opened, Room, Round};
+use crate::sky::eye::{Opened, Room, Round, settled_to};
 use crate::sky::given::{Seen, give_first_crowns, give_galaxy, give_light};
 use crate::sky::light::{LandLight, land_around, north_of};
-use crate::sky::seasons::Now;
+use crate::sky::seasons::{Now, Year, snow_on};
 use crate::sky::{Eye, Hour, Sky};
 use crate::worlds::{Here, Placed};
 
@@ -30,6 +30,8 @@ pub const USED: f64 = 0.7;
 const GIVES: f64 = 0.2;
 /// What the eye takes the land for where a lamp's light opens it (`Sky::opened_by_lamp`), and the least the land round it is taken to give back.
 const METERED: (f64, f64) = (0.25, 0.03);
+/// What snow gives back, as the cover of ice does (`land_around`).
+const SNOW: f64 = 0.93;
 
 /// How a lamp's light is told: by how much, as `Light::open`'s second; how many cd/m² more a thing lit by a 1 of it is than its picture says.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,6 +68,9 @@ pub struct Light {
     stars: f64,
     tones: Box<Now>,
     around: V3,
+    /// Whether snow falls on it; what the land round the eye gives back, its snow told, as the eye has settled to it.
+    snows: bool,
+    pale: Option<f64>,
 }
 /// The Ascended Editor's lamp (its phase A4; docs/ascended-editor-plan/02-the-program.md §6), a development light laid over the world's on its land,
 /// only the frame's numbers changed: the way to it in the land's frame (as `LandLight::from`, up its second), its colour (white 1), its strength (1,
@@ -154,6 +159,8 @@ impl Light {
             stars: 1.0,
             tones: Box::new([[0.0; 3]; 2 * COVERS.len() * 3]),
             around: [0.2; 3],
+            snows: Year::of(p, 0.0).snows,
+            pale: None,
             sky,
         })
     }
@@ -171,9 +178,9 @@ impl Light {
     pub fn open(&self) -> [f64; 2] {
         [self.opened.adapt, self.sky.exposure * self.opened.adapt]
     }
-    /// What the land round the eye gives back, on the whole.
+    /// What the land round the eye gives back, on the whole, the snow that lies on it told, as the eye has settled to it.
     pub fn gives_back(&self) -> f64 {
-        lum(self.around)
+        self.pale.unwrap_or(METERED.0)
     }
     /// How a lamp's light is told, `light` what it throws where it shines, a share of the Sun's by colour: for an eye used to it most of the way
     /// (`USED`), where the eye is more open than that; else, by day, as all light is. It is used to it on the land round it, as pale as that is: by one
@@ -197,9 +204,10 @@ impl Light {
         }
         self.sky.tones.now(self.hour.season, &mut self.tones);
         self.look_round(here);
+        self.settle(here, when.since);
         if let Some(t) = &back.light {
             let lamps = self.lamp.map_or([0.0; 3], |l| l.round(self.sky.star));
-            let round = Round { reflects: self.gives_back(), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
+            let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
             let mut want = self.sky.wanted(&self.hour, e, t, back.read, &round);
             // (The lamps one carries close it a little: some of the way, `CARRIED`, never to less than a share of how open it is without them.)
             if self.carried != [0.0; 3] {
@@ -250,6 +258,13 @@ impl Light {
     /// Whether what stands casts shadows on its land: under a lamp, as it is told.
     pub fn casts(&self) -> bool {
         self.lamp.is_none_or(|l| l.shadows)
+    }
+    /// The eye settled to what the ground under it gives back, `s` later: at once as a world is come to, then by degrees, or a lamp's light would jump as
+    /// he steps from grass onto sand.
+    fn settle(&mut self, here: &Here, s: f64) {
+        let snow = snow_on(here, Year::at(self.hour.season, self.snows));
+        let now = (lum(self.around) * (1.0 - snow) + SNOW * snow).max(METERED.1);
+        self.pale = Some(settled_to(self.pale, now, s));
     }
     /// What the ground under the eye gives back of its light.
     fn look_round(&mut self, here: &Here) {

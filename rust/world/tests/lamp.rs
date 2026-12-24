@@ -247,6 +247,32 @@ fn a_room_opens_the_eye_under_a_lamp_too() {
 /// The gate's light, his flashlight and the headlight are told for an eye used to them by night: lit ground some of the way to white, near it at the most, and its
 /// colours kept; by day and with nothing lit, to the bit as all light is (`Light::used_to`; ticket 139, the owner, 2026-12-24).
 #[test]
+fn a_lamp_on_snow_by_night_is_told_for_snow() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, _) = at_the_gate_of(1_700_000_335, &pool, 1.0);
+    let mut m = Moment::default();
+    let id = worlds.ask_at(Which::gate(1_700_000_335), Stand::Drawn, Need::Ahead, &pool).unwrap();
+    over.back.light = Some(rules::light::sky_light::SkyLight { values: vec![[0.0; 3]; 64 * 16], top: 1.0 });
+    let (mut least, mut most) = (f64::MAX, 0.0f64);
+    for month in 0..12 {
+        let time = time_at(&over.place().gate.env.day, 1.0, 0.0, 1_797_000_000_000.0 + f64::from(month) * 30.4 * 86_400_000.0);
+        let mut was = over.light.gives_back();
+        for n in 0..240 {
+            let when = When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) };
+            over.at(&at, &v, &worlds.get(id).unwrap().squares, &when, &mut m);
+            let now = over.light.gives_back();
+            assert!((month == 0 && n == 0) || (now / was).max(was / now) < 1.4, "it jumped from {was} to {now}");
+            was = now;
+        }
+        let used = over.light.used_to([800.0 / rules::light::SUN_CD; 3]);
+        let seen = was * 800.0 / rules::light::SUN_CD / std::f64::consts::PI * used.open;
+        println!("month {month}: the land gives back {was:.3}, in the beam 3 m off {seen:.2} of white");
+        (least, most) = (least.min(was), most.max(was));
+        assert!(seen > 0.05 && seen < 2.5, "lost, or white: {seen}");
+    }
+    assert!(least < 0.3 && most > 0.85, "grass or needles in summer, snow in winter: {least} to {most}");
+}
+#[test]
 fn a_lamp_by_night_is_seen_by_an_eye_used_to_it() {
     let pool = Pool::for_this_computer();
     let sun = rules::light::SUN_CD;

@@ -142,8 +142,24 @@ pub const SETTLES: f64 = 0.3;
 pub fn settled(was: Option<f64>, lux: f64, dt: f64) -> f64 {
     was.map_or(lux, |was| exp(log(was) + (log(lux) - log(was)) * (1.0 - exp(-dt / SETTLES))))
 }
-/// The headlight's, where it lands nowhere near: as so far off, m.
+/// What stands nearer in a beam than where it lands (a trunk before him as he looks far) is lit by so much more that an eye used to it there saw it
+/// white: it is told dimmer, by so much of the way (in its log), as one's sight settles by what it looks at. The block's two numbers of it, from
+/// `NEAR` on: its light where it lands (`lux`), as a share of its candela, and how much of the way. None by day, when all light is told alike
+/// (`share`, how open the eye used to it is beside the eye as it is: 1), all of it from a tenth.
+pub const NEARER: f64 = 0.5;
+pub const NEAR: usize = 18;
+pub fn nearer(lamp: &Beam, lux: f64, share: f64) -> [f32; 2] {
+    let by = (-log(share.clamp(0.1, 1.0)) / log(10.0)).clamp(0.0, 1.0);
+    [(lux / lamp.candela) as f32, (NEARER * by) as f32]
+}
+/// How bright the headlight's light is taken to be where it lands (`lands`), lux: over nothing near, as so far off, m; its nose by the ground, no brighter
+/// than so far off, or parked it seemed out: told for the pool 5 m before it, which its pilot does not see under its nose, all he does see was dark
+/// (that pool is `nearer`'s).
 pub const HEAD_FAR: f64 = 200.0;
+pub const HEAD_NEAR: f64 = 25.0;
+pub fn head_lands(lamp: &Beam, lands: f64) -> f64 {
+    lands.clamp(in_its_beam(lamp, HEAD_FAR), in_its_beam(lamp, HEAD_NEAR))
+}
 /// Where `numbers` leaves room for how many cd/m² more a thing lit by a 1 of it is than its picture says (`world::moment::Used`).
 pub const BRIGHTER: usize = 17;
 
