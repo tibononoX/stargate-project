@@ -10,10 +10,13 @@ One's own body: a boot on each of 22 grounds, its heel, its ball, its push, a sc
 - `sound/src/grains.rs`: small sounds in their hundreds, as they come
 - `sound/src/treads.rs`: a boot on each ground
 - `sound/src/worn.rs`: cloth, gear, a leg through grass, breath
+- `desk/src/footfalls.rs`: what the body does kept to be heard, each part of a step as it is seen
+- `sound/tests/steps.rs`: each ground's step loud as it is struck
+- `sim/tests/steps_told.rs`: a foot told down against its drawn boot
 
-**Door**: `grains`: `Take` (`new`, `heard`, `cut`, `length`, `between`, `scaled`, `burst`, `knock`, `bubble`, `rub`, `shower`, `fill`), `Shower`, `Each`, `Shape`; `treads`: `Act` (`loud`), `ACTS`, `loud`, `tread`; `worn`: `cloth`, `gear`, `brush`, `Breath` (`new`, `length`, `fill`).
+**Door**: `grains`: `Take` (`new`, `heard`, `cut`, `length`, `between`, `scaled`, `burst`, `knock`, `bubble`, `rub`, `shower`, `fill`), `Shower`, `Each`, `Shape`; `treads`: `Act` (`loud`), `ACTS`, `loud`, `tread`; `worn`: `cloth`, `gear`, `brush`, `Breath` (`new`, `length`, `fill`); desk's `footfalls`: `Footfalls` (`keeps`, `since`, `anew`).
 
-Door sum: `dedd5f1f`
+Door sum: `977920b6`
 
 ## In and out
 
@@ -27,7 +30,9 @@ The figures are the web game's (`web/src/lib/ambience/foleySounds.ts`), which pr
 
 **Levels**: every ground and act is first brought to one level (`EVEN`, measured), then given its own: moss 7 dB under packed soil, gravel 4 over; a run some 7 dB over a walk. A soft step has no edge.
 
-**By the walker's own feet** (`desk/src/heard.rs` `body_heard`): the world moves by fixed beats, sometimes two to a picture, so what the body did is numbered as it is done (`Walking::did`), and each is heard once. Whether a foot is on the land or on what stands on it (a boulder, the gate's steps) is told by who walks (`walking.rs` `Done`: what holds it there against the land there, not the foot's own height, which is its toes'), not reckoned from the view's height: seen from behind, every step up a slope was on rock. Cloth, gear and grass are left out where fewer than seven voices are free; no breath is heard under the sea.
+**By the walker's own feet** (`desk/src/heard.rs` `body_heard`): the world moves by fixed beats, sometimes two to a picture, so what the body did is numbered as it is done (`Walking::did`), and each is heard once. Whether a foot is on the land or on what stands on it (a boulder, the gate's steps) is told by who walks (`footfalls.rs`: what holds it there against the land there, not the foot's own height, which is its toes'), not reckoned from the view's height: seen from behind, every step up a slope was on rock. Cloth, gear and grass are left out where fewer than seven voices are free; no breath is heard under the sea.
+
+**In time with the feet** (`footfalls.rs`, 2026-12-24): the body tells a heel as it lands, but the sole after it only as the heel leaves again, a third of a second on: half-way to the next step, so that a walk had twice the steps its legs made. Here the sole is told as the drawn toes come within a centimetre of what they come down on, some 70 ms after the heel, and the body's own late one is left out. What was done in a picture's beats is told to the sound right after that picture (`window.rs`), not before the next.
 
 ## What is modular
 
@@ -36,6 +41,9 @@ A new ground: a `Ground` in `foley.rs`, its recipe in `treads.rs`, its level in 
 ## What must hold
 
 - Every ground and act is as loud as the others before its own level is given: `each_ground_and_act_is_as_loud`.
+- A foot is told down as its drawn boot touches the ground, 0 to 25 ms after, at four paces: `a_foot_is_told_down_as_its_boot_comes_to_the_ground`.
+- Every step heard is a foot coming down, its sole right after its heel, nothing between two feet, on the level and on slopes: `a_walk_has_the_steps_its_legs_make`.
+- Every ground's step is loud as it is struck: `a_step_is_loud_as_it_is_struck`.
 - No step twice alike, none begins or ends with a click: `no_step_is_heard_twice_alike_and_each_begins_and_ends_with_no_click`.
 - Hard ground is struck, loose ground gives way: `hard_ground_is_struck_and_loose_ground_gives_way`.
 - What is done in two beats of one picture is all heard, and once: `what_he_did_in_two_beats_of_one_picture_is_all_told_and_once`.
@@ -43,6 +51,8 @@ A new ground: a `Ground` in `foley.rs`, its recipe in `treads.rs`, its level in 
 - A foot is heard on what it stands on: `a_foot_is_heard_on_what_it_stands_on`.
 
 ## Why so
+
+The owner, 2026-12-24, on the steps as they were until that evening: "footstep sound was off last time I tried it, not synced with actual footsteps". Those went by the distance walked; the ones by the feet had the sole's fault above, found by looking for theirs.
 
 The owner, 2026-12-24: "redo a pass to improve how the current ones sounds". Before, a step was one burst of noise each 0.75 m, at the ear: five a second at a run, where legs make three. The web game's had been worked at with the owner; bringing them over beat inventing others.
 

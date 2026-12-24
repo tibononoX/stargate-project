@@ -107,6 +107,15 @@ is not named stays as it is today ([a sound proposed](../../../rust/docs/recipes
 fitted to it on the branch of Game - Sound: **done, 2026-12-24**. **Next, Tool - Ascended Editor's**: the three families shown in the tuner, S2's covers in its
 words. The listening page goes once the tuner has all of its families.
 
+**Mended 2026-12-24**: the hiss over sand was cut and begun again every second or so (seen in an open copy's recording, world 77's gate): a slow voice held one level, then snapped to the next. Each now glides from one to the next.
+
+## What S5 does
+
+2026-12-24, by made ways only (the recordings still wait for the owner's yes). How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md).
+
+- **Each bird has its own songs**, its species' for good, sung a little otherwise each time; each world's and each cover's birds have others. Eight kinds: whistlers, trillers, warblers, sparrows' chirps, doves, crows, gulls' cries, shore birds' pipes.
+- **To judge**: whether a wood at dawn sounds of birds or of a machine; whether one's song comes back too often; the crow, the least sure of them.
+
 ## What S6 proposes
 
 2026-12-24, **by made ways only** (no recording: that list still waits for the owner's answer), **in the game since that day**, over the night's wide choruses. How it works: [sounds proposed](../../../rust/docs/systems/the-lands-voices.md).
@@ -151,6 +160,8 @@ words. The listening page goes once the tuner has all of its families.
 - **22 grounds in place of 12**: also moss, ash, a salt crust, wet leaves, wet sand, crystal, snow in a hard frost (it creaks) and in a thaw, laid stone (the
   gate's), the sea's bottom. At a water's edge the ground is wet; on a boulder it is rock. The recipes are the web game's, made live: no step is heard twice.
 - **Levels**: moss 7 dB under packed soil, gravel 4 over; a run 7 dB over a walk. On gravel at a run, some 14 dB over a light wind.
+- **In time with the feet** (the owner, that evening: "not synced with actual footsteps"): the old ones went by the distance walked; the new ones struck a walk's
+  sole a third of a second late, half-way to the next step. Now it comes as the drawn toes land, and the sound is told in the same picture.
 - **Not done**: a wet film on hard ground, which waits for the rain; real pieces in place of made ones, if the owner's ear asks for them.
 
 ## What S11 does

@@ -90,6 +90,8 @@ pub struct Own {
     pub water: [Option<flowing::Nature>; flowing::ALL.len()],
     pub hides: [Option<hides::Nature>; hides::ALL.len()],
     pub night: [Option<nights::Nature>; nights::ALL.len()],
+    /// The day's birds each sing their own songs (`songs.rs`), not a phrase drawn from nothing.
+    pub songs: bool,
     /// A recording of the hearing's clips for one of `WIDE`.
     pub recorded: [Option<usize>; WIDE.len()],
     /// These layers let out louder or softer by so many dB, the ear used to what they were: how two ways are brought to one loudness.
@@ -103,6 +105,7 @@ impl Default for Own {
             water: [None; flowing::ALL.len()],
             hides: [None; hides::ALL.len()],
             night: [None; nights::ALL.len()],
+            songs: false,
             recorded: [None; WIDE.len()],
             brought: None,
         }
@@ -236,7 +239,7 @@ impl Own {
     }
     /// What the game is heard by before anything saved: every voice the code has.
     pub fn game() -> Own {
-        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, ..Own::default() }
+        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, songs: true, ..Own::default() }
     }
 }
 fn refused(thing: &str, name: &str, v: &[f64]) -> String {
@@ -292,7 +295,7 @@ mod tests {
         assert_eq!(o, Own::default());
     }
 
-    /// The game without one family is the game but for that one; without any, the bare table.
+    /// The game without one family is the game but for that one; without any, the bare table and the birds' songs.
     #[test]
     fn a_family_s_voices_are_taken_out_and_no_other_s() {
         let voiced = [VOICED, WATER, HIDES, NIGHT];
@@ -302,7 +305,8 @@ mod tests {
                 assert!(things(f).iter().all(|t| o.numbers_of(f, t).is_some() == (f != family)), "{f} without {family}");
             }
         }
-        assert_eq!(voiced.into_iter().fold(Own::game(), Own::without), Own::default());
+        // (The day's birds keep their songs: they are none of these families.)
+        assert_eq!(voiced.into_iter().fold(Own::game(), Own::without), Own { songs: true, ..Own::default() });
         assert_eq!(Own::game().without(SOUNDS), Own::game());
     }
 

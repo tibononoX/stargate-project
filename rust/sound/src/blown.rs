@@ -6,7 +6,7 @@
 use rules::environment::Season;
 
 use crate::beds::{DISTS, Of, Patch, Ring, Water, side_of};
-use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth};
+use crate::dsp::{Biquad, Kind, Noise, smooth};
 use crate::mixer::STREAMS;
 
 /// What the wind has to play on.
@@ -278,10 +278,11 @@ pub struct Blown {
     noise: Noise,
     /// Its own gusts: two slow turns, where each is.
     gust: [f32; 2],
-    /// A branch's trembling: what it goes to, for how many samples more.
-    tremble: OnePole,
+    /// A branch's trembling: from what to what it goes, how far it is on its way, how much of it a sample.
+    was: f32,
     want: f32,
-    left: u32,
+    on: f32,
+    by: f32,
     /// Each leaf's touch, dying away: its knock, its scrape.
     env: f32,
     knock: [Biquad; 2],
@@ -314,9 +315,10 @@ impl Blown {
             follows: 1.0,
             noise,
             gust: at,
-            tremble: OnePole::new(2.0 * t.map_or(1.0, |t| t.trembles.1), rate),
+            was: 0.5,
             want: 0.5,
-            left: 0,
+            on: 1.0,
+            by: 0.0,
             env: 0.0,
             knock: [Biquad::new(Kind::Band, lo * 1.4, 1.2, rate), Biquad::new(Kind::Band, (lo * hi).sqrt() * 1.2, 1.0, rate)],
             scrape: [Biquad::new(Kind::High, lo, 0.7, rate), Biquad::new(Kind::Low, hi, 0.7, rate)],
@@ -349,12 +351,14 @@ impl Blown {
         let dies = (-1.0 / (lasts * rate)).exp();
         let even = 1.0 / (many * lasts).max(0.05).sqrt();
         for o in out.iter_mut() {
-            if self.left == 0 {
+            // (Always on its way, never held and let go: held, a hiss over sand was cut and began again.)
+            if self.on >= 1.0 {
+                self.was = self.want;
                 self.want = self.noise.share().powf(1.6 - all);
-                self.left = (rate / (t.trembles.0 + (t.trembles.1 - t.trembles.0) * self.noise.share())) as u32;
+                (self.on, self.by) = (0.0, (t.trembles.0 + (t.trembles.1 - t.trembles.0) * self.noise.share()) / rate);
             }
-            self.left -= 1;
-            let branch = self.tremble.low(self.want);
+            self.on += self.by;
+            let branch = self.was + (self.want - self.was) * self.on * self.on * (3.0 - 2.0 * self.on);
             let mut y = 0.0;
             if t.many > 0.0 {
                 let hit = if self.noise.share() < chance { 0.3 + 0.7 * self.noise.share() } else { 0.0 };
