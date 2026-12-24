@@ -62,6 +62,10 @@ pub fn by(job: Job) -> &'static str {
         _ => "A copy driven by a session",
     }
 }
+/// When the owner last began to play.
+pub(super) fn played(r: &Read) -> Option<i64> {
+    r.runs.iter().filter(|run| job(r, run) == Job::Yours).map(|run| run.at).max()
+}
 /// Whose hands a run was in: the owner's own is named after the game's branch by what opens it, or by nobody, from that branch's own folder, outside of
 /// any session's turn; else the turn it ran in tells what for.
 fn job(r: &Read, run: &Run) -> Job {

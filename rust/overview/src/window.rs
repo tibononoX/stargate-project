@@ -347,7 +347,7 @@ impl Program {
         if self.page != self.shown.page {
             // (The branches' folders and the game's runs are looked at only while they are shown.)
             let was = std::mem::replace(&mut self.page, self.shown.page);
-            if [was, self.page].iter().any(|p| [Page::Home, Page::Branches, Page::Telemetry, Page::Turns, Page::Tokens].contains(p)) {
+            if [was, self.page].iter().any(|p| [Page::Home, Page::Game, Page::Telemetry, Page::Turns, Page::Tokens].contains(p)) {
                 self.look();
             }
         }

@@ -368,18 +368,39 @@ fn a_branch_stands_by_what_was_committed_handed_over_and_merged() {
     assert_eq!((v.tree.stems[0].stand, v.tree.stems[0].commits[1].end.as_str(), v.tree.counts[1].0), (Stand::Waits, "Handed over", 1));
     all.trunk.branches[0].merging = true;
     assert_eq!((stands(&all)[0].1, all.view(NOW).tree.trunk.tag.as_str()), (Stand::Merging, "Merging Plants"));
-    // (Merged whole, its session at nothing: among those merged; the work of the other still goes on.)
+    // (Merged whole, its session at nothing: no more on its way; the work of the other still goes on.)
     (all.trunk.branches[0].merging, all.trunk.branches[0].own) = (false, Vec::new());
     let v = all.view(NOW);
-    assert_eq!((stands(&all), v.tree.merged.iter().map(|m| m.who.as_str()).collect::<Vec<_>>()), (vec![sea], vec!["Plants"]));
+    assert_eq!(stands(&all), vec![sea]);
     assert_eq!((v.tree.stems[0].files.len(), v.tree.knots[0].row.end.as_str()), (1, "1 commit"));
 }
 
+/// What came in is new once the owner last began to play before it, if it changes the game; a feature is by when its name came in; what is in hand is said.
 #[test]
-fn no_branch_crosses_another_on_its_way_to_the_trunk() {
-    let of = |met: Option<usize>| Stem { met, ..Stem::default() };
-    // (The nearest line to the trunk is that of the one that met it last; one that met it before all that is shown, the furthest.)
-    assert_eq!(pages::branches::lanes(&[of(Some(7)), of(None), of(Some(0)), of(Some(7))]), [2, 4, 1, 3]);
+fn the_game_s_page_tells_what_is_new_since_it_was_played() {
+    use overview::read::features::{Area, Feature};
+    use overview::read::git::{Kind, TRUNK};
+    use overview::read::runs::Run;
+    let mut all = All::made();
+    let feature = |name: &str, since: Option<i64>| Feature { name: name.into(), words: "Seen".into(), since };
+    all.trunk.features = vec![Area { n: 1, name: "The land".into(), features: vec![feature("Seas", None), feature("Caves", Some(NOW - HOUR))] }];
+    all.trunk.commits[0].kind = Kind::Game;
+    let v = all.view(NOW);
+    assert_eq!((v.tree.played.as_str(), v.tree.counts[5].0, v.tree.knots[0].fresh), ("", 0, false), "never played: nothing is told as new");
+    let mut play = |ago: i64, who: &str| all.runs.push(Arc::new(Run { who: who.into(), tree: TRUNK.into(), at: NOW - ago, last: NOW, ..Run::default() }));
+    play(2 * HOUR, TRUNK);
+    play(0, "plants");
+    let v = all.view(NOW);
+    assert_eq!((v.tree.counts[5].0, v.tree.areas[0].features.iter().map(|f| f.fresh).collect::<Vec<_>>()), (1, vec![false, true]), "a session's own copy is not the owner's");
+    all.trunk.commits[0].kind = Kind::Tool;
+    assert_eq!(all.view(NOW).tree.counts[5].0, 0);
+}
+
+#[test]
+fn a_session_at_work_in_two_folders_is_one_on_the_way_in() {
+    let of = |title: &str, stand: Stand, n: usize| Stem { title: title.into(), stand, commits: vec![Row::default(); n], ..Stem::default() };
+    let t = overview::view::Tree { stems: vec![of("HUD", Stand::Written, 0), of("HUD", Stand::Written, 0), of("HUD", Stand::Waits, 2), of("Old", Stand::Left, 1)], ..Default::default() };
+    assert_eq!(pages::game::places(&t).map(|p| p.1.len()), [1, 1, 1, 0]);
 }
 
 fn bug(short: &str, mend: Mend) -> Bug {
